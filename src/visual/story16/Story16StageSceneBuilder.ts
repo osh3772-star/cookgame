@@ -238,6 +238,7 @@ export class Story16StageSceneBuilder {
   private stormRainStreaks: THREE.Group | null = null;
   private nearestHighlightRing: THREE.Mesh | null = null;
   private lastHeldSignature = '';
+  private readonly otherHeldVisuals = new Map<string, { root: THREE.Group; sig: string }>();
   private readonly stationStateSignatures = new Map<string, string>();
   private elapsedSec = 0;
 
@@ -755,6 +756,45 @@ export class Story16StageSceneBuilder {
     }
   }
 
+  /**
+   * Two-chef play: the active chef's item stays on `heldVisualRoot`; every other chef shows its own
+   * hand item on its own carry socket here. Entries not listed are removed.
+   */
+  public syncOtherChefHeldVisuals(
+    entries: readonly {
+      readonly actorId: string;
+      readonly socket: THREE.Object3D | undefined;
+      readonly item: Story16HeldItem | null;
+    }[]
+  ): void {
+    const keep = new Set<string>();
+    for (const entry of entries) {
+      keep.add(entry.actorId);
+      let slot = this.otherHeldVisuals.get(entry.actorId);
+      if (!slot) {
+        const root = new THREE.Group();
+        root.name = `Story16ChefHeldVisual_${entry.actorId}`;
+        slot = { root, sig: '' };
+        this.otherHeldVisuals.set(entry.actorId, slot);
+      }
+      if (entry.socket && slot.root.parent !== entry.socket) entry.socket.add(slot.root);
+      if (!entry.socket) slot.root.removeFromParent();
+      const sig = JSON.stringify(entry.item);
+      if (slot.sig !== sig) {
+        slot.sig = sig;
+        this.clearGroup(slot.root);
+        const mesh = this.createHeldMesh(entry.item);
+        if (mesh) slot.root.add(mesh);
+      }
+    }
+    for (const [actorId, slot] of [...this.otherHeldVisuals.entries()]) {
+      if (keep.has(actorId)) continue;
+      this.clearGroup(slot.root);
+      slot.root.removeFromParent();
+      this.otherHeldVisuals.delete(actorId);
+    }
+  }
+
   private createHeldMesh(held: Story16HeldItem | null): THREE.Object3D | null {
     if (!held) return null;
     if (held.kind === 'dirty_plate') {
@@ -787,6 +827,7 @@ export class Story16StageSceneBuilder {
   }
 
   public dispose(): void {
+    this.syncOtherChefHeldVisuals([]);
     this.clearGroup(this.heldVisualRoot);
     this.heldVisualRoot.removeFromParent();
     this.clearGroup(this.knifeVisualRoot);

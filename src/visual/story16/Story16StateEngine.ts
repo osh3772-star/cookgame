@@ -14,6 +14,7 @@ import {
   createDefaultStory16TestRuleModule,
   getStageLayout
 } from './story-1-6-config';
+import { STORY16_CHEF_IDS } from './story-1-6-types';
 import type {
   IStory16RuleModule,
   Story16DeliveryReceipt,
@@ -154,7 +155,21 @@ export class Story16StateEngine {
 
   private orderQueue: Story16OrderCard[];
   private readonly deliveredHistory: Story16DeliveryReceipt[] = [];
-  private heldItem: Story16HeldItem | null = null;
+  /**
+   * Two-chef play: one hand slot per chef. All existing interaction code reads/writes `heldItem`,
+   * which always resolves to the active chef's slot, so items move between surfaces and exactly
+   * one hand (never duplicated). Item objects are rebuilt with copied ingredient arrays on transfer.
+   */
+  private readonly heldItems = new Map<string, Story16HeldItem | null>(
+    STORY16_CHEF_IDS.map((id) => [id, null])
+  );
+  private activeActorId: string = STORY16_CHEF_IDS[0];
+  private get heldItem(): Story16HeldItem | null {
+    return this.heldItems.get(this.activeActorId) ?? null;
+  }
+  private set heldItem(item: Story16HeldItem | null) {
+    this.heldItems.set(this.activeActorId, item);
+  }
   private readonly stationStates = new Map<string, MutableStationState>();
   private lastActionMessage = 'READY? 시작 신호 대기 중 (04:10 · 0점)';
 
@@ -218,6 +233,7 @@ export class Story16StateEngine {
       this.orderQueue = nextModule.createInitialOrderQueue(this.remainingSeconds);
       this.comboStreak = 0;
       this.expiredOrderCount = 0;
+      this.resetChefHands();
       this.lastActionMessage = `규칙 모듈 초기화 적용됨: ${nextModule.ruleModuleId} (${this.orderQueue.length}건)`;
       return;
     }
@@ -236,8 +252,37 @@ export class Story16StateEngine {
     return this.stage;
   }
 
+  /** Active chef's hand (compatible with the single-chef callers). */
   public getHeldItem(): Story16HeldItem | null {
     return this.heldItem;
+  }
+
+  public getHeldItemFor(actorId: string): Story16HeldItem | null {
+    return this.heldItems.get(actorId) ?? null;
+  }
+
+  public getActorIds(): readonly string[] {
+    return STORY16_CHEF_IDS;
+  }
+
+  public getActiveActorId(): string {
+    return this.activeActorId;
+  }
+
+  /** Switches which chef's hand the interaction APIs use. Each hand keeps its item. */
+  public setActiveActor(actorId: string): boolean {
+    if (!this.heldItems.has(actorId)) return false;
+    if (actorId !== this.activeActorId) {
+      this.activeActorId = actorId;
+      this.lastActionMessage = `셰프 교대: ${actorId} 조작 (V)`;
+    }
+    return true;
+  }
+
+  /** Empties both hands and selects chef_1 (preset / reset / session restart). */
+  public resetChefHands(): void {
+    for (const id of STORY16_CHEF_IDS) this.heldItems.set(id, null);
+    this.activeActorId = STORY16_CHEF_IDS[0];
   }
 
   public startCountdown(triggerSource = 'manual_start_signal'): boolean {
@@ -276,6 +321,8 @@ export class Story16StateEngine {
         buildOrderCard('ord_163254_4', 'sushi_cucumber', t)
       ];
     }
+    // A preset starts from empty hands for both chefs with chef_1 selected.
+    this.resetChefHands();
     this.lastActionMessage = `테스트 주문 큐 로드: ${preset} (${this.orderQueue.length}장)`;
   }
 
@@ -1075,6 +1122,8 @@ export class Story16StateEngine {
       orderQueue: this.orderQueue,
       deliveredHistory: [...this.deliveredHistory],
       heldItem: this.heldItem,
+      activeActorId: this.activeActorId,
+      heldItemsByActor: Object.fromEntries(STORY16_CHEF_IDS.map((id) => [id, this.heldItems.get(id) ?? null])),
       stations,
       countsDownBeforeFirstDelivery: this.phase === 'PLAYING' && this.deliveredHistory.length === 0,
       hasUnfinishedSaladAndSushiCoexistence: hasSalad && hasSushi,

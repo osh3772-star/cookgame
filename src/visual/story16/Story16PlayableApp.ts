@@ -10,6 +10,7 @@ import { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import { KitchenDlcIngredientLibrary } from '../fx/KitchenDlcIngredientLibrary';
 import { KitchenDlcVesselLibrary } from '../fx/KitchenDlcVesselLibrary';
 import { KitchenChefRoster } from '../kitchen/KitchenChefRoster';
+import { ChefSelectionMarker } from '../fx/ChefSelectionMarker';
 import {
   DEVELOPMENT_CAMPFIRE_FUEL_POLICY,
   DEVELOPMENT_GRILL_BELLOWS_POLICY
@@ -194,6 +195,8 @@ export class Story16PlayableApp {
    * `chefVisual`, `chefTransform` and work-action fields always reference the active slot.
    */
   private chefSlots: Kitchen34ChefSlot[] = [];
+  /** World-space marker over the active chef (both modes). */
+  private chefSelectionMarker: ChefSelectionMarker | null = null;
   private chefRoster: KitchenChefRoster | null = null;
   private chefBundle: {
     readonly chefAnimations: ConstructorParameters<typeof ChefVisual>[3];
@@ -243,6 +246,7 @@ export class Story16PlayableApp {
       this.engine.ensureSushiOrderCoexistence();
     } else if (detail.type === 'reset_preset') {
       this.engine.resetToTestPreset(detail.preset);
+      this.syncStoryChefSelection();
     } else if (detail.type === 'append_order') {
       this.engine.appendOrderCardForTest(detail.recipeKind);
     }
@@ -304,6 +308,7 @@ export class Story16PlayableApp {
       onTransitionStage: (stage) => this.transitionStage(stage, 'hud_stage_button'),
       onResetPreset: (preset) => {
         this.engine.resetToTestPreset(preset);
+        this.syncStoryChefSelection();
         this.syncHudNow();
       },
       onEnsureSushiCoexistence: () => {
@@ -394,6 +399,11 @@ export class Story16PlayableApp {
         actions: firstActions
       }
     ];
+    // Story 1-6 two-chef play: chef_2 from the same chef template, plus the selection marker.
+    this.ensureSecondChefSlot();
+    this.chefSelectionMarker = new ChefSelectionMarker();
+    this.scene.add(this.chefSelectionMarker.root);
+    this.chefSelectionMarker.setTarget(this.chefInstance.actorRoot);
 
     this.applyActiveStageLayout(true);
 
@@ -777,26 +787,32 @@ export class Story16PlayableApp {
   }
 
   /** Kitchen entry: second chef from the same loaded chef template, both at their start poses. */
+  /** Second chef from the same loaded chef template (shared by Story 1-6 and the kitchen). */
+  private ensureSecondChefSlot(): void {
+    if (this.chefSlots.some((slot) => slot.actorId === 'chef_2') || !this.chefBundle) return;
+    const instance = this.assetStore.instantiateChef('chef_2', 'red');
+    this.scene.add(instance.actorRoot);
+    const visual = new ChefVisual(
+      'chef_2',
+      instance.actorRoot,
+      instance.rigRoot,
+      this.chefBundle.chefAnimations,
+      this.chefBundle.clipEvents,
+      this.dispatcher
+    );
+    this.chefSlots.push({
+      actorId: 'chef_2',
+      instance,
+      visual,
+      transform: { x: 0, z: 0, yawRad: 0, speedUnitsPerSec: 0, isMoving: false },
+      actions: this.createChefWorkActions(instance, visual)
+    });
+  }
+
   private prepareKitchenChefs(): void {
-    if (!this.chefSlots.some((slot) => slot.actorId === 'chef_2') && this.chefBundle) {
-      const instance = this.assetStore.instantiateChef('chef_2', 'red');
-      this.scene.add(instance.actorRoot);
-      const visual = new ChefVisual(
-        'chef_2',
-        instance.actorRoot,
-        instance.rigRoot,
-        this.chefBundle.chefAnimations,
-        this.chefBundle.clipEvents,
-        this.dispatcher
-      );
-      this.chefSlots.push({
-        actorId: 'chef_2',
-        instance,
-        visual,
-        transform: { x: 0, z: 0, yawRad: 0, speedUnitsPerSec: 0, isMoving: false },
-        actions: this.createChefWorkActions(instance, visual)
-      });
-    }
+    this.ensureSecondChefSlot();
+    // Kitchen hands live in the kitchen controller; Story hands stay in the Story engine.
+    this.sceneBuilder.syncOtherChefHeldVisuals([]);
     this.activateChefSlot('chef_1');
     this.chefRoster = new KitchenChefRoster([
       { actorId: KITCHEN34_CHEF_START_POSES[0].actorId, position: KITCHEN34_CHEF_START_POSES[0].position, yaw: 0 },
@@ -845,10 +861,126 @@ export class Story16PlayableApp {
     this.extinguishWorkAction = slot.actions.extinguish;
     this.mixStirWorkAction = slot.actions.mixStir;
     this.plateStackWorkAction = slot.actions.plateStack;
-    if (this.kitchen34Controller) {
-      this.kitchen34Controller.setActiveActor(actorId);
-      this.kitchen34Controller.setHandSocket(slot.visual.getSocket('hand_r_socket'));
+    // Each mode keeps its own hands: route the selection only to the engine that is in use.
+    if (this.kitchen34ModeActive) {
+      if (this.kitchen34Controller) {
+        this.kitchen34Controller.setActiveActor(actorId);
+        this.kitchen34Controller.setHandSocket(slot.visual.getSocket('hand_r_socket'));
+      }
+    } else {
+      this.engine.setActiveActor(actorId);
+      // Active held item + knife move to the newly selected chef's sockets.
+      this.sceneBuilder?.syncLayout(
+        this.engine.getActiveLayout(),
+        this.scene,
+        slot.visual.getSocket('carry_socket'),
+        slot.visual.getSocket('hand_r_socket')
+      );
     }
+    this.chefSelectionMarker?.setTarget(slot.instance.actorRoot);
+  }
+
+  /** V in Story 1-6: hand input to the other chef; both keep pose and hand item. */
+  private switchStoryChef(): string | null {
+    if (this.kitchen34ModeActive || this.chefSlots.length < 2) return null;
+    const current = this.engine.getActiveActorId();
+    const next = this.engine.getActorIds().find((id) => id !== current) ?? current;
+    this.activateChefSlot(next);
+    this.rebuildStoryMovement();
+    this.syncHudNow();
+    return next;
+  }
+
+  /** After an engine preset/reset (both hands emptied, chef_1 selected) follow its selection. */
+  private syncStoryChefSelection(): void {
+    if (this.kitchen34ModeActive) return;
+    const active = this.engine.getActiveActorId();
+    const current = this.chefSlots.find((slot) => slot.visual === this.chefVisual)?.actorId;
+    if (current !== active) {
+      this.activateChefSlot(active);
+      this.rebuildStoryMovement();
+    }
+  }
+
+  /** V: kitchen uses its roster, Story 1-6 uses the engine's active actor. */
+  public switchActiveChef(): string | null {
+    return this.kitchen34ModeActive ? this.switchKitchenChef() : this.switchStoryChef();
+  }
+
+  /** Story movement: stage colliders plus the other chef's body. */
+  private rebuildStoryMovement(): void {
+    const layout = this.engine.getActiveLayout();
+    this.movementController = new MovementController({
+      moveSpeedUnitsPerSec: 3.8,
+      carrySpeedUnitsPerSec: 3.3,
+      turnSpeedRadPerSec: 15.0,
+      chefRadius: 0.3,
+      boundsMinXZ: layout.boundsMinXZ,
+      boundsMaxXZ: layout.boundsMaxXZ,
+      obstacles: [...layout.colliders, ...this.otherChefBodies()]
+    });
+  }
+
+  private otherChefBodies(): { id: string; minX: number; maxX: number; minZ: number; maxZ: number }[] {
+    return this.chefSlots
+      .filter((slot) => slot.transform !== this.chefTransform)
+      .map((slot) => ({
+        id: `chef_body_${slot.actorId}`,
+        minX: slot.transform.x - 0.28,
+        maxX: slot.transform.x + 0.28,
+        minZ: slot.transform.z - 0.28,
+        maxZ: slot.transform.z + 0.28
+      }));
+  }
+
+  /**
+   * Places inactive Story chefs on valid floor of the current stage: keeps a valid position,
+   * otherwise the first free spot around the active chef (inside bounds, off colliders, apart).
+   */
+  private placeInactiveStoryChefs(forceNearActive: boolean): void {
+    const layout = this.engine.getActiveLayout();
+    const r = 0.32;
+    const valid = (x: number, z: number): boolean =>
+      x >= layout.boundsMinXZ[0] + r &&
+      x <= layout.boundsMaxXZ[0] - r &&
+      z >= layout.boundsMinXZ[1] + r &&
+      z <= layout.boundsMaxXZ[1] - r &&
+      Math.hypot(x - this.chefTransform.x, z - this.chefTransform.z) >= 0.75 &&
+      !layout.colliders.some(
+        (c) => x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r
+      );
+    const offsets: readonly (readonly [number, number])[] = [
+      [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [1.2, 0.8], [-1.2, 0.8], [1.2, -0.8], [-1.2, -0.8], [1.8, 0], [-1.8, 0]
+    ];
+    for (const slot of this.chefSlots) {
+      if (slot.transform === this.chefTransform) continue;
+      if (forceNearActive || !valid(slot.transform.x, slot.transform.z)) {
+        const spot = offsets.find(([dx, dz]) => valid(this.chefTransform.x + dx, this.chefTransform.z + dz));
+        slot.transform.x = this.chefTransform.x + (spot?.[0] ?? 0.9);
+        slot.transform.z = this.chefTransform.z + (spot?.[1] ?? 0);
+        slot.transform.yawRad = this.chefTransform.yawRad;
+      }
+      slot.transform.speedUnitsPerSec = 0;
+      slot.transform.isMoving = false;
+      slot.instance.actorRoot.visible = true;
+      slot.instance.actorRoot.position.set(slot.transform.x, 0, slot.transform.z);
+      slot.instance.actorRoot.rotation.set(0, slot.transform.yawRad, 0);
+    }
+  }
+
+  /** Story 1-6 inactive chefs: idle/carry pose in place and their own hand item on their socket. */
+  private stepInactiveStoryChefs(dtSec: number): void {
+    const others: { actorId: string; socket: THREE.Object3D | undefined; item: ReturnType<Story16StateEngine['getHeldItemFor']> }[] = [];
+    for (const slot of this.chefSlots) {
+      if (slot.visual === this.chefVisual) continue;
+      const item = this.engine.getHeldItemFor(slot.actorId);
+      others.push({ actorId: slot.actorId, socket: slot.visual.getSocket('carry_socket'), item });
+      if (dtSec <= 0) continue;
+      slot.visual.setLocomotion(false, item !== null, 1.0);
+      slot.visual.stepAndEvaluateEvents(dtSec, () => {});
+      slot.visual.secondaryMotion.update(0, slot.transform.yawRad, dtSec);
+    }
+    this.sceneBuilder.syncOtherChefHeldVisuals(others);
   }
 
   /** V in the kitchen: store the active pose, switch via the roster, take over the other chef. */
@@ -893,10 +1025,8 @@ export class Story16PlayableApp {
 
   /** Kitchen exit: chef_1 drives Story 1-6 again; the other chef is hidden. */
   private leaveKitchenChefs(): void {
-    this.activateChefSlot('chef_1');
-    for (const slot of this.chefSlots) {
-      if (slot.actorId !== 'chef_1') slot.instance.actorRoot.visible = false;
-    }
+    // Story 1-6 resumes with its own selection and hands; positions are reset by the stage layout.
+    this.activateChefSlot(this.engine.getActiveActorId());
   }
 
   public getKitchen34Controller(): Kitchen34PlayController | null {
@@ -1150,6 +1280,14 @@ export class Story16PlayableApp {
     this.sceneBuilder.syncLayout(layout, this.scene, carrySock, handSock);
     this.activeLayoutStage = layout.stage;
 
+    // Two chefs: the other chef lands on valid floor of this stage (hands are kept by the engine),
+    // then movement is rebuilt with that chef as a body collider.
+    if (!this.kitchen34ModeActive) {
+      this.placeInactiveStoryChefs(resetSpawn);
+      this.rebuildStoryMovement();
+      if (!resetSpawn) this.movementController.resolveCollisions(this.chefTransform);
+    }
+
     if (layout.stage === 'sushi_restaurant_after_crash') {
       this.fxSystem?.emit({ kind: 'landing_impact', worldPosition: [0, 0.05, 0] });
     }
@@ -1350,7 +1488,7 @@ export class Story16PlayableApp {
       } else if (cmd === 'chop') {
         this.executeChop();
       } else if (cmd === 'switch_chef') {
-        this.switchKitchenChef();
+        this.switchActiveChef();
       }
     }
 
@@ -1410,6 +1548,7 @@ export class Story16PlayableApp {
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
       // Same frame, after discrete commands (C press → workAt pump) and before the controller tick.
       this.stepKitchenChefs(scaledDt);
+      this.chefSelectionMarker?.update(scaledDt);
       this.kitchen34Controller.setBellowsWorkInput(
         this.keyboard?.getWorkHoldInput() ?? { held: false, sessionId: 0, interruptCount: 0 }
       );
@@ -1435,6 +1574,8 @@ export class Story16PlayableApp {
     }
 
     this.engine.tick(scaledDt);
+    this.stepInactiveStoryChefs(scaledDt);
+    this.chefSelectionMarker?.update(scaledDt);
 
     const snap = this.engine.getSnapshot();
     const nearest = this.engine.findNearestStation(
@@ -1572,6 +1713,8 @@ export class Story16PlayableApp {
       if (slot.visual !== this.chefVisual) slot.visual.dispose();
     }
     this.chefSlots = [];
+    this.chefSelectionMarker?.dispose();
+    this.chefSelectionMarker = null;
     this.chefRoster = null;
     this.chefVisual?.dispose();
     this.lighting?.dispose();

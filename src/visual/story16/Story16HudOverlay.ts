@@ -223,7 +223,7 @@ export class Story16HudOverlay {
     this.controlPanelEl.appendChild(this.statusLineEl);
 
     const keyHint = document.createElement('div');
-    keyHint.textContent = '조작: WASD/방향키 이동 · Space 집기/담기/배식 · C 썰기 · 1~4 단계전환';
+    keyHint.textContent = '조작: WASD/방향키 이동 · Space 집기/담기/배식 · C 썰기 · V 셰프 교대 · 1~4 단계전환';
     keyHint.style.cssText = 'color:#94a3b8;font-size:10.5px;';
     this.controlPanelEl.appendChild(keyHint);
 
@@ -352,8 +352,13 @@ export class Story16HudOverlay {
           ? `접시 [${snap.heldItem.ingredients.join('+') || '빈 접시'}]`
           : `${snap.heldItem.kind}:${snap.heldItem.ingredient}`;
 
+    const otherChefs = Object.entries(snap.heldItemsByActor)
+      .filter(([id]) => id !== snap.activeActorId)
+      .map(([id, item]) => `${id} ${item ? (item.kind === 'plate' ? '접시' : item.kind === 'dirty_plate' ? '더러운 접시' : item.ingredient) : '빈손'}`)
+      .join(' · ');
     this.statusLineEl.innerHTML = [
       `단계: <b>${snap.stage}</b> · 공존(샐러드+초밥): <b>${snap.hasUnfinishedSaladAndSushiCoexistence ? 'YES' : 'NO'}</b>`,
+      `셰프: <b>${snap.activeActorId}</b> 조작 중 (V 교대)${otherChefs ? ` · 대기 ${otherChefs}` : ''}`,
       `손: ${heldText} · 규칙: ${snap.ruleModuleId} (콤보 ${snap.comboStreak} · 만료 ${snap.expiredOrderCount})`,
       `근접 작업대: ${nearestStation ? `${nearestStation.labelKo} (${nearestStation.stationId})` : '없음'}`,
       `안내: ${snap.lastActionMessage}`,

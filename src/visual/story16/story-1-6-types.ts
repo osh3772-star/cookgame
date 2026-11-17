@@ -200,9 +200,16 @@ export interface Story16StateSnapshot {
   readonly isTestConfigOnly: boolean;
   readonly orderQueue: readonly Story16OrderCard[];
   readonly deliveredHistory: readonly Story16DeliveryReceipt[];
+  /** Active chef's hand (single-chef compatible). */
   readonly heldItem: Story16HeldItem | null;
+  /** Two-chef play: which chef receives input, and each chef's hand. */
+  readonly activeActorId: string;
+  readonly heldItemsByActor: Readonly<Record<string, Story16HeldItem | null>>;
   readonly stations: readonly Story16StationRuntimeState[];
   readonly countsDownBeforeFirstDelivery: boolean;
   readonly hasUnfinishedSaladAndSushiCoexistence: boolean;
   readonly lastActionMessage: string;
 }
+
+/** Story 1-6 two-chef play: chef slot ids (chef_1 starts selected). */
+export const STORY16_CHEF_IDS = ['chef_1', 'chef_2'] as const;
