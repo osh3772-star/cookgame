@@ -7,6 +7,15 @@ const FONT_FAMILY = '"Segoe UI", system-ui, -apple-system, sans-serif';
 const NAVY = 'rgba(30, 58, 95, 0.92)';
 const TEXT_DIM = '#94a3b8';
 
+interface OrderCardElements {
+  readonly root: HTMLDivElement;
+  readonly head: HTMLDivElement;
+  readonly title: HTMLDivElement;
+  readonly timeFill: HTMLDivElement;
+  progressWidth: string;
+  urgencyColor: string;
+}
+
 export class KitchenCampaignHud {
   private readonly root: HTMLDivElement;
   private readonly titleEl: HTMLDivElement;
@@ -14,6 +23,7 @@ export class KitchenCampaignHud {
   private readonly orderContainer: HTMLDivElement;
   private readonly scoreEl: HTMLDivElement;
   private readonly timerEl: HTMLDivElement;
+  private readonly timerTextEl: HTMLSpanElement;
   private readonly progressBarEl: HTMLDivElement;
   private readonly statusEl: HTMLDivElement;
   private readonly readyCard: HTMLDivElement;
@@ -24,8 +34,13 @@ export class KitchenCampaignHud {
 
   private readonly orderCatalog: readonly { id: string; labelKo: string }[];
   private readonly orderMap = new Map<string, string>();
-
-  private lastOrdersSignature = '';
+  private readonly orderCards = new Map<string, OrderCardElements>();
+  private readonly emptyOrdersEl: HTMLDivElement;
+  private readonly extraCountEl: HTMLDivElement;
+  private currentOrderLevelId: string | null = null;
+  private lastVisibleOrderSignature = '';
+  private lastProgressWidth = '';
+  private lastProgressColor = '';
 
   constructor(container: HTMLElement, callbacks: { onStart: () => void; onPause: () => void }) {
     // Build catalog once in constructor for recipeId -> labelKo lookup
@@ -61,6 +76,13 @@ export class KitchenCampaignHud {
       'position: fixed; top: 46px; left: 12px; right: 12px; pointer-events: none; display: flex; gap: 8px; flex-wrap: wrap; max-height: 120px; overflow-y: auto; overflow-x: auto;';
     this.root.appendChild(this.orderContainer);
 
+    this.emptyOrdersEl = document.createElement('div');
+    this.emptyOrdersEl.textContent = '주문 대기';
+    this.emptyOrdersEl.style.cssText = 'color: ' + TEXT_DIM + '; font-size: 10px;';
+
+    this.extraCountEl = document.createElement('div');
+    this.extraCountEl.style.cssText = 'font-size: 10px; color: #475569; font-weight: 700;';
+
     // Ready card (center)
     this.readyCard = document.createElement('div');
     this.readyCard.id = 'kitchen-campaign-ready';
@@ -77,7 +99,7 @@ export class KitchenCampaignHud {
     this.readyNoteEl.textContent = 'Enter / Start 또는 시작 버튼';
     this.readyCard.appendChild(this.readyNoteEl);
 
-    // Start button
+    // The start action belongs to the ready card and is hidden outside READY.
     this.startBtn = document.createElement('button');
     this.startBtn.id = 'kitchen-campaign-start';
     this.startBtn.type = 'button';
@@ -85,14 +107,14 @@ export class KitchenCampaignHud {
       'padding: 10px 20px; border-radius: 8px; border: 2px solid #facc15; background: #facc15; color: #713f12; font-size: 13px; font-weight: 800; cursor: pointer; pointer-events: auto; box-shadow: 0 4px 12px rgba(250, 204, 21, 0.4);';
     this.startBtn.textContent = '시작';
     this.startBtn.addEventListener('click', callbacks.onStart);
-    this.root.appendChild(this.startBtn);
+    this.readyCard.appendChild(this.startBtn);
 
     // Pause button
     this.pauseBtn = document.createElement('button');
     this.pauseBtn.id = 'kitchen-campaign-pause';
     this.pauseBtn.type = 'button';
     this.pauseBtn.style.cssText =
-      'padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.45); background: rgba(30, 58, 95, 0.8); color: #f8fafc; font-size: 11px; cursor: pointer; pointer-events: auto;';
+      'position: fixed; top: 10px; right: 12px; padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.45); background: rgba(30, 58, 95, 0.8); color: #f8fafc; font-size: 11px; cursor: pointer; pointer-events: auto;';
     this.pauseBtn.textContent = '일시정지';
     this.pauseBtn.addEventListener('click', callbacks.onPause);
     this.root.appendChild(this.pauseBtn);
@@ -110,6 +132,9 @@ export class KitchenCampaignHud {
     this.timerEl.style.cssText =
       'position: fixed; bottom: 14px; right: 12px; min-width: 150px; padding: 8px 16px; border-radius: 10px; background: ' + NAVY + '; border: 2px solid #93c5fd; color: #ffffff; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,0.4); font-size: 12px; pointer-events: none;';
     this.root.appendChild(this.timerEl);
+
+    this.timerTextEl = document.createElement('span');
+    this.timerEl.appendChild(this.timerTextEl);
 
     // Progress bar
     this.progressBarEl = document.createElement('div');
@@ -137,114 +162,192 @@ export class KitchenCampaignHud {
       this.timerEl.style.display = 'none';
       this.statusEl.style.display = 'none';
       this.badgeEl.style.display = 'none';
+      this.clearOrderCards();
+      this.currentOrderLevelId = null;
       return;
     }
 
     this.root.style.display = 'block';
-    this.readyCard.style.display = 'none';
-    this.startBtn.style.display = 'block';
-    this.pauseBtn.style.display = 'block';
     this.scoreEl.style.display = 'block';
     this.timerEl.style.display = 'block';
     this.statusEl.style.display = 'block';
-    this.badgeEl.style.display = 'none';
 
     if (this.titleEl.textContent !== round.title) {
       this.titleEl.textContent = round.title;
     }
 
+    if (this.currentOrderLevelId !== round.levelId) {
+      this.clearOrderCards();
+      this.currentOrderLevelId = round.levelId;
+    }
+
     if (round.timingSource === 'development') {
-      if (this.badgeEl.style.display === 'none') {
+      if (this.badgeEl.style.display !== 'block') {
         this.badgeEl.style.display = 'block';
       }
       if (this.badgeEl.textContent !== '임시 제한시간') {
         this.badgeEl.textContent = '임시 제한시간';
       }
-    } else {
+    } else if (this.badgeEl.style.display !== 'none') {
       this.badgeEl.style.display = 'none';
-    }
-
-    if (round.phase === 'READY') {
-      this.readyCard.style.display = 'flex';
-      this.startBtn.style.display = 'block';
-      this.pauseBtn.style.display = 'none';
-      return;
-    }
-    this.readyCard.style.display = 'none';
-
-    if (round.phase === 'ENDED') {
-      this.startBtn.style.display = 'none';
-      this.pauseBtn.style.display = 'none';
-    } else {
-      this.pauseBtn.style.display = 'block';
     }
 
     this.updateOrders(orders);
 
     const scoreText = `${round.score}${round.isTestScore ? ' 개발 점수' : ''}`;
-    this.scoreEl.textContent = scoreText;
+    if (this.scoreEl.textContent !== scoreText) {
+      this.scoreEl.textContent = scoreText;
+    }
 
-    this.timerEl.textContent = round.formattedTime;
+    if (this.timerTextEl.textContent !== round.formattedTime) {
+      this.timerTextEl.textContent = round.formattedTime;
+    }
 
     const ratio = this.computeProgress(round.remainingSeconds, round.durationSeconds);
     if (ratio !== null) {
       const progress = Math.max(0, Math.min(1, ratio));
-      this.progressBarEl.style.width = `${progress * 100}%`;
-      this.progressBarEl.style.background = progress <= 0.2 ? '#f59e0b' : '#22c55e';
+      const width = `${progress * 100}%`;
+      const color = progress <= 0.2 ? '#f59e0b' : '#22c55e';
+      if (this.lastProgressWidth !== width) {
+        this.progressBarEl.style.width = width;
+        this.lastProgressWidth = width;
+      }
+      if (this.lastProgressColor !== color) {
+        this.progressBarEl.style.background = color;
+        this.lastProgressColor = color;
+      }
     }
 
-    this.statusEl.textContent = actionMessage;
+    if (this.statusEl.textContent !== actionMessage) {
+      this.statusEl.textContent = actionMessage;
+    }
+
+    const isReady = round.phase === 'READY';
+    if (isReady) {
+      const readyTitle = round.title || '준비!';
+      if (this.readyTitleEl.textContent !== readyTitle) {
+        this.readyTitleEl.textContent = readyTitle;
+      }
+    }
+
+    this.readyCard.style.display = isReady ? 'flex' : 'none';
+    this.startBtn.style.display = isReady ? 'block' : 'none';
+    this.pauseBtn.style.display = round.phase === 'PLAYING' ? 'block' : 'none';
   }
 
   private updateOrders(orders: readonly Order[]): void {
-    const sig = orders
-      .map((o) => `${o.recipeId}|${o.sequence}|${o.remainingTicks}|${o.lifetimeTicks}`)
-      .join('|');
-    if (sig === this.lastOrdersSignature) {
-      return;
-    }
-    this.lastOrdersSignature = sig;
-
-    this.orderContainer.innerHTML = '';
-    if (orders.length === 0) {
-      const empty = document.createElement('div');
-      empty.textContent = '주문 대기';
-      empty.style.cssText = 'color: ' + TEXT_DIM + '; font-size: 10px;';
-      this.orderContainer.appendChild(empty);
-      return;
-    }
-
     const maxVisible = 4;
-    const visible = orders.slice(0, maxVisible);
+    const visibleOrders = orders.slice(0, maxVisible);
+    const visibleIds = new Set(visibleOrders.map((order) => order.id));
+
+    for (const [id, elements] of this.orderCards) {
+      if (!visibleIds.has(id)) {
+        elements.root.remove();
+        this.orderCards.delete(id);
+      }
+    }
+
+    if (visibleOrders.length === 0) {
+      this.extraCountEl.remove();
+      if (this.emptyOrdersEl.parentElement !== this.orderContainer) {
+        this.orderContainer.appendChild(this.emptyOrdersEl);
+      }
+      this.lastVisibleOrderSignature = '[]|0';
+      return;
+    }
+
+    this.emptyOrdersEl.remove();
     const extraCount = orders.length - maxVisible;
+    const visibleSignature = JSON.stringify(visibleOrders.map((order) => order.id)) + `|${extraCount}`;
 
-    for (const order of visible) {
-      const card = document.createElement('div');
-      card.style.cssText =
-        'width: 118px; background: rgba(248, 250, 252, 0.96); border: 2px solid #cbd5e1; border-top: 6px solid #22c55e; border-radius: 8px; padding: 6px; color: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 4px;';
-      const head = document.createElement('div');
-      head.style.cssText = 'font-size: 10px; color: #475569; font-weight: 700; display: flex; justify-content: space-between;';
-      head.textContent = order.sequence === 0 ? order.recipeId : `#${order.sequence}`;
-      const title = document.createElement('div');
-      title.style.cssText = 'font-size: 11px; font-weight: 800; line-height: 1.2; min-height: 26px;';
-      title.textContent = this.orderMap.get(order.recipeId) ?? '알 수 없음';
-      const rem = order.remainingTicks;
-      const life = order.lifetimeTicks;
-      const ratio = life > 0 && Number.isFinite(rem) && Number.isFinite(life) ? Math.max(0, Math.min(1, rem / life)) : 0;
-      const remText = `${Math.ceil(rem)}/${life}`;
-      const ingRow = document.createElement('div');
-      ingRow.style.cssText = 'font-size: 9px; color: #64748b;';
-      ingRow.textContent = `${remText} 남은 주문`;
-      card.append(head, title, ingRow);
-      this.orderContainer.appendChild(card);
+    for (const order of visibleOrders) {
+      let elements = this.orderCards.get(order.id);
+      if (!elements) {
+        elements = this.createOrderCard();
+        this.orderCards.set(order.id, elements);
+      }
+      this.updateOrderCard(elements, order);
     }
 
-    if (extraCount > 0) {
-      const extra = document.createElement('div');
-      extra.textContent = `+${extraCount}`;
-      extra.style.cssText = 'font-size: 10px; color: #475569; font-weight: 700;';
-      this.orderContainer.appendChild(extra);
+    if (this.lastVisibleOrderSignature !== visibleSignature) {
+      for (const order of visibleOrders) {
+        const elements = this.orderCards.get(order.id);
+        if (elements) this.orderContainer.appendChild(elements.root);
+      }
+      if (extraCount > 0) {
+        const extraText = `+${extraCount}`;
+        if (this.extraCountEl.textContent !== extraText) {
+          this.extraCountEl.textContent = extraText;
+        }
+        this.orderContainer.appendChild(this.extraCountEl);
+      } else {
+        this.extraCountEl.remove();
+      }
+      this.lastVisibleOrderSignature = visibleSignature;
     }
+  }
+
+  private createOrderCard(): OrderCardElements {
+    const root = document.createElement('div');
+    root.setAttribute('role', 'group');
+    root.style.cssText =
+      'width: 118px; background: rgba(248, 250, 252, 0.96); border: 2px solid #cbd5e1; border-top: 6px solid #22c55e; border-radius: 8px; padding: 6px; color: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 4px;';
+    const head = document.createElement('div');
+    head.style.cssText =
+      'font-size: 10px; color: #475569; font-weight: 700; display: flex; justify-content: space-between;';
+    const title = document.createElement('div');
+    title.style.cssText = 'font-size: 11px; font-weight: 800; line-height: 1.2; min-height: 26px;';
+    const timeTrack = document.createElement('div');
+    timeTrack.setAttribute('aria-hidden', 'true');
+    timeTrack.style.cssText = 'height: 6px; border-radius: 999px; overflow: hidden; background: rgba(15, 23, 42, 0.18);';
+    const timeFill = document.createElement('div');
+    timeFill.style.cssText = 'height: 100%; width: 100%; border-radius: inherit; background: #22c55e;';
+    timeTrack.appendChild(timeFill);
+    root.append(head, title, timeTrack);
+    return { root, head, title, timeFill, progressWidth: '100%', urgencyColor: '#22c55e' };
+  }
+
+  private updateOrderCard(elements: OrderCardElements, order: Order): void {
+    const orderNumber = order.sequence > 0 ? `주문 #${order.sequence}` : '주문';
+    const recipeName = this.orderMap.get(order.recipeId) ?? '알 수 없음';
+    const accessibleLabel = `${orderNumber}: ${recipeName}`;
+    if (elements.root.getAttribute('aria-label') !== accessibleLabel) {
+      elements.root.setAttribute('aria-label', accessibleLabel);
+    }
+    if (elements.head.textContent !== orderNumber) {
+      elements.head.textContent = orderNumber;
+    }
+    if (elements.title.textContent !== recipeName) {
+      elements.title.textContent = recipeName;
+    }
+
+    const ratio =
+      Number.isFinite(order.remainingTicks) &&
+      Number.isFinite(order.lifetimeTicks) &&
+      order.lifetimeTicks > 0
+        ? Math.max(0, Math.min(1, order.remainingTicks / order.lifetimeTicks))
+        : 0;
+    const width = `${Math.round(ratio * 100)}%`;
+    const urgencyColor = ratio <= 0.25 ? '#ef4444' : ratio <= 0.55 ? '#eab308' : '#22c55e';
+    if (elements.progressWidth !== width) {
+      elements.timeFill.style.width = width;
+      elements.progressWidth = width;
+    }
+    if (elements.urgencyColor !== urgencyColor) {
+      elements.timeFill.style.background = urgencyColor;
+      elements.root.style.borderTopColor = urgencyColor;
+      elements.urgencyColor = urgencyColor;
+    }
+  }
+
+  private clearOrderCards(): void {
+    for (const elements of this.orderCards.values()) {
+      elements.root.remove();
+    }
+    this.orderCards.clear();
+    this.emptyOrdersEl.remove();
+    this.extraCountEl.remove();
+    this.lastVisibleOrderSignature = '';
   }
 
   private computeProgress(remaining: number, lifetime: number): number | null {

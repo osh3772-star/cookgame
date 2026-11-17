@@ -87,7 +87,7 @@ function parseStoredProgress(value: unknown): CampaignLevelProgress | null {
   const lastPlayedAt = value.lastPlayedAt;
 
   if (!isValidLevelId(levelId)) return null;
-  if (typeof bestScore !== 'number' || !Number.isFinite(bestScore) || bestScore < 0) {
+  if (typeof bestScore !== 'number' || !Number.isFinite(bestScore)) {
     return null;
   }
   if (!isValidStars(bestStars)) return null;
@@ -120,10 +120,9 @@ function validateRunResult(result: CampaignRunResult): void {
   }
   if (
     typeof result.score !== 'number' ||
-    !Number.isFinite(result.score) ||
-    result.score < 0
+    !Number.isFinite(result.score)
   ) {
-    throw new Error('Invalid campaign run result: score must be a finite number >= 0');
+    throw new Error('Invalid campaign run result: score must be a finite number');
   }
   if (!isValidStars(result.stars)) {
     throw new Error('Invalid campaign run result: stars must be null or an integer from 0 to 4');

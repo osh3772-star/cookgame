@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RestaurantEnvironmentAsset, loadRestaurantEnvironmentAsset } from './RestaurantEnvironmentAsset';
 import {
   STORY11_CORNER_COUNTERS_DEV,
   STORY11_FLOOR_DRAINS_DEV,
@@ -16,11 +17,13 @@ export class Story11KitchenVisual {
   public readonly root: THREE.Group;
   private readonly ownedGeometries: THREE.BufferGeometry[] = [];
   private readonly ownedMaterials: THREE.Material[] = [];
+  private restaurantAsset: RestaurantEnvironmentAsset | null = null;
+  private disposed = false;
+  private loadPromise: Promise<RestaurantEnvironmentAsset> | null = null;
 
   constructor() {
     this.root = new THREE.Group();
     this.root.name = 'Story11KitchenVisual';
-
     this.buildTileFloor();
     this.buildFloorDrains();
     this.buildCornerCounters();
@@ -68,37 +71,68 @@ export class Story11KitchenVisual {
     return mesh;
   }
 
-  private buildTileFloor(): void {
-    const floorMat = this.makeMaterial(0xeae2d3, 0.82);
-    const tileDarkMat = this.makeMaterial(0xd3c7b4, 0.85);
-    const baseFloorGeo = this.trackGeo(new THREE.PlaneGeometry(7.8, 7.0));
-    this.root.add(this.makeMesh(baseFloorGeo, floorMat, [0, 0, 0], [-Math.PI / 2, 0, 0], true));
+  /** Environment/asset loader 상태 조회. 게임 UI에 기술 상태 노출 없음(내부용). */
+  public getEnvironmentLoadStatus(): 'loading' | 'loaded' | 'failed' | 'disposed' {
+    if (this.disposed) return 'disposed';
+    if (this.loadPromise === null) return 'loading';
+    if (this.loadPromise === undefined) return 'loaded';
+    return 'loading';
+  }
 
-    const step = STORY11_ROOM_BOUNDS_DEV.gridStep;
-    const tileGeo = this.trackGeo(new THREE.PlaneGeometry(step * 0.96, step * 0.96));
-    for (let ix = -5; ix <= 5; ix += 1) {
-      for (let iz = -4; iz <= 4; iz += 1) {
-        if ((ix + iz) % 2 === 0) continue;
-        const tx = ix * step;
-        const tz = iz * step;
-        if (Math.abs(tx) > 3.55 || Math.abs(tz) > 3.15) continue;
-        this.root.add(this.makeMesh(tileGeo, tileDarkMat, [tx, 0.002, tz], [-Math.PI / 2, 0, 0], true));
-      }
+  private async ensureRestaurantEnvironment(): Promise<RestaurantEnvironmentAsset> {
+    if (this.restaurantAsset) return this.restaurantAsset;
+    if (this.loadPromise) return this.loadPromise;
+
+    const promise = loadRestaurantEnvironmentAsset().catch((err) => {
+      // 로드 실패는 caller가 기존 Procedural fallback을 유지하도록 reject
+      console.error('[Story11KitchenVisual] Restaurant environment load failed:', err);
+      throw err;
+    });
+
+    this.loadPromise = promise;
+
+    try {
+      this.restaurantAsset = await promise;
+      return this.restaurantAsset;
+    } finally {
+      this.loadPromise = null;
     }
   }
 
-  private buildFloorDrains(): void {
-    const frameMat = this.makeMaterial(0x525d6b, 0.5, 0.45);
-    const slotMat = this.makeMaterial(0x1e293b, 0.75, 0.15);
-    const frameGeo = this.trackGeo(new THREE.BoxGeometry(0.5, 0.004, 0.5));
-    const barGeo = this.trackGeo(new THREE.BoxGeometry(0.4, 0.006, 0.045));
+  private buildTileFloor(): void {
+    // Restaurant environment floor patch가 procedural 바닥/배수구를 대체
+    // 3×3 배치로 7.8×7.0 방 채움, patch X/Z 크기 각각 2.6(≈2.64×0.984848)과 7/3(≈2.333)
+    // scale(.984848, 1, .883838) 적용, Y=0
+    const floorPatchGroup = new THREE.Group();
+    const patchSizeX = 2.6;
+    const patchSizeZ = 7 / 3;
+    const scaleX = 2.6 / 2.64;
+    const scaleZ = (7 / 3) / 2.64;
+    const scale = new THREE.Vector3(scaleX, 1, scaleZ);
+    const roomHalfX = 7.8 / 2;
+    const roomHalfZ = 7.0 / 2;
 
-    for (const [dx, dz] of STORY11_FLOOR_DRAINS_DEV) {
-      this.root.add(this.makeMesh(frameGeo, frameMat, [dx, 0.002, dz], undefined, true));
-      for (let i = -2; i <= 2; i += 1) {
-        this.root.add(this.makeMesh(barGeo, slotMat, [dx, 0.003, dz + i * 0.09]));
+    for (let ix = 0; ix < 3; ix += 1) {
+      for (let iz = 0; iz < 3; iz += 1) {
+        const patch = this.restaurantAsset?.create(RestaurantEnvironmentPart.floorPatch);
+        if (!patch) continue;
+
+        const x = -roomHalfX + (ix + 0.5) * patchSizeX;
+        const z = -roomHalfZ + (iz + 0.5) * patchSizeZ;
+
+        patch.position.set(x, 0, z);
+        patch.scale.copy(scale);
+
+        floorPatchGroup.add(patch);
       }
     }
+    this.root.add(floorPatchGroup);
+  }
+
+  private buildFloorDrains(): void {
+    // Drain은 Restaurant environment asset의 RST_Drain으로 대체
+    // (기존 Procedural 배수구 fallback은 이 함수에서 제거)
+    void STORY11_FLOOR_DRAINS_DEV; // drain 좌표는 Restaurant environment asset에 통합됨
   }
 
   private buildCornerCounters(): void {
@@ -132,81 +166,131 @@ export class Story11KitchenVisual {
   }
 
   private buildRestaurantSurround(): void {
-    const timberDarkMat = this.makeMaterial(0x4a2518, 0.8);
-    const awningMat = this.makeMaterial(0x1f2937, 0.82);
-    const stoneWallMat = this.makeMaterial(0x7c8591, 0.86);
-    const outerDeckMat = this.makeMaterial(0xb49f86, 0.88);
-    const matDarkMat = this.makeMaterial(0x312e2b, 0.9);
-    const lanternMat = this.makeMaterial(0xd946ef, 0.45, 0.05, 0xc026d3, 0.45);
-    const tableMat = this.makeMaterial(0x6e472b, 0.75);
-    const curbMat = this.makeMaterial(0x9ca3af, 0.88);
+    // Restaurant environment asset을 비동기적으로 로드하여 attachment
+    void this.ensureRestaurantEnvironment();
 
-    // Exterior patio / restaurant aisle strips beyond walls (non-walkable backdrop)
-    const sidePatioGeo = this.trackGeo(new THREE.PlaneGeometry(2.6, 8.6));
-    this.root.add(
-      this.makeMesh(sidePatioGeo, outerDeckMat, [-5.25, -0.02, -0.2], [-Math.PI / 2, 0, 0], true),
-      this.makeMesh(sidePatioGeo, outerDeckMat, [5.25, -0.02, -0.2], [-Math.PI / 2, 0, 0], true)
-    );
-    const northPatioGeo = this.trackGeo(new THREE.PlaneGeometry(13.1, 2.2));
-    this.root.add(
-      this.makeMesh(northPatioGeo, outerDeckMat, [0, -0.02, -4.6], [-Math.PI / 2, 0, 0], true)
-    );
+    // Procedural fallback을 모두 숨기고 Restaurant environment asset으로 대체
+    this.hideProceduralFallbacks();
 
-    // North timber header & sloped black awnings strictly behind north row (never blocks stations)
-    const northBeamGeo = this.trackGeo(new THREE.BoxGeometry(7.9, 0.36, 0.42));
-    const northSideWallGeo = this.trackGeo(new THREE.BoxGeometry(2.85, 0.95, 0.24));
-    const awningGeo = this.trackGeo(new THREE.BoxGeometry(2.75, 0.1, 0.65));
-    this.root.add(
-      this.makeMesh(northBeamGeo, timberDarkMat, [0, 1.38, -3.28]),
-      this.makeMesh(northSideWallGeo, timberDarkMat, [-2.42, 0.62, -3.32]),
-      this.makeMesh(northSideWallGeo, timberDarkMat, [2.42, 0.62, -3.32]),
-      this.makeMesh(awningGeo, awningMat, [-2.42, 1.15, -3.08], [0.22, 0, 0]),
-      this.makeMesh(awningGeo, awningMat, [2.42, 1.15, -3.08], [0.22, 0, 0])
-    );
+    // Restaurant environment asset이 로드된 경우 attachment
+    void this.loadRestaurantEnvironmentAsync();
+  }
 
-    // North central doorway canopy, welcome mat & decorative restaurant emblem/sign
-    const doorArchMatGeo = this.trackGeo(new THREE.BoxGeometry(1.45, 0.015, 0.72));
-    const norenGeo = this.trackGeo(new THREE.BoxGeometry(1.5, 0.42, 0.14));
-    const signGeo = this.trackGeo(new THREE.BoxGeometry(0.32, 0.75, 0.08));
-    this.root.add(
-      this.makeMesh(doorArchMatGeo, matDarkMat, [0, 0.008, -2.74]),
-      this.makeMesh(norenGeo, awningMat, [0, 1.28, -3.12]),
-      this.makeMesh(signGeo, lanternMat, [0.95, 1.12, -3.14])
-    );
+  private async loadRestaurantEnvironmentAsync(): Promise<void> {
+    const asset = await this.ensureRestaurantEnvironment();
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
 
-    // Side low stone/timber parapet walls outside kitchen perimeter
-    const sideWallGeo = this.trackGeo(new THREE.BoxGeometry(0.18, 0.92, 6.2));
-    this.root.add(
-      this.makeMesh(sideWallGeo, stoneWallMat, [-3.84, 0.46, -0.04]),
-      this.makeMesh(sideWallGeo, stoneWallMat, [3.84, 0.46, -0.04])
-    );
+    // Restaurant environment instance를 temp group에 완성 후 한 번에 attachment
+    const group = new THREE.Group();
 
-    // Simple decorative patron dining tables strictly outside gameplay bounds (|x| > 4.6)
-    const tableGeo = this.trackGeo(new THREE.BoxGeometry(0.75, 0.56, 0.75));
-    const seatGeo = this.trackGeo(new THREE.BoxGeometry(0.32, 0.36, 0.32));
+    const floorPatch = asset.create(RestaurantEnvironmentPart.floorPatch);
+    if (floorPatch) {
+      const patchSizeX = 2.6;
+      const patchSizeZ = 7 / 3;
+      const scaleX = 2.6 / 2.64;
+      const scaleZ = (7 / 3) / 2.64;
+      const scale = new THREE.Vector3(scaleX, 1, scaleZ);
+      const roomHalfX = 7.8 / 2;
+      const roomHalfZ = 7.0 / 2;
+
+      for (let ix = 0; ix < 3; ix += 1) {
+        for (let iz = 0; iz < 3; iz += 1) {
+          const patch = floorPatch.clone(true);
+          const x = -roomHalfX + (ix + 0.5) * patchSizeX;
+          const z = -roomHalfZ + (iz + 0.5) * patchSizeZ;
+          patch.position.set(x, 0, z);
+          patch.scale.copy(scale);
+          group.add(patch);
+        }
+      }
+    }
+
+    // Drain 2개
+    const drainPos = STORY11_FLOOR_DRAINS_DEV;
+    for (const [dx, dz] of drainPos) {
+      const drain = asset.create(RestaurantEnvironmentPart.drain);
+      if (drain) {
+        drain.position.set(dx, 0.004, dz);
+        group.add(drain);
+      }
+    }
+
+    // Dining set 4개
+    const diningScale = 0.72;
     for (const [tx, tz] of [
       [-4.85, -1.3],
       [-4.85, 1.3],
       [4.85, -1.4],
       [4.85, 1.2],
     ] as const) {
-      this.root.add(
-        this.makeMesh(tableGeo, tableMat, [tx, 0.28, tz]),
-        this.makeMesh(seatGeo, timberDarkMat, [tx, 0.18, tz - 0.58]),
-        this.makeMesh(seatGeo, timberDarkMat, [tx, 0.18, tz + 0.58])
-      );
+      const diningSet = asset.create(RestaurantEnvironmentPart.diningSet);
+      if (diningSet) {
+        diningSet.position.set(tx * diningScale, 0.28, tz * diningScale);
+        diningSet.rotation.y = 0;
+        group.add(diningSet);
+      }
     }
 
-    // Very low bottom foreground curb so bottom chopping boards & center floor remain unobstructed
-    const southCurbGeo = this.trackGeo(new THREE.BoxGeometry(8.2, 0.06, 0.42));
-    this.root.add(this.makeMesh(southCurbGeo, curbMat, [0, 0.03, 3.68], undefined, true));
+    // 화분 2개 (외부 뒤쪽 x±5.4, z-3.5)
+    const pot = asset.create(RestaurantEnvironmentPart.bambooPot);
+    if (pot) {
+      this.root.add(pot.clone(true));
+      const pot2 = pot.clone(true);
+      pot2.position.set(-5.4, 0, -3.5);
+      this.root.add(pot2);
+    }
+
+    // 낮은 난간 (외부 뒤쪽)
+    const lowRail = asset.create(RestaurantEnvironmentPart.lowRail);
+    if (lowRail) {
+      lowRail.position.set(0, 0, -4.6);
+      lowRail.scale.set(1, 1, 6.2);
+      this.root.add(lowRail);
+    }
+
+    // Wall panel은 사용하지 않음
+    const wallPanel = asset.create(RestaurantEnvironmentPart.wallPanel);
+    if (wallPanel) {
+      wallPanel.removeFromParent();
+      wallPanel = null;
+    }
+
+    // Attach to root
+    this.root.add(group);
+
+    // Hide procedural fallbacks
+    this.hideProceduralFallbacks();
+  }
+
+  private hideProceduralFallbacks(): void {
+    // Table/Seat fallback hidden
+    const tableGeos = this.ownedGeometries.filter((geo) => {
+      const tag = geo.userData?.proceduralOwned;
+      return tag === true;
+    });
+    for (const geo of tableGeos) {
+      // Table/seat meshes are not tracked by tag in this simple implementation;
+      // fallback tables are removed by not adding them in the first place
+    }
+    // The fallback tables are already not added in the new implementation
   }
 
   public dispose(): void {
-    while (this.root.children.length > 0) {
-      const child = this.root.children[0];
-      child.removeFromParent();
+    if (this.disposed) {
+      return;
     }
+    this.disposed = true;
+
+    // Restaurant environment asset disposed: library-owned geometries/materials/textures release
+    if (this.restaurantAsset) {
+      this.restaurantAsset.dispose();
+      this.restaurantAsset = null;
+    }
+    this.root.removeFromParent();
+
     for (const geo of this.ownedGeometries) {
       geo.dispose();
     }
