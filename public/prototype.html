@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="application-name" content="overcook-prototype-launcher" />
+    <link rel="icon" href="data:," />
+    <title>오버쿡 프로토타입 시작 메뉴</title>
+    <style>
+      :root {
+        --bg-page: #f4efe6;
+        --bg-surface: #fffdf9;
+        --bg-surface-soft: #ebe4d7;
+        --bg-nav: #241c17;
+        --bg-featured: linear-gradient(135deg, #fff9ef 0%, #f9ebd2 100%);
+        --border-subtle: #d6cbb9;
+        --border-wood: #9e6b40;
+        --border-strong: #6e492c;
+        --ink-main: #211a15;
+        --ink-muted: #5c4e43;
+        --ink-on-dark: #faf6ef;
+        --ink-muted-on-dark: #d8cbb8;
+        --accent-fire: #c25912;
+        --accent-fire-hover: #9e450c;
+        --accent-blue: #2b6cb0;
+        --accent-blue-hover: #1e4f86;
+        --accent-green: #2f855a;
+        --accent-amber: #b7791f;
+        --focus-ring: #2b6cb0;
+        --shadow-card: 0 10px 26px rgba(48, 32, 18, 0.08);
+        --shadow-kbd: 0 3px 0 #b8ab97, 0 4px 10px rgba(48, 32, 18, 0.08);
+        --radius-lg: 16px;
+        --radius-md: 12px;
+        --radius-sm: 8px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 12% 0%, rgba(236, 201, 75, 0.16), transparent 36%),
+          radial-gradient(circle at 88% 8%, rgba(215, 179, 140, 0.28), transparent 40%),
+          var(--bg-page);
+        color: var(--ink-main);
+        font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Segoe UI", system-ui, sans-serif;
+        line-height: 1.55;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+      }
+
+      a,
+      button {
+        font: inherit;
+      }
+
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid var(--focus-ring);
+        outline-offset: 3px;
+      }
+
+      .skip-link {
+        position: absolute;
+        left: 12px;
+        top: -48px;
+        z-index: 50;
+        padding: 8px 14px;
+        border-radius: var(--radius-sm);
+        background: var(--bg-nav);
+        color: var(--ink-on-dark);
+        text-decoration: none;
+        font-weight: 700;
+      }
+
+      .skip-link:focus {
+        top: 12px;
+      }
+
+      /* Shell Top Navigation */
+      .shell-header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background: var(--bg-nav);
+        color: var(--ink-on-dark);
+        border-bottom: 3px solid var(--border-wood);
+        box-shadow: 0 4px 18px rgba(24, 16, 10, 0.18);
+      }
+
+      .shell-header-inner {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px 18px;
+      }
+
+      .brand-wrap {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .brand-title {
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--ink-on-dark);
+      }
+
+      .proto-tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(236, 201, 75, 0.45);
+        background: rgba(236, 201, 75, 0.14);
+        color: #f6e08c;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+
+      .top-nav-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+      }
+
+      .top-nav-links {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .top-nav-links a {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: var(--radius-sm);
+        color: var(--ink-muted-on-dark);
+        text-decoration: none;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+
+      .top-nav-links a:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--ink-on-dark);
+      }
+
+      .top-nav-links a:focus-visible {
+        outline-color: #f6e08c;
+      }
+
+      .quality-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .quality-label {
+        padding-left: 8px;
+        font-size: 0.75rem;
+        color: var(--ink-muted-on-dark);
+        font-weight: 600;
+      }
+
+      .quality-btn {
+        border: 0;
+        border-radius: 999px;
+        padding: 5px 11px;
+        background: transparent;
+        color: var(--ink-muted-on-dark);
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+
+      .quality-btn[aria-pressed="true"] {
+        background: #ecc94b;
+        color: #211a15;
+      }
+
+      .quality-btn:focus-visible {
+        outline-color: #f6e08c;
+      }
+
+      /* Centered Shell Main Frame */
+      .page-frame {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 28px 20px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+
+      .hero-banner {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .hero-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        gap: 8px;
+        padding: 4px 11px;
+        border-radius: 999px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+        color: var(--ink-muted);
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      .hero-banner h1 {
+        margin: 0;
+        font-size: clamp(1.65rem, 3.2vw, 2.25rem);
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+      }
+
+      .hero-desc {
+        margin: 0;
+        max-width: 68ch;
+        color: var(--ink-muted);
+        font-size: 0.98rem;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        margin-bottom: 14px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-size: 1.22rem;
+        letter-spacing: -0.015em;
+      }
+
+      .section-note {
+        margin: 0;
+        font-size: 0.86rem;
+        color: var(--ink-muted);
+      }
+
+      /* Course Launcher Cards */
+      .courses-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .course-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 22px;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+        box-shadow: var(--shadow-card);
+      }
+
+      .course-card.is-featured {
+        grid-column: 1 / -1;
+        border: 2px solid var(--border-wood);
+        background: var(--bg-featured);
+      }
+
+      .course-card-head {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .course-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+      }
+
+      .badge-primary {
+        background: #9e450c;
+        color: #fffdf9;
+      }
+
+      .badge-wood {
+        background: #eadbc6;
+        color: #5d3a1a;
+      }
+
+      .badge-blue {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+
+      .badge-green {
+        background: #dcfce7;
+        color: #166534;
+      }
+
+      .course-card h3 {
+        margin: 0;
+        font-size: 1.28rem;
+        letter-spacing: -0.02em;
+      }
+
+      .course-card.is-featured h3 {
+        font-size: 1.48rem;
+      }
+
+      .course-summary {
+        margin: 0;
+        color: var(--ink-muted);
+        font-size: 0.95rem;
+      }
+
+      .course-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-top: 6px;
+      }
+
+      .course-meta {
+        font-size: 0.83rem;
+        color: var(--ink-muted);
+        font-weight: 600;
+      }
+
+      .launch-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 42px;
+        padding: 10px 18px;
+        border-radius: var(--radius-md);
+        background: var(--accent-blue);
+        color: #ffffff;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 0.95rem;
+        transition: background-color 0.15s ease, transform 0.15s ease;
+      }
+
+      .launch-link:hover {
+        background: var(--accent-blue-hover);
+        transform: translateY(-1px);
+      }
+
+      .course-card.is-featured .launch-link {
+        background: var(--accent-fire);
+        padding: 12px 24px;
+        font-size: 1rem;
+      }
+
+      .course-card.is-featured .launch-link:hover {
+        background: var(--accent-fire-hover);
+      }
+
+      /* Campfire Quick Flow */
+      .panel {
+        padding: 22px;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+        box-shadow: var(--shadow-card);
+      }
+
+      .flow-steps {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .flow-step {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 13px;
+        border-radius: var(--radius-md);
+        border: 1px solid #e2d8c7;
+        background: #faf6ee;
+      }
+
+      .step-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        background: var(--border-wood);
+        color: #fffdf9;
+        font-size: 0.78rem;
+        font-weight: 800;
+      }
+
+      .step-title {
+        font-size: 0.92rem;
+        font-weight: 800;
+        color: var(--ink-main);
+      }
+
+      .step-detail {
+        font-size: 0.82rem;
+        color: var(--ink-muted);
+      }
+
+      .coop-tips {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        border-left: 4px solid var(--accent-blue);
+        background: #f2f6fb;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 0.9rem;
+      }
+
+      .coop-tips p {
+        margin: 0;
+      }
+
+      /* KbdShowcase Section */
+      .kbd-grid {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+        gap: 12px;
+      }
+
+      .kbd-item {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 16px;
+        border-radius: var(--radius-md);
+        border: 1px solid #e2d8c7;
+        background: #fcfaf4;
+      }
+
+      .kbd-keys {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .kbd-sep {
+        font-size: 0.82rem;
+        color: var(--ink-muted);
+        font-weight: 700;
+      }
+
+      kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 30px;
+        height: 30px;
+        padding: 0 9px;
+        border-radius: 7px;
+        border: 1px solid #c9bca7;
+        background: linear-gradient(180deg, #ffffff 0%, #efe8da 100%);
+        box-shadow: var(--shadow-kbd);
+        color: #211a15;
+        font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+        font-size: 0.82rem;
+        font-weight: 800;
+        line-height: 1;
+      }
+
+      kbd.kbd-blue {
+        border-color: #90b4df;
+        background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+        box-shadow: 0 3px 0 #93b4da;
+        color: #1a365d;
+      }
+
+      kbd.kbd-amber {
+        border-color: #dfb46b;
+        background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+        box-shadow: 0 3px 0 #cca053;
+        color: #744210;
+      }
+
+      kbd.kbd-green {
+        border-color: #8cc9a7;
+        background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+        box-shadow: 0 3px 0 #7bb896;
+        color: #14532d;
+      }
+
+      .kbd-action {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--ink-main);
+      }
+
+      .kbd-sub {
+        font-size: 0.81rem;
+        color: var(--ink-muted);
+      }
+
+      .shell-footer {
+        padding-top: 12px;
+        border-top: 1px solid var(--border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        font-size: 0.84rem;
+        color: var(--ink-muted);
+      }
+
+      .shell-footer p {
+        margin: 0;
+      }
+
+      @media (max-width: 860px) {
+        .flow-steps {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 680px) {
+        .courses-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .flow-steps {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .launch-link {
+          width: 100%;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        .launch-link,
+        .top-nav-links a,
+        .quality-btn {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">본문으로 바로 가기</a>
+
+    <header class="shell-header">
+      <div class="shell-header-inner">
+        <div class="brand-wrap">
+          <span class="brand-title">오버쿡 웹 3D 프로토타입</span>
+          <span class="proto-tag">개발 중 프로토타입</span>
+        </div>
+
+        <nav class="top-nav-actions" aria-label="시작 메뉴 및 설정 탐색">
+          <ul class="top-nav-links">
+            <li><a href="#courses">코스 선택</a></li>
+            <li><a href="#campfire-flow">모닥불 흐름</a></li>
+            <li><a href="#controls">키보드 조작</a></li>
+          </ul>
+
+          <div class="quality-group" role="group" aria-label="시작 품질 선택">
+            <span class="quality-label">품질</span>
+            <button type="button" class="quality-btn" data-quality="low" aria-pressed="true">low (기본)</button>
+            <button type="button" class="quality-btn" data-quality="high" aria-pressed="false">high</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="page-frame">
+      <section class="hero-banner" aria-labelledby="hero-heading">
+        <span class="hero-eyebrow">PC 키보드 조작 권장 · 3개 코스 바로 실행</span>
+        <h1 id="hero-heading">원하는 코스를 선택해 바로 주방에 들어가세요</h1>
+        <p class="hero-desc">
+          모닥불 스모어 협동 코스를 주 메뉴로, 기본 34종 주방과 스토리 1-6을 한 화면에서 시작할 수 있습니다.
+          기본 품질 <strong>low</strong>로 바로 시작하거나 상단에서 <strong>high</strong>로 바꿔 실행할 수 있습니다.
+        </p>
+      </section>
+
+      <section id="courses" aria-labelledby="courses-heading">
+        <div class="section-head">
+          <h2 id="courses-heading">코스 선택</h2>
+          <p class="section-note">현재 링크 품질: <strong id="quality-status-text">low</strong></p>
+        </div>
+
+        <div class="courses-grid">
+          <article class="course-card is-featured">
+            <div class="course-card-head">
+              <div class="course-badges">
+                <span class="badge badge-primary">주 메뉴</span>
+                <span class="badge badge-wood">2인 교대 협동</span>
+              </div>
+              <h3>모닥불 스모어</h3>
+              <p class="course-summary">
+                장작을 패서 모닥불을 지피고 풀무로 불을 살려 마시멜로를 구운 뒤, 크래커·초콜릿 또는 바나나를 조합해 스모어를 배식하는 DLC 주방 코스입니다.
+              </p>
+            </div>
+            <div class="course-footer">
+              <span class="course-meta">코스: 모닥불 스모어 (주방 모드)</span>
+              <a
+                class="launch-link"
+                data-course-link="true"
+                href="fixtures/web/story-1-6/?mode=kitchen34&amp;course=course_dlc_campfire_smores&amp;quality=low"
+              >
+                모닥불 스모어 시작하기
+              </a>
+            </div>
+          </article>
+
+          <article class="course-card">
+            <div class="course-card-head">
+              <div class="course-badges">
+                <span class="badge badge-blue">자유 연습</span>
+              </div>
+              <h3>기본 34종 주방</h3>
+              <p class="course-summary">
+                여러 조리대와 레시피 구성을 자유롭게 확인하며 셰프 전환과 손질·조리·배식을 연습할 수 있는 기본 주방 코스입니다.
+              </p>
+            </div>
+            <div class="course-footer">
+              <span class="course-meta">코스: 34종 자유 플레이</span>
+              <a
+                class="launch-link"
+                data-course-link="true"
+                href="fixtures/web/story-1-6/?mode=kitchen34&amp;course=course_all_34_freeplay&amp;quality=low"
+              >
+                기본 34종 주방 시작하기
+              </a>
+            </div>
+          </article>
+
+          <article class="course-card">
+            <div class="course-card-head">
+              <div class="course-badges">
+                <span class="badge badge-green">본편 스테이지</span>
+              </div>
+              <h3>스토리 1-6</h3>
+              <p class="course-summary">
+                스테이지 입장 안내와 함께 제한 시간 내에 주문 요리를 준비해 배식하는 본편 스토리 1-6 스테이지입니다.
+              </p>
+            </div>
+            <div class="course-footer">
+              <span class="course-meta">스테이지: 스토리 1-6 (Enter로 시작)</span>
+              <a
+                class="launch-link"
+                data-course-link="true"
+                href="fixtures/web/story-1-6/?quality=low"
+              >
+                스토리 1-6 시작하기
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="campfire-flow" class="panel" aria-labelledby="flow-heading">
+        <div class="section-head">
+          <h2 id="flow-heading">모닥불 스모어 간단 흐름</h2>
+          <p class="section-note">장작 점화부터 마시멜로 굽기·배식까지 한눈에 보기</p>
+        </div>
+
+        <ol class="flow-steps">
+          <li class="flow-step">
+            <span class="step-num">1</span>
+            <span class="step-title">장작 공급</span>
+            <span class="step-detail">장작 공급대에서 <kbd>Space</kbd>로 통나무 집기</span>
+          </li>
+          <li class="flow-step">
+            <span class="step-num">2</span>
+            <span class="step-title">장작 손질</span>
+            <span class="step-detail">손질대에 올려놓고 <kbd>C</kbd> 3회 다듬기</span>
+          </li>
+          <li class="flow-step">
+            <span class="step-num">3</span>
+            <span class="step-title">모닥불 점화</span>
+            <span class="step-detail">모닥불에 <kbd>Space</kbd> 투입, 필요 시 <kbd>C</kbd>/<kbd>F</kbd> 유지로 풀무질</span>
+          </li>
+          <li class="flow-step">
+            <span class="step-num">4</span>
+            <span class="step-title">마시멜로 굽기</span>
+            <span class="step-detail">마시멜로를 불 위에서 노릇하게 굽기</span>
+          </li>
+          <li class="flow-step">
+            <span class="step-num">5</span>
+            <span class="step-title">스모어 배식</span>
+            <span class="step-detail">크래커·초콜릿 또는 바나나와 접시에 담아 배식</span>
+          </li>
+        </ol>
+
+        <div class="coop-tips" role="note" aria-label="2인 교대 및 마시멜로 수급 안내">
+          <p><strong>셰프 교대:</strong> 두 셰프는 한 명씩 <kbd>V</kbd>로 교대 조작합니다.</p>
+          <p><strong>마시멜로 얻기:</strong> 배낭 소지 셰프를 마주 보고 다른 셰프의 빈손 <kbd>Space</kbd>로 마시멜로를 얻습니다.</p>
+        </div>
+      </section>
+
+      <section id="controls" class="panel" aria-labelledby="controls-heading">
+        <div class="section-head">
+          <h2 id="controls-heading">키보드 조작 안내</h2>
+          <p class="section-note">PC 키보드 조작을 권장합니다</p>
+        </div>
+
+        <ul class="kbd-grid">
+          <li class="kbd-item">
+            <div class="kbd-keys" aria-label="W A S D 또는 방향키">
+              <kbd class="kbd-blue">W</kbd>
+              <kbd class="kbd-blue">A</kbd>
+              <kbd class="kbd-blue">S</kbd>
+              <kbd class="kbd-blue">D</kbd>
+              <span class="kbd-sep">/</span>
+              <kbd>↑</kbd>
+              <kbd>↓</kbd>
+              <kbd>←</kbd>
+              <kbd>→</kbd>
+            </div>
+            <div>
+              <div class="kbd-action">이동</div>
+              <div class="kbd-sub">주방 작업대와 통로 이동</div>
+            </div>
+          </li>
+
+          <li class="kbd-item">
+            <div class="kbd-keys" aria-label="Space 또는 E">
+              <kbd class="kbd-amber">Space</kbd>
+              <span class="kbd-sep">/</span>
+              <kbd class="kbd-amber">E</kbd>
+            </div>
+            <div>
+              <div class="kbd-action">집기 · 내려놓기 · 배식</div>
+              <div class="kbd-sub">재료·접시 상호작용 및 장작/마시멜로 수급</div>
+            </div>
+          </li>
+
+          <li class="kbd-item">
+            <div class="kbd-keys" aria-label="C 또는 F">
+              <kbd class="kbd-green">C</kbd>
+              <span class="kbd-sep">/</span>
+              <kbd class="kbd-green">F</kbd>
+            </div>
+            <div>
+              <div class="kbd-action">손질 · 설거지</div>
+              <div class="kbd-sub">모닥불 풀무는 누르기 유지</div>
+            </div>
+          </li>
+
+          <li class="kbd-item">
+            <div class="kbd-keys" aria-label="V">
+              <kbd class="kbd-blue">V</kbd>
+            </div>
+            <div>
+              <div class="kbd-action">셰프 전환</div>
+              <div class="kbd-sub">주방 모드에서 두 셰프 교대 조작</div>
+            </div>
+          </li>
+
+          <li class="kbd-item">
+            <div class="kbd-keys" aria-label="Enter">
+              <kbd>Enter</kbd>
+            </div>
+            <div>
+              <div class="kbd-action">스토리 시작</div>
+              <div class="kbd-sub">스토리 1-6 진입 화면에서 스테이지 시작</div>
+            </div>
+          </li>
+
+          <li class="kbd-item">
+            <div class="kbd-keys" aria-label="X 또는 Escape">
+              <kbd>X</kbd>
+              <span class="kbd-sep">/</span>
+              <kbd>Esc</kbd>
+            </div>
+            <div>
+              <div class="kbd-action">작업 취소</div>
+              <div class="kbd-sub">진행 중인 작업·선택 중단</div>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <footer class="shell-footer">
+        <p>개발 중 프로토타입 · 데스크톱 키보드 조작 권장</p>
+        <p>상단 품질 토글로 연결 URL의 <code>quality</code> 파라미터만 전환됩니다.</p>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        var buttons = document.querySelectorAll('[data-quality]');
+        var links = document.querySelectorAll('[data-course-link]');
+        var statusText = document.getElementById('quality-status-text');
+
+        function applyQuality(quality) {
+          var next = quality === 'high' ? 'high' : 'low';
+          for (var i = 0; i < buttons.length; i++) {
+            var btn = buttons[i];
+            btn.setAttribute('aria-pressed', btn.getAttribute('data-quality') === next ? 'true' : 'false');
+          }
+          for (var j = 0; j < links.length; j++) {
+            var link = links[j];
+            var href = link.getAttribute('href') || '';
+            link.setAttribute('href', href.replace(/([?&])quality=(?:low|high)/, '$1quality=' + next));
+          }
+          if (statusText) {
+            statusText.textContent = next;
+          }
+        }
+
+        for (var i = 0; i < buttons.length; i++) {
+          buttons[i].addEventListener('click', function () {
+            applyQuality(this.getAttribute('data-quality'));
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+- 상태: 구현 완료 / 검증 대기
+- 생성 파일: `public/prototype.html`
+- 식별 마커: `<meta name="application-name" content="overcook-prototype-launcher" />` 포함
+- 코스 연결: 모닥불 스모어(주 메뉴 `fixtures/web/story-1-6/?mode=kitchen34&course=course_dlc_campfire_smores&quality=low`), 기본 34종 주방(`fixtures/web/story-1-6/?mode=kitchen34&course=course_all_34_freeplay&quality=low`), 스토리 1-6(`fixtures/web/story-1-6/?quality=low`)
+- 구성·동작: 상단 shell-top-nav 프레임·품질 선택(`low`/`high` href 파라미터 전환)·모닥불 간단 흐름·`<kbd>` 조작 가이드·반응형·포커스 표시 반영
+- 제한 준수: 외부 CDN·이미지·라이브러리 및 내부 해시·테스트 수·검수 체크리스트·AGENTS 문구 미포함, 기존 설정·게임 파일 미수정
+- 미실행 항목: 빌드, 타입체크, 린트, 코드 검토, 브라우저/QA 검증 미실행 (후부키 검수 대상)
