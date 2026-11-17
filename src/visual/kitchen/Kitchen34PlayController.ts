@@ -403,6 +403,47 @@ import {
 } from '../levels/Story33KitchenLayout';
 
 const STORY33_MOVING_ID_SET: ReadonlySet<string> = new Set(STORY33_MOVING_STATION_IDS);
+import {
+  STORY34_CHEF_COLLIDER_RADIUS_DEV,
+  STORY34_STATIC_OBSTACLES_DEV,
+  isStory34GroundItemSupported,
+  isStory34PointOnFloor,
+  isStory34PositionWalkable,
+  resolveStory34MovementInRegion,
+  sampleStory34FloorRegion,
+  story34FloorHeightAt
+} from '../levels/Story34FloorGeometry';
+import {
+  STORY34_COURSE_METADATA,
+  STORY34_COURSE_TITLE_KO,
+  STORY34_CRATE_INGREDIENTS,
+  STORY34_EXT_SLOT_DEV,
+  STORY34_EXTINGUISHER_STAND_XZ_DEV,
+  STORY34_STATION_REGION_BY_ID,
+  STORY34_STATIONS,
+  getStory34CourseSpawnPose
+} from '../levels/Story34KitchenCourse';
+import {
+  STORY34_CENTER_FLOOR_Y_DEV,
+  STORY34_COURSE_ID,
+  STORY34_EXTINGUISHER_STAND_ID,
+  STORY34_MOVEMENT_BOUNDS_DEV,
+  STORY34_PLATE_RETURN_ID,
+  STORY34_PORTALS_DEV,
+  STORY34_RECIPE_IDS,
+  STORY34_SERVING_STATION_ID,
+  STORY34_SINK_ID,
+  STORY34_VIEW_BOUNDS_DEV,
+  type Story34PortalId,
+  type Story34PortalPairId,
+  type Story34RegionId
+} from '../levels/Story34KitchenLayout';
+import {
+  Story34PortalTransit,
+  type Story34PortalActorPose,
+  type Story34PortalExitPose,
+  type Story34PortalTransfer
+} from '../levels/Story34PortalTransit';
 import type { StaticBoxXZ } from '../movement/MovementController';
 import {
   CHEF_FALL_CONFIG_DEV,
@@ -505,6 +546,8 @@ export interface Kitchen34CoursePreset {
   readonly story32Course?: boolean;
   /** Story 3-3 development recreation candidate: castle kitchen with two counter-rotating ingredient-crate rings. */
   readonly story33Course?: boolean;
+  /** Story 3-4 development recreation candidate: three disconnected regions with two bidirectional portal pairs. */
+  readonly story34Course?: boolean;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -772,6 +815,13 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     recipeIds: [...STORY33_RECIPE_IDS],
     crateIngredients: [...STORY33_CRATE_INGREDIENTS],
     story33Course: true
+  },
+  course_story_3_4_castle_portal_burger: {
+    id: STORY34_COURSE_ID,
+    labelKo: STORY34_COURSE_TITLE_KO,
+    recipeIds: [...STORY34_RECIPE_IDS],
+    crateIngredients: [...STORY34_CRATE_INGREDIENTS],
+    story34Course: true
   }
 };
 
@@ -894,6 +944,55 @@ export interface Kitchen34Story33Snapshot {
   readonly innerOrbitRadiusDev: number;
   readonly outerOrbitRadiusDev: number;
   readonly orbit: Story33OrbitSnapshot | null;
+  readonly movementBounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  };
+  readonly viewBounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  };
+  readonly extinguisher: KitchenExtinguisherSnapshot | null;
+  readonly layoutSource: 'development';
+}
+
+export interface Kitchen34Story34PortalEventSnapshot {
+  readonly outcome: 'committed' | 'rejected';
+  readonly actorId: string;
+  readonly fromPortalId: Story34PortalId;
+  readonly toPortalId: Story34PortalId;
+  readonly fromRegion: Story34RegionId;
+  readonly toRegion: Story34RegionId;
+  readonly pairId: Story34PortalPairId;
+  readonly exitPose: Story34PortalExitPose;
+  readonly simulationSeconds: number;
+}
+
+export interface Kitchen34Story34Snapshot {
+  readonly active: boolean;
+  readonly courseId: string;
+  readonly titleKo: string;
+  readonly recipeIds: readonly string[];
+  readonly requiresWashOnReturn: boolean;
+  readonly plateReturnStationId: string;
+  readonly servingStationId: string;
+  readonly sinkId: string;
+  readonly extinguisherStandId: string;
+  readonly extSlotDev: typeof STORY34_EXT_SLOT_DEV;
+  readonly courseSimulationSeconds: number;
+  readonly centerFloorYDev: number;
+  readonly heightStatus: typeof STORY34_COURSE_METADATA.heightStatus;
+  readonly actorRegions: Readonly<Record<string, Story34RegionId>>;
+  readonly portals: typeof STORY34_PORTALS_DEV;
+  readonly latestPortalEvent: Kitchen34Story34PortalEventSnapshot | null;
+  readonly portalEventsCount: number;
+  readonly recentPortalEvents: readonly Kitchen34Story34PortalEventSnapshot[];
   readonly movementBounds: {
     readonly minX: number;
     readonly maxX: number;
@@ -1196,6 +1295,7 @@ export interface Kitchen34PlaySnapshot {
   readonly story31: Kitchen34Story31Snapshot | null;
   readonly story32: Kitchen34Story32Snapshot | null;
   readonly story33: Kitchen34Story33Snapshot | null;
+  readonly story34: Kitchen34Story34Snapshot | null;
   /** Carryable fire extinguisher tool snapshot when enabled on the active course (Story 1-2 / 1-3 / 1-4 / 2-1 / 2-2 / 2-3). */
   readonly extinguisher: KitchenExtinguisherSnapshot | null;
 }
@@ -1408,6 +1508,15 @@ export class Kitchen34PlayController {
   private readonly story32PrevActorPoses = new Map<string, { readonly x: number; readonly z: number }>();
   private story33CourseActive = false;
   private story33Orbit: Story33IngredientOrbit | null = null;
+  private story34CourseActive = false;
+  private story34SimSec = 0;
+  private readonly story34PortalTransit = new Story34PortalTransit();
+  private readonly story34ActorRegions = new Map<string, Story34RegionId>();
+  private story34ExtinguisherRegion: Story34RegionId = 'left';
+  private story34RecentPortalEvents: Kitchen34Story34PortalEventSnapshot[] = [];
+  private story34PortalEventsTotal = 0;
+  private readonly story34PendingTransientCancels = new Set<string>();
+  private readonly story34FlightLaunchFloorY = new Map<string, number>();
   private story14CourseActive = false;
   private story14FloorConveyor: FloorConveyorMotion | null = null;
   private story21Motion: Story21RiverMotion | null = null;
@@ -1746,6 +1855,26 @@ export class Kitchen34PlayController {
       this.sceneView.setStory33OrbitSnapshot(this.story33Orbit.getSnapshot());
       this.sceneView.setStory33AtmosphereTime(this.runtimeSec);
     }
+    this.story34CourseActive = preset.story34Course === true;
+    this.story34SimSec = 0;
+    this.story34PortalTransit.reset();
+    this.story34ActorRegions.clear();
+    this.story34ExtinguisherRegion =
+      STORY34_STATION_REGION_BY_ID[STORY34_EXTINGUISHER_STAND_ID] ?? 'left';
+    this.story34RecentPortalEvents = [];
+    this.story34PortalEventsTotal = 0;
+    this.story34PendingTransientCancels.clear();
+    this.story34FlightLaunchFloorY.clear();
+    this.sceneView.setStory34CourseActive(this.story34CourseActive);
+    if (this.story34CourseActive) {
+      this.chefPoses.clear();
+      for (const actorId of this.actorRoster) {
+        const spawn = getStory34CourseSpawnPose(actorId);
+        const region = sampleStory34FloorRegion(spawn.x, spawn.z) ?? 'left';
+        this.story34ActorRegions.set(actorId, region);
+      }
+      this.sceneView.setStory34AtmosphereTime(this.story34SimSec);
+    }
     this.story26CourseActive = preset.story26Course === true;
     this.story26SimSec = 0;
     this.story26Yaw = getStory26TurntableSnapshot(0).yawRadians;
@@ -1835,6 +1964,12 @@ export class Kitchen34PlayController {
         STORY33_EXTINGUISHER_STAND_WORLD_POSE_DEV.x,
         STORY33_EXTINGUISHER_STAND_WORLD_POSE_DEV.z
       );
+    } else if (this.story34CourseActive) {
+      this.extinguisher.activate(
+        STORY34_EXTINGUISHER_STAND_ID,
+        STORY34_EXTINGUISHER_STAND_XZ_DEV[0],
+        STORY34_EXTINGUISHER_STAND_XZ_DEV[1]
+      );
     } else if (this.story26CourseActive) {
       this.extinguisher.activate(
         STORY26_EXTINGUISHER_STAND_ID,
@@ -1859,7 +1994,9 @@ export class Kitchen34PlayController {
       delete this.worldEntityPositions[key];
     }
 
-    const activeStations = preset.story33Course
+    const activeStations = preset.story34Course
+      ? STORY34_STATIONS
+      : preset.story33Course
       ? story33StationsWithOrbit(
           STORY33_STATIONS,
           this.story33Orbit?.getSnapshot() ?? getStory33OrbitSnapshot(0)
@@ -1920,7 +2057,8 @@ export class Kitchen34PlayController {
             preset.story26Course ||
             preset.story31Course ||
             preset.story32Course ||
-            preset.story33Course) &&
+            preset.story33Course ||
+            preset.story34Course) &&
           st.defaultCrateIngredientId
             ? st.defaultCrateIngredientId
             : preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -1980,7 +2118,9 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.story33Course
+    this.lastActionMessage = preset.story34Course
+      ? `코스 전환: ${preset.labelKo} (개발 배치 · 좌/우 외곽 Y0 + 중앙 Y0.7 분리 구역 · 청록/보라 양방향 포털 2쌍 · 버거 4종 · 더러운 접시 반환/세척 · 치수/높이 _DEV)`
+      : preset.story33Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 중앙 접시/4방 작업대 고정 + 내/외측 역방향 회전 재료 상자 4개 · 치즈/페페로니 피자 · 더러운 접시 반환/세척 · 치수/주기 _DEV)`
       : preset.story32Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 좌/중앙/우 고정 3섬 + 교대 돌다리 · 북측 양방향 포털 · 무세척 보라 패드 접시 반환 · 치수/주기/안전복귀 _DEV)`
@@ -2081,7 +2221,9 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.story33CourseActive
+    const candidates = this.story34CourseActive
+      ? STORY34_STATIONS
+      : this.story33CourseActive
       ? story33StationsWithOrbit(
           STORY33_STATIONS,
           this.story33Orbit?.getSnapshot() ?? getStory33OrbitSnapshot(0)
@@ -2122,12 +2264,19 @@ export class Kitchen34PlayController {
               : this.campfireFuel
                 ? [...KITCHEN34_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
                 : KITCHEN34_INTERACTIVE_STATIONS;
-    const chefFloorY = this.courseFloorSpec ? this.getCourseFloorHeight(chefX, chefZ) : 0;
+    const chefFloorY = this.story34CourseActive
+      ? this.getCourseFloorHeightFor(this.actorId, chefX, chefZ)
+      : this.courseFloorSpec
+        ? this.getCourseFloorHeight(chefX, chefZ)
+        : 0;
+    const actorRegion = this.story34CourseActive ? this.getStory34ActorRegion(this.actorId) : null;
     for (const s of candidates) {
+      if (actorRegion !== null && STORY34_STATION_REGION_BY_ID[s.stationId] !== actorRegion) continue;
       const dx = s.position[0] - chefX;
       const dz = s.position[2] - chefZ;
       if (Math.hypot(dx, dz) > maxDist) continue;
       // Elevated courses: a station on another level is out of reach regardless of XZ distance.
+      if (this.story34CourseActive && Math.abs(s.position[1] - chefFloorY) > 0.25) continue;
       if (this.courseFloorSpec && !isStory31StationReachable(chefFloorY, s.position[1])) continue;
       const score = this.directionScore(dx, dz, fwdX, fwdZ);
       if (score < bestScore) {
@@ -2245,6 +2394,9 @@ export class Kitchen34PlayController {
       return { ok: false, message: this.lastActionMessage };
     }
 
+    const launchFloorY = this.story34CourseActive
+      ? this.getCourseFloorHeightFor(this.actorId, chefX, chefZ)
+      : 0;
     this.ingredientFlight.launch({
       entityId: res.entityId,
       ingredientId: res.ingredientId,
@@ -2255,6 +2407,9 @@ export class Kitchen34PlayController {
       originZ: chefZ,
       yawRad
     });
+    if (this.story34CourseActive) {
+      this.story34FlightLaunchFloorY.set(res.entityId, launchFloorY);
+    }
     this.syncWorldEntityPositions();
     this.lastActionMessage = `${ingredientLabel(res.ingredientId)} 던짐!`;
     return { ok: true, message: this.lastActionMessage };
@@ -2270,12 +2425,38 @@ export class Kitchen34PlayController {
     runtime: ReturnType<KitchenSimulation['getRuntimeEntitiesSnapshot']>,
     handFull: boolean
   ): { readonly ok: boolean; readonly action: string; readonly message: string } | null {
-    const floorHit = this.ingredientFlight.findNearestFloorItem(
+    const floorHitRaw = this.ingredientFlight.findNearestFloorItem(
       chefX,
       chefZ,
       yawRad,
       FLOOR_PICKUP_REACH_DEV
     );
+    const floorHit = (() => {
+      if (!this.story34CourseActive) return floorHitRaw;
+      const actorRegion = this.getStory34ActorRegion(this.actorId);
+      const fwdX = Math.sin(yawRad);
+      const fwdZ = Math.cos(yawRad);
+      let best: {
+        readonly item: (typeof floorHitRaw extends null ? never : NonNullable<typeof floorHitRaw>['item']);
+        readonly distance: number;
+        readonly score: number;
+      } | null = null;
+      for (const item of this.ingredientFlight.getFloorItems()) {
+        if (sampleStory34FloorRegion(item.worldX, item.worldZ) !== actorRegion) continue;
+        const worldY = this.worldEntityPositions[item.entityId]?.[1] ?? item.worldY;
+        if (!isStory34GroundItemSupported(item.worldX, worldY, item.worldZ, actorRegion)) continue;
+        const dx = item.worldX - chefX;
+        const dz = item.worldZ - chefZ;
+        const dist = Math.hypot(dx, dz);
+        if (dist > FLOOR_PICKUP_REACH_DEV) continue;
+        const dot = dist > 1e-4 ? (dx * fwdX + dz * fwdZ) / dist : 1;
+        const score = dist + (1 - dot) * 0.14;
+        if (!best || score < best.score) {
+          best = { item, distance: dist, score };
+        }
+      }
+      return best;
+    })();
     if (!floorHit) return null;
 
     if (handFull) {
@@ -2365,7 +2546,7 @@ export class Kitchen34PlayController {
     const obstacles = this.getCourseObstacles();
     const isSafe = (x: number, z: number): boolean => {
       if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
-      if (!this.isCoursePositionWalkable(x, z)) return false;
+      if (!this.isCoursePositionWalkableFor(this.actorId, x, z)) return false;
       for (const box of obstacles) {
         if (
           x >= box.minX - 0.24 &&
@@ -2414,7 +2595,9 @@ export class Kitchen34PlayController {
     if (burningByStation.size === 0) return null;
 
     let best: { station: Kitchen34StationPlacement; containerId: string; distance: number; score: number } | null = null;
+    const burningRegion = this.story34CourseActive ? this.getStory34ActorRegion(this.actorId) : null;
     for (const [stationId, containerId] of burningByStation.entries()) {
+      if (burningRegion !== null && STORY34_STATION_REGION_BY_ID[stationId] !== burningRegion) continue;
       const st = this.activeStationMap.get(stationId);
       if (!st) continue;
       const dx = st.position[0] - chefX;
@@ -2449,7 +2632,10 @@ export class Kitchen34PlayController {
     const standDx = homeStand.x - chefX;
     const standDz = homeStand.z - chefZ;
     const standDist = Math.hypot(standDx, standDz);
+    const actorRegion = this.story34CourseActive ? this.getStory34ActorRegion(this.actorId) : null;
     const standWinning =
+      (actorRegion === null ||
+        STORY34_STATION_REGION_BY_ID[homeStand.stationId] === actorRegion) &&
       standDist <= 1.65 &&
       (!target ||
         this.directionScore(standDx, standDz, fwdX, fwdZ) <=
@@ -2458,6 +2644,10 @@ export class Kitchen34PlayController {
     if (holdingExtinguisher) {
       if (standWinning) {
         this.extinguisher.placeOnStand();
+        if (this.story34CourseActive) {
+          this.story34ExtinguisherRegion =
+            STORY34_STATION_REGION_BY_ID[homeStand.stationId] ?? 'left';
+        }
         this.lastActionMessage = '소화기를 받침대에 내려놓았습니다.';
         return { ok: true, action: 'extinguisher_place_stand', message: this.lastActionMessage };
       }
@@ -2471,6 +2661,10 @@ export class Kitchen34PlayController {
             return { ok: false, action: 'extinguisher_place_rejected', message: this.lastActionMessage };
           }
           this.extinguisher.placeOnStation(target.stationId);
+          if (this.story34CourseActive) {
+            this.story34ExtinguisherRegion =
+              STORY34_STATION_REGION_BY_ID[target.stationId] ?? actorRegion ?? 'left';
+          }
           this.lastActionMessage = `${target.labelKo}에 소화기를 내려놓았습니다.`;
           return { ok: true, action: 'extinguisher_place_station', message: this.lastActionMessage };
         }
@@ -2486,6 +2680,9 @@ export class Kitchen34PlayController {
       }
       const [dropX, dropZ] = this.resolveSafeExtinguisherDropXZ(chefX, chefZ, yawRad);
       this.extinguisher.placeOnFloor(dropX, dropZ, yawRad);
+      if (this.story34CourseActive && actorRegion) {
+        this.story34ExtinguisherRegion = actorRegion;
+      }
       this.lastActionMessage = '바닥에 소화기를 내려놓았습니다 (Space로 다시 집기).';
       return { ok: true, action: 'extinguisher_drop_floor', message: this.lastActionMessage };
     }
@@ -2510,7 +2707,7 @@ export class Kitchen34PlayController {
       return { ok: true, action: 'extinguisher_pick_up', message: this.lastActionMessage };
     }
 
-    if (owner.kind === 'floor') {
+    if (owner.kind === 'floor' && (!actorRegion || this.story34ExtinguisherRegion === actorRegion)) {
       const fdx = owner.x - chefX;
       const fdz = owner.z - chefZ;
       const fDist = Math.hypot(fdx, fdz);
@@ -3235,6 +3432,7 @@ export class Kitchen34PlayController {
       this.advanceStory31Course(dtSec);
       this.advanceStory32Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory33Course(dtSec, chefX, chefZ, yawRad);
+      this.advanceStory34Course(dtSec, chefX, chefZ, yawRad);
       const effectivePose = this.chefPoses.get(this.actorId);
       const nextX = effectivePose ? effectivePose.x : chefX;
       const nextZ = effectivePose ? effectivePose.z : chefZ;
@@ -3252,7 +3450,8 @@ export class Kitchen34PlayController {
       this.story26CourseActive ||
       this.story31CourseActive ||
       this.story32CourseActive ||
-      this.story33CourseActive
+      this.story33CourseActive ||
+      this.story34CourseActive
     ) {
       this.pendingRiderPoses = [];
     }
@@ -3294,6 +3493,7 @@ export class Kitchen34PlayController {
       this.advanceStory31Course(dtSec);
       this.advanceStory32Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory33Course(dtSec, chefX, chefZ, yawRad);
+      this.advanceStory34Course(dtSec, chefX, chefZ, yawRad);
       const activePose = this.chefPoses.get(this.actorId);
       if (
         (this.islandRotation ||
@@ -3306,7 +3506,8 @@ export class Kitchen34PlayController {
           this.story26CourseActive ||
           this.story31CourseActive ||
           this.story32CourseActive ||
-          this.story33CourseActive) &&
+          this.story33CourseActive ||
+          this.story34CourseActive) &&
         activePose
       ) {
         effX = activePose.x;
@@ -3335,7 +3536,8 @@ export class Kitchen34PlayController {
       this.story26CourseActive ||
       this.story31CourseActive ||
       this.story32CourseActive ||
-      this.story33CourseActive
+      this.story33CourseActive ||
+      this.story34CourseActive
     ) {
       this.pendingRiderPoses = [];
     }
@@ -3418,8 +3620,182 @@ export class Kitchen34PlayController {
     if (this.story31CourseActive) this.sceneView.setStory31AtmosphereTime(this.runtimeSec);
     if (this.story32CourseActive) this.sceneView.setStory32AtmosphereTime(this.runtimeSec);
     if (this.story33CourseActive) this.sceneView.setStory33AtmosphereTime(this.runtimeSec);
+    if (this.story34CourseActive) this.sceneView.setStory34AtmosphereTime(this.story34SimSec);
     if (!this.story24CourseActive) return;
     this.sceneView.setStory24AtmosphereTime(this.runtimeSec);
+  }
+
+  private getStory34ActorRegion(actorId: string): Story34RegionId {
+    const known = this.story34ActorRegions.get(actorId);
+    if (known) return known;
+    const pose = this.chefPoses.get(actorId);
+    if (pose) {
+      const sampled = sampleStory34FloorRegion(pose.x, pose.z);
+      if (sampled) {
+        this.story34ActorRegions.set(actorId, sampled);
+        return sampled;
+      }
+    }
+    const spawn = getStory34CourseSpawnPose(actorId);
+    const fallback = sampleStory34FloorRegion(spawn.x, spawn.z) ?? 'left';
+    this.story34ActorRegions.set(actorId, fallback);
+    return fallback;
+  }
+
+  private recordStory34PortalEvent(
+    outcome: 'committed' | 'rejected',
+    transfer: Story34PortalTransfer
+  ): void {
+    const entry: Kitchen34Story34PortalEventSnapshot = {
+      outcome,
+      actorId: transfer.actorId,
+      fromPortalId: transfer.fromPortalId,
+      toPortalId: transfer.toPortalId,
+      fromRegion: transfer.fromRegion,
+      toRegion: transfer.toRegion,
+      pairId: transfer.pairId,
+      exitPose: transfer.exitPose,
+      simulationSeconds: this.story34SimSec
+    };
+    this.story34RecentPortalEvents = [...this.story34RecentPortalEvents, entry].slice(-12);
+    this.story34PortalEventsTotal += 1;
+  }
+
+  private canStory34ExitTo(
+    actorId: string,
+    toRegion: Story34RegionId,
+    exitPose: Story34PortalExitPose,
+    posesByActor: ReadonlyMap<string, IslandPlanarPose>,
+    reservedExits: ReadonlyArray<{ readonly region: Story34RegionId; readonly x: number; readonly z: number }>
+  ): boolean {
+    if (!isStory34PositionWalkable(exitPose.x, exitPose.z, toRegion, STORY34_CHEF_COLLIDER_RADIUS_DEV)) {
+      return false;
+    }
+    const r = STORY34_CHEF_COLLIDER_RADIUS_DEV;
+    for (const box of STORY34_STATIC_OBSTACLES_DEV) {
+      const cx = Math.max(box.minX, Math.min(box.maxX, exitPose.x));
+      const cz = Math.max(box.minZ, Math.min(box.maxZ, exitPose.z));
+      if (Math.hypot(exitPose.x - cx, exitPose.z - cz) < r - 1e-4) {
+        return false;
+      }
+    }
+    for (const [otherId, otherPose] of posesByActor.entries()) {
+      if (otherId === actorId) continue;
+      if (this.getStory34ActorRegion(otherId) !== toRegion) continue;
+      if (Math.hypot(otherPose.x - exitPose.x, otherPose.z - exitPose.z) < 0.65) {
+        return false;
+      }
+    }
+    for (const reserved of reservedExits) {
+      if (reserved.region !== toRegion) continue;
+      if (Math.hypot(reserved.x - exitPose.x, reserved.z - exitPose.z) < 0.65) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private cancelActorTransientWorkOnPortalTransit(actorId: string): void {
+    const hold = this.workHoldOf(actorId);
+    hold.held = false;
+    hold.latchedSessionId = hold.sessionId;
+    if (actorId === this.activeActorId) {
+      this.latchBellowsInput();
+    }
+    if (this.bellowsHolderActorId === actorId) {
+      this.bellows.end(this.runtimeSec, 'input_cancelled');
+    }
+    if (this.extinguisher.getHolderActorId() === actorId && this.extinguisher.isSpraying()) {
+      this.extinguisher.endSpray('input_cancelled');
+    }
+    this.story34PendingTransientCancels.add(actorId);
+  }
+
+  /** Host drains this after `tick`/`applyPlatformRiderPoses` to cancel dashes/work clips on teleported chefs. */
+  public consumeStory34TransientCancelActorIds(): readonly string[] {
+    if (this.story34PendingTransientCancels.size === 0) return [];
+    const ids = [...this.story34PendingTransientCancels];
+    this.story34PendingTransientCancels.clear();
+    return ids;
+  }
+
+  /**
+   * Story 3-4: advances course simulation clock and checks bidirectional portal transfers across
+   * the three disconnected kitchen regions (`left`, `center` at y=0.7, `right`), preserving held
+   * items while rejecting blocked destinations and cancelling transient work/dash on commit.
+   */
+  private advanceStory34Course(
+    dtSec: number,
+    activeX?: number,
+    activeZ?: number,
+    activeYaw?: number
+  ): void {
+    if (!this.story34CourseActive || !Number.isFinite(dtSec) || dtSec <= 0) {
+      return;
+    }
+
+    this.story34SimSec += dtSec;
+    this.sceneView.setStory34AtmosphereTime(this.story34SimSec);
+
+    const posesByActor = new Map<string, IslandPlanarPose>();
+    const portalInputs: Story34PortalActorPose[] = [];
+    for (const actorId of this.actorRoster) {
+      const recorded = this.chefPoses.get(actorId);
+      let pose: IslandPlanarPose;
+      if (recorded && Number.isFinite(recorded.x) && Number.isFinite(recorded.z)) {
+        pose = { x: recorded.x, z: recorded.z, yaw: recorded.yaw };
+      } else if (
+        actorId === this.actorId &&
+        activeX !== undefined &&
+        activeZ !== undefined &&
+        Number.isFinite(activeX) &&
+        Number.isFinite(activeZ)
+      ) {
+        pose = { x: activeX, z: activeZ, yaw: activeYaw ?? 0 };
+      } else {
+        const spawn = getStory34CourseSpawnPose(actorId);
+        pose = { x: spawn.x, z: spawn.z, yaw: spawn.yaw };
+      }
+      posesByActor.set(actorId, pose);
+      const region = this.getStory34ActorRegion(actorId);
+      const feetY = story34FloorHeightAt(pose.x, pose.z, region) ?? (region === 'center' ? STORY34_CENTER_FLOOR_Y_DEV : 0);
+      portalInputs.push({ actorId, x: pose.x, y: feetY, z: pose.z });
+    }
+
+    const proposals = this.story34PortalTransit.update(dtSec, portalInputs);
+    const movedPoses = new Map<string, IslandRiderPose>();
+    const reservedExits: { readonly region: Story34RegionId; readonly x: number; readonly z: number }[] = [];
+
+    for (const proposal of proposals) {
+      if (!this.canStory34ExitTo(proposal.actorId, proposal.toRegion, proposal.exitPose, posesByActor, reservedExits)) {
+        this.story34PortalTransit.reject(proposal);
+        this.recordStory34PortalEvent('rejected', proposal);
+        this.lastActionMessage = '반대편 포털 출구가 막혀 이동할 수 없습니다.';
+        continue;
+      }
+      if (!this.story34PortalTransit.commit(proposal)) continue;
+
+      this.story34ActorRegions.set(proposal.actorId, proposal.toRegion);
+      const landed: IslandPlanarPose = {
+        x: proposal.exitPose.x,
+        z: proposal.exitPose.z,
+        yaw: proposal.exitPose.yaw
+      };
+      posesByActor.set(proposal.actorId, landed);
+      this.chefPoses.set(proposal.actorId, landed);
+      reservedExits.push({ region: proposal.toRegion, x: landed.x, z: landed.z });
+      movedPoses.set(proposal.actorId, { actorId: proposal.actorId, ...landed });
+      this.cancelActorTransientWorkOnPortalTransit(proposal.actorId);
+      if (this.extinguisher.getHolderActorId() === proposal.actorId) {
+        this.story34ExtinguisherRegion = proposal.toRegion;
+      }
+      this.sceneView.flashStory34Portal(proposal.fromPortalId, this.story34SimSec);
+      this.sceneView.flashStory34Portal(proposal.toPortalId, this.story34SimSec);
+      this.recordStory34PortalEvent('committed', proposal);
+      this.lastActionMessage = `${proposal.actorId} 포털 이동 (${proposal.fromRegion} -> ${proposal.toRegion} · 소지 물품 유지)`;
+    }
+
+    this.pendingRiderPoses = [...movedPoses.values()];
   }
 
   private getStory32BridgeWalkability(): Story32BridgeWalkability {
@@ -4006,9 +4382,17 @@ export class Kitchen34PlayController {
     for (const key of Object.keys(this.worldEntityPositions)) {
       if (!(key in next)) {
         delete this.worldEntityPositions[key];
+        this.story34FlightLaunchFloorY.delete(key);
       }
     }
     for (const [id, pos] of Object.entries(next)) {
+      if (this.story34CourseActive) {
+        const floorOffset = this.ingredientFlight.hasFloorItem(id)
+          ? 0
+          : this.story34FlightLaunchFloorY.get(id) ?? this.getCourseFloorHeight(pos[0], pos[2]);
+        this.worldEntityPositions[id] = [pos[0], pos[1] + floorOffset, pos[2]];
+        continue;
+      }
       // Flight/floor heights are relative to the local floor; elevated courses add that floor.
       this.worldEntityPositions[id] = this.courseFloorSpec
         ? [pos[0], pos[1] + this.getCourseFloorHeight(pos[0], pos[2]), pos[2]]
@@ -4045,6 +4429,11 @@ export class Kitchen34PlayController {
   }
 
   private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.story34CourseActive) {
+      return isStory34PointOnFloor(x, z)
+        ? { walkable: true, platform: null }
+        : { walkable: false, hazardKind: 'water' };
+    }
     if (this.story33CourseActive) {
       return isStory33PointOnFloor(x, z)
         ? { walkable: true, platform: null }
@@ -4160,13 +4549,16 @@ export class Kitchen34PlayController {
     const boxes: FlightBoxObstacle[] = [];
     for (const st of this.activeStationMap.values()) {
       const halfX =
-        st.stationId === 's21_serving' || st.stationId === 's23_sink'
+        st.stationId === 's21_serving' ||
+        st.stationId === 's23_sink' ||
+        st.stationId === STORY34_SERVING_STATION_ID
           ? 0.65
           : THROW_STATION_HIT_HALF_XZ_DEV;
       const halfZ =
         st.stationId === 's22_serving' ||
         st.stationId === 's23_serving' ||
-        st.stationId === 's32_serving'
+        st.stationId === 's32_serving' ||
+        st.stationId === STORY34_SINK_ID
           ? 0.65
           : THROW_STATION_HIT_HALF_XZ_DEV;
       boxes.push({
@@ -4176,7 +4568,10 @@ export class Kitchen34PlayController {
         maxX: st.position[0] + halfX,
         minZ: st.position[2] - halfZ,
         maxZ: st.position[2] + halfZ,
-        topY: this.courseFloorSpec ? st.workPoint[1] - st.position[1] : st.workPoint[1],
+        topY:
+          this.courseFloorSpec || this.story34CourseActive
+            ? st.workPoint[1] - st.position[1]
+            : st.workPoint[1],
         allowTopLanding: !SHUTTLE_ALL_BELT_ENDPOINT_IDS.has(st.stationId)
       });
     }
@@ -4250,7 +4645,8 @@ export class Kitchen34PlayController {
       this.story25CourseActive ||
       this.story26CourseActive ||
       this.story32CourseActive ||
-      this.story33CourseActive
+      this.story33CourseActive ||
+      this.story34CourseActive
         ? null
         : this.story31CourseActive
           ? STORY31_MOVEMENT_BOUNDS_DEV
@@ -4312,6 +4708,9 @@ export class Kitchen34PlayController {
     });
 
     for (const ev of events) {
+      if (this.story34CourseActive) {
+        this.story34FlightLaunchFloorY.delete(ev.entityId);
+      }
       if (ev.kind === 'caught') {
         this.lastActionMessage = `${ev.actorId}가 날아온 ${ingredientLabel(ev.ingredientId)}을(를) 받았습니다!`;
       } else if (ev.kind === 'landed_station') {
@@ -4319,6 +4718,13 @@ export class Kitchen34PlayController {
           ? `${ingredientLabel(ev.ingredientId)}이(가) 용기에 착지해 투입됐습니다.`
           : `${ingredientLabel(ev.ingredientId)}이(가) 작업대에 착지했습니다.`;
       } else if (ev.kind === 'landed_floor') {
+        if (this.story34CourseActive) {
+          const landedItem = this.ingredientFlight.getFloorItems().find((i) => i.entityId === ev.entityId);
+          if (landedItem) {
+            const floorY = story34FloorHeightAt(ev.x, ev.z) ?? 0;
+            landedItem.worldY = floorY + 0.06;
+          }
+        }
         this.lastActionMessage = `${ingredientLabel(ev.ingredientId)}이(가) 바닥에 떨어졌습니다 (빈 손 Space로 회수).`;
       } else if (ev.kind === 'lost') {
         this.simulation.loseWorldIngredient(ev.entityId, ev.hazardKind);
@@ -4542,6 +4948,9 @@ export class Kitchen34PlayController {
 
   /** Extra movement colliders for the active course (Story 1-1..2-3, island, shuttle, or campfire). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.story34CourseActive) {
+      return STORY34_STATIC_OBSTACLES_DEV;
+    }
     if (this.story33CourseActive) {
       return story33AllObstacles(this.story33Orbit?.getSnapshot() ?? getStory33OrbitSnapshot(0));
     }
@@ -4625,6 +5034,7 @@ export class Kitchen34PlayController {
       this.story31CourseActive ||
       this.story32CourseActive ||
       this.story33CourseActive ||
+      this.story34CourseActive ||
       this.story21Motion !== null ||
       this.story22Motion !== null ||
       this.story23Motion !== null ||
@@ -4648,16 +5058,31 @@ export class Kitchen34PlayController {
 
   /** True when the active course has more than one floor height (hosts lift chefs to it). */
   public hasCourseElevation(): boolean {
-    return this.courseFloorSpec !== null;
+    return this.courseFloorSpec !== null || this.story34CourseActive;
   }
 
   /** Floor height under (x, z) for the active course; 0 for flat courses and off-floor points. */
   public getCourseFloorHeight(x: number, z: number): number {
+    if (this.story34CourseActive) {
+      return story34FloorHeightAt(x, z) ?? 0;
+    }
     if (!this.courseFloorSpec) return 0;
     return story31FloorHeightAt(this.courseFloorSpec, x, z) ?? 0;
   }
 
+  /** Per-actor floor height so Story 3-4 never crosses between region floor levels without a portal. */
+  public getCourseFloorHeightFor(actorId: string, x: number, z: number): number {
+    if (this.story34CourseActive) {
+      const region = this.getStory34ActorRegion(actorId);
+      return story34FloorHeightAt(x, z, region) ?? (region === 'center' ? STORY34_CENTER_FLOOR_Y_DEV : 0);
+    }
+    return this.getCourseFloorHeight(x, z);
+  }
+
   public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.story34CourseActive) {
+      return this.isCoursePositionWalkableFor(this.actorId, x, z);
+    }
     if (this.story33CourseActive) {
       return isStory33PositionWalkable(x, z);
     }
@@ -4711,6 +5136,40 @@ export class Kitchen34PlayController {
     return true;
   }
 
+  /** Per-actor course walkability so Story 3-4 chefs stay inside their logical region. */
+  public isCoursePositionWalkableFor(actorId: string, x: number, z: number): boolean {
+    if (this.story34CourseActive) {
+      return isStory34PositionWalkable(x, z, this.getStory34ActorRegion(actorId));
+    }
+    return this.isCoursePositionWalkable(x, z);
+  }
+
+  /** Clamps planar motion in Story 3-4 within the actor's active region; pass-through otherwise. */
+  public resolveCourseMovementForActor(
+    actorId: string,
+    currentX: number,
+    currentZ: number,
+    desiredX: number,
+    desiredZ: number
+  ): readonly [number, number] {
+    if (!this.story34CourseActive) {
+      return [desiredX, desiredZ];
+    }
+    const region = this.getStory34ActorRegion(actorId);
+    const resolved = resolveStory34MovementInRegion(
+      { x: currentX, z: currentZ },
+      { x: desiredX, z: desiredZ },
+      region
+    );
+    return [resolved.x, resolved.z];
+  }
+
+  /** True when two actors can physically collide (false across separated Story 3-4 regions). */
+  public areActorsInSameCourseRegion(actorIdA: string, actorIdB: string): boolean {
+    if (!this.story34CourseActive) return true;
+    return this.getStory34ActorRegion(actorIdA) === this.getStory34ActorRegion(actorIdB);
+  }
+
   public consumePlatformRiderPoses(): readonly IslandRiderPose[] {
     const poses = this.pendingRiderPoses;
     this.pendingRiderPoses = [];
@@ -4722,6 +5181,10 @@ export class Kitchen34PlayController {
   }
 
   public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.story34CourseActive) {
+      const pose = getStory34CourseSpawnPose(actorId);
+      return { x: pose.x, z: pose.z, yaw: pose.yaw };
+    }
     if (this.story33CourseActive) {
       return resolveStory25SpawnPose(actorId, (index) => {
         const pose = getStory33SpawnForIndex(index);
@@ -4786,6 +5249,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story34CourseActive) {
+      return { ...STORY34_MOVEMENT_BOUNDS_DEV };
+    }
     if (this.story33CourseActive) {
       return { ...STORY33_MOVEMENT_BOUNDS_DEV };
     }
@@ -4827,6 +5293,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story34CourseActive) {
+      return { ...STORY34_VIEW_BOUNDS_DEV };
+    }
     if (this.story33CourseActive) {
       return { ...STORY33_VIEW_BOUNDS_DEV };
     }
@@ -4955,6 +5424,44 @@ export class Kitchen34PlayController {
       orbit: this.story33Orbit?.getSnapshot() ?? null,
       movementBounds: { ...STORY33_MOVEMENT_BOUNDS_DEV },
       viewBounds: { ...STORY33_VIEW_BOUNDS_DEV },
+      extinguisher: this.extinguisher.getSnapshot(),
+      layoutSource: 'development'
+    };
+  }
+
+  public getStory34Snapshot(): Kitchen34Story34Snapshot | null {
+    if (!this.story34CourseActive) {
+      return null;
+    }
+    const actorRegions: Record<string, Story34RegionId> = {};
+    for (const actorId of this.actorRoster) {
+      actorRegions[actorId] = this.getStory34ActorRegion(actorId);
+    }
+    const latestPortalEvent =
+      this.story34RecentPortalEvents.length > 0
+        ? this.story34RecentPortalEvents[this.story34RecentPortalEvents.length - 1]
+        : null;
+    return {
+      active: true,
+      courseId: STORY34_COURSE_ID,
+      titleKo: STORY34_COURSE_TITLE_KO,
+      recipeIds: [...STORY34_RECIPE_IDS],
+      requiresWashOnReturn: STORY34_COURSE_METADATA.requiresWashOnReturn,
+      plateReturnStationId: STORY34_PLATE_RETURN_ID,
+      servingStationId: STORY34_SERVING_STATION_ID,
+      sinkId: STORY34_SINK_ID,
+      extinguisherStandId: STORY34_EXTINGUISHER_STAND_ID,
+      extSlotDev: STORY34_EXT_SLOT_DEV,
+      courseSimulationSeconds: this.story34SimSec,
+      centerFloorYDev: STORY34_CENTER_FLOOR_Y_DEV,
+      heightStatus: STORY34_COURSE_METADATA.heightStatus,
+      actorRegions,
+      portals: STORY34_PORTALS_DEV,
+      latestPortalEvent,
+      portalEventsCount: this.story34PortalEventsTotal,
+      recentPortalEvents: [...this.story34RecentPortalEvents],
+      movementBounds: { ...STORY34_MOVEMENT_BOUNDS_DEV },
+      viewBounds: { ...STORY34_VIEW_BOUNDS_DEV },
       extinguisher: this.extinguisher.getSnapshot(),
       layoutSource: 'development'
     };
@@ -5410,6 +5917,9 @@ export class Kitchen34PlayController {
       this.story32LastValidIslandPoses.delete(id);
       this.story32FallStates.delete(id);
       this.story32PrevActorPoses.delete(id);
+      this.story34PortalTransit.removeActor(id);
+      this.story34ActorRegions.delete(id);
+      this.story34PendingTransientCancels.delete(id);
     }
     this.actorRoster = next;
     for (const id of next) {
@@ -5422,6 +5932,10 @@ export class Kitchen34PlayController {
           this.story32LastValidIslandPoses.set(id, { x: spawn.x, z: spawn.z, yaw: spawn.yaw });
         }
         this.getStory32FallState(id);
+      }
+      if (this.story34CourseActive && !this.story34ActorRegions.has(id)) {
+        const spawn = getStory34CourseSpawnPose(id);
+        this.story34ActorRegions.set(id, sampleStory34FloorRegion(spawn.x, spawn.z) ?? 'left');
       }
     }
     if (!next.includes(this.activeActorId)) this.activeActorId = next[0];
@@ -5509,11 +6023,16 @@ export class Kitchen34PlayController {
       ? this.chefSockets.get(extHolder)?.hand ??
         (extHolder === this.actorId ? this.handSocket : undefined)
       : undefined;
-    this.sceneView.syncExtinguisherVisual(
-      this.extinguisher.getSnapshot(),
-      extCarrySocket,
-      extHandSocket
-    );
+    const extSnap = this.extinguisher.getSnapshot();
+    const dropFloorY =
+      this.story34CourseActive && extSnap.droppedXZ
+        ? story34FloorHeightAt(extSnap.droppedXZ[0], extSnap.droppedXZ[1], this.story34ExtinguisherRegion) ?? 0
+        : this.story34CourseActive && extSnap.location === 'stand'
+          ? STORY34_STATIONS.find((s) => s.stationId === STORY34_EXTINGUISHER_STAND_ID)?.position[1] ?? 0
+          : this.hasCourseElevation() && extSnap.droppedXZ
+            ? this.getCourseFloorHeight(extSnap.droppedXZ[0], extSnap.droppedXZ[1])
+            : 0;
+    this.sceneView.syncExtinguisherVisual(extSnap, extCarrySocket, extHandSocket, dropFloorY);
   }
 
   public syncVisualsNow(
@@ -5679,6 +6198,7 @@ export class Kitchen34PlayController {
       story31: this.getStory31Snapshot(),
       story32: this.getStory32Snapshot(),
       story33: this.getStory33Snapshot(),
+      story34: this.getStory34Snapshot(),
       extinguisher: this.extinguisher.getSnapshot()
     };
   }
@@ -5712,6 +6232,15 @@ export class Kitchen34PlayController {
     this.story32PrevActorPoses.clear();
     this.story33CourseActive = false;
     this.story33Orbit = null;
+    this.story34CourseActive = false;
+    this.story34SimSec = 0;
+    this.story34PortalTransit.reset();
+    this.story34ActorRegions.clear();
+    this.story34ExtinguisherRegion = 'left';
+    this.story34RecentPortalEvents = [];
+    this.story34PortalEventsTotal = 0;
+    this.story34PendingTransientCancels.clear();
+    this.story34FlightLaunchFloorY.clear();
     this.story26CourseActive = false;
     this.story26SimSec = 0;
     this.story26Yaw = 0;

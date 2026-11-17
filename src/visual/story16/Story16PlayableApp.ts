@@ -1239,7 +1239,12 @@ export class Story16PlayableApp {
             (slot) =>
               slot.transform !== this.chefTransform &&
               !this.isKitchenCoopActive() &&
-              !this.isKitchenChefCollisionExcluded(slot.actorId)
+              !this.isKitchenChefCollisionExcluded(slot.actorId) &&
+              (this.kitchen34Controller?.areActorsInSameCourseRegion(
+                this.kitchen34Controller.getActiveActorId(),
+                slot.actorId
+              ) ??
+                true)
           )
           .map((slot) => ({
             id: `chef_body_${slot.actorId}`,
@@ -1262,24 +1267,39 @@ export class Story16PlayableApp {
     const controller = this.kitchen34Controller;
     if (!this.kitchen34ModeActive || !controller?.hasCourseElevation()) return;
     for (const slot of this.chefSlots) {
-      slot.instance.actorRoot.position.y = controller.getCourseFloorHeight(slot.transform.x, slot.transform.z);
+      slot.instance.actorRoot.position.y = controller.getCourseFloorHeightFor(
+        slot.actorId,
+        slot.transform.x,
+        slot.transform.z
+      );
     }
   }
 
   private applyPlatformRiderPoses(): void {
     if (!this.isCourseLayoutCourseActive() || !this.kitchen34Controller) return;
+    let movedAny = false;
     for (const pose of this.kitchen34Controller.consumePlatformRiderPoses()) {
       if (!Number.isFinite(pose.x) || !Number.isFinite(pose.z) || !Number.isFinite(pose.yaw)) continue;
       const slot = this.chefSlots.find((candidate) => candidate.actorId === pose.actorId);
       if (!slot) continue;
+      movedAny = true;
       slot.transform.x = pose.x;
       slot.transform.z = pose.z;
       slot.transform.yawRad = pose.yaw;
-      const fallY = this.getKitchenChefFallState(slot.actorId)?.pose.y ?? 0;
+      const fallY =
+        this.getKitchenChefFallState(slot.actorId)?.pose.y ??
+        this.kitchen34Controller.getCourseFloorHeightFor(slot.actorId, pose.x, pose.z);
       slot.instance.actorRoot.position.set(pose.x, fallY, pose.z);
       slot.instance.actorRoot.rotation.set(0, pose.yaw, 0);
       this.chefRoster?.setPose(slot.actorId, [pose.x, 0, pose.z], pose.yaw);
       this.kitchen34Controller.setChefPose(slot.actorId, pose.x, pose.z, pose.yaw);
+    }
+    for (const cancelActorId of this.kitchen34Controller.consumeStory34TransientCancelActorIds()) {
+      const slot = this.chefSlots.find((candidate) => candidate.actorId === cancelActorId);
+      if (slot) this.clearKitchenChefTransientActions(slot);
+    }
+    if (movedAny && this.kitchen34Controller.getStory34Snapshot()?.active) {
+      this.applyKitchen34Movement();
     }
   }
 
@@ -1294,7 +1314,10 @@ export class Story16PlayableApp {
       slot.transform.yawRad = pose.yaw;
       slot.transform.speedUnitsPerSec = 0;
       slot.transform.isMoving = false;
-      slot.instance.actorRoot.position.set(pose.x, 0, pose.z);
+      const y = controller.hasCourseElevation()
+        ? controller.getCourseFloorHeightFor(slot.actorId, pose.x, pose.z)
+        : 0;
+      slot.instance.actorRoot.position.set(pose.x, y, pose.z);
       slot.instance.actorRoot.rotation.set(0, pose.yaw, 0);
       this.chefRoster?.setPose(slot.actorId, [pose.x, 0, pose.z], pose.yaw);
       controller.setChefPose(slot.actorId, pose.x, pose.z, pose.yaw);
@@ -1310,7 +1333,7 @@ export class Story16PlayableApp {
     for (const slot of this.chefSlots) {
       // chef_3/chef_4 use their own bounded search (placeExtraKitchenChefs) below.
       if (EXTRA_COOP_CHEFS.some((extra) => extra.actorId === slot.actorId)) continue;
-      if (controller.isCoursePositionWalkable(slot.transform.x, slot.transform.z)) continue;
+      if (controller.isCoursePositionWalkableFor(slot.actorId, slot.transform.x, slot.transform.z)) continue;
       if (customLayoutCourse) continue;
       const occupied = this.chefSlots
         .filter((candidate) => candidate !== slot)
@@ -1499,12 +1522,14 @@ export class Story16PlayableApp {
   }
 
   /** Whether a kitchen spot is free for a chef body (course walkability / colliders / other chefs). */
-  private isKitchenSpawnFree(x: number, z: number, self: ActorTransformXZ): boolean {
+  private isKitchenSpawnFree(x: number, z: number, self: ActorTransformXZ, actorId?: string): boolean {
     const r = 0.32;
     const controller = this.kitchen34Controller;
     if (!controller) return false;
     if (this.isCourseLayoutCourseActive()) {
-      if (!controller.isCoursePositionWalkable(x, z)) return false;
+      if (!(actorId ? controller.isCoursePositionWalkableFor(actorId, x, z) : controller.isCoursePositionWalkable(x, z))) {
+        return false;
+      }
     } else if (
       x < KITCHEN34_BOUNDS.boundsMinXZ[0] + r ||
       x > KITCHEN34_BOUNDS.boundsMaxXZ[0] - r ||
@@ -1522,6 +1547,7 @@ export class Story16PlayableApp {
       (other) =>
         other.transform === self ||
         this.isKitchenChefCollisionExcluded(other.actorId) ||
+        (actorId !== undefined && !controller.areActorsInSameCourseRegion(actorId, other.actorId)) ||
         Math.hypot(x - other.transform.x, z - other.transform.z) >= 0.75
     );
   }
@@ -1535,17 +1561,24 @@ export class Story16PlayableApp {
     if (!controller) return;
     this.chefSlots.forEach((slot, index) => {
       if (index < 2) return;
+      if (
+        controller.getStory34Snapshot()?.active &&
+        this.isKitchenSpawnFree(slot.transform.x, slot.transform.z, slot.transform, slot.actorId)
+      ) {
+        this.kitchenPlacedExtraChefs.add(slot.actorId);
+        return;
+      }
       const anchor = this.chefSlots[index % 2]?.transform;
       if (!anchor) return;
       // Keep a chef already placed in this kitchen session if its spot is still free.
       if (
         this.kitchenPlacedExtraChefs.has(slot.actorId) &&
-        this.isKitchenSpawnFree(slot.transform.x, slot.transform.z, slot.transform)
+        this.isKitchenSpawnFree(slot.transform.x, slot.transform.z, slot.transform, slot.actorId)
       ) {
         return;
       }
       const spot = COOP_SPAWN_RING.find(([dx, dz]) =>
-        this.isKitchenSpawnFree(anchor.x + dx, anchor.z + dz, slot.transform)
+        this.isKitchenSpawnFree(anchor.x + dx, anchor.z + dz, slot.transform, slot.actorId)
       );
       if (!spot) return; // no free spot found: keep the previous position rather than spawn in the air
       this.kitchenPlacedExtraChefs.add(slot.actorId);
@@ -1555,7 +1588,10 @@ export class Story16PlayableApp {
       slot.transform.speedUnitsPerSec = 0;
       slot.transform.isMoving = false;
       slot.instance.actorRoot.visible = true;
-      slot.instance.actorRoot.position.set(slot.transform.x, 0, slot.transform.z);
+      const y = controller.hasCourseElevation()
+        ? controller.getCourseFloorHeightFor(slot.actorId, slot.transform.x, slot.transform.z)
+        : 0;
+      slot.instance.actorRoot.position.set(slot.transform.x, y, slot.transform.z);
       slot.instance.actorRoot.rotation.set(0, slot.transform.yawRad, 0);
       controller.setChefPose(slot.actorId, slot.transform.x, slot.transform.z, slot.transform.yawRad);
     });
@@ -1800,6 +1836,7 @@ export class Story16PlayableApp {
       this.applyKitchen34Movement();
       if (!resetChefs) this.movementController.resolveCollisions(this.chefTransform);
       this.syncActiveKitchenChefPose();
+      this.applyCourseFloorHeights();
       this.syncKitchenChefFallVisuals();
     }
     this.syncHudNow();
@@ -2023,6 +2060,7 @@ export class Story16PlayableApp {
       this.chefTransform.yawRad = pose.yaw;
     }
     this.applyKitchen34Movement();
+    this.applyCourseFloorHeights();
     this.syncKitchenChefFallVisuals();
     this.syncHudNow();
     return next;
@@ -2041,7 +2079,11 @@ export class Story16PlayableApp {
       this.kitchen34Controller?.setChefPose(slot.actorId, slot.transform.x, slot.transform.z, slot.transform.yawRad);
       if (slot.visual === this.chefVisual || dtSec <= 0) continue;
       const fall = this.getKitchenChefFallState(slot.actorId);
-      const y = fall ? fall.pose.y : this.kitchen34Controller?.hasCourseElevation() ? slot.instance.actorRoot.position.y : 0;
+      const y = fall
+        ? fall.pose.y
+        : this.kitchen34Controller?.hasCourseElevation()
+          ? this.kitchen34Controller.getCourseFloorHeightFor(slot.actorId, slot.transform.x, slot.transform.z)
+          : 0;
       slot.instance.actorRoot.visible = fall ? fall.visible : true;
       slot.instance.actorRoot.position.set(slot.transform.x, y, slot.transform.z);
       slot.instance.actorRoot.rotation.set(0, slot.transform.yawRad, 0);
@@ -2794,6 +2836,8 @@ export class Story16PlayableApp {
         preKSnap.extinguisher?.holderActorId === this.kitchen34Controller?.getActiveActorId()
       : this.engine.getHeldItem() !== null;
     const activeChefSlot = this.chefSlots.find((slot) => slot.transform === this.chefTransform);
+    const activeChefId =
+      activeChefSlot?.actorId ?? this.kitchen34Controller?.getActiveActorId() ?? 'chef_1';
     const activeDashFrame = activeChefSlot
       ? chefDashFrames.get(activeChefSlot.actorId)
       : undefined;
@@ -2801,7 +2845,7 @@ export class Story16PlayableApp {
       ? this.kitchen34Controller
       : null;
     const isCourseWalkable = courseLayoutController
-      ? (x: number, z: number) => courseLayoutController.isCoursePositionWalkable(x, z)
+      ? (x: number, z: number) => courseLayoutController.isCoursePositionWalkableFor(activeChefId, x, z)
       : undefined;
 
     if (this.chefVisual && this.chefInstance && simulationDt > 0) {
@@ -2863,14 +2907,22 @@ export class Story16PlayableApp {
             isCourseWalkable
           );
         }
-        if (
-          courseLayoutController &&
-          !courseLayoutController.isCoursePositionWalkable(this.chefTransform.x, this.chefTransform.z)
-        ) {
-          this.chefTransform.x = previousX;
-          this.chefTransform.z = previousZ;
-          this.chefTransform.speedUnitsPerSec = 0;
-          this.chefTransform.isMoving = false;
+        if (courseLayoutController) {
+          const [resolvedX, resolvedZ] = courseLayoutController.resolveCourseMovementForActor(
+            activeChefId,
+            previousX,
+            previousZ,
+            this.chefTransform.x,
+            this.chefTransform.z
+          );
+          this.chefTransform.x = resolvedX;
+          this.chefTransform.z = resolvedZ;
+          if (!courseLayoutController.isCoursePositionWalkableFor(activeChefId, resolvedX, resolvedZ)) {
+            this.chefTransform.x = previousX;
+            this.chefTransform.z = previousZ;
+            this.chefTransform.speedUnitsPerSec = 0;
+            this.chefTransform.isMoving = false;
+          }
         }
         if (dashMoving) {
           const movedDistance = Math.hypot(
@@ -2880,7 +2932,10 @@ export class Story16PlayableApp {
           this.chefTransform.speedUnitsPerSec = movedDistance / simulationDt;
           this.chefTransform.isMoving = movedDistance > 1e-4;
         }
-        this.chefInstance.actorRoot.position.set(this.chefTransform.x, 0, this.chefTransform.z);
+        const soloFloorY = courseLayoutController?.hasCourseElevation()
+          ? courseLayoutController.getCourseFloorHeightFor(activeChefId, this.chefTransform.x, this.chefTransform.z)
+          : 0;
+        this.chefInstance.actorRoot.position.set(this.chefTransform.x, soloFloorY, this.chefTransform.z);
         this.chefInstance.actorRoot.rotation.set(0, this.chefTransform.yawRad, 0);
         const speedRatio = this.chefTransform.speedUnitsPerSec / (isCarrying ? 3.3 : 3.8);
         this.chefVisual.setLocomotion(this.chefTransform.isMoving, isCarrying, speedRatio);
@@ -3126,6 +3181,19 @@ export class Story16PlayableApp {
           this.chefTransform, moveX, moveY, cameraYawRad, isCarrying, simulationDt, 1, isWalkable
         );
       }
+      const courseController = this.isCourseLayoutCourseActive() ? this.kitchen34Controller : null;
+      const activeSlotActorId = this.chefSlots.find((s) => s.transform === this.chefTransform)?.actorId ?? null;
+      if (courseController && activeSlotActorId) {
+        const [resolvedX, resolvedZ] = courseController.resolveCourseMovementForActor(
+          activeSlotActorId,
+          previousX,
+          previousZ,
+          this.chefTransform.x,
+          this.chefTransform.z
+        );
+        this.chefTransform.x = resolvedX;
+        this.chefTransform.z = resolvedZ;
+      }
       if (isWalkable && !isWalkable(this.chefTransform.x, this.chefTransform.z)) {
         this.chefTransform.x = previousX;
         this.chefTransform.z = previousZ;
@@ -3137,7 +3205,11 @@ export class Story16PlayableApp {
         this.chefTransform.speedUnitsPerSec = moved / simulationDt;
         this.chefTransform.isMoving = moved > 1e-4;
       }
-      instance.actorRoot.position.set(this.chefTransform.x, 0, this.chefTransform.z);
+      const coopFloorY =
+        courseController?.hasCourseElevation() && activeSlotActorId
+          ? courseController.getCourseFloorHeightFor(activeSlotActorId, this.chefTransform.x, this.chefTransform.z)
+          : 0;
+      instance.actorRoot.position.set(this.chefTransform.x, coopFloorY, this.chefTransform.z);
       instance.actorRoot.rotation.set(0, this.chefTransform.yawRad, 0);
       const speedRatio = this.chefTransform.speedUnitsPerSec / (isCarrying ? 3.3 : 3.8);
       visual.setLocomotion(this.chefTransform.isMoving, isCarrying, speedRatio);
@@ -3153,12 +3225,27 @@ export class Story16PlayableApp {
   /** Same-frame body collision between visible chefs (excludes falling/hidden actors; recovering stays pinned). */
   private separateCoopChefs(): void {
     const minDistance = 0.56;
+    const courseCtrl = this.isCourseLayoutCourseActive() ? this.kitchen34Controller : null;
+    const resolvePush = (actorId: string, t: ActorTransformXZ, prevX: number, prevZ: number): void => {
+      this.movementController.resolveCollisions(t);
+      if (!courseCtrl) return;
+      const [rx, rz] = courseCtrl.resolveCourseMovementForActor(actorId, prevX, prevZ, t.x, t.z);
+      t.x = rx;
+      t.z = rz;
+      if (!courseCtrl.isCoursePositionWalkableFor(actorId, t.x, t.z)) {
+        t.x = prevX;
+        t.z = prevZ;
+      }
+    };
     for (let i = 0; i < this.chefSlots.length; i += 1) {
       const slotA = this.chefSlots[i];
       if (this.isKitchenChefCollisionExcluded(slotA.actorId)) continue;
       for (let j = i + 1; j < this.chefSlots.length; j += 1) {
         const slotB = this.chefSlots[j];
         if (this.isKitchenChefCollisionExcluded(slotB.actorId)) continue;
+        if (courseCtrl && !courseCtrl.areActorsInSameCourseRegion(slotA.actorId, slotB.actorId)) {
+          continue;
+        }
         const aMovable = this.canKitchenChefMove(slotA.actorId);
         const bMovable = this.canKitchenChefMove(slotB.actorId);
         if (!aMovable && !bMovable) continue;
@@ -3175,21 +3262,29 @@ export class Story16PlayableApp {
         }
         const overlap = minDistance - Math.min(dist, minDistance);
         if (aMovable && bMovable) {
+          const prevAX = a.x;
+          const prevAZ = a.z;
+          const prevBX = b.x;
+          const prevBZ = b.z;
           const half = overlap * 0.5;
           a.x -= (dx / dist) * half;
           a.z -= (dz / dist) * half;
           b.x += (dx / dist) * half;
           b.z += (dz / dist) * half;
-          this.movementController.resolveCollisions(a);
-          this.movementController.resolveCollisions(b);
+          resolvePush(slotA.actorId, a, prevAX, prevAZ);
+          resolvePush(slotB.actorId, b, prevBX, prevBZ);
         } else if (aMovable) {
+          const prevAX = a.x;
+          const prevAZ = a.z;
           a.x -= (dx / dist) * overlap;
           a.z -= (dz / dist) * overlap;
-          this.movementController.resolveCollisions(a);
+          resolvePush(slotA.actorId, a, prevAX, prevAZ);
         } else {
+          const prevBX = b.x;
+          const prevBZ = b.z;
           b.x += (dx / dist) * overlap;
           b.z += (dz / dist) * overlap;
-          this.movementController.resolveCollisions(b);
+          resolvePush(slotB.actorId, b, prevBX, prevBZ);
         }
       }
     }
@@ -3354,12 +3449,13 @@ export class Story16PlayableApp {
     const simulationDt = this.kitchenCampaignRound ? this.kitchenCampaignRound.advance(scaledDt) : scaledDt;
     const dashFrames = this.advanceChefDashes(simulationDt);
     const preSnap = controller.getSnapshot(this.chefTransform.x, this.chefTransform.z, this.chefTransform.yawRad);
-    const walkable = this.isCourseLayoutCourseActive()
-      ? (x: number, z: number) => controller.isCoursePositionWalkable(x, z)
-      : undefined;
+    const isCourseLayout = this.isCourseLayoutCourseActive();
     for (const { input, actorId } of players) {
       const canMove = this.canKitchenChefMove(actorId);
       if (!canMove) this.getChefDashState(actorId).cancel();
+      const walkable = isCourseLayout
+        ? (x: number, z: number) => controller.isCoursePositionWalkableFor(actorId, x, z)
+        : undefined;
       this.withChefContext(actorId, () =>
         this.stepChefBodyInContext(
           canMove && input.connected ? input.moveX : 0,
