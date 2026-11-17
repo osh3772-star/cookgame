@@ -1,5 +1,5 @@
-// 식당 1-1 주문 도착 상태. 우선순위: 신규 독립 상태 모듈 (기존 controller 초기 주문/성공 배식 후 addOrder 호출 방식과 재귀).
-// 벽시계/타이머/브라우저 의존 없이 dt만으로 진행. dev 스냅샷이며 원작 측정값 아님.
+// 공통 주방 주문 도착 상태. 반환값은 recipeId이며 고유 orderId는 controller가 생성한다.
+// 벽시계/타이머/브라우저 의존 없이 dt만으로 진행. 개발 정책이며 원작 측정값 아님.
 //
 // 공개 계약:
 //   export interface KitchenOrderArrivalConfig { readonly initialCount:number; readonly maxPending:number; readonly intervalSeconds:number }
@@ -37,16 +37,14 @@ export class KitchenOrderArrivalState {
       throw new Error('KitchenOrderArrivalState: recipeIds must be a non-empty array');
     }
     for (const id of recipeIds) {
-      if (typeof id !== 'string' || id.length === 0 || !Number.isFinite(id.length)) {
+      if (typeof id !== 'string' || id.trim().length === 0) {
         throw new Error(`KitchenOrderArrivalState: invalid recipeId: ${String(id)}`);
       }
     }
     this.recipeIds = [...recipeIds];
 
     const cfg: KitchenOrderArrivalConfig = {
-      initialCount: 2,
-      maxPending: 4,
-      intervalSeconds: 8,
+      ...KITCHEN_ORDER_ARRIVAL_CONFIG_DEV,
       ...config,
     };
 
@@ -70,12 +68,12 @@ export class KitchenOrderArrivalState {
     this.recipeIndex = 0;
     this.elapsedSeconds = 0;
 
-    const count = Math.min(2, this.recipeIds.length);
-    const orderIds: string[] = [];
-    for (let i = 0; i < count; i += 1) {
-      orderIds.push(`order_${this.recipeIds[i]}_${i}`);
+    const recipes: string[] = [];
+    for (let i = 0; i < this.config.initialCount; i += 1) {
+      recipes.push(this.recipeIds[this.recipeIndex]);
+      this.recipeIndex = (this.recipeIndex + 1) % this.recipeIds.length;
     }
-    return orderIds;
+    return recipes;
   }
 
   public advance(dtSeconds: number, pendingCount: number): readonly string[] {
@@ -104,7 +102,7 @@ export class KitchenOrderArrivalState {
     // Below cap: accumulate, publish 1 order when interval reached
     this.elapsedSeconds += dtSeconds;
     if (this.elapsedSeconds >= this.config.intervalSeconds) {
-      const orderId = `order_${this.recipeIds[this.recipeIndex % this.recipeIds.length]}_${Date.now()}`;
+      const recipeId = this.recipeIds[this.recipeIndex];
       this.recipeIndex = (this.recipeIndex + 1) % this.recipeIds.length;
       this.elapsedSeconds -= this.config.intervalSeconds;
       if (this.elapsedSeconds < 0) {
@@ -114,7 +112,7 @@ export class KitchenOrderArrivalState {
       if (this.elapsedSeconds >= this.config.intervalSeconds) {
         this.elapsedSeconds = 0;
       }
-      return [orderId];
+      return [recipeId];
     }
     return [];
   }
