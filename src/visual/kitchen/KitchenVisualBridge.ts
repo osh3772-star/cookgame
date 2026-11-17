@@ -25,9 +25,18 @@ export interface SocketCounterCompensationParams {
   readonly category: PropAnchorSpec['category'];
   readonly socketWorldY: number;
   readonly counterSurfaceY: number;
+  readonly socketToCounterOffsetZ?: number;
   readonly propHalfHeightY?: number;
   readonly defaultSocket?: 'hand_r_socket' | 'carry_socket';
   readonly choppedVariantPropId?: string;
+}
+
+export interface T08CarrySocketDecomposition {
+  readonly socketWorldY: number;
+  readonly counterSurfaceY: number;
+  readonly verticalDeltaY: number;
+  readonly forwardOffsetZ: number;
+  readonly euclideanDistance3D: number;
 }
 
 export interface DispatchedVisualBridgeAction {
@@ -149,22 +158,46 @@ export const INGREDIENT_5STATE_PALETTE: Readonly<Record<string, Ingredient5State
 })();
 
 /**
- * Computes a `PropAnchorSpec` whose `gripAnchor` compensates for vertical gaps between a rig's
- * `carry_socket` (`socketWorldY`) and counter height (`counterSurfaceY`), such as Fubuki C/T08's `0.292u` gap.
+ * Decomposes Fubuki C/T08's 0.292u proxy distance into vertical (`0.80 - 0.52 = 0.28u`)
+ * and forward Z (`0.082u`) components so 0.292u is never treated solely as a Y offset.
+ */
+export function computeT08CarrySocketDecomposition(
+  socketWorldY = 0.52,
+  counterSurfaceY = 0.8,
+  forwardOffsetZ = 0.082
+): T08CarrySocketDecomposition {
+  const verticalDeltaY = Number((counterSurfaceY - socketWorldY).toFixed(6));
+  const fwdZ = Number(forwardOffsetZ.toFixed(6));
+  const euclideanDistance3D = Number(Math.hypot(verticalDeltaY, fwdZ).toFixed(9));
+  return {
+    socketWorldY,
+    counterSurfaceY,
+    verticalDeltaY,
+    forwardOffsetZ: fwdZ,
+    euclideanDistance3D
+  };
+}
+
+/**
+ * Computes a `PropAnchorSpec` whose `gripAnchor` compensates for vertical and optional forward-Z
+ * offsets between a rig's `carry_socket` (`socketWorldY`) and counter height (`counterSurfaceY`).
  */
 export function computeSocketCounterOffsetAnchor(
   params: SocketCounterCompensationParams
 ): PropAnchorSpec {
   const halfH = params.propHalfHeightY ?? 0;
   const restY = -halfH;
-  const gripY = Number((restY + (params.socketWorldY - params.counterSurfaceY)).toFixed(6));
+  const rawGripY = restY + (params.socketWorldY - params.counterSurfaceY);
+  const gripY = Math.abs(rawGripY) < 1e-9 ? 0 : Number(rawGripY.toFixed(6));
+  const rawGripZ = -(params.socketToCounterOffsetZ ?? 0);
+  const gripZ = Math.abs(rawGripZ) < 1e-9 ? 0 : Number(rawGripZ.toFixed(6));
 
   return {
     propId: params.propId,
     category: params.category,
     defaultSocket: params.defaultSocket ?? 'carry_socket',
     gripAnchor: {
-      position: [0, gripY, 0],
+      position: [0, gripY, gripZ],
       quaternion: [0, 0, 0, 1]
     },
     restAnchor: {

@@ -64,7 +64,7 @@ async function bootstrapStory16(): Promise<void> {
 
   const rulesUrl = params.get('rules');
   if (rulesUrl) {
-    await app.loadExternalRuleUrl(rulesUrl);
+    await app.loadExternalRuleUrl(rulesUrl, { preserveActiveSession: false });
   }
 
   const measurementsUrl = params.get('measurements');

@@ -163,7 +163,7 @@ export class FubukiVerificationPanel {
     offsetRow.style.cssText =
       'display: flex; flex-direction: column; gap: 4px; background: rgba(30,41,59,0.85); padding: 7px; border-radius: 6px; border: 1px solid #334155;';
     const offsetHeader = document.createElement('div');
-    offsetHeader.textContent = 'C/T08 carry_socket Y 오프셋 실시간 보정 (u)';
+    offsetHeader.textContent = 'C/T08 carry_socket 수직 ΔY 보정 (u) · ΔZ=0.082u (3D=0.292u)';
     offsetHeader.style.cssText = 'color: #fde68a; font-weight: 700;';
 
     const offsetInputs = document.createElement('div');
@@ -174,7 +174,7 @@ export class FubukiVerificationPanel {
     this.offsetSlider.min = '-0.10';
     this.offsetSlider.max = '0.50';
     this.offsetSlider.step = '0.002';
-    this.offsetSlider.value = '0.292';
+    this.offsetSlider.value = '0.280';
     this.offsetSlider.style.cssText = 'flex: 1;';
 
     this.offsetNumber = document.createElement('input');
@@ -183,7 +183,7 @@ export class FubukiVerificationPanel {
     this.offsetNumber.min = '-0.10';
     this.offsetNumber.max = '0.50';
     this.offsetNumber.step = '0.002';
-    this.offsetNumber.value = '0.292';
+    this.offsetNumber.value = '0.280';
     this.offsetNumber.style.cssText =
       'width: 66px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 4px; padding: 2px 4px; font-size: 11px;';
 
@@ -192,7 +192,7 @@ export class FubukiVerificationPanel {
       if (Number.isFinite(val)) {
         this.offsetSlider.value = String(val);
         this.offsetNumber.value = val.toFixed(3);
-        this.updateAnchorReadout(val);
+        this.updateAnchorReadout(val, 0.082);
         this.cb.onChangeCarrySocketOffset(val);
       }
     };
@@ -203,7 +203,7 @@ export class FubukiVerificationPanel {
     this.anchorReadoutEl = document.createElement('div');
     this.anchorReadoutEl.id = 'fubuki-anchor-readout';
     this.anchorReadoutEl.style.cssText = 'color: #a5f3fc; font-size: 10px;';
-    this.updateAnchorReadout(0.292);
+    this.updateAnchorReadout(0.28, 0.082);
     offsetRow.append(offsetHeader, offsetInputs, this.anchorReadoutEl);
 
     this.liveStatusEl = document.createElement('div');
@@ -214,7 +214,7 @@ export class FubukiVerificationPanel {
 
     this.qaBtn = document.createElement('button');
     this.qaBtn.id = 'btn-fubuki-run-qa';
-    this.qaBtn.textContent = 'QA 원클릭 검증 실행 (K052·J1~J5·12조리대/9용기·실측 6/34)';
+    this.qaBtn.textContent = 'QA 원클릭 검증 (K052·J1~J5·Base34+DLC11·실측)';
     this.qaBtn.style.cssText = `
       width: 100%;
       padding: 6px 8px;
@@ -260,11 +260,11 @@ export class FubukiVerificationPanel {
     container.appendChild(this.root);
   }
 
-  private updateAnchorReadout(offsetY: number): void {
+  private updateAnchorReadout(offsetY: number, offsetZ = 0.082): void {
     const socketWorldY = 0.8 - offsetY;
     const gripAnchorY = -offsetY;
-    const heldBottomWorldY = socketWorldY - gripAnchorY;
-    this.anchorReadoutEl.textContent = `socketY: ${socketWorldY.toFixed(3)}u | gripAnchor.y: ${gripAnchorY.toFixed(3)}u | heldBottom: ${heldBottomWorldY.toFixed(3)}u`;
+    const dist3d = Math.hypot(offsetY, offsetZ);
+    this.anchorReadoutEl.textContent = `socketY:${socketWorldY.toFixed(3)}u ΔY:${offsetY.toFixed(3)}u ΔZ:${offsetZ.toFixed(3)}u (3D:${dist3d.toFixed(3)}u) grip.y:${gripAnchorY.toFixed(3)}u`;
   }
 
   public setExpanded(open: boolean): void {
@@ -298,7 +298,7 @@ export class FubukiVerificationPanel {
     }
     this.offsetSlider.value = String(snap.carrySocketOffsetY);
     this.offsetNumber.value = snap.carrySocketOffsetY.toFixed(3);
-    this.updateAnchorReadout(snap.carrySocketOffsetY);
+    this.updateAnchorReadout(snap.carrySocketOffsetY, snap.carrySocketOffsetZ);
 
     const heldText = snap.heldEntity
       ? `${snap.heldEntity.itemKey}(${snap.heldEntity.visualState5})`
@@ -306,9 +306,12 @@ export class FubukiVerificationPanel {
     const nearText = snap.nearestStation
       ? `${snap.nearestStation.labelKo} (${snap.nearestStation.stationId})`
       : '없음';
+    const dlcText = snap.mountSummary.dlcLibraryAttached
+      ? ` + DLC ${snap.mountSummary.matchedDlcStationTypes ?? 0}기구/${snap.mountSummary.matchedDlcPropTypes ?? 0}소품`
+      : '';
     const orderList = snap.orders.map((o) => o.recipeId).join(', ') || '없음';
     this.liveStatusEl.innerHTML = [
-      `<b>상태:</b> ${snap.profileNotice} · 마운트 ${snap.mountSummary.matchedStationTypes}조리대/${snap.mountSummary.matchedVesselTypes}용기 (폴백 ${snap.mountSummary.proceduralFallbackCount})`,
+      `<b>상태:</b> ${snap.profileNotice} · 마운트 ${snap.mountSummary.matchedStationTypes}조리대/${snap.mountSummary.matchedVesselTypes}용기${dlcText} (폴백 ${snap.mountSummary.proceduralFallbackCount})`,
       `<b>손:</b> ${heldText} · <b>근접:</b> ${nearText}`,
       `<b>주문(${snap.orders.length}):</b> ${orderList}`,
       `<b>점수:</b> ${snap.scoreTotal} (연속 ${snap.combo.streak} · ×${snap.combo.multiplier}) · <b>안내:</b> ${snap.lastActionMessage}`

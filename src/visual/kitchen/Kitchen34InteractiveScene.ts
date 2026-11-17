@@ -1,10 +1,17 @@
 import * as THREE from 'three';
+import type {
+  CookingAppliance,
+  DlcPropId,
+  DlcStationId
+} from '../../../contracts/kitchen-contract';
 import type { Vec3Tuple } from '../contracts-bridge';
 import type { StaticBoxXZ } from '../movement/MovementController';
 import type {
   IngredientLook,
   Kitchen34AssetLibrary
 } from '../fx/Kitchen34AssetLibrary';
+import { KitchenApplianceFx } from '../fx/KitchenApplianceFx';
+import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import { BASE34_REQUIRED_CONTAINER_ROOT_IDS } from './KitchenFullCatalogSandbox';
 import type {
   KitchenVisualEntityDescriptor,
@@ -12,6 +19,30 @@ import type {
 } from './KitchenVisualBridge';
 import type { ContainerKind, StationKind } from './kitchen-simulation';
 import { BASE_22_INGREDIENTS } from './kitchen-catalog-data';
+
+export const DLC_REQUIRED_STATION_IDS: readonly DlcStationId[] = [
+  'trash_bin',
+  'blender',
+  'grill',
+  'sauce_dispenser',
+  'drink_dispenser'
+];
+export const DLC_REQUIRED_PROP_IDS: readonly DlcPropId[] = [
+  'fire_extinguisher',
+  'blender_pitcher',
+  'bellows',
+  'fuel_bucket',
+  'wood_log',
+  'coal_bucket'
+];
+export const DLC_REQUIRED_ASSET_ROOT_IDS: readonly string[] = [
+  'anchor_station_trash_bin',
+  'anchor_station_blender',
+  'anchor_station_grill',
+  'anchor_station_sauce_dispenser',
+  'anchor_station_drink_dispenser',
+  ...DLC_REQUIRED_PROP_IDS
+];
 
 type EquipmentKey =
   | 'crate'
@@ -45,6 +76,9 @@ export interface Kitchen34MountSummary {
   readonly matchedVesselTypes: number;
   readonly totalStationsPlaced: number;
   readonly proceduralFallbackCount: number;
+  readonly dlcLibraryAttached?: boolean;
+  readonly matchedDlcStationTypes?: number;
+  readonly matchedDlcPropTypes?: number;
 }
 
 const BASE_22_ID_SET = new Set(BASE_22_INGREDIENTS.map((i) => i.id));
@@ -289,23 +323,31 @@ export const KITCHEN34_BOUNDS = {
  */
 export class Kitchen34InteractiveScene {
   public readonly rootGroup = new THREE.Group();
+  public readonly applianceFx = new KitchenApplianceFx();
   private readonly floorGroup = new THREE.Group();
   private readonly stationsGroup = new THREE.Group();
+  private readonly dlcDisplayGroup = new THREE.Group();
   private readonly entitiesGroup = new THREE.Group();
   private readonly stationAnchors = new Map<string, THREE.Group>();
   private readonly stationObjects = new Map<string, THREE.Object3D>();
   private readonly selectionRing: THREE.Mesh;
   private readonly crateBadgeMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private library: Kitchen34AssetLibrary | null = null;
+  private dlcLibrary: KitchenDlcAssetLibrary | null = null;
   private mountedStationTypes = 0;
   private matchedVesselTypes = 0;
+  private matchedDlcStationTypes = 0;
+  private matchedDlcPropTypes = 0;
   private entityMeshes = new Map<string, { sig: string; obj: THREE.Object3D }>();
   private readonly tmpVec = new THREE.Vector3();
+  private readonly tmpOffsetVec = new THREE.Vector3();
+  private readonly tmpQuat = new THREE.Quaternion();
 
   constructor() {
     this.rootGroup.name = 'Kitchen34InteractiveSceneRoot';
     this.floorGroup.name = 'Kitchen34Floor';
     this.stationsGroup.name = 'Kitchen34Stations';
+    this.dlcDisplayGroup.name = 'Kitchen34DlcAppliances';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -320,7 +362,13 @@ export class Kitchen34InteractiveScene {
     this.selectionRing.rotation.x = -Math.PI / 2;
     this.selectionRing.visible = false;
 
-    this.rootGroup.add(this.floorGroup, this.stationsGroup, this.entitiesGroup, this.selectionRing);
+    this.rootGroup.add(
+      this.floorGroup,
+      this.stationsGroup,
+      this.dlcDisplayGroup,
+      this.entitiesGroup,
+      this.selectionRing
+    );
     this.buildFloor();
     this.rebuildStations();
   }
@@ -350,22 +398,55 @@ export class Kitchen34InteractiveScene {
     return this.getMountSummary();
   }
 
+  public attachDlcAssetLibrary(dlcLibrary: KitchenDlcAssetLibrary | null): Kitchen34MountSummary {
+    this.dlcLibrary = dlcLibrary;
+    this.rebuildStations();
+    this.clearDynamicEntities();
+    return this.getMountSummary();
+  }
+
+  public getDlcMountSummary(): {
+    readonly dlcLibraryAttached: boolean;
+    readonly matchedDlcStationTypes: number;
+    readonly matchedDlcPropTypes: number;
+  } {
+    return {
+      dlcLibraryAttached: this.dlcLibrary !== null,
+      matchedDlcStationTypes: this.matchedDlcStationTypes,
+      matchedDlcPropTypes: this.matchedDlcPropTypes
+    };
+  }
+
   public getMountSummary(): Kitchen34MountSummary {
     const totalReq = UNIQUE_STATION_TYPES.length + BASE34_REQUIRED_CONTAINER_ROOT_IDS.length;
     const matchedTotal = this.mountedStationTypes + this.matchedVesselTypes;
-    return {
+    const baseSummary: Kitchen34MountSummary = {
       libraryAttached: this.library !== null,
       matchedStationTypes: this.mountedStationTypes,
       matchedVesselTypes: this.matchedVesselTypes,
       totalStationsPlaced: KITCHEN34_INTERACTIVE_STATIONS.length,
       proceduralFallbackCount: this.library ? Math.max(0, totalReq - matchedTotal) : totalReq
     };
+    if (this.dlcLibrary !== null) {
+      return {
+        ...baseSummary,
+        dlcLibraryAttached: true,
+        matchedDlcStationTypes: this.matchedDlcStationTypes,
+        matchedDlcPropTypes: this.matchedDlcPropTypes
+      };
+    }
+    return baseSummary;
   }
 
   private rebuildStations(): void {
+    this.applianceFx.dispose();
     while (this.stationsGroup.children.length > 0) {
       this.disposeObject(this.stationsGroup.children[0]);
       this.stationsGroup.remove(this.stationsGroup.children[0]);
+    }
+    while (this.dlcDisplayGroup.children.length > 0) {
+      this.disposeObject(this.dlcDisplayGroup.children[0]);
+      this.dlcDisplayGroup.remove(this.dlcDisplayGroup.children[0]);
     }
     this.stationAnchors.clear();
     this.stationObjects.clear();
@@ -373,6 +454,8 @@ export class Kitchen34InteractiveScene {
 
     const matchedStationSet = new Set<string>();
     const matchedVesselSet = new Set<string>();
+    const matchedDlcStationSet = new Set<DlcStationId>();
+    const matchedDlcPropSet = new Set<DlcPropId>();
 
     if (this.library) {
       for (const vesselId of BASE34_REQUIRED_CONTAINER_ROOT_IDS) {
@@ -394,7 +477,17 @@ export class Kitchen34InteractiveScene {
       }
 
       let mounted: THREE.Object3D | null = null;
-      if (this.library) {
+      let usedDlcTrash = false;
+      if (s.simKind === 'trash_bin' && this.dlcLibrary) {
+        try {
+          mounted = this.dlcLibrary.createEquipment('trash_bin');
+          usedDlcTrash = true;
+          matchedDlcStationSet.add('trash_bin');
+        } catch {
+          mounted = null;
+        }
+      }
+      if (!mounted && this.library) {
         try {
           mounted = this.library.createEquipment(s.equipmentKey);
           matchedStationSet.add(s.equipmentKey);
@@ -417,7 +510,7 @@ export class Kitchen34InteractiveScene {
       }
       container.add(mounted);
 
-      if (s.simKind === 'trash_bin') {
+      if (s.simKind === 'trash_bin' && !usedDlcTrash) {
         const rim = new THREE.Mesh(
           new THREE.CylinderGeometry(0.28, 0.24, 0.14, 14),
           new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.5 })
@@ -453,8 +546,119 @@ export class Kitchen34InteractiveScene {
       this.stationsGroup.add(container);
     }
 
+    if (this.dlcLibrary) {
+      const dlcPlacements: ReadonlyArray<{ id: DlcStationId; pos: Vec3Tuple; rotY: number }> = [
+        { id: 'blender', pos: [-2.55, 0, 2.9], rotY: Math.PI },
+        { id: 'grill', pos: [3.4, 0, -3.0], rotY: -Math.PI / 2 },
+        { id: 'sauce_dispenser', pos: [-3.4, 0, -3.0], rotY: Math.PI / 2 },
+        { id: 'drink_dispenser', pos: [-3.4, 0, 3.15], rotY: Math.PI / 2 }
+      ];
+      const mountedStations = new Map<DlcStationId, THREE.Object3D>();
+      for (const spec of dlcPlacements) {
+        try {
+          const obj = this.dlcLibrary.createEquipment(spec.id);
+          obj.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
+          obj.rotation.y = spec.rotY;
+          this.dlcDisplayGroup.add(obj);
+          mountedStations.set(spec.id, obj);
+          matchedDlcStationSet.add(spec.id);
+        } catch {
+          // keep count exact
+        }
+      }
+
+      // Dock pitcher onto blender and wood log onto grill when attachment frames are present
+      const dockProp = (propId: DlcPropId, target: THREE.Object3D): boolean => {
+        if (!this.dlcLibrary) return false;
+        try {
+          const propObj = this.dlcLibrary.createEquipment(propId);
+          this.dlcLibrary.rest(propId, propObj, target);
+          matchedDlcPropSet.add(propId);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      const blenderObj = mountedStations.get('blender');
+      if (blenderObj) {
+        try {
+          const pitcherDock = this.dlcLibrary.point('blender', blenderObj, 'pitcher_dock');
+          dockProp('blender_pitcher', pitcherDock);
+        } catch {
+          // ignore if frame missing
+        }
+      }
+      const grillObj = mountedStations.get('grill');
+      if (grillObj) {
+        try {
+          const fuelBed = this.dlcLibrary.point('grill', grillObj, 'fuel_bed');
+          dockProp('wood_log', fuelBed);
+        } catch {
+          // ignore if frame missing
+        }
+      }
+
+      const floorPropSpots: ReadonlyArray<{ id: DlcPropId; pos: Vec3Tuple }> = [
+        { id: 'fire_extinguisher', pos: [2.95, 0, 2.95] },
+        { id: 'bellows', pos: [4.15, 0, -2.9] },
+        { id: 'fuel_bucket', pos: [4.15, 0, -2.3] },
+        { id: 'coal_bucket', pos: [4.15, 0, -1.7] }
+      ];
+      for (const spot of floorPropSpots) {
+        const spotGroup = new THREE.Group();
+        spotGroup.name = `dlc_spot_${spot.id}`;
+        spotGroup.position.set(spot.pos[0], spot.pos[1], spot.pos[2]);
+        this.dlcDisplayGroup.add(spotGroup);
+        dockProp(spot.id, spotGroup);
+      }
+    }
+
     this.mountedStationTypes = matchedStationSet.size;
     this.matchedVesselTypes = matchedVesselSet.size;
+    this.matchedDlcStationTypes = matchedDlcStationSet.size;
+    this.matchedDlcPropTypes = matchedDlcPropSet.size;
+  }
+
+  public syncApplianceLoops(
+    activeAppliances: ReadonlyMap<string, CookingAppliance>,
+    burningStationIds: ReadonlySet<string>,
+    dtSec: number,
+    extinguishingStationIds?: ReadonlySet<string>
+  ): void {
+    for (const [stationId, anchor] of this.stationAnchors.entries()) {
+      const cookingApp = activeAppliances.get(stationId);
+      if (cookingApp) {
+        this.applianceFx.startLoop(anchor, {
+          kind: 'ApplianceCookingLoop',
+          appliance: cookingApp
+        });
+      } else {
+        this.applianceFx.stopLoop(anchor, 'ApplianceCookingLoop');
+      }
+
+      if (burningStationIds.has(stationId)) {
+        this.applianceFx.startLoop(anchor, { kind: 'StationFireLoop' });
+      } else {
+        this.applianceFx.stopLoop(anchor, 'StationFireLoop');
+      }
+
+      if (extinguishingStationIds?.has(stationId)) {
+        this.applianceFx.startLoop(anchor, { kind: 'ExtinguisherSpray' });
+      } else {
+        this.applianceFx.stopLoop(anchor, 'ExtinguisherSpray');
+      }
+    }
+    this.applianceFx.update(dtSec);
+  }
+
+  public emitApplianceBurst(
+    stationId: string,
+    kind: 'TrashDisposePuff' | 'ServeSuccessSparkle'
+  ): THREE.Group | null {
+    const anchor = this.stationAnchors.get(stationId);
+    if (!anchor) return null;
+    return this.applianceFx.emit(anchor, kind);
   }
 
   public getAnchorObject(entityId: string, stationId?: string): THREE.Object3D {
@@ -515,7 +719,8 @@ export class Kitchen34InteractiveScene {
     nearestStationId: string | null,
     carrySocket: THREE.Object3D | undefined,
     carrySocketOffsetY: number,
-    crateColors: Readonly<Record<string, string>>
+    crateColors: Readonly<Record<string, string>>,
+    carrySocketOffsetZ = 0
   ): void {
     for (const [stId, mat] of this.crateBadgeMaterials.entries()) {
       const hex = crateColors[stId];
@@ -553,6 +758,11 @@ export class Kitchen34InteractiveScene {
 
       if (heldEntity && ent.entityId === heldEntity.entityId && carrySocket) {
         carrySocket.getWorldPosition(this.tmpVec);
+        if (Math.abs(carrySocketOffsetZ) > 1e-6) {
+          carrySocket.getWorldQuaternion(this.tmpQuat);
+          this.tmpOffsetVec.set(0, 0, carrySocketOffsetZ).applyQuaternion(this.tmpQuat);
+          this.tmpVec.add(this.tmpOffsetVec);
+        }
         entry.obj.position.set(
           this.tmpVec.x,
           this.tmpVec.y + carrySocketOffsetY,
@@ -587,6 +797,7 @@ export class Kitchen34InteractiveScene {
   }
 
   public dispose(): void {
+    this.applianceFx.dispose();
     this.clearDynamicEntities();
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();

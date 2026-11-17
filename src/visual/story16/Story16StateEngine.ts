@@ -202,14 +202,17 @@ export class Story16StateEngine {
     options?: { readonly preserveActiveSession?: boolean }
   ): void {
     this.ruleModule = nextModule;
-    this.spawnAccumulatorSec = 0;
-    this.triggeredAutoStages.clear();
-    // Apply initial rule state (04:10 / 0 score / rule initial orders) when still in READY phase before play starts (Fubuki R-check §4)
-    if (
-      this.phase === 'READY' &&
-      this.deliveredHistory.length === 0 &&
-      !options?.preserveActiveSession
-    ) {
+    // Apply initial rule state (04:10 / 0 score / rule initial orders) when still in READY phase before play starts,
+    // or when explicitly requested (`preserveActiveSession === false`). Never wipe spawn/stage tracking when preserving an active session.
+    const shouldResetInitialState =
+      options?.preserveActiveSession === false ||
+      (this.phase === 'READY' &&
+        this.deliveredHistory.length === 0 &&
+        !options?.preserveActiveSession);
+    if (shouldResetInitialState) {
+      this.spawnAccumulatorSec = 0;
+      this.spawnCursor = 0;
+      this.triggeredAutoStages.clear();
       this.remainingSeconds = nextModule.initialRemainingSeconds;
       this.score = nextModule.initialScore;
       this.orderQueue = nextModule.createInitialOrderQueue(this.remainingSeconds);

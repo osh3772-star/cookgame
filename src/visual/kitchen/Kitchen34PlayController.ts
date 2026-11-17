@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CookingAppliance } from '../../../contracts/kitchen-contract';
 import clipContract from '../../../contracts/clip-contract.json';
 import type {
   DispatchedActionEvent,
@@ -7,6 +8,7 @@ import type {
   Vec3Tuple
 } from '../contracts-bridge';
 import type { Kitchen34AssetLibrary } from '../fx/Kitchen34AssetLibrary';
+import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import { KitchenPresentationFx, type SurfaceLook } from '../fx/KitchenPresentationFx';
 import { ActionEventDispatcher } from '../timeline/ActionEventDispatcher';
 import { BASE_22_INGREDIENTS } from './kitchen-catalog-data';
@@ -14,14 +16,17 @@ import { buildBaseCatalog, type Combo, type Operation, type Order } from './kitc
 import {
   KitchenSimulation,
   type ContainerKind,
-  type KitchenSimulationPolicyConfig
+  type KitchenSimulationPolicyConfig,
+  type StationKind
 } from './kitchen-simulation';
 import {
   INGREDIENT_5STATE_PALETTE,
   KitchenVisualBridge,
   computeSocketCounterOffsetAnchor,
+  computeT08CarrySocketDecomposition,
   type DispatchedVisualBridgeAction,
-  type KitchenVisualEntityDescriptor
+  type KitchenVisualEntityDescriptor,
+  type T08CarrySocketDecomposition
 } from './KitchenVisualBridge';
 import {
   KITCHEN34_INTERACTIVE_STATIONS,
@@ -126,6 +131,8 @@ export interface Kitchen34PlaySnapshot {
   readonly nearestStation: Kitchen34StationPlacement | null;
   readonly crateIngredients: Readonly<Record<string, string>>;
   readonly carrySocketOffsetY: number;
+  readonly carrySocketOffsetZ: number;
+  readonly carrySocketDecomposition: T08CarrySocketDecomposition;
   readonly carryAnchorSpec: PropAnchorSpec;
   readonly mountSummary: Kitchen34MountSummary;
   readonly lastActionMessage: string;
@@ -143,6 +150,12 @@ const STATION_WORK_COORDS: Readonly<Record<string, Vec3Tuple>> = Object.fromEntr
   KITCHEN34_INTERACTIVE_STATIONS.map((s) => [s.stationId, s.workPoint])
 );
 const BASE_22_LABELS = new Map(BASE_22_INGREDIENTS.map((i) => [i.id, i.labelKo]));
+const STATION_COOKING_APPLIANCE: Readonly<Partial<Record<StationKind, CookingAppliance>>> = {
+  oven: 'oven',
+  deep_fryer: 'deep_fryer',
+  stand_mixer: 'stand_mixer',
+  steamer: 'steamer'
+};
 
 function resolveOperationForStationAndContainer(
   placement: Kitchen34StationPlacement,
@@ -172,7 +185,8 @@ export class Kitchen34PlayController {
   private bridge!: KitchenVisualBridge;
   private presentationFx!: KitchenPresentationFx;
   private activeCourseId: Kitchen34CoursePresetId = 'course_sashimi_sushi_steam';
-  private carrySocketOffsetY = 0.292;
+  private carrySocketOffsetY = 0.28;
+  private carrySocketOffsetZ = 0.082;
   private lastActionMessage = '본편 34종 주방 준비 완료 (Space 집기/놓기/배식 · C 썰기/설거지)';
   private tickAccumulatorSec = 0;
   private cmdCounter = 0;
@@ -180,21 +194,33 @@ export class Kitchen34PlayController {
   private readonly crateIngredientMap = new Map<string, string>();
   private readonly fxSystem: IFxSystem | null;
   private readonly looksRecorded: string[] = [];
+  private readonly extinguishedContainerIds = new Set<string>();
+  private readonly extinguishSprayTimers = new Map<string, number>();
 
   constructor(options?: {
     readonly fxSystem?: IFxSystem | null;
     readonly library?: Kitchen34AssetLibrary | null;
+    readonly dlcLibrary?: KitchenDlcAssetLibrary | null;
     readonly initialCourseId?: Kitchen34CoursePresetId;
   }) {
     this.fxSystem = options?.fxSystem ?? null;
     if (options?.library) {
       this.sceneView.attachAssetLibrary(options.library);
     }
+    if (options?.dlcLibrary) {
+      this.sceneView.attachDlcAssetLibrary(options.dlcLibrary);
+    }
     this.selectCoursePreset(options?.initialCourseId ?? 'course_sashimi_sushi_steam');
   }
 
   public attachAssetLibrary(library: Kitchen34AssetLibrary | null): Kitchen34MountSummary {
     const summary = this.sceneView.attachAssetLibrary(library);
+    this.syncVisualsNow(0, 0, 0, undefined);
+    return summary;
+  }
+
+  public attachDlcAssetLibrary(dlcLibrary: KitchenDlcAssetLibrary | null): Kitchen34MountSummary {
+    const summary = this.sceneView.attachDlcAssetLibrary(dlcLibrary);
     this.syncVisualsNow(0, 0, 0, undefined);
     return summary;
   }
@@ -211,20 +237,33 @@ export class Kitchen34PlayController {
     return this.carrySocketOffsetY;
   }
 
+  public getCarrySocketOffsetZ(): number {
+    return this.carrySocketOffsetZ;
+  }
+
   public getCarryAnchorSpec(): PropAnchorSpec {
     return computeSocketCounterOffsetAnchor({
       propId: 'plate',
       category: 'vessel',
       socketWorldY: Number((0.8 - this.carrySocketOffsetY).toFixed(6)),
       counterSurfaceY: 0.8,
+      socketToCounterOffsetZ: this.carrySocketOffsetZ,
       propHalfHeightY: 0
     });
   }
 
-  public setCarrySocketOffsetY(offsetY: number): PropAnchorSpec {
+  public setCarrySocketOffsetY(offsetY: number, offsetZ?: number): PropAnchorSpec {
     const clamped = Math.max(-0.2, Math.min(0.6, offsetY));
     this.carrySocketOffsetY = Number(clamped.toFixed(4));
-    this.lastActionMessage = `carry_socket 보정 오프셋: ${this.carrySocketOffsetY.toFixed(3)}u`;
+    if (typeof offsetZ === 'number' && Number.isFinite(offsetZ)) {
+      this.carrySocketOffsetZ = Number(Math.max(-0.2, Math.min(0.4, offsetZ)).toFixed(4));
+    }
+    const decomp = computeT08CarrySocketDecomposition(
+      0.8 - this.carrySocketOffsetY,
+      0.8,
+      this.carrySocketOffsetZ
+    );
+    this.lastActionMessage = `carry_socket 보정: ΔY=${decomp.verticalDeltaY.toFixed(3)}u, ΔZ=${decomp.forwardOffsetZ.toFixed(3)}u (3D=${decomp.euclideanDistance3D.toFixed(3)}u)`;
     return this.getCarryAnchorSpec();
   }
 
@@ -256,6 +295,8 @@ export class Kitchen34PlayController {
     this.simulation = new KitchenSimulation(policy);
     this.simulation.addActor(this.actorId);
     this.crateIngredientMap.clear();
+    this.extinguishedContainerIds.clear();
+    this.extinguishSprayTimers.clear();
     this.orderCounter = 0;
 
     let crateIdx = 0;
@@ -380,6 +421,10 @@ export class Kitchen34PlayController {
       // 2. Trash disposal
       if (target.simKind === 'trash_bin' && (heldIng || heldCont)) {
         this.simulation.trashHeldContents(this.actorId);
+        if (heldCont) {
+          this.extinguishedContainerIds.delete(heldCont.containerId);
+        }
+        this.sceneView.emitApplianceBurst(target.stationId, 'TrashDisposePuff');
         this.lastActionMessage = '쓰레기통에 비웠습니다.';
         return { ok: true, action: 'trash', message: this.lastActionMessage };
       }
@@ -389,6 +434,7 @@ export class Kitchen34PlayController {
         this.cmdCounter += 1;
         const out = this.simulation.serveHeldDish(this.actorId, `cmd_k34_${this.cmdCounter}`, 8);
         if (out.kind === 'served') {
+          this.sceneView.emitApplianceBurst(target.stationId, 'ServeSuccessSparkle');
           const preset = KITCHEN34_COURSE_PRESETS[this.activeCourseId];
           const nextRecipe = preset.recipeIds[this.orderCounter % preset.recipeIds.length];
           this.orderCounter += 1;
@@ -452,13 +498,38 @@ export class Kitchen34PlayController {
     return { ok: false, action: 'none', message: this.lastActionMessage };
   }
 
+  public extinguishAt(
+    chefX: number,
+    chefZ: number,
+    yawRad = 0
+  ): {
+    readonly ok: boolean;
+    readonly stationId: string | null;
+    readonly message: string;
+  } {
+    const target = this.findNearestStation(chefX, chefZ, yawRad);
+    if (!target) {
+      return { ok: false, stationId: null, message: '소화할 작업대가 주변에 없습니다.' };
+    }
+    const runtime = this.simulation.getRuntimeEntitiesSnapshot();
+    const slotId = runtime.stations.find((s) => s.stationId === target.stationId)?.occupiedEntityId;
+    const cont = slotId ? runtime.containers.find((c) => c.containerId === slotId) : null;
+    if (cont?.ruined) {
+      this.extinguishedContainerIds.add(cont.containerId);
+    }
+    this.extinguishSprayTimers.set(target.stationId, 0.76);
+    this.syncApplianceFxNow(0);
+    this.lastActionMessage = `${target.labelKo} 소화 분사 완료`;
+    return { ok: true, stationId: target.stationId, message: this.lastActionMessage };
+  }
+
   public workAt(
     chefX: number,
     chefZ: number,
     yawRad = 0
   ): {
     readonly ok: boolean;
-    readonly actionKind: 'chop' | 'wash' | 'none';
+    readonly actionKind: 'chop' | 'wash' | 'extinguish' | 'none';
     readonly completed: boolean;
     readonly stationId: string | null;
     readonly message: string;
@@ -475,6 +546,22 @@ export class Kitchen34PlayController {
     }
 
     try {
+      const preRuntime = this.simulation.getRuntimeEntitiesSnapshot();
+      const preSlotId = preRuntime.stations.find((s) => s.stationId === target.stationId)?.occupiedEntityId;
+      const preCont = preSlotId
+        ? preRuntime.containers.find((c) => c.containerId === preSlotId)
+        : null;
+      if (preCont?.ruined && !this.extinguishedContainerIds.has(preCont.containerId)) {
+        const ext = this.extinguishAt(chefX, chefZ, yawRad);
+        return {
+          ok: ext.ok,
+          actionKind: 'extinguish',
+          completed: true,
+          stationId: ext.stationId,
+          message: ext.message
+        };
+      }
+
       if (target.simKind === 'chopping_board') {
         const done = this.simulation.workOnBoard(this.actorId, target.stationId, 1);
         const snap = this.simulation.getRuntimeEntitiesSnapshot();
@@ -549,6 +636,37 @@ export class Kitchen34PlayController {
     };
   }
 
+  private syncApplianceFxNow(dtSec: number): void {
+    const extinguishingStations = new Set<string>();
+    for (const [stationId, rem] of [...this.extinguishSprayTimers.entries()]) {
+      const next = rem - dtSec;
+      if (next <= 0) {
+        this.extinguishSprayTimers.delete(stationId);
+      } else {
+        this.extinguishSprayTimers.set(stationId, next);
+        extinguishingStations.add(stationId);
+      }
+    }
+
+    const runtime = this.simulation.getRuntimeEntitiesSnapshot();
+    const activeAppliances = new Map<string, CookingAppliance>();
+    const burningStations = new Set<string>();
+    for (const cont of runtime.containers) {
+      if (cont.ownerType !== 'STATION_SLOT' || !cont.ownerId) continue;
+      if (cont.ruined && !this.extinguishedContainerIds.has(cont.containerId)) {
+        burningStations.add(cont.ownerId);
+      }
+      if (!cont.ruined && cont.activeBatch) {
+        const placement = STATION_MAP.get(cont.ownerId);
+        const appKind = placement ? STATION_COOKING_APPLIANCE[placement.simKind] : undefined;
+        if (appKind) {
+          activeAppliances.set(cont.ownerId, appKind);
+        }
+      }
+    }
+    this.sceneView.syncApplianceLoops(activeAppliances, burningStations, dtSec, extinguishingStations);
+  }
+
   public stepTicks(
     ticks: number,
     chefX = 0,
@@ -560,7 +678,9 @@ export class Kitchen34PlayController {
       this.simulation.tick(ticks);
     }
     this.presentationFx.consume(this.simulation);
-    this.presentationFx.update(ticks * 0.25);
+    const dtSec = ticks * 0.25;
+    this.presentationFx.update(dtSec);
+    this.syncApplianceFxNow(dtSec);
     const actions = this.bridge.consumeAndDispatchEvents();
     this.syncVisualsNow(chefX, chefZ, yawRad, carrySocket);
     return actions;
@@ -582,6 +702,7 @@ export class Kitchen34PlayController {
       }
       this.presentationFx.consume(this.simulation);
       this.presentationFx.update(dtSec);
+      this.syncApplianceFxNow(dtSec);
     }
     const actions = this.bridge.consumeAndDispatchEvents();
     this.syncVisualsNow(chefX, chefZ, yawRad, carrySocket);
@@ -594,6 +715,7 @@ export class Kitchen34PlayController {
     yawRad: number,
     carrySocket?: THREE.Object3D
   ): void {
+    this.syncApplianceFxNow(0);
     const visSnap = this.bridge.buildEntityVisualSnapshot();
     const heldEntity =
       visSnap.entities.find((e) => e.ownerType === 'ACTOR_HAND' && e.ownerId === this.actorId) ??
@@ -609,7 +731,8 @@ export class Kitchen34PlayController {
       nearest?.stationId ?? null,
       carrySocket,
       this.carrySocketOffsetY,
-      crateColors
+      crateColors,
+      this.carrySocketOffsetZ
     );
   }
 
@@ -631,6 +754,12 @@ export class Kitchen34PlayController {
       nearestStation: this.findNearestStation(chefX, chefZ, yawRad),
       crateIngredients: Object.fromEntries(this.crateIngredientMap.entries()),
       carrySocketOffsetY: this.carrySocketOffsetY,
+      carrySocketOffsetZ: this.carrySocketOffsetZ,
+      carrySocketDecomposition: computeT08CarrySocketDecomposition(
+        Number((0.8 - this.carrySocketOffsetY).toFixed(6)),
+        0.8,
+        this.carrySocketOffsetZ
+      ),
       carryAnchorSpec: this.getCarryAnchorSpec(),
       mountSummary: this.sceneView.getMountSummary(),
       lastActionMessage: this.lastActionMessage,

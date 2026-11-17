@@ -69,7 +69,7 @@ function countGltfTriangles(gltf) {
   return total;
 }
 
-function getWorldYEstimate(nodes, targetName) {
+function getWorldTranslationEstimate(nodes, targetName) {
   const parentMap = new Map();
   nodes.forEach((n, idx) => {
     for (const childIdx of n.children ?? []) {
@@ -79,18 +79,26 @@ function getWorldYEstimate(nodes, targetName) {
   const targetIdx = nodes.findIndex((n) => n.name === targetName);
   if (targetIdx < 0) return null;
 
+  let x = 0;
   let y = 0;
+  let z = 0;
   let cur = targetIdx;
   const visited = new Set();
   while (cur !== undefined && !visited.has(cur)) {
     visited.add(cur);
     const n = nodes[cur];
-    if (Array.isArray(n.translation) && typeof n.translation[1] === 'number') {
-      y += n.translation[1];
+    if (Array.isArray(n.translation)) {
+      if (typeof n.translation[0] === 'number') x += n.translation[0];
+      if (typeof n.translation[1] === 'number') y += n.translation[1];
+      if (typeof n.translation[2] === 'number') z += n.translation[2];
     }
     cur = parentMap.get(cur);
   }
-  return Number(y.toFixed(6));
+  return {
+    x: Number(x.toFixed(6)),
+    y: Number(y.toFixed(6)),
+    z: Number(z.toFixed(6))
+  };
 }
 
 function extractMeasurementIdsFromCatalog() {
@@ -107,7 +115,9 @@ function inspectChefGlb(chefPath, counterSurfaceY = 0.8) {
   const missingSockets = requiredSockets.filter((s) => !nodeNames.has(s));
   const triangles = countGltfTriangles(parsed.gltf);
   const materials = parsed.gltf.materials ?? [];
-  const carrySocketWorldY = getWorldYEstimate(nodes, 'carry_socket');
+  const carrySocketWorldPos = getWorldTranslationEstimate(nodes, 'carry_socket');
+  const carrySocketWorldY = carrySocketWorldPos?.y ?? null;
+  const carrySocketWorldZ = carrySocketWorldPos?.z ?? null;
   const suggestedCarryGripOffsetY =
     carrySocketWorldY !== null ? Number((carrySocketWorldY - counterSurfaceY).toFixed(6)) : null;
 
@@ -122,7 +132,15 @@ function inspectChefGlb(chefPath, counterSurfaceY = 0.8) {
     within6000TriBudget: triangles <= 6000,
     missingSockets,
     carrySocketWorldY,
-    suggestedCarryGripOffsetY
+    carrySocketWorldZ,
+    suggestedCarryGripOffsetY,
+    t08ProxyOffsetDecomposition: {
+      counterSurfaceY,
+      t08CarryWorldY: 0.52,
+      verticalDeltaY: 0.28,
+      forwardOffsetZ: 0.082,
+      euclideanDistance3D: Number(Math.hypot(0.28, 0.082).toFixed(9))
+    }
   };
 }
 
@@ -314,6 +332,27 @@ function main() {
     }
   }
 
+  let dlcReport = null;
+  if (args['dlc-glb']) {
+    const dlcRequiredRoots = [
+      'anchor_station_trash_bin',
+      'anchor_station_blender',
+      'anchor_station_grill',
+      'anchor_station_sauce_dispenser',
+      'anchor_station_drink_dispenser',
+      'fire_extinguisher',
+      'blender_pitcher',
+      'bellows',
+      'fuel_bucket',
+      'wood_log',
+      'coal_bucket'
+    ];
+    dlcReport = inspectOptionalPack(args['dlc-glb'], dlcRequiredRoots);
+    if (!dlcReport.valid) {
+      errors.push(`Missing DLC appliance/prop roots: ${dlcReport.missingIds.join(', ')}`);
+    }
+  }
+
   let candidate12Report = null;
   if (args['props12-glb']) {
     const slots12 = [
@@ -339,6 +378,7 @@ function main() {
     chef_glb_check: chefReport,
     measurement_pack_check: measurementReport,
     optional_base34_expansion_check: base34Report,
+    optional_dlc_expansion_check: dlcReport,
     optional_12th_candidate_props_check: candidate12Report,
     errors
   };

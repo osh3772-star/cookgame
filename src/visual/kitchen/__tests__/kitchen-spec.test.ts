@@ -5,6 +5,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import type { FxEmitRequest, IFxSystem } from '../../contracts-bridge';
 import { Kitchen34AssetLibrary } from '../../fx/Kitchen34AssetLibrary';
+import { KitchenDlcAssetLibrary } from '../../fx/KitchenDlcAssetLibrary';
+import { createKitchenWorkClip } from '../../fx/KitchenWorkClips';
 import {
   BASE_22_INGREDIENTS,
   DISPENSER_MODIFIERS,
@@ -47,7 +49,8 @@ import { KitchenSimulation, runKitchenMilestoneSuite } from '../kitchen-simulati
 import {
   KitchenVisualBridge,
   INGREDIENT_5STATE_PALETTE,
-  computeSocketCounterOffsetAnchor
+  computeSocketCounterOffsetAnchor,
+  computeT08CarrySocketDecomposition
 } from '../KitchenVisualBridge';
 import {
   BASE34_REQUIRED_CONTAINER_ROOT_IDS,
@@ -870,6 +873,172 @@ describe('Overcooked 2 Kitchen Logic Specification v1.0.0 — Full Reference & I
         controller.dispose();
         library.dispose();
       }
+    });
+
+    it('W-Stage 4: integrates KitchenDlcAssetLibrary (5 stations + 6 props), KitchenApplianceFx loops/bursts, and 5 work clips', async () => {
+      const loader = new GLTFLoader();
+      const [equipBytes, ingBytes, dlcBytes, chefBytes] = [
+        fs.readFileSync(path.resolve(process.cwd(), 'build/submissions/kitchen34/1/equipment.glb')),
+        fs.readFileSync(path.resolve(process.cwd(), 'build/submissions/kitchen34/1/ingredients.glb')),
+        fs.readFileSync(path.resolve(process.cwd(), 'build/submissions/kitchen-dlc/1/appliances.glb')),
+        fs.readFileSync(path.resolve(process.cwd(), 'public/assets/sets/proxy-v0.1/chef.glb'))
+      ];
+      const [equipGltf, ingGltf, dlcGltf, chefGltf] = await Promise.all([
+        loader.parseAsync(Uint8Array.from(equipBytes).buffer, ''),
+        loader.parseAsync(Uint8Array.from(ingBytes).buffer, ''),
+        loader.parseAsync(Uint8Array.from(dlcBytes).buffer, ''),
+        loader.parseAsync(Uint8Array.from(chefBytes).buffer, '')
+      ]);
+
+      const library = new Kitchen34AssetLibrary(equipGltf.scene, ingGltf.scene);
+      const DlcLibraryCtor = KitchenDlcAssetLibrary as unknown as new (
+        scene: THREE.Group
+      ) => KitchenDlcAssetLibrary;
+      const dlcLibrary = new DlcLibraryCtor(dlcGltf.scene);
+      const controller = new Kitchen34PlayController({ library, dlcLibrary });
+
+      try {
+        const snap0 = controller.getSnapshot();
+        expect(snap0.mountSummary).toEqual({
+          libraryAttached: true,
+          matchedStationTypes: 12,
+          matchedVesselTypes: 9,
+          totalStationsPlaced: 21,
+          proceduralFallbackCount: 0,
+          dlcLibraryAttached: true,
+          matchedDlcStationTypes: 5,
+          matchedDlcPropTypes: 6
+        });
+
+        // Start steam cooking on k34_steamer -> ApplianceCookingLoop -> tick to ruined -> StationFireLoop -> extinguish -> ExtinguisherSpray
+        controller.selectCoursePreset('course_sashimi_sushi_steam');
+        controller.setCrateIngredient('k34_crate_1', 'fish');
+        expect(controller.interactAt(-3.0, -2.0).action).toBe('pickup_crate');
+        expect(controller.interactAt(-1.4, 2.5).action).toBe('place');
+        controller.workAt(-1.4, 2.5);
+        controller.workAt(-1.4, 2.5);
+        expect(controller.workAt(-1.4, 2.5).completed).toBe(true);
+        expect(controller.interactAt(-1.4, 2.5).action).toBe('pickup_station');
+        expect(controller.interactAt(3.0, 2.5).action).toBe('insert_ingredient'); // bamboo_steamer_1 on k34_steamer
+        controller.stepTicks(1, 3.0, 2.5, 0);
+        const steamerAnchor = controller.sceneView.getAnchorObject('bamboo_steamer_1', 'k34_steamer');
+        expect(steamerAnchor.getObjectByName('ApplianceCookingLoop')).toBeTruthy();
+
+        // Advance past warning & ruin ticks (4 complete + 2 warn + 1 ruin -> 6 more ticks)
+        controller.stepTicks(6, 3.0, 2.5, 0);
+        expect(steamerAnchor.getObjectByName('StationFireLoop')).toBeTruthy();
+
+        // Extinguish fire using C key on burning station
+        const extRes = controller.workAt(3.0, 2.5);
+        expect(extRes.ok).toBe(true);
+        expect(extRes.actionKind).toBe('extinguish');
+        expect(steamerAnchor.getObjectByName('ExtinguisherSpray')).toBeTruthy();
+        expect(steamerAnchor.getObjectByName('StationFireLoop')).toBeFalsy();
+
+        // Pick a potato/fish and trash at k34_trash (2.2, 2.9) -> TrashDisposePuff
+        expect(controller.interactAt(-3.0, -2.0).action).toBe('pickup_crate');
+        expect(controller.interactAt(2.2, 2.5).action).toBe('trash');
+        const trashAnchor = controller.sceneView.getAnchorObject('trash', 'k34_trash');
+        expect(trashAnchor.getObjectByName('TrashDisposePuff')).toBeTruthy();
+
+        // Serve sashimi -> ServeSuccessSparkle
+        expect(controller.interactAt(-3.0, -2.0).action).toBe('pickup_crate');
+        expect(controller.interactAt(-1.4, 2.5).action).toBe('place');
+        controller.workAt(-1.4, 2.5);
+        controller.workAt(-1.4, 2.5);
+        controller.workAt(-1.4, 2.5);
+        expect(controller.interactAt(-1.4, 2.5).action).toBe('pickup_station');
+        expect(controller.interactAt(-1.2, -2.5).action).toBe('insert_ingredient');
+        expect(controller.interactAt(-1.2, -2.5).action).toBe('pickup_station');
+        expect(controller.interactAt(0.0, -2.5).action).toBe('served');
+        const serveAnchor = controller.sceneView.getAnchorObject('serve', 'k34_serving');
+        expect(serveAnchor.getObjectByName('ServeSuccessSparkle')).toBeTruthy();
+
+        // Verify all 5 KitchenWorkClips compile onto chef rig
+        for (const work of ['knife', 'wash', 'extinguish', 'mix_stir', 'plate_stack'] as const) {
+          const clip = createKitchenWorkClip(work);
+          expect(clip.blendMode).toBe(THREE.AdditiveAnimationBlendMode);
+          expect(clip.tracks.length).toBeGreaterThan(0);
+          for (const tr of clip.tracks) {
+            expect(chefGltf.scene.getObjectByName(tr.name.split('.')[0])).toBeTruthy();
+          }
+        }
+      } finally {
+        controller.dispose();
+        dlcLibrary.dispose();
+        library.dispose();
+      }
+    });
+
+    it('Fubuki QA fixes: Story16StateEngine preserves spawnAccumulatorSec/stage triggers mid-session and decomposes C/T08 3D socket offset', () => {
+      const decomp = computeT08CarrySocketDecomposition(0.52, 0.8, 0.082);
+      expect(decomp.verticalDeltaY).toBeCloseTo(0.28, 6);
+      expect(decomp.forwardOffsetZ).toBeCloseTo(0.082, 6);
+      expect(decomp.euclideanDistance3D).toBeCloseTo(0.291760199, 6);
+
+      const baseRule = createRuleModuleFromExternalJson({
+        ruleModuleId: 'fubuki_qa_base_session',
+        isTestConfigOnly: true,
+        description: 'Base rule with auto stage and periodic spawn',
+        initialRemainingSeconds: 250,
+        initialScore: 0,
+        initialOrders: ['salad_lettuce'],
+        measuredOverrides: {
+          automaticStageSchedule: [{ atRemainingSeconds: 240, targetStage: 'balloon_storm' }],
+          periodicOrderSpawn: {
+            intervalSeconds: 20,
+            maxQueueSize: 4,
+            balloonPool: ['salad_lettuce_tomato'],
+            restaurantPool: ['sushi_cucumber']
+          }
+        },
+        deliveryScores: {
+          salad_lettuce: { delta: 28, note: 'test' },
+          salad_lettuce_tomato: { delta: 48, note: 'test' }
+        }
+      });
+
+      const extRule = createRuleModuleFromExternalJson({
+        ruleModuleId: 'fubuki_qa_preserve_check',
+        isTestConfigOnly: true,
+        description: 'Replacement rule preserving active session',
+        initialRemainingSeconds: 180,
+        initialScore: 0,
+        initialOrders: ['salad_lettuce'],
+        measuredOverrides: {
+          automaticStageSchedule: [{ atRemainingSeconds: 240, targetStage: 'balloon_storm' }],
+          periodicOrderSpawn: {
+            intervalSeconds: 20,
+            maxQueueSize: 4,
+            balloonPool: ['salad_lettuce_tomato'],
+            restaurantPool: ['sushi_cucumber']
+          }
+        },
+        deliveryScores: {
+          salad_lettuce: { delta: 28, note: 'test' },
+          salad_lettuce_tomato: { delta: 48, note: 'test' }
+        }
+      });
+
+      const engine = new Story16StateEngine(baseRule);
+      engine.startCountdown('enter');
+      engine.tick(15.0); // 235s remaining -> triggers balloon_storm (<=240s) and accumulates 15s towards periodic spawn
+      expect(engine.getStage()).toBe('balloon_storm');
+      const ordersBefore = engine.getSnapshot().orderQueue.length;
+
+      // Replace preserving active session: must NOT wipe spawnAccumulatorSec or triggeredAutoStages
+      engine.replaceRuleModule(extRule, { preserveActiveSession: true });
+      engine.tick(6.0); // 15s + 6s = 21s >= 20s periodic interval -> spawns 1 order; stays balloon_storm
+      const snapAfter = engine.getSnapshot();
+      expect(snapAfter.remainingSeconds).toBeCloseTo(229, 3);
+      expect(snapAfter.orderQueue.length).toBe(ordersBefore + 1);
+      expect(snapAfter.stage).toBe('balloon_storm');
+
+      // Explicit non-preserving replace (e.g. initial ?rules= URL load) resets cleanly even after startCountdown
+      engine.replaceRuleModule(extRule, { preserveActiveSession: false });
+      const snapReset = engine.getSnapshot();
+      expect(snapReset.remainingSeconds).toBe(180);
+      expect(snapReset.orderQueue).toHaveLength(1);
     });
   });
 });

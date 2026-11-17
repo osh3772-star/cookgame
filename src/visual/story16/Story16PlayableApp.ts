@@ -6,6 +6,7 @@ import { KitchenCameraRig } from '../camera/KitchenCameraRig';
 import { ChefVisual } from '../chef/ChefVisual';
 import type { DispatchedActionEvent, IFxSystem, QualityTier, Vec3Tuple } from '../contracts-bridge';
 import { Kitchen34AssetLibrary } from '../fx/Kitchen34AssetLibrary';
+import { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import { KitchenFxSystem } from '../fx/KitchenFxSystem';
 import {
   KitchenPresentationFx,
@@ -28,7 +29,8 @@ import {
 } from './story-1-6-config';
 import { FubukiVerificationPanel } from '../kitchen/FubukiVerificationPanel';
 import {
-  KITCHEN34_BOUNDS
+  KITCHEN34_BOUNDS,
+  Kitchen34InteractiveScene
 } from '../kitchen/Kitchen34InteractiveScene';
 import {
   Kitchen34PlayController,
@@ -39,6 +41,7 @@ import {
   type Base34ExternalMountReport,
   type Base34SandboxSuiteReport
 } from '../kitchen/KitchenFullCatalogSandbox';
+import { computeT08CarrySocketDecomposition } from '../kitchen/KitchenVisualBridge';
 import {
   KitchenMeasurementLoader,
   type MeasurementRegisterPackJson,
@@ -107,6 +110,9 @@ export class Story16PlayableApp {
   private kitchenPresentationFx: KitchenPresentationFx | null = null;
   private knifeWorkAction: THREE.AnimationAction | null = null;
   private washWorkAction: THREE.AnimationAction | null = null;
+  private extinguishWorkAction: THREE.AnimationAction | null = null;
+  private mixStirWorkAction: THREE.AnimationAction | null = null;
+  private plateStackWorkAction: THREE.AnimationAction | null = null;
   private lastChopStationId: string | null = null;
   private lastChopItemId: string | null = null;
   private presentationSeq = 0;
@@ -115,6 +121,7 @@ export class Story16PlayableApp {
   private hudOverlay: Story16HudOverlay | null = null;
   private fubukiPanel: FubukiVerificationPanel | null = null;
   private kitchen34Library: Kitchen34AssetLibrary | null = null;
+  private kitchenDlcLibrary: KitchenDlcAssetLibrary | null = null;
   private kitchen34Controller: Kitchen34PlayController | null = null;
   private kitchen34ModeActive = false;
   private isPortraitViewport = false;
@@ -302,6 +309,21 @@ export class Story16PlayableApp {
       const washAction = this.chefVisual.mixer.clipAction(createKitchenWorkClip('wash'));
       washAction.setLoop(THREE.LoopRepeat, Infinity);
       this.washWorkAction = washAction;
+
+      const extinguishAction = this.chefVisual.mixer.clipAction(createKitchenWorkClip('extinguish'));
+      extinguishAction.setLoop(THREE.LoopOnce, 1);
+      extinguishAction.clampWhenFinished = false;
+      this.extinguishWorkAction = extinguishAction;
+
+      const mixStirAction = this.chefVisual.mixer.clipAction(createKitchenWorkClip('mix_stir'));
+      mixStirAction.setLoop(THREE.LoopOnce, 1);
+      mixStirAction.clampWhenFinished = false;
+      this.mixStirWorkAction = mixStirAction;
+
+      const plateStackAction = this.chefVisual.mixer.clipAction(createKitchenWorkClip('plate_stack'));
+      plateStackAction.setLoop(THREE.LoopOnce, 1);
+      plateStackAction.clampWhenFinished = false;
+      this.plateStackWorkAction = plateStackAction;
     }
 
     this.applyActiveStageLayout(true);
@@ -348,13 +370,16 @@ export class Story16PlayableApp {
     return mod;
   }
 
-  public async loadExternalRuleUrl(url: string): Promise<IStory16RuleModule> {
+  public async loadExternalRuleUrl(
+    url: string,
+    options: { readonly preserveActiveSession?: boolean } = { preserveActiveSession: false }
+  ): Promise<IStory16RuleModule> {
     const res = await fetch(url);
     if (!res.ok) {
       throw new Error(`Failed to fetch external rules from '${url}' (${res.status})`);
     }
     const json = (await res.json()) as Story16ExternalRulePackJson;
-    return this.loadExternalRuleJson(json);
+    return this.loadExternalRuleJson(json, options);
   }
 
   public inspectExternalStageRoot(externalRoot: THREE.Object3D): ExternalStageMountReport {
@@ -567,18 +592,27 @@ export class Story16PlayableApp {
     courseId?: Kitchen34CoursePresetId
   ): Promise<void> {
     if (enabled) {
-      if (!this.kitchen34Library) {
-        this.kitchen34Library = await Kitchen34AssetLibrary.load();
-      }
+      const [baseLib, dlcLib] = await Promise.all([
+        this.kitchen34Library ? Promise.resolve(this.kitchen34Library) : Kitchen34AssetLibrary.load(),
+        this.kitchenDlcLibrary ? Promise.resolve(this.kitchenDlcLibrary) : KitchenDlcAssetLibrary.load()
+      ]);
+      this.kitchen34Library = baseLib;
+      this.kitchenDlcLibrary = dlcLib;
       if (!this.kitchen34Controller) {
         this.kitchen34Controller = new Kitchen34PlayController({
           fxSystem: this.fxSystem,
           library: this.kitchen34Library,
+          dlcLibrary: this.kitchenDlcLibrary,
           initialCourseId: courseId ?? 'course_sashimi_sushi_steam'
         });
         this.scene.add(this.kitchen34Controller.sceneView.rootGroup);
-      } else if (courseId) {
-        this.kitchen34Controller.selectCoursePreset(courseId);
+      } else {
+        if (!this.kitchen34Controller.sceneView.getDlcMountSummary().dlcLibraryAttached) {
+          this.kitchen34Controller.attachDlcAssetLibrary(this.kitchenDlcLibrary);
+        }
+        if (courseId) {
+          this.kitchen34Controller.selectCoursePreset(courseId);
+        }
       }
       this.kitchen34ModeActive = true;
       this.sceneBuilder.stageGroup.visible = false;
@@ -655,6 +689,22 @@ export class Story16PlayableApp {
       runK052([7]).join(',') === 'ProcessCompleted,ProcessWarning,FoodRuined';
     const milestones = runKitchenMilestoneSuite();
     const base34Lib = await this.runBase34SandboxWithLibrary();
+    let ownedDlcLib: KitchenDlcAssetLibrary | null = null;
+    const dlcLib =
+      this.kitchenDlcLibrary ?? (ownedDlcLib = await KitchenDlcAssetLibrary.load());
+    const dlcProbeScene = new Kitchen34InteractiveScene();
+    let dlcSummary: {
+      readonly dlcLibraryAttached: boolean;
+      readonly matchedDlcStationTypes: number;
+      readonly matchedDlcPropTypes: number;
+    };
+    try {
+      dlcProbeScene.attachDlcAssetLibrary(dlcLib);
+      dlcSummary = dlcProbeScene.getDlcMountSummary();
+    } finally {
+      dlcProbeScene.dispose();
+      ownedDlcLib?.dispose();
+    }
     const measurements = this.getMeasurementReadiness();
     return {
       k052Passed,
@@ -662,6 +712,9 @@ export class Story16PlayableApp {
       base34MatchedStations: base34Lib.mount.matchedStationAnchors.length,
       base34MatchedContainers: base34Lib.mount.matchedContainerRoots.length,
       base34ProceduralFallbacks: base34Lib.mount.proceduralFallbackCount,
+      dlcMatchedStations: dlcSummary.matchedDlcStationTypes,
+      dlcMatchedProps: dlcSummary.matchedDlcPropTypes,
+      t08CarrySocketDecomposition: computeT08CarrySocketDecomposition(),
       base34CuesTriggered: base34Lib.suite.cuesTriggered,
       measurementTotal: measurements.totalRequiredCount,
       measurementPartial: measurements.partialObservationCount,
@@ -751,6 +804,14 @@ export class Story16PlayableApp {
         } else {
           this.chefVisual?.playAction('putdown', 0.06);
         }
+        if (kRes.action === 'transfer_to_plate' || kRes.action === 'scoop_to_held_plate') {
+          this.plateStackWorkAction?.reset().setEffectiveWeight(1).play();
+        } else if (
+          kRes.action === 'insert_ingredient' &&
+          (nearestK.simKind === 'stand_mixer' || nearestK.simKind === 'hob')
+        ) {
+          this.mixStirWorkAction?.reset().setEffectiveWeight(1).play();
+        }
       }
       this.syncHudNow();
       return {
@@ -801,10 +862,13 @@ export class Story16PlayableApp {
         worldPosition: [nearest.workPoint[0], nearest.workPoint[1], nearest.workPoint[2]]
       });
     } else if (res.action === 'place_in_pot' && nearest) {
+      this.mixStirWorkAction?.reset().setEffectiveWeight(1).play();
       this.fxSystem?.emit({
         kind: 'pot_steam',
         worldPosition: [nearest.workPoint[0], nearest.workPoint[1] + 0.1, nearest.workPoint[2]]
       });
+    } else if (res.action === 'add_to_plate') {
+      this.plateStackWorkAction?.reset().setEffectiveWeight(1).play();
     }
 
     this.syncHudNow();
@@ -827,6 +891,8 @@ export class Story16PlayableApp {
         this.faceStation(nearestK.workPoint);
         if (kWork.actionKind === 'wash') {
           this.washWorkAction?.reset().setEffectiveWeight(1).play();
+        } else if (kWork.actionKind === 'extinguish') {
+          this.extinguishWorkAction?.reset().setEffectiveWeight(1).play();
         } else {
           this.knifeWorkAction?.reset().setEffectiveWeight(1).play();
         }
@@ -915,6 +981,9 @@ export class Story16PlayableApp {
       if (this.chefVisual.getCurrentClip() === 'chop' && Math.hypot(moveX, moveY) > 0.15) {
         this.knifeWorkAction?.stop();
         this.washWorkAction?.stop();
+        this.extinguishWorkAction?.stop();
+        this.mixStirWorkAction?.stop();
+        this.plateStackWorkAction?.stop();
         this.chefVisual.setLocomotion(true, isCarrying, 1.0, true);
       }
 
@@ -1063,6 +1132,9 @@ export class Story16PlayableApp {
     if (kind === 'finish') {
       this.knifeWorkAction?.stop();
       this.washWorkAction?.stop();
+      this.extinguishWorkAction?.stop();
+      this.mixStirWorkAction?.stop();
+      this.plateStackWorkAction?.stop();
       const stillCarrying = this.kitchen34ModeActive && this.kitchen34Controller
         ? this.kitchen34Controller.getSnapshot(this.chefTransform.x, this.chefTransform.z, this.chefTransform.yawRad)
             .heldEntity !== null
@@ -1081,8 +1153,13 @@ export class Story16PlayableApp {
   private disposeSceneResources(): void {
     this.knifeWorkAction?.stop();
     this.washWorkAction?.stop();
+    this.extinguishWorkAction?.stop();
+    this.mixStirWorkAction?.stop();
+    this.plateStackWorkAction?.stop();
     this.kitchen34Controller?.dispose();
     this.kitchen34Controller = null;
+    this.kitchenDlcLibrary?.dispose();
+    this.kitchenDlcLibrary = null;
     this.kitchen34Library?.dispose();
     this.kitchen34Library = null;
     this.sceneBuilder?.dispose();
