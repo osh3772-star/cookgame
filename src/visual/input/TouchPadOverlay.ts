@@ -3,12 +3,15 @@
 //
 // 본 모듈 소유자: Hermes/OMH. 앱/Keyboard/Gamepad/다른 HUD는 다른 담당 소유.
 // 소유 파일: src/visual/input/TouchPadOverlay.ts, 결과서 ops/dispatch/2026-11-17-stage16/hermes-touch-controls-result.md
+import type { DiscreteInputCommand } from './KeyboardInput';
+
 export class TouchPadOverlay {
   public readonly rootEl: HTMLDivElement;
 
   private readonly stickZone: HTMLDivElement;
   private readonly stickKnob: HTMLDivElement;
   private readonly targetBtn: HTMLButtonElement;
+  private readonly btnThrow: HTMLButtonElement;
   private readonly btnDash: HTMLButtonElement;
   private readonly btnSwitchChef: HTMLButtonElement;
 
@@ -94,6 +97,8 @@ export class TouchPadOverlay {
       btn.addEventListener('pointerdown', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
+        if (this.disposed) return;
+        if (btn.disabled) return;
         this.commandQueue.push(cmd);
       });
       return btn;
@@ -101,7 +106,7 @@ export class TouchPadOverlay {
 
     const btnPickup = makeActionBtn('집기 / 놓기', 'interact_pickup_putdown', 'rgba(37, 99, 235, 0.86)');
     const btnChop = makeActionBtn('썰기 (Chop)', 'chop', 'rgba(22, 163, 74, 0.86)');
-    const btnThrow = makeActionBtn('던지기 (Throw)', 'throw', 'rgba(217, 119, 6, 0.88)');
+    this.btnThrow = makeActionBtn('던지기 (Throw)', 'throw', 'rgba(217, 119, 6, 0.88)');
     const btnCancel = makeActionBtn('동작 취소', 'cancel_action', 'rgba(185, 28, 28, 0.82)');
     this.targetBtn = makeActionBtn('목표: 조리대', 'toggle_throw_target', 'rgba(51, 65, 85, 0.86)');
     this.targetBtn.style.gridColumn = 'span 2';
@@ -113,7 +118,7 @@ export class TouchPadOverlay {
     this.btnSwitchChef = makeActionBtn('셰프 전환', 'switch_chef', 'rgba(255, 165, 0, 0.86)');
 
     // Order: pickup, chop, throw, cancel, target (span 2), dash, switch_chef
-    btnGrid.append(btnPickup, btnChop, btnThrow, btnCancel, this.targetBtn, this.btnDash, this.btnSwitchChef);
+    btnGrid.append(btnPickup, btnChop, this.btnThrow, btnCancel, this.targetBtn, this.btnDash, this.btnSwitchChef);
     this.rootEl.append(this.stickZone, btnGrid);
     container.appendChild(this.rootEl);
 
@@ -125,6 +130,37 @@ export class TouchPadOverlay {
 
   public setThrowTargetLabel(mode: 'counter' | 'floor'): void {
     this.targetBtn.textContent = mode === 'counter' ? '투척 목표: 우측 조리대' : '투척 목표: 남쪽 바닥';
+  }
+
+  public setThrowAvailability(enabled: boolean, targetModeEnabled = false): void {
+    // Throw button: update display and disabled state
+    if (enabled) {
+      this.btnThrow.style.display = 'block';
+      this.btnThrow.disabled = false;
+    } else {
+      this.btnThrow.style.display = 'none';
+      this.btnThrow.disabled = true;
+      // Remove throw command from queue (inactive when disabled)
+      this.removeFromQueue('throw');
+    }
+
+    // Target button: show/hide based on enabled && targetModeEnabled
+    if (enabled && targetModeEnabled) {
+      this.targetBtn.style.display = 'block';
+      this.targetBtn.disabled = false;
+    } else {
+      this.targetBtn.style.display = 'none';
+      this.targetBtn.disabled = true;
+      // Remove toggle_throw_target command from queue when target mode is disabled
+      this.removeFromQueue('toggle_throw_target');
+    }
+  }
+
+  private removeFromQueue(cmd: DiscreteInputCommand): void {
+    const index = this.commandQueue.lastIndexOf(cmd);
+    if (index !== -1) {
+      this.commandQueue.splice(index, 1);
+    }
   }
 
   public setPortraitLayout(isPortrait: boolean): void {
@@ -153,7 +189,7 @@ export class TouchPadOverlay {
 
   /** 비우기+스틱 리셋. 일반 pointerup에는 쓰지 않음 (resetStick만 사용). blur / visibilitychange(hidden) / dispose에서 사용. */
   public clearAllInput(): void {
-    this.commandQueue = [];
+    this.commandQueue.length = 0;
     this.resetStick();
   }
 
