@@ -123,6 +123,7 @@ import { getStory32BridgeSnapshot, type Story32BridgeSnapshot } from '../levels/
 import { Story32CastleVisual } from '../levels/Story32CastleVisual';
 import { STORY32_EXTINGUISHER_STAND_XZ_DEV, STORY32_STATIONS } from '../levels/Story32KitchenCourse';
 import { STORY32_STATION_MODEL_TARGET_XZ_DEV } from '../levels/Story32KitchenLayout';
+import { Story32PortalVisual } from '../levels/Story32PortalVisual';
 import { Story33CastleVisual } from '../levels/Story33CastleVisual';
 import { getStory33OrbitSnapshot, type Story33OrbitSnapshot } from '../levels/Story33IngredientOrbit';
 import {
@@ -2295,6 +2296,7 @@ export class Kitchen34InteractiveScene {
   private buildStory32Layout(): void {
     this.teardownStory32Layout();
     const visual = new Story32CastleVisual();
+    visual.attachPortalVisuals(new Story32PortalVisual(), new Story32PortalVisual());
     this.story32CourseGroup.add(visual.root);
     this.story32Visual = visual;
     visual.applyBridgeSnapshot(getStory32BridgeSnapshot(0));
@@ -3249,6 +3251,7 @@ export class Kitchen34InteractiveScene {
       entry.vessel.inst.removeFromParent();
     }
     this.disposeObject(entry.obj);
+    entry.obj.removeFromParent();
     this.entitiesGroup.remove(entry.obj);
   }
 
@@ -3515,6 +3518,9 @@ export class Kitchen34InteractiveScene {
     const liveFallback: Record<DlcVesselId, number> = { cup: 0, grill_rack: 0 };
 
     for (const ent of toRender) {
+      if (ent.ownerType === 'CONSUMED' || ent.ownerType === 'HAZARD_RECOVERY') {
+        continue;
+      }
       activeIds.add(ent.entityId);
       const isPitcher = ent.kind === 'container' && ent.itemKey === 'blender_pitcher';
       const docked = isPitcher && this.isPitcherDocked(ent);

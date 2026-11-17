@@ -26,10 +26,12 @@ import {
   type Order
 } from './kitchen-core';
 import {
+  KITCHEN_HAZARD_RECOVERY_DELAY_TICKS_DEV,
   KitchenSimulation,
   type ContainerKind,
   type DispenserRuntimeState,
   type KitchenSimulationPolicyConfig,
+  type PendingHazardVesselRecovery,
   type StationKind
 } from './kitchen-simulation';
 import {
@@ -338,8 +340,7 @@ import {
 import {
   isStory32PointOnFloor,
   isStory32PositionWalkable,
-  resolveStory32SafeFloorItemReturnXZ,
-  resolveStory32SafeIslandReturnPose,
+  findStory32SafeRespawnPose,
   story32WalkabilityFromBridgeSnapshot,
   type Story32BridgeWalkability,
   type Story32PlanarPose
@@ -403,6 +404,11 @@ import {
 
 const STORY33_MOVING_ID_SET: ReadonlySet<string> = new Set(STORY33_MOVING_STATION_IDS);
 import type { StaticBoxXZ } from '../movement/MovementController';
+import {
+  CHEF_FALL_CONFIG_DEV,
+  ChefFallState,
+  type ChefFallSnapshot
+} from '../movement/ChefFallState';
 import {
   FLOOR_PICKUP_REACH_DEV,
   KitchenIngredientFlightManager,
@@ -853,6 +859,10 @@ export interface Kitchen34Story32Snapshot {
   };
   readonly islands: typeof STORY32_ISLANDS_DEV;
   readonly portals: typeof STORY32_PORTALS_DEV;
+  /** Per-actor fall/respawn snapshots driven by shared `CHEF_FALL_CONFIG_DEV` (unmeasured DEV timings). */
+  readonly fallStates: Readonly<Record<string, ChefFallSnapshot>>;
+  readonly hazardRecoveryDelayTicks: number;
+  readonly pendingHazardRecovery: readonly PendingHazardVesselRecovery[];
   readonly movementBounds: {
     readonly minX: number;
     readonly maxX: number;
@@ -1394,6 +1404,8 @@ export class Kitchen34PlayController {
   private story32SimSec = 0;
   private readonly story32PortalTransit = new Story32PortalTransit();
   private readonly story32LastValidIslandPoses = new Map<string, Story32PlanarPose>();
+  private readonly story32FallStates = new Map<string, ChefFallState>();
+  private readonly story32PrevActorPoses = new Map<string, { readonly x: number; readonly z: number }>();
   private story33CourseActive = false;
   private story33Orbit: Story33IngredientOrbit | null = null;
   private story14CourseActive = false;
@@ -1569,6 +1581,7 @@ export class Kitchen34PlayController {
       washDurationTicks: 2,
       returnDelayTicks: 4,
       orderLifetimeTicks: 80,
+      hazardRecoveryDelayTicks: KITCHEN_HAZARD_RECOVERY_DELAY_TICKS_DEV,
       requiresWashOnReturn:
         preset.story11Course ||
         preset.story12Course ||
@@ -1711,9 +1724,17 @@ export class Kitchen34PlayController {
     this.story32SimSec = 0;
     this.story32PortalTransit.reset();
     this.story32LastValidIslandPoses.clear();
+    this.story32FallStates.clear();
+    this.story32PrevActorPoses.clear();
     this.sceneView.setStory32CourseActive(this.story32CourseActive);
     if (this.story32CourseActive) {
       this.chefPoses.clear();
+      for (const actorId of this.actorRoster) {
+        const spawn = getStory32CourseSpawnPose(actorId);
+        this.story32LastValidIslandPoses.set(actorId, { x: spawn.x, z: spawn.z, yaw: spawn.yaw });
+        this.story32PrevActorPoses.set(actorId, { x: spawn.x, z: spawn.z });
+        this.getStory32FallState(actorId);
+      }
       this.sceneView.setStory32BridgeSnapshot(getStory32BridgeSnapshot(0));
       this.sceneView.setStory32AtmosphereTime(this.runtimeSec);
     }
@@ -2031,6 +2052,9 @@ export class Kitchen34PlayController {
     yawRad = 0,
     maxDist = 1.65
   ): Kitchen34StationPlacement | null {
+    if (!this.canActorInteract(this.actorId)) {
+      return null;
+    }
     const fwdX = Math.sin(yawRad);
     const fwdZ = Math.cos(yawRad);
 
@@ -2062,6 +2086,8 @@ export class Kitchen34PlayController {
           STORY33_STATIONS,
           this.story33Orbit?.getSnapshot() ?? getStory33OrbitSnapshot(0)
         )
+      : this.story32CourseActive
+      ? STORY32_STATIONS
       : this.story31CourseActive
       ? story31StationsWithBank(STORY31_ACTIVE_STATIONS, STORY31_BANK_ID_SET, this.story31Bank?.getOffsetX() ?? 0)
       : this.story26CourseActive
@@ -2165,6 +2191,10 @@ export class Kitchen34PlayController {
     chefZ: number,
     yawRad: number
   ): { readonly ok: boolean; readonly message: string } {
+    if (!this.canActorInteract(this.actorId)) {
+      this.lastActionMessage = '낙하·복귀 중에는 던질 수 없습니다.';
+      return { ok: false, message: this.lastActionMessage };
+    }
     if (!Number.isFinite(chefX) || !Number.isFinite(chefZ) || !Number.isFinite(yawRad)) {
       this.lastActionMessage = '던지기 좌표가 유효하지 않습니다.';
       return { ok: false, message: this.lastActionMessage };
@@ -2532,6 +2562,10 @@ export class Kitchen34PlayController {
     chefZ: number,
     yawRad = 0
   ): { readonly ok: boolean; readonly action: string; readonly message: string } {
+    if (!this.canActorInteract(this.actorId)) {
+      this.lastActionMessage = '낙하·복귀 중에는 상호작용할 수 없습니다.';
+      return { ok: false, action: 'none', message: this.lastActionMessage };
+    }
     const fromBackpack = this.tryBackpackTake(chefX, chefZ, yawRad);
     if (fromBackpack) return fromBackpack;
     const target = this.findNearestStation(chefX, chefZ, yawRad);
@@ -2878,6 +2912,15 @@ export class Kitchen34PlayController {
     readonly stationId: string | null;
     readonly message: string;
   } {
+    if (!this.canActorInteract(this.actorId)) {
+      return {
+        ok: false,
+        actionKind: 'none',
+        completed: false,
+        stationId: null,
+        message: '낙하·복귀 중에는 작업할 수 없습니다.'
+      };
+    }
     if (this.extinguisher.getHolderActorId() === this.actorId) {
       const ext = this.extinguishAt(chefX, chefZ, yawRad);
       return {
@@ -3384,10 +3427,13 @@ export class Kitchen34PlayController {
   }
 
   /**
-   * Story 3-2 bridges & portals (single simulation tick, paused when `dtSec <= 0`):
+   * Story 3-2 bridges, portals, per-actor fall lifecycle & floor loss (single `dtSec`, paused at `dt <= 0`):
    * - Advances alternating 4-stone bridge clock and pushes `Story32BridgeSnapshot` to scene visual.
-   * - Resolves bidirectional north-wall `Story32PortalTransit` (occupied exit rejected, carried item preserved).
-   * - Returns any actor or grounded floor item stranded on a closing bridge back onto a fixed island (DEV policy).
+   * - Begins per-actor `ChefFallState` on bridge support loss, drops/loses held items once via
+   *   `KitchenSimulation.loseActorHeldEntity`, hides during `awaiting_respawn`, and respawns cleanly onto
+   *   a nullable unoccupied fixed-island pose via `findStory32SafeRespawnPose`.
+   * - Resolves portals strictly for grounded actors (excluding hidden/falling actors from blocking exits).
+   * - Loses grounded floor ingredients left on closing bridges via `loseWorldIngredient`.
    */
   private advanceStory32Course(
     dtSec: number,
@@ -3404,11 +3450,16 @@ export class Kitchen34PlayController {
     const walkability = story32WalkabilityFromBridgeSnapshot(bridgeSnap);
     const islandOnly: Story32BridgeWalkability = { leftWalkable: false, rightWalkable: false };
 
-    const posesByActor = new Map<string, Story32PlanarPose>();
+    const groundedInputs = new Map<string, Story32PlanarPose>();
     for (const actorId of this.actorRoster) {
+      const fallState = this.getStory32FallState(actorId);
+      const preSnap = fallState.getSnapshot();
+      if (preSnap.phase !== 'grounded') continue;
+
       const recorded = this.chefPoses.get(actorId);
+      let pose: Story32PlanarPose;
       if (recorded && Number.isFinite(recorded.x) && Number.isFinite(recorded.z)) {
-        posesByActor.set(actorId, { x: recorded.x, z: recorded.z, yaw: recorded.yaw });
+        pose = { x: recorded.x, z: recorded.z, yaw: recorded.yaw };
       } else if (
         actorId === this.actorId &&
         activeX !== undefined &&
@@ -3416,26 +3467,151 @@ export class Kitchen34PlayController {
         Number.isFinite(activeX) &&
         Number.isFinite(activeZ)
       ) {
-        posesByActor.set(actorId, { x: activeX, z: activeZ, yaw: activeYaw ?? 0 });
+        pose = { x: activeX, z: activeZ, yaw: activeYaw ?? 0 };
+      } else {
+        pose = { x: preSnap.pose.x, z: preSnap.pose.z, yaw: preSnap.pose.yaw };
       }
-    }
+      groundedInputs.set(actorId, pose);
 
-    for (const [actorId, pose] of posesByActor.entries()) {
       if (isStory32PositionWalkable(pose.x, pose.z, islandOnly)) {
         this.story32LastValidIslandPoses.set(actorId, pose);
       }
+      if (!isStory32PositionWalkable(pose.x, pose.z, walkability)) {
+        const prev = this.story32PrevActorPoses.get(actorId);
+        let vx = prev ? (pose.x - prev.x) / dtSec : 0;
+        let vz = prev ? (pose.z - prev.z) / dtSec : 0;
+        const speed = Math.hypot(vx, vz);
+        if (!Number.isFinite(speed) || speed < 1e-4) {
+          vx = 0;
+          vz = 0;
+        } else if (speed > 8) {
+          const scale = 8 / speed;
+          vx *= scale;
+          vz *= scale;
+        }
+        fallState.beginFall({ x: pose.x, y: 0, z: pose.z, yaw: pose.yaw }, { x: vx, z: vz }, 'void');
+      }
+    }
+
+    const postAdvanceSnaps = new Map<string, ChefFallSnapshot>();
+    for (const actorId of this.actorRoster) {
+      const fallState = this.getStory32FallState(actorId);
+      const snap = fallState.advance(dtSec);
+      postAdvanceSnaps.set(actorId, snap);
+
+      while (true) {
+        const fallEvent = fallState.consumeFallStartEvent();
+        if (!fallEvent) break;
+
+        const hold = this.workHoldOf(actorId);
+        hold.latchedSessionId = hold.sessionId;
+        hold.held = false;
+        if (this.bellowsHolderActorId === actorId) {
+          this.bellows.end(this.runtimeSec, 'input_cancelled');
+        }
+        if (this.extinguisher.getHolderActorId() === actorId) {
+          this.extinguisher.endSpray('input_cancelled');
+          this.extinguisher.placeOnStand();
+        }
+
+        const runtime = this.simulation.getRuntimeEntitiesSnapshot();
+        const heldIng = runtime.ingredients.find(
+          (i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === actorId
+        );
+        const heldCont = runtime.containers.find(
+          (c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === actorId
+        );
+        const expected = heldIng
+          ? { entityId: heldIng.entityId, revision: heldIng.revision }
+          : heldCont
+            ? { entityId: heldCont.containerId, revision: heldCont.revision }
+            : undefined;
+        const outcome = this.simulation.loseActorHeldEntity(
+          actorId,
+          fallEvent.hazardKind === 'water' ? 'water' : 'abyss',
+          expected
+        );
+        if (outcome.ok && outcome.kind === 'ingredient_lost') {
+          this.lastActionMessage = `${actorId} 낙하로 소지 재료가 심연에 빠져 소실되었습니다.`;
+        } else if (outcome.ok && outcome.kind === 'vessel_recovery_queued') {
+          this.lastActionMessage = `${actorId} 낙하로 용기가 심연에 빠졌습니다 (원위치 복구 대기).`;
+        } else {
+          this.lastActionMessage = `${actorId}이(가) 심연으로 추락했습니다!`;
+        }
+      }
+    }
+
+    const occupiedPoses: { readonly x: number; readonly z: number }[] = [];
+    for (const actorId of this.actorRoster) {
+      const snap = postAdvanceSnaps.get(actorId);
+      if (!snap || !snap.visible || snap.phase === 'falling' || snap.phase === 'awaiting_respawn') {
+        continue;
+      }
+      const p = snap.phase === 'grounded' ? groundedInputs.get(actorId) ?? snap.pose : snap.pose;
+      occupiedPoses.push({ x: p.x, z: p.z });
     }
 
     const movedPoses = new Map<string, IslandRiderPose>();
+    for (const actorId of this.actorRoster) {
+      const fallState = this.getStory32FallState(actorId);
+      let snap = postAdvanceSnaps.get(actorId) ?? fallState.getSnapshot();
+      if (snap.phase === 'awaiting_respawn' && snap.respawnReady) {
+        const respawnPose = findStory32SafeRespawnPose(
+          { x: snap.pose.x, z: snap.pose.z, yaw: snap.pose.yaw },
+          this.story32LastValidIslandPoses.get(actorId) ?? null,
+          STORY32_COLLISION_BOXES,
+          occupiedPoses
+        );
+        if (respawnPose && fallState.acceptRespawn({ x: respawnPose.x, y: 0, z: respawnPose.z, yaw: respawnPose.yaw })) {
+          occupiedPoses.push({ x: respawnPose.x, z: respawnPose.z });
+          snap = fallState.getSnapshot();
+          postAdvanceSnaps.set(actorId, snap);
+          this.story32LastValidIslandPoses.set(actorId, respawnPose);
+          this.story32PrevActorPoses.set(actorId, { x: respawnPose.x, z: respawnPose.z });
+          this.lastActionMessage = `${actorId} 안전 섬 위치로 복귀 중...`;
+        }
+      }
+
+      if (snap.phase !== 'grounded') {
+        const synced: Story32PlanarPose = { x: snap.pose.x, z: snap.pose.z, yaw: snap.pose.yaw };
+        this.chefPoses.set(actorId, synced);
+        movedPoses.set(actorId, { actorId, ...synced });
+        this.story32PrevActorPoses.set(actorId, { x: snap.pose.x, z: snap.pose.z });
+      }
+    }
+
+    const groundedActivePoses = new Map<string, Story32PlanarPose>();
     const portalInputs: Story32PortalActorPose[] = [];
-    for (const [actorId, pose] of posesByActor.entries()) {
+    for (const actorId of this.actorRoster) {
+      const snap = postAdvanceSnaps.get(actorId);
+      if (!snap || snap.phase !== 'grounded') continue;
+      const pose = groundedInputs.get(actorId) ?? {
+        x: snap.pose.x,
+        z: snap.pose.z,
+        yaw: snap.pose.yaw
+      };
+      groundedActivePoses.set(actorId, pose);
+      if (!groundedInputs.has(actorId)) {
+        // Recovering -> grounded transition frame: sync final respawn XZ cleanly.
+        this.chefPoses.set(actorId, pose);
+        movedPoses.set(actorId, { actorId, ...pose });
+      }
       portalInputs.push({ actorId, x: pose.x, z: pose.z });
     }
+
     const transfers = this.story32PortalTransit.update(dtSec, portalInputs);
     for (const transfer of transfers) {
       let occupied = false;
-      for (const [otherId, otherPose] of posesByActor.entries()) {
+      for (const otherId of this.actorRoster) {
         if (otherId === transfer.actorId) continue;
+        const otherSnap = postAdvanceSnaps.get(otherId);
+        if (!otherSnap || !otherSnap.visible || otherSnap.phase === 'falling' || otherSnap.phase === 'awaiting_respawn') {
+          continue;
+        }
+        const otherPose =
+          otherSnap.phase === 'grounded'
+            ? groundedActivePoses.get(otherId) ?? otherSnap.pose
+            : otherSnap.pose;
         if (Math.hypot(otherPose.x - transfer.exitPose.x, otherPose.z - transfer.exitPose.z) < 0.65) {
           occupied = true;
           break;
@@ -3452,53 +3628,42 @@ export class Kitchen34PlayController {
         z: transfer.exitPose.z,
         yaw: transfer.exitPose.yaw
       };
-      posesByActor.set(transfer.actorId, landed);
+      groundedActivePoses.set(transfer.actorId, landed);
       this.chefPoses.set(transfer.actorId, landed);
       this.story32LastValidIslandPoses.set(transfer.actorId, landed);
+      this.story32PrevActorPoses.set(transfer.actorId, { x: landed.x, z: landed.z });
       movedPoses.set(transfer.actorId, { actorId: transfer.actorId, ...landed });
       this.sceneView.flashStory32Portal(transfer.from, this.runtimeSec);
       this.sceneView.flashStory32Portal(transfer.to, this.runtimeSec);
       this.lastActionMessage = `${transfer.actorId} 포털 이동 (${transfer.from} -> ${transfer.to} · 소지 물품 유지)`;
     }
 
-    for (const [actorId, pose] of posesByActor.entries()) {
-      if (isStory32PositionWalkable(pose.x, pose.z, walkability)) continue;
-      const occupiedPoses: { readonly x: number; readonly z: number }[] = [];
-      for (const [otherId, otherPose] of posesByActor.entries()) {
-        if (otherId !== actorId) occupiedPoses.push({ x: otherPose.x, z: otherPose.z });
-      }
-      const safe = resolveStory32SafeIslandReturnPose(
-        pose,
-        this.story32LastValidIslandPoses.get(actorId) ?? null,
-        STORY32_COLLISION_BOXES,
-        occupiedPoses
-      );
-      posesByActor.set(actorId, safe);
-      this.chefPoses.set(actorId, safe);
-      this.story32LastValidIslandPoses.set(actorId, safe);
-      movedPoses.set(actorId, { actorId, ...safe });
-      this.lastActionMessage =
-        '교대 다리가 닫혀 직전 안전 섬 위치로 복귀했습니다 (개발 안전 규칙 · 소지 물품 유지).';
+    for (const [actorId, pose] of groundedActivePoses.entries()) {
+      this.story32PrevActorPoses.set(actorId, { x: pose.x, z: pose.z });
     }
 
     this.pendingRiderPoses = [...movedPoses.values()];
 
-    let relocatedFloorItem = false;
+    let lostFloorItem = false;
+    const runtimeAfterActors = this.simulation.getRuntimeEntitiesSnapshot();
     for (const item of this.ingredientFlight.getFloorItems()) {
       if (isStory32PointOnFloor(item.worldX, item.worldZ, walkability)) continue;
-      const safeXZ = resolveStory32SafeFloorItemReturnXZ(
-        item.worldX,
-        item.worldZ,
-        STORY32_COLLISION_BOXES
-      );
-      item.platformId = null;
-      item.worldX = safeXZ.x;
-      item.worldZ = safeXZ.z;
-      item.localX = safeXZ.x;
-      item.localZ = safeXZ.z;
-      relocatedFloorItem = true;
+      const ing = runtimeAfterActors.ingredients.find((i) => i.entityId === item.entityId);
+      if (ing && ing.ownerType === 'WORLD') {
+        const lossRes = this.simulation.loseWorldIngredient(item.entityId, 'abyss', ing.revision);
+        if (lossRes.ok) {
+          this.lastActionMessage = `${ingredientLabel(item.ingredientId)}이(가) 다리가 닫히며 심연으로 소실되었습니다.`;
+        }
+      } else {
+        const cont = runtimeAfterActors.containers.find((c) => c.containerId === item.entityId);
+        if (cont && cont.reusable) {
+          this.simulation.reportVesselDropped(cont.containerId);
+        }
+      }
+      this.ingredientFlight.removeFloorItem(item.entityId);
+      lostFloorItem = true;
     }
-    if (relocatedFloorItem) {
+    if (lostFloorItem) {
       this.syncWorldEntityPositions();
     }
   }
@@ -4038,6 +4203,7 @@ export class Kitchen34PlayController {
   ): FlightChefTarget[] {
     const targets: FlightChefTarget[] = [];
     for (const chefId of this.actorRoster) {
+      if (!this.canActorInteract(chefId)) continue;
       const pose =
         chefId === this.actorId && Number.isFinite(activeX) && Number.isFinite(activeZ)
           ? { x: activeX, z: activeZ }
@@ -4740,6 +4906,10 @@ export class Kitchen34PlayController {
     if (!this.story32CourseActive) {
       return null;
     }
+    const fallStates: Record<string, ChefFallSnapshot> = {};
+    for (const actorId of this.actorRoster) {
+      fallStates[actorId] = this.getStory32FallState(actorId).getSnapshot();
+    }
     return {
       active: true,
       courseId: STORY32_COURSE_ID,
@@ -4756,6 +4926,9 @@ export class Kitchen34PlayController {
       },
       islands: STORY32_ISLANDS_DEV,
       portals: STORY32_PORTALS_DEV,
+      fallStates,
+      hazardRecoveryDelayTicks: KITCHEN_HAZARD_RECOVERY_DELAY_TICKS_DEV,
+      pendingHazardRecovery: this.simulation.getPendingHazardRecoverySnapshot(),
       movementBounds: { ...STORY32_MOVEMENT_BOUNDS_DEV },
       viewBounds: { ...STORY32_VIEW_BOUNDS_DEV },
       extinguisher: this.extinguisher.getSnapshot(),
@@ -5029,6 +5202,14 @@ export class Kitchen34PlayController {
     // Only the tool held by this chef reacts to this chef's input (co-op: the other chef's work is kept).
     const ownsBellows = this.bellowsHolderActorId === this.actorId;
     const ownsExtinguisher = this.extinguisher.getHolderActorId() === this.actorId;
+    if (!this.canActorInteract(this.actorId)) {
+      if (ownsBellows) this.bellows.end(this.runtimeSec, 'input_cancelled');
+      if (ownsExtinguisher) this.extinguisher.endSpray('input_cancelled');
+      this.bellowsLastInterruptCount = input.interruptCount;
+      this.bellowsWorkHeld = false;
+      this.bellowsHeldSessionId = input.sessionId;
+      return;
+    }
     if (this.bellowsLastInterruptCount !== null && input.interruptCount !== this.bellowsLastInterruptCount) {
       if (ownsBellows) this.bellows.end(this.runtimeSec, 'input_cancelled');
       if (ownsExtinguisher) this.extinguisher.endSpray('input_cancelled');
@@ -5125,6 +5306,37 @@ export class Kitchen34PlayController {
     return this.activeActorId;
   }
 
+  private getStory32FallState(actorId: string): ChefFallState {
+    let state = this.story32FallStates.get(actorId);
+    if (!state) {
+      const spawn = getStory32CourseSpawnPose(actorId);
+      const recorded = this.chefPoses.get(actorId);
+      state = new ChefFallState(CHEF_FALL_CONFIG_DEV, {
+        x: recorded?.x ?? spawn.x,
+        y: 0,
+        z: recorded?.z ?? spawn.z,
+        yaw: recorded?.yaw ?? spawn.yaw
+      });
+      this.story32FallStates.set(actorId, state);
+    }
+    return state;
+  }
+
+  public canActorMove(actorId = this.activeActorId): boolean {
+    if (!this.story32CourseActive) return true;
+    return this.getStory32FallState(actorId).getSnapshot().canMove;
+  }
+
+  public canActorInteract(actorId = this.activeActorId): boolean {
+    if (!this.story32CourseActive) return true;
+    return this.getStory32FallState(actorId).getSnapshot().canInteract;
+  }
+
+  public getChefFallState(actorId = this.activeActorId): ChefFallSnapshot | null {
+    if (!this.story32CourseActive) return null;
+    return this.getStory32FallState(actorId).getSnapshot();
+  }
+
   /** Host-reported pose of each chef (used for backpack proximity and visuals). */
   public setChefPose(actorId: string, x: number, z: number, yaw: number): void {
     this.chefPoses.set(actorId, { x, z, yaw });
@@ -5196,12 +5408,21 @@ export class Kitchen34PlayController {
       this.chefPoses.delete(id);
       this.story32PortalTransit.removeActor(id);
       this.story32LastValidIslandPoses.delete(id);
+      this.story32FallStates.delete(id);
+      this.story32PrevActorPoses.delete(id);
     }
     this.actorRoster = next;
     for (const id of next) {
       this.simulation?.addActor(id);
       this.workHoldOf(id);
       if (!this.woodSupplies.has(id)) this.woodSupplies.set(id, new KitchenWoodSupply());
+      if (this.story32CourseActive) {
+        const spawn = getStory32CourseSpawnPose(id);
+        if (!this.story32LastValidIslandPoses.has(id)) {
+          this.story32LastValidIslandPoses.set(id, { x: spawn.x, z: spawn.z, yaw: spawn.yaw });
+        }
+        this.getStory32FallState(id);
+      }
     }
     if (!next.includes(this.activeActorId)) this.activeActorId = next[0];
   }
@@ -5487,6 +5708,8 @@ export class Kitchen34PlayController {
     this.story32SimSec = 0;
     this.story32PortalTransit.reset();
     this.story32LastValidIslandPoses.clear();
+    this.story32FallStates.clear();
+    this.story32PrevActorPoses.clear();
     this.story33CourseActive = false;
     this.story33Orbit = null;
     this.story26CourseActive = false;
