@@ -27,6 +27,12 @@ import {
   STORY24_RIGHT_LEDGE_DEV,
   STORY24_BRIDGE_DEV,
 } from './Story24KitchenLayout';
+import {
+  loadStory24MineShellAsset,
+  getGlbLoadStatus,
+  getGlbLoadError,
+  type LoadedStory24MineShellAsset,
+} from './Story24MineShellAssetLoader';
 
 export class Story24MineVisual {
   public readonly root: THREE.Group;
@@ -43,8 +49,11 @@ export class Story24MineVisual {
   private bridgeMaterial: THREE.MeshStandardMaterial | null = null;
 
   private disposed = false;
+  private asset?: LoadedStory24MineShellAsset;
+  private _pendingAssetLoad?: Promise<LoadedStory24MineShellAsset>;
+  private proceduralMeshes = new Set<THREE.Mesh>();
 
-  constructor() {
+  constructor(asset?: LoadedStory24MineShellAsset) {
     this.root = new THREE.Group();
     this.root.name = 'Story24MineVisual';
 
@@ -67,6 +76,62 @@ export class Story24MineVisual {
     this._createTimberPillars();
     this._createMineLamp();
     this._createRestaurantDecor();
+
+    this.asset = asset;
+
+    // Collect procedural meshes before external code adds equipment to groups.
+    // When the GLB loader resolves, only meshes in this Set are hidden; the
+    // public leftLedgeGroup/rightLedgeGroup/bridgeGroup stay visible for
+    // external device parent use, and asset.environment is never added here.
+    this.proceduralMeshes = new Set<THREE.Mesh>();
+    this.root.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        this.proceduralMeshes.add(node);
+      }
+    });
+    this.leftLedgeGroup.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        this.proceduralMeshes.add(node);
+      }
+    });
+    this.rightLedgeGroup.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        this.proceduralMeshes.add(node);
+      }
+    });
+    this.bridgeGroup.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        this.proceduralMeshes.add(node);
+      }
+    });
+
+    if (asset) {
+      this._useAsset(asset);
+    } else if (!this.disposed) {
+      this._startAssetLoad();
+    }
+  }
+
+  private _startAssetLoad(): void {
+    if (this.disposed || this._pendingAssetLoad) {
+      return;
+    }
+    this._pendingAssetLoad = loadStory24MineShellAsset()
+      .then((resolvedAsset) => {
+        if (this.disposed) {
+          // Late-arriving asset after dispose: dispose it and do not attach.
+          resolvedAsset.dispose();
+          return;
+        }
+        this.asset = resolvedAsset;
+        this._useAsset(resolvedAsset);
+      })
+      .catch(() => {
+        // GLB missing or failed: keep existing procedural background; no error.
+      })
+      .finally(() => {
+        this._pendingAssetLoad = undefined;
+      });
   }
 
   public setAtmosphereTime(simulationSeconds: number): void {
@@ -77,9 +142,37 @@ export class Story24MineVisual {
     this._updateLampWarmth(warmth);
   }
 
+  /** Shared class-level loader status. */
+  public getGlbLoadStatus(): boolean {
+    return getGlbLoadStatus();
+  }
+
+  public getGlbLoadError(): string | null {
+    return getGlbLoadError();
+  }
+
+  private _useAsset(asset: LoadedStory24MineShellAsset): void {
+    // Use real GLB root as primary; hide only procedural meshes I created.
+    // Public groups (leftLedgeGroup/rightLedgeGroup/bridgeGroup) may be used
+    // as external device parent, so they stay visible.
+    this.root.add(asset.environment);
+
+    // Hide only the procedural meshes I created (collected in the constructor),
+    // not the public group containers or asset.environment.
+    for (const mesh of this.proceduralMeshes) {
+      mesh.visible = false;
+    }
+  }
+
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+
+    // Dispose the loader asset if it was used
+    if (this.asset) {
+      this.asset.dispose();
+      this.asset = undefined;
+    }
 
     // Remove all groups
     this.root.removeFromParent();
