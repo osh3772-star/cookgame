@@ -1,0 +1,19 @@
+{
+  "ruleModuleId": "fubuki_r_story16_observed_solo_salad_replay_v1",
+  "isTestConfigOnly": true,
+  "description": "OC2 본편 1-6 솔로 영상의 초반 샐러드 2회 배식 관찰값만 재현하는 테스트 모듈. 원작 점수 산식·초기 RNG·자동 추락 구현이 아님. 후반 초밥 배식은 의도적으로 비활성.",
+  "initialRemainingSeconds": 250,
+  "initialScore": 0,
+  "initialOrders": ["salad_lettuce_tomato", "salad_lettuce"],
+  "appendOnCrashOrDescent": [],
+  "deliveryScores": {
+    "salad_lettuce_tomato": {
+      "delta": 48,
+      "note": "실제 솔로 영상 00:24–00:26의 총점 0→48 관찰. 해당 재현 조건에만 사용."
+    },
+    "salad_lettuce": {
+      "delta": 28,
+      "note": "같은 솔로 영상 00:32–00:34의 총점 48→76 관찰. 해당 재현 조건에만 사용."
+    }
+  }
+}

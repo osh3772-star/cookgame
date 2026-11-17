@@ -1,0 +1,15 @@
+{
+  "stage": "OC2_STANDALONE_STORY_1_6",
+  "notRuntimeInput": true,
+  "unmeasuredFieldsRemainingForR": {
+    "initialCountdownTrigger": {"value": null, "verifiedCountsDownBeforeFirstDelivery": true, "readyHudSec": 250, "independentOpeningHudSecAtScore0": 249},
+    "automaticCrashTriggerSeconds": {"value": null, "hudSamples": [{"remainingSec": 131,"visible":"storm"}, {"remainingSec": 128,"visible":"descent"}, {"remainingSec": 123,"visible":"restaurant_after_crash"}, {"remainingSec": 122,"visible":"independent_restaurant_after_crash"}]},
+    "orderIntervalSeconds": {"value": null, "visibleOrderCounts": [2,5], "maxQueueRuleVerified": false},
+    "orderRngRule": {"value": null, "crossRunOpeningVariationObserved": true, "sameModeSeedOrDistributionVerified": false},
+    "scoringFormula": {"value": null, "observedDeltas": [{"run":"cMO2Pji1-bo","deliveryMediaSecBracket":[24,26],"kind":"salad_lettuce_tomato","delta":48},{"run":"cMO2Pji1-bo","deliveryMediaSecBracket":[32,34],"kind":"salad_lettuce","delta":28},{"run":"MtUW3PyADwY","mediaSec":null,"hudSeconds":131,"kind":"salad_lettuce_tomato_cucumber","delta":92,"tip":32,"deltaMinusTip":60}]},
+    "tipFormula": {"value": null, "observedTipPoints": 32, "displayedMultiplierInSameFrame": 4},
+    "penaltyFormula": {"value": null},
+    "comboMultiplierRule": {"value": null, "publisherConfirmsOrderedSequenceIncreasesMultiplier": true, "observedHudMultipliers": [2,4]},
+    "fishSushiCardStatus": {"value":"VERIFIED_DIRECT_CARD","hudRemainingSec":122,"hudScore":408,"observedTokens":["nori","rice_with_pot_icon","blue_fish"],"oldSaladsCoexist":true,"cropOriginalPx":[640,20,205,210],"source":"https://dotesports-media.nyc3.cdn.digitaloceanspaces.com/article/6c15a206-ef49-46ac-b783-32d195548ebb.png","supportedByCurrentWebAdapter":false}
+  }
+}
