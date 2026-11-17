@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Story34CastleAssetLoader } from './Story34CastleAssetLoader';
 import {
   STORY34_CENTER_FLOOR_Y_DEV,
   STORY34_CENTER_WALLS_DEV,
@@ -55,11 +56,17 @@ export class Story34CastleVisual {
   public readonly floorGroup = new THREE.Group();
   public readonly architectureGroup = new THREE.Group();
   public readonly portalsGroup = new THREE.Group();
+  public readonly backdropGroup = new THREE.Group();
+  public readonly fallbackBackdropGroup = new THREE.Group();
 
+  private readonly assetLoader: Story34CastleAssetLoader;
   private readonly geometries = new Set<THREE.BufferGeometry>();
   private readonly materials = new Set<THREE.Material>();
   private readonly batches: THREE.InstancedMesh[] = [];
-  private readonly boxInstances = new Map<THREE.Material, BoxInstance[]>();
+  private readonly boxInstances = new Map<string, {
+    readonly material: THREE.Material; readonly parent: THREE.Group; readonly entries: BoxInstance[];
+  }>();
+  private boxParent: THREE.Group = this.architectureGroup;
   private readonly portals = new Map<Story34PortalId, PortalVisual>();
   private readonly glowMaterials: THREE.MeshBasicMaterial[] = [];
   private readonly flameMaterials: THREE.MeshStandardMaterial[] = [];
@@ -71,13 +78,23 @@ export class Story34CastleVisual {
     this.floorGroup.name = 'Story34FixedFloor';
     this.architectureGroup.name = 'Story34CastleArchitecture';
     this.portalsGroup.name = 'Story34FourPortals';
-    this.root.add(this.floorGroup, this.architectureGroup, this.portalsGroup);
+    this.backdropGroup.name = 'Story34Backdrop';
+    this.fallbackBackdropGroup.name = 'Story34FallbackBackdrop';
+    this.backdropGroup.add(this.fallbackBackdropGroup);
+    this.root.add(this.floorGroup, this.architectureGroup, this.portalsGroup, this.backdropGroup);
     this.createFloor();
     this.createArchitecture();
     this.createChasm();
     this.createPortals();
     this.flushBoxes();
     this.setSimulationTime(0);
+    this.assetLoader = new Story34CastleAssetLoader({
+      onLoaded: () => {
+        if (!this.disposed) this.fallbackBackdropGroup.visible = false;
+      }
+    });
+    this.backdropGroup.add(this.assetLoader.root);
+    void this.assetLoader.load();
   }
 
   public setSimulationTime(seconds: number): void {
@@ -115,6 +132,7 @@ export class Story34CastleVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.assetLoader.dispose();
     this.root.removeFromParent();
     for (const batch of this.batches) batch.dispose();
     for (const geometry of this.geometries) geometry.dispose();
@@ -143,15 +161,19 @@ export class Story34CastleVisual {
 
   /** Static boxes share one geometry and are batched by material to keep H255 draw calls low. */
   private box(size: Triple, position: Triple, material: THREE.Material, rotation: Triple = [0, 0, 0]): void {
-    let entries = this.boxInstances.get(material);
-    if (!entries) { entries = []; this.boxInstances.set(material, entries); }
-    entries.push({ size, position, rotation });
+    const key = this.boxParent.uuid + ':' + material.uuid;
+    let batch = this.boxInstances.get(key);
+    if (!batch) {
+      batch = { material, parent: this.boxParent, entries: [] };
+      this.boxInstances.set(key, batch);
+    }
+    batch.entries.push({ size, position, rotation });
   }
 
   private flushBoxes(): void {
     const geometry = this.ownGeometry(new THREE.BoxGeometry(1, 1, 1));
     const transform = new THREE.Object3D();
-    for (const [material, entries] of this.boxInstances) {
+    for (const { material, parent, entries } of this.boxInstances.values()) {
       const batch = new THREE.InstancedMesh(geometry, material, entries.length);
       batch.name = 'Story34StaticMasonryBatch';
       entries.forEach((entry, i) => {
@@ -164,7 +186,7 @@ export class Story34CastleVisual {
       batch.instanceMatrix.needsUpdate = true;
       batch.receiveShadow = true;
       batch.castShadow = false;
-      this.architectureGroup.add(batch);
+      parent.add(batch);
       this.batches.push(batch);
     }
     this.boxInstances.clear();
@@ -243,6 +265,7 @@ export class Story34CastleVisual {
     }
 
     // Stepped north wall stays behind each region, leaving every portal approach clear.
+    this.boxParent = this.fallbackBackdropGroup;
     for (const bay of [
       { x: -3.85, width: 3.5, z: -2.27, baseY: 0 },
       { x: 0, width: 4.2, z: -2.97, baseY: STORY34_CENTER_FLOOR_Y_DEV },
@@ -294,6 +317,7 @@ export class Story34CastleVisual {
       this.box([0.065, 0.18, 0.09], [x, 2.75, -2.75], gold);
       this.box([0.065, 0.16, 0.065], [x, 2.9, -2.75], flame);
     }
+    this.boxParent = this.architectureGroup;
   }
 
   private createWindow(x: number, y: number, z: number, frameMaterial: THREE.Material): void {
@@ -309,7 +333,7 @@ export class Story34CastleVisual {
     }));
     const window = new THREE.Mesh(this.ownGeometry(new THREE.ShapeGeometry(shape, 10)), glassMaterial);
     window.position.set(x, y, z);
-    this.architectureGroup.add(window);
+    this.fallbackBackdropGroup.add(window);
     this.box([0.74, 0.09, 0.12], [x, y, z + 0.04], frameMaterial);
     this.box([0.055, 1.2, 0.075], [x, y + 0.6, z + 0.04], frameMaterial);
     this.box([0.59, 0.055, 0.075], [x, y + 0.53, z + 0.04], frameMaterial);
