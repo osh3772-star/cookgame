@@ -119,6 +119,10 @@ import { STORY31_EXTINGUISHER_STAND_XZ_DEV, STORY31_MOVING_STATION_IDS } from '.
 import { STORY31_BOARD_SLIDE_DEV, STORY31_STATION_MODEL_TARGET_XZ_DEV } from '../levels/Story31KitchenLayout';
 import { STORY31_ACTIVE_STATIONS } from '../levels/Story31FloorGeometry';
 import { Story31CastleVisual } from '../levels/Story31CastleVisual';
+import { getStory32BridgeSnapshot, type Story32BridgeSnapshot } from '../levels/Story32BridgeMotion';
+import { Story32CastleVisual } from '../levels/Story32CastleVisual';
+import { STORY32_EXTINGUISHER_STAND_XZ_DEV, STORY32_STATIONS } from '../levels/Story32KitchenCourse';
+import { STORY32_STATION_MODEL_TARGET_XZ_DEV } from '../levels/Story32KitchenLayout';
 import {
   isStory25LeftCartStation,
   story25RowCenterX,
@@ -774,6 +778,9 @@ export class Kitchen34InteractiveScene {
   private readonly story31BankGroup = new THREE.Group();
   /** Castle floors/stairs/board body/backdrop (Copilot); station models are mounted by this scene. */
   private story31Visual: Story31CastleVisual | null = null;
+  private readonly story32CourseGroup = new THREE.Group();
+  private story32CourseActive = false;
+  private story32Visual: Story32CastleVisual | null = null;
   private readonly story26CourseGroup = new THREE.Group();
   private story26CourseActive = false;
   private story26Visual: Story26MineVisual | null = null;
@@ -830,6 +837,7 @@ export class Kitchen34InteractiveScene {
     this.story25CourseGroup.name = 'Kitchen34Story25MineCrossCourse';
     this.story26CourseGroup.name = 'Kitchen34Story26MineBurgerCourse';
     this.story31CourseGroup.name = 'Kitchen34Story31CastlePizzaCourse';
+    this.story32CourseGroup.name = 'Kitchen34Story32CastlePortalBurgerCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -863,6 +871,7 @@ export class Kitchen34InteractiveScene {
       this.story25CourseGroup,
       this.story26CourseGroup,
       this.story31CourseGroup,
+      this.story32CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1362,6 +1371,7 @@ export class Kitchen34InteractiveScene {
     if (this.story25CourseActive) this.buildStory25Layout();
     if (this.story26CourseActive) this.buildStory26Layout();
     if (this.story31CourseActive) this.buildStory31Layout();
+    if (this.story32CourseActive) this.buildStory32Layout();
   }
 
   public syncApplianceLoops(
@@ -1437,7 +1447,8 @@ export class Kitchen34InteractiveScene {
       this.story24CourseActive ||
       this.story25CourseActive ||
       this.story26CourseActive ||
-      this.story31CourseActive;
+      this.story31CourseActive ||
+      this.story32CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1453,7 +1464,8 @@ export class Kitchen34InteractiveScene {
       !this.story24CourseActive &&
       !this.story25CourseActive &&
       !this.story26CourseActive &&
-      !this.story31CourseActive;
+      !this.story31CourseActive &&
+      !this.story32CourseActive;
   }
 
   /**
@@ -1743,7 +1755,8 @@ export class Kitchen34InteractiveScene {
       this.story24CourseActive ||
       this.story25CourseActive ||
       this.story26CourseActive ||
-      this.story31CourseActive
+      this.story31CourseActive ||
+      this.story32CourseActive
     );
   }
 
@@ -2236,6 +2249,57 @@ export class Kitchen34InteractiveScene {
     }
     // Disposes the fixed station holders and the extinguisher anchors.
     this.unmountStaticCourseStations(this.story31CourseGroup, STORY31_ACTIVE_STATIONS);
+  }
+
+  /** Story 3-2: three fixed castle islands, alternating 4-stone bridges, and north-wall portals. */
+  public setStory32CourseActive(active: boolean): void {
+    if (active === this.story32CourseActive && (!active || this.story32Visual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story32CourseActive = active;
+    if (active) this.buildStory32Layout();
+    else this.teardownStory32Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  public setStory32BridgeSnapshot(snapshot: Story32BridgeSnapshot): void {
+    this.story32Visual?.applyBridgeSnapshot(snapshot);
+  }
+
+  public setStory32AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.story32Visual?.setSimulationTime(simulationSeconds);
+  }
+
+  public flashStory32Portal(side: 'left' | 'right', simulationSeconds: number): void {
+    this.story32Visual?.flashPortalTransit(side, simulationSeconds);
+  }
+
+  private buildStory32Layout(): void {
+    this.teardownStory32Layout();
+    const visual = new Story32CastleVisual();
+    this.story32CourseGroup.add(visual.root);
+    this.story32Visual = visual;
+    visual.applyBridgeSnapshot(getStory32BridgeSnapshot(0));
+    this.mountStaticCourseStations(
+      this.story32CourseGroup,
+      STORY32_STATIONS,
+      STORY32_STATION_MODEL_TARGET_XZ_DEV
+    );
+    this.mountCourseExtinguisher(this.story32CourseGroup, STORY32_EXTINGUISHER_STAND_XZ_DEV);
+  }
+
+  private teardownStory32Layout(): void {
+    if (!this.isExtinguisherCourseActive()) {
+      this.releaseExtinguisherVisual();
+    }
+    if (this.story32Visual) {
+      this.story32Visual.dispose();
+      this.story32Visual.root.removeFromParent();
+      this.story32Visual = null;
+    }
+    this.unmountStaticCourseStations(this.story32CourseGroup, STORY32_STATIONS);
   }
 
   /** Story 2-6: fixed outer kitchen + rotating turntable bar (stations follow the visual groups). */
@@ -3509,6 +3573,8 @@ export class Kitchen34InteractiveScene {
     this.story26CourseActive = false;
     this.teardownStory31Layout();
     this.story31CourseActive = false;
+    this.teardownStory32Layout();
+    this.story32CourseActive = false;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();

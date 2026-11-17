@@ -60,6 +60,8 @@ export const STORY25_DURATION_SECONDS_DEV = 210;
 export const STORY26_DURATION_SECONDS_DEV = 240;
 // Footage shows 03:30 at READY; the exact start condition is not established.
 export const STORY31_DURATION_SECONDS_DEV = 210;
+// Footage shows 04:00 at READY and 03:42 at score 0; normal countdown from round start (DEV).
+export const STORY32_DURATION_SECONDS_DEV = 240;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -151,6 +153,14 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       timingSource: 'development',
       // Observed through the first serve; the original frame-exact trigger is unmeasured.
       startTimerOnFirstServe: true
+    });
+  }
+  if (courseId === 'course_story_3_2_castle_portal_burger') {
+    return new KitchenCampaignRound({
+      levelId: 'story-3-2',
+      title: '스토리 3-2 · 성 내부 포털 버거 주방',
+      durationSeconds: STORY32_DURATION_SECONDS_DEV,
+      timingSource: 'development'
     });
   }
   if (courseId !== 'course_story_1_5_pasta') return null;
