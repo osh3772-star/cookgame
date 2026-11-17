@@ -111,6 +111,10 @@ import {
   STORY25_STATION_MODEL_TARGET_XZ_DEV
 } from '../levels/Story25KitchenLayout';
 import { Story25MineVisual } from '../levels/Story25MineVisual';
+import { STORY26_EXTINGUISHER_STAND_XZ_DEV, STORY26_STATIONS } from '../levels/Story26KitchenCourse';
+import { STORY26_STATION_MODEL_TARGET_XZ_DEV } from '../levels/Story26KitchenLayout';
+import { isStory26RotatingStation } from '../levels/Story26FloorGeometry';
+import { Story26MineVisual } from '../levels/Story26MineVisual';
 import {
   isStory25LeftCartStation,
   story25RowCenterX,
@@ -760,6 +764,12 @@ export class Kitchen34InteractiveScene {
   private story25CourseActive = false;
   private story25Visual: Story25MineVisual | null = null;
   /** Cart row cell stations (home world coords as children), shifted along X by the row offset. */
+  private readonly story26CourseGroup = new THREE.Group();
+  private story26CourseActive = false;
+  private story26Visual: Story26MineVisual | null = null;
+  /** Our station holders inside the visual's fixed / turntable groups (visual never disposes them). */
+  private readonly story26FixedStationGroup = new THREE.Group();
+  private readonly story26TurntableStationGroup = new THREE.Group();
   private readonly story25LeftCartGroup = new THREE.Group();
   private readonly story25RightCartGroup = new THREE.Group();
   private extinguisherObj: THREE.Object3D | null = null;
@@ -808,6 +818,7 @@ export class Kitchen34InteractiveScene {
     this.story23CourseGroup.name = 'Kitchen34Story23ShuttlePastaCourse';
     this.story24CourseGroup.name = 'Kitchen34Story24MineBurritoCourse';
     this.story25CourseGroup.name = 'Kitchen34Story25MineCrossCourse';
+    this.story26CourseGroup.name = 'Kitchen34Story26MineBurgerCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -839,6 +850,7 @@ export class Kitchen34InteractiveScene {
       this.story23CourseGroup,
       this.story24CourseGroup,
       this.story25CourseGroup,
+      this.story26CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1336,6 +1348,7 @@ export class Kitchen34InteractiveScene {
     if (this.story23CourseActive) this.buildStory23Layout();
     if (this.story24CourseActive) this.buildStory24Layout();
     if (this.story25CourseActive) this.buildStory25Layout();
+    if (this.story26CourseActive) this.buildStory26Layout();
   }
 
   public syncApplianceLoops(
@@ -1409,7 +1422,8 @@ export class Kitchen34InteractiveScene {
       this.story22CourseActive ||
       this.story23CourseActive ||
       this.story24CourseActive ||
-      this.story25CourseActive;
+      this.story25CourseActive ||
+      this.story26CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1423,7 +1437,8 @@ export class Kitchen34InteractiveScene {
       !this.story22CourseActive &&
       !this.story23CourseActive &&
       !this.story24CourseActive &&
-      !this.story25CourseActive;
+      !this.story25CourseActive &&
+      !this.story26CourseActive;
   }
 
   /**
@@ -1710,7 +1725,8 @@ export class Kitchen34InteractiveScene {
       this.story22CourseActive ||
       this.story23CourseActive ||
       this.story24CourseActive ||
-      this.story25CourseActive
+      this.story25CourseActive ||
+      this.story26CourseActive
     );
   }
 
@@ -2133,6 +2149,80 @@ export class Kitchen34InteractiveScene {
       const child = this.story22CourseGroup.children[0];
       this.disposeObject(child);
       this.story22CourseGroup.remove(child);
+    }
+  }
+
+  /** Story 2-6: fixed outer kitchen + rotating turntable bar (stations follow the visual groups). */
+  public setStory26CourseActive(active: boolean): void {
+    if (active === this.story26CourseActive && (!active || this.story26Visual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story26CourseActive = active;
+    if (active) this.buildStory26Layout();
+    else this.teardownStory26Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  /** Turntable yaw about the Layout pivot (world origin); the bar stations ride the same group. */
+  public setStory26TurntableAngle(yawRadians: number): void {
+    if (!Number.isFinite(yawRadians)) return;
+    this.story26Visual?.setTurntableAngle(yawRadians);
+  }
+
+  /** Atmosphere from the simulation runtime clock only (no own RAF/timer). */
+  public setStory26AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.story26Visual?.setAtmosphereTime(simulationSeconds);
+  }
+
+  private buildStory26Layout(): void {
+    this.teardownStory26Layout();
+    const visual = new Story26MineVisual();
+    this.story26CourseGroup.add(visual.root);
+    this.story26Visual = visual;
+    this.story26FixedStationGroup.name = 'Kitchen34Story26FixedStations';
+    this.story26TurntableStationGroup.name = 'Kitchen34Story26TurntableStations';
+    visual.fixedKitchenGroup.add(this.story26FixedStationGroup);
+    visual.turntableGroup.add(this.story26TurntableStationGroup);
+    // Authored positions are world at yaw 0; the turntable group pivots at the Layout pivot (0, 0).
+    this.mountStaticCourseStations(
+      this.story26FixedStationGroup,
+      STORY26_STATIONS.filter((st) => !isStory26RotatingStation(st.stationId)),
+      STORY26_STATION_MODEL_TARGET_XZ_DEV
+    );
+    this.mountStaticCourseStations(
+      this.story26TurntableStationGroup,
+      STORY26_STATIONS.filter((st) => isStory26RotatingStation(st.stationId)),
+      STORY26_STATION_MODEL_TARGET_XZ_DEV
+    );
+    this.mountCourseExtinguisher(this.story26CourseGroup, STORY26_EXTINGUISHER_STAND_XZ_DEV);
+  }
+
+  private teardownStory26Layout(): void {
+    if (!this.isExtinguisherCourseActive()) {
+      this.releaseExtinguisherVisual();
+    }
+    // Our holders first (disposes procedural station meshes), then the visual's own resources.
+    this.unmountStaticCourseStations(
+      this.story26TurntableStationGroup,
+      STORY26_STATIONS.filter((st) => isStory26RotatingStation(st.stationId))
+    );
+    this.unmountStaticCourseStations(
+      this.story26FixedStationGroup,
+      STORY26_STATIONS.filter((st) => !isStory26RotatingStation(st.stationId))
+    );
+    this.story26TurntableStationGroup.removeFromParent();
+    this.story26FixedStationGroup.removeFromParent();
+    if (this.story26Visual) {
+      this.story26Visual.dispose();
+      this.story26Visual = null;
+    }
+    // Remaining course children (extinguisher stand etc.).
+    while (this.story26CourseGroup.children.length > 0) {
+      const child = this.story26CourseGroup.children[0];
+      this.disposeObject(child);
+      this.story26CourseGroup.remove(child);
     }
   }
 
@@ -3327,6 +3417,8 @@ export class Kitchen34InteractiveScene {
     this.story24CourseActive = false;
     this.teardownStory25Layout();
     this.story25CourseActive = false;
+    this.teardownStory26Layout();
+    this.story26CourseActive = false;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();

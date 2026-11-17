@@ -272,6 +272,30 @@ import {
   STORY25_CENTER_PLANK_RECT_DEV,
   type Story25FloorRectXZ
 } from '../levels/Story25FloorGeometry';
+import {
+  STORY26_COURSE_METADATA,
+  STORY26_COURSE_TITLE_KO,
+  STORY26_EXTINGUISHER_STAND_XZ_DEV,
+  STORY26_FIXED_COLLISION_BOXES,
+  getStory26SpawnForIndex
+} from '../levels/Story26KitchenCourse';
+import {
+  STORY26_COURSE_ID,
+  STORY26_EXTINGUISHER_STAND_ID,
+  STORY26_MOVEMENT_BOUNDS_DEV,
+  STORY26_PLATE_RETURN_ID,
+  STORY26_RECIPE_IDS,
+  STORY26_VIEW_BOUNDS_DEV
+} from '../levels/Story26KitchenLayout';
+import { getStory26TurntableSnapshot, type Story26TurntableSnapshot } from '../levels/Story26Turntable';
+import {
+  isOnStory26Turntable,
+  isStory26PointOnFloor,
+  isStory26PositionWalkable,
+  story26RotatingStationsAt,
+  story26StationsAt,
+  story26TurntablePlatformPose
+} from '../levels/Story26FloorGeometry';
 import type { StaticBoxXZ } from '../movement/MovementController';
 import {
   FLOOR_PICKUP_REACH_DEV,
@@ -321,7 +345,8 @@ export type Kitchen34CoursePresetId =
   | 'course_story_2_2_sky_pasta'
   | 'course_story_2_3_shuttle_pasta'
   | 'course_story_2_4_mine_burrito'
-  | 'course_story_2_5_mine_burrito';
+  | 'course_story_2_5_mine_burrito'
+  | 'course_story_2_6_mine_burger';
 
 export interface Kitchen34CoursePreset {
   readonly id: Kitchen34CoursePresetId;
@@ -358,6 +383,8 @@ export interface Kitchen34CoursePreset {
   readonly story24Course?: boolean;
   /** Story 2-5 development recreation candidate: two fixed mine kitchens + connecting passage (gimmick pending). */
   readonly story25Course?: boolean;
+  /** Story 2-6 development recreation candidate: rotating central turntable bar + fixed outer kitchen. */
+  readonly story26Course?: boolean;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -595,6 +622,14 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     // Crates carry their own default ingredient; this list is only the generic fallback.
     crateIngredients: ['tortilla', 'beef', 'chicken', 'rice', 'tortilla', 'beef'],
     story25Course: true
+  },
+  course_story_2_6_mine_burger: {
+    id: STORY26_COURSE_ID,
+    labelKo: STORY26_COURSE_TITLE_KO,
+    recipeIds: [...STORY26_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: ['burger_bun', 'beef', 'cheese', 'burger_bun', 'beef', 'cheese'],
+    story26Course: true
   }
 };
 
@@ -619,6 +654,34 @@ export interface Kitchen34Story24Snapshot {
   readonly plateReturnStationId: string;
   readonly extinguisherStandId: string;
   readonly initialPlateCount: number;
+  readonly movementBounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  };
+  readonly viewBounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  };
+  readonly extinguisher: KitchenExtinguisherSnapshot | null;
+  readonly layoutSource: 'development';
+}
+
+export interface Kitchen34Story26Snapshot {
+  readonly active: boolean;
+  readonly courseId: string;
+  readonly recipeIds: readonly string[];
+  readonly requiresWashOnReturn: boolean;
+  readonly plateReturnStationId: string;
+  readonly extinguisherStandId: string;
+  /** Course clock (simulation seconds since course start) driving the DEV turntable cycle. */
+  readonly courseSimulationSeconds: number;
+  readonly turntable: Story26TurntableSnapshot;
   readonly movementBounds: {
     readonly minX: number;
     readonly maxX: number;
@@ -889,6 +952,7 @@ export interface Kitchen34PlaySnapshot {
   readonly story23: Kitchen34Story23Snapshot | null;
   readonly story24: Kitchen34Story24Snapshot | null;
   readonly story25: Kitchen34Story25Snapshot | null;
+  readonly story26: Kitchen34Story26Snapshot | null;
   /** Carryable fire extinguisher tool snapshot when enabled on the active course (Story 1-2 / 1-3 / 1-4 / 2-1 / 2-2 / 2-3). */
   readonly extinguisher: KitchenExtinguisherSnapshot | null;
 }
@@ -1081,6 +1145,11 @@ export class Kitchen34PlayController {
   private story25CourseActive = false;
   private story25Passages: readonly Story25FloorRectXZ[] = [];
   private story25Cart: Story25RailCartMotion | null = null;
+  /** Story 2-6: turntable driven by the course's own simulation clock (reset per course/retry). */
+  private story26CourseActive = false;
+  private story26SimSec = 0;
+  private story26Yaw = 0;
+  private readonly story26Riders = new IslandRiderTransport();
   private story14CourseActive = false;
   private story14FloorConveyor: FloorConveyorMotion | null = null;
   private story21Motion: Story21RiverMotion | null = null;
@@ -1371,6 +1440,16 @@ export class Kitchen34PlayController {
     this.sceneView.setStory23CourseActive(preset.story23Course === true);
     this.story24CourseActive = preset.story24Course === true;
     this.sceneView.setStory24CourseActive(this.story24CourseActive);
+    this.story26CourseActive = preset.story26Course === true;
+    this.story26SimSec = 0;
+    this.story26Yaw = getStory26TurntableSnapshot(0).yawRadians;
+    this.story26Riders.clear();
+    this.sceneView.setStory26CourseActive(this.story26CourseActive);
+    if (this.story26CourseActive) {
+      this.chefPoses.clear();
+      this.sceneView.setStory26TurntableAngle(this.story26Yaw);
+      this.sceneView.setStory26AtmosphereTime(this.runtimeSec);
+    }
     this.story25CourseActive = preset.story25Course === true;
     // Observed centre crossing (fixed piece until the cart/plank motion is confirmed).
     this.story25Passages = this.story25CourseActive ? [STORY25_CENTER_PLANK_RECT_DEV] : [];
@@ -1432,6 +1511,12 @@ export class Kitchen34PlayController {
         STORY24_EXTINGUISHER_STAND_XZ_DEV[0],
         STORY24_EXTINGUISHER_STAND_XZ_DEV[1]
       );
+    } else if (this.story26CourseActive) {
+      this.extinguisher.activate(
+        STORY26_EXTINGUISHER_STAND_ID,
+        STORY26_EXTINGUISHER_STAND_XZ_DEV[0],
+        STORY26_EXTINGUISHER_STAND_XZ_DEV[1]
+      );
     } else if (this.story25CourseActive) {
       // Stand pose comes from the course's own stand station (world coordinates).
       const stand = STORY25_STATIONS.find((st) => st.stationId === STORY25_EXTINGUISHER_STAND_ID);
@@ -1450,7 +1535,9 @@ export class Kitchen34PlayController {
       delete this.worldEntityPositions[key];
     }
 
-    const activeStations = preset.story25Course
+    const activeStations = preset.story26Course
+      ? story26StationsAt(this.story26Yaw)
+      : preset.story25Course
       ? [...STORY25_STATIONS, ...story25CartCellsAt(this.story25Cart?.getTrainOffsetX() ?? 0)]
       : preset.story24Course
       ? STORY24_STATIONS
@@ -1496,7 +1583,8 @@ export class Kitchen34PlayController {
             preset.story22Course ||
             preset.story23Course ||
             preset.story24Course ||
-            preset.story25Course) &&
+            preset.story25Course ||
+            preset.story26Course) &&
           st.defaultCrateIngredientId
             ? st.defaultCrateIngredientId
             : preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -1556,7 +1644,9 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.story25Course
+    this.lastActionMessage = preset.story26Course
+      ? `코스 전환: ${preset.labelKo} (개발 배치 · 중앙 회전판(화구3·접시4) 보유 22초/회전 8초 +90° DEV · 외곽 고정 상자·도마·싱크·배식/반환 · 세척 반환 + 소화기 · 치수/주기/스폰 _DEV)`
+      : preset.story25Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 좌우 광산 주방 · 고기/닭고기 부리토 · 싱크 세척 반환 + 소화기 · 연결 통로 기믹은 관찰 확정 후 연결 · 치수/스폰 _DEV)`
       : preset.story24Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 좌우 광산 바닥 + 아래 다리 · 냄비 밥/팬 볶기/또르띠야 부리토 · 싱크 세척 반환 + 소화기 · 치수/스폰 _DEV)`
@@ -1646,7 +1736,9 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.story25CourseActive
+    const candidates = this.story26CourseActive
+      ? story26StationsAt(this.story26Yaw)
+      : this.story25CourseActive
       ? [...STORY25_STATIONS, ...story25OnStageCartCellsAt(this.story25Cart?.getTrainOffsetX() ?? 0)]
       : this.story24CourseActive
       ? STORY24_STATIONS
@@ -2765,6 +2857,7 @@ export class Kitchen34PlayController {
       this.advanceStory22Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory23Course(dtSec);
       this.advanceStory25Course(dtSec);
+      this.advanceStory26Course(dtSec);
       const effectivePose = this.chefPoses.get(this.actorId);
       const nextX = effectivePose ? effectivePose.x : chefX;
       const nextZ = effectivePose ? effectivePose.z : chefZ;
@@ -2774,7 +2867,13 @@ export class Kitchen34PlayController {
       this.advanceIngredientFlights(dtSec, nextX, nextZ);
       this.simulation.tick(ticks);
       this.advanceOrderArrivals(dtSec);
-    } else if (this.story14CourseActive || this.story21Motion || this.story22Motion || this.story23Motion) {
+    } else if (
+      this.story14CourseActive ||
+      this.story21Motion ||
+      this.story22Motion ||
+      this.story23Motion ||
+      this.story26CourseActive
+    ) {
       this.pendingRiderPoses = [];
     }
     this.presentationFx.consume(this.simulation);
@@ -2811,6 +2910,7 @@ export class Kitchen34PlayController {
       this.advanceStory22Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory23Course(dtSec);
       this.advanceStory25Course(dtSec);
+      this.advanceStory26Course(dtSec);
       const activePose = this.chefPoses.get(this.actorId);
       if (
         (this.islandRotation ||
@@ -2819,7 +2919,8 @@ export class Kitchen34PlayController {
           this.story14CourseActive ||
           this.story21Motion ||
           this.story22Motion ||
-          this.story23Motion) &&
+          this.story23Motion ||
+          this.story26CourseActive) &&
         activePose
       ) {
         effX = activePose.x;
@@ -2840,7 +2941,13 @@ export class Kitchen34PlayController {
       this.presentationFx.update(dtSec);
       this.syncExtinguisherVisualNow(carrySocket);
       this.syncApplianceFxNow(dtSec);
-    } else if (this.story14CourseActive || this.story21Motion || this.story22Motion || this.story23Motion) {
+    } else if (
+      this.story14CourseActive ||
+      this.story21Motion ||
+      this.story22Motion ||
+      this.story23Motion ||
+      this.story26CourseActive
+    ) {
       this.pendingRiderPoses = [];
     }
     const actions = this.bridge.consumeAndDispatchEvents();
@@ -2918,8 +3025,42 @@ export class Kitchen34PlayController {
   /** Story 2-4 mine lamps: driven only by the simulation runtime clock (no RAF/timer). */
   private advanceStory24Atmosphere(): void {
     if (this.story25CourseActive) this.sceneView.setStory25AtmosphereTime(this.runtimeSec);
+    if (this.story26CourseActive) this.sceneView.setStory26AtmosphereTime(this.runtimeSec);
     if (!this.story24CourseActive) return;
     this.sceneView.setStory24AtmosphereTime(this.runtimeSec);
+  }
+
+  /**
+   * Story 2-6 turntable: chefs standing on the disc (every registered chef) and the bar stations
+   * follow the yaw change; chefs off the disc are never carried. WORLD floor items ride through
+   * the flight floor platform `story26_turntable`.
+   */
+  private advanceStory26Course(dtSec: number): void {
+    if (!this.story26CourseActive || !Number.isFinite(dtSec) || dtSec <= 0) return;
+    const prevYaw = this.story26Yaw;
+    this.story26Riders.clear();
+    for (const [actorId, pose] of this.chefPoses.entries()) {
+      if (isOnStory26Turntable(pose.x, pose.z)) {
+        this.story26Riders.setRider(actorId, pose, story26TurntablePlatformPose(prevYaw));
+      }
+    }
+    this.story26SimSec += dtSec;
+    const nextYaw = getStory26TurntableSnapshot(this.story26SimSec).yawRadians;
+    if (Math.abs(nextYaw - prevYaw) <= 1e-7) {
+      this.pendingRiderPoses = [];
+      return;
+    }
+    this.story26Yaw = nextYaw;
+    this.sceneView.setStory26TurntableAngle(nextYaw);
+    for (const st of story26RotatingStationsAt(nextYaw)) {
+      this.activeStationMap.set(st.stationId, st);
+      this.activeStationWorkCoords[st.stationId] = st.workPoint;
+    }
+    const moved = this.story26Riders.getWorldPoses(story26TurntablePlatformPose(nextYaw));
+    this.pendingRiderPoses = moved;
+    for (const pose of moved) {
+      this.chefPoses.set(pose.actorId, { x: pose.x, z: pose.z, yaw: pose.yaw });
+    }
   }
 
   /** Story 2-5 cart rows: cell stations (sim work points + scene groups) follow the train offset. */
@@ -3155,6 +3296,10 @@ export class Kitchen34PlayController {
       const p = this.story21Motion.getPose();
       return { platformId, x: p.x, z: p.z, yaw: 0 };
     }
+    if (platformId === 'story26_turntable' && this.story26CourseActive) {
+      const p = story26TurntablePlatformPose(this.story26Yaw);
+      return { platformId, x: p.x, z: p.z, yaw: p.yaw };
+    }
     if (platformId === 'story22_prep' && this.story22Motion) {
       const p = this.story22Motion.getPoses().prep;
       return { platformId, x: p.x, z: p.z, yaw: 0 };
@@ -3163,6 +3308,14 @@ export class Kitchen34PlayController {
   }
 
   private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.story26CourseActive) {
+      if (!isStory26PointOnFloor(x, z)) return { walkable: false, hazardKind: 'abyss' };
+      if (isOnStory26Turntable(x, z)) {
+        const p = story26TurntablePlatformPose(this.story26Yaw);
+        return { walkable: true, platform: { platformId: 'story26_turntable', x: p.x, z: p.z, yaw: p.yaw } };
+      }
+      return { walkable: true, platform: null };
+    }
     if (this.story25CourseActive) {
       return isStory25PointOnFloor(x, z, this.story25Passages)
         ? { walkable: true, platform: null }
@@ -3340,7 +3493,8 @@ export class Kitchen34PlayController {
       this.story22Motion ||
       this.story23Motion ||
       this.story24CourseActive ||
-      this.story25CourseActive
+      this.story25CourseActive ||
+      this.story26CourseActive
         ? null
         : this.story14CourseActive
           ? STORY14_THROW_ROOM_CLAMP_XZ_DEV
@@ -3630,6 +3784,10 @@ export class Kitchen34PlayController {
 
   /** Extra movement colliders for the active course (Story 1-1..2-3, island, shuttle, or campfire). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.story26CourseActive) {
+      // The rotating bar blocks through pivot-local walkability, not inflated world AABBs.
+      return STORY26_FIXED_COLLISION_BOXES;
+    }
     if (this.story25CourseActive) {
       return [
         ...STORY25_COLLISION_BOXES,
@@ -3692,6 +3850,7 @@ export class Kitchen34PlayController {
       this.story14CourseActive ||
       this.story24CourseActive ||
       this.story25CourseActive ||
+      this.story26CourseActive ||
       this.story21Motion !== null ||
       this.story22Motion !== null ||
       this.story23Motion !== null ||
@@ -3708,11 +3867,15 @@ export class Kitchen34PlayController {
       this.story15Motion !== null ||
       this.story21Motion !== null ||
       this.story22Motion !== null ||
-      this.story23Motion !== null
+      this.story23Motion !== null ||
+      this.story26CourseActive
     );
   }
 
   public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.story26CourseActive) {
+      return isStory26PositionWalkable(x, z, this.story26Yaw);
+    }
     if (this.story25CourseActive) {
       return isStory25PositionWalkable(x, z, this.story25Passages);
     }
@@ -3764,6 +3927,9 @@ export class Kitchen34PlayController {
   }
 
   public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.story26CourseActive) {
+      return resolveStory25SpawnPose(actorId, getStory26SpawnForIndex);
+    }
     if (this.story25CourseActive) {
       // chef_1 upper-left / chef_2 lower-right (READY); chef_3/chef_4 per-kitchen _DEV spots.
       return resolveStory25SpawnPose(actorId, getStory25SpawnForIndex);
@@ -3811,6 +3977,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story26CourseActive) {
+      return { ...STORY26_MOVEMENT_BOUNDS_DEV };
+    }
     if (this.story25CourseActive) {
       return { ...STORY25_MOVEMENT_BOUNDS_DEV };
     }
@@ -3840,6 +4009,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story26CourseActive) {
+      return { ...STORY26_VIEW_BOUNDS_DEV };
+    }
     if (this.story25CourseActive) {
       return { ...STORY25_VIEW_BOUNDS_DEV };
     }
@@ -3880,6 +4052,26 @@ export class Kitchen34PlayController {
       cleanPlateReturnDev: true,
       extinguisherPropStatus: 'interactive_tool_dev',
       extinguisher: this.extinguisher.getSnapshot()
+    };
+  }
+
+  public getStory26Snapshot(): Kitchen34Story26Snapshot | null {
+    if (!this.story26CourseActive) {
+      return null;
+    }
+    return {
+      active: true,
+      courseId: STORY26_COURSE_ID,
+      recipeIds: [...STORY26_RECIPE_IDS],
+      requiresWashOnReturn: STORY26_COURSE_METADATA.requiresWashOnReturn,
+      plateReturnStationId: STORY26_PLATE_RETURN_ID,
+      extinguisherStandId: STORY26_EXTINGUISHER_STAND_ID,
+      courseSimulationSeconds: this.story26SimSec,
+      turntable: getStory26TurntableSnapshot(this.story26SimSec),
+      movementBounds: { ...STORY26_MOVEMENT_BOUNDS_DEV },
+      viewBounds: { ...STORY26_VIEW_BOUNDS_DEV },
+      extinguisher: this.extinguisher.getSnapshot(),
+      layoutSource: 'development'
     };
   }
 
@@ -4528,6 +4720,7 @@ export class Kitchen34PlayController {
       story23: this.getStory23Snapshot(),
       story24: this.getStory24Snapshot(),
       story25: this.getStory25Snapshot(),
+      story26: this.getStory26Snapshot(),
       extinguisher: this.extinguisher.getSnapshot()
     };
   }
@@ -4550,6 +4743,10 @@ export class Kitchen34PlayController {
     this.story12CourseActive = false;
     this.story13CourseActive = false;
     this.story24CourseActive = false;
+    this.story26CourseActive = false;
+    this.story26SimSec = 0;
+    this.story26Yaw = 0;
+    this.story26Riders.clear();
     this.story25CourseActive = false;
     this.story25Passages = [];
     this.story25Cart = null;

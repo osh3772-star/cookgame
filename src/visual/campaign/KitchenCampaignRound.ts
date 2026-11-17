@@ -6,6 +6,7 @@ export interface KitchenCampaignRoundConfig {
   readonly title: string;
   readonly durationSeconds: number;
   readonly timingSource: 'development' | 'measured';
+  readonly startTimerOnFirstServe?: boolean;
 }
 
 export interface KitchenCampaignRoundSnapshot {
@@ -54,6 +55,8 @@ export const STORY23_DURATION_SECONDS_DEV = 210;
 export const STORY24_DURATION_SECONDS_DEV = 240;
 // Footage shows 03:30 at READY; the exact start condition is not established.
 export const STORY25_DURATION_SECONDS_DEV = 210;
+// Footage shows 04:00 on the initial frame; the start condition and exact original duration are unconfirmed.
+export const STORY26_DURATION_SECONDS_DEV = 240;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -128,6 +131,15 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       timingSource: 'development'
     });
   }
+  if (courseId === 'course_story_2_6_mine_burger') {
+    return new KitchenCampaignRound({
+      levelId: 'story-2-6',
+      title: '스토리 2-6 · 회전 광산 버거 주방',
+      durationSeconds: STORY26_DURATION_SECONDS_DEV,
+      timingSource: 'development',
+      startTimerOnFirstServe: true
+    });
+  }
   if (courseId !== 'course_story_1_5_pasta') return null;
   return new KitchenCampaignRound({
     levelId: 'story-1-5',
@@ -148,29 +160,34 @@ export class KitchenCampaignRound {
   private roundEndSequence = 0;
   private eventCursor = 0;
   private finalStatsCaptured = false;
+  private timerStarted = true;
 
   constructor(config: KitchenCampaignRoundConfig) {
     if (!config.levelId || !config.title ||
         !Number.isFinite(config.durationSeconds) || config.durationSeconds <= 0) {
       throw new Error('A campaign round needs a level id, title and positive finite duration.');
     }
-    this.config = { ...config };
+    this.config = { startTimerOnFirstServe: false, ...config };
     this.remainingSeconds = config.durationSeconds;
+    this.timerStarted = !this.config.startTimerOnFirstServe;
   }
 
   public start(): boolean {
     if (this.phase !== 'READY') return false;
     this.phase = 'PLAYING';
+    this.timerStarted = !this.config.startTimerOnFirstServe;
     return true;
   }
 
   /**
    * Return only the playable part of this frame. The caller gives that SAME dt to movement,
-   * moving platforms and kitchen simulation, then captures their final statistics.
+   * moving platforms and kitchen simulation, then captures their final statistics. First-serve
+   * prep rounds return the full valid dt without decrementing the round clock.
    * READY/ENDED return zero; a paused host simply does not advance this object.
    */
   public advance(dtSeconds: number): number {
     if (this.phase !== 'PLAYING' || !Number.isFinite(dtSeconds) || dtSeconds <= 0) return 0;
+    if (!this.timerStarted) return dtSeconds;
     const playableSeconds = Math.min(dtSeconds, this.remainingSeconds);
     this.remainingSeconds = Math.max(0, this.remainingSeconds - playableSeconds);
     if (this.remainingSeconds === 0) {
@@ -191,12 +208,17 @@ export class KitchenCampaignRound {
       this.eventCursor = 0;
       this.deliveredCount = 0;
       this.expiredOrderCount = 0;
+      this.timerStarted = !this.config.startTimerOnFirstServe;
     }
     const events = source.getEventsSince(this.eventCursor);
     const newEventCount = Math.min(events.length, Math.max(0, eventCount - this.eventCursor));
     for (let i = 0; i < newEventCount; i += 1) {
-      if (events[i].type === 'OrderServed') this.deliveredCount += 1;
-      else if (events[i].type === 'OrderTimedOut') this.expiredOrderCount += 1;
+      if (events[i].type === 'OrderServed') {
+        this.deliveredCount += 1;
+        if (this.phase === 'PLAYING' && this.config.startTimerOnFirstServe) {
+          this.timerStarted = true;
+        }
+      } else if (events[i].type === 'OrderTimedOut') this.expiredOrderCount += 1;
     }
     this.eventCursor = eventCount;
     this.score = Number.isFinite(sim.scoreTotal) ? sim.scoreTotal : 0;
@@ -214,6 +236,7 @@ export class KitchenCampaignRound {
     this.isTestScore = true;
     this.eventCursor = 0;
     this.finalStatsCaptured = false;
+    this.timerStarted = !this.config.startTimerOnFirstServe;
     // Sequence remains monotonic so the host can save/show each round end exactly once.
   }
 
