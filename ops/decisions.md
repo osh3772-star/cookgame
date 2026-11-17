@@ -55,3 +55,8 @@ Node 26.13.1, npm 11.20.0, Python 3.13.17, FFmpeg·FFprobe 9.0.2를 이 PC에서
 11월 17일 O는 Q/T06의 통합 수락에 따라 G1을 통과 처리하고 `T03-v0.1`을 제작 기준으로 고정했다. C/T04와 W/T05의 컴포넌트 수락, W 후보 38개 파일, 보충 5개 파일, T04 원본·GLB·걷기 명세의 해시를 다시 대조했다. Q의 exporter 제안을 정식 발행했다. [Q 판정](runs/Q/T06/1/result.json) · [exporter 기준](../contracts/export-settings.json) · [O 원장](project-state.json)
 
 검증 범위는 1 u 표식, 정면, 정지 시 발 높이, 제자리 걷기와 스킨, 반복 경계, 오른손 소켓의 Blender·웹 일치다. 걷는 동안 최저점이 바닥 아래 0.01086 u인 점과 원본 뷰포트 색 6개가 GLB의 같은 PBR 기본색으로 나온 점은 후속 접지·재질 검수에 남겼다.
+
+
+## 2026-11-17 사용자 운영 지시 정정
+
+Astra를 유일한 총괄로 지정한다. H255 미니 PC 단독 운영. Orca는 Claude·Gemini·Hermes + OMH를 관리하고, 현재 열린 OpenCode는 보조 작업을 맡는다. 고난도 구현은 Claude Opus, 코드·이미지 검증은 Orca 외부 후부키 팀(Muse·Meta·Pickle)이 맡는다. Astra와 구현 워커는 치명적인 문제가 예상되는 경우 외에는 코드 검증을 실행하지 않는다. 과거 수락 결과와 잠금은 유지한다. [운영 구조](AI_OPERATING_MODEL.md) · [이번 배정](dispatch/2026-11-17-stage5/) · [후부키 검수 요청](../handoff/FUBUKI_QA_REQUEST_2026-11-17.md).

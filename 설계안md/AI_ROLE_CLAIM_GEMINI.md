@@ -1,5 +1,7 @@
 # AI 역할 분담 및 경로 잠금 선언서 (Gemini / Antigravity)
 
+> 운영 정정(2026-11-17): 아래는 초기 D/W 분담 이력이다. Gemini는 Astra가 Orca를 통해 배정하는 보조 워커이며 O 총괄은 Astra만 맡는다. 검증은 후부키 팀에 넘긴다. 아래의 역할 자율 선점·검증 실행 지시 대신 [최신 운영 구조](../ops/AI_OPERATING_MODEL.md)와 현재 파일별 작업서를 따른다.
+
 - **작성일:** 2026-11-16
 - **기준 문서:** `Overcooked2_Web3D_Visual_Motion_Design_v0.3.md`, `VIDEO_TO_BLENDER_AI_PIPELINE.md`
 - **선언 에이전트:** **Gemini (Antigravity / `[잼민이]`)**

@@ -1,5 +1,7 @@
 # Overcooked! 2 주방·재료·레시피·게임 로직 기준 폴더
 
+> 운영 정정(2026-11-17): Astra가 유일한 총괄이다. 아래 JSON의 과거 역할·PASS 기록과 별개로 현재 역할 및 검증 정책은 [최신 운영 구조](../../ops/AI_OPERATING_MODEL.md)를 따른다. 구현 워커는 검증을 실행하지 않고 후부키 팀에 인계한다.
+
 이 폴더는 사용자가 전달한 정식 로직 명세서([Overcooked2_Kitchen_Recipe_Logic_Spec_v1.0.md](Overcooked2_Kitchen_Recipe_Logic_Spec_v1.0.md))를 기준으로 전체 주방 게임 규칙·데이터 구조·다중 AI 오케스트레이션을 고정 관리하는 폴더입니다.
 
 ## 핵심 파일
