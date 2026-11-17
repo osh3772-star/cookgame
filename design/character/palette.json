@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "status": "PROVISIONAL",
+  "character_id": "chef_base",
+  "triangle_budget": { "min": 3000, "target": 4200, "max": 6000 },
+  "dimensions_units": {
+    "total_height": 1.30,
+    "body_head_height": 1.05,
+    "hat_height": 0.25,
+    "collision_radius": 0.32,
+    "hand_mitten_diameter": 0.16
+  },
+  "material_slots": {
+    "tint_slot_name": "mat_chef_cloth_tint",
+    "shared_slot_name": "mat_chef_shared_base"
+  },
+  "shared_colors": {
+    "hat_white": "#F4F3EF",
+    "apron_white": "#F0EEE9",
+    "skin_warm": "#F0B895",
+    "hair_brown": "#4A2E20",
+    "trousers_navy": "#1E2638",
+    "clogs_brown": "#543624"
+  },
+  "variants": {
+    "blue": { "jacket": "#2B6CB0", "trim": "#1A4971", "roughness": 0.85, "metalness": 0.0 },
+    "red": { "jacket": "#E53E3E", "trim": "#9B2C2C", "roughness": 0.85, "metalness": 0.0 },
+    "yellow": { "jacket": "#ECC94B", "trim": "#B7791F", "roughness": 0.85, "metalness": 0.0 },
+    "green": { "jacket": "#38A169", "trim": "#22543D", "roughness": 0.85, "metalness": 0.0 }
+  }
+}

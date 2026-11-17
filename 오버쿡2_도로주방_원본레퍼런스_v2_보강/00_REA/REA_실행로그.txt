@@ -1,0 +1,14 @@
+22:07:22 INFO video Steam_Launch_Trailer_Road_42.050-44.050.mp4 1280x720 60.00fps 2.00s
+22:07:23 INFO detected 1 shots
+22:07:23 INFO downloading face model face_detection_yunet_2023mar.onnx -> /workspace/scratch/37928d93beb9/kitchen-video-pilot-smoke/tools/rea-home/.cache/rea-video/models/face_detection_yunet_2023mar.onnx
+22:07:23 WARNING face model download failed (<urlopen error [Errno -3] Temporary failure in name resolution>); face detection falls back to Haar or is skipped
+22:07:24 INFO shot_001 00:00.000-00:02.000 det=live_action(55%) dynamic
+22:07:24 INFO done in 2.2s -> /workspace/scratch/37928d93beb9/kitchen-video-reference/Overcooked2_RoadKitchen_Reference_v2/00_REA/분석
+{
+  "out": "/workspace/scratch/37928d93beb9/kitchen-video-reference/Overcooked2_RoadKitchen_Reference_v2/00_REA/분석",
+  "verdict": "live action 100%; real material used: live footage (own footage or a film / drama clip, confirm by looking) (2.0s)",
+  "shots": 1,
+  "confidence": 0.553,
+  "vlm": "No VLM; live action / AI / 3D are told apart from pixel statistics only, so confidence is limited. An agent that can see images: run rea-video review, look at each shot and merge with apply-review; otherwise configure a VLM (any OpenAI-compatible multimodal model, e.g. Gemini / GPT-4o / Doubao / Qwen-VL): set REA_VLM_BASE_URL, REA_VLM_API_KEY and REA_VLM_MODEL (several models comma-separated as fallbacks), then rerun with --vlm",
+  "report": "/workspace/scratch/37928d93beb9/kitchen-video-reference/Overcooked2_RoadKitchen_Reference_v2/00_REA/분석/report.html"
+}

@@ -1,0 +1,57 @@
+{
+  "proposal_id": "T01-gemini-env-report",
+  "submitted_by": "Gemini (Antigravity) — Lead D & Lead W",
+  "target_owner": "O — Orchestrator",
+  "created_at": "2026-11-16T21:32:00+09:00",
+  "status": "SUBMITTED_FOR_T01",
+  "platform": "windows",
+  "verified_tools": {
+    "node": {
+      "status": "VERIFIED",
+      "version": "v26.13.1",
+      "path": "C:\\Program Files\\nodejs\\node.exe"
+    },
+    "npm": {
+      "status": "VERIFIED",
+      "version": "11.20.0",
+      "path": "C:\\Program Files\\nodejs\\npm.ps1"
+    },
+    "python": {
+      "status": "VERIFIED",
+      "version": "3.13.17",
+      "path": "C:\\Users\\eric5\\AppData\\Local\\Programs\\Python\\Python313\\python.exe"
+    },
+    "git": {
+      "status": "VERIFIED",
+      "path": "C:\\Users\\eric5\\AppData\\Local\\Programs\\Git\\cmd\\git.exe"
+    },
+    "image_generator_subagent": {
+      "status": "VERIFIED",
+      "role_fit": "D02 character turnaround sheets, D04 target scene concept synthesis"
+    },
+    "mcp_craft_anything": {
+      "status": "VERIFIED_CONNECTED",
+      "role_fit": "Visual comparison, brief/hypothesis tracking, optional asset generation"
+    },
+    "mcp_rea": {
+      "status": "VERIFIED_CONNECTED",
+      "role_fit": "Browser scenario capture, screenshot comparison, optional binary analysis"
+    },
+    "pnpm": {
+      "status": "NOT_FOUND_IN_PATH"
+    },
+    "ffmpeg": {
+      "status": "NOT_FOUND_IN_PATH",
+      "note": "Checked PATH and WinGet packages; other AI/session or user path required for R-V video extraction"
+    },
+    "blender_local": {
+      "status": "NOT_FOUND_IN_STANDARD_PATHS",
+      "note": "Checked PATH, C:\\Program Files\\Blender Foundation, and Steam common; Blender A/B tools belong to other AI agent session or remote MCP"
+    }
+  },
+  "domain_assignment_decision": {
+    "claimed_leads": ["D", "W"],
+    "deferred_to_other_ais": ["O", "R", "C", "E", "M", "Q"],
+    "rationale": "Gemini session has verified Node v26/npm, image-generator, craft-anything, and browser inspection tools, making D (Visual Design) + W (Web 3D Runtime) executable end-to-end without blocking on Blender/FFmpeg."
+  }
+}

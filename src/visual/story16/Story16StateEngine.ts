@@ -1,0 +1,1081 @@
+import {
+  assembly,
+  buildBaseCatalog,
+  foodKey,
+  ingredient,
+  prepared,
+  processFood,
+  type FoodNode
+} from '../kitchen/kitchen-core';
+import {
+  BALLOON_STATIONS,
+  RESTAURANT_STATIONS,
+  buildOrderCard,
+  createDefaultStory16TestRuleModule,
+  getStageLayout
+} from './story-1-6-config';
+import type {
+  IStory16RuleModule,
+  Story16DeliveryReceipt,
+  Story16HeldItem,
+  Story16OrderCard,
+  Story16PlayPhase,
+  Story16PreparedIngredientId,
+  Story16RawIngredientId,
+  Story16RecipeKind,
+  Story16StageId,
+  Story16StageLayout,
+  Story16StateSnapshot,
+  Story16StationRuntimeState,
+  Story16StationSpec
+} from './story-1-6-types';
+
+const CHOP_REQUIRED_STEPS = 3;
+const WASH_REQUIRED_STEPS = 2;
+const RICE_COOK_DURATION_SEC = 2.2;
+
+const BASE_CATALOG_BY_ID = new Map(buildBaseCatalog().map((r) => [r.id, foodKey(r.food)]));
+const CANONICAL_FOOD_KEY_BY_RECIPE: Readonly<Record<Story16RecipeKind, string>> = {
+  salad_lettuce: BASE_CATALOG_BY_ID.get('base.salad.lettuce') ?? '',
+  salad_lettuce_tomato: BASE_CATALOG_BY_ID.get('base.salad.tomato') ?? '',
+  salad_lettuce_tomato_cucumber: BASE_CATALOG_BY_ID.get('base.salad.cucumber') ?? '',
+  sushi_cucumber: BASE_CATALOG_BY_ID.get('base.sushi.cucumber') ?? ''
+};
+
+function platedIngredientsToFoodKey(
+  ingredients: readonly Story16PreparedIngredientId[]
+): string | null {
+  if (ingredients.length === 0) return null;
+  const nodes: FoodNode[] = [];
+  for (const id of ingredients) {
+    if (id === 'nori') {
+      nodes.push(ingredient('nori', 'ready'));
+    } else if (id === 'cooked_rice') {
+      nodes.push(processFood('boil', ingredient('rice', 'ready')));
+    } else {
+      nodes.push(prepared(id));
+    }
+  }
+  const tree: FoodNode = nodes.length === 1 ? nodes[0] : assembly(...nodes);
+  return foodKey(tree);
+}
+
+interface MutableStationState {
+  itemOnSurface:
+    | null
+    | { kind: 'raw'; ingredient: Story16RawIngredientId; chopCount: number }
+    | { kind: 'prepared'; ingredient: Story16PreparedIngredientId }
+    | { kind: 'plate'; ingredients: Story16PreparedIngredientId[] }
+    | { kind: 'dirty_plate'; washCount: number };
+  cookingState: {
+    input: 'rice_raw';
+    elapsedSec: number;
+    durationSec: number;
+    ready: boolean;
+  } | null;
+}
+
+function toPreparedIfRawReady(raw: Story16RawIngredientId): Story16PreparedIngredientId | null {
+  if (raw === 'nori') return 'nori';
+  return null;
+}
+
+function rawAfterChop(raw: Story16RawIngredientId): Story16PreparedIngredientId | null {
+  switch (raw) {
+    case 'lettuce_whole':
+      return 'lettuce';
+    case 'tomato_whole':
+      return 'tomato';
+    case 'cucumber_whole':
+      return 'cucumber';
+    default:
+      return null;
+  }
+}
+
+export function formatRemainingClock(seconds: number): string {
+  const clamped = Math.max(0, Math.ceil(seconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function sameIngredientSet(
+  a: readonly Story16PreparedIngredientId[],
+  b: readonly Story16PreparedIngredientId[]
+): boolean {
+  if (a.length !== b.length) return false;
+  const sa = [...a].sort();
+  const sb = [...b].sort();
+  return sa.every((v, idx) => v === sb[idx]);
+}
+
+function ingredientLabelKo(id: Story16PreparedIngredientId | Story16RawIngredientId): string {
+  switch (id) {
+    case 'lettuce_whole':
+      return '통양상추';
+    case 'tomato_whole':
+      return '통토마토';
+    case 'cucumber_whole':
+      return '통오이';
+    case 'lettuce':
+      return '손질 양상추';
+    case 'tomato':
+      return '손질 토마토';
+    case 'cucumber':
+      return '손질 오이';
+    case 'nori':
+      return '김(노리)';
+    case 'rice_raw':
+      return '생쌀';
+    case 'cooked_rice':
+      return '익힌 밥';
+  }
+}
+
+/**
+ * Pure deterministic gameplay state machine for Overcooked 2 Main Story 1-6.
+ * Keeps stage transitions decoupled from countdown, order queue IDs, and score.
+ */
+export class Story16StateEngine {
+  private ruleModule: IStory16RuleModule;
+  private phase: Story16PlayPhase = 'READY';
+  private stage: Story16StageId = 'balloon';
+  private plateReturnMode: 'clean' | 'dirty' = 'clean';
+  private countdownTriggerSource: string | null = null;
+  private remainingSeconds: number;
+  private score: number;
+  private comboStreak = 0;
+  private expiredOrderCount = 0;
+  private spawnAccumulatorSec = 0;
+  private spawnCursor = 0;
+  private readonly triggeredAutoStages = new Set<Story16StageId>();
+  private nextOrderSeq = 10;
+
+  private orderQueue: Story16OrderCard[];
+  private readonly deliveredHistory: Story16DeliveryReceipt[] = [];
+  private heldItem: Story16HeldItem | null = null;
+  private readonly stationStates = new Map<string, MutableStationState>();
+  private lastActionMessage = 'READY? 시작 신호 대기 중 (04:10 · 0점)';
+
+  constructor(initialRuleModule?: IStory16RuleModule) {
+    this.ruleModule = initialRuleModule ?? createDefaultStory16TestRuleModule();
+    this.remainingSeconds = this.ruleModule.initialRemainingSeconds;
+    this.score = this.ruleModule.initialScore;
+    this.orderQueue = this.ruleModule.createInitialOrderQueue(this.remainingSeconds);
+    this.initializeAllStations();
+  }
+
+  public setPlateReturnMode(mode: 'clean' | 'dirty'): void {
+    this.plateReturnMode = mode;
+    this.lastActionMessage =
+      mode === 'dirty'
+        ? '접시 반납 모드: 설거지 필요(dirty_plate → 싱크대 C 2타)'
+        : '접시 반납 모드: 바로 재사용(clean plate)';
+  }
+
+  public getPlateReturnMode(): 'clean' | 'dirty' {
+    return this.plateReturnMode;
+  }
+
+  private initializeAllStations(): void {
+    this.stationStates.clear();
+    const seen = new Set<string>();
+    for (const s of [...BALLOON_STATIONS, ...RESTAURANT_STATIONS]) {
+      if (seen.has(s.stationId)) continue;
+      seen.add(s.stationId);
+      const isInitialPlate = s.kind === 'plate_spawn';
+      this.stationStates.set(s.stationId, {
+        itemOnSurface: isInitialPlate ? { kind: 'plate', ingredients: [] } : null,
+        cookingState: null
+      });
+    }
+  }
+
+  public allocateOrderId = (): string => {
+    this.nextOrderSeq += 1;
+    return `ord_test_${this.nextOrderSeq}`;
+  };
+
+  public replaceRuleModule(
+    nextModule: IStory16RuleModule,
+    options?: { readonly preserveActiveSession?: boolean }
+  ): void {
+    this.ruleModule = nextModule;
+    this.spawnAccumulatorSec = 0;
+    this.triggeredAutoStages.clear();
+    // Apply initial rule state (04:10 / 0 score / rule initial orders) when still in READY phase before play starts (Fubuki R-check §4)
+    if (
+      this.phase === 'READY' &&
+      this.deliveredHistory.length === 0 &&
+      !options?.preserveActiveSession
+    ) {
+      this.remainingSeconds = nextModule.initialRemainingSeconds;
+      this.score = nextModule.initialScore;
+      this.orderQueue = nextModule.createInitialOrderQueue(this.remainingSeconds);
+      this.comboStreak = 0;
+      this.expiredOrderCount = 0;
+      this.lastActionMessage = `규칙 모듈 초기화 적용됨: ${nextModule.ruleModuleId} (${this.orderQueue.length}건)`;
+      return;
+    }
+    this.lastActionMessage = `규칙 모듈 교체됨: ${nextModule.ruleModuleId}`;
+  }
+
+  public getActiveLayout(): Story16StageLayout {
+    return getStageLayout(this.stage);
+  }
+
+  public getPhase(): Story16PlayPhase {
+    return this.phase;
+  }
+
+  public getStage(): Story16StageId {
+    return this.stage;
+  }
+
+  public getHeldItem(): Story16HeldItem | null {
+    return this.heldItem;
+  }
+
+  public startCountdown(triggerSource = 'manual_start_signal'): boolean {
+    if (this.phase === 'PLAYING') {
+      return false;
+    }
+    this.phase = 'PLAYING';
+    this.countdownTriggerSource = triggerSource;
+    this.lastActionMessage = `카운트다운 시작 (${triggerSource}) — 첫 배식 전에도 타이머 감소`;
+    return true;
+  }
+
+  public resetToTestPreset(
+    preset: 'salads_3' | 'ps4_163232' | 'ps4_163240' | 'coexistence_163254' = 'salads_3'
+  ): void {
+    const t = this.remainingSeconds;
+    if (preset === 'salads_3') {
+      this.orderQueue = this.ruleModule.createInitialOrderQueue(t);
+    } else if (preset === 'ps4_163232') {
+      this.orderQueue = [
+        buildOrderCard('ord_163232_1', 'salad_lettuce', t),
+        buildOrderCard('ord_163232_2', 'salad_lettuce_tomato', t)
+      ];
+    } else if (preset === 'ps4_163240') {
+      this.orderQueue = [
+        buildOrderCard('ord_163240_1', 'salad_lettuce', t),
+        buildOrderCard('ord_163240_2', 'salad_lettuce_tomato_cucumber', t),
+        buildOrderCard('ord_163240_3', 'salad_lettuce_tomato_cucumber', t),
+        buildOrderCard('ord_163240_4', 'salad_lettuce_tomato', t)
+      ];
+    } else {
+      this.orderQueue = [
+        buildOrderCard('ord_163254_1', 'salad_lettuce', t),
+        buildOrderCard('ord_163254_2', 'salad_lettuce_tomato_cucumber', t),
+        buildOrderCard('ord_163254_3', 'salad_lettuce_tomato', t),
+        buildOrderCard('ord_163254_4', 'sushi_cucumber', t)
+      ];
+    }
+    this.lastActionMessage = `테스트 주문 큐 로드: ${preset} (${this.orderQueue.length}장)`;
+  }
+
+  public appendOrderCardForTest(recipeKind: Story16RecipeKind): Story16OrderCard {
+    const card = buildOrderCard(this.allocateOrderId(), recipeKind, this.remainingSeconds);
+    this.orderQueue = [...this.orderQueue, card];
+    this.lastActionMessage = `주문 추가 [TEST]: ${card.labelKo} (${card.orderId})`;
+    return card;
+  }
+
+  public ensureSushiOrderCoexistence(): void {
+    const hasSalad = this.orderQueue.some((o) => o.recipeKind !== 'sushi_cucumber');
+    if (!hasSalad) {
+      this.orderQueue = [
+        buildOrderCard(this.allocateOrderId(), 'salad_lettuce_tomato', this.remainingSeconds),
+        ...this.orderQueue
+      ];
+    }
+    if (!this.orderQueue.some((o) => o.recipeKind === 'sushi_cucumber')) {
+      this.orderQueue = [
+        ...this.orderQueue,
+        buildOrderCard(this.allocateOrderId(), 'sushi_cucumber', this.remainingSeconds)
+      ];
+    }
+    this.lastActionMessage = '샐러드 + 김/익힌 밥/오이 초밥 동시 표시 확인 상태';
+  }
+
+  /**
+   * Stage transition handler (`balloon -> balloon_storm -> descent -> sushi_restaurant_after_crash`).
+   * Strictly preserves remainingSeconds, score, deliveredHistory, and existing order IDs/items.
+   */
+  public transitionToStage(
+    nextStage: Story16StageId,
+    options: { readonly eventSource?: string; readonly autoInjectSushiCard?: boolean } = {}
+  ): void {
+    const prevStage = this.stage;
+    this.stage = nextStage;
+    this.triggeredAutoStages.add(nextStage);
+
+    if (options.autoInjectSushiCard !== false) {
+      this.orderQueue = this.ruleModule.onStageTransitionOrders(
+        nextStage,
+        this.orderQueue,
+        this.remainingSeconds,
+        this.allocateOrderId
+      );
+    }
+
+    const src = options.eventSource ? ` [${options.eventSource}]` : '';
+    this.lastActionMessage = `스테이지 전환${src}: ${prevStage} → ${nextStage} (시간·점수·기존 주문ID 유지)`;
+  }
+
+  /**
+   * Advances countdown (only when PLAYING), active cooking pots,
+   * and optional measured rule timers (automatic transitions, periodic spawns, expiry).
+   */
+  public tick(dtSec: number): void {
+    if (dtSec <= 0) return;
+
+    if (this.phase === 'PLAYING') {
+      this.remainingSeconds = Math.max(0, this.remainingSeconds - dtSec);
+
+      // 1. Optional automatic stage transitions supplied by external R rule pack
+      const schedule = this.ruleModule.automaticStageSchedule;
+      if (schedule && schedule.length > 0) {
+        const sorted = [...schedule].sort((a, b) => b.atRemainingSeconds - a.atRemainingSeconds);
+        for (const entry of sorted) {
+          if (
+            this.remainingSeconds <= entry.atRemainingSeconds &&
+            !this.triggeredAutoStages.has(entry.targetStage)
+          ) {
+            this.triggeredAutoStages.add(entry.targetStage);
+            if (this.stage !== entry.targetStage) {
+              this.transitionToStage(entry.targetStage, { eventSource: 'r_rule_schedule' });
+            }
+          }
+        }
+      }
+
+      // 2. Optional order expiry & penalty supplied by external R rule pack (Ch. 15.3 timer reset retention)
+      const tipCfg = this.ruleModule.tipAndComboScoring;
+      if (tipCfg && tipCfg.orderLifetimeSeconds > 0 && this.orderQueue.length > 0) {
+        let expiredNow = 0;
+        const updatedQueue = this.orderQueue.map((card) => {
+          const ageSec = card.createdAtRemainingSec - this.remainingSeconds;
+          if (ageSec >= tipCfg.orderLifetimeSeconds) {
+            expiredNow += 1;
+            return { ...card, createdAtRemainingSec: this.remainingSeconds };
+          }
+          return card;
+        });
+        if (expiredNow > 0) {
+          this.orderQueue = updatedQueue;
+          this.expiredOrderCount += expiredNow;
+          this.comboStreak = 0;
+          this.score = Math.max(0, this.score - tipCfg.expiredPenaltyPoints * expiredNow);
+          this.lastActionMessage = `주문 만료 재설정 (${expiredNow}건) — 콤보 초기화 (-${tipCfg.expiredPenaltyPoints * expiredNow})`;
+        }
+      }
+
+      // 3. Optional periodic order spawn supplied by external R rule pack
+      const spawnCfg = this.ruleModule.periodicOrderSpawn;
+      if (spawnCfg && spawnCfg.intervalSeconds > 0) {
+        this.spawnAccumulatorSec += dtSec;
+        while (this.spawnAccumulatorSec >= spawnCfg.intervalSeconds) {
+          this.spawnAccumulatorSec -= spawnCfg.intervalSeconds;
+          if (this.orderQueue.length < spawnCfg.maxQueueSize) {
+            const pool =
+              this.stage === 'sushi_restaurant_after_crash'
+                ? spawnCfg.restaurantPool
+                : spawnCfg.balloonPool;
+            if (pool.length > 0) {
+              const recipe = pool[this.spawnCursor % pool.length];
+              this.spawnCursor += 1;
+              this.orderQueue = [
+                ...this.orderQueue,
+                buildOrderCard(this.allocateOrderId(), recipe, this.remainingSeconds)
+              ];
+            }
+          }
+        }
+      }
+    }
+
+    const activeLayout = this.getActiveLayout();
+    for (const spec of activeLayout.stations) {
+      if (spec.kind !== 'stove_pot') continue;
+      const st = this.stationStates.get(spec.stationId);
+      if (st?.cookingState && !st.cookingState.ready) {
+        st.cookingState.elapsedSec += dtSec;
+        if (st.cookingState.elapsedSec >= st.cookingState.durationSec) {
+          st.cookingState.elapsedSec = st.cookingState.durationSec;
+          st.cookingState.ready = true;
+          this.lastActionMessage = `${spec.labelKo} 밥 짓기 완료! 접시로 옮기세요.`;
+        }
+      }
+    }
+  }
+
+  public findNearestStation(
+    chefX: number,
+    chefZ: number,
+    yawRad = 0,
+    maxDist = 1.65
+  ): Story16StationSpec | null {
+    const layout = this.getActiveLayout();
+    const fwdX = Math.sin(yawRad);
+    const fwdZ = Math.cos(yawRad);
+
+    let best: Story16StationSpec | null = null;
+    let bestScore = Infinity;
+
+    for (const s of layout.stations) {
+      const dx = s.position[0] - chefX;
+      const dz = s.position[2] - chefZ;
+      const dist = Math.hypot(dx, dz);
+      if (dist > maxDist) continue;
+
+      const inv = dist > 1e-4 ? 1 / dist : 0;
+      const dot = (dx * fwdX + dz * fwdZ) * inv;
+      const facingPenalty = (1 - dot) * 0.12;
+      const totalScore = dist + facingPenalty;
+      if (totalScore < bestScore) {
+        bestScore = totalScore;
+        best = s;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Executes Space-key interaction at the nearest reachable station.
+   */
+  public interactAtPosition(
+    chefX: number,
+    chefZ: number,
+    yawRad = 0
+  ): {
+    readonly ok: boolean;
+    readonly action:
+      | 'pickup_ingredient'
+      | 'pickup_plate'
+      | 'pickup_dirty_plate'
+      | 'place_on_board'
+      | 'place_in_pot'
+      | 'place_dirty_in_sink'
+      | 'scoop_cooked_rice'
+      | 'add_to_plate'
+      | 'place_item_on_station'
+      | 'served_order'
+      | 'trashed'
+      | 'none';
+    readonly stationId: string | null;
+    readonly message: string;
+    readonly servedReceipt?: Story16DeliveryReceipt;
+  } {
+    const station = this.findNearestStation(chefX, chefZ, yawRad);
+    if (!station) {
+      return {
+        ok: false,
+        action: 'none',
+        stationId: null,
+        message: '주변에 상호작용할 작업대가 없습니다.'
+      };
+    }
+    const st = this.stationStates.get(station.stationId)!;
+
+    // 1. Trash disposal
+    if (station.kind === 'trash') {
+      if (!this.heldItem) {
+        return {
+          ok: false,
+          action: 'none',
+          stationId: station.stationId,
+          message: '버릴 재료가 없습니다.'
+        };
+      }
+      if (this.heldItem.kind === 'plate') {
+        this.heldItem = { kind: 'plate', ingredients: [] };
+        this.lastActionMessage = '접시 내용물을 비웠습니다.';
+      } else {
+        this.heldItem = null;
+        this.lastActionMessage = '재료를 폐기했습니다.';
+      }
+      return {
+        ok: true,
+        action: 'trashed',
+        stationId: station.stationId,
+        message: this.lastActionMessage
+      };
+    }
+
+    // 2. Service pass submission
+    if (station.kind === 'service_pass') {
+      if (!this.heldItem || this.heldItem.kind !== 'plate') {
+        return {
+          ok: false,
+          action: 'none',
+          stationId: station.stationId,
+          message: '완성된 접시를 들고 배식대에 제출하세요.'
+        };
+      }
+      const res = this.submitPlatedIngredients(this.heldItem.ingredients);
+      if (!res.matched || !res.receipt) {
+        this.lastActionMessage = `주문 불일치 (${this.heldItem.ingredients.join('+') || '빈 접시'})`;
+        return {
+          ok: false,
+          action: 'none',
+          stationId: station.stationId,
+          message: this.lastActionMessage
+        };
+      }
+      this.heldItem = null;
+      this.spawnCleanPlateOnReturn();
+      this.lastActionMessage = `배식 완료: ${res.receipt.labelKo} (+${res.receipt.scoreDelta} TEST 점수)`;
+      return {
+        ok: true,
+        action: 'served_order',
+        stationId: station.stationId,
+        message: this.lastActionMessage,
+        servedReceipt: res.receipt
+      };
+    }
+
+    // 3. Ingredient crate pickup (raw choppables, or instant-ready nori, or raw rice)
+    if (station.kind === 'crate' && station.crateIngredient) {
+      if (this.heldItem) {
+        return {
+          ok: false,
+          action: 'none',
+          stationId: station.stationId,
+          message: '양손에 이미 물건이 있습니다.'
+        };
+      }
+      const readyImmediate = toPreparedIfRawReady(station.crateIngredient);
+      this.heldItem = readyImmediate
+        ? { kind: 'prepared', ingredient: readyImmediate }
+        : { kind: 'raw', ingredient: station.crateIngredient };
+      this.lastActionMessage = `${station.labelKo}에서 ${ingredientLabelKo(station.crateIngredient)} 꺼냄`;
+      return {
+        ok: true,
+        action: 'pickup_ingredient',
+        stationId: station.stationId,
+        message: this.lastActionMessage
+      };
+    }
+
+    // 4. Stove pot (`rice_raw -> cooked_rice`)
+    if (station.kind === 'stove_pot') {
+      if (this.heldItem?.kind === 'raw' && this.heldItem.ingredient === 'rice_raw' && !st.cookingState) {
+        this.heldItem = null;
+        st.cookingState = {
+          input: 'rice_raw',
+          elapsedSec: 0,
+          durationSec: RICE_COOK_DURATION_SEC,
+          ready: false
+        };
+        this.lastActionMessage = `${station.labelKo}에 생쌀 투입 (가열 시작)`;
+        return {
+          ok: true,
+          action: 'place_in_pot',
+          stationId: station.stationId,
+          message: this.lastActionMessage
+        };
+      }
+      if (st.cookingState?.ready) {
+        if (this.heldItem?.kind === 'plate') {
+          if (!this.heldItem.ingredients.includes('cooked_rice')) {
+            this.heldItem = {
+              kind: 'plate',
+              ingredients: [...this.heldItem.ingredients, 'cooked_rice']
+            };
+            st.cookingState = null;
+            this.lastActionMessage = '들고 있는 접시에 익힌 밥을 담았습니다.';
+            return {
+              ok: true,
+              action: 'scoop_cooked_rice',
+              stationId: station.stationId,
+              message: this.lastActionMessage
+            };
+          }
+        } else if (!this.heldItem) {
+          this.heldItem = { kind: 'prepared', ingredient: 'cooked_rice' };
+          st.cookingState = null;
+          this.lastActionMessage = '익힌 밥을 꺼냈습니다.';
+          return {
+            ok: true,
+            action: 'scoop_cooked_rice',
+            stationId: station.stationId,
+            message: this.lastActionMessage
+          };
+        }
+      }
+      return {
+        ok: false,
+        action: 'none',
+        stationId: station.stationId,
+        message: st.cookingState
+          ? st.cookingState.ready
+            ? '밥이 다 익었습니다 (빈 손이나 접시로 꺼내세요).'
+            : `밥 짓는 중 (${Math.round((st.cookingState.elapsedSec / st.cookingState.durationSec) * 100)}%)`
+          : '생쌀을 들고 밥솥에 넣으세요.'
+      };
+    }
+
+    // 5. Chopping board interactions
+    if (station.kind === 'chopping_board') {
+      if (
+        !st.itemOnSurface &&
+        this.heldItem?.kind === 'raw' &&
+        rawAfterChop(this.heldItem.ingredient) !== null
+      ) {
+        st.itemOnSurface = {
+          kind: 'raw',
+          ingredient: this.heldItem.ingredient,
+          chopCount: 0
+        };
+        this.heldItem = null;
+        this.lastActionMessage = `${station.labelKo}에 ${ingredientLabelKo(st.itemOnSurface.ingredient)} 올림 (C로 썰기)`;
+        return {
+          ok: true,
+          action: 'place_on_board',
+          stationId: station.stationId,
+          message: this.lastActionMessage
+        };
+      }
+
+      if (st.itemOnSurface?.kind === 'prepared') {
+        const prep = st.itemOnSurface.ingredient;
+        if (!this.heldItem) {
+          this.heldItem = { kind: 'prepared', ingredient: prep };
+          st.itemOnSurface = null;
+          this.lastActionMessage = `${ingredientLabelKo(prep)} 집음`;
+          return {
+            ok: true,
+            action: 'pickup_ingredient',
+            stationId: station.stationId,
+            message: this.lastActionMessage
+          };
+        }
+        if (this.heldItem.kind === 'plate' && !this.heldItem.ingredients.includes(prep)) {
+          this.heldItem = {
+            kind: 'plate',
+            ingredients: [...this.heldItem.ingredients, prep]
+          };
+          st.itemOnSurface = null;
+          this.lastActionMessage = `접시에 ${ingredientLabelKo(prep)} 추가함`;
+          return {
+            ok: true,
+            action: 'add_to_plate',
+            stationId: station.stationId,
+            message: this.lastActionMessage
+          };
+        }
+      }
+
+      if (st.itemOnSurface?.kind === 'raw' && !this.heldItem && st.itemOnSurface.chopCount === 0) {
+        this.heldItem = { kind: 'raw', ingredient: st.itemOnSurface.ingredient };
+        st.itemOnSurface = null;
+        this.lastActionMessage = `${ingredientLabelKo(this.heldItem.ingredient)} 다시 집음`;
+        return {
+          ok: true,
+          action: 'pickup_ingredient',
+          stationId: station.stationId,
+          message: this.lastActionMessage
+        };
+      }
+      return {
+        ok: false,
+        action: 'none',
+        stationId: station.stationId,
+        message: '도마에 손질할 통재료를 올리거나 C 키로 써세요.'
+      };
+    }
+
+    // 6. Plates / counters / plate_return / sink
+    if (
+      station.kind === 'plate_spawn' ||
+      station.kind === 'plate_return' ||
+      station.kind === 'counter' ||
+      station.kind === 'sink'
+    ) {
+      // Place dirty plate into sink for washing (`163240.png` chef washing plate at sink)
+      if (station.kind === 'sink' && this.heldItem?.kind === 'dirty_plate' && !st.itemOnSurface) {
+        st.itemOnSurface = { kind: 'dirty_plate', washCount: 0 };
+        this.heldItem = null;
+        this.lastActionMessage = `${station.labelKo}에 오염 접시 올림 (C로 2회 설거지)`;
+        return {
+          ok: true,
+          action: 'place_dirty_in_sink',
+          stationId: station.stationId,
+          message: this.lastActionMessage
+        };
+      }
+
+      // Guard against plating ingredients onto an unwashed dirty plate
+      if (this.heldItem?.kind === 'prepared' && st.itemOnSurface?.kind === 'dirty_plate') {
+        return {
+          ok: false,
+          action: 'none',
+          stationId: station.stationId,
+          message: '오염 접시는 싱크대(C 2회)에서 씻은 뒤 사용하세요.'
+        };
+      }
+
+      // Combine held prepared ingredient onto counter plate
+      if (this.heldItem?.kind === 'prepared' && st.itemOnSurface?.kind === 'plate') {
+        const prep = this.heldItem.ingredient;
+        if (st.itemOnSurface.ingredients.includes(prep)) {
+          return {
+            ok: false,
+            action: 'none',
+            stationId: station.stationId,
+            message: `접시에 이미 ${ingredientLabelKo(prep)}가 담겨 있습니다.`
+          };
+        }
+        st.itemOnSurface = {
+          kind: 'plate',
+          ingredients: [...st.itemOnSurface.ingredients, prep]
+        };
+        this.heldItem = null;
+        this.lastActionMessage = `접시에 ${ingredientLabelKo(prep)} 올림 (${st.itemOnSurface.ingredients.length}종)`;
+        return {
+          ok: true,
+          action: 'add_to_plate',
+          stationId: station.stationId,
+          message: this.lastActionMessage
+        };
+      }
+
+      // Combine counter prepared ingredient onto held plate
+      if (this.heldItem?.kind === 'plate' && st.itemOnSurface?.kind === 'prepared') {
+        const prep = st.itemOnSurface.ingredient;
+        if (!this.heldItem.ingredients.includes(prep)) {
+          this.heldItem = {
+            kind: 'plate',
+            ingredients: [...this.heldItem.ingredients, prep]
+          };
+          st.itemOnSurface = null;
+          this.lastActionMessage = `손에 든 접시에 ${ingredientLabelKo(prep)} 담음`;
+          return {
+            ok: true,
+            action: 'add_to_plate',
+            stationId: station.stationId,
+            message: this.lastActionMessage
+          };
+        }
+      }
+
+      // Pick up from station surface
+      if (!this.heldItem && st.itemOnSurface) {
+        if (st.itemOnSurface.kind === 'dirty_plate' && st.itemOnSurface.washCount === 0) {
+          this.heldItem = { kind: 'dirty_plate' };
+          st.itemOnSurface = null;
+          this.lastActionMessage = '오염 접시 집음 (싱크대로 가져가세요)';
+          return {
+            ok: true,
+            action: 'pickup_dirty_plate',
+            stationId: station.stationId,
+            message: this.lastActionMessage
+          };
+        }
+        if (st.itemOnSurface.kind === 'plate') {
+          this.heldItem = { kind: 'plate', ingredients: [...st.itemOnSurface.ingredients] };
+          st.itemOnSurface = null;
+          this.lastActionMessage = `접시 집음 (${this.heldItem.ingredients.length}종 재료)`;
+          return {
+            ok: true,
+            action: 'pickup_plate',
+            stationId: station.stationId,
+            message: this.lastActionMessage
+          };
+        }
+        if (st.itemOnSurface.kind === 'prepared') {
+          this.heldItem = { kind: 'prepared', ingredient: st.itemOnSurface.ingredient };
+          st.itemOnSurface = null;
+          this.lastActionMessage = `${ingredientLabelKo(this.heldItem.ingredient)} 집음`;
+          return {
+            ok: true,
+            action: 'pickup_ingredient',
+            stationId: station.stationId,
+            message: this.lastActionMessage
+          };
+        }
+      }
+
+      // Place held item on empty surface
+      if (this.heldItem && !st.itemOnSurface) {
+        if (this.heldItem.kind === 'dirty_plate') {
+          st.itemOnSurface = { kind: 'dirty_plate', washCount: 0 };
+          this.heldItem = null;
+          this.lastActionMessage = `${station.labelKo}에 오염 접시 내려놓음`;
+          return {
+            ok: true,
+            action: 'place_item_on_station',
+            stationId: station.stationId,
+            message: this.lastActionMessage
+          };
+        }
+        if (this.heldItem.kind === 'plate') {
+          st.itemOnSurface = { kind: 'plate', ingredients: [...this.heldItem.ingredients] };
+          this.heldItem = null;
+          this.lastActionMessage = `${station.labelKo}에 접시 내려놓음`;
+          return {
+            ok: true,
+            action: 'place_item_on_station',
+            stationId: station.stationId,
+            message: this.lastActionMessage
+          };
+        }
+        if (this.heldItem.kind === 'prepared') {
+          st.itemOnSurface = { kind: 'prepared', ingredient: this.heldItem.ingredient };
+          this.heldItem = null;
+          this.lastActionMessage = `${station.labelKo}에 ${ingredientLabelKo(st.itemOnSurface.ingredient)} 놓음`;
+          return {
+            ok: true,
+            action: 'place_item_on_station',
+            stationId: station.stationId,
+            message: this.lastActionMessage
+          };
+        }
+      }
+    }
+
+    return {
+      ok: false,
+      action: 'none',
+      stationId: station.stationId,
+      message: `${station.labelKo}: 현재 상태에서 수행할 작업 없음`
+    };
+  }
+
+  /**
+   * Executes C-key chop at the nearest chopping board (3 hits)
+   * OR dishwashing at the nearest sink with a dirty plate (2 hits).
+   */
+  public chopAtPosition(
+    chefX: number,
+    chefZ: number,
+    yawRad = 0
+  ): {
+    readonly chopped: boolean;
+    readonly completed: boolean;
+    readonly actionKind?: 'chop' | 'wash';
+    readonly stationId: string | null;
+    readonly resultIngredient?: Story16PreparedIngredientId;
+    readonly workPoint?: readonly [number, number, number];
+  } {
+    const layout = this.getActiveLayout();
+
+    // Check sink first if a dirty plate sits inside it nearby
+    let bestSink: Story16StationSpec | null = null;
+    let bestSinkDist = Infinity;
+    for (const s of layout.stations) {
+      if (s.kind !== 'sink') continue;
+      const dist = Math.hypot(s.position[0] - chefX, s.position[2] - chefZ);
+      const stCheck = this.stationStates.get(s.stationId);
+      if (dist <= 1.65 && stCheck?.itemOnSurface?.kind === 'dirty_plate' && dist < bestSinkDist) {
+        bestSinkDist = dist;
+        bestSink = s;
+      }
+    }
+    if (bestSink) {
+      const stSink = this.stationStates.get(bestSink.stationId)!;
+      if (stSink.itemOnSurface?.kind === 'dirty_plate') {
+        const nextWash = stSink.itemOnSurface.washCount + 1;
+        if (nextWash >= WASH_REQUIRED_STEPS) {
+          stSink.itemOnSurface = { kind: 'plate', ingredients: [] };
+          this.lastActionMessage = `${bestSink.labelKo} 설거지 완료! 깨끗한 접시 생성`;
+          return {
+            chopped: true,
+            completed: true,
+            actionKind: 'wash',
+            stationId: bestSink.stationId,
+            workPoint: bestSink.workPoint
+          };
+        }
+        stSink.itemOnSurface = { kind: 'dirty_plate', washCount: nextWash };
+        this.lastActionMessage = `${bestSink.labelKo} 설거지 중 (${nextWash}/${WASH_REQUIRED_STEPS})`;
+        return {
+          chopped: true,
+          completed: false,
+          actionKind: 'wash',
+          stationId: bestSink.stationId,
+          workPoint: bestSink.workPoint
+        };
+      }
+    }
+
+    let bestBoard: Story16StationSpec | null = null;
+    let bestDist = Infinity;
+    for (const s of layout.stations) {
+      if (s.kind !== 'chopping_board') continue;
+      const dist = Math.hypot(s.position[0] - chefX, s.position[2] - chefZ);
+      if (dist <= 1.65) {
+        const inv = dist > 1e-4 ? 1 / dist : 0;
+        const dot =
+          ((s.position[0] - chefX) * Math.sin(yawRad) +
+            (s.position[2] - chefZ) * Math.cos(yawRad)) *
+          inv;
+        const score = dist + (1 - dot) * 0.12;
+        if (score < bestDist) {
+          bestDist = score;
+          bestBoard = s;
+        }
+      }
+    }
+
+    if (!bestBoard) {
+      return { chopped: false, completed: false, stationId: null };
+    }
+    const st = this.stationStates.get(bestBoard.stationId)!;
+    if (st.itemOnSurface?.kind !== 'raw') {
+      return { chopped: false, completed: false, stationId: bestBoard.stationId };
+    }
+
+    const nextCount = st.itemOnSurface.chopCount + 1;
+    if (nextCount >= CHOP_REQUIRED_STEPS) {
+      const done = rawAfterChop(st.itemOnSurface.ingredient);
+      if (!done) {
+        return { chopped: false, completed: false, stationId: bestBoard.stationId };
+      }
+      st.itemOnSurface = { kind: 'prepared', ingredient: done };
+      this.lastActionMessage = `${bestBoard.labelKo} 썰기 완료: ${ingredientLabelKo(done)}!`;
+      return {
+        chopped: true,
+        completed: true,
+        actionKind: 'chop',
+        stationId: bestBoard.stationId,
+        resultIngredient: done,
+        workPoint: bestBoard.workPoint
+      };
+    }
+
+    st.itemOnSurface = {
+      kind: 'raw',
+      ingredient: st.itemOnSurface.ingredient,
+      chopCount: nextCount
+    };
+    this.lastActionMessage = `${bestBoard.labelKo} 썰기 (${nextCount}/${CHOP_REQUIRED_STEPS})`;
+    return {
+      chopped: true,
+      completed: false,
+      actionKind: 'chop',
+      stationId: bestBoard.stationId,
+      workPoint: bestBoard.workPoint
+    };
+  }
+
+  private submitPlatedIngredients(ingredients: readonly Story16PreparedIngredientId[]): {
+    matched: boolean;
+    receipt?: Story16DeliveryReceipt;
+  } {
+    const platedFoodKey = platedIngredientsToFoodKey(ingredients);
+    if (!platedFoodKey) {
+      this.comboStreak = 0;
+      return { matched: false };
+    }
+
+    // Select the matching order with least remaining lifetime (highest createdAtRemainingSec, tie-break by index — Ch. 15.4)
+    let matchIndex = -1;
+    let oldestCreatedSec = -Infinity;
+    for (let i = 0; i < this.orderQueue.length; i++) {
+      const card = this.orderQueue[i];
+      const matchesCanonical = CANONICAL_FOOD_KEY_BY_RECIPE[card.recipeKind] === platedFoodKey;
+      if (matchesCanonical && sameIngredientSet(card.requiredIngredients, ingredients)) {
+        if (card.createdAtRemainingSec > oldestCreatedSec) {
+          oldestCreatedSec = card.createdAtRemainingSec;
+          matchIndex = i;
+        }
+      }
+    }
+    if (matchIndex < 0) {
+      this.comboStreak = 0;
+      return { matched: false };
+    }
+
+    const matchedCard = this.orderQueue[matchIndex];
+    this.orderQueue = [
+      ...this.orderQueue.slice(0, matchIndex),
+      ...this.orderQueue.slice(matchIndex + 1)
+    ];
+
+    this.comboStreak += 1;
+    const scoreEntry = this.ruleModule.getDeliveryScore(matchedCard.recipeKind);
+    let totalDelta = scoreEntry.delta;
+    const tipCfg = this.ruleModule.tipAndComboScoring;
+    if (tipCfg) {
+      const elapsedSec = Math.max(0, matchedCard.createdAtRemainingSec - this.remainingSeconds);
+      const lifeRatio =
+        tipCfg.orderLifetimeSeconds > 0
+          ? Math.max(0, Math.min(1, 1 - elapsedSec / tipCfg.orderLifetimeSeconds))
+          : 1;
+      const baseTip = Math.round(tipCfg.tipPerOrderMax * lifeRatio);
+      const comboMult = Math.min(tipCfg.maxComboMultiplier, Math.max(1, this.comboStreak));
+      totalDelta += baseTip * comboMult;
+    }
+
+    this.score += totalDelta;
+
+    const receipt: Story16DeliveryReceipt = {
+      orderId: matchedCard.orderId,
+      recipeKind: matchedCard.recipeKind,
+      labelKo: matchedCard.labelKo,
+      scoreDelta: totalDelta,
+      remainingSecondsAtServe: this.remainingSeconds,
+      stageAtServe: this.stage,
+      isTestScoreDelta: true
+    };
+    this.deliveredHistory.push(receipt);
+    return { matched: true, receipt };
+  }
+
+  private spawnCleanPlateOnReturn(): void {
+    const layout = this.getActiveLayout();
+    const candidates = layout.stations.filter(
+      (s) => s.kind === 'plate_return' || s.kind === 'plate_spawn'
+    );
+    for (const c of candidates) {
+      const st = this.stationStates.get(c.stationId);
+      if (st && !st.itemOnSurface) {
+        st.itemOnSurface =
+          this.plateReturnMode === 'dirty'
+            ? { kind: 'dirty_plate', washCount: 0 }
+            : { kind: 'plate', ingredients: [] };
+        return;
+      }
+    }
+  }
+
+  public getSnapshot(): Story16StateSnapshot {
+    const layout = this.getActiveLayout();
+    const stations: Story16StationRuntimeState[] = layout.stations.map((spec) => {
+      const st = this.stationStates.get(spec.stationId);
+      return {
+        stationId: spec.stationId,
+        itemOnSurface: st?.itemOnSurface ?? null,
+        cookingState: st?.cookingState ? { ...st.cookingState } : null
+      };
+    });
+
+    const hasSalad = this.orderQueue.some((o) => o.recipeKind !== 'sushi_cucumber');
+    const hasSushi = this.orderQueue.some((o) => o.recipeKind === 'sushi_cucumber');
+
+    return {
+      phase: this.phase,
+      stage: this.stage,
+      plateReturnMode: this.plateReturnMode,
+      countdownTriggerSource: this.countdownTriggerSource,
+      remainingSeconds: Number(this.remainingSeconds.toFixed(3)),
+      formattedTime: formatRemainingClock(this.remainingSeconds),
+      score: this.score,
+      comboStreak: this.comboStreak,
+      expiredOrderCount: this.expiredOrderCount,
+      ruleModuleId: this.ruleModule.ruleModuleId,
+      isTestConfigOnly: this.ruleModule.isTestConfigOnly,
+      orderQueue: this.orderQueue,
+      deliveredHistory: [...this.deliveredHistory],
+      heldItem: this.heldItem,
+      stations,
+      countsDownBeforeFirstDelivery: this.phase === 'PLAYING' && this.deliveredHistory.length === 0,
+      hasUnfinishedSaladAndSushiCoexistence: hasSalad && hasSushi,
+      lastActionMessage: this.lastActionMessage
+    };
+  }
+}

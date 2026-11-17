@@ -1,0 +1,96 @@
+{
+  "task_id": "T04",
+  "domain": "C",
+  "run_epoch": 1,
+  "spec_rev": "T03-v0.1",
+  "artifact_rev": "v0.1",
+  "status": "ACCEPTED",
+  "recorded_at": "2026-11-17T00:26:39.2561402+09:00",
+  "owner": "후부키 / C",
+  "gate_evidence": "ops/runs/O/T03/2/result.json",
+  "artifact": {
+    "drive_url": "https://drive.google.com/file/d/1qvw_DxgipmIuIgEekSJW-UC3rYU96SZj/view",
+    "zip_bytes": 181302,
+    "zip_sha256": "cab5372349ec3aceea5572c002f25a7c262cc4ef63f9a873436ab1b63f3c5aaf",
+    "blend_sha256": "42f78c13dd92203738882b6e17c5583faa90b336b39cc97ec408d965e69288b7",
+    "glb_sha256": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd"
+  },
+  "checks": {
+    "blender_a_local": "PASS",
+    "validated": [
+      "source reopened",
+      "GLB reimport",
+      "socket follow sampled across 7 frames",
+      "walk in place, 0.60 seconds",
+      "1 m unit and axis basis",
+      "no animated ActorRoot"
+    ],
+    "server": "MATERIALIZED_HASH_VERIFIED",
+    "server_reason": "All three canonical files were observed and match their expected SHA-256; file placement was not performed by this reconciliation.",
+    "browser": "PENDING",
+    "independent_Q": "PENDING"
+  },
+  "expected_paths": [
+    "art/fixtures/roundtrip.blend",
+    "fixtures/assets/roundtrip/roundtrip.glb",
+    "fixtures/assets/roundtrip/walk-fixture.json"
+  ],
+  "limitation": "C component only. Original checks are retained as submission history; later W/browser and provisional Q technical evidence are recorded in acceptance. Formal T06 and G1 remain with Q and O respectively.",
+  "reconciliation": {
+    "at": "2026-11-17T09:14:17.7290932+09:00",
+    "prior": {
+      "status": "AWAITING_LOCAL_MATERIALIZATION",
+      "server": "NOT_MATERIALIZED",
+      "server_reason": "Library supported Windows download failed; no direct workspace output",
+      "limitation": "No server fixture files were written; not SUBMITTED or ACCEPTED."
+    },
+    "verified_files": [
+      {
+        "path": "art/fixtures/roundtrip.blend",
+        "sha256": "42f78c13dd92203738882b6e17c5583faa90b336b39cc97ec408d965e69288b7"
+      },
+      {
+        "path": "fixtures/assets/roundtrip/roundtrip.glb",
+        "sha256": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd"
+      },
+      {
+        "path": "fixtures/assets/roundtrip/walk-fixture.json",
+        "sha256": "08c055ff380a42580bbf6593bfc81b7263bf79119dac3ebf1b615e63c63e10fa"
+      }
+    ]
+  },
+  "acceptance_scope": "component",
+  "accepting_lead": "후부키 / C",
+  "accepted_at": "2026-11-17T10:57:22.3075564+09:00",
+  "acceptance": {
+    "prior_status": "SUBMITTED",
+    "prior_record_sha256": "25881ae3c6f71ca127c92ed27ec2ef22159b20b5b6d0f1e7763bbf56d11eacc4",
+    "scope_detail": "Frozen minimal Blender roundtrip fixture only, not a production asset or integration verdict.",
+    "artifact_hashes": {
+      "art/fixtures/roundtrip.blend": "42f78c13dd92203738882b6e17c5583faa90b336b39cc97ec408d965e69288b7",
+      "fixtures/assets/roundtrip/roundtrip.glb": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+      "fixtures/assets/roundtrip/walk-fixture.json": "08c055ff380a42580bbf6593bfc81b7263bf79119dac3ebf1b615e63c63e10fa"
+    },
+    "criteria": [
+      "Front direction, 1-unit scale marker and resting foot origin identifiable.",
+      "In-place walk and hand socket inspectable; GripProbe follows the socket.",
+      "Blender source reopened and GLB reimported; export settings recorded in submission evidence."
+    ],
+    "criteria_source": "Overcooked2_Web3D_Visual_Motion_Design_v0.3.md:1570–1596",
+    "q_evidence": {
+      "path": "evidence/T06-06603f8351fa/G1/result.json",
+      "sha256": "315e533dca3d26657b6782c535af19be04a6d8c6df9db514039f4c9afd753316",
+      "status": "PROVISIONAL",
+      "technical_result": "PASS_WITH_OBSERVATIONS",
+      "formal_T06": "PENDING_Q",
+      "w_T05_source_sha256": "06603f8351faeea451bd5f2e5eb8f767bf169790e00ae27feeded2e2cb19b562",
+      "web_checks": "8/8 at 19 frames (independent Q measurements)"
+    },
+    "observations": [
+      "Animated sole minimum -0.0108597 units (~1.09 cm below floor) is shared by source, reimport, and browser; parity does not establish production floor contact.",
+      "Six distinct source viewport colors map to one GLB PBR base color; production material separation is not established."
+    ],
+    "o_G1": "NOT_EVALUATED",
+    "prior_limitation": "C submission only; W/browser and independent Q checks are PENDING. No integration or gate acceptance."
+  }
+}

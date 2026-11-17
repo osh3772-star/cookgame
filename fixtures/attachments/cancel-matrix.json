@@ -1,0 +1,65 @@
+{
+  "fixtureId": "attachment-cancel-matrix-e7-v1",
+  "card": "T17",
+  "verificationRefs": ["V04", "V07", "V09"],
+  "propId": "tomato_01",
+  "initialWorldPos": [-2.5, 0.80, -0.5],
+  "cases": [
+    {
+      "id": "pickup_cancel_before_grip",
+      "clip": "pickup",
+      "durationSec": 0.24,
+      "stepSecBeforeCancel": 0.05,
+      "gripNormalizedTime": 0.45,
+      "expectedModeAfterCancel": "world",
+      "expectRestoredToOriginalWorldPos": true
+    },
+    {
+      "id": "pickup_cancel_after_grip",
+      "clip": "pickup",
+      "durationSec": 0.24,
+      "stepSecBeforeCancel": 0.16,
+      "gripNormalizedTime": 0.45,
+      "expectedModeAfterCancel": "held",
+      "expectedSocket": "carry_socket"
+    },
+    {
+      "id": "putdown_cancel_before_release",
+      "clip": "putdown",
+      "durationSec": 0.24,
+      "stepSecBeforeCancel": 0.05,
+      "releaseNormalizedTime": 0.45,
+      "expectedModeAfterCancel": "held",
+      "expectedSocket": "carry_socket"
+    },
+    {
+      "id": "putdown_cancel_after_release",
+      "clip": "putdown",
+      "durationSec": 0.24,
+      "stepSecBeforeCancel": 0.16,
+      "releaseNormalizedTime": 0.45,
+      "expectedModeAfterCancel": "world",
+      "targetSurfacePos": [1.5, 0.80, -0.5]
+    },
+    {
+      "id": "throw_cancel_before_release",
+      "clip": "throw",
+      "durationSec": 0.30,
+      "stepSecBeforeCancel": 0.08,
+      "releaseNormalizedTime": 0.50,
+      "expectedModeAfterCancel": "held",
+      "expectedActiveTrajectories": 0
+    },
+    {
+      "id": "throw_cancel_after_release_keeps_flight",
+      "clip": "throw",
+      "durationSec": 0.30,
+      "stepSecBeforeCancel": 0.20,
+      "releaseNormalizedTime": 0.50,
+      "expectedModeImmediatelyAfterCancel": "trajectory",
+      "postCancelStepSecToLand": 0.50,
+      "expectedModeAfterLanding": "world",
+      "targetPos": [1.5, 0.80, -0.5]
+    }
+  ]
+}

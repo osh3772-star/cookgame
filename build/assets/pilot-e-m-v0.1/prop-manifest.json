@@ -1,0 +1,290 @@
+{
+  "schemaVersion": "1.0",
+  "specRev": "T03-v0.1",
+  "isProxy": true,
+  "status": "PROVISIONAL",
+  "props": [
+    {
+      "propId": "pot",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "gripAnchor": {
+        "position": [
+          0,
+          0.14,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "propId": "plate",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "gripAnchor": {
+        "position": [
+          0,
+          0.032,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "propId": "knife",
+      "category": "tool",
+      "defaultSocket": "hand_r_socket",
+      "gripAnchor": {
+        "position": [
+          0,
+          0.033,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "propId": "tomato_whole",
+      "category": "ingredient_whole",
+      "defaultSocket": "carry_socket",
+      "gripAnchor": {
+        "position": [
+          0,
+          0.1,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "choppedVariantPropId": "tomato_chopped"
+    },
+    {
+      "propId": "tomato_chopped",
+      "category": "ingredient_chopped",
+      "defaultSocket": "carry_socket",
+      "gripAnchor": {
+        "position": [
+          0,
+          0.038,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "propId": "lettuce_whole",
+      "category": "ingredient_whole",
+      "defaultSocket": "carry_socket",
+      "gripAnchor": {
+        "position": [
+          0,
+          0.1,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "choppedVariantPropId": "lettuce_chopped"
+    },
+    {
+      "propId": "lettuce_chopped",
+      "category": "ingredient_chopped",
+      "defaultSocket": "carry_socket",
+      "gripAnchor": {
+        "position": [
+          0,
+          0.038,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "propId": "mushroom_whole",
+      "category": "ingredient_whole",
+      "defaultSocket": "carry_socket",
+      "gripAnchor": {
+        "position": [
+          0,
+          0.1,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "choppedVariantPropId": "mushroom_chopped"
+    },
+    {
+      "propId": "mushroom_chopped",
+      "category": "ingredient_chopped",
+      "defaultSocket": "carry_socket",
+      "gripAnchor": {
+        "position": [
+          0,
+          0.038,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}

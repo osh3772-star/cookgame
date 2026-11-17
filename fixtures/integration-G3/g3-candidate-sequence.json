@@ -1,0 +1,25 @@
+{
+  "fixtureId": "g3-candidate-all-actions-and-four-chefs-v1",
+  "gate": "G3",
+  "card": "T25",
+  "awaitingFinalAssetSet": true,
+  "currentVerifiedSet": "proxy-v0.1",
+  "requiredClips": [
+    "idle",
+    "walk",
+    "carry_idle",
+    "carry_walk",
+    "pickup",
+    "putdown",
+    "chop",
+    "throw"
+  ],
+  "requiredFxTypes": [
+    "move_dust",
+    "chop_spark",
+    "stove_steam",
+    "throw_trail",
+    "land_poof"
+  ],
+  "modes": ["1-chef-interactive", "4-chefs-concurrent", "preview-seek-deterministic"]
+}

@@ -1,0 +1,108 @@
+{
+  "task_id": "T05",
+  "domain": "W",
+  "run_epoch": 1,
+  "spec_rev": "T03-v0.1",
+  "status": "ACCEPTED",
+  "acceptance_scope": "component",
+  "accepted_by": "Gemini (Lead W)",
+  "recorded_at": "2026-11-17T10:25:00+09:00",
+  "accepted_for": "단일 렌더 루프(SceneHost), 크기 대응(ViewportLayout/KitchenCameraRig), SHA-256 GLB 로더·오류 표시(AssetStore), T04/G1 1클립 왕복 검수 경로(?roundtrip=) 및 T07 회색 주방 모드(?greybox=1)",
+  "prerequisites": {
+    "T03": {
+      "status": "ACCEPTED",
+      "acceptance_scope": "component",
+      "evidence": {
+        "path": "ops/runs/O/T03/2/result.json",
+        "sha256": "a488c5b0dedc1e605a4e4353e4126838fad82e959c816c278778e8f66070830c"
+      }
+    }
+  },
+  "verified_roundtrip_inputs": {
+    "roundtrip_glb": {
+      "path": "fixtures/assets/roundtrip/roundtrip.glb",
+      "sha256": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd"
+    },
+    "walk_fixture_json": {
+      "path": "fixtures/assets/roundtrip/walk-fixture.json",
+      "sha256": "08c055ff380a42580bbf6593bfc81b7263bf79119dac3ebf1b615e63c63e10fa"
+    },
+    "q_g1_preflight": {
+      "path": "evidence/T04-roundtrip/G1/result.json",
+      "sha256": "164e9500a5aff58fa2c69a9ffd7bb6a01f6a9965d6f9c50289a859c22559a25e"
+    }
+  },
+  "web_candidate": {
+    "commit": null,
+    "source_sha256": "06603f8351faeea451bd5f2e5eb8f767bf169790e00ae27feeded2e2cb19b562",
+    "hash_basis": "UTF-8 concat of SHA-256, two spaces, POSIX relative path and LF, in inventory order (38 files matching evidence/T04-roundtrip/G1/source-files.json keys)",
+    "changed_since_q_g1_preflight": [
+      "src/visual/contracts-bridge.ts: switched export target from ops/proposals/runtime-contract.proposal.ts to official contracts/runtime-contract.ts",
+      "src/main.ts: connected M's src/visual/fx/KitchenFxSystem.ts factory at default bootstrap and added ?greybox=1, ?set=<id>, ?gate=G2|G3 support",
+      "src/visual/integration/KitchenDemoApp.ts: added T07 buildGreyboxKitchenFromFixture()/setGreyboxKitchenMode(), MaterialPresetApplier hook, live hot-swap switchAssetSet() with RAF stop/start guard, getChefRigSignatures(), and runG2/G3VerificationSuite()",
+      "src/visual/assets/AssetStore.ts: added hasLoadedBundle() and getChefTemplateScene() for non-racy hot-swap & rest-pose rest-trs-v1 parity",
+      "src/visual/dev-panel/DevPanel.ts: collapsed panel by default (visible=false) and added T07 toggle + Stage 2 buttons ('세트전환 (Pilot↔Proxy)', 'G2 연속접촉 검증', 'G3 통합후보 검증')",
+      "Stage 2 new modules (outside original 38-file list): src/visual/assets/rig-signature.ts, CandidateChefInspector.ts, MaterialPresetApplier.ts, GateScenarioRunner.ts",
+      "src/visual/__tests__/runtime-verification.test.ts: expanded from 9 to 13 tests covering roundtrip.glb, T07 greybox, rest-trs-v1, CandidateChefInspector socket synthesis, MaterialPresetApplier, and GateScenarioRunner (total 19/19 Vitest)"
+    ],
+    "stage2_modules": {
+      "src/visual/assets/rig-signature.ts": "87ab585ce05d5a31f0f2ba5179bbab3c8d5959224251b7360b61e135a301e086",
+      "src/visual/assets/CandidateChefInspector.ts": "94a18b5f77a06368bc338bac7432c713dfd74c027a61c4c9a87736d2c17f9c80",
+      "src/visual/lighting/MaterialPresetApplier.ts": "f9688ae2229d0f6c755b410a10d97dd78eece271537e1a0039eac9211e4d7b63",
+      "src/visual/preview/GateScenarioRunner.ts": "a940b68930f677a94cc6d1cf7db07f6db802f1c9427242ce97da28bf29defd91",
+      "build/assets/publish-asset-set.mjs": "674e393ffff80f5094cd068ab4efe0e5424548860d9ad44a8e5f7b973afb9797"
+    },
+    "source_files": {
+      "config/camera.json": "bbb33a6cb42f20522b1507626a625d1b286440f0bd6a8591fdba3b758ac1a9ed",
+      "config/look.json": "791c99280bec7d3089f3db2a17af6e5d5e9458adf7d4d8472c3a96a2acb49735",
+      "config/quality.json": "b1611b9e865d940a4b7957d9bb807bb28814b1648c09b29bead2cfe0379375c8",
+      "contracts/clip-contract.json": "c79b0f0eedb8dd8f5176dcaeff5447f3d6b5840c6e5fe9807f5c12fa80fc7fac",
+      "contracts/rig-contract.json": "3cb609251fbe45a479a924516085732bac83c6f1ab7d164a81116819a1a73699",
+      "contracts/runtime-contract.ts": "2f489c5f2f5a61e0fa2534335e27f4d6978d4f0b0865358505bc9569e6f07bbd",
+      "contracts/socket-contract.json": "aca6bfaf3f60ff3d67bf062adb14846dc76993847844ab8650e9e8efc3aad86f",
+      "contracts/toolchain-manifest.json": "9d5de26253633a94f7a4be2ea952e318cf9bb183812d21cd73af2e75864953b1",
+      "contracts/visual-contract.json": "ff17c8ffa790109cc252ae72adad47b2c012d931bfa1e48fcae38de3c3cf5472",
+      "index.html": "758265568669fbfe641b968d43ae8ded5278d2434570d2f464cb49a7e7f07ede",
+      "ops/proposals/runtime-contract.proposal.ts": "c2be596f67e42bcf075b351ec9224d79e2c59d16603304766a3f5119304eaf5b",
+      "package-lock.json": "90e651b2575af8628a88b06c125039632f57e141b6c732c1cdb00b3af39afc66",
+      "package.json": "a5d00b4d5a8ca7edb2693ab9142a5419ebdcbf3198fd5697e66c45ea44e3f8d6",
+      "src/main.ts": "14fc0818ba1b961823c07752b1f2184b4dd3469273e698c84fe57872f96fd18c",
+      "src/visual/__tests__/runtime-verification.test.ts": "bf982a1625da760a10bb7a28a5422196b74c70ccbee72b76a81d1e43c3d17150",
+      "src/visual/assets/AssetStore.ts": "09c644d8ba7889293c6f087ab25f9171da8db517f15547241014592f6da87f78",
+      "src/visual/assets/chef-instancing.ts": "e09d30dd0b1a046059f60712dd2f257ad072ad52f927315c9a75a2bc38536a4c",
+      "src/visual/attachments/AttachmentSystem.ts": "a552072d9af910c33f00bea3a93f1b0e2581bc65607f4cbd3ab713b8cb0b773b",
+      "src/visual/camera/KitchenCameraRig.ts": "4e584a29db346932a1c14f6d981520f2ad1510b583c65ad5e354231807a42276",
+      "src/visual/chef/ChefVisual.ts": "a8e44abd0e9f62ca70c9194753069e0d05ed3e5ce71d1abc9bfe7a133c5410b3",
+      "src/visual/chef/SecondaryMotion.ts": "b7fabee6a5c0d97409b5c7074d88614d80d810cea20415a3cc2577fe1908fd1b",
+      "src/visual/contracts-bridge.ts": "01fc12cab07a447899599fb77f0de6bcc700c444206949cf7e6f808cf2b9ec8e",
+      "src/visual/dev-panel/DevPanel.ts": "5f7f6d7d6aceab894f1eed0de0bd4cbab461e616954d195d94a6219519860b04",
+      "src/visual/fx/KitchenFxSystem.ts": "2961ce0dd1fc8681040c5f47cc8eaf5bb65f192e0245bef8410f4a61d94afc8f",
+      "src/visual/host/ProxyFxFallback.ts": "d958b35baf8de689f563db0540d9458bd94c59609bd9fefb91a502ce1497a0dd",
+      "src/visual/host/QualityManager.ts": "6af9fd5777140952e1cacb6875de6f460806dfd7ad4952148737ce6e806d0f17",
+      "src/visual/host/SceneHost.ts": "9f907e6d0108b04787b12845612d1c8152e0e241c4d30f613fa09820679a4fde",
+      "src/visual/input/KeyboardInput.ts": "ea6407f1da5d377125e6bd16481f1e53777045b2bfc25b864e01a2ce6f2d3d44",
+      "src/visual/input/TouchPadOverlay.ts": "40212ffda9feb2791e95d7f5da032e8d9206974a03b61b05975c5d4292138683",
+      "src/visual/integration/KitchenDemoApp.ts": "83833abd277ea2d53b0b2db5f2ad42156e820ae44fa085731916b7d40e86f7f5",
+      "src/visual/lighting/KitchenLighting.ts": "276ccd5675932d19ac0f4ea9c95e9365f02361f64bc553d259783864ef2a8fa6",
+      "src/visual/movement/MovementController.ts": "c7141fb457ec4a24d0fcbdf2451a9337af9dcd25c23a41af92ddf1170baf03a3",
+      "src/visual/preview/PreviewController.ts": "6c13f2ccf39b8942e5b1411fa9d26aaf198736fd010f5308167c47d014997ece",
+      "src/visual/timeline/ActionEventDispatcher.ts": "d56c63df0bd9df8107995a9ebd929ae2494129b09e8e68d9bf710b098449af62",
+      "src/visual/timeline/TimelineClock.ts": "45f00c9f7bc479cbccadd0fc9a55c1b7387afb0880dfcf90438c2bd506d31cd7",
+      "src/visual/trajectories/TrajectorySystem.ts": "5dfee12be4d4f8b988c4cbf8e2ccf85464517426b48b45816f87ffe1b42f1a8e",
+      "src/visual/viewport/ViewportLayout.ts": "fa589f6b1570b4d05475173d4c78399e9f704e1abf22dbd4fe8b9051f0f028f3",
+      "vite.config.ts": "623526f8b28d1986d24ac78275d693350401e1eb14edbe2c2a5635b68926208f"
+    }
+  },
+  "verification": {
+    "typecheck": "PASS (tsc --noEmit, 0 errors)",
+    "vitest": "PASS (3 files, 19/19 tests including fixtures/assets/roundtrip/roundtrip.glb, T07 greybox, rest-trs-v1, CandidateChefInspector, MaterialPresetApplier, GateScenarioRunner)",
+    "vite_build": "PASS (dist/index.html 3.79 kB, dist/assets/index-CJhZEa88.js 699.66 kB, gzip 184.39 kB)",
+    "browser_chrome_cdp": {
+      "default_pilot_preview_4173": "PASS (1280x720 clean HUD, 4-chef + gizmos, V09 seek PASS, 768x1024 portrait top-74% safe zone, avgFps=115.4, 0 consoleErrors, 0 exceptions, 0 failedRequests)",
+      "stage2_switch_and_gates_4173": "PASS (rigSignature/socketSignature exact 1:1 CLI match def7240c/1c1837eb, pilot-e-m-v0.1 <-> proxy-v0.1 hot-switch, ?set=proxy-v0.1&gate=G2, G2/G3 PASS, avgFps=105.6, chef_1 visible in screenshot, 0 consoleErrors, 0 exceptions, 0 failedRequests)",
+      "greybox_t07_preview_4173": "PASS (?greybox=1 badge='PROXY SET (pilot-e-m-v0.1) · T07 GREYBOX', 4-chef layout matching fixtures/kitchen-grey.json, 0 consoleErrors, 0 exceptions, 0 failedRequests)",
+      "g1_roundtrip_dev_5173": "PASS (?roundtrip=/fixtures/assets/roundtrip/roundtrip.glb&sha256=de4f07a8... badge='G1 ROUNDTRIP (walk · de4f07a8)', 0 consoleErrors, 0 exceptions, 0 failedRequests)"
+    }
+  },
+  "notes": "component acceptance for T05 only. Formal G1 integration gate verdict remains owned by Q (T06) after C accepts T04."
+}

@@ -1,0 +1,239 @@
+import type { DiscreteInputCommand } from './KeyboardInput';
+
+/**
+ * Tablet / Touch overlay with left virtual thumbstick and right action buttons (Card T26, B10.3).
+ * Automatically docks into the dedicated bottom 26% safe region in portrait mode (`V02`)
+ * and flushes active pointer state on `blur` / `pointercancel` (`V11`).
+ */
+export class TouchPadOverlay {
+  public readonly rootEl: HTMLDivElement;
+
+  private readonly stickZone: HTMLDivElement;
+  private readonly stickKnob: HTMLDivElement;
+  private readonly targetBtn: HTMLButtonElement;
+
+  private activePointerId: number | null = null;
+  private stickOriginX = 0;
+  private stickOriginY = 0;
+  private moveX = 0;
+  private moveY = 0;
+  private forceVisibleOnDesktop = false;
+  private isPortraitMode = false;
+  private readonly commandQueue: DiscreteInputCommand[] = [];
+  private disposed = false;
+
+  private readonly onWindowBlur = (): void => {
+    this.resetStick();
+  };
+
+  constructor(container: HTMLElement) {
+    this.rootEl = document.createElement('div');
+    this.rootEl.id = 'touch-controls-root';
+    this.applyContainerStyle();
+
+    // Left virtual joystick
+    this.stickZone = document.createElement('div');
+    this.stickZone.style.cssText = `
+      position: relative;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.52);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      touch-action: none;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    `;
+
+    this.stickKnob = document.createElement('div');
+    this.stickKnob.style.cssText = `
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(248, 250, 252, 0.88);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      transform: translate(0px, 0px);
+    `;
+    this.stickZone.appendChild(this.stickKnob);
+
+    // Right action cluster
+    const btnGrid = document.createElement('div');
+    btnGrid.style.cssText = `
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 8px;
+      pointer-events: auto;
+    `;
+
+    const makeActionBtn = (label: string, cmd: DiscreteInputCommand, accentHex: string): HTMLButtonElement => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.style.cssText = `
+        min-width: 84px;
+        height: 46px;
+        padding: 0 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(255,255,255,0.28);
+        background: ${accentHex};
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+      `;
+      btn.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        this.commandQueue.push(cmd);
+      });
+      return btn;
+    };
+
+    const btnPickup = makeActionBtn('집기 / 놓기', 'interact_pickup_putdown', 'rgba(37, 99, 235, 0.86)');
+    const btnChop = makeActionBtn('썰기 (Chop)', 'chop', 'rgba(22, 163, 74, 0.86)');
+    const btnThrow = makeActionBtn('던지기 (Throw)', 'throw', 'rgba(217, 119, 6, 0.88)');
+    const btnCancel = makeActionBtn('동작 취소', 'cancel_action', 'rgba(185, 28, 28, 0.82)');
+    this.targetBtn = makeActionBtn('목표: 조리대', 'toggle_throw_target', 'rgba(51, 65, 85, 0.86)');
+    this.targetBtn.style.gridColumn = 'span 2';
+    this.targetBtn.style.height = '36px';
+    this.targetBtn.style.fontSize = '12px';
+
+    btnGrid.append(btnPickup, btnChop, btnThrow, btnCancel, this.targetBtn);
+    this.rootEl.append(this.stickZone, btnGrid);
+    container.appendChild(this.rootEl);
+
+    this.bindStickEvents();
+    window.addEventListener('blur', this.onWindowBlur);
+    this.refreshVisibility();
+  }
+
+  public setThrowTargetLabel(mode: 'counter' | 'floor'): void {
+    this.targetBtn.textContent = mode === 'counter' ? '투척 목표: 우측 조리대' : '투척 목표: 남쪽 바닥';
+  }
+
+  public setPortraitLayout(isPortrait: boolean): void {
+    this.isPortraitMode = isPortrait;
+    this.applyContainerStyle();
+    this.refreshVisibility();
+  }
+
+  public setForceVisible(force: boolean): void {
+    this.forceVisibleOnDesktop = force;
+    this.refreshVisibility();
+  }
+
+  public isForceVisible(): boolean {
+    return this.forceVisibleOnDesktop;
+  }
+
+  public getMoveAxes(): readonly [number, number] {
+    return [this.moveX, this.moveY];
+  }
+
+  public drainCommands(): DiscreteInputCommand[] {
+    if (this.commandQueue.length === 0) return [];
+    return this.commandQueue.splice(0, this.commandQueue.length);
+  }
+
+  public resetStick(): void {
+    this.activePointerId = null;
+    this.moveX = 0;
+    this.moveY = 0;
+    this.stickKnob.style.transform = 'translate(0px, 0px)';
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.resetStick();
+    window.removeEventListener('blur', this.onWindowBlur);
+    this.rootEl.remove();
+  }
+
+  private refreshVisibility(): void {
+    const isCoarsePointer =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
+    const shouldShow = isCoarsePointer || this.isPortraitMode || this.forceVisibleOnDesktop;
+    this.rootEl.style.display = shouldShow ? 'flex' : 'none';
+  }
+
+  private applyContainerStyle(): void {
+    if (this.isPortraitMode) {
+      this.rootEl.style.cssText = `
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 25%;
+        min-height: 156px;
+        z-index: 25;
+        padding: 12px 20px;
+        background: rgba(15, 23, 42, 0.82);
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      `;
+    } else {
+      this.rootEl.style.cssText = `
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 18px;
+        z-index: 25;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        pointer-events: none;
+      `;
+    }
+  }
+
+  private bindStickEvents(): void {
+    const maxRadius = 40;
+
+    this.stickZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      this.activePointerId = e.pointerId;
+      this.stickZone.setPointerCapture(e.pointerId);
+      const rect = this.stickZone.getBoundingClientRect();
+      this.stickOriginX = rect.left + rect.width * 0.5;
+      this.stickOriginY = rect.top + rect.height * 0.5;
+      this.updateStickFromPointer(e.clientX, e.clientY, maxRadius);
+    });
+
+    this.stickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this.activePointerId) return;
+      e.preventDefault();
+      this.updateStickFromPointer(e.clientX, e.clientY, maxRadius);
+    });
+
+    const endHandler = (e: PointerEvent) => {
+      if (e.pointerId !== this.activePointerId) return;
+      this.resetStick();
+    };
+
+    this.stickZone.addEventListener('pointerup', endHandler);
+    this.stickZone.addEventListener('pointercancel', endHandler);
+  }
+
+  private updateStickFromPointer(clientX: number, clientY: number, maxRadius: number): void {
+    const dx = clientX - this.stickOriginX;
+    const dy = clientY - this.stickOriginY;
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(dist, maxRadius);
+    const angle = Math.atan2(dy, dx);
+    const kx = Math.cos(angle) * clamped;
+    const ky = Math.sin(angle) * clamped;
+
+    this.stickKnob.style.transform = `translate(${kx.toFixed(1)}px, ${ky.toFixed(1)}px)`;
+    this.moveX = kx / maxRadius;
+    this.moveY = -ky / maxRadius; // Screen up (-Y) -> forward (+Y)
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "task_id": "T03",
+  "spec_rev": "T03-v0.1",
+  "run_epoch": 1,
+  "owner": "O",
+  "recorded_at": "2026-11-16T23:55:56+09:00",
+  "status": "WAITING",
+  "work_product": "REVIEW_DRAFT",
+  "issued": false,
+  "publication_requires": "후부키 R 리드가 수락한 초기 T02 배포본 식별자와 수락 범위",
+  "input_hashes": [
+    {
+      "path": "Overcooked2_Web3D_Visual_Motion_Design_v0.3.md",
+      "sha256": "4de98f6ac4349091d89e0f1cd48e950293cd56c812afffb5c675a312c38e544f"
+    },
+    {
+      "path": "설계안md/AI_ROLE_CLAIM_GEMINI.md",
+      "sha256": "1a4c9968657d409b16dfbc6c2c2fc8e02b6a3498b09d96ffea46682ace074e09"
+    },
+    {
+      "path": "설계안md/AI_ROLE_CLAIM_FUBUKI_RC_v0.1.md",
+      "sha256": "55ec48bec9b305a361587d782100ad0a0d13f6c9f02846b9233a3161ede17df8"
+    },
+    {
+      "path": "ops/proposals/T01-gemini-env-report.json",
+      "sha256": "d3429ef2bd0dbfdc4403c04b11ca2f2638bc6c5651c6ecfd1de07965cfa0cfff"
+    },
+    {
+      "path": "ops/proposals/D-W-contracts-proposal.md",
+      "sha256": "31c1d2240cda99c8149e3ddb649f14f70317945385c1720a68a74923f95e6b1e"
+    },
+    {
+      "path": "ops/proposals/runtime-contract.proposal.ts",
+      "sha256": "c2be596f67e42bcf075b351ec9224d79e2c59d16603304766a3f5119304eaf5b"
+    },
+    {
+      "path": "ops/runs/O/T03/1/input-review.json",
+      "sha256": "239f78a9b4e2304aa8800abb1cc83e333583b84d7618638bdfd9b21bd0e08655"
+    },
+    {
+      "path": "ops/runs/O/T01/1/result.json",
+      "sha256": "7b33da605b8f785d2826dc9b8ab52eb4a906421086a72c69989aa6873fcc6e9a"
+    },
+    {
+      "path": "contracts/toolchain-manifest.json",
+      "sha256": "9d5de26253633a94f7a4be2ea952e318cf9bb183812d21cd73af2e75864953b1"
+    },
+    {
+      "path": "design/character/character-spec.md",
+      "sha256": "2af615fefb470a0973967cc506de9bd34ed4ca6b6403096326c5d3902d163e70"
+    },
+    {
+      "path": "design/map/layout-proposal.json",
+      "sha256": "a9a8dec581e76e527bead15aa0505cd8bf41592b98af677d7f16a60fb8287a95"
+    },
+    {
+      "path": "config/camera.json",
+      "sha256": "bbb33a6cb42f20522b1507626a625d1b286440f0bd6a8591fdba3b758ac1a9ed"
+    },
+    {
+      "path": "scripts/build-proxy-glb-set.mjs",
+      "sha256": "4217ce9d320b4660ee4b3a924c01584bd988005793c3a8d7ed96e0d4c0f9f09e"
+    },
+    {
+      "path": "public/assets/sets/proxy-v0.1/chef.glb",
+      "sha256": "4bff807e95218de85d782bc1de804afabe15134d1d0bf289c80193a50ecbe87a"
+    },
+    {
+      "path": "public/assets/sets/proxy-v0.1/clip-events.json",
+      "sha256": "725c33fe571aa15f05509d8447f7139c89f0034012bd597db4f908b9f489e084"
+    },
+    {
+      "path": "src/visual/integration/KitchenDemoApp.ts",
+      "sha256": "8cc1ad0cc7d11f44bc22abdfbc6d060b69acf2c76f12246d68bc3716cd0f66ac"
+    }
+  ],
+  "candidate_hashes": [
+    {
+      "path": "ops/proposals/T03-v0.1/clip-contract.json",
+      "sha256": "c79b0f0eedb8dd8f5176dcaeff5447f3d6b5840c6e5fe9807f5c12fa80fc7fac"
+    },
+    {
+      "path": "ops/proposals/T03-v0.1/rig-contract.json",
+      "sha256": "3cb609251fbe45a479a924516085732bac83c6f1ab7d164a81116819a1a73699"
+    },
+    {
+      "path": "ops/proposals/T03-v0.1/runtime-contract.ts",
+      "sha256": "2f489c5f2f5a61e0fa2534335e27f4d6978d4f0b0865358505bc9569e6f07bbd"
+    },
+    {
+      "path": "ops/proposals/T03-v0.1/socket-contract.json",
+      "sha256": "aca6bfaf3f60ff3d67bf062adb14846dc76993847844ab8650e9e8efc3aad86f"
+    },
+    {
+      "path": "ops/proposals/T03-v0.1/visual-contract.json",
+      "sha256": "ff17c8ffa790109cc252ae72adad47b2c012d931bfa1e48fcae38de3c3cf5472"
+    }
+  ],
+  "control_records": [
+    {
+      "path": "ops/resource-locks.json",
+      "sha256": "9909d4e4153975f517d38d67ed4f40751c69b591e8ce492c0a485b470dcc2596"
+    },
+    {
+      "path": "ops/decisions.md",
+      "sha256": "5408a42a41193673b3874a1c3a6ab8224a2be3d364ff11e2849f9f75d42548f3"
+    },
+    {
+      "path": "ops/project-state.json",
+      "sha256": "e4feff2040b3cfc569cda90d1be12dcf4b2f682b82c8bea7f4f2f442137a34cb"
+    }
+  ],
+  "checks": [
+    {
+      "result": "PASS",
+      "check": "T01 snapshot: 7 inputs / 5 outputs; pinned dependency hashes match the observed package files."
+    },
+    {
+      "result": "PASS",
+      "check": "T02 v0.2 archive CRC, 8 unique CSV clip names, three JPEG hashes matching source-frame-audit.json, two partial visual candidates."
+    },
+    {
+      "result": "PASS",
+      "check": "Candidate E3 file set plus separately issued T01 toolchain; all specRev T03-v0.1; five candidate contracts absent from canonical contracts directory."
+    },
+    {
+      "result": "PASS",
+      "check": "All eight candidate clip definitions exactly match proxy event IDs, kinds, loop, duration and optional targets."
+    },
+    {
+      "result": "PASS",
+      "check": "Runtime definitions from first export match Gemini proposal; TypeScript strict no-emit succeeded.",
+      "command": "node node_modules/typescript/bin/tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler ops/proposals/T03-v0.1/runtime-contract.ts"
+    },
+    {
+      "result": "PASS",
+      "check": "20 candidate joints form a parent-first tree; all three socket parents exist; candidate hat pivot Y=1.06 in model bind frame."
+    },
+    {
+      "result": "PASS",
+      "check": "Read and compared three socket parent names and local translations directly from the W proxy GLB (known differences documented)."
+    },
+    {
+      "result": "PASS",
+      "check": "Write scopes route representative O/R/C/D-W/E/M/Q paths to single owners, including the M FX carve-out. Local links in both O Markdown documents resolve."
+    }
+  ]
+}

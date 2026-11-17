@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.0",
+  "owner": "Gemini (D + W)",
+  "specReference": "design/kitchen-logic-spec/Overcooked2_Kitchen_Recipe_Logic_Spec_v1.0.md",
+  "specVersion": "1.0.0",
+  "updatedAtKst": "2026-11-17T13:15:00+09:00",
+  "checkedParallelDeliverables": {
+    "PC_Codex_O_Q": {
+      "G1": "PASSED (2026-11-17T12:38:22+09:00)",
+      "Q_T06": "ACCEPTED (ops/runs/Q/T06/1/result.json)",
+      "productionSpecRev": "T03-v0.1",
+      "exportSettings": "contracts/export-settings.json"
+    },
+    "PC_Codex_Astra_E_M": {
+      "release": "story-1-6-em-v1",
+      "status": "DELIVERED (2026-11-17T12:59:03+09:00)",
+      "manifest": "build/submissions/story-1-6/1/manifest.json",
+      "verifiedArtifacts": [
+        "build/submissions/story-1-6/1/balloon.glb",
+        "build/submissions/story-1-6/1/restaurant.glb",
+        "build/submissions/story-1-6/1/props.glb",
+        "src/visual/fx/Story16StagePack.ts",
+        "src/visual/fx/Story16StageFx.ts",
+        "fixtures/scenarios/story16/assets.test.ts"
+      ],
+      "pinnedInputsPreservedUntouched": [
+        "ops/domains/W/story-1-6-handoff-contracts.json",
+        "ops/domains/D/story-1-6-visual-spec.md",
+        "design/palette.json"
+      ]
+    },
+    "Fubuki_R_C": {
+      "reportTimestampKst": "2026-11-17T13:18:00+09:00",
+      "R_T02": "ACCEPTED (initial reference package only)",
+      "C_T04": "ACCEPTED (component, G1 passed)",
+      "D_T07_unlockStatus": "ACCEPTED by Gemini D (2026-11-17T12:48:00+09:00, ops/runs/D/T07/1/result.json) -> C/T08 UNLOCKED",
+      "C_T08_progress": {
+        "status": "IN_PROGRESS_BEFORE_SUBMISSION",
+        "tris": 4976,
+        "heightU": 1.3,
+        "solesY": 0,
+        "joints": 20,
+        "sockets": ["hand_r_socket", "carry_socket", "hat_pivot"],
+        "preliminaryGlbSha256": "650788628f1c0a6731e71736cd6407310a4137ebf5648ba2d045cc9994b82e8d",
+        "observedCarrySocketGapU": 0.292,
+        "note": "carry_socket-counter gap resolved on web runtime side via PropAnchorSpec.gripAnchor/restAnchor and final contact proof before T08 formal acceptance"
+      },
+      "R_story16_findings": {
+        "observedSaladRulePack": "public/assets/story-1-6/story-1-6-r-observed-salad.rules.json (+28, +48, 2p +92 with +32 tip; READY 04:10 / 0 score / 2 cards fixed in Story16StateEngine)",
+        "fishSushiCardStatus": "Observed at Team17 02:02 credit capture (nori+pot_rice+blue_fish); blocked in W external JSON until retail card timing/unlock confirmed",
+        "staticCodeReviewBasis": "Reviewed snapshot 06acc32 (bundle index-BrrSm0RG.js); upgraded build uses latest Story16PlayableApp + Astra E/M pack"
+      },
+      "visualAsset12thCandidate": {
+        "status": "IMAGE_ALPHA_VERIFIED_AWAITING_GLB_HANDOFF",
+        "expectedRootSlots": "STORY_1_6_VISUAL_CANDIDATE_12_SLOTS in Story16ExternalAdapter.ts (6 salad whole/chopped ingredients, separated cutting board + knife, high-contrast plate)"
+      }
+    }
+  },
+  "orchestrationSplit": {
+    "Gemini_D_W": {
+      "ownedModules": [
+        "design/kitchen-logic-spec/**",
+        "src/visual/kitchen/**",
+        "src/visual/story16/**",
+        "fixtures/web/story-1-6/**",
+        "ops/domains/W/kitchen-logic-orchestration.json"
+      ],
+      "deliveredCapabilities": [
+        "Chapter 26 reference core (`kitchen-core.ts`) + all 34 base recipes + strict/dev profile enforcement",
+        "Chapter 6/7/10/22 catalog & 40-item measurement register (`kitchen-catalog-data.ts`)",
+        "Headless `KitchenSimulation` (`kitchen-simulation.ts`) + J1~J5 milestones + entity ownership & dish conservation invariants",
+        "Story 1-6 runtime wired to Astra E/M `loadStory16StagePack()` + canonical `FoodNode` validation + Ch.15.3 timeout timer reset"
+      ]
+    },
+    "PC_Codex_O_Q": {
+      "nextTasks": [
+        "Issue formal contract extensions (`contracts/kitchen-command.ts`, `contracts/kitchen-event.ts`, `contracts/kitchen-runtime.ts`) under O ownership when moving from prototype to T09~T25 integration",
+        "Run independent Q browser acceptance review (Ch.21 K001~K130 subset & Story 1-6 + Astra E/M mounted web verification) cleanly isolated from Gemini write paths"
+      ]
+    },
+    "PC_Codex_Astra_E": {
+      "nextTasks": [
+        "T13/T14 stage props & base-34 station expansion beyond Story 1-6: fryer/fry_basket, oven, stand_mixer/mixing_bowl, steamer/bamboo_steamer, pan, coffee_mug/cup, platter/combo_tray",
+        "Ingredient whole/prepared/cooking/warning/ruined visual variants for the 22 base ingredients (prioritizing fish, shrimp, rice, pasta, beef, chicken, potato, burger_bun, cheese, tortilla, pizza_dough, pepperoni, flour, egg, chocolate, honey, carrot)"
+      ]
+    },
+    "PC_Codex_Astra_M": {
+      "nextTasks": [
+        "T15/T16/T19/T22/T23 full-rig clips & FX hooks mapping to Ch.18.4 KitchenSimulation events (PreparationImpact, ProcessWarning, FoodRuined, DishReturned, WashCompleted)"
+      ]
+    },
+    "Fubuki_R_C": {
+      "nextTasks": [
+        "C/T08 rig + T12 final chef GLB using D/T07 ACCEPTED (`ops/runs/D/T07/1/result.json`) and `contracts/export-settings.json` Principled BSDF Base Color rule",
+        "R measurements for Ch.22.2 `MEASUREMENT_REGISTER_40` (`M-PREP-01~04`, `M-COOK-01~08`, `M-ASSEMBLY-01~04`, `M-ORDER-01~05`, `M-SCORE-01~06`, `M-DISH-01~04`, `M-DLC-01~08`, `M-MODE-01`) exported as `reference-strict` parameter JSON"
+      ]
+    }
+  }
+}

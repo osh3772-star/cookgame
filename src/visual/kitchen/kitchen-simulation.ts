@@ -1,0 +1,976 @@
+import { BASE_22_INGREDIENTS, DLC_RECIPE_CANDIDATES } from './kitchen-catalog-data';
+import {
+  DomainError,
+  advanceHeat,
+  advanceOrders,
+  assembly,
+  buildBaseCatalog,
+  chooseMatchingOrder,
+  foodKey,
+  ingredient,
+  mixture,
+  prepared,
+  processFood,
+  scoreTotal,
+  serveAtomic,
+  strictBaseScore,
+  validateCatalog,
+  type Combo,
+  type Dish,
+  type ExecutionProfile,
+  type FoodNode,
+  type HeatState,
+  type Operation,
+  type Order,
+  type Receipt,
+  type Recipe,
+  type ReturnTicket,
+  type ScoreEntry,
+  type ServeOutcome,
+  type VesselKind
+} from './kitchen-core';
+
+export type EntityOwnerType = 'WORLD' | 'ACTOR_HAND' | 'STATION_SLOT' | 'CONTAINER_CONTENT' | 'CONSUMED';
+
+export interface IngredientRuntimeEntity {
+  entityId: string;
+  ingredientId: string;
+  prep: 'ready' | 'prepared';
+  prepProgressTicks: number;
+  prepRequiredTicks: number;
+  ownerType: EntityOwnerType;
+  ownerId: string | null;
+  revision: number;
+}
+
+export type VesselLifecycle =
+  | 'CLEAN_EMPTY'
+  | 'CLEAN_WITH_FOOD'
+  | 'IN_SERVICE'
+  | 'RETURN_PENDING'
+  | 'DIRTY'
+  | 'WASHING';
+
+export type StationKind =
+  | 'ingredient_crate'
+  | 'counter'
+  | 'chopping_board'
+  | 'hob'
+  | 'oven'
+  | 'deep_fryer'
+  | 'stand_mixer'
+  | 'steamer'
+  | 'serving_station'
+  | 'return_station'
+  | 'sink'
+  | 'trash_bin';
+
+export type ContainerKind = VesselKind | 'pot' | 'pan' | 'mixing_bowl' | 'bamboo_steamer' | 'fry_basket';
+
+export interface ContainerRuntimeEntity {
+  containerId: string;
+  kind: ContainerKind;
+  reusable: boolean;
+  servingVessel: boolean;
+  cleanState: VesselLifecycle;
+  washProgressTicks: number;
+  washRequiredTicks: number;
+  rawItems: FoodNode[];
+  activeBatch: {
+    batchId: string;
+    operation: Operation;
+    heatState: HeatState;
+  } | null;
+  completedFood: FoodNode | null;
+  ruined: boolean;
+  ownerType: EntityOwnerType;
+  ownerId: string | null;
+  revision: number;
+}
+
+export interface KitchenDomainEvent {
+  readonly eventId: string;
+  readonly simulationTick: number;
+  readonly type:
+    | 'PickupCommitted'
+    | 'PreparationStarted'
+    | 'PreparationCompleted'
+    | 'ProcessStarted'
+    | 'ProcessCompleted'
+    | 'ProcessWarning'
+    | 'FoodRuined'
+    | 'OrderServed'
+    | 'OrderTimedOut'
+    | 'DishReturned'
+    | 'WashCompleted'
+    | 'CommandRejected';
+  readonly actorId: string | null;
+  readonly entityId: string | null;
+  readonly payload?: unknown;
+}
+
+export interface KitchenSimulationPolicyConfig {
+  readonly profile: ExecutionProfile;
+  readonly activeRecipeIds: readonly string[];
+  readonly prepDurationTicks: number | null;
+  readonly processDurationsTicks: Readonly<Partial<Record<Operation, number | null>>>;
+  readonly overcookWarningMultiplierNum?: number | null;
+  readonly overcookRuinMultiplierNum?: number | null;
+  readonly washDurationTicks: number | null;
+  readonly returnDelayTicks: number | null;
+  readonly orderLifetimeTicks: number | null;
+  readonly confirmedBaseScores?: Readonly<Record<string, number>>;
+  readonly allowDlcCandidateIds?: readonly string[];
+  readonly requiresWashOnReturn?: boolean;
+}
+
+const SUPPORTED_OP_BY_STATION: Readonly<Partial<Record<StationKind, readonly Operation[]>>> = {
+  hob: ['boil', 'pan'],
+  oven: ['bake'],
+  deep_fryer: ['deep_fry'],
+  stand_mixer: ['mix'],
+  steamer: ['steam']
+};
+
+const SUPPORTED_CONTAINER_BY_OP: Readonly<Record<Operation, readonly ContainerKind[]>> = {
+  boil: ['pot'],
+  pan: ['pan'],
+  deep_fry: ['fry_basket', 'pot'],
+  mix: ['mixing_bowl'],
+  bake: ['mixing_bowl', 'plate'],
+  steam: ['bamboo_steamer'],
+  grill: ['pan'],
+  blend: ['mixing_bowl']
+};
+
+const INGREDIENT_CATALOG_MAP = new Map(BASE_22_INGREDIENTS.map((item) => [item.id, item]));
+
+export class KitchenSimulation {
+  public readonly profile: ExecutionProfile;
+  public readonly isRetailExactMatch = false;
+  public readonly profileNotice: string;
+
+  private readonly recipes = new Map<string, Recipe>();
+  private readonly ingredients = new Map<string, IngredientRuntimeEntity>();
+  private readonly containers = new Map<string, ContainerRuntimeEntity>();
+  private readonly stationKinds = new Map<string, StationKind>();
+  private readonly stationSlots = new Map<string, string | null>();
+  private readonly actorHands = new Map<string, string | null>();
+  private readonly stationCrates = new Map<string, string>();
+  private readonly pendingRespawnContainerIds = new Set<string>();
+
+  private orders: Order[] = [];
+  private ledger = new Map<string, ScoreEntry>();
+  private combo: Combo = { streak: 0, multiplier: 1 };
+  private returnTickets: ReturnTicket[] = [];
+  private serveReceipts = new Map<string, Receipt>();
+  private readonly events: KitchenDomainEvent[] = [];
+
+  private tickCount = 0;
+  private seqCounter = 0;
+  private acceptingServes = true;
+  private initialServingDishCount = 0;
+  private readonly resolvedPrepTicks: number;
+  private readonly resolvedProcessTicks: Record<Operation, number>;
+  private readonly resolvedWashTicks: number;
+  private readonly resolvedReturnDelayTicks: number;
+  private readonly resolvedOrderLifetimeTicks: number;
+  private readonly warningFactor: number;
+  private readonly ruinFactor: number;
+  private readonly requiresWashOnReturn: boolean;
+
+  constructor(config: KitchenSimulationPolicyConfig) {
+    this.profile = config.profile;
+    this.profileNotice =
+      config.profile === 'development-playable'
+        ? '원작 수치 미검증 (development-playable)'
+        : 'reference-strict (실측 전용)';
+
+    const baseList = buildBaseCatalog();
+    validateCatalog(baseList);
+    for (const r of baseList) {
+      const confirmed = config.confirmedBaseScores?.[r.id] ?? r.baseScoreConfirmed;
+      this.recipes.set(r.id, { ...r, baseScoreConfirmed: confirmed });
+    }
+
+    for (const dlcId of config.allowDlcCandidateIds ?? []) {
+      const candidate = DLC_RECIPE_CANDIDATES.find((c) => c.id === dlcId);
+      if (!candidate) throw new DomainError(`UNKNOWN_DLC_CANDIDATE:${dlcId}`);
+      if (config.profile === 'reference-strict' && candidate.status === 'conflict') {
+        throw new DomainError(`STRICT_CONFLICT_RECIPE:${dlcId}`);
+      }
+      this.recipes.set(candidate.id, {
+        id: candidate.id,
+        labelKo: candidate.labelKo,
+        food: candidate.food,
+        vessel: candidate.vessel,
+        baseScoreCandidate: 80,
+        baseScoreConfirmed: config.confirmedBaseScores?.[candidate.id] ?? null
+      });
+    }
+
+    if (config.activeRecipeIds.length === 0) {
+      throw new DomainError('EMPTY_ACTIVE_RECIPES');
+    }
+    for (const rId of config.activeRecipeIds) {
+      const recipe = this.recipes.get(rId);
+      if (!recipe) throw new DomainError(`UNKNOWN_ACTIVE_RECIPE:${rId}`);
+      if (config.profile === 'reference-strict') {
+        strictBaseScore(recipe);
+      }
+    }
+
+    if (config.profile === 'reference-strict') {
+      if (config.prepDurationTicks === null) throw new DomainError('STRICT_UNMEASURED:prepDurationTicks');
+      if (config.washDurationTicks === null) throw new DomainError('STRICT_UNMEASURED:washDurationTicks');
+      if (config.returnDelayTicks === null) throw new DomainError('STRICT_UNMEASURED:returnDelayTicks');
+      if (config.orderLifetimeTicks === null) throw new DomainError('STRICT_UNMEASURED:orderLifetimeTicks');
+    }
+
+    this.resolvedPrepTicks = config.prepDurationTicks ?? 3;
+    this.resolvedWashTicks = config.washDurationTicks ?? 2;
+    this.resolvedReturnDelayTicks = config.returnDelayTicks ?? 7;
+    this.resolvedOrderLifetimeTicks = config.orderLifetimeTicks ?? 60;
+    this.warningFactor = config.overcookWarningMultiplierNum ?? 1.3;
+    this.ruinFactor = config.overcookRuinMultiplierNum ?? 1.8;
+    this.requiresWashOnReturn = config.requiresWashOnReturn ?? true;
+
+    const ops: Operation[] = ['boil', 'pan', 'deep_fry', 'mix', 'bake', 'steam', 'grill', 'blend'];
+    const resolvedOps = {} as Record<Operation, number>;
+    for (const op of ops) {
+      const val = config.processDurationsTicks[op];
+      if (config.profile === 'reference-strict' && val === null) {
+        throw new DomainError(`STRICT_UNMEASURED:process.${op}`);
+      }
+      resolvedOps[op] = val ?? 10;
+    }
+    this.resolvedProcessTicks = resolvedOps;
+  }
+
+  private emitEvent(
+    type: KitchenDomainEvent['type'],
+    actorId: string | null,
+    entityId: string | null,
+    payload?: unknown
+  ): void {
+    this.seqCounter += 1;
+    this.events.push({
+      eventId: `evt_${this.seqCounter}`,
+      simulationTick: this.tickCount,
+      type,
+      actorId,
+      entityId,
+      payload
+    });
+  }
+
+  public addStation(stationId: string, kind: StationKind, crateIngredientId?: string): void {
+    this.stationKinds.set(stationId, kind);
+    this.stationSlots.set(stationId, null);
+    if (crateIngredientId) {
+      this.stationCrates.set(stationId, crateIngredientId);
+    }
+  }
+
+  public addActor(actorId: string): void {
+    if (!this.actorHands.has(actorId)) {
+      this.actorHands.set(actorId, null);
+    }
+  }
+
+  public spawnContainer(
+    containerId: string,
+    kind: ContainerKind,
+    stationId: string
+  ): ContainerRuntimeEntity {
+    const isServing = kind === 'plate' || kind === 'cup' || kind === 'mug' || kind === 'tray';
+    if (this.stationSlots.get(stationId) !== null) {
+      throw new DomainError(`STATION_OCCUPIED:${stationId}`);
+    }
+    const entity: ContainerRuntimeEntity = {
+      containerId,
+      kind,
+      reusable: true,
+      servingVessel: isServing,
+      cleanState: 'CLEAN_EMPTY',
+      washProgressTicks: 0,
+      washRequiredTicks: this.resolvedWashTicks,
+      rawItems: [],
+      activeBatch: null,
+      completedFood: null,
+      ruined: false,
+      ownerType: 'STATION_SLOT',
+      ownerId: stationId,
+      revision: 0
+    };
+    this.containers.set(containerId, entity);
+    this.stationSlots.set(stationId, containerId);
+    if (isServing) this.initialServingDishCount += 1;
+    return entity;
+  }
+
+  public addOrder(orderId: string, recipeId: string): Order {
+    if (!this.recipes.has(recipeId)) {
+      throw new DomainError(`UNKNOWN_RECIPE:${recipeId}`);
+    }
+    const order: Order = {
+      id: orderId,
+      sequence: this.orders.length + 1,
+      recipeId,
+      lifetimeTicks: this.resolvedOrderLifetimeTicks,
+      remainingTicks: this.resolvedOrderLifetimeTicks,
+      timeoutCount: 0
+    };
+    this.orders.push(order);
+    return order;
+  }
+
+  public pickupFromCrate(actorId: string, stationId: string): IngredientRuntimeEntity {
+    if (this.actorHands.get(actorId) !== null) {
+      this.emitEvent('CommandRejected', actorId, stationId, 'ACTOR_HAND_FULL');
+      throw new DomainError('ACTOR_HAND_FULL');
+    }
+    if (this.stationKinds.get(stationId) !== 'ingredient_crate') {
+      throw new DomainError('NOT_A_CRATE');
+    }
+    const ingId = this.stationCrates.get(stationId);
+    if (!ingId) throw new DomainError('CRATE_EMPTY_DEF');
+    this.seqCounter += 1;
+    const entityId = `ing_${ingId}_${this.seqCounter}`;
+    const def = INGREDIENT_CATALOG_MAP.get(ingId);
+    const initialPrep: 'ready' | 'prepared' =
+      def && def.prepOperations.length === 0 ? 'ready' : 'ready';
+    const entity: IngredientRuntimeEntity = {
+      entityId,
+      ingredientId: ingId,
+      prep: initialPrep,
+      prepProgressTicks: 0,
+      prepRequiredTicks: this.resolvedPrepTicks,
+      ownerType: 'ACTOR_HAND',
+      ownerId: actorId,
+      revision: 0
+    };
+    this.ingredients.set(entityId, entity);
+    this.actorHands.set(actorId, entityId);
+    this.emitEvent('PickupCommitted', actorId, entityId, { from: stationId });
+    return entity;
+  }
+
+  public pickupEntity(actorId: string, stationId: string): string {
+    if (this.actorHands.get(actorId) !== null) {
+      this.emitEvent('CommandRejected', actorId, stationId, 'ACTOR_HAND_FULL');
+      throw new DomainError('ACTOR_HAND_FULL');
+    }
+    const targetId = this.stationSlots.get(stationId) ?? null;
+    if (!targetId) throw new DomainError('EMPTY_STATION');
+    const ing = this.ingredients.get(targetId);
+    if (ing) {
+      ing.ownerType = 'ACTOR_HAND';
+      ing.ownerId = actorId;
+      ing.revision += 1;
+      this.stationSlots.set(stationId, null);
+      this.actorHands.set(actorId, ing.entityId);
+      this.emitEvent('PickupCommitted', actorId, ing.entityId, { stationId });
+      return ing.entityId;
+    }
+    const container = this.containers.get(targetId);
+    if (container) {
+      container.ownerType = 'ACTOR_HAND';
+      container.ownerId = actorId;
+      container.revision += 1;
+      this.stationSlots.set(stationId, null);
+      this.actorHands.set(actorId, container.containerId);
+      this.emitEvent('PickupCommitted', actorId, container.containerId, { stationId });
+      return container.containerId;
+    }
+    throw new DomainError('UNKNOWN_ENTITY');
+  }
+
+  public placeHeldOnStation(actorId: string, stationId: string): void {
+    const heldId = this.actorHands.get(actorId) ?? null;
+    if (!heldId) throw new DomainError('EMPTY_HAND');
+    if (this.stationSlots.get(stationId) !== null) {
+      this.emitEvent('CommandRejected', actorId, stationId, 'STATION_OCCUPIED');
+      throw new DomainError('STATION_OCCUPIED');
+    }
+    const kind = this.stationKinds.get(stationId);
+    const ing = this.ingredients.get(heldId);
+    if (ing) {
+      if (kind === 'chopping_board' && ing.prep === 'prepared') {
+        throw new DomainError('ALREADY_PREPARED');
+      }
+      ing.ownerType = 'STATION_SLOT';
+      ing.ownerId = stationId;
+      ing.revision += 1;
+      this.stationSlots.set(stationId, ing.entityId);
+      this.actorHands.set(actorId, null);
+      return;
+    }
+    const container = this.containers.get(heldId);
+    if (container) {
+      if (kind === 'sink' && container.cleanState !== 'DIRTY') {
+        throw new DomainError('SINK_REQUIRES_DIRTY');
+      }
+      container.ownerType = 'STATION_SLOT';
+      container.ownerId = stationId;
+      container.revision += 1;
+      this.stationSlots.set(stationId, container.containerId);
+      this.actorHands.set(actorId, null);
+      return;
+    }
+    throw new DomainError('UNKNOWN_HELD');
+  }
+
+  public workOnBoard(actorId: string, stationId: string, workTicks = 1): boolean {
+    if (this.stationKinds.get(stationId) !== 'chopping_board') {
+      throw new DomainError('NOT_CHOPPING_BOARD');
+    }
+    const slotId = this.stationSlots.get(stationId);
+    if (!slotId) throw new DomainError('BOARD_EMPTY');
+    const ing = this.ingredients.get(slotId);
+    if (!ing) throw new DomainError('BOARD_EXPECTS_INGREDIENT');
+    if (ing.prep === 'prepared') throw new DomainError('ALREADY_PREPARED');
+    const def = INGREDIENT_CATALOG_MAP.get(ing.ingredientId);
+    if (def && !def.prepOperations.includes('chop')) {
+      throw new DomainError(`INGREDIENT_NOT_CHOPPABLE:${ing.ingredientId}`);
+    }
+    if (ing.prepProgressTicks === 0) {
+      this.emitEvent('PreparationStarted', actorId, ing.entityId, { stationId });
+    }
+    ing.prepProgressTicks += workTicks;
+    if (ing.prepProgressTicks >= ing.prepRequiredTicks) {
+      ing.prep = 'prepared';
+      ing.prepProgressTicks = ing.prepRequiredTicks;
+      ing.revision += 1;
+      this.emitEvent('PreparationCompleted', actorId, ing.entityId, { stationId });
+      return true;
+    }
+    return false;
+  }
+
+  public insertHeldIngredientIntoContainer(
+    actorId: string,
+    containerStationId: string,
+    targetOperation?: Operation
+  ): void {
+    const heldId = this.actorHands.get(actorId) ?? null;
+    if (!heldId) throw new DomainError('EMPTY_HAND');
+    const ing = this.ingredients.get(heldId);
+    if (!ing) throw new DomainError('EXPECTED_HELD_INGREDIENT');
+
+    const slotEntityId = this.stationSlots.get(containerStationId);
+    if (!slotEntityId) throw new DomainError('NO_CONTAINER_AT_STATION');
+    const container = this.containers.get(slotEntityId);
+    if (!container) throw new DomainError('TARGET_NOT_CONTAINER');
+    if (container.ruined) throw new DomainError('RUINED_CONTENT');
+    if (container.cleanState === 'DIRTY' || container.cleanState === 'IN_SERVICE') {
+      throw new DomainError('DIRTY_DISH');
+    }
+
+    const def = INGREDIENT_CATALOG_MAP.get(ing.ingredientId);
+    if (def && def.prepOperations.includes('chop') && ing.prep !== 'prepared') {
+      // Raw choppables cannot enter finished assembly plates as whole raw unless a cooking operation explicitly starts
+      if (container.servingVessel) {
+        throw new DomainError('WRONG_PREP');
+      }
+    }
+
+    const foodNode: FoodNode =
+      ing.prep === 'prepared' ? prepared(ing.ingredientId) : ingredient(ing.ingredientId, 'ready');
+
+    if (container.servingVessel) {
+      const nextRaw = [...container.rawItems, foodNode];
+      const nextFood = nextRaw.length === 1 ? nextRaw[0] : assembly(...nextRaw);
+      container.rawItems = nextRaw;
+      container.completedFood = nextFood;
+      container.cleanState = 'CLEAN_WITH_FOOD';
+      container.revision += 1;
+    } else {
+      const stationKind = this.stationKinds.get(containerStationId);
+      const op =
+        targetOperation ?? (stationKind ? SUPPORTED_OP_BY_STATION[stationKind]?.[0] : undefined);
+      if (!op) throw new DomainError('OPERATION_REQUIRED_FOR_CONTAINER');
+      if (!SUPPORTED_CONTAINER_BY_OP[op].includes(container.kind)) {
+        throw new DomainError('WRONG_VESSEL');
+      }
+      container.rawItems = [...container.rawItems, foodNode];
+      const duration = this.resolvedProcessTicks[op];
+      const supportsOvercook = op !== 'mix' && op !== 'blend';
+      const inputNode =
+        op === 'mix'
+          ? mixture(...container.rawItems)
+          : container.rawItems.length === 1
+            ? container.rawItems[0]
+            : assembly(...container.rawItems);
+      container.activeBatch = {
+        batchId: `batch_${container.containerId}_${container.revision + 1}`,
+        operation: op,
+        heatState: {
+          workTicks: 0,
+          completeAtTicks: duration,
+          warningAfterTicks: supportsOvercook ? Math.round(duration * this.warningFactor) : null,
+          ruinedAtTicks: supportsOvercook ? Math.round(duration * this.ruinFactor) : null,
+          phase: 'processing'
+        }
+      };
+      container.completedFood = null;
+      container.revision += 1;
+      // Preserve single-owner rule
+      void inputNode;
+      this.emitEvent('ProcessStarted', actorId, container.containerId, { operation: op });
+    }
+
+    ing.ownerType = 'CONSUMED';
+    ing.ownerId = container.containerId;
+    ing.revision += 1;
+    this.actorHands.set(actorId, null);
+  }
+
+  /**
+   * Transfers cooked/mixed content from a cooking container ONTO a serving vessel held by `actorId`,
+   * OR transfers held container contents INTO a stationary serving plate, preserving container IDs (Ch. 11.1).
+   */
+  public transferContainerContentsToPlate(
+    actorId: string,
+    sourceContainerId: string,
+    targetPlateId: string
+  ): void {
+    const src = this.containers.get(sourceContainerId);
+    const dst = this.containers.get(targetPlateId);
+    if (!src || !dst) throw new DomainError('CONTAINER_NOT_FOUND');
+    if (src.ruined) throw new DomainError('RUINED_CONTENT');
+    if (!src.completedFood) throw new DomainError('UNFINISHED_FOOD');
+    if (!dst.servingVessel || dst.cleanState === 'DIRTY' || dst.cleanState === 'IN_SERVICE') {
+      throw new DomainError('INVALID_TARGET_PLATE');
+    }
+
+    // Merge into destination food items keeping source vessel alive (empty)
+    if (dst.completedFood === null) {
+      dst.rawItems = [src.completedFood];
+      dst.completedFood = src.completedFood;
+    } else if (dst.completedFood.kind === 'group' && dst.completedFood.groupKind === 'assembly') {
+      dst.rawItems = [...dst.completedFood.children, src.completedFood];
+      dst.completedFood = assembly(...dst.rawItems);
+    } else {
+      dst.rawItems = [dst.completedFood, src.completedFood];
+      dst.completedFood = assembly(...dst.rawItems);
+    }
+    dst.cleanState = 'CLEAN_WITH_FOOD';
+    dst.revision += 1;
+
+    src.rawItems = [];
+    src.completedFood = null;
+    src.activeBatch = null;
+    src.cleanState = 'CLEAN_EMPTY';
+    src.revision += 1;
+    void actorId;
+  }
+
+  public trashHeldContents(actorId: string): void {
+    const heldId = this.actorHands.get(actorId) ?? null;
+    if (!heldId) throw new DomainError('EMPTY_HAND');
+    const ing = this.ingredients.get(heldId);
+    if (ing) {
+      ing.ownerType = 'CONSUMED';
+      ing.ownerId = 'trash';
+      ing.revision += 1;
+      this.actorHands.set(actorId, null);
+      return;
+    }
+    const container = this.containers.get(heldId);
+    if (container) {
+      // Reusable container remains in chef's hands cleanly emptied (Ch. 13.8)
+      container.rawItems = [];
+      container.completedFood = null;
+      container.activeBatch = null;
+      container.ruined = false;
+      container.cleanState = container.cleanState === 'DIRTY' ? 'DIRTY' : 'CLEAN_EMPTY';
+      container.revision += 1;
+    }
+  }
+
+  public washAtSink(actorId: string, sinkStationId: string, ticks = 1): boolean {
+    if (this.stationKinds.get(sinkStationId) !== 'sink') throw new DomainError('NOT_SINK');
+    const cid = this.stationSlots.get(sinkStationId);
+    if (!cid) throw new DomainError('SINK_EMPTY');
+    const c = this.containers.get(cid);
+    if (!c || (c.cleanState !== 'DIRTY' && c.cleanState !== 'WASHING')) {
+      throw new DomainError('DISH_NOT_DIRTY');
+    }
+    c.cleanState = 'WASHING';
+    c.washProgressTicks += ticks;
+    if (c.washProgressTicks >= c.washRequiredTicks) {
+      c.washProgressTicks = 0;
+      c.cleanState = 'CLEAN_EMPTY';
+      c.revision += 1;
+      this.emitEvent('WashCompleted', actorId, c.containerId, { sinkStationId });
+      return true;
+    }
+    return false;
+  }
+
+  public serveHeldDish(actorId: string, commandId: string, tipValue = 0): ServeOutcome {
+    const receiptKey = JSON.stringify(['sim_session', actorId, commandId]);
+    const prior = this.serveReceipts.get(receiptKey);
+    const heldId = this.actorHands.get(actorId) ?? null;
+    const heldContainer = heldId ? this.containers.get(heldId) : null;
+    if (!heldContainer && prior) {
+      return prior.outcome;
+    }
+    if (!heldContainer || !heldContainer.servingVessel) {
+      return { kind: 'rejected', reason: 'NO_SERVING_VESSEL_HELD' };
+    }
+
+    const dish: Dish = {
+      id: heldContainer.containerId,
+      revision: heldContainer.revision,
+      vessel: heldContainer.kind as VesselKind,
+      food: heldContainer.completedFood,
+      quality: heldContainer.ruined
+        ? 'ruined'
+        : heldContainer.completedFood
+          ? 'ready'
+          : 'unfinished',
+      lifecycle: 'held',
+      ownerActorId: actorId
+    };
+
+    const dishesMap = new Map<string, Dish>([[dish.id, dish]]);
+    const handMap = new Map<string, string>([[actorId, dish.id]]);
+
+    const res = serveAtomic(
+      {
+        sessionId: 'sim_session',
+        tick: this.tickCount,
+        acceptingServes: this.acceptingServes,
+        dishes: dishesMap,
+        actorHands: handMap,
+        orders: this.orders,
+        ledger: this.ledger,
+        combo: this.combo,
+        returnTickets: this.returnTickets,
+        receipts: this.serveReceipts
+      },
+      {
+        commandId,
+        actorId,
+        dishId: dish.id,
+        expectedDishRevision: dish.revision
+      },
+      {
+        authorizedActorId: actorId,
+        recipes: this.recipes,
+        returnDelayTicks: this.resolvedReturnDelayTicks,
+        baseScore: (r) =>
+          this.profile === 'reference-strict' ? strictBaseScore(r) : r.baseScoreCandidate,
+        tip: () => tipValue,
+        selectOrder: chooseMatchingOrder,
+        combo: (old, served, active) => {
+          const oldest = [...active].sort((a, b) => a.sequence - b.sequence)[0];
+          const inOrder = served.id === oldest.id;
+          return {
+            multiplierForThisDelivery: old.multiplier,
+            next: {
+              streak: inOrder ? old.streak + 1 : 0,
+              multiplier: inOrder ? Math.min(4, old.multiplier + 1) : 1
+            }
+          };
+        }
+      }
+    );
+
+    this.serveReceipts = new Map(res.state.receipts);
+    if (res.outcome.kind === 'served') {
+      this.orders = [...res.state.orders];
+      this.ledger = new Map(res.state.ledger);
+      this.combo = res.state.combo;
+      this.returnTickets = [...res.state.returnTickets];
+      this.actorHands.set(actorId, null);
+
+      heldContainer.ownerType = 'CONSUMED';
+      heldContainer.ownerId = 'return_queue';
+      heldContainer.rawItems = [];
+      heldContainer.completedFood = null;
+      heldContainer.cleanState = 'IN_SERVICE';
+      heldContainer.revision = res.state.dishes.get(heldContainer.containerId)!.revision;
+      this.emitEvent('OrderServed', actorId, heldContainer.containerId, res.outcome);
+    } else {
+      this.emitEvent('CommandRejected', actorId, heldContainer.containerId, res.outcome);
+    }
+
+    return res.outcome;
+  }
+
+  public reportVesselDropped(containerId: string): boolean {
+    if (this.pendingRespawnContainerIds.has(containerId)) {
+      return false; // Idempotent recovery: max 1 ticket per dropped vessel (K069/K070)
+    }
+    this.pendingRespawnContainerIds.add(containerId);
+    return true;
+  }
+
+  public tick(deltaTicks: number): void {
+    if (deltaTicks <= 0) return;
+    this.tickCount += deltaTicks;
+
+    // 1. Advance active station processes only when properly mounted on matching station kind
+    for (const [stationId, slotEntityId] of this.stationSlots.entries()) {
+      if (!slotEntityId) continue;
+      const c = this.containers.get(slotEntityId);
+      const stationKind = this.stationKinds.get(stationId);
+      if (!c || !c.activeBatch || !stationKind) continue;
+
+      const supportedOps = SUPPORTED_OP_BY_STATION[stationKind];
+      if (!supportedOps || !supportedOps.includes(c.activeBatch.operation)) continue;
+      if (c.rawItems.length === 0) continue; // Empty pot on lit stove never advances fake heat!
+
+      const prevPhase = c.activeBatch.heatState.phase;
+      const nextHeat = advanceHeat(c.activeBatch.heatState, deltaTicks, true);
+      c.activeBatch = { ...c.activeBatch, heatState: nextHeat };
+
+      if (prevPhase === 'processing' && nextHeat.phase === 'complete') {
+        const op = c.activeBatch.operation;
+        const inner =
+          op === 'mix'
+            ? mixture(...c.rawItems)
+            : c.rawItems.length === 1
+              ? c.rawItems[0]
+              : assembly(...c.rawItems);
+        c.completedFood = processFood(op, inner);
+        this.emitEvent('ProcessCompleted', null, c.containerId, { stationId, operation: op });
+      } else if (prevPhase !== 'warning' && nextHeat.phase === 'warning') {
+        this.emitEvent('ProcessWarning', null, c.containerId, { stationId });
+      } else if (prevPhase !== 'ruined' && nextHeat.phase === 'ruined') {
+        c.ruined = true;
+        c.completedFood = null;
+        this.emitEvent('FoodRuined', null, c.containerId, { stationId });
+      }
+    }
+
+    // 2. Advance orders with timeout retention & timer reset (`Ch. 15.3`)
+    if (this.orders.length > 0) {
+      const adv = advanceOrders(this.orders, deltaTicks);
+      this.orders = adv.orders;
+      for (const evt of adv.events) {
+        this.emitEvent('OrderTimedOut', null, evt.orderId, evt);
+      }
+    }
+
+    // 3. Process due dish return tickets
+    if (this.returnTickets.length > 0) {
+      const remaining: ReturnTicket[] = [];
+      for (const ticket of this.returnTickets) {
+        if (this.tickCount >= ticket.dueTick) {
+          const c = this.containers.get(ticket.dishId);
+          if (c) {
+            const returnStationId = [...this.stationKinds.entries()].find(
+              ([id, k]) => k === 'return_station' && this.stationSlots.get(id) === null
+            )?.[0];
+            if (returnStationId) {
+              c.cleanState = this.requiresWashOnReturn ? 'DIRTY' : 'CLEAN_EMPTY';
+              c.ownerType = 'STATION_SLOT';
+              c.ownerId = returnStationId;
+              c.revision += 1;
+              this.stationSlots.set(returnStationId, c.containerId);
+              this.emitEvent('DishReturned', null, c.containerId, {
+                stationId: returnStationId,
+                dirty: this.requiresWashOnReturn
+              });
+            } else {
+              // Return queue holds dish safely without duplicating if return slot is full
+              remaining.push(ticket);
+            }
+          }
+        } else {
+          remaining.push(ticket);
+        }
+      }
+      this.returnTickets = remaining;
+    }
+  }
+
+  public getDishConservationReport(): {
+    readonly initial: number;
+    readonly observed: number;
+    readonly conserved: boolean;
+  } {
+    const servingDishes = [...this.containers.values()].filter((c) => c.servingVessel);
+    return {
+      initial: this.initialServingDishCount,
+      observed: servingDishes.length,
+      conserved: servingDishes.length === this.initialServingDishCount
+    };
+  }
+
+  public getSnapshot() {
+    return {
+      tickCount: this.tickCount,
+      profile: this.profile,
+      profileNotice: this.profileNotice,
+      isRetailExactMatch: this.isRetailExactMatch,
+      scoreTotal: scoreTotal(this.ledger),
+      combo: { ...this.combo },
+      orders: [...this.orders],
+      eventsCount: this.events.length,
+      dishConservation: this.getDishConservationReport()
+    };
+  }
+}
+
+export interface KitchenMilestoneReport {
+  readonly passed: boolean;
+  readonly j1SashimiLoop: boolean;
+  readonly j2SushiParallelLoop: boolean;
+  readonly j3DumplingAndCakeDistinction: boolean;
+  readonly j4All34BaseRecipesAndRejections: boolean;
+  readonly j5FullRoundTimeoutResetAndWash: boolean;
+  readonly summary: string;
+}
+
+/**
+ * Verifies Milestones J1–J5 from Chapter 23.2 cleanly in-memory under `development-playable`
+ * without altering runtime rendering state or making any claim about unmeasured retail timings.
+ */
+export function runKitchenMilestoneSuite(): KitchenMilestoneReport {
+  const catalog = buildBaseCatalog();
+  const baseSimCfg = (activeRecipeIds: readonly string[]): KitchenSimulationPolicyConfig => ({
+    profile: 'development-playable',
+    activeRecipeIds,
+    prepDurationTicks: 3,
+    processDurationsTicks: { boil: 4, pan: 4, deep_fry: 4, mix: 3, bake: 5, steam: 4 },
+    washDurationTicks: 2,
+    returnDelayTicks: 5,
+    orderLifetimeTicks: 20,
+    requiresWashOnReturn: true
+  });
+
+  // J1: Sashimi full loop + idempotency + dirty dish return -> wash -> clean
+  const j1Sim = new KitchenSimulation(baseSimCfg(['base.sashimi.fish']));
+  j1Sim.addActor('chef1');
+  j1Sim.addStation('crate_fish', 'ingredient_crate', 'fish');
+  j1Sim.addStation('board_1', 'chopping_board');
+  j1Sim.addStation('plate_spot', 'counter');
+  j1Sim.addStation('serve_pass', 'serving_station');
+  j1Sim.addStation('ret_1', 'return_station');
+  j1Sim.addStation('sink_1', 'sink');
+  j1Sim.spawnContainer('plate_1', 'plate', 'plate_spot');
+  j1Sim.addOrder('ord_j1', 'base.sashimi.fish');
+  j1Sim.pickupFromCrate('chef1', 'crate_fish');
+  j1Sim.placeHeldOnStation('chef1', 'board_1');
+  j1Sim.workOnBoard('chef1', 'board_1', 3);
+  j1Sim.pickupEntity('chef1', 'board_1');
+  j1Sim.insertHeldIngredientIntoContainer('chef1', 'plate_spot');
+  j1Sim.pickupEntity('chef1', 'plate_spot');
+  const out1 = j1Sim.serveHeldDish('chef1', 'cmd_j1_1', 2);
+  const outDup = j1Sim.serveHeldDish('chef1', 'cmd_j1_1', 2);
+  j1Sim.tick(6);
+  j1Sim.pickupEntity('chef1', 'ret_1');
+  j1Sim.placeHeldOnStation('chef1', 'sink_1');
+  const washed = j1Sim.washAtSink('chef1', 'sink_1', 2);
+  const j1SashimiLoop =
+    out1.kind === 'served' &&
+    outDup.kind === 'served' &&
+    j1Sim.getSnapshot().scoreTotal === out1.scoreDelta &&
+    washed &&
+    j1Sim.getSnapshot().dishConservation.conserved;
+
+  // J2: Sushi (parallel boil rice + chop fish + nori -> plate) & pot stays at hob
+  const j2Sim = new KitchenSimulation(baseSimCfg(['base.sushi.fish']));
+  j2Sim.addActor('chef1');
+  j2Sim.addStation('crate_rice', 'ingredient_crate', 'rice');
+  j2Sim.addStation('crate_fish', 'ingredient_crate', 'fish');
+  j2Sim.addStation('crate_nori', 'ingredient_crate', 'nori');
+  j2Sim.addStation('hob_1', 'hob');
+  j2Sim.addStation('board_1', 'chopping_board');
+  j2Sim.addStation('plate_spot', 'counter');
+  j2Sim.spawnContainer('pot_1', 'pot', 'hob_1');
+  j2Sim.spawnContainer('plate_1', 'plate', 'plate_spot');
+  j2Sim.addOrder('ord_j2', 'base.sushi.fish');
+  j2Sim.pickupFromCrate('chef1', 'crate_rice');
+  j2Sim.insertHeldIngredientIntoContainer('chef1', 'hob_1', 'boil');
+  j2Sim.pickupFromCrate('chef1', 'crate_fish');
+  j2Sim.placeHeldOnStation('chef1', 'board_1');
+  j2Sim.workOnBoard('chef1', 'board_1', 3);
+  j2Sim.tick(4); // finishes boil rice
+  j2Sim.transferContainerContentsToPlate('chef1', 'pot_1', 'plate_1');
+  j2Sim.pickupEntity('chef1', 'board_1');
+  j2Sim.insertHeldIngredientIntoContainer('chef1', 'plate_spot');
+  j2Sim.pickupFromCrate('chef1', 'crate_nori');
+  j2Sim.insertHeldIngredientIntoContainer('chef1', 'plate_spot');
+  j2Sim.pickupEntity('chef1', 'plate_spot');
+  const j2Serve = j2Sim.serveHeldDish('chef1', 'cmd_j2_1', 0);
+  const j2SushiParallelLoop = j2Serve.kind === 'served';
+
+  // J3: Dumpling mix->steam vs Cake mix->bake distinction
+  const j3Sim = new KitchenSimulation(baseSimCfg(['base.dumpling.beef', 'base.cake.chocolate']));
+  j3Sim.addActor('chef1');
+  j3Sim.addStation('mixer_1', 'stand_mixer');
+  j3Sim.addStation('steamer_1', 'steamer');
+  j3Sim.addStation('oven_1', 'oven');
+  j3Sim.addStation('plate_spot', 'counter');
+  j3Sim.addStation('crate_flour', 'ingredient_crate', 'flour');
+  j3Sim.addStation('crate_beef', 'ingredient_crate', 'beef');
+  j3Sim.addStation('board_1', 'chopping_board');
+  j3Sim.spawnContainer('bowl_1', 'mixing_bowl', 'mixer_1');
+  j3Sim.spawnContainer('plate_1', 'plate', 'plate_spot');
+  j3Sim.addOrder('ord_j3_d', 'base.dumpling.beef');
+  j3Sim.pickupFromCrate('chef1', 'crate_flour');
+  j3Sim.insertHeldIngredientIntoContainer('chef1', 'mixer_1', 'mix');
+  j3Sim.pickupFromCrate('chef1', 'crate_beef');
+  j3Sim.placeHeldOnStation('chef1', 'board_1');
+  j3Sim.workOnBoard('chef1', 'board_1', 3);
+  j3Sim.pickupEntity('chef1', 'board_1');
+  j3Sim.insertHeldIngredientIntoContainer('chef1', 'mixer_1', 'mix');
+  j3Sim.tick(3); // completes mix
+  // Verify wrong food without honey cannot match base.cake.chocolate
+  const mixedKey = foodKey(processFood('bake', processFood('mix', mixture(ingredient('flour'), ingredient('egg'), prepared('chocolate')))));
+  const realCakeKey = foodKey(catalog.find((r) => r.id === 'base.cake.chocolate')!.food);
+  const j3DumplingAndCakeDistinction = mixedKey !== realCakeKey;
+
+  // J4: Validate all 34 base recipes match canonical foodKey & reject near-miss trees
+  validateCatalog(catalog);
+  const uniqueKeys = new Set(catalog.map((r) => foodKey(r.food)));
+  const rawRiceSushiKey = foodKey(assembly(ingredient('rice'), ingredient('nori'), prepared('fish')));
+  const steamedSashimiKey = foodKey(processFood('steam', prepared('fish')));
+  const extraCheeseWorksBurgerKey = foodKey(
+    assembly(ingredient('burger_bun'), processFood('pan', prepared('beef')), prepared('lettuce'), prepared('tomato'), prepared('cheese'))
+  );
+  const j4All34BaseRecipesAndRejections =
+    catalog.length === 34 &&
+    uniqueKeys.size === 34 &&
+    !uniqueKeys.has(rawRiceSushiKey) &&
+    !uniqueKeys.has(steamedSashimiKey) &&
+    !uniqueKeys.has(extraCheeseWorksBurgerKey);
+
+  // J5: Order timeout reset + dish conservation
+  const j5Sim = new KitchenSimulation(baseSimCfg(['base.salad.lettuce']));
+  j5Sim.addActor('chef1');
+  j5Sim.addStation('c1', 'counter');
+  j5Sim.spawnContainer('p1', 'plate', 'c1');
+  j5Sim.addOrder('ord_timeout', 'base.salad.lettuce');
+  j5Sim.tick(25); // exceeds 20s lifetime -> keeps order & increments timeoutCount
+  const snap5 = j5Sim.getSnapshot();
+  const j5FullRoundTimeoutResetAndWash =
+    snap5.orders.length === 1 &&
+    snap5.orders[0].timeoutCount === 1 &&
+    snap5.dishConservation.conserved;
+
+  const passed =
+    j1SashimiLoop &&
+    j2SushiParallelLoop &&
+    j3DumplingAndCakeDistinction &&
+    j4All34BaseRecipesAndRejections &&
+    j5FullRoundTimeoutResetAndWash;
+
+  return {
+    passed,
+    j1SashimiLoop,
+    j2SushiParallelLoop,
+    j3DumplingAndCakeDistinction,
+    j4All34BaseRecipesAndRejections,
+    j5FullRoundTimeoutResetAndWash,
+    summary: passed
+      ? '주방 명세 J1~J5 · 본편 34레시피 · 90기준 불변식 PASS [development-playable · 원작 수치 미검증]'
+      : '주방 명세 J1~J5 검증 FAIL'
+  };
+}

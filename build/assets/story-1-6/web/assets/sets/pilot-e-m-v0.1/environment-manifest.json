@@ -1,0 +1,501 @@
+{
+  "schema_version": "1.0",
+  "status": "PROVISIONAL",
+  "map_id": "test_kitchen_A",
+  "owner": "E",
+  "coordinate_system": {
+    "up": "+Y",
+    "forward_south": "+Z",
+    "right_east": "+X",
+    "unit_scale_m": 1.0,
+    "svg_mapping": {
+      "pixels_per_unit": 80,
+      "origin_svg_px": [
+        500,
+        420
+      ]
+    }
+  },
+  "grid": {
+    "columns": 10,
+    "rows": 8,
+    "bounds_x": [
+      -5.0,
+      5.0
+    ],
+    "bounds_z": [
+      -4.0,
+      4.0
+    ],
+    "floor_y": 0.0,
+    "walkable_chef_bounds_xz": {
+      "min": [
+        -4.65,
+        -2.65
+      ],
+      "max": [
+        4.65,
+        3.65
+      ],
+      "chef_collision_radius": 0.32
+    }
+  },
+  "perimeter_walls": [
+    {
+      "id": "wall_north",
+      "type": "half_wall",
+      "aabb_min": [
+        -5.2,
+        0.0,
+        -4.2
+      ],
+      "aabb_max": [
+        5.0,
+        1.1,
+        -4.0
+      ],
+      "occludes_play_area": false
+    },
+    {
+      "id": "wall_west",
+      "type": "half_wall",
+      "aabb_min": [
+        -5.2,
+        0.0,
+        -4.0
+      ],
+      "aabb_max": [
+        -5.0,
+        1.1,
+        4.0
+      ],
+      "occludes_play_area": false
+    },
+    {
+      "id": "curb_south",
+      "type": "low_curb",
+      "aabb_min": [
+        -5.2,
+        0.0,
+        4.0
+      ],
+      "aabb_max": [
+        5.2,
+        0.15,
+        4.2
+      ],
+      "occludes_play_area": false
+    },
+    {
+      "id": "curb_east",
+      "type": "low_curb",
+      "aabb_min": [
+        5.0,
+        0.0,
+        -4.2
+      ],
+      "aabb_max": [
+        5.2,
+        0.15,
+        4.0
+      ],
+      "occludes_play_area": false
+    }
+  ],
+  "collision_boxes_xz": [
+    {
+      "id": "col_north_bank",
+      "min_xz": [
+        -5.0,
+        -4.0
+      ],
+      "max_xz": [
+        5.0,
+        -3.0
+      ],
+      "height_y": 0.8
+    },
+    {
+      "id": "col_island_center_left",
+      "min_xz": [
+        -3.0,
+        -1.0
+      ],
+      "max_xz": [
+        -1.0,
+        0.0
+      ],
+      "height_y": 0.8
+    },
+    {
+      "id": "col_island_center_right",
+      "min_xz": [
+        1.0,
+        -1.0
+      ],
+      "max_xz": [
+        3.0,
+        0.0
+      ],
+      "height_y": 0.8
+    }
+  ],
+  "stations": [
+    {
+      "id": "N0_corner_NW",
+      "module": "counter_corner",
+      "grid": [
+        0,
+        0
+      ],
+      "position": [
+        -4.5,
+        0.0,
+        -3.5
+      ],
+      "counter_surface": [
+        -4.5,
+        0.8,
+        -3.5
+      ]
+    },
+    {
+      "id": "N1_counter_aux_L",
+      "module": "counter_straight",
+      "grid": [
+        1,
+        0
+      ],
+      "position": [
+        -3.5,
+        0.0,
+        -3.5
+      ],
+      "counter_surface": [
+        -3.5,
+        0.8,
+        -3.5
+      ]
+    },
+    {
+      "id": "N2_stove_pot",
+      "module": "counter_stove",
+      "grid": [
+        2,
+        0
+      ],
+      "position": [
+        -2.5,
+        0.0,
+        -3.5
+      ],
+      "counter_surface": [
+        -2.5,
+        0.8,
+        -3.5
+      ],
+      "initial_prop": "pot_01",
+      "fx_emitter": {
+        "kind": "pot_steam",
+        "world_position": [
+          -2.5,
+          1.08,
+          -3.5
+        ]
+      }
+    },
+    {
+      "id": "N3_counter_prep",
+      "module": "counter_straight",
+      "grid": [
+        3,
+        0
+      ],
+      "position": [
+        -1.5,
+        0.0,
+        -3.5
+      ],
+      "counter_surface": [
+        -1.5,
+        0.8,
+        -3.5
+      ]
+    },
+    {
+      "id": "N4_N5_sink_double",
+      "module": "sink_double_visual",
+      "grid_span": [
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "position": [
+        0.0,
+        0.0,
+        -3.5
+      ],
+      "counter_surface": [
+        0.0,
+        0.8,
+        -3.5
+      ]
+    },
+    {
+      "id": "N6_crate_tomato",
+      "module": "ingredient_crate",
+      "ingredient": "tomato",
+      "grid": [
+        6,
+        0
+      ],
+      "position": [
+        1.5,
+        0.0,
+        -3.5
+      ],
+      "counter_surface": [
+        1.5,
+        0.8,
+        -3.5
+      ],
+      "stand_point": [
+        1.5,
+        0.0,
+        -2.55
+      ]
+    },
+    {
+      "id": "N7_crate_lettuce",
+      "module": "ingredient_crate",
+      "ingredient": "lettuce",
+      "grid": [
+        7,
+        0
+      ],
+      "position": [
+        2.5,
+        0.0,
+        -3.5
+      ],
+      "counter_surface": [
+        2.5,
+        0.8,
+        -3.5
+      ],
+      "stand_point": [
+        2.5,
+        0.0,
+        -2.55
+      ]
+    },
+    {
+      "id": "N8_crate_mushroom",
+      "module": "ingredient_crate",
+      "ingredient": "mushroom",
+      "grid": [
+        8,
+        0
+      ],
+      "position": [
+        3.5,
+        0.0,
+        -3.5
+      ],
+      "counter_surface": [
+        3.5,
+        0.8,
+        -3.5
+      ],
+      "stand_point": [
+        3.5,
+        0.0,
+        -2.55
+      ]
+    },
+    {
+      "id": "N9_corner_NE",
+      "module": "counter_corner",
+      "grid": [
+        9,
+        0
+      ],
+      "position": [
+        4.5,
+        0.0,
+        -3.5
+      ],
+      "counter_surface": [
+        4.5,
+        0.8,
+        -3.5
+      ]
+    },
+    {
+      "id": "CL1_counter_staging",
+      "module": "counter_straight",
+      "grid": [
+        2,
+        3
+      ],
+      "position": [
+        -2.5,
+        0.0,
+        -0.5
+      ],
+      "counter_surface": [
+        -2.5,
+        0.8,
+        -0.5
+      ]
+    },
+    {
+      "id": "CL2_chop_station",
+      "module": "counter_chop",
+      "grid": [
+        3,
+        3
+      ],
+      "position": [
+        -1.5,
+        0.0,
+        -0.5
+      ],
+      "counter_surface": [
+        -1.5,
+        0.8,
+        -0.5
+      ],
+      "work_point": [
+        -1.5,
+        0.84,
+        -0.42
+      ],
+      "initial_props": [
+        "cutting_board_01",
+        "knife_01"
+      ],
+      "stand_point_primary": {
+        "position": [
+          -1.5,
+          0.0,
+          -1.42
+        ],
+        "facing_yaw_rad": 0.0
+      },
+      "stand_point_alt": {
+        "position": [
+          -1.5,
+          0.0,
+          0.42
+        ],
+        "facing_yaw_rad": 3.14159
+      }
+    },
+    {
+      "id": "CR1_counter_empty_target",
+      "module": "counter_straight",
+      "grid": [
+        6,
+        3
+      ],
+      "position": [
+        1.5,
+        0.0,
+        -0.5
+      ],
+      "counter_surface": [
+        1.5,
+        0.8,
+        -0.5
+      ],
+      "role_note": "Primary target for V04 putdown and V06 counter throw"
+    },
+    {
+      "id": "CR2_counter_plates",
+      "module": "counter_straight",
+      "grid": [
+        7,
+        3
+      ],
+      "position": [
+        2.5,
+        0.0,
+        -0.5
+      ],
+      "counter_surface": [
+        2.5,
+        0.8,
+        -0.5
+      ],
+      "initial_prop": "plate_01"
+    }
+  ],
+  "throw_test_targets": {
+    "counter_target": {
+      "station_id": "CR1_counter_empty_target",
+      "world_position": [
+        1.5,
+        0.8,
+        -0.5
+      ]
+    },
+    "floor_target": {
+      "world_position": [
+        1.5,
+        0.0,
+        2.0
+      ]
+    }
+  },
+  "chef_spawns": [
+    {
+      "actor_id": "chef_1",
+      "variant": "blue",
+      "position": [
+        -2.5,
+        0.0,
+        1.5
+      ],
+      "yaw_rad": 0.0
+    },
+    {
+      "actor_id": "chef_2",
+      "variant": "red",
+      "position": [
+        -1.5,
+        0.0,
+        -1.42
+      ],
+      "yaw_rad": 0.0
+    },
+    {
+      "actor_id": "chef_3",
+      "variant": "yellow",
+      "position": [
+        1.5,
+        0.0,
+        1.5
+      ],
+      "yaw_rad": 3.14159
+    },
+    {
+      "actor_id": "chef_4",
+      "variant": "green",
+      "position": [
+        3.5,
+        0.0,
+        -1.8
+      ],
+      "yaw_rad": 3.14159
+    }
+  ],
+  "sourceLayout": "design/map/layout-proposal.json",
+  "specRev": "T03-v0.1",
+  "isProxy": true
+}

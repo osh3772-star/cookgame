@@ -1,0 +1,79 @@
+{
+  "taskId": "T01",
+  "specRev": "T03-v0.1",
+  "runEpoch": 1,
+  "status": "SUBMITTED",
+  "observedAt": "2026-11-16T23:48:58.139397+09:00",
+  "producer": "O environment verification",
+  "consumers": [
+    "O",
+    "E",
+    "M",
+    "Q",
+    "Fubuki R/C",
+    "Gemini D/W"
+  ],
+  "scope": "component",
+  "inputHashes": [
+    {
+      "path": "Overcooked2_Web3D_Visual_Motion_Design_v0.3.md",
+      "sha256": "4de98f6ac4349091d89e0f1cd48e950293cd56c812afffb5c675a312c38e544f"
+    },
+    {
+      "path": "설계안md/AI_ROLE_CLAIM_GEMINI.md",
+      "sha256": "1a4c9968657d409b16dfbc6c2c2fc8e02b6a3498b09d96ffea46682ace074e09"
+    },
+    {
+      "path": "설계안md/AI_ROLE_CLAIM_FUBUKI_RC_v0.1.md",
+      "sha256": "55ec48bec9b305a361587d782100ad0a0d13f6c9f02846b9233a3161ede17df8"
+    },
+    {
+      "path": "설계안md/O_R_C_E_M_Q_연계설계_v0.1.md",
+      "sha256": "d8e5f28e465b3ab488407dec31ff60077952855e902a58744d545227a065b113"
+    },
+    {
+      "path": "ops/proposals/T01-gemini-env-report.json",
+      "sha256": "d3429ef2bd0dbfdc4403c04b11ca2f2638bc6c5651c6ecfd1de07965cfa0cfff"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "90e651b2575af8628a88b06c125039632f57e141b6c732c1cdb00b3af39afc66"
+    },
+    {
+      "path": "package.json",
+      "sha256": "035454737a48764f411ab7290b9bab058c2591db207f7b4459eae47c761a3811"
+    }
+  ],
+  "outputHashes": [
+    {
+      "path": "contracts/toolchain-manifest.json",
+      "sha256": "9d5de26253633a94f7a4be2ea952e318cf9bb183812d21cd73af2e75864953b1"
+    },
+    {
+      "path": "ops/execution-manifest.json",
+      "sha256": "7b1974b1f948a9c2e5312496fd60807032004a45922c8bad3f071d17e6085925"
+    },
+    {
+      "path": "ops/proposals/T01-toolchain.json",
+      "sha256": "7c5b2350eb2352fe86b60b896f6123cfe30021b32efc470bc361a774b13abe6b"
+    },
+    {
+      "path": "ops/runs/O/T01/1/blender-measurement.json",
+      "sha256": "cf6eb6e04ab0b39cb5ba955a5ab195f8f4e6b4dc23dd0b3f47f3e1fee721c1f0"
+    },
+    {
+      "path": "ops/runs/O/T01/1/probe_blender.py",
+      "sha256": "aa6d4f099ce8f926045fb54e005ac2cd155feb9fa253c6d03fc13a015b62e892"
+    }
+  ],
+  "verification": [
+    "Factory Blender B exited 0 after .blend save/reopen, GLB header, metre and axis checks and local reimport.",
+    "Version commands exited 0 and all installed direct npm dependencies match package-lock.json."
+  ],
+  "open": [
+    "Blender A service version/session; A/B reciprocal independence",
+    "Skin, Action, socket and browser gate G1",
+    "Physical tablet"
+  ],
+  "dependencySnapshotUtc": "2026-11-16T14:53:11.563758+00:00"
+}

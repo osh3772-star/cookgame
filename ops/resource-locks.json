@@ -1,0 +1,63 @@
+{
+  "spec_rev": "T03-v0.1",
+  "maintainer": "O / PC Codex",
+  "meaning": "Writer assignments and resource availability. External session occupancy is reported only by the owner. The scope below describes assignments, not running OS locks.",
+  "write_scopes": [
+    {
+      "owner": "후부키(닷츠AI) / R",
+      "cards": ["T02"],
+      "paths": ["reference/**", "00_source/**", "01_video/**", "02_tracking/**", "ops/domains/R/**", "ops/runs/R/**"]
+    },
+    {
+      "owner": "후부키(닷츠AI) / C",
+      "cards": ["T04", "T08", "T12", "T18-C", "T24-C"],
+      "paths": ["art/fixtures/roundtrip.blend", "fixtures/assets/roundtrip/**", "art/character/**", "art/releases/chef-base/**", "art/chef.blend", "build/submissions/T08/**", "build/submissions/T18-C/**", "build/submissions/T24-C/**", "ops/proposals/T08-rig.json", "ops/domains/C/**", "ops/runs/C/**"]
+    },
+    {
+      "owner": "Gemini / D",
+      "cards": ["D01", "D02", "D03", "D04", "T07 lead", "T21 lead"],
+      "paths": ["design/**", "ops/domains/D/**", "art/materials/**", "config/look.json", "ops/runs/D/**"]
+    },
+    {
+      "owner": "Gemini / W",
+      "cards": ["T05", "T07 implementation", "T09", "T10", "T11", "T17", "T20", "T21 lighting", "T24-W", "T25 implementation", "T26", "T31"],
+      "paths": ["ops/domains/W/**", "ops/runs/W/**", "src/main.ts", "src/visual/**", "public/assets/**", "build/assets/**", "config/camera.json", "config/quality.json", "fixtures/kitchen-grey.json", "fixtures/web/**", "fixtures/events/**", "fixtures/four-chefs/**", "fixtures/attachments/**", "fixtures/trajectories/**", "fixtures/integration-G2/**", "fixtures/integration-G3/**", "index.html", "package.json", "package-lock.json", "vite.config.ts", "tsconfig.json", "scripts/build-proxy-glb-set.mjs"],
+      "excluded_paths": ["src/visual/fx/**"]
+    },
+    {
+      "owner": "Gemini / D+W proposals",
+      "paths": ["ops/proposals/T01-gemini-env-report.json", "ops/proposals/D-W-contracts-proposal.md", "ops/proposals/runtime-contract.proposal.ts"]
+    },
+    {
+      "owner": "O / PC Codex",
+      "cards": ["T01", "T03", "T34"],
+      "paths": ["contracts/**", "ops/project-state.json", "ops/execution-manifest.json", "ops/resource-locks.json", "ops/decisions.md", "ops/proposals/T01-toolchain.json", "ops/proposals/T03-v0.1/**", "ops/runs/O/**", "ops/domains/O/**", "ops/release-manifest.json", "docs/run-guide.md", "docs/handoff.md"]
+    },
+    {
+      "owner": "E / PC Codex",
+      "cards": ["T13", "T14", "T24-E"],
+      "paths": ["art/kitchen.blend", "art/props.blend", "data/environment-manifest.json", "data/prop-manifest.json", "build/submissions/T24-E/**", "ops/domains/E/**", "ops/runs/E/**"]
+    },
+    {
+      "owner": "M / PC Codex",
+      "cards": ["T15", "T16", "T19", "T22", "T23"],
+      "paths": ["art/animation/**", "art/fx/**", "data/fx-presets.json", "src/visual/fx/**", "fixtures/fx/**", "ops/domains/M/**", "ops/runs/M/**"]
+    },
+    {
+      "owner": "Q / independent reviewer",
+      "cards": ["T06", "T18", "T25 evidence", "T27", "T28", "T29", "T30", "T32", "T33"],
+      "paths": ["evidence/**", "fixtures/scenarios/**", "ops/domains/Q/**", "ops/runs/Q/**", "ops/proposals/T06-export-settings.json", "ops/findings/T28/**", "docs/qa-scenarios.md", "docs/reference-comparison.md", "docs/device-matrix.md", "docs/final-visual-review.md"]
+    }
+  ],
+  "resources": [
+    {"id": "contracts-write", "owner": "O", "lease": null},
+    {"id": "blender-character", "owner": "후부키 / Blender A", "availability": "EXTERNAL_UNVERIFIED", "external_occupancy": "UNKNOWN"},
+    {"id": "blender-environment", "owner": "PC Codex / Blender B", "environment_evidence": "ops/execution-manifest.json", "local_lease": null},
+    {"id": "asset-publish", "owner": "Gemini / W-BUILD", "external_occupancy": "UNKNOWN"},
+    {"id": "integration-branch", "owner": "O allocates per integration run", "lease": null},
+    {"id": "review-browser", "owner": "Q when assigned", "lease": null},
+    {"id": "measurement-device", "owner": "Q when assigned", "lease": null}
+  ],
+  "lease_fields_when_held": ["id", "actual_resource_id", "task_id", "run_epoch", "holder", "started_at"],
+  "blender_concurrency": "B was probed independently of the external owner. A/B simultaneous production is not verified. C retains A. M consumes a versioned C rig in a separately allocated workspace."
+}

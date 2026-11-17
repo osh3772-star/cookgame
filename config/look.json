@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "status": "PROVISIONAL",
+  "owner": "D — Visual Design Lead (Gemini)",
+  "renderer": {
+    "output_color_space": "srgb",
+    "tone_mapping": "NeutralToneMapping",
+    "tone_mapping_exposure": 1.05,
+    "clear_color": "#EAE6DF"
+  },
+  "lighting": {
+    "hemisphere": {
+      "sky_color": "#EBF3FF",
+      "ground_color": "#C7B299",
+      "intensity": 0.85
+    },
+    "key_directional": {
+      "color": "#FFF6E8",
+      "intensity": 1.85,
+      "position": [-6.5, 13.0, 5.5],
+      "target": [0.0, 0.0, 0.0],
+      "cast_shadow": true,
+      "shadow_frustum": { "left": -7.2, "right": 7.2, "top": 6.5, "bottom": -6.5, "near": 2.0, "far": 28.0 },
+      "shadow_bias": -0.0004,
+      "shadow_normal_bias": 0.02
+    },
+    "contact_blob_shadow": {
+      "enabled": true,
+      "chef_radius": 0.34,
+      "opacity": 0.36,
+      "color": "#3B332B"
+    }
+  }
+}

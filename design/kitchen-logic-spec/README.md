@@ -1,0 +1,20 @@
+# Overcooked! 2 주방·재료·레시피·게임 로직 기준 폴더
+
+이 폴더는 사용자가 전달한 정식 로직 명세서([Overcooked2_Kitchen_Recipe_Logic_Spec_v1.0.md](Overcooked2_Kitchen_Recipe_Logic_Spec_v1.0.md))를 기준으로 전체 주방 게임 규칙·데이터 구조·다중 AI 오케스트레이션을 고정 관리하는 폴더입니다.
+
+## 핵심 파일
+- [Overcooked2_Kitchen_Recipe_Logic_Spec_v1.0.md](Overcooked2_Kitchen_Recipe_Logic_Spec_v1.0.md): 29장 전체 명세 원문 (`v1.0.0`, 본편 34개 레시피·DLC 확장·원자적 전송·주문/점수/식기 순환·TypeScript 참조 코드·130개 검증 계획·40개 실측 계획)
+- [kitchen-logic-orchestration.json](../../ops/domains/W/kitchen-logic-orchestration.json): 병렬 AI(`PC Codex [O/Q/Astra E/M]`, `후부키 [R/C]`, `Gemini [D/W]`) 상태 검수 및 합류 마일스톤(`J1~J7`)·역할 경계표
+
+## 구현 코드 매핑 (`src/visual/kitchen/` + `src/visual/story16/`)
+| 명세 구분 | 구현 파일 | 상태 |
+|---|---|---|
+| Ch.26 참조 코어 & 34종 본편 레시피 | `src/visual/kitchen/kitchen-core.ts` | IMPLEMENTED_AND_TESTED (90 cases) |
+| Ch.6·7·10·22 카탈로그 & 40종 실측 장부 | `src/visual/kitchen/kitchen-catalog-data.ts` | IMPLEMENTED (UNMEASURED 명시 유지) |
+| Ch.2·5·11–17·23 통합 시뮬레이터 (`J1~J5`) | `src/visual/kitchen/kitchen-simulation.ts` | IMPLEMENTED_AND_TESTED |
+| Ch.18·Story 1-6 연결 & `Astra E/M` 팩 마운트 | `src/visual/story16/Story16StateEngine.ts`, `Story16PlayableApp.ts`, `fixtures/web/story-1-6/main.ts` | CONNECTED (`development-playable` 표기 유지) |
+
+## 불변 경계 원칙
+- `MovementController`, `ChefVisual`, `TrajectorySystem`, `src/visual/fx/**`는 재작성하지 않으며 기존 소켓(`hand_r_socket`, `carry_socket`, `hat_pivot`)과 `AttachmentSystem`·`IFxSystem` 경계를 유지한다.
+- 단일 RAF 원칙 준수: `src/visual/kitchen/**` 및 `src/visual/story16/**`에서는 별도의 애니메이션 루프를 생성하지 않으며 `SceneHost` 단일 루프 안에서만 실행한다.
+- 실행 프로필 구분: 미측정 수치가 포함된 상태에서는 반드시 `development-playable` (`원작 수치 미검증`)로 동작하고, `reference-strict`는 `UNMEASURED`/`CONFLICT` 항목이 있으면 실행을 차단한다.
