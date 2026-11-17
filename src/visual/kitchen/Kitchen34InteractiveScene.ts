@@ -14,6 +14,8 @@ import type {
 } from '../fx/Kitchen34AssetLibrary';
 import { KitchenApplianceFx } from '../fx/KitchenApplianceFx';
 import { KitchenBellowsFx } from '../fx/KitchenBellowsFx';
+import { KitchenCampfireVisual, type CampfireVisualState } from '../fx/KitchenCampfireVisual';
+import type { WoodCarryItem } from './KitchenWoodSupply';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import type {
   DlcIngredientId,
@@ -526,6 +528,46 @@ export const KITCHEN34_DLC_COLLIDERS: readonly StaticBoxXZ[] = KITCHEN34_DLC_INT
   })
 );
 
+/**
+ * Campfire course only: three stations in the open middle of the room (the perimeter is full).
+ * They are registered, drawn and collided only while `course_dlc_campfire_smores` is active.
+ */
+export const CAMPFIRE_STATION_ID = 'k34_campfire';
+export const KITCHEN34_CAMPFIRE_STATIONS: readonly Kitchen34StationPlacement[] = [
+  {
+    stationId: CAMPFIRE_STATION_ID,
+    labelKo: '모닥불 (Space 장작 투입 · 랙에 굽기)',
+    simKind: 'campfire',
+    equipmentKey: 'dlc_appliance',
+    position: [0, 0, 1.25],
+    workPoint: [0, 0.8, 1.25],
+    initialContainer: { containerId: 'campfire_rack_1', kind: 'grill_rack' }
+  },
+  {
+    stationId: 'k34_wood_supply',
+    labelKo: '장작 공급대 (Space 집기·반납)',
+    simKind: 'wood_supply',
+    equipmentKey: 'dlc_appliance',
+    position: [-1.6, 0, -0.6],
+    workPoint: [-1.6, 0.8, -0.6]
+  },
+  {
+    stationId: 'k34_wood_chop',
+    labelKo: '장작 손질대 (C 손질)',
+    simKind: 'wood_chop_block',
+    equipmentKey: 'dlc_appliance',
+    position: [1.6, 0, -0.6],
+    workPoint: [1.6, 0.55, -0.6]
+  }
+];
+export const KITCHEN34_CAMPFIRE_COLLIDERS: readonly StaticBoxXZ[] = KITCHEN34_CAMPFIRE_STATIONS.map((s) => ({
+  id: s.stationId,
+  minX: s.position[0] - 0.35,
+  maxX: s.position[0] + 0.35,
+  minZ: s.position[2] - 0.35,
+  maxZ: s.position[2] + 0.35
+}));
+
 export const KITCHEN34_BOUNDS = {
   boundsMinXZ: [-3.9, -3.5] as readonly [number, number],
   boundsMaxXZ: [3.9, 3.5] as readonly [number, number],
@@ -561,6 +603,12 @@ export class Kitchen34InteractiveScene {
   /** Bellows GLB instance; parented to the hook anchor or the chef's hand socket. */
   private bellowsObj: THREE.Object3D | null = null;
   private bellowsHookAnchor: THREE.Object3D | null = null;
+  /** Campfire course layout (stations + Gemini visual) and the carried wood visual. */
+  private readonly campfireCourseGroup = new THREE.Group();
+  private campfireCourseActive = false;
+  private campfireVisual: KitchenCampfireVisual | null = null;
+  private woodCarryObj: THREE.Object3D | null = null;
+  private woodCarryKind: WoodCarryItem = null;
   /** Wind FX attached to the bellows GLB `bellows_nozzle` frame; null when model/anchor is absent. */
   private bellowsFx: KitchenBellowsFx | null = null;
   private dlcAnchorSummary: DlcInteractiveAnchorSummary = {
@@ -586,6 +634,7 @@ export class Kitchen34InteractiveScene {
     this.floorGroup.name = 'Kitchen34Floor';
     this.stationsGroup.name = 'Kitchen34Stations';
     this.dlcDisplayGroup.name = 'Kitchen34DlcAppliances';
+    this.campfireCourseGroup.name = 'Kitchen34CampfireCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -604,6 +653,7 @@ export class Kitchen34InteractiveScene {
       this.floorGroup,
       this.stationsGroup,
       this.dlcDisplayGroup,
+      this.campfireCourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1086,6 +1136,8 @@ export class Kitchen34InteractiveScene {
     this.matchedVesselTypes = matchedVesselSet.size;
     this.matchedDlcStationTypes = matchedDlcStationSet.size;
     this.matchedDlcPropTypes = matchedDlcPropSet.size;
+    // Station maps were cleared above; re-register the campfire course layout when it is active.
+    if (this.campfireCourseActive) this.buildCampfireLayout();
   }
 
   public syncApplianceLoops(
@@ -1146,6 +1198,158 @@ export class Kitchen34InteractiveScene {
    * anchor). Without a hand socket (headless), a held bellows is hidden rather than left on the hook.
    * Activates the nozzle wind FX only when both `heldByChef` and `workActive` are true.
    */
+  /** Shows/hides the campfire course stations. Called by the controller on every course change. */
+  public setCampfireCourseActive(active: boolean): void {
+    if (active === this.campfireCourseActive && (!active || this.campfireVisual)) return;
+    this.campfireCourseActive = active;
+    if (active) this.buildCampfireLayout();
+    else this.teardownCampfireLayout();
+  }
+
+  private buildCampfireLayout(): void {
+    this.teardownCampfireLayout();
+    for (const s of KITCHEN34_CAMPFIRE_STATIONS) {
+      const holder = new THREE.Group();
+      holder.name = s.stationId;
+      holder.position.set(s.position[0], s.position[1], s.position[2]);
+      let anchor: THREE.Object3D;
+      if (s.simKind === 'campfire') {
+        const visual = new KitchenCampfireVisual();
+        holder.add(visual.root);
+        anchor = visual.workAnchor;
+        this.campfireVisual = visual;
+      } else {
+        const isSupply = s.simKind === 'wood_supply';
+        const base = new THREE.Mesh(
+          isSupply ? new THREE.BoxGeometry(0.62, 0.7, 0.5) : new THREE.CylinderGeometry(0.26, 0.3, 0.5, 14),
+          new THREE.MeshStandardMaterial({ color: isSupply ? '#6b4f35' : '#8a6a46', roughness: 0.85 })
+        );
+        base.userData.proceduralOwned = true;
+        base.position.y = isSupply ? 0.35 : 0.25;
+        holder.add(base);
+        const frame = new THREE.Group();
+        frame.name = `${s.stationId}_anchor`;
+        frame.position.y = s.workPoint[1];
+        holder.add(frame);
+        anchor = frame;
+        // Reuse the DLC wood_log GLB: a small stack on the supply, one log on the chopping block.
+        for (let i = 0; i < (isSupply ? 3 : 1); i += 1) {
+          const log = this.createWoodLogVisual();
+          if (!log) break;
+          const spot = new THREE.Group();
+          spot.position.set(isSupply ? (i - 1) * 0.16 : 0, 0, 0);
+          frame.add(spot);
+          this.restWoodLog(log, spot);
+        }
+      }
+      this.campfireCourseGroup.add(holder);
+      this.stationObjects.set(s.stationId, holder);
+      this.stationAnchors.set(s.stationId, anchor);
+    }
+  }
+
+  private teardownCampfireLayout(): void {
+    this.syncWoodCarryVisual(null);
+    if (this.campfireVisual) {
+      this.campfireVisual.dispose();
+      this.campfireVisual = null;
+    }
+    for (const s of KITCHEN34_CAMPFIRE_STATIONS) {
+      this.stationAnchors.delete(s.stationId);
+      this.stationObjects.delete(s.stationId);
+    }
+    while (this.campfireCourseGroup.children.length > 0) {
+      const child = this.campfireCourseGroup.children[0];
+      this.disposeObject(child);
+      this.campfireCourseGroup.remove(child);
+    }
+  }
+
+  /** DLC wood_log GLB clone (library-owned geometry), or a procedural log when the pack is absent. */
+  private createWoodLogVisual(): THREE.Object3D | null {
+    if (this.dlcLibrary) {
+      try {
+        return this.dlcLibrary.createEquipment('wood_log');
+      } catch {
+        // procedural below
+      }
+    }
+    const log = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.06, 0.34, 10),
+      new THREE.MeshStandardMaterial({ color: '#7b5534', roughness: 0.9 })
+    );
+    log.userData.proceduralOwned = true;
+    log.rotation.z = Math.PI / 2;
+    log.position.y = 0.06;
+    return log;
+  }
+
+  private restWoodLog(log: THREE.Object3D, surface: THREE.Object3D): void {
+    if (this.dlcLibrary && !log.userData.proceduralOwned) {
+      try {
+        this.dlcLibrary.rest('wood_log', log, surface);
+        return;
+      } catch {
+        // fall through
+      }
+    }
+    surface.add(log);
+  }
+
+  /** Per-frame campfire visual: fuel state from the CampfireFuelModel and the frame dt. */
+  public syncCampfireVisual(state: CampfireVisualState | null, dtSec: number): void {
+    if (!this.campfireVisual || !state) return;
+    this.campfireVisual.setState(state);
+    this.campfireVisual.update(dtSec);
+  }
+
+  /**
+   * Carried wood on the chef's carry socket: a wood_log GLB (grip anchor), or for chopped wood a
+   * smaller bundle of the same model. Hidden when there is no socket (headless).
+   */
+  public syncWoodCarryVisual(item: WoodCarryItem, carrySocket?: THREE.Object3D): void {
+    if (item !== this.woodCarryKind) {
+      if (this.woodCarryObj) {
+        this.woodCarryObj.removeFromParent();
+        this.disposeObject(this.woodCarryObj);
+      }
+      this.woodCarryObj = null;
+      this.woodCarryKind = item;
+      if (item === 'wood_log') {
+        this.woodCarryObj = this.createWoodLogVisual();
+      } else if (item === 'chopped_wood') {
+        const bundle = new THREE.Group();
+        bundle.name = 'chopped_wood_bundle';
+        for (const x of [-0.05, 0.05]) {
+          const piece = this.createWoodLogVisual();
+          if (!piece) continue;
+          piece.scale.multiplyScalar(0.55);
+          piece.position.x += x;
+          bundle.add(piece);
+        }
+        this.woodCarryObj = bundle;
+      }
+    }
+    const obj = this.woodCarryObj;
+    if (!obj) return;
+    if (!carrySocket) {
+      obj.visible = false;
+      return;
+    }
+    obj.visible = true;
+    if (obj.parent === carrySocket) return;
+    if (item === 'wood_log' && this.dlcLibrary && !obj.userData.proceduralOwned) {
+      try {
+        this.dlcLibrary.grip('wood_log', obj, carrySocket);
+        return;
+      } catch {
+        // fall through
+      }
+    }
+    carrySocket.add(obj);
+    obj.position.set(0, 0.05, 0.08);
+  }
+
   public syncBellowsVisual(
     heldByChef: boolean,
     handSocket?: THREE.Object3D,
@@ -1561,6 +1765,9 @@ export class Kitchen34InteractiveScene {
     this.bellowsFx?.dispose();
     this.bellowsFx = null;
     this.clearDynamicEntities();
+    // Campfire visual owns its own resources; the carried wood may sit on the chef socket.
+    this.teardownCampfireLayout();
+    this.campfireCourseActive = false;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();

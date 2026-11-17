@@ -335,6 +335,17 @@ export class FubukiVerificationPanel {
       `<b>상태:</b> ${snap.profileNotice} · 마운트 ${snap.mountSummary.matchedStationTypes}조리대/${snap.mountSummary.matchedVesselTypes}용기${dlcText} (폴백 ${snap.mountSummary.proceduralFallbackCount})`,
       `<b>DLC:</b> ${dlcIngText} · ${anchorText}${snap.isDlcCourse ? ' · <b>DLC 후보 코스 · 시간·용량 미실측</b>' : ''}`,
       `<b>기계 선택:</b> ${machineText}`,
+      ...(snap.campfire
+        ? [
+            `<b>모닥불:</b> 연료 ${snap.campfire.fuel.fuelUnits.toFixed(2)}/${snap.campfire.fuel.capacityUnits ?? '∞'} · ${
+              snap.campfire.fuel.heatEnabled ? '점화' : '꺼짐(조리 진행 보존·정지)'
+            } · 장작 손 ${snap.campfire.wood.heldItem ?? '없음'}${
+              snap.campfire.wood.heldItem === 'wood_log'
+                ? ` (손질 ${snap.campfire.wood.chopProgress}/${snap.campfire.wood.chopRequired})`
+                : ''
+            } · 공급대 Space→손질대 C→모닥불 Space (M-DLC-02 미측정 개발값)`
+          ]
+        : []),
       `<b>용기 GLB:</b> ${
         snap.dlcVessels.availability
           ? `루트 ${snap.dlcVessels.availability.matchedVesselCount}/${snap.dlcVessels.availability.expectedVesselCount}`

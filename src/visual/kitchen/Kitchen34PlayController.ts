@@ -43,13 +43,20 @@ import {
 } from './KitchenVisualBridge';
 import {
   BellowsWorkTracker,
+  CampfireFuelModel,
   resolveGrillBellowsPolicy,
   type BellowsWorkState,
+  type FuelState,
   type GrillBellowsPolicy,
   type HeatSourceEvent
 } from './KitchenHeatSource';
+import { KitchenWoodSupply, type WoodSupplySnapshot } from './KitchenWoodSupply';
+import type { StaticBoxXZ } from '../movement/MovementController';
 import {
   BELLOWS_HOOK_STATION_ID,
+  CAMPFIRE_STATION_ID,
+  KITCHEN34_CAMPFIRE_COLLIDERS,
+  KITCHEN34_CAMPFIRE_STATIONS,
   DLC_APPROACH_MIN_FACING_DOT,
   DLC_APPROACH_RADIUS,
   KITCHEN34_ALL_INTERACTIVE_STATIONS,
@@ -71,7 +78,8 @@ export type Kitchen34CoursePresetId =
   | 'course_dlc_blender_smoothie'
   | 'course_dlc_grill_skewer'
   | 'course_dlc_carnival_hotdog_drink'
-  | 'course_dlc_summer_float';
+  | 'course_dlc_summer_float'
+  | 'course_dlc_campfire_smores';
 
 export interface Kitchen34CoursePreset {
   readonly id: Kitchen34CoursePresetId;
@@ -82,6 +90,18 @@ export interface Kitchen34CoursePreset {
   readonly containerOverrides?: Readonly<
     Record<string, { readonly containerId: string; readonly kind: ContainerKind }>
   >;
+  /** Adds the course-only campfire, wood supply and chopping block (Ch. 10.8, 14.4). */
+  readonly campfireCourse?: boolean;
+}
+
+export interface Kitchen34CampfireSnapshot {
+  readonly stationId: string;
+  /** Campfire fuel ledger (M-DLC-02 development values). Separate from the grill/bellows heat source. */
+  readonly fuel: FuelState;
+  readonly heatRate: number;
+  /** Wood the chef carries; never part of the food tree. */
+  readonly wood: WoodSupplySnapshot;
+  readonly recentEvents: readonly HeatSourceEvent[];
 }
 
 const DLC_CANDIDATE_ID_SET = new Set(DLC_RECIPE_CANDIDATES.map((c) => c.id));
@@ -209,6 +229,13 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     ],
     crateIngredients: ['ice', 'milk', 'vanilla', 'chocolate', 'ice', 'milk'],
     containerOverrides: PREP_COUNTER_CUP_OVERRIDE
+  },
+  course_dlc_campfire_smores: {
+    id: 'course_dlc_campfire_smores',
+    labelKo: 'DLC 모닥불 · 스모어 2종 (Campfire · 장작 손질→연료)',
+    recipeIds: ['campfire.smores.chocolate', 'campfire.smores.banana'],
+    crateIngredients: ['graham_cracker', 'marshmallow', 'chocolate', 'banana', 'graham_cracker', 'marshmallow'],
+    campfireCourse: true
   }
 };
 
@@ -245,6 +272,8 @@ export interface Kitchen34PlaySnapshot {
   readonly grillHeat: Kitchen34GrillHeatSnapshot;
   /** cup / grill_rack GLB vs procedural counts currently on screen (observation only). */
   readonly dlcVessels: DlcVesselMountSummary;
+  /** Present only in the campfire course. */
+  readonly campfire: Kitchen34CampfireSnapshot | null;
 }
 
 export interface Kitchen34GrillHeatSnapshot {
@@ -266,11 +295,20 @@ export interface Kitchen34GrillHeatSnapshot {
 }
 
 const STATION_MAP = new Map<string, Kitchen34StationPlacement>(
-  KITCHEN34_ALL_INTERACTIVE_STATIONS.map((s) => [s.stationId, s])
+  [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS].map((s) => [s.stationId, s])
 );
 const STATION_WORK_COORDS: Readonly<Record<string, Vec3Tuple>> = Object.fromEntries(
-  KITCHEN34_ALL_INTERACTIVE_STATIONS.map((s) => [s.stationId, s.workPoint])
+  [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS].map((s) => [s.stationId, s.workPoint])
 );
+/** Campfire base heat rate in work ticks per tick while lit (development-playable, M-DLC-02). */
+const CAMPFIRE_BASE_HEAT_RATE = 1;
+
+const FUEL_REJECT_MESSAGES: Readonly<Record<string, string>> = {
+  RAW_WOOD_NEEDS_PREP: '통나무는 먼저 손질대에서 C로 손질하세요.',
+  FUEL_FULL: '모닥불 연료가 가득 찼습니다.',
+  FOOD_IS_NOT_FUEL: '음식은 연료가 아닙니다.',
+  NOT_FUEL: '연료로 쓸 수 없는 물건입니다.'
+};
 const STATION_COOKING_APPLIANCE: Readonly<Partial<Record<StationKind, CookingAppliance>>> = {
   oven: 'oven',
   deep_fryer: 'deep_fryer',
@@ -358,6 +396,11 @@ export class Kitchen34PlayController {
   private readonly extinguishSprayTimers = new Map<string, number>();
   /** Bellows tool (Ch. 14.6). Tool ownership lives here; the sim hand stays empty while it is held. */
   private readonly bellows: BellowsWorkTracker;
+  /** Campfire course: wood carried by the chef (separate from the sim hand) and the fuel ledger. */
+  private readonly woodSupply = new KitchenWoodSupply();
+  private campfireFuel: CampfireFuelModel | null = null;
+  private campfireCmdCounter = 0;
+  private campfireVisualDtSec = 0;
   private bellowsHolderActorId: string | null = null;
   /** Latest continuous work-key state (C/F held). Never stands in for tool ownership or target checks. */
   private bellowsWorkHeld = false;
@@ -503,8 +546,16 @@ export class Kitchen34PlayController {
     this.extinguishSprayTimers.clear();
     this.orderCounter = 0;
 
+    // Campfire course state is rebuilt per course; carried wood never crosses a course change.
+    this.woodSupply.reset();
+    this.campfireFuel = preset.campfireCourse ? new CampfireFuelModel(CAMPFIRE_STATION_ID) : null;
+    this.campfireVisualDtSec = 0;
+    this.sceneView.setCampfireCourseActive(preset.campfireCourse === true);
+
     let crateIdx = 0;
-    for (const st of KITCHEN34_ALL_INTERACTIVE_STATIONS) {
+    for (const st of preset.campfireCourse
+      ? [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
+      : KITCHEN34_ALL_INTERACTIVE_STATIONS) {
       let crateIng = st.defaultCrateIngredientId;
       if (st.simKind === 'ingredient_crate') {
         crateIng = preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -521,6 +572,8 @@ export class Kitchen34PlayController {
     }
 
     this.bellows.applyToSimulation(this.simulation, GRILL_STATION_ID);
+    // Unlit campfire starts at rate 0: roasting waits for fuel (progress preserved, not reset).
+    this.campfireFuel?.applyToSimulation(this.simulation, CAMPFIRE_STATION_ID, CAMPFIRE_BASE_HEAT_RATE);
 
     const initialSeedCount = Math.min(3, preset.recipeIds.length);
     for (let i = 0; i < initialSeedCount; i += 1) {
@@ -597,7 +650,10 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    for (const s of KITCHEN34_INTERACTIVE_STATIONS) {
+    const candidates = this.campfireFuel
+      ? [...KITCHEN34_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
+      : KITCHEN34_INTERACTIVE_STATIONS;
+    for (const s of candidates) {
       const dx = s.position[0] - chefX;
       const dz = s.position[2] - chefZ;
       const dist = Math.hypot(dx, dz);
@@ -634,6 +690,44 @@ export class Kitchen34PlayController {
 
     // 0. Bellows tool: Space at its hook picks it up / hangs it back; while held, other Space work waits.
     const holdingBellows = this.bellowsHolderActorId === this.actorId;
+
+    // 0W. Campfire course wood (Ch. 14.4): carried apart from food; one object in hand at a time.
+    const wood = this.woodSupply.getSnapshot().heldItem;
+    if (target.simKind === 'wood_supply') {
+      if (wood) {
+        this.woodSupply.returnToSupply();
+        this.lastActionMessage = '장작을 공급대에 반납했습니다.';
+        return { ok: true, action: 'wood_return', message: this.lastActionMessage };
+      }
+      if (heldIng || heldCont || holdingBellows) {
+        this.lastActionMessage = '장작을 집으려면 손을 비우세요.';
+        return { ok: false, action: 'none', message: this.lastActionMessage };
+      }
+      this.woodSupply.pickLog();
+      this.lastActionMessage = '통나무 집음 → 손질대에서 C로 손질';
+      return { ok: true, action: 'wood_pick', message: this.lastActionMessage };
+    }
+    if (target.simKind === 'campfire' && wood && this.campfireFuel) {
+      this.campfireCmdCounter += 1;
+      const out = this.campfireFuel.insertFuel(wood, this.actorId, `cmd_k34_fuel_${this.campfireCmdCounter}`);
+      if (out.kind === 'accepted') {
+        // Wood is consumed only after the fuel ledger accepted it.
+        this.woodSupply.consumeChoppedWood();
+        this.campfireFuel.applyToSimulation(this.simulation, CAMPFIRE_STATION_ID, CAMPFIRE_BASE_HEAT_RATE);
+        this.lastActionMessage = `장작 투입 · 연료 ${out.state.fuelUnits.toFixed(2)}/${out.state.capacityUnits ?? '∞'} (M-DLC-02 미측정 개발값)`;
+        return { ok: true, action: 'fuel_insert', message: this.lastActionMessage };
+      }
+      this.lastActionMessage = FUEL_REJECT_MESSAGES[out.reason] ?? `연료 거부 (${out.reason})`;
+      return { ok: false, action: 'fuel_rejected', message: this.lastActionMessage };
+    }
+    if (wood) {
+      this.lastActionMessage = '장작을 들고 있습니다: 손질대 C · 모닥불 Space 투입 · 공급대 Space 반납';
+      return { ok: false, action: 'none', message: this.lastActionMessage };
+    }
+    if (target.simKind === 'wood_chop_block') {
+      this.lastActionMessage = '장작 손질대: 공급대에서 통나무를 집어 오세요 (C로 손질).';
+      return { ok: false, action: 'none', message: this.lastActionMessage };
+    }
     if (target.simKind === 'tool_hook') {
       if (holdingBellows) {
         this.bellows.end(this.runtimeSec, 'tool_changed');
@@ -829,6 +923,26 @@ export class Kitchen34PlayController {
         stationId: null,
         message: '주변에 손질·설거지 작업대가 없습니다.'
       };
+    }
+
+    // Campfire course wood chopping: C at the chopping block while holding a log.
+    const woodHeld = this.woodSupply.getSnapshot().heldItem;
+    if (target.simKind === 'wood_chop_block' || woodHeld) {
+      if (target.simKind === 'wood_chop_block' && woodHeld === 'wood_log') {
+        const done = this.woodSupply.chop();
+        const snap = this.woodSupply.getSnapshot();
+        this.lastActionMessage = done
+          ? '장작 손질 완료 → 모닥불에 Space로 투입'
+          : `장작 손질 중 ${snap.chopProgress}/${snap.chopRequired}`;
+        return { ok: true, actionKind: 'chop', completed: done, stationId: target.stationId, message: this.lastActionMessage };
+      }
+      this.lastActionMessage =
+        target.simKind === 'wood_chop_block'
+          ? woodHeld === 'chopped_wood'
+            ? '이미 손질한 장작입니다 → 모닥불에 투입'
+            : '공급대에서 통나무를 집어 오세요.'
+          : '장작은 손질대에서만 손질합니다.';
+      return { ok: false, actionKind: 'none', completed: false, stationId: target.stationId, message: this.lastActionMessage };
     }
 
     // Bellows work input (Ch. 14.6): each C press on the grill starts or sustains work.
@@ -1062,6 +1176,28 @@ export class Kitchen34PlayController {
       this.bellowsLatchedSessionId = this.bellowsHeldSessionId;
     }
     this.bellows.applyToSimulation(this.simulation, GRILL_STATION_ID);
+    // Campfire: burn fuel with this frame's dt, then lit → base rate, empty/unlit → 0 (progress kept).
+    if (this.campfireFuel) {
+      this.campfireFuel.advance(dtSec);
+      this.campfireFuel.applyToSimulation(this.simulation, CAMPFIRE_STATION_ID, CAMPFIRE_BASE_HEAT_RATE);
+      this.campfireVisualDtSec += dtSec;
+    }
+  }
+
+  /** Extra movement colliders for the active course (campfire stations), on top of KITCHEN34_BOUNDS. */
+  public getCourseObstacles(): readonly StaticBoxXZ[] {
+    return this.campfireFuel ? KITCHEN34_CAMPFIRE_COLLIDERS : [];
+  }
+
+  public getCampfireSnapshot(): Kitchen34CampfireSnapshot | null {
+    if (!this.campfireFuel) return null;
+    return {
+      stationId: CAMPFIRE_STATION_ID,
+      fuel: this.campfireFuel.getState(),
+      heatRate: this.simulation.getStationHeatRate(CAMPFIRE_STATION_ID),
+      wood: this.woodSupply.getSnapshot(),
+      recentEvents: this.campfireFuel.getEvents().recent
+    };
   }
 
   /**
@@ -1092,6 +1228,9 @@ export class Kitchen34PlayController {
   public suspendBellowsWork(): void {
     this.bellows.end(this.runtimeSec, 'mode_changed');
     this.latchBellowsInput();
+    // Leaving the kitchen drops carried wood back to the supply; the campfire ledger is kept
+    // (no ticks run while the mode is off, so it neither burns nor resets).
+    this.woodSupply.reset();
   }
 
   private latchBellowsInput(): void {
@@ -1139,6 +1278,19 @@ export class Kitchen34PlayController {
       this.handSocket,
       this.bellows.getState().active
     );
+    this.sceneView.syncWoodCarryVisual(this.woodSupply.getSnapshot().heldItem, carrySocket);
+    if (this.campfireFuel) {
+      const fuel = this.campfireFuel.getState();
+      this.sceneView.syncCampfireVisual(
+        {
+          fuelUnits: fuel.fuelUnits,
+          capacityUnits: fuel.capacityUnits ?? Math.max(1, fuel.fuelUnits),
+          heatEnabled: fuel.heatEnabled
+        },
+        this.campfireVisualDtSec
+      );
+      this.campfireVisualDtSec = 0;
+    }
     const visSnap = this.bridge.buildEntityVisualSnapshot();
     const heldEntity =
       visSnap.entities.find((e) => e.ownerType === 'ACTOR_HAND' && e.ownerId === this.actorId) ??
@@ -1203,12 +1355,15 @@ export class Kitchen34PlayController {
       dlcIngredients: this.sceneView.getDlcIngredientMountSummary(),
       dlcAnchors: this.sceneView.getDlcInteractiveAnchorSummary(),
       grillHeat: this.getGrillHeatSnapshot(),
-      dlcVessels: this.sceneView.getDlcVesselMountSummary()
+      dlcVessels: this.sceneView.getDlcVesselMountSummary(),
+      campfire: this.getCampfireSnapshot()
     };
   }
 
   public dispose(): void {
     this.bellows.end(this.runtimeSec, 'disposed');
+    this.woodSupply.reset();
+    this.campfireFuel = null;
     this.bellowsHolderActorId = null;
     this.latchBellowsInput();
     this.presentationFx?.dispose();

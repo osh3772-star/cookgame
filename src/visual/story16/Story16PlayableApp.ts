@@ -310,6 +310,11 @@ export class Story16PlayableApp {
       onSelectCourse: (courseId) => {
         if (this.kitchen34Controller) {
           this.kitchen34Controller.selectCoursePreset(courseId);
+          // Course-only stations (campfire) change the colliders; keep the chef where it is.
+          if (this.kitchen34ModeActive) {
+            this.applyKitchen34Movement();
+            this.movementController.resolveCollisions(this.chefTransform);
+          }
           this.syncHudNow();
         }
       },
@@ -699,6 +704,22 @@ export class Story16PlayableApp {
     return null;
   }
 
+  /** Kitchen34 movement: base + DLC colliders plus the active course's extra stations (campfire). */
+  private applyKitchen34Movement(): void {
+    this.movementController = new MovementController({
+      moveSpeedUnitsPerSec: 3.8,
+      carrySpeedUnitsPerSec: 3.3,
+      turnSpeedRadPerSec: 15.0,
+      chefRadius: 0.3,
+      boundsMinXZ: KITCHEN34_BOUNDS.boundsMinXZ,
+      boundsMaxXZ: KITCHEN34_BOUNDS.boundsMaxXZ,
+      obstacles: [
+        ...KITCHEN34_BOUNDS.obstacles,
+        ...(this.kitchen34Controller?.getCourseObstacles() ?? [])
+      ]
+    });
+  }
+
   public getKitchen34Controller(): Kitchen34PlayController | null {
     return this.kitchen34Controller;
   }
@@ -760,15 +781,7 @@ export class Story16PlayableApp {
       this.sceneBuilder.knifeVisualRoot.visible = false;
       this.kitchen34Controller.sceneView.rootGroup.visible = true;
       this.scene.background = new THREE.Color('#1f2937');
-      this.movementController = new MovementController({
-        moveSpeedUnitsPerSec: 3.8,
-        carrySpeedUnitsPerSec: 3.3,
-        turnSpeedRadPerSec: 15.0,
-        chefRadius: 0.3,
-        boundsMinXZ: KITCHEN34_BOUNDS.boundsMinXZ,
-        boundsMaxXZ: KITCHEN34_BOUNDS.boundsMaxXZ,
-        obstacles: KITCHEN34_BOUNDS.obstacles
-      });
+      this.applyKitchen34Movement();
       this.chefTransform.x = KITCHEN34_BOUNDS.initialSpawnXZ[0];
       this.chefTransform.z = KITCHEN34_BOUNDS.initialSpawnXZ[1];
       this.chefTransform.yawRad = 0;
@@ -993,7 +1006,8 @@ export class Story16PlayableApp {
         if (
           kRes.action === 'pickup_crate' ||
           kRes.action === 'pickup_station' ||
-          kRes.action === 'bellows_pick_up'
+          kRes.action === 'bellows_pick_up' ||
+          kRes.action === 'wood_pick'
         ) {
           this.chefVisual?.playAction('pickup', 0.06);
         } else {

@@ -76,7 +76,12 @@ export type StationKind =
   | 'sauce_dispenser'
   | 'drink_dispenser'
   /** Wall hook for hand tools such as bellows. Never holds food or containers. */
-  | 'tool_hook';
+  | 'tool_hook'
+  /** Campfire course: fuel-fed heat source; food roasts in a rack on it (grill operation). */
+  | 'campfire'
+  /** Campfire course: wood log supply and chopping block. Wood is never a food entity. */
+  | 'wood_supply'
+  | 'wood_chop_block';
 
 export type ContainerKind =
   | VesselKind
@@ -179,7 +184,8 @@ const SUPPORTED_OP_BY_STATION: Readonly<Partial<Record<StationKind, readonly Ope
   stand_mixer: ['mix'],
   steamer: ['steam'],
   blender: ['blend'],
-  grill: ['grill']
+  grill: ['grill'],
+  campfire: ['grill']
 };
 
 const SUPPORTED_CONTAINER_BY_OP: Readonly<Record<Operation, readonly ContainerKind[]>> = {

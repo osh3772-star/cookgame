@@ -324,6 +324,13 @@ function buildStage5ApplianceCandidates(): DlcRecipeCandidate[] {
       '세트 트레이 슬롯 미구현 — 컵 단독 주문 개발 후보 (M-DLC-07)', S07);
   }
 
+  // Ch. 10.8 s'mores: cracker base + marshmallow roasted over the campfire (grill path) + topping.
+  const smore = (topping: FoodNode) =>
+    assembly(i('graham_cracker'), processFood('grill', i('marshmallow')), topping);
+  const smoreNote = '크래커·마시멜로 손질 여부, 굽기 후 추가 위치 미측정 (M-DLC-02 연료 미측정)';
+  add('campfire.smores.chocolate', 'campfire', '스모어 (초콜릿)', smore(c('chocolate')), 'plate', smoreNote, P01);
+  add('campfire.smores.banana', 'campfire', '스모어 (바나나)', smore(c('banana')), 'plate', smoreNote, P01);
+
   // Ch. 10.16 floats: ice-cream flavour axis × soda axis, kept as two separate food elements.
   for (const [flavourKey, flavourLabel, flavour] of [
     ['vanilla', '바닐라', i('vanilla')],
