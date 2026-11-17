@@ -62,6 +62,8 @@ export const STORY26_DURATION_SECONDS_DEV = 240;
 export const STORY31_DURATION_SECONDS_DEV = 210;
 // Footage shows 04:00 at READY and 03:42 at score 0; normal countdown from round start (DEV).
 export const STORY32_DURATION_SECONDS_DEV = 240;
+// Footage shows 04:00 at opening and 03:37 before first serve; normal countdown from round start (DEV).
+export const STORY33_DURATION_SECONDS_DEV = 240;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -160,6 +162,14 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-3-2',
       title: '스토리 3-2 · 성 내부 포털 버거 주방',
       durationSeconds: STORY32_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_3_3_castle_orbit_pizza') {
+    return new KitchenCampaignRound({
+      levelId: 'story-3-3',
+      title: '스토리 3-3 · 성 안의 회전 피자 주방',
+      durationSeconds: STORY33_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

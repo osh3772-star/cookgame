@@ -123,6 +123,13 @@ import { getStory32BridgeSnapshot, type Story32BridgeSnapshot } from '../levels/
 import { Story32CastleVisual } from '../levels/Story32CastleVisual';
 import { STORY32_EXTINGUISHER_STAND_XZ_DEV, STORY32_STATIONS } from '../levels/Story32KitchenCourse';
 import { STORY32_STATION_MODEL_TARGET_XZ_DEV } from '../levels/Story32KitchenLayout';
+import { Story33CastleVisual } from '../levels/Story33CastleVisual';
+import { getStory33OrbitSnapshot, type Story33OrbitSnapshot } from '../levels/Story33IngredientOrbit';
+import {
+  STORY33_EXTINGUISHER_STAND_WORLD_POSE_DEV,
+  STORY33_STATIONS
+} from '../levels/Story33KitchenCourse';
+import { STORY33_STATION_MODEL_TARGET_XZ_DEV } from '../levels/Story33KitchenLayout';
 import {
   isStory25LeftCartStation,
   story25RowCenterX,
@@ -781,6 +788,9 @@ export class Kitchen34InteractiveScene {
   private readonly story32CourseGroup = new THREE.Group();
   private story32CourseActive = false;
   private story32Visual: Story32CastleVisual | null = null;
+  private readonly story33CourseGroup = new THREE.Group();
+  private story33CourseActive = false;
+  private story33Visual: Story33CastleVisual | null = null;
   private readonly story26CourseGroup = new THREE.Group();
   private story26CourseActive = false;
   private story26Visual: Story26MineVisual | null = null;
@@ -838,6 +848,7 @@ export class Kitchen34InteractiveScene {
     this.story26CourseGroup.name = 'Kitchen34Story26MineBurgerCourse';
     this.story31CourseGroup.name = 'Kitchen34Story31CastlePizzaCourse';
     this.story32CourseGroup.name = 'Kitchen34Story32CastlePortalBurgerCourse';
+    this.story33CourseGroup.name = 'Kitchen34Story33CastleOrbitPizzaCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -872,6 +883,7 @@ export class Kitchen34InteractiveScene {
       this.story26CourseGroup,
       this.story31CourseGroup,
       this.story32CourseGroup,
+      this.story33CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1372,6 +1384,7 @@ export class Kitchen34InteractiveScene {
     if (this.story26CourseActive) this.buildStory26Layout();
     if (this.story31CourseActive) this.buildStory31Layout();
     if (this.story32CourseActive) this.buildStory32Layout();
+    if (this.story33CourseActive) this.buildStory33Layout();
   }
 
   public syncApplianceLoops(
@@ -1448,7 +1461,8 @@ export class Kitchen34InteractiveScene {
       this.story25CourseActive ||
       this.story26CourseActive ||
       this.story31CourseActive ||
-      this.story32CourseActive;
+      this.story32CourseActive ||
+      this.story33CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1465,7 +1479,8 @@ export class Kitchen34InteractiveScene {
       !this.story25CourseActive &&
       !this.story26CourseActive &&
       !this.story31CourseActive &&
-      !this.story32CourseActive;
+      !this.story32CourseActive &&
+      !this.story33CourseActive;
   }
 
   /**
@@ -1756,7 +1771,8 @@ export class Kitchen34InteractiveScene {
       this.story25CourseActive ||
       this.story26CourseActive ||
       this.story31CourseActive ||
-      this.story32CourseActive
+      this.story32CourseActive ||
+      this.story33CourseActive
     );
   }
 
@@ -2300,6 +2316,62 @@ export class Kitchen34InteractiveScene {
       this.story32Visual = null;
     }
     this.unmountStaticCourseStations(this.story32CourseGroup, STORY32_STATIONS);
+  }
+
+  public setStory33CourseActive(active: boolean): void {
+    if (active === this.story33CourseActive && (!active || this.story33Visual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story33CourseActive = active;
+    if (active) this.buildStory33Layout();
+    else this.teardownStory33Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  public setStory33OrbitSnapshot(snapshot: Story33OrbitSnapshot): void {
+    this.story33Visual?.applyOrbitSnapshot(snapshot);
+    if (!this.story33CourseActive) return;
+    for (const crate of snapshot.orderedCrates) {
+      const holder = this.stationObjects.get(crate.stationId);
+      if (holder) {
+        holder.position.set(crate.x, crate.y, crate.z);
+      }
+    }
+  }
+
+  public setStory33AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.story33Visual?.setSimulationTime(simulationSeconds);
+  }
+
+  private buildStory33Layout(): void {
+    this.teardownStory33Layout();
+    const visual = new Story33CastleVisual();
+    this.story33CourseGroup.add(visual.root);
+    this.story33Visual = visual;
+    this.mountStaticCourseStations(
+      this.story33CourseGroup,
+      STORY33_STATIONS,
+      STORY33_STATION_MODEL_TARGET_XZ_DEV
+    );
+    this.setStory33OrbitSnapshot(getStory33OrbitSnapshot(0));
+    this.mountCourseExtinguisher(this.story33CourseGroup, [
+      STORY33_EXTINGUISHER_STAND_WORLD_POSE_DEV.x,
+      STORY33_EXTINGUISHER_STAND_WORLD_POSE_DEV.z
+    ]);
+  }
+
+  private teardownStory33Layout(): void {
+    if (!this.isExtinguisherCourseActive()) {
+      this.releaseExtinguisherVisual();
+    }
+    if (this.story33Visual) {
+      this.story33Visual.dispose();
+      this.story33Visual.root.removeFromParent();
+      this.story33Visual = null;
+    }
+    this.unmountStaticCourseStations(this.story33CourseGroup, STORY33_STATIONS);
   }
 
   /** Story 2-6: fixed outer kitchen + rotating turntable bar (stations follow the visual groups). */
@@ -3575,6 +3647,8 @@ export class Kitchen34InteractiveScene {
     this.story31CourseActive = false;
     this.teardownStory32Layout();
     this.story32CourseActive = false;
+    this.teardownStory33Layout();
+    this.story33CourseActive = false;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();
