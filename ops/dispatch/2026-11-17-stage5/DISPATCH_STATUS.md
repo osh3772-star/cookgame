@@ -54,3 +54,15 @@ Hermes의 앞선 시도 `ctx_37dd39d1d362`, `ctx_260142937b4f`는 agent_readines
 - 코드 4파일과 최종 결과서를 `0fc3deb`로 main 푸시했다. 원 OMH 결과서는 중간 보고로 보관하며 최종 판정으로 사용하지 않는다.
 - 이번 배정 작업은 모두 완료 보고를 받았다. 추가 검수 요청 D5-01~D5-10을 `handoff/qa/STAGE5_DELTA_2026-11-17.md`에 작성했다. 기존 후부키 검수는 ff997f4 유지, 추가 검수는 0fc3deb 기준이다. 두 범위 모두 아직 통과 판정이 없다.
 - [Google Drive 추가 검수 MD](https://drive.google.com/file/d/14diUIfuejD0Q1aMy_i7E-ISJBUAzNBgv/view?usp=drivesdk) 업로드와 메타데이터 수신 확인 완료. 기존 작업지시·상세검수요청 Drive 파일도 같은 ID로 갱신했다. 후부키에게 직접 전송한 것은 아니며 사용자 전달용이다.
+
+## 후부키 1차 FAIL 수신 후 병렬 수정
+
+후부키가 ff997f4 기준 타입 오류 2건·G1 runtime 계약 잠금·바이트 회귀 문제를 보고했다. 핵심60/60은 부분PASS이며 브라우저/실제접촉은 미실행이다. 세부 수신 기록은 `handoff/receipts/FUBUKI_STAGE5_FAIL_ff997f4_2026-11-17.md`.
+
+| 워커 | Task / Dispatch | 소유 범위와 전달 상태 |
+|---|---|---|
+| Claude Opus | task_56d2621066e9 / ctx_c3030a32ea67 | G1 계약 승인본 복원/필요 시 확장 분리. 기존 세션 follow-up ready. 원장·기대해시 변경 금지. |
+| Gemini | task_25acfa3431ca / ctx_273ef1fe1624 | 씬 타입 오류 2건과 한정된 EOL 패키징. 기존 세션 follow-up ready. |
+| Hermes + OMH | task_76f94877e0f4 / ctx_d94526f50b37 | 실패 결과 문서화, S5-13 절차 교정, R40 사본 차이 정리. 기존 터미널 injected/input_accepted. |
+
+코드 검증 재실행 없이 수정하며, 완료 보고를 취합해 새 후보 커밋을 고정한다. 기존 ff997f4 FAIL이나 0fc3deb의 검증 대기를 합격으로 바꾸지 않는다.
