@@ -165,6 +165,8 @@ export class Story16StateEngine {
   private readonly heldItems = new Map<string, Story16HeldItem | null>(
     STORY16_CHEF_IDS.map((id) => [id, null])
   );
+  /** Chefs in this session: chef_1/chef_2 by default; local co-op may configure up to chef_4. */
+  private actorIds: readonly string[] = STORY16_CHEF_IDS;
   private activeActorId: string = STORY16_CHEF_IDS[0];
   private get heldItem(): Story16HeldItem | null {
     return this.heldItems.get(this.activeActorId) ?? null;
@@ -264,7 +266,25 @@ export class Story16StateEngine {
   }
 
   public getActorIds(): readonly string[] {
-    return STORY16_CHEF_IDS;
+    return this.actorIds;
+  }
+
+  /**
+   * Local co-op 3–4 players: sets the session's chefs (first id is the observed default). Hands of
+   * chefs that stay keep their item; removed chefs' items are dropped from play. Solo/2-player
+   * sessions never call this and keep chef_1/chef_2.
+   */
+  public configureActors(actorIds: readonly string[]): void {
+    const unique = [...new Set(actorIds.filter((id) => typeof id === 'string' && id.length > 0))];
+    if (unique.length === 0) return;
+    for (const id of [...this.heldItems.keys()]) {
+      if (!unique.includes(id)) this.heldItems.delete(id);
+    }
+    for (const id of unique) {
+      if (!this.heldItems.has(id)) this.heldItems.set(id, null);
+    }
+    this.actorIds = unique;
+    if (!unique.includes(this.activeActorId)) this.activeActorId = unique[0];
   }
 
   public getActiveActorId(): string {
@@ -322,10 +342,10 @@ export class Story16StateEngine {
     }
   }
 
-  /** Empties both hands and selects chef_1 (preset / reset / session restart). */
+  /** Empties every chef's hand and selects the first chef (preset / reset / session restart). */
   public resetChefHands(): void {
-    for (const id of STORY16_CHEF_IDS) this.heldItems.set(id, null);
-    this.activeActorId = STORY16_CHEF_IDS[0];
+    for (const id of this.actorIds) this.heldItems.set(id, null);
+    this.activeActorId = this.actorIds[0];
   }
 
   /** Clock reached 0 while PLAYING: end exactly once. */
@@ -1217,7 +1237,7 @@ export class Story16StateEngine {
       deliveredHistory: [...this.deliveredHistory],
       heldItem: this.heldItem,
       activeActorId: this.activeActorId,
-      heldItemsByActor: Object.fromEntries(STORY16_CHEF_IDS.map((id) => [id, this.heldItems.get(id) ?? null])),
+      heldItemsByActor: Object.fromEntries(this.actorIds.map((id) => [id, this.heldItems.get(id) ?? null])),
       stations,
       countsDownBeforeFirstDelivery: this.phase === 'PLAYING' && this.deliveredHistory.length === 0,
       hasUnfinishedSaladAndSushiCoexistence: hasSalad && hasSushi,

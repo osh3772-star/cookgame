@@ -4,10 +4,11 @@ import type { TouchPadOverlay } from './TouchPadOverlay';
 import { WorkHoldInputMux } from './WorkHoldInputMux';
 
 /**
- * Local co-op input routing (2 players now; the slot table is sized for later 3–4 player work).
+ * Local co-op input routing for 2–4 players (`players=2|3|4`; anything else is solo).
  *
- * - `keyboard_pad`: keyboard (+ touch pad) drive P1; the first recognised gamepad drives P2.
- * - `pad_pad`: the first two recognised gamepads drive P1 and P2; keyboard/touch only pause.
+ * - `keyboard_pad`: keyboard (+ touch pad) drive P1; recognised gamepads fill P2..Pn in order.
+ * - `pad_pad` (`coop=pads`): recognised gamepads fill P1..Pn in order; keyboard/touch only pause.
+ * Missing devices leave their slot idle (neutral) without affecting the connected players.
  *
  * A gamepad index is assigned to at most one slot, the first time it is recognised, and keeps that
  * slot across disconnect/reconnect (no hot-swap to another chef). Disconnected slots read neutral.
@@ -16,8 +17,14 @@ import { WorkHoldInputMux } from './WorkHoldInputMux';
  * one global request per frame; `switch_chef` is dropped (co-op never steals the other chef).
  */
 export type LocalCoopLayout = 'keyboard_pad' | 'pad_pad';
-export type LocalCoopSlotId = 'P1' | 'P2';
-export const LOCAL_COOP_SLOT_IDS: readonly LocalCoopSlotId[] = ['P1', 'P2'];
+export type LocalCoopSlotId = 'P1' | 'P2' | 'P3' | 'P4';
+export const LOCAL_COOP_SLOT_IDS: readonly LocalCoopSlotId[] = ['P1', 'P2', 'P3', 'P4'];
+export type LocalCoopPlayerCount = 2 | 3 | 4;
+
+export interface LocalCoopConfig {
+  readonly layout: LocalCoopLayout;
+  readonly players: LocalCoopPlayerCount;
+}
 
 export type LocalCoopDevice =
   | Readonly<{ kind: 'keyboard' }>
@@ -50,19 +57,30 @@ export interface LocalCoopFrame {
 const MAX_GAMEPAD_INDEX = 4;
 const RELEASED: WorkHoldInputState = { held: false, sessionId: 0, interruptCount: 0 };
 
-export function parseLocalCoopLayout(search: string): LocalCoopLayout | null {
+/** `players=2|3|4` → co-op with that many seats; anything else (missing, 1, 5, junk) → solo. */
+export function parseLocalCoopConfig(search: string): LocalCoopConfig | null {
   let params: URLSearchParams;
   try {
     params = new URLSearchParams(search);
   } catch {
     return null;
   }
-  if (params.get('players') !== '2') return null;
-  return params.get('coop') === 'pads' ? 'pad_pad' : 'keyboard_pad';
+  const raw = params.get('players');
+  const players = raw === '2' ? 2 : raw === '3' ? 3 : raw === '4' ? 4 : null;
+  if (players === null) return null;
+  return { layout: params.get('coop') === 'pads' ? 'pad_pad' : 'keyboard_pad', players };
+}
+
+/** @deprecated kept for older callers: layout only (2-player semantics). */
+export function parseLocalCoopLayout(search: string): LocalCoopLayout | null {
+  return parseLocalCoopConfig(search)?.layout ?? null;
 }
 
 export class LocalCoopInputRouter {
   public readonly layout: LocalCoopLayout;
+  public readonly playerCount: LocalCoopPlayerCount;
+  /** The seats in play (P1..Pn); unused seats never produce input. */
+  public readonly slots: readonly LocalCoopSlotId[];
   private readonly pads: GamepadInput[] = [];
   private readonly padWasConnected: boolean[] = [];
   private readonly slotPad = new Map<LocalCoopSlotId, number | null>();
@@ -73,9 +91,12 @@ export class LocalCoopInputRouter {
   constructor(
     layout: LocalCoopLayout,
     private readonly keyboard: KeyboardInput | null,
-    private readonly touchPad: TouchPadOverlay | null
+    private readonly touchPad: TouchPadOverlay | null,
+    playerCount: LocalCoopPlayerCount = 2
   ) {
     this.layout = layout;
+    this.playerCount = playerCount;
+    this.slots = LOCAL_COOP_SLOT_IDS.slice(0, playerCount);
     for (let i = 0; i < MAX_GAMEPAD_INDEX; i += 1) {
       this.pads.push(new GamepadInput(i));
       this.padWasConnected.push(false);
@@ -103,9 +124,10 @@ export class LocalCoopInputRouter {
   }
 
   private assignPad(index: number): void {
-    const candidates: readonly LocalCoopSlotId[] = this.layout === 'pad_pad' ? ['P1', 'P2'] : ['P2'];
+    // Recognition order fills the next free seat; P1 belongs to the keyboard in keyboard_pad mode.
+    const candidates = this.layout === 'pad_pad' ? this.slots : this.slots.filter((slot) => slot !== 'P1');
     const free = candidates.find((slot) => this.slotPad.get(slot) === null);
-    if (!free) return; // Extra pads stay unassigned (no 3rd/4th player in this scope).
+    if (!free) return; // Pads beyond the requested player count stay unassigned and ignored.
     this.slotPad.set(free, index);
     this.padSlot.set(index, free);
   }
@@ -117,7 +139,7 @@ export class LocalCoopInputRouter {
   }
 
   public getSlotStatus(): readonly LocalCoopSlotStatus[] {
-    return LOCAL_COOP_SLOT_IDS.map((slot) => {
+    return this.slots.map((slot) => {
       const device = this.deviceOf(slot);
       if (!device) return { slot, device: null, connected: false, label: null };
       if (device.kind === 'keyboard') return { slot, device, connected: true, label: '키보드' };
@@ -143,7 +165,7 @@ export class LocalCoopInputRouter {
     const gameplay = (cmds: readonly DiscreteInputCommand[]): DiscreteInputCommand[] =>
       cmds.filter((cmd) => cmd !== 'toggle_pause' && cmd !== 'switch_chef' && cmd !== 'toggle_dev_panel');
 
-    const players = LOCAL_COOP_SLOT_IDS.map((slot): LocalCoopPlayerFrame => {
+    const players = this.slots.map((slot): LocalCoopPlayerFrame => {
       const device = this.deviceOf(slot);
       const hold = this.slotHold.get(slot)!;
       if (device?.kind === 'keyboard') {

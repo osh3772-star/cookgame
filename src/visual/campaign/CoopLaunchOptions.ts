@@ -1,15 +1,26 @@
-export type CampaignPlayerMode = 'solo' | 'coop';
+export type CampaignPlayerMode = 'solo' | 'coop' | 'coop-3' | 'coop-4';
+export type CampaignInputLayout = 'keyboard_pad' | 'pad_pad';
 
 export interface CampaignLaunchOptions {
   readonly quality: 'low' | 'high';
   readonly playerMode: CampaignPlayerMode;
+  readonly inputLayout?: CampaignInputLayout;
 }
 
 export function readCampaignLaunchOptions(search: string): CampaignLaunchOptions {
   const params = new URLSearchParams(search);
+  const players = params.get('players');
   return {
     quality: params.get('quality') === 'high' ? 'high' : 'low',
-    playerMode: params.get('players') === '2' ? 'coop' : 'solo',
+    inputLayout: params.get('coop') === 'pads' ? 'pad_pad' : 'keyboard_pad',
+    playerMode:
+      players === '2'
+        ? 'coop'
+        : players === '3'
+          ? 'coop-3'
+          : players === '4'
+            ? 'coop-4'
+            : 'solo',
   };
 }
 
@@ -27,7 +38,17 @@ export function withCampaignLaunchOptions(
   const params = new URLSearchParams(queryIndex >= 0 ? beforeHash.slice(queryIndex + 1) : '');
   params.set('quality', options.quality);
   params.delete('players');
-  if (options.playerMode === 'coop') params.set('players', '2');
+  params.delete('coop');
+  const players =
+    options.playerMode === 'coop'
+      ? '2'
+      : options.playerMode === 'coop-3'
+        ? '3'
+        : options.playerMode === 'coop-4'
+          ? '4'
+          : null;
+  if (players) params.set('players', players);
+  if (players && options.inputLayout === 'pad_pad') params.set('coop', 'pads');
   const query = params.toString();
   return `${path}${query ? `?${query}` : ''}${hash}`;
 }

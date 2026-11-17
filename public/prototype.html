@@ -628,8 +628,16 @@
             <span class="quality-label">인원</span>
             <button type="button" class="quality-btn" data-player-mode="solo" aria-pressed="true">1인</button>
             <button type="button" class="quality-btn" data-player-mode="coop" aria-pressed="false">2인 협동</button>
+            <button type="button" class="quality-btn" data-player-mode="coop-3" aria-pressed="false">3인 협동</button>
+            <button type="button" class="quality-btn" data-player-mode="coop-4" aria-pressed="false">4인 협동</button>
           </div>
-          <span class="quality-label">최대 2명 · 키보드+게임패드 또는 게임패드 2개</span>
+          <span class="quality-label">최대 4명 · 키보드+나머지 인원 게임패드 또는 인원수만큼 게임패드</span>
+          <div class="quality-group" role="group" aria-label="협동 입력 방식 선택" data-input-layout-group>
+            <span class="quality-label">입력 방식</span>
+            <button type="button" class="quality-btn" data-input-layout="keyboard_pad" aria-pressed="true" disabled>키보드 + 패드</button>
+            <button type="button" class="quality-btn" data-input-layout="pad_pad" aria-pressed="false" disabled>게임패드만</button>
+          </div>
+          <span class="quality-label">협동 전용 · 키보드+패드: P1 키보드와 나머지 인원 수 패드 · 게임패드만: P1 포함 인원수만큼 패드</span>
         </nav>
       </div>
     </header>
@@ -825,6 +833,28 @@
                 href="/fixtures/web/story-1-6/?mode=kitchen34&amp;course=course_story_2_2_sky_pasta&amp;quality=low"
               >
                 스토리 2-2 미리 플레이
+              </a>
+            </div>
+          </article>
+
+          <article class="course-card">
+            <div class="course-card-head">
+              <div class="course-badges">
+                <span class="badge badge-wood">제작 중 · 미리 플레이</span>
+              </div>
+              <h3>스토리 2-3 · 움직이는 전달 바구니</h3>
+              <p class="course-summary">
+                움직이는 전달 바구니를 활용해 주방에서 음식을 조리하고 배식하세요.
+              </p>
+            </div>
+            <div class="course-footer">
+              <span class="course-meta">본편 후보 코스: 스토리 2-3</span>
+              <a
+                class="launch-link"
+                data-course-link="true"
+                href="/fixtures/web/story-1-6/?mode=kitchen34&amp;course=course_story_2_3_shuttle_pasta&amp;quality=low"
+              >
+                스토리 2-3 미리 플레이
               </a>
             </div>
           </article>
@@ -1110,7 +1140,7 @@
 
       <footer class="shell-footer">
         <p>개발 중 프로토타입 · 데스크톱 키보드 조작 권장</p>
-        <p>상단에서 품질과 플레이 인원을 선택할 수 있습니다. 2인 협동은 키보드+게임패드 또는 게임패드 2개로 최대 2명까지 지원합니다.</p>
+        <p>상단에서 품질과 플레이 인원을 선택할 수 있습니다. 최대 4명까지 키보드와 나머지 인원만큼의 게임패드 또는 인원수만큼의 게임패드를 지원합니다.</p>
       </footer>
     </main>
 
@@ -1118,13 +1148,24 @@
       (function () {
         var buttons = document.querySelectorAll('[data-quality]');
         var playerButtons = document.querySelectorAll('[data-player-mode]');
+        var inputLayoutButtons = document.querySelectorAll('[data-input-layout]');
+        var inputLayoutGroup = document.querySelector('[data-input-layout-group]');
         var links = document.querySelectorAll('[data-course-link]');
         var campaignLink = document.querySelector('[data-campaign-link]');
         var statusText = document.getElementById('quality-status-text');
 
         var pageOptions = new URLSearchParams(window.location.search);
         var selectedQuality = pageOptions.get('quality') === 'high' ? 'high' : 'low';
-        var selectedPlayerMode = pageOptions.get('players') === '2' ? 'coop' : 'solo';
+        var playersOnPage = pageOptions.get('players');
+        var selectedPlayerMode =
+          playersOnPage === '2'
+            ? 'coop'
+            : playersOnPage === '3'
+              ? 'coop-3'
+              : playersOnPage === '4'
+                ? 'coop-4'
+                : 'solo';
+        var selectedInputLayout = pageOptions.get('coop') === 'pads' ? 'pad_pad' : 'keyboard_pad';
 
         function withCurrentOptions(rawHref) {
           var hashIndex = rawHref.indexOf('#');
@@ -1140,8 +1181,20 @@
           );
           params.set('quality', selectedQuality);
           params.delete('players');
-          if (selectedPlayerMode === 'coop') {
-            params.set('players', '2');
+          params.delete('coop');
+          var players =
+            selectedPlayerMode === 'coop'
+              ? '2'
+              : selectedPlayerMode === 'coop-3'
+                ? '3'
+                : selectedPlayerMode === 'coop-4'
+                  ? '4'
+                  : '';
+          if (players) {
+            params.set('players', players);
+            if (selectedInputLayout === 'pad_pad') {
+              params.set('coop', 'pads');
+            }
           }
           var query = params.toString();
           return path + (query ? '?' + query : '') + hash;
@@ -1157,6 +1210,20 @@
             playerButton.setAttribute(
               'aria-pressed',
               playerButton.getAttribute('data-player-mode') === selectedPlayerMode ? 'true' : 'false'
+            );
+          }
+          if (inputLayoutGroup) {
+            inputLayoutGroup.setAttribute(
+              'aria-disabled',
+              selectedPlayerMode === 'solo' ? 'true' : 'false'
+            );
+          }
+          for (var n = 0; n < inputLayoutButtons.length; n++) {
+            var inputLayoutButton = inputLayoutButtons[n];
+            inputLayoutButton.disabled = selectedPlayerMode === 'solo';
+            inputLayoutButton.setAttribute(
+              'aria-pressed',
+              inputLayoutButton.getAttribute('data-input-layout') === selectedInputLayout ? 'true' : 'false'
             );
           }
           for (var j = 0; j < links.length; j++) {
@@ -1182,7 +1249,16 @@
         }
         for (var m = 0; m < playerButtons.length; m++) {
           playerButtons[m].addEventListener('click', function () {
-            selectedPlayerMode = this.getAttribute('data-player-mode') === 'coop' ? 'coop' : 'solo';
+            var mode = this.getAttribute('data-player-mode');
+            selectedPlayerMode =
+              mode === 'coop' || mode === 'coop-3' || mode === 'coop-4' ? mode : 'solo';
+            applyOptions();
+          });
+        }
+        for (var n = 0; n < inputLayoutButtons.length; n++) {
+          inputLayoutButtons[n].addEventListener('click', function () {
+            selectedInputLayout =
+              this.getAttribute('data-input-layout') === 'pad_pad' ? 'pad_pad' : 'keyboard_pad';
             applyOptions();
           });
         }

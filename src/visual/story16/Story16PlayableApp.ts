@@ -41,8 +41,34 @@ function getKitchenCoopPort(controller: Kitchen34PlayController | null): Kitchen
     : null;
 }
 
-/** Local co-op seat → chef (2 players in this scope). */
-const COOP_SLOT_ACTOR: Readonly<Record<LocalCoopSlotId, string>> = { P1: 'chef_1', P2: 'chef_2' };
+/** Whether the kitchen controller runs `actorId` (its configured chef roster). */
+function isKitchenActorSupported(controller: Kitchen34PlayController, actorId: string): boolean {
+  return controller.getActorRoster().includes(actorId);
+}
+
+/** Local co-op seat → chef (up to 4 players). */
+const COOP_SLOT_ACTOR: Readonly<Record<LocalCoopSlotId, string>> = {
+  P1: 'chef_1',
+  P2: 'chef_2',
+  P3: 'chef_3',
+  P4: 'chef_4'
+};
+/** Bounded spawn search ring (radius 0.8–2.4, 8 directions) for extra chefs. Development values. */
+const COOP_SPAWN_RING: readonly (readonly [number, number])[] = (() => {
+  const out: [number, number][] = [];
+  for (const radius of [0.8, 1.2, 1.6, 2.0, 2.4]) {
+    for (let k = 0; k < 8; k += 1) {
+      const a = (k * Math.PI) / 4;
+      out.push([Number((Math.cos(a) * radius).toFixed(3)), Number((Math.sin(a) * radius).toFixed(3))]);
+    }
+  }
+  return out;
+})();
+/** Extra co-op chefs (3–4 players) reuse the loaded chef template with the remaining colours. */
+const EXTRA_COOP_CHEFS: readonly { readonly actorId: string; readonly color: 'yellow' | 'green' }[] = [
+  { actorId: 'chef_3', color: 'yellow' },
+  { actorId: 'chef_4', color: 'green' }
+];
 
 /** Carries the play setup (`players`, `coop`, `quality`) across menu/course navigation. */
 export function withPreservedPlayQuery(url: string): string {
@@ -114,12 +140,13 @@ import { TouchPadOverlay } from '../input/TouchPadOverlay';
 import { WorkHoldInputMux } from '../input/WorkHoldInputMux';
 import {
   LocalCoopInputRouter,
-  parseLocalCoopLayout,
+  parseLocalCoopConfig,
   type LocalCoopFrame,
   type LocalCoopPlayerFrame,
   type LocalCoopSlotId
 } from '../input/LocalCoopInputRouter';
 import { LocalCoopJoinOverlay } from '../input/LocalCoopJoinOverlay';
+import { ChefPlayerBadge } from '../input/ChefPlayerBadge';
 import { KitchenLighting } from '../lighting/KitchenLighting';
 import { ChefDashState, type ChefDashFrame } from '../movement/ChefDashState';
 import {
@@ -289,6 +316,10 @@ export class Story16PlayableApp {
   private localCoopRouter: LocalCoopInputRouter | null = null;
   private localCoopJoinOverlay: LocalCoopJoinOverlay | null = null;
   private localCoopMovementPrepared = false;
+  /** Co-op only: P1..Pn number badge per seated chef (OMH ChefPlayerBadge), owned by this app. */
+  private readonly coopPlayerBadges = new Map<string, ChefPlayerBadge>();
+  /** chef_3/chef_4 already given a kitchen spawn in the current kitchen session. */
+  private readonly kitchenPlacedExtraChefs = new Set<string>();
   /** Chef whose hand the Story engine uses for the action being executed (co-op only). */
   private coopActionActorId: string | null = null;
   private readonly chefDashStates = new Map<string, ChefDashState>();
@@ -475,11 +506,16 @@ export class Story16PlayableApp {
     this.gamepadHelpOverlay = new GamepadHelpOverlay(document.body);
     this.keyboard = new KeyboardInput(window);
     this.touchPad = new TouchPadOverlay(this.stageContainer);
-    // Explicit 2-player local co-op only when requested; no query keeps the solo path unchanged.
-    const coopLayout = typeof window !== 'undefined' ? parseLocalCoopLayout(window.location.search) : null;
-    if (coopLayout) {
-      this.localCoopRouter = new LocalCoopInputRouter(coopLayout, this.keyboard, this.touchPad);
-      this.localCoopJoinOverlay = new LocalCoopJoinOverlay(document.body, coopLayout);
+    // Explicit 2–4 player local co-op only when requested; no query keeps the solo path unchanged.
+    const coopConfig = typeof window !== 'undefined' ? parseLocalCoopConfig(window.location.search) : null;
+    if (coopConfig) {
+      this.localCoopRouter = new LocalCoopInputRouter(
+        coopConfig.layout,
+        this.keyboard,
+        this.touchPad,
+        coopConfig.players
+      );
+      this.localCoopJoinOverlay = new LocalCoopJoinOverlay(document.body, coopConfig.layout, coopConfig.players);
     }
     window.addEventListener('keydown', this.onWindowKeyDown);
     window.addEventListener('oc2:story16:command', this.onExternalCommand);
@@ -607,6 +643,9 @@ export class Story16PlayableApp {
     ];
     // Story 1-6 two-chef play: chef_2 from the same chef template, plus the selection marker.
     this.ensureSecondChefSlot();
+    // 3–4 player co-op only: chef_3/chef_4 become real actors (never created for solo / 2 players).
+    this.ensureCoopExtraChefSlots();
+    this.ensureCoopPlayerBadges();
     this.chefSelectionMarker = new ChefSelectionMarker();
     this.scene.add(this.chefSelectionMarker.root);
     this.chefSelectionMarker.setTarget(this.chefInstance.actorRoot);
@@ -1177,6 +1216,8 @@ export class Story16PlayableApp {
     if (!this.isCourseLayoutCourseActive() || !controller) return;
     const customLayoutCourse = this.getCustomLayoutCourseActive() === true;
     for (const slot of this.chefSlots) {
+      // chef_3/chef_4 use their own bounded search (placeExtraKitchenChefs) below.
+      if (EXTRA_COOP_CHEFS.some((extra) => extra.actorId === slot.actorId)) continue;
       if (controller.isCoursePositionWalkable(slot.transform.x, slot.transform.z)) continue;
       if (customLayoutCourse) continue;
       const occupied = this.chefSlots
@@ -1197,6 +1238,7 @@ export class Story16PlayableApp {
       this.chefRoster?.setPose(slot.actorId, [slot.transform.x, 0, slot.transform.z], slot.transform.yawRad);
       controller.setChefPose(slot.actorId, slot.transform.x, slot.transform.z, slot.transform.yawRad);
     }
+    this.placeExtraKitchenChefs();
     const activeSlot = this.chefSlots.find((slot) => slot.transform === this.chefTransform);
     if (activeSlot) this.chefSelectionMarker?.setTarget(activeSlot.instance.actorRoot);
   }
@@ -1262,8 +1304,73 @@ export class Story16PlayableApp {
     });
   }
 
+  /**
+   * Co-op seats get a player-number badge on their own chef (head height measured from the actual
+   * model bounds). Idempotent: badges ride the actor root, so they survive retry/course/mode changes.
+   * Solo keeps only the existing selected-chef marker.
+   */
+  private ensureCoopPlayerBadges(): void {
+    const router = this.localCoopRouter;
+    if (!router) return;
+    router.slots.forEach((seat, index) => {
+      const actorId = COOP_SLOT_ACTOR[seat];
+      if (this.coopPlayerBadges.has(actorId)) return;
+      const slot = this.chefSlots.find((candidate) => candidate.actorId === actorId);
+      if (!slot) return;
+      const root = slot.instance.actorRoot;
+      root.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(root);
+      const rootY = root.getWorldPosition(new THREE.Vector3()).y;
+      const measured = bounds.isEmpty() ? NaN : bounds.max.y - rootY;
+      const badge = new ChefPlayerBadge(
+        (index + 1) as 1 | 2 | 3 | 4,
+        Number.isFinite(measured) && measured > 0.2 ? { headHeight: measured } : undefined
+      );
+      root.add(badge.root);
+      badge.setVisible(true);
+      this.coopPlayerBadges.set(actorId, badge);
+    });
+  }
+
+  private disposeCoopPlayerBadges(): void {
+    for (const badge of this.coopPlayerBadges.values()) {
+      badge.root.removeFromParent();
+      badge.dispose();
+    }
+    this.coopPlayerBadges.clear();
+  }
+
+  /** chef_3..chef_n for `players=3|4` (actors, sockets, visuals, dash, Story hands). */
+  private ensureCoopExtraChefSlots(): void {
+    const count = this.localCoopRouter?.playerCount ?? 2;
+    if (count <= 2 || !this.chefBundle) return;
+    for (const extra of EXTRA_COOP_CHEFS.slice(0, count - 2)) {
+      if (this.chefSlots.some((slot) => slot.actorId === extra.actorId)) continue;
+      const instance = this.assetStore.instantiateChef(extra.actorId, extra.color);
+      this.scene.add(instance.actorRoot);
+      const visual = new ChefVisual(
+        extra.actorId,
+        instance.actorRoot,
+        instance.rigRoot,
+        this.chefBundle.chefAnimations,
+        this.chefBundle.clipEvents,
+        this.dispatcher
+      );
+      this.chefSlots.push({
+        actorId: extra.actorId,
+        instance,
+        visual,
+        transform: { x: 0, z: 0, yawRad: 0, speedUnitsPerSec: 0, isMoving: false },
+        actions: this.createChefWorkActions(instance, visual)
+      });
+    }
+    this.engine.configureActors(this.chefSlots.map((slot) => slot.actorId));
+  }
+
   private prepareKitchenChefs(): void {
     this.ensureSecondChefSlot();
+    this.ensureCoopExtraChefSlots();
+    this.ensureCoopPlayerBadges();
     // Kitchen hands live in the kitchen controller; Story hands stay in the Story engine.
     this.sceneBuilder.syncOtherChefHeldVisuals([]);
     this.activateChefSlot('chef_1');
@@ -1290,6 +1397,73 @@ export class Story16PlayableApp {
       });
       this.kitchen34Controller?.setChefPose(slot.actorId, slot.transform.x, slot.transform.z, slot.transform.yawRad);
     }
+    // Co-op only: the kitchen runs every seated chef (sim hands, holds, wood). Solo keeps 2 chefs.
+    if (this.localCoopRouter) {
+      this.kitchen34Controller?.configureActorRoster(this.chefSlots.map((slot) => slot.actorId));
+    }
+    // Kitchen entry: extra chefs are placed fresh for this session.
+    this.kitchenPlacedExtraChefs.clear();
+    this.placeExtraKitchenChefs();
+  }
+
+  /** Whether a kitchen spot is free for a chef body (course walkability / colliders / other chefs). */
+  private isKitchenSpawnFree(x: number, z: number, self: ActorTransformXZ): boolean {
+    const r = 0.32;
+    const controller = this.kitchen34Controller;
+    if (!controller) return false;
+    if (this.isCourseLayoutCourseActive()) {
+      if (!controller.isCoursePositionWalkable(x, z)) return false;
+    } else if (
+      x < KITCHEN34_BOUNDS.boundsMinXZ[0] + r ||
+      x > KITCHEN34_BOUNDS.boundsMaxXZ[0] - r ||
+      z < KITCHEN34_BOUNDS.boundsMinXZ[1] + r ||
+      z > KITCHEN34_BOUNDS.boundsMaxXZ[1] - r
+    ) {
+      return false;
+    }
+    const boxes = [
+      ...(this.isCourseLayoutCourseActive() ? [] : KITCHEN34_BOUNDS.obstacles),
+      ...controller.getCourseObstacles()
+    ];
+    if (boxes.some((c) => x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r)) return false;
+    return this.chefSlots.every(
+      (other) => other.transform === self || Math.hypot(x - other.transform.x, z - other.transform.z) >= 0.75
+    );
+  }
+
+  /**
+   * chef_3 near chef_1 and chef_4 near chef_2 (alternating, so split kitchens get chefs on both
+   * sides), via a deterministic bounded search over walkable, collider-free spots. Dev spawn values.
+   */
+  private placeExtraKitchenChefs(): void {
+    const controller = this.kitchen34Controller;
+    if (!controller) return;
+    this.chefSlots.forEach((slot, index) => {
+      if (index < 2) return;
+      const anchor = this.chefSlots[index % 2]?.transform;
+      if (!anchor) return;
+      // Keep a chef already placed in this kitchen session if its spot is still free.
+      if (
+        this.kitchenPlacedExtraChefs.has(slot.actorId) &&
+        this.isKitchenSpawnFree(slot.transform.x, slot.transform.z, slot.transform)
+      ) {
+        return;
+      }
+      const spot = COOP_SPAWN_RING.find(([dx, dz]) =>
+        this.isKitchenSpawnFree(anchor.x + dx, anchor.z + dz, slot.transform)
+      );
+      if (!spot) return; // no free spot found: keep the previous position rather than spawn in the air
+      this.kitchenPlacedExtraChefs.add(slot.actorId);
+      slot.transform.x = anchor.x + spot[0];
+      slot.transform.z = anchor.z + spot[1];
+      slot.transform.yawRad = anchor.yawRad;
+      slot.transform.speedUnitsPerSec = 0;
+      slot.transform.isMoving = false;
+      slot.instance.actorRoot.visible = true;
+      slot.instance.actorRoot.position.set(slot.transform.x, 0, slot.transform.z);
+      slot.instance.actorRoot.rotation.set(0, slot.transform.yawRad, 0);
+      controller.setChefPose(slot.actorId, slot.transform.x, slot.transform.z, slot.transform.yawRad);
+    });
   }
 
   /** Points the active-chef fields at one slot; the previous chef idles in place. */
@@ -1686,12 +1860,14 @@ export class Story16PlayableApp {
   private placeInactiveStoryChefs(forceNearActive: boolean): void {
     const layout = this.engine.getActiveLayout();
     const r = 0.32;
-    const valid = (x: number, z: number): boolean =>
+    // Chefs already standing (the active one first, then each chef placed in slot order).
+    const placed: ActorTransformXZ[] = [this.chefTransform];
+    const valid = (x: number, z: number, self?: ActorTransformXZ): boolean =>
       x >= layout.boundsMinXZ[0] + r &&
       x <= layout.boundsMaxXZ[0] - r &&
       z >= layout.boundsMinXZ[1] + r &&
       z <= layout.boundsMaxXZ[1] - r &&
-      Math.hypot(x - this.chefTransform.x, z - this.chefTransform.z) >= 0.75 &&
+      placed.every((other) => other === self || Math.hypot(x - other.x, z - other.z) >= 0.75) &&
       !layout.colliders.some(
         (c) => x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r
       );
@@ -1700,12 +1876,16 @@ export class Story16PlayableApp {
     ];
     for (const slot of this.chefSlots) {
       if (slot.transform === this.chefTransform) continue;
-      if (forceNearActive || !valid(slot.transform.x, slot.transform.z)) {
-        const spot = offsets.find(([dx, dz]) => valid(this.chefTransform.x + dx, this.chefTransform.z + dz));
+      if (forceNearActive || !valid(slot.transform.x, slot.transform.z, slot.transform)) {
+        // Deterministic bounded search (development spawn: original 3–4 player spots unmeasured).
+        const spot =
+          offsets.find(([dx, dz]) => valid(this.chefTransform.x + dx, this.chefTransform.z + dz)) ??
+          COOP_SPAWN_RING.find(([dx, dz]) => valid(this.chefTransform.x + dx, this.chefTransform.z + dz));
         slot.transform.x = this.chefTransform.x + (spot?.[0] ?? 0.9);
         slot.transform.z = this.chefTransform.z + (spot?.[1] ?? 0);
         slot.transform.yawRad = this.chefTransform.yawRad;
       }
+      placed.push(slot.transform);
       slot.transform.speedUnitsPerSec = 0;
       slot.transform.isMoving = false;
       slot.instance.actorRoot.visible = true;
@@ -2922,7 +3102,13 @@ export class Story16PlayableApp {
     const menuPadCmds = this.gamepad?.drainCommands() ?? [];
     router.poll();
     const frame = router.takeFrame();
-    this.localCoopJoinOverlay?.render(router.getSlotStatus(), null);
+    const unsupportedSeats = router.slots.filter(
+      (slot) => !isKitchenActorSupported(controller, COOP_SLOT_ACTOR[slot])
+    );
+    this.localCoopJoinOverlay?.render(
+      router.getSlotStatus(),
+      unsupportedSeats.length > 0 ? `${unsupportedSeats.join('·')} 주방 조작 준비 중` : null
+    );
     if (!this.localCoopMovementPrepared) {
       this.localCoopMovementPrepared = true;
       if (this.chefSlots.find((s) => s.visual === this.chefVisual)?.actorId !== 'chef_1') {
@@ -2994,7 +3180,10 @@ export class Story16PlayableApp {
 
     const throwEnabled = this.isKitchenThrowEnabled();
     const cameraYawRad = this.cameraRig.getYawRad();
-    const players = frame.players.map((input) => ({ input, actorId: COOP_SLOT_ACTOR[input.slot] }));
+    // Seats whose chef the kitchen controller does not run yet stay still (no ghost actions).
+    const players = frame.players
+      .map((input) => ({ input, actorId: COOP_SLOT_ACTOR[input.slot] }))
+      .filter(({ actorId }) => isKitchenActorSupported(controller, actorId));
     const dashAllowed = roundPhase === null || roundPhase === 'PLAYING';
 
     // 1. Discrete actions, each in its own chef context (deterministic P1 → P2 order).
@@ -3037,6 +3226,13 @@ export class Story16PlayableApp {
           walkable
         )
       );
+    }
+    // Chefs the controller does not run yet idle in place (animation only, no actions or movement).
+    for (const slot of this.chefSlots) {
+      if (players.some((player) => player.actorId === slot.actorId) || simulationDt <= 0) continue;
+      slot.visual.setLocomotion(false, false, 1.0);
+      slot.visual.stepAndEvaluateEvents(simulationDt, () => {});
+      slot.visual.secondaryMotion.update(0, slot.transform.yawRad, simulationDt);
     }
     this.separateCoopChefs();
 
@@ -3311,6 +3507,7 @@ export class Story16PlayableApp {
     this.kitchen34Library?.dispose();
     this.kitchen34Library = null;
     this.sceneBuilder?.dispose();
+    this.disposeCoopPlayerBadges();
     // Every chef slot owns its ChefVisual; chef_1's is also `chefVisual` while active.
     for (const slot of this.chefSlots) {
       if (slot.visual !== this.chefVisual) slot.visual.dispose();

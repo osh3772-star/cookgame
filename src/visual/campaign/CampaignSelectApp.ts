@@ -8,6 +8,7 @@ import type { CampaignLevelProgress, CampaignStorage } from './campaign-progress
 import {
   readCampaignLaunchOptions,
   withCampaignLaunchOptions,
+  type CampaignInputLayout,
   type CampaignPlayerMode,
 } from './CoopLaunchOptions';
 
@@ -30,6 +31,11 @@ interface CatalogGroupSpec {
 interface CampaignFocusSnapshot {
   readonly navigationKey: string | null;
   readonly index: number;
+}
+
+interface CampaignGroupOpenSnapshot {
+  readonly key: string;
+  readonly open: boolean;
 }
 
 let nextCampaignRootId = 1;
@@ -66,6 +72,12 @@ function isSafeRelativeOrRootUrl(raw: string | null): raw is string {
     trimmed.startsWith('../') ||
     trimmed.startsWith('fixtures/')
   );
+}
+
+function isSafeInternalLaunchPath(raw: string | null): raw is string {
+  if (!isSafeRelativeOrRootUrl(raw)) return false;
+  const trimmed = raw.trim();
+  return !trimmed.startsWith('//') && !trimmed.includes('\\');
 }
 
 function formatPlayedTimestamp(isoTimestamp: string): string {
@@ -558,8 +570,12 @@ export class CampaignSelectApp {
   private rootEl: HTMLDivElement | null = null;
   private quality: CampaignQualityTier = 'low';
   private playerMode: CampaignPlayerMode = 'solo';
+  private inputLayout: CampaignInputLayout = 'keyboard_pad';
+  private initialSelectionRestored = false;
   private qualityButtons: HTMLButtonElement[] = [];
   private playerModeButtons: HTMLButtonElement[] = [];
+  private inputLayoutButtons: HTMLButtonElement[] = [];
+  private inputLayoutGroup: HTMLElement | null = null;
   private qualityStatusEl: HTMLElement | null = null;
   private launchAnchors: Array<{ anchor: HTMLAnchorElement; baseLaunchPath: string }> = [];
   private backLinks: Array<{ anchor: HTMLAnchorElement; baseHref: string }> = [];
@@ -570,6 +586,10 @@ export class CampaignSelectApp {
     readonly handler: () => void;
   }> = [];
   private readonly playerModeClickHandlers: Array<{
+    readonly button: HTMLButtonElement;
+    readonly handler: () => void;
+  }> = [];
+  private readonly inputLayoutClickHandlers: Array<{
     readonly button: HTMLButtonElement;
     readonly handler: () => void;
   }> = [];
@@ -655,6 +675,7 @@ export class CampaignSelectApp {
     );
     this.quality = launchOptions.quality;
     this.playerMode = launchOptions.playerMode;
+    this.inputLayout = launchOptions.inputLayout ?? 'keyboard_pad';
     const storage = options.storage !== undefined ? options.storage : resolveSafeBrowserStorage();
     this.store = new CampaignProgressStore(storage, options.storageKey);
   }
@@ -667,6 +688,7 @@ export class CampaignSelectApp {
       return;
     }
     const focusSnapshot = this.captureFocusSnapshot();
+    const groupOpenSnapshot = this.captureGroupOpenSnapshot();
     this.cleanupMount();
 
     const scopeKey = `campaign-select-${nextCampaignRootId++}`;
@@ -685,7 +707,13 @@ export class CampaignSelectApp {
     root.addEventListener('keydown', this.navigationKeydownHandler);
     this.setQuality(this.quality);
     this.setPlayerMode(this.playerMode);
+    this.setInputLayout(this.inputLayout);
+    this.restoreGroupOpenSnapshot(groupOpenSnapshot);
     this.restoreFocusSnapshot(focusSnapshot);
+    if (!this.initialSelectionRestored) {
+      this.initialSelectionRestored = true;
+      this.restoreInitialSelection();
+    }
   }
 
   /**
@@ -720,23 +748,49 @@ export class CampaignSelectApp {
   /** Applies a player mode to supported launch and return links without changing quality. */
   setPlayerMode(mode: CampaignPlayerMode): void {
     if (this.disposed) return;
-    this.playerMode = mode === 'coop' ? 'coop' : 'solo';
+    this.playerMode =
+      mode === 'coop' || mode === 'coop-3' || mode === 'coop-4' ? mode : 'solo';
     for (const button of this.playerModeButtons) {
       button.setAttribute(
         'aria-pressed',
         button.dataset.campaignPlayerMode === this.playerMode ? 'true' : 'false',
       );
     }
+    this.updateInputLayoutControls();
     for (const item of this.launchAnchors) {
       item.anchor.setAttribute('href', this.buildRoutedHref(item.baseLaunchPath));
     }
     this.updateBackLinks();
   }
 
+  /** Applies a cooperative input layout without changing the selected quality or player count. */
+  setInputLayout(layout: CampaignInputLayout): void {
+    if (this.disposed) return;
+    this.inputLayout = layout === 'pad_pad' ? 'pad_pad' : 'keyboard_pad';
+    this.updateInputLayoutControls();
+    for (const item of this.launchAnchors) {
+      item.anchor.setAttribute('href', this.buildRoutedHref(item.baseLaunchPath));
+    }
+    this.updateBackLinks();
+  }
+
+  private updateInputLayoutControls(): void {
+    const enabled = this.playerMode !== 'solo';
+    this.inputLayoutGroup?.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+    for (const button of this.inputLayoutButtons) {
+      button.disabled = !enabled;
+      button.setAttribute(
+        'aria-pressed',
+        button.dataset.campaignInputLayout === this.inputLayout ? 'true' : 'false',
+      );
+    }
+  }
+
   private buildRoutedHref(baseHref: string): string {
     return withCampaignLaunchOptions(baseHref, {
       quality: this.quality,
       playerMode: this.playerMode,
+      inputLayout: this.inputLayout,
     });
   }
 
@@ -764,10 +818,16 @@ export class CampaignSelectApp {
     for (const { button, handler } of this.playerModeClickHandlers) {
       button.removeEventListener('click', handler);
     }
+    for (const { button, handler } of this.inputLayoutClickHandlers) {
+      button.removeEventListener('click', handler);
+    }
     this.qualityClickHandlers.length = 0;
     this.playerModeClickHandlers.length = 0;
+    this.inputLayoutClickHandlers.length = 0;
     this.qualityButtons = [];
     this.playerModeButtons = [];
+    this.inputLayoutButtons = [];
+    this.inputLayoutGroup = null;
     this.qualityStatusEl = null;
     this.launchAnchors = [];
     this.backLinks = [];
@@ -841,6 +901,78 @@ export class CampaignSelectApp {
     target.focus();
   }
 
+  private captureGroupOpenSnapshot(): readonly CampaignGroupOpenSnapshot[] | null {
+    if (!this.rootEl) return null;
+    return Array.from(
+      this.rootEl.querySelectorAll<HTMLDetailsElement>('details[data-campaign-group]'),
+      (details) => ({
+        key: details.dataset.campaignGroup ?? '',
+        open: details.open,
+      }),
+    );
+  }
+
+  private restoreGroupOpenSnapshot(snapshot: readonly CampaignGroupOpenSnapshot[] | null): void {
+    if (!snapshot || !this.rootEl) return;
+    const openByGroup = new Map<string, boolean>();
+    for (const { key, open } of snapshot) openByGroup.set(key, open);
+    for (const details of this.rootEl.querySelectorAll<HTMLDetailsElement>(
+      'details[data-campaign-group]',
+    )) {
+      const key = details.dataset.campaignGroup;
+      if (key && openByGroup.has(key)) details.open = openByGroup.get(key) ?? false;
+    }
+  }
+
+  private restoreInitialSelection(): void {
+    const search = this.container.ownerDocument.defaultView?.location.search ?? '';
+    const requestedLevelId = new URLSearchParams(search).get('level');
+    let entry = requestedLevelId ? this.getLaunchableEntry(requestedLevelId) : null;
+    if (!entry) entry = this.getMostRecentLaunchableEntry();
+    if (!entry || !this.rootEl) return;
+    const selectedEntry = entry;
+
+    const item = Array.from(this.rootEl.querySelectorAll<HTMLElement>('[data-level-id]')).find(
+      (candidate) => candidate.dataset.levelId === selectedEntry.id,
+    );
+    const link = item?.querySelector<HTMLAnchorElement>('a[href]');
+    const group = link?.closest<HTMLDetailsElement>('details[data-campaign-group]');
+    if (!link || !group || !isSafeInternalLaunchPath(selectedEntry.launchPath)) return;
+    group.open = true;
+    link.focus();
+  }
+
+  private getLaunchableEntry(levelId: string): CampaignLevelEntry | null {
+    const listedEntry = this.levels.find((entry) => entry.id === levelId);
+    const entry = this.lookupLevel(levelId);
+    if (
+      !listedEntry ||
+      !entry ||
+      listedEntry.id !== entry.id ||
+      (listedEntry.implementation !== 'available' && listedEntry.implementation !== 'candidate') ||
+      !isSafeInternalLaunchPath(listedEntry.launchPath) ||
+      (entry.implementation !== 'available' && entry.implementation !== 'candidate') ||
+      !isSafeInternalLaunchPath(entry.launchPath)
+    ) {
+      return null;
+    }
+    return listedEntry;
+  }
+
+  private getMostRecentLaunchableEntry(): CampaignLevelEntry | null {
+    let mostRecentEntry: CampaignLevelEntry | null = null;
+    let mostRecentTime = Number.NEGATIVE_INFINITY;
+    for (const progress of this.store.getAll()) {
+      const playedAt = Date.parse(progress.lastPlayedAt);
+      if (!Number.isFinite(playedAt) || playedAt <= mostRecentTime) continue;
+      const entry = this.getLaunchableEntry(progress.levelId);
+      if (!entry) continue;
+      mostRecentEntry = entry;
+      mostRecentTime = playedAt;
+    }
+    return mostRecentEntry;
+  }
+
   private buildHeader(): HTMLElement {
     const header = createEl('header', 'campaign-header');
     const inner = createEl('div', 'campaign-header-inner');
@@ -852,7 +984,7 @@ export class CampaignSelectApp {
     );
 
     const nav = createEl('nav', 'campaign-nav-actions');
-    nav.setAttribute('aria-label', '캠페인 탐색, 품질 및 플레이 인원 선택');
+    nav.setAttribute('aria-label', '캠페인 탐색, 품질, 플레이 인원 및 협동 입력 방식 선택');
 
     const backLink = createEl('a', 'campaign-back-link', '시작 화면으로 돌아가기');
     backLink.setAttribute('href', '../../prototype.html');
@@ -891,7 +1023,7 @@ export class CampaignSelectApp {
     playerModeGroup.setAttribute('role', 'group');
     playerModeGroup.setAttribute(
       'aria-label',
-      '플레이 인원 선택. 최대 2명, 키보드와 게임패드 또는 게임패드 2개 지원',
+      '플레이 인원 선택. 최대 4명, 키보드와 나머지 인원만큼의 게임패드 또는 인원수만큼의 게임패드 지원',
     );
     playerModeGroup.appendChild(createEl('span', 'campaign-quality-label', '인원'));
     const soloButton = createEl('button', 'campaign-quality-btn', '1인');
@@ -904,6 +1036,16 @@ export class CampaignSelectApp {
     coopButton.dataset.campaignPlayerMode = 'coop';
     coopButton.dataset.campaignNavigationKey = 'player-mode-coop';
     coopButton.setAttribute('aria-pressed', this.playerMode === 'coop' ? 'true' : 'false');
+    const coopThreeButton = createEl('button', 'campaign-quality-btn', '3인 협동');
+    coopThreeButton.type = 'button';
+    coopThreeButton.dataset.campaignPlayerMode = 'coop-3';
+    coopThreeButton.dataset.campaignNavigationKey = 'player-mode-coop-3';
+    coopThreeButton.setAttribute('aria-pressed', this.playerMode === 'coop-3' ? 'true' : 'false');
+    const coopFourButton = createEl('button', 'campaign-quality-btn', '4인 협동');
+    coopFourButton.type = 'button';
+    coopFourButton.dataset.campaignPlayerMode = 'coop-4';
+    coopFourButton.dataset.campaignNavigationKey = 'player-mode-coop-4';
+    coopFourButton.setAttribute('aria-pressed', this.playerMode === 'coop-4' ? 'true' : 'false');
     const bindPlayerMode = (button: HTMLButtonElement, mode: CampaignPlayerMode): void => {
       const handler = () => this.setPlayerMode(mode);
       button.addEventListener('click', handler);
@@ -912,13 +1054,61 @@ export class CampaignSelectApp {
     };
     bindPlayerMode(soloButton, 'solo');
     bindPlayerMode(coopButton, 'coop');
+    bindPlayerMode(coopThreeButton, 'coop-3');
+    bindPlayerMode(coopFourButton, 'coop-4');
     const playerModeHelp = createEl(
       'span',
       'campaign-quality-label',
-      '최대 2명 · 키보드+게임패드 또는 게임패드 2개',
+      '최대 4명 · 키보드+나머지 인원 게임패드 또는 인원수만큼 게임패드',
     );
-    playerModeGroup.append(soloButton, coopButton);
-    nav.append(backLink, qualityGroup, playerModeGroup, playerModeHelp);
+    playerModeGroup.append(soloButton, coopButton, coopThreeButton, coopFourButton);
+
+    const inputLayoutGroup = createEl('div', 'campaign-quality-group');
+    inputLayoutGroup.setAttribute('role', 'group');
+    inputLayoutGroup.setAttribute('aria-label', '협동 입력 방식 선택');
+    inputLayoutGroup.setAttribute('aria-disabled', this.playerMode === 'solo' ? 'true' : 'false');
+    this.inputLayoutGroup = inputLayoutGroup;
+    inputLayoutGroup.appendChild(createEl('span', 'campaign-quality-label', '입력 방식'));
+    const keyboardPadButton = createEl('button', 'campaign-quality-btn', '키보드 + 패드');
+    keyboardPadButton.type = 'button';
+    keyboardPadButton.disabled = this.playerMode === 'solo';
+    keyboardPadButton.dataset.campaignInputLayout = 'keyboard_pad';
+    keyboardPadButton.dataset.campaignNavigationKey = 'input-layout-keyboard-pad';
+    keyboardPadButton.setAttribute(
+      'aria-pressed',
+      this.inputLayout === 'keyboard_pad' ? 'true' : 'false',
+    );
+    const padOnlyButton = createEl('button', 'campaign-quality-btn', '게임패드만');
+    padOnlyButton.type = 'button';
+    padOnlyButton.disabled = this.playerMode === 'solo';
+    padOnlyButton.dataset.campaignInputLayout = 'pad_pad';
+    padOnlyButton.dataset.campaignNavigationKey = 'input-layout-pad-pad';
+    padOnlyButton.setAttribute('aria-pressed', this.inputLayout === 'pad_pad' ? 'true' : 'false');
+    const bindInputLayout = (
+      button: HTMLButtonElement,
+      layout: CampaignInputLayout,
+    ): void => {
+      const handler = () => this.setInputLayout(layout);
+      button.addEventListener('click', handler);
+      this.inputLayoutButtons.push(button);
+      this.inputLayoutClickHandlers.push({ button, handler });
+    };
+    bindInputLayout(keyboardPadButton, 'keyboard_pad');
+    bindInputLayout(padOnlyButton, 'pad_pad');
+    inputLayoutGroup.append(keyboardPadButton, padOnlyButton);
+    const inputLayoutHelp = createEl(
+      'span',
+      'campaign-quality-label',
+      '키보드+패드: P1 키보드와 나머지 인원 수 패드 · 게임패드만: P1 포함 인원수만큼 패드',
+    );
+    nav.append(
+      backLink,
+      qualityGroup,
+      playerModeGroup,
+      playerModeHelp,
+      inputLayoutGroup,
+      inputLayoutHelp,
+    );
     inner.append(brandWrap, nav);
     header.appendChild(inner);
     return header;

@@ -2,13 +2,17 @@ import type { LocalCoopLayout, LocalCoopSlotStatus } from './LocalCoopInputRoute
 
 /**
  * Minimal local co-op join/status strip: which device drives P1/P2 and how to join.
- * Only the two supported slots are shown (no 3–4 player or network placeholders).
+ * Only the requested seats (2–4) are shown; no network or unrequested placeholders.
  */
 export class LocalCoopJoinOverlay {
   private readonly root: HTMLDivElement;
   private lastText = '';
 
-  constructor(container: HTMLElement, private readonly layout: LocalCoopLayout) {
+  constructor(
+    container: HTMLElement,
+    private readonly layout: LocalCoopLayout,
+    private readonly playerCount: number = 2
+  ) {
     this.root = document.createElement('div');
     this.root.id = 'local-coop-status';
     this.root.setAttribute('role', 'status');
@@ -25,12 +29,12 @@ export class LocalCoopJoinOverlay {
   public render(slots: readonly LocalCoopSlotStatus[], note: string | null): void {
     const parts = slots.map((s) => {
       if (!s.device) {
-        return `${s.slot}: ${this.layout === 'pad_pad' || s.slot === 'P2' ? '게임패드 연결 후 아무 버튼' : '대기'}`;
+        return `${s.slot}: ${this.layout === 'pad_pad' || s.slot !== 'P1' ? '게임패드 연결 후 아무 버튼' : '대기'}`;
       }
       if (s.device.kind === 'keyboard') return `${s.slot}: 키보드`;
       return `${s.slot}: 패드 ${s.device.index + 1}${s.connected ? '' : ' (연결 끊김 — 다시 연결하면 복귀)'}`;
     });
-    const text = `2인 협동 · ${parts.join(' · ')}${note ? ` · ${note}` : ''}`;
+    const text = `${this.playerCount}인 협동 · ${parts.join(' · ')}${note ? ` · ${note}` : ''}`;
     if (text !== this.lastText) {
       this.lastText = text;
       this.root.textContent = text;

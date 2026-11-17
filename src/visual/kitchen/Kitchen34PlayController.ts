@@ -865,6 +865,11 @@ function resolveOperationForStationAndContainer(
 export class Kitchen34PlayController {
   /** Two chefs share the kitchen; inputs act for the active one (switched with V by the host). */
   public static readonly CHEF_IDS: readonly [string, string] = ['chef_1', 'chef_2'];
+  /**
+   * Chefs this kitchen runs. Solo/default: the two `CHEF_IDS` (V switch). Local co-op 3–4 players
+   * sets chef_1..chef_n via `configureActorRoster`; no hidden actors exist otherwise.
+   */
+  private actorRoster: readonly string[] = Kitchen34PlayController.CHEF_IDS;
   private activeActorId: string = Kitchen34PlayController.CHEF_IDS[0];
   /**
    * Local co-op: chef an action is executed for (`*For` APIs). Unlike `setActiveActor` it never
@@ -1125,7 +1130,7 @@ export class Kitchen34PlayController {
     this.extinguisher.reset('course_changed');
     this.latchBellowsInput();
     this.simulation = new KitchenSimulation(policy);
-    for (const chefId of Kitchen34PlayController.CHEF_IDS) this.simulation.addActor(chefId);
+    for (const chefId of this.actorRoster) this.simulation.addActor(chefId);
     this.crateIngredientMap.clear();
     this.extinguishedContainerIds.clear();
     this.extinguishSprayTimers.clear();
@@ -2805,7 +2810,7 @@ export class Kitchen34PlayController {
     this.sceneView.setStory14BeltTravel(travel);
 
     const inputPoses: FloorConveyorChefPose[] = [];
-    for (const chefId of Kitchen34PlayController.CHEF_IDS) {
+    for (const chefId of this.actorRoster) {
       const recorded = this.chefPoses.get(chefId);
       if (recorded && Number.isFinite(recorded.x) && Number.isFinite(recorded.z)) {
         inputPoses.push({ actorId: chefId, x: recorded.x, z: recorded.z, yaw: recorded.yaw });
@@ -3062,7 +3067,7 @@ export class Kitchen34PlayController {
     activeZ: number
   ): FlightChefTarget[] {
     const targets: FlightChefTarget[] = [];
-    for (const chefId of Kitchen34PlayController.CHEF_IDS) {
+    for (const chefId of this.actorRoster) {
       const pose =
         chefId === this.actorId && Number.isFinite(activeX) && Number.isFinite(activeZ)
           ? { x: activeX, z: activeZ }
@@ -3874,7 +3879,7 @@ export class Kitchen34PlayController {
 
   /** Switches which chef receives input. Each chef keeps its own hand, wood and pose. */
   public setActiveActor(actorId: string): boolean {
-    if (!Kitchen34PlayController.CHEF_IDS.includes(actorId)) return false;
+    if (!this.actorRoster.includes(actorId)) return false;
     if (actorId === this.activeActorId) return true;
     this.interruptToolWork('chef_switched');
     this.activeActorId = actorId;
@@ -3901,7 +3906,7 @@ export class Kitchen34PlayController {
 
   /** Pause / course / mode change / dispose: every chef's current hold session is latched. */
   private latchBellowsInput(): void {
-    for (const id of Kitchen34PlayController.CHEF_IDS) {
+    for (const id of this.actorRoster) {
       const hold = this.workHoldOf(id);
       hold.latchedSessionId = hold.sessionId;
       hold.held = false;
@@ -3931,7 +3936,38 @@ export class Kitchen34PlayController {
   }
 
   private isKnownChef(actorId: string): boolean {
-    return Kitchen34PlayController.CHEF_IDS.includes(actorId);
+    return this.actorRoster.includes(actorId);
+  }
+
+  /** Chefs this kitchen currently runs (hands, holds, wood, conveyor/flight/rider poses). */
+  public getActorRoster(): readonly string[] {
+    return this.actorRoster;
+  }
+
+  /**
+   * Local co-op: sets the kitchen's chefs (chef_1..chef_n). New chefs get an empty hand, hold
+   * record and wood supply; chefs already present keep their state. Dropped chefs' work is ended
+   * and they stop being targets, but items in their hands are left to the simulation (the host only
+   * adds chefs within a session). Solo never calls this and keeps the two-chef switch.
+   */
+  public configureActorRoster(actorIds: readonly string[]): void {
+    const next = [...new Set(actorIds.filter((id) => typeof id === 'string' && id.length > 0))];
+    if (next.length === 0) return;
+    for (const id of this.actorRoster) {
+      if (next.includes(id)) continue;
+      if (this.bellowsHolderActorId === id) {
+        this.bellows.end(this.runtimeSec, 'tool_changed');
+        this.bellowsHolderActorId = null;
+      }
+      this.chefPoses.delete(id);
+    }
+    this.actorRoster = next;
+    for (const id of next) {
+      this.simulation?.addActor(id);
+      this.workHoldOf(id);
+      if (!this.woodSupplies.has(id)) this.woodSupplies.set(id, new KitchenWoodSupply());
+    }
+    if (!next.includes(this.activeActorId)) this.activeActorId = next[0];
   }
 
   /** Local co-op: Space for one chef (own hand, target, tools). */
@@ -4040,7 +4076,7 @@ export class Kitchen34PlayController {
       this.bellows.getState().active
     );
     const carrySockets = new Map<string, THREE.Object3D>();
-    for (const chefId of Kitchen34PlayController.CHEF_IDS) {
+    for (const chefId of this.actorRoster) {
       const socket = chefId === this.actorId ? carrySocket ?? this.chefSockets.get(chefId)?.carry : this.chefSockets.get(chefId)?.carry;
       if (socket) carrySockets.set(chefId, socket);
       this.sceneView.syncWoodCarryVisual(
