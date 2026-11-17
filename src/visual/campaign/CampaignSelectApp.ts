@@ -339,6 +339,10 @@ const CAMPAIGN_STYLES = `
     background: #dcfce7;
     color: #166534;
   }
+  .campaign-badge-candidate {
+    background: #fef3c7;
+    color: #92400e;
+  }
   .campaign-badge-planned {
     background: #ebe4d7;
     color: #5c4e43;
@@ -483,6 +487,10 @@ const CAMPAIGN_STYLES = `
   .campaign-level-item.is-available {
     border: 2px solid #2b6cb0;
     background: #f4f9ff;
+  }
+  .campaign-level-item.is-candidate {
+    border: 2px solid #d97706;
+    background: #fffbeb;
   }
   .campaign-level-title {
     margin: 4px 0 2px;
@@ -726,7 +734,10 @@ export class CampaignSelectApp {
     const availableCount = this.levels.filter(
       (entry) => entry.implementation === 'available' && isSafeRelativeOrRootUrl(entry.launchPath),
     ).length;
-    const plannedCount = this.levels.length - availableCount;
+    const candidateCount = this.levels.filter(
+      (entry) => entry.implementation === 'candidate' && isSafeRelativeOrRootUrl(entry.launchPath),
+    ).length;
+    const plannedCount = this.levels.filter((entry) => entry.implementation === 'planned').length;
 
     const section = createEl('section', 'campaign-hero');
     section.setAttribute('aria-labelledby', 'campaign-hero-heading');
@@ -737,7 +748,7 @@ export class CampaignSelectApp {
     const desc = createEl(
       'p',
       'campaign-hero-desc',
-      `본편 캠페인 총 ${this.levels.length}개(튜토리얼 1 · 스토리 36 · Kevin 8) 구조를 한눈에 확인합니다. 현재 실행 가능한 스테이지는 ${availableCount}개이며, 나머지 ${plannedCount}개는 제작 예정입니다.`,
+      `본편 캠페인 총 ${this.levels.length}개(튜토리얼 1 · 스토리 36 · Kevin 8) 구조를 한눈에 확인합니다. 현재 실행 가능한 스테이지는 ${availableCount}개이며, 제작 중 미리 플레이 후보 ${candidateCount}개와 제작 예정 ${plannedCount}개입니다.`,
     );
 
     const devNote = createEl(
@@ -906,9 +917,13 @@ export class CampaignSelectApp {
     const availableInGroup = groupSpec.entries.filter(
       (entry) => entry.implementation === 'available' && isSafeRelativeOrRootUrl(entry.launchPath),
     ).length;
+    const candidateInGroup = groupSpec.entries.filter(
+      (entry) => entry.implementation === 'candidate' && isSafeRelativeOrRootUrl(entry.launchPath),
+    ).length;
+    const plannedInGroup = groupSpec.entries.filter((entry) => entry.implementation === 'planned').length;
 
     const summary = createEl('summary', 'campaign-group-summary');
-    summary.textContent = `${groupSpec.heading} · 실행 가능 ${availableInGroup} / 제작 예정 ${groupSpec.entries.length - availableInGroup}`;
+    summary.textContent = `${groupSpec.heading} · 실행 가능 ${availableInGroup} / 제작 중 미리 플레이 ${candidateInGroup} / 제작 예정 ${plannedInGroup}`;
     details.appendChild(summary);
 
     const list = createEl('ul', 'campaign-level-list');
@@ -920,8 +935,15 @@ export class CampaignSelectApp {
   }
 
   private buildLevelItem(entry: CampaignLevelEntry): HTMLLIElement {
-    const canLaunch = entry.implementation === 'available' && isSafeRelativeOrRootUrl(entry.launchPath);
-    const item = createEl('li', `campaign-level-item${canLaunch ? ' is-available' : ''}`);
+    const candidateCanLaunch =
+      entry.implementation === 'candidate' && isSafeRelativeOrRootUrl(entry.launchPath);
+    const canLaunch =
+      (entry.implementation === 'available' || candidateCanLaunch) &&
+      isSafeRelativeOrRootUrl(entry.launchPath);
+    const item = createEl(
+      'li',
+      `campaign-level-item${candidateCanLaunch ? ' is-candidate' : canLaunch ? ' is-available' : ''}`,
+    );
     item.dataset.levelId = entry.id;
 
     const top = createEl('div');
@@ -929,8 +951,14 @@ export class CampaignSelectApp {
     badges.appendChild(
       createEl(
         'span',
-        `campaign-badge ${canLaunch ? 'campaign-badge-available' : 'campaign-badge-planned'}`,
-        canLaunch ? '실행 가능 (개발 중 경로)' : '제작 예정',
+        `campaign-badge ${
+          candidateCanLaunch
+            ? 'campaign-badge-candidate'
+            : canLaunch
+              ? 'campaign-badge-available'
+              : 'campaign-badge-planned'
+        }`,
+        candidateCanLaunch ? '제작 중 · 미리 플레이' : canLaunch ? '실행 가능 (개발 중 경로)' : '제작 예정',
       ),
     );
 
@@ -945,7 +973,13 @@ export class CampaignSelectApp {
 
     const actions = createEl('div');
     if (canLaunch && entry.launchPath) {
-      actions.appendChild(this.createLaunchLink(entry.launchPath, '플레이 시작', 'campaign-small-launch'));
+      actions.appendChild(
+        this.createLaunchLink(
+          entry.launchPath,
+          candidateCanLaunch ? '미리 플레이' : '플레이 시작',
+          'campaign-small-launch',
+        ),
+      );
     } else {
       actions.appendChild(this.createPlannedButton());
     }

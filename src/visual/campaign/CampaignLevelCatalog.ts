@@ -5,12 +5,14 @@ export interface CampaignLevelEntry {
   readonly world: number | null;
   readonly number: number;
   readonly title: string;
-  readonly implementation: 'available' | 'planned';
+  readonly implementation: 'available' | 'candidate' | 'planned';
   readonly launchPath: string | null;
 }
 
 function storyEntry(world: number, number: number): CampaignLevelEntry {
   const id = `story-${world}-${number}`;
+  const isStory15 = world === 1 && number === 5;
+  const isStory16 = world === 1 && number === 6;
   return {
     id,
     campaign: 'base',
@@ -18,8 +20,12 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
     world,
     number,
     title: `스토리 ${world}-${number}`,
-    implementation: world === 1 && number === 6 ? 'available' : 'planned',
-    launchPath: world === 1 && number === 6 ? '/fixtures/web/story-1-6/?quality=low' : null,
+    implementation: isStory16 ? 'available' : isStory15 ? 'candidate' : 'planned',
+    launchPath: isStory16
+      ? '/fixtures/web/story-1-6/?quality=low'
+      : isStory15
+        ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_5_pasta&quality=low'
+        : null,
   };
 }
 
