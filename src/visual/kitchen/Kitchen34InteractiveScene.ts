@@ -105,6 +105,17 @@ import {
   STORY24_STATION_MODEL_TARGET_XZ_DEV
 } from '../levels/Story24KitchenCourse';
 import { Story24MineVisual } from '../levels/Story24MineVisual';
+import { STORY25_CART_CELL_STATIONS_HOME, STORY25_STATIONS } from '../levels/Story25KitchenCourse';
+import {
+  STORY25_EXTINGUISHER_STAND_ID,
+  STORY25_STATION_MODEL_TARGET_XZ_DEV
+} from '../levels/Story25KitchenLayout';
+import { Story25MineVisual } from '../levels/Story25MineVisual';
+import {
+  isStory25LeftCartStation,
+  story25RowCenterX,
+  story25RowShiftX
+} from '../levels/Story25RailCart';
 import type { WoodCarryItem } from './KitchenWoodSupply';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import type { KitchenExtinguisherSnapshot } from './KitchenExtinguisherState';
@@ -745,6 +756,12 @@ export class Kitchen34InteractiveScene {
   private readonly story24CourseGroup = new THREE.Group();
   private story24CourseActive = false;
   private story24Visual: Story24MineVisual | null = null;
+  private readonly story25CourseGroup = new THREE.Group();
+  private story25CourseActive = false;
+  private story25Visual: Story25MineVisual | null = null;
+  /** Cart row cell stations (home world coords as children), shifted along X by the row offset. */
+  private readonly story25LeftCartGroup = new THREE.Group();
+  private readonly story25RightCartGroup = new THREE.Group();
   private extinguisherObj: THREE.Object3D | null = null;
   private extinguisherNozzle: THREE.Object3D | null = null;
   private extinguisherRestAnchor: THREE.Group | null = null;
@@ -790,6 +807,7 @@ export class Kitchen34InteractiveScene {
     this.story22CourseGroup.name = 'Kitchen34Story22SkyPastaCourse';
     this.story23CourseGroup.name = 'Kitchen34Story23ShuttlePastaCourse';
     this.story24CourseGroup.name = 'Kitchen34Story24MineBurritoCourse';
+    this.story25CourseGroup.name = 'Kitchen34Story25MineCrossCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -820,6 +838,7 @@ export class Kitchen34InteractiveScene {
       this.story22CourseGroup,
       this.story23CourseGroup,
       this.story24CourseGroup,
+      this.story25CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1316,6 +1335,7 @@ export class Kitchen34InteractiveScene {
     if (this.story22CourseActive) this.buildStory22Layout();
     if (this.story23CourseActive) this.buildStory23Layout();
     if (this.story24CourseActive) this.buildStory24Layout();
+    if (this.story25CourseActive) this.buildStory25Layout();
   }
 
   public syncApplianceLoops(
@@ -1388,7 +1408,8 @@ export class Kitchen34InteractiveScene {
       this.story21CourseActive ||
       this.story22CourseActive ||
       this.story23CourseActive ||
-      this.story24CourseActive;
+      this.story24CourseActive ||
+      this.story25CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1401,7 +1422,8 @@ export class Kitchen34InteractiveScene {
       !this.story21CourseActive &&
       !this.story22CourseActive &&
       !this.story23CourseActive &&
-      !this.story24CourseActive;
+      !this.story24CourseActive &&
+      !this.story25CourseActive;
   }
 
   /**
@@ -1687,7 +1709,8 @@ export class Kitchen34InteractiveScene {
       this.story21CourseActive ||
       this.story22CourseActive ||
       this.story23CourseActive ||
-      this.story24CourseActive
+      this.story24CourseActive ||
+      this.story25CourseActive
     );
   }
 
@@ -2111,6 +2134,86 @@ export class Kitchen34InteractiveScene {
       this.disposeObject(child);
       this.story22CourseGroup.remove(child);
     }
+  }
+
+  /** Story 2-5: two fixed mine kitchens, world-coordinate stations and extinguisher stand. */
+  public setStory25CourseActive(active: boolean): void {
+    if (active === this.story25CourseActive && (!active || this.story25Visual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story25CourseActive = active;
+    if (active) this.buildStory25Layout();
+    else this.teardownStory25Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  /** Atmosphere from the simulation runtime clock only (no own RAF/timer). */
+  public setStory25AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.story25Visual?.setAtmosphereTime(simulationSeconds);
+  }
+
+  /**
+   * Cart rows: the cell station groups and the visual carts take the same train offset (X only,
+   * no rotation). Offstage cells stay mounted; they are simply beyond the kitchen walls.
+   */
+  public setStory25CartTrainOffset(trainOffsetX: number): void {
+    if (!Number.isFinite(trainOffsetX)) return;
+    this.story25LeftCartGroup.position.set(story25RowShiftX('left', trainOffsetX), 0, 0);
+    this.story25RightCartGroup.position.set(story25RowShiftX('right', trainOffsetX), 0, 0);
+    this.story25Visual?.setCartRowsX(
+      story25RowCenterX('left', trainOffsetX),
+      story25RowCenterX('right', trainOffsetX)
+    );
+  }
+
+  private buildStory25Layout(): void {
+    this.teardownStory25Layout();
+    const visual = new Story25MineVisual(story25RowCenterX('left', 0), story25RowCenterX('right', 0));
+    this.story25CourseGroup.add(visual.root);
+    this.story25Visual = visual;
+    this.story25LeftCartGroup.name = 'Kitchen34Story25LeftCartCells';
+    this.story25RightCartGroup.name = 'Kitchen34Story25RightCartCells';
+    this.story25LeftCartGroup.position.set(story25RowShiftX('left', 0), 0, 0);
+    this.story25RightCartGroup.position.set(story25RowShiftX('right', 0), 0, 0);
+    this.story25CourseGroup.add(this.story25LeftCartGroup, this.story25RightCartGroup);
+    this.mountStaticCourseStations(this.story25CourseGroup, STORY25_STATIONS, STORY25_STATION_MODEL_TARGET_XZ_DEV);
+    this.mountStaticCourseStations(
+      this.story25LeftCartGroup,
+      STORY25_CART_CELL_STATIONS_HOME.filter((st) => isStory25LeftCartStation(st.stationId)),
+      STORY25_STATION_MODEL_TARGET_XZ_DEV
+    );
+    this.mountStaticCourseStations(
+      this.story25RightCartGroup,
+      STORY25_CART_CELL_STATIONS_HOME.filter((st) => !isStory25LeftCartStation(st.stationId)),
+      STORY25_STATION_MODEL_TARGET_XZ_DEV
+    );
+    const stand = STORY25_STATIONS.find((st) => st.stationId === STORY25_EXTINGUISHER_STAND_ID);
+    if (stand) this.mountCourseExtinguisher(this.story25CourseGroup, [stand.position[0], stand.position[2]]);
+  }
+
+  private teardownStory25Layout(): void {
+    if (!this.isExtinguisherCourseActive()) {
+      this.releaseExtinguisherVisual();
+    }
+    if (this.story25Visual) {
+      // The visual owns its geometry/material and detaches its own root.
+      this.story25Visual.dispose();
+      this.story25Visual = null;
+    }
+    for (const [group, left] of [
+      [this.story25LeftCartGroup, true],
+      [this.story25RightCartGroup, false]
+    ] as const) {
+      this.unmountStaticCourseStations(
+        group,
+        STORY25_CART_CELL_STATIONS_HOME.filter((st) => isStory25LeftCartStation(st.stationId) === left)
+      );
+      group.removeFromParent();
+      group.position.set(0, 0, 0);
+    }
+    this.unmountStaticCourseStations(this.story25CourseGroup, STORY25_STATIONS);
   }
 
   /** Story 2-4: fixed mine ledges + bridge, world-coordinate stations and extinguisher stand. */
@@ -3222,6 +3325,8 @@ export class Kitchen34InteractiveScene {
     this.story23CourseActive = false;
     this.teardownStory24Layout();
     this.story24CourseActive = false;
+    this.teardownStory25Layout();
+    this.story25CourseActive = false;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();

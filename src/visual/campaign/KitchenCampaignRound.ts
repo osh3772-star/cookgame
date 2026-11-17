@@ -52,6 +52,8 @@ export const STORY22_DURATION_SECONDS_DEV = 210;
 export const STORY23_DURATION_SECONDS_DEV = 210;
 // Footage shows 04:00 at 00:12; the exact start condition is not established.
 export const STORY24_DURATION_SECONDS_DEV = 240;
+// Footage shows 03:30 at READY; the exact start condition is not established.
+export const STORY25_DURATION_SECONDS_DEV = 210;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -115,6 +117,14 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-2-4',
       title: '스토리 2-4 · 광산 부리토 주방',
       durationSeconds: STORY24_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_2_5_mine_burrito') {
+    return new KitchenCampaignRound({
+      levelId: 'story-2-5',
+      title: '스토리 2-5 · 광산 교차 주방',
+      durationSeconds: STORY25_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

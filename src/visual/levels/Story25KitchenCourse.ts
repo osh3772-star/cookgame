@@ -82,7 +82,7 @@ export const STORY25_COURSE_METADATA = {
   viewBounds: STORY25_VIEW_BOUNDS_DEV,
   stationTargetModelXZDev: STORY25_STATION_MODEL_TARGET_XZ_DEV,
   doubleSpanModelsDev: STORY25_DOUBLE_SPAN_MODELS_DEV,
-  walkabilityStatus: 'deferred_pending_aside_center_bridge_observation',
+  walkabilityStatus: 'fixed_center_plank_dev',
   spawnNote:
     'Indices 0,1 match READY upper-left & lower-right chef starts; indices 2,3 are authored _DEV per-kitchen placeholders.'
 } as const;
@@ -144,7 +144,7 @@ export const STORY25_STATIONS: readonly Kitchen34StationPlacement[] = [
 
   // Left kitchen outer west wall (`x = -5.25`, facing east `+X`: 2-tile sink/drainer + junction/wall + extinguisher + SW wall/corner)
   createStation('s25_sink', '싱크대·건조대 (C 설거지)', 'sink', 'sink', -5.25, -1.4, Math.PI / 2),
-  createStation('s25_left_west_1', '서측 상단 연결 작업대', 'counter', 'counter', -5.25, -0.35, Math.PI / 2),
+  // (-5.25, -0.35) is the track opening the left cart row slides through (final observation).
   createStation('s25_left_west_2', '서측 중단 연결 작업대', 'counter', 'counter', -5.25, 0.35, Math.PI / 2),
   createStation(
     STORY25_EXTINGUISHER_STAND_ID,
@@ -158,19 +158,8 @@ export const STORY25_STATIONS: readonly Kitchen34StationPlacement[] = [
   createStation('s25_left_sw_wall', '서측 하단 외벽 작업대', 'counter', 'counter', -5.25, 1.75, Math.PI / 2),
   createStation('s25_left_sw_corner', '좌측 하단 코너 작업대', 'counter', 'counter', -5.25, 2.45, Math.PI / 2),
 
-  // Left center peninsula (`z = -0.35` 4 crates in one row; `z = +0.35` counter row with 2 plates; east cols `-1.75, -1.05` stay open)
-  createStation('s25_crate_tortilla', '토르티야 상자', 'ingredient_crate', 'crate', -4.55, -0.35, Math.PI, {
-    defaultCrateIngredientId: 'tortilla'
-  }),
-  createStation('s25_crate_beef', '소고기 상자', 'ingredient_crate', 'crate', -3.85, -0.35, Math.PI, {
-    defaultCrateIngredientId: 'beef'
-  }),
-  createStation('s25_crate_chicken', '닭고기 상자', 'ingredient_crate', 'crate', -3.15, -0.35, Math.PI, {
-    defaultCrateIngredientId: 'chicken'
-  }),
-  createStation('s25_crate_rice', '쌀 상자', 'ingredient_crate', 'crate', -2.45, -0.35, Math.PI, {
-    defaultCrateIngredientId: 'rice'
-  }),
+  // Left center: the `z = -0.35` track row belongs to the moving cart rows (`STORY25_CART_ROWS_DEV`);
+  // `z = +0.35` fixed counter row with 2 plates.
   createStation('s25_left_mid_1', '중앙 작업대 1', 'counter', 'counter', -4.55, 0.35, 0),
   createStation('s25_left_plate_1', '접시 작업대 1', 'counter', 'counter', -3.85, 0.35, 0, {
     initialContainer: { containerId: 'plate_1', kind: 'plate' }
@@ -196,20 +185,21 @@ export const STORY25_STATIONS: readonly Kitchen34StationPlacement[] = [
   createStation('s25_right_north_2', '우측 상단 작업대 2', 'counter', 'counter', 4.55, -2.45, 0),
   createStation('s25_right_ne_corner', '우측 상단 코너 작업대', 'counter', 'counter', 5.25, -2.45, 0),
 
-  // Right middle horizontal counter bar (`z = -0.35`, leaves chasm cols `1.05, 1.75` open; 2 plates spaced along bar)
-  createStation('s25_right_mid_1', '우측 중앙 작업대 1', 'counter', 'counter', 2.45, -0.35, 0),
-  createStation('s25_right_plate_3', '접시 작업대 3', 'counter', 'counter', 3.15, -0.35, 0, {
+  // Right middle horizontal counter bar: one row above the cart track (`z = -1.05`, transition_110/112);
+  // cols `1.05, 1.75` stay open toward the plank.
+  createStation('s25_right_mid_1', '우측 중앙 작업대 1', 'counter', 'counter', 2.45, -1.05, 0),
+  createStation('s25_right_plate_3', '접시 작업대 3', 'counter', 'counter', 3.15, -1.05, 0, {
     initialContainer: { containerId: 'plate_3', kind: 'plate' }
   }),
-  createStation('s25_right_mid_2', '우측 중앙 작업대 2', 'counter', 'counter', 3.85, -0.35, 0),
-  createStation('s25_right_plate_4', '접시 작업대 4', 'counter', 'counter', 4.55, -0.35, 0, {
+  createStation('s25_right_mid_2', '우측 중앙 작업대 2', 'counter', 'counter', 3.85, -1.05, 0),
+  createStation('s25_right_plate_4', '접시 작업대 4', 'counter', 'counter', 4.55, -1.05, 0, {
     initialContainer: { containerId: 'plate_4', kind: 'plate' }
   }),
 
   // Right kitchen outer east wall (`x = +5.25`, facing west `-X`: continuous wall + trash bin at lower east)
   createStation('s25_right_east_1', '동측 상단 작업대 1', 'counter', 'counter', 5.25, -1.75, -Math.PI / 2),
   createStation('s25_right_east_2', '동측 상단 작업대 2', 'counter', 'counter', 5.25, -1.05, -Math.PI / 2),
-  createStation('s25_right_east_3', '동측 중앙 연결 작업대', 'counter', 'counter', 5.25, -0.35, -Math.PI / 2),
+  // (5.25, -0.35) is the track opening the right cart row slides through (final observation).
   createStation('s25_right_east_4', '동측 중단 외벽 작업대', 'counter', 'counter', 5.25, 0.35, -Math.PI / 2),
   createStation('s25_trash', '쓰레기통 (폐기)', 'trash_bin', 'counter', 5.25, 1.05, -Math.PI / 2),
   createStation('s25_right_se_wall', '동측 하단 외벽 작업대', 'counter', 'counter', 5.25, 1.75, -Math.PI / 2),
@@ -255,7 +245,7 @@ export const STORY25_SPAWN_POSES_DEV: readonly IslandPlanarPose[] = [
   { x: -3.85, z: -1.4, yaw: 0 },
   { x: 3.85, z: 1.4, yaw: Math.PI },
   { x: -2.8, z: 1.4, yaw: 0 },
-  { x: 2.8, z: -1.4, yaw: 0 }
+  { x: 2.45, z: 1.05, yaw: Math.PI }
 ];
 
 export function getStory25SpawnForIndex(index: number): IslandPlanarPose {
@@ -270,3 +260,79 @@ export function getStory25CourseSpawnPose(actorId: string): IslandPlanarPose {
   const slotIndex = match ? Math.max(0, Number.parseInt(match[1], 10) - 1) : 0;
   return getStory25SpawnForIndex(slotIndex);
 }
+
+/**
+ * Story 2-5 cart rows (final observation, stage26 story25-reference-notes): two independent
+ * 5-cell rows (4 crates + 1 empty worktop) on one fixed track at `z = -0.35`, mirrored order.
+ * Home cell x are READY-relative world coordinates; the cart module slides them along X only.
+ */
+export const STORY25_CART_TRACK_Z_DEV = -0.35;
+/** Train travel between "left row home" (t = 0, READY) and "right row home" (t = -shift). */
+export const STORY25_CART_SHIFT_DEV = 4.2;
+
+export interface Story25CartCellSpec {
+  readonly stationId: string;
+  readonly labelKo: string;
+  readonly homeX: number;
+  /** Crate ingredient; absent for the empty worktop cell (a plain counter). */
+  readonly ingredientId?: string;
+}
+
+export interface Story25CartRowSpec {
+  readonly rowId: 'left' | 'right';
+  readonly homeCenterX: number;
+  readonly rotationY: number;
+  readonly cells: readonly Story25CartCellSpec[];
+}
+
+const CRATE_LABEL_KO: Readonly<Record<string, string>> = {
+  tortilla: '토르티야 상자',
+  beef: '소고기 상자',
+  chicken: '닭고기 상자',
+  rice: '쌀 상자'
+};
+
+function cartCell(row: 'l' | 'r', x: number, ingredientId?: string): Story25CartCellSpec {
+  return ingredientId
+    ? { stationId: `s25_cart_${row}_crate_${ingredientId}`, labelKo: CRATE_LABEL_KO[ingredientId] ?? '재료 상자', homeX: x, ingredientId }
+    : { stationId: `s25_cart_${row}_worktop`, labelKo: '광차 빈 작업대', homeX: x };
+}
+
+export const STORY25_CART_ROWS_DEV: readonly Story25CartRowSpec[] = [
+  {
+    rowId: 'left',
+    homeCenterX: -3.15,
+    rotationY: Math.PI,
+    cells: [
+      cartCell('l', -4.55, 'tortilla'),
+      cartCell('l', -3.85, 'beef'),
+      cartCell('l', -3.15, 'chicken'),
+      cartCell('l', -2.45, 'rice'),
+      cartCell('l', -1.75)
+    ]
+  },
+  {
+    rowId: 'right',
+    homeCenterX: 3.15,
+    rotationY: 0,
+    cells: [
+      cartCell('r', 1.75),
+      cartCell('r', 2.45, 'rice'),
+      cartCell('r', 3.15, 'chicken'),
+      cartCell('r', 3.85, 'beef'),
+      cartCell('r', 4.55, 'tortilla')
+    ]
+  }
+];
+
+/** Cart cell stations at their home positions (crates and the empty worktop counter). */
+export const STORY25_CART_CELL_STATIONS_HOME: readonly Kitchen34StationPlacement[] = STORY25_CART_ROWS_DEV.flatMap(
+  (row) =>
+    row.cells.map((cell) =>
+      cell.ingredientId
+        ? createStation(cell.stationId, cell.labelKo, 'ingredient_crate', 'crate', cell.homeX, STORY25_CART_TRACK_Z_DEV, row.rotationY, {
+            defaultCrateIngredientId: cell.ingredientId
+          })
+        : createStation(cell.stationId, cell.labelKo, 'counter', 'counter', cell.homeX, STORY25_CART_TRACK_Z_DEV, row.rotationY)
+    )
+);
