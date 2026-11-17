@@ -5,6 +5,8 @@ export type DiscreteInputCommand =
   | 'toggle_throw_target'
   | 'cancel_action'
   | 'toggle_dev_panel'
+  /** Shift: short directional dash (authored movement tuning). */
+  | 'dash'
   /** V: switch the active chef (two-chef kitchen). */
   | 'switch_chef'
   /** P: local single-play pause / resume. */
@@ -67,6 +69,11 @@ export class KeyboardInput {
         break;
       case 'KeyV':
         this.commandQueue.push('switch_chef');
+        break;
+      case 'ShiftLeft':
+      case 'ShiftRight':
+        e.preventDefault();
+        this.commandQueue.push('dash');
         break;
       case 'KeyP':
         // Text fields never reach here (INPUT/SELECT/TEXTAREA return early above).

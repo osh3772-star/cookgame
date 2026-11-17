@@ -1,6 +1,6 @@
 // Gamepad input handler compatible with KeyboardInput.ts command set.
 // Standard gamepad only: A=0(interact), B=1(cancel), X=2(chop/hold), Y=3(throw),
-// LB=4(switch_chef), RB=5(toggle_throw_target), Start=9(toggle_pause).
+// LB=4(switch_chef), RB=5(toggle_throw_target), RT=7(dash), Start=9(toggle_pause).
 // D-pad: 12 up, 13 down, 14 left, 15 right.
 
 import type { DiscreteInputCommand, WorkHoldInputState } from './KeyboardInput';
@@ -11,6 +11,7 @@ const BTN_X = 2;
 const BTN_Y = 3;
 const BTN_LB = 4;
 const BTN_RB = 5;
+const BTN_RT = 7;
 const BTN_START = 9;
 const DPAD_UP = 12;
 const DPAD_DOWN = 13;
@@ -279,6 +280,9 @@ export class GamepadInput {
         break;
       case BTN_RB:
         this.commandQueue.push('toggle_throw_target');
+        break;
+      case BTN_RT:
+        this.commandQueue.push('dash');
         break;
       case BTN_START:
         this.commandQueue.push('toggle_pause');

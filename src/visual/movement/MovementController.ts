@@ -44,9 +44,11 @@ export class MovementController {
     screenInputY: number,
     cameraYawRad: number,
     isCarrying: boolean,
-    dtSec: number
+    dtSec: number,
+    speedMultiplier = 1,
+    isWalkable?: (x: number, z: number) => boolean
   ): void {
-    if (dtSec <= 0) {
+    if (!Number.isFinite(dtSec) || dtSec <= 0) {
       state.speedUnitsPerSec = 0;
       state.isMoving = false;
       return;
@@ -90,7 +92,10 @@ export class MovementController {
     const maxSpeed = isCarrying
       ? this.config.carrySpeedUnitsPerSec
       : this.config.moveSpeedUnitsPerSec;
-    const desiredSpeed = maxSpeed * clampedInputMag;
+    const safeMultiplier = Number.isFinite(speedMultiplier)
+      ? Math.max(1, Math.min(4, speedMultiplier))
+      : 1;
+    const desiredSpeed = maxSpeed * clampedInputMag * safeMultiplier;
     const totalDist = desiredSpeed * dtSec;
 
     const prevX = state.x;
@@ -100,9 +105,17 @@ export class MovementController {
     const stepDist = totalDist / steps;
 
     for (let i = 0; i < steps; i++) {
+      const stepFromX = state.x;
+      const stepFromZ = state.z;
       state.x += worldDirX * stepDist;
       state.z += worldDirZ * stepDist;
       this.resolveCollisions(state);
+      // A fast move still visits every walkable substep: no dash across a water/air gap.
+      if (isWalkable && !isWalkable(state.x, state.z)) {
+        state.x = stepFromX;
+        state.z = stepFromZ;
+        break;
+      }
     }
 
     const actualDist = Math.hypot(state.x - prevX, state.z - prevZ);
