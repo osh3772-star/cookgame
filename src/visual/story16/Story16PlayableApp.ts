@@ -61,8 +61,11 @@ import {
 import { createKitchenWorkClip } from '../fx/KitchenWorkClips';
 import { QualityManager } from '../host/QualityManager';
 import { SceneHost } from '../host/SceneHost';
+import { GamepadHelpOverlay } from '../input/GamepadHelpOverlay';
+import { GamepadInput } from '../input/GamepadInput';
 import { KeyboardInput } from '../input/KeyboardInput';
 import { TouchPadOverlay } from '../input/TouchPadOverlay';
+import { WorkHoldInputMux } from '../input/WorkHoldInputMux';
 import { KitchenLighting } from '../lighting/KitchenLighting';
 import { MovementController, type ActorTransformXZ } from '../movement/MovementController';
 import { ActionEventDispatcher } from '../timeline/ActionEventDispatcher';
@@ -192,8 +195,11 @@ export class Story16PlayableApp {
   private lighting!: KitchenLighting;
   private cameraRig!: KitchenCameraRig;
   private host: SceneHost | null = null;
+  private gamepad: GamepadInput | null = null;
+  private gamepadHelpOverlay: GamepadHelpOverlay | null = null;
   private keyboard: KeyboardInput | null = null;
   private touchPad: TouchPadOverlay | null = null;
+  private readonly workHoldInputMux = new WorkHoldInputMux();
   private viewportLayout: ViewportLayout | null = null;
   private fxSystem: IFxSystem | null = null;
   private kitchenPresentationFx: KitchenPresentationFx | null = null;
@@ -356,6 +362,8 @@ export class Story16PlayableApp {
     this.host.renderer.toneMappingExposure = 1.06;
 
     this.cameraRig = new KitchenCameraRig(this.host.renderer.domElement);
+    this.gamepad = new GamepadInput(0);
+    this.gamepadHelpOverlay = new GamepadHelpOverlay(document.body);
     this.keyboard = new KeyboardInput(window);
     this.touchPad = new TouchPadOverlay(this.stageContainer);
     window.addEventListener('keydown', this.onWindowKeyDown);
@@ -1079,8 +1087,7 @@ export class Story16PlayableApp {
     if (this.disposed || !this.ready || this.paused) return;
     if (!this.kitchen34ModeActive && this.roundEndOverlay?.isVisible()) return;
     this.paused = true;
-    this.keyboard?.clearAllInput();
-    this.touchPad?.resetStick();
+    this.clearAllInput();
     this.chefTransform.speedUnitsPerSec = 0;
     this.chefTransform.isMoving = false;
     this.pauseOverlay?.show(reason);
@@ -1091,9 +1098,15 @@ export class Story16PlayableApp {
     if (!this.paused) return;
     this.paused = false;
     this.pauseOverlay?.hide();
-    this.keyboard?.clearAllInput();
-    this.touchPad?.resetStick();
+    this.clearAllInput();
     this.resumeGuardFrames = 1;
+  }
+
+  private clearAllInput(): void {
+    this.keyboard?.clearAllInput();
+    this.gamepad?.clearAllInput();
+    this.touchPad?.resetStick();
+    this.workHoldInputMux.reset();
   }
 
   /** Pause → retry through the current mode's existing reset path. */
@@ -1120,8 +1133,7 @@ export class Story16PlayableApp {
     const summary = this.engine.getRoundSummary();
     if (summary.roundEndSeq === this.handledRoundEndSeq) return;
     this.handledRoundEndSeq = summary.roundEndSeq;
-    this.keyboard?.clearAllInput();
-    this.touchPad?.resetStick();
+    this.clearAllInput();
     this.chefTransform.speedUnitsPerSec = 0;
     this.chefTransform.isMoving = false;
     this.chefVisual?.setLocomotion(false, this.engine.getHeldItem() !== null, 1.0, true);
@@ -1156,8 +1168,7 @@ export class Story16PlayableApp {
   public retryStoryRound(): void {
     this.roundEndOverlay?.hide();
     this.engine.restartRound();
-    this.keyboard?.clearAllInput();
-    this.touchPad?.resetStick();
+    this.clearAllInput();
     if (!this.kitchen34ModeActive) {
       this.syncStoryChefSelection();
       this.applyActiveStageLayout(true);
@@ -1335,6 +1346,7 @@ export class Story16PlayableApp {
         this.loadDlcIngredientLibraryOnce(),
         this.loadDlcVesselLibraryOnce()
       ]);
+      this.clearAllInput();
       this.kitchen34Library = baseLib;
       this.kitchenDlcLibrary = dlcLib;
       if (!this.kitchen34Controller) {
@@ -1376,6 +1388,7 @@ export class Story16PlayableApp {
       this.placeMovingPlatformChefsOnWalkableGround();
       this.applyKitchen34Movement();
     } else {
+      this.clearAllInput();
       this.kitchen34ModeActive = false;
       if (this.kitchen34Controller) {
         // Bellows work ends and the held session is latched; nothing carries into Story 1-6.
@@ -1760,12 +1773,18 @@ export class Story16PlayableApp {
   private tickFrame(rawDtSec: number): void {
     if (this.disposed || !this.ready) return;
     this.qualityManager.recordFrameMs(rawDtSec * 1000);
+    this.gamepad?.poll();
+    this.gamepadHelpOverlay?.update(
+      this.gamepad?.isConnected() ?? false,
+      this.gamepad?.getLabel() ?? null
+    );
 
     if (this.paused) {
       // Frozen simulation: discard gameplay commands (P still resumes), keep rendering only.
       const pausedCmds = [
         ...(this.keyboard ? this.keyboard.drainCommands() : []),
-        ...(this.touchPad ? this.touchPad.drainCommands() : [])
+        ...(this.touchPad ? this.touchPad.drainCommands() : []),
+        ...(this.gamepad ? this.gamepad.drainCommands() : [])
       ];
       if (pausedCmds.includes('toggle_pause')) this.resumeGame();
       this.cameraRig.update();
@@ -1778,15 +1797,36 @@ export class Story16PlayableApp {
       this.resumeGuardFrames -= 1;
       frameDt = 0;
     }
+    const keyboardCmds = this.keyboard ? this.keyboard.drainCommands() : [];
+    const touchCmds = this.touchPad ? this.touchPad.drainCommands() : [];
+    const gamepadCmds = this.gamepad ? this.gamepad.drainCommands() : [];
+    const storyRoundEnded = !this.kitchen34ModeActive && this.engine.getPhase() === 'ENDED';
+    if (storyRoundEnded && gamepadCmds.includes('toggle_pause')) {
+      this.retryStoryRound();
+      return;
+    }
+
+    const gamepadStartStartsStory =
+      !this.kitchen34ModeActive &&
+      this.engine.getPhase() === 'READY' &&
+      gamepadCmds.includes('toggle_pause');
+    if (gamepadStartStartsStory) this.startCountdown('gamepad_start');
+    const supportedGamepadCmds = gamepadCmds.filter(
+      (cmd) =>
+        cmd !== 'throw' &&
+        cmd !== 'toggle_throw_target' &&
+        !(gamepadStartStartsStory && cmd === 'toggle_pause')
+    );
+    const drainedCmds = [
+      ...keyboardCmds,
+      ...touchCmds,
+      ...supportedGamepadCmds
+    ];
     const scaledDt = this.clock.tickLive(frameDt);
 
-    const drainedCmds = [
-      ...(this.keyboard ? this.keyboard.drainCommands() : []),
-      ...(this.touchPad ? this.touchPad.drainCommands() : [])
-    ];
     // A finished Story round takes no gameplay input until retry.
-    const storyRoundEnded = !this.kitchen34ModeActive && this.engine.getPhase() === 'ENDED';
     const pendingCmds = storyRoundEnded ? [] : drainedCmds;
+    let cancelWorkInput = false;
     for (const cmd of pendingCmds) {
       if (cmd === 'interact_pickup_putdown') {
         this.executeInteract();
@@ -1794,6 +1834,8 @@ export class Story16PlayableApp {
         this.executeChop();
       } else if (cmd === 'switch_chef') {
         this.switchActiveChef();
+      } else if (cmd === 'cancel_action') {
+        cancelWorkInput = true;
       }
     }
     // P during play (the result screen ignores it via pauseGame's guard).
@@ -1806,6 +1848,15 @@ export class Story16PlayableApp {
       return;
     }
 
+    let workHoldInput = this.workHoldInputMux.update(
+      this.keyboard?.getWorkHoldInput() ?? { held: false, sessionId: 0, interruptCount: 0 },
+      this.gamepad?.getWorkHoldInput() ?? { held: false, sessionId: 0, interruptCount: 0 }
+    );
+    if (cancelWorkInput) {
+      this.workHoldInputMux.reset();
+      workHoldInput = this.workHoldInputMux.getState();
+    }
+
     const layoutStage = this.engine.getStage();
     if (!this.kitchen34ModeActive && layoutStage !== this.activeLayoutStage) {
       this.applyActiveStageLayout(false);
@@ -1813,8 +1864,9 @@ export class Story16PlayableApp {
 
     const [kbdX, kbdY] = this.keyboard ? this.keyboard.getMoveAxes() : [0, 0];
     const [padX, padY] = this.touchPad ? this.touchPad.getMoveAxes() : [0, 0];
-    const rawMoveX = storyRoundEnded ? 0 : kbdX + padX;
-    const rawMoveY = storyRoundEnded ? 0 : kbdY + padY;
+    const [gamepadX, gamepadY] = this.gamepad ? this.gamepad.getMoveAxes() : [0, 0];
+    const rawMoveX = storyRoundEnded ? 0 : kbdX + padX + gamepadX;
+    const rawMoveY = storyRoundEnded ? 0 : kbdY + padY + gamepadY;
     const rawMag = Math.hypot(rawMoveX, rawMoveY);
     const moveX = rawMag > 1 ? rawMoveX / rawMag : rawMoveX;
     const moveY = rawMag > 1 ? rawMoveY / rawMag : rawMoveY;
@@ -1874,9 +1926,7 @@ export class Story16PlayableApp {
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
       // Same frame, after discrete commands (C press → workAt pump) and before the controller tick.
       this.stepKitchenChefs(scaledDt);
-      this.kitchen34Controller.setBellowsWorkInput(
-        this.keyboard?.getWorkHoldInput() ?? { held: false, sessionId: 0, interruptCount: 0 }
-      );
+      this.kitchen34Controller.setBellowsWorkInput(workHoldInput);
       this.kitchen34Controller.tick(
         scaledDt,
         this.chefTransform.x,
@@ -2057,6 +2107,7 @@ export class Story16PlayableApp {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.clearAllInput();
     window.removeEventListener('keydown', this.onWindowKeyDown);
     window.removeEventListener('blur', this.onWindowBlurPause);
     document.removeEventListener('visibilitychange', this.onVisibilityPause);
@@ -2064,6 +2115,10 @@ export class Story16PlayableApp {
     this.pauseOverlay = null;
     window.removeEventListener('oc2:story16:command', this.onExternalCommand);
     this.viewportLayout?.dispose();
+    this.gamepad?.dispose();
+    this.gamepad = null;
+    this.gamepadHelpOverlay?.dispose();
+    this.gamepadHelpOverlay = null;
     this.keyboard?.dispose();
     this.touchPad?.dispose();
     this.hudOverlay?.dispose();
