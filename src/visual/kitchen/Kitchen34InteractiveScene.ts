@@ -139,6 +139,23 @@ import {
 } from '../levels/Story34KitchenCourse';
 import { STORY34_STATION_MODEL_TARGET_XZ_DEV, type Story34PortalId } from '../levels/Story34KitchenLayout';
 import {
+  STORY35_DOUBLE_SPAN_MODELS_DEV,
+  STORY35_LOCAL_STATIONS_BY_RAFT,
+  STORY35_RAFT_INITIAL_OFFSETS_DEV,
+  STORY35_STATION_MODEL_TARGET_XZ_DEV
+} from '../levels/Story35KitchenCourse';
+import type { Story35RaftMotionSnapshot } from '../levels/Story35RaftMotion';
+import { Story35RiverStageVisual } from '../levels/Story35RiverStageVisual';
+import {
+  STORY36_DOUBLE_SPAN_MODELS_DEV,
+  STORY36_INITIAL_WORLD_OFFSETS_DEV,
+  STORY36_LOCAL_STATIONS_BY_GROUP,
+  STORY36_RED_PROP_MARKER_LOCAL_DEV,
+  STORY36_STATION_MODEL_TARGET_XZ_DEV
+} from '../levels/Story36KitchenCourse';
+import type { Story36RaftMotionSnapshot } from '../levels/Story36RaftMotion';
+import { Story36RiverMineVisual } from '../levels/Story36RiverMineVisual';
+import {
   isStory25LeftCartStation,
   story25RowCenterX,
   story25RowShiftX
@@ -802,6 +819,15 @@ export class Kitchen34InteractiveScene {
   private readonly story34CourseGroup = new THREE.Group();
   private story34CourseActive = false;
   private story34Visual: Story34CastleVisual | null = null;
+  private readonly story35CourseGroup = new THREE.Group();
+  private story35CourseActive = false;
+  private story35Visual: Story35RiverStageVisual | null = null;
+  private story35LastSnapshot: Story35RaftMotionSnapshot | null = null;
+  private readonly story36CourseGroup = new THREE.Group();
+  private story36CourseActive = false;
+  private story36Visual: Story36RiverMineVisual | null = null;
+  private story36LastSnapshot: Story36RaftMotionSnapshot | null = null;
+  private story36AtmosphereSeconds = 0;
   private readonly story26CourseGroup = new THREE.Group();
   private story26CourseActive = false;
   private story26Visual: Story26MineVisual | null = null;
@@ -861,6 +887,8 @@ export class Kitchen34InteractiveScene {
     this.story32CourseGroup.name = 'Kitchen34Story32CastlePortalBurgerCourse';
     this.story33CourseGroup.name = 'Kitchen34Story33CastleOrbitPizzaCourse';
     this.story34CourseGroup.name = 'Kitchen34Story34CastleTwoPortalBurgerCourse';
+    this.story35CourseGroup.name = 'Kitchen34Story35MovingRaftFriedCourse';
+    this.story36CourseGroup.name = 'Kitchen34Story36MineWaterfallBurritoCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -897,6 +925,8 @@ export class Kitchen34InteractiveScene {
       this.story32CourseGroup,
       this.story33CourseGroup,
       this.story34CourseGroup,
+      this.story35CourseGroup,
+      this.story36CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1399,6 +1429,8 @@ export class Kitchen34InteractiveScene {
     if (this.story32CourseActive) this.buildStory32Layout();
     if (this.story33CourseActive) this.buildStory33Layout();
     if (this.story34CourseActive) this.buildStory34Layout();
+    if (this.story35CourseActive) this.buildStory35Layout();
+    if (this.story36CourseActive) this.buildStory36Layout();
   }
 
   public syncApplianceLoops(
@@ -1477,7 +1509,9 @@ export class Kitchen34InteractiveScene {
       this.story31CourseActive ||
       this.story32CourseActive ||
       this.story33CourseActive ||
-      this.story34CourseActive;
+      this.story34CourseActive ||
+      this.story35CourseActive ||
+      this.story36CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1496,7 +1530,9 @@ export class Kitchen34InteractiveScene {
       !this.story31CourseActive &&
       !this.story32CourseActive &&
       !this.story33CourseActive &&
-      !this.story34CourseActive;
+      !this.story34CourseActive &&
+      !this.story35CourseActive &&
+      !this.story36CourseActive;
   }
 
   /**
@@ -1789,7 +1825,9 @@ export class Kitchen34InteractiveScene {
       this.story31CourseActive ||
       this.story32CourseActive ||
       this.story33CourseActive ||
-      this.story34CourseActive
+      this.story34CourseActive ||
+      this.story35CourseActive ||
+      this.story36CourseActive
     );
   }
 
@@ -1878,15 +1916,17 @@ export class Kitchen34InteractiveScene {
 
   private mountCourseExtinguisher(
     courseGroup: THREE.Group,
-    standXZ: readonly [number, number]
+    standXZ: readonly [number, number],
+    floorGroup: THREE.Group = courseGroup
   ): void {
     this.releaseExtinguisherVisual();
     const restAnchor = new THREE.Group();
     restAnchor.name = `${courseGroup.name}_extinguisher_rest_anchor`;
     restAnchor.position.set(standXZ[0], 0.8, standXZ[1]);
     const floorAnchor = new THREE.Group();
-    floorAnchor.name = `${courseGroup.name}_extinguisher_floor_anchor`;
-    courseGroup.add(restAnchor, floorAnchor);
+    floorAnchor.name = `${floorGroup.name}_extinguisher_floor_anchor`;
+    courseGroup.add(restAnchor);
+    floorGroup.add(floorAnchor);
     this.extinguisherRestAnchor = restAnchor;
     this.extinguisherFloorAnchor = floorAnchor;
 
@@ -2458,6 +2498,192 @@ export class Kitchen34InteractiveScene {
       this.story34Visual = null;
     }
     this.unmountStaticCourseStations(this.story34CourseGroup, STORY34_STATIONS);
+  }
+
+  public setStory35CourseActive(active: boolean): void {
+    if (active === this.story35CourseActive && (!active || this.story35Visual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story35CourseActive = active;
+    if (active) {
+      this.buildStory35Layout();
+    } else {
+      this.story35LastSnapshot = null;
+      this.teardownStory35Layout();
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  public setStory35Poses(snapshot: Story35RaftMotionSnapshot): void {
+    this.story35LastSnapshot = snapshot;
+    if (!this.story35Visual) return;
+    this.story35Visual.setRaftPose('fryer', snapshot.offsets.fryer);
+    this.story35Visual.setRaftPose('prep', snapshot.offsets.prep);
+    this.story35CourseGroup.updateMatrixWorld(true);
+  }
+
+  public setStory35AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.story35Visual?.setSimulationTime(simulationSeconds);
+  }
+
+  private buildStory35Layout(): void {
+    this.teardownStory35Layout();
+    const visual = new Story35RiverStageVisual();
+    const initialOffsets = this.story35LastSnapshot?.offsets ?? STORY35_RAFT_INITIAL_OFFSETS_DEV;
+    visual.setRaftPose('fryer', initialOffsets.fryer);
+    visual.setRaftPose('prep', initialOffsets.prep);
+    this.story35CourseGroup.add(visual.root);
+    this.story35Visual = visual;
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    for (const raftId of ['fryer', 'prep'] as const) {
+      const parentGroup = visual.raftRoots[raftId];
+      for (const spec of STORY35_LOCAL_STATIONS_BY_RAFT[raftId]) {
+        const doubleModel = (
+          STORY35_DOUBLE_SPAN_MODELS_DEV as Readonly<
+            Record<string, { readonly spanX: number; readonly spanZ: number }>
+          >
+        )[spec.stationId];
+        const fitSpanX = doubleModel ? doubleModel.spanX : undefined;
+        this.mountCourseStationHolder(
+          parentGroup,
+          spec.stationId,
+          spec.simKind,
+          spec.equipmentKey,
+          [spec.localX, spec.localY, spec.localZ],
+          spec.workY - spec.localY,
+          spec.rotationY,
+          STORY35_STATION_MODEL_TARGET_XZ_DEV,
+          boundsBox,
+          boundsSize,
+          fitSpanX
+        );
+      }
+    }
+    this.mountCourseExtinguisher(visual.raftRoots.prep, [-2.8, -1.4], this.story35CourseGroup);
+    this.story35CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownStory35Layout(): void {
+    for (const spec of [...STORY35_LOCAL_STATIONS_BY_RAFT.fryer, ...STORY35_LOCAL_STATIONS_BY_RAFT.prep]) {
+      const holder = this.stationObjects.get(spec.stationId);
+      if (holder) {
+        holder.removeFromParent();
+        this.disposeObject(holder);
+      }
+      this.crateBadgeMaterials.delete(spec.stationId);
+      this.stationAnchors.delete(spec.stationId);
+      this.stationObjects.delete(spec.stationId);
+    }
+    if (!this.isExtinguisherCourseActive()) {
+      this.releaseExtinguisherVisual();
+    }
+    if (this.story35Visual) {
+      this.story35Visual.dispose();
+      this.story35Visual.root.removeFromParent();
+      this.story35Visual = null;
+    }
+    while (this.story35CourseGroup.children.length > 0) {
+      const child = this.story35CourseGroup.children[0];
+      this.disposeObject(child);
+      this.story35CourseGroup.remove(child);
+    }
+  }
+
+  public setStory36CourseActive(active: boolean): void {
+    if (active === this.story36CourseActive && (!active || this.story36Visual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story36CourseActive = active;
+    if (active) {
+      this.buildStory36Layout();
+    } else {
+      this.story36LastSnapshot = null;
+      this.story36AtmosphereSeconds = 0;
+      this.teardownStory36Layout();
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  /** All three decks, their mounted stations, and the environment use one motion snapshot. */
+  public setStory36Poses(snapshot: Story36RaftMotionSnapshot): void {
+    this.story36LastSnapshot = snapshot;
+    if (!this.story36Visual) return;
+    for (const groupId of ['northKitchen', 'southKitchen', 'supplyPlatform'] as const) {
+      this.story36Visual.setGroupPose(groupId, snapshot.offsets[groupId]);
+    }
+    this.story36Visual.setEnvironmentState(snapshot.environmentPhase, snapshot.waterfallProgress);
+    this.story36CourseGroup.updateMatrixWorld(true);
+  }
+
+  public setStory36AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.story36AtmosphereSeconds = simulationSeconds;
+    this.story36Visual?.setSimulationTime(simulationSeconds);
+  }
+
+  private buildStory36Layout(): void {
+    this.teardownStory36Layout();
+    const visual = new Story36RiverMineVisual();
+    const offsets = this.story36LastSnapshot?.offsets ?? STORY36_INITIAL_WORLD_OFFSETS_DEV;
+    this.story36CourseGroup.add(visual.root);
+    this.story36Visual = visual;
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    for (const groupId of ['northKitchen', 'southKitchen', 'supplyPlatform'] as const) {
+      visual.setGroupPose(groupId, offsets[groupId]);
+      for (const spec of STORY36_LOCAL_STATIONS_BY_GROUP[groupId]) {
+        const doubleModel = (
+          STORY36_DOUBLE_SPAN_MODELS_DEV as Readonly<
+            Record<string, { readonly spanX: number; readonly spanZ: number }>
+          >
+        )[spec.stationId];
+        this.mountCourseStationHolder(
+          visual.raftRoots[groupId], spec.stationId, spec.simKind, spec.equipmentKey,
+          [spec.localX, spec.localY, spec.localZ], spec.workY - spec.localY,
+          spec.rotationY, STORY36_STATION_MODEL_TARGET_XZ_DEV,
+          boundsBox, boundsSize, doubleModel?.spanX
+        );
+      }
+    }
+    // Source confirms the red prop, but treating it as an extinguisher remains a DEV policy.
+    const marker = STORY36_RED_PROP_MARKER_LOCAL_DEV;
+    this.mountCourseExtinguisher(
+      visual.raftRoots[marker.groupId], [marker.x, marker.z], this.story36CourseGroup
+    );
+    if (this.story36LastSnapshot) this.setStory36Poses(this.story36LastSnapshot);
+    visual.setSimulationTime(this.story36AtmosphereSeconds);
+    this.story36CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownStory36Layout(): void {
+    // Dispose only scene-owned station holders before disposing the visual's own resources.
+    for (const groupId of ['northKitchen', 'southKitchen', 'supplyPlatform'] as const) {
+      for (const spec of STORY36_LOCAL_STATIONS_BY_GROUP[groupId]) {
+        const holder = this.stationObjects.get(spec.stationId);
+        if (holder) {
+          holder.removeFromParent();
+          this.disposeObject(holder);
+        }
+        this.crateBadgeMaterials.delete(spec.stationId);
+        this.stationAnchors.delete(spec.stationId);
+        this.stationObjects.delete(spec.stationId);
+      }
+    }
+    if (!this.isExtinguisherCourseActive()) this.releaseExtinguisherVisual();
+    if (this.story36Visual) {
+      this.story36Visual.dispose();
+      this.story36Visual.root.removeFromParent();
+      this.story36Visual = null;
+    }
+    while (this.story36CourseGroup.children.length > 0) {
+      const child = this.story36CourseGroup.children[0];
+      this.disposeObject(child);
+      this.story36CourseGroup.remove(child);
+    }
   }
 
   /** Story 2-6: fixed outer kitchen + rotating turntable bar (stations follow the visual groups). */
@@ -3741,6 +3967,13 @@ export class Kitchen34InteractiveScene {
     this.story33CourseActive = false;
     this.teardownStory34Layout();
     this.story34CourseActive = false;
+    this.teardownStory35Layout();
+    this.story35CourseActive = false;
+    this.story35LastSnapshot = null;
+    this.teardownStory36Layout();
+    this.story36CourseActive = false;
+    this.story36LastSnapshot = null;
+    this.story36AtmosphereSeconds = 0;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();
