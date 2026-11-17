@@ -7,6 +7,13 @@
 - 오디오·음악은 사용자 지시로 보류. 합성음 게임 연결 patch는 work/deferred/audio-integration.patch에 보존, 실제 게임 연결은 제거됨.
 - Astra는 검수 결과 대기로 구현팀 전체를 멈추지 않는다. 검증은 후부키가 수행하고 구현은 독립 파일별 병렬 진행한다.
 
+## 2026-11-18 00:43 KST Claude 새 배정
+
+- 예정 리셋 시각 이후 기존 Claude 터미널에 새 task_9f427c894e59 / ctx_d70467f6a648를 배정했다. 실제 터미널에서 새 지시 처리와 shell 작업을 관찰했지만 전체 사용량 리셋 여부/잔량은 확인하지 않았다.
+- 작업서: ops/dispatch/2026-11-18-stage23/claude-local-coop.md. 두 셰프 동시 로컬 협동 입력·작업 상태 구현. 앱/입력 계층을 먼저 소유한다.
+- Gemini ctx_d5597e7bdbd5의 2-2 controller/scene 구현 완료 후 Astra가 해당 두 파일의 소유권을 Claude에 넘긴다. 그 전 Claude는 중앙 파일을 읽을 수 있지만 수정하지 않는다. OMH ctx_7837dbe95610은 2-2 visual, Copilot ctx_0eda74325ebb는 캠페인 키보드 이벤트를 소유한다.
+- 일회성 예약의 이전 failed dispatch에 대한 준비 메시지는 consumer_fenced로 거절됐으나 Astra의 위 새 task dispatch는 성공했다. 이전 회전섬 dispatch를 다시 실행하거나 예약을 추가하지 않는다.
+
 ## OpenCode 실제 한도 도달 — 22:32~22:35 KST
 
 - OpenCode 화면에서 `Free limit reached`, `Free usage exceeded`와 약 10시간35분 뒤 retry 안내를 실제 확인했다. context 27%는 계정 한도 비율이 아니며 사용량 95%를 추정하지 않았다.
