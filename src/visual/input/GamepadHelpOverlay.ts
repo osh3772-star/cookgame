@@ -13,7 +13,7 @@ export class GamepadHelpOverlay {
     this.messageEl.style.cssText =
       'font-size: 12px; line-height: 1.4; display: block; word-break: keep-all;';
     this.messageEl.textContent =
-      '게임패드 · A 집기/놓기 · X 작업 · LB 셰프 전환 · Start 시작/일시정지';
+      '게임패드 · A 집기/놓기 · X 작업 · LB 셰프 전환 · RT 대시 · Start 시작/일시정지';
 
     this.deviceLabelEl = document.createElement('div');
     this.deviceLabelEl.style.cssText =

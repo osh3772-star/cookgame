@@ -16,6 +16,8 @@ import { Story16PauseOverlay } from './Story16PauseOverlay';
 
 export const CAMPAIGN_SELECT_URL = '/fixtures/web/campaign/';
 import { CampaignProgressStore } from '../campaign/CampaignProgressStore';
+import { KitchenCampaignHud } from '../campaign/KitchenCampaignHud';
+import { createKitchenCampaignRound, KitchenCampaignRound } from '../campaign/KitchenCampaignRound';
 
 /** Campaign progress level id for this map (round results only; completion rules unmeasured). */
 export const STORY16_CAMPAIGN_LEVEL_ID = 'story-1-6';
@@ -67,6 +69,7 @@ import { KeyboardInput } from '../input/KeyboardInput';
 import { TouchPadOverlay } from '../input/TouchPadOverlay';
 import { WorkHoldInputMux } from '../input/WorkHoldInputMux';
 import { KitchenLighting } from '../lighting/KitchenLighting';
+import { ChefDashState, type ChefDashFrame } from '../movement/ChefDashState';
 import { MovementController, type ActorTransformXZ } from '../movement/MovementController';
 import { ActionEventDispatcher } from '../timeline/ActionEventDispatcher';
 import { TimelineClock } from '../timeline/TimelineClock';
@@ -200,6 +203,7 @@ export class Story16PlayableApp {
   private keyboard: KeyboardInput | null = null;
   private touchPad: TouchPadOverlay | null = null;
   private readonly workHoldInputMux = new WorkHoldInputMux();
+  private readonly chefDashStates = new Map<string, ChefDashState>();
   private viewportLayout: ViewportLayout | null = null;
   private fxSystem: IFxSystem | null = null;
   private kitchenPresentationFx: KitchenPresentationFx | null = null;
@@ -244,6 +248,9 @@ export class Story16PlayableApp {
   /** Round flow: result screen, campaign progress, and the last round end already handled. */
   private roundEndOverlay: Story16RoundEndOverlay | null = null;
   private campaignStore: CampaignProgressStore | null = null;
+  private kitchenCampaignHud: KitchenCampaignHud | null = null;
+  private kitchenCampaignRound: KitchenCampaignRound | null = null;
+  private handledKitchenCampaignRoundEndSequence = 0;
   private handledRoundEndSeq = 0;
   /**
    * Local single-play pause, independent of the engine's READY/PLAYING/ENDED phase. While paused
@@ -283,6 +290,13 @@ export class Story16PlayableApp {
   private readonly onWindowKeyDown = (e: KeyboardEvent): void => {
     if (e.repeat || this.paused) return;
     if (e.code === 'Enter') {
+      if (this.kitchen34ModeActive) {
+        e.preventDefault();
+        const phase = this.kitchenCampaignRound?.getSnapshot().phase;
+        if (phase === 'READY') this.startKitchenCampaignRound();
+        else if (phase === 'ENDED') this.resetKitchenCourseRound(true);
+        return;
+      }
       if (this.engine.getPhase() === 'READY') {
         e.preventDefault();
         this.startCountdown('keyboard_enter');
@@ -421,10 +435,14 @@ export class Story16PlayableApp {
 
     // Round flow: result screen (retry / course menu) and campaign progress (best score, plays).
     this.roundEndOverlay = new Story16RoundEndOverlay(document.body, {
-      onRetry: () => this.retryStoryRound(),
+      onRetry: () => this.retryCurrentRound(),
       onMenu: () => {
         window.location.href = PROTOTYPE_MENU_URL;
       }
+    });
+    this.kitchenCampaignHud = new KitchenCampaignHud(document.body, {
+      onStart: () => this.startKitchenCampaignRound(),
+      onPause: () => this.pauseGame('일시정지했습니다.')
     });
     try {
       this.campaignStore = new CampaignProgressStore(resolveCampaignStorage());
@@ -439,15 +457,7 @@ export class Story16PlayableApp {
       onSelectCourse: (courseId) => {
         if (this.kitchen34Controller) {
           this.kitchen34Controller.selectCoursePreset(courseId);
-          // Course-only stations (campfire) change the colliders; keep the chef where it is.
-          if (this.kitchen34ModeActive) {
-            this.placeChefsAtCourseSpawnPoses();
-            this.placeMovingPlatformChefsOnWalkableGround();
-            this.applyKitchen34Movement();
-            this.movementController.resolveCollisions(this.chefTransform);
-            this.syncActiveKitchenChefPose();
-          }
-          this.syncHudNow();
+          this.resetKitchenCourseRound(false);
         }
       },
       onSelectCrate1Ingredient: (ingredientId) => {
@@ -837,6 +847,45 @@ export class Story16PlayableApp {
     return this.kitchen34ModeActive && this.kitchen34Controller?.isMovingPlatformCourseActive() === true;
   }
 
+  private getChefDashState(actorId: string): ChefDashState {
+    let dashState = this.chefDashStates.get(actorId);
+    if (!dashState) {
+      dashState = new ChefDashState();
+      this.chefDashStates.set(actorId, dashState);
+    }
+    return dashState;
+  }
+
+  private cancelChefDashes(): void {
+    for (const dashState of this.chefDashStates.values()) dashState.cancel();
+  }
+
+  private resetChefDashes(): void {
+    for (const dashState of this.chefDashStates.values()) dashState.reset();
+  }
+
+  private advanceChefDashes(dtSec: number): Map<string, ChefDashFrame> {
+    const frames = new Map<string, ChefDashFrame>();
+    for (const slot of this.chefSlots) {
+      frames.set(slot.actorId, this.getChefDashState(slot.actorId).advance(dtSec));
+    }
+    return frames;
+  }
+
+  private startActiveChefDash(moveX: number, moveY: number, cameraYawRad: number): void {
+    const activeSlot = this.chefSlots.find((slot) => slot.transform === this.chefTransform);
+    if (!activeSlot) return;
+    let yawRad = this.chefTransform.yawRad;
+    if (Math.hypot(moveX, moveY) > 1e-3) {
+      const sinYaw = Math.sin(cameraYawRad);
+      const cosYaw = Math.cos(cameraYawRad);
+      const worldX = cosYaw * moveX - sinYaw * moveY;
+      const worldZ = -sinYaw * moveX - cosYaw * moveY;
+      yawRad = Math.atan2(worldX, worldZ);
+    }
+    this.getChefDashState(activeSlot.actorId).start(yawRad);
+  }
+
   /** Kitchen34 movement: base + DLC colliders plus the active course's extra stations (campfire). */
   private applyKitchen34Movement(): void {
     const movingPlatformCourse = this.isMovingPlatformCourseActive();
@@ -1022,6 +1071,7 @@ export class Story16PlayableApp {
   private activateChefSlot(actorId: string): void {
     const slot = this.chefSlots.find((s) => s.actorId === actorId);
     if (!slot) return;
+    this.cancelChefDashes();
     if (this.chefVisual && this.chefVisual !== slot.visual) {
       this.knifeWorkAction?.stop();
       this.washWorkAction?.stop();
@@ -1085,7 +1135,7 @@ export class Story16PlayableApp {
    */
   public pauseGame(reason: string): void {
     if (this.disposed || !this.ready || this.paused) return;
-    if (!this.kitchen34ModeActive && this.roundEndOverlay?.isVisible()) return;
+    if (this.roundEndOverlay?.isVisible()) return;
     this.paused = true;
     this.clearAllInput();
     this.chefTransform.speedUnitsPerSec = 0;
@@ -1107,21 +1157,58 @@ export class Story16PlayableApp {
     this.gamepad?.clearAllInput();
     this.touchPad?.resetStick();
     this.workHoldInputMux.reset();
+    this.cancelChefDashes();
   }
 
   /** Pause → retry through the current mode's existing reset path. */
   private retryFromPause(): void {
     this.resumeGame();
-    if (this.kitchen34ModeActive && this.kitchen34Controller) {
-      this.kitchen34Controller.selectCoursePreset(this.kitchen34Controller.getActiveCourseId());
-      this.prepareKitchenChefs();
-      this.placeChefsAtCourseSpawnPoses();
-      this.placeMovingPlatformChefsOnWalkableGround();
-      this.applyKitchen34Movement();
-      this.syncHudNow();
+    if (this.kitchen34ModeActive) {
+      this.resetKitchenCourseRound(true, true);
       return;
     }
     this.retryStoryRound();
+  }
+
+  private startKitchenCampaignRound(): boolean {
+    if (!this.kitchen34ModeActive || !this.kitchenCampaignRound) return false;
+    const started = this.kitchenCampaignRound.start();
+    if (started) {
+      this.clearAllInput();
+      this.syncHudNow();
+    }
+    return started;
+  }
+
+  private resetKitchenCourseRound(reselectCourse: boolean, resetChefs = false): void {
+    this.resetChefDashes();
+    const controller = this.kitchen34Controller;
+    if (!controller) {
+      this.kitchenCampaignRound = null;
+      this.handledKitchenCampaignRoundEndSequence = 0;
+      this.kitchenCampaignHud?.render(null, [], '');
+      return;
+    }
+    if (reselectCourse) controller.selectCoursePreset(controller.getActiveCourseId());
+    this.kitchenCampaignRound = createKitchenCampaignRound(controller.getActiveCourseId());
+    this.handledKitchenCampaignRoundEndSequence = this.kitchenCampaignRound?.getSnapshot().roundEndSequence ?? 0;
+    if (this.kitchen34ModeActive) this.roundEndOverlay?.hide();
+    this.clearAllInput();
+
+    if (this.kitchen34ModeActive) {
+      if (resetChefs) this.prepareKitchenChefs();
+      this.placeChefsAtCourseSpawnPoses();
+      this.placeMovingPlatformChefsOnWalkableGround();
+      this.applyKitchen34Movement();
+      if (!resetChefs) this.movementController.resolveCollisions(this.chefTransform);
+      this.syncActiveKitchenChefPose();
+    }
+    this.syncHudNow();
+  }
+
+  private retryCurrentRound(): void {
+    if (this.kitchen34ModeActive) this.resetKitchenCourseRound(true, true);
+    else this.retryStoryRound();
   }
 
   /**
@@ -1152,6 +1239,44 @@ export class Story16PlayableApp {
     this.showStoryRoundEnd();
   }
 
+  private handleKitchenCampaignRoundEnd(): void {
+    const round = this.kitchenCampaignRound;
+    if (!this.kitchen34ModeActive || !round) return;
+    const summary = round.getSnapshot();
+    if (summary.phase !== 'ENDED' || summary.roundEndSequence === this.handledKitchenCampaignRoundEndSequence) {
+      return;
+    }
+    this.handledKitchenCampaignRoundEndSequence = summary.roundEndSequence;
+    this.clearAllInput();
+    this.chefTransform.speedUnitsPerSec = 0;
+    this.chefTransform.isMoving = false;
+    const stillCarrying = this.kitchen34Controller
+      ? this.kitchen34Controller.getSnapshot(this.chefTransform.x, this.chefTransform.z, this.chefTransform.yawRad)
+          .heldEntity !== null
+      : false;
+    this.chefVisual?.setLocomotion(false, stillCarrying, 1.0, true);
+
+    try {
+      this.campaignStore?.recordResult({
+        levelId: summary.levelId,
+        score: summary.score,
+        stars: null,
+        completed: false,
+        playedAt: new Date().toISOString()
+      });
+    } catch (error) {
+      console.warn('[KitchenCampaignRound] Unable to save round result.', error);
+    }
+
+    this.roundEndOverlay?.show({
+      score: summary.score,
+      deliveredCount: summary.deliveredCount,
+      expiredOrderCount: summary.expiredOrderCount,
+      isTestScore: summary.isTestScore,
+      stars: null
+    });
+  }
+
   private showStoryRoundEnd(): void {
     if (this.kitchen34ModeActive || this.engine.getPhase() !== 'ENDED') return;
     const summary = this.engine.getRoundSummary();
@@ -1169,6 +1294,7 @@ export class Story16PlayableApp {
     this.roundEndOverlay?.hide();
     this.engine.restartRound();
     this.clearAllInput();
+    this.resetChefDashes();
     if (!this.kitchen34ModeActive) {
       this.syncStoryChefSelection();
       this.applyActiveStageLayout(true);
@@ -1382,14 +1508,14 @@ export class Story16PlayableApp {
       this.scene.background = new THREE.Color('#1f2937');
       // The Story result screen never sits on top of the kitchen.
       this.roundEndOverlay?.hide();
-      // Two chefs at their start poses (chef_1 active, at KITCHEN34_BOUNDS.initialSpawnXZ).
-      this.prepareKitchenChefs();
-      this.placeChefsAtCourseSpawnPoses();
-      this.placeMovingPlatformChefsOnWalkableGround();
-      this.applyKitchen34Movement();
+      this.resetKitchenCourseRound(false, true);
     } else {
       this.clearAllInput();
       this.kitchen34ModeActive = false;
+      this.kitchenCampaignRound = null;
+      this.handledKitchenCampaignRoundEndSequence = 0;
+      this.kitchenCampaignHud?.render(null, [], '');
+      this.roundEndOverlay?.hide();
       if (this.kitchen34Controller) {
         // Bellows work ends and the held session is latched; nothing carries into Story 1-6.
         this.kitchen34Controller.suspendBellowsWork();
@@ -1532,6 +1658,7 @@ export class Story16PlayableApp {
   }
 
   public startCountdown(triggerSource = 'api_call'): boolean {
+    if (this.kitchen34ModeActive) return this.startKitchenCampaignRound();
     const started = this.engine.startCountdown(triggerSource);
     this.syncHudNow();
     return started;
@@ -1791,6 +1918,10 @@ export class Story16PlayableApp {
       this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
       return;
     }
+    const campaignPhaseAtFrameStart = this.kitchen34ModeActive
+      ? this.kitchenCampaignRound?.getSnapshot().phase ?? null
+      : null;
+    const storyPhaseAtFrameStart = this.kitchen34ModeActive ? null : this.engine.getPhase();
     // The first frame after resume carries no time, so the pause gap never reaches the clock.
     let frameDt = rawDtSec;
     if (this.resumeGuardFrames > 0) {
@@ -1800,33 +1931,54 @@ export class Story16PlayableApp {
     const keyboardCmds = this.keyboard ? this.keyboard.drainCommands() : [];
     const touchCmds = this.touchPad ? this.touchPad.drainCommands() : [];
     const gamepadCmds = this.gamepad ? this.gamepad.drainCommands() : [];
-    const storyRoundEnded = !this.kitchen34ModeActive && this.engine.getPhase() === 'ENDED';
+    const storyRoundEnded = storyPhaseAtFrameStart === 'ENDED';
     if (storyRoundEnded && gamepadCmds.includes('toggle_pause')) {
       this.retryStoryRound();
       return;
     }
+    if (campaignPhaseAtFrameStart === 'ENDED' && gamepadCmds.includes('toggle_pause')) {
+      this.resetKitchenCourseRound(true, true);
+      return;
+    }
 
+    const scaledDt = this.clock.tickLive(frameDt);
+    const gamepadStartsKitchenCampaign =
+      campaignPhaseAtFrameStart === 'READY' && gamepadCmds.includes('toggle_pause');
     const gamepadStartStartsStory =
       !this.kitchen34ModeActive &&
-      this.engine.getPhase() === 'READY' &&
+      storyPhaseAtFrameStart === 'READY' &&
       gamepadCmds.includes('toggle_pause');
     if (gamepadStartStartsStory) this.startCountdown('gamepad_start');
+    if (campaignPhaseAtFrameStart === 'READY' || campaignPhaseAtFrameStart === 'ENDED') {
+      this.kitchenCampaignRound?.advance(scaledDt);
+      if (gamepadStartsKitchenCampaign) this.startKitchenCampaignRound();
+      this.renderKitchenFrameWithoutSimulation();
+      return;
+    }
     const supportedGamepadCmds = gamepadCmds.filter(
       (cmd) =>
         cmd !== 'throw' &&
         cmd !== 'toggle_throw_target' &&
-        !(gamepadStartStartsStory && cmd === 'toggle_pause')
+        !((gamepadStartStartsStory || gamepadStartsKitchenCampaign) && cmd === 'toggle_pause')
     );
     const drainedCmds = [
       ...keyboardCmds,
       ...touchCmds,
       ...supportedGamepadCmds
     ];
-    const scaledDt = this.clock.tickLive(frameDt);
-
     // A finished Story round takes no gameplay input until retry.
     const pendingCmds = storyRoundEnded ? [] : drainedCmds;
+    const [kbdX, kbdY] = this.keyboard ? this.keyboard.getMoveAxes() : [0, 0];
+    const [padX, padY] = this.touchPad ? this.touchPad.getMoveAxes() : [0, 0];
+    const [gamepadX, gamepadY] = this.gamepad ? this.gamepad.getMoveAxes() : [0, 0];
+    const rawMoveX = storyRoundEnded ? 0 : kbdX + padX + gamepadX;
+    const rawMoveY = storyRoundEnded ? 0 : kbdY + padY + gamepadY;
+    const rawMag = Math.hypot(rawMoveX, rawMoveY);
+    const moveX = rawMag > 1 ? rawMoveX / rawMag : rawMoveX;
+    const moveY = rawMag > 1 ? rawMoveY / rawMag : rawMoveY;
     let cancelWorkInput = false;
+    let dashRequested = false;
+    let chefSwitched = false;
     for (const cmd of pendingCmds) {
       if (cmd === 'interact_pickup_putdown') {
         this.executeInteract();
@@ -1834,8 +1986,11 @@ export class Story16PlayableApp {
         this.executeChop();
       } else if (cmd === 'switch_chef') {
         this.switchActiveChef();
+        chefSwitched = true;
       } else if (cmd === 'cancel_action') {
         cancelWorkInput = true;
+      } else if (cmd === 'dash') {
+        dashRequested = true;
       }
     }
     // P during play (the result screen ignores it via pauseGame's guard).
@@ -1847,6 +2002,22 @@ export class Story16PlayableApp {
       this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
       return;
     }
+    if (cancelWorkInput) {
+      this.cancelChefDashes();
+      dashRequested = false;
+    }
+    const dashAllowed = this.kitchen34ModeActive
+      ? campaignPhaseAtFrameStart === null || campaignPhaseAtFrameStart === 'PLAYING'
+      : storyPhaseAtFrameStart === 'PLAYING';
+    if (dashRequested && !chefSwitched && dashAllowed) {
+      this.startActiveChefDash(moveX, moveY, this.cameraRig.getYawRad());
+    }
+
+    const activeKitchenCampaignRound = this.kitchen34ModeActive ? this.kitchenCampaignRound : null;
+    const simulationDt = activeKitchenCampaignRound
+      ? activeKitchenCampaignRound.advance(scaledDt)
+      : scaledDt;
+    const chefDashFrames = this.advanceChefDashes(simulationDt);
 
     let workHoldInput = this.workHoldInputMux.update(
       this.keyboard?.getWorkHoldInput() ?? { held: false, sessionId: 0, interruptCount: 0 },
@@ -1862,21 +2033,27 @@ export class Story16PlayableApp {
       this.applyActiveStageLayout(false);
     }
 
-    const [kbdX, kbdY] = this.keyboard ? this.keyboard.getMoveAxes() : [0, 0];
-    const [padX, padY] = this.touchPad ? this.touchPad.getMoveAxes() : [0, 0];
-    const [gamepadX, gamepadY] = this.gamepad ? this.gamepad.getMoveAxes() : [0, 0];
-    const rawMoveX = storyRoundEnded ? 0 : kbdX + padX + gamepadX;
-    const rawMoveY = storyRoundEnded ? 0 : kbdY + padY + gamepadY;
-    const rawMag = Math.hypot(rawMoveX, rawMoveY);
-    const moveX = rawMag > 1 ? rawMoveX / rawMag : rawMoveX;
-    const moveY = rawMag > 1 ? rawMoveY / rawMag : rawMoveY;
     const isCarrying = this.kitchen34ModeActive && this.kitchen34Controller
       ? this.kitchen34Controller.getSnapshot(this.chefTransform.x, this.chefTransform.z, this.chefTransform.yawRad)
           .heldEntity !== null
       : this.engine.getHeldItem() !== null;
+    const activeChefSlot = this.chefSlots.find((slot) => slot.transform === this.chefTransform);
+    const activeDashFrame = activeChefSlot
+      ? chefDashFrames.get(activeChefSlot.actorId)
+      : undefined;
+    const movingPlatformController = this.isMovingPlatformCourseActive()
+      ? this.kitchen34Controller
+      : null;
+    const isCourseWalkable = movingPlatformController
+      ? (x: number, z: number) => movingPlatformController.isCoursePositionWalkable(x, z)
+      : undefined;
 
-    if (this.chefVisual && this.chefInstance && scaledDt > 0) {
-      if (this.chefVisual.getCurrentClip() === 'chop' && Math.hypot(moveX, moveY) > 0.15) {
+    if (this.chefVisual && this.chefInstance && simulationDt > 0) {
+      const dashMoving = (activeDashFrame?.dashSeconds ?? 0) > 0;
+      if (
+        this.chefVisual.getCurrentClip() === 'chop' &&
+        (Math.hypot(moveX, moveY) > 0.15 || dashMoving)
+      ) {
         this.knifeWorkAction?.stop();
         this.washWorkAction?.stop();
         this.extinguishWorkAction?.stop();
@@ -1888,23 +2065,64 @@ export class Story16PlayableApp {
       if (!this.chefVisual.isPlayingOneShotAction()) {
         const previousX = this.chefTransform.x;
         const previousZ = this.chefTransform.z;
-        this.movementController.step(
-          this.chefTransform,
-          moveX,
-          moveY,
-          this.cameraRig.getYawRad(),
-          isCarrying,
-          scaledDt
-        );
+        const cameraYawRad = this.cameraRig.getYawRad();
+        if (activeDashFrame && activeDashFrame.dashSeconds > 0) {
+          const sinYaw = Math.sin(cameraYawRad);
+          const cosYaw = Math.cos(cameraYawRad);
+          const dashScreenX =
+            cosYaw * activeDashFrame.worldDirectionX - sinYaw * activeDashFrame.worldDirectionZ;
+          const dashScreenY =
+            -sinYaw * activeDashFrame.worldDirectionX - cosYaw * activeDashFrame.worldDirectionZ;
+          this.movementController.step(
+            this.chefTransform,
+            dashScreenX,
+            dashScreenY,
+            cameraYawRad,
+            isCarrying,
+            activeDashFrame.dashSeconds,
+            activeDashFrame.speedMultiplier,
+            isCourseWalkable
+          );
+        }
+        if (activeDashFrame && activeDashFrame.walkSeconds > 0) {
+          this.movementController.step(
+            this.chefTransform,
+            moveX,
+            moveY,
+            cameraYawRad,
+            isCarrying,
+            activeDashFrame.walkSeconds,
+            1,
+            isCourseWalkable
+          );
+        } else if (!activeDashFrame) {
+          this.movementController.step(
+            this.chefTransform,
+            moveX,
+            moveY,
+            cameraYawRad,
+            isCarrying,
+            simulationDt,
+            1,
+            isCourseWalkable
+          );
+        }
         if (
-          this.isMovingPlatformCourseActive() &&
-          this.kitchen34Controller &&
-          !this.kitchen34Controller.isCoursePositionWalkable(this.chefTransform.x, this.chefTransform.z)
+          movingPlatformController &&
+          !movingPlatformController.isCoursePositionWalkable(this.chefTransform.x, this.chefTransform.z)
         ) {
           this.chefTransform.x = previousX;
           this.chefTransform.z = previousZ;
           this.chefTransform.speedUnitsPerSec = 0;
           this.chefTransform.isMoving = false;
+        }
+        if (dashMoving) {
+          const movedDistance = Math.hypot(
+            this.chefTransform.x - previousX,
+            this.chefTransform.z - previousZ
+          );
+          this.chefTransform.speedUnitsPerSec = movedDistance / simulationDt;
+          this.chefTransform.isMoving = movedDistance > 1e-4;
         }
         this.chefInstance.actorRoot.position.set(this.chefTransform.x, 0, this.chefTransform.z);
         this.chefInstance.actorRoot.rotation.set(0, this.chefTransform.yawRad, 0);
@@ -1915,33 +2133,35 @@ export class Story16PlayableApp {
         this.chefTransform.isMoving = false;
       }
 
-      this.chefVisual.stepAndEvaluateEvents(scaledDt, (ev) => this.handleChefEvent(ev));
+      this.chefVisual.stepAndEvaluateEvents(simulationDt, (ev) => this.handleChefEvent(ev));
       this.chefVisual.secondaryMotion.update(
         this.chefTransform.speedUnitsPerSec,
         this.chefTransform.yawRad,
-        scaledDt
+        simulationDt
       );
     }
 
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
       // Same frame, after discrete commands (C press → workAt pump) and before the controller tick.
-      this.stepKitchenChefs(scaledDt);
+      this.stepKitchenChefs(simulationDt);
       this.kitchen34Controller.setBellowsWorkInput(workHoldInput);
       this.kitchen34Controller.tick(
-        scaledDt,
+        simulationDt,
         this.chefTransform.x,
         this.chefTransform.z,
         this.chefTransform.yawRad,
         this.chefVisual?.getSocket('carry_socket')
       );
+      this.kitchenCampaignRound?.captureSimulation(this.kitchen34Controller.getSimulation());
       this.applyPlatformRiderPoses();
+      this.handleKitchenCampaignRoundEnd();
       if (this.isMovingPlatformCourseActive()) {
         this.applyKitchen34Movement();
       }
-      this.chefSelectionMarker?.update(scaledDt);
+      this.chefSelectionMarker?.update(simulationDt);
       this.scene.updateMatrixWorld(true);
-      this.fxSystem?.update(scaledDt);
-      this.kitchenPresentationFx?.update(scaledDt);
+      this.fxSystem?.update(simulationDt);
+      this.kitchenPresentationFx?.update(simulationDt);
       this.cameraRig.update();
       this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
       const k34Snap = this.kitchen34Controller.getSnapshot(
@@ -1949,14 +2169,19 @@ export class Story16PlayableApp {
         this.chefTransform.z,
         this.chefTransform.yawRad
       );
+      this.kitchenCampaignHud?.render(
+        this.kitchenCampaignRound?.getSnapshot() ?? null,
+        k34Snap.orders,
+        k34Snap.lastActionMessage
+      );
       this.fubukiPanel?.render(true, k34Snap);
       return;
     }
 
-    this.engine.tick(scaledDt);
+    this.engine.tick(simulationDt);
     this.handleStoryRoundEnd();
-    this.stepInactiveStoryChefs(scaledDt);
-    this.chefSelectionMarker?.update(scaledDt);
+    this.stepInactiveStoryChefs(simulationDt);
+    this.chefSelectionMarker?.update(simulationDt);
 
     const snap = this.engine.getSnapshot();
     const nearest = this.engine.findNearestStation(
@@ -1967,17 +2192,17 @@ export class Story16PlayableApp {
 
     const isChopping =
       this.chefVisual?.getCurrentClip() === 'chop' && nearest?.kind === 'chopping_board';
-    this.sceneBuilder.syncDynamicState(snap, nearest, scaledDt, isChopping);
+    this.sceneBuilder.syncDynamicState(snap, nearest, simulationDt, isChopping);
     this.scene.updateMatrixWorld(true);
     this.resolvedFxHooks = this.stageFxDirector.tickStageFx(
-      scaledDt,
+      simulationDt,
       this.engine.getActiveLayout(),
       snap,
       this.fxSystem,
       this.sceneBuilder.getActiveExternalStageRoot()
     );
-    this.fxSystem?.update(scaledDt);
-    this.kitchenPresentationFx?.update(scaledDt);
+    this.fxSystem?.update(simulationDt);
+    this.kitchenPresentationFx?.update(simulationDt);
     this.cameraRig.update();
     this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
     this.hudOverlay?.render(snap, nearest);
@@ -1988,6 +2213,13 @@ export class Story16PlayableApp {
     const forceTouch = this.touchPad?.isForceVisible() ?? false;
     this.hudOverlay?.setTouchSafeBottomMargin(forceTouch || this.isPortraitViewport ? 185 : 14);
     this.hudOverlay?.syncDeviceControls(forceTouch, this.qualityManager.getTier());
+  }
+
+  private renderKitchenFrameWithoutSimulation(): void {
+    this.syncHudNow();
+    this.scene.updateMatrixWorld(true);
+    this.cameraRig.update();
+    this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
   }
 
   private syncHudNow(): void {
@@ -2003,10 +2235,16 @@ export class Story16PlayableApp {
         this.chefTransform.z,
         this.chefTransform.yawRad
       );
+      this.kitchenCampaignHud?.render(
+        this.kitchenCampaignRound?.getSnapshot() ?? null,
+        k34Snap.orders,
+        k34Snap.lastActionMessage
+      );
       this.fubukiPanel?.render(true, k34Snap);
       return;
     }
 
+    this.kitchenCampaignHud?.render(null, [], '');
     const snap = this.engine.getSnapshot();
     const nearest = this.engine.findNearestStation(
       this.chefTransform.x,
@@ -2108,6 +2346,7 @@ export class Story16PlayableApp {
     if (this.disposed) return;
     this.disposed = true;
     this.clearAllInput();
+    this.chefDashStates.clear();
     window.removeEventListener('keydown', this.onWindowKeyDown);
     window.removeEventListener('blur', this.onWindowBlurPause);
     document.removeEventListener('visibilitychange', this.onVisibilityPause);
@@ -2119,6 +2358,9 @@ export class Story16PlayableApp {
     this.gamepad = null;
     this.gamepadHelpOverlay?.dispose();
     this.gamepadHelpOverlay = null;
+    this.kitchenCampaignHud?.dispose();
+    this.kitchenCampaignHud = null;
+    this.kitchenCampaignRound = null;
     this.keyboard?.dispose();
     this.touchPad?.dispose();
     this.hudOverlay?.dispose();
