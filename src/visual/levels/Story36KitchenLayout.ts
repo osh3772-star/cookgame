@@ -1,9 +1,12 @@
 /** Story 3-6 mine kitchen layout. All coordinates, dimensions and bounds are authored DEV values. */
 export const STORY36_COURSE_ID = 'course_story_3_6_mine_kitchen';
 export const STORY36_RECIPE_IDS = ['base.burrito.beef', 'base.burrito.chicken'] as const;
-export const STORY36_INITIAL_ORDER_RECIPE_IDS = [] as const;
+export const STORY36_INITIAL_ORDER_RECIPE_IDS = [
+  'base.burrito.beef',
+  'base.burrito.chicken'
+] as const;
 export const STORY36_RECIPE_STATUS =
-  'burrito beef/chicken cards confirmed; opening order sequence/seed not resolved' as const;
+  'both burrito variants are source-observed; initial order seed is authored DEV, not source-exact' as const;
 export const STORY36_CRATE_INGREDIENTS = ['tortilla', 'rice', 'beef', 'chicken'] as const;
 export const STORY36_CRATE_INGREDIENT_STATUS =
   'crate icons and readable gameplay recipe cards confirm tortilla/rice/beef/chicken inputs' as const;
@@ -76,9 +79,9 @@ export const STORY36_LOCAL_FLOOR_RECTS_DEV: Readonly<
 export const STORY36_INITIAL_WORLD_OFFSETS_DEV: Readonly<
   Record<Story36GroupId, Story36GroupOffset>
 > = {
-  northKitchen: { x: -2.1, y: 0, z: -2.8 },
-  southKitchen: { x: -0.7, y: 0, z: 2.1 },
-  supplyPlatform: { x: 6.3, y: 0, z: -1.4 }
+  northKitchen: { x: -2.1, y: 0, z: -3.15 },
+  southKitchen: { x: 2.1, y: 0, z: 3.15 },
+  supplyPlatform: { x: 6.3, y: 0, z: 0 }
 };
 
 export function story36FloorRectAt(
@@ -163,32 +166,61 @@ export const STORY36_INITIAL_POT_COUNT = 2;
 export const STORY36_INITIAL_PLATE_COUNT = 3;
 
 export const STORY36_READY_TIMER_SECONDS_OBSERVED = 250;
-/** DEV policy mirrors the READY display only; no gameplay clock behavior is implemented here. */
+/** Authored normal-round duration policy; the source countdown was observed across gameplay. */
 export const STORY36_ROUND_DURATION_POLICY_SECONDS_DEV = 250;
 export const STORY36_ROUND_DURATION_POLICY_STATUS =
-  'DEV policy mirrors READY 04:10; gameplay samples are observed separately and start relation is unresolved' as const;
+  'normal 250-second DEV policy; source shows READY 04:10, gameplay 04:09, and countdown through waterfall' as const;
 export const STORY36_GAMEPLAY_TIMER_SAMPLES = [
-  { frame: '04_plate_before_0071.680.png', decodedMediaSeconds: 71.68, timerText: '03:06', remainingSeconds: 186 },
-  { frame: '05_plate_during_0074.720.png', decodedMediaSeconds: 74.72, timerText: '03:02', remainingSeconds: 182 },
-  { frame: '06_plate_after_0080.750.png', decodedMediaSeconds: 80.75, timerText: '02:56', remainingSeconds: 176 }
+  {
+    frame: '03_opening_orders_0008.000.png',
+    decodedMediaSeconds: 7.991316,
+    timerText: '04:09',
+    remainingSeconds: 249
+  },
+  {
+    frame: '05_plate_on_ingredient_raft_0071.680.png',
+    decodedMediaSeconds: 71.6716,
+    timerText: '03:06',
+    remainingSeconds: 186
+  },
+  {
+    frame: '06_plate_near_upper_raft_0074.720.png',
+    decodedMediaSeconds: 74.707966,
+    timerText: '03:02',
+    remainingSeconds: 182
+  },
+  {
+    frame: '07_plate_delivered_upper_0080.750.png',
+    decodedMediaSeconds: 80.747333,
+    timerText: '02:56',
+    remainingSeconds: 176
+  }
 ] as const;
+export const STORY36_PLATE_RETURN_POLICY_DEV = {
+  behavior: 'automatic_clean_plate_return',
+  washingImplemented: false,
+  sourceEvidence:
+    'clean plate visible at lower-right marked location during waterfall and late play; no return animation traced',
+  mechanismSourceConfirmed: false,
+  timingStatus: 'unknown'
+} as const;
 
 /** DEV envelope around the initial groups; future motion may require a wider host envelope. */
 export const STORY36_MOVEMENT_BOUNDS_DEV = {
   minX: -6,
   maxX: 9.1,
   minZ: -5.25,
-  maxZ: 4.55
+  maxZ: 5.25
 } as const;
 export const STORY36_MOVEMENT_BOUNDS_STATUS_DEV =
-  'initial-layout integration envelope; later group motion pending source observation' as const;
+  'authored initial three-group collision envelope; later source-observed upper-raft shift may require expansion' as const;
 export const STORY36_VIEW_BOUNDS_DEV = {
   minX: -7.2,
   maxX: 10.1,
   minY: -1.2,
   maxY: 2.8,
   minZ: -6.3,
-  maxZ: 5.6
+  maxZ: 6.3
 } as const;
 
 export const STORY36_SOURCE_METADATA = {
@@ -196,30 +228,60 @@ export const STORY36_SOURCE_METADATA = {
   creator: 'Voxel Voice',
   videoUrl: 'https://www.youtube.com/watch?v=mFHdVzD2lFs',
   sourcePackPath: 'artifacts/overcooked2_story_3-6/',
-  sourceStatus: 'identity, READY and gameplay frames01-06 inspected; README/manifest pending',
+  sourceStatus: 'PRIMARY README and 14-frame manifest reviewed; key frame filenames and decoded times recorded',
   identityFrame: {
     file: '01_identity_0001.200.png',
-    decodedMediaSeconds: 1.2,
+    seekTargetSeconds: 1.2,
+    decodedMediaSeconds: null,
     level: '3-6',
     starThresholds: [240, 300, 400]
   },
   readyFrame: {
     file: '02_ready_0005.200.png',
-    decodedMediaSeconds: 5.2,
+    decodedMediaSeconds: 5.188516,
     visibleTimer: '04:10',
     visibleGroups: ['northKitchen', 'southKitchen', 'supplyPlatform']
+  },
+  openingOrdersFrame: {
+    file: '03_opening_orders_0008.000.png',
+    decodedMediaSeconds: 7.991316,
+    visibleTimer: '04:09'
+  },
+  initialLaneOrientationStatus:
+    'native READY/order frames place supply raft on the right, despite a conflicting README sentence',
+  plateCarryEvidence: [
+    { file: '04_plate_before_crossing_0062.600.png', decodedMediaSeconds: 62.595866 },
+    { file: '05_plate_on_ingredient_raft_0071.680.png', decodedMediaSeconds: 71.6716 },
+    { file: '06_plate_near_upper_raft_0074.720.png', decodedMediaSeconds: 74.707966 },
+    { file: '07_plate_delivered_upper_0080.750.png', decodedMediaSeconds: 80.747333 }
+  ],
+  waterfallEvidence: [
+    { file: '08_mine_before_waterfall_0123.800.png', decodedMediaSeconds: 123.790333 },
+    { file: '09_waterfall_transition_0129.900.png', decodedMediaSeconds: 129.896433 },
+    { file: '10_outdoor_after_waterfall_0135.900.png', decodedMediaSeconds: 135.88575 }
+  ],
+  upperRaftShiftEvidence: {
+    file: '11_upper_raft_relative_shift_0141.900.png',
+    decodedMediaSeconds: 141.89175
+  },
+  cleanPlateEvidence: {
+    file: '12_clean_plate_and_equipment_0201.900.png',
+    decodedMediaSeconds: 201.885016
   },
   crateIconStatus: STORY36_CRATE_INGREDIENT_STATUS,
   recipeStatus: STORY36_RECIPE_STATUS,
   groupMotionStatus:
-    'full-run coordinator observation confirms both kitchen rafts and supply raft move relative to one another; path/timing pending',
+    'source shows supply raft motion and a later upper-raft shift relative to lower/supply; no single rigid path claimed',
   stageTransitionStatus:
-    'mine-to-outdoor-river waterfall transition observed; exact trigger and route pending',
+    'waterfall before/during/after observed at123.790333/129.896433/135.885750s; exact trigger and route pending',
   crossRaftCarryStatus:
-    'chef visibly carries a plate across the small ingredient raft; exact handoff/policy pending',
+    'plate carry across supply raft observed at71.671600-74.707966s and delivery at80.747333s',
   portalStatus: 'purple crystals/scenery are not evidenced portals',
-  plateReturnStatus: 'dirty-plate return/washing policy pending source resolution',
+  sinkStatus: 'no confidently identified sink or faucet in the primary source frames',
+  plateReturnStatus:
+    'DEV policy allows automatic clean-plate availability without washing; source mechanism and timing unknown',
   connectivityStatus: 'separate local floors only; no static bridge or cross-group floor connection authored',
+  plateReturnPolicyDev: STORY36_PLATE_RETURN_POLICY_DEV,
   timerStatus: STORY36_ROUND_DURATION_POLICY_STATUS,
   geometryStatus: 'all dimensions, grid and bounds are DEV, not measurements'
 } as const;
