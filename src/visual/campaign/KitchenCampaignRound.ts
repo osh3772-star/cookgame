@@ -50,6 +50,8 @@ export const STORY21_DURATION_SECONDS_DEV = 140;
 export const STORY22_DURATION_SECONDS_DEV = 210;
 // Footage shows 03:30 at READY; the exact start condition and difficulty are not established.
 export const STORY23_DURATION_SECONDS_DEV = 210;
+// Footage shows 04:00 at 00:12; the exact start condition is not established.
+export const STORY24_DURATION_SECONDS_DEV = 240;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -105,6 +107,14 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-2-3',
       title: '스토리 2-3 · 움직이는 전달 바구니',
       durationSeconds: STORY23_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_2_4_mine_burrito') {
+    return new KitchenCampaignRound({
+      levelId: 'story-2-4',
+      title: '스토리 2-4 · 광산 부리토 주방',
+      durationSeconds: STORY24_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

@@ -227,6 +227,23 @@ import {
   story23CourseInteractiveStationsAt,
   story23ShuttleStationsAt
 } from '../levels/Story23KitchenCourse';
+import {
+  STORY24_COLLISION_BOXES,
+  STORY24_COURSE_ID,
+  STORY24_COURSE_METADATA,
+  STORY24_COURSE_TITLE_KO,
+  STORY24_CRATE_INGREDIENTS,
+  STORY24_EXTINGUISHER_STAND_ID,
+  STORY24_EXTINGUISHER_STAND_XZ_DEV,
+  STORY24_MOVEMENT_BOUNDS_DEV,
+  STORY24_PLATE_RETURN_ID,
+  STORY24_RECIPE_IDS,
+  STORY24_STATIONS,
+  STORY24_VIEW_BOUNDS_DEV,
+  getStory24CourseSpawnPose,
+  isStory24PointOnFloorUnion,
+  isStory24PositionWalkable
+} from '../levels/Story24KitchenCourse';
 import type { StaticBoxXZ } from '../movement/MovementController';
 import {
   FLOOR_PICKUP_REACH_DEV,
@@ -274,7 +291,8 @@ export type Kitchen34CoursePresetId =
   | 'course_story_1_4_sushi_conveyors'
   | 'course_story_2_1_river_fry'
   | 'course_story_2_2_sky_pasta'
-  | 'course_story_2_3_shuttle_pasta';
+  | 'course_story_2_3_shuttle_pasta'
+  | 'course_story_2_4_mine_burrito';
 
 export interface Kitchen34CoursePreset {
   readonly id: Kitchen34CoursePresetId;
@@ -307,6 +325,8 @@ export interface Kitchen34CoursePreset {
   readonly story22Course?: boolean;
   /** Story 2-3 development recreation candidate: separated left/right sky kitchens + X-moving service shuttle. */
   readonly story23Course?: boolean;
+  /** Story 2-4 development recreation candidate: two fixed mine ledges + lower bridge, burrito, wash return. */
+  readonly story24Course?: boolean;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -521,6 +541,21 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     recipeIds: [...STORY23_RECIPE_IDS],
     crateIngredients: ['pasta', 'mushroom', 'beef', 'pasta', 'mushroom', 'beef'],
     story23Course: true
+  },
+  course_story_2_4_mine_burrito: {
+    id: STORY24_COURSE_ID,
+    labelKo: STORY24_COURSE_TITLE_KO,
+    recipeIds: [...STORY24_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: [
+      STORY24_CRATE_INGREDIENTS[0],
+      STORY24_CRATE_INGREDIENTS[1],
+      STORY24_CRATE_INGREDIENTS[2],
+      STORY24_CRATE_INGREDIENTS[3],
+      STORY24_CRATE_INGREDIENTS[0],
+      STORY24_CRATE_INGREDIENTS[1]
+    ],
+    story24Course: true
   }
 };
 
@@ -534,6 +569,33 @@ export interface Kitchen34Story12Snapshot {
   readonly cleanPlateReturnDev: boolean;
   readonly extinguisherPropStatus: 'interactive_tool_dev';
   readonly extinguisher: KitchenExtinguisherSnapshot | null;
+}
+
+export interface Kitchen34Story24Snapshot {
+  readonly active: boolean;
+  readonly courseId: string;
+  readonly titleKo: string;
+  readonly recipeIds: readonly string[];
+  readonly requiresWashOnReturn: boolean;
+  readonly plateReturnStationId: string;
+  readonly extinguisherStandId: string;
+  readonly initialPlateCount: number;
+  readonly movementBounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  };
+  readonly viewBounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  };
+  readonly extinguisher: KitchenExtinguisherSnapshot | null;
+  readonly layoutSource: 'development';
 }
 
 export interface Kitchen34Story13Snapshot {
@@ -756,6 +818,7 @@ export interface Kitchen34PlaySnapshot {
   readonly story22: Kitchen34Story22Snapshot | null;
   /** Present only in the Story 2-3 moving service shuttle pasta development recreation candidate. */
   readonly story23: Kitchen34Story23Snapshot | null;
+  readonly story24: Kitchen34Story24Snapshot | null;
   /** Carryable fire extinguisher tool snapshot when enabled on the active course (Story 1-2 / 1-3 / 1-4 / 2-1 / 2-2 / 2-3). */
   readonly extinguisher: KitchenExtinguisherSnapshot | null;
 }
@@ -942,6 +1005,8 @@ export class Kitchen34PlayController {
   private story11CourseActive = false;
   private story12CourseActive = false;
   private story13CourseActive = false;
+  /** Story 2-4: fixed mine ledges + bridge (no motion; atmosphere follows sim runtime). */
+  private story24CourseActive = false;
   private story14CourseActive = false;
   private story14FloorConveyor: FloorConveyorMotion | null = null;
   private story21Motion: Story21RiverMotion | null = null;
@@ -1230,6 +1295,12 @@ export class Kitchen34PlayController {
       this.chefPoses.clear();
     }
     this.sceneView.setStory23CourseActive(preset.story23Course === true);
+    this.story24CourseActive = preset.story24Course === true;
+    this.sceneView.setStory24CourseActive(this.story24CourseActive);
+    if (this.story24CourseActive) {
+      this.chefPoses.clear();
+      this.sceneView.setStory24AtmosphereTime(this.runtimeSec);
+    }
     if (this.story23Motion) {
       const snap = this.story23Motion.getSnapshot();
       this.sceneView.setStory23State(snap.x, snap.skyTravel);
@@ -1270,6 +1341,12 @@ export class Kitchen34PlayController {
         STORY23_EXTINGUISHER_STAND_XZ_DEV[0],
         STORY23_EXTINGUISHER_STAND_XZ_DEV[1]
       );
+    } else if (this.story24CourseActive) {
+      this.extinguisher.activate(
+        STORY24_EXTINGUISHER_STAND_ID,
+        STORY24_EXTINGUISHER_STAND_XZ_DEV[0],
+        STORY24_EXTINGUISHER_STAND_XZ_DEV[1]
+      );
     }
     this.tickAccumulatorSec = 0;
 
@@ -1282,7 +1359,9 @@ export class Kitchen34PlayController {
       delete this.worldEntityPositions[key];
     }
 
-    const activeStations = preset.story23Course
+    const activeStations = preset.story24Course
+      ? STORY24_STATIONS
+      : preset.story23Course
       ? story23CourseInteractiveStationsAt(this.story23Motion!.getShuttleX())
       : preset.story22Course
         ? story22CourseInteractiveStationsAt(this.story22Motion!.getPoses())
@@ -1322,7 +1401,8 @@ export class Kitchen34PlayController {
             preset.story14Course ||
             preset.story21Course ||
             preset.story22Course ||
-            preset.story23Course) &&
+            preset.story23Course ||
+            preset.story24Course) &&
           st.defaultCrateIngredientId
             ? st.defaultCrateIngredientId
             : preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -1378,7 +1458,9 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.story23Course
+    this.lastActionMessage = preset.story24Course
+      ? `코스 전환: ${preset.labelKo} (개발 배치 · 좌우 광산 바닥 + 아래 다리 · 냄비 밥/팬 볶기/또르띠야 부리토 · 싱크 세척 반환 + 소화기 · 치수/스폰 _DEV)`
+      : preset.story23Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 분리 좌우 주방 + X 왕복 전달 바구니 + 싱크 세척 반환 + 소화기 · 치수/속도 _DEV)`
       : preset.story22Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 3바구니 + 중앙 Z 왕복 + 무세척 접시 반환 가정 + 소화기 · 치수/운동 _DEV)`
@@ -1464,7 +1546,9 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.story23Motion
+    const candidates = this.story24CourseActive
+      ? STORY24_STATIONS
+      : this.story23Motion
       ? story23CourseInteractiveStationsAt(this.story23Motion.getShuttleX())
       : this.story22Motion
         ? story22CourseInteractiveStationsAt(this.story22Motion.getPoses())
@@ -2583,6 +2667,7 @@ export class Kitchen34PlayController {
       const nextZ = effectivePose ? effectivePose.z : chefZ;
       const nextYaw = effectivePose ? effectivePose.yaw : yawRad;
       this.advanceHeatSources(dtSec, nextX, nextZ, nextYaw);
+      this.advanceStory24Atmosphere();
       this.advanceIngredientFlights(dtSec, nextX, nextZ);
       this.simulation.tick(ticks);
       this.advanceOrderArrivals(dtSec);
@@ -2638,6 +2723,7 @@ export class Kitchen34PlayController {
         effYaw = activePose.yaw;
       }
       this.advanceHeatSources(dtSec, effX, effZ, effYaw);
+      this.advanceStory24Atmosphere();
       this.advanceIngredientFlights(dtSec, effX, effZ);
       this.tickAccumulatorSec += dtSec;
       const wholeTicks = Math.floor(this.tickAccumulatorSec / 0.25);
@@ -2723,6 +2809,12 @@ export class Kitchen34PlayController {
     }
 
     this.pendingRiderPoses = nextPosesList;
+  }
+
+  /** Story 2-4 mine lamps: driven only by the simulation runtime clock (no RAF/timer). */
+  private advanceStory24Atmosphere(): void {
+    if (!this.story24CourseActive) return;
+    this.sceneView.setStory24AtmosphereTime(this.runtimeSec);
   }
 
   private advanceStory23Course(dtSec: number): void {
@@ -2945,6 +3037,12 @@ export class Kitchen34PlayController {
   }
 
   private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.story24CourseActive) {
+      // WORLD items land only on the ledge/bridge union; the central chasm is a void.
+      return isStory24PointOnFloorUnion(x, z)
+        ? { walkable: true, platform: null }
+        : { walkable: false, hazardKind: 'abyss' };
+    }
     if (this.story23Motion) {
       const zone = sampleStory23FloorZone(x, z);
       if (zone) {
@@ -3109,7 +3207,8 @@ export class Kitchen34PlayController {
       this.islandRotation ||
       this.story21Motion ||
       this.story22Motion ||
-      this.story23Motion
+      this.story23Motion ||
+      this.story24CourseActive
         ? null
         : this.story14CourseActive
           ? STORY14_THROW_ROOM_CLAMP_XZ_DEV
@@ -3399,6 +3498,9 @@ export class Kitchen34PlayController {
 
   /** Extra movement colliders for the active course (Story 1-1..2-3, island, shuttle, or campfire). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.story24CourseActive) {
+      return STORY24_COLLISION_BOXES;
+    }
     if (this.story23Motion) {
       return story23CourseColliders(this.story23Motion.getShuttleX());
     }
@@ -3450,6 +3552,7 @@ export class Kitchen34PlayController {
       this.story12CourseActive ||
       this.story13CourseActive ||
       this.story14CourseActive ||
+      this.story24CourseActive ||
       this.story21Motion !== null ||
       this.story22Motion !== null ||
       this.story23Motion !== null ||
@@ -3471,6 +3574,10 @@ export class Kitchen34PlayController {
   }
 
   public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.story24CourseActive) {
+      // Footprint inside the ledge/bridge union (no per-rect shrink, so the bridge joints stay open).
+      return isStory24PositionWalkable(x, z);
+    }
     if (this.story23Motion) {
       return isStory23CourseWalkable(x, z);
     }
@@ -3515,6 +3622,10 @@ export class Kitchen34PlayController {
   }
 
   public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.story24CourseActive) {
+      // chef_1/chef_2 on the left ledge (observed READY), chef_3/chef_4 on the right (_DEV).
+      return getStory24CourseSpawnPose(actorId);
+    }
     if (this.story23Motion) {
       return getStory23CourseSpawnPose(actorId);
     }
@@ -3554,6 +3665,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story24CourseActive) {
+      return { ...STORY24_MOVEMENT_BOUNDS_DEV };
+    }
     if (this.story23Motion) {
       return { ...STORY23_MOVEMENT_BOUNDS_DEV };
     }
@@ -3577,6 +3691,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story24CourseActive) {
+      return { ...STORY24_VIEW_BOUNDS_DEV };
+    }
     if (this.story23Motion) {
       return { ...STORY23_VIEW_BOUNDS_DEV };
     }
@@ -3611,6 +3728,26 @@ export class Kitchen34PlayController {
       cleanPlateReturnDev: true,
       extinguisherPropStatus: 'interactive_tool_dev',
       extinguisher: this.extinguisher.getSnapshot()
+    };
+  }
+
+  public getStory24Snapshot(): Kitchen34Story24Snapshot | null {
+    if (!this.story24CourseActive) {
+      return null;
+    }
+    return {
+      active: true,
+      courseId: STORY24_COURSE_ID,
+      titleKo: STORY24_COURSE_TITLE_KO,
+      recipeIds: [...STORY24_RECIPE_IDS],
+      requiresWashOnReturn: STORY24_COURSE_METADATA.requiresWashOnReturn,
+      plateReturnStationId: STORY24_PLATE_RETURN_ID,
+      extinguisherStandId: STORY24_EXTINGUISHER_STAND_ID,
+      initialPlateCount: STORY24_COURSE_METADATA.initialPlateCount,
+      movementBounds: { ...STORY24_MOVEMENT_BOUNDS_DEV },
+      viewBounds: { ...STORY24_VIEW_BOUNDS_DEV },
+      extinguisher: this.extinguisher.getSnapshot(),
+      layoutSource: 'development'
     };
   }
 
@@ -4216,6 +4353,7 @@ export class Kitchen34PlayController {
       story21: this.getStory21Snapshot(),
       story22: this.getStory22Snapshot(),
       story23: this.getStory23Snapshot(),
+      story24: this.getStory24Snapshot(),
       extinguisher: this.extinguisher.getSnapshot()
     };
   }
@@ -4237,6 +4375,7 @@ export class Kitchen34PlayController {
     this.story11CourseActive = false;
     this.story12CourseActive = false;
     this.story13CourseActive = false;
+    this.story24CourseActive = false;
     this.story14FloorConveyor?.reset();
     this.story14FloorConveyor = null;
     this.story14CourseActive = false;
