@@ -13,6 +13,7 @@ export interface KitchenCampaignRoundSnapshot {
   readonly levelId: string;
   readonly title: string;
   readonly phase: KitchenCampaignRoundPhase;
+  readonly isPreparing?: boolean;
   readonly durationSeconds: number;
   readonly remainingSeconds: number;
   readonly formattedTime: string;
@@ -57,6 +58,8 @@ export const STORY24_DURATION_SECONDS_DEV = 240;
 export const STORY25_DURATION_SECONDS_DEV = 210;
 // Footage shows 04:00 on the initial frame; the start condition and exact original duration are unconfirmed.
 export const STORY26_DURATION_SECONDS_DEV = 240;
+// Footage shows 03:30 at READY; the exact start condition is not established.
+export const STORY31_DURATION_SECONDS_DEV = 210;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -137,6 +140,16 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       title: '스토리 2-6 · 회전 광산 버거 주방',
       durationSeconds: STORY26_DURATION_SECONDS_DEV,
       timingSource: 'development',
+      startTimerOnFirstServe: true
+    });
+  }
+  if (courseId === 'course_story_3_1_castle_pizza') {
+    return new KitchenCampaignRound({
+      levelId: 'story-3-1',
+      title: '스토리 3-1 · 마법 성 피자 주방',
+      durationSeconds: STORY31_DURATION_SECONDS_DEV,
+      timingSource: 'development',
+      // Observed through the first serve; the original frame-exact trigger is unmeasured.
       startTimerOnFirstServe: true
     });
   }
@@ -246,6 +259,10 @@ export class KitchenCampaignRound {
       levelId: this.config.levelId,
       title: this.config.title,
       phase: this.phase,
+      isPreparing:
+        this.phase === 'PLAYING' &&
+        this.config.startTimerOnFirstServe === true &&
+        !this.timerStarted,
       durationSeconds: this.config.durationSeconds,
       remainingSeconds: this.remainingSeconds,
       formattedTime: `${String(Math.floor(wholeSeconds / 60)).padStart(2, '0')}:${String(wholeSeconds % 60).padStart(2, '0')}`,

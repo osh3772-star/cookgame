@@ -296,6 +296,41 @@ import {
   story26StationsAt,
   story26TurntablePlatformPose
 } from '../levels/Story26FloorGeometry';
+import {
+  STORY31_ACTIVE_COLLISION_BOXES,
+  STORY31_ACTIVE_STATIONS,
+  STORY31_FLOOR_SPEC_DEV,
+  isStory31PositionWalkable,
+  isStory31StationReachable,
+  story31FloorHeightAt,
+  type Story31FloorSpec
+} from '../levels/Story31FloorGeometry';
+import {
+  STORY31_COURSE_METADATA,
+  STORY31_COURSE_TITLE_KO,
+  STORY31_EXTINGUISHER_STAND_XZ_DEV,
+  STORY31_MOVING_STATION_IDS,
+  getStory31CourseSpawnPose
+} from '../levels/Story31KitchenCourse';
+import {
+  Story31BoardBankMotion,
+  story31CollidersWithBank,
+  story31PushFromBank,
+  story31StationsWithBank,
+  type Story31BoardBankSnapshot
+} from '../levels/Story31BoardBank';
+import {
+  STORY31_COURSE_ID,
+  STORY31_EXTINGUISHER_STAND_ID,
+  STORY31_MOVEMENT_BOUNDS_DEV,
+  STORY31_PLATE_RETURN_ID,
+  STORY31_BOARD_SLIDE_DEV,
+  STORY31_RECIPE_IDS,
+  STORY31_VIEW_BOUNDS_DEV
+} from '../levels/Story31KitchenLayout';
+
+/** Story 3-1 board bank: the three boards on the sliding vertical counter. */
+const STORY31_BANK_ID_SET: ReadonlySet<string> = new Set(STORY31_MOVING_STATION_IDS);
 import type { StaticBoxXZ } from '../movement/MovementController';
 import {
   FLOOR_PICKUP_REACH_DEV,
@@ -346,7 +381,8 @@ export type Kitchen34CoursePresetId =
   | 'course_story_2_3_shuttle_pasta'
   | 'course_story_2_4_mine_burrito'
   | 'course_story_2_5_mine_burrito'
-  | 'course_story_2_6_mine_burger';
+  | 'course_story_2_6_mine_burger'
+  | 'course_story_3_1_castle_pizza';
 
 export interface Kitchen34CoursePreset {
   readonly id: Kitchen34CoursePresetId;
@@ -385,6 +421,8 @@ export interface Kitchen34CoursePreset {
   readonly story25Course?: boolean;
   /** Story 2-6 development recreation candidate: rotating central turntable bar + fixed outer kitchen. */
   readonly story26Course?: boolean;
+  /** Story 3-1 development recreation candidate: lower kitchen + stairs + elevated service bay. */
+  readonly story31Course?: boolean;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -630,6 +668,14 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     // Crates carry their own default ingredient; this list is only the generic fallback.
     crateIngredients: ['burger_bun', 'beef', 'cheese', 'burger_bun', 'beef', 'cheese'],
     story26Course: true
+  },
+  course_story_3_1_castle_pizza: {
+    id: STORY31_COURSE_ID,
+    labelKo: STORY31_COURSE_TITLE_KO,
+    recipeIds: [...STORY31_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: ['pizza_dough', 'tomato', 'cheese', 'pizza_dough', 'tomato', 'cheese'],
+    story31Course: true
   }
 };
 
@@ -654,6 +700,35 @@ export interface Kitchen34Story24Snapshot {
   readonly plateReturnStationId: string;
   readonly extinguisherStandId: string;
   readonly initialPlateCount: number;
+  readonly movementBounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  };
+  readonly viewBounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  };
+  readonly extinguisher: KitchenExtinguisherSnapshot | null;
+  readonly layoutSource: 'development';
+}
+
+export interface Kitchen34Story31Snapshot {
+  readonly active: boolean;
+  readonly courseId: string;
+  readonly recipeIds: readonly string[];
+  readonly requiresWashOnReturn: boolean;
+  readonly plateReturnStationId: string;
+  readonly extinguisherStandId: string;
+  /** Floor slabs/ramps used for chef height, reach, walkability and floor items (DEV). */
+  readonly floor: Story31FloorSpec;
+  /** Sliding three-board counter (X only, DEV hold/travel); chefs in its way are pushed. */
+  readonly boardBank: Story31BoardBankSnapshot | null;
   readonly movementBounds: {
     readonly minX: number;
     readonly maxX: number;
@@ -953,6 +1028,7 @@ export interface Kitchen34PlaySnapshot {
   readonly story24: Kitchen34Story24Snapshot | null;
   readonly story25: Kitchen34Story25Snapshot | null;
   readonly story26: Kitchen34Story26Snapshot | null;
+  readonly story31: Kitchen34Story31Snapshot | null;
   /** Carryable fire extinguisher tool snapshot when enabled on the active course (Story 1-2 / 1-3 / 1-4 / 2-1 / 2-2 / 2-3). */
   readonly extinguisher: KitchenExtinguisherSnapshot | null;
 }
@@ -1150,6 +1226,13 @@ export class Kitchen34PlayController {
   private story26SimSec = 0;
   private story26Yaw = 0;
   private readonly story26Riders = new IslandRiderTransport();
+  /**
+   * Elevated floor of the active course (Story 3-1); `null` keeps every other course on flat Y0.
+   * One height function feeds chef feet (host), station reach, floor items and flight landing.
+   */
+  private courseFloorSpec: Story31FloorSpec | null = null;
+  private story31CourseActive = false;
+  private story31Bank: Story31BoardBankMotion | null = null;
   private story14CourseActive = false;
   private story14FloorConveyor: FloorConveyorMotion | null = null;
   private story21Motion: Story21RiverMotion | null = null;
@@ -1440,6 +1523,26 @@ export class Kitchen34PlayController {
     this.sceneView.setStory23CourseActive(preset.story23Course === true);
     this.story24CourseActive = preset.story24Course === true;
     this.sceneView.setStory24CourseActive(this.story24CourseActive);
+    this.story31CourseActive = preset.story31Course === true;
+    this.courseFloorSpec = this.story31CourseActive ? STORY31_FLOOR_SPEC_DEV : null;
+    this.story31Bank = this.story31CourseActive
+      ? new Story31BoardBankMotion({
+          stationIds: STORY31_MOVING_STATION_IDS,
+          homeX: STORY31_BOARD_SLIDE_DEV.initialX,
+          otherX:
+            STORY31_BOARD_SLIDE_DEV.initialX === STORY31_BOARD_SLIDE_DEV.leftX
+              ? STORY31_BOARD_SLIDE_DEV.rightX
+              : STORY31_BOARD_SLIDE_DEV.leftX,
+          holdSeconds: STORY31_BOARD_SLIDE_DEV.holdSeconds,
+          travelSeconds: STORY31_BOARD_SLIDE_DEV.travelSeconds
+        })
+      : null;
+    this.sceneView.setStory31CourseActive(this.story31CourseActive);
+    if (this.story31CourseActive) {
+      this.chefPoses.clear();
+      this.sceneView.setStory31BoardOffset(0);
+      this.sceneView.setStory31AtmosphereTime(this.runtimeSec);
+    }
     this.story26CourseActive = preset.story26Course === true;
     this.story26SimSec = 0;
     this.story26Yaw = getStory26TurntableSnapshot(0).yawRadians;
@@ -1511,6 +1614,12 @@ export class Kitchen34PlayController {
         STORY24_EXTINGUISHER_STAND_XZ_DEV[0],
         STORY24_EXTINGUISHER_STAND_XZ_DEV[1]
       );
+    } else if (this.story31CourseActive) {
+      this.extinguisher.activate(
+        STORY31_EXTINGUISHER_STAND_ID,
+        STORY31_EXTINGUISHER_STAND_XZ_DEV[0],
+        STORY31_EXTINGUISHER_STAND_XZ_DEV[1]
+      );
     } else if (this.story26CourseActive) {
       this.extinguisher.activate(
         STORY26_EXTINGUISHER_STAND_ID,
@@ -1535,7 +1644,9 @@ export class Kitchen34PlayController {
       delete this.worldEntityPositions[key];
     }
 
-    const activeStations = preset.story26Course
+    const activeStations = preset.story31Course
+      ? story31StationsWithBank(STORY31_ACTIVE_STATIONS, STORY31_BANK_ID_SET, this.story31Bank?.getOffsetX() ?? 0)
+      : preset.story26Course
       ? story26StationsAt(this.story26Yaw)
       : preset.story25Course
       ? [...STORY25_STATIONS, ...story25CartCellsAt(this.story25Cart?.getTrainOffsetX() ?? 0)]
@@ -1584,7 +1695,8 @@ export class Kitchen34PlayController {
             preset.story23Course ||
             preset.story24Course ||
             preset.story25Course ||
-            preset.story26Course) &&
+            preset.story26Course ||
+            preset.story31Course) &&
           st.defaultCrateIngredientId
             ? st.defaultCrateIngredientId
             : preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -1644,7 +1756,9 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.story26Course
+    this.lastActionMessage = preset.story31Course
+      ? `코스 전환: ${preset.labelKo} (개발 배치 · 아래 주방 Y0 + 중앙 계단 + 위 서비스 Y0.7 · 도우/토마토/치즈 → 오븐 피자 · 보라 패드 반환 세척 + 소화기 · 치수/높이/스폰 _DEV)`
+      : preset.story26Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 중앙 회전판(화구3·접시4) 보유 22초/회전 8초 +90° DEV · 외곽 고정 상자·도마·싱크·배식/반환 · 세척 반환 + 소화기 · 치수/주기/스폰 _DEV)`
       : preset.story25Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 좌우 광산 주방 · 고기/닭고기 부리토 · 싱크 세척 반환 + 소화기 · 연결 통로 기믹은 관찰 확정 후 연결 · 치수/스폰 _DEV)`
@@ -1736,7 +1850,9 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.story26CourseActive
+    const candidates = this.story31CourseActive
+      ? story31StationsWithBank(STORY31_ACTIVE_STATIONS, STORY31_BANK_ID_SET, this.story31Bank?.getOffsetX() ?? 0)
+      : this.story26CourseActive
       ? story26StationsAt(this.story26Yaw)
       : this.story25CourseActive
       ? [...STORY25_STATIONS, ...story25OnStageCartCellsAt(this.story25Cart?.getTrainOffsetX() ?? 0)]
@@ -1768,10 +1884,13 @@ export class Kitchen34PlayController {
               : this.campfireFuel
                 ? [...KITCHEN34_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
                 : KITCHEN34_INTERACTIVE_STATIONS;
+    const chefFloorY = this.courseFloorSpec ? this.getCourseFloorHeight(chefX, chefZ) : 0;
     for (const s of candidates) {
       const dx = s.position[0] - chefX;
       const dz = s.position[2] - chefZ;
       if (Math.hypot(dx, dz) > maxDist) continue;
+      // Elevated courses: a station on another level is out of reach regardless of XZ distance.
+      if (this.courseFloorSpec && !isStory31StationReachable(chefFloorY, s.position[1])) continue;
       const score = this.directionScore(dx, dz, fwdX, fwdZ);
       if (score < bestScore) {
         bestScore = score;
@@ -2858,6 +2977,7 @@ export class Kitchen34PlayController {
       this.advanceStory23Course(dtSec);
       this.advanceStory25Course(dtSec);
       this.advanceStory26Course(dtSec);
+      this.advanceStory31Course(dtSec);
       const effectivePose = this.chefPoses.get(this.actorId);
       const nextX = effectivePose ? effectivePose.x : chefX;
       const nextZ = effectivePose ? effectivePose.z : chefZ;
@@ -2872,7 +2992,8 @@ export class Kitchen34PlayController {
       this.story21Motion ||
       this.story22Motion ||
       this.story23Motion ||
-      this.story26CourseActive
+      this.story26CourseActive ||
+      this.story31CourseActive
     ) {
       this.pendingRiderPoses = [];
     }
@@ -2911,6 +3032,7 @@ export class Kitchen34PlayController {
       this.advanceStory23Course(dtSec);
       this.advanceStory25Course(dtSec);
       this.advanceStory26Course(dtSec);
+      this.advanceStory31Course(dtSec);
       const activePose = this.chefPoses.get(this.actorId);
       if (
         (this.islandRotation ||
@@ -2920,7 +3042,8 @@ export class Kitchen34PlayController {
           this.story21Motion ||
           this.story22Motion ||
           this.story23Motion ||
-          this.story26CourseActive) &&
+          this.story26CourseActive ||
+          this.story31CourseActive) &&
         activePose
       ) {
         effX = activePose.x;
@@ -2946,7 +3069,8 @@ export class Kitchen34PlayController {
       this.story21Motion ||
       this.story22Motion ||
       this.story23Motion ||
-      this.story26CourseActive
+      this.story26CourseActive ||
+      this.story31CourseActive
     ) {
       this.pendingRiderPoses = [];
     }
@@ -3026,8 +3150,43 @@ export class Kitchen34PlayController {
   private advanceStory24Atmosphere(): void {
     if (this.story25CourseActive) this.sceneView.setStory25AtmosphereTime(this.runtimeSec);
     if (this.story26CourseActive) this.sceneView.setStory26AtmosphereTime(this.runtimeSec);
+    if (this.story31CourseActive) this.sceneView.setStory31AtmosphereTime(this.runtimeSec);
     if (!this.story24CourseActive) return;
     this.sceneView.setStory24AtmosphereTime(this.runtimeSec);
+  }
+
+  /**
+   * Story 3-1 board bank: the three board stations (sim work points, targets, scene group) follow
+   * the slide; chefs touching the moving counter are pushed out along the motion (never carried).
+   */
+  private advanceStory31Course(dtSec: number): void {
+    if (!this.story31Bank || !Number.isFinite(dtSec) || dtSec <= 0) return;
+    const prevOffset = this.story31Bank.getOffsetX();
+    const nextOffset = this.story31Bank.update(dtSec).offsetX;
+    const deltaX = nextOffset - prevOffset;
+    if (Math.abs(deltaX) <= 1e-9) {
+      this.pendingRiderPoses = [];
+      return;
+    }
+    this.sceneView.setStory31BoardOffset(nextOffset);
+    const moved = story31StationsWithBank(STORY31_ACTIVE_STATIONS, STORY31_BANK_ID_SET, nextOffset).filter((st) =>
+      STORY31_BANK_ID_SET.has(st.stationId)
+    );
+    for (const st of moved) {
+      this.activeStationMap.set(st.stationId, st);
+      this.activeStationWorkCoords[st.stationId] = st.workPoint;
+    }
+    const bankBoxes = story31CollidersWithBank(STORY31_ACTIVE_COLLISION_BOXES, STORY31_BANK_ID_SET, nextOffset).filter(
+      (b) => STORY31_BANK_ID_SET.has(b.id)
+    );
+    const pushed: IslandRiderPose[] = [];
+    for (const [actorId, pose] of this.chefPoses.entries()) {
+      const x = story31PushFromBank(pose.x, pose.z, 0.32, bankBoxes, deltaX);
+      if (x === null) continue;
+      this.chefPoses.set(actorId, { x, z: pose.z, yaw: pose.yaw });
+      pushed.push({ actorId, x, z: pose.z, yaw: pose.yaw });
+    }
+    this.pendingRiderPoses = pushed;
   }
 
   /**
@@ -3275,7 +3434,10 @@ export class Kitchen34PlayController {
       }
     }
     for (const [id, pos] of Object.entries(next)) {
-      this.worldEntityPositions[id] = pos;
+      // Flight/floor heights are relative to the local floor; elevated courses add that floor.
+      this.worldEntityPositions[id] = this.courseFloorSpec
+        ? [pos[0], pos[1] + this.getCourseFloorHeight(pos[0], pos[2]), pos[2]]
+        : pos;
     }
   }
 
@@ -3308,6 +3470,10 @@ export class Kitchen34PlayController {
   }
 
   private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.story31CourseActive) {
+      // Castle rooms: items rest on whichever floor is below (heights come from the floor spec).
+      return { walkable: true, platform: null };
+    }
     if (this.story26CourseActive) {
       if (!isStory26PointOnFloor(x, z)) return { walkable: false, hazardKind: 'abyss' };
       if (isOnStory26Turntable(x, z)) {
@@ -3423,7 +3589,7 @@ export class Kitchen34PlayController {
         maxX: st.position[0] + halfX,
         minZ: st.position[2] - halfZ,
         maxZ: st.position[2] + halfZ,
-        topY: st.workPoint[1],
+        topY: this.courseFloorSpec ? st.workPoint[1] - st.position[1] : st.workPoint[1],
         allowTopLanding: !SHUTTLE_ALL_BELT_ENDPOINT_IDS.has(st.stationId)
       });
     }
@@ -3496,6 +3662,8 @@ export class Kitchen34PlayController {
       this.story25CourseActive ||
       this.story26CourseActive
         ? null
+        : this.story31CourseActive
+          ? STORY31_MOVEMENT_BOUNDS_DEV
         : this.story14CourseActive
           ? STORY14_THROW_ROOM_CLAMP_XZ_DEV
           : this.story13CourseActive
@@ -3784,6 +3952,13 @@ export class Kitchen34PlayController {
 
   /** Extra movement colliders for the active course (Story 1-1..2-3, island, shuttle, or campfire). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.story31CourseActive) {
+      return story31CollidersWithBank(
+        STORY31_ACTIVE_COLLISION_BOXES,
+        STORY31_BANK_ID_SET,
+        this.story31Bank?.getOffsetX() ?? 0
+      );
+    }
     if (this.story26CourseActive) {
       // The rotating bar blocks through pivot-local walkability, not inflated world AABBs.
       return STORY26_FIXED_COLLISION_BOXES;
@@ -3851,6 +4026,7 @@ export class Kitchen34PlayController {
       this.story24CourseActive ||
       this.story25CourseActive ||
       this.story26CourseActive ||
+      this.story31CourseActive ||
       this.story21Motion !== null ||
       this.story22Motion !== null ||
       this.story23Motion !== null ||
@@ -3872,7 +4048,22 @@ export class Kitchen34PlayController {
     );
   }
 
+  /** True when the active course has more than one floor height (hosts lift chefs to it). */
+  public hasCourseElevation(): boolean {
+    return this.courseFloorSpec !== null;
+  }
+
+  /** Floor height under (x, z) for the active course; 0 for flat courses and off-floor points. */
+  public getCourseFloorHeight(x: number, z: number): number {
+    if (!this.courseFloorSpec) return 0;
+    return story31FloorHeightAt(this.courseFloorSpec, x, z) ?? 0;
+  }
+
   public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.story31CourseActive && this.courseFloorSpec) {
+      // Footprint on one continuous-height surface: levels connect only through the stairs.
+      return isStory31PositionWalkable(this.courseFloorSpec, x, z);
+    }
     if (this.story26CourseActive) {
       return isStory26PositionWalkable(x, z, this.story26Yaw);
     }
@@ -3927,6 +4118,10 @@ export class Kitchen34PlayController {
   }
 
   public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.story31CourseActive) {
+      const pose = getStory31CourseSpawnPose(actorId);
+      return { x: pose.x, z: pose.z, yaw: pose.yaw };
+    }
     if (this.story26CourseActive) {
       return resolveStory25SpawnPose(actorId, getStory26SpawnForIndex);
     }
@@ -3977,6 +4172,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story31CourseActive) {
+      return { ...STORY31_MOVEMENT_BOUNDS_DEV };
+    }
     if (this.story26CourseActive) {
       return { ...STORY26_MOVEMENT_BOUNDS_DEV };
     }
@@ -4009,6 +4207,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story31CourseActive) {
+      return { ...STORY31_VIEW_BOUNDS_DEV };
+    }
     if (this.story26CourseActive) {
       return { ...STORY26_VIEW_BOUNDS_DEV };
     }
@@ -4052,6 +4253,26 @@ export class Kitchen34PlayController {
       cleanPlateReturnDev: true,
       extinguisherPropStatus: 'interactive_tool_dev',
       extinguisher: this.extinguisher.getSnapshot()
+    };
+  }
+
+  public getStory31Snapshot(): Kitchen34Story31Snapshot | null {
+    if (!this.story31CourseActive) {
+      return null;
+    }
+    return {
+      active: true,
+      courseId: STORY31_COURSE_ID,
+      recipeIds: [...STORY31_RECIPE_IDS],
+      requiresWashOnReturn: STORY31_COURSE_METADATA.requiresWashOnReturn,
+      plateReturnStationId: STORY31_PLATE_RETURN_ID,
+      extinguisherStandId: STORY31_EXTINGUISHER_STAND_ID,
+      floor: STORY31_FLOOR_SPEC_DEV,
+      boardBank: this.story31Bank?.getSnapshot() ?? null,
+      movementBounds: { ...STORY31_MOVEMENT_BOUNDS_DEV },
+      viewBounds: { ...STORY31_VIEW_BOUNDS_DEV },
+      extinguisher: this.extinguisher.getSnapshot(),
+      layoutSource: 'development'
     };
   }
 
@@ -4721,6 +4942,7 @@ export class Kitchen34PlayController {
       story24: this.getStory24Snapshot(),
       story25: this.getStory25Snapshot(),
       story26: this.getStory26Snapshot(),
+      story31: this.getStory31Snapshot(),
       extinguisher: this.extinguisher.getSnapshot()
     };
   }
@@ -4743,6 +4965,9 @@ export class Kitchen34PlayController {
     this.story12CourseActive = false;
     this.story13CourseActive = false;
     this.story24CourseActive = false;
+    this.story31CourseActive = false;
+    this.courseFloorSpec = null;
+    this.story31Bank = null;
     this.story26CourseActive = false;
     this.story26SimSec = 0;
     this.story26Yaw = 0;

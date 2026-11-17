@@ -29,6 +29,7 @@ export class KitchenCampaignHud {
   private readonly scoreEl: HTMLDivElement;
   private readonly timerEl: HTMLDivElement;
   private readonly timerTextEl: HTMLSpanElement;
+  private readonly prepTextEl: HTMLDivElement;
   private readonly progressBarEl: HTMLDivElement;
   private readonly statusEl: HTMLDivElement;
   private readonly readyCard: HTMLDivElement;
@@ -135,6 +136,11 @@ export class KitchenCampaignHud {
     this.timerTextEl = document.createElement('span');
     this.timerEl.appendChild(this.timerTextEl);
 
+    this.prepTextEl = document.createElement('div');
+    this.prepTextEl.textContent = '첫 배식까지 준비 시간';
+    this.prepTextEl.style.cssText = 'display: none; margin-top: 2px; color: ' + TEXT_DIM + '; font-size: 10px;';
+    this.timerEl.appendChild(this.prepTextEl);
+
     // Progress bar
     this.progressBarEl = document.createElement('div');
     this.progressBarEl.style.cssText =
@@ -159,6 +165,7 @@ export class KitchenCampaignHud {
       this.pauseBtn.style.display = 'none';
       this.scoreEl.style.display = 'none';
       this.timerEl.style.display = 'none';
+      this.prepTextEl.style.display = 'none';
       this.statusEl.style.display = 'none';
       this.badgeEl.style.display = 'none';
       this.clearOrderCards();
@@ -201,6 +208,8 @@ export class KitchenCampaignHud {
     if (this.timerTextEl.textContent !== round.formattedTime) {
       this.timerTextEl.textContent = round.formattedTime;
     }
+    this.prepTextEl.style.display =
+      round.phase === 'PLAYING' && round.isPreparing === true ? 'block' : 'none';
 
     const ratio = this.computeProgress(round.remainingSeconds, round.durationSeconds);
     if (ratio !== null) {

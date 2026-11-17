@@ -115,6 +115,10 @@ import { STORY26_EXTINGUISHER_STAND_XZ_DEV, STORY26_STATIONS } from '../levels/S
 import { STORY26_STATION_MODEL_TARGET_XZ_DEV } from '../levels/Story26KitchenLayout';
 import { isStory26RotatingStation } from '../levels/Story26FloorGeometry';
 import { Story26MineVisual } from '../levels/Story26MineVisual';
+import { STORY31_EXTINGUISHER_STAND_XZ_DEV, STORY31_MOVING_STATION_IDS } from '../levels/Story31KitchenCourse';
+import { STORY31_BOARD_SLIDE_DEV, STORY31_STATION_MODEL_TARGET_XZ_DEV } from '../levels/Story31KitchenLayout';
+import { STORY31_ACTIVE_STATIONS } from '../levels/Story31FloorGeometry';
+import { Story31CastleVisual } from '../levels/Story31CastleVisual';
 import {
   isStory25LeftCartStation,
   story25RowCenterX,
@@ -764,6 +768,12 @@ export class Kitchen34InteractiveScene {
   private story25CourseActive = false;
   private story25Visual: Story25MineVisual | null = null;
   /** Cart row cell stations (home world coords as children), shifted along X by the row offset. */
+  private readonly story31CourseGroup = new THREE.Group();
+  private story31CourseActive = false;
+  /** Holders of the sliding three-board counter (translated by the bank offset along X). */
+  private readonly story31BankGroup = new THREE.Group();
+  /** Castle floors/stairs/board body/backdrop (Copilot); station models are mounted by this scene. */
+  private story31Visual: Story31CastleVisual | null = null;
   private readonly story26CourseGroup = new THREE.Group();
   private story26CourseActive = false;
   private story26Visual: Story26MineVisual | null = null;
@@ -819,6 +829,7 @@ export class Kitchen34InteractiveScene {
     this.story24CourseGroup.name = 'Kitchen34Story24MineBurritoCourse';
     this.story25CourseGroup.name = 'Kitchen34Story25MineCrossCourse';
     this.story26CourseGroup.name = 'Kitchen34Story26MineBurgerCourse';
+    this.story31CourseGroup.name = 'Kitchen34Story31CastlePizzaCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -851,6 +862,7 @@ export class Kitchen34InteractiveScene {
       this.story24CourseGroup,
       this.story25CourseGroup,
       this.story26CourseGroup,
+      this.story31CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1349,6 +1361,7 @@ export class Kitchen34InteractiveScene {
     if (this.story24CourseActive) this.buildStory24Layout();
     if (this.story25CourseActive) this.buildStory25Layout();
     if (this.story26CourseActive) this.buildStory26Layout();
+    if (this.story31CourseActive) this.buildStory31Layout();
   }
 
   public syncApplianceLoops(
@@ -1423,7 +1436,8 @@ export class Kitchen34InteractiveScene {
       this.story23CourseActive ||
       this.story24CourseActive ||
       this.story25CourseActive ||
-      this.story26CourseActive;
+      this.story26CourseActive ||
+      this.story31CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1438,7 +1452,8 @@ export class Kitchen34InteractiveScene {
       !this.story23CourseActive &&
       !this.story24CourseActive &&
       !this.story25CourseActive &&
-      !this.story26CourseActive;
+      !this.story26CourseActive &&
+      !this.story31CourseActive;
   }
 
   /**
@@ -1566,7 +1581,8 @@ export class Kitchen34InteractiveScene {
         s.simKind,
         s.equipmentKey,
         s.position,
-        s.workPoint[1],
+        // Holder sits at position.y (its floor); the work anchor is relative to it (no double height).
+        s.workPoint[1] - s.position[1],
         s.rotationY ?? 0,
         fitTargetXZ,
         boundsBox,
@@ -1726,7 +1742,8 @@ export class Kitchen34InteractiveScene {
       this.story23CourseActive ||
       this.story24CourseActive ||
       this.story25CourseActive ||
-      this.story26CourseActive
+      this.story26CourseActive ||
+      this.story31CourseActive
     );
   }
 
@@ -2150,6 +2167,75 @@ export class Kitchen34InteractiveScene {
       this.disposeObject(child);
       this.story22CourseGroup.remove(child);
     }
+  }
+
+  /** Story 3-1: lower kitchen, stairs and elevated service bay (stations carry their floor height). */
+  public setStory31CourseActive(active: boolean): void {
+    if (active === this.story31CourseActive && (!active || this.story31Visual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story31CourseActive = active;
+    if (active) this.buildStory31Layout();
+    else this.teardownStory31Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  /** Sliding board counter: station holders and the visual board body share the same X offset. */
+  public setStory31BoardOffset(offsetX: number): void {
+    if (!Number.isFinite(offsetX)) return;
+    this.story31BankGroup.position.set(offsetX, 0, 0);
+    this.story31Visual?.setBoardBankX(STORY31_BOARD_SLIDE_DEV.initialX + offsetX);
+  }
+
+  /** Atmosphere from the simulation runtime clock only (no own RAF/timer). */
+  public setStory31AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.story31Visual?.setAtmosphereTime(simulationSeconds);
+  }
+
+  private buildStory31Layout(): void {
+    this.teardownStory31Layout();
+    const visual = new Story31CastleVisual();
+    this.story31CourseGroup.add(visual.root);
+    this.story31Visual = visual;
+    visual.setBoardBankX(STORY31_BOARD_SLIDE_DEV.initialX);
+    const bankIds = new Set(STORY31_MOVING_STATION_IDS);
+    this.story31BankGroup.name = 'Kitchen34Story31BoardBank';
+    this.story31BankGroup.position.set(0, 0, 0);
+    this.story31CourseGroup.add(this.story31BankGroup);
+    this.mountStaticCourseStations(
+      this.story31CourseGroup,
+      STORY31_ACTIVE_STATIONS.filter((st) => !bankIds.has(st.stationId)),
+      STORY31_STATION_MODEL_TARGET_XZ_DEV
+    );
+    this.mountStaticCourseStations(
+      this.story31BankGroup,
+      STORY31_ACTIVE_STATIONS.filter((st) => bankIds.has(st.stationId)),
+      STORY31_STATION_MODEL_TARGET_XZ_DEV
+    );
+    this.mountCourseExtinguisher(this.story31CourseGroup, STORY31_EXTINGUISHER_STAND_XZ_DEV);
+  }
+
+  private teardownStory31Layout(): void {
+    if (!this.isExtinguisherCourseActive()) {
+      this.releaseExtinguisherVisual();
+    }
+    const bankIds = new Set(STORY31_MOVING_STATION_IDS);
+    this.unmountStaticCourseStations(
+      this.story31BankGroup,
+      STORY31_ACTIVE_STATIONS.filter((st) => bankIds.has(st.stationId))
+    );
+    this.story31BankGroup.removeFromParent();
+    this.story31BankGroup.position.set(0, 0, 0);
+    if (this.story31Visual) {
+      // The visual owns (and disposes) its own meshes and loader; detach its root before our sweep.
+      this.story31Visual.dispose();
+      this.story31Visual.root.removeFromParent();
+      this.story31Visual = null;
+    }
+    // Disposes the fixed station holders and the extinguisher anchors.
+    this.unmountStaticCourseStations(this.story31CourseGroup, STORY31_ACTIVE_STATIONS);
   }
 
   /** Story 2-6: fixed outer kitchen + rotating turntable bar (stations follow the visual groups). */
@@ -3278,7 +3364,9 @@ export class Kitchen34InteractiveScene {
       const stObj = this.stationObjects.get(nearestStationId)!;
       // World position: island stations live under the rotating root.
       stObj.getWorldPosition(this.tmpRingPos);
-      this.selectionRing.position.set(this.tmpRingPos.x, 0.03, this.tmpRingPos.z);
+      // Elevated Story 3-1 stations stand on their own floor; every other course keeps the Y0 ring.
+      const ringY = this.story31CourseActive ? this.tmpRingPos.y + 0.03 : 0.03;
+      this.selectionRing.position.set(this.tmpRingPos.x, ringY, this.tmpRingPos.z);
       this.selectionRing.visible = true;
     } else {
       this.selectionRing.visible = false;
@@ -3419,6 +3507,8 @@ export class Kitchen34InteractiveScene {
     this.story25CourseActive = false;
     this.teardownStory26Layout();
     this.story26CourseActive = false;
+    this.teardownStory31Layout();
+    this.story31CourseActive = false;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();
