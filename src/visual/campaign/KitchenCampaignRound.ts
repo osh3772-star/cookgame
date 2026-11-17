@@ -44,6 +44,8 @@ export const STORY12_DURATION_SECONDS_DEV = 150;
 export const STORY13_DURATION_SECONDS_DEV = 180;
 // Footage shows 03:30 at READY; the start trigger and difficulty rules are not established.
 export const STORY14_DURATION_SECONDS_DEV = 210;
+// Footage shows 02:20 at READY; the exact start condition and difficulty are not established.
+export const STORY21_DURATION_SECONDS_DEV = 140;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -73,8 +75,16 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
   if (courseId === 'course_story_1_4_sushi_conveyors') {
     return new KitchenCampaignRound({
       levelId: 'story-1-4',
-      title: '스토리 1-4 · 두 구역의 초밥 주방',
+      title: '스토리 1-4 · 컨베이어 초밥 주방',
       durationSeconds: STORY14_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_2_1_river_fry') {
+    return new KitchenCampaignRound({
+      levelId: 'story-2-1',
+      title: '스토리 2-1 · 강 위의 튀김 주방',
+      durationSeconds: STORY21_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

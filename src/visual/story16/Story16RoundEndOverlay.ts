@@ -80,14 +80,18 @@ export class Story16RoundEndOverlay {
   private readonly expiredValueEl: HTMLDivElement;
   private readonly retryBtn: HTMLButtonElement;
   private readonly menuBtn: HTMLButtonElement;
+  private readonly actionButtons: readonly HTMLButtonElement[];
 
   private readonly stopBubbleHandler: (event: Event) => void;
   private readonly mouseDownHandler: (event: MouseEvent) => void;
   private readonly keyDownHandler: (event: KeyboardEvent) => void;
   private readonly retryClickHandler: () => void;
   private readonly menuClickHandler: () => void;
+  private readonly retryFocusHandler: () => void;
+  private readonly menuFocusHandler: () => void;
 
   private previousFocus: HTMLElement | null = null;
+  private selectedIndex = 0;
   private visible = false;
   private actionInvoked = false;
   private disposed = false;
@@ -207,6 +211,7 @@ export class Story16RoundEndOverlay {
 
     this.retryBtn = createActionButton('다시 하기', '#16a34a', '#86efac');
     this.menuBtn = createActionButton('코스 선택', '#1e293b', '#93c5fd');
+    this.actionButtons = [this.retryBtn, this.menuBtn];
     actionsEl.append(this.retryBtn, this.menuBtn);
 
     this.dialogEl.append(headerEl, this.starsRowEl, statsGridEl, actionsEl);
@@ -237,6 +242,7 @@ export class Story16RoundEndOverlay {
 
       if (event.key === 'Tab') {
         event.preventDefault();
+        if (event.repeat) return;
         const active = this.backdropEl.ownerDocument.activeElement;
         if (event.shiftKey) {
           const next = active === this.menuBtn ? this.retryBtn : this.menuBtn;
@@ -245,6 +251,24 @@ export class Story16RoundEndOverlay {
           const next = active === this.retryBtn ? this.menuBtn : this.retryBtn;
           next.focus({ preventScroll: true });
         }
+        return;
+      }
+
+      const arrowDelta =
+        event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+          ? -1
+          : event.key === 'ArrowRight' || event.key === 'ArrowDown'
+            ? 1
+            : 0;
+      if (arrowDelta !== 0) {
+        event.preventDefault();
+        if (!event.repeat) this.moveSelection(arrowDelta);
+        return;
+      }
+
+      if (event.key === 'Enter' || event.key === ' ' || event.code === 'Space') {
+        event.preventDefault();
+        if (!event.repeat) this.activateSelection();
       }
     };
 
@@ -258,6 +282,12 @@ export class Story16RoundEndOverlay {
 
     this.retryClickHandler = (): void => invokeOnce(this.callbacks.onRetry);
     this.menuClickHandler = (): void => invokeOnce(this.callbacks.onMenu);
+    this.retryFocusHandler = (): void => {
+      this.selectedIndex = 0;
+    };
+    this.menuFocusHandler = (): void => {
+      this.selectedIndex = 1;
+    };
 
     this.backdropEl.addEventListener('keydown', this.keyDownHandler);
     this.backdropEl.addEventListener('keyup', this.stopBubbleHandler);
@@ -267,6 +297,8 @@ export class Story16RoundEndOverlay {
     this.backdropEl.addEventListener('mousedown', this.mouseDownHandler);
     this.retryBtn.addEventListener('click', this.retryClickHandler);
     this.menuBtn.addEventListener('click', this.menuClickHandler);
+    this.retryBtn.addEventListener('focus', this.retryFocusHandler);
+    this.menuBtn.addEventListener('focus', this.menuFocusHandler);
   }
 
   /**
@@ -308,7 +340,30 @@ export class Story16RoundEndOverlay {
     this.visible = true;
     this.backdropEl.hidden = false;
     this.backdropEl.style.display = 'flex';
+    this.selectedIndex = 0;
     this.retryBtn.focus({ preventScroll: true });
+  }
+
+  /** Moves focus between retry and course selection while the result dialog is visible. */
+  moveSelection(delta: number): void {
+    if (this.disposed || !this.visible || this.actionInvoked || !Number.isFinite(delta) || delta === 0) {
+      return;
+    }
+    this.selectedIndex = (this.selectedIndex + (delta > 0 ? 1 : -1) + this.actionButtons.length) %
+      this.actionButtons.length;
+    this.actionButtons[this.selectedIndex].focus({ preventScroll: true });
+  }
+
+  /** Activates the currently selected result action through its existing click callback. */
+  activateSelection(): void {
+    if (this.disposed || !this.visible || this.actionInvoked) return;
+    this.actionButtons[this.selectedIndex].click();
+  }
+
+  /** Activates course selection through the existing menu button callback. */
+  activateMenu(): void {
+    if (this.disposed || !this.visible || this.actionInvoked) return;
+    this.menuBtn.click();
   }
 
   /**
@@ -368,6 +423,8 @@ export class Story16RoundEndOverlay {
     this.backdropEl.removeEventListener('mousedown', this.mouseDownHandler);
     this.retryBtn.removeEventListener('click', this.retryClickHandler);
     this.menuBtn.removeEventListener('click', this.menuClickHandler);
+    this.retryBtn.removeEventListener('focus', this.retryFocusHandler);
+    this.menuBtn.removeEventListener('focus', this.menuFocusHandler);
 
     this.backdropEl.remove();
   }

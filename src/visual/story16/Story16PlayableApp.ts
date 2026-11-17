@@ -290,6 +290,8 @@ export class Story16PlayableApp {
   private throwTutorialConfirmed = false;
   private pauseMenuDirectionNeedsNeutral = true;
   private pauseMenuDirectionLatched = false;
+  private roundEndDirectionNeedsNeutral = true;
+  private roundEndDirectionLatched = false;
   /** Frames after resume that run with dt 0 so no wall-clock gap is applied. */
   private resumeGuardFrames = 0;
 
@@ -469,7 +471,7 @@ export class Story16PlayableApp {
     this.roundEndOverlay = new Story16RoundEndOverlay(document.body, {
       onRetry: () => this.retryCurrentRound(),
       onMenu: () => {
-        window.location.href = PROTOTYPE_MENU_URL;
+        window.location.href = CAMPAIGN_SELECT_URL;
       }
     });
     this.kitchenCampaignHud = new KitchenCampaignHud(document.body, {
@@ -751,6 +753,39 @@ export class Story16PlayableApp {
     } finally {
       sandbox.dispose();
     }
+  }
+
+  private updateRoundEndGamepadSelection(): void {
+    const overlay = this.roundEndOverlay;
+    const gamepad = this.gamepad;
+    if (!overlay?.isVisible()) {
+      this.resetRoundEndDirectionLatch();
+      return;
+    }
+    if (!gamepad?.isConnected()) {
+      this.resetRoundEndDirectionLatch();
+      return;
+    }
+
+    const [moveX, moveY] = gamepad.getMoveAxes();
+    const neutralThreshold = 0.25;
+    const directionThreshold = 0.65;
+    const maxAxis = Math.max(Math.abs(moveX), Math.abs(moveY));
+    if (this.roundEndDirectionNeedsNeutral) {
+      if (maxAxis <= neutralThreshold) {
+        this.roundEndDirectionNeedsNeutral = false;
+        this.roundEndDirectionLatched = false;
+      }
+      return;
+    }
+    if (maxAxis <= neutralThreshold) {
+      this.roundEndDirectionLatched = false;
+      return;
+    }
+    if (this.roundEndDirectionLatched || maxAxis < directionThreshold) return;
+
+    this.roundEndDirectionLatched = true;
+    overlay.moveSelection(1);
   }
 
   public async runBase34SandboxWithLibrary(
@@ -1270,6 +1305,7 @@ export class Story16PlayableApp {
 
   private clearAllInput(): void {
     this.resetPauseMenuDirectionLatch();
+    this.resetRoundEndDirectionLatch();
     this.keyboard?.clearAllInput();
     this.gamepad?.clearAllInput();
     this.touchPad?.clearAllInput();
@@ -1280,6 +1316,11 @@ export class Story16PlayableApp {
   private resetPauseMenuDirectionLatch(): void {
     this.pauseMenuDirectionNeedsNeutral = true;
     this.pauseMenuDirectionLatched = false;
+  }
+
+  private resetRoundEndDirectionLatch(): void {
+    this.roundEndDirectionNeedsNeutral = true;
+    this.roundEndDirectionLatched = false;
   }
 
   private updatePausedGamepadMenuSelection(): void {
@@ -1412,6 +1453,7 @@ export class Story16PlayableApp {
   }
 
   private retryCurrentRound(): void {
+    this.resumeGuardFrames = 1;
     if (this.kitchen34ModeActive) this.resetKitchenCourseRound(true, true);
     else this.retryStoryRound();
   }
@@ -2129,7 +2171,8 @@ export class Story16PlayableApp {
       this.gamepad?.isConnected() ?? false,
       this.gamepad?.getLabel() ?? null,
       throwEnabled,
-      this.paused
+      this.paused,
+      this.roundEndOverlay?.isVisible() ?? false
     );
     const touchPadThrowPort = this.touchPad as (TouchPadOverlay & TouchPadThrowAvailabilityPort) | null;
     if (touchPadThrowPort && typeof touchPadThrowPort.setThrowAvailability === 'function') {
@@ -2184,6 +2227,36 @@ export class Story16PlayableApp {
     const touchCmds = this.touchPad ? this.touchPad.drainCommands() : [];
     const gamepadCmds = this.gamepad ? this.gamepad.drainCommands() : [];
     const storyRoundEnded = storyPhaseAtFrameStart === 'ENDED';
+    const campaignRoundEnded = campaignPhaseAtFrameStart === 'ENDED';
+    if (
+      this.roundEndOverlay?.isVisible() &&
+      (storyRoundEnded || campaignRoundEnded)
+    ) {
+      this.updateRoundEndGamepadSelection();
+      if (gamepadCmds.includes('toggle_pause')) {
+        this.resumeGuardFrames = 1;
+        this.retryCurrentRound();
+        return;
+      }
+      if (gamepadCmds.includes('cancel_action')) {
+        this.resumeGuardFrames = 1;
+        this.roundEndOverlay.activateMenu();
+        return;
+      }
+      if (gamepadCmds.includes('interact_pickup_putdown')) {
+        this.resumeGuardFrames = 1;
+        this.roundEndOverlay.activateSelection();
+        return;
+      }
+      if (this.kitchen34ModeActive) {
+        this.renderKitchenFrameWithoutSimulation();
+      } else {
+        this.scene.updateMatrixWorld(true);
+        this.cameraRig.update();
+        this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+      }
+      return;
+    }
     if (storyRoundEnded && gamepadCmds.includes('toggle_pause')) {
       this.retryStoryRound();
       return;
