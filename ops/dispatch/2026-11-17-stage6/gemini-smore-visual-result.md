@@ -1,0 +1,7 @@
+- 상태: 구현 완료 / 검증 대기
+- 생성 파일: `src/visual/fx/KitchenSmoreVisual.ts`
+- 공개 API: `SmoreVariant` (`'plain' | 'chocolate' | 'banana' | 'chocolate_banana'`), `KitchenSmoreVisual` (`readonly root: THREE.Group`, `constructor(variant?: SmoreVariant)`, `setVariant(variant: SmoreVariant): void`, `dispose(): void`)
+- 외형 구성: 하단·상단 그레이엄 크래커(스코어선·핀홀), 구운 마시멜로(토스트·그을림 표현), 선택적 초콜릿 조각 레이어, 선택적 슬라이스 바나나 코인(테두리·씨앗 점)
+- 설계 치수: `root` 원점 바닥 중심(`y = 0`) 기준 약 `0.26m` 폭, `0.11m` 높이 설계치(로컬 측정 미실행)
+- 리소스 관리: 생성자에서 전체 변형 레이어를 사전 생성해 `setVariant()`는 `visible`만 전환하며, `dispose()`는 `root.removeFromParent()` 후 자체 소유 지오메트리·재질만 1회 해제
+- 미실행 항목: 타입체크, 빌드, 린트, 단위 테스트, 브라우저/렌더 QA 미실행 (후부키 검증 대상)
