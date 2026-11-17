@@ -105,6 +105,14 @@ import {
   story15MovingStationsAt,
   story15ServingPlatformPose
 } from '../levels/Story15KitchenCourse';
+import {
+  STORY11_COLLIDERS,
+  STORY11_COURSE_ID,
+  STORY11_INTERACTIVE_STATIONS,
+  STORY11_THROW_ROOM_CLAMP_XZ_DEV,
+  getStory11CourseSpawnPose,
+  isStory11CourseWalkable
+} from '../levels/Story11KitchenCourse';
 import type { StaticBoxXZ } from '../movement/MovementController';
 import {
   FLOOR_PICKUP_REACH_DEV,
@@ -145,7 +153,8 @@ export type Kitchen34CoursePresetId =
   | 'course_dlc_campfire_smores'
   | 'course_dlc_rotating_pancakes'
   | 'course_dlc_kevin_shuttle'
-  | 'course_story_1_5_pasta';
+  | 'course_story_1_5_pasta'
+  | 'course_story_1_1_sashimi';
 
 export interface Kitchen34CoursePreset {
   readonly id: Kitchen34CoursePresetId;
@@ -164,6 +173,8 @@ export interface Kitchen34CoursePreset {
   readonly shuttleCourse?: boolean;
   /** Story 1-5 development recreation candidate: fixed main gondola + oscillating prep bench + serving gondola. */
   readonly story15Course?: boolean;
+  /** Story 1-1 development recreation candidate: static sashimi kitchen (2 islands, 4 plates, clean return). */
+  readonly story11Course?: boolean;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -329,8 +340,20 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     recipeIds: ['base.pasta.tomato'],
     crateIngredients: ['tomato', 'pasta', 'tomato', 'pasta', 'tomato', 'pasta'],
     story15Course: true
+  },
+  course_story_1_1_sashimi: {
+    id: STORY11_COURSE_ID,
+    labelKo: '스토리 1-1 · 사시미 주방',
+    recipeIds: ['base.sashimi.fish', 'base.sashimi.shrimp'],
+    crateIngredients: ['fish', 'shrimp', 'fish', 'shrimp', 'fish', 'shrimp'],
+    story11Course: true
   }
 };
+
+export interface Kitchen34Story11Snapshot {
+  readonly active: boolean;
+  readonly cleanPlateReturnDev: boolean;
+}
 
 export interface Kitchen34Story15Snapshot {
   readonly active: boolean;
@@ -406,6 +429,8 @@ export interface Kitchen34PlaySnapshot {
   readonly shuttle: Kitchen34ShuttleSnapshot | null;
   /** Present only in the Story 1-5 gondola development recreation candidate. */
   readonly story15: Kitchen34Story15Snapshot | null;
+  /** Present only in the Story 1-1 sashimi development recreation candidate. */
+  readonly story11: Kitchen34Story11Snapshot | null;
 }
 
 export interface Kitchen34GrillHeatSnapshot {
@@ -576,6 +601,7 @@ export class Kitchen34PlayController {
     readonly prepBench: PeriodicAxisMotion;
     readonly servingDeck: PeriodicAxisMotion;
   } | null = null;
+  private story11CourseActive = false;
   private bellowsHolderActorId: string | null = null;
   /** Latest continuous work-key state (C/F held). Never stands in for tool ownership or target checks. */
   private bellowsWorkHeld = false;
@@ -707,7 +733,7 @@ export class Kitchen34PlayController {
       washDurationTicks: 2,
       returnDelayTicks: 4,
       orderLifetimeTicks: 80,
-      requiresWashOnReturn: true
+      requiresWashOnReturn: preset.story11Course ? false : true
     };
 
     // Course change ends bellows work and hangs the tool back on its hook.
@@ -772,6 +798,8 @@ export class Kitchen34PlayController {
         this.story15Motion.servingDeck.getSnapshot().value
       );
     }
+    this.story11CourseActive = preset.story11Course === true;
+    this.sceneView.setStory11CourseActive(this.story11CourseActive);
     this.tickAccumulatorSec = 0;
 
     this.activeStationMap.clear();
@@ -783,18 +811,20 @@ export class Kitchen34PlayController {
       delete this.worldEntityPositions[key];
     }
 
-    const activeStations = preset.story15Course
-      ? story15CourseInteractiveStationsAt(
-          this.story15Motion!.prepBench.getSnapshot().value,
-          this.story15Motion!.servingDeck.getSnapshot().value
-        )
-      : preset.shuttleCourse
-        ? shuttleCourseInteractiveStationsAt(SHUTTLE_PLATFORM_CONFIG_DEV.from.z)
-        : preset.rotatingIslandCourse
-          ? islandCourseStationsAt(0)
-          : preset.campfireCourse
-            ? [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
-            : KITCHEN34_ALL_INTERACTIVE_STATIONS;
+    const activeStations = preset.story11Course
+      ? STORY11_INTERACTIVE_STATIONS
+      : preset.story15Course
+        ? story15CourseInteractiveStationsAt(
+            this.story15Motion!.prepBench.getSnapshot().value,
+            this.story15Motion!.servingDeck.getSnapshot().value
+          )
+        : preset.shuttleCourse
+          ? shuttleCourseInteractiveStationsAt(SHUTTLE_PLATFORM_CONFIG_DEV.from.z)
+          : preset.rotatingIslandCourse
+            ? islandCourseStationsAt(0)
+            : preset.campfireCourse
+              ? [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
+              : KITCHEN34_ALL_INTERACTIVE_STATIONS;
 
     let crateIdx = 0;
     for (const st of activeStations) {
@@ -802,7 +832,10 @@ export class Kitchen34PlayController {
       this.activeStationWorkCoords[st.stationId] = st.workPoint;
       let crateIng = st.defaultCrateIngredientId;
       if (st.simKind === 'ingredient_crate') {
-        crateIng = preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
+        crateIng =
+          preset.story11Course && st.defaultCrateIngredientId
+            ? st.defaultCrateIngredientId
+            : preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
         crateIdx += 1;
         if (crateIng) {
           this.crateIngredientMap.set(st.stationId, crateIng);
@@ -852,8 +885,10 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.story15Course
-      ? `코스 전환: ${preset.labelKo} (원작 1-5 개발 후보 · 도마/배식 곤돌라 독립 주기 이동 · 원작 수치 미실측)`
+    this.lastActionMessage = preset.story11Course
+      ? `코스 전환: ${preset.labelKo} (개발 배치 · 무세척 깨끗한 접시 반환 개발정책 · 원작 치수/규칙 미측정)`
+      : preset.story15Course
+        ? `코스 전환: ${preset.labelKo} (원작 1-5 개발 후보 · 도마/배식 곤돌라 독립 주기 이동 · 원작 수치 미실측)`
       : preset.shuttleCourse
         ? `코스 전환: ${preset.labelKo} (레버 Space 발판 이동 · 속도 ${SHUTTLE_SPEED_DEV}u/s · 양방향 벨트 · 원작 미실측)`
       : preset.rotatingIslandCourse
@@ -900,7 +935,7 @@ export class Kitchen34PlayController {
     const fwdX = Math.sin(yawRad);
     const fwdZ = Math.cos(yawRad);
 
-    if (!this.islandRotation && !this.shuttleState && !this.story15Motion) {
+    if (!this.isCustomLayoutCourseActive()) {
       // Several DLC targets may share one pocket (grill + bellows hook): the best-faced one wins.
       let pocketBest: Kitchen34StationPlacement | null = null;
       let pocketBestDot = DLC_APPROACH_MIN_FACING_DOT;
@@ -923,18 +958,20 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.story15Motion
-      ? story15CourseInteractiveStationsAt(
-          this.story15Motion.prepBench.getSnapshot().value,
-          this.story15Motion.servingDeck.getSnapshot().value
-        )
-      : this.shuttleState
-        ? shuttleCourseInteractiveStationsAt(this.shuttleState.getSnapshot().z)
-        : this.islandRotation
-          ? islandCourseStationsAt(resolveIslandAngleRadians(this.islandRotation.getSnapshot()))
-          : this.campfireFuel
-            ? [...KITCHEN34_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
-            : KITCHEN34_INTERACTIVE_STATIONS;
+    const candidates = this.story11CourseActive
+      ? STORY11_INTERACTIVE_STATIONS
+      : this.story15Motion
+        ? story15CourseInteractiveStationsAt(
+            this.story15Motion.prepBench.getSnapshot().value,
+            this.story15Motion.servingDeck.getSnapshot().value
+          )
+        : this.shuttleState
+          ? shuttleCourseInteractiveStationsAt(this.shuttleState.getSnapshot().z)
+          : this.islandRotation
+            ? islandCourseStationsAt(resolveIslandAngleRadians(this.islandRotation.getSnapshot()))
+            : this.campfireFuel
+              ? [...KITCHEN34_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
+              : KITCHEN34_INTERACTIVE_STATIONS;
     for (const s of candidates) {
       const dx = s.position[0] - chefX;
       const dz = s.position[2] - chefZ;
@@ -1937,7 +1974,9 @@ export class Kitchen34PlayController {
     const roomClampXZ =
       this.story15Motion || this.shuttleState || this.islandRotation
         ? null
-        : { minX: -3.76, maxX: 3.76, minZ: -3.36, maxZ: 3.36 };
+        : this.story11CourseActive
+          ? STORY11_THROW_ROOM_CLAMP_XZ_DEV
+          : { minX: -3.76, maxX: 3.76, minZ: -3.36, maxZ: 3.36 };
 
     const events = this.ingredientFlight.advance(dtSec, {
       chefs,
@@ -2181,8 +2220,11 @@ export class Kitchen34PlayController {
     }
   }
 
-  /** Extra movement colliders for the active course (campfire, rotating island, shuttle, or Story 1-5). */
+  /** Extra movement colliders for the active course (Story 1-1, Story 1-5, island, shuttle, or campfire). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.story11CourseActive) {
+      return STORY11_COLLIDERS;
+    }
     if (this.story15Motion) {
       return story15CourseColliders(
         this.story15Motion.prepBench.getSnapshot().value,
@@ -2203,11 +2245,27 @@ export class Kitchen34PlayController {
     return this.islandRotation !== null;
   }
 
+  /**
+   * True when the active course uses course-owned colliders, walkability, and spawn poses instead
+   * of the default perimeter kitchen (covers both static Story 1-1 and moving-platform courses).
+   */
+  public isCustomLayoutCourseActive(): boolean {
+    return (
+      this.story11CourseActive ||
+      this.islandRotation !== null ||
+      this.shuttleState !== null ||
+      this.story15Motion !== null
+    );
+  }
+
   public isMovingPlatformCourseActive(): boolean {
     return this.islandRotation !== null || this.shuttleState !== null || this.story15Motion !== null;
   }
 
   public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.story11CourseActive) {
+      return isStory11CourseWalkable(x, z);
+    }
     if (this.story15Motion) {
       return isStory15CourseWalkable(x, z, this.story15Motion.servingDeck.getSnapshot().value);
     }
@@ -2231,6 +2289,9 @@ export class Kitchen34PlayController {
   }
 
   public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.story11CourseActive) {
+      return getStory11CourseSpawnPose(actorId);
+    }
     if (this.story15Motion) {
       return getStory15CourseSpawnPose(actorId, this.story15Motion.servingDeck.getSnapshot().value);
     }
@@ -2241,6 +2302,16 @@ export class Kitchen34PlayController {
       return actorId === 'chef_2' ? { x: -0.5, z: 2.15, yaw: 0 } : { x: 0, z: -0.5, yaw: 0 };
     }
     return null;
+  }
+
+  public getStory11Snapshot(): Kitchen34Story11Snapshot | null {
+    if (!this.story11CourseActive) {
+      return null;
+    }
+    return {
+      active: true,
+      cleanPlateReturnDev: true
+    };
   }
 
   public getStory15Snapshot(): Kitchen34Story15Snapshot | null {
@@ -2587,7 +2658,8 @@ export class Kitchen34PlayController {
       backpack: this.backpack?.getSnapshot() ?? null,
       rotatingIsland: this.getRotatingIslandSnapshot(),
       shuttle: this.getShuttleSnapshot(),
-      story15: this.getStory15Snapshot()
+      story15: this.getStory15Snapshot(),
+      story11: this.getStory11Snapshot()
     };
   }
 
@@ -2604,6 +2676,7 @@ export class Kitchen34PlayController {
     this.shuttleBelts = null;
     this.shuttleState = null;
     this.story15Motion = null;
+    this.story11CourseActive = false;
     this.pendingRiderPoses = [];
     this.activeStationMap.clear();
     this.ingredientFlight.clear();

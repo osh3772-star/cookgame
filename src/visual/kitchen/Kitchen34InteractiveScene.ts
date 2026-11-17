@@ -43,6 +43,8 @@ import {
   STORY15_SERVING_DECK_MOTION_DEV,
   type Story15LocalStationSpec
 } from '../levels/Story15KitchenCourse';
+import { STORY11_INTERACTIVE_STATIONS } from '../levels/Story11KitchenCourse';
+import { Story11KitchenVisual } from '../levels/Story11KitchenVisual';
 import type { WoodCarryItem } from './KitchenWoodSupply';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import type {
@@ -651,6 +653,10 @@ export class Kitchen34InteractiveScene {
   private readonly story15CourseGroup = new THREE.Group();
   private story15CourseActive = false;
   private story15Visual: Story15GondolaVisual | null = null;
+  /** Story 1-1 course: static sashimi kitchen (2 islands x 2 plates, 4 boards, no sink). */
+  private readonly story11CourseGroup = new THREE.Group();
+  private story11CourseActive = false;
+  private story11Visual: Story11KitchenVisual | null = null;
   private readonly tmpRingPos = new THREE.Vector3();
   /** Carried wood per chef (two-chef mode keeps the inactive chef's wood on its own socket). */
   private readonly woodCarry = new Map<string, { obj: THREE.Object3D | null; kind: WoodCarryItem }>();
@@ -684,6 +690,7 @@ export class Kitchen34InteractiveScene {
     this.islandCourseGroup.name = 'Kitchen34RotatingIslandCourse';
     this.shuttleCourseGroup.name = 'Kitchen34ShuttleCourse';
     this.story15CourseGroup.name = 'Kitchen34Story15GondolaCourse';
+    this.story11CourseGroup.name = 'Kitchen34Story11SashimiCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -706,6 +713,7 @@ export class Kitchen34InteractiveScene {
       this.islandCourseGroup,
       this.shuttleCourseGroup,
       this.story15CourseGroup,
+      this.story11CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1193,6 +1201,7 @@ export class Kitchen34InteractiveScene {
     if (this.islandCourseActive) this.buildIslandLayout();
     if (this.shuttleCourseActive) this.buildShuttleLayout();
     if (this.story15CourseActive) this.buildStory15Layout();
+    if (this.story11CourseActive) this.buildStory11Layout();
   }
 
   public syncApplianceLoops(
@@ -1255,10 +1264,14 @@ export class Kitchen34InteractiveScene {
    */
   private syncCourseGroupVisibility(): void {
     const exclusiveCourseLayout =
-      this.islandCourseActive || this.shuttleCourseActive || this.story15CourseActive;
+      this.islandCourseActive ||
+      this.shuttleCourseActive ||
+      this.story15CourseActive ||
+      this.story11CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
-    this.floorGroup.visible = !this.shuttleCourseActive && !this.story15CourseActive;
+    this.floorGroup.visible =
+      !this.shuttleCourseActive && !this.story15CourseActive && !this.story11CourseActive;
   }
 
   /**
@@ -1316,6 +1329,62 @@ export class Kitchen34InteractiveScene {
 
   public getStory15GlbLoadStatus(): Story15GlbLoadStatus | null {
     return this.story15Visual?.getGlbLoadStatus() ?? null;
+  }
+
+  public setStory11CourseActive(active: boolean): void {
+    if (active === this.story11CourseActive && (!active || this.story11Visual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story11CourseActive = active;
+    if (active) this.buildStory11Layout();
+    else this.teardownStory11Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  private buildStory11Layout(): void {
+    this.teardownStory11Layout();
+    const visual = new Story11KitchenVisual();
+    this.story11CourseGroup.add(visual.root);
+    this.story11Visual = visual;
+
+    for (const s of STORY11_INTERACTIVE_STATIONS) {
+      const holder = new THREE.Group();
+      holder.name = s.stationId;
+      holder.position.set(s.position[0], s.position[1], s.position[2]);
+      const modelWrap = new THREE.Group();
+      modelWrap.name = `${s.stationId}_model`;
+      if (s.rotationY) {
+        modelWrap.rotation.y = s.rotationY;
+      }
+      modelWrap.add(this.createCourseStationModel(s.equipmentKey, s.simKind));
+      holder.add(modelWrap);
+      this.attachCourseCrateBadge(modelWrap, s.stationId, s.simKind);
+      const anchor = new THREE.Group();
+      anchor.name = `fx_anchor_${s.stationId}`;
+      anchor.position.y = s.workPoint[1];
+      holder.add(anchor);
+      this.story11CourseGroup.add(holder);
+      this.stationAnchors.set(s.stationId, anchor);
+      this.stationObjects.set(s.stationId, holder);
+    }
+  }
+
+  private teardownStory11Layout(): void {
+    for (const s of STORY11_INTERACTIVE_STATIONS) {
+      this.crateBadgeMaterials.delete(s.stationId);
+      this.stationAnchors.delete(s.stationId);
+      this.stationObjects.delete(s.stationId);
+    }
+    if (this.story11Visual) {
+      this.story11Visual.dispose();
+      this.story11Visual = null;
+    }
+    while (this.story11CourseGroup.children.length > 0) {
+      const child = this.story11CourseGroup.children[0];
+      this.disposeObject(child);
+      this.story11CourseGroup.remove(child);
+    }
   }
 
   /** Reuses the base library equipment model for a station (procedural fallback when absent). */
@@ -2290,6 +2359,8 @@ export class Kitchen34InteractiveScene {
     this.shuttleCourseActive = false;
     this.teardownStory15Layout();
     this.story15CourseActive = false;
+    this.teardownStory11Layout();
+    this.story11CourseActive = false;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();
