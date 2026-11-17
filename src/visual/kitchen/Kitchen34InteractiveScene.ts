@@ -63,7 +63,7 @@ export const DLC_REQUIRED_ASSET_ROOT_IDS: readonly string[] = [
   ...DLC_REQUIRED_PROP_IDS
 ];
 
-type EquipmentKey =
+type BaseEquipmentKey =
   | 'crate'
   | 'counter'
   | 'chopping_board'
@@ -75,8 +75,13 @@ type EquipmentKey =
   | 'steamer'
   | 'serving'
   | 'return'
-  | 'sink'
-  | 'dlc_appliance';
+  | 'sink';
+
+type EquipmentKey = BaseEquipmentKey | 'dlc_appliance';
+
+function isBaseEquipmentKey(key: EquipmentKey): key is BaseEquipmentKey {
+  return key !== 'dlc_appliance';
+}
 
 export interface Kitchen34StationPlacement {
   readonly stationId: string;
@@ -275,7 +280,7 @@ export const KITCHEN34_DLC_INTERACTIVE_STATIONS: readonly Kitchen34StationPlacem
 export const BELLOWS_HOOK_STATION_ID = 'k34_dlc_bellows_hook';
 export const DLC_APPROACH_RADIUS = 0.45;
 export const DLC_APPROACH_MIN_FACING_DOT = 0.6;
-const UNIQUE_STATION_TYPES: readonly EquipmentKey[] = [
+const UNIQUE_STATION_TYPES: readonly BaseEquipmentKey[] = [
   'crate',
   'counter',
   'chopping_board',
@@ -539,7 +544,7 @@ export class Kitchen34InteractiveScene {
   private readonly stationsGroup = new THREE.Group();
   private readonly dlcDisplayGroup = new THREE.Group();
   private readonly entitiesGroup = new THREE.Group();
-  private readonly stationAnchors = new Map<string, THREE.Group>();
+  private readonly stationAnchors = new Map<string, THREE.Object3D>();
   private readonly stationObjects = new Map<string, THREE.Object3D>();
   private readonly selectionRing: THREE.Mesh;
   private readonly crateBadgeMaterials = new Map<string, THREE.MeshStandardMaterial>();
@@ -853,7 +858,7 @@ export class Kitchen34InteractiveScene {
           mounted = null;
         }
       }
-      if (!mounted && this.library) {
+      if (!mounted && this.library && isBaseEquipmentKey(s.equipmentKey)) {
         try {
           mounted = this.library.createEquipment(s.equipmentKey);
           matchedStationSet.add(s.equipmentKey);

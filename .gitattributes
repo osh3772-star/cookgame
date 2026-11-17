@@ -1,0 +1,38 @@
+# Targeted EOL rules for SHA-256 hash-pinned text assets only (no global wildcard rules).
+
+# Approved G1 mixed-EOL contracts (preserve exact working-tree bytes verbatim; Option A)
+contracts/runtime-contract.ts -text
+ops/proposals/T03-v0.1/runtime-contract.ts -text
+
+# Pilot CRLF-pinned environment & prop manifests (preserve exact CRLF raw bytes verbatim; Option B)
+public/assets/sets/pilot-e-m-v0.1/environment-manifest.json -text
+public/assets/sets/pilot-e-m-v0.1/prop-manifest.json -text
+build/assets/pilot-e-m-v0.1/environment-manifest.json -text
+build/assets/pilot-e-m-v0.1/prop-manifest.json -text
+build/assets/story-1-6/web/assets/sets/pilot-e-m-v0.1/environment-manifest.json -text
+build/assets/story-1-6/web/assets/sets/pilot-e-m-v0.1/prop-manifest.json -text
+data/environment-manifest.json -text
+data/prop-manifest.json -text
+
+# Proxy v0.1 & Pilot LF-pinned manifests/events
+public/assets/sets/proxy-v0.1/*.json text eol=lf
+public/assets/sets/pilot-e-m-v0.1/asset-set.json text eol=lf
+public/assets/sets/pilot-e-m-v0.1/clip-events.json text eol=lf
+public/assets/sets/pilot-e-m-v0.1/fx-presets.json text eol=lf
+build/assets/pilot-e-m-v0.1/asset-set.json text eol=lf
+build/assets/pilot-e-m-v0.1/clip-events.json text eol=lf
+build/assets/pilot-e-m-v0.1/fx-presets.json text eol=lf
+build/assets/story-1-6/web/assets/sets/proxy-v0.1/*.json text eol=lf
+build/assets/story-1-6/web/assets/sets/pilot-e-m-v0.1/asset-set.json text eol=lf
+build/assets/story-1-6/web/assets/sets/pilot-e-m-v0.1/clip-events.json text eol=lf
+build/assets/story-1-6/web/assets/sets/pilot-e-m-v0.1/fx-presets.json text eol=lf
+data/fx-presets.json text eol=lf
+
+# Story 1-6 pinned inputs & scripts (LF-pinned)
+ops/domains/W/story-1-6-handoff-contracts.json text eol=lf
+ops/domains/D/story-1-6-visual-spec.md text eol=lf
+design/palette.json text eol=lf
+ops/domains/E/build_story16.py text eol=lf
+src/visual/fx/Story16StagePack.ts text eol=lf
+src/visual/fx/Story16StageFx.ts text eol=lf
+fixtures/scenarios/story16/assets.test.ts text eol=lf
