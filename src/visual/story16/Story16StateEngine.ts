@@ -26,6 +26,7 @@ import type {
   Story16RecipeKind,
   Story16StageId,
   Story16StageLayout,
+  Story16RoundSummary,
   Story16StateSnapshot,
   Story16StationRuntimeState,
   Story16StationSpec
@@ -152,6 +153,7 @@ export class Story16StateEngine {
   private spawnCursor = 0;
   private readonly triggeredAutoStages = new Set<Story16StageId>();
   private nextOrderSeq = 10;
+  private roundEndSeq = 0;
 
   private orderQueue: Story16OrderCard[];
   private readonly deliveredHistory: Story16DeliveryReceipt[] = [];
@@ -285,8 +287,48 @@ export class Story16StateEngine {
     this.activeActorId = STORY16_CHEF_IDS[0];
   }
 
+  /** Clock reached 0 while PLAYING: end exactly once. */
+  private endRound(): void {
+    if (this.phase === 'ENDED') return;
+    this.phase = 'ENDED';
+    this.roundEndSeq += 1;
+    this.lastActionMessage = `라운드 종료 — 점수 ${this.score} · 배식 ${this.deliveredHistory.length} · 만료 ${this.expiredOrderCount}`;
+  }
+
+  public getRoundSummary(): Story16RoundSummary {
+    return {
+      score: this.score,
+      deliveredCount: this.deliveredHistory.length,
+      expiredOrderCount: this.expiredOrderCount,
+      isTestScore: this.ruleModule.isTestConfigOnly,
+      roundEndSeq: this.roundEndSeq
+    };
+  }
+
+  /**
+   * Retry: back to the current rule module's initial setup on balloon/READY — clock, score,
+   * orders, stations/cooking, both hands, chef selection and delivery history are all reset.
+   */
+  public restartRound(): void {
+    this.phase = 'READY';
+    this.stage = 'balloon';
+    this.countdownTriggerSource = null;
+    this.spawnAccumulatorSec = 0;
+    this.spawnCursor = 0;
+    this.triggeredAutoStages.clear();
+    this.remainingSeconds = this.ruleModule.initialRemainingSeconds;
+    this.score = this.ruleModule.initialScore;
+    this.orderQueue = this.ruleModule.createInitialOrderQueue(this.remainingSeconds);
+    this.comboStreak = 0;
+    this.expiredOrderCount = 0;
+    this.deliveredHistory.length = 0;
+    this.initializeAllStations();
+    this.resetChefHands();
+    this.lastActionMessage = `다시 하기 — READY (${formatRemainingClock(this.remainingSeconds)} · ${this.score}점)`;
+  }
+
   public startCountdown(triggerSource = 'manual_start_signal'): boolean {
-    if (this.phase === 'PLAYING') {
+    if (this.phase === 'PLAYING' || this.phase === 'ENDED') {
       return false;
     }
     this.phase = 'PLAYING';
@@ -380,10 +422,15 @@ export class Story16StateEngine {
    * and optional measured rule timers (automatic transitions, periodic spawns, expiry).
    */
   public tick(dtSec: number): void {
-    if (dtSec <= 0) return;
+    // ENDED freezes the round: no orders, cooking, scoring or stage schedule advance.
+    if (dtSec <= 0 || this.phase === 'ENDED') return;
 
     if (this.phase === 'PLAYING') {
       this.remainingSeconds = Math.max(0, this.remainingSeconds - dtSec);
+      if (this.remainingSeconds <= 0) {
+        this.endRound();
+        return;
+      }
 
       // 1. Optional automatic stage transitions supplied by external R rule pack
       const schedule = this.ruleModule.automaticStageSchedule;
@@ -519,6 +566,9 @@ export class Story16StateEngine {
     readonly message: string;
     readonly servedReceipt?: Story16DeliveryReceipt;
   } {
+    if (this.phase === 'ENDED') {
+      return { ok: false, action: 'none', stationId: null, message: '라운드 종료 — 다시 하기를 선택하세요.' };
+    }
     const station = this.findNearestStation(chefX, chefZ, yawRad);
     if (!station) {
       return {
@@ -911,6 +961,9 @@ export class Story16StateEngine {
     readonly resultIngredient?: Story16PreparedIngredientId;
     readonly workPoint?: readonly [number, number, number];
   } {
+    if (this.phase === 'ENDED') {
+      return { chopped: false, completed: false, stationId: null };
+    }
     const layout = this.getActiveLayout();
 
     // Check sink first if a dirty plate sits inside it nearby

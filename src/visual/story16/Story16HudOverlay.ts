@@ -328,7 +328,7 @@ export class Story16HudOverlay {
       <div style="margin-top:5px;height:6px;border-radius:999px;background:rgba(15,23,42,0.7);overflow:hidden;">
         <div style="width:${(ratio * 100).toFixed(1)}%;height:100%;background:${barColor};"></div>
       </div>
-      <div style="margin-top:3px;font-size:9.5px;color:#cbd5e1;">${snap.phase === 'READY' ? 'READY 정지' : '진행 중 (첫 배식 전 감소)'}</div>
+      <div style="margin-top:3px;font-size:9.5px;color:#cbd5e1;">${snap.phase === 'READY' ? 'READY 정지' : snap.phase === 'ENDED' ? '라운드 종료' : '진행 중 (첫 배식 전 감소)'}</div>
     `;
 
     // Highlight active stage button

@@ -4,7 +4,19 @@ export type Story16StageId =
   | 'descent'
   | 'sushi_restaurant_after_crash';
 
-export type Story16PlayPhase = 'READY' | 'PLAYING';
+/** READY (clock stopped) → PLAYING (clock runs) → ENDED (clock hit 0 once; no further play). */
+export type Story16PlayPhase = 'READY' | 'PLAYING' | 'ENDED';
+
+/** Observed round totals for the result screen. No stars or pass grade (thresholds unmeasured). */
+export interface Story16RoundSummary {
+  readonly score: number;
+  readonly deliveredCount: number;
+  readonly expiredOrderCount: number;
+  /** True while the rule module is a TEST config (scores are not retail-measured). */
+  readonly isTestScore: boolean;
+  /** Increments each time a round ends, so hosts can react exactly once per end. */
+  readonly roundEndSeq: number;
+}
 
 export type Story16RawIngredientId =
   | 'lettuce_whole'

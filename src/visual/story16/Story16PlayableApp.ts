@@ -11,6 +11,41 @@ import { KitchenDlcIngredientLibrary } from '../fx/KitchenDlcIngredientLibrary';
 import { KitchenDlcVesselLibrary } from '../fx/KitchenDlcVesselLibrary';
 import { KitchenChefRoster } from '../kitchen/KitchenChefRoster';
 import { ChefSelectionMarker } from '../fx/ChefSelectionMarker';
+import { Story16RoundEndOverlay } from './Story16RoundEndOverlay';
+import { CampaignProgressStore } from '../campaign/CampaignProgressStore';
+
+/** Campaign progress level id for this map (round results only; completion rules unmeasured). */
+export const STORY16_CAMPAIGN_LEVEL_ID = 'story-1-6';
+export const PROTOTYPE_MENU_URL = '/prototype.html';
+
+/** localStorage when the browser allows it; null (in-memory progress only) otherwise. */
+function resolveCampaignStorage(): { getItem(key: string): string | null; setItem(key: string, value: string): void } | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const storage = window.localStorage;
+    const probeKey = '__oc2_campaign_probe__';
+    storage.setItem(probeKey, '1');
+    storage.removeItem(probeKey);
+    return {
+      getItem: (key) => {
+        try {
+          return storage.getItem(key);
+        } catch {
+          return null;
+        }
+      },
+      setItem: (key, value) => {
+        try {
+          storage.setItem(key, value);
+        } catch {
+          // quota / privacy mode: progress stays in memory for this session
+        }
+      }
+    };
+  } catch {
+    return null;
+  }
+}
 import {
   DEVELOPMENT_CAMPFIRE_FUEL_POLICY,
   DEVELOPMENT_GRILL_BELLOWS_POLICY
@@ -197,6 +232,10 @@ export class Story16PlayableApp {
   private chefSlots: Kitchen34ChefSlot[] = [];
   /** World-space marker over the active chef (both modes). */
   private chefSelectionMarker: ChefSelectionMarker | null = null;
+  /** Round flow: result screen, campaign progress, and the last round end already handled. */
+  private roundEndOverlay: Story16RoundEndOverlay | null = null;
+  private campaignStore: CampaignProgressStore | null = null;
+  private handledRoundEndSeq = 0;
   private chefRoster: KitchenChefRoster | null = null;
   private chefBundle: {
     readonly chefAnimations: ConstructorParameters<typeof ChefVisual>[3];
@@ -340,6 +379,19 @@ export class Story16PlayableApp {
         console.info('[Story16 SelfVerify]', report);
       }
     });
+
+    // Round flow: result screen (retry / course menu) and campaign progress (best score, plays).
+    this.roundEndOverlay = new Story16RoundEndOverlay(document.body, {
+      onRetry: () => this.retryStoryRound(),
+      onMenu: () => {
+        window.location.href = PROTOTYPE_MENU_URL;
+      }
+    });
+    try {
+      this.campaignStore = new CampaignProgressStore(resolveCampaignStorage());
+    } catch {
+      this.campaignStore = null;
+    }
 
     this.fubukiPanel = new FubukiVerificationPanel(document.body, {
       onToggleKitchen34Mode: async (enabled) => {
@@ -891,6 +943,64 @@ export class Story16PlayableApp {
     return next;
   }
 
+  /**
+   * Once per round end (engine `roundEndSeq`): drop held movement/work input, stop the chef,
+   * save the run to campaign progress, and show the result screen. No stars or pass grade.
+   */
+  private handleStoryRoundEnd(): void {
+    if (this.kitchen34ModeActive || this.engine.getPhase() !== 'ENDED') return;
+    const summary = this.engine.getRoundSummary();
+    if (summary.roundEndSeq === this.handledRoundEndSeq) return;
+    this.handledRoundEndSeq = summary.roundEndSeq;
+    this.keyboard?.clearAllInput();
+    this.touchPad?.resetStick();
+    this.chefTransform.speedUnitsPerSec = 0;
+    this.chefTransform.isMoving = false;
+    this.chefVisual?.setLocomotion(false, this.engine.getHeldItem() !== null, 1.0, true);
+    try {
+      // Played-round record; `completed` stays false until win/star rules are measured.
+      this.campaignStore?.recordResult({
+        levelId: STORY16_CAMPAIGN_LEVEL_ID,
+        score: summary.score,
+        stars: null,
+        completed: false,
+        playedAt: new Date().toISOString()
+      });
+    } catch {
+      // Progress storage must never stop play.
+    }
+    this.showStoryRoundEnd();
+  }
+
+  private showStoryRoundEnd(): void {
+    if (this.kitchen34ModeActive || this.engine.getPhase() !== 'ENDED') return;
+    const summary = this.engine.getRoundSummary();
+    this.roundEndOverlay?.show({
+      score: summary.score,
+      deliveredCount: summary.deliveredCount,
+      expiredOrderCount: summary.expiredOrderCount,
+      isTestScore: summary.isTestScore,
+      stars: null
+    });
+  }
+
+  /** Retry: current rule module's initial setup, balloon READY, chef_1 selected, empty hands. */
+  public retryStoryRound(): void {
+    this.roundEndOverlay?.hide();
+    this.engine.restartRound();
+    this.keyboard?.clearAllInput();
+    this.touchPad?.resetStick();
+    if (!this.kitchen34ModeActive) {
+      this.syncStoryChefSelection();
+      this.applyActiveStageLayout(true);
+    }
+    this.syncHudNow();
+  }
+
+  public getCampaignProgress() {
+    return this.campaignStore?.getLevel(STORY16_CAMPAIGN_LEVEL_ID) ?? null;
+  }
+
   /** After an engine preset/reset (both hands emptied, chef_1 selected) follow its selection. */
   private syncStoryChefSelection(): void {
     if (this.kitchen34ModeActive) return;
@@ -1090,6 +1200,8 @@ export class Story16PlayableApp {
       this.sceneBuilder.knifeVisualRoot.visible = false;
       this.kitchen34Controller.sceneView.rootGroup.visible = true;
       this.scene.background = new THREE.Color('#1f2937');
+      // The Story result screen never sits on top of the kitchen.
+      this.roundEndOverlay?.hide();
       // Two chefs at their start poses (chef_1 active, at KITCHEN34_BOUNDS.initialSpawnXZ).
       this.prepareKitchenChefs();
       this.applyKitchen34Movement();
@@ -1101,6 +1213,8 @@ export class Story16PlayableApp {
         this.kitchen34Controller.sceneView.rootGroup.visible = false;
       }
       this.leaveKitchenChefs();
+      // Back in Story: an already-ended round shows its result again (already saved once).
+      this.showStoryRoundEnd();
       this.sceneBuilder.stageGroup.visible = true;
       this.sceneBuilder.heldVisualRoot.visible = true;
       this.applyActiveStageLayout(true);
@@ -1478,10 +1592,13 @@ export class Story16PlayableApp {
     this.qualityManager.recordFrameMs(rawDtSec * 1000);
     const scaledDt = this.clock.tickLive(rawDtSec);
 
-    const pendingCmds = [
+    const drainedCmds = [
       ...(this.keyboard ? this.keyboard.drainCommands() : []),
       ...(this.touchPad ? this.touchPad.drainCommands() : [])
     ];
+    // A finished Story round takes no gameplay input until retry.
+    const storyRoundEnded = !this.kitchen34ModeActive && this.engine.getPhase() === 'ENDED';
+    const pendingCmds = storyRoundEnded ? [] : drainedCmds;
     for (const cmd of pendingCmds) {
       if (cmd === 'interact_pickup_putdown') {
         this.executeInteract();
@@ -1499,8 +1616,8 @@ export class Story16PlayableApp {
 
     const [kbdX, kbdY] = this.keyboard ? this.keyboard.getMoveAxes() : [0, 0];
     const [padX, padY] = this.touchPad ? this.touchPad.getMoveAxes() : [0, 0];
-    const rawMoveX = kbdX + padX;
-    const rawMoveY = kbdY + padY;
+    const rawMoveX = storyRoundEnded ? 0 : kbdX + padX;
+    const rawMoveY = storyRoundEnded ? 0 : kbdY + padY;
     const rawMag = Math.hypot(rawMoveX, rawMoveY);
     const moveX = rawMag > 1 ? rawMoveX / rawMag : rawMoveX;
     const moveY = rawMag > 1 ? rawMoveY / rawMag : rawMoveY;
@@ -1574,6 +1691,7 @@ export class Story16PlayableApp {
     }
 
     this.engine.tick(scaledDt);
+    this.handleStoryRoundEnd();
     this.stepInactiveStoryChefs(scaledDt);
     this.chefSelectionMarker?.update(scaledDt);
 
@@ -1732,6 +1850,9 @@ export class Story16PlayableApp {
     this.keyboard?.dispose();
     this.touchPad?.dispose();
     this.hudOverlay?.dispose();
+    this.roundEndOverlay?.dispose();
+    this.roundEndOverlay = null;
+    this.campaignStore = null;
     this.fubukiPanel?.dispose();
     this.host?.dispose();
     this.cameraRig?.dispose();
