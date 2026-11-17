@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceRegister": "src/visual/kitchen/kitchen-catalog-data.ts#MEASUREMENT_REGISTER_40",
-  "scope": "Standalone OC2 direct PS4 stills and public original gameplay storyboard crops; original Story 1-6 observations plus one source-limited Story 1-2 bound and 6-5 warning observation",
+  "scope": "Standalone OC2 direct PS4 stills and public original gameplay storyboard crops; original Story 1-6 observations plus one source-limited Story 1-2 bound and 6-5 warning observation; plus native continuous source for a standalone Story 1-5 pasta/overheat sample",
   "contractReady": false,
   "statusCounts": {
     "PARTIAL_OBSERVATION": 9,
@@ -72,7 +72,29 @@
         "processDuration": null,
         "firstOrderReadyToDeliveredUpperBoundSeconds": 42,
         "firstOrderFamily": "fish sushi in Story 1-2",
-        "scope": "one original solo run, source elapsed; full kitchen loop"
+        "scope": "one original solo run, source elapsed; full kitchen loop",
+        "nativePastaSample": {
+          "stage": "Story 1-5",
+          "station": "main gondola bottom-right pot",
+          "videoId": "loyfiqm6",
+          "frameRate": 60,
+          "frameIndexBase": 0,
+          "visibleHeatOnsetFrameBracket": [
+            822,
+            825
+          ],
+          "visibleReadyFrameBracket": [
+            1557,
+            1560
+          ],
+          "visibleHeatOnsetToReadySecondsBounds": [
+            12.2,
+            12.3
+          ],
+          "riceDurationSeconds": null,
+          "noodleDurationCalibrationSeconds": null,
+          "meatDurationSeconds": null
+        }
       },
       "evidence": [
         {
@@ -98,9 +120,49 @@
           "sourceUrl": "https://www.youtube.com/watch?v=LADYOPJEgTE&t=56s",
           "elapsedSeconds": 56,
           "observed": "Follow-up positive score and success feedback."
+        },
+        {
+          "path": "story-r40-v3/loyfiqm6-f822.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            822,
+            825
+          ],
+          "observed": "Same right pot not yet showing active flame/progress; pasta ingress in this frame sequence."
+        },
+        {
+          "path": "story-r40-v3/loyfiqm6-f825.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            822,
+            825
+          ],
+          "observed": "Same right pot active on blue heat with progress UI."
+        },
+        {
+          "path": "story-r40-v3/loyfiqm6-f1557.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            1557,
+            1560
+          ],
+          "observed": "Last sampled before the green ready check is visibly present."
+        },
+        {
+          "path": "story-r40-v3/loyfiqm6-f1560.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            1557,
+            1560
+          ],
+          "observed": "Same right pot shows first sampled green ready check and steam."
         }
       ],
-      "limitations": "42 is READY-to-success in this sampled run and includes pre-delivery staging and any idle time. It is not an isolated rice cook time; raw ingredient load, pot checkmark, meat and noodle endpoints were not independently visible."
+      "limitations": "One continuous pasta-pot observation brackets visible heat and ready HUD edges only. Source capture/display clock is not guaranteed engine tick; exact processDuration and full rice/noodle/meat calibration remain null. Prior first-sushi envelope remains contextual, not cook timing."
     },
     "M-COOK-02": {
       "measurementId": "M-COOK-02",
@@ -132,7 +194,28 @@
       "status": "PARTIAL_OBSERVATION",
       "value": {
         "warningRuinThresholds": null,
-        "observedWarningIcon": "red flame glyph during Story 6-5 submerged side station"
+        "observedWarningIcon": "red flame glyph during Story 6-5 submerged side station",
+        "nativePastaWarningSample": {
+          "stage": "Story 1-5",
+          "station": "main gondola bottom-right pot",
+          "videoId": "loyfiqm6",
+          "frameRate": 60,
+          "frameIndexBase": 0,
+          "visibleReadyFrameBracket": [
+            1557,
+            1560
+          ],
+          "visibleRedWarningFrameBracket": [
+            1761,
+            1770
+          ],
+          "visibleReadyToWarningSecondsBounds": [
+            3.35,
+            3.55
+          ],
+          "ruinFrame": null,
+          "visibleReadyToRuinSeconds": null
+        }
       },
       "evidence": [
         {
@@ -140,9 +223,49 @@
           "sourceUrl": "https://coublood.hatenablog.com/entry/2020/08/15/180000",
           "hudRemaining": "03:09",
           "observed": "Actual PS4 frame: red flame status icon over the submerged side area and a separate green progress widget. The associated pan/contents are occluded by the phase state."
+        },
+        {
+          "path": "story-r40-v3/loyfiqm6-f1560.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            1557,
+            1560
+          ],
+          "observed": "Same right pot ready check visible."
+        },
+        {
+          "path": "story-r40-v3/loyfiqm6-f1761.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            1761,
+            1770
+          ],
+          "observed": "Same steaming right pot before the first clearly red warning icon."
+        },
+        {
+          "path": "story-r40-v3/loyfiqm6-f1770.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            1761,
+            1770
+          ],
+          "observed": "Same right pot red exclamation warning visible; warning flashes later."
+        },
+        {
+          "path": "story-r40-v3/loyfiqm6-f1830.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            1770,
+            1830
+          ],
+          "observed": "The warned pot is being removed; this tracked pot did not remain on heat through a verified ruin state."
         }
       ],
-      "limitations": "A warning-state visual only. It does not certify what triggered the icon, a ruined outcome, or the elapsed delay from completed to warning/burn."
+      "limitations": "Observed visual ready→warning in this one pot, derived from frame brackets. This does not establish a universal threshold, ruin time, or whether heat stops when a container is lifted."
     },
     "M-COOK-06": {
       "measurementId": "M-COOK-06",
