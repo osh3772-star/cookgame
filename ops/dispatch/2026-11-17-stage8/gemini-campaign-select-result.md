@@ -1,0 +1,6 @@
+- 상태: 구현 완료 / 검증 대기
+- 소유 파일: `src/visual/campaign/CampaignSelectApp.ts`, `fixtures/web/campaign/index.html`, `fixtures/web/campaign/main.ts`, `public/prototype.html`(진입 링크 1개 추가)
+- 카탈로그·진행 연동: 도착한 `src/visual/campaign/CampaignLevelCatalog.ts`(`getBaseCampaignLevels` 45개·`getCampaignLevel`) 시그니처 일치 확인 완료, `CampaignProgressStore`(`getLevel`, `getAll`, `getLoadStatus`) 연결 및 저장소 실패 시 메모리 모드 폴백
+- 구분·표시: 45개 본편(튜토리얼·월드1~6·Kevin) 접이식 목록 제공, `available`(`story-1-6` 경로)과 `planned`('제작 예정' 비활성 버튼·가짜 링크 없음) 분리, `bestStars === null`이면 미확정 표기, 개발 점수 안내 포함
+- 조작·품질·수명주기: `low` 기본/`high` 전환 시 `launchPath`의 `quality`만 변경, 시작 화면 복귀 링크, `textContent` 전용 출력, `dispose()` 자기 DOM·리스너만 해제
+- 미실행 항목: 타입체크, 빌드, 린트, 테스트, 브라우저/QA 검증 미실행 (후부키 검수 대상)
