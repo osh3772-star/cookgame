@@ -1,6 +1,7 @@
 import {
   DLC_RECIPE_CANDIDATES,
   INGREDIENT_CATALOG_BY_ID,
+  NON_FOOD_UTILITY_OBJECTS,
   SAUCE_MODIFIERS,
   SODA_MODIFIERS,
   type DispenserModifierId
@@ -73,7 +74,9 @@ export type StationKind =
   | 'blender'
   | 'grill'
   | 'sauce_dispenser'
-  | 'drink_dispenser';
+  | 'drink_dispenser'
+  /** Wall hook for hand tools such as bellows. Never holds food or containers. */
+  | 'tool_hook';
 
 export type ContainerKind =
   | VesselKind
@@ -208,6 +211,9 @@ function batchInputFor(op: Operation, items: readonly FoodNode[]): FoodNode {
   return items.length === 1 ? items[0] : assembly(...items);
 }
 
+/** Ch. 6.5: fuel and utility objects never become food-tree ingredients. */
+const NON_FOOD_ID_SET: ReadonlySet<string> = new Set<string>(NON_FOOD_UTILITY_OBJECTS);
+
 function isDispenserStationKind(kind: StationKind | undefined): kind is DispenserStationKind {
   return kind === 'sauce_dispenser' || kind === 'drink_dispenser';
 }
@@ -227,6 +233,9 @@ export class KitchenSimulation {
   private readonly pendingRespawnContainerIds = new Set<string>();
   private readonly dispensers = new Map<string, DispenserRuntimeState>();
   private readonly dispenserReceipts = new Map<string, DispenserApplyOutcome>();
+  /** Heat-work rate per station (default 1). Bellows boost and fuel pause use this; see KitchenHeatSource. */
+  private readonly stationHeatRates = new Map<string, number>();
+  private readonly stationHeatCarry = new Map<string, number>();
 
   private orders: Order[] = [];
   private ledger = new Map<string, ScoreEntry>();
@@ -413,6 +422,7 @@ export class KitchenSimulation {
     }
     const ingId = this.stationCrates.get(stationId);
     if (!ingId) throw new DomainError('CRATE_EMPTY_DEF');
+    if (NON_FOOD_ID_SET.has(ingId)) throw new DomainError(`NON_FOOD_NOT_INGREDIENT:${ingId}`);
     this.seqCounter += 1;
     const entityId = `ing_${ingId}_${this.seqCounter}`;
     const def = INGREDIENT_CATALOG_MAP.get(ingId);
@@ -535,6 +545,9 @@ export class KitchenSimulation {
     if (!heldId) throw new DomainError('EMPTY_HAND');
     const ing = this.ingredients.get(heldId);
     if (!ing) throw new DomainError('EXPECTED_HELD_INGREDIENT');
+    if (NON_FOOD_ID_SET.has(ing.ingredientId)) {
+      throw new DomainError(`NON_FOOD_NOT_INGREDIENT:${ing.ingredientId}`);
+    }
 
     const slotEntityId = this.stationSlots.get(containerStationId);
     if (!slotEntityId) throw new DomainError('NO_CONTAINER_AT_STATION');
@@ -664,6 +677,35 @@ export class KitchenSimulation {
       container.cleanState = container.cleanState === 'DIRTY' ? 'DIRTY' : 'CLEAN_EMPTY';
       container.revision += 1;
     }
+  }
+
+  /**
+   * Sets a station's heat-work rate (work ticks per tick). 1 is the unchanged default; values > 1
+   * accelerate (bellows), 0 pauses while preserving batch progress (out of fuel). Development policy.
+   */
+  public setStationHeatRate(stationId: string, rate: number): void {
+    if (!this.stationKinds.has(stationId)) throw new DomainError(`UNKNOWN_STATION:${stationId}`);
+    if (!Number.isFinite(rate) || rate < 0) throw new DomainError('INVALID_HEAT_RATE');
+    if (rate === 1) {
+      this.stationHeatRates.delete(stationId);
+      this.stationHeatCarry.delete(stationId);
+      return;
+    }
+    this.stationHeatRates.set(stationId, rate);
+  }
+
+  public getStationHeatRate(stationId: string): number {
+    return this.stationHeatRates.get(stationId) ?? 1;
+  }
+
+  /** Whole heat ticks for this step; fractional work carries over so rate × time is preserved. */
+  private consumeStationHeatTicks(stationId: string, deltaTicks: number): number {
+    const rate = this.stationHeatRates.get(stationId);
+    if (rate === undefined) return deltaTicks;
+    const scaled = deltaTicks * rate + (this.stationHeatCarry.get(stationId) ?? 0);
+    const whole = Math.floor(scaled + 1e-9);
+    this.stationHeatCarry.set(stationId, Math.max(0, scaled - whole));
+    return whole;
   }
 
   public getDispenserState(stationId: string): DispenserRuntimeState | null {
@@ -897,7 +939,8 @@ export class KitchenSimulation {
       if (c.rawItems.length === 0) continue; // Empty pot on lit stove never advances fake heat!
 
       const prevPhase = c.activeBatch.heatState.phase;
-      const nextHeat = advanceHeat(c.activeBatch.heatState, deltaTicks, true);
+      const heatTicks = this.consumeStationHeatTicks(stationId, deltaTicks);
+      const nextHeat = advanceHeat(c.activeBatch.heatState, heatTicks, heatTicks > 0);
       c.activeBatch = { ...c.activeBatch, heatState: nextHeat };
 
       const phaseRank: Readonly<Record<HeatState['phase'], number>> = {

@@ -8,6 +8,10 @@ import type { DispatchedActionEvent, IFxSystem, QualityTier, Vec3Tuple } from '.
 import { Kitchen34AssetLibrary } from '../fx/Kitchen34AssetLibrary';
 import { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import { KitchenDlcIngredientLibrary } from '../fx/KitchenDlcIngredientLibrary';
+import {
+  DEVELOPMENT_CAMPFIRE_FUEL_POLICY,
+  DEVELOPMENT_GRILL_BELLOWS_POLICY
+} from '../kitchen/KitchenHeatSource';
 import { KitchenFxSystem } from '../fx/KitchenFxSystem';
 import {
   KitchenPresentationFx,
@@ -92,23 +96,6 @@ export const STAGE5_PUBLIC_DLC_INGREDIENT_GLB_URL = '/assets/story-1-6/dlc-ingre
 export const STAGE5_PUBLIC_R40_REGISTER_URL =
   '/assets/story-1-6/kitchen-measurement-register-40.partial.json';
 
-/**
- * Optional observation API that Gemini is adding to the fx DLC libraries (Stage 5). Read
- * structurally so this runtime works both before and after that change lands.
- */
-interface DlcLibraryAvailability {
-  readonly disposed?: boolean;
-  readonly [field: string]: unknown;
-}
-function readDlcAvailability(library: object | null): DlcLibraryAvailability | null {
-  const probe = library as { getAvailability?: () => DlcLibraryAvailability } | null;
-  if (!probe || typeof probe.getAvailability !== 'function') return null;
-  try {
-    return probe.getAvailability();
-  } catch {
-    return null;
-  }
-}
 
 export interface Stage5MeasurementLedgerSummary {
   readonly source: string | null;
@@ -723,6 +710,7 @@ export class Story16PlayableApp {
           dlcIngredientLibrary: dlcIngredientLib,
           initialCourseId: courseId ?? 'course_sashimi_sushi_steam'
         });
+        this.kitchen34Controller.setHandSocket(this.chefVisual?.getSocket('hand_r_socket'));
         this.scene.add(this.kitchen34Controller.sceneView.rootGroup);
       } else {
         if (!this.kitchen34Controller.sceneView.getDlcMountSummary().dlcLibraryAttached) {
@@ -823,7 +811,7 @@ export class Story16PlayableApp {
     };
     let dlcIngredientSummary: ReturnType<Kitchen34InteractiveScene['getDlcIngredientMountSummary']>;
     let dlcAnchorSummary: ReturnType<Kitchen34InteractiveScene['getDlcInteractiveAnchorSummary']>;
-    const dlcEquipmentAvailability = readDlcAvailability(dlcLib);
+    const dlcEquipmentAvailability = dlcLib.getAvailability();
     try {
       dlcProbeScene.attachDlcAssetLibrary(dlcLib);
       dlcProbeScene.attachDlcIngredientLibrary(dlcIngredientLib);
@@ -834,7 +822,7 @@ export class Story16PlayableApp {
       dlcProbeScene.dispose();
       ownedDlcLib?.dispose();
     }
-    const dlcIngredientAvailability = readDlcAvailability(dlcIngredientLib);
+    const dlcIngredientAvailability = dlcIngredientLib?.getAvailability() ?? null;
     await this.ensureR40RegisterLoaded();
     const measurements = this.getMeasurementReadiness();
     const measurementLedger = this.getMeasurementLedgerSummary();
@@ -863,6 +851,13 @@ export class Story16PlayableApp {
       dlcInteractiveFallbackAnchors: dlcAnchorSummary.fallbackAnchors,
       dlcInteractiveFallbackAnchorNames: dlcAnchorSummary.fallbackAnchorNames,
       measurementLedger,
+      // Heat sources: development-playable settings flagged by their R40 row; no judgement.
+      heatSourcePolicies: {
+        grillBellows: this.kitchen34Controller?.getGrillHeatSnapshot().policy ?? DEVELOPMENT_GRILL_BELLOWS_POLICY,
+        campfireFuel: DEVELOPMENT_CAMPFIRE_FUEL_POLICY,
+        campfireFuelConnected: false
+      },
+      grillHeat: this.kitchen34Controller?.getGrillHeatSnapshot() ?? null,
       t08CarrySocketDecomposition: computeT08CarrySocketDecomposition(),
       base34CuesTriggered: base34Lib.suite.cuesTriggered,
       measurementTotal: measurements.totalRequiredCount,
@@ -948,7 +943,11 @@ export class Story16PlayableApp {
       );
       if (nearestK && kRes.ok) {
         this.faceStation(nearestK.position);
-        if (kRes.action === 'pickup_crate' || kRes.action === 'pickup_station') {
+        if (
+          kRes.action === 'pickup_crate' ||
+          kRes.action === 'pickup_station' ||
+          kRes.action === 'bellows_pick_up'
+        ) {
           this.chefVisual?.playAction('pickup', 0.06);
         } else {
           this.chefVisual?.playAction('putdown', 0.06);
@@ -1036,8 +1035,12 @@ export class Story16PlayableApp {
         this.chefTransform.z,
         this.chefTransform.yawRad
       );
-      if (kWork.ok && nearestK && kWork.actionKind === 'dispenser_select') {
-        // Machine button press: shared selection changes, no knife/wash work clip.
+      if (
+        kWork.ok &&
+        nearestK &&
+        (kWork.actionKind === 'dispenser_select' || kWork.actionKind === 'bellows_pump')
+      ) {
+        // Machine button / bellows pump: no knife or wash work clip.
         this.faceStation(nearestK.workPoint);
         this.chefVisual?.playAction('putdown', 0.06);
       } else if (kWork.ok && nearestK) {

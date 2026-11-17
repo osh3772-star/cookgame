@@ -195,8 +195,21 @@ export const KITCHEN34_DLC_INTERACTIVE_STATIONS: readonly Kitchen34StationPlacem
   dlcPlacement('k34_dlc_blender', '블렌더 (스무디·플로트)', 'blender',
     [-2.55, 0, 2.9], Math.PI, [-2.55, 2.1], { containerId: 'blender_pitcher_1', kind: 'blender_pitcher' }),
   dlcPlacement('k34_dlc_drink', '음료 기계 (탄산 5색 · C 선택)', 'drink_dispenser',
-    [3.35, 0, 3.15], (-3 * Math.PI) / 4, [2.6, 2.1], { containerId: 'cup_1', kind: 'cup' })
+    [3.35, 0, 3.15], (-3 * Math.PI) / 4, [2.6, 2.1], { containerId: 'cup_1', kind: 'cup' }),
+  // Bellows wall hook beside the grill. Same pocket as the grill: face east for the hook,
+  // face the grill diagonal for the grill. Tool only; never holds food or containers.
+  {
+    stationId: 'k34_dlc_bellows_hook',
+    labelKo: '풀무 걸이 (Space 집기·걸기)',
+    simKind: 'tool_hook',
+    equipmentKey: 'dlc_appliance',
+    position: [3.75, 0, -2.55],
+    rotationY: -Math.PI / 2,
+    workPoint: [3.75, 1.0, -2.55],
+    approachXZ: [2.55, -2.2]
+  }
 ];
+export const BELLOWS_HOOK_STATION_ID = 'k34_dlc_bellows_hook';
 export const DLC_APPROACH_RADIUS = 0.45;
 export const DLC_APPROACH_MIN_FACING_DOT = 0.6;
 const UNIQUE_STATION_TYPES: readonly EquipmentKey[] = [
@@ -433,7 +446,9 @@ export const KITCHEN34_ALL_INTERACTIVE_STATIONS: readonly Kitchen34StationPlacem
   ...KITCHEN34_DLC_INTERACTIVE_STATIONS
 ];
 
-export const KITCHEN34_DLC_COLLIDERS: readonly StaticBoxXZ[] = KITCHEN34_DLC_INTERACTIVE_STATIONS.map(
+export const KITCHEN34_DLC_COLLIDERS: readonly StaticBoxXZ[] = KITCHEN34_DLC_INTERACTIVE_STATIONS.filter(
+  (s) => s.dlcAssetId !== undefined
+).map(
   (s) => ({
     id: s.stationId,
     minX: s.position[0] - 0.45,
@@ -475,6 +490,9 @@ export class Kitchen34InteractiveScene {
   private matchedDlcPropTypes = 0;
   private readonly dispenserOutlets = new Map<string, Map<DispenserModifierId, THREE.Object3D>>();
   private dockedPitcher: THREE.Object3D | null = null;
+  /** Bellows GLB instance; parented to the hook anchor or the chef's hand socket. */
+  private bellowsObj: THREE.Object3D | null = null;
+  private bellowsHookAnchor: THREE.Object3D | null = null;
   private dlcAnchorSummary: DlcInteractiveAnchorSummary = {
     stationsPlaced: 0,
     glbAnchorsBound: 0,
@@ -589,7 +607,7 @@ export class Kitchen34InteractiveScene {
     return { ...this.dlcAnchorSummary, fallbackAnchorNames: [...this.dlcAnchorSummary.fallbackAnchorNames] };
   }
 
-  /** Clones every manifest root once; clones share library geometry and are simply discarded. */
+  /** Checks every manifest root with the library's own `hasIngredient` (no clones allocated). */
   private probeDlcIngredientLibrary(
     ingredientLibrary: KitchenDlcIngredientLibrary
   ): Omit<DlcIngredientMountSummary, 'liveProceduralDlcEntities'> {
@@ -603,10 +621,9 @@ export class Kitchen34InteractiveScene {
     for (const id of ids) {
       let complete = true;
       for (const look of INGREDIENT_LOOKS) {
-        try {
-          ingredientLibrary.createIngredient(id as DlcIngredientId, look);
+        if (ingredientLibrary.hasIngredient(id, look)) {
           rootsLoaded += 1;
-        } catch {
+        } else {
           complete = false;
           fallbackRootNames.push(manifest[id]?.[look] ?? `${id}_${look}`);
         }
@@ -684,6 +701,10 @@ export class Kitchen34InteractiveScene {
     this.crateBadgeMaterials.clear();
     this.dispenserOutlets.clear();
     this.dockedPitcher = null;
+    // The bellows may sit in the chef's hand socket, outside this scene's groups.
+    this.bellowsObj?.removeFromParent();
+    this.bellowsObj = null;
+    this.bellowsHookAnchor = null;
 
     const matchedStationSet = new Set<string>();
     const matchedVesselSet = new Set<string>();
@@ -789,7 +810,29 @@ export class Kitchen34InteractiveScene {
       >;
     }).equipment;
     for (const s of KITCHEN34_DLC_INTERACTIVE_STATIONS) {
-      const id = s.dlcAssetId!;
+      if (!s.dlcAssetId) {
+        // Tool hook: small procedural wall bracket + anchor frame (no GLB root exists for it).
+        const hookHolder = new THREE.Group();
+        hookHolder.name = s.stationId;
+        hookHolder.position.set(s.position[0], s.position[1], s.position[2]);
+        hookHolder.rotation.y = s.rotationY ?? 0;
+        const bracket = new THREE.Mesh(
+          new THREE.BoxGeometry(0.34, 0.05, 0.08),
+          new THREE.MeshStandardMaterial({ color: '#57534e', roughness: 0.7 })
+        );
+        bracket.userData.proceduralOwned = true;
+        bracket.position.y = s.workPoint[1] + 0.03;
+        const hookAnchor = new THREE.Group();
+        hookAnchor.name = `${s.stationId}_anchor`;
+        hookAnchor.position.y = s.workPoint[1] - 0.25;
+        hookHolder.add(bracket, hookAnchor);
+        this.dlcDisplayGroup.add(hookHolder);
+        this.stationObjects.set(s.stationId, hookHolder);
+        this.stationAnchors.set(s.stationId, hookAnchor);
+        this.bellowsHookAnchor = hookAnchor;
+        continue;
+      }
+      const id = s.dlcAssetId;
       const holder = new THREE.Group();
       holder.name = s.stationId;
       holder.position.set(s.position[0], s.position[1], s.position[2]);
@@ -851,7 +894,7 @@ export class Kitchen34InteractiveScene {
       }
     }
     this.dlcAnchorSummary = {
-      stationsPlaced: KITCHEN34_DLC_INTERACTIVE_STATIONS.length,
+      stationsPlaced: KITCHEN34_DLC_INTERACTIVE_STATIONS.filter((s) => s.dlcAssetId).length,
       glbAnchorsBound,
       fallbackAnchors: fallbackAnchorNames.length,
       fallbackAnchorNames
@@ -891,9 +934,13 @@ export class Kitchen34InteractiveScene {
         }
       }
 
+      // The bellows hangs on its hook (rest anchor) and moves to the hand socket via grip().
+      if (this.bellowsHookAnchor) {
+        this.bellowsObj = dockProp('bellows', this.bellowsHookAnchor);
+      }
+
       const floorPropSpots: ReadonlyArray<{ id: DlcPropId; pos: Vec3Tuple }> = [
         { id: 'fire_extinguisher', pos: [-3.35, 0, 3.2] },
-        { id: 'bellows', pos: [4.15, 0, -2.9] },
         { id: 'fuel_bucket', pos: [4.15, 0, -2.3] },
         { id: 'coal_bucket', pos: [4.15, 0, -1.7] }
       ];
@@ -962,6 +1009,28 @@ export class Kitchen34InteractiveScene {
     if (!outlet) return null;
     const kind = SAUCE_MODIFIERS.includes(modifierId) ? 'CondimentSquirt' : 'PourDrinkStream';
     return this.applianceFx.emit(outlet, kind);
+  }
+
+  /**
+   * Places the bellows GLB on the chef's hand socket (grip anchor) or back on the wall hook (rest
+   * anchor). Without a hand socket (headless), a held bellows is hidden rather than left on the hook.
+   */
+  public syncBellowsVisual(heldByChef: boolean, handSocket?: THREE.Object3D): void {
+    const obj = this.bellowsObj;
+    if (!obj || !this.dlcLibrary || !this.bellowsHookAnchor) return;
+    try {
+      if (heldByChef && handSocket) {
+        if (obj.parent !== handSocket) this.dlcLibrary.grip('bellows', obj, handSocket);
+        obj.visible = true;
+      } else if (heldByChef) {
+        obj.visible = false;
+      } else {
+        if (obj.parent !== this.bellowsHookAnchor) this.dlcLibrary.rest('bellows', obj, this.bellowsHookAnchor);
+        obj.visible = true;
+      }
+    } catch {
+      obj.visible = !heldByChef;
+    }
   }
 
   public getDispenserOutletObject(stationId: string, modifierId: DispenserModifierId): THREE.Object3D | null {
@@ -1168,6 +1237,9 @@ export class Kitchen34InteractiveScene {
     this.crateBadgeMaterials.clear();
     this.dispenserOutlets.clear();
     this.dockedPitcher = null;
+    this.bellowsObj?.removeFromParent();
+    this.bellowsObj = null;
+    this.bellowsHookAnchor = null;
     this.dlcIngredientLibrary = null;
     this.dlcIngredientProbe = null;
     this.liveProceduralDlcEntities = 0;

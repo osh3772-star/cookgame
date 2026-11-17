@@ -335,6 +335,7 @@ export class FubukiVerificationPanel {
       `<b>상태:</b> ${snap.profileNotice} · 마운트 ${snap.mountSummary.matchedStationTypes}조리대/${snap.mountSummary.matchedVesselTypes}용기${dlcText} (폴백 ${snap.mountSummary.proceduralFallbackCount})`,
       `<b>DLC:</b> ${dlcIngText} · ${anchorText}${snap.isDlcCourse ? ' · <b>DLC 후보 코스 · 시간·용량 미실측</b>' : ''}`,
       `<b>기계 선택:</b> ${machineText}`,
+      `<b>그릴 풀무:</b> ${snap.grillHeat.bellowsHolderActorId ? '들고 있음' : '걸이'} · 작업 ${snap.grillHeat.bellowsActive ? '활성' : '비활성'} · 음식 ${snap.grillHeat.grillContainsFood ? '있음' : '없음'} · 가열 ×${snap.grillHeat.grillHeatRate.toFixed(2)} (M-DLC-01 미측정 개발값)`,
       `<b>손:</b> ${heldText} · <b>근접:</b> ${nearText}`,
       `<b>주문(${snap.orders.length}):</b> ${orderList}`,
       `<b>점수:</b> ${snap.scoreTotal} (연속 ${snap.combo.streak} · ×${snap.combo.multiplier}) · <b>안내:</b> ${snap.lastActionMessage}`

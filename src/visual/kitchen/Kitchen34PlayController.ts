@@ -35,6 +35,14 @@ import {
   type T08CarrySocketDecomposition
 } from './KitchenVisualBridge';
 import {
+  BellowsWorkTracker,
+  resolveGrillBellowsPolicy,
+  type BellowsWorkState,
+  type GrillBellowsPolicy,
+  type HeatSourceEvent
+} from './KitchenHeatSource';
+import {
+  BELLOWS_HOOK_STATION_ID,
   DLC_APPROACH_MIN_FACING_DOT,
   DLC_APPROACH_RADIUS,
   KITCHEN34_ALL_INTERACTIVE_STATIONS,
@@ -225,6 +233,22 @@ export interface Kitchen34PlaySnapshot {
   readonly dispensers: readonly DispenserRuntimeState[];
   readonly dlcIngredients: DlcIngredientMountSummary;
   readonly dlcAnchors: DlcInteractiveAnchorSummary;
+  /** Grill heat source + bellows tool. Observation only; no pass/fail judgement. */
+  readonly grillHeat: Kitchen34GrillHeatSnapshot;
+}
+
+export interface Kitchen34GrillHeatSnapshot {
+  readonly grillStationId: string;
+  readonly bellowsHookStationId: string;
+  readonly bellowsHolderActorId: string | null;
+  /** Independent of food: may be true on an empty grill (Ch. 14.6). */
+  readonly bellowsActive: boolean;
+  readonly grillContainsFood: boolean;
+  readonly grillHeatRate: number;
+  readonly bellows: BellowsWorkState;
+  readonly policy: GrillBellowsPolicy;
+  readonly recentEvents: readonly HeatSourceEvent[];
+  readonly eventCounts: Readonly<Record<string, number>>;
 }
 
 const STATION_MAP = new Map<string, Kitchen34StationPlacement>(
@@ -241,6 +265,9 @@ const STATION_COOKING_APPLIANCE: Readonly<Partial<Record<StationKind, CookingApp
   blender: 'blender',
   grill: 'grill'
 };
+
+const GRILL_STATION_ID =
+  KITCHEN34_ALL_INTERACTIVE_STATIONS.find((s) => s.simKind === 'grill')?.stationId ?? 'k34_dlc_grill';
 
 function ingredientLabel(id: string): string {
   return INGREDIENT_CATALOG_BY_ID.get(id)?.labelKo ?? id;
@@ -291,6 +318,11 @@ export class Kitchen34PlayController {
   private readonly looksRecorded: string[] = [];
   private readonly extinguishedContainerIds = new Set<string>();
   private readonly extinguishSprayTimers = new Map<string, number>();
+  /** Bellows tool (Ch. 14.6). Tool ownership lives here; the sim hand stays empty while it is held. */
+  private readonly bellows: BellowsWorkTracker;
+  private bellowsHolderActorId: string | null = null;
+  private runtimeSec = 0;
+  private handSocket: THREE.Object3D | undefined;
 
   constructor(options?: {
     readonly fxSystem?: IFxSystem | null;
@@ -298,8 +330,11 @@ export class Kitchen34PlayController {
     readonly dlcLibrary?: KitchenDlcAssetLibrary | null;
     readonly dlcIngredientLibrary?: KitchenDlcIngredientLibrary | null;
     readonly initialCourseId?: Kitchen34CoursePresetId;
+    /** development-playable overrides for M-DLC-01 (base rate, boost, pump hold). */
+    readonly grillBellowsPolicy?: Parameters<typeof resolveGrillBellowsPolicy>[0];
   }) {
     this.fxSystem = options?.fxSystem ?? null;
+    this.bellows = new BellowsWorkTracker(resolveGrillBellowsPolicy(options?.grillBellowsPolicy));
     if (options?.library) {
       this.sceneView.attachAssetLibrary(options.library);
     }
@@ -402,6 +437,9 @@ export class Kitchen34PlayController {
       requiresWashOnReturn: true
     };
 
+    // Course change ends bellows work and hangs the tool back on its hook.
+    this.bellows.end(this.runtimeSec, 'course_changed');
+    this.bellowsHolderActorId = null;
     this.simulation = new KitchenSimulation(policy);
     this.simulation.addActor(this.actorId);
     this.crateIngredientMap.clear();
@@ -425,6 +463,8 @@ export class Kitchen34PlayController {
         this.simulation.spawnContainer(initial.containerId, initial.kind, st.stationId);
       }
     }
+
+    this.bellows.applyToSimulation(this.simulation, GRILL_STATION_ID);
 
     const initialSeedCount = Math.min(3, preset.recipeIds.length);
     for (let i = 0; i < initialSeedCount; i += 1) {
@@ -480,6 +520,9 @@ export class Kitchen34PlayController {
   ): Kitchen34StationPlacement | null {
     const fwdX = Math.sin(yawRad);
     const fwdZ = Math.cos(yawRad);
+    // Several DLC targets may share one pocket (grill + bellows hook): the best-faced one wins.
+    let pocketBest: Kitchen34StationPlacement | null = null;
+    let pocketBestDot = DLC_APPROACH_MIN_FACING_DOT;
     for (const s of KITCHEN34_ALL_INTERACTIVE_STATIONS) {
       if (!s.approachXZ) continue;
       if (Math.hypot(chefX - s.approachXZ[0], chefZ - s.approachXZ[1]) > DLC_APPROACH_RADIUS) continue;
@@ -487,8 +530,13 @@ export class Kitchen34PlayController {
       const dz = s.position[2] - chefZ;
       const dist = Math.hypot(dx, dz);
       if (dist > maxDist || dist < 1e-4) continue;
-      if ((dx * fwdX + dz * fwdZ) / dist >= DLC_APPROACH_MIN_FACING_DOT) return s;
+      const dot = (dx * fwdX + dz * fwdZ) / dist;
+      if (dot >= pocketBestDot) {
+        pocketBestDot = dot;
+        pocketBest = s;
+      }
     }
+    if (pocketBest) return pocketBest;
 
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
@@ -527,6 +575,33 @@ export class Kitchen34PlayController {
     const heldCont = runtime.containers.find(
       (c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === this.actorId
     );
+
+    // 0. Bellows tool: Space at its hook picks it up / hangs it back; while held, other Space work waits.
+    const holdingBellows = this.bellowsHolderActorId === this.actorId;
+    if (target.simKind === 'tool_hook') {
+      if (holdingBellows) {
+        this.bellows.end(this.runtimeSec, 'tool_changed');
+        this.bellowsHolderActorId = null;
+        this.lastActionMessage = '풀무를 걸이에 걸었습니다.';
+        return { ok: true, action: 'bellows_put_down', message: this.lastActionMessage };
+      }
+      if (heldIng || heldCont) {
+        this.lastActionMessage = '풀무를 집으려면 손을 비우세요.';
+        return { ok: false, action: 'none', message: this.lastActionMessage };
+      }
+      if (this.bellowsHolderActorId !== null) {
+        this.lastActionMessage = '풀무를 다른 셰프가 사용 중입니다.';
+        return { ok: false, action: 'none', message: this.lastActionMessage };
+      }
+      this.bellowsHolderActorId = this.actorId;
+      this.lastActionMessage = '풀무 집음 (그릴을 보고 C로 바람 넣기)';
+      return { ok: true, action: 'bellows_pick_up', message: this.lastActionMessage };
+    }
+    if (holdingBellows) {
+      this.lastActionMessage = '풀무를 들고 있습니다: 그릴에서 C, 걸이에서 Space로 내려놓기';
+      return { ok: false, action: 'none', message: this.lastActionMessage };
+    }
+
     const stationSlotId =
       runtime.stations.find((s) => s.stationId === target.stationId)?.occupiedEntityId ?? null;
     const stationCont = stationSlotId
@@ -683,7 +758,7 @@ export class Kitchen34PlayController {
     yawRad = 0
   ): {
     readonly ok: boolean;
-    readonly actionKind: 'chop' | 'wash' | 'extinguish' | 'dispenser_select' | 'none';
+    readonly actionKind: 'chop' | 'wash' | 'extinguish' | 'dispenser_select' | 'bellows_pump' | 'none';
     readonly completed: boolean;
     readonly stationId: string | null;
     readonly message: string;
@@ -696,6 +771,31 @@ export class Kitchen34PlayController {
         completed: false,
         stationId: null,
         message: '주변에 손질·설거지 작업대가 없습니다.'
+      };
+    }
+
+    // Bellows work input (Ch. 14.6): each C press on the grill starts or sustains work.
+    if (this.bellowsHolderActorId === this.actorId) {
+      if (target.simKind !== 'grill') {
+        this.bellows.end(this.runtimeSec, 'target_lost');
+        this.lastActionMessage = '풀무는 그릴을 향해 사용하세요.';
+        return {
+          ok: false,
+          actionKind: 'none',
+          completed: false,
+          stationId: target.stationId,
+          message: this.lastActionMessage
+        };
+      }
+      const phase = this.bellows.pump(this.runtimeSec, this.actorId, target.stationId);
+      const rate = this.bellows.applyToSimulation(this.simulation, target.stationId);
+      this.lastActionMessage = `풀무 ${phase === 'started' ? '작업 시작' : '작업 유지'} · 그릴 가열 ×${rate.toFixed(2)} (M-DLC-01 미측정 개발값)`;
+      return {
+        ok: true,
+        actionKind: 'bellows_pump',
+        completed: false,
+        stationId: target.stationId,
+        message: this.lastActionMessage
       };
     }
 
@@ -840,11 +940,12 @@ export class Kitchen34PlayController {
     yawRad = 0,
     carrySocket?: THREE.Object3D
   ): readonly DispatchedVisualBridgeAction[] {
+    const dtSec = ticks * 0.25;
     if (ticks > 0) {
+      this.advanceHeatSources(dtSec, chefX, chefZ, yawRad);
       this.simulation.tick(ticks);
     }
     this.presentationFx.consume(this.simulation);
-    const dtSec = ticks * 0.25;
     this.presentationFx.update(dtSec);
     this.syncApplianceFxNow(dtSec);
     const actions = this.bridge.consumeAndDispatchEvents();
@@ -860,6 +961,7 @@ export class Kitchen34PlayController {
     carrySocket?: THREE.Object3D
   ): readonly DispatchedVisualBridgeAction[] {
     if (dtSec > 0) {
+      this.advanceHeatSources(dtSec, chefX, chefZ, yawRad);
       this.tickAccumulatorSec += dtSec;
       const wholeTicks = Math.floor(this.tickAccumulatorSec / 0.25);
       if (wholeTicks > 0) {
@@ -875,6 +977,44 @@ export class Kitchen34PlayController {
     return actions;
   }
 
+  /**
+   * Runs before each sim step: ends bellows work when its hold window lapses or the grill is no
+   * longer the selected target, then writes the grill heat rate for this frame.
+   */
+  private advanceHeatSources(dtSec: number, chefX: number, chefZ: number, yawRad: number): void {
+    this.runtimeSec += dtSec;
+    const holding = this.bellowsHolderActorId === this.actorId;
+    const target = holding ? this.findNearestStation(chefX, chefZ, yawRad) : null;
+    const workTarget = this.bellows.getState().targetStationId;
+    this.bellows.update(this.runtimeSec, holding && target !== null && target.stationId === workTarget);
+    this.bellows.applyToSimulation(this.simulation, GRILL_STATION_ID);
+  }
+
+  /** Chef `hand_r_socket` used to show the held bellows via the GLB grip anchor. */
+  public setHandSocket(handSocket: THREE.Object3D | undefined): void {
+    this.handSocket = handSocket;
+  }
+
+  public getGrillHeatSnapshot(): Kitchen34GrillHeatSnapshot {
+    const runtime = this.simulation.getRuntimeEntitiesSnapshot();
+    const grillSlot = runtime.stations.find((s) => s.stationId === GRILL_STATION_ID)?.occupiedEntityId;
+    const grillContainer = grillSlot ? runtime.containers.find((c) => c.containerId === grillSlot) : undefined;
+    const bellowsState = this.bellows.getState();
+    const events = this.bellows.getEvents();
+    return {
+      grillStationId: GRILL_STATION_ID,
+      bellowsHookStationId: BELLOWS_HOOK_STATION_ID,
+      bellowsHolderActorId: this.bellowsHolderActorId,
+      bellowsActive: bellowsState.active,
+      grillContainsFood: (grillContainer?.rawItems.length ?? 0) > 0,
+      grillHeatRate: this.simulation.getStationHeatRate(GRILL_STATION_ID),
+      bellows: bellowsState,
+      policy: this.bellows.getPolicy(),
+      recentEvents: events.recent,
+      eventCounts: events.counts
+    };
+  }
+
   public syncVisualsNow(
     chefX: number,
     chefZ: number,
@@ -882,6 +1022,7 @@ export class Kitchen34PlayController {
     carrySocket?: THREE.Object3D
   ): void {
     this.syncApplianceFxNow(0);
+    this.sceneView.syncBellowsVisual(this.bellowsHolderActorId === this.actorId, this.handSocket);
     const visSnap = this.bridge.buildEntityVisualSnapshot();
     const heldEntity =
       visSnap.entities.find((e) => e.ownerType === 'ACTOR_HAND' && e.ownerId === this.actorId) ??
@@ -933,11 +1074,14 @@ export class Kitchen34PlayController {
       isDlcCourse: isDlcCoursePreset(this.activeCourseId),
       dispensers: this.simulation.getDispenserStates(),
       dlcIngredients: this.sceneView.getDlcIngredientMountSummary(),
-      dlcAnchors: this.sceneView.getDlcInteractiveAnchorSummary()
+      dlcAnchors: this.sceneView.getDlcInteractiveAnchorSummary(),
+      grillHeat: this.getGrillHeatSnapshot()
     };
   }
 
   public dispose(): void {
+    this.bellows.end(this.runtimeSec, 'disposed');
+    this.bellowsHolderActorId = null;
     this.presentationFx?.dispose();
     this.sceneView.dispose();
   }
