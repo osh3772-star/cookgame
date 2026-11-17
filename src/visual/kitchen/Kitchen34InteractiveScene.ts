@@ -23,7 +23,7 @@ import {
   ISLAND_FIXED_STATIONS,
   ISLAND_SLOT_SPECS
 } from '../levels/RotatingIslandCourse';
-import { ShuttlePlatformVisual } from '../levels/ShuttlePlatformVisual';
+import { ShuttlePlatformVisual, type ShuttleGlbLoadStatus } from '../levels/ShuttlePlatformVisual';
 import {
   SHUTTLE_BELT_ENDPOINT_SPECS,
   SHUTTLE_FIXED_STATIONS,
@@ -633,6 +633,7 @@ export class Kitchen34InteractiveScene {
   private readonly shuttleCourseGroup = new THREE.Group();
   private shuttleCourseActive = false;
   private shuttleVisual: ShuttlePlatformVisual | null = null;
+  private readonly shuttleMovingFallbackModels: THREE.Object3D[] = [];
   private readonly tmpRingPos = new THREE.Vector3();
   /** Carried wood per chef (two-chef mode keeps the inactive chef's wood on its own socket). */
   private readonly woodCarry = new Map<string, { obj: THREE.Object3D | null; kind: WoodCarryItem }>();
@@ -1273,6 +1274,10 @@ export class Kitchen34InteractiveScene {
     this.shuttleVisual?.setShuttlePose(z, moving, targetProgress);
   }
 
+  public getShuttleGlbLoadStatus(): ShuttleGlbLoadStatus | null {
+    return this.shuttleVisual?.getGlbLoadStatus() ?? null;
+  }
+
   /** Reuses the base library equipment model for a station (procedural fallback when absent). */
   private createCourseStationModel(
     equipmentKey: Kitchen34StationPlacement['equipmentKey'],
@@ -1359,9 +1364,21 @@ export class Kitchen34InteractiveScene {
     }
   }
 
+  private syncShuttleMovingFallbackVisibility(visible: boolean): void {
+    for (const modelWrap of this.shuttleMovingFallbackModels) {
+      modelWrap.visible = visible;
+    }
+  }
+
   private buildShuttleLayout(): void {
     this.teardownShuttleLayout();
-    const visual = new ShuttlePlatformVisual(SHUTTLE_PLATFORM_CONFIG_DEV.from.z);
+    const visual = new ShuttlePlatformVisual(SHUTTLE_PLATFORM_CONFIG_DEV.from.z, {
+      onGlbStatusChange: (status) => {
+        if (this.shuttleVisual === visual) {
+          this.syncShuttleMovingFallbackVisibility(status !== 'loaded');
+        }
+      }
+    });
     this.shuttleCourseGroup.add(visual.root);
     this.shuttleVisual = visual;
 
@@ -1387,18 +1404,27 @@ export class Kitchen34InteractiveScene {
       modelWrap.position.y = -eq.workY;
       modelWrap.add(this.createCourseStationModel(eq.equipmentKey, eq.simKind));
       anchor.add(modelWrap);
+      this.shuttleMovingFallbackModels.push(modelWrap);
       this.stationAnchors.set(eq.stationId, anchor);
       this.stationObjects.set(eq.stationId, anchor);
     }
 
     for (const ep of SHUTTLE_BELT_ENDPOINT_SPECS) {
-      const anchor = visual.registerAnchor(ep.stationId, true, ep.localX, 0.8, ep.localZ);
+      const anchor = visual.registerAnchor(ep.stationId, true, ep.localX, ep.workY, ep.localZ);
       this.stationAnchors.set(ep.stationId, anchor);
       this.stationObjects.set(ep.stationId, anchor);
     }
+
+    // Keep fallback sink/boards visible immediately until candidate HERO_KevinPlatform finishes loading.
+    this.syncShuttleMovingFallbackVisibility(!visual.isCandidateLoaded());
   }
 
   private teardownShuttleLayout(): void {
+    for (const modelWrap of this.shuttleMovingFallbackModels) {
+      this.disposeObject(modelWrap);
+      modelWrap.removeFromParent();
+    }
+    this.shuttleMovingFallbackModels.length = 0;
     for (const s of SHUTTLE_FIXED_STATIONS) {
       this.crateBadgeMaterials.delete(s.stationId);
       this.stationAnchors.delete(s.stationId);

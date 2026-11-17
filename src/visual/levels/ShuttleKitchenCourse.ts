@@ -34,7 +34,8 @@ const ROOM_MAX_Z = 3.5;
 const STATION_COLLIDER_HALF = 0.28;
 const SHUTTLE_WALK_HALF_X = 2.02;
 const SHUTTLE_WALK_HALF_Z = 1.14;
-const SHUTTLE_SURFACE_Y = 0.8;
+// Usable conveyor bed top height matching HERO_KevinPlatform glTF Y-up candidate (authored dev value).
+const SHUTTLE_BELT_SURFACE_Y = 0.83;
 
 export const SHUTTLE_LEVER_POSITIONS: ReadonlyArray<{
   readonly leverId: 'north' | 'south';
@@ -61,27 +62,29 @@ export interface ShuttleBeltSpec {
   readonly slotStationIds: readonly [string, string, string, string];
 }
 
+// Aligned to Astra HERO_KevinPlatform candidate belts (center x=±0.37, total 1.86m, rollers at z=±0.86,
+// usable flat tread path z=±0.72, left arrow +Y Blender=-Z North, right arrow -Y Blender=+Z South).
 export const SHUTTLE_BELTS: Readonly<Record<ShuttleBeltId, ShuttleBeltSpec>> = {
   belt_north: {
     beltId: 'belt_north',
     labelKo: '북행 이송 벨트',
-    localX: -0.26,
-    startLocalZ: 0.48,
-    endLocalZ: -0.48,
+    localX: -0.37,
+    startLocalZ: 0.72,
+    endLocalZ: -0.72,
     entranceStationId: 'kvn_belt_n_in',
     exitStationId: 'kvn_belt_n_out',
-    laneConfig: { length: 0.96, speed: 0.72, spacing: 0.3 },
+    laneConfig: { length: 1.44, speed: 0.72, spacing: 0.36 },
     slotStationIds: ['kvn_belt_north#0', 'kvn_belt_north#1', 'kvn_belt_north#2', 'kvn_belt_north#3'],
   },
   belt_south: {
     beltId: 'belt_south',
     labelKo: '남행 이송 벨트',
-    localX: 0.26,
-    startLocalZ: -0.48,
-    endLocalZ: 0.48,
+    localX: 0.37,
+    startLocalZ: -0.72,
+    endLocalZ: 0.72,
     entranceStationId: 'kvn_belt_s_in',
     exitStationId: 'kvn_belt_s_out',
-    laneConfig: { length: 0.96, speed: 0.72, spacing: 0.3 },
+    laneConfig: { length: 1.44, speed: 0.72, spacing: 0.36 },
     slotStationIds: ['kvn_belt_south#0', 'kvn_belt_south#1', 'kvn_belt_south#2', 'kvn_belt_south#3'],
   },
 };
@@ -161,36 +164,44 @@ export interface ShuttleLocalStationSpec {
   readonly localX: number;
   readonly localZ: number;
   readonly workY: number;
+  readonly colliderHalfX: number;
+  readonly colliderHalfZ: number;
 }
 
-/** Equipment riding on the central shuttle: sink on the left, 2 chopping boards on the right. */
+/** Equipment riding on the central shuttle: sink left, 2 chopping boards right (candidate v1 coords). */
 export const SHUTTLE_LOCAL_EQUIPMENT_SPECS: readonly ShuttleLocalStationSpec[] = [
   {
     stationId: 'kvn_sink',
     labelKo: '발판 싱크대 (C 설거지)',
     simKind: 'sink',
     equipmentKey: 'sink',
-    localX: -1.72,
+    localX: -1.45,
     localZ: 0,
-    workY: 0.82,
+    workY: 0.9,
+    colliderHalfX: 0.47,
+    colliderHalfZ: 0.56,
   },
   {
     stationId: 'kvn_board_1',
     labelKo: '발판 도마 1 (C 썰기)',
     simKind: 'chopping_board',
     equipmentKey: 'chopping_board',
-    localX: 1.72,
-    localZ: -0.46,
-    workY: 0.84,
+    localX: 1.43,
+    localZ: -0.52,
+    workY: 0.79,
+    colliderHalfX: 0.48,
+    colliderHalfZ: 0.26,
   },
   {
     stationId: 'kvn_board_2',
     labelKo: '발판 도마 2 (C 썰기)',
     simKind: 'chopping_board',
     equipmentKey: 'chopping_board',
-    localX: 1.72,
-    localZ: 0.46,
-    workY: 0.84,
+    localX: 1.43,
+    localZ: 0.52,
+    workY: 0.79,
+    colliderHalfX: 0.48,
+    colliderHalfZ: 0.26,
   },
 ];
 
@@ -201,6 +212,7 @@ export interface ShuttleEndpointPlacementSpec {
   readonly endpoint: ShuttleBeltEndpointKind;
   readonly localX: number;
   readonly localZ: number;
+  readonly workY: number;
 }
 
 export const SHUTTLE_BELT_ENDPOINT_SPECS: readonly ShuttleEndpointPlacementSpec[] = [
@@ -211,6 +223,7 @@ export const SHUTTLE_BELT_ENDPOINT_SPECS: readonly ShuttleEndpointPlacementSpec[
     endpoint: 'entrance',
     localX: SHUTTLE_BELTS.belt_north.localX,
     localZ: SHUTTLE_BELTS.belt_north.startLocalZ,
+    workY: SHUTTLE_BELT_SURFACE_Y,
   },
   {
     stationId: SHUTTLE_BELTS.belt_north.exitStationId,
@@ -219,6 +232,7 @@ export const SHUTTLE_BELT_ENDPOINT_SPECS: readonly ShuttleEndpointPlacementSpec[
     endpoint: 'exit',
     localX: SHUTTLE_BELTS.belt_north.localX,
     localZ: SHUTTLE_BELTS.belt_north.endLocalZ,
+    workY: SHUTTLE_BELT_SURFACE_Y,
   },
   {
     stationId: SHUTTLE_BELTS.belt_south.entranceStationId,
@@ -227,6 +241,7 @@ export const SHUTTLE_BELT_ENDPOINT_SPECS: readonly ShuttleEndpointPlacementSpec[
     endpoint: 'entrance',
     localX: SHUTTLE_BELTS.belt_south.localX,
     localZ: SHUTTLE_BELTS.belt_south.startLocalZ,
+    workY: SHUTTLE_BELT_SURFACE_Y,
   },
   {
     stationId: SHUTTLE_BELTS.belt_south.exitStationId,
@@ -235,6 +250,7 @@ export const SHUTTLE_BELT_ENDPOINT_SPECS: readonly ShuttleEndpointPlacementSpec[
     endpoint: 'exit',
     localX: SHUTTLE_BELTS.belt_south.localX,
     localZ: SHUTTLE_BELTS.belt_south.endLocalZ,
+    workY: SHUTTLE_BELT_SURFACE_Y,
   },
 ];
 
@@ -253,7 +269,7 @@ export function shuttleMovingStationsAt(shuttleZ: number): Kitchen34StationPlace
     simKind: 'counter' as const,
     equipmentKey: 'counter' as const,
     position: [ep.localX, 0, shuttleZ + ep.localZ] as Vec3Tuple,
-    workPoint: [ep.localX, SHUTTLE_SURFACE_Y, shuttleZ + ep.localZ] as Vec3Tuple,
+    workPoint: [ep.localX, ep.workY, shuttleZ + ep.localZ] as Vec3Tuple,
   }));
   return [...equip, ...endpoints];
 }
@@ -270,7 +286,7 @@ export function shuttleBeltSlotWorldPos(
   const spec = SHUTTLE_BELTS[beltId];
   const clamped = Math.max(0, Math.min(1, progress));
   const localZ = spec.startLocalZ + (spec.endLocalZ - spec.startLocalZ) * clamped;
-  return [spec.localX, SHUTTLE_SURFACE_Y, shuttleZ + localZ];
+  return [spec.localX, SHUTTLE_BELT_SURFACE_Y, shuttleZ + localZ];
 }
 
 export function shuttleCourseColliders(shuttleZ: number): StaticBoxXZ[] {
@@ -299,20 +315,20 @@ export function shuttleCourseColliders(shuttleZ: number): StaticBoxXZ[] {
   for (const eq of SHUTTLE_LOCAL_EQUIPMENT_SPECS) {
     boxes.push({
       id: eq.stationId,
-      minX: eq.localX - 0.26,
-      maxX: eq.localX + 0.26,
-      minZ: shuttleZ + eq.localZ - 0.26,
-      maxZ: shuttleZ + eq.localZ + 0.26,
+      minX: eq.localX - eq.colliderHalfX,
+      maxX: eq.localX + eq.colliderHalfX,
+      minZ: shuttleZ + eq.localZ - eq.colliderHalfZ,
+      maxZ: shuttleZ + eq.localZ + eq.colliderHalfZ,
     });
   }
 
-  // Dual opposing belt core acts as one central conveyor divider obstacle.
+  // Dual opposing belt core acts as one central conveyor divider obstacle (never per-mesh GLB colliders).
   boxes.push({
     id: 'kvn_conveyor_center',
-    minX: -0.44,
-    maxX: 0.44,
-    minZ: shuttleZ - 0.52,
-    maxZ: shuttleZ + 0.52,
+    minX: -0.68,
+    maxX: 0.68,
+    minZ: shuttleZ - 0.78,
+    maxZ: shuttleZ + 0.78,
   });
 
   return boxes;
