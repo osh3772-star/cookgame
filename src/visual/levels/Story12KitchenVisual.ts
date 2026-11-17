@@ -25,7 +25,7 @@ export class Story12KitchenVisual {
     this.buildWaterAndLilies();
     this.buildDeckAndTileFloor();
     this.buildFloorDrain();
-    this.buildExtinguisherStand(options?.includeFallbackExtinguisher !== false);
+    this.buildExtinguisherStand(options?.includeFallbackExtinguisher === true);
     this.buildPlateReturnIndicator();
     this.buildCenterIslandPlinth();
     this.buildWatersideSurround();

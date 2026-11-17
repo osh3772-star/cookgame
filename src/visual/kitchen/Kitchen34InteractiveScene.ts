@@ -52,6 +52,7 @@ import {
 import { Story12KitchenVisual } from '../levels/Story12KitchenVisual';
 import type { WoodCarryItem } from './KitchenWoodSupply';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
+import type { KitchenExtinguisherSnapshot } from './KitchenExtinguisherState';
 import type {
   DlcIngredientId,
   KitchenDlcIngredientLibrary
@@ -666,6 +667,10 @@ export class Kitchen34InteractiveScene {
   private readonly story12CourseGroup = new THREE.Group();
   private story12CourseActive = false;
   private story12Visual: Story12KitchenVisual | null = null;
+  private extinguisherObj: THREE.Object3D | null = null;
+  private extinguisherNozzle: THREE.Object3D | null = null;
+  private extinguisherRestAnchor: THREE.Group | null = null;
+  private extinguisherFloorAnchor: THREE.Group | null = null;
   private readonly tmpRingPos = new THREE.Vector3();
   /** Carried wood per chef (two-chef mode keeps the inactive chef's wood on its own socket). */
   private readonly woodCarry = new Map<string, { obj: THREE.Object3D | null; kind: WoodCarryItem }>();
@@ -943,6 +948,7 @@ export class Kitchen34InteractiveScene {
     this.bellowsObj?.removeFromParent();
     this.bellowsObj = null;
     this.bellowsHookAnchor = null;
+    this.releaseExtinguisherVisual();
 
     const matchedStationSet = new Set<string>();
     const matchedVesselSet = new Set<string>();
@@ -1427,35 +1433,201 @@ export class Kitchen34InteractiveScene {
     this.syncCourseGroupVisibility();
   }
 
-  private buildStory12Layout(): void {
-    this.teardownStory12Layout();
-    let mountedGlbExtinguisher = false;
+  private createExtinguisherVisual(): {
+    readonly obj: THREE.Object3D;
+    readonly nozzle: THREE.Object3D;
+  } {
     if (this.dlcLibrary) {
       try {
-        const extObj = this.dlcLibrary.createEquipment('fire_extinguisher');
-        const extSpot = new THREE.Group();
-        extSpot.name = 's12_dlc_fire_extinguisher';
-        extSpot.position.set(
-          STORY12_EXTINGUISHER_STAND_XZ_DEV[0],
-          0.8,
-          STORY12_EXTINGUISHER_STAND_XZ_DEV[1]
-        );
-        this.dlcLibrary.rest('fire_extinguisher', extObj, extSpot);
-        this.story12CourseGroup.add(extSpot);
-        mountedGlbExtinguisher = true;
+        const obj = this.dlcLibrary.createEquipment('fire_extinguisher');
+        let nozzle: THREE.Object3D;
+        try {
+          nozzle = this.dlcLibrary.point('fire_extinguisher', obj, 'nozzle');
+        } catch {
+          nozzle = new THREE.Group();
+          nozzle.name = 'fire_extinguisher_nozzle';
+          nozzle.position.set(0.164, 0.353, 0.128);
+          obj.add(nozzle);
+        }
+        return { obj, nozzle };
       } catch {
-        mountedGlbExtinguisher = false;
+        // fall through to procedural fallback when asset root is absent
       }
     }
+    const group = new THREE.Group();
+    group.name = 'fire_extinguisher_procedural';
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.38, metalness: 0.25 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 });
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.38, 12), redMat);
+    tank.userData.proceduralOwned = true;
+    tank.position.y = 0.19;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), redMat);
+    dome.userData.proceduralOwned = true;
+    dome.position.y = 0.38;
+    const valve = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.16), metalMat);
+    valve.userData.proceduralOwned = true;
+    valve.position.set(0, 0.44, 0.05);
+    const nozzle = new THREE.Group();
+    nozzle.name = 'fire_extinguisher_nozzle';
+    nozzle.position.set(0.06, 0.44, 0.13);
+    group.add(tank, dome, valve, nozzle);
+    return { obj: group, nozzle };
+  }
+
+  private restExtinguisher(obj: THREE.Object3D, surface: THREE.Object3D): void {
+    if (this.dlcLibrary && !obj.userData.proceduralOwned && obj.name !== 'fire_extinguisher_procedural') {
+      try {
+        this.dlcLibrary.rest('fire_extinguisher', obj, surface);
+        return;
+      } catch {
+        // fall through
+      }
+    }
+    surface.add(obj);
+    obj.position.set(0, 0, 0);
+    obj.rotation.set(0, 0, 0);
+  }
+
+  private gripExtinguisher(
+    obj: THREE.Object3D,
+    socket: THREE.Object3D,
+    socketName: 'carry_socket' | 'hand_r_socket'
+  ): void {
+    if (this.dlcLibrary && !obj.userData.proceduralOwned && obj.name !== 'fire_extinguisher_procedural') {
+      try {
+        this.dlcLibrary.grip('fire_extinguisher', obj, socket, socketName);
+        return;
+      } catch {
+        // fall through
+      }
+    }
+    socket.add(obj);
+    obj.position.set(0, socketName === 'carry_socket' ? 0.262 : 0.12, 0.04);
+    obj.rotation.set(0, 0, 0);
+  }
+
+  private releaseExtinguisherVisual(): void {
+    if (this.extinguisherNozzle) {
+      this.applianceFx.stopLoop(this.extinguisherNozzle, 'ExtinguisherSpray');
+    }
+    if (this.extinguisherObj) {
+      this.extinguisherObj.removeFromParent();
+      this.disposeObject(this.extinguisherObj);
+    }
+    this.extinguisherObj = null;
+    this.extinguisherNozzle = null;
+    this.extinguisherRestAnchor = null;
+    this.extinguisherFloorAnchor = null;
+  }
+
+  public syncExtinguisherVisual(
+    state: KitchenExtinguisherSnapshot | null,
+    carrySocket?: THREE.Object3D,
+    handSocket?: THREE.Object3D
+  ): void {
+    const obj = this.extinguisherObj;
+    if (!state || !this.story12CourseActive || !obj) {
+      if (this.extinguisherNozzle) {
+        this.applianceFx.stopLoop(this.extinguisherNozzle, 'ExtinguisherSpray');
+      }
+      if (obj) obj.visible = false;
+      return;
+    }
+
+    const stopSprayFx = (): void => {
+      if (this.extinguisherNozzle) {
+        this.applianceFx.stopLoop(this.extinguisherNozzle, 'ExtinguisherSpray');
+      }
+    };
+
+    if (state.owner.kind === 'actor_hand') {
+      const socket = carrySocket ?? handSocket;
+      const socketName: 'carry_socket' | 'hand_r_socket' = carrySocket ? 'carry_socket' : 'hand_r_socket';
+      if (!socket) {
+        obj.visible = false;
+        stopSprayFx();
+        return;
+      }
+      obj.visible = true;
+      if (obj.parent !== socket) {
+        this.gripExtinguisher(obj, socket, socketName);
+      }
+      if (state.spraying && this.extinguisherNozzle) {
+        this.applianceFx.startLoop(this.extinguisherNozzle, { kind: 'ExtinguisherSpray' });
+      } else {
+        stopSprayFx();
+      }
+      return;
+    }
+
+    stopSprayFx();
+    if (state.owner.kind === 'stand') {
+      if (!this.extinguisherRestAnchor) {
+        obj.visible = false;
+        return;
+      }
+      if (obj.parent !== this.extinguisherRestAnchor) {
+        this.restExtinguisher(obj, this.extinguisherRestAnchor);
+      }
+      obj.visible = true;
+      return;
+    }
+
+    if (state.owner.kind === 'station_slot') {
+      const stationAnchor = this.stationAnchors.get(state.owner.stationId);
+      if (!stationAnchor) {
+        obj.visible = false;
+        return;
+      }
+      if (obj.parent !== stationAnchor) {
+        this.restExtinguisher(obj, stationAnchor);
+      }
+      obj.visible = true;
+      return;
+    }
+
+    if (!this.extinguisherFloorAnchor) {
+      obj.visible = false;
+      return;
+    }
+    this.extinguisherFloorAnchor.position.set(state.owner.x, 0, state.owner.z);
+    this.extinguisherFloorAnchor.rotation.set(0, state.owner.rotationY, 0);
+    if (obj.parent !== this.extinguisherFloorAnchor) {
+      this.restExtinguisher(obj, this.extinguisherFloorAnchor);
+    }
+    obj.visible = true;
+  }
+
+  private buildStory12Layout(): void {
+    this.teardownStory12Layout();
     const visual = new Story12KitchenVisual({
-      includeFallbackExtinguisher: !mountedGlbExtinguisher
+      includeFallbackExtinguisher: false
     });
     this.story12CourseGroup.add(visual.root);
     this.story12Visual = visual;
     this.mountStaticCourseStations(this.story12CourseGroup, STORY12_INTERACTIVE_STATIONS);
+
+    const restAnchor = new THREE.Group();
+    restAnchor.name = 's12_extinguisher_rest_anchor';
+    restAnchor.position.set(
+      STORY12_EXTINGUISHER_STAND_XZ_DEV[0],
+      0.8,
+      STORY12_EXTINGUISHER_STAND_XZ_DEV[1]
+    );
+    const floorAnchor = new THREE.Group();
+    floorAnchor.name = 's12_extinguisher_floor_anchor';
+    this.story12CourseGroup.add(restAnchor, floorAnchor);
+    this.extinguisherRestAnchor = restAnchor;
+    this.extinguisherFloorAnchor = floorAnchor;
+
+    const built = this.createExtinguisherVisual();
+    this.extinguisherObj = built.obj;
+    this.extinguisherNozzle = built.nozzle;
+    this.restExtinguisher(built.obj, restAnchor);
   }
 
   private teardownStory12Layout(): void {
+    this.releaseExtinguisherVisual();
     if (this.story12Visual) {
       this.story12Visual.dispose();
       this.story12Visual = null;
@@ -2448,6 +2620,7 @@ export class Kitchen34InteractiveScene {
     this.bellowsObj?.removeFromParent();
     this.bellowsObj = null;
     this.bellowsHookAnchor = null;
+    this.releaseExtinguisherVisual();
     this.dlcIngredientLibrary = null;
     this.dlcIngredientProbe = null;
     this.liveProceduralDlcEntities = 0;

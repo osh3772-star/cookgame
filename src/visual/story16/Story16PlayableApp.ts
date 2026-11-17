@@ -1166,6 +1166,7 @@ export class Story16PlayableApp {
     // Each mode keeps its own hands: route the selection only to the engine that is in use.
     if (this.kitchen34ModeActive) {
       if (this.kitchen34Controller) {
+        this.kitchen34Controller.interruptToolWork('chef_switched');
         this.kitchen34Controller.setActiveActor(actorId);
         this.kitchen34Controller.setHandSocket(slot.visual.getSocket('hand_r_socket'));
       }
@@ -1211,6 +1212,10 @@ export class Story16PlayableApp {
     if (this.roundEndOverlay?.isVisible()) return;
     this.paused = true;
     this.clearAllInput();
+    if (this.kitchen34ModeActive && this.kitchen34Controller) {
+      this.kitchen34Controller.interruptToolWork('input_cancelled');
+    }
+    this.extinguishWorkAction?.stop();
     this.chefTransform.speedUnitsPerSec = 0;
     this.chefTransform.isMoving = false;
     this.pauseOverlay?.show(reason);
@@ -1811,22 +1816,34 @@ export class Story16PlayableApp {
         this.chefTransform.z,
         this.chefTransform.yawRad
       );
-      if (nearestK && kRes.ok) {
-        this.faceStation(nearestK.position);
+      if (kRes.ok) {
+        if (nearestK) {
+          this.faceStation(nearestK.position);
+        }
         if (
           kRes.action === 'pickup_crate' ||
           kRes.action === 'pickup_station' ||
+          kRes.action === 'pickup_floor' ||
           kRes.action === 'bellows_pick_up' ||
-          kRes.action === 'wood_pick'
+          kRes.action === 'wood_pick' ||
+          kRes.action === 'extinguisher_pick_up'
         ) {
           this.chefVisual?.playAction('pickup', 0.06);
         } else {
           this.chefVisual?.playAction('putdown', 0.06);
         }
+        if (
+          kRes.action === 'extinguisher_place_stand' ||
+          kRes.action === 'extinguisher_place_station' ||
+          kRes.action === 'extinguisher_drop_floor'
+        ) {
+          this.extinguishWorkAction?.stop();
+        }
         if (kRes.action === 'transfer_to_plate' || kRes.action === 'scoop_to_held_plate') {
           this.plateStackWorkAction?.reset().setEffectiveWeight(1).play();
         } else if (
           kRes.action === 'insert_ingredient' &&
+          nearestK &&
           (nearestK.simKind === 'stand_mixer' || nearestK.simKind === 'hob')
         ) {
           this.mixStirWorkAction?.reset().setEffectiveWeight(1).play();
@@ -1914,16 +1931,19 @@ export class Story16PlayableApp {
         // Machine button / bellows pump: no knife or wash work clip.
         this.faceStation(nearestK.workPoint);
         this.chefVisual?.playAction('putdown', 0.06);
-      } else if (kWork.ok && nearestK) {
-        this.faceStation(nearestK.workPoint);
+      } else if (kWork.ok && (nearestK || kWork.actionKind === 'extinguish')) {
+        if (nearestK) {
+          this.faceStation(nearestK.workPoint);
+        }
         if (kWork.actionKind === 'wash') {
           this.washWorkAction?.reset().setEffectiveWeight(1).play();
+          this.chefVisual?.playAction('chop', 0.05);
         } else if (kWork.actionKind === 'extinguish') {
           this.extinguishWorkAction?.reset().setEffectiveWeight(1).play();
         } else {
           this.knifeWorkAction?.reset().setEffectiveWeight(1).play();
+          this.chefVisual?.playAction('chop', 0.05);
         }
-        this.chefVisual?.playAction('chop', 0.05);
       }
       this.syncHudNow();
       return {
@@ -2114,9 +2134,17 @@ export class Story16PlayableApp {
       this.applyActiveStageLayout(false);
     }
 
-    const isCarrying = this.kitchen34ModeActive && this.kitchen34Controller
-      ? this.kitchen34Controller.getSnapshot(this.chefTransform.x, this.chefTransform.z, this.chefTransform.yawRad)
-          .heldEntity !== null
+    const preKSnap =
+      this.kitchen34ModeActive && this.kitchen34Controller
+        ? this.kitchen34Controller.getSnapshot(
+            this.chefTransform.x,
+            this.chefTransform.z,
+            this.chefTransform.yawRad
+          )
+        : null;
+    const isCarrying = preKSnap
+      ? preKSnap.heldEntity !== null ||
+        preKSnap.extinguisher?.holderActorId === this.kitchen34Controller?.getActiveActorId()
       : this.engine.getHeldItem() !== null;
     const activeChefSlot = this.chefSlots.find((slot) => slot.transform === this.chefTransform);
     const activeDashFrame = activeChefSlot
@@ -2225,7 +2253,7 @@ export class Story16PlayableApp {
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
       // Same frame, after discrete commands (C press → workAt pump) and before the controller tick.
       this.stepKitchenChefs(simulationDt);
-      this.kitchen34Controller.setBellowsWorkInput(workHoldInput);
+      this.kitchen34Controller.setWorkHoldInput(workHoldInput);
       this.kitchen34Controller.tick(
         simulationDt,
         this.chefTransform.x,
@@ -2233,6 +2261,24 @@ export class Story16PlayableApp {
         this.chefTransform.yawRad,
         this.chefVisual?.getSocket('carry_socket')
       );
+      const postKSnap = this.kitchen34Controller.getSnapshot(
+        this.chefTransform.x,
+        this.chefTransform.z,
+        this.chefTransform.yawRad
+      );
+      if (postKSnap.extinguisher) {
+        const sprayingActive =
+          postKSnap.extinguisher.holderActorId === this.kitchen34Controller.getActiveActorId() &&
+          postKSnap.extinguisher.spraying &&
+          (activeDashFrame?.dashSeconds ?? 0) <= 0;
+        if (sprayingActive) {
+          if (this.extinguishWorkAction && !this.extinguishWorkAction.isRunning()) {
+            this.extinguishWorkAction.reset().setEffectiveWeight(1).play();
+          }
+        } else if (this.extinguishWorkAction?.isRunning()) {
+          this.extinguishWorkAction.stop();
+        }
+      }
       this.kitchenCampaignRound?.captureSimulation(this.kitchen34Controller.getSimulation());
       this.applyPlatformRiderPoses();
       this.handleKitchenCampaignRoundEnd();

@@ -27,6 +27,7 @@ export const STORY12_THROW_ROOM_CLAMP_XZ_DEV = {
 } as const;
 
 export const STORY12_PLATE_RETURN_SPOT_XZ_DEV: readonly [number, number] = [1.7, -2.72];
+export const STORY12_EXTINGUISHER_STAND_ID = 's12_extinguisher_stand';
 export const STORY12_EXTINGUISHER_STAND_XZ_DEV: readonly [number, number] = [-3.06, -2.72];
 export const STORY12_FLOOR_DRAIN_XZ_DEV: readonly [number, number] = [-2.38, 1.36];
 
@@ -159,7 +160,7 @@ function perimeterAwareBox(id: string, x: number, z: number): StaticBoxXZ {
 export const STORY12_COLLIDERS: readonly StaticBoxXZ[] = [
   ...STORY12_INTERACTIVE_STATIONS.map((st) => perimeterAwareBox(st.stationId, st.position[0], st.position[2])),
   perimeterAwareBox(
-    's12_extinguisher_stand',
+    STORY12_EXTINGUISHER_STAND_ID,
     STORY12_EXTINGUISHER_STAND_XZ_DEV[0],
     STORY12_EXTINGUISHER_STAND_XZ_DEV[1]
   ),

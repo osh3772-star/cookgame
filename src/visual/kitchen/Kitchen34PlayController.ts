@@ -52,6 +52,12 @@ import {
 } from './KitchenHeatSource';
 import { KitchenWoodSupply, type WoodSupplySnapshot } from './KitchenWoodSupply';
 import { KitchenBackpackSupply, type BackpackSupplySnapshot } from './KitchenBackpackSupply';
+import {
+  DEVELOPMENT_EXTINGUISHER_POLICY,
+  KitchenExtinguisherState,
+  type ExtinguisherEndReason,
+  type KitchenExtinguisherSnapshot
+} from './KitchenExtinguisherState';
 import type { SmoreVariant } from '../fx/KitchenSmoreVisual';
 import { ConveyorLaneState } from '../levels/ConveyorLaneState';
 import { IslandRotationState, type IslandRotationSnapshot } from '../levels/IslandRotationState';
@@ -116,6 +122,8 @@ import {
 import {
   STORY12_COLLIDERS,
   STORY12_COURSE_ID,
+  STORY12_EXTINGUISHER_STAND_ID,
+  STORY12_EXTINGUISHER_STAND_XZ_DEV,
   STORY12_INTERACTIVE_STATIONS,
   STORY12_THROW_ROOM_CLAMP_XZ_DEV,
   getStory12CourseSpawnPose,
@@ -376,7 +384,8 @@ export interface Kitchen34Story11Snapshot {
 export interface Kitchen34Story12Snapshot {
   readonly active: boolean;
   readonly cleanPlateReturnDev: boolean;
-  readonly extinguisherPropStatus: 'decorative_only';
+  readonly extinguisherPropStatus: 'interactive_tool_dev';
+  readonly extinguisher: KitchenExtinguisherSnapshot | null;
 }
 
 export interface Kitchen34Story15Snapshot {
@@ -457,6 +466,8 @@ export interface Kitchen34PlaySnapshot {
   readonly story11: Kitchen34Story11Snapshot | null;
   /** Present only in the Story 1-2 sushi development recreation candidate. */
   readonly story12: Kitchen34Story12Snapshot | null;
+  /** Carryable fire extinguisher tool snapshot when enabled on the active course (Story 1-2). */
+  readonly extinguisher: KitchenExtinguisherSnapshot | null;
 }
 
 export interface Kitchen34GrillHeatSnapshot {
@@ -629,6 +640,7 @@ export class Kitchen34PlayController {
   } | null = null;
   private story11CourseActive = false;
   private story12CourseActive = false;
+  private readonly extinguisher = new KitchenExtinguisherState(DEVELOPMENT_EXTINGUISHER_POLICY);
   private bellowsHolderActorId: string | null = null;
   /** Latest continuous work-key state (C/F held). Never stands in for tool ownership or target checks. */
   private bellowsWorkHeld = false;
@@ -763,9 +775,10 @@ export class Kitchen34PlayController {
       requiresWashOnReturn: preset.story11Course || preset.story12Course ? false : true
     };
 
-    // Course change ends bellows work and hangs the tool back on its hook.
+    // Course change ends tool work and restores tools to their resting hooks/stands.
     this.bellows.end(this.runtimeSec, 'course_changed');
     this.bellowsHolderActorId = null;
+    this.extinguisher.reset('course_changed');
     this.latchBellowsInput();
     this.simulation = new KitchenSimulation(policy);
     for (const chefId of Kitchen34PlayController.CHEF_IDS) this.simulation.addActor(chefId);
@@ -829,6 +842,13 @@ export class Kitchen34PlayController {
     this.sceneView.setStory11CourseActive(this.story11CourseActive);
     this.story12CourseActive = preset.story12Course === true;
     this.sceneView.setStory12CourseActive(this.story12CourseActive);
+    if (this.story12CourseActive) {
+      this.extinguisher.activate(
+        STORY12_EXTINGUISHER_STAND_ID,
+        STORY12_EXTINGUISHER_STAND_XZ_DEV[0],
+        STORY12_EXTINGUISHER_STAND_XZ_DEV[1]
+      );
+    }
     this.tickAccumulatorSec = 0;
 
     this.activeStationMap.clear();
@@ -1085,6 +1105,10 @@ export class Kitchen34PlayController {
       this.lastActionMessage = '풀무는 던질 수 없습니다 (걸이에서 Space로 내려놓기).';
       return { ok: false, message: this.lastActionMessage };
     }
+    if (this.extinguisher.getHolderActorId() === this.actorId) {
+      this.lastActionMessage = '소화기는 던질 수 없습니다 (빈 작업대나 바닥에 Space로 내려놓기).';
+      return { ok: false, message: this.lastActionMessage };
+    }
 
     const runtime = this.simulation.getRuntimeEntitiesSnapshot();
     const heldCont = runtime.containers.find(
@@ -1218,6 +1242,219 @@ export class Kitchen34PlayController {
     return { ok: true, action: 'pickup_floor', message: this.lastActionMessage };
   }
 
+  private hasAnyHandItem(
+    runtime: ReturnType<KitchenSimulation['getRuntimeEntitiesSnapshot']>,
+    actorId: string
+  ): boolean {
+    return (
+      runtime.ingredients.some((i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === actorId) ||
+      runtime.containers.some((c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === actorId) ||
+      this.bellowsHolderActorId === actorId ||
+      (this.woodSupplies.get(actorId)?.getSnapshot().heldItem ?? null) !== null ||
+      this.extinguisher.getHolderActorId() === actorId
+    );
+  }
+
+  private resolveSafeExtinguisherDropXZ(
+    chefX: number,
+    chefZ: number,
+    yawRad: number
+  ): readonly [number, number] {
+    const obstacles = this.getCourseObstacles();
+    const isSafe = (x: number, z: number): boolean => {
+      if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+      if (!this.isCoursePositionWalkable(x, z)) return false;
+      for (const box of obstacles) {
+        if (
+          x >= box.minX - 0.24 &&
+          x <= box.maxX + 0.24 &&
+          z >= box.minZ - 0.24 &&
+          z <= box.maxZ + 0.24
+        ) {
+          return false;
+        }
+      }
+      return true;
+    };
+    const fwdX = Math.sin(yawRad);
+    const fwdZ = Math.cos(yawRad);
+    for (const dist of [0.58, 0.36, 0.18, 0]) {
+      const cx = chefX + fwdX * dist;
+      const cz = chefZ + fwdZ * dist;
+      if (isSafe(cx, cz)) return [cx, cz];
+    }
+    return [chefX, chefZ];
+  }
+
+  private findBurningTargetInSprayAim(
+    chefX: number,
+    chefZ: number,
+    yawRad: number
+  ): {
+    readonly station: Kitchen34StationPlacement;
+    readonly containerId: string;
+    readonly distance: number;
+  } | null {
+    if (!Number.isFinite(chefX) || !Number.isFinite(chefZ) || !Number.isFinite(yawRad)) {
+      return null;
+    }
+    const policy = this.extinguisher.getPolicy();
+    const fwdX = Math.sin(yawRad);
+    const fwdZ = Math.cos(yawRad);
+    const runtime = this.simulation.getRuntimeEntitiesSnapshot();
+    const burningByStation = new Map<string, string>();
+    for (const cont of runtime.containers) {
+      if (cont.ownerType !== 'STATION_SLOT' || !cont.ownerId) continue;
+      if (cont.ruined && !this.extinguishedContainerIds.has(cont.containerId)) {
+        burningByStation.set(cont.ownerId, cont.containerId);
+      }
+    }
+    if (burningByStation.size === 0) return null;
+
+    let best: { station: Kitchen34StationPlacement; containerId: string; distance: number; score: number } | null = null;
+    for (const [stationId, containerId] of burningByStation.entries()) {
+      const st = this.activeStationMap.get(stationId);
+      if (!st) continue;
+      const dx = st.position[0] - chefX;
+      const dz = st.position[2] - chefZ;
+      const dist = Math.hypot(dx, dz);
+      if (dist > policy.sprayRangeDev || dist < 1e-4) continue;
+      const dot = (dx * fwdX + dz * fwdZ) / dist;
+      if (dot < policy.minFacingDotDev) continue;
+      const score = dist + (1 - dot) * 0.25;
+      if (!best || score < best.score) {
+        best = { station: st, containerId, distance: dist, score };
+      }
+    }
+    return best ? { station: best.station, containerId: best.containerId, distance: best.distance } : null;
+  }
+
+  private tryExtinguisherInteract(
+    chefX: number,
+    chefZ: number,
+    yawRad: number,
+    target: Kitchen34StationPlacement | null,
+    runtime: ReturnType<KitchenSimulation['getRuntimeEntitiesSnapshot']>,
+    handFull: boolean,
+    holdingExtinguisher: boolean
+  ): { readonly ok: boolean; readonly action: string; readonly message: string } | null {
+    if (!this.extinguisher.isActive()) return null;
+
+    const fwdX = Math.sin(yawRad);
+    const fwdZ = Math.cos(yawRad);
+    const owner = this.extinguisher.getOwner();
+    const [standX, standZ] = STORY12_EXTINGUISHER_STAND_XZ_DEV;
+    const standDx = standX - chefX;
+    const standDz = standZ - chefZ;
+    const standDist = Math.hypot(standDx, standDz);
+    const standWinning =
+      standDist <= 1.65 &&
+      (!target ||
+        this.directionScore(standDx, standDz, fwdX, fwdZ) <=
+          this.directionScore(target.position[0] - chefX, target.position[2] - chefZ, fwdX, fwdZ));
+
+    if (holdingExtinguisher) {
+      if (standWinning) {
+        this.extinguisher.placeOnStand();
+        this.lastActionMessage = '소화기를 받침대에 내려놓았습니다.';
+        return { ok: true, action: 'extinguisher_place_stand', message: this.lastActionMessage };
+      }
+      if (target) {
+        if (target.simKind === 'counter' || target.simKind === 'chopping_board') {
+          const slotOccupied = runtime.stations.some(
+            (s) => s.stationId === target.stationId && s.occupiedEntityId !== null
+          );
+          if (slotOccupied) {
+            this.lastActionMessage = '비어 있는 작업대에만 소화기를 내려놓을 수 있습니다.';
+            return { ok: false, action: 'extinguisher_place_rejected', message: this.lastActionMessage };
+          }
+          this.extinguisher.placeOnStation(target.stationId);
+          this.lastActionMessage = `${target.labelKo}에 소화기를 내려놓았습니다.`;
+          return { ok: true, action: 'extinguisher_place_station', message: this.lastActionMessage };
+        }
+        const tdx = target.position[0] - chefX;
+        const tdz = target.position[2] - chefZ;
+        const tDist = Math.hypot(tdx, tdz);
+        const dot = tDist > 1e-4 ? (tdx * fwdX + tdz * fwdZ) / tDist : 1;
+        if (dot >= 0.35) {
+          this.lastActionMessage =
+            '소화기는 조리·담기·배식·쓰레기 처리 대상이 아닙니다 (빈 작업대나 바닥에 내려놓으세요).';
+          return { ok: false, action: 'extinguisher_place_rejected', message: this.lastActionMessage };
+        }
+      }
+      const [dropX, dropZ] = this.resolveSafeExtinguisherDropXZ(chefX, chefZ, yawRad);
+      this.extinguisher.placeOnFloor(dropX, dropZ, yawRad);
+      this.lastActionMessage = '바닥에 소화기를 내려놓았습니다 (Space로 다시 집기).';
+      return { ok: true, action: 'extinguisher_drop_floor', message: this.lastActionMessage };
+    }
+
+    if (owner.kind === 'station_slot' && target?.stationId === owner.stationId) {
+      if (handFull) {
+        this.lastActionMessage = '작업대에 소화기가 있습니다 (손을 비워 집거나 다른 작업대를 이용하세요).';
+        return { ok: false, action: 'extinguisher_pick_rejected', message: this.lastActionMessage };
+      }
+      this.extinguisher.pickUp(this.actorId);
+      this.lastActionMessage = '소화기 집음 (불붙은 화구 앞 C로 분사 · Space로 내려놓기)';
+      return { ok: true, action: 'extinguisher_pick_up', message: this.lastActionMessage };
+    }
+
+    if (owner.kind === 'stand' && standWinning) {
+      if (handFull) {
+        this.lastActionMessage = '소화기를 집으려면 손을 비우세요.';
+        return { ok: false, action: 'extinguisher_pick_rejected', message: this.lastActionMessage };
+      }
+      this.extinguisher.pickUp(this.actorId);
+      this.lastActionMessage = '소화기 집음 (불붙은 화구 앞 C로 분사 · Space로 내려놓기)';
+      return { ok: true, action: 'extinguisher_pick_up', message: this.lastActionMessage };
+    }
+
+    if (owner.kind === 'floor') {
+      const fdx = owner.x - chefX;
+      const fdz = owner.z - chefZ;
+      const fDist = Math.hypot(fdx, fdz);
+      if (fDist <= FLOOR_PICKUP_REACH_DEV) {
+        const extScore = this.directionScore(fdx, fdz, fwdX, fwdZ);
+        const floorIngHit = this.ingredientFlight.findNearestFloorItem(
+          chefX,
+          chefZ,
+          yawRad,
+          FLOOR_PICKUP_REACH_DEV
+        );
+        if (floorIngHit && floorIngHit.score < extScore && (fDist > 0.55 || floorIngHit.distance <= 0.55)) {
+          return null;
+        }
+        let competingStationScore = Infinity;
+        if (target) {
+          const slotId =
+            runtime.stations.find((s) => s.stationId === target.stationId)?.occupiedEntityId ?? null;
+          if (target.simKind === 'ingredient_crate' || slotId !== null) {
+            competingStationScore = this.directionScore(
+              target.position[0] - chefX,
+              target.position[2] - chefZ,
+              fwdX,
+              fwdZ
+            );
+          }
+        }
+        if (competingStationScore < extScore && fDist > 0.55) {
+          return null;
+        }
+        if (handFull) {
+          if (!target) {
+            this.lastActionMessage = '소화기를 집으려면 손을 비우세요.';
+            return { ok: false, action: 'extinguisher_pick_rejected', message: this.lastActionMessage };
+          }
+          return null;
+        }
+        this.extinguisher.pickUp(this.actorId);
+        this.lastActionMessage = '바닥에서 소화기 집음 (화구 앞 C로 분사 · Space로 내려놓기)';
+        return { ok: true, action: 'extinguisher_pick_up', message: this.lastActionMessage };
+      }
+    }
+
+    return null;
+  }
+
   public interactAt(
     chefX: number,
     chefZ: number,
@@ -1235,10 +1472,23 @@ export class Kitchen34PlayController {
     const heldCont = runtime.containers.find(
       (c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === this.actorId
     );
-    // 0. Bellows tool: Space at its hook picks it up / hangs it back; while held, other Space work waits.
+    // 0. Bellows / fire extinguisher tool ownership stays separate from food entities.
     const holdingBellows = this.bellowsHolderActorId === this.actorId;
+    const holdingExtinguisher = this.extinguisher.getHolderActorId() === this.actorId;
     // 0W. Campfire course wood (Ch. 14.4): carried apart from food; one object in hand at a time.
     const wood = this.woodSupply.getSnapshot().heldItem;
+    const handFull = this.hasAnyHandItem(runtime, this.actorId);
+
+    const extAction = this.tryExtinguisherInteract(
+      chefX,
+      chefZ,
+      yawRad,
+      target,
+      runtime,
+      handFull,
+      holdingExtinguisher
+    );
+    if (extAction) return extAction;
 
     const floorPickup = this.tryFloorIngredientPickup(
       chefX,
@@ -1248,7 +1498,7 @@ export class Kitchen34PlayController {
       buttonWinning,
       leverWinning,
       runtime,
-      Boolean(heldIng || heldCont || holdingBellows || wood)
+      handFull
     );
     if (floorPickup) return floorPickup;
 
@@ -1341,6 +1591,10 @@ export class Kitchen34PlayController {
       this.lastActionMessage = '풀무를 들고 있습니다: 그릴에서 C, 걸이에서 Space로 내려놓기';
       return { ok: false, action: 'none', message: this.lastActionMessage };
     }
+    if (this.extinguisher.isOccupyingStation(target.stationId)) {
+      this.lastActionMessage = '작업대에 소화기가 놓여 있습니다 (빈 손 Space로 집기).';
+      return { ok: false, action: 'extinguisher_occupied', message: this.lastActionMessage };
+    }
 
     const stationSlotId =
       runtime.stations.find((s) => s.stationId === target.stationId)?.occupiedEntityId ?? null;
@@ -1373,6 +1627,7 @@ export class Kitchen34PlayController {
         this.simulation.trashHeldContents(this.actorId);
         if (heldCont) {
           this.extinguishedContainerIds.delete(heldCont.containerId);
+          this.extinguisher.clearSuppression(heldCont.containerId);
         }
         this.sceneView.emitApplianceBurst(target.stationId, 'TrashDisposePuff');
         this.lastActionMessage = '쓰레기통에 비웠습니다.';
@@ -1501,6 +1756,28 @@ export class Kitchen34PlayController {
     readonly stationId: string | null;
     readonly message: string;
   } {
+    if (this.story12CourseActive) {
+      if (this.extinguisher.getHolderActorId() !== this.actorId) {
+        this.lastActionMessage = '소화기를 먼저 집어야 불을 끌 수 있습니다 (좌상단 소화기 Space).';
+        return { ok: false, stationId: null, message: this.lastActionMessage };
+      }
+      if (!Number.isFinite(chefX) || !Number.isFinite(chefZ) || !Number.isFinite(yawRad)) {
+        this.lastActionMessage = '소화기 분사 위치가 유효하지 않습니다.';
+        return { ok: false, stationId: null, message: this.lastActionMessage };
+      }
+      this.extinguisher.spray(this.runtimeSec, this.actorId);
+      const aim = this.findBurningTargetInSprayAim(chefX, chefZ, yawRad);
+      if (aim) {
+        const ratio =
+          this.extinguisher.getSuppressionProgress(aim.containerId) /
+          this.extinguisher.getPolicy().suppressRequiredSecDev;
+        this.lastActionMessage = `소화기 분사 중 (${aim.station.labelKo} 진압 ${Math.round(ratio * 100)}% · _DEV)`;
+      } else {
+        this.lastActionMessage = '소화기 분사 중 (불붙은 화구를 향해 분사하세요 · _DEV)';
+      }
+      return { ok: true, stationId: aim?.station.stationId ?? null, message: this.lastActionMessage };
+    }
+
     const target = this.findNearestStation(chefX, chefZ, yawRad);
     if (!target) {
       return { ok: false, stationId: null, message: '소화할 작업대가 주변에 없습니다.' };
@@ -1528,6 +1805,17 @@ export class Kitchen34PlayController {
     readonly stationId: string | null;
     readonly message: string;
   } {
+    if (this.extinguisher.getHolderActorId() === this.actorId) {
+      const ext = this.extinguishAt(chefX, chefZ, yawRad);
+      return {
+        ok: ext.ok,
+        actionKind: ext.ok ? 'extinguish' : 'none',
+        completed: false,
+        stationId: ext.stationId,
+        message: ext.message
+      };
+    }
+
     const target = this.findNearestStation(chefX, chefZ, yawRad);
     if (!target) {
       return {
@@ -1536,6 +1824,16 @@ export class Kitchen34PlayController {
         completed: false,
         stationId: null,
         message: '주변에 손질·설거지 작업대가 없습니다.'
+      };
+    }
+    if (this.extinguisher.isOccupyingStation(target.stationId)) {
+      this.lastActionMessage = '작업대에 소화기가 놓여 있습니다.';
+      return {
+        ok: false,
+        actionKind: 'none',
+        completed: false,
+        stationId: target.stationId,
+        message: this.lastActionMessage
       };
     }
 
@@ -1592,6 +1890,16 @@ export class Kitchen34PlayController {
         ? preRuntime.containers.find((c) => c.containerId === preSlotId)
         : null;
       if (preCont?.ruined && !this.extinguishedContainerIds.has(preCont.containerId)) {
+        if (this.story12CourseActive) {
+          this.lastActionMessage = '소화기를 먼저 집어야 불을 끌 수 있습니다 (좌상단 소화기 Space).';
+          return {
+            ok: false,
+            actionKind: 'none',
+            completed: false,
+            stationId: target.stationId,
+            message: this.lastActionMessage
+          };
+        }
         const ext = this.extinguishAt(chefX, chefZ, yawRad);
         return {
           ok: ext.ok,
@@ -1812,6 +2120,7 @@ export class Kitchen34PlayController {
     }
     this.presentationFx.consume(this.simulation);
     this.presentationFx.update(dtSec);
+    this.syncExtinguisherVisualNow(carrySocket);
     this.syncApplianceFxNow(dtSec);
     const actions = this.bridge.consumeAndDispatchEvents();
     const activePose = this.chefPoses.get(this.actorId);
@@ -1854,6 +2163,7 @@ export class Kitchen34PlayController {
       }
       this.presentationFx.consume(this.simulation);
       this.presentationFx.update(dtSec);
+      this.syncExtinguisherVisualNow(carrySocket);
       this.syncApplianceFxNow(dtSec);
     }
     const actions = this.bridge.consumeAndDispatchEvents();
@@ -1976,11 +2286,7 @@ export class Kitchen34PlayController {
           ? { x: activeX, z: activeZ }
           : this.chefPoses.get(chefId);
       if (!pose || !Number.isFinite(pose.x) || !Number.isFinite(pose.z)) continue;
-      const handFull =
-        runtime.ingredients.some((i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === chefId) ||
-        runtime.containers.some((c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === chefId) ||
-        this.bellowsHolderActorId === chefId ||
-        (this.woodSupplies.get(chefId)?.getSnapshot().heldItem ?? null) !== null;
+      const handFull = this.hasAnyHandItem(runtime, chefId);
       targets.push({ actorId: chefId, x: pose.x, z: pose.z, handFull });
     }
     return targets;
@@ -2028,6 +2334,9 @@ export class Kitchen34PlayController {
         const placement = this.activeStationMap.get(stationId);
         if (!placement) {
           return { ok: false, reason: 'STATION_NOT_FOUND' };
+        }
+        if (this.extinguisher.isOccupyingStation(stationId)) {
+          return { ok: false, reason: 'EXTINGUISHER_ON_STATION' };
         }
         const snap = this.simulation.getRuntimeEntitiesSnapshot();
         const slotId =
@@ -2255,6 +2564,28 @@ export class Kitchen34PlayController {
       this.campfireFuel.applyToSimulation(this.simulation, CAMPFIRE_STATION_ID, CAMPFIRE_BASE_HEAT_RATE);
       this.campfireVisualDtSec += dtSec;
     }
+    // Carryable fire extinguisher spray hold & cumulative suppression progress (Story 1-2 DEV).
+    if (this.extinguisher.isActive()) {
+      const holderId = this.extinguisher.getHolderActorId();
+      if (
+        holderId === this.actorId &&
+        this.bellowsWorkHeld &&
+        this.bellowsHeldSessionId !== this.bellowsLatchedSessionId
+      ) {
+        this.extinguisher.refreshHold(this.runtimeSec, this.actorId);
+      }
+      this.extinguisher.update(this.runtimeSec);
+      if (this.extinguisher.isSpraying() && Number.isFinite(dtSec) && dtSec > 0) {
+        const aim = this.findBurningTargetInSprayAim(chefX, chefZ, yawRad);
+        if (aim) {
+          const step = this.extinguisher.applySprayStep(aim.containerId, dtSec);
+          if (step.suppressed) {
+            this.extinguishedContainerIds.add(aim.containerId);
+            this.lastActionMessage = `${aim.station.labelKo} 화재 진압 완료 (탄 음식은 쓰레기통 폐기)`;
+          }
+        }
+      }
+    }
   }
 
   /** Extra movement colliders for the active course (Story 1-1, Story 1-2, Story 1-5, island, shuttle, or campfire). */
@@ -2368,7 +2699,8 @@ export class Kitchen34PlayController {
     return {
       active: true,
       cleanPlateReturnDev: true,
-      extinguisherPropStatus: 'decorative_only'
+      extinguisherPropStatus: 'interactive_tool_dev',
+      extinguisher: this.extinguisher.getSnapshot()
     };
   }
 
@@ -2435,18 +2767,37 @@ export class Kitchen34PlayController {
    * itself, so direct single-press calls (touch, workAt) keep their own hold window. An interrupt
    * (cancel / blur / hidden) ends the active work at once and latches the current session.
    */
+  public setWorkHoldInput(input: {
+    readonly held: boolean;
+    readonly sessionId: number;
+    readonly interruptCount: number;
+  }): void {
+    const wasHeld = this.bellowsWorkHeld;
+    if (this.bellowsLastInterruptCount !== null && input.interruptCount !== this.bellowsLastInterruptCount) {
+      this.bellows.end(this.runtimeSec, 'input_cancelled');
+      this.extinguisher.endSpray('input_cancelled');
+      this.bellowsLatchedSessionId = input.sessionId;
+    } else if (wasHeld && !input.held) {
+      this.extinguisher.endSpray('work_released');
+    }
+    this.bellowsLastInterruptCount = input.interruptCount;
+    this.bellowsWorkHeld = input.held;
+    this.bellowsHeldSessionId = input.sessionId;
+  }
+
   public setBellowsWorkInput(input: {
     readonly held: boolean;
     readonly sessionId: number;
     readonly interruptCount: number;
   }): void {
-    if (this.bellowsLastInterruptCount !== null && input.interruptCount !== this.bellowsLastInterruptCount) {
-      this.bellows.end(this.runtimeSec, 'input_cancelled');
-      this.bellowsLatchedSessionId = input.sessionId;
-    }
-    this.bellowsLastInterruptCount = input.interruptCount;
-    this.bellowsWorkHeld = input.held;
-    this.bellowsHeldSessionId = input.sessionId;
+    this.setWorkHoldInput(input);
+  }
+
+  /** Interrupts active bellows / extinguisher spray cleanly on pause, chef switch, or menu return. */
+  public interruptToolWork(reason: ExtinguisherEndReason = 'input_cancelled'): void {
+    this.bellows.end(this.runtimeSec, reason === 'chef_switched' ? 'tool_changed' : 'input_cancelled');
+    this.extinguisher.endSpray(reason);
+    this.latchBellowsInput();
   }
 
   /** Compatibility wrapper for hosts without session data; keeps the current session id. */
@@ -2454,9 +2805,10 @@ export class Kitchen34PlayController {
     this.bellowsWorkHeld = held;
   }
 
-  /** Leaves bellows work cleanly when the kitchen mode is left; pressed state does not carry over. */
+  /** Leaves bellows and extinguisher work cleanly when the kitchen mode is left; pressed state does not carry over. */
   public suspendBellowsWork(): void {
     this.bellows.end(this.runtimeSec, 'mode_changed');
+    this.extinguisher.endSpray('mode_changed');
     this.latchBellowsInput();
     // Leaving the kitchen drops carried wood back to the supply; the campfire ledger is kept
     // (no ticks run while the mode is off, so it neither burns nor resets).
@@ -2483,12 +2835,7 @@ export class Kitchen34PlayController {
     if (dist > BACKPACK_REACH || dist < 1e-4) return null;
     if ((dx * Math.sin(yawRad) + dz * Math.cos(yawRad)) / dist < BACKPACK_MIN_FACING_DOT) return null;
     const runtime = this.simulation.getRuntimeEntitiesSnapshot();
-    const handFull =
-      runtime.ingredients.some((i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === this.actorId) ||
-      runtime.containers.some((c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === this.actorId) ||
-      this.bellowsHolderActorId === this.actorId ||
-      this.woodSupply.getSnapshot().heldItem !== null;
-    if (handFull) {
+    if (this.hasAnyHandItem(runtime, this.actorId)) {
       this.lastActionMessage = '배낭에서 꺼내려면 손을 비우세요.';
       return { ok: false, action: 'backpack_rejected', message: this.lastActionMessage };
     }
@@ -2512,6 +2859,7 @@ export class Kitchen34PlayController {
   public setActiveActor(actorId: string): boolean {
     if (!Kitchen34PlayController.CHEF_IDS.includes(actorId)) return false;
     if (actorId === this.activeActorId) return true;
+    this.interruptToolWork('chef_switched');
     this.activeActorId = actorId;
     this.lastActionMessage = `활성 셰프: ${actorId}`;
     return true;
@@ -2568,12 +2916,29 @@ export class Kitchen34PlayController {
     };
   }
 
+  private syncExtinguisherVisualNow(carrySocket?: THREE.Object3D): void {
+    const extHolder = this.extinguisher.getHolderActorId();
+    const extCarrySocket = extHolder
+      ? (extHolder === this.actorId ? carrySocket : undefined) ?? this.chefSockets.get(extHolder)?.carry
+      : undefined;
+    const extHandSocket = extHolder
+      ? this.chefSockets.get(extHolder)?.hand ??
+        (extHolder === this.actorId ? this.handSocket : undefined)
+      : undefined;
+    this.sceneView.syncExtinguisherVisual(
+      this.extinguisher.getSnapshot(),
+      extCarrySocket,
+      extHandSocket
+    );
+  }
+
   public syncVisualsNow(
     chefX: number,
     chefZ: number,
     yawRad: number,
     carrySocket?: THREE.Object3D
   ): void {
+    this.syncExtinguisherVisualNow(carrySocket);
     this.syncApplianceFxNow(0);
     // (tool held by this chef, hand socket, actual work active) — Gemini scene/FX contract.
     // The bellows stays on its holder's hand even while that chef is inactive.
@@ -2718,12 +3083,14 @@ export class Kitchen34PlayController {
       shuttle: this.getShuttleSnapshot(),
       story15: this.getStory15Snapshot(),
       story11: this.getStory11Snapshot(),
-      story12: this.getStory12Snapshot()
+      story12: this.getStory12Snapshot(),
+      extinguisher: this.extinguisher.getSnapshot()
     };
   }
 
   public dispose(): void {
     this.bellows.end(this.runtimeSec, 'disposed');
+    this.extinguisher.reset('disposed');
     for (const supply of this.woodSupplies.values()) supply.reset();
     this.campfireFuel = null;
     this.backpack = null;
