@@ -4,7 +4,8 @@
 
 - `b47533e`: 본편 1-1 사시미 주방, 도마4/접시4/중앙2칸섬2개/생선·새우/깨끗한 접시 반환 개발 정책.
 - `4782688`: 캠페인 candidate 진입, 150초 개발 라운드, 시작·정지·종료·재시작·기록 연결. 별점 null/completed false 유지.
-- `7fbab11`: 자체 제작 Blender 식당 환경 부품 6종과 runtime GLB 추가. 1-1 장면 로더 연결은 별도 OMH 작업 진행 중이므로 이 커밋만으로 반입 완료를 주장하지 않는다.
+- `7fbab11`: 자체 제작 Blender 식당 환경 부품 6종과 runtime GLB 추가. 후속 `4e6ea5e`에서 1-1 장면에 바닥·배수구·외부 식탁·화분 로더를 연결했다. 실제 로딩/접촉 검수는 대기다.
+- `4e6ea5e`/`c36d17d`: READY/시작 버튼, 시간·주문 잔여 막대, 음수 점수 저장, 주문 카드 재료/조리법 안내를 연결했다. 주문 ID별 DOM 재사용 및 조리법 단일 펼침도 후부키 확인 대상이다.
 
 진입: `http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_1_sashimi&quality=low`
 원본: https://www.youtube.com/watch?v=dAiy0nFOZM8&t=14s
