@@ -1,0 +1,4 @@
+`Story32CastleAssetLoader` exposes an options constructor (`url`, `onLoaded`, `onError`), readonly container `root`, one-shot `load()`, `getLoadState()`, `getLoadError()`, and idempotent `dispose()`.
+One-time visual hook: attach `loader.root`, call `load()`, then use `onLoaded(assetRoot)` to hide only the visual's own decorative fallback meshes; keep gameplay floors, bridges, portals, and stations unchanged.
+The loader selects only `S32_CastleLibraryBackdrop`, preserves its authored transforms, disposes unused scene resources while retaining selected-subtree resources, and releases late loads after disposal. The future GLB and rendered result were not inspected.
+Changed files: `src/visual/levels/Story32CastleAssetLoader.ts` and this report. Implementation complete / verification pending; no QA commands were run.
