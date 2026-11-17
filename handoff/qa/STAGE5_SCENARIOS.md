@@ -355,7 +355,7 @@ DLC 코스는 선택 옵션에 표시되고, 전환 시 DLC 후보·시간·용�
   2. `mountSummary`에서 Base34 12/9/0, DLC 5/6, DLC 재료 31/155/155/0/31/[]를 확인한다.
   3. `dlcAnchors`에서 4/11/0/[]를 확인하고 앵커 이름 11개를 기록한다.
   4. 네트워크에서 dlc-ingredients.glb가 200으로 로드됐는지, source가 공개 사본인지 번들 경로인지 기록한다.
-  5. dev 서버에서만 `sceneView.dlcIngredientLibrary.roots.delete('<root>')` 후 `getDlcIngredientMountSummary()`를 다시 호출해 `rootsLoaded`가 1 감소, `rootsFallback`이 1 증가, `fallbackRootNames`에 해당 이름이 추가되는지 확인한다.
+  5. 격리 검수용 결손 라이브러리를 준비해 지정 루트를 attach 전에 제거하고, 해당 라이브러리를 뷰에 연결한다. 이미 연결된 인스턴스를 변경했다면 다시 attach한 뒤 getDlcIngredientMountSummary()를 수집한다. 정상 attach 시점 값과 비교해 rootsLoaded 감소, rootsFallback 증가, fallbackRootNames를 기록한다. getAvailability()의 실시간 루트 상태는 별도 필드로 수집하며 attach 시점 캐시와 동일한 조회라고 가정하지 않는다.
   6. 상자에 누락 ID를 넣고 하나 배치해 `liveProceduralDlcEntities`가 1 이상이 되는지 확인한다. 확인 후 새로고침으로 복원한다.
   7. 가능하면 Base34 라이브러리에서도 동일한 음성 대조를 수행해 `proceduralFallbackCount`가 실제로 증가하는지 확인한다.
 - 기대:
@@ -460,3 +460,52 @@ URL/포트:
 - T08 후보의 공식 로딩 경로와 W12 9개 소품의 최종 목록.
 - R40 `dlcRows`/`appliedPackIds`의 실제 값.
 - QA suite가 `runFubukiFullQaSuite()`를 호출하는 공식 경로(패널 버튼 외 API).
+
+## 5. 후부키 ff997f4 1차 결과 수신 (2026-11-17)
+
+### 5.1 수신 개요
+
+- 기준 코드: `ff997f4d9832d858f89f45a158f88e724434a77a`
+- 시나리오 문서 blob: `591721e9be2369ff161d30c1d184a4c7e83bc0dc`
+- 종합 **FAIL**. 후속 풀무·용기·FX 변경은 이번 검수 범위 밖.
+- 후부키 실행/정적 관찰 결과이며 Astra의 재검수 결과가 아님.
+
+### 5.2 수신 결과 구분
+
+| 구분 | 결과 | 의미 |
+|---|---|---|
+| 종합 | **FAIL** | 실행/정적 관찰에서 FAIL |
+| 타입 | **TS2345 두 건** | Kitchen34InteractiveScene.ts의 기본 장비 조회·앵커 Map/Object3D 타입 불일치 |
+| G1 계약 잠금 | **불일치** | contracts/runtime-contract.ts 기대 `2f489c5f…` vs LF 실제 `311afd93…` vs Windows `a01302a7…` |
+| 핵심60/60 | **부분PASS** | Story16 8 + kitchen-spec 52 = 60/60, 2파일 PASS |
+| 전체 회귀 | **LF81/86, Windows78/86** | LF 아카이브 81/86(pilot 환경 매니페스트 5건), Windows 78/86(clip-events 줄바꿈 8건) |
+| Story16 인계 | **PASS** | LF 아카이브에서 PASS, Windows 고정 입력 3개 차이는 LF에서 해소 |
+
+### 5.3 PASS/FAIL로 추정하지 않는 항목
+
+- 브라우저·이미지·실제 접촉, 지연된 룰 응답 중 Enter, 5회 재진입 메모리 추세, 정적 웹 번들 재빌드는 실행 전이므로 판정하지 않는다.
+- 실행·관찰된 항목은 위 수신 결과대로 기록한다. 브라우저 부분 및 개별 결과가 없는 항목은 NOT_RUN을 유지하며 추정하지 않는다.
+- 기존 `ff997f4` 결과와 추가 `0fc3deb` 결과를 구분. 본 FAIL을 후속 후보 검증으로 소급 삭제하지 않는다.
+
+### 5.4 S5-13 음성대조 5단계 절차 교정 (과거 절차 수정)
+
+| 기존 절차 | 교정 절차 |
+|---|---|
+| attach → 원본 루트 삭제 → 요약 재조회 → 증가 기대 | 결손 fixture 준비/재attach → mountSummary 읽기 → getAvailability 실시간 조회값과 구분 기록 |
+| attach 시점 캐시 반환 getDlcIngredientMountSummary에 대해 attach 후 루트 삭제 + 요약 재조회만으로 증가를 기대하지 않는다. | 결손 fixture를 attach 전에 준비하거나 재attach한 뒤 mountSummary를 읽고, getAvailability의 실시간 조회값과 구분해 기록한다. |
+
+### 5.5 S5-12 R40 이진 버전 구분
+
+- 공개 사본: `11/29/0`, blob `eb4f918b357caaf0f47b1d0ac128cd1c35531ce0` (ff997f4 고정)
+- 인계 사본: `9/31`, blob `b586350ccdcabed7a566497becfdf77cc9257be9`
+- 현행 H255 작업폴더 사본의 일치와 구분한다. 실제 R40 JSON은 수정/복사/검사하지 않는다.
+
+### 5.6 texture 해제 부재
+
+- 후부키의 정적 관찰일 뿐 누수 확정이 아님.
+- T08 해시만 일치, 정식 반입·접촉 미실행. W21은 참고시안 유지.
+
+### 5.7 재검증 요청 틀
+
+- Astra가 타입·G1·전체 회귀 수정 후보를 `f009c9e`로 고정했다. 상세 요청은 `STAGE5_RECHECK_f009c9e.md`를 따른다. R40 동기화는 별도 자료 작업으로 이 후보에 포함하지 않았다.
+- 원장/해시 수정 또는 FAIL 삭제 없이 수정 후보에서 다시 판정할 수 있도록 기록한다.

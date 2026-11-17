@@ -1,8 +1,12 @@
 # 후부키 팀 검수 요청 — Stage 4 잔여 + Stage 5
 
-상태: 후부키 1차 보고 수신 — **`ff997f4` 종합 FAIL**. 핵심 60/60 부분 PASS, 타입 오류 2건·G1 runtime 계약 잠금 불일치·전체 LF 회귀 81/86(바이트 불일치 5건) FAIL. Story16 인계는 LF 아카이브에서 PASS. 브라우저·실제 T08 접촉은 NOT_RUN이다. Astra와 구현 워커는 검증을 재실행하지 않는다. 타입/EOL은 Gemini, 계약 잠금 복원은 Opus, 절차/기록은 OMH에 배정했으며 수정 후보 커밋은 완료 후 고정한다.
+상태: 후부키 1차 보고 수신 — **`ff997f4` 종합 FAIL**. 핵심 60/60 부분 PASS, 타입 오류 2건·G1 runtime 계약 잠금 불일치·전체 LF 회귀 81/86(바이트 불일치 5건) FAIL. Story16 인계는 LF 아카이브에서 PASS. 브라우저·실제 T08 접촉은 NOT_RUN이다. 이후 Gemini 타입/EOL 수정, Opus 승인 바이트 식별·R40 사본 정리, OMH 절차 문서 교정을 완료했다. 아래 후보는 구현 완료 / 재검증 대기이며 Astra와 구현 워커는 검증을 재실행하지 않았다.
 
 검수 원문: https://drive.google.com/file/d/19nH1pEjmLQLw2AfgqKzTd_5o72fxR8Sk/view?usp=drivesdk · 수신 기록: `handoff/receipts/FUBUKI_STAGE5_FAIL_ff997f4_2026-11-17.md`.
+
+**수정 후보 확정: `f009c9e`.** 타입·G1·바이트 보존 수정은 main 반영 완료 / 재검증 대기다. 우선 요청 범위는 `handoff/qa/STAGE5_RECHECK_f009c9e.md`를 따른다. R40 자료 정리는 별도 커밋 `8642589`에 반영했으며 f009c9e에 포함되지 않는다. 타입·G1은 f009c9e, R40 사본 비교는 8642589로 결과를 구분한다. 원래 ff997f4 FAIL을 유지한다.
+
+[Google Drive 재검수 요청 MD](https://drive.google.com/file/d/1zq-3psPaRyIidj_SgAGyJXCJ_K8eLvNZ/view?usp=drivesdk)
 
 전달 경로: 사용자가 GPT DOTS AI의 후부키에게 직접 전달한다. 현재 Astra에는 해당 세션의 직접 명령 통로가 연결되어 있지 않다.
 
