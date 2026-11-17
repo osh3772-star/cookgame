@@ -1,0 +1,147 @@
+/** Round flow for campaign maps hosted by the common kitchen engine. No browser clock. */
+export type KitchenCampaignRoundPhase = 'READY' | 'PLAYING' | 'ENDED';
+
+export interface KitchenCampaignRoundConfig {
+  readonly levelId: string;
+  readonly title: string;
+  readonly durationSeconds: number;
+  readonly timingSource: 'development' | 'measured';
+}
+
+export interface KitchenCampaignRoundSnapshot {
+  readonly levelId: string;
+  readonly title: string;
+  readonly phase: KitchenCampaignRoundPhase;
+  readonly durationSeconds: number;
+  readonly remainingSeconds: number;
+  readonly formattedTime: string;
+  readonly timingSource: KitchenCampaignRoundConfig['timingSource'];
+  readonly score: number;
+  readonly deliveredCount: number;
+  readonly expiredOrderCount: number;
+  readonly isTestScore: boolean;
+  readonly roundEndSequence: number;
+}
+
+/** Read-only structural port; the visual bridge keeps its own independent event cursor. */
+export interface KitchenRoundSimulationSource {
+  getSnapshot(): {
+    readonly scoreTotal: number;
+    readonly eventsCount: number;
+    readonly isRetailExactMatch: boolean;
+  };
+  getEventsSince(fromIndex?: number): readonly { readonly type: string }[];
+}
+
+// Original Story 1-5 duration is not established by the available mid-round footage.
+// This is an authored playable limit, never an original-game timing or unlock threshold.
+export const STORY15_DURATION_SECONDS_DEV = 180;
+
+export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
+  if (courseId !== 'course_story_1_5_pasta') return null;
+  return new KitchenCampaignRound({
+    levelId: 'story-1-5',
+    title: '스토리 1-5 · 곤돌라 파스타',
+    durationSeconds: STORY15_DURATION_SECONDS_DEV,
+    timingSource: 'development'
+  });
+}
+
+export class KitchenCampaignRound {
+  private readonly config: KitchenCampaignRoundConfig;
+  private phase: KitchenCampaignRoundPhase = 'READY';
+  private remainingSeconds: number;
+  private score = 0;
+  private deliveredCount = 0;
+  private expiredOrderCount = 0;
+  private isTestScore = true;
+  private roundEndSequence = 0;
+  private eventCursor = 0;
+  private finalStatsCaptured = false;
+
+  constructor(config: KitchenCampaignRoundConfig) {
+    if (!config.levelId || !config.title ||
+        !Number.isFinite(config.durationSeconds) || config.durationSeconds <= 0) {
+      throw new Error('A campaign round needs a level id, title and positive finite duration.');
+    }
+    this.config = { ...config };
+    this.remainingSeconds = config.durationSeconds;
+  }
+
+  public start(): boolean {
+    if (this.phase !== 'READY') return false;
+    this.phase = 'PLAYING';
+    return true;
+  }
+
+  /**
+   * Return only the playable part of this frame. The caller gives that SAME dt to movement,
+   * moving platforms and kitchen simulation, then captures their final statistics.
+   * READY/ENDED return zero; a paused host simply does not advance this object.
+   */
+  public advance(dtSeconds: number): number {
+    if (this.phase !== 'PLAYING' || !Number.isFinite(dtSeconds) || dtSeconds <= 0) return 0;
+    const playableSeconds = Math.min(dtSeconds, this.remainingSeconds);
+    this.remainingSeconds = Math.max(0, this.remainingSeconds - playableSeconds);
+    if (this.remainingSeconds === 0) {
+      this.phase = 'ENDED';
+      this.roundEndSequence += 1;
+    }
+    return playableSeconds;
+  }
+
+  /** Capture after the allowed simulation slice, including once on the frame that ends it. */
+  public captureSimulation(source: KitchenRoundSimulationSource): void {
+    if (this.finalStatsCaptured) return;
+    const sim = source.getSnapshot();
+    const eventCount = Math.max(0, Math.floor(sim.eventsCount));
+    // A newly selected/restarted course owns a fresh simulation. Normally reset() is called
+    // alongside it; this also avoids an out-of-range cursor if an external reset occurs.
+    if (eventCount < this.eventCursor) {
+      this.eventCursor = 0;
+      this.deliveredCount = 0;
+      this.expiredOrderCount = 0;
+    }
+    const events = source.getEventsSince(this.eventCursor);
+    const newEventCount = Math.min(events.length, Math.max(0, eventCount - this.eventCursor));
+    for (let i = 0; i < newEventCount; i += 1) {
+      if (events[i].type === 'OrderServed') this.deliveredCount += 1;
+      else if (events[i].type === 'OrderTimedOut') this.expiredOrderCount += 1;
+    }
+    this.eventCursor = eventCount;
+    this.score = Number.isFinite(sim.scoreTotal) ? sim.scoreTotal : 0;
+    this.isTestScore = !sim.isRetailExactMatch;
+    if (this.phase === 'ENDED') this.finalStatsCaptured = true;
+  }
+
+  /** The host must also reset the actual kitchen, chef hands, spawns and input state. */
+  public reset(): void {
+    this.phase = 'READY';
+    this.remainingSeconds = this.config.durationSeconds;
+    this.score = 0;
+    this.deliveredCount = 0;
+    this.expiredOrderCount = 0;
+    this.isTestScore = true;
+    this.eventCursor = 0;
+    this.finalStatsCaptured = false;
+    // Sequence remains monotonic so the host can save/show each round end exactly once.
+  }
+
+  public getSnapshot(): KitchenCampaignRoundSnapshot {
+    const wholeSeconds = Math.ceil(this.remainingSeconds);
+    return {
+      levelId: this.config.levelId,
+      title: this.config.title,
+      phase: this.phase,
+      durationSeconds: this.config.durationSeconds,
+      remainingSeconds: this.remainingSeconds,
+      formattedTime: `${String(Math.floor(wholeSeconds / 60)).padStart(2, '0')}:${String(wholeSeconds % 60).padStart(2, '0')}`,
+      timingSource: this.config.timingSource,
+      score: this.score,
+      deliveredCount: this.deliveredCount,
+      expiredOrderCount: this.expiredOrderCount,
+      isTestScore: this.isTestScore,
+      roundEndSequence: this.roundEndSequence
+    };
+  }
+}
