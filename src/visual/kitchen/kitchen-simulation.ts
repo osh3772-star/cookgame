@@ -37,7 +37,13 @@ import {
   type VesselKind
 } from './kitchen-core';
 
-export type EntityOwnerType = 'WORLD' | 'ACTOR_HAND' | 'STATION_SLOT' | 'CONTAINER_CONTENT' | 'CONSUMED';
+export type EntityOwnerType =
+  | 'WORLD'
+  | 'ACTOR_HAND'
+  | 'STATION_SLOT'
+  | 'CONTAINER_CONTENT'
+  | 'CONSUMED'
+  | 'HAZARD_RECOVERY';
 
 export interface IngredientRuntimeEntity {
   entityId: string;
@@ -156,6 +162,8 @@ export interface KitchenDomainEvent {
     | 'IngredientPickedUpFromFloor'
     | 'IngredientLandedOnStation'
     | 'IngredientLost'
+    | 'VesselLost'
+    | 'HazardVesselRecovered'
     | 'CommandRejected';
   readonly actorId: string | null;
   readonly entityId: string | null;
@@ -204,11 +212,56 @@ export interface KitchenSimulationPolicyConfig {
   readonly confirmedBaseScores?: Readonly<Record<string, number>>;
   readonly allowDlcCandidateIds?: readonly string[];
   readonly requiresWashOnReturn?: boolean;
+  /** DEV-only fallback in simulation ticks; reference-strict loss requires this explicitly. */
+  readonly hazardRecoveryDelayTicks?: number;
   /**
    * Max raw items per container kind. Unset kinds stay unlimited. The development default caps
    * `blender_pitcher` at 4 (Ch. 10.2 minimum for 4-ingredient smoothies); the retail cap is unmeasured.
    */
   readonly containerCapacity?: Readonly<Partial<Record<ContainerKind, number | null>>>;
+}
+
+export const KITCHEN_HAZARD_RECOVERY_DELAY_TICKS_DEV = 4;
+
+export interface ExpectedHeldEntity {
+  readonly entityId?: string;
+  readonly revision?: number;
+}
+
+export type ActorHeldEntityLossOutcome =
+  | Readonly<{ ok: true; kind: 'empty_hand'; actorId: string }>
+  | Readonly<{
+      ok: true;
+      kind: 'ingredient_lost';
+      entityId: string;
+      revision: number;
+      hazard: 'abyss' | 'water';
+    }>
+  | Readonly<{
+      ok: true;
+      kind: 'vessel_recovery_queued';
+      entityId: string;
+      ticketId: string;
+      revision: number;
+      dueTick: number;
+      originalStationId: string;
+      hazard: 'abyss' | 'water';
+    }>
+  | Readonly<{ ok: false; reason: string }>;
+
+export interface PendingHazardVesselRecovery {
+  readonly ticketId: string;
+  readonly containerId: string;
+  readonly kind: ContainerKind;
+  readonly originalStationId: string;
+  readonly hazard: 'abyss' | 'water';
+  readonly queuedAtTick: number;
+  readonly dueTick: number;
+  readonly ready: boolean;
+}
+
+interface HazardVesselRecoveryTicket extends Omit<PendingHazardVesselRecovery, 'ready'> {
+  readonly vessel: ContainerRuntimeEntity;
 }
 
 const SUPPORTED_OP_BY_STATION: Readonly<Partial<Record<StationKind, readonly Operation[]>>> = {
@@ -270,7 +323,9 @@ export class KitchenSimulation {
   private readonly stationSlots = new Map<string, string | null>();
   private readonly actorHands = new Map<string, string | null>();
   private readonly stationCrates = new Map<string, string>();
-  private readonly pendingRespawnContainerIds = new Set<string>();
+  private readonly containerSpawnStations = new Map<string, string>();
+  private readonly pendingHazardRecoveryContainerIds = new Set<string>();
+  private hazardVesselRecoveryTickets: HazardVesselRecoveryTicket[] = [];
   private readonly dispensers = new Map<string, DispenserRuntimeState>();
   private readonly dispenserReceipts = new Map<string, DispenserApplyOutcome>();
   /** Heat-work rate per station (default 1). Bellows boost and fuel pause use this; see KitchenHeatSource. */
@@ -286,6 +341,7 @@ export class KitchenSimulation {
 
   private tickCount = 0;
   private seqCounter = 0;
+  private hazardRecoverySeq = 0;
   private acceptingServes = true;
   private initialServingDishCount = 0;
   private readonly resolvedPrepTicks: number;
@@ -297,6 +353,8 @@ export class KitchenSimulation {
   private readonly ruinFactor: number;
   private readonly requiresWashOnReturn: boolean;
   private readonly containerCapacity: Readonly<Partial<Record<ContainerKind, number | null>>>;
+  private readonly hazardRecoveryDelayTicks: number | null;
+  private readonly hasExplicitHazardRecoveryDelay: boolean;
 
   constructor(config: KitchenSimulationPolicyConfig) {
     this.profile = config.profile;
@@ -353,6 +411,16 @@ export class KitchenSimulation {
     this.warningFactor = config.overcookWarningMultiplierNum ?? 1.3;
     this.ruinFactor = config.overcookRuinMultiplierNum ?? 1.8;
     this.requiresWashOnReturn = config.requiresWashOnReturn ?? true;
+    if (
+      config.hazardRecoveryDelayTicks !== undefined &&
+      (!Number.isFinite(config.hazardRecoveryDelayTicks) || config.hazardRecoveryDelayTicks < 0)
+    ) {
+      throw new DomainError('INVALID_HAZARD_RECOVERY_DELAY_TICKS');
+    }
+    this.hasExplicitHazardRecoveryDelay = config.hazardRecoveryDelayTicks !== undefined;
+    this.hazardRecoveryDelayTicks =
+      config.hazardRecoveryDelayTicks ??
+      (config.profile === 'development-playable' ? KITCHEN_HAZARD_RECOVERY_DELAY_TICKS_DEV : null);
     this.containerCapacity = {
       ...(config.profile === 'development-playable' ? DEVELOPMENT_CONTAINER_CAPACITY : {}),
       ...(config.containerCapacity ?? {})
@@ -432,6 +500,7 @@ export class KitchenSimulation {
     };
     this.containers.set(containerId, entity);
     this.stationSlots.set(stationId, containerId);
+    this.containerSpawnStations.set(containerId, stationId);
     if (isServing) this.initialServingDishCount += 1;
     return entity;
   }
@@ -712,6 +781,20 @@ export class KitchenSimulation {
     ing.revision += 1;
   }
 
+  private reassignContainedIngredientOwnership(fromContainerId: string, toOwnerId: string): void {
+    for (const ingredientEntity of this.ingredients.values()) {
+      if (
+        ingredientEntity.ownerId === fromContainerId &&
+        (ingredientEntity.ownerType === 'CONSUMED' ||
+          ingredientEntity.ownerType === 'CONTAINER_CONTENT')
+      ) {
+        ingredientEntity.ownerType = 'CONSUMED';
+        ingredientEntity.ownerId = toOwnerId;
+        ingredientEntity.revision += 1;
+      }
+    }
+  }
+
   public insertHeldIngredientIntoContainer(
     actorId: string,
     containerStationId: string,
@@ -952,6 +1035,191 @@ export class KitchenSimulation {
     };
   }
 
+  private rejectHeldEntityLoss(
+    actorId: string,
+    entityId: string | null,
+    reason: string
+  ): ActorHeldEntityLossOutcome {
+    this.emitEvent('CommandRejected', actorId, entityId, reason);
+    return { ok: false, reason };
+  }
+
+  private hasConflictingEntityOwnership(entityId: string, actorId: string): boolean {
+    for (const [otherActorId, heldId] of this.actorHands.entries()) {
+      if (otherActorId !== actorId && heldId === entityId) return true;
+    }
+    for (const slotEntityId of this.stationSlots.values()) {
+      if (slotEntityId === entityId) return true;
+    }
+    return false;
+  }
+
+  private queueHazardVesselRecovery(
+    vessel: ContainerRuntimeEntity,
+    actorId: string | null,
+    hazard: 'abyss' | 'water',
+    source: 'actor_hand' | 'station_slot'
+  ): PendingHazardVesselRecovery | null {
+    if (this.pendingHazardRecoveryContainerIds.has(vessel.containerId)) return null;
+    const originalStationId = this.containerSpawnStations.get(vessel.containerId);
+    if (!originalStationId || this.hazardRecoveryDelayTicks === null) return null;
+
+    const ticketId = `hazard_recovery_${++this.hazardRecoverySeq}`;
+    const dueTick = this.tickCount + this.hazardRecoveryDelayTicks;
+    for (const ingredientEntity of this.ingredients.values()) {
+      if (
+        ingredientEntity.ownerId === vessel.containerId &&
+        (ingredientEntity.ownerType === 'CONSUMED' ||
+          ingredientEntity.ownerType === 'CONTAINER_CONTENT')
+      ) {
+        ingredientEntity.ownerType = 'CONSUMED';
+        ingredientEntity.ownerId = `lost:${hazard}`;
+        ingredientEntity.revision += 1;
+        this.emitEvent('IngredientLost', actorId, ingredientEntity.entityId, {
+          ingredientId: ingredientEntity.ingredientId,
+          reason: hazard,
+          source: 'lost_in_vessel',
+          containerId: vessel.containerId,
+          revision: ingredientEntity.revision
+        });
+      }
+    }
+    vessel.rawItems = [];
+    vessel.completedFood = null;
+    vessel.activeBatch = null;
+    vessel.ruined = false;
+    vessel.cleanState = 'RETURN_PENDING';
+    vessel.washProgressTicks = 0;
+    vessel.ownerType = 'HAZARD_RECOVERY';
+    vessel.ownerId = ticketId;
+    vessel.revision += 1;
+
+    const ticket: HazardVesselRecoveryTicket = {
+      ticketId,
+      containerId: vessel.containerId,
+      kind: vessel.kind,
+      originalStationId,
+      hazard,
+      queuedAtTick: this.tickCount,
+      dueTick,
+      vessel
+    };
+    this.hazardVesselRecoveryTickets.push(ticket);
+    this.pendingHazardRecoveryContainerIds.add(vessel.containerId);
+    this.emitEvent('VesselLost', actorId, vessel.containerId, {
+      hazard,
+      source,
+      ticketId,
+      originalStationId,
+      dueTick,
+      revision: vessel.revision
+    });
+    return {
+      ticketId,
+      containerId: vessel.containerId,
+      kind: vessel.kind,
+      originalStationId,
+      hazard,
+      queuedAtTick: this.tickCount,
+      dueTick,
+      ready: false
+    };
+  }
+
+  /**
+   * Called after consuming a chef's fall-start event. It removes only the currently owned entity;
+   * the host should pass the observed ID/revision to reject stale fall callbacks.
+   */
+  public loseActorHeldEntity(
+    actorId: string,
+    hazard: 'abyss' | 'water',
+    expected?: ExpectedHeldEntity
+  ): ActorHeldEntityLossOutcome {
+    if (!this.actorHands.has(actorId)) {
+      return this.rejectHeldEntityLoss(actorId, null, 'UNKNOWN_ACTOR');
+    }
+    if (hazard !== 'abyss' && hazard !== 'water') {
+      return this.rejectHeldEntityLoss(actorId, this.actorHands.get(actorId) ?? null, 'INVALID_HAZARD');
+    }
+
+    const heldId = this.actorHands.get(actorId) ?? null;
+    if (!heldId) return { ok: true, kind: 'empty_hand', actorId };
+    if (expected?.entityId !== undefined && expected.entityId !== heldId) {
+      return this.rejectHeldEntityLoss(actorId, heldId, 'STALE_HELD_ENTITY');
+    }
+
+    const ingredientEntity = this.ingredients.get(heldId);
+    const vessel = this.containers.get(heldId);
+    if (ingredientEntity && vessel) {
+      return this.rejectHeldEntityLoss(actorId, heldId, 'INCONSISTENT_ENTITY_OWNERSHIP');
+    }
+    const entity = ingredientEntity ?? vessel;
+    if (!entity) return this.rejectHeldEntityLoss(actorId, heldId, 'UNKNOWN_HELD_ENTITY');
+    if (
+      entity.ownerType !== 'ACTOR_HAND' ||
+      entity.ownerId !== actorId ||
+      this.hasConflictingEntityOwnership(heldId, actorId)
+    ) {
+      return this.rejectHeldEntityLoss(actorId, heldId, 'INCONSISTENT_ENTITY_OWNERSHIP');
+    }
+    if (expected?.revision !== undefined && entity.revision !== expected.revision) {
+      return this.rejectHeldEntityLoss(actorId, heldId, 'STALE_ENTITY_REVISION');
+    }
+
+    if (ingredientEntity) {
+      if (NON_FOOD_ID_SET.has(ingredientEntity.ingredientId)) {
+        return this.rejectHeldEntityLoss(actorId, heldId, 'NON_FOOD_NOT_INGREDIENT');
+      }
+      this.actorHands.set(actorId, null);
+      ingredientEntity.ownerType = 'CONSUMED';
+      ingredientEntity.ownerId = `lost:${hazard}`;
+      ingredientEntity.revision += 1;
+      this.emitEvent('IngredientLost', actorId, ingredientEntity.entityId, {
+        ingredientId: ingredientEntity.ingredientId,
+        reason: hazard,
+        source: 'actor_hand',
+        revision: ingredientEntity.revision
+      });
+      return {
+        ok: true,
+        kind: 'ingredient_lost',
+        entityId: ingredientEntity.entityId,
+        revision: ingredientEntity.revision,
+        hazard
+      };
+    }
+
+    if (!vessel || !vessel.reusable) {
+      return this.rejectHeldEntityLoss(actorId, heldId, 'NON_REUSABLE_VESSEL');
+    }
+    if (this.profile === 'reference-strict' && !this.hasExplicitHazardRecoveryDelay) {
+      return this.rejectHeldEntityLoss(actorId, heldId, 'STRICT_UNMEASURED:hazardRecoveryDelayTicks');
+    }
+    if (this.pendingHazardRecoveryContainerIds.has(vessel.containerId)) {
+      return this.rejectHeldEntityLoss(actorId, heldId, 'VESSEL_RECOVERY_ALREADY_PENDING');
+    }
+    if (!this.containerSpawnStations.has(vessel.containerId)) {
+      return this.rejectHeldEntityLoss(actorId, heldId, 'MISSING_ORIGINAL_SPAWN_STATION');
+    }
+
+    this.actorHands.set(actorId, null);
+    const ticket = this.queueHazardVesselRecovery(vessel, actorId, hazard, 'actor_hand');
+    if (!ticket) {
+      this.actorHands.set(actorId, heldId);
+      return this.rejectHeldEntityLoss(actorId, heldId, 'HAZARD_RECOVERY_UNAVAILABLE');
+    }
+    return {
+      ok: true,
+      kind: 'vessel_recovery_queued',
+      entityId: vessel.containerId,
+      ticketId: ticket.ticketId,
+      revision: vessel.revision,
+      dueTick: ticket.dueTick,
+      originalStationId: ticket.originalStationId,
+      hazard
+    };
+  }
+
   /**
    * Transfers cooked/mixed content from a cooking container ONTO a serving vessel held by `actorId`,
    * OR transfers held container contents INTO a stationary serving plate, preserving container IDs (Ch. 11.1).
@@ -984,6 +1252,7 @@ export class KitchenSimulation {
     dst.cleanState = 'CLEAN_WITH_FOOD';
     dst.revision += 1;
 
+    this.reassignContainedIngredientOwnership(src.containerId, dst.containerId);
     src.rawItems = [];
     src.completedFood = null;
     src.activeBatch = null;
@@ -1032,6 +1301,7 @@ export class KitchenSimulation {
       }
     };
     dst.revision += 1;
+    this.reassignContainedIngredientOwnership(src.containerId, dst.containerId);
     src.rawItems = [];
     src.completedFood = null;
     src.activeBatch = null;
@@ -1054,6 +1324,7 @@ export class KitchenSimulation {
     const container = this.containers.get(heldId);
     if (container) {
       // Reusable container remains in chef's hands cleanly emptied (Ch. 13.8)
+      this.reassignContainedIngredientOwnership(container.containerId, 'trash');
       container.rawItems = [];
       container.completedFood = null;
       container.activeBatch = null;
@@ -1287,6 +1558,7 @@ export class KitchenSimulation {
 
       heldContainer.ownerType = 'CONSUMED';
       heldContainer.ownerId = 'return_queue';
+      this.reassignContainedIngredientOwnership(heldContainer.containerId, 'served');
       heldContainer.rawItems = [];
       heldContainer.completedFood = null;
       heldContainer.cleanState = 'IN_SERVICE';
@@ -1299,12 +1571,129 @@ export class KitchenSimulation {
     return res.outcome;
   }
 
-  public reportVesselDropped(containerId: string): boolean {
-    if (this.pendingRespawnContainerIds.has(containerId)) {
-      return false; // Idempotent recovery: max 1 ticket per dropped vessel (K069/K070)
+  private isHazardRecoveryStationCompatible(
+    vessel: ContainerRuntimeEntity,
+    stationKind: StationKind
+  ): boolean {
+    if (vessel.servingVessel) {
+      return (
+        stationKind === 'counter' ||
+        stationKind === 'serving_station' ||
+        stationKind === 'return_station'
+      );
     }
-    this.pendingRespawnContainerIds.add(containerId);
+    if (stationKind === 'counter') return true;
+    const supportedOps = SUPPORTED_OP_BY_STATION[stationKind];
+    return Boolean(
+      supportedOps?.some((operation) => SUPPORTED_CONTAINER_BY_OP[operation].includes(vessel.kind))
+    );
+  }
+
+  /**
+   * Legacy drop notification. An unqualified drop is treated as abyss; new callers should use
+   * loseActorHeldEntity with an expected ID/revision to reject stale callbacks.
+   */
+  public reportVesselDropped(containerId: string): boolean {
+    if (this.pendingHazardRecoveryContainerIds.has(containerId)) return false;
+    const vessel = this.containers.get(containerId);
+    if (!vessel || !vessel.reusable) return false;
+    if (this.profile === 'reference-strict' && !this.hasExplicitHazardRecoveryDelay) {
+      this.emitEvent('CommandRejected', null, containerId, 'STRICT_UNMEASURED:hazardRecoveryDelayTicks');
+      return false;
+    }
+    if (!this.containerSpawnStations.has(containerId) || this.hazardRecoveryDelayTicks === null) {
+      return false;
+    }
+
+    if (vessel.ownerType === 'ACTOR_HAND' && vessel.ownerId) {
+      const outcome = this.loseActorHeldEntity(vessel.ownerId, 'abyss', {
+        entityId: containerId,
+        revision: vessel.revision
+      });
+      return outcome.ok && outcome.kind === 'vessel_recovery_queued';
+    }
+    if (
+      vessel.ownerType !== 'STATION_SLOT' ||
+      !vessel.ownerId ||
+      this.stationSlots.get(vessel.ownerId) !== containerId ||
+      [...this.actorHands.values()].includes(containerId)
+    ) {
+      return false;
+    }
+    for (const [stationId, slotEntityId] of this.stationSlots.entries()) {
+      if (stationId !== vessel.ownerId && slotEntityId === containerId) return false;
+    }
+
+    const stationId = vessel.ownerId;
+    this.stationSlots.set(stationId, null);
+    const ticket = this.queueHazardVesselRecovery(vessel, null, 'abyss', 'station_slot');
+    if (!ticket) {
+      this.stationSlots.set(stationId, containerId);
+      return false;
+    }
     return true;
+  }
+
+  private advanceHazardVesselRecoveries(): void {
+    if (this.hazardVesselRecoveryTickets.length === 0) return;
+    const remaining: HazardVesselRecoveryTicket[] = [];
+    for (const ticket of this.hazardVesselRecoveryTickets) {
+      if (this.tickCount < ticket.dueTick) {
+        remaining.push(ticket);
+        continue;
+      }
+
+      const vessel = this.containers.get(ticket.containerId);
+      if (
+        vessel !== ticket.vessel ||
+        vessel.ownerType !== 'HAZARD_RECOVERY' ||
+        vessel.ownerId !== ticket.ticketId
+      ) {
+        this.pendingHazardRecoveryContainerIds.delete(ticket.containerId);
+        continue;
+      }
+
+      const stationKind = this.stationKinds.get(ticket.originalStationId);
+      if (
+        !stationKind ||
+        !this.isHazardRecoveryStationCompatible(vessel, stationKind) ||
+        this.stationSlots.get(ticket.originalStationId) !== null
+      ) {
+        remaining.push(ticket);
+        continue;
+      }
+
+      vessel.ownerType = 'STATION_SLOT';
+      vessel.ownerId = ticket.originalStationId;
+      vessel.cleanState = 'CLEAN_EMPTY';
+      vessel.washProgressTicks = 0;
+      vessel.rawItems = [];
+      vessel.completedFood = null;
+      vessel.activeBatch = null;
+      vessel.ruined = false;
+      vessel.revision += 1;
+      this.stationSlots.set(ticket.originalStationId, vessel.containerId);
+      this.pendingHazardRecoveryContainerIds.delete(ticket.containerId);
+      this.emitEvent('HazardVesselRecovered', null, vessel.containerId, {
+        ticketId: ticket.ticketId,
+        stationId: ticket.originalStationId,
+        revision: vessel.revision
+      });
+    }
+    this.hazardVesselRecoveryTickets = remaining;
+  }
+
+  public getPendingHazardRecoverySnapshot(): readonly PendingHazardVesselRecovery[] {
+    return this.hazardVesselRecoveryTickets.map((ticket) => ({
+      ticketId: ticket.ticketId,
+      containerId: ticket.containerId,
+      kind: ticket.kind,
+      originalStationId: ticket.originalStationId,
+      hazard: ticket.hazard,
+      queuedAtTick: ticket.queuedAtTick,
+      dueTick: ticket.dueTick,
+      ready: this.tickCount >= ticket.dueTick
+    }));
   }
 
   public tick(deltaTicks: number): void {
@@ -1391,6 +1780,9 @@ export class KitchenSimulation {
       }
       this.returnTickets = remaining;
     }
+
+    // 4. Recover hazard-lost reusable vessels independently of successful-serving returns.
+    this.advanceHazardVesselRecoveries();
   }
 
   public getDishConservationReport(): {
