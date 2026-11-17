@@ -1,0 +1,37 @@
+{
+  "caseId": "K052",
+  "verifiedAt": "2026-11-17T14:39:28.9522377+09:00",
+  "environment": "Windows authoritative project; isolated PowerShell Temp script, vite-node",
+  "command": "node node_modules/vite-node/vite-node.mjs <WindowsTemp>/k052-edges-fubuki-1436.ts",
+  "sourceSha256": {
+    "simulation": "cbf68a38241a5d5d8607d6259d9fff33c5b584e4a33c26e5101a477dc15e7cc8",
+    "core": "3787cfbaa116c5ec9103c10cada18518c40e66fe3af8215c7986ba89ba8f84cd"
+  },
+  "exitCode": 0,
+  "stdout": "{\"threshold\":[\"processing\",\"complete\",\"complete\",\"warning\",\"ruined\"],\"nullWarning\":[\"processing\",\"complete\",\"complete\",\"ruined\",\"ruined\"],\"ruinedEventCount\":1,\"ruinedTransfer\":\"RUINED_CONTENT\",\"freshBatchTick0\":true,\"freshBatchCompletesAt4\":true}",
+  "testResult": {
+    "threshold": [
+      "processing",
+      "complete",
+      "complete",
+      "warning",
+      "ruined"
+    ],
+    "nullWarning": [
+      "processing",
+      "complete",
+      "complete",
+      "ruined",
+      "ruined"
+    ],
+    "ruinedEventCount": 1,
+    "ruinedTransfer": "RUINED_CONTENT",
+    "freshBatchTick0": true,
+    "freshBatchCompletesAt4": true
+  },
+  "limits": [
+    "Null warning with active ruin threshold exercised core advanceHeat only.",
+    "Thresholds are synthetic development-playable test inputs; this is not measured retail timing.",
+    "Browser/WebGL not exercised."
+  ]
+}
