@@ -41,3 +41,16 @@ Hermes의 앞선 시도 `ctx_37dd39d1d362`, `ctx_260142937b4f`는 agent_readines
 - Gemini FX 씬 연결: `task_f1ec8286d322` / `ctx_8eae233ac730`. 기존 세션 follow-up ready. Kitchen34InteractiveScene만 소유.
 - 공동 계약: syncBellowsVisual의 세 번째 workActive 인수. Hermes가 실제 상태를 넘기고 Gemini가 FX에 연결한다.
 - 후부키 W21 보고 및 Stage 5 검수 중 상태를 별도 수신 기록에 반영했다. 검수 기준 ff997f4 유지, 개별 통과 결과 미수신. T08은 후부키의 해시 일치 보고까지만 반영하며 정식 반입·접촉은 미검증이다.
+
+## 연속 입력 구현 마무리
+
+- Gemini FX 씬 연결 `ctx_8eae233ac730`: 완료 보고 수신, `34e49fb` main 반영. 검증 대기.
+- OMH 연속 입력 `ctx_fc52af9a899e`: 완료 보고 수신. 3개 코드 파일과 결과서 미커밋 상태. 보고서에 소지 조건 대체 및 유지 창 update만 기재되어 있어, 지속 pump 갱신·소지 조건·단발 호환을 배정 계약대로 마무리하는 후속 구현이 필요하다. Astra가 코드 검증으로 결함을 확정한 것은 아니다.
+- Claude Opus 후속: `task_41fc26d9e8b1` / `ctx_5f2f6612833c`, 기존 세션 follow-up ready. KeyboardInput·Kitchen34PlayController·Story16PlayableApp 및 필요 시 KitchenHeatSource의 소유권을 넘겼다. 작업서 `claude-bellows-held-completion.md`를 따른다. 완료 후 원 OMH 변경과 보완분을 함께 main 반영한다.
+
+## 이번 구현 묶음 종료
+
+- Claude Opus `ctx_5f2f6612833c` 완료 보고 수신. OMH 입력 연결을 이어받아 소지/그릴/held 조건, 이벤트 없는 refreshHold, 입력 세션 latch와 취소·모드 종료 처리를 보완했다. 실행 검증은 하지 않았다.
+- 코드 4파일과 최종 결과서를 `0fc3deb`로 main 푸시했다. 원 OMH 결과서는 중간 보고로 보관하며 최종 판정으로 사용하지 않는다.
+- 이번 배정 작업은 모두 완료 보고를 받았다. 추가 검수 요청 D5-01~D5-10을 `handoff/qa/STAGE5_DELTA_2026-11-17.md`에 작성했다. 기존 후부키 검수는 ff997f4 유지, 추가 검수는 0fc3deb 기준이다. 두 범위 모두 아직 통과 판정이 없다.
+- [Google Drive 추가 검수 MD](https://drive.google.com/file/d/14diUIfuejD0Q1aMy_i7E-ISJBUAzNBgv/view?usp=drivesdk) 업로드와 메타데이터 수신 확인 완료. 기존 작업지시·상세검수요청 Drive 파일도 같은 ID로 갱신했다. 후부키에게 직접 전송한 것은 아니며 사용자 전달용이다.
