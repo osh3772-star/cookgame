@@ -140,7 +140,6 @@ const fryerNorthEdge: readonly Story35LocalStationSpec[] = [
 
 const fryerSideEdges: readonly Story35LocalStationSpec[] = [
   blankCounter('fryer', 's35_fryer_west_counter_north', -2.8, -0.7, Math.PI / 2),
-  blankCounter('fryer', 's35_fryer_west_counter_middle', -2.8, 0, Math.PI / 2),
   localStation(
     'fryer',
     STORY35_STATION_IDS.fryer.fryerLeft,
@@ -153,7 +152,6 @@ const fryerSideEdges: readonly Story35LocalStationSpec[] = [
     { initialContainer: { containerId: 'fry_basket_1', kind: 'fry_basket' } }
   ),
   blankCounter('fryer', 's35_fryer_east_counter_north', 2.8, -0.7, -Math.PI / 2),
-  blankCounter('fryer', 's35_fryer_east_counter_middle', 2.8, 0, -Math.PI / 2),
   localStation(
     'fryer',
     STORY35_STATION_IDS.fryer.fryerRight,
@@ -167,17 +165,18 @@ const fryerSideEdges: readonly Story35LocalStationSpec[] = [
   )
 ];
 
+// Source frames 03/04 leave an open aisle between the two crates. Its three-cell
+// width is authored DEV geometry; the observed carried-plate crossing is real.
 const fryerSouthEdge: readonly Story35LocalStationSpec[] = [
   blankCounter('fryer', 's35_fryer_south_counter_1', -2.8, 1.4, Math.PI),
   blankCounter('fryer', 's35_fryer_south_counter_2', -2.1, 1.4, Math.PI),
-  blankCounter('fryer', 's35_fryer_south_counter_3', -1.4, 1.4, Math.PI),
   localStation(
     'fryer',
     STORY35_STATION_IDS.fryer.potatoCrate,
     '감자 상자',
     'ingredient_crate',
     'crate',
-    -0.7,
+    -1.4,
     1.4,
     Math.PI,
     { defaultCrateIngredientId: 'potato' }
@@ -188,25 +187,23 @@ const fryerSouthEdge: readonly Story35LocalStationSpec[] = [
     '닭고기 상자',
     'ingredient_crate',
     'crate',
-    0.7,
+    1.4,
     1.4,
     Math.PI,
     { defaultCrateIngredientId: 'chicken' }
   ),
-  blankCounter('fryer', 's35_fryer_south_counter_4', 1.4, 1.4, Math.PI),
   blankCounter('fryer', 's35_fryer_south_counter_5', 2.1, 1.4, Math.PI),
   blankCounter('fryer', 's35_fryer_south_counter_6', 2.8, 1.4, Math.PI)
 ];
 
+// Match the facing south aisle on the fryer raft. Do not fill the central three
+// cells with counters: they are the source-observed inter-raft walking passage.
 const prepNorthEdge: readonly Story35LocalStationSpec[] = [
   blankCounter('prep', 's35_prep_north_counter_1', -2.8, -1.4),
-  blankCounter('prep', 's35_prep_north_counter_2', -2.1, -1.4),
-  localStation('prep', STORY35_STATION_IDS.prep.boardLeft, '도마 1', 'chopping_board', 'chopping_board', -1.4, -1.4),
-  blankCounter('prep', 's35_prep_north_counter_3', -0.7, -1.4),
-  blankCounter('prep', 's35_prep_north_counter_4', 0, -1.4),
-  blankCounter('prep', 's35_prep_north_counter_5', 0.7, -1.4),
-  localStation('prep', STORY35_STATION_IDS.prep.boardRight, '도마 2', 'chopping_board', 'chopping_board', 1.4, -1.4),
-  blankCounter('prep', 's35_prep_north_counter_6', 2.1, -1.4),
+  localStation('prep', STORY35_STATION_IDS.prep.boardLeft, '도마 1', 'chopping_board', 'chopping_board', -2.1, -1.4),
+  blankCounter('prep', 's35_prep_north_counter_2', -1.4, -1.4),
+  blankCounter('prep', 's35_prep_north_counter_6', 1.4, -1.4),
+  localStation('prep', STORY35_STATION_IDS.prep.boardRight, '도마 2', 'chopping_board', 'chopping_board', 2.1, -1.4),
   blankCounter('prep', 's35_prep_north_counter_7', 2.8, -1.4)
 ];
 
@@ -219,11 +216,10 @@ const prepSideEdges: readonly Story35LocalStationSpec[] = [
     'counter',
     'counter',
     -2.8,
-    0,
+    0.7,
     Math.PI / 2,
     { initialContainer: { containerId: 'plate_1', kind: 'plate' } }
   ),
-  blankCounter('prep', 's35_prep_west_counter_south', -2.8, 0.7, Math.PI / 2),
   blankCounter('prep', 's35_prep_east_counter_north', 2.8, -0.7, -Math.PI / 2),
   localStation(
     'prep',
@@ -232,11 +228,10 @@ const prepSideEdges: readonly Story35LocalStationSpec[] = [
     'counter',
     'counter',
     2.8,
-    0,
+    0.7,
     -Math.PI / 2,
     { initialContainer: { containerId: 'plate_2', kind: 'plate' } }
-  ),
-  blankCounter('prep', 's35_prep_east_counter_south', 2.8, 0.7, -Math.PI / 2)
+  )
 ];
 
 const prepSouthEdge: readonly Story35LocalStationSpec[] = [

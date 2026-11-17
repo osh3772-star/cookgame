@@ -163,7 +163,7 @@ export const STORY35_SOURCE_METADATA = {
   creator: 'Voxel Voice',
   videoUrl: 'https://www.youtube.com/watch?v=1zjTtHgDhoA',
   sourcePackPath: 'artifacts/overcooked2_story_3-5/',
-  sourceStatus: 'initial-notes-and-native-PNG03-read; coordinator supplied frame07/frame10 observations; final README/manifest unavailable',
+  sourceStatus: 'final README/manifest and mechanism clarification available; coordinator viewed native frames03/04 for open walking aisles',
   loadingCard: { level: '3-5', decodedMediaSeconds: 1.484816 },
   countdownSamples: [
     { displayed: '03:58', decodedMediaSeconds: 7.791116 },
@@ -177,7 +177,9 @@ export const STORY35_SOURCE_METADATA = {
   motionObservations: [
     'Opening: fryer/serving raft left; prep/sink raft right.',
     'Frame 07: upright rafts exchange left/right positions; fryer/serving raft right, prep/sink raft left.',
-    'Frame 10: fryer/serving raft north of prep/sink raft.'
+    'Frame 10: fryer/serving raft north of prep/sink raft.',
+    'Frames 04/05: a chef carries the same plate through facing open centre aisles at the raft join.',
+    'Clarification frames13-16: fryer passes north of prep in both exchange directions; no raft rotation observed.'
   ],
   motionStatus: STORY35_RAFT_MOTION_STATUS
 } as const;
