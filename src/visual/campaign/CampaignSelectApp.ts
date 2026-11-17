@@ -22,6 +22,11 @@ interface CatalogGroupSpec {
   readonly openByDefault: boolean;
 }
 
+interface CampaignFocusSnapshot {
+  readonly navigationKey: string | null;
+  readonly index: number;
+}
+
 let nextCampaignRootId = 1;
 
 function resolveSafeBrowserStorage(): CampaignStorage | null {
@@ -563,6 +568,68 @@ export class CampaignSelectApp {
     readonly button: HTMLButtonElement;
     readonly handler: () => void;
   }> = [];
+  private readonly navigationKeydownHandler = (event: KeyboardEvent): void => {
+    if (
+      this.disposed ||
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.isComposing
+    ) {
+      return;
+    }
+
+    const target = event.target;
+    if (
+      !(target instanceof Element) ||
+      target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
+    ) {
+      return;
+    }
+
+    if (event.key === ' ' || event.code === 'Space') {
+      const active = this.container.ownerDocument.activeElement;
+      if (active instanceof HTMLAnchorElement) {
+        event.preventDefault();
+        if (!event.repeat) active.click();
+        return;
+      }
+    }
+
+    const forward =
+      event.key === 'ArrowRight' || event.key === 'ArrowDown';
+    const backward =
+      event.key === 'ArrowLeft' || event.key === 'ArrowUp';
+    const toFirst = event.key === 'Home';
+    const toLast = event.key === 'End';
+    if (!forward && !backward && !toFirst && !toLast) return;
+
+    const targets = this.getNavigationTargets();
+    if (targets.length === 0) return;
+    event.preventDefault();
+
+    if (toFirst) {
+      targets[0].focus();
+      return;
+    }
+    if (toLast) {
+      targets[targets.length - 1].focus();
+      return;
+    }
+
+    const activeIndex = targets.indexOf(
+      this.container.ownerDocument.activeElement as HTMLElement,
+    );
+    const direction = forward ? 1 : -1;
+    const nextIndex =
+      activeIndex < 0
+        ? direction > 0
+          ? 0
+          : targets.length - 1
+        : (activeIndex + direction + targets.length) % targets.length;
+    targets[nextIndex].focus();
+  };
 
   constructor(
     private readonly container: HTMLElement,
@@ -589,6 +656,7 @@ export class CampaignSelectApp {
     if (this.disposed) {
       return;
     }
+    const focusSnapshot = this.captureFocusSnapshot();
     this.cleanupMount();
 
     const scopeKey = `campaign-select-${nextCampaignRootId++}`;
@@ -604,7 +672,9 @@ export class CampaignSelectApp {
 
     this.container.appendChild(root);
     this.rootEl = root;
+    root.addEventListener('keydown', this.navigationKeydownHandler);
     this.setQuality(this.quality);
+    this.restoreFocusSnapshot(focusSnapshot);
   }
 
   /**
@@ -656,9 +726,72 @@ export class CampaignSelectApp {
     this.launchAnchors = [];
 
     if (this.rootEl) {
+      this.rootEl.removeEventListener('keydown', this.navigationKeydownHandler);
       this.rootEl.remove();
       this.rootEl = null;
     }
+  }
+
+  private getNavigationTargets(): HTMLElement[] {
+    const root = this.rootEl;
+    if (!root) return [];
+    return Array.from(root.querySelectorAll<HTMLElement>('a[href], button, summary')).filter(
+      (element) => {
+        if (
+          element.hasAttribute('disabled') ||
+          element.getAttribute('aria-disabled') === 'true' ||
+          element.hidden ||
+          element.closest('[hidden], [aria-hidden="true"]')
+        ) {
+          return false;
+        }
+
+        let ancestor = element.parentElement;
+        while (ancestor && ancestor !== root) {
+          if (
+            ancestor instanceof HTMLDetailsElement &&
+            !ancestor.open &&
+            !(element.tagName === 'SUMMARY' && element.parentElement === ancestor)
+          ) {
+            return false;
+          }
+          ancestor = ancestor.parentElement;
+        }
+
+        const style = this.container.ownerDocument.defaultView?.getComputedStyle(element);
+        return (
+          element.getClientRects().length > 0 &&
+          style?.display !== 'none' &&
+          style?.visibility !== 'hidden'
+        );
+      },
+    );
+  }
+
+  private captureFocusSnapshot(): CampaignFocusSnapshot | null {
+    const root = this.rootEl;
+    const active = this.container.ownerDocument.activeElement;
+    if (!root || !(active instanceof HTMLElement) || !root.contains(active)) return null;
+    const targets = this.getNavigationTargets();
+    const index = targets.indexOf(active);
+    if (index < 0) return null;
+    return {
+      navigationKey: active.dataset.campaignNavigationKey ?? null,
+      index,
+    };
+  }
+
+  private restoreFocusSnapshot(snapshot: CampaignFocusSnapshot | null): void {
+    if (!snapshot) return;
+    const targets = this.getNavigationTargets();
+    if (targets.length === 0) return;
+    const matchingTarget = snapshot.navigationKey
+      ? targets.find(
+          (target) => target.dataset.campaignNavigationKey === snapshot.navigationKey,
+        )
+      : undefined;
+    const target = matchingTarget ?? targets[Math.min(snapshot.index, targets.length - 1)];
+    target.focus();
   }
 
   private buildHeader(): HTMLElement {
@@ -676,6 +809,7 @@ export class CampaignSelectApp {
 
     const backLink = createEl('a', 'campaign-back-link', '시작 화면으로 돌아가기');
     backLink.setAttribute('href', '../../prototype.html');
+    backLink.dataset.campaignNavigationKey = 'back-header';
 
     const qualityGroup = createEl('div', 'campaign-quality-group');
     qualityGroup.setAttribute('role', 'group');
@@ -695,6 +829,7 @@ export class CampaignSelectApp {
     const bindQuality = (button: HTMLButtonElement, tier: CampaignQualityTier): void => {
       const handler = () => this.setQuality(tier);
       button.addEventListener('click', handler);
+      button.dataset.campaignNavigationKey = `quality-${tier}`;
       this.qualityButtons.push(button);
       this.qualityClickHandlers.push({ button, handler });
     };
@@ -724,6 +859,7 @@ export class CampaignSelectApp {
     );
     const footerBack = createEl('a', undefined, '시작 화면으로 돌아가기');
     footerBack.setAttribute('href', '../../prototype.html');
+    footerBack.dataset.campaignNavigationKey = 'back-footer';
     footer.append(footerNote, footerBack);
     main.appendChild(footer);
 
@@ -845,7 +981,14 @@ export class CampaignSelectApp {
     );
 
     if (primaryEntry.implementation === 'available' && isSafeRelativeOrRootUrl(primaryEntry.launchPath)) {
-      footer.appendChild(this.createLaunchLink(primaryEntry.launchPath, `${primaryEntry.title} 시작하기`, 'campaign-launch-btn'));
+      footer.appendChild(
+        this.createLaunchLink(
+          primaryEntry.launchPath,
+          `${primaryEntry.title} 시작하기`,
+          'campaign-launch-btn',
+          `primary-${primaryEntry.id}`,
+        ),
+      );
     } else {
       footer.appendChild(this.createPlannedButton());
     }
@@ -923,6 +1066,7 @@ export class CampaignSelectApp {
     const plannedInGroup = groupSpec.entries.filter((entry) => entry.implementation === 'planned').length;
 
     const summary = createEl('summary', 'campaign-group-summary');
+    summary.dataset.campaignNavigationKey = `group-${groupSpec.key}`;
     summary.textContent = `${groupSpec.heading} · 실행 가능 ${availableInGroup} / 제작 중 미리 플레이 ${candidateInGroup} / 제작 예정 ${plannedInGroup}`;
     details.appendChild(summary);
 
@@ -978,6 +1122,7 @@ export class CampaignSelectApp {
           entry.launchPath,
           candidateCanLaunch ? '미리 플레이' : '플레이 시작',
           'campaign-small-launch',
+          `level-${entry.id}`,
         ),
       );
     } else {
@@ -999,9 +1144,15 @@ export class CampaignSelectApp {
     return base;
   }
 
-  private createLaunchLink(baseLaunchPath: string, label: string, className: string): HTMLAnchorElement {
+  private createLaunchLink(
+    baseLaunchPath: string,
+    label: string,
+    className: string,
+    navigationKey?: string,
+  ): HTMLAnchorElement {
     const link = createEl('a', className, label);
     link.setAttribute('href', buildQualityHref(baseLaunchPath, this.quality));
+    if (navigationKey) link.dataset.campaignNavigationKey = navigationKey;
     this.launchAnchors.push({ anchor: link, baseLaunchPath });
     return link;
   }
