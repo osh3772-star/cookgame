@@ -18,38 +18,39 @@ export class KitchenBackpackSupply {
     this.ownerActorId = ownerActorId;
     this.ingredientId = ingredientId;
     this.initialOwnerActorId = ownerActorId;
-    this.initialStock = null;
     this.infinite = false;
 
     if (capacity === undefined || capacity === null) {
       this.capacity = null;
       this.stock = null;
       this.infinite = true;
+      this.initialStock = null;
       return;
     }
 
     if (!Number.isFinite(capacity)) {
       this.capacity = 0;
-    } else {
-      this.capacity = Math.floor(capacity);
-      if (this.capacity < 0) this.capacity = 0;
+      this.stock = 0;
+      this.initialStock = 0;
+      return;
     }
 
+    this.capacity = Math.floor(capacity);
+    if (this.capacity < 0) this.capacity = 0;
     this.stock = this.capacity;
-    this.infinite = false;
+    this.initialStock = this.capacity;
   }
 
   takeFor(requesterActorId: string): string | null {
     if (requesterActorId === '' || requesterActorId === this.ownerActorId) {
       return null;
     }
-    if (this.stock === null) {
+    if (this.stock !== null && this.stock <= 0) {
       return null;
     }
-    if (this.stock <= 0) {
-      return null;
+    if (this.stock !== null) {
+      this.stock -= 1;
     }
-    this.stock -= 1;
     return this.ingredientId;
   }
 

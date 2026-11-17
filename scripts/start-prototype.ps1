@@ -5,10 +5,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$RepoRoot = (Split-Path -Parent $PSScriptRoot).TrimEnd('\')
-$ServerPath = Join-Path $RepoRoot 'node_modules' 'vite\bin\vite.js'
+$PrototypeRoot = (Split-Path -Parent $PSScriptRoot).TrimEnd('\')
+$VitePath = Join-Path (Join-Path $PrototypeRoot 'node_modules') 'vite\bin\vite.js'
 $Port = 5173
-$Host = '127.0.0.1'
+$PrototypeHost = '127.0.0.1'
 $OpenUrl = 'http://127.0.0.1:5173/prototype.html'
 $Marker = 'overcook-prototype-launcher'
 
@@ -17,25 +17,21 @@ function Test-Node {
   return $null -ne $node
 }
 
-function Test-Vite {
-  return Test-Path $ServerPath
+function Test-PortInUse {
+  param([int]$Port)
+  $conn = Get-NetTCPConnection -LocalPort $Port -ErrorAction SilentlyContinue
+  return $null -ne $conn
 }
 
-function Resolve-ExistingServer {
-  $proc = Get-Process -Name 'vite' -ErrorAction SilentlyContinue |
-    Where-Object { $_.Path -and $_.Path -like '*vite*' -or $_.FileName -like 'vite*' }
-  foreach ($p in $proc) {
-    try {
-      $resp = Invoke-WebRequest -Uri 'http://127.0.0.1:5173/' -Method Head -TimeoutSec 2 -ErrorAction Stop
-      $html = $resp.Content ?? ''
-      if ($html.Contains($Marker)) {
-        return $true
-      }
-    } catch {
-      # not our page or unreachable
-    }
+function Test-ExistingServer {
+  $html = $null
+  try {
+    $resp = Invoke-WebRequest -Uri 'http://127.0.0.1:5173/prototype.html' -Method Get -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
+    $html = $resp.Content
+    return $html -like "*$Marker*"
+  } catch {
+    return $false
   }
-  return $false
 }
 
 function Show-Error {
@@ -51,28 +47,41 @@ if (-not (Test-Node)) {
   exit 1
 }
 
-if (-not (Test-Path $ServerPath)) {
+if (-not (Test-Path $VitePath)) {
   Show-Error "vite 가 설치되지 않았습니다. 이 저장소를 clone 한 뒤 다음 명령을 실행하세요:"
   Write-Host "  npm install" -ForegroundColor Yellow
   exit 1
 }
 
-if (Resolve-ExistingServer) {
-  Write-Host "이미 서버가 실행 중입니다. 브라우저에서 /prototype.html 을 엽니다." -ForegroundColor Cyan
-  if (-not $NoBrowser) {
-    Start-Process "cmd.exe" -ArgumentList "/c start $OpenUrl"
+if (Test-PortInUse 5173) {
+  $markerFound = $false
+  try {
+    $resp = Invoke-WebRequest -Uri 'http://127.0.0.1:5173/prototype.html' -Method Get -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
+    if ($resp.Content -like "*$Marker*") {
+      $markerFound = $true
+    }
+  } catch {
+    # request failed
   }
-  exit 0
+  if ($markerFound) {
+    if (-not $NoBrowser) {
+      Start-Process "cmd.exe" -ArgumentList "/c start $OpenUrl"
+    }
+    exit 0
+  } else {
+    Write-Host "포트 5173이 이미 사용 중입니다. 이 프로젝트를 서비스하는지 확인하세요." -ForegroundColor Red
+    exit 1
+  }
 }
 
-$ServerArgs = @('--host', $Host, '--port', '5173', '--strictPort', '--open', '/prototype.html')
-if ($NoBrowser) {
-  $ServerArgs = @('--host', $Host, '--port', '5173', '--strictPort')
+Push-Location $PrototypeRoot
+try {
+  Write-Host "개발 서버를 시작합니다. Ctrl+C 로 중지합니다." -ForegroundColor Cyan
+  & node $VitePath --config "$PrototypeRoot/vite.prototype.config.ts" --host $PrototypeHost --port 5173 --strictPort --open /prototype.html
+  $ExitCode = $LASTEXITCODE
+} finally {
+  Pop-Location
 }
-
-Write-Host "개발 서버를 시작합니다. Ctrl+C 로 중지합니다." -ForegroundColor Cyan
-& node $ServerPath @ServerArgs
-$ExitCode = $LASTEXITCODE
 
 if ($ExitCode -ne 0) {
   Write-Host "서버 종료 코드: $ExitCode" -ForegroundColor Red
