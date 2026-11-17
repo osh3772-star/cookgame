@@ -8,3 +8,5 @@
 baa29329ba5f0fc4317869036dc2345d30a3a931f4e9a4b17a5381e45a8e118a  kitchen-measurement-register-40.partial.json
 7fa957e6a09b0831e95bb9266cb4a2248db2b5ca2ecd963d02f0b0c6190e76b2  story-1-6-r-observations.json
 fba229c97c797401c33950bb4a360d159e8548687031625b93d94d07e20ed10b  story-1-6-r-observed-salad.rules.json
+fb5875d3ae5d0a09f8274895321738aa7a8bd7f692476f0f560474c673d14948  separable-kitchen-components-wave13.zip
+027e1002ac4de8669d2791a82a783dfe7fbba07ed49184d9eef0abfd350774c9  오버쿡2_C-T08_정식제출용_패키지.zip
