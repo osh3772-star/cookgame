@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
@@ -84,6 +84,14 @@ function main() {
     rObserved.initialOrders?.length !== 2
   ) {
     errors.push('story-1-6-r-observed-salad.rules.json must declare 250s, 0 score, 2 salad orders');
+  }
+
+  const measTemplate = readJson('public/assets/story-1-6/measurement-register-template.json');
+  if (measTemplate.schemaVersion !== '1.0' || !Array.isArray(measTemplate.entries)) {
+    errors.push('measurement-register-template.json must declare schemaVersion 1.0 and entries array');
+  }
+  if (!existsSync(path.join(root, 'design/kitchen-logic-spec/Base34_Visual_Material_Spec.md'))) {
+    errors.push('Missing design/kitchen-logic-spec/Base34_Visual_Material_Spec.md');
   }
 
   const emManifest = readJson('build/submissions/story-1-6/1/manifest.json');

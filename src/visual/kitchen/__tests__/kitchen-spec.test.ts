@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
+import type { FxEmitRequest, IFxSystem } from '../../contracts-bridge';
+import { Kitchen34AssetLibrary } from '../../fx/Kitchen34AssetLibrary';
 import {
   BASE_22_INGREDIENTS,
   DISPENSER_MODIFIERS,
@@ -40,6 +44,27 @@ import {
   type ServeState
 } from '../kitchen-core';
 import { KitchenSimulation, runKitchenMilestoneSuite } from '../kitchen-simulation';
+import {
+  KitchenVisualBridge,
+  INGREDIENT_5STATE_PALETTE,
+  computeSocketCounterOffsetAnchor
+} from '../KitchenVisualBridge';
+import {
+  BASE34_REQUIRED_CONTAINER_ROOT_IDS,
+  BASE34_REQUIRED_STATION_ANCHORS,
+  KitchenFullCatalogSandbox
+} from '../KitchenFullCatalogSandbox';
+import {
+  KitchenMeasurementLoader,
+  type FubukiPartialRegisterPackJson,
+  type MeasurementRegisterPackJson
+} from '../KitchenMeasurementLoader';
+import { KITCHEN34_INTERACTIVE_STATIONS } from '../Kitchen34InteractiveScene';
+import {
+  KITCHEN34_COURSE_PRESETS,
+  Kitchen34PlayController,
+  type Kitchen34CoursePresetId
+} from '../Kitchen34PlayController';
 import {
   STORY_1_6_VISUAL_CANDIDATE_12_SLOTS,
   createRuleModuleFromExternalJson,
@@ -391,12 +416,14 @@ describe('Overcooked 2 Kitchen Logic Specification v1.0.0 — Full Reference & I
 
     it('executes J1–J5 milestone suite cleanly and blocks unmeasured/conflict setups under reference-strict', () => {
       const report = runKitchenMilestoneSuite();
-      expect(report.passed).toBe(true);
-      expect(report.j1SashimiLoop).toBe(true);
-      expect(report.j2SushiParallelLoop).toBe(true);
-      expect(report.j3DumplingAndCakeDistinction).toBe(true);
-      expect(report.j4All34BaseRecipesAndRejections).toBe(true);
-      expect(report.j5FullRoundTimeoutResetAndWash).toBe(true);
+      expect(report).toMatchObject({
+        j1SashimiLoop: true,
+        j2SushiParallelLoop: true,
+        j3DumplingAndCakeDistinction: true,
+        j4All34BaseRecipesAndRejections: true,
+        j5FullRoundTimeoutResetAndWash: true,
+        passed: true
+      });
 
       // reference-strict blocks missing confirmed baseScore or null process durations
       expectDomainError('UNMEASURED_BASE_SCORE', () => new KitchenSimulation({
@@ -504,6 +531,345 @@ describe('Overcooked 2 Kitchen Logic Specification v1.0.0 — Full Reference & I
           deliveryScores: { salad_lettuce: { delta: 0, note: 'missing' } }
         })
       ).toThrow(/Missing or invalid positive deliveryScore/);
+    });
+  });
+
+  describe('W-Next 1–3: VisualBridge, 34-Recipe Hybrid Sandbox & Measurement Hot-Loader', () => {
+    it('compensates C/T08 0.292u carry_socket gap, exposes 22 base 5-state specs, and forwards domain FX events', () => {
+      const anchor = computeSocketCounterOffsetAnchor({
+        propId: 'plate_test',
+        category: 'vessel',
+        socketWorldY: 0.508,
+        counterSurfaceY: 0.800,
+        propHalfHeightY: 0.05
+      });
+      expect(anchor.defaultSocket).toBe('carry_socket');
+      expect(anchor.restAnchor.position[1]).toBeCloseTo(-0.05, 5);
+      // Prop bottom when held at socketWorldY (0.508) matches counterSurfaceY (0.800)
+      const heldOriginY = 0.508 - anchor.gripAnchor.position[1];
+      const heldBottomY = heldOriginY + anchor.restAnchor.position[1];
+      expect(heldBottomY).toBeCloseTo(0.800, 5);
+
+      for (const baseItem of BASE_22_INGREDIENTS) {
+        const spec = INGREDIENT_5STATE_PALETTE[baseItem.id];
+        expect(spec).toBeDefined();
+        expect(spec.whole.colorHex).toMatch(/^#[0-9a-f]{6}$/i);
+        expect(spec.ruined.colorHex).toBe('#241e1c');
+        expect(spec.prepared.scale[1]).toBeLessThan(spec.whole.scale[1]);
+      }
+
+      const sim = new KitchenSimulation({
+        profile: 'development-playable',
+        activeRecipeIds: ['base.sushi.fish'],
+        prepDurationTicks: 3,
+        processDurationsTicks: { boil: 4 },
+        washDurationTicks: 2,
+        returnDelayTicks: 5,
+        orderLifetimeTicks: 20
+      });
+      const emittedFx: FxEmitRequest[] = [];
+      const spyFx: IFxSystem = {
+        emit: (req) => emittedFx.push(req),
+        update: () => {},
+        setEnabled: () => {},
+        setQualityTier: () => {},
+        reconstructForSeek: () => {},
+        reset: () => {},
+        dispose: () => {},
+        getActiveParticleCount: () => emittedFx.length
+      };
+      const bridge = new KitchenVisualBridge({
+        simulation: sim,
+        fxSystem: spyFx,
+        stationWorldPositions: {
+          crate_fish: [-2, 0.8, 0],
+          board_1: [0, 0.8, 0],
+          hob_1: [2, 0.8, 0]
+        }
+      });
+
+      sim.addActor('chef1');
+      sim.addStation('crate_fish', 'ingredient_crate', 'fish');
+      sim.addStation('board_1', 'chopping_board');
+      sim.addStation('hob_1', 'hob');
+      sim.addStation('crate_rice', 'ingredient_crate', 'rice');
+      sim.spawnContainer('pot_1', 'pot', 'hob_1');
+      sim.pickupFromCrate('chef1', 'crate_fish');
+      sim.placeHeldOnStation('chef1', 'board_1');
+      sim.workOnBoard('chef1', 'board_1', 3);
+      sim.pickupFromCrate('chef1', 'crate_rice');
+      sim.insertHeldIngredientIntoContainer('chef1', 'hob_1', 'boil');
+      sim.tick(4);
+
+      const actions = bridge.consumeAndDispatchEvents();
+      expect(actions.map((a) => a.eventType)).toContain('PreparationCompleted');
+      expect(actions.map((a) => a.eventType)).toContain('ProcessCompleted');
+      expect(emittedFx.some((f) => f.kind === 'chop_chips')).toBe(true);
+      expect(emittedFx.some((f) => f.kind === 'pot_steam')).toBe(true);
+
+      const visSnap = bridge.buildEntityVisualSnapshot();
+      expect(visSnap.entities.some((e) => e.itemKey === 'fish' && e.visualState5 === 'prepared')).toBe(true);
+      expect(visSnap.entities.some((e) => e.itemKey === 'pot' && e.visualState5 === 'prepared')).toBe(true);
+      expect(bridge.consumeAndDispatchEvents()).toHaveLength(0);
+    });
+
+    it('runs Base-34 hybrid sandbox J1–J5 and replaces all 21 fallbacks cleanly on external GLB mount', () => {
+      const sandbox = new KitchenFullCatalogSandbox();
+      try {
+        expect(sandbox.getProceduralFallbackCount()).toBe(21);
+        const suite = sandbox.runAllBase34SandboxChecks();
+        expect(suite.passed).toBe(true);
+        expect(suite.milestones.J1.eventsDispatchedCount).toBeGreaterThan(0);
+        expect(suite.milestones.J4.passed).toBe(true);
+
+        const extGroup = new THREE.Group();
+        for (const anchorId of BASE34_REQUIRED_STATION_ANCHORS) {
+          const obj = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5));
+          obj.name = anchorId;
+          extGroup.add(obj);
+        }
+        for (const containerId of BASE34_REQUIRED_CONTAINER_ROOT_IDS) {
+          const obj = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.2));
+          obj.name = containerId;
+          extGroup.add(obj);
+        }
+
+        const mountReport = sandbox.mountExternalExpansionGlb(extGroup);
+        expect(mountReport.matchedStationAnchors).toHaveLength(12);
+        expect(mountReport.matchedContainerRoots).toHaveLength(9);
+        expect(mountReport.proceduralFallbackCount).toBe(0);
+      } finally {
+        sandbox.dispose();
+      }
+    });
+
+    it('hot-loads measurement register packs, enforces evidenceRef, and gates reference-strict promotion', () => {
+      const loader = new KitchenMeasurementLoader();
+      const tplPath = path.resolve(
+        process.cwd(),
+        'public/assets/story-1-6/measurement-register-template.json'
+      );
+      const tpl = JSON.parse(fs.readFileSync(tplPath, 'utf8')) as MeasurementRegisterPackJson;
+      loader.applyMeasurementPack(tpl);
+      expect(loader.evaluateProfileReadiness(['M-PREP-01', 'M-COOK-01']).canPromoteToReferenceStrict).toBe(
+        false
+      );
+
+      expectDomainError('MEASURED_REQUIRES_EVIDENCE', () =>
+        loader.applyMeasurementPack({
+          schemaVersion: '1.0',
+          packId: 'bad_pack',
+          entries: [{ measurementId: 'M-PREP-01', status: 'MEASURED', value: { ticks: 3 } }]
+        })
+      );
+
+      loader.applyMeasurementPack({
+        schemaVersion: '1.0',
+        packId: 'measured_subset_v1',
+        entries: [
+          {
+            measurementId: 'M-PREP-01',
+            status: 'MEASURED',
+            value: { ticks: 3 },
+            evidenceRef: { videoId: 'PS4_163232', frameRange: [100, 190] }
+          },
+          {
+            measurementId: 'M-COOK-01',
+            status: 'MEASURED',
+            value: { boil: 10 },
+            evidenceRef: { videoId: 'PS4_163303', frameRange: [210, 510] }
+          }
+        ]
+      });
+
+      const readiness = loader.evaluateProfileReadiness(['M-PREP-01', 'M-COOK-01']);
+      expect(readiness.canPromoteToReferenceStrict).toBe(true);
+      expect(readiness.recommendedProfile).toBe('reference-strict');
+
+      const cfg = loader.buildPolicyConfigFromMeasurements(
+        {
+          profile: 'development-playable',
+          activeRecipeIds: ['base.salad.lettuce'],
+          prepDurationTicks: 3,
+          processDurationsTicks: { boil: 4 },
+          washDurationTicks: 2,
+          returnDelayTicks: 5,
+          orderLifetimeTicks: 20
+        },
+        ['M-PREP-01', 'M-COOK-01']
+      );
+      expect(cfg.profile).toBe('reference-strict');
+    });
+
+    it('K052 regression: single tick(6) and tick(7) match split tick(4)+tick(2)[+tick(1)] heat phase transitions', () => {
+      const runHeat = (steps: number[]) => {
+        const sim = new KitchenSimulation({
+          profile: 'development-playable',
+          activeRecipeIds: ['base.sushi.fish'],
+          prepDurationTicks: 3,
+          processDurationsTicks: { boil: 4 },
+          washDurationTicks: 2,
+          returnDelayTicks: 3,
+          orderLifetimeTicks: 200
+        });
+        sim.addActor('chef');
+        sim.addStation('crate_rice', 'ingredient_crate', 'rice');
+        sim.addStation('hob', 'hob');
+        sim.addStation('serving_counter', 'counter');
+        sim.spawnContainer('pot', 'pot', 'hob');
+        sim.spawnContainer('plate', 'plate', 'serving_counter');
+        sim.pickupFromCrate('chef', 'crate_rice');
+        sim.insertHeldIngredientIntoContainer('chef', 'hob', 'boil');
+        for (const delta of steps) sim.tick(delta);
+        const transitions = sim
+          .getEventsSince()
+          .filter((e) => ['ProcessCompleted', 'ProcessWarning', 'FoodRuined'].includes(e.type))
+          .map((e) => e.type);
+        const pot = sim.getRuntimeEntitiesSnapshot().containers.find((c) => c.containerId === 'pot')!;
+        let transfer = 'OK';
+        try {
+          sim.transferContainerContentsToPlate('chef', 'pot', 'plate');
+        } catch (err) {
+          transfer = err instanceof Error ? err.message : String(err);
+        }
+        return {
+          transitions,
+          phase: pot.activeBatch?.heatState.phase,
+          hasCookedFood: pot.completedFood !== null,
+          transfer
+        };
+      };
+
+      const splitWarn = runHeat([4, 2]);
+      const singleWarn = runHeat([6]);
+      expect(splitWarn).toEqual({
+        transitions: ['ProcessCompleted', 'ProcessWarning'],
+        phase: 'warning',
+        hasCookedFood: true,
+        transfer: 'OK'
+      });
+      expect(singleWarn).toEqual(splitWarn);
+
+      const splitRuin = runHeat([4, 2, 1]);
+      const singleRuin = runHeat([7]);
+      expect(splitRuin).toEqual({
+        transitions: ['ProcessCompleted', 'ProcessWarning', 'FoodRuined'],
+        phase: 'ruined',
+        hasCookedFood: false,
+        transfer: 'RUINED_CONTENT'
+      });
+      expect(singleRuin).toEqual(splitRuin);
+    });
+
+    it('loads Fubuki partial register cleanly without promoting to reference-strict, and verifies 5 KitchenCues in sandbox', () => {
+      const partialPath = path.resolve(
+        process.cwd(),
+        'handoff/fubuki/kitchen-measurement-register-40.partial.json'
+      );
+      const rawPartial = JSON.parse(fs.readFileSync(partialPath, 'utf8')) as FubukiPartialRegisterPackJson;
+      const expectedPartial = Object.values(rawPartial.rows).filter(
+        (r) => r.status === 'PARTIAL_OBSERVATION'
+      ).length;
+      const expectedMeasured = Object.values(rawPartial.rows).filter((r) => r.status === 'MEASURED').length;
+      const sampleNotRun = Object.values(rawPartial.rows).find((r) => r.status === 'NOT_RUN');
+
+      const loader = new KitchenMeasurementLoader();
+      loader.applyMeasurementPack(rawPartial);
+      const readiness = loader.evaluateProfileReadiness();
+      expect(readiness.totalRequiredCount).toBe(40);
+      expect(readiness.measuredCount).toBe(expectedMeasured);
+      expect(readiness.partialObservationCount).toBe(expectedPartial);
+      expect(readiness.partialObservationCount).toBeGreaterThanOrEqual(6);
+      expect(readiness.canPromoteToReferenceStrict).toBe(false);
+      expect(readiness.recommendedProfile).toBe('development-playable');
+      expect(loader.getEntry('M-SCORE-01')?.status).toBe('PARTIAL_OBSERVATION');
+      if (sampleNotRun) {
+        expect(loader.getEntry(sampleNotRun.measurementId)?.status).toBe('NOT_RUN');
+      }
+
+      const sandbox = new KitchenFullCatalogSandbox();
+      try {
+        const suite = sandbox.runAllBase34SandboxChecks();
+        expect(suite.passed).toBe(true);
+        expect(suite.cuesTriggered).toEqual(
+          expect.arrayContaining([
+            'PreparationImpact',
+            'ProcessWarning',
+            'FoodRuined',
+            'DishReturned',
+            'WashCompleted'
+          ])
+        );
+      } finally {
+        sandbox.dispose();
+      }
+    });
+
+    it('W-Stage 3: attaches Kitchen34AssetLibrary with 12 station / 9 vessel types (0 fallback), plays interactive courses, and tunes carry_socket offset', async () => {
+      const equipBytes = fs.readFileSync(
+        path.resolve(process.cwd(), 'build/submissions/kitchen34/1/equipment.glb')
+      );
+      const ingBytes = fs.readFileSync(
+        path.resolve(process.cwd(), 'build/submissions/kitchen34/1/ingredients.glb')
+      );
+      const loader = new GLTFLoader();
+      const [equipGltf, ingGltf] = await Promise.all([
+        loader.parseAsync(Uint8Array.from(equipBytes).buffer, ''),
+        loader.parseAsync(Uint8Array.from(ingBytes).buffer, '')
+      ]);
+      const library = new Kitchen34AssetLibrary(equipGltf.scene, ingGltf.scene);
+      const controller = new Kitchen34PlayController({ library });
+
+      try {
+        expect(KITCHEN34_INTERACTIVE_STATIONS).toHaveLength(21);
+        const snap0 = controller.getSnapshot();
+        expect(snap0.mountSummary).toEqual({
+          libraryAttached: true,
+          matchedStationTypes: 12,
+          matchedVesselTypes: 9,
+          totalStationsPlaced: 21,
+          proceduralFallbackCount: 0
+        });
+
+        for (const courseId of Object.keys(KITCHEN34_COURSE_PRESETS) as Kitchen34CoursePresetId[]) {
+          controller.selectCoursePreset(courseId);
+          expect(controller.getSnapshot().activeCourseId).toBe(courseId);
+        }
+
+        // Switch back to sashimi/sushi/steam course & play full sashimi loop + rice pot boil transfer
+        controller.selectCoursePreset('course_sashimi_sushi_steam');
+        controller.setCrateIngredient('k34_crate_1', 'fish');
+        expect(controller.getSnapshot().crateIngredients.k34_crate_1).toBe('fish');
+
+        // 1. Pick fish from k34_crate_1 (-3.4, -2.0) -> place on board (-1.4, 2.9) -> chop 3x -> plate_1 (-1.2, -3.0) -> serve (0.0, -3.0)
+        expect(controller.interactAt(-3.0, -2.0).action).toBe('pickup_crate');
+        expect(controller.interactAt(-1.4, 2.5).action).toBe('place');
+        controller.workAt(-1.4, 2.5);
+        controller.workAt(-1.4, 2.5);
+        expect(controller.workAt(-1.4, 2.5).completed).toBe(true);
+        expect(controller.interactAt(-1.4, 2.5).action).toBe('pickup_station');
+        expect(controller.interactAt(-1.2, -2.5).action).toBe('insert_ingredient');
+        expect(controller.interactAt(-1.2, -2.5).action).toBe('pickup_station');
+        const serveOut = controller.interactAt(0.0, -2.5);
+        expect(serveOut.action).toBe('served');
+        expect(controller.getSnapshot().scoreTotal).toBeGreaterThan(0);
+
+        // 2. Boil rice in pot_1 on k34_hob (3.4, -2.0) -> step 4 ticks -> scoop onto plate_2 (-2.4, -3.0)
+        expect(controller.interactAt(-3.0, -0.3).action).toBe('pickup_crate'); // rice crate
+        expect(controller.interactAt(3.0, -2.0).action).toBe('insert_ingredient');
+        controller.stepTicks(4, 3.0, -2.0, 0);
+        expect(controller.interactAt(3.0, -2.0).action).toBe('pickup_station'); // pick cooked pot_1
+        expect(controller.interactAt(-2.4, -2.5).action).toBe('transfer_to_plate');
+        expect(controller.interactAt(3.0, -2.0).action).toBe('place'); // return pot_1
+
+        // 3. Verify carry_socket vertical offset tuner (default 0.292u -> adjustable live)
+        const tuned = controller.setCarrySocketOffsetY(0.292);
+        expect(tuned.gripAnchor.position[1]).toBeCloseTo(-0.292, 5);
+        expect(controller.getSnapshot().dishConservation.conserved).toBe(true);
+      } finally {
+        controller.dispose();
+        library.dispose();
+      }
     });
   });
 });

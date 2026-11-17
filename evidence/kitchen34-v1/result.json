@@ -1,0 +1,511 @@
+{
+  "recordedAt": "2026-11-17T05:20:03.340Z",
+  "release": "kitchen34-em-prep-v1",
+  "releaseStatus": "PREPARED",
+  "scope": "Independent Story 1-6 keyboard/mount review and Base34 art/FX preparation, development-playable",
+  "story16Browser": "PASS",
+  "browser": [
+    {
+      "url": "http://127.0.0.1:5176/",
+      "rule": "story16_test_rules_v03_evidence",
+      "recordedAt": "2026-11-17T04:58:31.839Z",
+      "status": "PASS",
+      "trace": {
+        "path": "evidence/kitchen34-v1/default-keyboard.json",
+        "bytes": 12953,
+        "sha256": "c8382dd4c1c9d57096881f0110442258dd2b83e8d20a0e2f65c29554f2b86240"
+      },
+      "initialSeconds": 250,
+      "initialCards": 3,
+      "receipt": {
+        "orderId": "ord_test_1",
+        "recipeKind": "salad_lettuce",
+        "labelKo": "양상추 샐러드",
+        "scoreDelta": 28,
+        "remainingSecondsAtServe": 244.9000000000003,
+        "stageAtServe": "balloon",
+        "isTestScoreDelta": true
+      },
+      "returned": {
+        "kind": "plate",
+        "ingredients": []
+      },
+      "registeredProps": [
+        "cucumber_whole",
+        "cucumber_chopped",
+        "nori",
+        "rice_raw",
+        "cooked_rice",
+        "sushi_cucumber",
+        "dirty_plate"
+      ],
+      "stages": [
+        {
+          "id": "balloon",
+          "externalStations": 12,
+          "fallbacks": 0,
+          "hooks": [
+            [
+              "fx_balloon_burner_fire",
+              "external_node"
+            ]
+          ]
+        },
+        {
+          "id": "balloon_storm",
+          "externalStations": 12,
+          "fallbacks": 0,
+          "hooks": [
+            [
+              "fx_balloon_burner_fire",
+              "external_node"
+            ],
+            [
+              "fx_storm_corner_fire_nw",
+              "external_node"
+            ],
+            [
+              "fx_storm_corner_fire_ne",
+              "external_node"
+            ]
+          ]
+        },
+        {
+          "id": "descent",
+          "externalStations": 12,
+          "fallbacks": 0,
+          "hooks": [
+            [
+              "fx_descent_envelope_fire",
+              "external_node"
+            ]
+          ]
+        },
+        {
+          "id": "sushi_restaurant_after_crash",
+          "externalStations": 16,
+          "fallbacks": 0,
+          "hooks": [
+            [
+              "fx_stove_pot_steam_1",
+              "external_node"
+            ],
+            [
+              "fx_stove_pot_steam_2",
+              "external_node"
+            ],
+            [
+              "fx_restaurant_crash_fire",
+              "external_node"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "url": "http://127.0.0.1:5176/?rules=/assets/story-1-6/story-1-6-r-observed-salad.rules.json",
+      "rule": "story-1-6-r-observed-salad",
+      "recordedAt": "2026-11-17T05:00:14.410Z",
+      "status": "PASS",
+      "trace": {
+        "path": "evidence/kitchen34-v1/observed-keyboard.json",
+        "bytes": 12134,
+        "sha256": "89074e338f2e0f55d0256d9d0d6525e6cdd8c29bb301adf6dc10a405726de828"
+      },
+      "initialSeconds": 250,
+      "initialCards": 2,
+      "receipt": {
+        "orderId": "ord_ext_1",
+        "recipeKind": "salad_lettuce",
+        "labelKo": "양상추 샐러드",
+        "scoreDelta": 28,
+        "remainingSecondsAtServe": 244.9000000000003,
+        "stageAtServe": "balloon",
+        "isTestScoreDelta": true
+      },
+      "returned": {
+        "kind": "plate",
+        "ingredients": []
+      },
+      "registeredProps": [
+        "cucumber_whole",
+        "cucumber_chopped",
+        "nori",
+        "rice_raw",
+        "cooked_rice",
+        "sushi_cucumber",
+        "dirty_plate"
+      ],
+      "stages": [
+        {
+          "id": "balloon",
+          "externalStations": 12,
+          "fallbacks": 0,
+          "hooks": [
+            [
+              "fx_balloon_burner_fire",
+              "external_node"
+            ]
+          ]
+        },
+        {
+          "id": "balloon_storm",
+          "externalStations": 12,
+          "fallbacks": 0,
+          "hooks": [
+            [
+              "fx_balloon_burner_fire",
+              "external_node"
+            ],
+            [
+              "fx_storm_corner_fire_nw",
+              "external_node"
+            ],
+            [
+              "fx_storm_corner_fire_ne",
+              "external_node"
+            ]
+          ]
+        },
+        {
+          "id": "descent",
+          "externalStations": 12,
+          "fallbacks": 0,
+          "hooks": [
+            [
+              "fx_descent_envelope_fire",
+              "external_node"
+            ]
+          ]
+        },
+        {
+          "id": "sushi_restaurant_after_crash",
+          "externalStations": 16,
+          "fallbacks": 0,
+          "hooks": [
+            [
+              "fx_stove_pot_steam_1",
+              "external_node"
+            ],
+            [
+              "fx_stove_pot_steam_2",
+              "external_node"
+            ],
+            [
+              "fx_restaurant_crash_fire",
+              "external_node"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "locks": {
+    "T04": {
+      "path": "ops/runs/C/T04/1/result.json",
+      "record_sha256": "450da0a2bbcbb249aa6c4dea4183767df3fb9f9a7abf9b7cc353366703a9f241",
+      "status": "ACCEPTED",
+      "acceptance_scope": "component"
+    },
+    "T05": {
+      "path": "ops/runs/W/T05/1/result.json",
+      "record_sha256": "613dec308264e7c93db000fa3f5eb7f25837f5be0c65361e4631e2a3807f98ec",
+      "status": "ACCEPTED",
+      "acceptance_scope": "component"
+    },
+    "sourceFiles": 38,
+    "sourceSha256": "06603f8351faeea451bd5f2e5eb8f767bf169790e00ae27feeded2e2cb19b562",
+    "stage2Files": 5,
+    "stage2Sha256": "a10d525c7c5015552c404b638185d9f51887fbdc9d16f752bed059abfe2132ed",
+    "T04Fixtures": {
+      "art/fixtures/roundtrip.blend": "42f78c13dd92203738882b6e17c5583faa90b336b39cc97ec408d965e69288b7",
+      "fixtures/assets/roundtrip/roundtrip.glb": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+      "fixtures/assets/roundtrip/walk-fixture.json": "08c055ff380a42580bbf6593bfc81b7263bf79119dac3ebf1b615e63c63e10fa"
+    },
+    "story16Inputs": [
+      {
+        "path": "ops/domains/W/story-1-6-handoff-contracts.json",
+        "bytes": 7343,
+        "sha256": "29ee2a1b8e0f311b1566a1d5a34adda88ec2ea3b4d275898c70d76b083d47119"
+      },
+      {
+        "path": "ops/domains/D/story-1-6-visual-spec.md",
+        "bytes": 2725,
+        "sha256": "259528626ed58290fe32c2df2c62f64bc34ed1b6faebfe63c6815c27c31987ac"
+      },
+      {
+        "path": "design/palette.json",
+        "bytes": 1266,
+        "sha256": "cdd031501e203c03eb49c59876b7806b20a090929480682b79fe15dd3c6049b7"
+      }
+    ]
+  },
+  "expansion": {
+    "binary": {
+      "path": "build/submissions/kitchen34/1/equipment.glb",
+      "provided": true,
+      "sha256": "1195ba320f7a094add80af04f95370c51c9dc2a6fb273ff173aaa4b572471189",
+      "triangles": 27572,
+      "matchedIds": [
+        "anchor_station_crate",
+        "anchor_station_counter",
+        "anchor_station_chopping_board",
+        "anchor_station_hob",
+        "anchor_station_pan_hob",
+        "anchor_station_deep_fryer",
+        "anchor_station_oven",
+        "anchor_station_stand_mixer",
+        "anchor_station_steamer",
+        "anchor_station_serving",
+        "anchor_station_return",
+        "anchor_station_sink",
+        "plate",
+        "bowl",
+        "mug",
+        "platter",
+        "pot",
+        "pan",
+        "mixing_bowl",
+        "bamboo_steamer",
+        "fry_basket"
+      ],
+      "missingIds": [],
+      "valid": true
+    },
+    "equipment": [
+      "crate",
+      "counter",
+      "chopping_board",
+      "hob",
+      "pan_hob",
+      "deep_fryer",
+      "oven",
+      "stand_mixer",
+      "steamer",
+      "serving",
+      "return",
+      "sink",
+      "plate",
+      "pot",
+      "pan",
+      "fry_basket",
+      "mixing_bowl",
+      "bamboo_steamer",
+      "mug",
+      "cup",
+      "platter",
+      "combo_tray",
+      "bowl"
+    ],
+    "ingredients": 22,
+    "variantRoots": 110,
+    "workClips": [
+      {
+        "name": "kitchen_knife_contact",
+        "duration": 0.32,
+        "tracks": 8
+      },
+      {
+        "name": "kitchen_wash_scrub",
+        "duration": 0.56,
+        "tracks": 9
+      }
+    ],
+    "cues": {
+      "PreparationImpact": "T03 chop timeline marker, current actor and run",
+      "ProcessWarning": "simulation",
+      "FoodRuined": "simulation",
+      "DishReturned": "simulation",
+      "WashCompleted": "simulation"
+    },
+    "capture": {
+      "path": "evidence/kitchen34-v1/contact-sheet.png",
+      "bytes": 273256,
+      "sha256": "82bbd872257ecf189fa3eb67a3629a9ba8d47c0612d6813b4a7d1375f67f371b"
+    },
+    "checkedArtifacts": [
+      {
+        "path": "build/submissions/kitchen34/1/equipment.glb",
+        "bytes": 912788,
+        "sha256": "1195ba320f7a094add80af04f95370c51c9dc2a6fb273ff173aaa4b572471189"
+      },
+      {
+        "path": "build/submissions/kitchen34/1/equipment.blend",
+        "bytes": 185596,
+        "sha256": "1d6576a78ffdb1bbd813bdbf64758c7d4f8c43b319c1da0a68da6ec784d99311"
+      },
+      {
+        "path": "build/submissions/kitchen34/1/ingredients.glb",
+        "bytes": 2160092,
+        "sha256": "d9bbe664d0fc82121686dc008628240520dd0cf7d9c5bb612e5c7c982ef7ff1b"
+      },
+      {
+        "path": "build/submissions/kitchen34/1/ingredients.blend",
+        "bytes": 341968,
+        "sha256": "7a5aa67e0ae49b9f723a1ef41941916f8141e4eb61a48fc1e0aa579cd1a937da"
+      },
+      {
+        "path": "build/submissions/kitchen34/1/work-clips.json",
+        "bytes": 13337,
+        "sha256": "e6b9a55a48f77427806b7143812db91d26482e67d74d30351a16ff504d117b31"
+      },
+      {
+        "path": "build/submissions/kitchen34/1/manifest.json",
+        "bytes": 15584,
+        "sha256": "c3cd6170f077d91f109b4017c328ae3a8ff1c39eae6101c98d7cd2510a4eab66"
+      },
+      {
+        "path": "build/submissions/kitchen34/1/presentation-inputs.json",
+        "bytes": 26790,
+        "sha256": "d64c2cbb1a052214dfd6255d2847ef0cf15fb433dcc7a7bd3b8adf0379f36391"
+      }
+    ],
+    "runtimeSources": [
+      {
+        "path": "src/visual/fx/Kitchen34AssetLibrary.ts",
+        "bytes": 2822,
+        "sha256": "2add9512d233eb12c156c6078cfbe71da5382252f78365a797d5f9b7d4b8038d"
+      },
+      {
+        "path": "src/visual/fx/KitchenWorkClips.ts",
+        "bytes": 1936,
+        "sha256": "f19399dcd9a3e6928057bf2fa801fb0f112007b63a86b56dc3469efcc621d5d3"
+      },
+      {
+        "path": "src/visual/fx/KitchenPresentationFx.ts",
+        "bytes": 8004,
+        "sha256": "69a7defb4c41a0d25c78f4291127f4a5aa5a7593f99aa569aed4e94b9cfed726"
+      }
+    ]
+  },
+  "verification": {
+    "typecheck": "PASS",
+    "fixtureTypecheck": "PASS",
+    "vitestFiles": 7,
+    "passed": 83,
+    "failed": 0,
+    "expansionTests": [
+      {
+        "name": "W sandbox mounts 12 independent stations and 9 vessels; all five J runs use zero fallbacks",
+        "status": "passed"
+      },
+      {
+        "name": "all 22 × 5 GLB roots carry the actual D/W state-specific body color and PBR values",
+        "status": "passed"
+      },
+      {
+        "name": "four committed simulation events and one real timeline crossing produce five cues, once each",
+        "status": "passed"
+      },
+      {
+        "name": "additive work clips animate actual proxy-rig joints without moving ActorRoot or sockets",
+        "status": "passed"
+      }
+    ],
+    "K052": {
+      "caseId": "K052",
+      "profile": "development-playable",
+      "status": "PASS",
+      "splitWarning": {
+        "steps": [
+          4,
+          2
+        ],
+        "transitions": [
+          "ProcessCompleted",
+          "ProcessWarning"
+        ],
+        "phase": "warning",
+        "hasCookedFood": true,
+        "transfer": "OK"
+      },
+      "singleWarning": {
+        "steps": [
+          6
+        ],
+        "transitions": [
+          "ProcessCompleted",
+          "ProcessWarning"
+        ],
+        "phase": "warning",
+        "hasCookedFood": true,
+        "transfer": "OK"
+      },
+      "splitRuined": {
+        "steps": [
+          4,
+          2,
+          1
+        ],
+        "transitions": [
+          "ProcessCompleted",
+          "ProcessWarning",
+          "FoodRuined"
+        ],
+        "phase": "ruined",
+        "hasCookedFood": false,
+        "transfer": "RUINED_CONTENT"
+      },
+      "singleRuined": {
+        "steps": [
+          7
+        ],
+        "transitions": [
+          "ProcessCompleted",
+          "ProcessWarning",
+          "FoodRuined"
+        ],
+        "phase": "ruined",
+        "hasCookedFood": false,
+        "transfer": "RUINED_CONTENT"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "path": "design/kitchen-logic-spec/Overcooked2_Kitchen_Recipe_Logic_Spec_v1.0.md",
+      "bytes": 196361,
+      "sha256": "c9d7dbd7212050ca5d84c0b84e16d3e96d3ea22564caa0cf94c91a738dd27d9f"
+    },
+    {
+      "path": "design/kitchen-logic-spec/Base34_Visual_Material_Spec.md",
+      "bytes": 5520,
+      "sha256": "b81c063693a00cb99b0c9a16ba1f3fcab5700f293b00e209eca194bc6a2d1992"
+    },
+    {
+      "path": "ops/domains/W/kitchen-logic-orchestration.json",
+      "bytes": 10340,
+      "sha256": "93848f8bf4620da25f9acc36d7096558d6a81c5a41ab8af768937c905f0acfdb"
+    },
+    {
+      "path": "fixtures/web/story-1-6/main.ts",
+      "bytes": 3304,
+      "sha256": "e2ef12e4fd0b7936282b29e66da3edfd3826ea3c0123c219984a0b81393dd601"
+    },
+    {
+      "path": "src/visual/story16/Story16PlayableApp.ts",
+      "bytes": 30244,
+      "sha256": "5ef8dbacbebb4f2e284964514ba30422b17c31d3ab32501287a2f7c343ed913d"
+    },
+    {
+      "path": "src/visual/kitchen/kitchen-simulation.ts",
+      "bytes": 37924,
+      "sha256": "cbf68a38241a5d5d8607d6259d9fff33c5b584e4a33c26e5101a477dc15e7cc8"
+    },
+    {
+      "path": "src/visual/kitchen/KitchenFullCatalogSandbox.ts",
+      "bytes": 21842,
+      "sha256": "7694cc246a96ef6a2cc7a6c9f6de069cd13a7cc981492d611fb2edea94112de6"
+    },
+    {
+      "path": "src/visual/kitchen/KitchenVisualBridge.ts",
+      "bytes": 12332,
+      "sha256": "a2876456b8548bda9b79ccc944692352e3af81d1c937908b352e6d6f3e31778f"
+    },
+    {
+      "path": "contracts/clip-contract.json",
+      "bytes": 4337,
+      "sha256": "c79b0f0eedb8dd8f5176dcaeff5447f3d6b5840c6e5fe9807f5c12fa80fc7fac"
+    }
+  ]
+}

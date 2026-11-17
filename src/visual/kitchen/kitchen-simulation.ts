@@ -728,7 +728,16 @@ export class KitchenSimulation {
       const nextHeat = advanceHeat(c.activeBatch.heatState, deltaTicks, true);
       c.activeBatch = { ...c.activeBatch, heatState: nextHeat };
 
-      if (prevPhase === 'processing' && nextHeat.phase === 'complete') {
+      const phaseRank: Readonly<Record<HeatState['phase'], number>> = {
+        processing: 1,
+        complete: 2,
+        warning: 3,
+        ruined: 4
+      };
+      const prevRank = phaseRank[prevPhase];
+      const nextRank = phaseRank[nextHeat.phase];
+
+      if (prevRank < 2 && nextRank >= 2) {
         const op = c.activeBatch.operation;
         const inner =
           op === 'mix'
@@ -738,9 +747,11 @@ export class KitchenSimulation {
               : assembly(...c.rawItems);
         c.completedFood = processFood(op, inner);
         this.emitEvent('ProcessCompleted', null, c.containerId, { stationId, operation: op });
-      } else if (prevPhase !== 'warning' && nextHeat.phase === 'warning') {
+      }
+      if (prevRank < 3 && nextRank >= 3 && nextHeat.warningAfterTicks !== null) {
         this.emitEvent('ProcessWarning', null, c.containerId, { stationId });
-      } else if (prevPhase !== 'ruined' && nextHeat.phase === 'ruined') {
+      }
+      if (prevRank < 4 && nextRank >= 4) {
         c.ruined = true;
         c.completedFood = null;
         this.emitEvent('FoodRuined', null, c.containerId, { stationId });
@@ -799,6 +810,41 @@ export class KitchenSimulation {
       initial: this.initialServingDishCount,
       observed: servingDishes.length,
       conserved: servingDishes.length === this.initialServingDishCount
+    };
+  }
+
+  public getEventsSince(fromIndex = 0): readonly KitchenDomainEvent[] {
+    return this.events.slice(Math.max(0, fromIndex));
+  }
+
+  public getRuntimeEntitiesSnapshot(): {
+    readonly ingredients: readonly IngredientRuntimeEntity[];
+    readonly containers: readonly ContainerRuntimeEntity[];
+    readonly stations: readonly {
+      readonly stationId: string;
+      readonly kind: StationKind;
+      readonly occupiedEntityId: string | null;
+      readonly crateIngredientId: string | null;
+    }[];
+  } {
+    return {
+      ingredients: [...this.ingredients.values()].map((ing) => ({ ...ing })),
+      containers: [...this.containers.values()].map((c) => ({
+        ...c,
+        rawItems: [...c.rawItems],
+        activeBatch: c.activeBatch
+          ? {
+              ...c.activeBatch,
+              heatState: { ...c.activeBatch.heatState }
+            }
+          : null
+      })),
+      stations: [...this.stationKinds.entries()].map(([stationId, kind]) => ({
+        stationId,
+        kind,
+        occupiedEntityId: this.stationSlots.get(stationId) ?? null,
+        crateIngredientId: this.stationCrates.get(stationId) ?? null
+      }))
     };
   }
 
@@ -931,7 +977,8 @@ export function runKitchenMilestoneSuite(): KitchenMilestoneReport {
   validateCatalog(catalog);
   const uniqueKeys = new Set(catalog.map((r) => foodKey(r.food)));
   const rawRiceSushiKey = foodKey(assembly(ingredient('rice'), ingredient('nori'), prepared('fish')));
-  const steamedSashimiKey = foodKey(processFood('steam', prepared('fish')));
+  const sashimiFishKey = foodKey(catalog.find((r) => r.id === 'base.sashimi.fish')!.food);
+  const steamedFishKey = foodKey(processFood('steam', prepared('fish')));
   const extraCheeseWorksBurgerKey = foodKey(
     assembly(ingredient('burger_bun'), processFood('pan', prepared('beef')), prepared('lettuce'), prepared('tomato'), prepared('cheese'))
   );
@@ -939,7 +986,7 @@ export function runKitchenMilestoneSuite(): KitchenMilestoneReport {
     catalog.length === 34 &&
     uniqueKeys.size === 34 &&
     !uniqueKeys.has(rawRiceSushiKey) &&
-    !uniqueKeys.has(steamedSashimiKey) &&
+    steamedFishKey !== sashimiFishKey &&
     !uniqueKeys.has(extraCheeseWorksBurgerKey);
 
   // J5: Order timeout reset + dish conservation

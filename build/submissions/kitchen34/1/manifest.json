@@ -1,0 +1,797 @@
+{
+  "release": "kitchen34-em-prep-v1",
+  "specVersion": "1.0.0",
+  "status": "PREPARED",
+  "coordinates": "glTF +Y up, metres; roots at base",
+  "equipment": {
+    "crate": {
+      "root": "anchor_station_crate",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.8,
+        0
+      ]
+    },
+    "counter": {
+      "root": "anchor_station_counter",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.8,
+        0
+      ]
+    },
+    "chopping_board": {
+      "root": "anchor_station_chopping_board",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.84,
+        0
+      ]
+    },
+    "hob": {
+      "root": "anchor_station_hob",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.864,
+        0
+      ]
+    },
+    "pan_hob": {
+      "root": "anchor_station_pan_hob",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.864,
+        0
+      ]
+    },
+    "deep_fryer": {
+      "root": "anchor_station_deep_fryer",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.827,
+        -0.04
+      ]
+    },
+    "oven": {
+      "root": "anchor_station_oven",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.35,
+        0
+      ]
+    },
+    "stand_mixer": {
+      "root": "anchor_station_stand_mixer",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.86,
+        0.12
+      ]
+    },
+    "steamer": {
+      "root": "anchor_station_steamer",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.93,
+        0
+      ]
+    },
+    "serving": {
+      "root": "anchor_station_serving",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.869,
+        0
+      ]
+    },
+    "return": {
+      "root": "anchor_station_return",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.84,
+        0
+      ]
+    },
+    "sink": {
+      "root": "anchor_station_sink",
+      "kind": "station",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "workPoint": [
+        0,
+        0.82,
+        0.036
+      ]
+    },
+    "plate": {
+      "root": "plate",
+      "kind": "vessel",
+      "propId": "plate",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0,
+          0.03,
+          0.17
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "pot": {
+      "root": "pot",
+      "kind": "vessel",
+      "propId": "pot",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0.23,
+          0.19,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "pan": {
+      "root": "pan",
+      "kind": "vessel",
+      "propId": "pan",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0.42,
+          0.095,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "fry_basket": {
+      "root": "fry_basket",
+      "kind": "vessel",
+      "propId": "fry_basket",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0,
+          0.22,
+          0.41
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "mixing_bowl": {
+      "root": "mixing_bowl",
+      "kind": "vessel",
+      "propId": "mixing_bowl",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0,
+          0.1,
+          0.185
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bamboo_steamer": {
+      "root": "bamboo_steamer",
+      "kind": "vessel",
+      "propId": "bamboo_steamer",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0,
+          0.08,
+          0.19
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "mug": {
+      "root": "mug",
+      "kind": "vessel",
+      "propId": "mug",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0.16,
+          0.15,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "cup": {
+      "root": "cup",
+      "kind": "vessel",
+      "propId": "cup",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0,
+          0.075,
+          0.055
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "platter": {
+      "root": "platter",
+      "kind": "vessel",
+      "propId": "platter",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0,
+          0.032,
+          0.185
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "combo_tray": {
+      "root": "combo_tray",
+      "kind": "vessel",
+      "propId": "combo_tray",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0,
+          0.041,
+          0.17
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bowl": {
+      "root": "bowl",
+      "kind": "vessel",
+      "propId": "bowl",
+      "category": "vessel",
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0,
+          0.085,
+          0.14
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  },
+  "aliases": {
+    "fryer": "deep_fryer",
+    "coffee_mug": "mug",
+    "tray": "combo_tray"
+  },
+  "ingredients": {
+    "fish": {
+      "whole": "fish_whole",
+      "prepared": "fish_prepared",
+      "cooking": "fish_cooking",
+      "warning": "fish_warning",
+      "ruined": "fish_ruined"
+    },
+    "shrimp": {
+      "whole": "shrimp_whole",
+      "prepared": "shrimp_prepared",
+      "cooking": "shrimp_cooking",
+      "warning": "shrimp_warning",
+      "ruined": "shrimp_ruined"
+    },
+    "rice": {
+      "whole": "rice_whole",
+      "prepared": "rice_prepared",
+      "cooking": "rice_cooking",
+      "warning": "rice_warning",
+      "ruined": "rice_ruined"
+    },
+    "nori": {
+      "whole": "nori_whole",
+      "prepared": "nori_prepared",
+      "cooking": "nori_cooking",
+      "warning": "nori_warning",
+      "ruined": "nori_ruined"
+    },
+    "lettuce": {
+      "whole": "lettuce_whole",
+      "prepared": "lettuce_prepared",
+      "cooking": "lettuce_cooking",
+      "warning": "lettuce_warning",
+      "ruined": "lettuce_ruined"
+    },
+    "tomato": {
+      "whole": "tomato_whole",
+      "prepared": "tomato_prepared",
+      "cooking": "tomato_cooking",
+      "warning": "tomato_warning",
+      "ruined": "tomato_ruined"
+    },
+    "cucumber": {
+      "whole": "cucumber_whole",
+      "prepared": "cucumber_prepared",
+      "cooking": "cucumber_cooking",
+      "warning": "cucumber_warning",
+      "ruined": "cucumber_ruined"
+    },
+    "pasta": {
+      "whole": "pasta_whole",
+      "prepared": "pasta_prepared",
+      "cooking": "pasta_cooking",
+      "warning": "pasta_warning",
+      "ruined": "pasta_ruined"
+    },
+    "beef": {
+      "whole": "beef_whole",
+      "prepared": "beef_prepared",
+      "cooking": "beef_cooking",
+      "warning": "beef_warning",
+      "ruined": "beef_ruined"
+    },
+    "chicken": {
+      "whole": "chicken_whole",
+      "prepared": "chicken_prepared",
+      "cooking": "chicken_cooking",
+      "warning": "chicken_warning",
+      "ruined": "chicken_ruined"
+    },
+    "mushroom": {
+      "whole": "mushroom_whole",
+      "prepared": "mushroom_prepared",
+      "cooking": "mushroom_cooking",
+      "warning": "mushroom_warning",
+      "ruined": "mushroom_ruined"
+    },
+    "potato": {
+      "whole": "potato_whole",
+      "prepared": "potato_prepared",
+      "cooking": "potato_cooking",
+      "warning": "potato_warning",
+      "ruined": "potato_ruined"
+    },
+    "burger_bun": {
+      "whole": "burger_bun_whole",
+      "prepared": "burger_bun_prepared",
+      "cooking": "burger_bun_cooking",
+      "warning": "burger_bun_warning",
+      "ruined": "burger_bun_ruined"
+    },
+    "cheese": {
+      "whole": "cheese_whole",
+      "prepared": "cheese_prepared",
+      "cooking": "cheese_cooking",
+      "warning": "cheese_warning",
+      "ruined": "cheese_ruined"
+    },
+    "tortilla": {
+      "whole": "tortilla_whole",
+      "prepared": "tortilla_prepared",
+      "cooking": "tortilla_cooking",
+      "warning": "tortilla_warning",
+      "ruined": "tortilla_ruined"
+    },
+    "pizza_dough": {
+      "whole": "pizza_dough_whole",
+      "prepared": "pizza_dough_prepared",
+      "cooking": "pizza_dough_cooking",
+      "warning": "pizza_dough_warning",
+      "ruined": "pizza_dough_ruined"
+    },
+    "pepperoni": {
+      "whole": "pepperoni_whole",
+      "prepared": "pepperoni_prepared",
+      "cooking": "pepperoni_cooking",
+      "warning": "pepperoni_warning",
+      "ruined": "pepperoni_ruined"
+    },
+    "flour": {
+      "whole": "flour_whole",
+      "prepared": "flour_prepared",
+      "cooking": "flour_cooking",
+      "warning": "flour_warning",
+      "ruined": "flour_ruined"
+    },
+    "egg": {
+      "whole": "egg_whole",
+      "prepared": "egg_prepared",
+      "cooking": "egg_cooking",
+      "warning": "egg_warning",
+      "ruined": "egg_ruined"
+    },
+    "chocolate": {
+      "whole": "chocolate_whole",
+      "prepared": "chocolate_prepared",
+      "cooking": "chocolate_cooking",
+      "warning": "chocolate_warning",
+      "ruined": "chocolate_ruined"
+    },
+    "honey": {
+      "whole": "honey_whole",
+      "prepared": "honey_prepared",
+      "cooking": "honey_cooking",
+      "warning": "honey_warning",
+      "ruined": "honey_ruined"
+    },
+    "carrot": {
+      "whole": "carrot_whole",
+      "prepared": "carrot_prepared",
+      "cooking": "carrot_cooking",
+      "warning": "carrot_warning",
+      "ruined": "carrot_ruined"
+    }
+  },
+  "statesDescribe": "Presentation only. W catalog selects permitted preparation and process operations."
+}
