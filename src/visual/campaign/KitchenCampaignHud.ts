@@ -1,7 +1,7 @@
 // 캠페인 주방 라운드 HUD. 기존 Story16HudOverlay의 반투명 남색/밝은글자/rounded 스타일 재사용.
 import type { KitchenCampaignRoundSnapshot } from './KitchenCampaignRound';
 import type { Order } from '../kitchen/kitchen-core';
-import { buildBaseCatalog } from '../kitchen/kitchen-core';
+import { getKitchenRecipeTicketGuide, type RecipeTicketGuide } from './KitchenRecipeTicketGuide';
 
 const FONT_FAMILY = '"Segoe UI", system-ui, -apple-system, sans-serif';
 const NAVY = 'rgba(30, 58, 95, 0.92)';
@@ -11,7 +11,12 @@ interface OrderCardElements {
   readonly root: HTMLDivElement;
   readonly head: HTMLDivElement;
   readonly title: HTMLDivElement;
+  readonly ingredientsEl: HTMLDivElement;
+  readonly guideButton: HTMLButtonElement;
+  readonly guidePanel: HTMLDivElement;
+  readonly orderId: string;
   readonly timeFill: HTMLDivElement;
+  recipeId: string | null;
   progressWidth: string;
   urgencyColor: string;
 }
@@ -32,23 +37,17 @@ export class KitchenCampaignHud {
   private readonly startBtn: HTMLButtonElement;
   private readonly pauseBtn: HTMLButtonElement;
 
-  private readonly orderCatalog: readonly { id: string; labelKo: string }[];
-  private readonly orderMap = new Map<string, string>();
   private readonly orderCards = new Map<string, OrderCardElements>();
   private readonly emptyOrdersEl: HTMLDivElement;
   private readonly extraCountEl: HTMLDivElement;
   private currentOrderLevelId: string | null = null;
+  private openGuideOrderId: string | null = null;
+  private nextRecipeGuidePanelId = 0;
   private lastVisibleOrderSignature = '';
   private lastProgressWidth = '';
   private lastProgressColor = '';
 
   constructor(container: HTMLElement, callbacks: { onStart: () => void; onPause: () => void }) {
-    // Build catalog once in constructor for recipeId -> labelKo lookup
-    this.orderCatalog = buildBaseCatalog().map((r) => ({ id: r.id, labelKo: r.labelKo }));
-    for (const entry of this.orderCatalog) {
-      this.orderMap.set(entry.id, entry.labelKo);
-    }
-
     this.root = document.createElement('div');
     this.root.dataset.hud = 'kitchenCampaignHud';
     this.root.style.cssText =
@@ -244,6 +243,7 @@ export class KitchenCampaignHud {
       if (!visibleIds.has(id)) {
         elements.root.remove();
         this.orderCards.delete(id);
+        if (this.openGuideOrderId === id) this.openGuideOrderId = null;
       }
     }
 
@@ -263,7 +263,7 @@ export class KitchenCampaignHud {
     for (const order of visibleOrders) {
       let elements = this.orderCards.get(order.id);
       if (!elements) {
-        elements = this.createOrderCard();
+        elements = this.createOrderCard(order.id);
         this.orderCards.set(order.id, elements);
       }
       this.updateOrderCard(elements, order);
@@ -287,29 +287,74 @@ export class KitchenCampaignHud {
     }
   }
 
-  private createOrderCard(): OrderCardElements {
+  private createOrderCard(orderId: string): OrderCardElements {
     const root = document.createElement('div');
     root.setAttribute('role', 'group');
     root.style.cssText =
-      'width: 118px; background: rgba(248, 250, 252, 0.96); border: 2px solid #cbd5e1; border-top: 6px solid #22c55e; border-radius: 8px; padding: 6px; color: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 4px;';
+      'width: 118px; background: rgba(248, 250, 252, 0.96); border: 2px solid #cbd5e1; border-top: 6px solid #22c55e; border-radius: 8px; padding: 6px; color: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 4px; pointer-events: none;';
     const head = document.createElement('div');
     head.style.cssText =
       'font-size: 10px; color: #475569; font-weight: 700; display: flex; justify-content: space-between;';
     const title = document.createElement('div');
     title.style.cssText = 'font-size: 11px; font-weight: 800; line-height: 1.2; min-height: 26px;';
+    const ingredientsEl = document.createElement('div');
+    ingredientsEl.style.cssText = 'display: flex; flex-wrap: wrap; gap: 3px;';
+    const guideButton = document.createElement('button');
+    guideButton.type = 'button';
+    guideButton.textContent = '조리법';
+    guideButton.style.cssText =
+      'display: none; align-self: flex-start; padding: 2px 6px; border: 1px solid #94a3b8; border-radius: 5px; background: #e2e8f0; color: #0f172a; font-size: 9px; font-weight: 700; cursor: pointer; pointer-events: auto;';
+    const guidePanel = document.createElement('div');
+    guidePanel.style.cssText =
+      'display: none; max-height: 72px; overflow-y: auto; padding: 4px; border-radius: 5px; background: #f1f5f9; color: #334155; font-size: 9px; line-height: 1.35;';
+    guidePanel.setAttribute('role', 'region');
+    guidePanel.setAttribute('aria-hidden', 'true');
+    guidePanel.tabIndex = 0;
+    guidePanel.style.pointerEvents = 'none';
+    const panelId = `kitchen-campaign-recipe-guide-${this.nextRecipeGuidePanelId++}`;
+    guidePanel.id = panelId;
+    guideButton.setAttribute('aria-controls', panelId);
+    guideButton.setAttribute('aria-expanded', 'false');
+    const stopPropagation = (event: Event): void => event.stopPropagation();
+    guideButton.addEventListener('keydown', stopPropagation);
+    guideButton.addEventListener('keyup', stopPropagation);
+    guidePanel.addEventListener('keydown', stopPropagation);
+    guidePanel.addEventListener('keyup', stopPropagation);
+    guideButton.addEventListener('pointerdown', stopPropagation);
+    guideButton.addEventListener('pointerup', stopPropagation);
+    guideButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.toggleRecipeGuide(orderId);
+    });
     const timeTrack = document.createElement('div');
     timeTrack.setAttribute('aria-hidden', 'true');
     timeTrack.style.cssText = 'height: 6px; border-radius: 999px; overflow: hidden; background: rgba(15, 23, 42, 0.18);';
     const timeFill = document.createElement('div');
     timeFill.style.cssText = 'height: 100%; width: 100%; border-radius: inherit; background: #22c55e;';
     timeTrack.appendChild(timeFill);
-    root.append(head, title, timeTrack);
-    return { root, head, title, timeFill, progressWidth: '100%', urgencyColor: '#22c55e' };
+    root.append(head, title, ingredientsEl, guideButton, guidePanel, timeTrack);
+    return {
+      root,
+      head,
+      title,
+      ingredientsEl,
+      guideButton,
+      guidePanel,
+      orderId,
+      timeFill,
+      recipeId: null,
+      progressWidth: '100%',
+      urgencyColor: '#22c55e'
+    };
   }
 
   private updateOrderCard(elements: OrderCardElements, order: Order): void {
     const orderNumber = order.sequence > 0 ? `주문 #${order.sequence}` : '주문';
-    const recipeName = this.orderMap.get(order.recipeId) ?? '알 수 없음';
+    const guide = getKitchenRecipeTicketGuide(order.recipeId);
+    if (elements.recipeId !== order.recipeId) {
+      this.configureRecipeGuide(elements, order.recipeId, guide);
+    }
+    const recipeName = guide?.recipeName ?? '알 수 없음';
     const accessibleLabel = `${orderNumber}: ${recipeName}`;
     if (elements.root.getAttribute('aria-label') !== accessibleLabel) {
       elements.root.setAttribute('aria-label', accessibleLabel);
@@ -340,11 +385,93 @@ export class KitchenCampaignHud {
     }
   }
 
+  private configureRecipeGuide(
+    elements: OrderCardElements,
+    recipeId: string,
+    guide: RecipeTicketGuide | null
+  ): void {
+    if (this.openGuideOrderId === elements.orderId) {
+      this.openGuideOrderId = null;
+    }
+    elements.recipeId = recipeId;
+    elements.ingredientsEl.replaceChildren();
+    elements.guidePanel.replaceChildren();
+
+    if (guide) {
+      for (const ingredient of guide.ingredients) {
+        const chip = document.createElement('span');
+        chip.textContent = ingredient.count > 1
+          ? `${ingredient.labelKo} ×${ingredient.count}`
+          : ingredient.labelKo;
+        chip.style.cssText =
+          'padding: 1px 4px; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: 8px; line-height: 1.35;';
+        elements.ingredientsEl.appendChild(chip);
+      }
+
+      const note = document.createElement('div');
+      note.textContent = '참고 순서 · 현재 진행도 아님';
+      note.style.cssText = 'color: #64748b; font-weight: 700; margin-bottom: 3px;';
+      const vessel = document.createElement('div');
+      vessel.textContent = `담을 용기: ${guide.vesselName}`;
+      vessel.style.cssText = 'margin-bottom: 3px;';
+      elements.guidePanel.append(note, vessel);
+      guide.steps.forEach((step, index) => {
+        const stepEl = document.createElement('div');
+        stepEl.textContent = `${index + 1}. ${step}`;
+        elements.guidePanel.appendChild(stepEl);
+      });
+
+      const guideLabel = `${guide.recipeName} 조리법 참고`;
+      if (elements.guidePanel.getAttribute('aria-label') !== guideLabel) {
+        elements.guidePanel.setAttribute('aria-label', guideLabel);
+      }
+      if (elements.guideButton.style.display !== 'inline-flex') {
+        elements.guideButton.style.display = 'inline-flex';
+      }
+    } else {
+      if (elements.guideButton.style.display !== 'none') {
+        elements.guideButton.style.display = 'none';
+      }
+      if (elements.ingredientsEl.style.display !== 'none') {
+        elements.ingredientsEl.style.display = 'none';
+      }
+    }
+
+    if (guide && elements.ingredientsEl.style.display !== 'flex') {
+      elements.ingredientsEl.style.display = 'flex';
+    }
+    this.syncRecipeGuideExpansion();
+  }
+
+  private toggleRecipeGuide(orderId: string): void {
+    this.openGuideOrderId = this.openGuideOrderId === orderId ? null : orderId;
+    this.syncRecipeGuideExpansion();
+  }
+
+  private syncRecipeGuideExpansion(): void {
+    for (const [orderId, elements] of this.orderCards) {
+      const expanded = this.openGuideOrderId === orderId && elements.recipeId !== null;
+      const expandedValue = expanded ? 'true' : 'false';
+      if (elements.guideButton.getAttribute('aria-expanded') !== expandedValue) {
+        elements.guideButton.setAttribute('aria-expanded', expandedValue);
+      }
+      const panelDisplay = expanded ? 'block' : 'none';
+      if (elements.guidePanel.style.display !== panelDisplay) {
+        elements.guidePanel.style.display = panelDisplay;
+      }
+      const hiddenValue = expanded ? 'false' : 'true';
+      if (elements.guidePanel.getAttribute('aria-hidden') !== hiddenValue) {
+        elements.guidePanel.setAttribute('aria-hidden', hiddenValue);
+      }
+    }
+  }
+
   private clearOrderCards(): void {
     for (const elements of this.orderCards.values()) {
       elements.root.remove();
     }
     this.orderCards.clear();
+    this.openGuideOrderId = null;
     this.emptyOrdersEl.remove();
     this.extraCountEl.remove();
     this.lastVisibleOrderSignature = '';
