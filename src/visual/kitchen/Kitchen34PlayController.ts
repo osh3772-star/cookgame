@@ -107,6 +107,15 @@ import {
 } from '../levels/Story15KitchenCourse';
 import type { StaticBoxXZ } from '../movement/MovementController';
 import {
+  FLOOR_PICKUP_REACH_DEV,
+  KitchenIngredientFlightManager,
+  THROW_STATION_HIT_HALF_XZ_DEV,
+  type FlightBoxObstacle,
+  type FlightChefTarget,
+  type FlightPlatformPose,
+  type FloorSurfaceSample
+} from '../movement/KitchenIngredientFlight';
+import {
   BELLOWS_HOOK_STATION_ID,
   CAMPFIRE_STATION_ID,
   KITCHEN34_CAMPFIRE_COLLIDERS,
@@ -552,6 +561,8 @@ export class Kitchen34PlayController {
   private campfireVisualDtSec = 0;
   private readonly activeStationMap = new Map<string, Kitchen34StationPlacement>();
   private readonly activeStationWorkCoords: Record<string, Vec3Tuple> = {};
+  private readonly ingredientFlight = new KitchenIngredientFlightManager();
+  private readonly worldEntityPositions: Record<string, Vec3Tuple> = {};
   private islandRotation: IslandRotationState | null = null;
   private readonly islandRiders = new IslandRiderTransport();
   private pendingRiderPoses: readonly IslandRiderPose[] = [];
@@ -767,6 +778,10 @@ export class Kitchen34PlayController {
     for (const key of Object.keys(this.activeStationWorkCoords)) {
       delete this.activeStationWorkCoords[key];
     }
+    this.ingredientFlight.clear();
+    for (const key of Object.keys(this.worldEntityPositions)) {
+      delete this.worldEntityPositions[key];
+    }
 
     const activeStations = preset.story15Course
       ? story15CourseInteractiveStationsAt(
@@ -825,7 +840,8 @@ export class Kitchen34PlayController {
     this.bridge = new KitchenVisualBridge({
       simulation: this.simulation,
       fxSystem: this.fxSystem,
-      stationWorldPositions: this.activeStationWorkCoords
+      stationWorldPositions: this.activeStationWorkCoords,
+      worldEntityPositions: this.worldEntityPositions
     });
     this.presentationFx = new KitchenPresentationFx({
       anchor: (entityId, stationId) => this.sceneView.getAnchorObject(entityId, stationId),
@@ -975,6 +991,161 @@ export class Kitchen34PlayController {
     return lScore <= sScore ? leverId : null;
   }
 
+  /**
+   * Throws the active chef's held single ingredient (`ready` or `prepared`) parabolically along
+   * `yawRad`. Containers, plates, pots, cooked/finished dishes, backpack, bellows, and wood are
+   * rejected without mutating simulation ownership.
+   */
+  public throwHeldIngredientAt(
+    chefX: number,
+    chefZ: number,
+    yawRad: number
+  ): { readonly ok: boolean; readonly message: string } {
+    if (!Number.isFinite(chefX) || !Number.isFinite(chefZ) || !Number.isFinite(yawRad)) {
+      this.lastActionMessage = '던지기 좌표가 유효하지 않습니다.';
+      return { ok: false, message: this.lastActionMessage };
+    }
+    if (this.woodSupply.getSnapshot().heldItem !== null) {
+      this.lastActionMessage = '장작은 던질 수 없습니다 (모닥불 Space 투입 · 공급대 Space 반납).';
+      return { ok: false, message: this.lastActionMessage };
+    }
+    if (this.bellowsHolderActorId === this.actorId) {
+      this.lastActionMessage = '풀무는 던질 수 없습니다 (걸이에서 Space로 내려놓기).';
+      return { ok: false, message: this.lastActionMessage };
+    }
+
+    const runtime = this.simulation.getRuntimeEntitiesSnapshot();
+    const heldCont = runtime.containers.find(
+      (c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === this.actorId
+    );
+    if (heldCont) {
+      this.lastActionMessage = '접시·냄비·완성 요리는 던질 수 없습니다 (개별 재료만 투척 가능).';
+      return { ok: false, message: this.lastActionMessage };
+    }
+
+    const heldIng = runtime.ingredients.find(
+      (i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === this.actorId
+    );
+    if (!heldIng) {
+      this.lastActionMessage = '손에 던질 재료가 없습니다.';
+      return { ok: false, message: this.lastActionMessage };
+    }
+    if (
+      this.ingredientFlight.hasFlight(heldIng.entityId) ||
+      this.ingredientFlight.hasFloorItem(heldIng.entityId)
+    ) {
+      this.lastActionMessage = '이미 던져진 재료입니다.';
+      return { ok: false, message: this.lastActionMessage };
+    }
+
+    const res = this.simulation.throwHeldIngredient(this.actorId, heldIng.revision);
+    if (!res.ok) {
+      this.lastActionMessage =
+        res.reason === 'PROCESSED_INGREDIENT_CANNOT_THROW'
+          ? '조리 중이거나 조리 완료된 음식은 던질 수 없습니다.'
+          : `던지기 불가: ${res.reason}`;
+      return { ok: false, message: this.lastActionMessage };
+    }
+
+    this.ingredientFlight.launch({
+      entityId: res.entityId,
+      ingredientId: res.ingredientId,
+      prep: res.prep,
+      revision: res.revision,
+      throwerActorId: this.actorId,
+      originX: chefX,
+      originZ: chefZ,
+      yawRad
+    });
+    this.syncWorldEntityPositions();
+    this.lastActionMessage = `${ingredientLabel(res.ingredientId)} 던짐!`;
+    return { ok: true, message: this.lastActionMessage };
+  }
+
+  private tryFloorIngredientPickup(
+    chefX: number,
+    chefZ: number,
+    yawRad: number,
+    target: Kitchen34StationPlacement | null,
+    buttonWinning: boolean,
+    leverWinning: 'north' | 'south' | null,
+    runtime: ReturnType<KitchenSimulation['getRuntimeEntitiesSnapshot']>,
+    handFull: boolean
+  ): { readonly ok: boolean; readonly action: string; readonly message: string } | null {
+    const floorHit = this.ingredientFlight.findNearestFloorItem(
+      chefX,
+      chefZ,
+      yawRad,
+      FLOOR_PICKUP_REACH_DEV
+    );
+    if (!floorHit) return null;
+
+    if (handFull) {
+      if (!target && !buttonWinning && !leverWinning) {
+        this.lastActionMessage = '바닥 재료를 집으려면 손을 비우세요.';
+        return { ok: false, action: 'pickup_floor_rejected', message: this.lastActionMessage };
+      }
+      return null;
+    }
+
+    const fwdX = Math.sin(yawRad);
+    const fwdZ = Math.cos(yawRad);
+    let competingScore = Infinity;
+    if (buttonWinning) {
+      competingScore = this.directionScore(ISLAND_BUTTON_XZ[0] - chefX, ISLAND_BUTTON_XZ[1] - chefZ, fwdX, fwdZ);
+    } else if (leverWinning) {
+      const lz = leverWinning === 'north' ? -3.05 : 3.05;
+      competingScore = this.directionScore(3.35 - chefX, lz - chefZ, fwdX, fwdZ);
+    } else if (target) {
+      const beltEp = SHUTTLE_ALL_BELT_ENDPOINT_IDS.get(target.stationId);
+      const beltHasExit =
+        beltEp?.endpoint === 'exit' &&
+        (this.shuttleBelts?.[beltEp.beltId].peekExit() ?? null) !== null;
+      const stationSlotId =
+        runtime.stations.find((s) => s.stationId === target.stationId)?.occupiedEntityId ?? null;
+      const stationEmptyHandAction =
+        beltHasExit ||
+        target.simKind === 'wood_supply' ||
+        (target.simKind === 'tool_hook' && this.bellowsHolderActorId === null) ||
+        target.simKind === 'ingredient_crate' ||
+        stationSlotId !== null;
+      if (stationEmptyHandAction) {
+        competingScore = this.directionScore(
+          target.position[0] - chefX,
+          target.position[2] - chefZ,
+          fwdX,
+          fwdZ
+        );
+      }
+    }
+
+    if (competingScore < floorHit.score && floorHit.distance > 0.55) {
+      return null;
+    }
+
+    const res = this.simulation.pickupWorldIngredient(
+      this.actorId,
+      floorHit.item.entityId,
+      floorHit.item.revision
+    );
+    if (!res.ok) {
+      if (
+        res.reason === 'INGREDIENT_NOT_FOUND' ||
+        res.reason === 'INGREDIENT_NOT_WORLD' ||
+        res.reason === 'INGREDIENT_CONSUMED'
+      ) {
+        this.ingredientFlight.removeFloorItem(floorHit.item.entityId);
+        this.syncWorldEntityPositions();
+      }
+      return null;
+    }
+
+    this.ingredientFlight.removeFloorItem(floorHit.item.entityId);
+    this.syncWorldEntityPositions();
+    this.lastActionMessage = `바닥에서 ${ingredientLabel(res.ingredientId)} 집음`;
+    return { ok: true, action: 'pickup_floor', message: this.lastActionMessage };
+  }
+
   public interactAt(
     chefX: number,
     chefZ: number,
@@ -983,7 +1154,33 @@ export class Kitchen34PlayController {
     const fromBackpack = this.tryBackpackTake(chefX, chefZ, yawRad);
     if (fromBackpack) return fromBackpack;
     const target = this.findNearestStation(chefX, chefZ, yawRad);
-    if (this.isButtonTargetWinning(chefX, chefZ, yawRad, target) && this.islandRotation) {
+    const buttonWinning = this.isButtonTargetWinning(chefX, chefZ, yawRad, target) && this.islandRotation !== null;
+    const leverWinning = this.shuttleState ? this.isShuttleLeverWinning(chefX, chefZ, yawRad, target) : null;
+    const runtime = this.simulation.getRuntimeEntitiesSnapshot();
+    const heldIng = runtime.ingredients.find(
+      (i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === this.actorId
+    );
+    const heldCont = runtime.containers.find(
+      (c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === this.actorId
+    );
+    // 0. Bellows tool: Space at its hook picks it up / hangs it back; while held, other Space work waits.
+    const holdingBellows = this.bellowsHolderActorId === this.actorId;
+    // 0W. Campfire course wood (Ch. 14.4): carried apart from food; one object in hand at a time.
+    const wood = this.woodSupply.getSnapshot().heldItem;
+
+    const floorPickup = this.tryFloorIngredientPickup(
+      chefX,
+      chefZ,
+      yawRad,
+      target,
+      buttonWinning,
+      leverWinning,
+      runtime,
+      Boolean(heldIng || heldCont || holdingBellows || wood)
+    );
+    if (floorPickup) return floorPickup;
+
+    if (buttonWinning && this.islandRotation) {
       const accepted = this.islandRotation.requestTurn();
       const snap = this.islandRotation.getSnapshot();
       this.sceneView.setIslandAngle(resolveIslandAngleRadians(snap), snap.phase !== 'idle');
@@ -997,7 +1194,7 @@ export class Kitchen34PlayController {
       this.lastActionMessage = `회전섬 180° 회전 시작 (반 바퀴 ${ISLAND_TURN_SECONDS_DEV}초 · 자동 복귀 ${ISLAND_RETURN_DELAY_SECONDS_DEV ?? '끔'}초 · 개발값)`;
       return { ok: true, action: 'island_turn_started', message: this.lastActionMessage };
     }
-    if (this.shuttleState && this.isShuttleLeverWinning(chefX, chefZ, yawRad, target)) {
+    if (this.shuttleState && leverWinning) {
       const before = this.shuttleState.getSnapshot();
       if (before.moving) {
         this.lastActionMessage = `이동 발판이 ${before.targetProgress >= 0.5 ? '남쪽' : '북쪽'}으로 이동 중입니다 (도착 후 조작).`;
@@ -1013,20 +1210,6 @@ export class Kitchen34PlayController {
       this.lastActionMessage = '주변에 상호작용할 작업대가 없습니다.';
       return { ok: false, action: 'none', message: this.lastActionMessage };
     }
-
-    const runtime = this.simulation.getRuntimeEntitiesSnapshot();
-    const heldIng = runtime.ingredients.find(
-      (i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === this.actorId
-    );
-    const heldCont = runtime.containers.find(
-      (c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === this.actorId
-    );
-
-    // 0. Bellows tool: Space at its hook picks it up / hangs it back; while held, other Space work waits.
-    const holdingBellows = this.bellowsHolderActorId === this.actorId;
-
-    // 0W. Campfire course wood (Ch. 14.4): carried apart from food; one object in hand at a time.
-    const wood = this.woodSupply.getSnapshot().heldItem;
     if (target.simKind === 'wood_supply') {
       if (wood) {
         this.woodSupply.returnToSupply();
@@ -1552,6 +1735,7 @@ export class Kitchen34PlayController {
       const nextZ = effectivePose ? effectivePose.z : chefZ;
       const nextYaw = effectivePose ? effectivePose.yaw : yawRad;
       this.advanceHeatSources(dtSec, nextX, nextZ, nextYaw);
+      this.advanceIngredientFlights(dtSec, nextX, nextZ);
       this.simulation.tick(ticks);
     }
     this.presentationFx.consume(this.simulation);
@@ -1578,7 +1762,7 @@ export class Kitchen34PlayController {
     let effX = chefX;
     let effZ = chefZ;
     let effYaw = yawRad;
-    if (dtSec > 0) {
+    if (Number.isFinite(dtSec) && dtSec > 0) {
       this.advanceIslandRotation(dtSec);
       this.advanceShuttleCourse(dtSec);
       this.advanceStory15Course(dtSec);
@@ -1589,6 +1773,7 @@ export class Kitchen34PlayController {
         effYaw = activePose.yaw;
       }
       this.advanceHeatSources(dtSec, effX, effZ, effYaw);
+      this.advanceIngredientFlights(dtSec, effX, effZ);
       this.tickAccumulatorSec += dtSec;
       const wholeTicks = Math.floor(this.tickAccumulatorSec / 0.25);
       if (wholeTicks > 0) {
@@ -1602,6 +1787,216 @@ export class Kitchen34PlayController {
     const actions = this.bridge.consumeAndDispatchEvents();
     this.syncVisualsNow(effX, effZ, effYaw, carrySocket);
     return actions;
+  }
+
+  private syncWorldEntityPositions(): void {
+    const next = this.ingredientFlight.getWorldPositions();
+    for (const key of Object.keys(this.worldEntityPositions)) {
+      if (!(key in next)) {
+        delete this.worldEntityPositions[key];
+      }
+    }
+    for (const [id, pos] of Object.entries(next)) {
+      this.worldEntityPositions[id] = pos;
+    }
+  }
+
+  private resolveFlightPlatformPose(platformId: string): FlightPlatformPose | null {
+    if (platformId === 'rotating_island' && this.islandRotation) {
+      const p = islandPlatformPose(resolveIslandAngleRadians(this.islandRotation.getSnapshot()));
+      return { platformId, x: p.x, z: p.z, yaw: p.yaw };
+    }
+    if (platformId === 'shuttle_deck' && this.shuttleState) {
+      const p = shuttlePlatformPose(this.shuttleState.getSnapshot());
+      return { platformId, x: p.x, z: p.z, yaw: p.yaw };
+    }
+    if (platformId === 'story15_serving' && this.story15Motion) {
+      const p = story15ServingPlatformPose(this.story15Motion.servingDeck.getSnapshot().value);
+      return { platformId, x: p.x, z: p.z, yaw: p.yaw };
+    }
+    return null;
+  }
+
+  private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.story15Motion) {
+      const servingZ = this.story15Motion.servingDeck.getSnapshot().value;
+      if (!isStory15CourseWalkable(x, z, servingZ)) {
+        return { walkable: false, hazardKind: 'water' };
+      }
+      if (isOnStory15ServingDeck(x, z, servingZ)) {
+        const p = story15ServingPlatformPose(servingZ);
+        return {
+          walkable: true,
+          platform: { platformId: 'story15_serving', x: p.x, z: p.z, yaw: p.yaw }
+        };
+      }
+      return { walkable: true, platform: null };
+    }
+    if (this.shuttleState) {
+      const snap = this.shuttleState.getSnapshot();
+      if (!isShuttleCourseWalkable(x, z, snap)) {
+        return { walkable: false, hazardKind: 'water' };
+      }
+      if (isOnShuttleDeck(x, z, snap.z)) {
+        const p = shuttlePlatformPose(snap);
+        return {
+          walkable: true,
+          platform: { platformId: 'shuttle_deck', x: p.x, z: p.z, yaw: p.yaw }
+        };
+      }
+      return { walkable: true, platform: null };
+    }
+    if (this.islandRotation) {
+      if (!isIslandCourseWalkable(x, z)) {
+        return { walkable: false, hazardKind: 'water' };
+      }
+      if (isOnIsland(x, z, 0.25)) {
+        const p = islandPlatformPose(resolveIslandAngleRadians(this.islandRotation.getSnapshot()));
+        return {
+          walkable: true,
+          platform: { platformId: 'rotating_island', x: p.x, z: p.z, yaw: p.yaw }
+        };
+      }
+      return { walkable: true, platform: null };
+    }
+    return { walkable: true, platform: null };
+  }
+
+  private buildFlightBoxObstacles(): FlightBoxObstacle[] {
+    const boxes: FlightBoxObstacle[] = [];
+    for (const st of this.activeStationMap.values()) {
+      boxes.push({
+        id: st.stationId,
+        stationId: st.stationId,
+        minX: st.position[0] - THROW_STATION_HIT_HALF_XZ_DEV,
+        maxX: st.position[0] + THROW_STATION_HIT_HALF_XZ_DEV,
+        minZ: st.position[2] - THROW_STATION_HIT_HALF_XZ_DEV,
+        maxZ: st.position[2] + THROW_STATION_HIT_HALF_XZ_DEV,
+        topY: st.workPoint[1],
+        allowTopLanding: !SHUTTLE_ALL_BELT_ENDPOINT_IDS.has(st.stationId)
+      });
+    }
+    for (const extra of this.getCourseObstacles()) {
+      if (this.activeStationMap.has(extra.id)) continue;
+      boxes.push({
+        id: extra.id,
+        stationId: null,
+        minX: extra.minX,
+        maxX: extra.maxX,
+        minZ: extra.minZ,
+        maxZ: extra.maxZ,
+        topY: 0.85,
+        allowTopLanding: false
+      });
+    }
+    return boxes;
+  }
+
+  private buildFlightChefTargets(
+    runtime: ReturnType<KitchenSimulation['getRuntimeEntitiesSnapshot']>,
+    activeX: number,
+    activeZ: number
+  ): FlightChefTarget[] {
+    const targets: FlightChefTarget[] = [];
+    for (const chefId of Kitchen34PlayController.CHEF_IDS) {
+      const pose =
+        chefId === this.actorId && Number.isFinite(activeX) && Number.isFinite(activeZ)
+          ? { x: activeX, z: activeZ }
+          : this.chefPoses.get(chefId);
+      if (!pose || !Number.isFinite(pose.x) || !Number.isFinite(pose.z)) continue;
+      const handFull =
+        runtime.ingredients.some((i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === chefId) ||
+        runtime.containers.some((c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === chefId) ||
+        this.bellowsHolderActorId === chefId ||
+        (this.woodSupplies.get(chefId)?.getSnapshot().heldItem ?? null) !== null;
+      targets.push({ actorId: chefId, x: pose.x, z: pose.z, handFull });
+    }
+    return targets;
+  }
+
+  private advanceIngredientFlights(dtSec: number, activeX: number, activeZ: number): void {
+    if (
+      this.ingredientFlight.getActiveFlightCount() === 0 &&
+      this.ingredientFlight.getFloorItems().length === 0
+    ) {
+      return;
+    }
+    const obstacles = this.buildFlightBoxObstacles();
+    this.ingredientFlight.updateFloorPlatforms(
+      (platformId) => this.resolveFlightPlatformPose(platformId),
+      obstacles
+    );
+
+    if (!Number.isFinite(dtSec) || dtSec <= 0 || this.ingredientFlight.getActiveFlightCount() === 0) {
+      this.syncWorldEntityPositions();
+      return;
+    }
+
+    const runtime = this.simulation.getRuntimeEntitiesSnapshot();
+    const chefs = this.buildFlightChefTargets(runtime, activeX, activeZ);
+    const roomClampXZ =
+      this.story15Motion || this.shuttleState || this.islandRotation
+        ? null
+        : { minX: -3.76, maxX: 3.76, minZ: -3.36, maxZ: 3.36 };
+
+    const events = this.ingredientFlight.advance(dtSec, {
+      chefs,
+      obstacles,
+      sampleFloor: (x, z) => this.sampleFlightFloor(x, z),
+      roomClampXZ,
+      tryCatchChef: (actorId, entityId, revision) => {
+        const res = this.simulation.catchWorldIngredient(actorId, entityId, revision);
+        return { ok: res.ok };
+      },
+      tryLandStation: (entityId, stationId, revision) => {
+        const placement = this.activeStationMap.get(stationId);
+        if (!placement) {
+          return { ok: false, reason: 'STATION_NOT_FOUND' };
+        }
+        const snap = this.simulation.getRuntimeEntitiesSnapshot();
+        const slotId =
+          snap.stations.find((s) => s.stationId === stationId)?.occupiedEntityId ?? null;
+        const cont = slotId
+          ? snap.containers.find((c) => c.containerId === slotId) ?? null
+          : null;
+        const targetOp = cont
+          ? resolveOperationForStationAndContainer(placement, cont.kind)
+          : undefined;
+        const res = this.simulation.landWorldIngredientOnStation(
+          entityId,
+          stationId,
+          targetOp,
+          revision
+        );
+        if (!res.ok) {
+          return { ok: false, reason: res.reason };
+        }
+        return {
+          ok: true,
+          insertedIntoContainer: res.mode === 'inserted_into_container'
+        };
+      }
+    });
+
+    for (const ev of events) {
+      if (ev.kind === 'caught') {
+        this.lastActionMessage = `${ev.actorId}가 날아온 ${ingredientLabel(ev.ingredientId)}을(를) 받았습니다!`;
+      } else if (ev.kind === 'landed_station') {
+        this.lastActionMessage = ev.insertedIntoContainer
+          ? `${ingredientLabel(ev.ingredientId)}이(가) 용기에 착지해 투입됐습니다.`
+          : `${ingredientLabel(ev.ingredientId)}이(가) 작업대에 착지했습니다.`;
+      } else if (ev.kind === 'landed_floor') {
+        this.lastActionMessage = `${ingredientLabel(ev.ingredientId)}이(가) 바닥에 떨어졌습니다 (빈 손 Space로 회수).`;
+      } else if (ev.kind === 'lost') {
+        this.simulation.loseWorldIngredient(ev.entityId, ev.hazardKind);
+        this.lastActionMessage =
+          ev.hazardKind === 'water'
+            ? `${ingredientLabel(ev.ingredientId)}이(가) 물에 빠져 소실되었습니다.`
+            : `${ingredientLabel(ev.ingredientId)}이(가) 심연으로 떨어져 소실되었습니다.`;
+      }
+    }
+
+    this.syncWorldEntityPositions();
   }
 
   private syncShuttleDynamicCoords(shuttleZ: number): void {
@@ -2211,6 +2606,10 @@ export class Kitchen34PlayController {
     this.story15Motion = null;
     this.pendingRiderPoses = [];
     this.activeStationMap.clear();
+    this.ingredientFlight.clear();
+    for (const key of Object.keys(this.worldEntityPositions)) {
+      delete this.worldEntityPositions[key];
+    }
     this.bellowsHolderActorId = null;
     this.latchBellowsInput();
     this.presentationFx?.dispose();

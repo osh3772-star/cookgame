@@ -1,0 +1,5 @@
+- 상태: 구현 완료 / 검증 대기 (AGENTS.md 지침에 따라 tsc/테스트/린트/빌드/브라우저 QA 미실행)
+- 수정/생성 파일: `src/visual/kitchen/kitchen-simulation.ts`, `src/visual/kitchen/KitchenVisualBridge.ts`, `src/visual/movement/KitchenIngredientFlight.ts`, `src/visual/kitchen/Kitchen34PlayController.ts` (`Kitchen34InteractiveScene.ts`·입력/앱/상태엔진/락파일 미수정)
+- `Kitchen34PlayController.throwHeldIngredientAt(chefX, chefZ, yawRad)` 추가: 손의 개별 재료(`ready`/`prepared`)만 `ACTOR_HAND -> WORLD` 포물선 투척, 용기/접시/냄비/완성 요리/배낭/풀무/장작 거부(소유권 불변)
+- 스윕/서브스텝 비행(`tick`/`stepTicks` `dt` 기반, `dt<=0` 정지): 빈 손 셰프(비활성 포함) 공중 캐치, 손 찬 셰프 튕김, 빈 `counter`/유효 `chopping_board` 슬롯 착지, 점유 용기 `validateContainerInsertion` 동일 규칙 투입(거부 시 바닥 튕김)
+- 바닥 `WORLD` 아이템 `interactAt` 빈 손 Space 회수(`pickupWorldIngredient`), 회전섬/케빈 셔틀/스토리 1-5 발판 로컬 추적, 물/심연 낙하 후 `IngredientLost` 소멸 및 코스 전환/`dispose()` 정리 (`_DEV` 개발값 사용, 후부키 팀 검증 대기)

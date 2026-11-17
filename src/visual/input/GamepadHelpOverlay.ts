@@ -12,8 +12,7 @@ export class GamepadHelpOverlay {
     this.messageEl = document.createElement('div');
     this.messageEl.style.cssText =
       'font-size: 12px; line-height: 1.4; display: block; word-break: keep-all;';
-    this.messageEl.textContent =
-      '게임패드 · A 집기/놓기 · X 작업 · LB 셰프 전환 · RT 대시 · Start 시작/일시정지';
+    this.messageEl.textContent = this.getHelpMessage(false);
 
     this.deviceLabelEl = document.createElement('div');
     this.deviceLabelEl.style.cssText =
@@ -23,7 +22,8 @@ export class GamepadHelpOverlay {
     container.appendChild(this.root);
   }
 
-  public update(connected: boolean, label: string | null): void {
+  public update(connected: boolean, label: string | null, throwEnabled = false): void {
+    this.messageEl.textContent = this.getHelpMessage(throwEnabled);
     if (connected) {
       this.root.style.display = 'block';
       // 장치 이름은 텍스트 안전 대입(textContent)으로만 반영 (innerHTML 금지)
@@ -42,5 +42,10 @@ export class GamepadHelpOverlay {
       parent.removeChild(this.root);
     }
     this.root = null as unknown as HTMLDivElement;
+  }
+
+  private getHelpMessage(throwEnabled: boolean): string {
+    const throwHelp = throwEnabled ? ' · Y 재료 던지기' : '';
+    return `게임패드 · A 집기/놓기 · X 작업 · LB 셰프 전환 · RT 대시${throwHelp} · Start 시작/일시정지`;
   }
 }

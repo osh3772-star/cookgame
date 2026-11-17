@@ -282,16 +282,19 @@ export class KitchenVisualBridge {
   private readonly simulation: KitchenSimulation;
   private readonly fxSystem: IFxSystem | null;
   private readonly stationWorldPositions: Readonly<Record<string, Vec3Tuple>>;
+  private readonly worldEntityPositions: Readonly<Record<string, Vec3Tuple>>;
   private eventCursor = 0;
 
   constructor(options: {
     readonly simulation: KitchenSimulation;
     readonly fxSystem?: IFxSystem | null;
     readonly stationWorldPositions?: Readonly<Record<string, Vec3Tuple>>;
+    readonly worldEntityPositions?: Readonly<Record<string, Vec3Tuple>>;
   }) {
     this.simulation = options.simulation;
     this.fxSystem = options.fxSystem ?? null;
     this.stationWorldPositions = options.stationWorldPositions ?? {};
+    this.worldEntityPositions = options.worldEntityPositions ?? {};
   }
 
   private resolveStationPos(stationId: string | null): Vec3Tuple {
@@ -303,7 +306,12 @@ export class KitchenVisualBridge {
 
   private mapEventToFx(ev: KitchenDomainEvent): readonly FxEmitRequest[] {
     const stationId = extractStationIdFromPayload(ev.payload);
-    const basePos = this.resolveStationPos(stationId);
+    const basePos =
+      stationId
+        ? this.resolveStationPos(stationId)
+        : ev.entityId && this.worldEntityPositions[ev.entityId]
+          ? this.worldEntityPositions[ev.entityId]
+          : this.resolveStationPos(null);
     const topPos: Vec3Tuple = [basePos[0], basePos[1] + 0.16, basePos[2]];
 
     const emitSingle = (kind: FxKind, intensity = 1.0): FxEmitRequest => ({
@@ -328,8 +336,13 @@ export class KitchenVisualBridge {
       case 'OrderServed':
       case 'DishReturned':
       case 'WashCompleted':
+      case 'IngredientLandedOnStation':
         return [emitSingle('landing_impact', 0.8)];
       case 'PickupCommitted':
+      case 'IngredientThrown':
+      case 'IngredientCaught':
+      case 'IngredientPickedUpFromFloor':
+      case 'IngredientLost':
         return [emitSingle('walk_dust', 0.45)];
       case 'OrderTimedOut':
       case 'CommandRejected':
@@ -377,7 +390,9 @@ export class KitchenVisualBridge {
       const pos =
         ing.ownerType === 'STATION_SLOT'
           ? this.resolveStationPos(ing.ownerId)
-          : ([0, 1.05, 0] as Vec3Tuple);
+          : ing.ownerType === 'WORLD' && this.worldEntityPositions[ing.entityId]
+            ? this.worldEntityPositions[ing.entityId]
+            : ([0, 1.05, 0] as Vec3Tuple);
 
       entities.push({
         kind: 'ingredient',

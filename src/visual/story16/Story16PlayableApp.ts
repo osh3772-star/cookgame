@@ -154,6 +154,18 @@ interface Kitchen34ChefSlot {
   readonly actions: Kitchen34ChefWorkActions;
 }
 
+interface Kitchen34ThrowPort {
+  throwHeldIngredientAt?: (
+    chefX: number,
+    chefZ: number,
+    yawRad: number
+  ) => { readonly ok: boolean; readonly message: string };
+}
+
+interface TouchPadThrowAvailabilityPort {
+  setThrowAvailability?: (enabled: boolean, targetModeEnabled?: boolean) => void;
+}
+
 /** Kitchen-mode starting poses for the two chefs (clear of base, DLC and campfire colliders). */
 const KITCHEN34_CHEF_START_POSES = [
   { actorId: 'chef_1', position: [0, 0, 0] as const, yaw: 0 },
@@ -847,6 +859,47 @@ export class Story16PlayableApp {
     return this.kitchen34ModeActive && this.kitchen34Controller?.isMovingPlatformCourseActive() === true;
   }
 
+  private getKitchenThrowPort(): (Kitchen34PlayController & Kitchen34ThrowPort) | null {
+    if (!this.kitchen34ModeActive || !this.kitchen34Controller) return null;
+    const port = this.kitchen34Controller as Kitchen34PlayController & Kitchen34ThrowPort;
+    return typeof port.throwHeldIngredientAt === 'function' ? port : null;
+  }
+
+  private isKitchenThrowEnabled(): boolean {
+    return this.getKitchenThrowPort() !== null;
+  }
+
+  private executeKitchenThrow(): void {
+    const controller = this.kitchen34Controller;
+    const throwPort = this.getKitchenThrowPort();
+    const activeSlot = this.chefSlots.find((slot) => slot.transform === this.chefTransform);
+    if (
+      !controller ||
+      !throwPort ||
+      typeof throwPort.throwHeldIngredientAt !== 'function' ||
+      !activeSlot
+    ) {
+      return;
+    }
+
+    controller.setActiveActor(activeSlot.actorId);
+    controller.setHandSocket(activeSlot.visual.getSocket('hand_r_socket'));
+    this.syncActiveKitchenChefPose();
+    controller.syncVisualsNow(
+      this.chefTransform.x,
+      this.chefTransform.z,
+      this.chefTransform.yawRad,
+      activeSlot.visual.getSocket('carry_socket')
+    );
+    const result = throwPort.throwHeldIngredientAt(
+      this.chefTransform.x,
+      this.chefTransform.z,
+      this.chefTransform.yawRad
+    );
+    if (result.ok) this.chefVisual?.playAction('throw', 0.06);
+    this.syncHudNow();
+  }
+
   private getChefDashState(actorId: string): ChefDashState {
     let dashState = this.chefDashStates.get(actorId);
     if (!dashState) {
@@ -1155,7 +1208,7 @@ export class Story16PlayableApp {
   private clearAllInput(): void {
     this.keyboard?.clearAllInput();
     this.gamepad?.clearAllInput();
-    this.touchPad?.resetStick();
+    this.touchPad?.clearAllInput();
     this.workHoldInputMux.reset();
     this.cancelChefDashes();
   }
@@ -1901,10 +1954,16 @@ export class Story16PlayableApp {
     if (this.disposed || !this.ready) return;
     this.qualityManager.recordFrameMs(rawDtSec * 1000);
     this.gamepad?.poll();
+    const throwEnabled = this.isKitchenThrowEnabled();
     this.gamepadHelpOverlay?.update(
       this.gamepad?.isConnected() ?? false,
-      this.gamepad?.getLabel() ?? null
+      this.gamepad?.getLabel() ?? null,
+      throwEnabled
     );
+    const touchPadThrowPort = this.touchPad as (TouchPadOverlay & TouchPadThrowAvailabilityPort) | null;
+    if (touchPadThrowPort && typeof touchPadThrowPort.setThrowAvailability === 'function') {
+      touchPadThrowPort.setThrowAvailability(throwEnabled, false);
+    }
 
     if (this.paused) {
       // Frozen simulation: discard gameplay commands (P still resumes), keep rendering only.
@@ -1957,7 +2016,7 @@ export class Story16PlayableApp {
     }
     const supportedGamepadCmds = gamepadCmds.filter(
       (cmd) =>
-        cmd !== 'throw' &&
+        (cmd !== 'throw' || throwEnabled) &&
         cmd !== 'toggle_throw_target' &&
         !((gamepadStartStartsStory || gamepadStartsKitchenCampaign) && cmd === 'toggle_pause')
     );
@@ -1991,6 +2050,8 @@ export class Story16PlayableApp {
         cancelWorkInput = true;
       } else if (cmd === 'dash') {
         dashRequested = true;
+      } else if (cmd === 'throw' && throwEnabled) {
+        this.executeKitchenThrow();
       }
     }
     // P during play (the result screen ignores it via pauseGame's guard).

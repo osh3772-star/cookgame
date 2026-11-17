@@ -151,11 +151,45 @@ export interface KitchenDomainEvent {
     | 'OrderTimedOut'
     | 'DishReturned'
     | 'WashCompleted'
+    | 'IngredientThrown'
+    | 'IngredientCaught'
+    | 'IngredientPickedUpFromFloor'
+    | 'IngredientLandedOnStation'
+    | 'IngredientLost'
     | 'CommandRejected';
   readonly actorId: string | null;
   readonly entityId: string | null;
   readonly payload?: unknown;
 }
+
+export type IngredientWorldOutcome =
+  | Readonly<{
+      ok: true;
+      entityId: string;
+      ingredientId: string;
+      prep: 'ready' | 'prepared';
+      revision: number;
+    }>
+  | Readonly<{
+      ok: false;
+      reason: string;
+    }>;
+
+export type IngredientWorldLandOutcome =
+  | Readonly<{
+      ok: true;
+      mode: 'placed_on_station' | 'inserted_into_container';
+      entityId: string;
+      ingredientId: string;
+      prep: 'ready' | 'prepared';
+      stationId: string;
+      containerId?: string;
+      revision: number;
+    }>
+  | Readonly<{
+      ok: false;
+      reason: string;
+    }>;
 
 export interface KitchenSimulationPolicyConfig {
   readonly profile: ExecutionProfile;
@@ -575,33 +609,42 @@ export class KitchenSimulation {
     return false;
   }
 
-  public insertHeldIngredientIntoContainer(
-    actorId: string,
-    containerStationId: string,
-    targetOperation?: Operation
-  ): void {
-    const heldId = this.actorHands.get(actorId) ?? null;
-    if (!heldId) throw new DomainError('EMPTY_HAND');
-    const ing = this.ingredients.get(heldId);
-    if (!ing) throw new DomainError('EXPECTED_HELD_INGREDIENT');
-    if (NON_FOOD_ID_SET.has(ing.ingredientId)) {
-      throw new DomainError(`NON_FOOD_NOT_INGREDIENT:${ing.ingredientId}`);
-    }
+  private inferOperationForStationAndContainer(
+    stationKind: StationKind | undefined,
+    containerKind: ContainerKind
+  ): Operation | undefined {
+    if (!stationKind) return undefined;
+    const ops = SUPPORTED_OP_BY_STATION[stationKind];
+    if (!ops || ops.length === 0) return undefined;
+    return ops.find((op) => SUPPORTED_CONTAINER_BY_OP[op].includes(containerKind)) ?? ops[0];
+  }
 
-    const slotEntityId = this.stationSlots.get(containerStationId);
-    if (!slotEntityId) throw new DomainError('NO_CONTAINER_AT_STATION');
-    const container = this.containers.get(slotEntityId);
-    if (!container) throw new DomainError('TARGET_NOT_CONTAINER');
-    if (container.ruined) throw new DomainError('RUINED_CONTENT');
-    if (container.cleanState === 'DIRTY' || container.cleanState === 'IN_SERVICE') {
-      throw new DomainError('DIRTY_DISH');
+  private validateContainerInsertion(
+    ing: IngredientRuntimeEntity,
+    containerStationId: string,
+    container: ContainerRuntimeEntity,
+    targetOperation?: Operation
+  ):
+    | { readonly ok: true; readonly resolvedOp: Operation | null; readonly foodNode: FoodNode }
+    | { readonly ok: false; readonly reason: string } {
+    if (NON_FOOD_ID_SET.has(ing.ingredientId)) {
+      return { ok: false, reason: `NON_FOOD_NOT_INGREDIENT:${ing.ingredientId}` };
+    }
+    if (container.ruined) {
+      return { ok: false, reason: 'RUINED_CONTENT' };
+    }
+    if (
+      container.cleanState === 'DIRTY' ||
+      container.cleanState === 'WASHING' ||
+      container.cleanState === 'IN_SERVICE'
+    ) {
+      return { ok: false, reason: 'DIRTY_DISH' };
     }
 
     const def = INGREDIENT_CATALOG_MAP.get(ing.ingredientId);
     if (def && def.prepOperations.includes('chop') && ing.prep !== 'prepared') {
-      // Raw choppables cannot enter finished assembly plates as whole raw unless a cooking operation explicitly starts
       if (container.servingVessel) {
-        throw new DomainError('WRONG_PREP');
+        return { ok: false, reason: 'WRONG_PREP' };
       }
     }
 
@@ -609,31 +652,47 @@ export class KitchenSimulation {
       ing.prep === 'prepared' ? prepared(ing.ingredientId) : ingredient(ing.ingredientId, 'ready');
 
     if (container.servingVessel) {
+      return { ok: true, resolvedOp: null, foodNode };
+    }
+
+    const stationKind = this.stationKinds.get(containerStationId);
+    const op =
+      targetOperation ?? this.inferOperationForStationAndContainer(stationKind, container.kind);
+    if (!op) {
+      return { ok: false, reason: 'OPERATION_REQUIRED_FOR_CONTAINER' };
+    }
+    if (!SUPPORTED_CONTAINER_BY_OP[op].includes(container.kind)) {
+      return { ok: false, reason: 'WRONG_VESSEL' };
+    }
+    const capacity = this.containerCapacity[container.kind];
+    if (typeof capacity === 'number' && container.rawItems.length >= capacity) {
+      return { ok: false, reason: `CONTAINER_FULL:${container.kind}:${capacity}` };
+    }
+    return { ok: true, resolvedOp: op, foodNode };
+  }
+
+  private commitContainerInsertion(
+    ing: IngredientRuntimeEntity,
+    container: ContainerRuntimeEntity,
+    resolvedOp: Operation | null,
+    foodNode: FoodNode,
+    actorId: string | null
+  ): void {
+    if (container.servingVessel) {
       const nextRaw = [...container.rawItems, foodNode];
       const nextFood = nextRaw.length === 1 ? nextRaw[0] : assembly(...nextRaw);
       container.rawItems = nextRaw;
       container.completedFood = nextFood;
       container.cleanState = 'CLEAN_WITH_FOOD';
       container.revision += 1;
-    } else {
-      const stationKind = this.stationKinds.get(containerStationId);
-      const op =
-        targetOperation ?? (stationKind ? SUPPORTED_OP_BY_STATION[stationKind]?.[0] : undefined);
-      if (!op) throw new DomainError('OPERATION_REQUIRED_FOR_CONTAINER');
-      if (!SUPPORTED_CONTAINER_BY_OP[op].includes(container.kind)) {
-        throw new DomainError('WRONG_VESSEL');
-      }
-      const capacity = this.containerCapacity[container.kind];
-      if (typeof capacity === 'number' && container.rawItems.length >= capacity) {
-        throw new DomainError(`CONTAINER_FULL:${container.kind}:${capacity}`);
-      }
+    } else if (resolvedOp) {
       container.rawItems = [...container.rawItems, foodNode];
-      const duration = this.resolvedProcessTicks[op];
-      const supportsOvercook = op !== 'mix' && op !== 'blend';
-      const inputNode = batchInputFor(op, container.rawItems);
+      const duration = this.resolvedProcessTicks[resolvedOp];
+      const supportsOvercook = resolvedOp !== 'mix' && resolvedOp !== 'blend';
+      const inputNode = batchInputFor(resolvedOp, container.rawItems);
       container.activeBatch = {
         batchId: `batch_${container.containerId}_${container.revision + 1}`,
-        operation: op,
+        operation: resolvedOp,
         heatState: {
           workTicks: 0,
           completeAtTicks: duration,
@@ -644,15 +703,253 @@ export class KitchenSimulation {
       };
       container.completedFood = null;
       container.revision += 1;
-      // Preserve single-owner rule
       void inputNode;
-      this.emitEvent('ProcessStarted', actorId, container.containerId, { operation: op });
+      this.emitEvent('ProcessStarted', actorId, container.containerId, { operation: resolvedOp });
     }
 
     ing.ownerType = 'CONSUMED';
     ing.ownerId = container.containerId;
     ing.revision += 1;
+  }
+
+  public insertHeldIngredientIntoContainer(
+    actorId: string,
+    containerStationId: string,
+    targetOperation?: Operation
+  ): void {
+    const heldId = this.actorHands.get(actorId) ?? null;
+    if (!heldId) throw new DomainError('EMPTY_HAND');
+    const ing = this.ingredients.get(heldId);
+    if (!ing) throw new DomainError('EXPECTED_HELD_INGREDIENT');
+
+    const slotEntityId = this.stationSlots.get(containerStationId);
+    if (!slotEntityId) throw new DomainError('NO_CONTAINER_AT_STATION');
+    const container = this.containers.get(slotEntityId);
+    if (!container) throw new DomainError('TARGET_NOT_CONTAINER');
+
+    const validation = this.validateContainerInsertion(
+      ing,
+      containerStationId,
+      container,
+      targetOperation
+    );
+    if (!validation.ok) {
+      throw new DomainError(validation.reason);
+    }
+
+    this.commitContainerInsertion(ing, container, validation.resolvedOp, validation.foodNode, actorId);
     this.actorHands.set(actorId, null);
+  }
+
+  private rejectWorldCommand(actorId: string | null, entityId: string | null, reason: string): IngredientWorldOutcome {
+    this.emitEvent('CommandRejected', actorId, entityId, reason);
+    return { ok: false, reason };
+  }
+
+  /** Transitions a held raw/prepared ingredient from ACTOR_HAND -> WORLD without creating a duplicate. */
+  public throwHeldIngredient(actorId: string, expectedRevision?: number): IngredientWorldOutcome {
+    if (!this.actorHands.has(actorId)) {
+      return this.rejectWorldCommand(actorId, null, 'UNKNOWN_ACTOR');
+    }
+    const heldId = this.actorHands.get(actorId) ?? null;
+    if (!heldId) {
+      return this.rejectWorldCommand(actorId, null, 'EMPTY_HAND');
+    }
+    const ing = this.ingredients.get(heldId);
+    if (!ing) {
+      return this.rejectWorldCommand(actorId, heldId, 'EXPECTED_HELD_INGREDIENT');
+    }
+    if (ing.ownerType !== 'ACTOR_HAND' || ing.ownerId !== actorId) {
+      return this.rejectWorldCommand(actorId, ing.entityId, 'NOT_ENTITY_OWNER');
+    }
+    if (expectedRevision !== undefined && ing.revision !== expectedRevision) {
+      return this.rejectWorldCommand(actorId, ing.entityId, 'STALE_ENTITY_REVISION');
+    }
+    if (NON_FOOD_ID_SET.has(ing.ingredientId)) {
+      return this.rejectWorldCommand(actorId, ing.entityId, `NON_FOOD_NOT_INGREDIENT:${ing.ingredientId}`);
+    }
+
+    ing.ownerType = 'WORLD';
+    ing.ownerId = null;
+    ing.revision += 1;
+    this.actorHands.set(actorId, null);
+    this.emitEvent('IngredientThrown', actorId, ing.entityId, {
+      ingredientId: ing.ingredientId,
+      prep: ing.prep,
+      revision: ing.revision
+    });
+    return {
+      ok: true,
+      entityId: ing.entityId,
+      ingredientId: ing.ingredientId,
+      prep: ing.prep,
+      revision: ing.revision
+    };
+  }
+
+  private claimWorldIngredientIntoHand(
+    actorId: string,
+    entityId: string,
+    eventType: 'IngredientCaught' | 'IngredientPickedUpFromFloor',
+    expectedRevision?: number
+  ): IngredientWorldOutcome {
+    if (!this.actorHands.has(actorId)) {
+      return this.rejectWorldCommand(actorId, entityId, 'UNKNOWN_ACTOR');
+    }
+    if (this.actorHands.get(actorId) !== null) {
+      return this.rejectWorldCommand(actorId, entityId, 'ACTOR_HAND_FULL');
+    }
+    const ing = this.ingredients.get(entityId);
+    if (!ing) {
+      return this.rejectWorldCommand(actorId, entityId, 'UNKNOWN_ENTITY');
+    }
+    if (ing.ownerType !== 'WORLD') {
+      return this.rejectWorldCommand(actorId, entityId, 'ENTITY_NOT_IN_WORLD');
+    }
+    if (expectedRevision !== undefined && ing.revision !== expectedRevision) {
+      return this.rejectWorldCommand(actorId, entityId, 'STALE_ENTITY_REVISION');
+    }
+
+    ing.ownerType = 'ACTOR_HAND';
+    ing.ownerId = actorId;
+    ing.revision += 1;
+    this.actorHands.set(actorId, ing.entityId);
+    this.emitEvent(eventType, actorId, ing.entityId, { revision: ing.revision });
+    return {
+      ok: true,
+      entityId: ing.entityId,
+      ingredientId: ing.ingredientId,
+      prep: ing.prep,
+      revision: ing.revision
+    };
+  }
+
+  public catchWorldIngredient(
+    actorId: string,
+    entityId: string,
+    expectedRevision?: number
+  ): IngredientWorldOutcome {
+    return this.claimWorldIngredientIntoHand(actorId, entityId, 'IngredientCaught', expectedRevision);
+  }
+
+  public pickupWorldIngredient(
+    actorId: string,
+    entityId: string,
+    expectedRevision?: number
+  ): IngredientWorldOutcome {
+    return this.claimWorldIngredientIntoHand(
+      actorId,
+      entityId,
+      'IngredientPickedUpFromFloor',
+      expectedRevision
+    );
+  }
+
+  /**
+   * Resolves a flying WORLD ingredient landing on `stationId`: places on empty counter/board or
+   * inserts atomically into a compatible station container using identical validation rules.
+   */
+  public landWorldIngredientOnStation(
+    entityId: string,
+    stationId: string,
+    targetOperation?: Operation,
+    expectedRevision?: number
+  ): IngredientWorldLandOutcome {
+    const reject = (reason: string): IngredientWorldLandOutcome => {
+      this.emitEvent('CommandRejected', null, entityId, { stationId, reason });
+      return { ok: false, reason };
+    };
+
+    const ing = this.ingredients.get(entityId);
+    if (!ing) return reject('UNKNOWN_ENTITY');
+    if (ing.ownerType !== 'WORLD') return reject('ENTITY_NOT_IN_WORLD');
+    if (expectedRevision !== undefined && ing.revision !== expectedRevision) {
+      return reject('STALE_ENTITY_REVISION');
+    }
+    const stationKind = this.stationKinds.get(stationId);
+    if (!stationKind) return reject('UNKNOWN_STATION');
+
+    const slotEntityId = this.stationSlots.get(stationId) ?? null;
+    if (slotEntityId === null) {
+      if (stationKind !== 'counter' && stationKind !== 'chopping_board') {
+        return reject('UNSUPPORTED_LANDING_STATION');
+      }
+      if (stationKind === 'chopping_board' && ing.prep === 'prepared') {
+        return reject('ALREADY_PREPARED');
+      }
+      ing.ownerType = 'STATION_SLOT';
+      ing.ownerId = stationId;
+      ing.revision += 1;
+      this.stationSlots.set(stationId, ing.entityId);
+      this.emitEvent('IngredientLandedOnStation', null, ing.entityId, {
+        stationId,
+        insertedIntoContainer: false
+      });
+      return {
+        ok: true,
+        mode: 'placed_on_station',
+        entityId: ing.entityId,
+        ingredientId: ing.ingredientId,
+        prep: ing.prep,
+        stationId,
+        revision: ing.revision
+      };
+    }
+
+    const container = this.containers.get(slotEntityId);
+    if (!container) return reject('STATION_OCCUPIED');
+
+    const validation = this.validateContainerInsertion(ing, stationId, container, targetOperation);
+    if (!validation.ok) return reject(validation.reason);
+
+    this.commitContainerInsertion(ing, container, validation.resolvedOp, validation.foodNode, null);
+    this.emitEvent('IngredientLandedOnStation', null, ing.entityId, {
+      stationId,
+      insertedIntoContainer: true,
+      containerId: container.containerId
+    });
+    return {
+      ok: true,
+      mode: 'inserted_into_container',
+      entityId: ing.entityId,
+      ingredientId: ing.ingredientId,
+      prep: ing.prep,
+      stationId,
+      containerId: container.containerId,
+      revision: ing.revision
+    };
+  }
+
+  public loseWorldIngredient(
+    entityId: string,
+    reason: 'abyss' | 'water',
+    expectedRevision?: number
+  ): IngredientWorldOutcome {
+    const ing = this.ingredients.get(entityId);
+    if (!ing) {
+      return this.rejectWorldCommand(null, entityId, 'UNKNOWN_ENTITY');
+    }
+    if (ing.ownerType !== 'WORLD') {
+      return this.rejectWorldCommand(null, entityId, 'ENTITY_NOT_IN_WORLD');
+    }
+    if (expectedRevision !== undefined && ing.revision !== expectedRevision) {
+      return this.rejectWorldCommand(null, entityId, 'STALE_ENTITY_REVISION');
+    }
+
+    ing.ownerType = 'CONSUMED';
+    ing.ownerId = `lost:${reason}`;
+    ing.revision += 1;
+    this.emitEvent('IngredientLost', null, ing.entityId, {
+      ingredientId: ing.ingredientId,
+      reason
+    });
+    return {
+      ok: true,
+      entityId: ing.entityId,
+      ingredientId: ing.ingredientId,
+      prep: ing.prep,
+      revision: ing.revision
+    };
   }
 
   /**

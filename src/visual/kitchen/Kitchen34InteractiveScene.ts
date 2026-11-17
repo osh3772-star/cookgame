@@ -30,7 +30,11 @@ import {
   SHUTTLE_LOCAL_EQUIPMENT_SPECS,
   SHUTTLE_PLATFORM_CONFIG_DEV
 } from '../levels/ShuttleKitchenCourse';
-import { Story15GondolaVisual, type Story15DeckZone } from '../levels/Story15GondolaVisual';
+import {
+  Story15GondolaVisual,
+  type Story15DeckZone,
+  type Story15GlbLoadStatus
+} from '../levels/Story15GondolaVisual';
 import {
   STORY15_MAIN_FIXED_STATIONS,
   STORY15_PREP_BENCH_MOTION_DEV,
@@ -1308,6 +1312,10 @@ export class Kitchen34InteractiveScene {
 
   public setStory15Poses(prepBenchZ: number, servingDeckZ: number): void {
     this.story15Visual?.setPoses(prepBenchZ, servingDeckZ);
+  }
+
+  public getStory15GlbLoadStatus(): Story15GlbLoadStatus | null {
+    return this.story15Visual?.getGlbLoadStatus() ?? null;
   }
 
   /** Reuses the base library equipment model for a station (procedural fallback when absent). */
