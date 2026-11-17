@@ -124,7 +124,14 @@ export const STORY36_STATION_IDS = {
     servingHatch: 's36_north_serving_hatch',
     choppingBoardLeft: 's36_north_chopping_board_1',
     choppingBoardRight: 's36_north_chopping_board_2',
-    plateCounter: 's36_north_plate_counter'
+    plateCounter: 's36_north_plate_counter',
+    upperBankWest1: 's36_north_upper_bank_west_1',
+    upperBankWest2: 's36_north_upper_bank_west_2',
+    upperBankWest3: 's36_north_upper_bank_west_3',
+    upperBankMiddle: 's36_north_upper_bank_middle',
+    upperBankEast: 's36_north_upper_bank_east',
+    lowerLeftBankMiddle: 's36_north_lower_left_bank_middle',
+    lowerRightPropSupport: 's36_north_lower_right_prop_support'
   },
   southKitchen: {
     potBurnerWest: 's36_south_pot_burner_1',
@@ -132,7 +139,15 @@ export const STORY36_STATION_IDS = {
     plateWest: 's36_south_plate_1',
     plateSouthwest: 's36_south_plate_2',
     trash: 's36_south_trash',
-    plateReturn: 's36_south_plate_return'
+    plateReturn: 's36_south_plate_return',
+    leftStripNorth: 's36_south_left_strip_north',
+    leftStripMiddle: 's36_south_left_strip_middle',
+    bottomBankWest1: 's36_south_bottom_bank_west_1',
+    bottomBankWest2: 's36_south_bottom_bank_west_2',
+    bottomBankMiddle: 's36_south_bottom_bank_middle',
+    bottomBankEast1: 's36_south_bottom_bank_east_1',
+    bottomBankEast2: 's36_south_bottom_bank_east_2',
+    plateReturnSupport: 's36_south_plate_return_support'
   },
   supplyPlatform: {
     tortillaCrate: 's36_supply_crate_tortilla',
@@ -228,7 +243,7 @@ export const STORY36_SOURCE_METADATA = {
   creator: 'Voxel Voice',
   videoUrl: 'https://www.youtube.com/watch?v=mFHdVzD2lFs',
   sourcePackPath: 'artifacts/overcooked2_story_3-6/',
-  sourceStatus: 'PRIMARY README and 14-frame manifest reviewed; key frame filenames and decoded times recorded',
+  sourceStatus: 'PRIMARY README, 14-frame manifest and mechanism addendum reviewed; key decoded times recorded',
   identityFrame: {
     file: '01_identity_0001.200.png',
     seekTargetSeconds: 1.2,
@@ -251,8 +266,10 @@ export const STORY36_SOURCE_METADATA = {
     'native READY/order frames place supply raft on the right, despite a conflicting README sentence',
   plateCarryEvidence: [
     { file: '04_plate_before_crossing_0062.600.png', decodedMediaSeconds: 62.595866 },
+    { file: '15_boarding_contact_66_800066.png', decodedMediaSeconds: 66.800066 },
     { file: '05_plate_on_ingredient_raft_0071.680.png', decodedMediaSeconds: 71.6716 },
     { file: '06_plate_near_upper_raft_0074.720.png', decodedMediaSeconds: 74.707966 },
+    { file: '16_plate_unloading_contact_78_411666.png', decodedMediaSeconds: 78.411666 },
     { file: '07_plate_delivered_upper_0080.750.png', decodedMediaSeconds: 80.747333 }
   ],
   waterfallEvidence: [
@@ -271,16 +288,17 @@ export const STORY36_SOURCE_METADATA = {
   crateIconStatus: STORY36_CRATE_INGREDIENT_STATUS,
   recipeStatus: STORY36_RECIPE_STATUS,
   groupMotionStatus:
-    'source shows supply raft motion and a later upper-raft shift relative to lower/supply; no single rigid path claimed',
+    'mine: A/B relative layout fixed while C shuttles; outdoors: C is the local middle connector while A and B slide separately in different phases; path/period unknown',
   stageTransitionStatus:
     'waterfall before/during/after observed at123.790333/129.896433/135.885750s; exact trigger and route pending',
   crossRaftCarryStatus:
-    'plate carry across supply raft observed at71.671600-74.707966s and delivery at80.747333s',
+    'B-to-C boarding contact at66.800066s, plate carried on C, then edge-reach handoff to A at78.411666s; plate rests on A at80.747333s while chef remains on C, with no full disembark established',
   portalStatus: 'purple crystals/scenery are not evidenced portals',
   sinkStatus: 'no confidently identified sink or faucet in the primary source frames',
   plateReturnStatus:
-    'DEV policy allows automatic clean-plate availability without washing; source mechanism and timing unknown',
-  connectivityStatus: 'separate local floors only; no static bridge or cross-group floor connection authored',
+    'DEV policy models no-wash automatic clean-plate return; source mechanism and timing unknown',
+  connectivityStatus:
+    'separate deck interiors with edge contact/handoffs; no permanent bridge or broad floor-interior overlap established',
   plateReturnPolicyDev: STORY36_PLATE_RETURN_POLICY_DEV,
   timerStatus: STORY36_ROUND_DURATION_POLICY_STATUS,
   geometryStatus: 'all dimensions, grid and bounds are DEV, not measurements'

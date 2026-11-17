@@ -37,18 +37,26 @@ import {
 export * from './Story36KitchenLayout';
 
 export const STORY36_COURSE_TITLE_KO = '스토리 3-6 · 광산 수상 주방';
+const HALF_GRID = STORY36_GRID_STEP_DEV * 0.5;
+const DOUBLE_SPAN_HALF_GRID = STORY36_GRID_STEP_DEV;
 export const STORY36_DOUBLE_SPAN_STATION_HALF_XZ_DEV: Readonly<
   Record<string, readonly [number, number]>
-> = {};
-export const STORY36_DOUBLE_SPAN_MODELS_DEV = {} as const;
+> = {
+  [STORY36_STATION_IDS.northKitchen.servingHatch]: [DOUBLE_SPAN_HALF_GRID, HALF_GRID]
+};
+export const STORY36_DOUBLE_SPAN_MODELS_DEV = {
+  [STORY36_STATION_IDS.northKitchen.servingHatch]: {
+    spanX: STORY36_GRID_STEP_DEV * 2,
+    spanZ: STORY36_GRID_STEP_DEV,
+    rotationY: 0
+  }
+} as const;
 export const STORY36_TIMER_POLICY_METADATA = {
   readyTimerSecondsObserved: STORY36_READY_TIMER_SECONDS_OBSERVED,
   roundDurationPolicySecondsDev: STORY36_ROUND_DURATION_POLICY_SECONDS_DEV,
   gameplayTimerSamples: STORY36_GAMEPLAY_TIMER_SAMPLES,
   status: STORY36_ROUND_DURATION_POLICY_STATUS
 } as const;
-
-const HALF_GRID = STORY36_GRID_STEP_DEV * 0.5;
 
 export interface Story36LocalStationSpec {
   readonly stationId: string;
@@ -124,6 +132,27 @@ function counter(
 }
 
 const northKitchenStations: readonly Story36LocalStationSpec[] = [
+  counter(
+    STORY36_GROUP_IDS.northKitchen,
+    STORY36_STATION_IDS.northKitchen.upperBankWest1,
+    '북쪽 상단 작업대 1',
+    -2.8,
+    -1.4
+  ),
+  counter(
+    STORY36_GROUP_IDS.northKitchen,
+    STORY36_STATION_IDS.northKitchen.upperBankWest2,
+    '북쪽 상단 작업대 2',
+    -2.1,
+    -1.4
+  ),
+  counter(
+    STORY36_GROUP_IDS.northKitchen,
+    STORY36_STATION_IDS.northKitchen.upperBankWest3,
+    '북쪽 상단 작업대 3',
+    -1.4,
+    -1.4
+  ),
   localStation(
     STORY36_GROUP_IDS.northKitchen,
     STORY36_STATION_IDS.northKitchen.panBurnerLeft,
@@ -146,14 +175,44 @@ const northKitchenStations: readonly Story36LocalStationSpec[] = [
     0,
     { initialContainer: { containerId: 'pan_2', kind: 'pan' } }
   ),
+  counter(
+    STORY36_GROUP_IDS.northKitchen,
+    STORY36_STATION_IDS.northKitchen.upperBankMiddle,
+    '북쪽 상단 중앙 작업대',
+    0,
+    -1.4
+  ),
   localStation(
     STORY36_GROUP_IDS.northKitchen,
     STORY36_STATION_IDS.northKitchen.servingHatch,
     '배식구',
     'serving_station',
     'serving',
-    2.1,
+    2.45,
     -1.4
+  ),
+  counter(
+    STORY36_GROUP_IDS.northKitchen,
+    STORY36_STATION_IDS.northKitchen.upperBankEast,
+    '북쪽 상단 작업대 4',
+    1.4,
+    -1.4
+  ),
+  counter(
+    STORY36_GROUP_IDS.northKitchen,
+    STORY36_STATION_IDS.northKitchen.lowerLeftBankMiddle,
+    '좌측 하단 모서리 작업대',
+    -2.1,
+    1.4,
+    Math.PI
+  ),
+  counter(
+    STORY36_GROUP_IDS.northKitchen,
+    STORY36_STATION_IDS.northKitchen.lowerRightPropSupport,
+    '우측 하단 붉은 물체 받침 작업대',
+    2.1,
+    1.4,
+    Math.PI
   ),
   counter(
     STORY36_GROUP_IDS.northKitchen,
@@ -187,6 +246,70 @@ const northKitchenStations: readonly Story36LocalStationSpec[] = [
 ];
 
 const southKitchenStations: readonly Story36LocalStationSpec[] = [
+  counter(
+    STORY36_GROUP_IDS.southKitchen,
+    STORY36_STATION_IDS.southKitchen.leftStripNorth,
+    '서쪽 작업대 띠 북쪽',
+    -2.8,
+    -1.4,
+    Math.PI / 2
+  ),
+  counter(
+    STORY36_GROUP_IDS.southKitchen,
+    STORY36_STATION_IDS.southKitchen.leftStripMiddle,
+    '서쪽 작업대 띠 중앙',
+    -2.8,
+    0,
+    Math.PI / 2
+  ),
+  counter(
+    STORY36_GROUP_IDS.southKitchen,
+    STORY36_STATION_IDS.southKitchen.bottomBankWest1,
+    '남쪽 화구 작업대 1',
+    -2.1,
+    1.4,
+    Math.PI
+  ),
+  counter(
+    STORY36_GROUP_IDS.southKitchen,
+    STORY36_STATION_IDS.southKitchen.bottomBankWest2,
+    '남쪽 화구 작업대 2',
+    -1.4,
+    1.4,
+    Math.PI
+  ),
+  counter(
+    STORY36_GROUP_IDS.southKitchen,
+    STORY36_STATION_IDS.southKitchen.bottomBankMiddle,
+    '남쪽 화구 중앙 작업대',
+    0,
+    1.4,
+    Math.PI
+  ),
+  counter(
+    STORY36_GROUP_IDS.southKitchen,
+    STORY36_STATION_IDS.southKitchen.bottomBankEast1,
+    '남쪽 화구 작업대 3',
+    1.4,
+    1.4,
+    Math.PI
+  ),
+  counter(
+    STORY36_GROUP_IDS.southKitchen,
+    STORY36_STATION_IDS.southKitchen.bottomBankEast2,
+    '남쪽 화구 작업대 4',
+    2.1,
+    1.4,
+    Math.PI
+  ),
+  counter(
+    STORY36_GROUP_IDS.southKitchen,
+    STORY36_STATION_IDS.southKitchen.plateReturnSupport,
+    '접시 반환대 인접 작업대',
+    2.8,
+    1.4,
+    Math.PI
+  ),
   localStation(
     STORY36_GROUP_IDS.southKitchen,
     STORY36_STATION_IDS.southKitchen.potBurnerWest,
@@ -236,7 +359,7 @@ const southKitchenStations: readonly Story36LocalStationSpec[] = [
     STORY36_STATION_IDS.southKitchen.trash,
     '쓰레기통',
     'trash_bin',
-    'counter',
+    'trash_bin',
     -2.8,
     1.4,
     Math.PI / 2
@@ -260,8 +383,8 @@ const supplyPlatformStations: readonly Story36LocalStationSpec[] = [
     '토르티야 상자',
     'ingredient_crate',
     'crate',
-    -0.7,
-    -0.7,
+    0.35,
+    -1.05,
     0,
     { defaultCrateIngredientId: 'tortilla' }
   ),
@@ -271,8 +394,8 @@ const supplyPlatformStations: readonly Story36LocalStationSpec[] = [
     '쌀 상자',
     'ingredient_crate',
     'crate',
-    0.7,
-    -0.7,
+    1.05,
+    -1.05,
     0,
     { defaultCrateIngredientId: 'rice' }
   ),
@@ -282,8 +405,8 @@ const supplyPlatformStations: readonly Story36LocalStationSpec[] = [
     '소고기 상자',
     'ingredient_crate',
     'crate',
-    -0.7,
-    0.7,
+    -1.05,
+    1.05,
     Math.PI,
     { defaultCrateIngredientId: 'beef' }
   ),
@@ -293,8 +416,8 @@ const supplyPlatformStations: readonly Story36LocalStationSpec[] = [
     '닭고기 상자',
     'ingredient_crate',
     'crate',
-    0.7,
-    0.7,
+    -0.35,
+    1.05,
     Math.PI,
     { defaultCrateIngredientId: 'chicken' }
   )
