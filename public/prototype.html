@@ -613,7 +613,7 @@
         <nav class="top-nav-actions" aria-label="시작 메뉴 및 설정 탐색">
           <ul class="top-nav-links">
             <li><a href="#courses">코스 선택</a></li>
-            <li><a href="fixtures/web/campaign/">캠페인 선택</a></li>
+            <li><a href="fixtures/web/campaign/" data-campaign-link="true">캠페인 선택</a></li>
             <li><a href="#campfire-flow">추가 코스 안내</a></li>
             <li><a href="#controls">키보드 조작</a></li>
           </ul>
@@ -623,6 +623,13 @@
             <button type="button" class="quality-btn" data-quality="low" aria-pressed="true">low (기본)</button>
             <button type="button" class="quality-btn" data-quality="high" aria-pressed="false">high</button>
           </div>
+
+          <div class="quality-group" role="group" aria-label="플레이 인원 선택">
+            <span class="quality-label">인원</span>
+            <button type="button" class="quality-btn" data-player-mode="solo" aria-pressed="true">1인</button>
+            <button type="button" class="quality-btn" data-player-mode="coop" aria-pressed="false">2인 협동</button>
+          </div>
+          <span class="quality-label">최대 2명 · 키보드+게임패드 또는 게임패드 2개</span>
         </nav>
       </div>
     </header>
@@ -796,6 +803,28 @@
                 href="/fixtures/web/story-1-6/?mode=kitchen34&amp;course=course_story_2_1_river_fry&amp;quality=low"
               >
                 스토리 2-1 미리 플레이
+              </a>
+            </div>
+          </article>
+
+          <article class="course-card">
+            <div class="course-card-head">
+              <div class="course-badges">
+                <span class="badge badge-wood">제작 중 · 미리 플레이</span>
+              </div>
+              <h3>스토리 2-2 · 하늘 위의 파스타 주방</h3>
+              <p class="course-summary">
+                하늘 위의 주방에서 파스타를 조리하고 배식하세요.
+              </p>
+            </div>
+            <div class="course-footer">
+              <span class="course-meta">본편 후보 코스: 스토리 2-2</span>
+              <a
+                class="launch-link"
+                data-course-link="true"
+                href="/fixtures/web/story-1-6/?mode=kitchen34&amp;course=course_story_2_2_sky_pasta&amp;quality=low"
+              >
+                스토리 2-2 미리 플레이
               </a>
             </div>
           </article>
@@ -1081,37 +1110,83 @@
 
       <footer class="shell-footer">
         <p>개발 중 프로토타입 · 데스크톱 키보드 조작 권장</p>
-        <p>상단 품질 토글로 연결 URL의 <code>quality</code> 파라미터만 전환됩니다.</p>
+        <p>상단에서 품질과 플레이 인원을 선택할 수 있습니다. 2인 협동은 키보드+게임패드 또는 게임패드 2개로 최대 2명까지 지원합니다.</p>
       </footer>
     </main>
 
     <script>
       (function () {
         var buttons = document.querySelectorAll('[data-quality]');
+        var playerButtons = document.querySelectorAll('[data-player-mode]');
         var links = document.querySelectorAll('[data-course-link]');
+        var campaignLink = document.querySelector('[data-campaign-link]');
         var statusText = document.getElementById('quality-status-text');
 
-        function applyQuality(quality) {
-          var next = quality === 'high' ? 'high' : 'low';
+        var pageOptions = new URLSearchParams(window.location.search);
+        var selectedQuality = pageOptions.get('quality') === 'high' ? 'high' : 'low';
+        var selectedPlayerMode = pageOptions.get('players') === '2' ? 'coop' : 'solo';
+
+        function withCurrentOptions(rawHref) {
+          var hashIndex = rawHref.indexOf('#');
+          var beforeHash = hashIndex >= 0 ? rawHref.slice(0, hashIndex) : rawHref;
+          var hash = hashIndex >= 0 ? rawHref.slice(hashIndex) : '';
+          var queryIndex = beforeHash.indexOf('?');
+          var path = queryIndex >= 0 ? beforeHash.slice(0, queryIndex) : beforeHash;
+          if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(path)) {
+            return rawHref;
+          }
+          var params = new URLSearchParams(
+            queryIndex >= 0 ? beforeHash.slice(queryIndex + 1) : ''
+          );
+          params.set('quality', selectedQuality);
+          params.delete('players');
+          if (selectedPlayerMode === 'coop') {
+            params.set('players', '2');
+          }
+          var query = params.toString();
+          return path + (query ? '?' + query : '') + hash;
+        }
+
+        function applyOptions() {
           for (var i = 0; i < buttons.length; i++) {
             var btn = buttons[i];
-            btn.setAttribute('aria-pressed', btn.getAttribute('data-quality') === next ? 'true' : 'false');
+            btn.setAttribute('aria-pressed', btn.getAttribute('data-quality') === selectedQuality ? 'true' : 'false');
+          }
+          for (var k = 0; k < playerButtons.length; k++) {
+            var playerButton = playerButtons[k];
+            playerButton.setAttribute(
+              'aria-pressed',
+              playerButton.getAttribute('data-player-mode') === selectedPlayerMode ? 'true' : 'false'
+            );
           }
           for (var j = 0; j < links.length; j++) {
             var link = links[j];
-            var href = link.getAttribute('href') || '';
-            link.setAttribute('href', href.replace(/([?&])quality=(?:low|high)/, '$1quality=' + next));
+            link.setAttribute('href', withCurrentOptions(link.getAttribute('href') || ''));
+          }
+          if (campaignLink) {
+            campaignLink.setAttribute(
+              'href',
+              withCurrentOptions(campaignLink.getAttribute('href') || '')
+            );
           }
           if (statusText) {
-            statusText.textContent = next;
+            statusText.textContent = selectedQuality;
           }
         }
 
         for (var i = 0; i < buttons.length; i++) {
           buttons[i].addEventListener('click', function () {
-            applyQuality(this.getAttribute('data-quality'));
+            selectedQuality = this.getAttribute('data-quality') === 'high' ? 'high' : 'low';
+            applyOptions();
           });
         }
+        for (var m = 0; m < playerButtons.length; m++) {
+          playerButtons[m].addEventListener('click', function () {
+            selectedPlayerMode = this.getAttribute('data-player-mode') === 'coop' ? 'coop' : 'solo';
+            applyOptions();
+          });
+        }
+        applyOptions();
       })();
     </script>
   </body>

@@ -16,6 +16,48 @@ import { Story16RoundEndOverlay } from './Story16RoundEndOverlay';
 import { Story16PauseOverlay } from './Story16PauseOverlay';
 
 export const CAMPAIGN_SELECT_URL = '/fixtures/web/campaign/';
+
+/**
+ * Per-actor kitchen controller API approved for local co-op (Astra, stage 23). Detected at runtime:
+ * until Kitchen34PlayController provides it, kitchen courses stay single-player in co-op mode.
+ */
+interface Kitchen34CoopControllerPort {
+  interactAtFor(
+    actorId: string, x: number, z: number, yaw: number
+  ): ReturnType<Kitchen34PlayController['interactAt']>;
+  workAtFor(actorId: string, x: number, z: number, yaw: number): ReturnType<Kitchen34PlayController['workAt']>;
+  throwFor(actorId: string, x: number, z: number, yaw: number): { readonly ok: boolean };
+  setWorkHoldInputFor(actorId: string, input: WorkHoldInputState): void;
+}
+
+function getKitchenCoopPort(controller: Kitchen34PlayController | null): Kitchen34CoopControllerPort | null {
+  if (!controller) return null;
+  const port = controller as unknown as Partial<Kitchen34CoopControllerPort>;
+  return typeof port.interactAtFor === 'function' &&
+    typeof port.workAtFor === 'function' &&
+    typeof port.throwFor === 'function' &&
+    typeof port.setWorkHoldInputFor === 'function'
+    ? (port as Kitchen34CoopControllerPort)
+    : null;
+}
+
+/** Local co-op seat → chef (2 players in this scope). */
+const COOP_SLOT_ACTOR: Readonly<Record<LocalCoopSlotId, string>> = { P1: 'chef_1', P2: 'chef_2' };
+
+/** Carries the play setup (`players`, `coop`, `quality`) across menu/course navigation. */
+export function withPreservedPlayQuery(url: string): string {
+  try {
+    const current = new URLSearchParams(window.location.search);
+    const target = new URL(url, window.location.origin);
+    for (const key of ['players', 'coop', 'quality']) {
+      const value = current.get(key);
+      if (value !== null && !target.searchParams.has(key)) target.searchParams.set(key, value);
+    }
+    return `${target.pathname}${target.search}${target.hash}`;
+  } catch {
+    return url;
+  }
+}
 import { CampaignProgressStore } from '../campaign/CampaignProgressStore';
 import { KitchenCampaignHud } from '../campaign/KitchenCampaignHud';
 import { createKitchenCampaignRound, KitchenCampaignRound } from '../campaign/KitchenCampaignRound';
@@ -67,9 +109,17 @@ import { QualityManager } from '../host/QualityManager';
 import { SceneHost } from '../host/SceneHost';
 import { GamepadHelpOverlay } from '../input/GamepadHelpOverlay';
 import { GamepadInput } from '../input/GamepadInput';
-import { KeyboardInput } from '../input/KeyboardInput';
+import { KeyboardInput, type WorkHoldInputState } from '../input/KeyboardInput';
 import { TouchPadOverlay } from '../input/TouchPadOverlay';
 import { WorkHoldInputMux } from '../input/WorkHoldInputMux';
+import {
+  LocalCoopInputRouter,
+  parseLocalCoopLayout,
+  type LocalCoopFrame,
+  type LocalCoopPlayerFrame,
+  type LocalCoopSlotId
+} from '../input/LocalCoopInputRouter';
+import { LocalCoopJoinOverlay } from '../input/LocalCoopJoinOverlay';
 import { KitchenLighting } from '../lighting/KitchenLighting';
 import { ChefDashState, type ChefDashFrame } from '../movement/ChefDashState';
 import {
@@ -93,7 +143,8 @@ import {
 import {
   KITCHEN34_COURSE_PRESETS,
   Kitchen34PlayController,
-  type Kitchen34CoursePresetId
+  type Kitchen34CoursePresetId,
+  type Kitchen34PlaySnapshot
 } from '../kitchen/Kitchen34PlayController';
 import {
   KitchenFullCatalogSandbox,
@@ -230,6 +281,16 @@ export class Story16PlayableApp {
   private keyboard: KeyboardInput | null = null;
   private touchPad: TouchPadOverlay | null = null;
   private readonly workHoldInputMux = new WorkHoldInputMux();
+  /**
+   * Local 2-player co-op (`?players=2`, `&coop=pads` for two pads). Null = solo (unchanged path).
+   * P1 → chef_1, P2 → chef_2; the HUD/marker observe chef_1 while each player's actions run in
+   * their own chef's context.
+   */
+  private localCoopRouter: LocalCoopInputRouter | null = null;
+  private localCoopJoinOverlay: LocalCoopJoinOverlay | null = null;
+  private localCoopMovementPrepared = false;
+  /** Chef whose hand the Story engine uses for the action being executed (co-op only). */
+  private coopActionActorId: string | null = null;
   private readonly chefDashStates = new Map<string, ChefDashState>();
   private viewportLayout: ViewportLayout | null = null;
   private fxSystem: IFxSystem | null = null;
@@ -414,6 +475,12 @@ export class Story16PlayableApp {
     this.gamepadHelpOverlay = new GamepadHelpOverlay(document.body);
     this.keyboard = new KeyboardInput(window);
     this.touchPad = new TouchPadOverlay(this.stageContainer);
+    // Explicit 2-player local co-op only when requested; no query keeps the solo path unchanged.
+    const coopLayout = typeof window !== 'undefined' ? parseLocalCoopLayout(window.location.search) : null;
+    if (coopLayout) {
+      this.localCoopRouter = new LocalCoopInputRouter(coopLayout, this.keyboard, this.touchPad);
+      this.localCoopJoinOverlay = new LocalCoopJoinOverlay(document.body, coopLayout);
+    }
     window.addEventListener('keydown', this.onWindowKeyDown);
     window.addEventListener('oc2:story16:command', this.onExternalCommand);
 
@@ -461,7 +528,7 @@ export class Story16PlayableApp {
       onResume: () => this.resumeGame(),
       onRetry: () => this.retryFromPause(),
       onCampaignSelect: () => {
-        window.location.href = CAMPAIGN_SELECT_URL;
+        window.location.href = withPreservedPlayQuery(CAMPAIGN_SELECT_URL);
       }
     });
     window.addEventListener('blur', this.onWindowBlurPause);
@@ -471,7 +538,7 @@ export class Story16PlayableApp {
     this.roundEndOverlay = new Story16RoundEndOverlay(document.body, {
       onRetry: () => this.retryCurrentRound(),
       onMenu: () => {
-        window.location.href = CAMPAIGN_SELECT_URL;
+        window.location.href = withPreservedPlayQuery(CAMPAIGN_SELECT_URL);
       }
     });
     this.kitchenCampaignHud = new KitchenCampaignHud(document.body, {
@@ -958,6 +1025,18 @@ export class Story16PlayableApp {
   }
 
   private executeKitchenThrow(): void {
+    const coopPort = this.coopActionActorId ? getKitchenCoopPort(this.kitchen34Controller) : null;
+    if (coopPort && this.coopActionActorId) {
+      // Co-op: throw for this chef only; the controller's active chef is not switched.
+      const result = coopPort.throwFor(
+        this.coopActionActorId,
+        this.chefTransform.x,
+        this.chefTransform.z,
+        this.chefTransform.yawRad
+      );
+      if (result.ok) this.chefVisual?.playAction('throw', 0.06);
+      return;
+    }
     const controller = this.kitchen34Controller;
     const throwPort = this.getKitchenThrowPort();
     const activeSlot = this.chefSlots.find((slot) => slot.transform === this.chefTransform);
@@ -1040,9 +1119,10 @@ export class Story16PlayableApp {
       obstacles: [
         ...(courseLayoutCourse ? [] : KITCHEN34_BOUNDS.obstacles),
         ...(this.kitchen34Controller?.getCourseObstacles() ?? []),
-        // Inactive chefs stay where they were left and block the active one.
+        // Inactive chefs stay where they were left and block the active one. In kitchen co-op both
+        // chefs move each frame and are separated pairwise instead.
         ...this.chefSlots
-          .filter((slot) => slot.transform !== this.chefTransform)
+          .filter((slot) => slot.transform !== this.chefTransform && !this.isKitchenCoopActive())
           .map((slot) => ({
             id: `chef_body_${slot.actorId}`,
             minX: slot.transform.x - 0.28,
@@ -1310,6 +1390,8 @@ export class Story16PlayableApp {
     this.gamepad?.clearAllInput();
     this.touchPad?.clearAllInput();
     this.workHoldInputMux.reset();
+    // Co-op: every player's presses and holds are neutralised (pause/resume/retry/level switch).
+    this.localCoopRouter?.neutralizeAll();
     this.cancelChefDashes();
   }
 
@@ -1584,6 +1666,8 @@ export class Story16PlayableApp {
   }
 
   private otherChefBodies(): { id: string; minX: number; maxX: number; minZ: number; maxZ: number }[] {
+    // Co-op: both chefs move every frame, so bodies are separated pairwise after movement instead.
+    if (this.localCoopRouter && !this.kitchen34ModeActive) return [];
     return this.chefSlots
       .filter((slot) => slot.transform !== this.chefTransform)
       .map((slot) => ({
@@ -1978,11 +2062,20 @@ export class Story16PlayableApp {
 
   public executeInteract(): ReturnType<Story16StateEngine['interactAtPosition']> {
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
-      const kRes = this.kitchen34Controller.interactAt(
-        this.chefTransform.x,
-        this.chefTransform.z,
-        this.chefTransform.yawRad
-      );
+      // Co-op: act with this chef's own hand/target without changing the controller's active chef.
+      const coopPort = this.coopActionActorId ? getKitchenCoopPort(this.kitchen34Controller) : null;
+      const kRes = coopPort && this.coopActionActorId
+        ? coopPort.interactAtFor(
+            this.coopActionActorId,
+            this.chefTransform.x,
+            this.chefTransform.z,
+            this.chefTransform.yawRad
+          )
+        : this.kitchen34Controller.interactAt(
+            this.chefTransform.x,
+            this.chefTransform.z,
+            this.chefTransform.yawRad
+          );
       const nearestK = this.kitchen34Controller.findNearestStation(
         this.chefTransform.x,
         this.chefTransform.z,
@@ -2030,11 +2123,18 @@ export class Story16PlayableApp {
       };
     }
 
-    const res = this.engine.interactAtPosition(
-      this.chefTransform.x,
-      this.chefTransform.z,
-      this.chefTransform.yawRad
-    );
+    const res = this.coopActionActorId
+      ? this.engine.interactAtPositionAs(
+          this.coopActionActorId,
+          this.chefTransform.x,
+          this.chefTransform.z,
+          this.chefTransform.yawRad
+        )
+      : this.engine.interactAtPosition(
+          this.chefTransform.x,
+          this.chefTransform.z,
+          this.chefTransform.yawRad
+        );
     const nearest = this.engine.findNearestStation(
       this.chefTransform.x,
       this.chefTransform.z,
@@ -2085,11 +2185,19 @@ export class Story16PlayableApp {
 
   public executeChop(): ReturnType<Story16StateEngine['chopAtPosition']> {
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
-      const kWork = this.kitchen34Controller.workAt(
-        this.chefTransform.x,
-        this.chefTransform.z,
-        this.chefTransform.yawRad
-      );
+      const coopPort = this.coopActionActorId ? getKitchenCoopPort(this.kitchen34Controller) : null;
+      const kWork = coopPort && this.coopActionActorId
+        ? coopPort.workAtFor(
+            this.coopActionActorId,
+            this.chefTransform.x,
+            this.chefTransform.z,
+            this.chefTransform.yawRad
+          )
+        : this.kitchen34Controller.workAt(
+            this.chefTransform.x,
+            this.chefTransform.z,
+            this.chefTransform.yawRad
+          );
       const nearestK = this.kitchen34Controller.findNearestStation(
         this.chefTransform.x,
         this.chefTransform.z,
@@ -2127,11 +2235,18 @@ export class Story16PlayableApp {
       };
     }
 
-    const res = this.engine.chopAtPosition(
-      this.chefTransform.x,
-      this.chefTransform.z,
-      this.chefTransform.yawRad
-    );
+    const res = this.coopActionActorId
+      ? this.engine.chopAtPositionAs(
+          this.coopActionActorId,
+          this.chefTransform.x,
+          this.chefTransform.z,
+          this.chefTransform.yawRad
+        )
+      : this.engine.chopAtPosition(
+          this.chefTransform.x,
+          this.chefTransform.z,
+          this.chefTransform.yawRad
+        );
     if (res.chopped && res.workPoint) {
       this.faceStation(res.workPoint);
       if (res.actionKind === 'wash') {
@@ -2164,6 +2279,21 @@ export class Story16PlayableApp {
 
   private tickFrame(rawDtSec: number): void {
     if (this.disposed || !this.ready) return;
+    const coopRouter = this.localCoopRouter;
+    if (coopRouter && !this.kitchen34ModeActive) {
+      this.tickCoopStoryFrame(rawDtSec, coopRouter);
+      return;
+    }
+    if (coopRouter) {
+      const coopController = this.kitchen34Controller;
+      const coopPort = getKitchenCoopPort(coopController);
+      if (coopController && coopPort) {
+        this.tickCoopKitchenFrame(rawDtSec, coopRouter, coopController, coopPort);
+        return;
+      }
+      // Until the controller exposes the approved per-actor API, kitchen courses stay single-player.
+      this.localCoopJoinOverlay?.render(coopRouter.getSlotStatus(), '주방 코스는 아직 1인 조작');
+    }
     this.qualityManager.recordFrameMs(rawDtSec * 1000);
     this.gamepad?.poll();
     const throwEnabled = this.isKitchenThrowEnabled();
@@ -2615,6 +2745,507 @@ export class Story16PlayableApp {
     this.fubukiPanel?.render(false, null);
   }
 
+  /**
+   * Runs `fn` as `actorId`: the app's active-chef fields (model, visual, pose, work clips) point at
+   * that chef only for the call, and Story engine actions use that chef's hand. No engine/controller
+   * selection, scene reparenting or marker change happens, so the other chef's work is untouched.
+   */
+  private withChefContext(actorId: string, fn: () => void): void {
+    const slot = this.chefSlots.find((s) => s.actorId === actorId);
+    if (!slot) return;
+    const saved = {
+      instance: this.chefInstance,
+      visual: this.chefVisual,
+      transform: this.chefTransform,
+      knife: this.knifeWorkAction,
+      wash: this.washWorkAction,
+      extinguish: this.extinguishWorkAction,
+      mixStir: this.mixStirWorkAction,
+      plateStack: this.plateStackWorkAction,
+      actionActor: this.coopActionActorId
+    };
+    this.chefInstance = slot.instance;
+    this.chefVisual = slot.visual;
+    this.chefTransform = slot.transform;
+    this.knifeWorkAction = slot.actions.knife;
+    this.washWorkAction = slot.actions.wash;
+    this.extinguishWorkAction = slot.actions.extinguish;
+    this.mixStirWorkAction = slot.actions.mixStir;
+    this.plateStackWorkAction = slot.actions.plateStack;
+    this.coopActionActorId = actorId;
+    try {
+      fn();
+    } finally {
+      this.chefInstance = saved.instance;
+      this.chefVisual = saved.visual;
+      this.chefTransform = saved.transform;
+      this.knifeWorkAction = saved.knife;
+      this.washWorkAction = saved.wash;
+      this.extinguishWorkAction = saved.extinguish;
+      this.mixStirWorkAction = saved.mixStir;
+      this.plateStackWorkAction = saved.plateStack;
+      this.coopActionActorId = saved.actionActor;
+    }
+  }
+
+  /** One chef's walk/dash/animation step for this frame (same rules as the solo body step). */
+  private stepChefBodyInContext(
+    moveX: number,
+    moveY: number,
+    dashFrame: ChefDashFrame | undefined,
+    simulationDt: number,
+    isCarrying: boolean,
+    isWalkable?: (x: number, z: number) => boolean
+  ): void {
+    const visual = this.chefVisual;
+    const instance = this.chefInstance;
+    if (!visual || !instance || simulationDt <= 0) return;
+    const dashMoving = (dashFrame?.dashSeconds ?? 0) > 0;
+    if (visual.getCurrentClip() === 'chop' && (Math.hypot(moveX, moveY) > 0.15 || dashMoving)) {
+      this.knifeWorkAction?.stop();
+      this.washWorkAction?.stop();
+      this.extinguishWorkAction?.stop();
+      this.mixStirWorkAction?.stop();
+      this.plateStackWorkAction?.stop();
+      visual.setLocomotion(true, isCarrying, 1.0, true);
+    }
+    if (!visual.isPlayingOneShotAction()) {
+      const previousX = this.chefTransform.x;
+      const previousZ = this.chefTransform.z;
+      const cameraYawRad = this.cameraRig.getYawRad();
+      if (dashFrame && dashFrame.dashSeconds > 0) {
+        const sinYaw = Math.sin(cameraYawRad);
+        const cosYaw = Math.cos(cameraYawRad);
+        const dashScreenX = cosYaw * dashFrame.worldDirectionX - sinYaw * dashFrame.worldDirectionZ;
+        const dashScreenY = -sinYaw * dashFrame.worldDirectionX - cosYaw * dashFrame.worldDirectionZ;
+        this.movementController.step(
+          this.chefTransform, dashScreenX, dashScreenY, cameraYawRad, isCarrying,
+          dashFrame.dashSeconds, dashFrame.speedMultiplier, isWalkable
+        );
+      }
+      if (dashFrame && dashFrame.walkSeconds > 0) {
+        this.movementController.step(
+          this.chefTransform, moveX, moveY, cameraYawRad, isCarrying, dashFrame.walkSeconds, 1, isWalkable
+        );
+      } else if (!dashFrame) {
+        this.movementController.step(
+          this.chefTransform, moveX, moveY, cameraYawRad, isCarrying, simulationDt, 1, isWalkable
+        );
+      }
+      if (isWalkable && !isWalkable(this.chefTransform.x, this.chefTransform.z)) {
+        this.chefTransform.x = previousX;
+        this.chefTransform.z = previousZ;
+        this.chefTransform.speedUnitsPerSec = 0;
+        this.chefTransform.isMoving = false;
+      }
+      if (dashMoving) {
+        const moved = Math.hypot(this.chefTransform.x - previousX, this.chefTransform.z - previousZ);
+        this.chefTransform.speedUnitsPerSec = moved / simulationDt;
+        this.chefTransform.isMoving = moved > 1e-4;
+      }
+      instance.actorRoot.position.set(this.chefTransform.x, 0, this.chefTransform.z);
+      instance.actorRoot.rotation.set(0, this.chefTransform.yawRad, 0);
+      const speedRatio = this.chefTransform.speedUnitsPerSec / (isCarrying ? 3.3 : 3.8);
+      visual.setLocomotion(this.chefTransform.isMoving, isCarrying, speedRatio);
+    } else {
+      this.chefTransform.speedUnitsPerSec = 0;
+      this.chefTransform.isMoving = false;
+    }
+    // Animation events (chop impacts etc.) fire while this chef's context is active.
+    visual.stepAndEvaluateEvents(simulationDt, (ev) => this.handleChefEvent(ev));
+    visual.secondaryMotion.update(this.chefTransform.speedUnitsPerSec, this.chefTransform.yawRad, simulationDt);
+  }
+
+  /** Same-frame body collision between the two moving chefs (pairwise push-apart + stage colliders). */
+  private separateCoopChefs(): void {
+    const minDistance = 0.56;
+    for (let i = 0; i < this.chefSlots.length; i += 1) {
+      for (let j = i + 1; j < this.chefSlots.length; j += 1) {
+        const a = this.chefSlots[i].transform;
+        const b = this.chefSlots[j].transform;
+        let dx = b.x - a.x;
+        let dz = b.z - a.z;
+        let dist = Math.hypot(dx, dz);
+        if (dist >= minDistance) continue;
+        if (dist < 1e-4) {
+          dx = 1;
+          dz = 0;
+          dist = 1;
+        }
+        const push = (minDistance - Math.min(dist, minDistance)) / 2;
+        a.x -= (dx / dist) * push;
+        a.z -= (dz / dist) * push;
+        b.x += (dx / dist) * push;
+        b.z += (dz / dist) * push;
+        this.movementController.resolveCollisions(a);
+        this.movementController.resolveCollisions(b);
+      }
+    }
+    for (const slot of this.chefSlots) {
+      slot.instance.actorRoot.position.set(slot.transform.x, 0, slot.transform.z);
+    }
+  }
+
+  /** Kitchen co-op runs only when requested and once the controller provides the per-actor API. */
+  private isKitchenCoopActive(): boolean {
+    return (
+      this.localCoopRouter !== null &&
+      this.kitchen34ModeActive &&
+      getKitchenCoopPort(this.kitchen34Controller) !== null
+    );
+  }
+
+  /** Whether `actorId` holds a sim entity, the extinguisher, wood or bellows (carry pose). */
+  private isKitchenActorCarrying(actorId: string, snap: Kitchen34PlaySnapshot | null): boolean {
+    const controller = this.kitchen34Controller;
+    if (!controller) return false;
+    const runtime = controller.getSimulation().getRuntimeEntitiesSnapshot();
+    const inHand =
+      runtime.ingredients.some((i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === actorId) ||
+      runtime.containers.some((c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === actorId);
+    return inHand || snap?.extinguisher?.holderActorId === actorId;
+  }
+
+  /**
+   * Common kitchen-course co-op frame (approved per-actor controller API). Same order as Story:
+   * per-player commands in their own chef context → per-player work holds → one round advance →
+   * both bodies (course walkability) → pairwise separation → one controller tick → riders/rounds.
+   */
+  private tickCoopKitchenFrame(
+    rawDtSec: number,
+    router: LocalCoopInputRouter,
+    controller: Kitchen34PlayController,
+    port: Kitchen34CoopControllerPort
+  ): void {
+    this.qualityManager.recordFrameMs(rawDtSec * 1000);
+    this.gamepad?.poll();
+    const menuPadCmds = this.gamepad?.drainCommands() ?? [];
+    router.poll();
+    const frame = router.takeFrame();
+    this.localCoopJoinOverlay?.render(router.getSlotStatus(), null);
+    if (!this.localCoopMovementPrepared) {
+      this.localCoopMovementPrepared = true;
+      if (this.chefSlots.find((s) => s.visual === this.chefVisual)?.actorId !== 'chef_1') {
+        this.activateChefSlot('chef_1');
+      }
+      this.applyKitchen34Movement();
+      router.neutralizeAll();
+    }
+
+    if (this.throwTutorialOverlay?.isVisible()) {
+      if (menuPadCmds.includes('cancel_action')) this.throwTutorialOverlay.cancel();
+      else if (menuPadCmds.includes('interact_pickup_putdown')) this.throwTutorialOverlay.start();
+      this.cameraRig.update();
+      this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+      return;
+    }
+    if (this.paused) {
+      this.updatePausedGamepadMenuSelection();
+      if (frame.pauseRequested || menuPadCmds.includes('cancel_action')) this.resumeGame();
+      else if (menuPadCmds.includes('interact_pickup_putdown')) this.pauseOverlay?.activateSelection();
+      this.cameraRig.update();
+      this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+      return;
+    }
+
+    const roundPhase = this.kitchenCampaignRound?.getSnapshot().phase ?? null;
+    let frameDt = rawDtSec;
+    if (this.resumeGuardFrames > 0) {
+      this.resumeGuardFrames -= 1;
+      frameDt = 0;
+    }
+    if (this.roundEndOverlay?.isVisible() && roundPhase === 'ENDED') {
+      this.updateRoundEndGamepadSelection();
+      if (frame.pauseFromGamepad) {
+        this.resumeGuardFrames = 1;
+        this.retryCurrentRound();
+        return;
+      }
+      if (menuPadCmds.includes('cancel_action')) {
+        this.resumeGuardFrames = 1;
+        this.roundEndOverlay.activateMenu();
+        return;
+      }
+      if (menuPadCmds.includes('interact_pickup_putdown')) {
+        this.resumeGuardFrames = 1;
+        this.roundEndOverlay.activateSelection();
+        return;
+      }
+      this.renderKitchenFrameWithoutSimulation();
+      return;
+    }
+    const scaledDt = this.clock.tickLive(frameDt);
+    if (roundPhase === 'READY' || roundPhase === 'ENDED') {
+      // Before/after a round only Start matters; gameplay input is discarded.
+      this.kitchenCampaignRound?.advance(scaledDt);
+      if (roundPhase === 'READY' && frame.pauseRequested) this.startKitchenCampaignRound();
+      else if (roundPhase === 'ENDED' && frame.pauseFromGamepad) this.resetKitchenCourseRound(true, true);
+      this.renderKitchenFrameWithoutSimulation();
+      return;
+    }
+    if (frame.pauseRequested) {
+      this.pauseGame('일시정지했습니다.');
+      if (this.paused) {
+        this.cameraRig.update();
+        this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+        return;
+      }
+    }
+
+    const throwEnabled = this.isKitchenThrowEnabled();
+    const cameraYawRad = this.cameraRig.getYawRad();
+    const players = frame.players.map((input) => ({ input, actorId: COOP_SLOT_ACTOR[input.slot] }));
+    const dashAllowed = roundPhase === null || roundPhase === 'PLAYING';
+
+    // 1. Discrete actions, each in its own chef context (deterministic P1 → P2 order).
+    for (const { input, actorId } of players) {
+      if (!input.connected || input.commands.length === 0) continue;
+      this.withChefContext(actorId, () => {
+        let cancel = false;
+        let dash = false;
+        for (const cmd of input.commands) {
+          if (cmd === 'interact_pickup_putdown') this.executeInteract();
+          else if (cmd === 'chop') this.executeChop();
+          else if (cmd === 'throw' && throwEnabled) this.executeKitchenThrow();
+          else if (cmd === 'cancel_action') cancel = true;
+          else if (cmd === 'dash') dash = true;
+        }
+        if (cancel) this.getChefDashState(actorId).cancel();
+        else if (dash && dashAllowed) this.startActiveChefDash(input.moveX, input.moveY, cameraYawRad);
+      });
+    }
+    // 2. Each player's own work hold (never merged across players; a dropped pad releases only its own).
+    for (const { input, actorId } of players) {
+      port.setWorkHoldInputFor(actorId, input.workHold);
+    }
+
+    // 3. One round/simulation step for everyone.
+    const simulationDt = this.kitchenCampaignRound ? this.kitchenCampaignRound.advance(scaledDt) : scaledDt;
+    const dashFrames = this.advanceChefDashes(simulationDt);
+    const preSnap = controller.getSnapshot(this.chefTransform.x, this.chefTransform.z, this.chefTransform.yawRad);
+    const walkable = this.isCourseLayoutCourseActive()
+      ? (x: number, z: number) => controller.isCoursePositionWalkable(x, z)
+      : undefined;
+    for (const { input, actorId } of players) {
+      this.withChefContext(actorId, () =>
+        this.stepChefBodyInContext(
+          input.connected ? input.moveX : 0,
+          input.connected ? input.moveY : 0,
+          dashFrames.get(actorId),
+          simulationDt,
+          this.isKitchenActorCarrying(actorId, preSnap),
+          walkable
+        )
+      );
+    }
+    this.separateCoopChefs();
+
+    // 4. Every chef pose to the controller, then a single controller tick for the frame.
+    for (const slot of this.chefSlots) {
+      controller.setChefPose(slot.actorId, slot.transform.x, slot.transform.z, slot.transform.yawRad);
+      this.chefRoster?.setPose(slot.actorId, [slot.transform.x, 0, slot.transform.z], slot.transform.yawRad);
+    }
+    controller.tick(
+      simulationDt,
+      this.chefTransform.x,
+      this.chefTransform.z,
+      this.chefTransform.yawRad,
+      this.chefVisual?.getSocket('carry_socket')
+    );
+    const postSnap = controller.getSnapshot(this.chefTransform.x, this.chefTransform.z, this.chefTransform.yawRad);
+    // Extinguisher spray clip on whichever chef holds and sprays it.
+    for (const slot of this.chefSlots) {
+      const spraying =
+        postSnap.extinguisher?.holderActorId === slot.actorId &&
+        postSnap.extinguisher.spraying &&
+        (dashFrames.get(slot.actorId)?.dashSeconds ?? 0) <= 0;
+      const clip = slot.actions.extinguish;
+      if (spraying) {
+        if (clip && !clip.isRunning()) clip.reset().setEffectiveWeight(1).play();
+      } else if (clip?.isRunning()) {
+        clip.stop();
+      }
+    }
+    this.kitchenCampaignRound?.captureSimulation(controller.getSimulation());
+    this.applyPlatformRiderPoses();
+    this.handleKitchenCampaignRoundEnd();
+    if (this.isMovingPlatformCourseActive()) this.applyKitchen34Movement();
+    this.chefSelectionMarker?.update(simulationDt);
+    this.scene.updateMatrixWorld(true);
+    this.fxSystem?.update(simulationDt);
+    this.kitchenPresentationFx?.update(simulationDt);
+    this.cameraRig.update();
+    this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+    const observed = controller.getSnapshot(this.chefTransform.x, this.chefTransform.z, this.chefTransform.yawRad);
+    this.kitchenCampaignHud?.render(
+      this.kitchenCampaignRound?.getSnapshot() ?? null,
+      observed.orders,
+      observed.lastActionMessage
+    );
+    this.fubukiPanel?.render(true, observed);
+  }
+
+  /**
+   * Story 1-6 local co-op frame. Both players act in the same frame and the world advances once:
+   * commands (P1 then P2, each in its own chef context) → each chef's body → pairwise separation →
+   * one engine tick → observation (HUD/marker follow chef_1). READY/PAUSE/ENDED rules match solo.
+   */
+  private tickCoopStoryFrame(rawDtSec: number, router: LocalCoopInputRouter): void {
+    this.qualityManager.recordFrameMs(rawDtSec * 1000);
+    // Pad 1 still drives pause/result menu navigation (menus only; gameplay comes from the router).
+    this.gamepad?.poll();
+    const menuPadCmds = this.gamepad?.drainCommands() ?? [];
+    router.poll();
+    const frame: LocalCoopFrame = router.takeFrame();
+    this.localCoopJoinOverlay?.setVisible(true);
+    this.localCoopJoinOverlay?.render(router.getSlotStatus(), null);
+    if (!this.localCoopMovementPrepared) {
+      this.localCoopMovementPrepared = true;
+      if (this.chefSlots.find((s) => s.visual === this.chefVisual)?.actorId !== 'chef_1') {
+        this.activateChefSlot('chef_1');
+      }
+      this.rebuildStoryMovement();
+      router.neutralizeAll(); // join: nothing pressed before joining carries over
+    }
+
+    if (this.paused) {
+      this.updatePausedGamepadMenuSelection();
+      if (frame.pauseRequested || menuPadCmds.includes('cancel_action')) {
+        this.resumeGame();
+      } else if (menuPadCmds.includes('interact_pickup_putdown')) {
+        this.pauseOverlay?.activateSelection();
+      }
+      this.cameraRig.update();
+      this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+      return;
+    }
+
+    const phase = this.engine.getPhase();
+    let frameDt = rawDtSec;
+    if (this.resumeGuardFrames > 0) {
+      this.resumeGuardFrames -= 1;
+      frameDt = 0;
+    }
+    if (this.roundEndOverlay?.isVisible() && phase === 'ENDED') {
+      // Result screen: gameplay input is discarded; pad Start retries, menus use pad 1.
+      this.updateRoundEndGamepadSelection();
+      if (frame.pauseFromGamepad) {
+        this.resumeGuardFrames = 1;
+        this.retryCurrentRound();
+        return;
+      }
+      if (menuPadCmds.includes('cancel_action')) {
+        this.resumeGuardFrames = 1;
+        this.roundEndOverlay.activateMenu();
+        return;
+      }
+      if (menuPadCmds.includes('interact_pickup_putdown')) {
+        this.resumeGuardFrames = 1;
+        this.roundEndOverlay.activateSelection();
+        return;
+      }
+      this.scene.updateMatrixWorld(true);
+      this.cameraRig.update();
+      this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+      return;
+    }
+
+    const scaledDt = this.clock.tickLive(frameDt);
+    if (frame.pauseRequested) {
+      if (phase === 'READY' && frame.pauseFromGamepad) {
+        this.startCountdown('coop_gamepad_start');
+      } else if (phase !== 'ENDED') {
+        this.pauseGame('일시정지했습니다.');
+        if (this.paused) {
+          this.cameraRig.update();
+          this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+          return;
+        }
+      }
+    }
+
+    const ended = phase === 'ENDED';
+    const cameraYawRad = this.cameraRig.getYawRad();
+    const players: { readonly input: LocalCoopPlayerFrame; readonly actorId: string }[] = frame.players.map(
+      (input) => ({ input, actorId: COOP_SLOT_ACTOR[input.slot] })
+    );
+
+    // 1. Each player's discrete actions in their own chef context (deterministic P1 → P2 order).
+    if (!ended) {
+      for (const { input, actorId } of players) {
+        if (!input.connected || input.commands.length === 0) continue;
+        this.withChefContext(actorId, () => {
+          let cancel = false;
+          let dash = false;
+          for (const cmd of input.commands) {
+            if (cmd === 'interact_pickup_putdown') this.executeInteract();
+            else if (cmd === 'chop') this.executeChop();
+            else if (cmd === 'cancel_action') cancel = true;
+            else if (cmd === 'dash') dash = true;
+          }
+          if (cancel) this.getChefDashState(actorId).cancel();
+          else if (dash && phase === 'PLAYING') this.startActiveChefDash(input.moveX, input.moveY, cameraYawRad);
+        });
+      }
+    }
+
+    // 2. Both bodies move in this same frame with their own axes (never summed).
+    const simulationDt = scaledDt;
+    const dashFrames = this.advanceChefDashes(simulationDt);
+    for (const { input, actorId } of players) {
+      const live = input.connected && !ended;
+      this.withChefContext(actorId, () =>
+        this.stepChefBodyInContext(
+          live ? input.moveX : 0,
+          live ? input.moveY : 0,
+          dashFrames.get(actorId),
+          simulationDt,
+          this.engine.getHeldItemFor(actorId) !== null
+        )
+      );
+    }
+    this.separateCoopChefs();
+
+    // 3. One world tick for the frame (orders, cooking, clock), then observation.
+    const layoutStage = this.engine.getStage();
+    if (layoutStage !== this.activeLayoutStage) this.applyActiveStageLayout(false);
+    this.engine.tick(simulationDt);
+    this.handleStoryRoundEnd();
+    this.sceneBuilder.syncOtherChefHeldVisuals(
+      this.chefSlots
+        .filter((slot) => slot.visual !== this.chefVisual)
+        .map((slot) => ({
+          actorId: slot.actorId,
+          socket: slot.visual.getSocket('carry_socket'),
+          item: this.engine.getHeldItemFor(slot.actorId)
+        }))
+    );
+    this.chefSelectionMarker?.update(simulationDt);
+
+    const snap = this.engine.getSnapshot();
+    const nearest = this.engine.findNearestStation(
+      this.chefTransform.x,
+      this.chefTransform.z,
+      this.chefTransform.yawRad
+    );
+    const isChopping = this.chefVisual?.getCurrentClip() === 'chop' && nearest?.kind === 'chopping_board';
+    this.sceneBuilder.syncDynamicState(snap, nearest, simulationDt, isChopping);
+    this.scene.updateMatrixWorld(true);
+    this.resolvedFxHooks = this.stageFxDirector.tickStageFx(
+      simulationDt,
+      this.engine.getActiveLayout(),
+      snap,
+      this.fxSystem,
+      this.sceneBuilder.getActiveExternalStageRoot()
+    );
+    this.fxSystem?.update(simulationDt);
+    this.kitchenPresentationFx?.update(simulationDt);
+    this.cameraRig.update();
+    this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+    this.hudOverlay?.render(snap, nearest);
+    this.fubukiPanel?.render(false, null);
+  }
+
   private handleChefEvent(ev: DispatchedActionEvent): void {
     const kind = ev.event.kind;
     if (kind === 'footstep' && ev.event.fxKind === 'walk_dust') {
@@ -2709,6 +3340,10 @@ export class Story16PlayableApp {
     window.removeEventListener('oc2:story16:command', this.onExternalCommand);
     this.viewportLayout?.dispose();
     this.gamepad?.dispose();
+    this.localCoopRouter?.dispose();
+    this.localCoopRouter = null;
+    this.localCoopJoinOverlay?.dispose();
+    this.localCoopJoinOverlay = null;
     this.gamepad = null;
     this.gamepadHelpOverlay?.dispose();
     this.gamepadHelpOverlay = null;

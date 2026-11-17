@@ -281,6 +281,47 @@ export class Story16StateEngine {
     return true;
   }
 
+  /**
+   * Local co-op: runs the existing interaction for `actorId`'s hand without changing the observed
+   * active chef. Each call touches exactly one hand, so two chefs can act in the same frame.
+   */
+  public interactAtPositionAs(
+    actorId: string,
+    chefX: number,
+    chefZ: number,
+    yawRad = 0
+  ): ReturnType<Story16StateEngine['interactAtPosition']> {
+    if (!this.heldItems.has(actorId)) {
+      return { ok: false, action: 'none', stationId: null, message: `알 수 없는 셰프: ${actorId}` };
+    }
+    const observed = this.activeActorId;
+    this.activeActorId = actorId;
+    try {
+      return this.interactAtPosition(chefX, chefZ, yawRad);
+    } finally {
+      this.activeActorId = observed;
+    }
+  }
+
+  /** Local co-op: chop/wash for `actorId`; board and sink progress stay per station. */
+  public chopAtPositionAs(
+    actorId: string,
+    chefX: number,
+    chefZ: number,
+    yawRad = 0
+  ): ReturnType<Story16StateEngine['chopAtPosition']> {
+    if (!this.heldItems.has(actorId)) {
+      return { chopped: false, completed: false, stationId: null };
+    }
+    const observed = this.activeActorId;
+    this.activeActorId = actorId;
+    try {
+      return this.chopAtPosition(chefX, chefZ, yawRad);
+    } finally {
+      this.activeActorId = observed;
+    }
+  }
+
   /** Empties both hands and selects chef_1 (preset / reset / session restart). */
   public resetChefHands(): void {
     for (const id of STORY16_CHEF_IDS) this.heldItems.set(id, null);

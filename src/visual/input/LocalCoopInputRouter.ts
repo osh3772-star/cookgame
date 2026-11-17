@@ -1,0 +1,203 @@
+import { GamepadInput } from './GamepadInput';
+import type { DiscreteInputCommand, KeyboardInput, WorkHoldInputState } from './KeyboardInput';
+import type { TouchPadOverlay } from './TouchPadOverlay';
+import { WorkHoldInputMux } from './WorkHoldInputMux';
+
+/**
+ * Local co-op input routing (2 players now; the slot table is sized for later 3–4 player work).
+ *
+ * - `keyboard_pad`: keyboard (+ touch pad) drive P1; the first recognised gamepad drives P2.
+ * - `pad_pad`: the first two recognised gamepads drive P1 and P2; keyboard/touch only pause.
+ *
+ * A gamepad index is assigned to at most one slot, the first time it is recognised, and keeps that
+ * slot across disconnect/reconnect (no hot-swap to another chef). Disconnected slots read neutral.
+ * On (re)connect the pad's held buttons are blocked until released, so nothing re-fires.
+ * Axes and work holds are never summed across players. `toggle_pause` from any device is reduced to
+ * one global request per frame; `switch_chef` is dropped (co-op never steals the other chef).
+ */
+export type LocalCoopLayout = 'keyboard_pad' | 'pad_pad';
+export type LocalCoopSlotId = 'P1' | 'P2';
+export const LOCAL_COOP_SLOT_IDS: readonly LocalCoopSlotId[] = ['P1', 'P2'];
+
+export type LocalCoopDevice =
+  | Readonly<{ kind: 'keyboard' }>
+  | Readonly<{ kind: 'gamepad'; index: number }>;
+
+export interface LocalCoopSlotStatus {
+  readonly slot: LocalCoopSlotId;
+  readonly device: LocalCoopDevice | null;
+  readonly connected: boolean;
+  readonly label: string | null;
+}
+
+export interface LocalCoopPlayerFrame {
+  readonly slot: LocalCoopSlotId;
+  readonly connected: boolean;
+  readonly moveX: number;
+  readonly moveY: number;
+  /** Gameplay commands only (pause and chef switch are removed). */
+  readonly commands: readonly DiscreteInputCommand[];
+  readonly workHold: WorkHoldInputState;
+}
+
+export interface LocalCoopFrame {
+  readonly players: readonly LocalCoopPlayerFrame[];
+  /** One global pause/start request this frame, and whether any gamepad Start produced it. */
+  readonly pauseRequested: boolean;
+  readonly pauseFromGamepad: boolean;
+}
+
+const MAX_GAMEPAD_INDEX = 4;
+const RELEASED: WorkHoldInputState = { held: false, sessionId: 0, interruptCount: 0 };
+
+export function parseLocalCoopLayout(search: string): LocalCoopLayout | null {
+  let params: URLSearchParams;
+  try {
+    params = new URLSearchParams(search);
+  } catch {
+    return null;
+  }
+  if (params.get('players') !== '2') return null;
+  return params.get('coop') === 'pads' ? 'pad_pad' : 'keyboard_pad';
+}
+
+export class LocalCoopInputRouter {
+  public readonly layout: LocalCoopLayout;
+  private readonly pads: GamepadInput[] = [];
+  private readonly padWasConnected: boolean[] = [];
+  private readonly slotPad = new Map<LocalCoopSlotId, number | null>();
+  private readonly padSlot = new Map<number, LocalCoopSlotId>();
+  private readonly slotHold = new Map<LocalCoopSlotId, WorkHoldInputMux>();
+  private disposed = false;
+
+  constructor(
+    layout: LocalCoopLayout,
+    private readonly keyboard: KeyboardInput | null,
+    private readonly touchPad: TouchPadOverlay | null
+  ) {
+    this.layout = layout;
+    for (let i = 0; i < MAX_GAMEPAD_INDEX; i += 1) {
+      this.pads.push(new GamepadInput(i));
+      this.padWasConnected.push(false);
+    }
+    for (const slot of LOCAL_COOP_SLOT_IDS) {
+      this.slotPad.set(slot, null);
+      this.slotHold.set(slot, new WorkHoldInputMux());
+    }
+  }
+
+  /** Call once per frame from the existing frame owner, before `takeFrame`. */
+  public poll(): void {
+    if (this.disposed) return;
+    for (let index = 0; index < this.pads.length; index += 1) {
+      const pad = this.pads[index];
+      pad.poll();
+      const connected = pad.isConnected();
+      if (connected && !this.padWasConnected[index]) {
+        // Fresh (re)connection: block buttons already held so they cannot fire this frame.
+        pad.clearAllInput();
+        if (!this.padSlot.has(index)) this.assignPad(index);
+      }
+      this.padWasConnected[index] = connected;
+    }
+  }
+
+  private assignPad(index: number): void {
+    const candidates: readonly LocalCoopSlotId[] = this.layout === 'pad_pad' ? ['P1', 'P2'] : ['P2'];
+    const free = candidates.find((slot) => this.slotPad.get(slot) === null);
+    if (!free) return; // Extra pads stay unassigned (no 3rd/4th player in this scope).
+    this.slotPad.set(free, index);
+    this.padSlot.set(index, free);
+  }
+
+  private deviceOf(slot: LocalCoopSlotId): LocalCoopDevice | null {
+    if (this.layout === 'keyboard_pad' && slot === 'P1') return { kind: 'keyboard' };
+    const index = this.slotPad.get(slot);
+    return index === null || index === undefined ? null : { kind: 'gamepad', index };
+  }
+
+  public getSlotStatus(): readonly LocalCoopSlotStatus[] {
+    return LOCAL_COOP_SLOT_IDS.map((slot) => {
+      const device = this.deviceOf(slot);
+      if (!device) return { slot, device: null, connected: false, label: null };
+      if (device.kind === 'keyboard') return { slot, device, connected: true, label: '키보드' };
+      const pad = this.pads[device.index];
+      return { slot, device, connected: pad.isConnected(), label: pad.getLabel() };
+    });
+  }
+
+  /** Drains every device once and returns per-player frames + one global pause request. */
+  public takeFrame(): LocalCoopFrame {
+    const keyboardCmds = this.keyboard?.drainCommands() ?? [];
+    const touchCmds = this.touchPad?.drainCommands() ?? [];
+    const padCmds = this.pads.map((pad) => pad.drainCommands());
+    let pauseRequested = keyboardCmds.includes('toggle_pause') || touchCmds.includes('toggle_pause');
+    let pauseFromGamepad = false;
+    padCmds.forEach((cmds, index) => {
+      // Only assigned pads may pause; unassigned extra pads are ignored entirely.
+      if (this.padSlot.has(index) && cmds.includes('toggle_pause')) {
+        pauseRequested = true;
+        pauseFromGamepad = true;
+      }
+    });
+    const gameplay = (cmds: readonly DiscreteInputCommand[]): DiscreteInputCommand[] =>
+      cmds.filter((cmd) => cmd !== 'toggle_pause' && cmd !== 'switch_chef' && cmd !== 'toggle_dev_panel');
+
+    const players = LOCAL_COOP_SLOT_IDS.map((slot): LocalCoopPlayerFrame => {
+      const device = this.deviceOf(slot);
+      const hold = this.slotHold.get(slot)!;
+      if (device?.kind === 'keyboard') {
+        const [kx, ky] = this.keyboard?.getMoveAxes() ?? [0, 0];
+        const [tx, ty] = this.touchPad?.getMoveAxes() ?? [0, 0];
+        let moveX = kx + tx;
+        let moveY = ky + ty;
+        const mag = Math.hypot(moveX, moveY);
+        if (mag > 1) {
+          moveX /= mag;
+          moveY /= mag;
+        }
+        return {
+          slot,
+          connected: true,
+          moveX,
+          moveY,
+          commands: gameplay([...keyboardCmds, ...touchCmds]),
+          workHold: hold.update(this.keyboard?.getWorkHoldInput() ?? RELEASED, RELEASED)
+        };
+      }
+      if (device?.kind === 'gamepad') {
+        const pad = this.pads[device.index];
+        const connected = pad.isConnected();
+        const [moveX, moveY] = connected ? pad.getMoveAxes() : [0, 0];
+        return {
+          slot,
+          connected,
+          moveX,
+          moveY,
+          commands: connected ? gameplay(padCmds[device.index]) : [],
+          // A disconnect bumps the pad's interrupt count, ending that player's hold only.
+          workHold: hold.update(pad.getWorkHoldInput(), RELEASED)
+        };
+      }
+      return { slot, connected: false, moveX: 0, moveY: 0, commands: [], workHold: hold.update(RELEASED, RELEASED) };
+    });
+    return { players, pauseRequested, pauseFromGamepad };
+  }
+
+  /** Join, pause/resume, retry, level switch: drop presses and require fresh presses for holds. */
+  public neutralizeAll(): void {
+    this.keyboard?.clearAllInput();
+    this.touchPad?.resetStick();
+    for (const pad of this.pads) pad.clearAllInput();
+    for (const hold of this.slotHold.values()) hold.reset();
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    for (const pad of this.pads) pad.dispose();
+    this.pads.length = 0;
+    this.slotPad.clear();
+    this.padSlot.clear();
+  }
+}

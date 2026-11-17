@@ -5,6 +5,11 @@ import {
 } from './CampaignLevelCatalog';
 import { CampaignProgressStore } from './CampaignProgressStore';
 import type { CampaignLevelProgress, CampaignStorage } from './campaign-progress-types';
+import {
+  readCampaignLaunchOptions,
+  withCampaignLaunchOptions,
+  type CampaignPlayerMode,
+} from './CoopLaunchOptions';
 
 export type CampaignQualityTier = 'low' | 'high';
 
@@ -61,13 +66,6 @@ function isSafeRelativeOrRootUrl(raw: string | null): raw is string {
     trimmed.startsWith('../') ||
     trimmed.startsWith('fixtures/')
   );
-}
-
-function buildQualityHref(launchPath: string, quality: CampaignQualityTier): string {
-  if (/([?&])quality=(?:low|high)(?=&|$)/.test(launchPath)) {
-    return launchPath.replace(/([?&])quality=(?:low|high)(?=&|$)/, `$1quality=${quality}`);
-  }
-  return `${launchPath}${launchPath.includes('?') ? '&' : '?'}quality=${quality}`;
 }
 
 function formatPlayedTimestamp(isoTimestamp: string): string {
@@ -559,12 +557,19 @@ export class CampaignSelectApp {
 
   private rootEl: HTMLDivElement | null = null;
   private quality: CampaignQualityTier = 'low';
+  private playerMode: CampaignPlayerMode = 'solo';
   private qualityButtons: HTMLButtonElement[] = [];
+  private playerModeButtons: HTMLButtonElement[] = [];
   private qualityStatusEl: HTMLElement | null = null;
   private launchAnchors: Array<{ anchor: HTMLAnchorElement; baseLaunchPath: string }> = [];
+  private backLinks: Array<{ anchor: HTMLAnchorElement; baseHref: string }> = [];
   private disposed = false;
 
   private readonly qualityClickHandlers: Array<{
+    readonly button: HTMLButtonElement;
+    readonly handler: () => void;
+  }> = [];
+  private readonly playerModeClickHandlers: Array<{
     readonly button: HTMLButtonElement;
     readonly handler: () => void;
   }> = [];
@@ -645,6 +650,11 @@ export class CampaignSelectApp {
         return getCampaignLevel(id);
       });
 
+    const launchOptions = readCampaignLaunchOptions(
+      this.container.ownerDocument.defaultView?.location.search ?? '',
+    );
+    this.quality = launchOptions.quality;
+    this.playerMode = launchOptions.playerMode;
     const storage = options.storage !== undefined ? options.storage : resolveSafeBrowserStorage();
     this.store = new CampaignProgressStore(storage, options.storageKey);
   }
@@ -674,6 +684,7 @@ export class CampaignSelectApp {
     this.rootEl = root;
     root.addEventListener('keydown', this.navigationKeydownHandler);
     this.setQuality(this.quality);
+    this.setPlayerMode(this.playerMode);
     this.restoreFocusSnapshot(focusSnapshot);
   }
 
@@ -685,7 +696,7 @@ export class CampaignSelectApp {
   }
 
   /**
-   * Updates only the `quality` query parameter across all available stage links.
+   * Updates routed links while preserving the current player mode.
    */
   setQuality(nextQuality: CampaignQualityTier): void {
     if (this.disposed) {
@@ -701,7 +712,37 @@ export class CampaignSelectApp {
       this.qualityStatusEl.textContent = this.quality;
     }
     for (const item of this.launchAnchors) {
-      item.anchor.setAttribute('href', buildQualityHref(item.baseLaunchPath, this.quality));
+      item.anchor.setAttribute('href', this.buildRoutedHref(item.baseLaunchPath));
+    }
+    this.updateBackLinks();
+  }
+
+  /** Applies a player mode to supported launch and return links without changing quality. */
+  setPlayerMode(mode: CampaignPlayerMode): void {
+    if (this.disposed) return;
+    this.playerMode = mode === 'coop' ? 'coop' : 'solo';
+    for (const button of this.playerModeButtons) {
+      button.setAttribute(
+        'aria-pressed',
+        button.dataset.campaignPlayerMode === this.playerMode ? 'true' : 'false',
+      );
+    }
+    for (const item of this.launchAnchors) {
+      item.anchor.setAttribute('href', this.buildRoutedHref(item.baseLaunchPath));
+    }
+    this.updateBackLinks();
+  }
+
+  private buildRoutedHref(baseHref: string): string {
+    return withCampaignLaunchOptions(baseHref, {
+      quality: this.quality,
+      playerMode: this.playerMode,
+    });
+  }
+
+  private updateBackLinks(): void {
+    for (const item of this.backLinks) {
+      item.anchor.setAttribute('href', this.buildRoutedHref(item.baseHref));
     }
   }
 
@@ -720,10 +761,16 @@ export class CampaignSelectApp {
     for (const { button, handler } of this.qualityClickHandlers) {
       button.removeEventListener('click', handler);
     }
+    for (const { button, handler } of this.playerModeClickHandlers) {
+      button.removeEventListener('click', handler);
+    }
     this.qualityClickHandlers.length = 0;
+    this.playerModeClickHandlers.length = 0;
     this.qualityButtons = [];
+    this.playerModeButtons = [];
     this.qualityStatusEl = null;
     this.launchAnchors = [];
+    this.backLinks = [];
 
     if (this.rootEl) {
       this.rootEl.removeEventListener('keydown', this.navigationKeydownHandler);
@@ -805,11 +852,12 @@ export class CampaignSelectApp {
     );
 
     const nav = createEl('nav', 'campaign-nav-actions');
-    nav.setAttribute('aria-label', '캠페인 탐색 및 품질 선택');
+    nav.setAttribute('aria-label', '캠페인 탐색, 품질 및 플레이 인원 선택');
 
     const backLink = createEl('a', 'campaign-back-link', '시작 화면으로 돌아가기');
     backLink.setAttribute('href', '../../prototype.html');
     backLink.dataset.campaignNavigationKey = 'back-header';
+    this.backLinks.push({ anchor: backLink, baseHref: '../../prototype.html' });
 
     const qualityGroup = createEl('div', 'campaign-quality-group');
     qualityGroup.setAttribute('role', 'group');
@@ -838,7 +886,39 @@ export class CampaignSelectApp {
     bindQuality(highBtn, 'high');
 
     qualityGroup.append(lowBtn, highBtn);
-    nav.append(backLink, qualityGroup);
+
+    const playerModeGroup = createEl('div', 'campaign-quality-group');
+    playerModeGroup.setAttribute('role', 'group');
+    playerModeGroup.setAttribute(
+      'aria-label',
+      '플레이 인원 선택. 최대 2명, 키보드와 게임패드 또는 게임패드 2개 지원',
+    );
+    playerModeGroup.appendChild(createEl('span', 'campaign-quality-label', '인원'));
+    const soloButton = createEl('button', 'campaign-quality-btn', '1인');
+    soloButton.type = 'button';
+    soloButton.dataset.campaignPlayerMode = 'solo';
+    soloButton.dataset.campaignNavigationKey = 'player-mode-solo';
+    soloButton.setAttribute('aria-pressed', this.playerMode === 'solo' ? 'true' : 'false');
+    const coopButton = createEl('button', 'campaign-quality-btn', '2인 협동');
+    coopButton.type = 'button';
+    coopButton.dataset.campaignPlayerMode = 'coop';
+    coopButton.dataset.campaignNavigationKey = 'player-mode-coop';
+    coopButton.setAttribute('aria-pressed', this.playerMode === 'coop' ? 'true' : 'false');
+    const bindPlayerMode = (button: HTMLButtonElement, mode: CampaignPlayerMode): void => {
+      const handler = () => this.setPlayerMode(mode);
+      button.addEventListener('click', handler);
+      this.playerModeButtons.push(button);
+      this.playerModeClickHandlers.push({ button, handler });
+    };
+    bindPlayerMode(soloButton, 'solo');
+    bindPlayerMode(coopButton, 'coop');
+    const playerModeHelp = createEl(
+      'span',
+      'campaign-quality-label',
+      '최대 2명 · 키보드+게임패드 또는 게임패드 2개',
+    );
+    playerModeGroup.append(soloButton, coopButton);
+    nav.append(backLink, qualityGroup, playerModeGroup, playerModeHelp);
     inner.append(brandWrap, nav);
     header.appendChild(inner);
     return header;
@@ -860,6 +940,7 @@ export class CampaignSelectApp {
     const footerBack = createEl('a', undefined, '시작 화면으로 돌아가기');
     footerBack.setAttribute('href', '../../prototype.html');
     footerBack.dataset.campaignNavigationKey = 'back-footer';
+    this.backLinks.push({ anchor: footerBack, baseHref: '../../prototype.html' });
     footer.append(footerNote, footerBack);
     main.appendChild(footer);
 
@@ -1151,7 +1232,7 @@ export class CampaignSelectApp {
     navigationKey?: string,
   ): HTMLAnchorElement {
     const link = createEl('a', className, label);
-    link.setAttribute('href', buildQualityHref(baseLaunchPath, this.quality));
+    link.setAttribute('href', this.buildRoutedHref(baseLaunchPath));
     if (navigationKey) link.dataset.campaignNavigationKey = navigationKey;
     this.launchAnchors.push({ anchor: link, baseLaunchPath });
     return link;

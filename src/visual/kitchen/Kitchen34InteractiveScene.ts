@@ -70,10 +70,24 @@ import {
   STORY21_PREP_X_MOTION_DEV,
   STORY21_PREP_Z_MOTION_DEV,
   STORY21_RAFTS_GLB_URL_DEV,
-  STORY21_STATION_MODEL_TARGET_XZ_DEV,
-  type Story21LocalStationSpec
+  STORY21_STATION_MODEL_TARGET_XZ_DEV
 } from '../levels/Story21KitchenCourse';
 import { Story21RiverVisual } from '../levels/Story21RiverVisual';
+import {
+  STORY22_COOK_BURNER_LOCAL_XZ_DEV,
+  STORY22_COOK_DECK_DEV,
+  STORY22_COOK_LOCAL_SPECS,
+  STORY22_EXTINGUISHER_STAND_XZ_DEV,
+  STORY22_PREP_DECK_DEV,
+  STORY22_PREP_LOCAL_SPECS,
+  STORY22_PREP_Z_MOTION_DEV,
+  STORY22_SERVE_BURNER_LOCAL_XZ_DEV,
+  STORY22_SERVE_DECK_DEV,
+  STORY22_SERVE_LOCAL_SPECS,
+  STORY22_STATION_MODEL_TARGET_XZ_DEV,
+  type Story22DeckPoses
+} from '../levels/Story22KitchenCourse';
+import { Story22SkyVisual } from '../levels/Story22SkyVisual';
 import type { WoodCarryItem } from './KitchenWoodSupply';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import type { KitchenExtinguisherSnapshot } from './KitchenExtinguisherState';
@@ -703,6 +717,10 @@ export class Kitchen34InteractiveScene {
   private readonly story21CourseGroup = new THREE.Group();
   private story21CourseActive = false;
   private story21Visual: Story21RiverVisual | null = null;
+  /** Story 2-2 course: three sky gondolas (serve, Z-moving prep, cook) + extinguisher. */
+  private readonly story22CourseGroup = new THREE.Group();
+  private story22CourseActive = false;
+  private story22Visual: Story22SkyVisual | null = null;
   private extinguisherObj: THREE.Object3D | null = null;
   private extinguisherNozzle: THREE.Object3D | null = null;
   private extinguisherRestAnchor: THREE.Group | null = null;
@@ -745,6 +763,7 @@ export class Kitchen34InteractiveScene {
     this.story13CourseGroup.name = 'Kitchen34Story13SushiWashCourse';
     this.story14CourseGroup.name = 'Kitchen34Story14ConveyorSushiCourse';
     this.story21CourseGroup.name = 'Kitchen34Story21RiverFryCourse';
+    this.story22CourseGroup.name = 'Kitchen34Story22SkyPastaCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -772,6 +791,7 @@ export class Kitchen34InteractiveScene {
       this.story13CourseGroup,
       this.story14CourseGroup,
       this.story21CourseGroup,
+      this.story22CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1265,6 +1285,7 @@ export class Kitchen34InteractiveScene {
     if (this.story13CourseActive) this.buildStory13Layout();
     if (this.story14CourseActive) this.buildStory14Layout();
     if (this.story21CourseActive) this.buildStory21Layout();
+    if (this.story22CourseActive) this.buildStory22Layout();
   }
 
   public syncApplianceLoops(
@@ -1334,7 +1355,8 @@ export class Kitchen34InteractiveScene {
       this.story12CourseActive ||
       this.story13CourseActive ||
       this.story14CourseActive ||
-      this.story21CourseActive;
+      this.story21CourseActive ||
+      this.story22CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1344,7 +1366,8 @@ export class Kitchen34InteractiveScene {
       !this.story12CourseActive &&
       !this.story13CourseActive &&
       !this.story14CourseActive &&
-      !this.story21CourseActive;
+      !this.story21CourseActive &&
+      !this.story22CourseActive;
   }
 
   /**
@@ -1622,7 +1645,8 @@ export class Kitchen34InteractiveScene {
       this.story12CourseActive ||
       this.story13CourseActive ||
       this.story14CourseActive ||
-      this.story21CourseActive
+      this.story21CourseActive ||
+      this.story22CourseActive
     );
   }
 
@@ -1868,7 +1892,15 @@ export class Kitchen34InteractiveScene {
 
   private attachStory21RaftStations(
     parentGroup: THREE.Group,
-    specs: readonly Story21LocalStationSpec[],
+    specs: ReadonlyArray<{
+      readonly stationId: string;
+      readonly simKind: StationKind;
+      readonly equipmentKey: Kitchen34StationPlacement['equipmentKey'];
+      readonly localX: number;
+      readonly localZ: number;
+      readonly workY: number;
+      readonly rotationY?: number;
+    }>,
     fitTargetXZ: number
   ): void {
     const boundsBox = new THREE.Box3();
@@ -1927,6 +1959,114 @@ export class Kitchen34InteractiveScene {
       const child = this.story21CourseGroup.children[0];
       this.disposeObject(child);
       this.story21CourseGroup.remove(child);
+    }
+  }
+
+  private createSkyBurnerProp(name: string, x: number, z: number): THREE.Group {
+    const group = new THREE.Group();
+    group.name = name;
+    group.position.set(x, 0, z);
+    const pedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.22, 0.22, 12),
+      new THREE.MeshStandardMaterial({ color: '#57534e', roughness: 0.75 })
+    );
+    pedestal.userData.proceduralOwned = true;
+    pedestal.position.y = 0.11;
+    const nozzle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.12, 0.22, 10),
+      new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.5, metalness: 0.35 })
+    );
+    nozzle.userData.proceduralOwned = true;
+    nozzle.position.y = 0.32;
+    const flame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.1, 0.24, 10),
+      new THREE.MeshBasicMaterial({ color: '#f97316' })
+    );
+    flame.userData.proceduralOwned = true;
+    flame.position.y = 0.54;
+    group.add(pedestal, nozzle, flame);
+    return group;
+  }
+
+  public setStory22CourseActive(active: boolean): void {
+    if (active === this.story22CourseActive && (!active || this.story22Visual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story22CourseActive = active;
+    if (active) this.buildStory22Layout();
+    else this.teardownStory22Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  public setStory22Poses(poses: Story22DeckPoses, skyTravel: number): void {
+    this.story22Visual?.setDeckPoses(poses);
+    this.story22Visual?.setSkyTravel(skyTravel);
+  }
+
+  private buildStory22Layout(): void {
+    this.teardownStory22Layout();
+    const initialPoses: Story22DeckPoses = {
+      serve: { x: STORY22_SERVE_DECK_DEV.x, z: STORY22_SERVE_DECK_DEV.z },
+      prep: { x: STORY22_PREP_DECK_DEV.x, z: STORY22_PREP_Z_MOTION_DEV.from },
+      cook: { x: STORY22_COOK_DECK_DEV.x, z: STORY22_COOK_DECK_DEV.z }
+    };
+    const visual = new Story22SkyVisual(initialPoses);
+    this.story22CourseGroup.add(visual.root);
+    this.story22Visual = visual;
+    this.attachStory21RaftStations(
+      visual.serveDeckGroup,
+      STORY22_SERVE_LOCAL_SPECS,
+      STORY22_STATION_MODEL_TARGET_XZ_DEV
+    );
+    this.attachStory21RaftStations(
+      visual.prepDeckGroup,
+      STORY22_PREP_LOCAL_SPECS,
+      STORY22_STATION_MODEL_TARGET_XZ_DEV
+    );
+    this.attachStory21RaftStations(
+      visual.cookDeckGroup,
+      STORY22_COOK_LOCAL_SPECS,
+      STORY22_STATION_MODEL_TARGET_XZ_DEV
+    );
+    visual.serveDeckGroup.add(
+      this.createSkyBurnerProp(
+        's22_serve_burner_prop',
+        STORY22_SERVE_BURNER_LOCAL_XZ_DEV[0],
+        STORY22_SERVE_BURNER_LOCAL_XZ_DEV[1]
+      )
+    );
+    visual.cookDeckGroup.add(
+      this.createSkyBurnerProp(
+        's22_cook_burner_prop',
+        STORY22_COOK_BURNER_LOCAL_XZ_DEV[0],
+        STORY22_COOK_BURNER_LOCAL_XZ_DEV[1]
+      )
+    );
+    this.mountCourseExtinguisher(this.story22CourseGroup, STORY22_EXTINGUISHER_STAND_XZ_DEV);
+  }
+
+  private teardownStory22Layout(): void {
+    for (const spec of [
+      ...STORY22_SERVE_LOCAL_SPECS,
+      ...STORY22_PREP_LOCAL_SPECS,
+      ...STORY22_COOK_LOCAL_SPECS
+    ]) {
+      this.crateBadgeMaterials.delete(spec.stationId);
+      this.stationAnchors.delete(spec.stationId);
+      this.stationObjects.delete(spec.stationId);
+    }
+    if (!this.isExtinguisherCourseActive()) {
+      this.releaseExtinguisherVisual();
+    }
+    if (this.story22Visual) {
+      this.story22Visual.dispose();
+      this.story22Visual = null;
+    }
+    while (this.story22CourseGroup.children.length > 0) {
+      const child = this.story22CourseGroup.children[0];
+      this.disposeObject(child);
+      this.story22CourseGroup.remove(child);
     }
   }
 
@@ -2912,6 +3052,8 @@ export class Kitchen34InteractiveScene {
     this.story14CourseActive = false;
     this.teardownStory21Layout();
     this.story21CourseActive = false;
+    this.teardownStory22Layout();
+    this.story22CourseActive = false;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();
