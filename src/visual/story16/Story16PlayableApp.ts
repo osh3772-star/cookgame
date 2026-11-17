@@ -166,6 +166,10 @@ interface TouchPadThrowAvailabilityPort {
   setThrowAvailability?: (enabled: boolean, targetModeEnabled?: boolean) => void;
 }
 
+interface Kitchen34CustomLayoutPort {
+  isCustomLayoutCourseActive?: () => boolean;
+}
+
 /** Kitchen-mode starting poses for the two chefs (clear of base, DLC and campfire colliders). */
 const KITCHEN34_CHEF_START_POSES = [
   { actorId: 'chef_1', position: [0, 0, 0] as const, yaw: 0 },
@@ -859,6 +863,20 @@ export class Story16PlayableApp {
     return this.kitchen34ModeActive && this.kitchen34Controller?.isMovingPlatformCourseActive() === true;
   }
 
+  private getCustomLayoutCourseActive(): boolean | null {
+    const controller = this.kitchen34Controller;
+    if (!this.kitchen34ModeActive || !controller) return null;
+    const customLayoutPort = controller as Kitchen34PlayController & Kitchen34CustomLayoutPort;
+    if (typeof customLayoutPort.isCustomLayoutCourseActive === 'function') {
+      return customLayoutPort.isCustomLayoutCourseActive();
+    }
+    return null;
+  }
+
+  private isCourseLayoutCourseActive(): boolean {
+    return this.getCustomLayoutCourseActive() === true || this.isMovingPlatformCourseActive();
+  }
+
   private getKitchenThrowPort(): (Kitchen34PlayController & Kitchen34ThrowPort) | null {
     if (!this.kitchen34ModeActive || !this.kitchen34Controller) return null;
     const port = this.kitchen34Controller as Kitchen34PlayController & Kitchen34ThrowPort;
@@ -941,7 +959,7 @@ export class Story16PlayableApp {
 
   /** Kitchen34 movement: base + DLC colliders plus the active course's extra stations (campfire). */
   private applyKitchen34Movement(): void {
-    const movingPlatformCourse = this.isMovingPlatformCourseActive();
+    const courseLayoutCourse = this.isCourseLayoutCourseActive();
     this.movementController = new MovementController({
       moveSpeedUnitsPerSec: 3.8,
       carrySpeedUnitsPerSec: 3.3,
@@ -950,7 +968,7 @@ export class Story16PlayableApp {
       boundsMinXZ: KITCHEN34_BOUNDS.boundsMinXZ,
       boundsMaxXZ: KITCHEN34_BOUNDS.boundsMaxXZ,
       obstacles: [
-        ...(movingPlatformCourse ? [] : KITCHEN34_BOUNDS.obstacles),
+        ...(courseLayoutCourse ? [] : KITCHEN34_BOUNDS.obstacles),
         ...(this.kitchen34Controller?.getCourseObstacles() ?? []),
         // Inactive chefs stay where they were left and block the active one.
         ...this.chefSlots
@@ -984,7 +1002,7 @@ export class Story16PlayableApp {
 
   private placeChefsAtCourseSpawnPoses(): void {
     const controller = this.kitchen34Controller;
-    if (!controller?.isMovingPlatformCourseActive()) return;
+    if (!controller || !this.isCourseLayoutCourseActive()) return;
     for (const slot of this.chefSlots) {
       const pose = controller.getCourseSpawnPose(slot.actorId);
       if (!pose || !Number.isFinite(pose.x) || !Number.isFinite(pose.z) || !Number.isFinite(pose.yaw)) continue;
@@ -1002,11 +1020,13 @@ export class Story16PlayableApp {
     if (activeSlot) this.chefSelectionMarker?.setTarget(activeSlot.instance.actorRoot);
   }
 
-  private placeMovingPlatformChefsOnWalkableGround(): void {
+  private placeCourseChefsOnWalkableGround(): void {
     const controller = this.kitchen34Controller;
-    if (!this.isMovingPlatformCourseActive() || !controller) return;
+    if (!this.isCourseLayoutCourseActive() || !controller) return;
+    const customLayoutCourse = this.getCustomLayoutCourseActive() === true;
     for (const slot of this.chefSlots) {
       if (controller.isCoursePositionWalkable(slot.transform.x, slot.transform.z)) continue;
+      if (customLayoutCourse) continue;
       const occupied = this.chefSlots
         .filter((candidate) => candidate !== slot)
         .map((candidate) => candidate.transform);
@@ -1251,7 +1271,7 @@ export class Story16PlayableApp {
     if (this.kitchen34ModeActive) {
       if (resetChefs) this.prepareKitchenChefs();
       this.placeChefsAtCourseSpawnPoses();
-      this.placeMovingPlatformChefsOnWalkableGround();
+      this.placeCourseChefsOnWalkableGround();
       this.applyKitchen34Movement();
       if (!resetChefs) this.movementController.resolveCollisions(this.chefTransform);
       this.syncActiveKitchenChefPose();
@@ -2102,11 +2122,11 @@ export class Story16PlayableApp {
     const activeDashFrame = activeChefSlot
       ? chefDashFrames.get(activeChefSlot.actorId)
       : undefined;
-    const movingPlatformController = this.isMovingPlatformCourseActive()
+    const courseLayoutController = this.isCourseLayoutCourseActive()
       ? this.kitchen34Controller
       : null;
-    const isCourseWalkable = movingPlatformController
-      ? (x: number, z: number) => movingPlatformController.isCoursePositionWalkable(x, z)
+    const isCourseWalkable = courseLayoutController
+      ? (x: number, z: number) => courseLayoutController.isCoursePositionWalkable(x, z)
       : undefined;
 
     if (this.chefVisual && this.chefInstance && simulationDt > 0) {
@@ -2169,8 +2189,8 @@ export class Story16PlayableApp {
           );
         }
         if (
-          movingPlatformController &&
-          !movingPlatformController.isCoursePositionWalkable(this.chefTransform.x, this.chefTransform.z)
+          courseLayoutController &&
+          !courseLayoutController.isCoursePositionWalkable(this.chefTransform.x, this.chefTransform.z)
         ) {
           this.chefTransform.x = previousX;
           this.chefTransform.z = previousZ;

@@ -11,6 +11,7 @@ export interface CampaignLevelEntry {
 
 function storyEntry(world: number, number: number): CampaignLevelEntry {
   const id = `story-${world}-${number}`;
+  const isStory11 = world === 1 && number === 1;
   const isStory15 = world === 1 && number === 5;
   const isStory16 = world === 1 && number === 6;
   return {
@@ -19,13 +20,15 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
     kind: 'story',
     world,
     number,
-    title: `스토리 ${world}-${number}`,
-    implementation: isStory16 ? 'available' : isStory15 ? 'candidate' : 'planned',
+    title: isStory11 ? '스토리 1-1 · 사시미 주방' : `스토리 ${world}-${number}`,
+    implementation: isStory16 ? 'available' : isStory11 || isStory15 ? 'candidate' : 'planned',
     launchPath: isStory16
       ? '/fixtures/web/story-1-6/?quality=low'
-      : isStory15
-        ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_5_pasta&quality=low'
-        : null,
+      : isStory11
+        ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_1_sashimi&quality=low'
+        : isStory15
+          ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_5_pasta&quality=low'
+          : null,
   };
 }
 

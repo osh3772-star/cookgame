@@ -36,8 +36,18 @@ export interface KitchenRoundSimulationSource {
 // Original Story 1-5 duration is not established by the available mid-round footage.
 // This is an authored playable limit, never an original-game timing or unlock threshold.
 export const STORY15_DURATION_SECONDS_DEV = 180;
+// Footage shows 02:30 at READY; its countdown/start rules are not established.
+export const STORY11_DURATION_SECONDS_DEV = 150;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
+  if (courseId === 'course_story_1_1_sashimi') {
+    return new KitchenCampaignRound({
+      levelId: 'story-1-1',
+      title: '스토리 1-1 · 사시미 주방',
+      durationSeconds: STORY11_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
   if (courseId !== 'course_story_1_5_pasta') return null;
   return new KitchenCampaignRound({
     levelId: 'story-1-5',
