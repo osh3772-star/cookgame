@@ -1,20 +1,44 @@
 {
   "schemaVersion": 1,
   "sourceRegister": "src/visual/kitchen/kitchen-catalog-data.ts#MEASUREMENT_REGISTER_40",
-  "scope": "Standalone Overcooked! 2 Story 1-6, observed raw stills and 2-second storyboard crops",
+  "scope": "Standalone OC2 direct PS4 stills and public original gameplay storyboard crops; original Story 1-6 observations plus one source-limited Story 1-2 bound and 6-5 warning observation",
   "contractReady": false,
   "statusCounts": {
-    "PARTIAL_OBSERVATION": 6,
-    "NOT_RUN": 34
+    "PARTIAL_OBSERVATION": 9,
+    "NOT_RUN": 31
   },
   "rows": {
     "M-PREP-01": {
       "measurementId": "M-PREP-01",
       "targetField": "prepDuration",
-      "status": "NOT_RUN",
-      "value": null,
-      "evidence": [],
-      "limitations": null
+      "status": "PARTIAL_OBSERVATION",
+      "value": {
+        "prepDuration": null,
+        "firstOrderReadyToDeliveredUpperBoundSeconds": 16,
+        "firstOrder": "lettuce+tomato salad",
+        "scope": "one standalone Story 1-6 solo run, source elapsed; full kitchen loop"
+      },
+      "evidence": [
+        {
+          "path": "story-r40-v2/story-1-6-solo-010s.png",
+          "sourceUrl": "https://www.youtube.com/watch?v=cMO2Pji1-bo&t=10s",
+          "elapsedSeconds": 10,
+          "observed": "READY banner; no prepped plated order evident."
+        },
+        {
+          "path": "story-r40-v2/story-1-6-solo-024s.png",
+          "sourceUrl": "https://www.youtube.com/watch?v=cMO2Pji1-bo&t=24s",
+          "elapsedSeconds": 24,
+          "observed": "Score 0; first card still pending."
+        },
+        {
+          "path": "story-r40-v2/story-1-6-solo-026s.png",
+          "sourceUrl": "https://www.youtube.com/watch?v=cMO2Pji1-bo&t=26s",
+          "elapsedSeconds": 26,
+          "observed": "First card now gone and score increased to 48."
+        }
+      ],
+      "limitations": "16 is only the elapsed envelope containing play start, ingredient prep, plating and delivery; it is not prepDuration, per-ingredient timing or game-frame precision. No individual chopping start/end recorded."
     },
     "M-PREP-02": {
       "measurementId": "M-PREP-02",
@@ -43,10 +67,40 @@
     "M-COOK-01": {
       "measurementId": "M-COOK-01",
       "targetField": "processDuration",
-      "status": "NOT_RUN",
-      "value": null,
-      "evidence": [],
-      "limitations": null
+      "status": "PARTIAL_OBSERVATION",
+      "value": {
+        "processDuration": null,
+        "firstOrderReadyToDeliveredUpperBoundSeconds": 42,
+        "firstOrderFamily": "fish sushi in Story 1-2",
+        "scope": "one original solo run, source elapsed; full kitchen loop"
+      },
+      "evidence": [
+        {
+          "path": "story-r40-v2/story-1-2-solo-012s.png",
+          "sourceUrl": "https://www.youtube.com/watch?v=LADYOPJEgTE&t=12s",
+          "elapsedSeconds": 12,
+          "observed": "READY banner; no player-controlled process begun."
+        },
+        {
+          "path": "story-r40-v2/story-1-2-solo-052s.png",
+          "sourceUrl": "https://www.youtube.com/watch?v=LADYOPJEgTE&t=52s",
+          "elapsedSeconds": 52,
+          "observed": "Score 0; first order not yet delivered."
+        },
+        {
+          "path": "story-r40-v2/story-1-2-solo-054s.png",
+          "sourceUrl": "https://www.youtube.com/watch?v=LADYOPJEgTE&t=54s",
+          "elapsedSeconds": 54,
+          "observed": "Green success/score feedback appears."
+        },
+        {
+          "path": "story-r40-v2/story-1-2-solo-056s.png",
+          "sourceUrl": "https://www.youtube.com/watch?v=LADYOPJEgTE&t=56s",
+          "elapsedSeconds": 56,
+          "observed": "Follow-up positive score and success feedback."
+        }
+      ],
+      "limitations": "42 is READY-to-success in this sampled run and includes pre-delivery staging and any idle time. It is not an isolated rice cook time; raw ingredient load, pot checkmark, meat and noodle endpoints were not independently visible."
     },
     "M-COOK-02": {
       "measurementId": "M-COOK-02",
@@ -75,10 +129,20 @@
     "M-COOK-05": {
       "measurementId": "M-COOK-05",
       "targetField": "warningRuinThresholds",
-      "status": "NOT_RUN",
-      "value": null,
-      "evidence": [],
-      "limitations": null
+      "status": "PARTIAL_OBSERVATION",
+      "value": {
+        "warningRuinThresholds": null,
+        "observedWarningIcon": "red flame glyph during Story 6-5 submerged side station"
+      },
+      "evidence": [
+        {
+          "path": "story-r40-v2/story-6-5-coublood-0309-warning.png",
+          "sourceUrl": "https://coublood.hatenablog.com/entry/2020/08/15/180000",
+          "hudRemaining": "03:09",
+          "observed": "Actual PS4 frame: red flame status icon over the submerged side area and a separate green progress widget. The associated pan/contents are occluded by the phase state."
+        }
+      ],
+      "limitations": "A warning-state visual only. It does not certify what triggered the icon, a ruined outcome, or the elapsed delay from completed to warning/burn."
     },
     "M-COOK-06": {
       "measurementId": "M-COOK-06",
