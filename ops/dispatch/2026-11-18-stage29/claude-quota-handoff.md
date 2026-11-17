@@ -1,0 +1,3 @@
+# Claude quota handoff — 2026-11-18
+
+At about 02:21 KST, the existing Claude Opus CLI reported its 5-hour limit and reset at 05:40 KST. Escape cancelled the automatic continuation; Orca stopped dispatch ctx_6cf61fb5419e while keeping the terminal open. Story32BridgeMotion.ts was partial, Story32PortalTransit.ts absent. The same Task task_4fe3060d0773 was retried on the existing Copilot terminal as ctx_27d8392c5b14. Gemini owns the next Story3-2 central integration; Hermes is assigned the independent portal visual. Do not restart Claude before 05:40 KST on the assumption that the limit cleared. After the reset, assign the next complex implementation to the retained Opus CLI when it is available. No timed wake-up has been configured.
