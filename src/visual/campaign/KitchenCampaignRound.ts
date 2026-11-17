@@ -40,6 +40,8 @@ export const STORY15_DURATION_SECONDS_DEV = 180;
 export const STORY11_DURATION_SECONDS_DEV = 150;
 // Footage shows 02:30 at READY; its countdown/start rules are not established.
 export const STORY12_DURATION_SECONDS_DEV = 150;
+// Footage shows 03:00 at READY; the start condition is not established.
+export const STORY13_DURATION_SECONDS_DEV = 180;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -55,6 +57,14 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-1-2',
       title: '스토리 1-2 · 물가의 초밥 주방',
       durationSeconds: STORY12_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_1_3_sushi_wash') {
+    return new KitchenCampaignRound({
+      levelId: 'story-1-3',
+      title: '스토리 1-3 · 두 구역의 초밥 주방',
+      durationSeconds: STORY13_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

@@ -13,6 +13,7 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
   const id = `story-${world}-${number}`;
   const isStory11 = world === 1 && number === 1;
   const isStory12 = world === 1 && number === 2;
+  const isStory13 = world === 1 && number === 3;
   const isStory15 = world === 1 && number === 5;
   const isStory16 = world === 1 && number === 6;
   return {
@@ -25,17 +26,25 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
       ? '스토리 1-1 · 사시미 주방'
       : isStory12
         ? '스토리 1-2 · 물가의 초밥 주방'
+        : isStory13
+          ? '스토리 1-3 · 두 구역의 초밥 주방'
         : `스토리 ${world}-${number}`,
-    implementation: isStory16 ? 'available' : isStory11 || isStory12 || isStory15 ? 'candidate' : 'planned',
+    implementation: isStory16
+      ? 'available'
+      : isStory11 || isStory12 || isStory13 || isStory15
+        ? 'candidate'
+        : 'planned',
     launchPath: isStory16
       ? '/fixtures/web/story-1-6/?quality=low'
       : isStory11
         ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_1_sashimi&quality=low'
         : isStory12
           ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_2_sushi&quality=low'
-          : isStory15
-            ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_5_pasta&quality=low'
-            : null,
+          : isStory13
+            ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_3_sushi_wash&quality=low'
+            : isStory15
+              ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_5_pasta&quality=low'
+              : null,
   };
 }
 

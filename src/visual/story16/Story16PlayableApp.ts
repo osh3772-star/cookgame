@@ -274,6 +274,8 @@ export class Story16PlayableApp {
    */
   private paused = false;
   private pauseOverlay: Story16PauseOverlay | null = null;
+  private pauseMenuDirectionNeedsNeutral = true;
+  private pauseMenuDirectionLatched = false;
   /** Frames after resume that run with dt 0 so no wall-clock gap is applied. */
   private resumeGuardFrames = 0;
 
@@ -1231,11 +1233,48 @@ export class Story16PlayableApp {
   }
 
   private clearAllInput(): void {
+    this.resetPauseMenuDirectionLatch();
     this.keyboard?.clearAllInput();
     this.gamepad?.clearAllInput();
     this.touchPad?.clearAllInput();
     this.workHoldInputMux.reset();
     this.cancelChefDashes();
+  }
+
+  private resetPauseMenuDirectionLatch(): void {
+    this.pauseMenuDirectionNeedsNeutral = true;
+    this.pauseMenuDirectionLatched = false;
+  }
+
+  private updatePausedGamepadMenuSelection(): void {
+    const gamepad = this.gamepad;
+    if (!gamepad?.isConnected()) {
+      this.resetPauseMenuDirectionLatch();
+      return;
+    }
+
+    const [, moveY] = gamepad.getMoveAxes();
+    const neutralThreshold = 0.25;
+    const directionThreshold = 0.65;
+    if (this.pauseMenuDirectionNeedsNeutral) {
+      if (Math.abs(moveY) <= neutralThreshold) {
+        this.pauseMenuDirectionNeedsNeutral = false;
+        this.pauseMenuDirectionLatched = false;
+      }
+      return;
+    }
+    if (Math.abs(moveY) <= neutralThreshold) {
+      this.pauseMenuDirectionLatched = false;
+      return;
+    }
+    if (this.pauseMenuDirectionLatched || Math.abs(moveY) < directionThreshold) return;
+
+    this.pauseMenuDirectionLatched = true;
+    if (moveY >= directionThreshold) {
+      this.pauseOverlay?.moveSelection(-1);
+    } else if (moveY <= -directionThreshold) {
+      this.pauseOverlay?.moveSelection(1);
+    }
   }
 
   /** Pause → retry through the current mode's existing reset path. */
@@ -1998,7 +2037,8 @@ export class Story16PlayableApp {
     this.gamepadHelpOverlay?.update(
       this.gamepad?.isConnected() ?? false,
       this.gamepad?.getLabel() ?? null,
-      throwEnabled
+      throwEnabled,
+      this.paused
     );
     const touchPadThrowPort = this.touchPad as (TouchPadOverlay & TouchPadThrowAvailabilityPort) | null;
     if (touchPadThrowPort && typeof touchPadThrowPort.setThrowAvailability === 'function') {
@@ -2006,13 +2046,21 @@ export class Story16PlayableApp {
     }
 
     if (this.paused) {
-      // Frozen simulation: discard gameplay commands (P still resumes), keep rendering only.
-      const pausedCmds = [
-        ...(this.keyboard ? this.keyboard.drainCommands() : []),
-        ...(this.touchPad ? this.touchPad.drainCommands() : []),
-        ...(this.gamepad ? this.gamepad.drainCommands() : [])
-      ];
-      if (pausedCmds.includes('toggle_pause')) this.resumeGame();
+      // Frozen simulation: only gamepad menu controls and the existing pause toggle are acted on.
+      const pausedKeyboardCmds = this.keyboard ? this.keyboard.drainCommands() : [];
+      const pausedTouchCmds = this.touchPad ? this.touchPad.drainCommands() : [];
+      const pausedGamepadCmds = this.gamepad ? this.gamepad.drainCommands() : [];
+      this.updatePausedGamepadMenuSelection();
+      const resumeRequested =
+        pausedKeyboardCmds.includes('toggle_pause') ||
+        pausedTouchCmds.includes('toggle_pause') ||
+        pausedGamepadCmds.includes('toggle_pause') ||
+        pausedGamepadCmds.includes('cancel_action');
+      if (resumeRequested) {
+        this.resumeGame();
+      } else if (pausedGamepadCmds.includes('interact_pickup_putdown')) {
+        this.pauseOverlay?.activateSelection();
+      }
       this.cameraRig.update();
       this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
       return;

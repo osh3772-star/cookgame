@@ -126,6 +126,10 @@ export class KitchenExtinguisherState {
     return this.active && this.owner.kind === 'stand';
   }
 
+  public getHomeStand(): { readonly stationId: string; readonly x: number; readonly z: number } {
+    return this.homeStand;
+  }
+
   public getPolicy(): ExtinguisherPolicy {
     return this.policy;
   }

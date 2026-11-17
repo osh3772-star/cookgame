@@ -6,6 +6,7 @@ import type { IslandPlanarPose } from './IslandRiderTransport';
 export const STORY13_COURSE_ID = 'course_story_1_3_sushi_wash';
 export const STORY13_RECIPE_IDS = ['base.sashimi.shrimp', 'base.sushi.cucumber'] as const;
 export const STORY13_ROOM_BOUNDS_DEV = { halfX: 3.9, halfZ: 3.5, gridStep: 0.63, stationHalfXZ: 0.315 } as const;
+export const STORY13_STATION_MODEL_TARGET_XZ_DEV = 0.63;
 export const STORY13_PLATE_RETURN_ID = 's13_plate_return';
 export const STORY13_EXTINGUISHER_STAND_ID = 's13_extinguisher_stand';
 export const STORY13_EXTINGUISHER_STAND_XZ_DEV: readonly [number, number] = [0.63, -2.52];
