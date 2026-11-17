@@ -48,6 +48,8 @@ export const STORY14_DURATION_SECONDS_DEV = 210;
 export const STORY21_DURATION_SECONDS_DEV = 140;
 // Footage shows 03:30 at READY; the exact start condition and difficulty are not established.
 export const STORY22_DURATION_SECONDS_DEV = 210;
+// Footage shows 03:30 at READY; the exact start condition and difficulty are not established.
+export const STORY23_DURATION_SECONDS_DEV = 210;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -95,6 +97,14 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-2-2',
       title: '스토리 2-2 · 하늘 위의 파스타 주방',
       durationSeconds: STORY22_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_2_3_shuttle_pasta') {
+    return new KitchenCampaignRound({
+      levelId: 'story-2-3',
+      title: '스토리 2-3 · 움직이는 전달 바구니',
+      durationSeconds: STORY23_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

@@ -19,6 +19,7 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
   const isStory16 = world === 1 && number === 6;
   const isStory21 = world === 2 && number === 1;
   const isStory22 = world === 2 && number === 2;
+  const isStory23 = world === 2 && number === 3;
   return {
     id,
     campaign: 'base',
@@ -37,10 +38,19 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
               ? '스토리 2-1 · 강 위의 튀김 주방'
               : isStory22
                 ? '스토리 2-2 · 하늘 위의 파스타 주방'
-                : `스토리 ${world}-${number}`,
+                : isStory23
+                  ? '스토리 2-3 · 움직이는 전달 바구니'
+                  : `스토리 ${world}-${number}`,
     implementation: isStory16
       ? 'available'
-      : isStory11 || isStory12 || isStory13 || isStory14 || isStory15 || isStory21 || isStory22
+      : isStory11 ||
+          isStory12 ||
+          isStory13 ||
+          isStory14 ||
+          isStory15 ||
+          isStory21 ||
+          isStory22 ||
+          isStory23
         ? 'candidate'
         : 'planned',
     launchPath: isStory16
@@ -59,7 +69,9 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                   ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_2_1_river_fry&quality=low'
                   : isStory22
                     ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_2_2_sky_pasta&quality=low'
-                    : null,
+                    : isStory23
+                      ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_2_3_shuttle_pasta&quality=low'
+                      : null,
   };
 }
 
