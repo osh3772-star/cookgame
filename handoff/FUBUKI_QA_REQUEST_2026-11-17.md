@@ -1,6 +1,6 @@
 # 후부키 팀 검수 요청 — Stage 4 잔여 + Stage 5
 
-상태: Claude·Gemini·OpenCode·Hermes에 작업 전달. Gemini는 공개 에셋 3종 복사 완료를 보고했으며 나머지 결과는 취합 중이다. 검증 미실행. Astra와 구현 워커는 이번 변경의 테스트·타입체크·빌드·브라우저 QA를 실행하지 않는다. 아래는 후부키 팀에 넘길 요청서이며 전달·착수·통과를 의미하지 않는다.
+상태: Stage 5 런타임 및 DLC 로더 구현 완료, 코드 기준 커밋 `ff997f4` main 반영 완료. OpenCode 검수 시나리오 16개 작성 완료, 모두 NOT_RUN. 검증 미실행. 후속 풀무·연료·용기 자산 구현이 진행되므로 후부키는 별도 검수 작업 폴더에서 이 코드 커밋을 고정한다. 아래 요청서는 실제 전달·검수 착수·통과를 의미하지 않는다.
 
 전달 경로: 사용자가 GPT DOTS AI의 후부키에게 직접 전달한다. 현재 Astra에는 해당 세션의 직접 명령 통로가 연결되어 있지 않다.
 
@@ -53,8 +53,9 @@ node node_modules/vite/bin/vite.js build --config fixtures/web/story-1-6.config.
 ## 준비 중인 입력
 
 - 워커 결과: `ops/dispatch/2026-11-17-stage5/*-result.md`
-- 상세 시나리오: `handoff/qa/STAGE5_SCENARIOS.md` (OpenCode 작성 예정)
-- 필요한 이미지·레퍼런스: `handoff/requests/STAGE5_REFERENCE_REQUESTS.md` (Hermes 초안 작성 완료, 우선순위·표현 교정 중)
+- 상세 시나리오: `handoff/qa/STAGE5_SCENARIOS.md` (OpenCode 작성 완료, 16개 모두 NOT_RUN)
+- 필요한 이미지·레퍼런스: `handoff/requests/STAGE5_REFERENCE_REQUESTS.md` (Hermes 작성·교정 보고 완료)
+- C/T08 후보: 미니 PC `handoff/candidates/T08/c-t08-submission-candidate.zip` 다운로드 완료. 압축 해제·해시·내용·모델 검수 미실행.
 
 자료 우선순위: C/T08 후보 ZIP과 리그·소켓·접촉 증빙은 해당 셰프 검수에 필요하다. 기존 Drive 링크 또는 보관 위치로 후보 자료를 확보하며, 새로 제작할 필요는 없다. Wave 15·17·18·19·20은 후속 맵의 시각 참고용이고 현재 DLC 런타임 통합 전체의 선행 조건이 아니다. Wave 16은 18차 교정본으로 대체된 보관본이다. 현재 파일 검색에서 발견하지 못했다는 뜻이며 자료 원본이 없다는 뜻은 아니다.
 
