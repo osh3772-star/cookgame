@@ -7,7 +7,7 @@
 - 정확한 정적 아카이브의 로컬 HTTP는 세 진입점 모두 200, HTML이 요청 번들 선택, JS 및 GLB/JSON 응답 확인. DLC GLB 루트 11개: 기구 `trash_bin, blender, grill, sauce_dispenser, drink_dispenser`; 소품 `bellows, blender_pitcher, coal_bucket, fire_extinguisher, fuel_bucket, wood_log`. HTTP·GLB 검사 결과와 실제 렌더 판정은 별개.
 
 ## 브라우저 검수 보고와 남은 항목
-서버 PC의 동일 파일명 번들에 대한 브라우저 요약에는 셋 다 DOM 로드 완료가 보고되었다. 이후 같은 검수 경로가 열리지 않는다는 보고가 들어왔고, 15:22 연결된 서버에서는 8080 리스너·임시 서버 작업·원본 로그를 확인하지 못했다. 아래 값은 **보고된 관측**, 아직 공식 독립 PASS가 아니다.
+서버 PC의 동일 파일명 번들에 대한 브라우저 요약에는 세 화면 모두 DOM 로드 완료가 보고되었다. 15:23 검수자는 15:22의 접속 불가 보고를 정정하고 기존 별도 SSH 경로에서 실행했다고 재확인했다. 후부키가 연결한 세션에서는 15:22에 8080 리스너·원본 로그를 확인하지 못했다. 아래 값은 **현장 검수 보고**로 인정하되, 나열된 추가 재현은 아직 별개다.
 - `?fubuki=1`: READY, 04:10·0점, 기본 테스트 룰과 샐러드 세 주문. `?rules=` 응답을 지연한 뒤 먼저 Enter를 눌렀을 때의 전후 규칙 ID·주문·타이머는 해당 로그에서 확인되지 않았다. 서버 코드의 URL 경로는 `preserveActiveSession:false`로 명시 리셋, 일반 진행 중 보존 경로는 스폰·자동 단계 기록을 유지. 실제 입력 순서는 재현 필요.
 - `?sandbox=base34`: `__BASE34_SANDBOX_REPORT__` 기준 조리대 12·용기 9·폴백 0·J1~J5 통과, FX 큐 5종 트리거 보고. **R40 수는 DLC 소품 수나 레시피 34종과 무관**. `&measurements=/assets/story-1-6/kitchen-measurement-register-40.partial.json`로 `__MEASUREMENT_READINESS__`의 9/31/0을 별도 저장할 것.
 - `?mode=kitchen34&course=course_sashimi_sushi_steam&fubuki=1`: 마운트 12/9, DLC 매칭 5/6, Y 0.28/Z 0.082 보고. `btn-fubuki-run-qa` 클릭 결과 `k052Passed,j1ToJ5Passed,dlcMatchedStations,dlcMatchedProps,t08CarrySocketDecomposition`와 DLC 실제 렌더 및 DLC 폴백 0은 로그 부재로 보류.
