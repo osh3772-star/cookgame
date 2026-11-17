@@ -8,6 +8,7 @@ import type { DispatchedActionEvent, IFxSystem, QualityTier, Vec3Tuple } from '.
 import { Kitchen34AssetLibrary } from '../fx/Kitchen34AssetLibrary';
 import { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import { KitchenDlcIngredientLibrary } from '../fx/KitchenDlcIngredientLibrary';
+import { KitchenDlcVesselLibrary } from '../fx/KitchenDlcVesselLibrary';
 import {
   DEVELOPMENT_CAMPFIRE_FUEL_POLICY,
   DEVELOPMENT_GRILL_BELLOWS_POLICY
@@ -93,6 +94,7 @@ export type Story16ExternalCommand =
 
 /** Public copies synced by Gemini (Stage 5). Bundled build paths remain the fallback source. */
 export const STAGE5_PUBLIC_DLC_INGREDIENT_GLB_URL = '/assets/story-1-6/dlc-ingredients.glb';
+export const STAGE5_PUBLIC_DLC_VESSEL_GLB_URL = '/assets/story-1-6/dlc-vessels.glb';
 export const STAGE5_PUBLIC_R40_REGISTER_URL =
   '/assets/story-1-6/kitchen-measurement-register-40.partial.json';
 
@@ -150,6 +152,9 @@ export class Story16PlayableApp {
   private kitchenDlcIngredientLibrary: KitchenDlcIngredientLibrary | null = null;
   private kitchenDlcIngredientSource: string | null = null;
   private kitchenDlcIngredientLoadError: string | null = null;
+  private kitchenDlcVesselLibrary: KitchenDlcVesselLibrary | null = null;
+  private kitchenDlcVesselSource: string | null = null;
+  private kitchenDlcVesselLoadError: string | null = null;
   private r40RegisterMeta: {
     readonly source: string;
     readonly declaredStatusCounts: Readonly<Record<string, number>> | null;
@@ -673,6 +678,27 @@ export class Story16PlayableApp {
     return null;
   }
 
+  /** cup / grill_rack pack: public copy first, then the bundled build path; errors are kept for the report. */
+  private async loadDlcVesselLibraryOnce(): Promise<KitchenDlcVesselLibrary | null> {
+    if (this.kitchenDlcVesselLibrary) return this.kitchenDlcVesselLibrary;
+    const errors: string[] = [];
+    for (const source of [STAGE5_PUBLIC_DLC_VESSEL_GLB_URL, null] as const) {
+      try {
+        this.kitchenDlcVesselLibrary = source
+          ? await KitchenDlcVesselLibrary.load(source)
+          : await KitchenDlcVesselLibrary.load();
+        this.kitchenDlcVesselSource = source ?? 'bundled:build/submissions/kitchen-dlc-vessels/1/vessels.glb';
+        this.kitchenDlcVesselLoadError = errors.length ? errors.join(' | ') : null;
+        return this.kitchenDlcVesselLibrary;
+      } catch (err) {
+        errors.push(`${source ?? 'bundled'}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    this.kitchenDlcVesselSource = null;
+    this.kitchenDlcVesselLoadError = errors.join(' | ');
+    return null;
+  }
+
   public getKitchen34Controller(): Kitchen34PlayController | null {
     return this.kitchen34Controller;
   }
@@ -695,10 +721,11 @@ export class Story16PlayableApp {
         ? requestedCourseId
         : undefined;
     if (enabled) {
-      const [baseLib, dlcLib, dlcIngredientLib] = await Promise.all([
+      const [baseLib, dlcLib, dlcIngredientLib, dlcVesselLib] = await Promise.all([
         this.kitchen34Library ? Promise.resolve(this.kitchen34Library) : Kitchen34AssetLibrary.load(),
         this.kitchenDlcLibrary ? Promise.resolve(this.kitchenDlcLibrary) : KitchenDlcAssetLibrary.load(),
-        this.loadDlcIngredientLibraryOnce()
+        this.loadDlcIngredientLibraryOnce(),
+        this.loadDlcVesselLibraryOnce()
       ]);
       this.kitchen34Library = baseLib;
       this.kitchenDlcLibrary = dlcLib;
@@ -708,6 +735,7 @@ export class Story16PlayableApp {
           library: this.kitchen34Library,
           dlcLibrary: this.kitchenDlcLibrary,
           dlcIngredientLibrary: dlcIngredientLib,
+          dlcVesselLibrary: dlcVesselLib,
           initialCourseId: courseId ?? 'course_sashimi_sushi_steam'
         });
         this.kitchen34Controller.setHandSocket(this.chefVisual?.getSocket('hand_r_socket'));
@@ -718,6 +746,9 @@ export class Story16PlayableApp {
         }
         if (dlcIngredientLib && !this.kitchen34Controller.sceneView.hasDlcIngredientLibrary()) {
           this.kitchen34Controller.attachDlcIngredientLibrary(dlcIngredientLib);
+        }
+        if (dlcVesselLib && !this.kitchen34Controller.sceneView.hasDlcVesselLibrary()) {
+          this.kitchen34Controller.attachDlcVesselLibrary(dlcVesselLib);
         }
         if (courseId) {
           this.kitchen34Controller.selectCoursePreset(courseId);
@@ -823,6 +854,10 @@ export class Story16PlayableApp {
       ownedDlcLib?.dispose();
     }
     const dlcIngredientAvailability = dlcIngredientLib?.getAvailability() ?? null;
+    // Shared, kept for later kitchen entry; released once at app dispose.
+    const dlcVesselLib = await this.loadDlcVesselLibraryOnce();
+    const dlcVesselAvailability = dlcVesselLib?.getAvailability() ?? null;
+    const liveVessels = this.kitchen34Controller?.sceneView.getDlcVesselMountSummary() ?? null;
     await this.ensureR40RegisterLoaded();
     const measurements = this.getMeasurementReadiness();
     const measurementLedger = this.getMeasurementLedgerSummary();
@@ -845,6 +880,16 @@ export class Story16PlayableApp {
       dlcIngredientRootsFallback: dlcIngredientSummary.rootsFallback,
       dlcIngredientFallbackRootNames: dlcIngredientSummary.fallbackRootNames,
       dlcIngredientAvailability,
+      // cup / grill_rack GLB pack: availability + what the live kitchen currently draws (null when not open).
+      dlcVesselLibraryLoaded: dlcVesselLib !== null,
+      dlcVesselSource: this.kitchenDlcVesselSource,
+      dlcVesselLoadError: this.kitchenDlcVesselLoadError,
+      dlcVesselAvailability,
+      dlcVesselLiveGlb: liveVessels?.liveGlb ?? null,
+      dlcVesselLiveFallback: liveVessels?.liveFallback ?? null,
+      dlcVesselCreateFailures: liveVessels?.createFailures ?? null,
+      dlcVesselLastCreateError: liveVessels?.lastCreateError ?? null,
+      dlcVesselContentsAnchorFallbacks: liveVessels?.contentsAnchorFallbacks ?? null,
       dlcEquipmentAvailability,
       dlcInteractiveStationsPlaced: dlcAnchorSummary.stationsPlaced,
       dlcInteractiveGlbAnchors: dlcAnchorSummary.glbAnchorsBound,
@@ -1315,6 +1360,8 @@ export class Story16PlayableApp {
     // Controller (and its scene clones) first, then the shared GLB libraries they borrowed.
     this.kitchen34Controller?.dispose();
     this.kitchen34Controller = null;
+    this.kitchenDlcVesselLibrary?.dispose();
+    this.kitchenDlcVesselLibrary = null;
     this.kitchenDlcIngredientLibrary?.dispose();
     this.kitchenDlcIngredientLibrary = null;
     this.kitchenDlcLibrary?.dispose();

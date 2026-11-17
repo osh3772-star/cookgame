@@ -17,7 +17,14 @@ import {
   DLC_RECIPE_CANDIDATES,
   INGREDIENT_CATALOG_BY_ID
 } from './kitchen-catalog-data';
-import { buildBaseCatalog, type Combo, type Operation, type Order } from './kitchen-core';
+import type { KitchenDlcVesselLibrary } from '../fx/KitchenDlcVesselLibrary';
+import {
+  buildBaseCatalog,
+  type Combo,
+  type FoodNode,
+  type Operation,
+  type Order
+} from './kitchen-core';
 import {
   KitchenSimulation,
   type ContainerKind,
@@ -49,6 +56,7 @@ import {
   KITCHEN34_INTERACTIVE_STATIONS,
   Kitchen34InteractiveScene,
   type DlcIngredientMountSummary,
+  type DlcVesselMountSummary,
   type DlcInteractiveAnchorSummary,
   type Kitchen34MountSummary,
   type Kitchen34StationPlacement
@@ -235,6 +243,8 @@ export interface Kitchen34PlaySnapshot {
   readonly dlcAnchors: DlcInteractiveAnchorSummary;
   /** Grill heat source + bellows tool. Observation only; no pass/fail judgement. */
   readonly grillHeat: Kitchen34GrillHeatSnapshot;
+  /** cup / grill_rack GLB vs procedural counts currently on screen (observation only). */
+  readonly dlcVessels: DlcVesselMountSummary;
 }
 
 export interface Kitchen34GrillHeatSnapshot {
@@ -268,6 +278,30 @@ const STATION_COOKING_APPLIANCE: Readonly<Partial<Record<StationKind, CookingApp
 
 const GRILL_STATION_ID =
   KITCHEN34_ALL_INTERACTIVE_STATIONS.find((s) => s.simKind === 'grill')?.stationId ?? 'k34_dlc_grill';
+
+function firstIngredientLeaf(node: FoodNode): string | null {
+  if (node.kind === 'ingredient') return node.ingredientId;
+  if (node.kind === 'process') return firstIngredientLeaf(node.input);
+  for (const child of node.children) {
+    const leaf = firstIngredientLeaf(child);
+    if (leaf) return leaf;
+  }
+  return null;
+}
+
+/** Flattens vessel contents to display tokens; a blend process is one liquid token. */
+function vesselContentTokens(items: readonly FoodNode[]): string[] {
+  const out: string[] = [];
+  const walk = (node: FoodNode): void => {
+    if (node.kind === 'ingredient') out.push(node.ingredientId);
+    else if (node.kind === 'process') {
+      if (node.operation === 'blend') out.push(`blend:${firstIngredientLeaf(node.input) ?? 'mixture'}`);
+      else walk(node.input);
+    } else node.children.forEach(walk);
+  };
+  items.forEach(walk);
+  return out;
+}
 
 function ingredientLabel(id: string): string {
   return INGREDIENT_CATALOG_BY_ID.get(id)?.labelKo ?? id;
@@ -332,6 +366,7 @@ export class Kitchen34PlayController {
     readonly initialCourseId?: Kitchen34CoursePresetId;
     /** development-playable overrides for M-DLC-01 (base rate, boost, pump hold). */
     readonly grillBellowsPolicy?: Parameters<typeof resolveGrillBellowsPolicy>[0];
+    readonly dlcVesselLibrary?: KitchenDlcVesselLibrary | null;
   }) {
     this.fxSystem = options?.fxSystem ?? null;
     this.bellows = new BellowsWorkTracker(resolveGrillBellowsPolicy(options?.grillBellowsPolicy));
@@ -344,10 +379,20 @@ export class Kitchen34PlayController {
     if (options?.dlcIngredientLibrary) {
       this.sceneView.attachDlcIngredientLibrary(options.dlcIngredientLibrary);
     }
+    if (options?.dlcVesselLibrary) {
+      this.sceneView.attachDlcVesselLibrary(options.dlcVesselLibrary);
+    }
     this.selectCoursePreset(options?.initialCourseId ?? 'course_sashimi_sushi_steam');
   }
 
   /** Shares the DLC31 ingredient GLB library; the caller disposes it after this controller. */
+  /** Shares the cup/grill_rack GLB library; the caller disposes it after this controller. */
+  public attachDlcVesselLibrary(vesselLibrary: KitchenDlcVesselLibrary | null): Kitchen34MountSummary {
+    const summary = this.sceneView.attachDlcVesselLibrary(vesselLibrary);
+    this.syncVisualsNow(0, 0, 0, undefined);
+    return summary;
+  }
+
   public attachDlcIngredientLibrary(
     ingredientLibrary: KitchenDlcIngredientLibrary | null
   ): Kitchen34MountSummary {
@@ -1041,6 +1086,17 @@ export class Kitchen34PlayController {
       crateColors,
       this.carrySocketOffsetZ
     );
+    this.sceneView.syncVesselContents(this.buildVesselContentsTokens());
+  }
+
+  /** Cup / grill_rack contents as display tokens (leaf ids; blended drinks as `blend:<first>`). */
+  private buildVesselContentsTokens(): Map<string, readonly string[]> {
+    const out = new Map<string, readonly string[]>();
+    for (const c of this.simulation.getRuntimeEntitiesSnapshot().containers) {
+      if (c.kind !== 'cup' && c.kind !== 'grill_rack') continue;
+      out.set(c.containerId, vesselContentTokens(c.rawItems));
+    }
+    return out;
   }
 
   public getSnapshot(chefX = 0, chefZ = 0, yawRad = 0): Kitchen34PlaySnapshot {
@@ -1075,7 +1131,8 @@ export class Kitchen34PlayController {
       dispensers: this.simulation.getDispenserStates(),
       dlcIngredients: this.sceneView.getDlcIngredientMountSummary(),
       dlcAnchors: this.sceneView.getDlcInteractiveAnchorSummary(),
-      grillHeat: this.getGrillHeatSnapshot()
+      grillHeat: this.getGrillHeatSnapshot(),
+      dlcVessels: this.sceneView.getDlcVesselMountSummary()
     };
   }
 

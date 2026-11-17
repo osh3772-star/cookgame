@@ -18,10 +18,16 @@ import type {
   DlcIngredientId,
   KitchenDlcIngredientLibrary
 } from '../fx/KitchenDlcIngredientLibrary';
-import { BASE34_REQUIRED_CONTAINER_ROOT_IDS } from './KitchenFullCatalogSandbox';
 import type {
-  KitchenVisualEntityDescriptor,
-  KitchenVisualSceneSnapshot
+  DlcVesselId,
+  KitchenDlcVesselAvailability,
+  KitchenDlcVesselLibrary
+} from '../fx/KitchenDlcVesselLibrary';
+import { BASE34_REQUIRED_CONTAINER_ROOT_IDS } from './KitchenFullCatalogSandbox';
+import {
+  INGREDIENT_5STATE_PALETTE,
+  type KitchenVisualEntityDescriptor,
+  type KitchenVisualSceneSnapshot
 } from './KitchenVisualBridge';
 import type { ContainerKind, StationKind } from './kitchen-simulation';
 import {
@@ -105,6 +111,10 @@ export interface Kitchen34MountSummary {
   readonly dlcIngredientRootsExpected?: number;
   readonly dlcIngredientRootsLoaded?: number;
   readonly dlcIngredientRootsFallback?: number;
+  /** Present only once a DLC vessel library is attached. */
+  readonly dlcVesselLibraryAttached?: boolean;
+  readonly dlcVesselsExpected?: number;
+  readonly dlcVesselsMatched?: number;
 }
 
 /** Counts measured by probing the attached DLC ingredient library against its manifest. */
@@ -118,6 +128,58 @@ export interface DlcIngredientMountSummary {
   readonly fallbackRootNames: readonly string[];
   /** DLC ingredient entities currently drawn procedurally because their GLB root was unavailable. */
   readonly liveProceduralDlcEntities: number;
+}
+
+/** Live observation of the DLC vessel GLB pack (`cup`, `grill_rack`). No pass/fail judgement. */
+export interface DlcVesselMountSummary {
+  readonly attached: boolean;
+  readonly availability: KitchenDlcVesselAvailability | null;
+  /** Vessel entities currently drawn from the GLB, per id. */
+  readonly liveGlb: Readonly<Record<DlcVesselId, number>>;
+  /** Vessel entities currently drawn procedurally (library missing or root missing), per id. */
+  readonly liveFallback: Readonly<Record<DlcVesselId, number>>;
+  /** createVessel() failures since the library was attached (root missing / disposed). */
+  readonly createFailures: number;
+  readonly lastCreateError: string | null;
+  /** Vessels whose `<id>_contents` node was missing, so a manifest-offset frame was used. */
+  readonly contentsAnchorFallbacks: number;
+}
+
+/**
+ * Display tokens for what a vessel holds, from the controller. Ingredient/modifier ids, or
+ * `blend:<firstIngredientId>` for a blended drink (drawn as liquid).
+ */
+export type VesselContentsTokens = ReadonlyMap<string, readonly string[]>;
+
+function isDlcVesselId(key: string): key is DlcVesselId {
+  return key === 'cup' || key === 'grill_rack';
+}
+/** Drink colours mirror the PourDrinkStream outlet colours; sauces mirror CondimentSquirt. */
+const MODIFIER_CONTENT_COLORS: Readonly<Record<string, string>> = {
+  soda_red: '#c9433d',
+  soda_yellow: '#e7b543',
+  soda_green: '#79a751',
+  soda_orange: '#ed8743',
+  soda_cherry: '#944162',
+  ketchup: '#c9433d',
+  mustard: '#e7b543'
+};
+
+interface VesselVisual {
+  readonly id: DlcVesselId;
+  readonly inst: THREE.Object3D;
+  readonly contentsGroup: THREE.Group;
+  mode: 'rest' | 'grip' | null;
+  surface: THREE.Object3D | null;
+  contentsSig: string;
+  visualState: KitchenVisualEntityDescriptor['visualState5'];
+}
+
+interface EntityVisualEntry {
+  sig: string;
+  obj: THREE.Object3D;
+  proceduralDlcIngredient: boolean;
+  vessel: VesselVisual | null;
 }
 
 /** Outlet/anchor binding for the four W-Stage 5 DLC appliance stations. */
@@ -500,10 +562,13 @@ export class Kitchen34InteractiveScene {
     fallbackAnchorNames: []
   };
   private liveProceduralDlcEntities = 0;
-  private entityMeshes = new Map<
-    string,
-    { sig: string; obj: THREE.Object3D; proceduralDlcIngredient: boolean }
-  >();
+  private dlcVesselLibrary: KitchenDlcVesselLibrary | null = null;
+  private vesselCreateFailures = 0;
+  private vesselLastCreateError: string | null = null;
+  private vesselContentsAnchorFallbacks = 0;
+  private liveVesselGlb: Record<DlcVesselId, number> = { cup: 0, grill_rack: 0 };
+  private liveVesselFallback: Record<DlcVesselId, number> = { cup: 0, grill_rack: 0 };
+  private entityMeshes = new Map<string, EntityVisualEntry>();
   private readonly tmpVec = new THREE.Vector3();
   private readonly tmpOffsetVec = new THREE.Vector3();
   private readonly tmpQuat = new THREE.Quaternion();
@@ -586,6 +651,35 @@ export class Kitchen34InteractiveScene {
 
   public hasDlcIngredientLibrary(): boolean {
     return this.dlcIngredientLibrary !== null;
+  }
+
+  /**
+   * Shares (does not own) the cup/grill_rack GLB library. Entities are rebuilt so vessels switch
+   * between GLB clones and procedural fallbacks; the caller disposes it after this scene.
+   */
+  public attachDlcVesselLibrary(vesselLibrary: KitchenDlcVesselLibrary | null): Kitchen34MountSummary {
+    this.clearDynamicEntities();
+    this.dlcVesselLibrary = vesselLibrary;
+    this.vesselCreateFailures = 0;
+    this.vesselLastCreateError = null;
+    this.vesselContentsAnchorFallbacks = 0;
+    return this.getMountSummary();
+  }
+
+  public hasDlcVesselLibrary(): boolean {
+    return this.dlcVesselLibrary !== null;
+  }
+
+  public getDlcVesselMountSummary(): DlcVesselMountSummary {
+    return {
+      attached: this.dlcVesselLibrary !== null,
+      availability: this.dlcVesselLibrary?.getAvailability() ?? null,
+      liveGlb: { ...this.liveVesselGlb },
+      liveFallback: { ...this.liveVesselFallback },
+      createFailures: this.vesselCreateFailures,
+      lastCreateError: this.vesselLastCreateError,
+      contentsAnchorFallbacks: this.vesselContentsAnchorFallbacks
+    };
   }
 
   public getDlcIngredientMountSummary(): DlcIngredientMountSummary {
@@ -673,9 +767,18 @@ export class Kitchen34InteractiveScene {
             matchedDlcPropTypes: this.matchedDlcPropTypes
           }
         : baseSummary;
+    const vesselAvailability = this.dlcVesselLibrary?.getAvailability() ?? null;
+    const withVessels: Kitchen34MountSummary = vesselAvailability
+      ? {
+          ...withDlc,
+          dlcVesselLibraryAttached: true,
+          dlcVesselsExpected: vesselAvailability.expectedVesselCount,
+          dlcVesselsMatched: vesselAvailability.matchedVesselCount
+        }
+      : withDlc;
     if (this.dlcIngredientProbe) {
       return {
-        ...withDlc,
+        ...withVessels,
         dlcIngredientLibraryAttached: true,
         dlcIngredientIdsExpected: this.dlcIngredientProbe.idsExpected,
         dlcIngredientRootsExpected: this.dlcIngredientProbe.rootsExpected,
@@ -683,7 +786,7 @@ export class Kitchen34InteractiveScene {
         dlcIngredientRootsFallback: this.dlcIngredientProbe.rootsFallback
       };
     }
-    return withDlc;
+    return withVessels;
   }
 
   private rebuildStations(): void {
@@ -1048,10 +1151,170 @@ export class Kitchen34InteractiveScene {
 
   private clearDynamicEntities(): void {
     for (const item of this.entityMeshes.values()) {
-      this.disposeObject(item.obj);
-      this.entitiesGroup.remove(item.obj);
+      this.releaseEntry(item);
     }
     this.entityMeshes.clear();
+  }
+
+  /**
+   * Detaches an entity visual. Vessel GLB clones may be parented to a station anchor or the chef's
+   * carry socket, so they are detached explicitly; only procedural meshes are disposed (the GLB
+   * geometry/material stays owned by the vessel library).
+   */
+  private releaseEntry(entry: EntityVisualEntry): void {
+    if (entry.vessel) {
+      this.disposeObject(entry.vessel.contentsGroup);
+      entry.vessel.contentsGroup.clear();
+      entry.vessel.contentsGroup.removeFromParent();
+      entry.vessel.inst.removeFromParent();
+    }
+    this.disposeObject(entry.obj);
+    this.entitiesGroup.remove(entry.obj);
+  }
+
+  /** Creates a cup/grill_rack GLB clone with a contents frame, or null to use the procedural fallback. */
+  private createVesselVisual(id: DlcVesselId): VesselVisual | null {
+    const lib = this.dlcVesselLibrary;
+    if (!lib) return null;
+    let inst: THREE.Object3D;
+    try {
+      inst = lib.createVessel(id);
+    } catch (err) {
+      this.vesselCreateFailures += 1;
+      this.vesselLastCreateError = err instanceof Error ? err.message : String(err);
+      return null;
+    }
+    const contentsGroup = new THREE.Group();
+    contentsGroup.name = `${id}_contents_display`;
+    let contentsNode: THREE.Object3D;
+    try {
+      contentsNode = lib.point(id, inst, 'contents');
+    } catch {
+      // Manifest offset frame when the GLB node is missing (counted).
+      const frame = new THREE.Group();
+      frame.name = `${id}_contents`;
+      const p = lib.manifest.vessels[id].points.contents;
+      if (p) frame.position.set(p[0], p[1], p[2]);
+      inst.add(frame);
+      contentsNode = frame;
+      this.vesselContentsAnchorFallbacks += 1;
+    }
+    contentsNode.add(contentsGroup);
+    return { id, inst, contentsGroup, mode: null, surface: null, contentsSig: '', visualState: 'whole' };
+  }
+
+  /** rest() onto the station anchor (or the entity holder); grip() onto the carry socket while held. */
+  private placeVessel(
+    entry: EntityVisualEntry,
+    ent: KitchenVisualEntityDescriptor,
+    held: boolean,
+    carrySocket: THREE.Object3D | undefined
+  ): void {
+    const v = entry.vessel;
+    const lib = this.dlcVesselLibrary;
+    if (!v || !lib) return;
+    try {
+      if (held && carrySocket) {
+        if (v.mode !== 'grip' || v.surface !== carrySocket) {
+          lib.grip(v.id, v.inst, carrySocket, 'carry_socket');
+          v.mode = 'grip';
+          v.surface = carrySocket;
+        }
+        return;
+      }
+      const stationAnchor =
+        ent.ownerType === 'STATION_SLOT' && ent.ownerId ? this.stationAnchors.get(ent.ownerId) : undefined;
+      const surface = stationAnchor ?? entry.obj;
+      if (v.mode !== 'rest' || v.surface !== surface) {
+        lib.rest(v.id, v.inst, surface);
+        v.mode = 'rest';
+        v.surface = surface;
+      }
+    } catch {
+      // Keep the clone visible on its holder rather than losing it.
+      if (v.inst.parent !== entry.obj) entry.obj.add(v.inst);
+      v.mode = null;
+      v.surface = null;
+    }
+  }
+
+  /** Draws vessel contents at the `<id>_contents` anchor from controller-provided tokens. */
+  public syncVesselContents(contents: VesselContentsTokens): void {
+    for (const [entityId, entry] of this.entityMeshes.entries()) {
+      const v = entry.vessel;
+      if (!v) continue;
+      const tokens = contents.get(entityId) ?? [];
+      const look: ContractIngredientLook =
+        v.visualState === 'ruined'
+          ? 'ruined'
+          : v.visualState === 'warning'
+            ? 'warning'
+            : v.id === 'grill_rack' && (v.visualState === 'cooking' || v.visualState === 'prepared')
+              ? 'cooking'
+              : 'prepared';
+      const sig = `${tokens.join(',')}|${look}`;
+      if (sig === v.contentsSig) continue;
+      v.contentsSig = sig;
+      this.disposeObject(v.contentsGroup);
+      v.contentsGroup.clear();
+      const count = tokens.length;
+      tokens.forEach((token, index) => {
+        const item = this.createContentItem(token, look, v.id);
+        if (v.id === 'grill_rack') {
+          item.position.x += (index - (count - 1) / 2) * 0.1;
+        } else {
+          item.position.y += index * 0.02;
+        }
+        v.contentsGroup.add(item);
+      });
+    }
+  }
+
+  private createContentItem(token: string, look: ContractIngredientLook, vesselId: DlcVesselId): THREE.Object3D {
+    const liquidOf = token.startsWith('blend:') ? token.slice('blend:'.length) : null;
+    const modifierColor = MODIFIER_CONTENT_COLORS[token];
+    if (liquidOf !== null || modifierColor) {
+      const hex =
+        modifierColor ?? INGREDIENT_5STATE_PALETTE[liquidOf!]?.prepared.colorHex ?? '#f3e5b5';
+      const isSauce = token === 'ketchup' || token === 'mustard';
+      const geo = isSauce
+        ? new THREE.SphereGeometry(0.022, 10, 6)
+        : new THREE.CylinderGeometry(0.068, 0.06, 0.05, 18);
+      const mesh = new THREE.Mesh(
+        geo,
+        new THREE.MeshStandardMaterial({ color: hex, roughness: 0.25, metalness: 0 })
+      );
+      mesh.userData.proceduralOwned = true;
+      if (isSauce) mesh.scale.set(1.6, 0.5, 1.6);
+      return mesh;
+    }
+    const scale = vesselId === 'grill_rack' ? 0.5 : 0.35;
+    let clone: THREE.Object3D | null = null;
+    try {
+      if (BASE_22_ID_SET.has(token) && this.library) {
+        clone = this.library.createIngredient(token as never, look as IngredientLook);
+      } else if (DLC_31_ID_SET.has(token) && this.dlcIngredientLibrary) {
+        clone = this.dlcIngredientLibrary.createIngredient(token as DlcIngredientId, look);
+      }
+    } catch {
+      clone = null;
+    }
+    if (clone) {
+      clone.scale.multiplyScalar(scale);
+      return clone;
+    }
+    const spec = INGREDIENT_5STATE_PALETTE[token]?.[look];
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.05, 0.08),
+      new THREE.MeshStandardMaterial({
+        color: spec?.colorHex ?? '#cccccc',
+        roughness: spec?.roughness ?? 0.6,
+        metalness: 0
+      })
+    );
+    mesh.userData.proceduralOwned = true;
+    mesh.position.y = 0.025;
+    return mesh;
   }
 
   private isPitcherDocked(ent: KitchenVisualEntityDescriptor): boolean {
@@ -1062,7 +1325,16 @@ export class Kitchen34InteractiveScene {
   private createVisualObjectForEntity(ent: KitchenVisualEntityDescriptor): {
     readonly obj: THREE.Object3D;
     readonly procedural: boolean;
+    readonly vessel?: VesselVisual;
   } {
+    // Missing roots are reported via getAvailability(); only attempt clones for roots that exist.
+    if (ent.kind === 'container' && isDlcVesselId(ent.itemKey) && this.dlcVesselLibrary?.hasVessel(ent.itemKey)) {
+      const vessel = this.createVesselVisual(ent.itemKey);
+      if (vessel) {
+        // Holder in entitiesGroup; the clone itself is placed by rest()/grip() each sync.
+        return { obj: new THREE.Group(), procedural: false, vessel };
+      }
+    }
     if (ent.kind === 'container' && ent.itemKey === 'blender_pitcher' && this.dlcLibrary) {
       // The docked prop stands in while on the blender; a carried pitcher is its own GLB instance.
       if (this.dockedPitcher && this.isPitcherDocked(ent)) {
@@ -1106,7 +1378,7 @@ export class Kitchen34InteractiveScene {
       }
     }
 
-    // No GLB root exists for grill racks or cups in the current packs: slim procedural stand-ins.
+    // Procedural stand-ins: cups/grill racks only when the vessel GLB is not loaded or its root is missing.
     const geo =
       ent.kind === 'container'
         ? ent.itemKey === 'grill_rack'
@@ -1153,21 +1425,28 @@ export class Kitchen34InteractiveScene {
     const activeIds = new Set<string>();
     const toRender = [...snapshot.entities];
     let pitcherAway = false;
+    const liveGlb: Record<DlcVesselId, number> = { cup: 0, grill_rack: 0 };
+    const liveFallback: Record<DlcVesselId, number> = { cup: 0, grill_rack: 0 };
 
     for (const ent of toRender) {
       activeIds.add(ent.entityId);
       const isPitcher = ent.kind === 'container' && ent.itemKey === 'blender_pitcher';
       const docked = isPitcher && this.isPitcherDocked(ent);
       if (isPitcher && !docked) pitcherAway = true;
-      const sig = `${ent.kind}:${ent.itemKey}:${ent.visualState5}:${ent.vesselCleanState ?? 'none'}${
-        isPitcher ? `:dock=${docked}` : ''
-      }`;
+      const glbVesselKey =
+        ent.kind === 'container' &&
+        isDlcVesselId(ent.itemKey) &&
+        this.dlcVesselLibrary !== null &&
+        this.dlcVesselLibrary.hasVessel(ent.itemKey);
+      // GLB vessels keep one clone across state changes; contents/state are refreshed separately.
+      const sig = glbVesselKey
+        ? `${ent.kind}:${ent.itemKey}:dlc_vessel`
+        : `${ent.kind}:${ent.itemKey}:${ent.visualState5}:${ent.vesselCleanState ?? 'none'}${
+            isPitcher ? `:dock=${docked}` : ''
+          }`;
       let entry = this.entityMeshes.get(ent.entityId);
       if (!entry || entry.sig !== sig) {
-        if (entry) {
-          this.disposeObject(entry.obj);
-          this.entitiesGroup.remove(entry.obj);
-        }
+        if (entry) this.releaseEntry(entry);
         const built = this.createVisualObjectForEntity(ent);
         const obj = built.obj;
         obj.name = ent.entityId;
@@ -1176,9 +1455,19 @@ export class Kitchen34InteractiveScene {
           sig,
           obj,
           proceduralDlcIngredient:
-            built.procedural && ent.kind === 'ingredient' && DLC_31_ID_SET.has(ent.itemKey)
+            built.procedural && ent.kind === 'ingredient' && DLC_31_ID_SET.has(ent.itemKey),
+          vessel: built.vessel ?? null
         };
         this.entityMeshes.set(ent.entityId, entry);
+      }
+      if (ent.kind === 'container' && isDlcVesselId(ent.itemKey)) {
+        if (entry.vessel) liveGlb[ent.itemKey] += 1;
+        else liveFallback[ent.itemKey] += 1;
+      }
+      if (entry.vessel) {
+        entry.vessel.visualState = ent.visualState5;
+        const held = heldEntity !== null && ent.entityId === heldEntity.entityId;
+        this.placeVessel(entry, ent, held, carrySocket);
       }
 
       if (heldEntity && ent.entityId === heldEntity.entityId && carrySocket) {
@@ -1200,11 +1489,12 @@ export class Kitchen34InteractiveScene {
 
     for (const [id, entry] of [...this.entityMeshes.entries()]) {
       if (!activeIds.has(id)) {
-        this.disposeObject(entry.obj);
-        this.entitiesGroup.remove(entry.obj);
+        this.releaseEntry(entry);
         this.entityMeshes.delete(id);
       }
     }
+    this.liveVesselGlb = liveGlb;
+    this.liveVesselFallback = liveFallback;
     if (this.dockedPitcher) this.dockedPitcher.visible = !pitcherAway;
     let liveProcedural = 0;
     for (const entry of this.entityMeshes.values()) {
@@ -1243,5 +1533,8 @@ export class Kitchen34InteractiveScene {
     this.dlcIngredientLibrary = null;
     this.dlcIngredientProbe = null;
     this.liveProceduralDlcEntities = 0;
+    this.dlcVesselLibrary = null;
+    this.liveVesselGlb = { cup: 0, grill_rack: 0 };
+    this.liveVesselFallback = { cup: 0, grill_rack: 0 };
   }
 }
