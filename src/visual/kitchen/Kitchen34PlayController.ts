@@ -91,6 +91,20 @@ import {
   type ShuttleBeltEndpointKind,
   type ShuttleBeltId
 } from '../levels/ShuttleKitchenCourse';
+import { PeriodicAxisMotion, type PeriodicAxisMotionSnapshot } from '../levels/PeriodicAxisMotion';
+import {
+  STORY15_COURSE_ID,
+  STORY15_PREP_BENCH_MOTION_DEV,
+  STORY15_SERVING_DECK_MOTION_DEV,
+  getStory15CourseSpawnPose,
+  isOnStory15ServingDeck,
+  isStory15CourseWalkable,
+  resolveStory15PrepBenchPush,
+  story15CourseColliders,
+  story15CourseInteractiveStationsAt,
+  story15MovingStationsAt,
+  story15ServingPlatformPose
+} from '../levels/Story15KitchenCourse';
 import type { StaticBoxXZ } from '../movement/MovementController';
 import {
   BELLOWS_HOOK_STATION_ID,
@@ -121,7 +135,8 @@ export type Kitchen34CoursePresetId =
   | 'course_dlc_summer_float'
   | 'course_dlc_campfire_smores'
   | 'course_dlc_rotating_pancakes'
-  | 'course_dlc_kevin_shuttle';
+  | 'course_dlc_kevin_shuttle'
+  | 'course_story_1_5_pasta';
 
 export interface Kitchen34CoursePreset {
   readonly id: Kitchen34CoursePresetId;
@@ -138,6 +153,8 @@ export interface Kitchen34CoursePreset {
   readonly rotatingIslandCourse?: boolean;
   /** Development course: movable shuttle platform + opposing conveyors + north/south docks. */
   readonly shuttleCourse?: boolean;
+  /** Story 1-5 development recreation candidate: fixed main gondola + oscillating prep bench + serving gondola. */
+  readonly story15Course?: boolean;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -296,8 +313,21 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     recipeIds: ['base.dumpling.beef', 'base.dumpling.carrot', 'base.steam.fish'],
     crateIngredients: ['flour', 'carrot', 'beef', 'fish', 'flour', 'carrot'],
     shuttleCourse: true
+  },
+  course_story_1_5_pasta: {
+    id: STORY15_COURSE_ID,
+    labelKo: '스토리 1-5 · 곤돌라 파스타',
+    recipeIds: ['base.pasta.tomato'],
+    crateIngredients: ['tomato', 'pasta', 'tomato', 'pasta', 'tomato', 'pasta'],
+    story15Course: true
   }
 };
+
+export interface Kitchen34Story15Snapshot {
+  readonly active: boolean;
+  readonly prepBench: PeriodicAxisMotionSnapshot;
+  readonly servingDeck: PeriodicAxisMotionSnapshot;
+}
 
 export interface Kitchen34ShuttleSnapshot {
   readonly active: boolean;
@@ -365,6 +395,8 @@ export interface Kitchen34PlaySnapshot {
   readonly rotatingIsland: Kitchen34RotatingIslandSnapshot | null;
   /** Present only in the moving shuttle development course. */
   readonly shuttle: Kitchen34ShuttleSnapshot | null;
+  /** Present only in the Story 1-5 gondola development recreation candidate. */
+  readonly story15: Kitchen34Story15Snapshot | null;
 }
 
 export interface Kitchen34GrillHeatSnapshot {
@@ -529,6 +561,10 @@ export class Kitchen34PlayController {
     string,
     { readonly beltId: ShuttleBeltId; readonly slotStationId: string }
   >();
+  private story15Motion: {
+    readonly prepBench: PeriodicAxisMotion;
+    readonly servingDeck: PeriodicAxisMotion;
+  } | null = null;
   private bellowsHolderActorId: string | null = null;
   /** Latest continuous work-key state (C/F held). Never stands in for tool ownership or target checks. */
   private bellowsWorkHeld = false;
@@ -712,18 +748,38 @@ export class Kitchen34PlayController {
       this.sceneView.setShuttlePose(snap.z, snap.moving, snap.targetProgress);
     }
 
+    this.story15Motion = preset.story15Course
+      ? {
+          prepBench: new PeriodicAxisMotion(STORY15_PREP_BENCH_MOTION_DEV),
+          servingDeck: new PeriodicAxisMotion(STORY15_SERVING_DECK_MOTION_DEV)
+        }
+      : null;
+    this.sceneView.setStory15CourseActive(preset.story15Course === true);
+    if (this.story15Motion) {
+      this.sceneView.setStory15Poses(
+        this.story15Motion.prepBench.getSnapshot().value,
+        this.story15Motion.servingDeck.getSnapshot().value
+      );
+    }
+    this.tickAccumulatorSec = 0;
+
     this.activeStationMap.clear();
     for (const key of Object.keys(this.activeStationWorkCoords)) {
       delete this.activeStationWorkCoords[key];
     }
 
-    const activeStations = preset.shuttleCourse
-      ? shuttleCourseInteractiveStationsAt(SHUTTLE_PLATFORM_CONFIG_DEV.from.z)
-      : preset.rotatingIslandCourse
-        ? islandCourseStationsAt(0)
-        : preset.campfireCourse
-          ? [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
-          : KITCHEN34_ALL_INTERACTIVE_STATIONS;
+    const activeStations = preset.story15Course
+      ? story15CourseInteractiveStationsAt(
+          this.story15Motion!.prepBench.getSnapshot().value,
+          this.story15Motion!.servingDeck.getSnapshot().value
+        )
+      : preset.shuttleCourse
+        ? shuttleCourseInteractiveStationsAt(SHUTTLE_PLATFORM_CONFIG_DEV.from.z)
+        : preset.rotatingIslandCourse
+          ? islandCourseStationsAt(0)
+          : preset.campfireCourse
+            ? [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
+            : KITCHEN34_ALL_INTERACTIVE_STATIONS;
 
     let crateIdx = 0;
     for (const st of activeStations) {
@@ -780,8 +836,10 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.shuttleCourse
-      ? `코스 전환: ${preset.labelKo} (레버 Space 발판 이동 · 속도 ${SHUTTLE_SPEED_DEV}u/s · 양방향 벨트 · 원작 미실측)`
+    this.lastActionMessage = preset.story15Course
+      ? `코스 전환: ${preset.labelKo} (원작 1-5 개발 후보 · 도마/배식 곤돌라 독립 주기 이동 · 원작 수치 미실측)`
+      : preset.shuttleCourse
+        ? `코스 전환: ${preset.labelKo} (레버 Space 발판 이동 · 속도 ${SHUTTLE_SPEED_DEV}u/s · 양방향 벨트 · 원작 미실측)`
       : preset.rotatingIslandCourse
         ? `코스 전환: ${preset.labelKo} (반 바퀴 ${ISLAND_TURN_SECONDS_DEV}초 · 자동 복귀 ${ISLAND_RETURN_DELAY_SECONDS_DEV ?? '끔'}초 · 원작 미실측)`
         : isDlcCoursePreset(courseId)
@@ -826,7 +884,7 @@ export class Kitchen34PlayController {
     const fwdX = Math.sin(yawRad);
     const fwdZ = Math.cos(yawRad);
 
-    if (!this.islandRotation && !this.shuttleState) {
+    if (!this.islandRotation && !this.shuttleState && !this.story15Motion) {
       // Several DLC targets may share one pocket (grill + bellows hook): the best-faced one wins.
       let pocketBest: Kitchen34StationPlacement | null = null;
       let pocketBestDot = DLC_APPROACH_MIN_FACING_DOT;
@@ -849,13 +907,18 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.shuttleState
-      ? shuttleCourseInteractiveStationsAt(this.shuttleState.getSnapshot().z)
-      : this.islandRotation
-        ? islandCourseStationsAt(resolveIslandAngleRadians(this.islandRotation.getSnapshot()))
-        : this.campfireFuel
-          ? [...KITCHEN34_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
-          : KITCHEN34_INTERACTIVE_STATIONS;
+    const candidates = this.story15Motion
+      ? story15CourseInteractiveStationsAt(
+          this.story15Motion.prepBench.getSnapshot().value,
+          this.story15Motion.servingDeck.getSnapshot().value
+        )
+      : this.shuttleState
+        ? shuttleCourseInteractiveStationsAt(this.shuttleState.getSnapshot().z)
+        : this.islandRotation
+          ? islandCourseStationsAt(resolveIslandAngleRadians(this.islandRotation.getSnapshot()))
+          : this.campfireFuel
+            ? [...KITCHEN34_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
+            : KITCHEN34_INTERACTIVE_STATIONS;
     for (const s of candidates) {
       const dx = s.position[0] - chefX;
       const dz = s.position[2] - chefZ;
@@ -1483,6 +1546,7 @@ export class Kitchen34PlayController {
     if (ticks > 0) {
       this.advanceIslandRotation(dtSec);
       this.advanceShuttleCourse(dtSec);
+      this.advanceStory15Course(dtSec);
       const effectivePose = this.chefPoses.get(this.actorId);
       const nextX = effectivePose ? effectivePose.x : chefX;
       const nextZ = effectivePose ? effectivePose.z : chefZ;
@@ -1517,8 +1581,9 @@ export class Kitchen34PlayController {
     if (dtSec > 0) {
       this.advanceIslandRotation(dtSec);
       this.advanceShuttleCourse(dtSec);
+      this.advanceStory15Course(dtSec);
       const activePose = this.chefPoses.get(this.actorId);
-      if ((this.islandRotation || this.shuttleState) && activePose) {
+      if ((this.islandRotation || this.shuttleState || this.story15Motion) && activePose) {
         effX = activePose.x;
         effZ = activePose.z;
         effYaw = activePose.yaw;
@@ -1590,6 +1655,58 @@ export class Kitchen34PlayController {
     } else {
       this.pendingRiderPoses = [];
     }
+  }
+
+  private syncStory15DynamicCoords(prepBenchZ: number, servingDeckZ: number): void {
+    for (const st of story15MovingStationsAt(prepBenchZ, servingDeckZ)) {
+      this.activeStationMap.set(st.stationId, st);
+      this.activeStationWorkCoords[st.stationId] = st.workPoint;
+    }
+  }
+
+  private advanceStory15Course(dtSec: number): void {
+    if (!this.story15Motion || dtSec <= 0) {
+      return;
+    }
+    const prevPrep = this.story15Motion.prepBench.getSnapshot().value;
+    const prevServing = this.story15Motion.servingDeck.getSnapshot().value;
+    const prevPlatform = story15ServingPlatformPose(prevServing);
+
+    // Carry only chefs (active and inactive) standing on the small serving gondola.
+    this.islandRiders.clear();
+    for (const [actorId, pose] of this.chefPoses.entries()) {
+      if (isOnStory15ServingDeck(pose.x, pose.z, prevServing)) {
+        this.islandRiders.setRider(actorId, pose, prevPlatform);
+      }
+    }
+
+    const nextPrep = this.story15Motion.prepBench.update(dtSec).value;
+    const nextServing = this.story15Motion.servingDeck.update(dtSec).value;
+    this.sceneView.setStory15Poses(nextPrep, nextServing);
+    this.syncStory15DynamicCoords(nextPrep, nextServing);
+
+    const nextPoses: IslandRiderPose[] = [];
+    if (Math.abs(nextServing - prevServing) > 1e-7) {
+      const transformed = this.islandRiders.getWorldPoses(story15ServingPlatformPose(nextServing));
+      for (const pose of transformed) {
+        this.chefPoses.set(pose.actorId, { x: pose.x, z: pose.z, yaw: pose.yaw });
+        nextPoses.push(pose);
+      }
+    }
+
+    // Solid moving prep bench nudges overlapped chefs cleanly onto adjacent mainDeck floor only.
+    for (const [actorId, pose] of this.chefPoses.entries()) {
+      if (isOnStory15ServingDeck(pose.x, pose.z, nextServing)) {
+        continue;
+      }
+      const pushed = resolveStory15PrepBenchPush(pose, nextPrep, prevPrep);
+      if (pushed) {
+        this.chefPoses.set(actorId, pushed);
+        nextPoses.push({ actorId, ...pushed });
+      }
+    }
+
+    this.pendingRiderPoses = nextPoses;
   }
 
   private syncIslandStationState(angleRadians: number, buttonPressed: boolean): void {
@@ -1669,8 +1786,14 @@ export class Kitchen34PlayController {
     }
   }
 
-  /** Extra movement colliders for the active course (campfire, rotating island, or shuttle). */
+  /** Extra movement colliders for the active course (campfire, rotating island, shuttle, or Story 1-5). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.story15Motion) {
+      return story15CourseColliders(
+        this.story15Motion.prepBench.getSnapshot().value,
+        this.story15Motion.servingDeck.getSnapshot().value
+      );
+    }
     if (this.islandRotation) {
       const angle = resolveIslandAngleRadians(this.islandRotation.getSnapshot());
       return islandCourseColliders(angle);
@@ -1686,10 +1809,13 @@ export class Kitchen34PlayController {
   }
 
   public isMovingPlatformCourseActive(): boolean {
-    return this.islandRotation !== null || this.shuttleState !== null;
+    return this.islandRotation !== null || this.shuttleState !== null || this.story15Motion !== null;
   }
 
   public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.story15Motion) {
+      return isStory15CourseWalkable(x, z, this.story15Motion.servingDeck.getSnapshot().value);
+    }
     if (this.islandRotation) {
       return isIslandCourseWalkable(x, z);
     }
@@ -1710,6 +1836,9 @@ export class Kitchen34PlayController {
   }
 
   public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.story15Motion) {
+      return getStory15CourseSpawnPose(actorId, this.story15Motion.servingDeck.getSnapshot().value);
+    }
     if (this.shuttleState) {
       return getShuttleCourseSpawnPose(actorId);
     }
@@ -1717,6 +1846,17 @@ export class Kitchen34PlayController {
       return actorId === 'chef_2' ? { x: -0.5, z: 2.15, yaw: 0 } : { x: 0, z: -0.5, yaw: 0 };
     }
     return null;
+  }
+
+  public getStory15Snapshot(): Kitchen34Story15Snapshot | null {
+    if (!this.story15Motion) {
+      return null;
+    }
+    return {
+      active: true,
+      prepBench: this.story15Motion.prepBench.getSnapshot(),
+      servingDeck: this.story15Motion.servingDeck.getSnapshot()
+    };
   }
 
   public getShuttleSnapshot(): Kitchen34ShuttleSnapshot | null {
@@ -2051,7 +2191,8 @@ export class Kitchen34PlayController {
       activeChefId: this.activeActorId,
       backpack: this.backpack?.getSnapshot() ?? null,
       rotatingIsland: this.getRotatingIslandSnapshot(),
-      shuttle: this.getShuttleSnapshot()
+      shuttle: this.getShuttleSnapshot(),
+      story15: this.getStory15Snapshot()
     };
   }
 
@@ -2067,6 +2208,7 @@ export class Kitchen34PlayController {
     this.shuttleBeltSlotByEntity.clear();
     this.shuttleBelts = null;
     this.shuttleState = null;
+    this.story15Motion = null;
     this.pendingRiderPoses = [];
     this.activeStationMap.clear();
     this.bellowsHolderActorId = null;

@@ -30,6 +30,15 @@ import {
   SHUTTLE_LOCAL_EQUIPMENT_SPECS,
   SHUTTLE_PLATFORM_CONFIG_DEV
 } from '../levels/ShuttleKitchenCourse';
+import { Story15GondolaVisual, type Story15DeckZone } from '../levels/Story15GondolaVisual';
+import {
+  STORY15_MAIN_FIXED_STATIONS,
+  STORY15_PREP_BENCH_MOTION_DEV,
+  STORY15_PREP_BENCH_SPECS,
+  STORY15_SERVING_DECK_LOCAL_SPECS,
+  STORY15_SERVING_DECK_MOTION_DEV,
+  type Story15LocalStationSpec
+} from '../levels/Story15KitchenCourse';
 import type { WoodCarryItem } from './KitchenWoodSupply';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import type {
@@ -634,6 +643,10 @@ export class Kitchen34InteractiveScene {
   private shuttleCourseActive = false;
   private shuttleVisual: ShuttlePlatformVisual | null = null;
   private readonly shuttleMovingFallbackModels: THREE.Object3D[] = [];
+  /** Story 1-5 course: fixed left main cooking gondola, moving prep bench, moving serving gondola. */
+  private readonly story15CourseGroup = new THREE.Group();
+  private story15CourseActive = false;
+  private story15Visual: Story15GondolaVisual | null = null;
   private readonly tmpRingPos = new THREE.Vector3();
   /** Carried wood per chef (two-chef mode keeps the inactive chef's wood on its own socket). */
   private readonly woodCarry = new Map<string, { obj: THREE.Object3D | null; kind: WoodCarryItem }>();
@@ -666,6 +679,7 @@ export class Kitchen34InteractiveScene {
     this.campfireCourseGroup.name = 'Kitchen34CampfireCourse';
     this.islandCourseGroup.name = 'Kitchen34RotatingIslandCourse';
     this.shuttleCourseGroup.name = 'Kitchen34ShuttleCourse';
+    this.story15CourseGroup.name = 'Kitchen34Story15GondolaCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -687,6 +701,7 @@ export class Kitchen34InteractiveScene {
       this.campfireCourseGroup,
       this.islandCourseGroup,
       this.shuttleCourseGroup,
+      this.story15CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1173,6 +1188,7 @@ export class Kitchen34InteractiveScene {
     if (this.campfireCourseActive) this.buildCampfireLayout();
     if (this.islandCourseActive) this.buildIslandLayout();
     if (this.shuttleCourseActive) this.buildShuttleLayout();
+    if (this.story15CourseActive) this.buildStory15Layout();
   }
 
   public syncApplianceLoops(
@@ -1234,10 +1250,11 @@ export class Kitchen34InteractiveScene {
    * Activates the nozzle wind FX only when both `heldByChef` and `workActive` are true.
    */
   private syncCourseGroupVisibility(): void {
-    const exclusiveCourseLayout = this.islandCourseActive || this.shuttleCourseActive;
+    const exclusiveCourseLayout =
+      this.islandCourseActive || this.shuttleCourseActive || this.story15CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
-    this.floorGroup.visible = !this.shuttleCourseActive;
+    this.floorGroup.visible = !this.shuttleCourseActive && !this.story15CourseActive;
   }
 
   /**
@@ -1276,6 +1293,21 @@ export class Kitchen34InteractiveScene {
 
   public getShuttleGlbLoadStatus(): ShuttleGlbLoadStatus | null {
     return this.shuttleVisual?.getGlbLoadStatus() ?? null;
+  }
+
+  public setStory15CourseActive(active: boolean): void {
+    if (active === this.story15CourseActive && (!active || this.story15Visual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story15CourseActive = active;
+    if (active) this.buildStory15Layout();
+    else this.teardownStory15Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  public setStory15Poses(prepBenchZ: number, servingDeckZ: number): void {
+    this.story15Visual?.setPoses(prepBenchZ, servingDeckZ);
   }
 
   /** Reuses the base library equipment model for a station (procedural fallback when absent). */
@@ -1446,6 +1478,89 @@ export class Kitchen34InteractiveScene {
       const child = this.shuttleCourseGroup.children[0];
       this.disposeObject(child);
       this.shuttleCourseGroup.remove(child);
+    }
+  }
+
+  private attachStory15LocalStations(
+    visual: Story15GondolaVisual,
+    zone: Story15DeckZone,
+    specs: readonly Story15LocalStationSpec[]
+  ): void {
+    for (const spec of specs) {
+      const anchor = visual.registerAnchor(spec.stationId, zone, spec.localX, spec.workY, spec.localZ);
+      const modelWrap = new THREE.Group();
+      modelWrap.name = `${spec.stationId}_model`;
+      modelWrap.position.y = -spec.workY;
+      if (spec.rotationY) {
+        modelWrap.rotation.y = spec.rotationY;
+      }
+      modelWrap.add(this.createCourseStationModel(spec.equipmentKey, spec.simKind));
+      this.attachCourseCrateBadge(modelWrap, spec.stationId, spec.simKind);
+      anchor.add(modelWrap);
+      this.stationAnchors.set(spec.stationId, anchor);
+      this.stationObjects.set(spec.stationId, anchor);
+    }
+  }
+
+  private buildStory15Layout(): void {
+    this.teardownStory15Layout();
+    const visual = new Story15GondolaVisual(
+      STORY15_PREP_BENCH_MOTION_DEV.from,
+      STORY15_SERVING_DECK_MOTION_DEV.from
+    );
+    this.story15CourseGroup.add(visual.root);
+    this.story15Visual = visual;
+
+    for (const s of STORY15_MAIN_FIXED_STATIONS) {
+      const holder = new THREE.Group();
+      holder.name = s.stationId;
+      holder.position.set(s.position[0], s.position[1], s.position[2]);
+      const modelWrap = new THREE.Group();
+      modelWrap.name = `${s.stationId}_model`;
+      if (s.rotationY) {
+        modelWrap.rotation.y = s.rotationY;
+      }
+      modelWrap.add(this.createCourseStationModel(s.equipmentKey, s.simKind));
+      holder.add(modelWrap);
+      this.attachCourseCrateBadge(modelWrap, s.stationId, s.simKind);
+      const anchor = new THREE.Group();
+      anchor.name = `fx_anchor_${s.stationId}`;
+      anchor.position.y = s.workPoint[1];
+      holder.add(anchor);
+      this.story15CourseGroup.add(holder);
+      this.stationAnchors.set(s.stationId, anchor);
+      this.stationObjects.set(s.stationId, holder);
+    }
+
+    this.attachStory15LocalStations(visual, 'prep', STORY15_PREP_BENCH_SPECS);
+    this.attachStory15LocalStations(visual, 'serving', STORY15_SERVING_DECK_LOCAL_SPECS);
+  }
+
+  private teardownStory15Layout(): void {
+    for (const s of STORY15_MAIN_FIXED_STATIONS) {
+      this.crateBadgeMaterials.delete(s.stationId);
+      this.stationAnchors.delete(s.stationId);
+      this.stationObjects.delete(s.stationId);
+    }
+    for (const spec of [...STORY15_PREP_BENCH_SPECS, ...STORY15_SERVING_DECK_LOCAL_SPECS]) {
+      const anchor = this.stationAnchors.get(spec.stationId);
+      const modelWrap = anchor?.getObjectByName(`${spec.stationId}_model`);
+      if (modelWrap) {
+        this.disposeObject(modelWrap);
+        modelWrap.removeFromParent();
+      }
+      this.crateBadgeMaterials.delete(spec.stationId);
+      this.stationAnchors.delete(spec.stationId);
+      this.stationObjects.delete(spec.stationId);
+    }
+    if (this.story15Visual) {
+      this.story15Visual.dispose();
+      this.story15Visual = null;
+    }
+    while (this.story15CourseGroup.children.length > 0) {
+      const child = this.story15CourseGroup.children[0];
+      this.disposeObject(child);
+      this.story15CourseGroup.remove(child);
     }
   }
 
@@ -2165,6 +2280,8 @@ export class Kitchen34InteractiveScene {
     this.islandCourseActive = false;
     this.teardownShuttleLayout();
     this.shuttleCourseActive = false;
+    this.teardownStory15Layout();
+    this.story15CourseActive = false;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();
