@@ -10,10 +10,24 @@ export type DiscreteInputCommand =
  * PC Keyboard input handler with automatic state flush on `blur` and `visibilitychange`
  * so keys never stick across tab switches (Card T26, Scenario V11).
  */
+/**
+ * Continuous work-key (C/F) state for tools that act while held (bellows only).
+ * `sessionId` increases on every fresh (non-repeat) C/F press; `interruptCount` increases on
+ * cancel (X/Escape), blur, hidden tab and clearAllInput, so consumers can end a held session at once
+ * and refuse to resume it until a new press.
+ */
+export interface WorkHoldInputState {
+  readonly held: boolean;
+  readonly sessionId: number;
+  readonly interruptCount: number;
+}
+
 export class KeyboardInput {
   private readonly heldCodes = new Set<string>();
   private readonly commandQueue: DiscreteInputCommand[] = [];
   private disposed = false;
+  private workHoldSessionId = 0;
+  private inputInterruptCount = 0;
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     const tag = (e.target as HTMLElement | null)?.tagName;
@@ -36,6 +50,8 @@ export class KeyboardInput {
         break;
       case 'KeyC':
       case 'KeyF':
+        // One discrete chop command per fresh press (unchanged); also opens a new held session.
+        this.workHoldSessionId += 1;
         this.commandQueue.push('chop');
         break;
       case 'KeyT':
@@ -48,6 +64,10 @@ export class KeyboardInput {
       case 'KeyX':
       case 'Escape':
         this.commandQueue.push('cancel_action');
+        // Cancel ends any held work session; a still-held C/F needs a new press to resume.
+        this.heldCodes.delete('KeyC');
+        this.heldCodes.delete('KeyF');
+        this.inputInterruptCount += 1;
         break;
     }
   };
@@ -73,6 +93,18 @@ export class KeyboardInput {
     document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
+  public isWorkHeld(): boolean {
+    return this.heldCodes.has('KeyC') || this.heldCodes.has('KeyF');
+  }
+
+  public getWorkHoldInput(): WorkHoldInputState {
+    return {
+      held: this.isWorkHeld(),
+      sessionId: this.workHoldSessionId,
+      interruptCount: this.inputInterruptCount
+    };
+  }
+
   public getMoveAxes(): readonly [number, number] {
     let x = 0;
     let y = 0;
@@ -91,6 +123,7 @@ export class KeyboardInput {
   public clearAllInput(): void {
     this.heldCodes.clear();
     this.commandQueue.length = 0;
+    this.inputInterruptCount += 1;
   }
 
   public dispose(): void {

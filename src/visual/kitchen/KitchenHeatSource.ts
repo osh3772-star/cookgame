@@ -68,6 +68,10 @@ export type BellowsEndReason =
   | 'target_lost'
   | 'tool_changed'
   | 'course_changed'
+  /** Input interrupted: cancel key, window blur or hidden tab. */
+  | 'input_cancelled'
+  /** Kitchen mode left (Story 1-6 returned to). */
+  | 'mode_changed'
   | 'disposed';
 
 export interface HeatSourceEvent {
@@ -177,6 +181,18 @@ export class BellowsWorkTracker {
     this.state = { ...this.state, lastPumpAtSec: nowSec, pumpCount: this.state.pumpCount + 1 };
     this.log.push({ atSec: nowSec, type: 'BellowsWorkSustained', sourceId: grillStationId, actorId });
     return 'sustained';
+  }
+
+  /**
+   * Continuous held input on the same active work: moves the hold window forward without a new
+   * event or pump count, so a held key keeps one Started…Ended span. Returns false when inactive
+   * or when the actor/target does not match the active work.
+   */
+  refreshHold(nowSec: number, actorId: string, grillStationId: string): boolean {
+    const s = this.state;
+    if (!s.active || s.actorId !== actorId || s.targetStationId !== grillStationId) return false;
+    this.state = { ...s, lastPumpAtSec: nowSec };
+    return true;
   }
 
   /** Per-frame check. Ends when the hold window lapses or the target is no longer valid. */

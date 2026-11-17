@@ -779,6 +779,8 @@ export class Story16PlayableApp {
     } else {
       this.kitchen34ModeActive = false;
       if (this.kitchen34Controller) {
+        // Bellows work ends and the held session is latched; nothing carries into Story 1-6.
+        this.kitchen34Controller.suspendBellowsWork();
         this.kitchen34Controller.sceneView.rootGroup.visible = false;
       }
       this.sceneBuilder.stageGroup.visible = true;
@@ -1215,6 +1217,10 @@ export class Story16PlayableApp {
     }
 
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
+      // Same frame, after discrete commands (C press → workAt pump) and before the controller tick.
+      this.kitchen34Controller.setBellowsWorkInput(
+        this.keyboard?.getWorkHoldInput() ?? { held: false, sessionId: 0, interruptCount: 0 }
+      );
       this.kitchen34Controller.tick(
         scaledDt,
         this.chefTransform.x,

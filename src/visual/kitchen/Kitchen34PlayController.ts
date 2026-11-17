@@ -253,6 +253,10 @@ export interface Kitchen34GrillHeatSnapshot {
   readonly bellowsHolderActorId: string | null;
   /** Independent of food: may be true on an empty grill (Ch. 14.6). */
   readonly bellowsActive: boolean;
+  /** Keyboard C/F currently held (input only; does not imply tool ownership or a valid target). */
+  readonly workKeyHeld: boolean;
+  /** True while the current held session is blocked from resuming until a new press. */
+  readonly heldSessionLatched: boolean;
   readonly grillContainsFood: boolean;
   readonly grillHeatRate: number;
   readonly bellows: BellowsWorkState;
@@ -355,6 +359,12 @@ export class Kitchen34PlayController {
   /** Bellows tool (Ch. 14.6). Tool ownership lives here; the sim hand stays empty while it is held. */
   private readonly bellows: BellowsWorkTracker;
   private bellowsHolderActorId: string | null = null;
+  /** Latest continuous work-key state (C/F held). Never stands in for tool ownership or target checks. */
+  private bellowsWorkHeld = false;
+  private bellowsHeldSessionId = 0;
+  /** A held session that already ended (target lost, tool hung up, cancel, course/mode change) stays blocked until a new press. */
+  private bellowsLatchedSessionId: number | null = null;
+  private bellowsLastInterruptCount: number | null = null;
   private runtimeSec = 0;
   private handSocket: THREE.Object3D | undefined;
 
@@ -485,6 +495,7 @@ export class Kitchen34PlayController {
     // Course change ends bellows work and hangs the tool back on its hook.
     this.bellows.end(this.runtimeSec, 'course_changed');
     this.bellowsHolderActorId = null;
+    this.latchBellowsInput();
     this.simulation = new KitchenSimulation(policy);
     this.simulation.addActor(this.actorId);
     this.crateIngredientMap.clear();
@@ -627,6 +638,7 @@ export class Kitchen34PlayController {
       if (holdingBellows) {
         this.bellows.end(this.runtimeSec, 'tool_changed');
         this.bellowsHolderActorId = null;
+        this.latchBellowsInput();
         this.lastActionMessage = '풀무를 걸이에 걸었습니다.';
         return { ok: true, action: 'bellows_put_down', message: this.lastActionMessage };
       }
@@ -1028,11 +1040,63 @@ export class Kitchen34PlayController {
    */
   private advanceHeatSources(dtSec: number, chefX: number, chefZ: number, yawRad: number): void {
     this.runtimeSec += dtSec;
-    const holding = this.bellowsHolderActorId === this.actorId;
-    const target = holding ? this.findNearestStation(chefX, chefZ, yawRad) : null;
-    const workTarget = this.bellows.getState().targetStationId;
-    this.bellows.update(this.runtimeSec, holding && target !== null && target.stationId === workTarget);
+    // Tool ownership and target validity stay authoritative; the held key only extends the window.
+    const holdingTool = this.bellowsHolderActorId === this.actorId;
+    const target = holdingTool ? this.findNearestStation(chefX, chefZ, yawRad) : null;
+    const work = this.bellows.getState();
+    const targetValid = holdingTool && target !== null && target.stationId === work.targetStationId;
+    if (
+      targetValid &&
+      target !== null &&
+      target.simKind === 'grill' &&
+      this.bellowsWorkHeld &&
+      this.bellowsHeldSessionId !== this.bellowsLatchedSessionId
+    ) {
+      // Continuous held pump: no new event, no new message, no new resource per frame.
+      this.bellows.refreshHold(this.runtimeSec, this.actorId, target.stationId);
+    }
+    const wasActive = work.active;
+    this.bellows.update(this.runtimeSec, targetValid);
+    if (wasActive && !this.bellows.getState().active && this.bellowsWorkHeld) {
+      // Ended while the key is still down (e.g. target lost): do not resume on this same press.
+      this.bellowsLatchedSessionId = this.bellowsHeldSessionId;
+    }
     this.bellows.applyToSimulation(this.simulation, GRILL_STATION_ID);
+  }
+
+  /**
+   * Per-frame keyboard work-key state from the host (bellows only). `held=false` never ends work by
+   * itself, so direct single-press calls (touch, workAt) keep their own hold window. An interrupt
+   * (cancel / blur / hidden) ends the active work at once and latches the current session.
+   */
+  public setBellowsWorkInput(input: {
+    readonly held: boolean;
+    readonly sessionId: number;
+    readonly interruptCount: number;
+  }): void {
+    if (this.bellowsLastInterruptCount !== null && input.interruptCount !== this.bellowsLastInterruptCount) {
+      this.bellows.end(this.runtimeSec, 'input_cancelled');
+      this.bellowsLatchedSessionId = input.sessionId;
+    }
+    this.bellowsLastInterruptCount = input.interruptCount;
+    this.bellowsWorkHeld = input.held;
+    this.bellowsHeldSessionId = input.sessionId;
+  }
+
+  /** Compatibility wrapper for hosts without session data; keeps the current session id. */
+  public setBellowsWorkHeld(held: boolean): void {
+    this.bellowsWorkHeld = held;
+  }
+
+  /** Leaves bellows work cleanly when the kitchen mode is left; pressed state does not carry over. */
+  public suspendBellowsWork(): void {
+    this.bellows.end(this.runtimeSec, 'mode_changed');
+    this.latchBellowsInput();
+  }
+
+  private latchBellowsInput(): void {
+    this.bellowsLatchedSessionId = this.bellowsHeldSessionId;
+    this.bellowsWorkHeld = false;
   }
 
   /** Chef `hand_r_socket` used to show the held bellows via the GLB grip anchor. */
@@ -1051,6 +1115,8 @@ export class Kitchen34PlayController {
       bellowsHookStationId: BELLOWS_HOOK_STATION_ID,
       bellowsHolderActorId: this.bellowsHolderActorId,
       bellowsActive: bellowsState.active,
+      workKeyHeld: this.bellowsWorkHeld,
+      heldSessionLatched: this.bellowsHeldSessionId === this.bellowsLatchedSessionId,
       grillContainsFood: (grillContainer?.rawItems.length ?? 0) > 0,
       grillHeatRate: this.simulation.getStationHeatRate(GRILL_STATION_ID),
       bellows: bellowsState,
@@ -1067,7 +1133,12 @@ export class Kitchen34PlayController {
     carrySocket?: THREE.Object3D
   ): void {
     this.syncApplianceFxNow(0);
-    this.sceneView.syncBellowsVisual(this.bellowsHolderActorId === this.actorId, this.handSocket);
+    // (tool held by this chef, hand socket, actual work active) — Gemini scene/FX contract.
+    this.sceneView.syncBellowsVisual(
+      this.bellowsHolderActorId === this.actorId,
+      this.handSocket,
+      this.bellows.getState().active
+    );
     const visSnap = this.bridge.buildEntityVisualSnapshot();
     const heldEntity =
       visSnap.entities.find((e) => e.ownerType === 'ACTOR_HAND' && e.ownerId === this.actorId) ??
@@ -1139,6 +1210,7 @@ export class Kitchen34PlayController {
   public dispose(): void {
     this.bellows.end(this.runtimeSec, 'disposed');
     this.bellowsHolderActorId = null;
+    this.latchBellowsInput();
     this.presentationFx?.dispose();
     this.sceneView.dispose();
   }
