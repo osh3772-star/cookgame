@@ -13,6 +13,7 @@ import type {
   Kitchen34AssetLibrary
 } from '../fx/Kitchen34AssetLibrary';
 import { KitchenApplianceFx } from '../fx/KitchenApplianceFx';
+import { KitchenBellowsFx } from '../fx/KitchenBellowsFx';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import type {
   DlcIngredientId,
@@ -555,6 +556,8 @@ export class Kitchen34InteractiveScene {
   /** Bellows GLB instance; parented to the hook anchor or the chef's hand socket. */
   private bellowsObj: THREE.Object3D | null = null;
   private bellowsHookAnchor: THREE.Object3D | null = null;
+  /** Wind FX attached to the bellows GLB `bellows_nozzle` frame; null when model/anchor is absent. */
+  private bellowsFx: KitchenBellowsFx | null = null;
   private dlcAnchorSummary: DlcInteractiveAnchorSummary = {
     stationsPlaced: 0,
     glbAnchorsBound: 0,
@@ -668,6 +671,10 @@ export class Kitchen34InteractiveScene {
 
   public hasDlcVesselLibrary(): boolean {
     return this.dlcVesselLibrary !== null;
+  }
+
+  public hasBellowsFx(): boolean {
+    return this.bellowsFx !== null;
   }
 
   public getDlcVesselMountSummary(): DlcVesselMountSummary {
@@ -791,6 +798,8 @@ export class Kitchen34InteractiveScene {
 
   private rebuildStations(): void {
     this.applianceFx.dispose();
+    this.bellowsFx?.dispose();
+    this.bellowsFx = null;
     while (this.stationsGroup.children.length > 0) {
       this.disposeObject(this.stationsGroup.children[0]);
       this.stationsGroup.remove(this.stationsGroup.children[0]);
@@ -1040,6 +1049,18 @@ export class Kitchen34InteractiveScene {
       // The bellows hangs on its hook (rest anchor) and moves to the hand socket via grip().
       if (this.bellowsHookAnchor) {
         this.bellowsObj = dockProp('bellows', this.bellowsHookAnchor);
+        if (this.bellowsObj) {
+          const manifestPoints = this.dlcLibrary.manifest?.equipment?.bellows?.points;
+          const nozzleDeclared = !manifestPoints || 'nozzle' in manifestPoints;
+          if (nozzleDeclared) {
+            try {
+              const nozzleAnchor = this.dlcLibrary.point('bellows', this.bellowsObj, 'nozzle');
+              this.bellowsFx = new KitchenBellowsFx(nozzleAnchor);
+            } catch {
+              this.bellowsFx = null;
+            }
+          }
+        }
       }
 
       const floorPropSpots: ReadonlyArray<{ id: DlcPropId; pos: Vec3Tuple }> = [
@@ -1092,6 +1113,7 @@ export class Kitchen34InteractiveScene {
       }
     }
     this.applianceFx.update(dtSec);
+    this.bellowsFx?.update(dtSec);
   }
 
   public emitApplianceBurst(
@@ -1117,10 +1139,19 @@ export class Kitchen34InteractiveScene {
   /**
    * Places the bellows GLB on the chef's hand socket (grip anchor) or back on the wall hook (rest
    * anchor). Without a hand socket (headless), a held bellows is hidden rather than left on the hook.
+   * Activates the nozzle wind FX only when both `heldByChef` and `workActive` are true.
    */
-  public syncBellowsVisual(heldByChef: boolean, handSocket?: THREE.Object3D): void {
+  public syncBellowsVisual(
+    heldByChef: boolean,
+    handSocket?: THREE.Object3D,
+    workActive = false
+  ): void {
     const obj = this.bellowsObj;
-    if (!obj || !this.dlcLibrary || !this.bellowsHookAnchor) return;
+    if (!obj || !this.dlcLibrary || !this.bellowsHookAnchor) {
+      this.bellowsFx?.setActive(false);
+      return;
+    }
+    const fxActive = heldByChef && workActive;
     try {
       if (heldByChef && handSocket) {
         if (obj.parent !== handSocket) this.dlcLibrary.grip('bellows', obj, handSocket);
@@ -1131,8 +1162,10 @@ export class Kitchen34InteractiveScene {
         if (obj.parent !== this.bellowsHookAnchor) this.dlcLibrary.rest('bellows', obj, this.bellowsHookAnchor);
         obj.visible = true;
       }
+      this.bellowsFx?.setActive(fxActive);
     } catch {
       obj.visible = !heldByChef;
+      this.bellowsFx?.setActive(false);
     }
   }
 
@@ -1520,6 +1553,8 @@ export class Kitchen34InteractiveScene {
   /** Releases procedural resources only; attached GLB libraries stay owned by the caller. */
   public dispose(): void {
     this.applianceFx.dispose();
+    this.bellowsFx?.dispose();
+    this.bellowsFx = null;
     this.clearDynamicEntities();
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
