@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceRegister": "src/visual/kitchen/kitchen-catalog-data.ts#MEASUREMENT_REGISTER_40",
-  "scope": "Standalone OC2 direct PS4 stills and public original gameplay storyboard crops; original Story 1-6 observations plus one source-limited Story 1-2 bound and 6-5 warning observation; plus native continuous source for a standalone Story 1-5 pasta/overheat sample",
+  "scope": "Standalone OC2 direct PS4 stills and public original gameplay storyboard crops; original Story 1-6 observations plus one source-limited Story 1-2 bound and 6-5 warning observation; plus native continuous source for a standalone Story 1-5 pasta/overheat sample; includes native Story 1-5 first service-to-return and one-plate wash samples",
   "contractReady": false,
   "statusCounts": {
     "PARTIAL_OBSERVATION": 9,
@@ -541,18 +541,180 @@
     "M-DISH-01": {
       "measurementId": "M-DISH-01",
       "targetField": "returnDelay",
-      "status": "NOT_RUN",
-      "value": null,
-      "evidence": [],
-      "limitations": null
+      "status": "PARTIAL_OBSERVATION",
+      "value": {
+        "returnDelay": null,
+        "ordinaryPlateSingleSample": {
+          "status": "MEASURED",
+          "stage": "Story 1-5",
+          "videoId": "loyfiqm6",
+          "fps": 60,
+          "frameIndexBase": 0,
+          "startFrameBracket": [
+            6525,
+            6530
+          ],
+          "endFrameBracket": [
+            7143,
+            7146
+          ],
+          "frameDeltaBounds": [
+            613,
+            621
+          ],
+          "secondsBounds": [
+            10.216666666666667,
+            10.35
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "path": "story-r40-v4-dish/loyfiqm6-f6525.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            6525,
+            6530
+          ],
+          "observed": "Before first service flash; no dish on purple return pad."
+        },
+        {
+          "path": "story-r40-v4-dish/loyfiqm6-f6530.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            6525,
+            6530
+          ],
+          "observed": "First dish success marked by hatch flash."
+        },
+        {
+          "path": "story-r40-v4-dish/loyfiqm6-f7143.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            7143,
+            7146
+          ],
+          "observed": "Purple return pad is empty."
+        },
+        {
+          "path": "story-r40-v4-dish/loyfiqm6-f7146.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            7143,
+            7146
+          ],
+          "observed": "First dirty ordinary plate visible on purple return pad."
+        }
+      ],
+      "limitations": "One ordinary plate in 1-5 4P. Each observed edge is bracketed visually, not engine state; no general returnDelay or plate-type profile calibrated."
     },
     "M-DISH-02": {
       "measurementId": "M-DISH-02",
       "targetField": "stackWashPolicy",
-      "status": "NOT_RUN",
-      "value": null,
-      "evidence": [],
-      "limitations": null
+      "status": "PARTIAL_OBSERVATION",
+      "value": {
+        "stackWashPolicy": null,
+        "onePlateWashBaseline": {
+          "status": "MEASURED",
+          "stage": "Story 1-5",
+          "videoId": "loyfiqm6",
+          "fps": 60,
+          "frameIndexBase": 0,
+          "startFrameBracket": [
+            7341,
+            7344
+          ],
+          "endFrameBracket": [
+            7563,
+            7566
+          ],
+          "frameDeltaBounds": [
+            219,
+            225
+          ],
+          "secondsBounds": [
+            3.65,
+            3.75
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "path": "story-r40-v4-dish/loyfiqm6-f7315.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            7315,
+            7341
+          ],
+          "observed": "Blue chef visibly carrying one dirty plate toward sink after return-pad pickup."
+        },
+        {
+          "path": "story-r40-v4-dish/loyfiqm6-f7341.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            7341,
+            7344
+          ],
+          "observed": "Chef reaching sink with single dirty plate."
+        },
+        {
+          "path": "story-r40-v4-dish/loyfiqm6-f7344.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            7341,
+            7344
+          ],
+          "observed": "Visible washing action begins."
+        },
+        {
+          "path": "story-r40-v4-dish/loyfiqm6-f7460.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            7344,
+            7563
+          ],
+          "observed": "Green washing progress visible while same chef and sink remain tracked."
+        },
+        {
+          "path": "story-r40-v4-dish/loyfiqm6-f7563.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            7563,
+            7566
+          ],
+          "observed": "Before appearance of clean dish at drainboard."
+        },
+        {
+          "path": "story-r40-v4-dish/loyfiqm6-f7566.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            7563,
+            7566
+          ],
+          "observed": "Clean ordinary plate visibly present on drainboard."
+        },
+        {
+          "path": "story-r40-v4-dish/loyfiqm6-f7650.png",
+          "sourceUrl": "https://www.gamespot.com/videos/overcooked-2-4-player-co-op-gameplay/2300-6445422/",
+          "videoId": "loyfiqm6",
+          "frameRange": [
+            7566,
+            7650
+          ],
+          "observed": "Finished dish carried away by blue chef."
+        }
+      ],
+      "limitations": "Baseline for one plate only. Stacked batch vs sequential wash and add-midwash are not tested. Do not use this baseline to infer stacked behavior."
     },
     "M-DISH-03": {
       "measurementId": "M-DISH-03",
