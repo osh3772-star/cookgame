@@ -21,3 +21,23 @@ Hermes의 앞선 시도 `ctx_37dd39d1d362`, `ctx_260142937b4f`는 agent_readines
 - Gemini 컵·그릴 랙 자산 후속: `task_20521276a170` / `ctx_3813f03a83e8`, 전달 ready.
 - OpenCode: S5-01~S5-16 시나리오 작성 완료 보고 수신. 검수 미실행, 추가 탐색 종료. 사용자 지시에 따라 한도 근접 시 정리하고 추가 작업은 배정하지 않음.
 - C/T08 ZIP: Google Drive에서 검수용 후보 경로로 다운로드 완료, 내용 검사·공식 반입 미실행.
+
+## 용기 씬 연결 재배정
+
+- 컵·그릴 랙 GLB/로더 및 풀무·모닥불 연료 API는 완료 보고 후 `596671e`로 origin/main에 반영했다. 검증 대기.
+- 씬 연결 Task: `task_d45e9d64d9d9`.
+- Gemini 시도 `ctx_de15c3a73f93`: `Individual quota reached` 화면을 관측했다. 읽기 단계 후 idle, 완료 보고 없음. 이 시도는 `abandoned`로 종료 처리했으며 터미널 프로세스는 유지했다.
+- 같은 Task를 Claude Opus(`ctx_0262183d2820`)에 재배정했다. 코드 수정 범위와 검증 금지 조건은 `gemini-vessel-integration.md`를 따른다.
+
+## Gemini 모델 변경 후 재개
+
+사용자가 Gemini를 4 Hydrogen (XHigh)로 변경한 화면을 확인했다. 현재 선택 모델로 독립 풀무 FX 모듈 작업(`gemini-bellows-fx.md`)을 배정한다. 컵·그릴 랙 씬 연결은 계속 Claude가 소유한다. 기존 모델의 한도 오류는 새 모델의 사용 가능 여부에 대한 판정으로 사용하지 않는다.
+
+## 완료 반영과 풀무 연결 후속
+
+- Claude 용기 연결 `ctx_0262183d2820`: 완료 보고 수신, `679d632` main 푸시. 구현 완료 / 검증 대기.
+- Gemini FX 모듈 `ctx_abec59925177`: 완료 보고 수신, `4bec34b` main 푸시. 구현 완료 / 검증 대기.
+- Hermes + OMH 연속 입력: `task_712b16b13175` / `ctx_fc52af9a899e`. 기존 터미널에 직접 dispatch, injected/input_accepted. KeyboardInput·Kitchen34PlayController·Story16PlayableApp 소유.
+- Gemini FX 씬 연결: `task_f1ec8286d322` / `ctx_8eae233ac730`. 기존 세션 follow-up ready. Kitchen34InteractiveScene만 소유.
+- 공동 계약: syncBellowsVisual의 세 번째 workActive 인수. Hermes가 실제 상태를 넘기고 Gemini가 FX에 연결한다.
+- 후부키 W21 보고 및 Stage 5 검수 중 상태를 별도 수신 기록에 반영했다. 검수 기준 ff997f4 유지, 개별 통과 결과 미수신. T08은 후부키의 해시 일치 보고까지만 반영하며 정식 반입·접촉은 미검증이다.

@@ -1,6 +1,8 @@
 # Astra 배정: DLC 용기 GLB를 런타임에 연결
 
-Claude 풀무·열원 작업이 완료되어 씬 수정 범위를 Gemini에 넘긴다. 기존 열원 코드를 보존하고 cup/grill_rack 자산 연결만 구현한다. 검증은 후부키 담당이며 테스트·타입체크·빌드·린트·코드 리뷰·GLB 검사·브라우저 실행은 하지 않는다.
+현재 담당: **Claude Opus**. Gemini가 계정 한도 소진으로 읽기 단계에서 중단되어 기존 Dispatch `ctx_de15c3a73f93`를 종료 처리하고 같은 Task `task_d45e9d64d9d9`를 Claude에게 재배정한다. 파일명의 gemini는 기존 작업서 경로 호환용이며 결과서에는 실제 작업자를 기록한다. Gemini의 CLI 프로세스는 종료하지 않았다.
+
+Claude 풀무·열원 작업은 완료됐다. 이제 동일 세션에서 기존 열원 코드를 보존하고 cup/grill_rack 자산 연결만 구현한다. 검증은 후부키 담당이며 테스트·타입체크·빌드·린트·코드 리뷰·GLB 검사·브라우저 실행은 하지 않는다.
 
 입력: `gemini-vessels-result.md`, `claude-heat-result.md`, `src/visual/fx/KitchenDlcVesselLibrary.ts`, `build/submissions/kitchen-dlc-vessels/1/manifest.json`와 `vessels.glb`.
 

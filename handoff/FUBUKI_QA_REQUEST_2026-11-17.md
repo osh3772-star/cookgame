@@ -1,6 +1,6 @@
 # 후부키 팀 검수 요청 — Stage 4 잔여 + Stage 5
 
-상태: Stage 5 런타임 및 DLC 로더 구현 완료, 코드 기준 커밋 `ff997f4` main 반영 완료. OpenCode 검수 시나리오 16개 작성 완료, 모두 NOT_RUN. 검증 미실행. 후속 풀무·연료·용기 자산 구현이 진행되므로 후부키는 별도 검수 작업 폴더에서 이 코드 커밋을 고정한다. 아래 요청서는 실제 전달·검수 착수·통과를 의미하지 않는다.
+상태: 후부키 보고 수신 — Stage 5는 `ff997f4` 기준으로 16개 시나리오 확인 중이며 코드·브라우저 검수 통과 판정 전이다. 개별 결과를 받지 않아 시나리오 문서의 NOT_RUN 표시는 유지한다. Astra와 구현 워커는 검증을 실행하지 않았다. 현재 검수 커밋을 유지하고 후속 풀무·용기 변경은 별도 추가 검수로 전달한다.
 
 전달 경로: 사용자가 GPT DOTS AI의 후부키에게 직접 전달한다. 현재 Astra에는 해당 세션의 직접 명령 통로가 연결되어 있지 않다.
 
@@ -9,9 +9,9 @@
 ```text
 전체 총괄은 Astra야. 너는 GPT DOTS AI의 후부키로서 Orca 밖에서 에셋 제작·검수팀을 독립 운영해. Claude와 너는 동급이고, Muse·Meta·Pickle은 네가 직접 지휘해.
 
-H255 미니 PC 프로젝트 C:/Users/eric5/OneDrive/Desktop/오버쿡 에서 Claude Opus가 Stage 5 DLC 런타임 통합을 진행 중이고 Gemini는 공개 에셋을 동기화하고 있어. Astra와 구현 워커는 코드 검증을 하지 않으니 네 팀이 담당해줘.
+Stage 5는 현재처럼 ff997f4 기준 16개 시나리오 검수를 이어가줘. H255 미니 PC의 구현 작업 폴더와 검수 폴더는 분리해. Astra와 구현 워커는 코드 검증을 하지 않으니 네 팀이 담당해줘.
 
-handoff/FUBUKI_QA_REQUEST_2026-11-17.md를 기준으로 검수 계획을 준비해. 실제 실행 검수는 ops/dispatch/2026-11-17-stage5/claude-opus-result.md와 gemini-result.md의 구현 완료 보고가 온 뒤 시작해. Muse·Meta에는 코드/동작 검수, Pickle에는 이미지 검수를 배정해. 구현 중인 소스 파일을 동시에 수정하지 말고 결함·수정 요청을 결과 문서로 남겨줘.
+handoff/FUBUKI_QA_REQUEST_2026-11-17.md를 기준으로 Muse·Meta에는 코드/동작 검수, Pickle에는 이미지 검수를 배정해. 구현 중인 소스 파일을 동시에 수정하지 말고 결함·수정 요청을 결과 문서로 남겨줘. 후속 main 변경 때문에 진행 중인 검수를 다시 시작할 필요는 없어. 추가 검수는 별도 기준 커밋과 범위가 전달된 뒤 진행해줘.
 
 결과에는 검수한 빌드/모델, PASS·FAIL·미실행, 재현 단계, 증거 경로, 필요한 이미지·레퍼런스를 적어줘. Stage 4 미확인 항목과 Stage 5 변경을 구분하고, 코드 검증과 이미지 검증 결과를 각각 보고해줘. 결과는 내가 Astra에게 전달할게.
 ```
@@ -47,7 +47,7 @@ node node_modules/vite/bin/vite.js build --config fixtures/web/story-1-6.config.
 - 기본 Story 1-6, `?rules=` 변경, `?measurements=` 로딩, `?mode=kitchen34` 및 추가 DLC 코스.
 - Stage 4 잔여: `?rules=` 응답 지연 중 Enter 입력 전후의 규칙·주문·타이머, `btn-fubuki-run-qa` 전체 JSON, DLC 실제 렌더·폴백, C/T08 후보 실제 로딩과 접촉·모션.
 - C/T08 손·소켓·조리대·칼질·세척·그립을 관측하고 사용한 모델 ID/해시를 명시. 과거 T04 모델의 결과와 구분.
-- W12 및 Wave 15~20 이미지는 시각 참고/반입 후보이다. 이미지의 구도·물체 배치가 원작 확정 실측이라는 뜻으로 처리하지 않음.
+- W12 및 Wave 15~21 이미지는 시각 참고/반입 후보이다. W21의 장비 4개 180° 회전 및 고정 버튼은 후부키가 보고한 이미지 관측이다. 원작 치수·회전 타이밍·게임 반입 검증으로 확대하지 않는다.
 - 같은 검수 세션의 번들 식별자, URL, 모델 식별자, 콘솔/네트워크 오류, QA JSON, 스크린샷, 재현 절차를 함께 기록.
 
 ## 준비 중인 입력
@@ -55,7 +55,8 @@ node node_modules/vite/bin/vite.js build --config fixtures/web/story-1-6.config.
 - 워커 결과: `ops/dispatch/2026-11-17-stage5/*-result.md`
 - 상세 시나리오: `handoff/qa/STAGE5_SCENARIOS.md` (OpenCode 작성 완료, 16개 모두 NOT_RUN)
 - 필요한 이미지·레퍼런스: `handoff/requests/STAGE5_REFERENCE_REQUESTS.md` (Hermes 작성·교정 보고 완료)
-- C/T08 후보: 미니 PC `handoff/candidates/T08/c-t08-submission-candidate.zip` 다운로드 완료. 압축 해제·해시·내용·모델 검수 미실행.
+- C/T08 후보: 미니 PC `handoff/candidates/T08/c-t08-submission-candidate.zip` 다운로드 완료. 후부키는 제출 후보 ZIP과 내부 GLB의 해시 일치까지만 확인했다고 보고했다. 정식 반입·실제 접촉 검수는 남아 있다. 비교 대상별 해시 및 증거 경로는 개별 결과서로 받는다.
+- 후부키 W21/Stage 5/T08 보고 기록: `handoff/receipts/FUBUKI_W21_STAGE5_STATUS_2026-11-17.md`.
 
 자료 우선순위: C/T08 후보 ZIP과 리그·소켓·접촉 증빙은 해당 셰프 검수에 필요하다. 기존 Drive 링크 또는 보관 위치로 후보 자료를 확보하며, 새로 제작할 필요는 없다. Wave 15·17·18·19·20은 후속 맵의 시각 참고용이고 현재 DLC 런타임 통합 전체의 선행 조건이 아니다. Wave 16은 18차 교정본으로 대체된 보관본이다. 현재 파일 검색에서 발견하지 못했다는 뜻이며 자료 원본이 없다는 뜻은 아니다.
 
