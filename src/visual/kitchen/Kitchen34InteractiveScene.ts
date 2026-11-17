@@ -17,6 +17,12 @@ import { KitchenBellowsFx } from '../fx/KitchenBellowsFx';
 import { KitchenCampfireVisual, type CampfireVisualState } from '../fx/KitchenCampfireVisual';
 import { KitchenSmoreVisual, type SmoreVariant } from '../fx/KitchenSmoreVisual';
 import { KitchenWoodChopFx } from '../fx/KitchenWoodChopFx';
+import { RotatingIslandVisual } from '../levels/RotatingIslandVisual';
+import {
+  ISLAND_CENTER_XZ,
+  ISLAND_FIXED_STATIONS,
+  ISLAND_SLOT_SPECS
+} from '../levels/RotatingIslandCourse';
 import type { WoodCarryItem } from './KitchenWoodSupply';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import type {
@@ -612,6 +618,11 @@ export class Kitchen34InteractiveScene {
   private campfireCourseActive = false;
   private campfireVisual: KitchenCampfireVisual | null = null;
   private woodChopFx: KitchenWoodChopFx | null = null;
+  /** Rotating island course: Gemini island visual + fixed dock stations (course-only). */
+  private readonly islandCourseGroup = new THREE.Group();
+  private islandCourseActive = false;
+  private islandVisual: RotatingIslandVisual | null = null;
+  private readonly tmpRingPos = new THREE.Vector3();
   /** Carried wood per chef (two-chef mode keeps the inactive chef's wood on its own socket). */
   private readonly woodCarry = new Map<string, { obj: THREE.Object3D | null; kind: WoodCarryItem }>();
   private backpackObj: THREE.Group | null = null;
@@ -641,6 +652,7 @@ export class Kitchen34InteractiveScene {
     this.stationsGroup.name = 'Kitchen34Stations';
     this.dlcDisplayGroup.name = 'Kitchen34DlcAppliances';
     this.campfireCourseGroup.name = 'Kitchen34CampfireCourse';
+    this.islandCourseGroup.name = 'Kitchen34RotatingIslandCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -660,6 +672,7 @@ export class Kitchen34InteractiveScene {
       this.stationsGroup,
       this.dlcDisplayGroup,
       this.campfireCourseGroup,
+      this.islandCourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1144,6 +1157,7 @@ export class Kitchen34InteractiveScene {
     this.matchedDlcPropTypes = matchedDlcPropSet.size;
     // Station maps were cleared above; re-register the campfire course layout when it is active.
     if (this.campfireCourseActive) this.buildCampfireLayout();
+    if (this.islandCourseActive) this.buildIslandLayout();
   }
 
   public syncApplianceLoops(
@@ -1204,6 +1218,119 @@ export class Kitchen34InteractiveScene {
    * anchor). Without a hand socket (headless), a held bellows is hidden rather than left on the hook.
    * Activates the nozzle wind FX only when both `heldByChef` and `workActive` are true.
    */
+  /**
+   * Rotating-island course: hides the base perimeter + DLC appliances and shows the island
+   * (4 rotating stations on Gemini's anchors) plus the fixed dock stations.
+   */
+  public setRotatingIslandCourseActive(active: boolean): void {
+    if (active === this.islandCourseActive && (!active || this.islandVisual)) return;
+    this.islandCourseActive = active;
+    this.stationsGroup.visible = !active;
+    this.dlcDisplayGroup.visible = !active;
+    if (active) this.buildIslandLayout();
+    else this.teardownIslandLayout();
+  }
+
+  /** Reuses the base library equipment model for a station (procedural box when absent). */
+  private createCourseStationModel(equipmentKey: Kitchen34StationPlacement['equipmentKey']): THREE.Object3D {
+    if (this.library && isBaseEquipmentKey(equipmentKey)) {
+      try {
+        return this.library.createEquipment(equipmentKey);
+      } catch {
+        // procedural below
+      }
+    }
+    const box = new THREE.Mesh(
+      new THREE.BoxGeometry(0.7, 0.8, 0.7),
+      new THREE.MeshStandardMaterial({ color: '#8f6543', roughness: 0.65 })
+    );
+    box.userData.proceduralOwned = true;
+    box.position.y = 0.4;
+    return box;
+  }
+
+  private buildIslandLayout(): void {
+    this.teardownIslandLayout();
+    const visual = new RotatingIslandVisual();
+    visual.root.position.set(ISLAND_CENTER_XZ[0], 0, ISLAND_CENTER_XZ[1]);
+    this.islandCourseGroup.add(visual.root);
+    this.islandVisual = visual;
+    for (const spec of ISLAND_SLOT_SPECS) {
+      const anchor = visual.getStationAnchor(spec.slot);
+      // Equipment sits on the deck; the anchor itself (y 0.8) is the work surface.
+      const holder = new THREE.Group();
+      holder.name = `${spec.stationId}_model`;
+      holder.position.y = -anchor.position.y;
+      holder.add(this.createCourseStationModel(spec.equipmentKey));
+      if (spec.simKind === 'ingredient_crate') {
+        const badgeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.5 });
+        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), badgeMat);
+        badge.userData.proceduralOwned = true;
+        badge.position.set(0, 0.86, 0);
+        holder.add(badge);
+        this.crateBadgeMaterials.set(spec.stationId, badgeMat);
+      }
+      anchor.add(holder);
+      this.stationAnchors.set(spec.stationId, anchor);
+      this.stationObjects.set(spec.stationId, anchor);
+    }
+    for (const s of ISLAND_FIXED_STATIONS) {
+      const holder = new THREE.Group();
+      holder.name = s.stationId;
+      holder.position.set(s.position[0], s.position[1], s.position[2]);
+      holder.add(this.createCourseStationModel(s.equipmentKey));
+      if (s.simKind === 'ingredient_crate') {
+        const badgeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.5 });
+        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), badgeMat);
+        badge.userData.proceduralOwned = true;
+        badge.position.set(0, 0.86, 0);
+        holder.add(badge);
+        this.crateBadgeMaterials.set(s.stationId, badgeMat);
+      }
+      const anchor = new THREE.Group();
+      anchor.name = `fx_anchor_${s.stationId}`;
+      anchor.position.y = s.workPoint[1];
+      holder.add(anchor);
+      this.islandCourseGroup.add(holder);
+      this.stationAnchors.set(s.stationId, anchor);
+      this.stationObjects.set(s.stationId, holder);
+    }
+  }
+
+  private teardownIslandLayout(): void {
+    for (const spec of ISLAND_SLOT_SPECS) {
+      const anchor = this.stationAnchors.get(spec.stationId);
+      const model = anchor?.getObjectByName(`${spec.stationId}_model`);
+      if (model) {
+        this.disposeObject(model);
+        model.removeFromParent();
+      }
+      this.crateBadgeMaterials.delete(spec.stationId);
+      this.stationAnchors.delete(spec.stationId);
+      this.stationObjects.delete(spec.stationId);
+    }
+    for (const s of ISLAND_FIXED_STATIONS) {
+      this.crateBadgeMaterials.delete(s.stationId);
+      this.stationAnchors.delete(s.stationId);
+      this.stationObjects.delete(s.stationId);
+    }
+    if (this.islandVisual) {
+      this.islandVisual.dispose();
+      this.islandVisual = null;
+    }
+    while (this.islandCourseGroup.children.length > 0) {
+      const child = this.islandCourseGroup.children[0];
+      this.disposeObject(child);
+      this.islandCourseGroup.remove(child);
+    }
+  }
+
+  /** Smooth island angle (rotating stations follow via their anchors) and button press state. */
+  public setIslandAngle(angleRadians: number, buttonPressed: boolean): void {
+    this.islandVisual?.setAngle(angleRadians);
+    this.islandVisual?.setButtonPressed(buttonPressed);
+  }
+
   /** Shows/hides the campfire course stations. Called by the controller on every course change. */
   public setCampfireCourseActive(active: boolean): void {
     if (active === this.campfireCourseActive && (!active || this.campfireVisual)) return;
@@ -1765,7 +1892,9 @@ export class Kitchen34InteractiveScene {
 
     if (nearestStationId && this.stationObjects.has(nearestStationId)) {
       const stObj = this.stationObjects.get(nearestStationId)!;
-      this.selectionRing.position.set(stObj.position.x, 0.03, stObj.position.z);
+      // World position: island stations live under the rotating root.
+      stObj.getWorldPosition(this.tmpRingPos);
+      this.selectionRing.position.set(this.tmpRingPos.x, 0.03, this.tmpRingPos.z);
       this.selectionRing.visible = true;
     } else {
       this.selectionRing.visible = false;
@@ -1880,6 +2009,8 @@ export class Kitchen34InteractiveScene {
     // Campfire visual owns its own resources; the carried wood may sit on the chef socket.
     this.teardownCampfireLayout();
     this.campfireCourseActive = false;
+    this.teardownIslandLayout();
+    this.islandCourseActive = false;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();

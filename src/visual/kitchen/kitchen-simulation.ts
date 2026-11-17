@@ -695,6 +695,54 @@ export class KitchenSimulation {
     void actorId;
   }
 
+  /**
+   * Pours a finished batch from the held cooking container into the cooking container at a station
+   * (e.g. mixed batter → pan), starting that station's process on the poured food, so recipes like
+   * pan(mix(flour, egg)) can be produced. The source is emptied; nothing is duplicated.
+   */
+  public pourHeldBatchIntoStationContainer(
+    actorId: string,
+    stationId: string,
+    targetOperation?: Operation
+  ): void {
+    const heldId = this.actorHands.get(actorId) ?? null;
+    const src = heldId ? this.containers.get(heldId) : undefined;
+    if (!src || src.servingVessel) throw new DomainError('EXPECTED_HELD_COOKING_CONTAINER');
+    if (src.ruined) throw new DomainError('RUINED_CONTENT');
+    if (!src.completedFood) throw new DomainError('UNFINISHED_FOOD');
+    const targetId = this.stationSlots.get(stationId) ?? null;
+    const dst = targetId ? this.containers.get(targetId) : undefined;
+    if (!dst || dst.servingVessel) throw new DomainError('TARGET_NOT_COOKING_CONTAINER');
+    if (dst.ruined) throw new DomainError('RUINED_CONTENT');
+    if (dst.rawItems.length > 0 || dst.activeBatch) throw new DomainError('TARGET_NOT_EMPTY');
+    const stationKind = this.stationKinds.get(stationId);
+    const op = targetOperation ?? (stationKind ? SUPPORTED_OP_BY_STATION[stationKind]?.[0] : undefined);
+    if (!op) throw new DomainError('OPERATION_REQUIRED_FOR_CONTAINER');
+    if (!SUPPORTED_CONTAINER_BY_OP[op].includes(dst.kind)) throw new DomainError('WRONG_VESSEL');
+    const duration = this.resolvedProcessTicks[op];
+    const supportsOvercook = op !== 'mix' && op !== 'blend';
+    dst.rawItems = [src.completedFood];
+    dst.completedFood = null;
+    dst.activeBatch = {
+      batchId: `batch_${dst.containerId}_${dst.revision + 1}`,
+      operation: op,
+      heatState: {
+        workTicks: 0,
+        completeAtTicks: duration,
+        warningAfterTicks: supportsOvercook ? Math.round(duration * this.warningFactor) : null,
+        ruinedAtTicks: supportsOvercook ? Math.round(duration * this.ruinFactor) : null,
+        phase: 'processing'
+      }
+    };
+    dst.revision += 1;
+    src.rawItems = [];
+    src.completedFood = null;
+    src.activeBatch = null;
+    src.cleanState = 'CLEAN_EMPTY';
+    src.revision += 1;
+    this.emitEvent('ProcessStarted', actorId, dst.containerId, { stationId, operation: op });
+  }
+
   public trashHeldContents(actorId: string): void {
     const heldId = this.actorHands.get(actorId) ?? null;
     if (!heldId) throw new DomainError('EMPTY_HAND');

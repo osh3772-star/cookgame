@@ -1,0 +1,6 @@
+- 상태: 구현 완료 / 검증 대기 (단일 회전섬 개발 코스 연결이며 전체 Surf 3-3 완성 아님)
+- 소유 수정 파일: `src/visual/kitchen/Kitchen34PlayController.ts`, `src/visual/kitchen/Kitchen34InteractiveScene.ts`, `src/visual/kitchen/FubukiVerificationPanel.ts`, `src/visual/kitchen/kitchen-simulation.ts`, `src/visual/levels/RotatingIslandCourse.ts`
+- 코스·조리 연결: 프리셋 `course_dlc_rotating_pancakes`('회전섬 팬케이크 · 개발 코스', `base.pancake.plain`/`chocolate`, `flour`/`egg`/`chocolate` 상자) 및 `interactAt`의 `pourHeldBatchIntoStationContainer` 단계(믹서→팬→접시→배식) 구현
+- 회전·라이더·고정 API: 버튼 Space(`IslandRotationState` 반바퀴 1.6초·자동 복귀 10초 개발값, 회전/대기 중 중복 입력 거부), 각도별 `activeStationWorkCoords`·근접·`getCourseObstacles()` 갱신, `isRotatingIslandCourseActive()`/`isCoursePositionWalkable()`/`consumeIslandRiderPoses()` 제공, 고정 발판 셰프 비이동
+- 코스 보완·패널·정리: `RotatingIslandCourse` 다리 보행 연속성 및 복귀 반회전 각도 연속 helper(`resolveIslandAngleRadians`) 보완, 섬·발판 상자 배지·패널 회전섬 안내 추가, 코스 전환·`dispose()` 정리(`Story16PlayableApp.ts` 미수정)
+- 미실행 항목: 타입체크, 빌드, 린트, 테스트, 브라우저/렌더 QA 미실행 (후부키 검증 대상)

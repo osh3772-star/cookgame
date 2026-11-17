@@ -351,6 +351,21 @@ export class FubukiVerificationPanel {
             } · 공급대 Space→손질대 C→모닥불 Space (M-DLC-02 미측정 개발값)`
           ]
         : []),
+      ...(snap.rotatingIsland
+        ? [
+            `<b>회전섬 (개발값·미실측):</b> ${
+              snap.rotatingIsland.phase === 'turning'
+                ? '회전 중'
+                : snap.rotatingIsland.phase === 'waiting_return'
+                  ? '복귀 대기'
+                  : '대기'
+            } · ${Math.round((snap.rotatingIsland.angleRadians * 180) / Math.PI)}° (${
+              snap.rotatingIsland.halfTurns
+            }반회전) · 버튼 Space 회전(반바퀴 ${snap.rotatingIsland.turnSecondsDev}초/복귀 ${
+              snap.rotatingIsland.returnDelaySecondsDev ?? '수동'
+            }초) · 믹서→팬(Space 붓기)→접시→배식`
+          ]
+        : []),
       `<b>용기 GLB:</b> ${
         snap.dlcVessels.availability
           ? `루트 ${snap.dlcVessels.availability.matchedVesselCount}/${snap.dlcVessels.availability.expectedVesselCount}`

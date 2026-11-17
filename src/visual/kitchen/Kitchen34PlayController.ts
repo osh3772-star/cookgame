@@ -53,6 +53,21 @@ import {
 import { KitchenWoodSupply, type WoodSupplySnapshot } from './KitchenWoodSupply';
 import { KitchenBackpackSupply, type BackpackSupplySnapshot } from './KitchenBackpackSupply';
 import type { SmoreVariant } from '../fx/KitchenSmoreVisual';
+import { IslandRotationState, type IslandRotationSnapshot } from '../levels/IslandRotationState';
+import { IslandRiderTransport, type IslandRiderPose } from '../levels/IslandRiderTransport';
+import {
+  ISLAND_BUTTON_REACH,
+  ISLAND_BUTTON_XZ,
+  ISLAND_RETURN_DELAY_SECONDS_DEV,
+  ISLAND_TURN_SECONDS_DEV,
+  isIslandCourseWalkable,
+  isOnIsland,
+  islandCourseColliders,
+  islandCourseStationsAt,
+  islandPlatformPose,
+  islandStationPlacementsAt,
+  resolveIslandAngleRadians
+} from '../levels/RotatingIslandCourse';
 import type { StaticBoxXZ } from '../movement/MovementController';
 import {
   BELLOWS_HOOK_STATION_ID,
@@ -81,7 +96,8 @@ export type Kitchen34CoursePresetId =
   | 'course_dlc_grill_skewer'
   | 'course_dlc_carnival_hotdog_drink'
   | 'course_dlc_summer_float'
-  | 'course_dlc_campfire_smores';
+  | 'course_dlc_campfire_smores'
+  | 'course_dlc_rotating_pancakes';
 
 export interface Kitchen34CoursePreset {
   readonly id: Kitchen34CoursePresetId;
@@ -94,6 +110,8 @@ export interface Kitchen34CoursePreset {
   >;
   /** Adds the course-only campfire, wood supply and chopping block (Ch. 10.8, 14.4). */
   readonly campfireCourse?: boolean;
+  /** Development course: rotating circular island + fixed south dock and yellow button. */
+  readonly rotatingIslandCourse?: boolean;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -238,8 +256,25 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     recipeIds: ['campfire.smores.chocolate', 'campfire.smores.banana'],
     crateIngredients: ['graham_cracker', 'marshmallow', 'chocolate', 'banana', 'graham_cracker', 'marshmallow'],
     campfireCourse: true
+  },
+  course_dlc_rotating_pancakes: {
+    id: 'course_dlc_rotating_pancakes',
+    labelKo: '회전섬 팬케이크 · 개발 코스',
+    recipeIds: ['base.pancake.plain', 'base.pancake.chocolate'],
+    crateIngredients: ['flour', 'egg', 'chocolate', 'flour', 'egg', 'chocolate'],
+    rotatingIslandCourse: true
   }
 };
+
+export interface Kitchen34RotatingIslandSnapshot {
+  readonly active: boolean;
+  readonly angleRadians: number;
+  readonly phase: IslandRotationSnapshot['phase'];
+  readonly halfTurns: number;
+  readonly progress: number;
+  readonly turnSecondsDev: number;
+  readonly returnDelaySecondsDev: number | null;
+}
 
 export function isDlcCoursePreset(courseId: Kitchen34CoursePresetId): boolean {
   return KITCHEN34_COURSE_PRESETS[courseId].recipeIds.some((id) => DLC_CANDIDATE_ID_SET.has(id));
@@ -279,6 +314,8 @@ export interface Kitchen34PlaySnapshot {
   readonly activeChefId: string;
   /** Campfire course ingredient backpack (wearer, ingredient, stock). */
   readonly backpack: BackpackSupplySnapshot | null;
+  /** Present only in the rotating island development course. */
+  readonly rotatingIsland: Kitchen34RotatingIslandSnapshot | null;
 }
 
 export interface Kitchen34GrillHeatSnapshot {
@@ -301,9 +338,6 @@ export interface Kitchen34GrillHeatSnapshot {
 
 const STATION_MAP = new Map<string, Kitchen34StationPlacement>(
   [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS].map((s) => [s.stationId, s])
-);
-const STATION_WORK_COORDS: Readonly<Record<string, Vec3Tuple>> = Object.fromEntries(
-  [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS].map((s) => [s.stationId, s.workPoint])
 );
 /** Backpack (Ch. 14.7): worn by the second chef; development stock, retail values unmeasured (M-DLC-05). */
 const BACKPACK_WEARER_ID = 'chef_2';
@@ -435,6 +469,11 @@ export class Kitchen34PlayController {
   private campfireFuel: CampfireFuelModel | null = null;
   private campfireCmdCounter = 0;
   private campfireVisualDtSec = 0;
+  private readonly activeStationMap = new Map<string, Kitchen34StationPlacement>();
+  private readonly activeStationWorkCoords: Record<string, Vec3Tuple> = {};
+  private islandRotation: IslandRotationState | null = null;
+  private readonly islandRiders = new IslandRiderTransport();
+  private pendingRiderPoses: readonly IslandRiderPose[] = [];
   private bellowsHolderActorId: string | null = null;
   /** Latest continuous work-key state (C/F held). Never stands in for tool ownership or target checks. */
   private bellowsWorkHeld = false;
@@ -591,10 +630,31 @@ export class Kitchen34PlayController {
     this.campfireVisualDtSec = 0;
     this.sceneView.setCampfireCourseActive(preset.campfireCourse === true);
 
+    this.islandRiders.clear();
+    this.pendingRiderPoses = [];
+    this.islandRotation = preset.rotatingIslandCourse
+      ? new IslandRotationState(ISLAND_TURN_SECONDS_DEV, ISLAND_RETURN_DELAY_SECONDS_DEV)
+      : null;
+    this.sceneView.setRotatingIslandCourseActive(preset.rotatingIslandCourse === true);
+    if (this.islandRotation) {
+      this.sceneView.setIslandAngle(0, false);
+    }
+
+    this.activeStationMap.clear();
+    for (const key of Object.keys(this.activeStationWorkCoords)) {
+      delete this.activeStationWorkCoords[key];
+    }
+
+    const activeStations = preset.rotatingIslandCourse
+      ? islandCourseStationsAt(0)
+      : preset.campfireCourse
+        ? [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
+        : KITCHEN34_ALL_INTERACTIVE_STATIONS;
+
     let crateIdx = 0;
-    for (const st of preset.campfireCourse
-      ? [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
-      : KITCHEN34_ALL_INTERACTIVE_STATIONS) {
+    for (const st of activeStations) {
+      this.activeStationMap.set(st.stationId, st);
+      this.activeStationWorkCoords[st.stationId] = st.workPoint;
       let crateIng = st.defaultCrateIngredientId;
       if (st.simKind === 'ingredient_crate') {
         crateIng = preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -610,7 +670,9 @@ export class Kitchen34PlayController {
       }
     }
 
-    this.bellows.applyToSimulation(this.simulation, GRILL_STATION_ID);
+    if (this.activeStationMap.has(GRILL_STATION_ID)) {
+      this.bellows.applyToSimulation(this.simulation, GRILL_STATION_ID);
+    }
     // Unlit campfire starts at rate 0: roasting waits for fuel (progress preserved, not reset).
     this.campfireFuel?.applyToSimulation(this.simulation, CAMPFIRE_STATION_ID, CAMPFIRE_BASE_HEAT_RATE);
 
@@ -623,7 +685,7 @@ export class Kitchen34PlayController {
     this.bridge = new KitchenVisualBridge({
       simulation: this.simulation,
       fxSystem: this.fxSystem,
-      stationWorldPositions: STATION_WORK_COORDS
+      stationWorldPositions: this.activeStationWorkCoords
     });
     this.presentationFx = new KitchenPresentationFx({
       anchor: (entityId, stationId) => this.sceneView.getAnchorObject(entityId, stationId),
@@ -634,15 +696,17 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = isDlcCoursePreset(courseId)
-      ? `코스 전환: ${preset.labelKo} (${preset.recipeIds.length}종 · DLC 후보 · 시간·용량 미실측 개발값)`
-      : `코스 전환: ${preset.labelKo} (${preset.recipeIds.length}종)`;
+    this.lastActionMessage = preset.rotatingIslandCourse
+      ? `코스 전환: ${preset.labelKo} (반 바퀴 ${ISLAND_TURN_SECONDS_DEV}초 · 자동 복귀 ${ISLAND_RETURN_DELAY_SECONDS_DEV ?? '끔'}초 · 원작 미실측)`
+      : isDlcCoursePreset(courseId)
+        ? `코스 전환: ${preset.labelKo} (${preset.recipeIds.length}종 · DLC 후보 · 시간·용량 미실측 개발값)`
+        : `코스 전환: ${preset.labelKo} (${preset.recipeIds.length}종)`;
     this.syncVisualsNow(0, 0, 0, undefined);
   }
 
   /** Base22 + DLC31 (53 ids). Dispenser outputs are machine modifiers, not crate ingredients. */
   public setCrateIngredient(crateStationId: string, ingredientId: string): void {
-    const placement = STATION_MAP.get(crateStationId);
+    const placement = this.activeStationMap.get(crateStationId) ?? STATION_MAP.get(crateStationId);
     if (!placement || placement.simKind !== 'ingredient_crate') {
       throw new Error(`Invalid crate stationId: ${crateStationId}`);
     }
@@ -668,30 +732,35 @@ export class Kitchen34PlayController {
   ): Kitchen34StationPlacement | null {
     const fwdX = Math.sin(yawRad);
     const fwdZ = Math.cos(yawRad);
-    // Several DLC targets may share one pocket (grill + bellows hook): the best-faced one wins.
-    let pocketBest: Kitchen34StationPlacement | null = null;
-    let pocketBestDot = DLC_APPROACH_MIN_FACING_DOT;
-    for (const s of KITCHEN34_ALL_INTERACTIVE_STATIONS) {
-      if (!s.approachXZ) continue;
-      if (Math.hypot(chefX - s.approachXZ[0], chefZ - s.approachXZ[1]) > DLC_APPROACH_RADIUS) continue;
-      const dx = s.position[0] - chefX;
-      const dz = s.position[2] - chefZ;
-      const dist = Math.hypot(dx, dz);
-      if (dist > maxDist || dist < 1e-4) continue;
-      const dot = (dx * fwdX + dz * fwdZ) / dist;
-      if (dot >= pocketBestDot) {
-        pocketBestDot = dot;
-        pocketBest = s;
+
+    if (!this.islandRotation) {
+      // Several DLC targets may share one pocket (grill + bellows hook): the best-faced one wins.
+      let pocketBest: Kitchen34StationPlacement | null = null;
+      let pocketBestDot = DLC_APPROACH_MIN_FACING_DOT;
+      for (const s of KITCHEN34_ALL_INTERACTIVE_STATIONS) {
+        if (!s.approachXZ) continue;
+        if (Math.hypot(chefX - s.approachXZ[0], chefZ - s.approachXZ[1]) > DLC_APPROACH_RADIUS) continue;
+        const dx = s.position[0] - chefX;
+        const dz = s.position[2] - chefZ;
+        const dist = Math.hypot(dx, dz);
+        if (dist > maxDist || dist < 1e-4) continue;
+        const dot = (dx * fwdX + dz * fwdZ) / dist;
+        if (dot >= pocketBestDot) {
+          pocketBestDot = dot;
+          pocketBest = s;
+        }
       }
+      if (pocketBest) return pocketBest;
     }
-    if (pocketBest) return pocketBest;
 
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.campfireFuel
-      ? [...KITCHEN34_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
-      : KITCHEN34_INTERACTIVE_STATIONS;
+    const candidates = this.islandRotation
+      ? islandCourseStationsAt(resolveIslandAngleRadians(this.islandRotation.getSnapshot()))
+      : this.campfireFuel
+        ? [...KITCHEN34_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
+        : KITCHEN34_INTERACTIVE_STATIONS;
     for (const s of candidates) {
       const dx = s.position[0] - chefX;
       const dz = s.position[2] - chefZ;
@@ -708,6 +777,30 @@ export class Kitchen34PlayController {
     return best;
   }
 
+  private isButtonTargetWinning(
+    chefX: number,
+    chefZ: number,
+    yawRad: number,
+    nearestStation: Kitchen34StationPlacement | null
+  ): boolean {
+    if (!this.islandRotation) return false;
+    const bdx = ISLAND_BUTTON_XZ[0] - chefX;
+    const bdz = ISLAND_BUTTON_XZ[1] - chefZ;
+    const bDist = Math.hypot(bdx, bdz);
+    if (bDist > ISLAND_BUTTON_REACH) return false;
+    if (!nearestStation) return true;
+    const fwdX = Math.sin(yawRad);
+    const fwdZ = Math.cos(yawRad);
+    const bDot = bDist > 1e-4 ? (bdx * fwdX + bdz * fwdZ) / bDist : 1;
+    const bScore = bDist + (1 - bDot) * 0.14;
+    const sdx = nearestStation.position[0] - chefX;
+    const sdz = nearestStation.position[2] - chefZ;
+    const sDist = Math.hypot(sdx, sdz);
+    const sDot = sDist > 1e-4 ? (sdx * fwdX + sdz * fwdZ) / sDist : 1;
+    const sScore = sDist + (1 - sDot) * 0.14;
+    return bScore <= sScore;
+  }
+
   public interactAt(
     chefX: number,
     chefZ: number,
@@ -716,6 +809,20 @@ export class Kitchen34PlayController {
     const fromBackpack = this.tryBackpackTake(chefX, chefZ, yawRad);
     if (fromBackpack) return fromBackpack;
     const target = this.findNearestStation(chefX, chefZ, yawRad);
+    if (this.isButtonTargetWinning(chefX, chefZ, yawRad, target) && this.islandRotation) {
+      const accepted = this.islandRotation.requestTurn();
+      const snap = this.islandRotation.getSnapshot();
+      this.sceneView.setIslandAngle(resolveIslandAngleRadians(snap), snap.phase !== 'idle');
+      if (!accepted) {
+        this.lastActionMessage =
+          snap.phase === 'turning'
+            ? '회전섬이 회전 중입니다 (중복 입력 거부).'
+            : '회전섬 복귀 대기 중입니다 (중복 입력 거부).';
+        return { ok: false, action: 'island_turn_rejected', message: this.lastActionMessage };
+      }
+      this.lastActionMessage = `회전섬 180° 회전 시작 (반 바퀴 ${ISLAND_TURN_SECONDS_DEV}초 · 자동 복귀 ${ISLAND_RETURN_DELAY_SECONDS_DEV ?? '끔'}초 · 개발값)`;
+      return { ok: true, action: 'island_turn_started', message: this.lastActionMessage };
+    }
     if (!target) {
       this.lastActionMessage = '주변에 상호작용할 작업대가 없습니다.';
       return { ok: false, action: 'none', message: this.lastActionMessage };
@@ -887,6 +994,20 @@ export class Kitchen34PlayController {
         );
         this.lastActionMessage = `${stationCont.kind} -> 손에 든 접시에 담기 완료`;
         return { ok: true, action: 'scoop_to_held_plate', message: this.lastActionMessage };
+      }
+
+      // 4C. Pour held finished batch into stationary cooking container (e.g. mixed batter -> pan)
+      if (
+        heldCont &&
+        !heldCont.servingVessel &&
+        heldCont.completedFood &&
+        stationCont &&
+        !stationCont.servingVessel
+      ) {
+        const op = resolveOperationForStationAndContainer(target, stationCont.kind);
+        this.simulation.pourHeldBatchIntoStationContainer(this.actorId, target.stationId, op);
+        this.lastActionMessage = `${heldCont.kind} -> ${stationCont.kind} 반죽 붓기 완료 (${op ?? '조리'} 시작)`;
+        return { ok: true, action: 'pour_to_container', message: this.lastActionMessage };
       }
 
       // 5. Insert held ingredient into station container
@@ -1136,7 +1257,7 @@ export class Kitchen34PlayController {
         burningStations.add(cont.ownerId);
       }
       if (!cont.ruined && cont.activeBatch) {
-        const placement = STATION_MAP.get(cont.ownerId);
+        const placement = this.activeStationMap.get(cont.ownerId) ?? STATION_MAP.get(cont.ownerId);
         const appKind = placement ? STATION_COOKING_APPLIANCE[placement.simKind] : undefined;
         if (appKind) {
           activeAppliances.set(cont.ownerId, appKind);
@@ -1155,14 +1276,25 @@ export class Kitchen34PlayController {
   ): readonly DispatchedVisualBridgeAction[] {
     const dtSec = ticks * 0.25;
     if (ticks > 0) {
-      this.advanceHeatSources(dtSec, chefX, chefZ, yawRad);
+      this.advanceIslandRotation(dtSec);
+      const effectivePose = this.chefPoses.get(this.actorId);
+      const nextX = effectivePose ? effectivePose.x : chefX;
+      const nextZ = effectivePose ? effectivePose.z : chefZ;
+      const nextYaw = effectivePose ? effectivePose.yaw : yawRad;
+      this.advanceHeatSources(dtSec, nextX, nextZ, nextYaw);
       this.simulation.tick(ticks);
     }
     this.presentationFx.consume(this.simulation);
     this.presentationFx.update(dtSec);
     this.syncApplianceFxNow(dtSec);
     const actions = this.bridge.consumeAndDispatchEvents();
-    this.syncVisualsNow(chefX, chefZ, yawRad, carrySocket);
+    const activePose = this.chefPoses.get(this.actorId);
+    this.syncVisualsNow(
+      activePose ? activePose.x : chefX,
+      activePose ? activePose.z : chefZ,
+      activePose ? activePose.yaw : yawRad,
+      carrySocket
+    );
     return actions;
   }
 
@@ -1173,8 +1305,18 @@ export class Kitchen34PlayController {
     yawRad: number,
     carrySocket?: THREE.Object3D
   ): readonly DispatchedVisualBridgeAction[] {
+    let effX = chefX;
+    let effZ = chefZ;
+    let effYaw = yawRad;
     if (dtSec > 0) {
-      this.advanceHeatSources(dtSec, chefX, chefZ, yawRad);
+      this.advanceIslandRotation(dtSec);
+      const activePose = this.chefPoses.get(this.actorId);
+      if (this.islandRotation && activePose) {
+        effX = activePose.x;
+        effZ = activePose.z;
+        effYaw = activePose.yaw;
+      }
+      this.advanceHeatSources(dtSec, effX, effZ, effYaw);
       this.tickAccumulatorSec += dtSec;
       const wholeTicks = Math.floor(this.tickAccumulatorSec / 0.25);
       if (wholeTicks > 0) {
@@ -1186,8 +1328,47 @@ export class Kitchen34PlayController {
       this.syncApplianceFxNow(dtSec);
     }
     const actions = this.bridge.consumeAndDispatchEvents();
-    this.syncVisualsNow(chefX, chefZ, yawRad, carrySocket);
+    this.syncVisualsNow(effX, effZ, effYaw, carrySocket);
     return actions;
+  }
+
+  private syncIslandStationState(angleRadians: number, buttonPressed: boolean): void {
+    this.sceneView.setIslandAngle(angleRadians, buttonPressed);
+    for (const st of islandStationPlacementsAt(angleRadians)) {
+      this.activeStationMap.set(st.stationId, st);
+      this.activeStationWorkCoords[st.stationId] = st.workPoint;
+    }
+  }
+
+  private advanceIslandRotation(dtSec: number): void {
+    if (!this.islandRotation || dtSec <= 0) {
+      return;
+    }
+    const prevSnap = this.islandRotation.getSnapshot();
+    const prevAngle = resolveIslandAngleRadians(prevSnap);
+    const prevPlatform = islandPlatformPose(prevAngle);
+
+    this.islandRiders.clear();
+    for (const [actorId, pose] of this.chefPoses.entries()) {
+      if (isOnIsland(pose.x, pose.z, 0.25)) {
+        this.islandRiders.setRider(actorId, pose, prevPlatform);
+      }
+    }
+
+    this.islandRotation.update(dtSec);
+    const nextSnap = this.islandRotation.getSnapshot();
+    const nextAngle = resolveIslandAngleRadians(nextSnap);
+    this.syncIslandStationState(nextAngle, nextSnap.phase !== 'idle');
+
+    if (Math.abs(nextAngle - prevAngle) > 1e-7) {
+      const transformed = this.islandRiders.getWorldPoses(islandPlatformPose(nextAngle));
+      this.pendingRiderPoses = transformed;
+      for (const pose of transformed) {
+        this.chefPoses.set(pose.actorId, { x: pose.x, z: pose.z, yaw: pose.yaw });
+      }
+    } else {
+      this.pendingRiderPoses = [];
+    }
   }
 
   /**
@@ -1217,7 +1398,9 @@ export class Kitchen34PlayController {
       // Ended while the key is still down (e.g. target lost): do not resume on this same press.
       this.bellowsLatchedSessionId = this.bellowsHeldSessionId;
     }
-    this.bellows.applyToSimulation(this.simulation, GRILL_STATION_ID);
+    if (this.activeStationMap.has(GRILL_STATION_ID)) {
+      this.bellows.applyToSimulation(this.simulation, GRILL_STATION_ID);
+    }
     // Campfire: burn fuel with this frame's dt, then lit → base rate, empty/unlit → 0 (progress kept).
     if (this.campfireFuel) {
       this.campfireFuel.advance(dtSec);
@@ -1226,9 +1409,46 @@ export class Kitchen34PlayController {
     }
   }
 
-  /** Extra movement colliders for the active course (campfire stations), on top of KITCHEN34_BOUNDS. */
+  /** Extra movement colliders for the active course (campfire or rotating island stations). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.islandRotation) {
+      const angle = resolveIslandAngleRadians(this.islandRotation.getSnapshot());
+      return islandCourseColliders(angle);
+    }
     return this.campfireFuel ? KITCHEN34_CAMPFIRE_COLLIDERS : [];
+  }
+
+  public isRotatingIslandCourseActive(): boolean {
+    return this.islandRotation !== null;
+  }
+
+  public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (!this.islandRotation) {
+      return true;
+    }
+    return isIslandCourseWalkable(x, z);
+  }
+
+  public consumeIslandRiderPoses(): readonly IslandRiderPose[] {
+    const poses = this.pendingRiderPoses;
+    this.pendingRiderPoses = [];
+    return poses;
+  }
+
+  public getRotatingIslandSnapshot(): Kitchen34RotatingIslandSnapshot | null {
+    if (!this.islandRotation) {
+      return null;
+    }
+    const snap = this.islandRotation.getSnapshot();
+    return {
+      active: true,
+      angleRadians: resolveIslandAngleRadians(snap),
+      phase: snap.phase,
+      halfTurns: snap.halfTurns,
+      progress: snap.progress,
+      turnSecondsDev: ISLAND_TURN_SECONDS_DEV,
+      returnDelaySecondsDev: ISLAND_RETURN_DELAY_SECONDS_DEV
+    };
   }
 
   public getCampfireSnapshot(): Kitchen34CampfireSnapshot | null {
@@ -1525,7 +1745,8 @@ export class Kitchen34PlayController {
       dlcVessels: this.sceneView.getDlcVesselMountSummary(),
       campfire: this.getCampfireSnapshot(),
       activeChefId: this.activeActorId,
-      backpack: this.backpack?.getSnapshot() ?? null
+      backpack: this.backpack?.getSnapshot() ?? null,
+      rotatingIsland: this.getRotatingIslandSnapshot()
     };
   }
 
@@ -1534,6 +1755,10 @@ export class Kitchen34PlayController {
     for (const supply of this.woodSupplies.values()) supply.reset();
     this.campfireFuel = null;
     this.backpack = null;
+    this.islandRotation = null;
+    this.islandRiders.clear();
+    this.pendingRiderPoses = [];
+    this.activeStationMap.clear();
     this.bellowsHolderActorId = null;
     this.latchBellowsInput();
     this.presentationFx?.dispose();
