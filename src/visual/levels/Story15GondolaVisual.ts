@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 import {
+  STORY15_GONDOLA_GLB_URL,
+  loadStory15GondolaAsset,
+  type LoadedStory15GondolaAsset,
+} from './Story15GondolaAsset';
+import {
   STORY15_BRAZIER_XZ,
   STORY15_MAIN_DECK_BOUNDS,
   STORY15_PREP_BENCH_MOTION_DEV,
@@ -9,11 +14,21 @@ import {
 
 export type Story15DeckZone = 'main' | 'prep' | 'serving';
 
+export type Story15GlbLoadStatus = 'loading' | 'loaded' | 'failed' | 'disposed';
+
+export interface Story15GondolaVisualOptions {
+  /** Overrides GLB URL; pass `null` to skip fetching and keep the procedural fallback immediately. */
+  readonly glbUrl?: string | null;
+  readonly onGlbStatusChange?: (status: Story15GlbLoadStatus) => void;
+}
+
 /**
  * Stylized aerial wood gondola visual for Story 1-5 ("곤돌라 파스타").
- * Separates fixed `mainDeckGroup`, sliding `servingDeckGroup`, and sliding `prepBenchGroup`
- * with timber floors (`y = 0`), perimeter rope railings, low sky clouds, and subtle hull accents
- * (no overhead balloon canopy obstructing the top-down view). Disposes only self-owned resources.
+ * Separates fixed `mainDeckGroup`, sliding `servingDeckGroup`, and sliding `prepBenchGroup` with
+ * isolated procedural deck/rail/track/carrier subgroups. Asynchronously loads `S15_MainDeck`,
+ * `S15_ServingDeck`, and `S15_PrepBench` from `/assets/astra/story15-gondola-v1.glb`, atomically
+ * replaces only fallback deck/rail/carrier geometry once all three roots succeed, keeps sky/clouds,
+ * center brazier, and equipment/station anchors visible, and disposes only self-owned resources.
  */
 export class Story15GondolaVisual {
   readonly root: THREE.Group;
@@ -21,35 +36,73 @@ export class Story15GondolaVisual {
   readonly servingDeckGroup: THREE.Group;
   readonly prepBenchGroup: THREE.Group;
 
+  private readonly fallbackMainGroup: THREE.Group;
+  private readonly fallbackServingGroup: THREE.Group;
+  private readonly fallbackPrepGroup: THREE.Group;
   private readonly anchors = new Map<string, THREE.Object3D>();
   private readonly ownedGeometries: THREE.BufferGeometry[] = [];
   private readonly ownedMaterials: THREE.Material[] = [];
+  private glbAsset: LoadedStory15GondolaAsset | null = null;
+  private glbStatus: Story15GlbLoadStatus;
+  private glbError: string | null = null;
+  private onGlbStatusChange?: (status: Story15GlbLoadStatus) => void;
   private disposed = false;
 
   constructor(
     initialPrepZ = STORY15_PREP_BENCH_MOTION_DEV.from,
-    initialServingZ = STORY15_SERVING_DECK_MOTION_DEV.from
+    initialServingZ = STORY15_SERVING_DECK_MOTION_DEV.from,
+    options: Story15GondolaVisualOptions = {}
   ) {
     this.root = new THREE.Group();
     this.root.name = 'Story15GondolaVisual';
 
     this.mainDeckGroup = new THREE.Group();
     this.mainDeckGroup.name = 'Story15MainDeck';
+    this.fallbackMainGroup = new THREE.Group();
+    this.fallbackMainGroup.name = 'Story15FallbackMainDeck';
+    this.mainDeckGroup.add(this.fallbackMainGroup);
 
     this.servingDeckGroup = new THREE.Group();
     this.servingDeckGroup.name = 'Story15ServingDeck';
     this.servingDeckGroup.position.set(0, 0, initialServingZ);
+    this.fallbackServingGroup = new THREE.Group();
+    this.fallbackServingGroup.name = 'Story15FallbackServingDeck';
+    this.servingDeckGroup.add(this.fallbackServingGroup);
 
     this.prepBenchGroup = new THREE.Group();
     this.prepBenchGroup.name = 'Story15PrepBench';
     this.prepBenchGroup.position.set(0, 0, initialPrepZ);
+    this.fallbackPrepGroup = new THREE.Group();
+    this.fallbackPrepGroup.name = 'Story15FallbackPrepBench';
+    this.prepBenchGroup.add(this.fallbackPrepGroup);
 
     this.buildSkyAndClouds();
     this.buildMainDeck();
+    this.buildMainDeckBrazier();
     this.buildServingDeck();
     this.buildPrepBenchCarrier();
 
     this.root.add(this.mainDeckGroup, this.servingDeckGroup, this.prepBenchGroup);
+
+    this.onGlbStatusChange = options.onGlbStatusChange;
+    if (options.glbUrl === null) {
+      this.glbStatus = 'failed';
+    } else {
+      this.glbStatus = 'loading';
+      void this.loadCandidateGlb(options.glbUrl ?? STORY15_GONDOLA_GLB_URL);
+    }
+  }
+
+  getGlbLoadStatus(): Story15GlbLoadStatus {
+    return this.glbStatus;
+  }
+
+  getGlbLoadError(): string | null {
+    return this.glbError;
+  }
+
+  isCandidateLoaded(): boolean {
+    return this.glbStatus === 'loaded';
   }
 
   registerAnchor(
@@ -95,11 +148,23 @@ export class Story15GondolaVisual {
     }
   }
 
+  /**
+   * Detaches `root` and disposes only self-owned procedural geometry/materials and any loaded
+   * Story 1-5 gondola GLB asset; externally owned equipment library clones remain untouched.
+   */
   dispose(): void {
     if (this.disposed) {
       return;
     }
     this.disposed = true;
+    this.glbStatus = 'disposed';
+    this.onGlbStatusChange = undefined;
+
+    if (this.glbAsset) {
+      this.glbAsset.dispose();
+      this.glbAsset = null;
+    }
+
     this.root.removeFromParent();
     this.anchors.clear();
 
@@ -111,6 +176,45 @@ export class Story15GondolaVisual {
     }
     this.ownedMaterials.length = 0;
     this.ownedGeometries.length = 0;
+  }
+
+  private async loadCandidateGlb(url: string): Promise<void> {
+    try {
+      const asset = await loadStory15GondolaAsset(url);
+      if (this.disposed) {
+        // Late completion after disposal must never attach into the torn-down scene graph.
+        asset.dispose();
+        return;
+      }
+      if (this.glbAsset) {
+        this.glbAsset.dispose();
+      }
+      this.glbAsset = asset;
+      this.mainDeckGroup.add(asset.mainDeck);
+      this.servingDeckGroup.add(asset.servingDeck);
+      this.prepBenchGroup.add(asset.prepBench);
+
+      this.fallbackMainGroup.visible = false;
+      this.fallbackServingGroup.visible = false;
+      this.fallbackPrepGroup.visible = false;
+
+      this.glbStatus = 'loaded';
+      this.glbError = null;
+      this.onGlbStatusChange?.('loaded');
+    } catch (err) {
+      if (this.disposed) {
+        return;
+      }
+      this.fallbackMainGroup.visible = true;
+      this.fallbackServingGroup.visible = true;
+      this.fallbackPrepGroup.visible = true;
+      this.glbStatus = 'failed';
+      this.glbError = err instanceof Error ? err.message : String(err);
+      if (typeof console !== 'undefined' && typeof console.warn === 'function') {
+        console.warn(`[Story15GondolaVisual] GLB load failed, using fallback: ${this.glbError}`);
+      }
+      this.onGlbStatusChange?.('failed');
+    }
   }
 
   private trackGeo<T extends THREE.BufferGeometry>(geometry: T): T {
@@ -263,28 +367,28 @@ export class Story15GondolaVisual {
 
   private buildMainDeck(): void {
     const b = STORY15_MAIN_DECK_BOUNDS;
-    this.buildGondolaBasket(this.mainDeckGroup, b.minX, b.maxX, b.minZ, b.maxZ, {
+    this.buildGondolaBasket(this.fallbackMainGroup, b.minX, b.maxX, b.minZ, b.maxZ, {
       eastOpen: true,
     });
 
-    // Subtle inlaid floor tracks beneath the vertically sliding prep bench.
+    // Subtle inlaid floor tracks beneath the vertically sliding prep bench (replaced by GLB main deck).
     const trackMat = this.makeMaterial(0x5c3a1e, 0.75, 0.15);
     const trackGeo = this.trackGeo(new THREE.BoxGeometry(0.08, 0.008, 5.65));
-    this.mainDeckGroup.add(
+    this.fallbackMainGroup.add(
       this.makeMesh(trackGeo, trackMat, [-3.35, 0.004, 0]),
       this.makeMesh(trackGeo, trackMat, [-1.93, 0.004, 0])
     );
 
-    // Underside decorative windmill rotor at south hull edge (below y = 0 horizon).
+    // Underside decorative windmill rotor at south hull edge (replaced when GLB S15_MainDeck loads).
     const hubMat = this.makeMaterial(0x6f482b, 0.85);
     const bladeMat = this.makeMaterial(0xb91c1c, 0.72);
     const hubGeo = this.trackGeo(new THREE.CylinderGeometry(0.18, 0.18, 0.22, 10).rotateX(Math.PI / 2));
     const bladeGeo = this.trackGeo(new THREE.BoxGeometry(0.18, 0.82, 0.03));
     const hubPos: readonly [number, number, number] = [-1.4, -0.35, b.maxZ + 0.12];
-    this.mainDeckGroup.add(this.makeMesh(hubGeo, hubMat, hubPos));
+    this.fallbackMainGroup.add(this.makeMesh(hubGeo, hubMat, hubPos));
     for (let i = 0; i < 4; i += 1) {
       const a = (i * Math.PI) / 2 + Math.PI / 4;
-      this.mainDeckGroup.add(
+      this.fallbackMainGroup.add(
         this.makeMesh(
           bladeGeo,
           bladeMat,
@@ -293,8 +397,10 @@ export class Story15GondolaVisual {
         )
       );
     }
+  }
 
-    // Center fixed non-hazard twin torch pedestal left of the center pass counters.
+  private buildMainDeckBrazier(): void {
+    // Kept directly on mainDeckGroup so it stays visible even after GLB deck replacement.
     const standMat = this.makeMaterial(0x475569, 0.6, 0.35);
     const torchWoodMat = this.makeMaterial(0x5c3a1e, 0.85);
     const flameMat = this.makeMaterial(0xf59e0b, 0.35, 0.05, 0xf97316, 1.4);
@@ -315,7 +421,7 @@ export class Story15GondolaVisual {
   private buildServingDeck(): void {
     const s = STORY15_SERVING_DECK_BOUNDS;
     this.buildGondolaBasket(
-      this.servingDeckGroup,
+      this.fallbackServingGroup,
       s.minX,
       s.maxX,
       -s.halfDepthZ,
@@ -323,13 +429,13 @@ export class Story15GondolaVisual {
       { westOpen: true }
     );
 
-    // Red-and-white life ring hung below the south rim of the serving gondola.
+    // Red-and-white life ring hung below the south rim (replaced when GLB S15_ServingDeck loads).
     const ringWhiteMat = this.makeMaterial(0xf8fafc, 0.6);
     const bagMat = this.makeMaterial(0x9a6b3e, 0.88);
     const ringGeo = this.trackGeo(new THREE.TorusGeometry(0.16, 0.045, 8, 16));
     const bagGeo = this.trackGeo(new THREE.SphereGeometry(0.14, 10, 8));
     const sx = (s.minX + s.maxX) * 0.5;
-    this.servingDeckGroup.add(
+    this.fallbackServingGroup.add(
       this.makeMesh(ringGeo, ringWhiteMat, [sx, -0.2, s.halfDepthZ + 0.08]),
       this.makeMesh(bagGeo, bagMat, [s.minX + 0.25, -0.25, s.halfDepthZ + 0.06]),
       this.makeMesh(bagGeo, bagMat, [s.maxX - 0.25, -0.25, s.halfDepthZ + 0.06])
@@ -337,13 +443,14 @@ export class Story15GondolaVisual {
   }
 
   private buildPrepBenchCarrier(): void {
+    // Procedural carrier beneath prep bench equipment (replaced cleanly when GLB S15_PrepBench loads).
     const carrierMat = this.makeMaterial(0x475569, 0.55, 0.45);
     const trimMat = this.makeMaterial(0xd97706, 0.45, 0.35);
 
     const railGeo = this.trackGeo(new THREE.BoxGeometry(2.26, 0.06, 0.56));
     const bumperGeo = this.trackGeo(new THREE.BoxGeometry(0.12, 0.08, 0.58));
 
-    this.prepBenchGroup.add(
+    this.fallbackPrepGroup.add(
       this.makeMesh(railGeo, carrierMat, [-2.64, 0.03, 0]),
       this.makeMesh(bumperGeo, trimMat, [-3.74, 0.04, 0]),
       this.makeMesh(bumperGeo, trimMat, [-1.54, 0.04, 0])
