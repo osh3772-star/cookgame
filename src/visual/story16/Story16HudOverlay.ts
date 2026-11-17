@@ -18,6 +18,8 @@ export interface Story16HudCallbacks {
   readonly onToggleTouchPad: () => void;
   readonly onToggleQualityTier: () => void;
   readonly onRunAutoVerify: () => void;
+  /** Local single-play pause (P). Optional so older hosts keep working. */
+  readonly onTogglePause?: () => void;
 }
 
 const INGREDIENT_BADGE: Readonly<
@@ -204,7 +206,10 @@ export class Story16HudOverlay {
     btnQuality.id = 'btn-story16-toggle-quality';
     const btnVerify = this.makeBtn('자체 검증 실행', () => this.cb.onRunAutoVerify(), '#0f766e');
     btnVerify.id = 'btn-story16-auto-verify';
+    const btnPause = this.makeBtn('일시정지 (P)', () => this.cb.onTogglePause?.(), '#7c2d12');
+    btnPause.id = 'btn-story16-pause';
     actionGrid.append(
+      btnPause,
       btnSalads,
       btnSushiCoexist,
       btnInteract,
@@ -223,7 +228,7 @@ export class Story16HudOverlay {
     this.controlPanelEl.appendChild(this.statusLineEl);
 
     const keyHint = document.createElement('div');
-    keyHint.textContent = '조작: WASD/방향키 이동 · Space 집기/담기/배식 · C 썰기 · V 셰프 교대 · 1~4 단계전환';
+    keyHint.textContent = '조작: WASD/방향키 이동 · Space 집기/담기/배식 · C 썰기 · V 셰프 교대 · P 일시정지 · 1~4 단계전환';
     keyHint.style.cssText = 'color:#94a3b8;font-size:10.5px;';
     this.controlPanelEl.appendChild(keyHint);
 

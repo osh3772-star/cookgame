@@ -6,7 +6,9 @@ export type DiscreteInputCommand =
   | 'cancel_action'
   | 'toggle_dev_panel'
   /** V: switch the active chef (two-chef kitchen). */
-  | 'switch_chef';
+  | 'switch_chef'
+  /** P: local single-play pause / resume. */
+  | 'toggle_pause';
 
 /**
  * PC Keyboard input handler with automatic state flush on `blur` and `visibilitychange`
@@ -65,6 +67,10 @@ export class KeyboardInput {
         break;
       case 'KeyV':
         this.commandQueue.push('switch_chef');
+        break;
+      case 'KeyP':
+        // Text fields never reach here (INPUT/SELECT/TEXTAREA return early above).
+        this.commandQueue.push('toggle_pause');
         break;
       case 'KeyX':
       case 'Escape':

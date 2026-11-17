@@ -12,6 +12,9 @@ import { KitchenDlcVesselLibrary } from '../fx/KitchenDlcVesselLibrary';
 import { KitchenChefRoster } from '../kitchen/KitchenChefRoster';
 import { ChefSelectionMarker } from '../fx/ChefSelectionMarker';
 import { Story16RoundEndOverlay } from './Story16RoundEndOverlay';
+import { Story16PauseOverlay } from './Story16PauseOverlay';
+
+export const CAMPAIGN_SELECT_URL = '/fixtures/web/campaign/';
 import { CampaignProgressStore } from '../campaign/CampaignProgressStore';
 
 /** Campaign progress level id for this map (round results only; completion rules unmeasured). */
@@ -236,6 +239,22 @@ export class Story16PlayableApp {
   private roundEndOverlay: Story16RoundEndOverlay | null = null;
   private campaignStore: CampaignProgressStore | null = null;
   private handledRoundEndSeq = 0;
+  /**
+   * Local single-play pause, independent of the engine's READY/PLAYING/ENDED phase. While paused
+   * nothing simulates (no clock/engine/kitchen tick, no chef mixer, no FX); the scene still renders.
+   */
+  private paused = false;
+  private pauseOverlay: Story16PauseOverlay | null = null;
+  /** Frames after resume that run with dt 0 so no wall-clock gap is applied. */
+  private resumeGuardFrames = 0;
+
+  private readonly onWindowBlurPause = (): void => {
+    this.pauseGame('창 포커스를 잃어 일시정지했습니다.');
+  };
+
+  private readonly onVisibilityPause = (): void => {
+    if (document.hidden) this.pauseGame('탭이 숨겨져 일시정지했습니다.');
+  };
   private chefRoster: KitchenChefRoster | null = null;
   private chefBundle: {
     readonly chefAnimations: ConstructorParameters<typeof ChefVisual>[3];
@@ -256,7 +275,7 @@ export class Story16PlayableApp {
   private disposed = false;
 
   private readonly onWindowKeyDown = (e: KeyboardEvent): void => {
-    if (e.repeat) return;
+    if (e.repeat || this.paused) return;
     if (e.code === 'Enter') {
       if (this.engine.getPhase() === 'READY') {
         e.preventDefault();
@@ -373,12 +392,24 @@ export class Story16PlayableApp {
         const next: QualityTier = this.qualityManager.getTier() === 'high' ? 'low' : 'high';
         this.setQualityTier(next);
       },
+      onTogglePause: () => this.togglePause(),
       onRunAutoVerify: () => {
         const report = this.runHeadlessSelfVerification();
         this.syncHudNow();
         console.info('[Story16 SelfVerify]', report);
       }
     });
+
+    // Local pause screen (Story and kitchen34) + focus/visibility auto-pause (no auto-resume).
+    this.pauseOverlay = new Story16PauseOverlay(document.body, {
+      onResume: () => this.resumeGame(),
+      onRetry: () => this.retryFromPause(),
+      onCampaignSelect: () => {
+        window.location.href = CAMPAIGN_SELECT_URL;
+      }
+    });
+    window.addEventListener('blur', this.onWindowBlurPause);
+    document.addEventListener('visibilitychange', this.onVisibilityPause);
 
     // Round flow: result screen (retry / course menu) and campaign progress (best score, plays).
     this.roundEndOverlay = new Story16RoundEndOverlay(document.body, {
@@ -941,6 +972,53 @@ export class Story16PlayableApp {
     this.rebuildStoryMovement();
     this.syncHudNow();
     return next;
+  }
+
+  public isPaused(): boolean {
+    return this.paused;
+  }
+
+  public togglePause(): void {
+    if (this.paused) this.resumeGame();
+    else this.pauseGame('일시정지했습니다.');
+  }
+
+  /**
+   * Freezes local play in either mode. Ignored while the Story result screen is up (no stacked
+   * screens). Held keys/stick are flushed so nothing replays on resume; both chefs stay drawn.
+   */
+  public pauseGame(reason: string): void {
+    if (this.disposed || !this.ready || this.paused) return;
+    if (!this.kitchen34ModeActive && this.roundEndOverlay?.isVisible()) return;
+    this.paused = true;
+    this.keyboard?.clearAllInput();
+    this.touchPad?.resetStick();
+    this.chefTransform.speedUnitsPerSec = 0;
+    this.chefTransform.isMoving = false;
+    this.pauseOverlay?.show(reason);
+  }
+
+  /** Resume with flushed input and a zero-dt first frame; the round state is untouched. */
+  public resumeGame(): void {
+    if (!this.paused) return;
+    this.paused = false;
+    this.pauseOverlay?.hide();
+    this.keyboard?.clearAllInput();
+    this.touchPad?.resetStick();
+    this.resumeGuardFrames = 1;
+  }
+
+  /** Pause → retry through the current mode's existing reset path. */
+  private retryFromPause(): void {
+    this.resumeGame();
+    if (this.kitchen34ModeActive && this.kitchen34Controller) {
+      this.kitchen34Controller.selectCoursePreset(this.kitchen34Controller.getActiveCourseId());
+      this.prepareKitchenChefs();
+      this.applyKitchen34Movement();
+      this.syncHudNow();
+      return;
+    }
+    this.retryStoryRound();
   }
 
   /**
@@ -1590,7 +1668,25 @@ export class Story16PlayableApp {
   private tickFrame(rawDtSec: number): void {
     if (this.disposed || !this.ready) return;
     this.qualityManager.recordFrameMs(rawDtSec * 1000);
-    const scaledDt = this.clock.tickLive(rawDtSec);
+
+    if (this.paused) {
+      // Frozen simulation: discard gameplay commands (P still resumes), keep rendering only.
+      const pausedCmds = [
+        ...(this.keyboard ? this.keyboard.drainCommands() : []),
+        ...(this.touchPad ? this.touchPad.drainCommands() : [])
+      ];
+      if (pausedCmds.includes('toggle_pause')) this.resumeGame();
+      this.cameraRig.update();
+      this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+      return;
+    }
+    // The first frame after resume carries no time, so the pause gap never reaches the clock.
+    let frameDt = rawDtSec;
+    if (this.resumeGuardFrames > 0) {
+      this.resumeGuardFrames -= 1;
+      frameDt = 0;
+    }
+    const scaledDt = this.clock.tickLive(frameDt);
 
     const drainedCmds = [
       ...(this.keyboard ? this.keyboard.drainCommands() : []),
@@ -1607,6 +1703,15 @@ export class Story16PlayableApp {
       } else if (cmd === 'switch_chef') {
         this.switchActiveChef();
       }
+    }
+    // P during play (the result screen ignores it via pauseGame's guard).
+    if (drainedCmds.includes('toggle_pause')) {
+      this.pauseGame('P로 일시정지했습니다.');
+    }
+    if (this.paused) {
+      this.cameraRig.update();
+      this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+      return;
     }
 
     const layoutStage = this.engine.getStage();
@@ -1845,6 +1950,10 @@ export class Story16PlayableApp {
     if (this.disposed) return;
     this.disposed = true;
     window.removeEventListener('keydown', this.onWindowKeyDown);
+    window.removeEventListener('blur', this.onWindowBlurPause);
+    document.removeEventListener('visibilitychange', this.onVisibilityPause);
+    this.pauseOverlay?.dispose();
+    this.pauseOverlay = null;
     window.removeEventListener('oc2:story16:command', this.onExternalCommand);
     this.viewportLayout?.dispose();
     this.keyboard?.dispose();
