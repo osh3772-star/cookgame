@@ -1,16 +1,16 @@
-import type { DiscreteInputCommand } from './KeyboardInput';
-
-/**
- * Tablet / Touch overlay with left virtual thumbstick and right action buttons (Card T26, B10.3).
- * Automatically docks into the dedicated bottom 26% safe region in portrait mode (`V02`)
- * and flushes active pointer state on `blur` / `pointercancel` (`V11`).
- */
+// 태블릿/터치 오버레이. 왼쪽 가상 썸스틱 + 오른쪽 액션 버튼 (Card T26, B10.3).
+// 포트레이트 모드에서 전용 하단 26% 안전 영역(`V02`)에 자동 도킹, `blur`/`pointercancel` 시 활성 포인터 상태 플러시 (`V11`).
+//
+// 본 모듈 소유자: Hermes/OMH. 앱/Keyboard/Gamepad/다른 HUD는 다른 담당 소유.
+// 소유 파일: src/visual/input/TouchPadOverlay.ts, 결과서 ops/dispatch/2026-11-17-stage16/hermes-touch-controls-result.md
 export class TouchPadOverlay {
   public readonly rootEl: HTMLDivElement;
 
   private readonly stickZone: HTMLDivElement;
   private readonly stickKnob: HTMLDivElement;
   private readonly targetBtn: HTMLButtonElement;
+  private readonly btnDash: HTMLButtonElement;
+  private readonly btnSwitchChef: HTMLButtonElement;
 
   private activePointerId: number | null = null;
   private stickOriginX = 0;
@@ -23,7 +23,13 @@ export class TouchPadOverlay {
   private disposed = false;
 
   private readonly onWindowBlur = (): void => {
-    this.resetStick();
+    this.clearAllInput();
+  };
+
+  private readonly onVisibilityChange = (): void => {
+    if (document.hidden) {
+      this.clearAllInput();
+    }
   };
 
   constructor(container: HTMLElement) {
@@ -64,7 +70,7 @@ export class TouchPadOverlay {
     btnGrid.style.cssText = `
       display: grid;
       grid-template-columns: repeat(2, auto);
-      gap: 8px;
+      gap: 5px;
       pointer-events: auto;
     `;
 
@@ -73,14 +79,14 @@ export class TouchPadOverlay {
       btn.type = 'button';
       btn.textContent = label;
       btn.style.cssText = `
-        min-width: 84px;
-        height: 46px;
-        padding: 0 12px;
+        min-width: 80px;
+        height: 36px;
+        padding: 0 10px;
         border-radius: 12px;
         border: 1px solid rgba(255,255,255,0.28);
         background: ${accentHex};
         color: #fff;
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 700;
         cursor: pointer;
         touch-action: manipulation;
@@ -99,15 +105,21 @@ export class TouchPadOverlay {
     const btnCancel = makeActionBtn('동작 취소', 'cancel_action', 'rgba(185, 28, 28, 0.82)');
     this.targetBtn = makeActionBtn('목표: 조리대', 'toggle_throw_target', 'rgba(51, 65, 85, 0.86)');
     this.targetBtn.style.gridColumn = 'span 2';
-    this.targetBtn.style.height = '36px';
-    this.targetBtn.style.fontSize = '12px';
+    this.targetBtn.style.height = '30px';
+    this.targetBtn.style.fontSize = '11px';
 
-    btnGrid.append(btnPickup, btnChop, btnThrow, btnCancel, this.targetBtn);
+    // New buttons
+    this.btnDash = makeActionBtn('대시', 'dash', 'rgba(120, 120, 120, 0.86)');
+    this.btnSwitchChef = makeActionBtn('셰프 전환', 'switch_chef', 'rgba(255, 165, 0, 0.86)');
+
+    // Order: pickup, chop, throw, cancel, target (span 2), dash, switch_chef
+    btnGrid.append(btnPickup, btnChop, btnThrow, btnCancel, this.targetBtn, this.btnDash, this.btnSwitchChef);
     this.rootEl.append(this.stickZone, btnGrid);
     container.appendChild(this.rootEl);
 
     this.bindStickEvents();
     window.addEventListener('blur', this.onWindowBlur);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
     this.refreshVisibility();
   }
 
@@ -139,6 +151,12 @@ export class TouchPadOverlay {
     return this.commandQueue.splice(0, this.commandQueue.length);
   }
 
+  /** 비우기+스틱 리셋. 일반 pointerup에는 쓰지 않음 (resetStick만 사용). blur / visibilitychange(hidden) / dispose에서 사용. */
+  public clearAllInput(): void {
+    this.commandQueue = [];
+    this.resetStick();
+  }
+
   public resetStick(): void {
     this.activePointerId = null;
     this.moveX = 0;
@@ -149,8 +167,9 @@ export class TouchPadOverlay {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.resetStick();
+    this.clearAllInput();
     window.removeEventListener('blur', this.onWindowBlur);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.rootEl.remove();
   }
 
