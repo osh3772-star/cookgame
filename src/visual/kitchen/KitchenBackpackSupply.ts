@@ -12,18 +12,15 @@ export class KitchenBackpackSupply {
   private stock: number | null;
   private initialOwnerActorId: string;
   private initialStock: number | null;
-  private infinite: boolean;
 
   constructor(ownerActorId: string, ingredientId: string, capacity?: number | null) {
     this.ownerActorId = ownerActorId;
     this.ingredientId = ingredientId;
     this.initialOwnerActorId = ownerActorId;
-    this.infinite = false;
 
     if (capacity === undefined || capacity === null) {
       this.capacity = null;
       this.stock = null;
-      this.infinite = true;
       this.initialStock = null;
       return;
     }
