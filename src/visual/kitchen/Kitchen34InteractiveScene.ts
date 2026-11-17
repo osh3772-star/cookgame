@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import type {
   CookingAppliance,
   DlcPropId,
-  DlcStationId
+  DlcStationId,
+  IngredientLook as ContractIngredientLook
 } from '../../../contracts/kitchen-contract';
+import dlcApplianceManifestJson from '../../../build/submissions/kitchen-dlc/1/manifest.json';
 import type { Vec3Tuple } from '../contracts-bridge';
 import type { StaticBoxXZ } from '../movement/MovementController';
 import type {
@@ -12,13 +14,23 @@ import type {
 } from '../fx/Kitchen34AssetLibrary';
 import { KitchenApplianceFx } from '../fx/KitchenApplianceFx';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
+import type {
+  DlcIngredientId,
+  KitchenDlcIngredientLibrary
+} from '../fx/KitchenDlcIngredientLibrary';
 import { BASE34_REQUIRED_CONTAINER_ROOT_IDS } from './KitchenFullCatalogSandbox';
 import type {
   KitchenVisualEntityDescriptor,
   KitchenVisualSceneSnapshot
 } from './KitchenVisualBridge';
 import type { ContainerKind, StationKind } from './kitchen-simulation';
-import { BASE_22_INGREDIENTS } from './kitchen-catalog-data';
+import {
+  BASE_22_INGREDIENTS,
+  DLC_31_INGREDIENTS,
+  SAUCE_MODIFIERS,
+  SODA_MODIFIERS,
+  type DispenserModifierId
+} from './kitchen-catalog-data';
 
 export const DLC_REQUIRED_STATION_IDS: readonly DlcStationId[] = [
   'trash_bin',
@@ -56,7 +68,8 @@ type EquipmentKey =
   | 'steamer'
   | 'serving'
   | 'return'
-  | 'sink';
+  | 'sink'
+  | 'dlc_appliance';
 
 export interface Kitchen34StationPlacement {
   readonly stationId: string;
@@ -68,6 +81,13 @@ export interface Kitchen34StationPlacement {
   readonly rotationY?: number;
   readonly initialContainer?: { readonly containerId: string; readonly kind: ContainerKind };
   readonly defaultCrateIngredientId?: string;
+  /** DLC appliance asset id in `kitchen-dlc-v1` (W-Stage 5 interactive stations only). */
+  readonly dlcAssetId?: DlcStationId;
+  /**
+   * Corner/wall-pocket stand point for DLC stations. They are selected only from inside this
+   * radius while facing the station, so base-station targeting keeps its original scoring.
+   */
+  readonly approachXZ?: readonly [number, number];
 }
 
 export interface Kitchen34MountSummary {
@@ -79,9 +99,106 @@ export interface Kitchen34MountSummary {
   readonly dlcLibraryAttached?: boolean;
   readonly matchedDlcStationTypes?: number;
   readonly matchedDlcPropTypes?: number;
+  /** Present only once a DLC ingredient library is attached (keeps the W-Stage 3/4 summary shape). */
+  readonly dlcIngredientLibraryAttached?: boolean;
+  readonly dlcIngredientIdsExpected?: number;
+  readonly dlcIngredientRootsExpected?: number;
+  readonly dlcIngredientRootsLoaded?: number;
+  readonly dlcIngredientRootsFallback?: number;
+}
+
+/** Counts measured by probing the attached DLC ingredient library against its manifest. */
+export interface DlcIngredientMountSummary {
+  readonly attached: boolean;
+  readonly idsExpected: number;
+  readonly rootsExpected: number;
+  readonly rootsLoaded: number;
+  readonly rootsFallback: number;
+  readonly idsFullyLoaded: number;
+  readonly fallbackRootNames: readonly string[];
+  /** DLC ingredient entities currently drawn procedurally because their GLB root was unavailable. */
+  readonly liveProceduralDlcEntities: number;
+}
+
+/** Outlet/anchor binding for the four W-Stage 5 DLC appliance stations. */
+export interface DlcInteractiveAnchorSummary {
+  readonly stationsPlaced: number;
+  readonly glbAnchorsBound: number;
+  readonly fallbackAnchors: number;
+  readonly fallbackAnchorNames: readonly string[];
 }
 
 const BASE_22_ID_SET = new Set(BASE_22_INGREDIENTS.map((i) => i.id));
+const DLC_31_ID_SET = new Set(DLC_31_INGREDIENTS.map((i) => i.id));
+const INGREDIENT_LOOKS: readonly ContractIngredientLook[] = [
+  'whole',
+  'prepared',
+  'cooking',
+  'warning',
+  'ruined'
+];
+
+const DLC_APPLIANCE_LOCAL_WORK_POINTS = (() => {
+  const equipment = (dlcApplianceManifestJson as unknown as {
+    readonly equipment: Readonly<Record<string, { readonly workPoint?: readonly number[] }>>;
+  }).equipment;
+  const out: Partial<Record<DlcStationId, Vec3Tuple>> = {};
+  for (const id of ['blender', 'grill', 'sauce_dispenser', 'drink_dispenser'] as const) {
+    const wp = equipment[id]?.workPoint;
+    out[id] = wp && wp.length === 3 ? [wp[0], wp[1], wp[2]] : [0, 0.8, 0];
+  }
+  return out as Readonly<Record<'blender' | 'grill' | 'sauce_dispenser' | 'drink_dispenser', Vec3Tuple>>;
+})();
+
+function rootLocalToWorld(position: Vec3Tuple, rotationY: number, local: Vec3Tuple): Vec3Tuple {
+  const s = Math.sin(rotationY);
+  const c = Math.cos(rotationY);
+  return [
+    Number((position[0] + local[0] * c + local[2] * s).toFixed(4)),
+    Number((position[1] + local[1]).toFixed(4)),
+    Number((position[2] - local[0] * s + local[2] * c).toFixed(4))
+  ];
+}
+
+function dlcPlacement(
+  stationId: string,
+  labelKo: string,
+  id: 'blender' | 'grill' | 'sauce_dispenser' | 'drink_dispenser',
+  position: Vec3Tuple,
+  rotationY: number,
+  approachXZ: readonly [number, number],
+  initialContainer?: Kitchen34StationPlacement['initialContainer']
+): Kitchen34StationPlacement {
+  return {
+    stationId,
+    labelKo,
+    simKind: id,
+    equipmentKey: 'dlc_appliance',
+    position,
+    rotationY,
+    workPoint: rootLocalToWorld(position, rotationY, DLC_APPLIANCE_LOCAL_WORK_POINTS[id]),
+    dlcAssetId: id,
+    approachXZ,
+    ...(initialContainer ? { initialContainer } : {})
+  };
+}
+
+/**
+ * W-Stage 5: four interactive DLC appliances. Corners face the room diagonal; each has a reachable
+ * stand point in the corridor pocket formed by the neighbouring base stations' colliders.
+ */
+export const KITCHEN34_DLC_INTERACTIVE_STATIONS: readonly Kitchen34StationPlacement[] = [
+  dlcPlacement('k34_dlc_sauce', '소스 기계 (케첩·머스터드 · C 선택)', 'sauce_dispenser',
+    [-3.4, 0, -3.0], Math.PI / 4, [-2.6, -2.2]),
+  dlcPlacement('k34_dlc_grill', '바비큐 그릴 (꼬치 굽기)', 'grill',
+    [3.4, 0, -3.0], -Math.PI / 4, [2.55, -2.2], { containerId: 'grill_rack_1', kind: 'grill_rack' }),
+  dlcPlacement('k34_dlc_blender', '블렌더 (스무디·플로트)', 'blender',
+    [-2.55, 0, 2.9], Math.PI, [-2.55, 2.1], { containerId: 'blender_pitcher_1', kind: 'blender_pitcher' }),
+  dlcPlacement('k34_dlc_drink', '음료 기계 (탄산 5색 · C 선택)', 'drink_dispenser',
+    [3.35, 0, 3.15], (-3 * Math.PI) / 4, [2.6, 2.1], { containerId: 'cup_1', kind: 'cup' })
+];
+export const DLC_APPROACH_RADIUS = 0.45;
+export const DLC_APPROACH_MIN_FACING_DOT = 0.6;
 const UNIQUE_STATION_TYPES: readonly EquipmentKey[] = [
   'crate',
   'counter',
@@ -310,11 +427,27 @@ export const KITCHEN34_COLLIDERS: readonly StaticBoxXZ[] = KITCHEN34_INTERACTIVE
   maxZ: s.position[2] + 0.45
 }));
 
+/** Base 21 stations followed by the 4 DLC appliance stations (sim + interaction order). */
+export const KITCHEN34_ALL_INTERACTIVE_STATIONS: readonly Kitchen34StationPlacement[] = [
+  ...KITCHEN34_INTERACTIVE_STATIONS,
+  ...KITCHEN34_DLC_INTERACTIVE_STATIONS
+];
+
+export const KITCHEN34_DLC_COLLIDERS: readonly StaticBoxXZ[] = KITCHEN34_DLC_INTERACTIVE_STATIONS.map(
+  (s) => ({
+    id: s.stationId,
+    minX: s.position[0] - 0.45,
+    maxX: s.position[0] + 0.45,
+    minZ: s.position[2] - 0.45,
+    maxZ: s.position[2] + 0.45
+  })
+);
+
 export const KITCHEN34_BOUNDS = {
   boundsMinXZ: [-3.9, -3.5] as readonly [number, number],
   boundsMaxXZ: [3.9, 3.5] as readonly [number, number],
   initialSpawnXZ: [0.0, 0.0] as readonly [number, number],
-  obstacles: KITCHEN34_COLLIDERS
+  obstacles: [...KITCHEN34_COLLIDERS, ...KITCHEN34_DLC_COLLIDERS] as readonly StaticBoxXZ[]
 };
 
 /**
@@ -334,11 +467,25 @@ export class Kitchen34InteractiveScene {
   private readonly crateBadgeMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private library: Kitchen34AssetLibrary | null = null;
   private dlcLibrary: KitchenDlcAssetLibrary | null = null;
+  private dlcIngredientLibrary: KitchenDlcIngredientLibrary | null = null;
+  private dlcIngredientProbe: Omit<DlcIngredientMountSummary, 'liveProceduralDlcEntities'> | null = null;
   private mountedStationTypes = 0;
   private matchedVesselTypes = 0;
   private matchedDlcStationTypes = 0;
   private matchedDlcPropTypes = 0;
-  private entityMeshes = new Map<string, { sig: string; obj: THREE.Object3D }>();
+  private readonly dispenserOutlets = new Map<string, Map<DispenserModifierId, THREE.Object3D>>();
+  private dockedPitcher: THREE.Object3D | null = null;
+  private dlcAnchorSummary: DlcInteractiveAnchorSummary = {
+    stationsPlaced: 0,
+    glbAnchorsBound: 0,
+    fallbackAnchors: 0,
+    fallbackAnchorNames: []
+  };
+  private liveProceduralDlcEntities = 0;
+  private entityMeshes = new Map<
+    string,
+    { sig: string; obj: THREE.Object3D; proceduralDlcIngredient: boolean }
+  >();
   private readonly tmpVec = new THREE.Vector3();
   private readonly tmpOffsetVec = new THREE.Vector3();
   private readonly tmpQuat = new THREE.Quaternion();
@@ -405,6 +552,79 @@ export class Kitchen34InteractiveScene {
     return this.getMountSummary();
   }
 
+  /**
+   * Shares (does not own) the DLC31 ingredient GLB library. Entities are rebuilt so loose DLC
+   * ingredients switch between GLB clones and procedural fallbacks; the caller disposes the library
+   * only after this scene has been disposed.
+   */
+  public attachDlcIngredientLibrary(
+    ingredientLibrary: KitchenDlcIngredientLibrary | null
+  ): Kitchen34MountSummary {
+    this.clearDynamicEntities();
+    this.dlcIngredientLibrary = ingredientLibrary;
+    this.dlcIngredientProbe = ingredientLibrary ? this.probeDlcIngredientLibrary(ingredientLibrary) : null;
+    return this.getMountSummary();
+  }
+
+  public hasDlcIngredientLibrary(): boolean {
+    return this.dlcIngredientLibrary !== null;
+  }
+
+  public getDlcIngredientMountSummary(): DlcIngredientMountSummary {
+    const probe = this.dlcIngredientProbe;
+    const idsExpected = DLC_31_INGREDIENTS.length;
+    return {
+      attached: probe !== null,
+      idsExpected: probe?.idsExpected ?? idsExpected,
+      rootsExpected: probe?.rootsExpected ?? idsExpected * INGREDIENT_LOOKS.length,
+      rootsLoaded: probe?.rootsLoaded ?? 0,
+      rootsFallback: probe?.rootsFallback ?? idsExpected * INGREDIENT_LOOKS.length,
+      idsFullyLoaded: probe?.idsFullyLoaded ?? 0,
+      fallbackRootNames: probe?.fallbackRootNames ?? [],
+      liveProceduralDlcEntities: this.liveProceduralDlcEntities
+    };
+  }
+
+  public getDlcInteractiveAnchorSummary(): DlcInteractiveAnchorSummary {
+    return { ...this.dlcAnchorSummary, fallbackAnchorNames: [...this.dlcAnchorSummary.fallbackAnchorNames] };
+  }
+
+  /** Clones every manifest root once; clones share library geometry and are simply discarded. */
+  private probeDlcIngredientLibrary(
+    ingredientLibrary: KitchenDlcIngredientLibrary
+  ): Omit<DlcIngredientMountSummary, 'liveProceduralDlcEntities'> {
+    const manifest = ingredientLibrary.manifest as Readonly<
+      Record<string, Readonly<Record<ContractIngredientLook, string>>>
+    >;
+    const ids = Object.keys(manifest);
+    const fallbackRootNames: string[] = [];
+    let rootsLoaded = 0;
+    let idsFullyLoaded = 0;
+    for (const id of ids) {
+      let complete = true;
+      for (const look of INGREDIENT_LOOKS) {
+        try {
+          ingredientLibrary.createIngredient(id as DlcIngredientId, look);
+          rootsLoaded += 1;
+        } catch {
+          complete = false;
+          fallbackRootNames.push(manifest[id]?.[look] ?? `${id}_${look}`);
+        }
+      }
+      if (complete) idsFullyLoaded += 1;
+    }
+    const rootsExpected = ids.length * INGREDIENT_LOOKS.length;
+    return {
+      attached: true,
+      idsExpected: ids.length,
+      rootsExpected,
+      rootsLoaded,
+      rootsFallback: rootsExpected - rootsLoaded,
+      idsFullyLoaded,
+      fallbackRootNames
+    };
+  }
+
   public getDlcMountSummary(): {
     readonly dlcLibraryAttached: boolean;
     readonly matchedDlcStationTypes: number;
@@ -427,15 +647,26 @@ export class Kitchen34InteractiveScene {
       totalStationsPlaced: KITCHEN34_INTERACTIVE_STATIONS.length,
       proceduralFallbackCount: this.library ? Math.max(0, totalReq - matchedTotal) : totalReq
     };
-    if (this.dlcLibrary !== null) {
+    const withDlc: Kitchen34MountSummary =
+      this.dlcLibrary !== null
+        ? {
+            ...baseSummary,
+            dlcLibraryAttached: true,
+            matchedDlcStationTypes: this.matchedDlcStationTypes,
+            matchedDlcPropTypes: this.matchedDlcPropTypes
+          }
+        : baseSummary;
+    if (this.dlcIngredientProbe) {
       return {
-        ...baseSummary,
-        dlcLibraryAttached: true,
-        matchedDlcStationTypes: this.matchedDlcStationTypes,
-        matchedDlcPropTypes: this.matchedDlcPropTypes
+        ...withDlc,
+        dlcIngredientLibraryAttached: true,
+        dlcIngredientIdsExpected: this.dlcIngredientProbe.idsExpected,
+        dlcIngredientRootsExpected: this.dlcIngredientProbe.rootsExpected,
+        dlcIngredientRootsLoaded: this.dlcIngredientProbe.rootsLoaded,
+        dlcIngredientRootsFallback: this.dlcIngredientProbe.rootsFallback
       };
     }
-    return baseSummary;
+    return withDlc;
   }
 
   private rebuildStations(): void {
@@ -451,6 +682,8 @@ export class Kitchen34InteractiveScene {
     this.stationAnchors.clear();
     this.stationObjects.clear();
     this.crateBadgeMaterials.clear();
+    this.dispenserOutlets.clear();
+    this.dockedPitcher = null;
 
     const matchedStationSet = new Set<string>();
     const matchedVesselSet = new Set<string>();
@@ -546,37 +779,95 @@ export class Kitchen34InteractiveScene {
       this.stationsGroup.add(container);
     }
 
-    if (this.dlcLibrary) {
-      const dlcPlacements: ReadonlyArray<{ id: DlcStationId; pos: Vec3Tuple; rotY: number }> = [
-        { id: 'blender', pos: [-2.55, 0, 2.9], rotY: Math.PI },
-        { id: 'grill', pos: [3.4, 0, -3.0], rotY: -Math.PI / 2 },
-        { id: 'sauce_dispenser', pos: [-3.4, 0, -3.0], rotY: Math.PI / 2 },
-        { id: 'drink_dispenser', pos: [-3.4, 0, 3.15], rotY: Math.PI / 2 }
-      ];
-      const mountedStations = new Map<DlcStationId, THREE.Object3D>();
-      for (const spec of dlcPlacements) {
+    // W-Stage 5: the 4 DLC appliances are interactive stations with or without the DLC GLB.
+    const mountedStations = new Map<DlcStationId, THREE.Object3D>();
+    const fallbackAnchorNames: string[] = [];
+    let glbAnchorsBound = 0;
+    const appliancePoints = (dlcApplianceManifestJson as unknown as {
+      readonly equipment: Readonly<
+        Record<string, { readonly points?: Readonly<Record<string, readonly number[]>> }>
+      >;
+    }).equipment;
+    for (const s of KITCHEN34_DLC_INTERACTIVE_STATIONS) {
+      const id = s.dlcAssetId!;
+      const holder = new THREE.Group();
+      holder.name = s.stationId;
+      holder.position.set(s.position[0], s.position[1], s.position[2]);
+      holder.rotation.y = s.rotationY ?? 0;
+      let model: THREE.Object3D | null = null;
+      if (this.dlcLibrary) {
         try {
-          const obj = this.dlcLibrary.createEquipment(spec.id);
-          obj.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
-          obj.rotation.y = spec.rotY;
-          this.dlcDisplayGroup.add(obj);
-          mountedStations.set(spec.id, obj);
-          matchedDlcStationSet.add(spec.id);
+          model = this.dlcLibrary.createEquipment(id);
+          mountedStations.set(id, model);
+          matchedDlcStationSet.add(id);
         } catch {
-          // keep count exact
+          model = null;
         }
       }
+      if (!model) {
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(0.7, 0.8, 0.7),
+          new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.6 })
+        );
+        box.userData.proceduralOwned = true;
+        box.position.y = 0.4;
+        model = box;
+      }
+      holder.add(model);
+      this.dlcDisplayGroup.add(holder);
+      this.stationObjects.set(s.stationId, holder);
 
+      // Named frames from the GLB (`<id>_<point>`); procedural frames reuse the manifest offsets and names.
+      const bind = (pointName: string): THREE.Object3D => {
+        if (this.dlcLibrary && mountedStations.get(id) === model) {
+          try {
+            const node = this.dlcLibrary.point(id, model!, pointName);
+            glbAnchorsBound += 1;
+            return node;
+          } catch {
+            // fall through to a procedural frame
+          }
+        }
+        const frame = new THREE.Group();
+        frame.name = `${id}_${pointName}`;
+        const local =
+          pointName === 'workPoint'
+            ? DLC_APPLIANCE_LOCAL_WORK_POINTS[id as keyof typeof DLC_APPLIANCE_LOCAL_WORK_POINTS]
+            : appliancePoints[id]?.points?.[pointName];
+        if (local && local.length === 3) frame.position.set(local[0], local[1], local[2]);
+        holder.add(frame);
+        fallbackAnchorNames.push(frame.name);
+        return frame;
+      };
+
+      // Blender loop sits on the jar dock; grill loop at the grate workPoint (KitchenApplianceFx notes).
+      this.stationAnchors.set(s.stationId, bind(id === 'blender' ? 'pitcher_dock' : 'workPoint'));
+      if (s.simKind === 'sauce_dispenser' || s.simKind === 'drink_dispenser') {
+        const outlets = new Map<DispenserModifierId, THREE.Object3D>();
+        for (const modifier of s.simKind === 'sauce_dispenser' ? SAUCE_MODIFIERS : SODA_MODIFIERS) {
+          outlets.set(modifier, bind(modifier));
+        }
+        this.dispenserOutlets.set(s.stationId, outlets);
+      }
+    }
+    this.dlcAnchorSummary = {
+      stationsPlaced: KITCHEN34_DLC_INTERACTIVE_STATIONS.length,
+      glbAnchorsBound,
+      fallbackAnchors: fallbackAnchorNames.length,
+      fallbackAnchorNames
+    };
+
+    if (this.dlcLibrary) {
       // Dock pitcher onto blender and wood log onto grill when attachment frames are present
-      const dockProp = (propId: DlcPropId, target: THREE.Object3D): boolean => {
-        if (!this.dlcLibrary) return false;
+      const dockProp = (propId: DlcPropId, target: THREE.Object3D): THREE.Object3D | null => {
+        if (!this.dlcLibrary) return null;
         try {
           const propObj = this.dlcLibrary.createEquipment(propId);
           this.dlcLibrary.rest(propId, propObj, target);
           matchedDlcPropSet.add(propId);
-          return true;
+          return propObj;
         } catch {
-          return false;
+          return null;
         }
       };
 
@@ -584,7 +875,8 @@ export class Kitchen34InteractiveScene {
       if (blenderObj) {
         try {
           const pitcherDock = this.dlcLibrary.point('blender', blenderObj, 'pitcher_dock');
-          dockProp('blender_pitcher', pitcherDock);
+          // Shown while the simulated pitcher container sits on the blender; hidden while carried.
+          this.dockedPitcher = dockProp('blender_pitcher', pitcherDock);
         } catch {
           // ignore if frame missing
         }
@@ -600,7 +892,7 @@ export class Kitchen34InteractiveScene {
       }
 
       const floorPropSpots: ReadonlyArray<{ id: DlcPropId; pos: Vec3Tuple }> = [
-        { id: 'fire_extinguisher', pos: [2.95, 0, 2.95] },
+        { id: 'fire_extinguisher', pos: [-3.35, 0, 3.2] },
         { id: 'bellows', pos: [4.15, 0, -2.9] },
         { id: 'fuel_bucket', pos: [4.15, 0, -2.3] },
         { id: 'coal_bucket', pos: [4.15, 0, -1.7] }
@@ -661,6 +953,21 @@ export class Kitchen34InteractiveScene {
     return this.applianceFx.emit(anchor, kind);
   }
 
+  /**
+   * Plays CondimentSquirt / PourDrinkStream on the selected outlet frame. The FX colour rule reads
+   * the outlet name (`sauce_dispenser_mustard`, `drink_dispenser_soda_*`), so frames keep GLB names.
+   */
+  public emitDispenserBurst(stationId: string, modifierId: DispenserModifierId): THREE.Group | null {
+    const outlet = this.dispenserOutlets.get(stationId)?.get(modifierId);
+    if (!outlet) return null;
+    const kind = SAUCE_MODIFIERS.includes(modifierId) ? 'CondimentSquirt' : 'PourDrinkStream';
+    return this.applianceFx.emit(outlet, kind);
+  }
+
+  public getDispenserOutletObject(stationId: string, modifierId: DispenserModifierId): THREE.Object3D | null {
+    return this.dispenserOutlets.get(stationId)?.get(modifierId) ?? null;
+  }
+
   public getAnchorObject(entityId: string, stationId?: string): THREE.Object3D {
     if (stationId && this.stationAnchors.has(stationId)) {
       return this.stationAnchors.get(stationId)!;
@@ -678,29 +985,66 @@ export class Kitchen34InteractiveScene {
     this.entityMeshes.clear();
   }
 
-  private createVisualObjectForEntity(ent: KitchenVisualEntityDescriptor): THREE.Object3D {
+  private isPitcherDocked(ent: KitchenVisualEntityDescriptor): boolean {
+    const blender = KITCHEN34_DLC_INTERACTIVE_STATIONS.find((s) => s.simKind === 'blender');
+    return ent.ownerType === 'STATION_SLOT' && ent.ownerId === blender?.stationId;
+  }
+
+  private createVisualObjectForEntity(ent: KitchenVisualEntityDescriptor): {
+    readonly obj: THREE.Object3D;
+    readonly procedural: boolean;
+  } {
+    if (ent.kind === 'container' && ent.itemKey === 'blender_pitcher' && this.dlcLibrary) {
+      // The docked prop stands in while on the blender; a carried pitcher is its own GLB instance.
+      if (this.dockedPitcher && this.isPitcherDocked(ent)) {
+        return { obj: new THREE.Group(), procedural: false };
+      }
+      try {
+        return { obj: this.dlcLibrary.createEquipment('blender_pitcher'), procedural: false };
+      } catch {
+        // fallback below
+      }
+    }
     if (this.library) {
       if (ent.kind === 'container') {
         try {
-          return this.library.createEquipment(ent.itemKey as never);
+          return { obj: this.library.createEquipment(ent.itemKey as never), procedural: false };
         } catch {
           // fallback below
         }
       } else if (BASE_22_ID_SET.has(ent.itemKey)) {
         try {
-          return this.library.createIngredient(
-            ent.itemKey as never,
-            ent.visualState5 as IngredientLook
-          );
+          return {
+            obj: this.library.createIngredient(ent.itemKey as never, ent.visualState5 as IngredientLook),
+            procedural: false
+          };
         } catch {
           // fallback below
         }
       }
     }
+    if (ent.kind === 'ingredient' && DLC_31_ID_SET.has(ent.itemKey) && this.dlcIngredientLibrary) {
+      try {
+        return {
+          obj: this.dlcIngredientLibrary.createIngredient(
+            ent.itemKey as DlcIngredientId,
+            ent.visualState5 as ContractIngredientLook
+          ),
+          procedural: false
+        };
+      } catch {
+        // fallback below
+      }
+    }
 
+    // No GLB root exists for grill racks or cups in the current packs: slim procedural stand-ins.
     const geo =
       ent.kind === 'container'
-        ? new THREE.CylinderGeometry(0.2, 0.16, 0.14, 16)
+        ? ent.itemKey === 'grill_rack'
+          ? new THREE.BoxGeometry(0.36, 0.02, 0.22)
+          : ent.itemKey === 'cup'
+            ? new THREE.CylinderGeometry(0.075, 0.06, 0.16, 16)
+            : new THREE.CylinderGeometry(0.2, 0.16, 0.14, 16)
         : new THREE.BoxGeometry(0.24, 0.18, 0.24);
     const mat = new THREE.MeshStandardMaterial({
       color: ent.colorHex,
@@ -709,8 +1053,8 @@ export class Kitchen34InteractiveScene {
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.proceduralOwned = true;
-    mesh.position.y = 0.09;
-    return mesh;
+    mesh.position.y = ent.itemKey === 'grill_rack' ? 0.01 : ent.itemKey === 'cup' ? 0.08 : 0.09;
+    return { obj: mesh, procedural: true };
   }
 
   public syncFromPlayState(
@@ -739,20 +1083,32 @@ export class Kitchen34InteractiveScene {
 
     const activeIds = new Set<string>();
     const toRender = [...snapshot.entities];
+    let pitcherAway = false;
 
     for (const ent of toRender) {
       activeIds.add(ent.entityId);
-      const sig = `${ent.kind}:${ent.itemKey}:${ent.visualState5}:${ent.vesselCleanState ?? 'none'}`;
+      const isPitcher = ent.kind === 'container' && ent.itemKey === 'blender_pitcher';
+      const docked = isPitcher && this.isPitcherDocked(ent);
+      if (isPitcher && !docked) pitcherAway = true;
+      const sig = `${ent.kind}:${ent.itemKey}:${ent.visualState5}:${ent.vesselCleanState ?? 'none'}${
+        isPitcher ? `:dock=${docked}` : ''
+      }`;
       let entry = this.entityMeshes.get(ent.entityId);
       if (!entry || entry.sig !== sig) {
         if (entry) {
           this.disposeObject(entry.obj);
           this.entitiesGroup.remove(entry.obj);
         }
-        const obj = this.createVisualObjectForEntity(ent);
+        const built = this.createVisualObjectForEntity(ent);
+        const obj = built.obj;
         obj.name = ent.entityId;
         this.entitiesGroup.add(obj);
-        entry = { sig, obj };
+        entry = {
+          sig,
+          obj,
+          proceduralDlcIngredient:
+            built.procedural && ent.kind === 'ingredient' && DLC_31_ID_SET.has(ent.itemKey)
+        };
         this.entityMeshes.set(ent.entityId, entry);
       }
 
@@ -780,6 +1136,12 @@ export class Kitchen34InteractiveScene {
         this.entityMeshes.delete(id);
       }
     }
+    if (this.dockedPitcher) this.dockedPitcher.visible = !pitcherAway;
+    let liveProcedural = 0;
+    for (const entry of this.entityMeshes.values()) {
+      if (entry.proceduralDlcIngredient) liveProcedural += 1;
+    }
+    this.liveProceduralDlcEntities = liveProcedural;
   }
 
   private disposeObject(obj: THREE.Object3D): void {
@@ -796,6 +1158,7 @@ export class Kitchen34InteractiveScene {
     });
   }
 
+  /** Releases procedural resources only; attached GLB libraries stay owned by the caller. */
   public dispose(): void {
     this.applianceFx.dispose();
     this.clearDynamicEntities();
@@ -803,5 +1166,10 @@ export class Kitchen34InteractiveScene {
     this.stationAnchors.clear();
     this.stationObjects.clear();
     this.crateBadgeMaterials.clear();
+    this.dispenserOutlets.clear();
+    this.dockedPitcher = null;
+    this.dlcIngredientLibrary = null;
+    this.dlcIngredientProbe = null;
+    this.liveProceduralDlcEntities = 0;
   }
 }

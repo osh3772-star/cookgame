@@ -1,4 +1,10 @@
-import { BASE_22_INGREDIENTS, DLC_RECIPE_CANDIDATES } from './kitchen-catalog-data';
+import {
+  DLC_RECIPE_CANDIDATES,
+  INGREDIENT_CATALOG_BY_ID,
+  SAUCE_MODIFIERS,
+  SODA_MODIFIERS,
+  type DispenserModifierId
+} from './kitchen-catalog-data';
 import {
   DomainError,
   advanceHeat,
@@ -63,9 +69,43 @@ export type StationKind =
   | 'serving_station'
   | 'return_station'
   | 'sink'
-  | 'trash_bin';
+  | 'trash_bin'
+  | 'blender'
+  | 'grill'
+  | 'sauce_dispenser'
+  | 'drink_dispenser';
 
-export type ContainerKind = VesselKind | 'pot' | 'pan' | 'mixing_bowl' | 'bamboo_steamer' | 'fry_basket';
+export type ContainerKind =
+  | VesselKind
+  | 'pot'
+  | 'pan'
+  | 'mixing_bowl'
+  | 'bamboo_steamer'
+  | 'fry_basket'
+  | 'blender_pitcher'
+  | 'grill_rack';
+
+export type DispenserStationKind = Extract<StationKind, 'sauce_dispenser' | 'drink_dispenser'>;
+
+/** Ch. 14.9: shared machine selection. Display and apply both read this exact revision. */
+export interface DispenserRuntimeState {
+  readonly stationId: string;
+  readonly kind: DispenserStationKind;
+  readonly options: readonly DispenserModifierId[];
+  readonly selected: DispenserModifierId;
+  readonly revision: number;
+}
+
+export type DispenserApplyOutcome =
+  | Readonly<{
+      kind: 'applied';
+      stationId: string;
+      containerId: string;
+      modifierId: DispenserModifierId;
+      selectionRevision: number;
+      duplicateCommand: boolean;
+    }>
+  | Readonly<{ kind: 'rejected'; reason: string }>;
 
 export interface ContainerRuntimeEntity {
   containerId: string;
@@ -122,6 +162,11 @@ export interface KitchenSimulationPolicyConfig {
   readonly confirmedBaseScores?: Readonly<Record<string, number>>;
   readonly allowDlcCandidateIds?: readonly string[];
   readonly requiresWashOnReturn?: boolean;
+  /**
+   * Max raw items per container kind. Unset kinds stay unlimited. The development default caps
+   * `blender_pitcher` at 4 (Ch. 10.2 minimum for 4-ingredient smoothies); the retail cap is unmeasured.
+   */
+  readonly containerCapacity?: Readonly<Partial<Record<ContainerKind, number | null>>>;
 }
 
 const SUPPORTED_OP_BY_STATION: Readonly<Partial<Record<StationKind, readonly Operation[]>>> = {
@@ -129,7 +174,9 @@ const SUPPORTED_OP_BY_STATION: Readonly<Partial<Record<StationKind, readonly Ope
   oven: ['bake'],
   deep_fryer: ['deep_fry'],
   stand_mixer: ['mix'],
-  steamer: ['steam']
+  steamer: ['steam'],
+  blender: ['blend'],
+  grill: ['grill']
 };
 
 const SUPPORTED_CONTAINER_BY_OP: Readonly<Record<Operation, readonly ContainerKind[]>> = {
@@ -139,11 +186,31 @@ const SUPPORTED_CONTAINER_BY_OP: Readonly<Record<Operation, readonly ContainerKi
   mix: ['mixing_bowl'],
   bake: ['mixing_bowl', 'plate'],
   steam: ['bamboo_steamer'],
-  grill: ['pan'],
-  blend: ['mixing_bowl']
+  grill: ['pan', 'grill_rack'],
+  blend: ['mixing_bowl', 'blender_pitcher']
 };
 
-const INGREDIENT_CATALOG_MAP = new Map(BASE_22_INGREDIENTS.map((item) => [item.id, item]));
+const DEVELOPMENT_CONTAINER_CAPACITY: Readonly<Partial<Record<ContainerKind, number>>> = {
+  blender_pitcher: 4
+};
+
+const DISPENSER_OPTIONS: Readonly<Record<DispenserStationKind, readonly DispenserModifierId[]>> = {
+  sauce_dispenser: SAUCE_MODIFIERS,
+  drink_dispenser: SODA_MODIFIERS
+};
+
+/** Base22 + DLC31 preparation rules. Dispenser modifiers are never crate ingredients. */
+const INGREDIENT_CATALOG_MAP = INGREDIENT_CATALOG_BY_ID;
+
+/** Mix and blend batches are unordered multisets; other processes keep the assembly shape. */
+function batchInputFor(op: Operation, items: readonly FoodNode[]): FoodNode {
+  if (op === 'mix' || op === 'blend') return mixture(...items);
+  return items.length === 1 ? items[0] : assembly(...items);
+}
+
+function isDispenserStationKind(kind: StationKind | undefined): kind is DispenserStationKind {
+  return kind === 'sauce_dispenser' || kind === 'drink_dispenser';
+}
 
 export class KitchenSimulation {
   public readonly profile: ExecutionProfile;
@@ -158,6 +225,8 @@ export class KitchenSimulation {
   private readonly actorHands = new Map<string, string | null>();
   private readonly stationCrates = new Map<string, string>();
   private readonly pendingRespawnContainerIds = new Set<string>();
+  private readonly dispensers = new Map<string, DispenserRuntimeState>();
+  private readonly dispenserReceipts = new Map<string, DispenserApplyOutcome>();
 
   private orders: Order[] = [];
   private ledger = new Map<string, ScoreEntry>();
@@ -178,6 +247,7 @@ export class KitchenSimulation {
   private readonly warningFactor: number;
   private readonly ruinFactor: number;
   private readonly requiresWashOnReturn: boolean;
+  private readonly containerCapacity: Readonly<Partial<Record<ContainerKind, number | null>>>;
 
   constructor(config: KitchenSimulationPolicyConfig) {
     this.profile = config.profile;
@@ -234,6 +304,10 @@ export class KitchenSimulation {
     this.warningFactor = config.overcookWarningMultiplierNum ?? 1.3;
     this.ruinFactor = config.overcookRuinMultiplierNum ?? 1.8;
     this.requiresWashOnReturn = config.requiresWashOnReturn ?? true;
+    this.containerCapacity = {
+      ...(config.profile === 'development-playable' ? DEVELOPMENT_CONTAINER_CAPACITY : {}),
+      ...(config.containerCapacity ?? {})
+    };
 
     const ops: Operation[] = ['boil', 'pan', 'deep_fry', 'mix', 'bake', 'steam', 'grill', 'blend'];
     const resolvedOps = {} as Record<Operation, number>;
@@ -269,6 +343,10 @@ export class KitchenSimulation {
     this.stationSlots.set(stationId, null);
     if (crateIngredientId) {
       this.stationCrates.set(stationId, crateIngredientId);
+    }
+    if (isDispenserStationKind(kind) && !this.dispensers.has(stationId)) {
+      const options = DISPENSER_OPTIONS[kind];
+      this.dispensers.set(stationId, { stationId, kind, options, selected: options[0], revision: 0 });
     }
   }
 
@@ -493,15 +571,14 @@ export class KitchenSimulation {
       if (!SUPPORTED_CONTAINER_BY_OP[op].includes(container.kind)) {
         throw new DomainError('WRONG_VESSEL');
       }
+      const capacity = this.containerCapacity[container.kind];
+      if (typeof capacity === 'number' && container.rawItems.length >= capacity) {
+        throw new DomainError(`CONTAINER_FULL:${container.kind}:${capacity}`);
+      }
       container.rawItems = [...container.rawItems, foodNode];
       const duration = this.resolvedProcessTicks[op];
       const supportsOvercook = op !== 'mix' && op !== 'blend';
-      const inputNode =
-        op === 'mix'
-          ? mixture(...container.rawItems)
-          : container.rawItems.length === 1
-            ? container.rawItems[0]
-            : assembly(...container.rawItems);
+      const inputNode = batchInputFor(op, container.rawItems);
       container.activeBatch = {
         batchId: `batch_${container.containerId}_${container.revision + 1}`,
         operation: op,
@@ -587,6 +664,101 @@ export class KitchenSimulation {
       container.cleanState = container.cleanState === 'DIRTY' ? 'DIRTY' : 'CLEAN_EMPTY';
       container.revision += 1;
     }
+  }
+
+  public getDispenserState(stationId: string): DispenserRuntimeState | null {
+    const state = this.dispensers.get(stationId);
+    return state ? { ...state } : null;
+  }
+
+  public getDispenserStates(): readonly DispenserRuntimeState[] {
+    return [...this.dispensers.values()].map((state) => ({ ...state }));
+  }
+
+  /** Presses the machine's select button. The selection is shared station state, not actor state. */
+  public cycleDispenserSelection(actorId: string, stationId: string): DispenserRuntimeState {
+    const state = this.dispensers.get(stationId);
+    if (!state) {
+      this.emitEvent('CommandRejected', actorId, stationId, 'NOT_A_DISPENSER');
+      throw new DomainError('NOT_A_DISPENSER');
+    }
+    const index = state.options.indexOf(state.selected);
+    const next: DispenserRuntimeState = {
+      ...state,
+      selected: state.options[(index + 1) % state.options.length],
+      revision: state.revision + 1
+    };
+    this.dispensers.set(stationId, next);
+    return { ...next };
+  }
+
+  /**
+   * Adds the selected sauce/drink to the actor's held serving vessel (Ch. 6.4, 14.9).
+   * Development policy, pending M-DLC-07: one application per sauce id, one soda per cup,
+   * sauces need food already on the vessel, and drinks need a cup.
+   */
+  public applyDispenserToHeldVessel(
+    actorId: string,
+    stationId: string,
+    commandId: string,
+    expectedSelectionRevision?: number
+  ): DispenserApplyOutcome {
+    const receiptKey = JSON.stringify([actorId, stationId, commandId]);
+    const prior = this.dispenserReceipts.get(receiptKey);
+    if (prior) {
+      return prior.kind === 'applied' ? { ...prior, duplicateCommand: true } : prior;
+    }
+    const finish = (outcome: DispenserApplyOutcome): DispenserApplyOutcome => {
+      this.dispenserReceipts.set(receiptKey, outcome);
+      if (outcome.kind === 'rejected') {
+        this.emitEvent('CommandRejected', actorId, stationId, outcome.reason);
+      }
+      return outcome;
+    };
+    const state = this.dispensers.get(stationId);
+    if (!state) return finish({ kind: 'rejected', reason: 'NOT_A_DISPENSER' });
+    if (expectedSelectionRevision !== undefined && expectedSelectionRevision !== state.revision) {
+      return finish({ kind: 'rejected', reason: 'STALE_DISPENSER_REVISION' });
+    }
+    const heldId = this.actorHands.get(actorId) ?? null;
+    const vessel = heldId ? this.containers.get(heldId) : undefined;
+    if (!vessel || !vessel.servingVessel) {
+      return finish({ kind: 'rejected', reason: 'NO_SERVING_VESSEL_HELD' });
+    }
+    if (vessel.ruined) return finish({ kind: 'rejected', reason: 'RUINED_CONTENT' });
+    if (
+      vessel.cleanState === 'DIRTY' ||
+      vessel.cleanState === 'WASHING' ||
+      vessel.cleanState === 'IN_SERVICE'
+    ) {
+      return finish({ kind: 'rejected', reason: 'DIRTY_DISH' });
+    }
+    const modifierId = state.selected;
+    const present = new Set(
+      vessel.rawItems.flatMap((node) => (node.kind === 'ingredient' ? [node.ingredientId] : []))
+    );
+    if (state.kind === 'drink_dispenser') {
+      if (vessel.kind !== 'cup') return finish({ kind: 'rejected', reason: 'DRINK_REQUIRES_CUP' });
+      if (SODA_MODIFIERS.some((soda) => present.has(soda))) {
+        return finish({ kind: 'rejected', reason: 'DRINK_ALREADY_POURED' });
+      }
+    } else {
+      if (!vessel.completedFood) return finish({ kind: 'rejected', reason: 'SAUCE_REQUIRES_FOOD' });
+      if (present.has(modifierId)) return finish({ kind: 'rejected', reason: 'SAUCE_ALREADY_APPLIED' });
+    }
+    const nextRaw = [...vessel.rawItems, ingredient(modifierId, 'ready')];
+    vessel.rawItems = nextRaw;
+    vessel.completedFood = nextRaw.length === 1 ? nextRaw[0] : assembly(...nextRaw);
+    vessel.cleanState = 'CLEAN_WITH_FOOD';
+    vessel.revision += 1;
+    return finish({
+      kind: 'applied',
+      stationId,
+      containerId: vessel.containerId,
+      modifierId,
+      selectionRevision: state.revision,
+      duplicateCommand: false
+    });
   }
 
   public washAtSink(actorId: string, sinkStationId: string, ticks = 1): boolean {
@@ -739,13 +911,7 @@ export class KitchenSimulation {
 
       if (prevRank < 2 && nextRank >= 2) {
         const op = c.activeBatch.operation;
-        const inner =
-          op === 'mix'
-            ? mixture(...c.rawItems)
-            : c.rawItems.length === 1
-              ? c.rawItems[0]
-              : assembly(...c.rawItems);
-        c.completedFood = processFood(op, inner);
+        c.completedFood = processFood(op, batchInputFor(op, c.rawItems));
         this.emitEvent('ProcessCompleted', null, c.containerId, { stationId, operation: op });
       }
       if (prevRank < 3 && nextRank >= 3 && nextHeat.warningAfterTicks !== null) {

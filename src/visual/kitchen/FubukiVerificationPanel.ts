@@ -1,4 +1,8 @@
-import { BASE_22_INGREDIENTS } from './kitchen-catalog-data';
+import {
+  BASE_22_INGREDIENTS,
+  DISPENSER_MODIFIER_LABELS,
+  DLC_31_INGREDIENTS
+} from './kitchen-catalog-data';
 import {
   KITCHEN34_COURSE_PRESETS,
   type Kitchen34CoursePresetId,
@@ -117,7 +121,7 @@ export class FubukiVerificationPanel {
     courseRow.style.cssText = 'display: flex; flex-direction: column; gap: 3px;';
     const courseLabel = document.createElement('label');
     courseLabel.htmlFor = 'select-kitchen34-course';
-    courseLabel.textContent = '본편 34종 레시피 코스 프리셋';
+    courseLabel.textContent = '레시피 코스 프리셋 (본편 34종 · DLC 기구 후보)';
     courseLabel.style.cssText = 'color: #cbd5e1; font-weight: 700;';
     this.courseSelect = document.createElement('select');
     this.courseSelect.id = 'select-kitchen34-course';
@@ -140,7 +144,7 @@ export class FubukiVerificationPanel {
     crateRow.style.cssText = 'display: flex; flex-direction: column; gap: 3px;';
     const crateLabel = document.createElement('label');
     crateLabel.htmlFor = 'select-kitchen34-crate-ing';
-    crateLabel.textContent = '서쪽 상자 1번(k34_crate_1) 재료 선택 (22종)';
+    crateLabel.textContent = `서쪽 상자 1번(k34_crate_1) 재료 선택 (본편 ${BASE_22_INGREDIENTS.length} + DLC ${DLC_31_INGREDIENTS.length}종)`;
     crateLabel.style.cssText = 'color: #cbd5e1; font-weight: 700;';
     this.crateIngSelect = document.createElement('select');
     this.crateIngSelect.id = 'select-kitchen34-crate-ing';
@@ -148,11 +152,19 @@ export class FubukiVerificationPanel {
       width: 100%; padding: 4px 6px; border-radius: 6px;
       background: #1e293b; color: #f8fafc; border: 1px solid #475569; font-size: 11px;
     `;
-    for (const ing of BASE_22_INGREDIENTS) {
-      const opt = document.createElement('option');
-      opt.value = ing.id;
-      opt.textContent = `${ing.labelKo} (${ing.id})`;
-      this.crateIngSelect.appendChild(opt);
+    for (const [groupLabel, items] of [
+      [`본편 ${BASE_22_INGREDIENTS.length}종`, BASE_22_INGREDIENTS],
+      [`DLC·계절 ${DLC_31_INGREDIENTS.length}종`, DLC_31_INGREDIENTS]
+    ] as const) {
+      const group = document.createElement('optgroup');
+      group.label = groupLabel;
+      for (const ing of items) {
+        const opt = document.createElement('option');
+        opt.value = ing.id;
+        opt.textContent = `${ing.labelKo} (${ing.id})`;
+        group.appendChild(opt);
+      }
+      this.crateIngSelect.appendChild(group);
     }
     this.crateIngSelect.addEventListener('change', () => {
       this.cb.onSelectCrate1Ingredient(this.crateIngSelect.value);
@@ -214,7 +226,7 @@ export class FubukiVerificationPanel {
 
     this.qaBtn = document.createElement('button');
     this.qaBtn.id = 'btn-fubuki-run-qa';
-    this.qaBtn.textContent = 'QA 원클릭 검증 (K052·J1~J5·Base34+DLC11·실측)';
+    this.qaBtn.textContent = 'QA 원클릭 리포트 (K052·J1~J5·Base34·DLC 기구11/재료31·R40 장부)';
     this.qaBtn.style.cssText = `
       width: 100%;
       padding: 6px 8px;
@@ -310,8 +322,19 @@ export class FubukiVerificationPanel {
       ? ` + DLC ${snap.mountSummary.matchedDlcStationTypes ?? 0}기구/${snap.mountSummary.matchedDlcPropTypes ?? 0}소품`
       : '';
     const orderList = snap.orders.map((o) => o.recipeId).join(', ') || '없음';
+    const ing = snap.dlcIngredients;
+    const dlcIngText = ing.attached
+      ? `재료 GLB ${ing.rootsLoaded}/${ing.rootsExpected} 루트 (폴백 ${ing.rootsFallback} · 화면 절차 폴백 ${ing.liveProceduralDlcEntities})`
+      : `재료 GLB 미연결 (DLC ${ing.idsExpected}종 절차 폴백)`;
+    const anchorText = `기구 앵커 GLB ${snap.dlcAnchors.glbAnchorsBound} / 폴백 ${snap.dlcAnchors.fallbackAnchors}`;
+    const machineText =
+      snap.dispensers
+        .map((d) => `${d.kind === 'sauce_dispenser' ? '소스' : '음료'}=${DISPENSER_MODIFIER_LABELS[d.selected]}(rev ${d.revision})`)
+        .join(' · ') || '없음';
     this.liveStatusEl.innerHTML = [
       `<b>상태:</b> ${snap.profileNotice} · 마운트 ${snap.mountSummary.matchedStationTypes}조리대/${snap.mountSummary.matchedVesselTypes}용기${dlcText} (폴백 ${snap.mountSummary.proceduralFallbackCount})`,
+      `<b>DLC:</b> ${dlcIngText} · ${anchorText}${snap.isDlcCourse ? ' · <b>DLC 후보 코스 · 시간·용량 미실측</b>' : ''}`,
+      `<b>기계 선택:</b> ${machineText}`,
       `<b>손:</b> ${heldText} · <b>근접:</b> ${nearText}`,
       `<b>주문(${snap.orders.length}):</b> ${orderList}`,
       `<b>점수:</b> ${snap.scoreTotal} (연속 ${snap.combo.streak} · ×${snap.combo.multiplier}) · <b>안내:</b> ${snap.lastActionMessage}`

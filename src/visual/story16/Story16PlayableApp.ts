@@ -7,6 +7,7 @@ import { ChefVisual } from '../chef/ChefVisual';
 import type { DispatchedActionEvent, IFxSystem, QualityTier, Vec3Tuple } from '../contracts-bridge';
 import { Kitchen34AssetLibrary } from '../fx/Kitchen34AssetLibrary';
 import { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
+import { KitchenDlcIngredientLibrary } from '../fx/KitchenDlcIngredientLibrary';
 import { KitchenFxSystem } from '../fx/KitchenFxSystem';
 import {
   KitchenPresentationFx,
@@ -33,6 +34,7 @@ import {
   Kitchen34InteractiveScene
 } from '../kitchen/Kitchen34InteractiveScene';
 import {
+  KITCHEN34_COURSE_PRESETS,
   Kitchen34PlayController,
   type Kitchen34CoursePresetId
 } from '../kitchen/Kitchen34PlayController';
@@ -85,6 +87,42 @@ export type Story16ExternalCommand =
     }
   | { readonly type: 'append_order'; readonly recipeKind: Story16RecipeKind };
 
+/** Public copies synced by Gemini (Stage 5). Bundled build paths remain the fallback source. */
+export const STAGE5_PUBLIC_DLC_INGREDIENT_GLB_URL = '/assets/story-1-6/dlc-ingredients.glb';
+export const STAGE5_PUBLIC_R40_REGISTER_URL =
+  '/assets/story-1-6/kitchen-measurement-register-40.partial.json';
+
+/**
+ * Optional observation API that Gemini is adding to the fx DLC libraries (Stage 5). Read
+ * structurally so this runtime works both before and after that change lands.
+ */
+interface DlcLibraryAvailability {
+  readonly disposed?: boolean;
+  readonly [field: string]: unknown;
+}
+function readDlcAvailability(library: object | null): DlcLibraryAvailability | null {
+  const probe = library as { getAvailability?: () => DlcLibraryAvailability } | null;
+  if (!probe || typeof probe.getAvailability !== 'function') return null;
+  try {
+    return probe.getAvailability();
+  } catch {
+    return null;
+  }
+}
+
+export interface Stage5MeasurementLedgerSummary {
+  readonly source: string | null;
+  readonly loadError: string | null;
+  readonly appliedPackIds: readonly string[];
+  readonly totalRows: number;
+  /** Counted from the loader's current rows after applying the input register. */
+  readonly statusCounts: Readonly<Record<string, number>>;
+  /** As declared inside the register file itself (null when not loaded from a file). */
+  readonly declaredStatusCounts: Readonly<Record<string, number>> | null;
+  readonly declaredContractReady: boolean | null;
+  readonly dlcRows: readonly { readonly measurementId: string; readonly status: string }[];
+}
+
 /**
  * Isolated playable web prototype host for Overcooked 2 Main Story 1-6.
  * Reuses W subsystems (`SceneHost`, `AssetStore`, `KeyboardInput`, `MovementController`,
@@ -122,6 +160,15 @@ export class Story16PlayableApp {
   private fubukiPanel: FubukiVerificationPanel | null = null;
   private kitchen34Library: Kitchen34AssetLibrary | null = null;
   private kitchenDlcLibrary: KitchenDlcAssetLibrary | null = null;
+  private kitchenDlcIngredientLibrary: KitchenDlcIngredientLibrary | null = null;
+  private kitchenDlcIngredientSource: string | null = null;
+  private kitchenDlcIngredientLoadError: string | null = null;
+  private r40RegisterMeta: {
+    readonly source: string;
+    readonly declaredStatusCounts: Readonly<Record<string, number>> | null;
+    readonly declaredContractReady: boolean | null;
+  } | null = null;
+  private r40RegisterLoadError: string | null = null;
   private kitchen34Controller: Kitchen34PlayController | null = null;
   private kitchen34ModeActive = false;
   private isPortraitViewport = false;
@@ -575,6 +622,70 @@ export class Story16PlayableApp {
     return this.measurementLoader.evaluateProfileReadiness();
   }
 
+  /**
+   * Loads the current R40 partial register (rows format) from its public copy once, keeping the
+   * file's own declared counts. Nothing here judges acceptance; it only mirrors input data.
+   */
+  public async ensureR40RegisterLoaded(url = STAGE5_PUBLIC_R40_REGISTER_URL): Promise<void> {
+    if (this.r40RegisterMeta || this.measurementLoader.getAppliedPackIds().length > 0) return;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const raw = (await res.json()) as {
+        readonly statusCounts?: Readonly<Record<string, number>>;
+        readonly contractReady?: boolean;
+      };
+      this.measurementLoader.applyMeasurementPack(raw as unknown as MeasurementRegisterPackJson);
+      this.r40RegisterMeta = {
+        source: url,
+        declaredStatusCounts:
+          raw.statusCounts && typeof raw.statusCounts === 'object' ? { ...raw.statusCounts } : null,
+        declaredContractReady: typeof raw.contractReady === 'boolean' ? raw.contractReady : null
+      };
+      this.r40RegisterLoadError = null;
+    } catch (err) {
+      this.r40RegisterLoadError = `${url}: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+
+  public getMeasurementLedgerSummary(): Stage5MeasurementLedgerSummary {
+    const rows = this.measurementLoader.getAllEntries();
+    const statusCounts: Record<string, number> = {};
+    for (const row of rows) statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1;
+    return {
+      source: this.r40RegisterMeta?.source ?? null,
+      loadError: this.r40RegisterLoadError,
+      appliedPackIds: this.measurementLoader.getAppliedPackIds(),
+      totalRows: rows.length,
+      statusCounts,
+      declaredStatusCounts: this.r40RegisterMeta?.declaredStatusCounts ?? null,
+      declaredContractReady: this.r40RegisterMeta?.declaredContractReady ?? null,
+      dlcRows: rows
+        .filter((row) => row.category === 'DLC')
+        .map((row) => ({ measurementId: row.measurementId, status: row.status }))
+    };
+  }
+
+  /** Public Stage 5 copy first, then the bundled build artifact; failure leaves procedural fallbacks. */
+  private async loadDlcIngredientLibraryOnce(): Promise<KitchenDlcIngredientLibrary | null> {
+    if (this.kitchenDlcIngredientLibrary) return this.kitchenDlcIngredientLibrary;
+    const errors: string[] = [];
+    for (const source of [STAGE5_PUBLIC_DLC_INGREDIENT_GLB_URL, null] as const) {
+      try {
+        this.kitchenDlcIngredientLibrary = source
+          ? await KitchenDlcIngredientLibrary.load(source)
+          : await KitchenDlcIngredientLibrary.load();
+        this.kitchenDlcIngredientSource = source ?? 'bundled:build/submissions/kitchen-dlc/1/dlc-ingredients.glb';
+        this.kitchenDlcIngredientLoadError = errors.length ? errors.join(' | ') : null;
+        return this.kitchenDlcIngredientLibrary;
+      } catch (err) {
+        errors.push(`${source ?? 'bundled'}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    this.kitchenDlcIngredientLoadError = errors.join(' | ');
+    return null;
+  }
+
   public getKitchen34Controller(): Kitchen34PlayController | null {
     return this.kitchen34Controller;
   }
@@ -589,12 +700,18 @@ export class Story16PlayableApp {
 
   public async setKitchen34InteractiveMode(
     enabled: boolean,
-    courseId?: Kitchen34CoursePresetId
+    requestedCourseId?: Kitchen34CoursePresetId
   ): Promise<void> {
+    // `?course=` arrives unchecked from the URL; unknown ids keep the current/default course.
+    const courseId =
+      requestedCourseId && Object.prototype.hasOwnProperty.call(KITCHEN34_COURSE_PRESETS, requestedCourseId)
+        ? requestedCourseId
+        : undefined;
     if (enabled) {
-      const [baseLib, dlcLib] = await Promise.all([
+      const [baseLib, dlcLib, dlcIngredientLib] = await Promise.all([
         this.kitchen34Library ? Promise.resolve(this.kitchen34Library) : Kitchen34AssetLibrary.load(),
-        this.kitchenDlcLibrary ? Promise.resolve(this.kitchenDlcLibrary) : KitchenDlcAssetLibrary.load()
+        this.kitchenDlcLibrary ? Promise.resolve(this.kitchenDlcLibrary) : KitchenDlcAssetLibrary.load(),
+        this.loadDlcIngredientLibraryOnce()
       ]);
       this.kitchen34Library = baseLib;
       this.kitchenDlcLibrary = dlcLib;
@@ -603,12 +720,16 @@ export class Story16PlayableApp {
           fxSystem: this.fxSystem,
           library: this.kitchen34Library,
           dlcLibrary: this.kitchenDlcLibrary,
+          dlcIngredientLibrary: dlcIngredientLib,
           initialCourseId: courseId ?? 'course_sashimi_sushi_steam'
         });
         this.scene.add(this.kitchen34Controller.sceneView.rootGroup);
       } else {
         if (!this.kitchen34Controller.sceneView.getDlcMountSummary().dlcLibraryAttached) {
           this.kitchen34Controller.attachDlcAssetLibrary(this.kitchenDlcLibrary);
+        }
+        if (dlcIngredientLib && !this.kitchen34Controller.sceneView.hasDlcIngredientLibrary()) {
+          this.kitchen34Controller.attachDlcIngredientLibrary(dlcIngredientLib);
         }
         if (courseId) {
           this.kitchen34Controller.selectCoursePreset(courseId);
@@ -692,20 +813,31 @@ export class Story16PlayableApp {
     let ownedDlcLib: KitchenDlcAssetLibrary | null = null;
     const dlcLib =
       this.kitchenDlcLibrary ?? (ownedDlcLib = await KitchenDlcAssetLibrary.load());
+    // Shared with the live kitchen when already loaded; otherwise kept for later kitchen entry.
+    const dlcIngredientLib = await this.loadDlcIngredientLibraryOnce();
     const dlcProbeScene = new Kitchen34InteractiveScene();
     let dlcSummary: {
       readonly dlcLibraryAttached: boolean;
       readonly matchedDlcStationTypes: number;
       readonly matchedDlcPropTypes: number;
     };
+    let dlcIngredientSummary: ReturnType<Kitchen34InteractiveScene['getDlcIngredientMountSummary']>;
+    let dlcAnchorSummary: ReturnType<Kitchen34InteractiveScene['getDlcInteractiveAnchorSummary']>;
+    const dlcEquipmentAvailability = readDlcAvailability(dlcLib);
     try {
       dlcProbeScene.attachDlcAssetLibrary(dlcLib);
+      dlcProbeScene.attachDlcIngredientLibrary(dlcIngredientLib);
       dlcSummary = dlcProbeScene.getDlcMountSummary();
+      dlcIngredientSummary = dlcProbeScene.getDlcIngredientMountSummary();
+      dlcAnchorSummary = dlcProbeScene.getDlcInteractiveAnchorSummary();
     } finally {
       dlcProbeScene.dispose();
       ownedDlcLib?.dispose();
     }
+    const dlcIngredientAvailability = readDlcAvailability(dlcIngredientLib);
+    await this.ensureR40RegisterLoaded();
     const measurements = this.getMeasurementReadiness();
+    const measurementLedger = this.getMeasurementLedgerSummary();
     return {
       k052Passed,
       j1ToJ5Passed: milestones.passed,
@@ -714,6 +846,23 @@ export class Story16PlayableApp {
       base34ProceduralFallbacks: base34Lib.mount.proceduralFallbackCount,
       dlcMatchedStations: dlcSummary.matchedDlcStationTypes,
       dlcMatchedProps: dlcSummary.matchedDlcPropTypes,
+      // W-Stage 5 observation fields: counts only, no pass/fail judgement.
+      dlcIngredientLibraryLoaded: dlcIngredientLib !== null,
+      dlcIngredientSource: this.kitchenDlcIngredientSource,
+      dlcIngredientLoadError: this.kitchenDlcIngredientLoadError,
+      dlcIngredientIdsExpected: dlcIngredientSummary.idsExpected,
+      dlcIngredientIdsFullyLoaded: dlcIngredientSummary.idsFullyLoaded,
+      dlcIngredientRootsExpected: dlcIngredientSummary.rootsExpected,
+      dlcIngredientRootsLoaded: dlcIngredientSummary.rootsLoaded,
+      dlcIngredientRootsFallback: dlcIngredientSummary.rootsFallback,
+      dlcIngredientFallbackRootNames: dlcIngredientSummary.fallbackRootNames,
+      dlcIngredientAvailability,
+      dlcEquipmentAvailability,
+      dlcInteractiveStationsPlaced: dlcAnchorSummary.stationsPlaced,
+      dlcInteractiveGlbAnchors: dlcAnchorSummary.glbAnchorsBound,
+      dlcInteractiveFallbackAnchors: dlcAnchorSummary.fallbackAnchors,
+      dlcInteractiveFallbackAnchorNames: dlcAnchorSummary.fallbackAnchorNames,
+      measurementLedger,
       t08CarrySocketDecomposition: computeT08CarrySocketDecomposition(),
       base34CuesTriggered: base34Lib.suite.cuesTriggered,
       measurementTotal: measurements.totalRequiredCount,
@@ -887,7 +1036,11 @@ export class Story16PlayableApp {
         this.chefTransform.z,
         this.chefTransform.yawRad
       );
-      if (kWork.ok && nearestK) {
+      if (kWork.ok && nearestK && kWork.actionKind === 'dispenser_select') {
+        // Machine button press: shared selection changes, no knife/wash work clip.
+        this.faceStation(nearestK.workPoint);
+        this.chefVisual?.playAction('putdown', 0.06);
+      } else if (kWork.ok && nearestK) {
         this.faceStation(nearestK.workPoint);
         if (kWork.actionKind === 'wash') {
           this.washWorkAction?.reset().setEffectiveWeight(1).play();
@@ -1156,8 +1309,11 @@ export class Story16PlayableApp {
     this.extinguishWorkAction?.stop();
     this.mixStirWorkAction?.stop();
     this.plateStackWorkAction?.stop();
+    // Controller (and its scene clones) first, then the shared GLB libraries they borrowed.
     this.kitchen34Controller?.dispose();
     this.kitchen34Controller = null;
+    this.kitchenDlcIngredientLibrary?.dispose();
+    this.kitchenDlcIngredientLibrary = null;
     this.kitchenDlcLibrary?.dispose();
     this.kitchenDlcLibrary = null;
     this.kitchen34Library?.dispose();

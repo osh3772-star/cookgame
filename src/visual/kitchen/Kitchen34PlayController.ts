@@ -9,13 +9,19 @@ import type {
 } from '../contracts-bridge';
 import type { Kitchen34AssetLibrary } from '../fx/Kitchen34AssetLibrary';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
+import type { KitchenDlcIngredientLibrary } from '../fx/KitchenDlcIngredientLibrary';
 import { KitchenPresentationFx, type SurfaceLook } from '../fx/KitchenPresentationFx';
 import { ActionEventDispatcher } from '../timeline/ActionEventDispatcher';
-import { BASE_22_INGREDIENTS } from './kitchen-catalog-data';
+import {
+  DISPENSER_MODIFIER_LABELS,
+  DLC_RECIPE_CANDIDATES,
+  INGREDIENT_CATALOG_BY_ID
+} from './kitchen-catalog-data';
 import { buildBaseCatalog, type Combo, type Operation, type Order } from './kitchen-core';
 import {
   KitchenSimulation,
   type ContainerKind,
+  type DispenserRuntimeState,
   type KitchenSimulationPolicyConfig,
   type StationKind
 } from './kitchen-simulation';
@@ -29,8 +35,13 @@ import {
   type T08CarrySocketDecomposition
 } from './KitchenVisualBridge';
 import {
+  DLC_APPROACH_MIN_FACING_DOT,
+  DLC_APPROACH_RADIUS,
+  KITCHEN34_ALL_INTERACTIVE_STATIONS,
   KITCHEN34_INTERACTIVE_STATIONS,
   Kitchen34InteractiveScene,
+  type DlcIngredientMountSummary,
+  type DlcInteractiveAnchorSummary,
   type Kitchen34MountSummary,
   type Kitchen34StationPlacement
 } from './Kitchen34InteractiveScene';
@@ -40,14 +51,27 @@ export type Kitchen34CoursePresetId =
   | 'course_salad_burger_fried'
   | 'course_pasta_burrito_pizza'
   | 'course_dumpling_pancake_cake'
-  | 'course_all_34_freeplay';
+  | 'course_all_34_freeplay'
+  | 'course_dlc_blender_smoothie'
+  | 'course_dlc_grill_skewer'
+  | 'course_dlc_carnival_hotdog_drink'
+  | 'course_dlc_summer_float';
 
 export interface Kitchen34CoursePreset {
   readonly id: Kitchen34CoursePresetId;
   readonly labelKo: string;
   readonly recipeIds: readonly string[];
   readonly crateIngredients: readonly [string, string, string, string, string, string];
+  /** DLC courses only: replaces a station's initial container (e.g. a second cup on the prep counter). */
+  readonly containerOverrides?: Readonly<
+    Record<string, { readonly containerId: string; readonly kind: ContainerKind }>
+  >;
 }
+
+const DLC_CANDIDATE_ID_SET = new Set(DLC_RECIPE_CANDIDATES.map((c) => c.id));
+const PREP_COUNTER_CUP_OVERRIDE = {
+  k34_counter_prep: { containerId: 'cup_2', kind: 'cup' }
+} as const;
 
 export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, Kitchen34CoursePreset>> = {
   course_sashimi_sushi_steam: {
@@ -117,8 +141,64 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     labelKo: '본편 34종 전수 자유 조리 (J4·J5)',
     recipeIds: buildBaseCatalog().map((r) => r.id),
     crateIngredients: ['fish', 'rice', 'nori', 'lettuce', 'tomato', 'beef']
+  },
+  // W-Stage 5 DLC courses: catalog candidates only (needs_measurement), development-playable timings.
+  course_dlc_blender_smoothie: {
+    id: 'course_dlc_blender_smoothie',
+    labelKo: 'DLC 블렌더 · 스무디 5종 (Surf)',
+    recipeIds: [
+      'surf.smoothie.strawberry',
+      'surf.smoothie.banana',
+      'surf.smoothie.watermelon',
+      'surf.smoothie.banana_pineapple',
+      'surf.smoothie.tropical'
+    ],
+    crateIngredients: ['strawberry', 'banana', 'watermelon', 'pineapple', 'banana', 'strawberry'],
+    containerOverrides: PREP_COUNTER_CUP_OVERRIDE
+  },
+  course_dlc_grill_skewer: {
+    id: 'course_dlc_grill_skewer',
+    labelKo: 'DLC 그릴 · 꼬치 4종 (Surf)',
+    recipeIds: [
+      'surf.skewer.pineapple_mushroom_tomato',
+      'surf.skewer.pineapple_mushroom_beef',
+      'surf.skewer.tomato_chicken_beef',
+      'surf.skewer.tomato_chicken'
+    ],
+    crateIngredients: ['pineapple', 'mushroom', 'tomato', 'beef', 'chicken', 'pineapple']
+  },
+  course_dlc_carnival_hotdog_drink: {
+    id: 'course_dlc_carnival_hotdog_drink',
+    labelKo: 'DLC 소스·음료 기계 · 핫도그 4종 + 음료 3색 (Carnival)',
+    recipeIds: [
+      'carnival.hotdog.plain',
+      'carnival.hotdog.ketchup',
+      'carnival.hotdog.mustard',
+      'carnival.hotdog.ketchup_mustard',
+      'carnival.drink.soda_red',
+      'carnival.drink.soda_yellow',
+      'carnival.drink.soda_green'
+    ],
+    crateIngredients: ['hotdog_bun', 'sausage', 'hotdog_bun', 'sausage', 'hotdog_bun', 'sausage'],
+    containerOverrides: PREP_COUNTER_CUP_OVERRIDE
+  },
+  course_dlc_summer_float: {
+    id: 'course_dlc_summer_float',
+    labelKo: 'DLC 블렌더+음료 기계 · 아이스크림 플로트 4종 (Summer)',
+    recipeIds: [
+      'summer.float.vanilla_orange',
+      'summer.float.vanilla_cherry',
+      'summer.float.chocolate_orange',
+      'summer.float.chocolate_cherry'
+    ],
+    crateIngredients: ['ice', 'milk', 'vanilla', 'chocolate', 'ice', 'milk'],
+    containerOverrides: PREP_COUNTER_CUP_OVERRIDE
   }
 };
+
+export function isDlcCoursePreset(courseId: Kitchen34CoursePresetId): boolean {
+  return KITCHEN34_COURSE_PRESETS[courseId].recipeIds.some((id) => DLC_CANDIDATE_ID_SET.has(id));
+}
 
 export interface Kitchen34PlaySnapshot {
   readonly activeCourseId: Kitchen34CoursePresetId;
@@ -141,26 +221,41 @@ export interface Kitchen34PlaySnapshot {
     readonly observed: number;
     readonly conserved: boolean;
   };
+  readonly isDlcCourse: boolean;
+  readonly dispensers: readonly DispenserRuntimeState[];
+  readonly dlcIngredients: DlcIngredientMountSummary;
+  readonly dlcAnchors: DlcInteractiveAnchorSummary;
 }
 
 const STATION_MAP = new Map<string, Kitchen34StationPlacement>(
-  KITCHEN34_INTERACTIVE_STATIONS.map((s) => [s.stationId, s])
+  KITCHEN34_ALL_INTERACTIVE_STATIONS.map((s) => [s.stationId, s])
 );
 const STATION_WORK_COORDS: Readonly<Record<string, Vec3Tuple>> = Object.fromEntries(
-  KITCHEN34_INTERACTIVE_STATIONS.map((s) => [s.stationId, s.workPoint])
+  KITCHEN34_ALL_INTERACTIVE_STATIONS.map((s) => [s.stationId, s.workPoint])
 );
-const BASE_22_LABELS = new Map(BASE_22_INGREDIENTS.map((i) => [i.id, i.labelKo]));
 const STATION_COOKING_APPLIANCE: Readonly<Partial<Record<StationKind, CookingAppliance>>> = {
   oven: 'oven',
   deep_fryer: 'deep_fryer',
   stand_mixer: 'stand_mixer',
-  steamer: 'steamer'
+  steamer: 'steamer',
+  blender: 'blender',
+  grill: 'grill'
 };
+
+function ingredientLabel(id: string): string {
+  return INGREDIENT_CATALOG_BY_ID.get(id)?.labelKo ?? id;
+}
+
+function isDispenserPlacement(placement: Kitchen34StationPlacement): boolean {
+  return placement.simKind === 'sauce_dispenser' || placement.simKind === 'drink_dispenser';
+}
 
 function resolveOperationForStationAndContainer(
   placement: Kitchen34StationPlacement,
   containerKind: ContainerKind
 ): Operation | undefined {
+  if (containerKind === 'blender_pitcher') return 'blend';
+  if (containerKind === 'grill_rack') return 'grill';
   if (placement.equipmentKey === 'pan_hob' || containerKind === 'pan') return 'pan';
   if (containerKind === 'pot') return 'boil';
   if (containerKind === 'fry_basket') return 'deep_fry';
@@ -201,6 +296,7 @@ export class Kitchen34PlayController {
     readonly fxSystem?: IFxSystem | null;
     readonly library?: Kitchen34AssetLibrary | null;
     readonly dlcLibrary?: KitchenDlcAssetLibrary | null;
+    readonly dlcIngredientLibrary?: KitchenDlcIngredientLibrary | null;
     readonly initialCourseId?: Kitchen34CoursePresetId;
   }) {
     this.fxSystem = options?.fxSystem ?? null;
@@ -210,7 +306,19 @@ export class Kitchen34PlayController {
     if (options?.dlcLibrary) {
       this.sceneView.attachDlcAssetLibrary(options.dlcLibrary);
     }
+    if (options?.dlcIngredientLibrary) {
+      this.sceneView.attachDlcIngredientLibrary(options.dlcIngredientLibrary);
+    }
     this.selectCoursePreset(options?.initialCourseId ?? 'course_sashimi_sushi_steam');
+  }
+
+  /** Shares the DLC31 ingredient GLB library; the caller disposes it after this controller. */
+  public attachDlcIngredientLibrary(
+    ingredientLibrary: KitchenDlcIngredientLibrary | null
+  ): Kitchen34MountSummary {
+    const summary = this.sceneView.attachDlcIngredientLibrary(ingredientLibrary);
+    this.syncVisualsNow(0, 0, 0, undefined);
+    return summary;
   }
 
   public attachAssetLibrary(library: Kitchen34AssetLibrary | null): Kitchen34MountSummary {
@@ -272,9 +380,11 @@ export class Kitchen34PlayController {
     const preset = KITCHEN34_COURSE_PRESETS[courseId];
     this.presentationFx?.dispose();
 
+    // Timings below are development-playable placeholders, not retail measurements (R40 rows stay open).
     const policy: KitchenSimulationPolicyConfig = {
       profile: 'development-playable',
       activeRecipeIds: preset.recipeIds,
+      allowDlcCandidateIds: preset.recipeIds.filter((id) => DLC_CANDIDATE_ID_SET.has(id)),
       prepDurationTicks: 3,
       processDurationsTicks: {
         boil: 4,
@@ -300,7 +410,7 @@ export class Kitchen34PlayController {
     this.orderCounter = 0;
 
     let crateIdx = 0;
-    for (const st of KITCHEN34_INTERACTIVE_STATIONS) {
+    for (const st of KITCHEN34_ALL_INTERACTIVE_STATIONS) {
       let crateIng = st.defaultCrateIngredientId;
       if (st.simKind === 'ingredient_crate') {
         crateIng = preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -310,12 +420,9 @@ export class Kitchen34PlayController {
         }
       }
       this.simulation.addStation(st.stationId, st.simKind, crateIng);
-      if (st.initialContainer) {
-        this.simulation.spawnContainer(
-          st.initialContainer.containerId,
-          st.initialContainer.kind,
-          st.stationId
-        );
+      const initial = preset.containerOverrides?.[st.stationId] ?? st.initialContainer;
+      if (initial) {
+        this.simulation.spawnContainer(initial.containerId, initial.kind, st.stationId);
       }
     }
 
@@ -339,25 +446,32 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = `코스 전환: ${preset.labelKo} (${preset.recipeIds.length}종)`;
+    this.lastActionMessage = isDlcCoursePreset(courseId)
+      ? `코스 전환: ${preset.labelKo} (${preset.recipeIds.length}종 · DLC 후보 · 시간·용량 미실측 개발값)`
+      : `코스 전환: ${preset.labelKo} (${preset.recipeIds.length}종)`;
     this.syncVisualsNow(0, 0, 0, undefined);
   }
 
+  /** Base22 + DLC31 (53 ids). Dispenser outputs are machine modifiers, not crate ingredients. */
   public setCrateIngredient(crateStationId: string, ingredientId: string): void {
     const placement = STATION_MAP.get(crateStationId);
     if (!placement || placement.simKind !== 'ingredient_crate') {
       throw new Error(`Invalid crate stationId: ${crateStationId}`);
     }
-    if (!BASE_22_LABELS.has(ingredientId)) {
-      throw new Error(`Unsupported base ingredient: ${ingredientId}`);
+    if (!INGREDIENT_CATALOG_BY_ID.has(ingredientId)) {
+      throw new Error(`Unsupported ingredient: ${ingredientId}`);
     }
     this.simulation.addStation(crateStationId, 'ingredient_crate', ingredientId);
     this.crateIngredientMap.set(crateStationId, ingredientId);
-    const label = BASE_22_LABELS.get(ingredientId) ?? ingredientId;
+    const label = ingredientLabel(ingredientId);
     this.lastActionMessage = `${placement.labelKo} 재료 변경 -> ${label} (${ingredientId})`;
     this.syncVisualsNow(0, 0, 0, undefined);
   }
 
+  /**
+   * Base stations keep the original distance + facing score. A DLC appliance wins only when the chef
+   * stands inside its approach pocket and faces it, so corner machines never steal base targets.
+   */
   public findNearestStation(
     chefX: number,
     chefZ: number,
@@ -366,6 +480,16 @@ export class Kitchen34PlayController {
   ): Kitchen34StationPlacement | null {
     const fwdX = Math.sin(yawRad);
     const fwdZ = Math.cos(yawRad);
+    for (const s of KITCHEN34_ALL_INTERACTIVE_STATIONS) {
+      if (!s.approachXZ) continue;
+      if (Math.hypot(chefX - s.approachXZ[0], chefZ - s.approachXZ[1]) > DLC_APPROACH_RADIUS) continue;
+      const dx = s.position[0] - chefX;
+      const dz = s.position[2] - chefZ;
+      const dist = Math.hypot(dx, dz);
+      if (dist > maxDist || dist < 1e-4) continue;
+      if ((dx * fwdX + dz * fwdZ) / dist >= DLC_APPROACH_MIN_FACING_DOT) return s;
+    }
+
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
@@ -413,7 +537,7 @@ export class Kitchen34PlayController {
       // 1. Crate pickup
       if (target.simKind === 'ingredient_crate' && !heldIng && !heldCont) {
         const spawned = this.simulation.pickupFromCrate(this.actorId, target.stationId);
-        const ko = BASE_22_LABELS.get(spawned.ingredientId) ?? spawned.ingredientId;
+        const ko = ingredientLabel(spawned.ingredientId);
         this.lastActionMessage = `${ko} 집음`;
         return { ok: true, action: 'pickup_crate', message: this.lastActionMessage };
       }
@@ -444,6 +568,36 @@ export class Kitchen34PlayController {
         }
         this.lastActionMessage = `배식 거부 (${out.reason})`;
         return { ok: false, action: 'serve_rejected', message: this.lastActionMessage };
+      }
+
+      // 3B. Sauce / drink machines (Ch. 14.9): Space applies the shared selection to the held vessel.
+      if (isDispenserPlacement(target)) {
+        const machine = this.simulation.getDispenserState(target.stationId);
+        if (machine && heldCont?.servingVessel) {
+          this.cmdCounter += 1;
+          const out = this.simulation.applyDispenserToHeldVessel(
+            this.actorId,
+            target.stationId,
+            `cmd_k34_disp_${this.cmdCounter}`,
+            machine.revision
+          );
+          if (out.kind === 'applied') {
+            this.sceneView.emitDispenserBurst(target.stationId, out.modifierId);
+            this.lastActionMessage = `${DISPENSER_MODIFIER_LABELS[out.modifierId]} 추가 -> ${out.containerId}`;
+            return { ok: true, action: 'dispense', message: this.lastActionMessage };
+          }
+          this.lastActionMessage = `기계 사용 거부 (${out.reason})`;
+          return { ok: false, action: 'dispense_rejected', message: this.lastActionMessage };
+        }
+        if (heldIng || (heldCont && !stationCont)) {
+          this.lastActionMessage = `${target.labelKo}: 접시·컵을 들고 사용하세요 (C로 선택 전환)`;
+          return { ok: false, action: 'none', message: this.lastActionMessage };
+        }
+        if (!heldIng && !heldCont && !stationSlotId && machine) {
+          this.lastActionMessage = `${target.labelKo}: 현재 ${DISPENSER_MODIFIER_LABELS[machine.selected]} (C로 선택 전환)`;
+          return { ok: false, action: 'none', message: this.lastActionMessage };
+        }
+        // Otherwise fall through: pick up the docked cup, or pour a held pitcher into it (4A).
       }
 
       // 4A. Pour held cooked container contents onto stationary serving plate
@@ -529,7 +683,7 @@ export class Kitchen34PlayController {
     yawRad = 0
   ): {
     readonly ok: boolean;
-    readonly actionKind: 'chop' | 'wash' | 'extinguish' | 'none';
+    readonly actionKind: 'chop' | 'wash' | 'extinguish' | 'dispenser_select' | 'none';
     readonly completed: boolean;
     readonly stationId: string | null;
     readonly message: string;
@@ -605,6 +759,18 @@ export class Kitchen34PlayController {
         };
       }
 
+      if (isDispenserPlacement(target)) {
+        const next = this.simulation.cycleDispenserSelection(this.actorId, target.stationId);
+        this.lastActionMessage = `${target.labelKo} 선택: ${DISPENSER_MODIFIER_LABELS[next.selected]} (rev ${next.revision})`;
+        return {
+          ok: true,
+          actionKind: 'dispenser_select',
+          completed: true,
+          stationId: target.stationId,
+          message: this.lastActionMessage
+        };
+      }
+
       if (target.simKind === 'sink') {
         const done = this.simulation.washAtSink(this.actorId, target.stationId, 1);
         this.lastActionMessage = done ? '싱크 설거지 완료!' : '설거지 진행 중...';
@@ -632,7 +798,7 @@ export class Kitchen34PlayController {
       actionKind: 'none',
       completed: false,
       stationId: target.stationId,
-      message: '도마나 싱크대 앞에서 C키를 누르세요.'
+      message: '도마·싱크대·소스/음료 기계 앞에서 C키를 누르세요.'
     };
   }
 
@@ -763,7 +929,11 @@ export class Kitchen34PlayController {
       carryAnchorSpec: this.getCarryAnchorSpec(),
       mountSummary: this.sceneView.getMountSummary(),
       lastActionMessage: this.lastActionMessage,
-      dishConservation: simSnap.dishConservation
+      dishConservation: simSnap.dishConservation,
+      isDlcCourse: isDlcCoursePreset(this.activeCourseId),
+      dispensers: this.simulation.getDispenserStates(),
+      dlcIngredients: this.sceneView.getDlcIngredientMountSummary(),
+      dlcAnchors: this.sceneView.getDlcInteractiveAnchorSummary()
     };
   }
 

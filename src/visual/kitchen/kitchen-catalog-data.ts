@@ -108,6 +108,18 @@ export const DLC_31_INGREDIENTS: readonly IngredientCatalogEntry[] = [
   { id: 'vanilla', labelKo: '바닐라', sourcePackIds: ['suns_out_buns_out'], spawnState: 'unknown', prepOperations: [], allowedProcessOps: ['blend'], edibleCarrier: false, representativeUses: '아이스크림 플로트', evidence: [{ sourceId: 'P01', grade: 'UNMEASURED' }] }
 ];
 
+/** Base22 followed by DLC31 in catalog order (53 ids, no overlap). */
+export const ALL_53_INGREDIENTS: readonly IngredientCatalogEntry[] = [
+  ...BASE_22_INGREDIENTS,
+  ...DLC_31_INGREDIENTS
+];
+export const INGREDIENT_CATALOG_BY_ID: ReadonlyMap<string, IngredientCatalogEntry> = new Map(
+  ALL_53_INGREDIENTS.map((item) => [item.id, item])
+);
+export const DLC_31_INGREDIENT_ID_SET: ReadonlySet<string> = new Set(
+  DLC_31_INGREDIENTS.map((item) => item.id)
+);
+
 /** Ch. 6.4: Source/drink dispenser outputs represented as modifier states. */
 export const DISPENSER_MODIFIERS = [
   'ketchup',
@@ -118,6 +130,25 @@ export const DISPENSER_MODIFIERS = [
   'soda_orange',
   'soda_cherry'
 ] as const;
+export type DispenserModifierId = (typeof DISPENSER_MODIFIERS)[number];
+export const SAUCE_MODIFIERS: readonly DispenserModifierId[] = ['ketchup', 'mustard'];
+export const SODA_MODIFIERS: readonly DispenserModifierId[] = [
+  'soda_red',
+  'soda_yellow',
+  'soda_green',
+  'soda_orange',
+  'soda_cherry'
+];
+/** Korean UI labels for dispenser outputs. Colour words only; flavours/brands are not inferred (Ch. 6.4). */
+export const DISPENSER_MODIFIER_LABELS: Readonly<Record<DispenserModifierId, string>> = {
+  ketchup: '케첩',
+  mustard: '머스터드',
+  soda_red: '빨간 음료',
+  soda_yellow: '노란 음료',
+  soda_green: '초록 음료',
+  soda_orange: '오렌지 탄산음료',
+  soda_cherry: '체리 탄산음료'
+};
 
 /** Ch. 6.5: Non-food fuel and utility interaction objects. */
 export const NON_FOOD_UTILITY_OBJECTS = [
@@ -217,8 +248,99 @@ export const DLC_RECIPE_CANDIDATES: readonly DlcRecipeCandidate[] = [
     status: 'catalog_candidate',
     notes: '공식 변형 개수 확인 전 catalogCandidate 유지',
     evidence: [{ sourceId: 'S12', grade: 'CONFLICT' }]
-  }
+  },
+  ...buildStage5ApplianceCandidates()
 ];
+
+/**
+ * W-Stage 5: blender / grill / sauce / drink candidates from Ch. 10.2, 10.3, 10.13, 10.15 and 10.16.
+ * Dispenser outputs (Ch. 6.4) enter the food tree as `ingredient` nodes whose ids are the modifier ids,
+ * because the contract FoodNode has no modifier kind. Every entry stays `needs_measurement`.
+ */
+function buildStage5ApplianceCandidates(): DlcRecipeCandidate[] {
+  const c = prepared;
+  const i = ingredient;
+  const blend = (...xs: FoodNode[]) => processFood('blend', mixture(...xs));
+  const grill = (...xs: FoodNode[]) => processFood('grill', xs.length === 1 ? xs[0] : assembly(...xs));
+  const P01: readonly EvidenceRef[] = [{ sourceId: 'P01', grade: 'PRIMARY_GUIDE' }];
+  const P03: readonly EvidenceRef[] = [{ sourceId: 'P03', grade: 'PRIMARY_GUIDE' }];
+  const P06: readonly EvidenceRef[] = [
+    { sourceId: 'P01', grade: 'PRIMARY_GUIDE' },
+    { sourceId: 'P06', grade: 'PRIMARY_GUIDE' }
+  ];
+  const S07: readonly EvidenceRef[] = [
+    { sourceId: 'S07', grade: 'OFFICIAL' },
+    { sourceId: 'P06', grade: 'PRIMARY_GUIDE', note: '음료 색 ID 목록은 도감 식별 목록(P01)' }
+  ];
+  const S10: readonly EvidenceRef[] = [
+    { sourceId: 'S10', grade: 'OFFICIAL' },
+    { sourceId: 'P01', grade: 'PRIMARY_GUIDE', note: '아이스크림 맛과 탄산음료 축 분리' }
+  ];
+  const out: DlcRecipeCandidate[] = [];
+  const add = (
+    id: string,
+    packId: string,
+    labelKo: string,
+    food: FoodNode,
+    vessel: VesselKind,
+    notes: string,
+    evidence: readonly EvidenceRef[]
+  ) => out.push({ id, packId, labelKo, food, vessel, status: 'needs_measurement', notes, evidence });
+
+  // Ch. 10.2 remaining single-fruit smoothies (×3 multiset preserved).
+  add('surf.smoothie.banana', 'surf_n_turf', '바나나 스무디 (바나나×3)',
+    blend(c('banana'), c('banana'), c('banana')), 'cup', '다중집합 수량 보존', P03);
+  add('surf.smoothie.watermelon', 'surf_n_turf', '수박 스무디 (수박×3)',
+    blend(c('watermelon'), c('watermelon'), c('watermelon')), 'cup', '다중집합 수량 보존', P03);
+
+  // Ch. 10.3 skewer candidates: prepared ingredients through the grill path.
+  const skewerNote = '꼬치 공정 순서·받침 미측정 (M-DLC-01 풀무·열원 미측정)';
+  add('surf.skewer.pineapple_mushroom_tomato', 'surf_n_turf', '꼬치 (파인애플·버섯·토마토)',
+    grill(c('pineapple'), c('mushroom'), c('tomato')), 'plate', skewerNote, P01);
+  add('surf.skewer.pineapple_mushroom_beef', 'surf_n_turf', '꼬치 (파인애플·버섯·소고기)',
+    grill(c('pineapple'), c('mushroom'), c('beef')), 'plate', skewerNote, P01);
+  add('surf.skewer.tomato_chicken_beef', 'surf_n_turf', '꼬치 (토마토·닭고기·소고기)',
+    grill(c('tomato'), c('chicken'), c('beef')), 'plate', skewerNote, P01);
+  add('surf.skewer.tomato_chicken', 'surf_n_turf', '꼬치 (토마토·닭고기)',
+    grill(c('tomato'), c('chicken')), 'plate', skewerNote, P01);
+
+  // Ch. 10.13 hot dogs: boiled sausage path only (not the breakfast pan sausage).
+  const hotdog = (...sauces: FoodNode[]) =>
+    assembly(i('hotdog_bun'), processFood('boil', i('sausage')), ...sauces);
+  const hotdogNote = '소스 1종당 1회 개발 정책 (M-DLC-07 분배 시간·중복 정책 미측정)';
+  add('carnival.hotdog.plain', 'carnival', '핫도그 (기본)', hotdog(), 'plate', hotdogNote, P06);
+  add('carnival.hotdog.ketchup', 'carnival', '핫도그 (케첩)', hotdog(i('ketchup')), 'plate', hotdogNote, P06);
+  add('carnival.hotdog.mustard', 'carnival', '핫도그 (머스터드)', hotdog(i('mustard')), 'plate', hotdogNote, P06);
+  add('carnival.hotdog.ketchup_mustard', 'carnival', '핫도그 (케첩·머스터드)',
+    hotdog(i('ketchup'), i('mustard')), 'plate', hotdogNote, P06);
+
+  // Ch. 10.15 set drinks: the drink as its own cup order; tray slots stay out of scope.
+  for (const [soda, label] of [
+    ['soda_red', '빨간 음료'],
+    ['soda_yellow', '노란 음료'],
+    ['soda_green', '초록 음료']
+  ] as const) {
+    add(`carnival.drink.${soda}`, 'carnival', `세트 음료 (${label})`, i(soda), 'cup',
+      '세트 트레이 슬롯 미구현 — 컵 단독 주문 개발 후보 (M-DLC-07)', S07);
+  }
+
+  // Ch. 10.16 floats: ice-cream flavour axis × soda axis, kept as two separate food elements.
+  for (const [flavourKey, flavourLabel, flavour] of [
+    ['vanilla', '바닐라', i('vanilla')],
+    ['chocolate', '초콜릿', c('chocolate')]
+  ] as const) {
+    for (const [soda, sodaLabel] of [
+      ['soda_orange', '오렌지'],
+      ['soda_cherry', '체리']
+    ] as const) {
+      add(`summer.float.${flavourKey}_${soda.replace('soda_', '')}`, 'suns_out_buns_out',
+        `아이스크림 플로트 (${flavourLabel}·${sodaLabel} 탄산)`,
+        assembly(blend(i('ice'), i('milk'), flavour), i(soda)), 'cup',
+        '얼음 손질·배치당 잔 수·탄산 투입 순서 미측정', S10);
+    }
+  }
+  return out;
+}
 
 /** Ch. 22.2: All 40 empirical measurement experiments kept explicit as NOT_RUN until measured against retail builds. */
 export const MEASUREMENT_REGISTER_40: readonly MeasurementRegisterEntry[] = [

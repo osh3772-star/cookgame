@@ -17,8 +17,13 @@ function tint(color: number, opacity = 1): THREE.MeshBasicMaterial {
 
 /** One geometry and one draw call per particle layer. The pose is reused for every instance. */
 function particles(root: THREE.Group, count: number, geometry: THREE.BufferGeometry,
-  material: THREE.Material, poseAt: (pose: THREE.Object3D, i: number, t: number) => void): Sample {
+  material: THREE.Material, poseAt: (pose: THREE.Object3D, i: number, t: number) => void,
+  colorAt?: (i: number) => number): Sample {
   const mesh = new THREE.InstancedMesh(geometry, material, count);
+  if (colorAt) {
+    const color = new THREE.Color();
+    for (let i = 0; i < count; i++) mesh.setColorAt(i, color.setHex(colorAt(i)));
+  }
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.frustumCulled = false;
   root.add(mesh);
@@ -94,8 +99,50 @@ function steamer(root: THREE.Group): Sample {
   });
 }
 
+// The jar origin is its dock. Two liquid spirals sweep below the lid while bubbles rise between them.
+function blender(root: THREE.Group): Sample {
+  const spiralCount = 28, count = spiralCount + 10;
+  const mat = tint(0xffffff, .86);
+  mat.side = THREE.FrontSide;
+  return particles(root, count, new THREE.SphereGeometry(1, 8, 5), mat, (p, i, t) => {
+    if (i < spiralCount) {
+      const depth = (i % 14) / 13;
+      const a = t * 9 + depth * 5.2 + Math.floor(i / 14) * Math.PI;
+      const radius = .036 + .101 * depth;
+      p.position.set(radius * Math.cos(a), .103 + .19 * depth, radius * Math.sin(a));
+      p.rotation.set(0, -a, 0);
+      p.scale.set(.009, .009, .017 + .017 * depth);
+    } else {
+      const u = cycle(t * .86 + i * .618);
+      const a = i * goldenAngle + 4 * u;
+      p.position.set(.097 * Math.cos(a), .112 + .224 * u, .097 * Math.sin(a));
+      p.rotation.set(0, 0, 0);
+      p.scale.setScalar(.014 * Math.sin(Math.PI * u));
+    }
+  }, i => i >= spiralCount ? 0xffeed9 : i < 14 ? 0xe77768 : 0xfaac84);
+}
+
+// Use the grill workPoint at grate height. The first embers are visible through the bars.
+function grill(root: THREE.Group): Sample {
+  const sparkCount = 15;
+  const mat = tint(0xffffff, .72);
+  mat.side = THREE.FrontSide;
+  return particles(root, 26, new THREE.IcosahedronGeometry(1, 0), mat, (p, i, t) => {
+    const ember = i < sparkCount;
+    const u = cycle(t * (ember ? 1.02 : .48) + i * .618);
+    const a = i * goldenAngle;
+    const spread = .055 + (i % 6) * .035;
+    const drift = Math.sin(a + u * 5) * (ember ? .026 : .061) * u;
+    p.position.set(Math.cos(a) * spread + drift, -.096 + u * (ember ? .32 : .56),
+      .76 * Math.sin(a) * spread + .053 * u);
+    const r = Math.sin(Math.PI * u) * (ember ? .010 : .026 + .057 * u);
+    p.rotation.set(0, a + u, u * .7);
+    p.scale.set(r, r * (ember ? 1.7 : 1.3), r);
+  }, i => i < sparkCount ? (i % 3 ? 0xff983d : 0xffcf65) : (i % 2 ? 0xb6aaa2 : 0x958982));
+}
+
 const cookingLoops: Record<CookingAppliance, (root: THREE.Group) => Sample> = {
-  oven, deep_fryer: fryer, stand_mixer: mixer, steamer
+  oven, deep_fryer: fryer, stand_mixer: mixer, steamer, blender, grill
 };
 
 function stationFire(root: THREE.Group): Sample {
@@ -181,6 +228,54 @@ interface ActiveEffect {
   appliance?: CookingAppliance;
 }
 
+const sauceDuration = .42, pourDuration = .82;
+const sodaColors: Readonly<Record<string, number>> = {
+  soda_red: 0xc9433d, soda_yellow: 0xe7b543, soda_green: 0x79a751,
+  soda_orange: 0xed8743, soda_cherry: 0x944162
+};
+
+function condimentSquirt(root: THREE.Group, outlet: string): Sample {
+  const mustard = outlet.endsWith('mustard');
+  const color = mustard ? 0xe7b543 : 0xc9433d;
+  return particles(root, 16, new THREE.SphereGeometry(1, 8, 6), tint(color), (p, i, t) => {
+    // A short pressure pulse leaves the pump as a ribbon, with two smaller trailing drops.
+    const lag = i * .012;
+    const u = (t - lag) / .22;
+    if (u <= 0 || u >= 1) {
+      p.scale.setScalar(0);
+      return;
+    }
+    const pulse = i < 14 ? 1 : .64;
+    p.position.set(.027 * Math.sin(i * .33) * u, -.014 - .32 * u * u, .052 * u);
+    const r = pulse * .015 * Math.min(1, 8 * u, 9 * (1 - u));
+    p.scale.set(r, r * (1.3 + u), r);
+  });
+}
+
+function pourDrink(root: THREE.Group, outlet: string): Sample {
+  const id = outlet.replace(/^drink_dispenser_/, '');
+  const liquid = sodaColors[id] ?? sodaColors.soda_red;
+  const streamCount = 18;
+  const mat = tint(0xffffff, .90);
+  mat.side = THREE.FrontSide;
+  return particles(root, streamCount + 8, new THREE.SphereGeometry(1, 8, 5), mat, (p, i, t) => {
+    if (i < streamCount) {
+      const depth = (i + .5) / streamCount;
+      const arrival = depth * .15;
+      const flow = Math.max(0, Math.min(1, (t - arrival) / .045, (pourDuration - .22 + arrival - t) / .08));
+      const r = .012 * flow * (1 + .11 * Math.sin(24 * t - 9 * depth));
+      p.position.set(.003 * Math.sin(11 * depth - 6 * t) * depth, -.195 * depth, 0);
+      p.scale.set(r, .014 * flow, r);
+    } else {
+      const u = cycle(t * 2.1 + i * .618);
+      const gate = Math.max(0, Math.min(1, (t - .15) / .06, (pourDuration - t) / .12));
+      const a = i * goldenAngle;
+      p.position.set(.047 * u * Math.cos(a), -.193 + .045 * Math.sin(Math.PI * u), .047 * u * Math.sin(a));
+      p.scale.setScalar(.008 * gate * Math.sin(Math.PI * u));
+    }
+  }, i => i < streamCount ? liquid : 0xffedcf);
+}
+
 /** Presentation only. W supplies committed start/stop events, anchors and its frame delta in seconds. */
 export class KitchenApplianceFx {
   private readonly loops = new Map<THREE.Object3D, Map<KitchenApplianceLoop['kind'], ActiveEffect>>();
@@ -213,9 +308,12 @@ export class KitchenApplianceFx {
   }
 
   emit(anchor: THREE.Object3D, kind: KitchenApplianceBurst): THREE.Group {
-    return kind === 'TrashDisposePuff'
-      ? this.attach(anchor, kind, dust, dustDuration).group
-      : this.attach(anchor, kind, sparkle, sparkleDuration).group;
+    switch (kind) {
+      case 'TrashDisposePuff': return this.attach(anchor, kind, dust, dustDuration).group;
+      case 'ServeSuccessSparkle': return this.attach(anchor, kind, sparkle, sparkleDuration).group;
+      case 'CondimentSquirt': return this.attach(anchor, kind, g => condimentSquirt(g, anchor.name), sauceDuration).group;
+      case 'PourDrinkStream': return this.attach(anchor, kind, g => pourDrink(g, anchor.name), pourDuration).group;
+    }
   }
 
   update(deltaSeconds: number): void {

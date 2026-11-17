@@ -96,13 +96,38 @@ const BASE_WHOLE_COLORS: Readonly<Record<string, { hex: string; roughness: numbe
   chocolate: { hex: '#4e2a1e', roughness: 0.40 },
   honey: { hex: '#e09f1f', roughness: 0.28 },
   carrot: { hex: '#ed7d31', roughness: 0.58 },
-  // Common DLC extension fallbacks
+  // DLC31 procedural fallback colours (used only when the DLC ingredient GLB root is unavailable)
   onion: { hex: '#d8b4e2', roughness: 0.55 },
   broccoli: { hex: '#2b6e35', roughness: 0.72 },
   strawberry: { hex: '#e63946', roughness: 0.46 },
   blueberry: { hex: '#3a4f9e', roughness: 0.48 },
   noodles: { hex: '#f2d98d', roughness: 0.60 },
-  bok_choy: { hex: '#5da64f', roughness: 0.62 }
+  bok_choy: { hex: '#5da64f', roughness: 0.62 },
+  milk: { hex: '#f4f6f8', roughness: 0.35 },
+  cream: { hex: '#fbf4e4', roughness: 0.55 },
+  marshmallow: { hex: '#f7efe9', roughness: 0.80 },
+  mixed_fruit: { hex: '#8e3b46', roughness: 0.50 },
+  banana: { hex: '#f1d24b', roughness: 0.55 },
+  watermelon: { hex: '#3f8f45', roughness: 0.48 },
+  pineapple: { hex: '#d9a72b', roughness: 0.66 },
+  orange: { hex: '#ef8a2b', roughness: 0.52 },
+  peach: { hex: '#f4a582', roughness: 0.56 },
+  grape: { hex: '#6b3d7a', roughness: 0.40 },
+  graham_cracker: { hex: '#c08a4e', roughness: 0.82 },
+  bacon: { hex: '#c0504d', roughness: 0.58 },
+  sausage: { hex: '#a8553a', roughness: 0.50 },
+  beans: { hex: '#b5651d', roughness: 0.44 },
+  olive: { hex: '#3d4a2a', roughness: 0.40 },
+  leek: { hex: '#9cc46a', roughness: 0.60 },
+  pork: { hex: '#e7a9a0', roughness: 0.56 },
+  apple: { hex: '#c8342e', roughness: 0.42 },
+  blackberry: { hex: '#2b1d35', roughness: 0.44 },
+  cherry: { hex: '#9e1b32', roughness: 0.38 },
+  hotdog_bun: { hex: '#d9a05b', roughness: 0.70 },
+  raspberry: { hex: '#d6336c', roughness: 0.48 },
+  corn: { hex: '#f2c94c', roughness: 0.58 },
+  ice: { hex: '#d7eef7', roughness: 0.12 },
+  vanilla: { hex: '#f3e5b5', roughness: 0.60 }
 };
 
 function build5StateSpec(baseHex: string, baseRoughness: number): Ingredient5StateTable {
@@ -220,6 +245,10 @@ function getVesselColor(container: ContainerRuntimeEntity): string {
       return '#f5f4f0';
     case 'bamboo_steamer':
       return '#c69363';
+    case 'grill_rack':
+      return '#4b5563';
+    case 'blender_pitcher':
+      return '#dbeafe';
     default:
       return '#c4cbd0';
   }

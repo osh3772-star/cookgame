@@ -24,11 +24,11 @@ export type KitchenCue = 'PreparationImpact'
   | Extract<KitchenDomainEvent['type'], 'ProcessWarning' | 'FoodRuined' | 'DishReturned' | 'WashCompleted'>;
 export type SurfaceLook = 'ruined_food' | 'dirty_vessel' | 'clean_vessel';
 export type KitchenWorkAction = 'knife' | 'wash' | 'extinguish' | 'mix_stir' | 'plate_stack';
-export type CookingAppliance = 'oven' | 'deep_fryer' | 'stand_mixer' | 'steamer';
+export type CookingAppliance = 'oven' | 'deep_fryer' | 'stand_mixer' | 'steamer' | 'blender' | 'grill';
 export type KitchenApplianceLoop =
   | Readonly<{ kind: 'ApplianceCookingLoop'; appliance: CookingAppliance }>
   | Readonly<{ kind: 'StationFireLoop' | 'ExtinguisherSpray' }>;
-export type KitchenApplianceBurst = 'TrashDisposePuff' | 'ServeSuccessSparkle';
+export type KitchenApplianceBurst = 'TrashDisposePuff' | 'ServeSuccessSparkle' | 'CondimentSquirt' | 'PourDrinkStream';
 
 export type KitchenAnchor = PropAnchorSpec['restAnchor'];
 export type KitchenSocket = PropAnchorSpec['defaultSocket'];

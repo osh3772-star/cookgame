@@ -18,6 +18,20 @@ function align(instance: Object3D, target: Object3D, anchor: KitchenAnchor) {
   instance.updateMatrix();
 }
 
+/**
+ * Runtime observation snapshot of loaded DLC equipment roots against `manifest.equipment`.
+ * Counts are calculated per equipment ID entry in `manifest.equipment`.
+ */
+export interface KitchenDlcAssetAvailability {
+  disposed: boolean;
+  expectedEquipmentCount: number;
+  matchedEquipmentCount: number;
+  missingEquipmentIds: string[];
+  missingRootNames: string[];
+}
+
+export type DlcAssetAvailability = KitchenDlcAssetAvailability;
+
 /** W owns the spawned objects. Meshes and materials are shared until library disposal. */
 export class KitchenDlcAssetLibrary {
   readonly manifest = manifest;
@@ -26,6 +40,42 @@ export class KitchenDlcAssetLibrary {
   static async load(glbUrl = defaultUrl): Promise<KitchenDlcAssetLibrary> {
     const gltf = await new GLTFLoader().loadAsync(glbUrl);
     return new KitchenDlcAssetLibrary(gltf.scene);
+  }
+
+  /**
+   * Returns runtime observation counts comparing `this.manifest.equipment` roots against the loaded scene.
+   * Calculated per equipment ID without allocating or disposing geometry/materials.
+   */
+  getAvailability(): KitchenDlcAssetAvailability {
+    const disposed = this.scene === null;
+    const entries = Object.entries(this.manifest.equipment) as [
+      DlcAssetId,
+      ApplianceManifest['equipment'][DlcAssetId]
+    ][];
+    let matchedEquipmentCount = 0;
+    const missingEquipmentIds: string[] = [];
+    const missingRootNames: string[] = [];
+
+    for (const [equipmentId, spec] of entries) {
+      const rootName = spec.root;
+      const found = !disposed && this.scene !== null && Boolean(this.scene.getObjectByName(rootName));
+      if (found) {
+        matchedEquipmentCount += 1;
+      } else {
+        missingEquipmentIds.push(equipmentId);
+        if (!missingRootNames.includes(rootName)) {
+          missingRootNames.push(rootName);
+        }
+      }
+    }
+
+    return {
+      disposed,
+      expectedEquipmentCount: entries.length,
+      matchedEquipmentCount,
+      missingEquipmentIds,
+      missingRootNames
+    };
   }
 
   createEquipment(id: DlcAssetId): Object3D {
