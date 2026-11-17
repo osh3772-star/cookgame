@@ -4,7 +4,9 @@ export type DiscreteInputCommand =
   | 'throw'
   | 'toggle_throw_target'
   | 'cancel_action'
-  | 'toggle_dev_panel';
+  | 'toggle_dev_panel'
+  /** V: switch the active chef (two-chef kitchen). */
+  | 'switch_chef';
 
 /**
  * PC Keyboard input handler with automatic state flush on `blur` and `visibilitychange`
@@ -60,6 +62,9 @@ export class KeyboardInput {
         break;
       case 'KeyG':
         this.commandQueue.push('toggle_throw_target');
+        break;
+      case 'KeyV':
+        this.commandQueue.push('switch_chef');
         break;
       case 'KeyX':
       case 'Escape':

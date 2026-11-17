@@ -51,6 +51,8 @@ import {
   type HeatSourceEvent
 } from './KitchenHeatSource';
 import { KitchenWoodSupply, type WoodSupplySnapshot } from './KitchenWoodSupply';
+import { KitchenBackpackSupply, type BackpackSupplySnapshot } from './KitchenBackpackSupply';
+import type { SmoreVariant } from '../fx/KitchenSmoreVisual';
 import type { StaticBoxXZ } from '../movement/MovementController';
 import {
   BELLOWS_HOOK_STATION_ID,
@@ -274,6 +276,9 @@ export interface Kitchen34PlaySnapshot {
   readonly dlcVessels: DlcVesselMountSummary;
   /** Present only in the campfire course. */
   readonly campfire: Kitchen34CampfireSnapshot | null;
+  readonly activeChefId: string;
+  /** Campfire course ingredient backpack (wearer, ingredient, stock). */
+  readonly backpack: BackpackSupplySnapshot | null;
 }
 
 export interface Kitchen34GrillHeatSnapshot {
@@ -300,6 +305,12 @@ const STATION_MAP = new Map<string, Kitchen34StationPlacement>(
 const STATION_WORK_COORDS: Readonly<Record<string, Vec3Tuple>> = Object.fromEntries(
   [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS].map((s) => [s.stationId, s.workPoint])
 );
+/** Backpack (Ch. 14.7): worn by the second chef; development stock, retail values unmeasured (M-DLC-05). */
+const BACKPACK_WEARER_ID = 'chef_2';
+const BACKPACK_DEV_CAPACITY = 6;
+/** Taker must stand within this distance of the wearer and face them. */
+const BACKPACK_REACH = 1.2;
+const BACKPACK_MIN_FACING_DOT = 0.5;
 /** Campfire base heat rate in work ticks per tick while lit (development-playable, M-DLC-02). */
 const CAMPFIRE_BASE_HEAT_RATE = 1;
 
@@ -376,7 +387,12 @@ function resolveOperationForStationAndContainer(
  * and `Kitchen34InteractiveScene`.
  */
 export class Kitchen34PlayController {
-  public readonly actorId = 'chef_1';
+  /** Two chefs share the kitchen; inputs act for the active one (switched with V by the host). */
+  public static readonly CHEF_IDS: readonly [string, string] = ['chef_1', 'chef_2'];
+  private activeActorId: string = Kitchen34PlayController.CHEF_IDS[0];
+  public get actorId(): string {
+    return this.activeActorId;
+  }
   public readonly sceneView = new Kitchen34InteractiveScene();
 
   private simulation!: KitchenSimulation;
@@ -397,7 +413,25 @@ export class Kitchen34PlayController {
   /** Bellows tool (Ch. 14.6). Tool ownership lives here; the sim hand stays empty while it is held. */
   private readonly bellows: BellowsWorkTracker;
   /** Campfire course: wood carried by the chef (separate from the sim hand) and the fuel ledger. */
-  private readonly woodSupply = new KitchenWoodSupply();
+  private readonly woodSupplies = new Map<string, KitchenWoodSupply>(
+    Kitchen34PlayController.CHEF_IDS.map((id) => [id, new KitchenWoodSupply()])
+  );
+  /** Wood carried by the active chef (each chef keeps its own). */
+  private get woodSupply(): KitchenWoodSupply {
+    let supply = this.woodSupplies.get(this.activeActorId);
+    if (!supply) {
+      supply = new KitchenWoodSupply();
+      this.woodSupplies.set(this.activeActorId, supply);
+    }
+    return supply;
+  }
+  /** Campfire course: ingredient backpack worn by one chef; other chefs take from it (Ch. 14.7). */
+  private backpack: KitchenBackpackSupply | null = null;
+  private readonly chefPoses = new Map<string, { x: number; z: number; yaw: number }>();
+  private readonly chefSockets = new Map<
+    string,
+    { carry?: THREE.Object3D; hand?: THREE.Object3D; root?: THREE.Object3D }
+  >();
   private campfireFuel: CampfireFuelModel | null = null;
   private campfireCmdCounter = 0;
   private campfireVisualDtSec = 0;
@@ -540,15 +574,20 @@ export class Kitchen34PlayController {
     this.bellowsHolderActorId = null;
     this.latchBellowsInput();
     this.simulation = new KitchenSimulation(policy);
-    this.simulation.addActor(this.actorId);
+    for (const chefId of Kitchen34PlayController.CHEF_IDS) this.simulation.addActor(chefId);
     this.crateIngredientMap.clear();
     this.extinguishedContainerIds.clear();
     this.extinguishSprayTimers.clear();
     this.orderCounter = 0;
 
     // Campfire course state is rebuilt per course; carried wood never crosses a course change.
-    this.woodSupply.reset();
+    for (const supply of this.woodSupplies.values()) supply.reset();
     this.campfireFuel = preset.campfireCourse ? new CampfireFuelModel(CAMPFIRE_STATION_ID) : null;
+    // chef_2 wears the marshmallow backpack; finite development stock (the module's reset()
+    // restores a null stock, so a fresh instance per course is used instead).
+    this.backpack = preset.campfireCourse
+      ? new KitchenBackpackSupply(BACKPACK_WEARER_ID, 'marshmallow', BACKPACK_DEV_CAPACITY)
+      : null;
     this.campfireVisualDtSec = 0;
     this.sceneView.setCampfireCourseActive(preset.campfireCourse === true);
 
@@ -674,6 +713,8 @@ export class Kitchen34PlayController {
     chefZ: number,
     yawRad = 0
   ): { readonly ok: boolean; readonly action: string; readonly message: string } {
+    const fromBackpack = this.tryBackpackTake(chefX, chefZ, yawRad);
+    if (fromBackpack) return fromBackpack;
     const target = this.findNearestStation(chefX, chefZ, yawRad);
     if (!target) {
       this.lastActionMessage = '주변에 상호작용할 작업대가 없습니다.';
@@ -930,6 +971,7 @@ export class Kitchen34PlayController {
     if (target.simKind === 'wood_chop_block' || woodHeld) {
       if (target.simKind === 'wood_chop_block' && woodHeld === 'wood_log') {
         const done = this.woodSupply.chop();
+        this.sceneView.emitWoodChop();
         const snap = this.woodSupply.getSnapshot();
         this.lastActionMessage = done
           ? '장작 손질 완료 → 모닥불에 Space로 투입'
@@ -1230,7 +1272,78 @@ export class Kitchen34PlayController {
     this.latchBellowsInput();
     // Leaving the kitchen drops carried wood back to the supply; the campfire ledger is kept
     // (no ticks run while the mode is off, so it neither burns nor resets).
-    this.woodSupply.reset();
+    for (const supply of this.woodSupplies.values()) supply.reset();
+  }
+
+  /**
+   * Space while facing the backpack wearer up close: another chef takes one ingredient from the
+   * backpack into an empty hand (wearer cannot take from its own; full hands are refused).
+   */
+  private tryBackpackTake(
+    chefX: number,
+    chefZ: number,
+    yawRad: number
+  ): { readonly ok: boolean; readonly action: string; readonly message: string } | null {
+    if (!this.backpack) return null;
+    const pack = this.backpack.getSnapshot();
+    if (pack.ownerActorId === this.actorId) return null;
+    const wearer = this.chefPoses.get(pack.ownerActorId);
+    if (!wearer) return null;
+    const dx = wearer.x - chefX;
+    const dz = wearer.z - chefZ;
+    const dist = Math.hypot(dx, dz);
+    if (dist > BACKPACK_REACH || dist < 1e-4) return null;
+    if ((dx * Math.sin(yawRad) + dz * Math.cos(yawRad)) / dist < BACKPACK_MIN_FACING_DOT) return null;
+    const runtime = this.simulation.getRuntimeEntitiesSnapshot();
+    const handFull =
+      runtime.ingredients.some((i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === this.actorId) ||
+      runtime.containers.some((c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === this.actorId) ||
+      this.bellowsHolderActorId === this.actorId ||
+      this.woodSupply.getSnapshot().heldItem !== null;
+    if (handFull) {
+      this.lastActionMessage = '배낭에서 꺼내려면 손을 비우세요.';
+      return { ok: false, action: 'backpack_rejected', message: this.lastActionMessage };
+    }
+    const ingredientId = this.backpack.takeFor(this.actorId);
+    if (!ingredientId) {
+      this.lastActionMessage = '배낭이 비었습니다.';
+      return { ok: false, action: 'backpack_rejected', message: this.lastActionMessage };
+    }
+    try {
+      this.simulation.pickupFromMobileSupply(this.actorId, ingredientId, `backpack:${pack.ownerActorId}`);
+    } catch (err) {
+      this.lastActionMessage = `작업 불가: ${err instanceof Error ? err.message : String(err)}`;
+      return { ok: false, action: 'backpack_rejected', message: this.lastActionMessage };
+    }
+    const left = this.backpack.getSnapshot().stock;
+    this.lastActionMessage = `${pack.ownerActorId} 배낭에서 ${ingredientLabel(ingredientId)} 꺼냄 (남은 ${left ?? '∞'})`;
+    return { ok: true, action: 'backpack_take', message: this.lastActionMessage };
+  }
+
+  /** Switches which chef receives input. Each chef keeps its own hand, wood and pose. */
+  public setActiveActor(actorId: string): boolean {
+    if (!Kitchen34PlayController.CHEF_IDS.includes(actorId)) return false;
+    if (actorId === this.activeActorId) return true;
+    this.activeActorId = actorId;
+    this.lastActionMessage = `활성 셰프: ${actorId}`;
+    return true;
+  }
+
+  public getActiveActorId(): string {
+    return this.activeActorId;
+  }
+
+  /** Host-reported pose of each chef (used for backpack proximity and visuals). */
+  public setChefPose(actorId: string, x: number, z: number, yaw: number): void {
+    this.chefPoses.set(actorId, { x, z, yaw });
+  }
+
+  /** Per-chef sockets/root so an inactive chef keeps showing what it holds or wears. */
+  public registerChefSockets(
+    actorId: string,
+    sockets: { readonly carry?: THREE.Object3D; readonly hand?: THREE.Object3D; readonly root?: THREE.Object3D }
+  ): void {
+    this.chefSockets.set(actorId, { ...sockets });
   }
 
   private latchBellowsInput(): void {
@@ -1241,6 +1354,8 @@ export class Kitchen34PlayController {
   /** Chef `hand_r_socket` used to show the held bellows via the GLB grip anchor. */
   public setHandSocket(handSocket: THREE.Object3D | undefined): void {
     this.handSocket = handSocket;
+    const prev = this.chefSockets.get(this.activeActorId) ?? {};
+    this.chefSockets.set(this.activeActorId, { ...prev, hand: handSocket });
   }
 
   public getGrillHeatSnapshot(): Kitchen34GrillHeatSnapshot {
@@ -1273,12 +1388,28 @@ export class Kitchen34PlayController {
   ): void {
     this.syncApplianceFxNow(0);
     // (tool held by this chef, hand socket, actual work active) — Gemini scene/FX contract.
+    // The bellows stays on its holder's hand even while that chef is inactive.
+    const holder = this.bellowsHolderActorId;
     this.sceneView.syncBellowsVisual(
-      this.bellowsHolderActorId === this.actorId,
-      this.handSocket,
+      holder !== null,
+      holder ? this.chefSockets.get(holder)?.hand ?? (holder === this.actorId ? this.handSocket : undefined) : undefined,
       this.bellows.getState().active
     );
-    this.sceneView.syncWoodCarryVisual(this.woodSupply.getSnapshot().heldItem, carrySocket);
+    const carrySockets = new Map<string, THREE.Object3D>();
+    for (const chefId of Kitchen34PlayController.CHEF_IDS) {
+      const socket = chefId === this.actorId ? carrySocket ?? this.chefSockets.get(chefId)?.carry : this.chefSockets.get(chefId)?.carry;
+      if (socket) carrySockets.set(chefId, socket);
+      this.sceneView.syncWoodCarryVisual(
+        this.woodSupplies.get(chefId)?.getSnapshot().heldItem ?? null,
+        socket,
+        chefId
+      );
+    }
+    const pack = this.backpack?.getSnapshot();
+    this.sceneView.syncBackpackVisual(
+      pack ? this.chefSockets.get(pack.ownerActorId)?.root ?? null : null,
+      pack && pack.capacity ? (pack.stock ?? 0) / pack.capacity : 0
+    );
     if (this.campfireFuel) {
       const fuel = this.campfireFuel.getState();
       this.sceneView.syncCampfireVisual(
@@ -1307,9 +1438,45 @@ export class Kitchen34PlayController {
       carrySocket,
       this.carrySocketOffsetY,
       crateColors,
-      this.carrySocketOffsetZ
+      this.carrySocketOffsetZ,
+      carrySockets
     );
     this.sceneView.syncVesselContents(this.buildVesselContentsTokens());
+    this.sceneView.syncSmoreVisuals(this.buildSmoreVariants());
+  }
+
+  /**
+   * Plates showing a finished s'more: cracker + campfire-roasted marshmallow present. The variant
+   * comes from the toppings on the plate, independent of which order it would match.
+   */
+  private buildSmoreVariants(): Map<string, SmoreVariant> {
+    const out = new Map<string, SmoreVariant>();
+    for (const c of this.simulation.getRuntimeEntitiesSnapshot().containers) {
+      if (c.kind !== 'plate' || c.ownerType === 'CONSUMED' || c.rawItems.length === 0) continue;
+      let cracker = false;
+      let roasted = false;
+      let chocolate = false;
+      let banana = false;
+      const walk = (node: FoodNode, underGrill: boolean): void => {
+        if (node.kind === 'ingredient') {
+          if (node.ingredientId === 'graham_cracker') cracker = true;
+          if (node.ingredientId === 'marshmallow' && underGrill) roasted = true;
+          if (node.ingredientId === 'chocolate') chocolate = true;
+          if (node.ingredientId === 'banana') banana = true;
+        } else if (node.kind === 'process') {
+          walk(node.input, underGrill || node.operation === 'grill');
+        } else {
+          node.children.forEach((child) => walk(child, underGrill));
+        }
+      };
+      c.rawItems.forEach((node) => walk(node, false));
+      if (!cracker || !roasted) continue;
+      out.set(
+        c.containerId,
+        chocolate && banana ? 'chocolate_banana' : chocolate ? 'chocolate' : banana ? 'banana' : 'plain'
+      );
+    }
+    return out;
   }
 
   /** Cup / grill_rack contents as display tokens (leaf ids; blended drinks as `blend:<first>`). */
@@ -1356,14 +1523,17 @@ export class Kitchen34PlayController {
       dlcAnchors: this.sceneView.getDlcInteractiveAnchorSummary(),
       grillHeat: this.getGrillHeatSnapshot(),
       dlcVessels: this.sceneView.getDlcVesselMountSummary(),
-      campfire: this.getCampfireSnapshot()
+      campfire: this.getCampfireSnapshot(),
+      activeChefId: this.activeActorId,
+      backpack: this.backpack?.getSnapshot() ?? null
     };
   }
 
   public dispose(): void {
     this.bellows.end(this.runtimeSec, 'disposed');
-    this.woodSupply.reset();
+    for (const supply of this.woodSupplies.values()) supply.reset();
     this.campfireFuel = null;
+    this.backpack = null;
     this.bellowsHolderActorId = null;
     this.latchBellowsInput();
     this.presentationFx?.dispose();

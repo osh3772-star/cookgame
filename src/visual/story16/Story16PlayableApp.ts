@@ -9,6 +9,7 @@ import { Kitchen34AssetLibrary } from '../fx/Kitchen34AssetLibrary';
 import { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import { KitchenDlcIngredientLibrary } from '../fx/KitchenDlcIngredientLibrary';
 import { KitchenDlcVesselLibrary } from '../fx/KitchenDlcVesselLibrary';
+import { KitchenChefRoster } from '../kitchen/KitchenChefRoster';
 import {
   DEVELOPMENT_CAMPFIRE_FUEL_POLICY,
   DEVELOPMENT_GRILL_BELLOWS_POLICY
@@ -92,6 +93,28 @@ export type Story16ExternalCommand =
     }
   | { readonly type: 'append_order'; readonly recipeKind: Story16RecipeKind };
 
+interface Kitchen34ChefWorkActions {
+  readonly knife: THREE.AnimationAction | null;
+  readonly wash: THREE.AnimationAction | null;
+  readonly extinguish: THREE.AnimationAction | null;
+  readonly mixStir: THREE.AnimationAction | null;
+  readonly plateStack: THREE.AnimationAction | null;
+}
+
+interface Kitchen34ChefSlot {
+  readonly actorId: string;
+  readonly instance: ClonedChefInstance;
+  readonly visual: ChefVisual;
+  readonly transform: ActorTransformXZ;
+  readonly actions: Kitchen34ChefWorkActions;
+}
+
+/** Kitchen-mode starting poses for the two chefs (clear of base, DLC and campfire colliders). */
+const KITCHEN34_CHEF_START_POSES = [
+  { actorId: 'chef_1', position: [0, 0, 0] as const, yaw: 0 },
+  { actorId: 'chef_2', position: [0.9, 0, 0.3] as const, yaw: 0 }
+] as const;
+
 /** Public copies synced by Gemini (Stage 5). Bundled build paths remain the fallback source. */
 export const STAGE5_PUBLIC_DLC_INGREDIENT_GLB_URL = '/assets/story-1-6/dlc-ingredients.glb';
 export const STAGE5_PUBLIC_DLC_VESSEL_GLB_URL = '/assets/story-1-6/dlc-vessels.glb';
@@ -166,6 +189,16 @@ export class Story16PlayableApp {
   private isPortraitViewport = false;
   private resolvedFxHooks: ResolvedStageFxHook[] = [];
 
+  /**
+   * Two-chef kitchen: explicit slots (own model, mixer, pose, work actions). The `chefInstance`,
+   * `chefVisual`, `chefTransform` and work-action fields always reference the active slot.
+   */
+  private chefSlots: Kitchen34ChefSlot[] = [];
+  private chefRoster: KitchenChefRoster | null = null;
+  private chefBundle: {
+    readonly chefAnimations: ConstructorParameters<typeof ChefVisual>[3];
+    readonly clipEvents: ConstructorParameters<typeof ChefVisual>[4];
+  } | null = null;
   private chefInstance: ClonedChefInstance | null = null;
   private chefVisual: ChefVisual | null = null;
   private chefTransform: ActorTransformXZ = {
@@ -344,31 +377,23 @@ export class Story16PlayableApp {
       bundle.clipEvents,
       this.dispatcher
     );
-    if (this.chefInstance.rigRoot.getObjectByName('hand_R')) {
-      const knifeAction = this.chefVisual.mixer.clipAction(createKitchenWorkClip('knife'));
-      knifeAction.setLoop(THREE.LoopOnce, 1);
-      knifeAction.clampWhenFinished = false;
-      this.knifeWorkAction = knifeAction;
-
-      const washAction = this.chefVisual.mixer.clipAction(createKitchenWorkClip('wash'));
-      washAction.setLoop(THREE.LoopRepeat, Infinity);
-      this.washWorkAction = washAction;
-
-      const extinguishAction = this.chefVisual.mixer.clipAction(createKitchenWorkClip('extinguish'));
-      extinguishAction.setLoop(THREE.LoopOnce, 1);
-      extinguishAction.clampWhenFinished = false;
-      this.extinguishWorkAction = extinguishAction;
-
-      const mixStirAction = this.chefVisual.mixer.clipAction(createKitchenWorkClip('mix_stir'));
-      mixStirAction.setLoop(THREE.LoopOnce, 1);
-      mixStirAction.clampWhenFinished = false;
-      this.mixStirWorkAction = mixStirAction;
-
-      const plateStackAction = this.chefVisual.mixer.clipAction(createKitchenWorkClip('plate_stack'));
-      plateStackAction.setLoop(THREE.LoopOnce, 1);
-      plateStackAction.clampWhenFinished = false;
-      this.plateStackWorkAction = plateStackAction;
-    }
+    this.chefBundle = { chefAnimations: bundle.chefAnimations, clipEvents: bundle.clipEvents };
+    const firstActions = this.createChefWorkActions(this.chefInstance, this.chefVisual);
+    this.knifeWorkAction = firstActions.knife;
+    this.washWorkAction = firstActions.wash;
+    this.extinguishWorkAction = firstActions.extinguish;
+    this.mixStirWorkAction = firstActions.mixStir;
+    this.plateStackWorkAction = firstActions.plateStack;
+    // Slot 1 shares the existing fields' objects; the active-chef fields always point at one slot.
+    this.chefSlots = [
+      {
+        actorId: 'chef_1',
+        instance: this.chefInstance,
+        visual: this.chefVisual,
+        transform: this.chefTransform,
+        actions: firstActions
+      }
+    ];
 
     this.applyActiveStageLayout(true);
 
@@ -715,9 +740,163 @@ export class Story16PlayableApp {
       boundsMaxXZ: KITCHEN34_BOUNDS.boundsMaxXZ,
       obstacles: [
         ...KITCHEN34_BOUNDS.obstacles,
-        ...(this.kitchen34Controller?.getCourseObstacles() ?? [])
+        ...(this.kitchen34Controller?.getCourseObstacles() ?? []),
+        // Inactive chefs stay where they were left and block the active one.
+        ...this.chefSlots
+          .filter((slot) => slot.transform !== this.chefTransform)
+          .map((slot) => ({
+            id: `chef_body_${slot.actorId}`,
+            minX: slot.transform.x - 0.28,
+            maxX: slot.transform.x + 0.28,
+            minZ: slot.transform.z - 0.28,
+            maxZ: slot.transform.z + 0.28
+          }))
       ]
     });
+  }
+
+  private createChefWorkActions(instance: ClonedChefInstance, visual: ChefVisual): Kitchen34ChefWorkActions {
+    if (!instance.rigRoot.getObjectByName('hand_R')) {
+      return { knife: null, wash: null, extinguish: null, mixStir: null, plateStack: null };
+    }
+    const once = (work: Parameters<typeof createKitchenWorkClip>[0]): THREE.AnimationAction => {
+      const action = visual.mixer.clipAction(createKitchenWorkClip(work));
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = false;
+      return action;
+    };
+    const wash = visual.mixer.clipAction(createKitchenWorkClip('wash'));
+    wash.setLoop(THREE.LoopRepeat, Infinity);
+    return {
+      knife: once('knife'),
+      wash,
+      extinguish: once('extinguish'),
+      mixStir: once('mix_stir'),
+      plateStack: once('plate_stack')
+    };
+  }
+
+  /** Kitchen entry: second chef from the same loaded chef template, both at their start poses. */
+  private prepareKitchenChefs(): void {
+    if (!this.chefSlots.some((slot) => slot.actorId === 'chef_2') && this.chefBundle) {
+      const instance = this.assetStore.instantiateChef('chef_2', 'red');
+      this.scene.add(instance.actorRoot);
+      const visual = new ChefVisual(
+        'chef_2',
+        instance.actorRoot,
+        instance.rigRoot,
+        this.chefBundle.chefAnimations,
+        this.chefBundle.clipEvents,
+        this.dispatcher
+      );
+      this.chefSlots.push({
+        actorId: 'chef_2',
+        instance,
+        visual,
+        transform: { x: 0, z: 0, yawRad: 0, speedUnitsPerSec: 0, isMoving: false },
+        actions: this.createChefWorkActions(instance, visual)
+      });
+    }
+    this.activateChefSlot('chef_1');
+    this.chefRoster = new KitchenChefRoster([
+      { actorId: KITCHEN34_CHEF_START_POSES[0].actorId, position: KITCHEN34_CHEF_START_POSES[0].position, yaw: 0 },
+      { actorId: KITCHEN34_CHEF_START_POSES[1].actorId, position: KITCHEN34_CHEF_START_POSES[1].position, yaw: 0 }
+    ]);
+    for (const slot of this.chefSlots) {
+      const pose = this.chefRoster.getPose(slot.actorId);
+      if (pose) {
+        slot.transform.x = pose.position[0];
+        slot.transform.z = pose.position[2];
+        slot.transform.yawRad = pose.yaw;
+      }
+      slot.transform.speedUnitsPerSec = 0;
+      slot.transform.isMoving = false;
+      slot.instance.actorRoot.visible = true;
+      slot.instance.actorRoot.position.set(slot.transform.x, 0, slot.transform.z);
+      slot.instance.actorRoot.rotation.set(0, slot.transform.yawRad, 0);
+      this.kitchen34Controller?.registerChefSockets(slot.actorId, {
+        carry: slot.visual.getSocket('carry_socket'),
+        hand: slot.visual.getSocket('hand_r_socket'),
+        root: slot.instance.actorRoot
+      });
+      this.kitchen34Controller?.setChefPose(slot.actorId, slot.transform.x, slot.transform.z, slot.transform.yawRad);
+    }
+  }
+
+  /** Points the active-chef fields at one slot; the previous chef idles in place. */
+  private activateChefSlot(actorId: string): void {
+    const slot = this.chefSlots.find((s) => s.actorId === actorId);
+    if (!slot) return;
+    if (this.chefVisual && this.chefVisual !== slot.visual) {
+      this.knifeWorkAction?.stop();
+      this.washWorkAction?.stop();
+      this.extinguishWorkAction?.stop();
+      this.mixStirWorkAction?.stop();
+      this.plateStackWorkAction?.stop();
+      this.chefTransform.speedUnitsPerSec = 0;
+      this.chefTransform.isMoving = false;
+      this.chefVisual.setLocomotion(false, false, 0, true);
+    }
+    this.chefInstance = slot.instance;
+    this.chefVisual = slot.visual;
+    this.chefTransform = slot.transform;
+    this.knifeWorkAction = slot.actions.knife;
+    this.washWorkAction = slot.actions.wash;
+    this.extinguishWorkAction = slot.actions.extinguish;
+    this.mixStirWorkAction = slot.actions.mixStir;
+    this.plateStackWorkAction = slot.actions.plateStack;
+    if (this.kitchen34Controller) {
+      this.kitchen34Controller.setActiveActor(actorId);
+      this.kitchen34Controller.setHandSocket(slot.visual.getSocket('hand_r_socket'));
+    }
+  }
+
+  /** V in the kitchen: store the active pose, switch via the roster, take over the other chef. */
+  public switchKitchenChef(): string | null {
+    if (!this.kitchen34ModeActive || !this.chefRoster || this.chefSlots.length < 2) return null;
+    this.chefRoster.setPose(
+      this.chefRoster.getActiveActorId(),
+      [this.chefTransform.x, 0, this.chefTransform.z],
+      this.chefTransform.yawRad
+    );
+    const next = this.chefRoster.switchChef();
+    this.activateChefSlot(next);
+    const pose = this.chefRoster.getPose(next);
+    if (pose) {
+      this.chefTransform.x = pose.position[0];
+      this.chefTransform.z = pose.position[2];
+      this.chefTransform.yawRad = pose.yaw;
+    }
+    this.applyKitchen34Movement();
+    this.syncHudNow();
+    return next;
+  }
+
+  /** Inactive chefs keep idling in place; poses go to the roster and controller every frame. */
+  private stepKitchenChefs(dtSec: number): void {
+    if (this.chefRoster) {
+      this.chefRoster.setPose(
+        this.chefRoster.getActiveActorId(),
+        [this.chefTransform.x, 0, this.chefTransform.z],
+        this.chefTransform.yawRad
+      );
+    }
+    for (const slot of this.chefSlots) {
+      this.kitchen34Controller?.setChefPose(slot.actorId, slot.transform.x, slot.transform.z, slot.transform.yawRad);
+      if (slot.visual === this.chefVisual || dtSec <= 0) continue;
+      slot.instance.actorRoot.position.set(slot.transform.x, 0, slot.transform.z);
+      slot.instance.actorRoot.rotation.set(0, slot.transform.yawRad, 0);
+      slot.visual.stepAndEvaluateEvents(dtSec, () => {});
+      slot.visual.secondaryMotion.update(0, slot.transform.yawRad, dtSec);
+    }
+  }
+
+  /** Kitchen exit: chef_1 drives Story 1-6 again; the other chef is hidden. */
+  private leaveKitchenChefs(): void {
+    this.activateChefSlot('chef_1');
+    for (const slot of this.chefSlots) {
+      if (slot.actorId !== 'chef_1') slot.instance.actorRoot.visible = false;
+    }
   }
 
   public getKitchen34Controller(): Kitchen34PlayController | null {
@@ -781,14 +960,9 @@ export class Story16PlayableApp {
       this.sceneBuilder.knifeVisualRoot.visible = false;
       this.kitchen34Controller.sceneView.rootGroup.visible = true;
       this.scene.background = new THREE.Color('#1f2937');
+      // Two chefs at their start poses (chef_1 active, at KITCHEN34_BOUNDS.initialSpawnXZ).
+      this.prepareKitchenChefs();
       this.applyKitchen34Movement();
-      this.chefTransform.x = KITCHEN34_BOUNDS.initialSpawnXZ[0];
-      this.chefTransform.z = KITCHEN34_BOUNDS.initialSpawnXZ[1];
-      this.chefTransform.yawRad = 0;
-      if (this.chefInstance) {
-        this.chefInstance.actorRoot.position.set(this.chefTransform.x, 0, this.chefTransform.z);
-        this.chefInstance.actorRoot.rotation.set(0, 0, 0);
-      }
     } else {
       this.kitchen34ModeActive = false;
       if (this.kitchen34Controller) {
@@ -796,6 +970,7 @@ export class Story16PlayableApp {
         this.kitchen34Controller.suspendBellowsWork();
         this.kitchen34Controller.sceneView.rootGroup.visible = false;
       }
+      this.leaveKitchenChefs();
       this.sceneBuilder.stageGroup.visible = true;
       this.sceneBuilder.heldVisualRoot.visible = true;
       this.applyActiveStageLayout(true);
@@ -1174,6 +1349,8 @@ export class Story16PlayableApp {
         this.executeInteract();
       } else if (cmd === 'chop') {
         this.executeChop();
+      } else if (cmd === 'switch_chef') {
+        this.switchKitchenChef();
       }
     }
 
@@ -1232,6 +1409,7 @@ export class Story16PlayableApp {
 
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
       // Same frame, after discrete commands (C press → workAt pump) and before the controller tick.
+      this.stepKitchenChefs(scaledDt);
       this.kitchen34Controller.setBellowsWorkInput(
         this.keyboard?.getWorkHoldInput() ?? { held: false, sessionId: 0, interruptCount: 0 }
       );
@@ -1389,6 +1567,12 @@ export class Story16PlayableApp {
     this.kitchen34Library?.dispose();
     this.kitchen34Library = null;
     this.sceneBuilder?.dispose();
+    // Every chef slot owns its ChefVisual; chef_1's is also `chefVisual` while active.
+    for (const slot of this.chefSlots) {
+      if (slot.visual !== this.chefVisual) slot.visual.dispose();
+    }
+    this.chefSlots = [];
+    this.chefRoster = null;
     this.chefVisual?.dispose();
     this.lighting?.dispose();
     this.kitchenPresentationFx?.dispose();

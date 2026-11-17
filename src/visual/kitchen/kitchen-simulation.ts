@@ -450,6 +450,39 @@ export class KitchenSimulation {
     return entity;
   }
 
+  /**
+   * Mobile supply (Ch. 14.7 ingredient backpack): creates a ready ingredient directly in the
+   * actor's empty hand, through the same entity path as a crate pickup. Stock lives in the supply.
+   */
+  public pickupFromMobileSupply(
+    actorId: string,
+    ingredientId: string,
+    supplyId: string
+  ): IngredientRuntimeEntity {
+    if (!this.actorHands.has(actorId)) throw new DomainError(`UNKNOWN_ACTOR:${actorId}`);
+    if (this.actorHands.get(actorId) !== null) {
+      this.emitEvent('CommandRejected', actorId, supplyId, 'ACTOR_HAND_FULL');
+      throw new DomainError('ACTOR_HAND_FULL');
+    }
+    if (NON_FOOD_ID_SET.has(ingredientId)) throw new DomainError(`NON_FOOD_NOT_INGREDIENT:${ingredientId}`);
+    if (!INGREDIENT_CATALOG_MAP.has(ingredientId)) throw new DomainError(`UNKNOWN_INGREDIENT:${ingredientId}`);
+    this.seqCounter += 1;
+    const entity: IngredientRuntimeEntity = {
+      entityId: `ing_${ingredientId}_${this.seqCounter}`,
+      ingredientId,
+      prep: 'ready',
+      prepProgressTicks: 0,
+      prepRequiredTicks: this.resolvedPrepTicks,
+      ownerType: 'ACTOR_HAND',
+      ownerId: actorId,
+      revision: 0
+    };
+    this.ingredients.set(entity.entityId, entity);
+    this.actorHands.set(actorId, entity.entityId);
+    this.emitEvent('PickupCommitted', actorId, entity.entityId, { from: supplyId });
+    return entity;
+  }
+
   public pickupEntity(actorId: string, stationId: string): string {
     if (this.actorHands.get(actorId) !== null) {
       this.emitEvent('CommandRejected', actorId, stationId, 'ACTOR_HAND_FULL');

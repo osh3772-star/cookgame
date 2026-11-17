@@ -15,6 +15,8 @@ import type {
 import { KitchenApplianceFx } from '../fx/KitchenApplianceFx';
 import { KitchenBellowsFx } from '../fx/KitchenBellowsFx';
 import { KitchenCampfireVisual, type CampfireVisualState } from '../fx/KitchenCampfireVisual';
+import { KitchenSmoreVisual, type SmoreVariant } from '../fx/KitchenSmoreVisual';
+import { KitchenWoodChopFx } from '../fx/KitchenWoodChopFx';
 import type { WoodCarryItem } from './KitchenWoodSupply';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import type {
@@ -188,6 +190,8 @@ interface EntityVisualEntry {
   obj: THREE.Object3D;
   proceduralDlcIngredient: boolean;
   vessel: VesselVisual | null;
+  /** Finished s'more shown on a plate (self-owned visual; disposed with the entry). */
+  smore?: { visual: KitchenSmoreVisual; variant: SmoreVariant } | null;
 }
 
 /** Outlet/anchor binding for the four W-Stage 5 DLC appliance stations. */
@@ -607,8 +611,10 @@ export class Kitchen34InteractiveScene {
   private readonly campfireCourseGroup = new THREE.Group();
   private campfireCourseActive = false;
   private campfireVisual: KitchenCampfireVisual | null = null;
-  private woodCarryObj: THREE.Object3D | null = null;
-  private woodCarryKind: WoodCarryItem = null;
+  private woodChopFx: KitchenWoodChopFx | null = null;
+  /** Carried wood per chef (two-chef mode keeps the inactive chef's wood on its own socket). */
+  private readonly woodCarry = new Map<string, { obj: THREE.Object3D | null; kind: WoodCarryItem }>();
+  private backpackObj: THREE.Group | null = null;
   /** Wind FX attached to the bellows GLB `bellows_nozzle` frame; null when model/anchor is absent. */
   private bellowsFx: KitchenBellowsFx | null = null;
   private dlcAnchorSummary: DlcInteractiveAnchorSummary = {
@@ -1232,6 +1238,7 @@ export class Kitchen34InteractiveScene {
         frame.position.y = s.workPoint[1];
         holder.add(frame);
         anchor = frame;
+        if (!isSupply) this.woodChopFx = new KitchenWoodChopFx(frame);
         // Reuse the DLC wood_log GLB: a small stack on the supply, one log on the chopping block.
         for (let i = 0; i < (isSupply ? 3 : 1); i += 1) {
           const log = this.createWoodLogVisual();
@@ -1249,7 +1256,12 @@ export class Kitchen34InteractiveScene {
   }
 
   private teardownCampfireLayout(): void {
-    this.syncWoodCarryVisual(null);
+    for (const actorId of [...this.woodCarry.keys()]) this.syncWoodCarryVisual(null, undefined, actorId);
+    this.removeBackpackVisual();
+    if (this.woodChopFx) {
+      this.woodChopFx.dispose();
+      this.woodChopFx = null;
+    }
     if (this.campfireVisual) {
       this.campfireVisual.dispose();
       this.campfireVisual = null;
@@ -1296,8 +1308,14 @@ export class Kitchen34InteractiveScene {
     surface.add(log);
   }
 
+  /** One wood-chip burst at the chopping block (each successful chop hit). */
+  public emitWoodChop(): void {
+    this.woodChopFx?.emit();
+  }
+
   /** Per-frame campfire visual: fuel state from the CampfireFuelModel and the frame dt. */
   public syncCampfireVisual(state: CampfireVisualState | null, dtSec: number): void {
+    this.woodChopFx?.update(dtSec);
     if (!this.campfireVisual || !state) return;
     this.campfireVisual.setState(state);
     this.campfireVisual.update(dtSec);
@@ -1307,16 +1325,21 @@ export class Kitchen34InteractiveScene {
    * Carried wood on the chef's carry socket: a wood_log GLB (grip anchor), or for chopped wood a
    * smaller bundle of the same model. Hidden when there is no socket (headless).
    */
-  public syncWoodCarryVisual(item: WoodCarryItem, carrySocket?: THREE.Object3D): void {
-    if (item !== this.woodCarryKind) {
-      if (this.woodCarryObj) {
-        this.woodCarryObj.removeFromParent();
-        this.disposeObject(this.woodCarryObj);
+  public syncWoodCarryVisual(
+    item: WoodCarryItem,
+    carrySocket?: THREE.Object3D,
+    actorId = 'chef_1'
+  ): void {
+    const current = this.woodCarry.get(actorId) ?? { obj: null, kind: null };
+    if (item !== current.kind) {
+      if (current.obj) {
+        current.obj.removeFromParent();
+        this.disposeObject(current.obj);
       }
-      this.woodCarryObj = null;
-      this.woodCarryKind = item;
+      current.obj = null;
+      current.kind = item;
       if (item === 'wood_log') {
-        this.woodCarryObj = this.createWoodLogVisual();
+        current.obj = this.createWoodLogVisual();
       } else if (item === 'chopped_wood') {
         const bundle = new THREE.Group();
         bundle.name = 'chopped_wood_bundle';
@@ -1327,10 +1350,12 @@ export class Kitchen34InteractiveScene {
           piece.position.x += x;
           bundle.add(piece);
         }
-        this.woodCarryObj = bundle;
+        current.obj = bundle;
       }
     }
-    const obj = this.woodCarryObj;
+    if (current.obj || current.kind) this.woodCarry.set(actorId, current);
+    else this.woodCarry.delete(actorId);
+    const obj = current.obj;
     if (!obj) return;
     if (!carrySocket) {
       obj.visible = false;
@@ -1348,6 +1373,82 @@ export class Kitchen34InteractiveScene {
     }
     carrySocket.add(obj);
     obj.position.set(0, 0.05, 0.08);
+  }
+
+  /**
+   * Finished s'mores on plates. Variants come from the plate's contents (controller), not from
+   * order matching; the visual rides on the plate object so it follows pick-up, put-down and serve.
+   */
+  public syncSmoreVisuals(variants: ReadonlyMap<string, SmoreVariant>): void {
+    for (const [entityId, entry] of this.entityMeshes.entries()) {
+      const variant = variants.get(entityId);
+      if (!variant) {
+        if (entry.smore) {
+          entry.smore.visual.dispose();
+          entry.smore = null;
+        }
+        continue;
+      }
+      if (entry.smore) {
+        if (entry.smore.variant !== variant) {
+          entry.smore.visual.setVariant(variant);
+          entry.smore.variant = variant;
+        }
+        continue;
+      }
+      const visual = new KitchenSmoreVisual(variant);
+      visual.root.position.y = 0.03;
+      entry.obj.add(visual.root);
+      entry.smore = { visual, variant };
+    }
+  }
+
+  /**
+   * Backpack worn on a chef's back (two-chef campfire course). No backpack GLB exists in the
+   * current packs, so this is a small procedural pack parented to the wearer's actor root.
+   */
+  public syncBackpackVisual(wearerRoot: THREE.Object3D | null, stockRatio: number): void {
+    if (!wearerRoot) {
+      this.removeBackpackVisual();
+      return;
+    }
+    if (!this.backpackObj) {
+      const pack = new THREE.Group();
+      pack.name = 'ingredient_backpack';
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.34, 0.4, 0.18),
+        new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.75 })
+      );
+      body.userData.proceduralOwned = true;
+      const flap = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.08, 0.2),
+        new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.7 })
+      );
+      flap.userData.proceduralOwned = true;
+      flap.position.y = 0.22;
+      const fill = new THREE.Mesh(
+        new THREE.SphereGeometry(0.06, 10, 8),
+        new THREE.MeshStandardMaterial({ color: '#f7efe9', roughness: 0.8 })
+      );
+      fill.userData.proceduralOwned = true;
+      fill.name = 'ingredient_backpack_fill';
+      fill.position.set(0, 0.27, 0);
+      pack.add(body, flap, fill);
+      this.backpackObj = pack;
+    }
+    if (this.backpackObj.parent !== wearerRoot) {
+      wearerRoot.add(this.backpackObj);
+      this.backpackObj.position.set(0, 1.0, -0.2);
+    }
+    const fill = this.backpackObj.getObjectByName('ingredient_backpack_fill');
+    if (fill) fill.visible = stockRatio > 0;
+  }
+
+  private removeBackpackVisual(): void {
+    if (!this.backpackObj) return;
+    this.backpackObj.removeFromParent();
+    this.disposeObject(this.backpackObj);
+    this.backpackObj = null;
   }
 
   public syncBellowsVisual(
@@ -1404,6 +1505,10 @@ export class Kitchen34InteractiveScene {
    * geometry/material stays owned by the vessel library).
    */
   private releaseEntry(entry: EntityVisualEntry): void {
+    if (entry.smore) {
+      entry.smore.visual.dispose();
+      entry.smore = null;
+    }
     if (entry.vessel) {
       this.disposeObject(entry.vessel.contentsGroup);
       entry.vessel.contentsGroup.clear();
@@ -1647,7 +1752,9 @@ export class Kitchen34InteractiveScene {
     carrySocket: THREE.Object3D | undefined,
     carrySocketOffsetY: number,
     crateColors: Readonly<Record<string, string>>,
-    carrySocketOffsetZ = 0
+    carrySocketOffsetZ = 0,
+    /** Two-chef mode: each actor's carry socket, so an inactive chef keeps showing what it holds. */
+    actorCarrySockets?: ReadonlyMap<string, THREE.Object3D>
   ): void {
     for (const [stId, mat] of this.crateBadgeMaterials.entries()) {
       const hex = crateColors[stId];
@@ -1706,16 +1813,21 @@ export class Kitchen34InteractiveScene {
         if (entry.vessel) liveGlb[ent.itemKey] += 1;
         else liveFallback[ent.itemKey] += 1;
       }
+      // Socket of whichever chef holds this entity (active chef: `carrySocket`; others: by actor id).
+      const entSocket =
+        ent.ownerType === 'ACTOR_HAND'
+          ? (ent.ownerId ? actorCarrySockets?.get(ent.ownerId) : undefined) ??
+            (heldEntity !== null && ent.entityId === heldEntity.entityId ? carrySocket : undefined)
+          : undefined;
       if (entry.vessel) {
         entry.vessel.visualState = ent.visualState5;
-        const held = heldEntity !== null && ent.entityId === heldEntity.entityId;
-        this.placeVessel(entry, ent, held, carrySocket);
+        this.placeVessel(entry, ent, ent.ownerType === 'ACTOR_HAND', entSocket);
       }
 
-      if (heldEntity && ent.entityId === heldEntity.entityId && carrySocket) {
-        carrySocket.getWorldPosition(this.tmpVec);
+      if (ent.ownerType === 'ACTOR_HAND' && entSocket) {
+        entSocket.getWorldPosition(this.tmpVec);
         if (Math.abs(carrySocketOffsetZ) > 1e-6) {
-          carrySocket.getWorldQuaternion(this.tmpQuat);
+          entSocket.getWorldQuaternion(this.tmpQuat);
           this.tmpOffsetVec.set(0, 0, carrySocketOffsetZ).applyQuaternion(this.tmpQuat);
           this.tmpVec.add(this.tmpOffsetVec);
         }

@@ -335,6 +335,11 @@ export class FubukiVerificationPanel {
       `<b>상태:</b> ${snap.profileNotice} · 마운트 ${snap.mountSummary.matchedStationTypes}조리대/${snap.mountSummary.matchedVesselTypes}용기${dlcText} (폴백 ${snap.mountSummary.proceduralFallbackCount})`,
       `<b>DLC:</b> ${dlcIngText} · ${anchorText}${snap.isDlcCourse ? ' · <b>DLC 후보 코스 · 시간·용량 미실측</b>' : ''}`,
       `<b>기계 선택:</b> ${machineText}`,
+      `<b>셰프:</b> 활성 ${snap.activeChefId} (V 전환)${
+        snap.backpack
+          ? ` · 배낭 ${snap.backpack.ownerActorId} ${snap.backpack.ingredientId} ${snap.backpack.stock ?? '∞'}/${snap.backpack.capacity ?? '∞'} (다른 셰프가 마주 보고 Space)`
+          : ''
+      }`,
       ...(snap.campfire
         ? [
             `<b>모닥불:</b> 연료 ${snap.campfire.fuel.fuelUnits.toFixed(2)}/${snap.campfire.fuel.capacityUnits ?? '∞'} · ${
