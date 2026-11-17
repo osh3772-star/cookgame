@@ -3,7 +3,7 @@
 - 게임 구현 기준: `c25c40a` (GitHub main 반영). 시작 화면·실행 런처는 `7359e70`에 반영했다. 구현 완료 / 검증 대기.
 - 주 프로토타입은 기존 Gemini 스토리 1-6이다. `http://127.0.0.1:5173/fixtures/web/story-1-6/?quality=low`에서 진입한다. 모닥불은 추가 코스이며 기존 맵을 대체하지 않는다.
 - H255 플레이 서버: `http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_dlc_campfire_smores&quality=low`
-- 같은 미니 PC에서 접속한다. 서버 재실행 명령: `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173 --strictPort` (repo root). Astra가 Orca의 `프로토타입 플레이 서버` 터미널로 기동했다.
+- 같은 미니 PC에서 접속한다. 서버 재실행 명령: `node node_modules/vite/bin/vite.js --config vite.prototype.config.ts --host 127.0.0.1 --port 5173 --strictPort` (repo root). 현재 Orca의 `1-6 플레이 서버` 터미널을 사용한다. 인계 파일 잠금으로 종료되던 기본 감시 방식 대신 별도 설정을 쓴다.
 - 기본 34종 주방: 위 URL의 course를 `course_all_34_freeplay`로 변경. 스토리 1-6: `/fixtures/web/story-1-6/?quality=low`.
 
 ## 이번 구현
@@ -27,6 +27,8 @@
 
 ## 남은 범위와 분담
 
+- 후속 `Story16_Play_QA_be7298e.md` 판정은 서버 접속/검수 도구의 로컬 소켓 권한 문제로 BLOCKED, 실제 플레이 미실행이다. 게임 FAIL이나 PASS가 아니다. Astra 쪽 서버는 이후 복구했으며 2026-11-17 22시경 시작 페이지 HTTP 200과 마커 응답을 확인했지만 후부키 도구의 접근 권한이나 브라우저 플레이 통과를 확인한 것은 아니다. 현재 main은 원래 게임 기준 커밋보다 진행되었으므로 후부키는 검수 대상 커밋을 별도로 고정해 회신한다.
+- 사용자 정정: 음악/효과음은 원작 영상 참조 후 진행한다. 합성 오디오 모듈은 보류 상태이고 실제 게임 이벤트 연결은 제거했다. 게임·맵 기믹 구현을 먼저 진행한다.
 - 이번 버전 타입/테스트/빌드/브라우저 판정 없음. `f009c9e`의 타입·86 테스트·빌드 통과 결과를 이번 버전의 PASS로 확대하지 않는다. 기존 G1 toolchain 줄바꿈 불일치, 실제 T08 접촉, R40 원작 수치 확정은 별도 미해결이다.
 - 배낭은 절차 형상이며 전용 GLB가 아니다. 비활성 셰프 들기 애니메이션·전용 배낭 동작·셰프 간 직접 건네주기는 미구현. 원작 수치 미검증의 development-playable 상태다.
 - Astra 쪽은 모닥불·장작·스모어 소품을 소유한다. 후부키의 T08 셰프·W21 맵 작업 원본을 병행 수정하지 않는다. Blender/Higgsfield 새 제작을 시작하면 별도 경로/프로젝트를 먼저 정한다.
