@@ -366,6 +366,23 @@ export class FubukiVerificationPanel {
             }초) · 믹서→팬(Space 붓기)→접시→배식`
           ]
         : []),
+      ...(snap.shuttle
+        ? [
+            `<b>이동 발판 (Kevin 개발코스·미실측):</b> ${
+              snap.shuttle.moving
+                ? `${snap.shuttle.targetProgress >= 0.5 ? '남쪽 이동 중' : '북쪽 이동 중'}`
+                : snap.shuttle.dock === 'from'
+                  ? '북쪽 찜기 접안'
+                  : snap.shuttle.dock === 'to'
+                    ? '남쪽 믹서 접안'
+                    : '정지'
+            } (z ${snap.shuttle.z.toFixed(2)} · 속도 ${snap.shuttle.speedDev}u/s) · 북행벨트 ${
+              snap.shuttle.beltNorthCount
+            }개${snap.shuttle.beltNorthExitReady ? '(출구대기)' : ''} / 남행벨트 ${
+              snap.shuttle.beltSouthCount
+            }개${snap.shuttle.beltSouthExitReady ? '(출구대기)' : ''} · 레버 Space 왕복 · 도마 C→믹서→찜기(Space 붓기)→접시→배식`
+          ]
+        : []),
       `<b>용기 GLB:</b> ${
         snap.dlcVessels.availability
           ? `루트 ${snap.dlcVessels.availability.matchedVesselCount}/${snap.dlcVessels.availability.expectedVesselCount}`

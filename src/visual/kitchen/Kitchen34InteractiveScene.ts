@@ -23,6 +23,13 @@ import {
   ISLAND_FIXED_STATIONS,
   ISLAND_SLOT_SPECS
 } from '../levels/RotatingIslandCourse';
+import { ShuttlePlatformVisual } from '../levels/ShuttlePlatformVisual';
+import {
+  SHUTTLE_BELT_ENDPOINT_SPECS,
+  SHUTTLE_FIXED_STATIONS,
+  SHUTTLE_LOCAL_EQUIPMENT_SPECS,
+  SHUTTLE_PLATFORM_CONFIG_DEV
+} from '../levels/ShuttleKitchenCourse';
 import type { WoodCarryItem } from './KitchenWoodSupply';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import type {
@@ -622,6 +629,10 @@ export class Kitchen34InteractiveScene {
   private readonly islandCourseGroup = new THREE.Group();
   private islandCourseActive = false;
   private islandVisual: RotatingIslandVisual | null = null;
+  /** Shuttle kitchen course: fixed north/south docks, pool water, movable 4.4x2.4 shuttle deck. */
+  private readonly shuttleCourseGroup = new THREE.Group();
+  private shuttleCourseActive = false;
+  private shuttleVisual: ShuttlePlatformVisual | null = null;
   private readonly tmpRingPos = new THREE.Vector3();
   /** Carried wood per chef (two-chef mode keeps the inactive chef's wood on its own socket). */
   private readonly woodCarry = new Map<string, { obj: THREE.Object3D | null; kind: WoodCarryItem }>();
@@ -653,6 +664,7 @@ export class Kitchen34InteractiveScene {
     this.dlcDisplayGroup.name = 'Kitchen34DlcAppliances';
     this.campfireCourseGroup.name = 'Kitchen34CampfireCourse';
     this.islandCourseGroup.name = 'Kitchen34RotatingIslandCourse';
+    this.shuttleCourseGroup.name = 'Kitchen34ShuttleCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -673,6 +685,7 @@ export class Kitchen34InteractiveScene {
       this.dlcDisplayGroup,
       this.campfireCourseGroup,
       this.islandCourseGroup,
+      this.shuttleCourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1158,6 +1171,7 @@ export class Kitchen34InteractiveScene {
     // Station maps were cleared above; re-register the campfire course layout when it is active.
     if (this.campfireCourseActive) this.buildCampfireLayout();
     if (this.islandCourseActive) this.buildIslandLayout();
+    if (this.shuttleCourseActive) this.buildShuttleLayout();
   }
 
   public syncApplianceLoops(
@@ -1218,35 +1232,97 @@ export class Kitchen34InteractiveScene {
    * anchor). Without a hand socket (headless), a held bellows is hidden rather than left on the hook.
    * Activates the nozzle wind FX only when both `heldByChef` and `workActive` are true.
    */
+  private syncCourseGroupVisibility(): void {
+    const exclusiveCourseLayout = this.islandCourseActive || this.shuttleCourseActive;
+    this.stationsGroup.visible = !exclusiveCourseLayout;
+    this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
+    this.floorGroup.visible = !this.shuttleCourseActive;
+  }
+
   /**
    * Rotating-island course: hides the base perimeter + DLC appliances and shows the island
    * (4 rotating stations on Gemini's anchors) plus the fixed dock stations.
    */
   public setRotatingIslandCourseActive(active: boolean): void {
-    if (active === this.islandCourseActive && (!active || this.islandVisual)) return;
+    if (active === this.islandCourseActive && (!active || this.islandVisual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
     this.islandCourseActive = active;
-    this.stationsGroup.visible = !active;
-    this.dlcDisplayGroup.visible = !active;
     if (active) this.buildIslandLayout();
     else this.teardownIslandLayout();
+    this.syncCourseGroupVisibility();
   }
 
-  /** Reuses the base library equipment model for a station (procedural box when absent). */
-  private createCourseStationModel(equipmentKey: Kitchen34StationPlacement['equipmentKey']): THREE.Object3D {
-    if (this.library && isBaseEquipmentKey(equipmentKey)) {
+  /**
+   * Shuttle course: renders turquoise pool water + north/south wood docks + sliding 4.4x2.4
+   * platform with opposing conveyor belts, sink, and dual chopping boards.
+   */
+  public setShuttleCourseActive(active: boolean): void {
+    if (active === this.shuttleCourseActive && (!active || this.shuttleVisual)) {
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.shuttleCourseActive = active;
+    if (active) this.buildShuttleLayout();
+    else this.teardownShuttleLayout();
+    this.syncCourseGroupVisibility();
+  }
+
+  public setShuttlePose(z: number, moving: boolean, targetProgress: number): void {
+    this.shuttleVisual?.setShuttlePose(z, moving, targetProgress);
+  }
+
+  /** Reuses the base library equipment model for a station (procedural fallback when absent). */
+  private createCourseStationModel(
+    equipmentKey: Kitchen34StationPlacement['equipmentKey'],
+    simKind?: StationKind
+  ): THREE.Object3D {
+    if (simKind === 'trash_bin' && this.dlcLibrary) {
+      try {
+        return this.dlcLibrary.createEquipment('trash_bin');
+      } catch {
+        // fallback below
+      }
+    }
+    if (simKind !== 'trash_bin' && this.library && isBaseEquipmentKey(equipmentKey)) {
       try {
         return this.library.createEquipment(equipmentKey);
       } catch {
         // procedural below
       }
     }
+    const group = new THREE.Group();
     const box = new THREE.Mesh(
-      new THREE.BoxGeometry(0.7, 0.8, 0.7),
-      new THREE.MeshStandardMaterial({ color: '#8f6543', roughness: 0.65 })
+      new THREE.BoxGeometry(0.68, 0.8, 0.68),
+      new THREE.MeshStandardMaterial({
+        color: simKind === 'trash_bin' ? '#991b1b' : '#8f6543',
+        roughness: 0.65
+      })
     );
     box.userData.proceduralOwned = true;
     box.position.y = 0.4;
-    return box;
+    group.add(box);
+    if (simKind === 'trash_bin') {
+      const rim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.2, 0.12, 12),
+        new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.5 })
+      );
+      rim.userData.proceduralOwned = true;
+      rim.position.y = 0.86;
+      group.add(rim);
+    }
+    return group;
+  }
+
+  private attachCourseCrateBadge(holder: THREE.Group, stationId: string, simKind: StationKind): void {
+    if (simKind !== 'ingredient_crate') return;
+    const badgeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.5 });
+    const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), badgeMat);
+    badge.userData.proceduralOwned = true;
+    badge.position.set(0, 0.86, 0);
+    holder.add(badge);
+    this.crateBadgeMaterials.set(stationId, badgeMat);
   }
 
   private buildIslandLayout(): void {
@@ -1261,15 +1337,8 @@ export class Kitchen34InteractiveScene {
       const holder = new THREE.Group();
       holder.name = `${spec.stationId}_model`;
       holder.position.y = -anchor.position.y;
-      holder.add(this.createCourseStationModel(spec.equipmentKey));
-      if (spec.simKind === 'ingredient_crate') {
-        const badgeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.5 });
-        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), badgeMat);
-        badge.userData.proceduralOwned = true;
-        badge.position.set(0, 0.86, 0);
-        holder.add(badge);
-        this.crateBadgeMaterials.set(spec.stationId, badgeMat);
-      }
+      holder.add(this.createCourseStationModel(spec.equipmentKey, spec.simKind));
+      this.attachCourseCrateBadge(holder, spec.stationId, spec.simKind);
       anchor.add(holder);
       this.stationAnchors.set(spec.stationId, anchor);
       this.stationObjects.set(spec.stationId, anchor);
@@ -1278,15 +1347,8 @@ export class Kitchen34InteractiveScene {
       const holder = new THREE.Group();
       holder.name = s.stationId;
       holder.position.set(s.position[0], s.position[1], s.position[2]);
-      holder.add(this.createCourseStationModel(s.equipmentKey));
-      if (s.simKind === 'ingredient_crate') {
-        const badgeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.5 });
-        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), badgeMat);
-        badge.userData.proceduralOwned = true;
-        badge.position.set(0, 0.86, 0);
-        holder.add(badge);
-        this.crateBadgeMaterials.set(s.stationId, badgeMat);
-      }
+      holder.add(this.createCourseStationModel(s.equipmentKey, s.simKind));
+      this.attachCourseCrateBadge(holder, s.stationId, s.simKind);
       const anchor = new THREE.Group();
       anchor.name = `fx_anchor_${s.stationId}`;
       anchor.position.y = s.workPoint[1];
@@ -1294,6 +1356,70 @@ export class Kitchen34InteractiveScene {
       this.islandCourseGroup.add(holder);
       this.stationAnchors.set(s.stationId, anchor);
       this.stationObjects.set(s.stationId, holder);
+    }
+  }
+
+  private buildShuttleLayout(): void {
+    this.teardownShuttleLayout();
+    const visual = new ShuttlePlatformVisual(SHUTTLE_PLATFORM_CONFIG_DEV.from.z);
+    this.shuttleCourseGroup.add(visual.root);
+    this.shuttleVisual = visual;
+
+    for (const s of SHUTTLE_FIXED_STATIONS) {
+      const holder = new THREE.Group();
+      holder.name = s.stationId;
+      holder.position.set(s.position[0], s.position[1], s.position[2]);
+      holder.add(this.createCourseStationModel(s.equipmentKey, s.simKind));
+      this.attachCourseCrateBadge(holder, s.stationId, s.simKind);
+      const anchor = new THREE.Group();
+      anchor.name = `fx_anchor_${s.stationId}`;
+      anchor.position.y = s.workPoint[1];
+      holder.add(anchor);
+      this.shuttleCourseGroup.add(holder);
+      this.stationAnchors.set(s.stationId, anchor);
+      this.stationObjects.set(s.stationId, holder);
+    }
+
+    for (const eq of SHUTTLE_LOCAL_EQUIPMENT_SPECS) {
+      const anchor = visual.registerAnchor(eq.stationId, true, eq.localX, eq.workY, eq.localZ);
+      const modelWrap = new THREE.Group();
+      modelWrap.name = `${eq.stationId}_model`;
+      modelWrap.position.y = -eq.workY;
+      modelWrap.add(this.createCourseStationModel(eq.equipmentKey, eq.simKind));
+      anchor.add(modelWrap);
+      this.stationAnchors.set(eq.stationId, anchor);
+      this.stationObjects.set(eq.stationId, anchor);
+    }
+
+    for (const ep of SHUTTLE_BELT_ENDPOINT_SPECS) {
+      const anchor = visual.registerAnchor(ep.stationId, true, ep.localX, 0.8, ep.localZ);
+      this.stationAnchors.set(ep.stationId, anchor);
+      this.stationObjects.set(ep.stationId, anchor);
+    }
+  }
+
+  private teardownShuttleLayout(): void {
+    for (const s of SHUTTLE_FIXED_STATIONS) {
+      this.crateBadgeMaterials.delete(s.stationId);
+      this.stationAnchors.delete(s.stationId);
+      this.stationObjects.delete(s.stationId);
+    }
+    for (const eq of SHUTTLE_LOCAL_EQUIPMENT_SPECS) {
+      this.stationAnchors.delete(eq.stationId);
+      this.stationObjects.delete(eq.stationId);
+    }
+    for (const ep of SHUTTLE_BELT_ENDPOINT_SPECS) {
+      this.stationAnchors.delete(ep.stationId);
+      this.stationObjects.delete(ep.stationId);
+    }
+    if (this.shuttleVisual) {
+      this.shuttleVisual.dispose();
+      this.shuttleVisual = null;
+    }
+    while (this.shuttleCourseGroup.children.length > 0) {
+      const child = this.shuttleCourseGroup.children[0];
+      this.disposeObject(child);
+      this.shuttleCourseGroup.remove(child);
     }
   }
 
@@ -2011,6 +2137,8 @@ export class Kitchen34InteractiveScene {
     this.campfireCourseActive = false;
     this.teardownIslandLayout();
     this.islandCourseActive = false;
+    this.teardownShuttleLayout();
+    this.shuttleCourseActive = false;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();

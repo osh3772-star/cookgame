@@ -53,8 +53,13 @@ import {
 import { KitchenWoodSupply, type WoodSupplySnapshot } from './KitchenWoodSupply';
 import { KitchenBackpackSupply, type BackpackSupplySnapshot } from './KitchenBackpackSupply';
 import type { SmoreVariant } from '../fx/KitchenSmoreVisual';
+import { ConveyorLaneState } from '../levels/ConveyorLaneState';
 import { IslandRotationState, type IslandRotationSnapshot } from '../levels/IslandRotationState';
-import { IslandRiderTransport, type IslandRiderPose } from '../levels/IslandRiderTransport';
+import {
+  IslandRiderTransport,
+  type IslandPlanarPose,
+  type IslandRiderPose
+} from '../levels/IslandRiderTransport';
 import {
   ISLAND_BUTTON_REACH,
   ISLAND_BUTTON_XZ,
@@ -68,6 +73,24 @@ import {
   islandStationPlacementsAt,
   resolveIslandAngleRadians
 } from '../levels/RotatingIslandCourse';
+import { ShuttlePlatformState, type ShuttlePlatformSnapshot } from '../levels/ShuttlePlatformState';
+import {
+  SHUTTLE_ALL_BELT_ENDPOINT_IDS,
+  SHUTTLE_BELTS,
+  SHUTTLE_PLATFORM_CONFIG_DEV,
+  SHUTTLE_SPEED_DEV,
+  getNearestShuttleLever,
+  getShuttleCourseSpawnPose,
+  isOnShuttleDeck,
+  isShuttleCourseWalkable,
+  shuttleBeltSlotWorldPos,
+  shuttleCourseColliders,
+  shuttleCourseInteractiveStationsAt,
+  shuttleMovingStationsAt,
+  shuttlePlatformPose,
+  type ShuttleBeltEndpointKind,
+  type ShuttleBeltId
+} from '../levels/ShuttleKitchenCourse';
 import type { StaticBoxXZ } from '../movement/MovementController';
 import {
   BELLOWS_HOOK_STATION_ID,
@@ -97,7 +120,8 @@ export type Kitchen34CoursePresetId =
   | 'course_dlc_carnival_hotdog_drink'
   | 'course_dlc_summer_float'
   | 'course_dlc_campfire_smores'
-  | 'course_dlc_rotating_pancakes';
+  | 'course_dlc_rotating_pancakes'
+  | 'course_dlc_kevin_shuttle';
 
 export interface Kitchen34CoursePreset {
   readonly id: Kitchen34CoursePresetId;
@@ -112,6 +136,8 @@ export interface Kitchen34CoursePreset {
   readonly campfireCourse?: boolean;
   /** Development course: rotating circular island + fixed south dock and yellow button. */
   readonly rotatingIslandCourse?: boolean;
+  /** Development course: movable shuttle platform + opposing conveyors + north/south docks. */
+  readonly shuttleCourse?: boolean;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -263,8 +289,29 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     recipeIds: ['base.pancake.plain', 'base.pancake.chocolate'],
     crateIngredients: ['flour', 'egg', 'chocolate', 'flour', 'egg', 'chocolate'],
     rotatingIslandCourse: true
+  },
+  course_dlc_kevin_shuttle: {
+    id: 'course_dlc_kevin_shuttle',
+    labelKo: '이동 발판 만두 · 개발 코스',
+    recipeIds: ['base.dumpling.beef', 'base.dumpling.carrot', 'base.steam.fish'],
+    crateIngredients: ['flour', 'carrot', 'beef', 'fish', 'flour', 'carrot'],
+    shuttleCourse: true
   }
 };
+
+export interface Kitchen34ShuttleSnapshot {
+  readonly active: boolean;
+  readonly z: number;
+  readonly progress: number;
+  readonly targetProgress: number;
+  readonly moving: boolean;
+  readonly dock: ShuttlePlatformSnapshot['dock'];
+  readonly speedDev: number;
+  readonly beltNorthCount: number;
+  readonly beltSouthCount: number;
+  readonly beltNorthExitReady: boolean;
+  readonly beltSouthExitReady: boolean;
+}
 
 export interface Kitchen34RotatingIslandSnapshot {
   readonly active: boolean;
@@ -316,6 +363,8 @@ export interface Kitchen34PlaySnapshot {
   readonly backpack: BackpackSupplySnapshot | null;
   /** Present only in the rotating island development course. */
   readonly rotatingIsland: Kitchen34RotatingIslandSnapshot | null;
+  /** Present only in the moving shuttle development course. */
+  readonly shuttle: Kitchen34ShuttleSnapshot | null;
 }
 
 export interface Kitchen34GrillHeatSnapshot {
@@ -474,6 +523,12 @@ export class Kitchen34PlayController {
   private islandRotation: IslandRotationState | null = null;
   private readonly islandRiders = new IslandRiderTransport();
   private pendingRiderPoses: readonly IslandRiderPose[] = [];
+  private shuttleState: ShuttlePlatformState | null = null;
+  private shuttleBelts: Readonly<Record<ShuttleBeltId, ConveyorLaneState>> | null = null;
+  private readonly shuttleBeltSlotByEntity = new Map<
+    string,
+    { readonly beltId: ShuttleBeltId; readonly slotStationId: string }
+  >();
   private bellowsHolderActorId: string | null = null;
   /** Latest continuous work-key state (C/F held). Never stands in for tool ownership or target checks. */
   private bellowsWorkHeld = false;
@@ -640,16 +695,35 @@ export class Kitchen34PlayController {
       this.sceneView.setIslandAngle(0, false);
     }
 
+    this.shuttleBelts?.belt_north.clear();
+    this.shuttleBelts?.belt_south.clear();
+    this.shuttleBeltSlotByEntity.clear();
+    this.shuttleBelts = null;
+    this.shuttleState = preset.shuttleCourse ? new ShuttlePlatformState(SHUTTLE_PLATFORM_CONFIG_DEV) : null;
+    if (preset.shuttleCourse) {
+      this.shuttleBelts = {
+        belt_north: new ConveyorLaneState(SHUTTLE_BELTS.belt_north.laneConfig),
+        belt_south: new ConveyorLaneState(SHUTTLE_BELTS.belt_south.laneConfig)
+      };
+    }
+    this.sceneView.setShuttleCourseActive(preset.shuttleCourse === true);
+    if (this.shuttleState) {
+      const snap = this.shuttleState.getSnapshot();
+      this.sceneView.setShuttlePose(snap.z, snap.moving, snap.targetProgress);
+    }
+
     this.activeStationMap.clear();
     for (const key of Object.keys(this.activeStationWorkCoords)) {
       delete this.activeStationWorkCoords[key];
     }
 
-    const activeStations = preset.rotatingIslandCourse
-      ? islandCourseStationsAt(0)
-      : preset.campfireCourse
-        ? [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
-        : KITCHEN34_ALL_INTERACTIVE_STATIONS;
+    const activeStations = preset.shuttleCourse
+      ? shuttleCourseInteractiveStationsAt(SHUTTLE_PLATFORM_CONFIG_DEV.from.z)
+      : preset.rotatingIslandCourse
+        ? islandCourseStationsAt(0)
+        : preset.campfireCourse
+          ? [...KITCHEN34_ALL_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
+          : KITCHEN34_ALL_INTERACTIVE_STATIONS;
 
     let crateIdx = 0;
     for (const st of activeStations) {
@@ -667,6 +741,16 @@ export class Kitchen34PlayController {
       const initial = preset.containerOverrides?.[st.stationId] ?? st.initialContainer;
       if (initial) {
         this.simulation.spawnContainer(initial.containerId, initial.kind, st.stationId);
+      }
+    }
+
+    if (preset.shuttleCourse) {
+      const initialZ = SHUTTLE_PLATFORM_CONFIG_DEV.from.z;
+      for (const beltSpec of [SHUTTLE_BELTS.belt_north, SHUTTLE_BELTS.belt_south]) {
+        for (const slotId of beltSpec.slotStationIds) {
+          this.simulation.addStation(slotId, 'counter');
+          this.activeStationWorkCoords[slotId] = shuttleBeltSlotWorldPos(beltSpec.beltId, 0, initialZ);
+        }
       }
     }
 
@@ -696,11 +780,13 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.rotatingIslandCourse
-      ? `코스 전환: ${preset.labelKo} (반 바퀴 ${ISLAND_TURN_SECONDS_DEV}초 · 자동 복귀 ${ISLAND_RETURN_DELAY_SECONDS_DEV ?? '끔'}초 · 원작 미실측)`
-      : isDlcCoursePreset(courseId)
-        ? `코스 전환: ${preset.labelKo} (${preset.recipeIds.length}종 · DLC 후보 · 시간·용량 미실측 개발값)`
-        : `코스 전환: ${preset.labelKo} (${preset.recipeIds.length}종)`;
+    this.lastActionMessage = preset.shuttleCourse
+      ? `코스 전환: ${preset.labelKo} (레버 Space 발판 이동 · 속도 ${SHUTTLE_SPEED_DEV}u/s · 양방향 벨트 · 원작 미실측)`
+      : preset.rotatingIslandCourse
+        ? `코스 전환: ${preset.labelKo} (반 바퀴 ${ISLAND_TURN_SECONDS_DEV}초 · 자동 복귀 ${ISLAND_RETURN_DELAY_SECONDS_DEV ?? '끔'}초 · 원작 미실측)`
+        : isDlcCoursePreset(courseId)
+          ? `코스 전환: ${preset.labelKo} (${preset.recipeIds.length}종 · DLC 후보 · 시간·용량 미실측 개발값)`
+          : `코스 전환: ${preset.labelKo} (${preset.recipeIds.length}종)`;
     this.syncVisualsNow(0, 0, 0, undefined);
   }
 
@@ -724,6 +810,13 @@ export class Kitchen34PlayController {
    * Base stations keep the original distance + facing score. A DLC appliance wins only when the chef
    * stands inside its approach pocket and faces it, so corner machines never steal base targets.
    */
+  private directionScore(dx: number, dz: number, fwdX: number, fwdZ: number): number {
+    const dist = Math.hypot(dx, dz);
+    const inv = dist > 1e-4 ? 1 / dist : 0;
+    const dot = dist > 1e-4 ? (dx * fwdX + dz * fwdZ) * inv : 1;
+    return dist + (1 - dot) * 0.14;
+  }
+
   public findNearestStation(
     chefX: number,
     chefZ: number,
@@ -733,7 +826,7 @@ export class Kitchen34PlayController {
     const fwdX = Math.sin(yawRad);
     const fwdZ = Math.cos(yawRad);
 
-    if (!this.islandRotation) {
+    if (!this.islandRotation && !this.shuttleState) {
       // Several DLC targets may share one pocket (grill + bellows hook): the best-faced one wins.
       let pocketBest: Kitchen34StationPlacement | null = null;
       let pocketBestDot = DLC_APPROACH_MIN_FACING_DOT;
@@ -756,19 +849,18 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.islandRotation
-      ? islandCourseStationsAt(resolveIslandAngleRadians(this.islandRotation.getSnapshot()))
-      : this.campfireFuel
-        ? [...KITCHEN34_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
-        : KITCHEN34_INTERACTIVE_STATIONS;
+    const candidates = this.shuttleState
+      ? shuttleCourseInteractiveStationsAt(this.shuttleState.getSnapshot().z)
+      : this.islandRotation
+        ? islandCourseStationsAt(resolveIslandAngleRadians(this.islandRotation.getSnapshot()))
+        : this.campfireFuel
+          ? [...KITCHEN34_INTERACTIVE_STATIONS, ...KITCHEN34_CAMPFIRE_STATIONS]
+          : KITCHEN34_INTERACTIVE_STATIONS;
     for (const s of candidates) {
       const dx = s.position[0] - chefX;
       const dz = s.position[2] - chefZ;
-      const dist = Math.hypot(dx, dz);
-      if (dist > maxDist) continue;
-      const inv = dist > 1e-4 ? 1 / dist : 0;
-      const dot = (dx * fwdX + dz * fwdZ) * inv;
-      const score = dist + (1 - dot) * 0.14;
+      if (Math.hypot(dx, dz) > maxDist) continue;
+      const score = this.directionScore(dx, dz, fwdX, fwdZ);
       if (score < bestScore) {
         bestScore = score;
         best = s;
@@ -786,19 +878,38 @@ export class Kitchen34PlayController {
     if (!this.islandRotation) return false;
     const bdx = ISLAND_BUTTON_XZ[0] - chefX;
     const bdz = ISLAND_BUTTON_XZ[1] - chefZ;
-    const bDist = Math.hypot(bdx, bdz);
-    if (bDist > ISLAND_BUTTON_REACH) return false;
+    if (Math.hypot(bdx, bdz) > ISLAND_BUTTON_REACH) return false;
     if (!nearestStation) return true;
     const fwdX = Math.sin(yawRad);
     const fwdZ = Math.cos(yawRad);
-    const bDot = bDist > 1e-4 ? (bdx * fwdX + bdz * fwdZ) / bDist : 1;
-    const bScore = bDist + (1 - bDot) * 0.14;
-    const sdx = nearestStation.position[0] - chefX;
-    const sdz = nearestStation.position[2] - chefZ;
-    const sDist = Math.hypot(sdx, sdz);
-    const sDot = sDist > 1e-4 ? (sdx * fwdX + sdz * fwdZ) / sDist : 1;
-    const sScore = sDist + (1 - sDot) * 0.14;
-    return bScore <= sScore;
+    return (
+      this.directionScore(bdx, bdz, fwdX, fwdZ) <=
+      this.directionScore(nearestStation.position[0] - chefX, nearestStation.position[2] - chefZ, fwdX, fwdZ)
+    );
+  }
+
+  private isShuttleLeverWinning(
+    chefX: number,
+    chefZ: number,
+    yawRad: number,
+    nearestStation: Kitchen34StationPlacement | null
+  ): 'north' | 'south' | null {
+    if (!this.shuttleState) return null;
+    const leverId = getNearestShuttleLever(chefX, chefZ);
+    if (!leverId) return null;
+    const lx = 3.35;
+    const lz = leverId === 'north' ? -3.05 : 3.05;
+    if (!nearestStation) return leverId;
+    const fwdX = Math.sin(yawRad);
+    const fwdZ = Math.cos(yawRad);
+    const lScore = this.directionScore(lx - chefX, lz - chefZ, fwdX, fwdZ);
+    const sScore = this.directionScore(
+      nearestStation.position[0] - chefX,
+      nearestStation.position[2] - chefZ,
+      fwdX,
+      fwdZ
+    );
+    return lScore <= sScore ? leverId : null;
   }
 
   public interactAt(
@@ -822,6 +933,18 @@ export class Kitchen34PlayController {
       }
       this.lastActionMessage = `회전섬 180° 회전 시작 (반 바퀴 ${ISLAND_TURN_SECONDS_DEV}초 · 자동 복귀 ${ISLAND_RETURN_DELAY_SECONDS_DEV ?? '끔'}초 · 개발값)`;
       return { ok: true, action: 'island_turn_started', message: this.lastActionMessage };
+    }
+    if (this.shuttleState && this.isShuttleLeverWinning(chefX, chefZ, yawRad, target)) {
+      const before = this.shuttleState.getSnapshot();
+      if (before.moving) {
+        this.lastActionMessage = `이동 발판이 ${before.targetProgress >= 0.5 ? '남쪽' : '북쪽'}으로 이동 중입니다 (도착 후 조작).`;
+        return { ok: false, action: 'shuttle_move_rejected', message: this.lastActionMessage };
+      }
+      this.shuttleState.toggleDestination();
+      const after = this.shuttleState.getSnapshot();
+      this.sceneView.setShuttlePose(after.z, true, after.targetProgress);
+      this.lastActionMessage = `이동 발판 출발 -> ${after.targetProgress >= 0.5 ? '남쪽 믹서' : '북쪽 찜기'} 측 (속도 ${SHUTTLE_SPEED_DEV}u/s 개발값)`;
+      return { ok: true, action: 'shuttle_move_started', message: this.lastActionMessage };
     }
     if (!target) {
       this.lastActionMessage = '주변에 상호작용할 작업대가 없습니다.';
@@ -908,6 +1031,17 @@ export class Kitchen34PlayController {
       : null;
 
     try {
+      // 0B. Shuttle conveyor belt endpoints: atomic enqueue at entrance, atomic takeExit at exit.
+      const beltEp = SHUTTLE_ALL_BELT_ENDPOINT_IDS.get(target.stationId);
+      if (beltEp && this.shuttleBelts && this.shuttleState) {
+        return this.handleShuttleBeltInteract(
+          beltEp.beltId,
+          beltEp.endpoint,
+          heldIng?.entityId ?? heldCont?.containerId ?? null,
+          runtime.stations
+        );
+      }
+
       // 1. Crate pickup
       if (target.simKind === 'ingredient_crate' && !heldIng && !heldCont) {
         const spawned = this.simulation.pickupFromCrate(this.actorId, target.stationId);
@@ -1267,6 +1401,77 @@ export class Kitchen34PlayController {
     this.sceneView.syncApplianceLoops(activeAppliances, burningStations, dtSec, extinguishingStations);
   }
 
+  private handleShuttleBeltInteract(
+    beltId: ShuttleBeltId,
+    endpoint: ShuttleBeltEndpointKind,
+    heldEntityId: string | null,
+    stations: readonly { readonly stationId: string; readonly occupiedEntityId: string | null }[]
+  ): { readonly ok: boolean; readonly action: string; readonly message: string } {
+    if (!this.shuttleBelts || !this.shuttleState) {
+      return { ok: false, action: 'none', message: '이동 벨트가 활성화된 코스가 아닙니다.' };
+    }
+    const beltSpec = SHUTTLE_BELTS[beltId];
+    const lane = this.shuttleBelts[beltId];
+    const shuttleZ = this.shuttleState.getSnapshot().z;
+
+    if (endpoint === 'entrance') {
+      if (!heldEntityId) {
+        this.lastActionMessage = `${beltSpec.labelKo} 입구: 올려놓을 재료·용기를 들고 Space를 누르세요.`;
+        return { ok: false, action: 'none', message: this.lastActionMessage };
+      }
+      const freeSlotId = beltSpec.slotStationIds.find((slotId) => {
+        const st = stations.find((s) => s.stationId === slotId);
+        return !st || st.occupiedEntityId === null;
+      });
+      if (!freeSlotId) {
+        this.lastActionMessage = `${beltSpec.labelKo}이 가득 찼습니다 (출구 정체).`;
+        return { ok: false, action: 'conveyor_rejected', message: this.lastActionMessage };
+      }
+      if (!lane.enqueue(heldEntityId)) {
+        this.lastActionMessage = `${beltSpec.labelKo} 입구 간격 확보 대기 중입니다.`;
+        return { ok: false, action: 'conveyor_rejected', message: this.lastActionMessage };
+      }
+      try {
+        this.simulation.placeHeldOnStation(this.actorId, freeSlotId);
+      } catch (err) {
+        lane.remove(heldEntityId);
+        this.lastActionMessage = `벨트 올리기 불가: ${err instanceof Error ? err.message : String(err)}`;
+        return { ok: false, action: 'rejected', message: this.lastActionMessage };
+      }
+      this.shuttleBeltSlotByEntity.set(heldEntityId, { beltId, slotStationId: freeSlotId });
+      this.activeStationWorkCoords[freeSlotId] = shuttleBeltSlotWorldPos(beltId, 0, shuttleZ);
+      this.lastActionMessage = `${beltSpec.labelKo} 입구에 올렸습니다.`;
+      return { ok: true, action: 'conveyor_enqueue', message: this.lastActionMessage };
+    }
+
+    if (heldEntityId) {
+      this.lastActionMessage = `${beltSpec.labelKo} 출구: 집으려면 손을 비우세요.`;
+      return { ok: false, action: 'none', message: this.lastActionMessage };
+    }
+    const exitEntityId = lane.peekExit();
+    if (!exitEntityId) {
+      const pending = lane.getEntries().length;
+      this.lastActionMessage =
+        pending > 0 ? `${beltSpec.labelKo}: 출구로 이동 중입니다 (${pending}개).` : `${beltSpec.labelKo} 출구가 비어 있습니다.`;
+      return { ok: false, action: 'none', message: this.lastActionMessage };
+    }
+    const slotRec = this.shuttleBeltSlotByEntity.get(exitEntityId);
+    if (!slotRec) {
+      this.lastActionMessage = `${beltSpec.labelKo} 출구 슬롯을 찾을 수 없습니다.`;
+      return { ok: false, action: 'none', message: this.lastActionMessage };
+    }
+    try {
+      const picked = this.simulation.pickupEntity(this.actorId, slotRec.slotStationId);
+      lane.takeExit();
+      this.shuttleBeltSlotByEntity.delete(picked);
+      this.lastActionMessage = `${beltSpec.labelKo} 출구에서 집었습니다.`;
+      return { ok: true, action: 'conveyor_take', message: this.lastActionMessage };
+    } catch (err) {
+      this.lastActionMessage = `벨트 집기 불가: ${err instanceof Error ? err.message : String(err)}`;
+      return { ok: false, action: 'rejected', message: this.lastActionMessage };
+    }
+  }
+
   public stepTicks(
     ticks: number,
     chefX = 0,
@@ -1277,6 +1482,7 @@ export class Kitchen34PlayController {
     const dtSec = ticks * 0.25;
     if (ticks > 0) {
       this.advanceIslandRotation(dtSec);
+      this.advanceShuttleCourse(dtSec);
       const effectivePose = this.chefPoses.get(this.actorId);
       const nextX = effectivePose ? effectivePose.x : chefX;
       const nextZ = effectivePose ? effectivePose.z : chefZ;
@@ -1310,8 +1516,9 @@ export class Kitchen34PlayController {
     let effYaw = yawRad;
     if (dtSec > 0) {
       this.advanceIslandRotation(dtSec);
+      this.advanceShuttleCourse(dtSec);
       const activePose = this.chefPoses.get(this.actorId);
-      if (this.islandRotation && activePose) {
+      if ((this.islandRotation || this.shuttleState) && activePose) {
         effX = activePose.x;
         effZ = activePose.z;
         effYaw = activePose.yaw;
@@ -1330,6 +1537,59 @@ export class Kitchen34PlayController {
     const actions = this.bridge.consumeAndDispatchEvents();
     this.syncVisualsNow(effX, effZ, effYaw, carrySocket);
     return actions;
+  }
+
+  private syncShuttleDynamicCoords(shuttleZ: number): void {
+    for (const st of shuttleMovingStationsAt(shuttleZ)) {
+      this.activeStationMap.set(st.stationId, st);
+      this.activeStationWorkCoords[st.stationId] = st.workPoint;
+    }
+    if (!this.shuttleBelts) return;
+    for (const beltId of ['belt_north', 'belt_south'] as const) {
+      for (const entry of this.shuttleBelts[beltId].getEntries()) {
+        const slotRec = this.shuttleBeltSlotByEntity.get(entry.entityId);
+        if (slotRec) {
+          this.activeStationWorkCoords[slotRec.slotStationId] = shuttleBeltSlotWorldPos(
+            beltId,
+            entry.progress,
+            shuttleZ
+          );
+        }
+      }
+    }
+  }
+
+  private advanceShuttleCourse(dtSec: number): void {
+    if (!this.shuttleState || !this.shuttleBelts || dtSec <= 0) {
+      return;
+    }
+    const prevSnap = this.shuttleState.getSnapshot();
+    const prevPlatform = shuttlePlatformPose(prevSnap);
+
+    this.islandRiders.clear();
+    for (const [actorId, pose] of this.chefPoses.entries()) {
+      if (isOnShuttleDeck(pose.x, pose.z, prevSnap.z)) {
+        this.islandRiders.setRider(actorId, pose, prevPlatform);
+      }
+    }
+
+    this.shuttleState.update(dtSec);
+    this.shuttleBelts.belt_north.update(dtSec);
+    this.shuttleBelts.belt_south.update(dtSec);
+
+    const nextSnap = this.shuttleState.getSnapshot();
+    this.sceneView.setShuttlePose(nextSnap.z, nextSnap.moving, nextSnap.targetProgress);
+    this.syncShuttleDynamicCoords(nextSnap.z);
+
+    if (Math.abs(nextSnap.z - prevSnap.z) > 1e-7 || Math.abs(nextSnap.x - prevSnap.x) > 1e-7) {
+      const transformed = this.islandRiders.getWorldPoses(shuttlePlatformPose(nextSnap));
+      this.pendingRiderPoses = transformed;
+      for (const pose of transformed) {
+        this.chefPoses.set(pose.actorId, { x: pose.x, z: pose.z, yaw: pose.yaw });
+      }
+    } else {
+      this.pendingRiderPoses = [];
+    }
   }
 
   private syncIslandStationState(angleRadians: number, buttonPressed: boolean): void {
@@ -1409,11 +1669,14 @@ export class Kitchen34PlayController {
     }
   }
 
-  /** Extra movement colliders for the active course (campfire or rotating island stations). */
+  /** Extra movement colliders for the active course (campfire, rotating island, or shuttle). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
     if (this.islandRotation) {
       const angle = resolveIslandAngleRadians(this.islandRotation.getSnapshot());
       return islandCourseColliders(angle);
+    }
+    if (this.shuttleState) {
+      return shuttleCourseColliders(this.shuttleState.getSnapshot().z);
     }
     return this.campfireFuel ? KITCHEN34_CAMPFIRE_COLLIDERS : [];
   }
@@ -1422,17 +1685,58 @@ export class Kitchen34PlayController {
     return this.islandRotation !== null;
   }
 
-  public isCoursePositionWalkable(x: number, z: number): boolean {
-    if (!this.islandRotation) {
-      return true;
-    }
-    return isIslandCourseWalkable(x, z);
+  public isMovingPlatformCourseActive(): boolean {
+    return this.islandRotation !== null || this.shuttleState !== null;
   }
 
-  public consumeIslandRiderPoses(): readonly IslandRiderPose[] {
+  public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.islandRotation) {
+      return isIslandCourseWalkable(x, z);
+    }
+    if (this.shuttleState) {
+      return isShuttleCourseWalkable(x, z, this.shuttleState.getSnapshot());
+    }
+    return true;
+  }
+
+  public consumePlatformRiderPoses(): readonly IslandRiderPose[] {
     const poses = this.pendingRiderPoses;
     this.pendingRiderPoses = [];
     return poses;
+  }
+
+  public consumeIslandRiderPoses(): readonly IslandRiderPose[] {
+    return this.consumePlatformRiderPoses();
+  }
+
+  public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.shuttleState) {
+      return getShuttleCourseSpawnPose(actorId);
+    }
+    if (this.islandRotation) {
+      return actorId === 'chef_2' ? { x: -0.5, z: 2.15, yaw: 0 } : { x: 0, z: -0.5, yaw: 0 };
+    }
+    return null;
+  }
+
+  public getShuttleSnapshot(): Kitchen34ShuttleSnapshot | null {
+    if (!this.shuttleState || !this.shuttleBelts) {
+      return null;
+    }
+    const snap = this.shuttleState.getSnapshot();
+    return {
+      active: true,
+      z: snap.z,
+      progress: snap.progress,
+      targetProgress: snap.targetProgress,
+      moving: snap.moving,
+      dock: snap.dock,
+      speedDev: SHUTTLE_SPEED_DEV,
+      beltNorthCount: this.shuttleBelts.belt_north.getEntries().length,
+      beltSouthCount: this.shuttleBelts.belt_south.getEntries().length,
+      beltNorthExitReady: this.shuttleBelts.belt_north.peekExit() !== null,
+      beltSouthExitReady: this.shuttleBelts.belt_south.peekExit() !== null
+    };
   }
 
   public getRotatingIslandSnapshot(): Kitchen34RotatingIslandSnapshot | null {
@@ -1746,7 +2050,8 @@ export class Kitchen34PlayController {
       campfire: this.getCampfireSnapshot(),
       activeChefId: this.activeActorId,
       backpack: this.backpack?.getSnapshot() ?? null,
-      rotatingIsland: this.getRotatingIslandSnapshot()
+      rotatingIsland: this.getRotatingIslandSnapshot(),
+      shuttle: this.getShuttleSnapshot()
     };
   }
 
@@ -1757,6 +2062,11 @@ export class Kitchen34PlayController {
     this.backpack = null;
     this.islandRotation = null;
     this.islandRiders.clear();
+    this.shuttleBelts?.belt_north.clear();
+    this.shuttleBelts?.belt_south.clear();
+    this.shuttleBeltSlotByEntity.clear();
+    this.shuttleBelts = null;
+    this.shuttleState = null;
     this.pendingRiderPoses = [];
     this.activeStationMap.clear();
     this.bellowsHolderActorId = null;

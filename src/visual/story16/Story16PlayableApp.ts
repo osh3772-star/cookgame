@@ -433,6 +433,7 @@ export class Story16PlayableApp {
           this.kitchen34Controller.selectCoursePreset(courseId);
           // Course-only stations (campfire) change the colliders; keep the chef where it is.
           if (this.kitchen34ModeActive) {
+            this.placeRotatingIslandChefsOnWalkableGround();
             this.applyKitchen34Movement();
             this.movementController.resolveCollisions(this.chefTransform);
           }
@@ -822,8 +823,13 @@ export class Story16PlayableApp {
     return null;
   }
 
+  private isRotatingIslandCourseActive(): boolean {
+    return this.kitchen34ModeActive && this.kitchen34Controller?.isRotatingIslandCourseActive() === true;
+  }
+
   /** Kitchen34 movement: base + DLC colliders plus the active course's extra stations (campfire). */
   private applyKitchen34Movement(): void {
+    const rotatingIsland = this.isRotatingIslandCourseActive();
     this.movementController = new MovementController({
       moveSpeedUnitsPerSec: 3.8,
       carrySpeedUnitsPerSec: 3.3,
@@ -832,7 +838,7 @@ export class Story16PlayableApp {
       boundsMinXZ: KITCHEN34_BOUNDS.boundsMinXZ,
       boundsMaxXZ: KITCHEN34_BOUNDS.boundsMaxXZ,
       obstacles: [
-        ...KITCHEN34_BOUNDS.obstacles,
+        ...(rotatingIsland ? [] : KITCHEN34_BOUNDS.obstacles),
         ...(this.kitchen34Controller?.getCourseObstacles() ?? []),
         // Inactive chefs stay where they were left and block the active one.
         ...this.chefSlots
@@ -846,6 +852,46 @@ export class Story16PlayableApp {
           }))
       ]
     });
+  }
+
+  private applyIslandRiderPoses(): void {
+    if (!this.isRotatingIslandCourseActive() || !this.kitchen34Controller) return;
+    for (const pose of this.kitchen34Controller.consumeIslandRiderPoses()) {
+      if (!Number.isFinite(pose.x) || !Number.isFinite(pose.z) || !Number.isFinite(pose.yaw)) continue;
+      const slot = this.chefSlots.find((candidate) => candidate.actorId === pose.actorId);
+      if (!slot) continue;
+      slot.transform.x = pose.x;
+      slot.transform.z = pose.z;
+      slot.transform.yawRad = pose.yaw;
+      slot.instance.actorRoot.position.set(pose.x, 0, pose.z);
+      slot.instance.actorRoot.rotation.set(0, pose.yaw, 0);
+      this.chefRoster?.setPose(slot.actorId, [pose.x, 0, pose.z], pose.yaw);
+      this.kitchen34Controller.setChefPose(slot.actorId, pose.x, pose.z, pose.yaw);
+    }
+  }
+
+  private placeRotatingIslandChefsOnWalkableGround(): void {
+    if (!this.isRotatingIslandCourseActive() || !this.kitchen34Controller) return;
+    for (const slot of this.chefSlots) {
+      if (this.kitchen34Controller.isCoursePositionWalkable(slot.transform.x, slot.transform.z)) continue;
+      const occupied = this.chefSlots
+        .filter((candidate) => candidate !== slot)
+        .map((candidate) => candidate.transform);
+      const start =
+        KITCHEN34_CHEF_START_POSES.find((pose) =>
+          occupied.every(
+            (other) => Math.hypot(pose.position[0] - other.x, pose.position[2] - other.z) >= 0.75
+          )
+        ) ?? KITCHEN34_CHEF_START_POSES.find((pose) => pose.actorId === slot.actorId);
+      if (!start) continue;
+      slot.transform.x = start.position[0];
+      slot.transform.z = start.position[2];
+      slot.transform.yawRad = start.yaw;
+      slot.instance.actorRoot.position.set(slot.transform.x, 0, slot.transform.z);
+      slot.instance.actorRoot.rotation.set(0, slot.transform.yawRad, 0);
+      this.chefRoster?.setPose(slot.actorId, [slot.transform.x, 0, slot.transform.z], slot.transform.yawRad);
+      this.kitchen34Controller.setChefPose(slot.actorId, slot.transform.x, slot.transform.z, slot.transform.yawRad);
+    }
   }
 
   private createChefWorkActions(instance: ClonedChefInstance, visual: ChefVisual): Kitchen34ChefWorkActions {
@@ -1742,6 +1788,8 @@ export class Story16PlayableApp {
       }
 
       if (!this.chefVisual.isPlayingOneShotAction()) {
+        const previousX = this.chefTransform.x;
+        const previousZ = this.chefTransform.z;
         this.movementController.step(
           this.chefTransform,
           moveX,
@@ -1750,6 +1798,16 @@ export class Story16PlayableApp {
           isCarrying,
           scaledDt
         );
+        if (
+          this.isRotatingIslandCourseActive() &&
+          this.kitchen34Controller &&
+          !this.kitchen34Controller.isCoursePositionWalkable(this.chefTransform.x, this.chefTransform.z)
+        ) {
+          this.chefTransform.x = previousX;
+          this.chefTransform.z = previousZ;
+          this.chefTransform.speedUnitsPerSec = 0;
+          this.chefTransform.isMoving = false;
+        }
         this.chefInstance.actorRoot.position.set(this.chefTransform.x, 0, this.chefTransform.z);
         this.chefInstance.actorRoot.rotation.set(0, this.chefTransform.yawRad, 0);
         const speedRatio = this.chefTransform.speedUnitsPerSec / (isCarrying ? 3.3 : 3.8);
@@ -1770,7 +1828,6 @@ export class Story16PlayableApp {
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
       // Same frame, after discrete commands (C press → workAt pump) and before the controller tick.
       this.stepKitchenChefs(scaledDt);
-      this.chefSelectionMarker?.update(scaledDt);
       this.kitchen34Controller.setBellowsWorkInput(
         this.keyboard?.getWorkHoldInput() ?? { held: false, sessionId: 0, interruptCount: 0 }
       );
@@ -1781,6 +1838,11 @@ export class Story16PlayableApp {
         this.chefTransform.yawRad,
         this.chefVisual?.getSocket('carry_socket')
       );
+      this.applyIslandRiderPoses();
+      if (this.isRotatingIslandCourseActive()) {
+        this.applyKitchen34Movement();
+      }
+      this.chefSelectionMarker?.update(scaledDt);
       this.scene.updateMatrixWorld(true);
       this.fxSystem?.update(scaledDt);
       this.kitchenPresentationFx?.update(scaledDt);
