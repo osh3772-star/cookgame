@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { AssetStore } from '../assets/AssetStore';
 import type { ClonedChefInstance } from '../assets/chef-instancing';
-import { KitchenCameraRig } from '../camera/KitchenCameraRig';
+import { KitchenCameraRig, type CameraWorldBounds } from '../camera/KitchenCameraRig';
 import { ChefVisual } from '../chef/ChefVisual';
 import type { DispatchedActionEvent, IFxSystem, QualityTier, Vec3Tuple } from '../contracts-bridge';
 import { Kitchen34AssetLibrary } from '../fx/Kitchen34AssetLibrary';
@@ -10,6 +10,7 @@ import { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
 import { KitchenDlcIngredientLibrary } from '../fx/KitchenDlcIngredientLibrary';
 import { KitchenDlcVesselLibrary } from '../fx/KitchenDlcVesselLibrary';
 import { KitchenChefRoster } from '../kitchen/KitchenChefRoster';
+import { KitchenThrowTutorialOverlay } from '../kitchen/KitchenThrowTutorialOverlay';
 import { ChefSelectionMarker } from '../fx/ChefSelectionMarker';
 import { Story16RoundEndOverlay } from './Story16RoundEndOverlay';
 import { Story16PauseOverlay } from './Story16PauseOverlay';
@@ -22,6 +23,7 @@ import { createKitchenCampaignRound, KitchenCampaignRound } from '../campaign/Ki
 /** Campaign progress level id for this map (round results only; completion rules unmeasured). */
 export const STORY16_CAMPAIGN_LEVEL_ID = 'story-1-6';
 export const PROTOTYPE_MENU_URL = '/prototype.html';
+const KITCHEN_THROW_TUTORIAL_COURSE_ID = 'course_story_2_1_river_fry';
 
 /** localStorage when the browser allows it; null (in-memory progress only) otherwise. */
 function resolveCampaignStorage(): { getItem(key: string): string | null; setItem(key: string, value: string): void } | null {
@@ -70,7 +72,11 @@ import { TouchPadOverlay } from '../input/TouchPadOverlay';
 import { WorkHoldInputMux } from '../input/WorkHoldInputMux';
 import { KitchenLighting } from '../lighting/KitchenLighting';
 import { ChefDashState, type ChefDashFrame } from '../movement/ChefDashState';
-import { MovementController, type ActorTransformXZ } from '../movement/MovementController';
+import {
+  MovementController,
+  type ActorTransformXZ,
+  type MovementBoundsXZ
+} from '../movement/MovementController';
 import { ActionEventDispatcher } from '../timeline/ActionEventDispatcher';
 import { TimelineClock } from '../timeline/TimelineClock';
 import { ViewportLayout } from '../viewport/ViewportLayout';
@@ -168,6 +174,11 @@ interface TouchPadThrowAvailabilityPort {
 
 interface Kitchen34CustomLayoutPort {
   isCustomLayoutCourseActive?: () => boolean;
+}
+
+interface Kitchen34CourseBoundsPort {
+  getCourseMovementBounds?: () => MovementBoundsXZ | null;
+  getCourseViewBounds?: () => CameraWorldBounds | null;
 }
 
 /** Kitchen-mode starting poses for the two chefs (clear of base, DLC and campfire colliders). */
@@ -274,6 +285,9 @@ export class Story16PlayableApp {
    */
   private paused = false;
   private pauseOverlay: Story16PauseOverlay | null = null;
+  private throwTutorialOverlay: KitchenThrowTutorialOverlay | null = null;
+  private throwTutorialSessionCourseId: string | null = null;
+  private throwTutorialConfirmed = false;
   private pauseMenuDirectionNeedsNeutral = true;
   private pauseMenuDirectionLatched = false;
   /** Frames after resume that run with dt 0 so no wall-clock gap is applied. */
@@ -475,6 +489,7 @@ export class Story16PlayableApp {
       onSelectCourse: (courseId) => {
         if (this.kitchen34Controller) {
           this.kitchen34Controller.selectCoursePreset(courseId);
+          this.syncThrowTutorialCourseSession(this.kitchen34Controller.getActiveCourseId());
           this.resetKitchenCourseRound(false);
         }
       },
@@ -879,6 +894,24 @@ export class Story16PlayableApp {
     return this.getCustomLayoutCourseActive() === true || this.isMovingPlatformCourseActive();
   }
 
+  private getKitchenCourseMovementBounds(): MovementBoundsXZ | null {
+    const controller = this.kitchen34Controller;
+    if (!this.kitchen34ModeActive || !controller) return null;
+    const boundsPort = controller as Kitchen34PlayController & Kitchen34CourseBoundsPort;
+    return typeof boundsPort.getCourseMovementBounds === 'function'
+      ? boundsPort.getCourseMovementBounds()
+      : null;
+  }
+
+  private getKitchenCourseViewBounds(): CameraWorldBounds | null {
+    const controller = this.kitchen34Controller;
+    if (!this.kitchen34ModeActive || !controller) return null;
+    const boundsPort = controller as Kitchen34PlayController & Kitchen34CourseBoundsPort;
+    return typeof boundsPort.getCourseViewBounds === 'function'
+      ? boundsPort.getCourseViewBounds()
+      : null;
+  }
+
   private getKitchenThrowPort(): (Kitchen34PlayController & Kitchen34ThrowPort) | null {
     if (!this.kitchen34ModeActive || !this.kitchen34Controller) return null;
     const port = this.kitchen34Controller as Kitchen34PlayController & Kitchen34ThrowPort;
@@ -984,10 +1017,12 @@ export class Story16PlayableApp {
           }))
       ]
     });
+    this.movementController.setBoundsOverride(this.getKitchenCourseMovementBounds());
+    this.cameraRig.setWorldBounds(this.getKitchenCourseViewBounds());
   }
 
   private applyPlatformRiderPoses(): void {
-    if (!this.isMovingPlatformCourseActive() || !this.kitchen34Controller) return;
+    if (!this.isCourseLayoutCourseActive() || !this.kitchen34Controller) return;
     for (const pose of this.kitchen34Controller.consumePlatformRiderPoses()) {
       if (!Number.isFinite(pose.x) || !Number.isFinite(pose.z) || !Number.isFinite(pose.yaw)) continue;
       const slot = this.chefSlots.find((candidate) => candidate.actorId === pose.actorId);
@@ -1212,6 +1247,7 @@ export class Story16PlayableApp {
   public pauseGame(reason: string): void {
     if (this.disposed || !this.ready || this.paused) return;
     if (this.roundEndOverlay?.isVisible()) return;
+    if (this.throwTutorialOverlay?.isVisible()) return;
     this.paused = true;
     this.clearAllInput();
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
@@ -1289,12 +1325,64 @@ export class Story16PlayableApp {
 
   private startKitchenCampaignRound(): boolean {
     if (!this.kitchen34ModeActive || !this.kitchenCampaignRound) return false;
+    const activeCourseId = this.kitchen34Controller?.getActiveCourseId() ?? null;
+    this.syncThrowTutorialCourseSession(activeCourseId);
+    if (
+      activeCourseId === KITCHEN_THROW_TUTORIAL_COURSE_ID &&
+      !this.throwTutorialConfirmed
+    ) {
+      this.showKitchenThrowTutorial();
+      return false;
+    }
     const started = this.kitchenCampaignRound.start();
     if (started) {
       this.clearAllInput();
       this.syncHudNow();
     }
     return started;
+  }
+
+  private syncThrowTutorialCourseSession(courseId: string | null): void {
+    if (this.throwTutorialSessionCourseId === courseId) return;
+    this.throwTutorialSessionCourseId = courseId;
+    this.throwTutorialConfirmed = false;
+    this.disposeKitchenThrowTutorial();
+  }
+
+  private showKitchenThrowTutorial(): void {
+    if (!this.throwTutorialOverlay) {
+      this.throwTutorialOverlay = new KitchenThrowTutorialOverlay(document.body, {
+        onStart: () => this.confirmKitchenThrowTutorial(),
+        onCancel: () => this.cancelKitchenThrowTutorial()
+      });
+    }
+    this.clearAllInput();
+    this.throwTutorialOverlay.show();
+  }
+
+  private confirmKitchenThrowTutorial(): void {
+    const overlay = this.throwTutorialOverlay;
+    if (this.disposed || !overlay?.isVisible()) return;
+    this.throwTutorialConfirmed = true;
+    this.throwTutorialOverlay = null;
+    overlay.dispose();
+    this.clearAllInput();
+    this.resumeGuardFrames = 1;
+    this.startKitchenCampaignRound();
+  }
+
+  private cancelKitchenThrowTutorial(): void {
+    const overlay = this.throwTutorialOverlay;
+    if (!overlay?.isVisible()) return;
+    overlay.hide();
+    this.clearAllInput();
+    this.resumeGuardFrames = 1;
+    this.syncHudNow();
+  }
+
+  private disposeKitchenThrowTutorial(): void {
+    this.throwTutorialOverlay?.dispose();
+    this.throwTutorialOverlay = null;
   }
 
   private resetKitchenCourseRound(reselectCourse: boolean, resetChefs = false): void {
@@ -1618,6 +1706,7 @@ export class Story16PlayableApp {
         }
       }
       this.kitchen34ModeActive = true;
+      this.syncThrowTutorialCourseSession(this.kitchen34Controller.getActiveCourseId());
       this.sceneBuilder.stageGroup.visible = false;
       this.sceneBuilder.heldVisualRoot.visible = false;
       this.sceneBuilder.knifeVisualRoot.visible = false;
@@ -1627,6 +1716,7 @@ export class Story16PlayableApp {
       this.roundEndOverlay?.hide();
       this.resetKitchenCourseRound(false, true);
     } else {
+      this.syncThrowTutorialCourseSession(null);
       this.clearAllInput();
       this.kitchen34ModeActive = false;
       this.kitchenCampaignRound = null;
@@ -1788,6 +1878,7 @@ export class Story16PlayableApp {
   }
 
   private applyActiveStageLayout(resetSpawn: boolean): void {
+    if (!this.kitchen34ModeActive) this.cameraRig?.setWorldBounds(null);
     const layout = this.engine.getActiveLayout();
     this.movementController = new MovementController({
       moveSpeedUnitsPerSec: 3.8,
@@ -2043,6 +2134,20 @@ export class Story16PlayableApp {
     const touchPadThrowPort = this.touchPad as (TouchPadOverlay & TouchPadThrowAvailabilityPort) | null;
     if (touchPadThrowPort && typeof touchPadThrowPort.setThrowAvailability === 'function') {
       touchPadThrowPort.setThrowAvailability(throwEnabled, false);
+    }
+
+    if (this.throwTutorialOverlay?.isVisible()) {
+      this.keyboard?.drainCommands();
+      this.touchPad?.drainCommands();
+      const tutorialGamepadCommands = this.gamepad?.drainCommands() ?? [];
+      if (tutorialGamepadCommands.includes('cancel_action')) {
+        this.throwTutorialOverlay.cancel();
+      } else if (tutorialGamepadCommands.includes('interact_pickup_putdown')) {
+        this.throwTutorialOverlay.start();
+      }
+      this.cameraRig.update();
+      this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+      return;
     }
 
     if (this.paused) {
@@ -2522,6 +2627,7 @@ export class Story16PlayableApp {
     this.disposed = true;
     this.clearAllInput();
     this.chefDashStates.clear();
+    this.disposeKitchenThrowTutorial();
     window.removeEventListener('keydown', this.onWindowKeyDown);
     window.removeEventListener('blur', this.onWindowBlurPause);
     document.removeEventListener('visibilitychange', this.onVisibilityPause);

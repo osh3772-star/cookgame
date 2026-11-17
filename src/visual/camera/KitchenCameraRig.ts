@@ -11,6 +11,15 @@ export interface CameraRigViewportState {
   readonly yawRad: number;
 }
 
+export interface CameraWorldBounds {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
 /**
  * Fixed gameplay OrthographicCamera (Pitch 50 deg, Yaw 35 deg) + low-FOV Perspective candidate
  * + responsive portrait/landscape safe framing so the 10x8 kitchen never clips (Cards T07, T26, V02).
@@ -66,6 +75,43 @@ export class KitchenCameraRig {
       this.orbitControls.target.copy(this.target);
       this.orbitControls.update();
     }
+  }
+
+  public setWorldBounds(bounds: CameraWorldBounds | null): void {
+    if (
+      bounds &&
+      (!Number.isFinite(bounds.minX) ||
+        !Number.isFinite(bounds.maxX) ||
+        !Number.isFinite(bounds.minY) ||
+        !Number.isFinite(bounds.maxY) ||
+        !Number.isFinite(bounds.minZ) ||
+        !Number.isFinite(bounds.maxZ) ||
+        bounds.minX >= bounds.maxX ||
+        bounds.minY >= bounds.maxY ||
+        bounds.minZ >= bounds.maxZ)
+    ) {
+      return;
+    }
+
+    const minX = bounds?.minX ?? -5.45;
+    const maxX = bounds?.maxX ?? 5.45;
+    const minY = bounds?.minY ?? -0.2;
+    const maxY = bounds?.maxY ?? 1.65;
+    const minZ = bounds?.minZ ?? -4.45;
+    const maxZ = bounds?.maxZ ?? 4.45;
+    if (
+      this.boundsMin.x === minX &&
+      this.boundsMax.x === maxX &&
+      this.boundsMin.y === minY &&
+      this.boundsMax.y === maxY &&
+      this.boundsMin.z === minZ &&
+      this.boundsMax.z === maxZ
+    ) {
+      return;
+    }
+    this.boundsMin.set(minX, minY, minZ);
+    this.boundsMax.set(maxX, maxY, maxZ);
+    this.resize(this.lastWidth, this.lastHeight);
   }
 
   public setDebugOrbitEnabled(enabled: boolean): void {

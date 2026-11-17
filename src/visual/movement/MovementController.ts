@@ -16,6 +16,13 @@ export interface MovementConfig {
   readonly obstacles: readonly StaticBoxXZ[];
 }
 
+export interface MovementBoundsXZ {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
 export interface ActorTransformXZ {
   x: number;
   z: number;
@@ -30,8 +37,30 @@ export interface ActorTransformXZ {
  */
 export class MovementController {
   private static readonly MAX_SUBSTEP_DIST = 0.12;
+  private boundsOverride: MovementBoundsXZ | null = null;
 
   constructor(private readonly config: MovementConfig) {}
+
+  public setBoundsOverride(bounds: MovementBoundsXZ | null): void {
+    if (
+      !bounds ||
+      !Number.isFinite(bounds.minX) ||
+      !Number.isFinite(bounds.maxX) ||
+      !Number.isFinite(bounds.minZ) ||
+      !Number.isFinite(bounds.maxZ) ||
+      bounds.minX >= bounds.maxX ||
+      bounds.minZ >= bounds.maxZ
+    ) {
+      this.boundsOverride = null;
+      return;
+    }
+    this.boundsOverride = {
+      minX: bounds.minX,
+      maxX: bounds.maxX,
+      minZ: bounds.minZ,
+      maxZ: bounds.maxZ
+    };
+  }
 
   /**
    * @param screenInputX -1 (left) .. +1 (right) on screen
@@ -125,6 +154,10 @@ export class MovementController {
 
   public resolveCollisions(state: { x: number; z: number }): void {
     const r = this.config.chefRadius;
+    const minX = this.boundsOverride?.minX ?? this.config.boundsMinXZ[0];
+    const maxX = this.boundsOverride?.maxX ?? this.config.boundsMaxXZ[0];
+    const minZ = this.boundsOverride?.minZ ?? this.config.boundsMinXZ[1];
+    const maxZ = this.boundsOverride?.maxZ ?? this.config.boundsMaxXZ[1];
 
     // Resolve against static counter AABBs (2 passes for corner stability)
     for (let pass = 0; pass < 2; pass++) {
@@ -156,8 +189,8 @@ export class MovementController {
         }
       }
 
-      state.x = Math.max(this.config.boundsMinXZ[0], Math.min(state.x, this.config.boundsMaxXZ[0]));
-      state.z = Math.max(this.config.boundsMinXZ[1], Math.min(state.z, this.config.boundsMaxXZ[1]));
+      state.x = Math.max(minX, Math.min(state.x, maxX));
+      state.z = Math.max(minZ, Math.min(state.z, maxZ));
     }
   }
 
