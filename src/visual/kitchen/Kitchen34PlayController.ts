@@ -1749,6 +1749,11 @@ export class Kitchen34PlayController {
   private story36CourseActive = false;
   /** Surf 3-4 wave runtime (stations per layout, belts, wash-up, displacement); null on other courses. */
   private surf34: SurfStory34Runtime | null = null;
+  /**
+   * Grill stations registered by the active course (base kitchen: the DLC grill; Surf 3-4: its
+   * moving barbecue). Ids are stable while layouts/wind move the station; heat rates follow them.
+   */
+  private courseGrillStationIds: readonly string[] = [];
   private story36Motion: Story36RaftMotion | null = null;
   private story36SimSec = 0;
   private readonly story36ActorGroups = new Map<string, Story36GroupId>();
@@ -2413,9 +2418,8 @@ export class Kitchen34PlayController {
       for (const id of initial.removals) this.activeStationMap.delete(id);
     }
 
-    if (this.activeStationMap.has(GRILL_STATION_ID)) {
-      this.bellows.applyToSimulation(this.simulation, GRILL_STATION_ID);
-    }
+    this.courseGrillStationIds = activeStations.filter((st) => st.simKind === 'grill').map((st) => st.stationId);
+    this.applyGrillHeatRates();
     // Unlit campfire starts at rate 0: roasting waits for fuel (progress preserved, not reset).
     this.campfireFuel?.applyToSimulation(this.simulation, CAMPFIRE_STATION_ID, CAMPFIRE_BASE_HEAT_RATE);
 
@@ -6084,6 +6088,30 @@ export class Kitchen34PlayController {
    * Runs before each sim step: ends bellows work when its hold window lapses or the grill is no
    * longer the selected target, then writes the grill heat rate for this frame.
    */
+  /**
+   * Writes every course grill's heat rate from the shared bellows tracker. An on-stage grill is
+   * boosted only while bellows work targets that exact id; an offstage grill (layout phase without
+   * it) cannot be boosted: any work on it ends and it stays at the base rate.
+   */
+  private applyGrillHeatRates(): void {
+    for (const grillId of this.courseGrillStationIds) {
+      if (this.activeStationMap.has(grillId)) {
+        this.bellows.applyToSimulation(this.simulation, grillId);
+        continue;
+      }
+      const work = this.bellows.getState();
+      if (work.active && work.targetStationId === grillId) {
+        this.bellows.end(this.runtimeSec, 'target_lost');
+      }
+      this.simulation.setStationHeatRate(grillId, this.bellows.getPolicy().baseHeatRate);
+    }
+  }
+
+  /** Grill shown in DLC snapshots: the course's own grill, else the base kitchen constant. */
+  private primaryGrillStationId(): string {
+    return this.courseGrillStationIds[0] ?? GRILL_STATION_ID;
+  }
+
   private advanceHeatSources(dtSec: number, chefX: number, chefZ: number, yawRad: number): void {
     this.runtimeSec += dtSec;
     // Tool ownership and target validity stay authoritative; the held key only extends the window.
@@ -6112,9 +6140,7 @@ export class Kitchen34PlayController {
       // Ended while the key is still down (e.g. target lost): do not resume on this same press.
       bellowsHold.latchedSessionId = bellowsHold.sessionId;
     }
-    if (this.activeStationMap.has(GRILL_STATION_ID)) {
-      this.bellows.applyToSimulation(this.simulation, GRILL_STATION_ID);
-    }
+    this.applyGrillHeatRates();
     // Campfire: burn fuel with this frame's dt, then lit → base rate, empty/unlit → 0 (progress kept).
     if (this.campfireFuel) {
       this.campfireFuel.advance(dtSec);
@@ -7463,19 +7489,20 @@ export class Kitchen34PlayController {
 
   public getGrillHeatSnapshot(): Kitchen34GrillHeatSnapshot {
     const runtime = this.simulation.getRuntimeEntitiesSnapshot();
-    const grillSlot = runtime.stations.find((s) => s.stationId === GRILL_STATION_ID)?.occupiedEntityId;
+    const grillStationId = this.primaryGrillStationId();
+    const grillSlot = runtime.stations.find((s) => s.stationId === grillStationId)?.occupiedEntityId;
     const grillContainer = grillSlot ? runtime.containers.find((c) => c.containerId === grillSlot) : undefined;
     const bellowsState = this.bellows.getState();
     const events = this.bellows.getEvents();
     return {
-      grillStationId: GRILL_STATION_ID,
+      grillStationId,
       bellowsHookStationId: BELLOWS_HOOK_STATION_ID,
       bellowsHolderActorId: this.bellowsHolderActorId,
       bellowsActive: bellowsState.active,
       workKeyHeld: this.bellowsWorkHeld,
       heldSessionLatched: this.bellowsHeldSessionId === this.bellowsLatchedSessionId,
       grillContainsFood: (grillContainer?.rawItems.length ?? 0) > 0,
-      grillHeatRate: this.simulation.getStationHeatRate(GRILL_STATION_ID),
+      grillHeatRate: this.simulation.getStationHeatRate(grillStationId),
       bellows: bellowsState,
       policy: this.bellows.getPolicy(),
       recentEvents: events.recent,
@@ -7721,6 +7748,7 @@ export class Kitchen34PlayController {
     this.story35PrevActorPoses.clear();
     this.story35ExtinguisherFloorPose = null;
     this.surf34 = null;
+    this.courseGrillStationIds = [];
     this.story36CourseActive = false;
     this.story36Motion?.reset();
     this.story36Motion = null;
