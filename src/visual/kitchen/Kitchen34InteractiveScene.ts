@@ -156,6 +156,16 @@ import {
 import type { Story36RaftMotionSnapshot } from '../levels/Story36RaftMotion';
 import { Story36RiverMineVisual } from '../levels/Story36RiverMineVisual';
 import {
+  STORY41_DOUBLE_SPAN_MODELS_DEV,
+  STORY41_EXTINGUISHER_STAND_DEV,
+  STORY41_GRID_STEP_DEV,
+  STORY41_SUPPLY_INGREDIENTS,
+  STORY41_STATIONS_DEV
+} from '../levels/Story41KitchenCourse';
+import type { KitchenTrafficVehiclePose } from '../levels/KitchenTrafficMotion';
+import { sampleStory41TrafficLights } from '../levels/Story41TrafficLights';
+import { Story41StreetVisual } from '../levels/Story41StreetVisual';
+import {
   isStory25LeftCartStation,
   story25RowCenterX,
   story25RowShiftX
@@ -355,6 +365,19 @@ const INGREDIENT_LOOKS: readonly ContractIngredientLook[] = [
   'warning',
   'ruined'
 ];
+
+interface Story41BeltItemPose {
+  readonly id: string;
+  readonly ingredientId: string;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+interface Story41BeltItemVisual {
+  readonly ingredientId: string;
+  readonly object: THREE.Object3D;
+}
 
 const DLC_APPLIANCE_LOCAL_WORK_POINTS = (() => {
   const equipment = (dlcApplianceManifestJson as unknown as {
@@ -828,6 +851,17 @@ export class Kitchen34InteractiveScene {
   private story36Visual: Story36RiverMineVisual | null = null;
   private story36LastSnapshot: Story36RaftMotionSnapshot | null = null;
   private story36AtmosphereSeconds = 0;
+  private readonly story41CourseGroup = new THREE.Group();
+  private story41CourseActive = false;
+  private story41Visual: Story41StreetVisual | null = null;
+  private readonly story41StationHolders = new Map<string, THREE.Object3D>();
+  private readonly story41BeltItemsGroup = new THREE.Group();
+  private readonly story41BeltItems = new Map<string, Story41BeltItemVisual>();
+  private story41LastVehicles: readonly KitchenTrafficVehiclePose[] = [];
+  private story41LastItems: readonly Story41BeltItemPose[] = [];
+  private story41ElapsedSeconds = 0;
+  private story41ExtinguisherRestAnchor: THREE.Group | null = null;
+  private story41ExtinguisherFloorAnchor: THREE.Group | null = null;
   private readonly story26CourseGroup = new THREE.Group();
   private story26CourseActive = false;
   private story26Visual: Story26MineVisual | null = null;
@@ -889,6 +923,8 @@ export class Kitchen34InteractiveScene {
     this.story34CourseGroup.name = 'Kitchen34Story34CastleTwoPortalBurgerCourse';
     this.story35CourseGroup.name = 'Kitchen34Story35MovingRaftFriedCourse';
     this.story36CourseGroup.name = 'Kitchen34Story36MineWaterfallBurritoCourse';
+    this.story41CourseGroup.name = 'Kitchen34Story41TrafficSushiCourse';
+    this.story41BeltItemsGroup.name = 'Kitchen34Story41BeltIngredients';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -927,6 +963,7 @@ export class Kitchen34InteractiveScene {
       this.story34CourseGroup,
       this.story35CourseGroup,
       this.story36CourseGroup,
+      this.story41CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -953,9 +990,11 @@ export class Kitchen34InteractiveScene {
   }
 
   public attachAssetLibrary(library: Kitchen34AssetLibrary | null): Kitchen34MountSummary {
+    this.clearStory41BeltItems();
     this.library = library;
     this.rebuildStations();
     this.clearDynamicEntities();
+    this.syncStory41BeltItems(this.story41LastItems);
     return this.getMountSummary();
   }
 
@@ -1431,6 +1470,7 @@ export class Kitchen34InteractiveScene {
     if (this.story34CourseActive) this.buildStory34Layout();
     if (this.story35CourseActive) this.buildStory35Layout();
     if (this.story36CourseActive) this.buildStory36Layout();
+    if (this.story41CourseActive) this.buildStory41Layout();
   }
 
   public syncApplianceLoops(
@@ -1511,7 +1551,8 @@ export class Kitchen34InteractiveScene {
       this.story33CourseActive ||
       this.story34CourseActive ||
       this.story35CourseActive ||
-      this.story36CourseActive;
+      this.story36CourseActive ||
+      this.story41CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1532,7 +1573,8 @@ export class Kitchen34InteractiveScene {
       !this.story33CourseActive &&
       !this.story34CourseActive &&
       !this.story35CourseActive &&
-      !this.story36CourseActive;
+      !this.story36CourseActive &&
+      !this.story41CourseActive;
   }
 
   /**
@@ -1827,7 +1869,8 @@ export class Kitchen34InteractiveScene {
       this.story33CourseActive ||
       this.story34CourseActive ||
       this.story35CourseActive ||
-      this.story36CourseActive
+      this.story36CourseActive ||
+      this.story41CourseActive
     );
   }
 
@@ -2684,6 +2727,150 @@ export class Kitchen34InteractiveScene {
       this.disposeObject(child);
       this.story36CourseGroup.remove(child);
     }
+  }
+
+  public setStory41CourseActive(active: boolean): void {
+    if (active === this.story41CourseActive && (!active || this.story41Visual)) {
+      this.story41CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story41CourseActive = active;
+    this.story41CourseGroup.visible = active;
+    if (active) this.buildStory41Layout();
+    else this.teardownStory41Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  public setStory41State(
+    vehicles: readonly KitchenTrafficVehiclePose[],
+    items: readonly Story41BeltItemPose[],
+    elapsedSeconds: number
+  ): void {
+    this.story41LastVehicles = vehicles.map((vehicle) => ({ ...vehicle }));
+    this.story41LastItems = items.map((item) => ({ ...item }));
+    if (Number.isFinite(elapsedSeconds)) this.story41ElapsedSeconds = elapsedSeconds;
+    if (this.story41Visual) {
+      this.story41Visual.setVehicles(this.story41LastVehicles);
+      this.story41Visual.setSimulationTime(this.story41ElapsedSeconds);
+      const lights = sampleStory41TrafficLights(this.story41ElapsedSeconds);
+      this.story41Visual.setTrafficLightAspects([lights.northbound, lights.southbound]);
+    }
+    this.syncStory41BeltItems(this.story41LastItems);
+  }
+
+  private buildStory41Layout(): void {
+    this.teardownStory41Layout();
+    const visual = new Story41StreetVisual();
+    this.story41Visual = visual;
+    this.story41CourseGroup.add(visual.root, this.story41BeltItemsGroup);
+
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    for (const spec of STORY41_STATIONS_DEV) {
+      const doubleModel = (
+        STORY41_DOUBLE_SPAN_MODELS_DEV as Readonly<
+          Record<string, { readonly spanX: number; readonly spanZ: number }>
+        >
+      )[spec.stationId];
+      this.mountCourseStationHolder(
+        this.story41CourseGroup,
+        spec.stationId,
+        spec.simKind,
+        spec.equipmentKey,
+        spec.position,
+        spec.workPoint[1] - spec.position[1],
+        spec.rotationY ?? 0,
+        STORY41_GRID_STEP_DEV,
+        boundsBox,
+        boundsSize,
+        doubleModel?.spanX
+      );
+      const holder = this.stationObjects.get(spec.stationId);
+      if (holder) this.story41StationHolders.set(spec.stationId, holder);
+    }
+    this.mountCourseExtinguisher(this.story41CourseGroup, [
+      STORY41_EXTINGUISHER_STAND_DEV.position[0],
+      STORY41_EXTINGUISHER_STAND_DEV.position[2]
+    ]);
+    this.story41ExtinguisherRestAnchor = this.extinguisherRestAnchor;
+    this.story41ExtinguisherFloorAnchor = this.extinguisherFloorAnchor;
+    visual.setVehicles(this.story41LastVehicles);
+    visual.setSimulationTime(this.story41ElapsedSeconds);
+    const lights = sampleStory41TrafficLights(this.story41ElapsedSeconds);
+    visual.setTrafficLightAspects([lights.northbound, lights.southbound]);
+    this.syncStory41BeltItems(this.story41LastItems);
+    this.story41CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownStory41Layout(): void {
+    for (const spec of STORY41_STATIONS_DEV) {
+      const holder =
+        this.story41StationHolders.get(spec.stationId) ??
+        this.stationObjects.get(spec.stationId);
+      if (holder) {
+        holder.removeFromParent();
+        this.disposeObject(holder);
+      }
+      this.story41StationHolders.delete(spec.stationId);
+      this.crateBadgeMaterials.delete(spec.stationId);
+      this.stationAnchors.delete(spec.stationId);
+      this.stationObjects.delete(spec.stationId);
+    }
+    if (!this.isExtinguisherCourseActive()) this.releaseExtinguisherVisual();
+    this.story41ExtinguisherRestAnchor?.removeFromParent();
+    this.story41ExtinguisherFloorAnchor?.removeFromParent();
+    this.story41ExtinguisherRestAnchor = null;
+    this.story41ExtinguisherFloorAnchor = null;
+
+    this.clearStory41BeltItems();
+    this.story41BeltItemsGroup.removeFromParent();
+    if (this.story41Visual) {
+      this.story41Visual.dispose();
+      this.story41Visual.root.removeFromParent();
+      this.story41Visual = null;
+    }
+  }
+
+  private syncStory41BeltItems(items: readonly Story41BeltItemPose[]): void {
+    const library = this.library;
+    if (!this.story41CourseActive || !this.story41Visual || !library) {
+      this.clearStory41BeltItems();
+      return;
+    }
+    const activeIds = new Set(items.map((item) => item.id));
+    for (const [id, entry] of this.story41BeltItems) {
+      const item = items.find((candidate) => candidate.id === id);
+      if (activeIds.has(id) && item?.ingredientId === entry.ingredientId) continue;
+      entry.object.removeFromParent();
+      this.story41BeltItems.delete(id);
+    }
+    for (const item of items) {
+      if (![item.x, item.y, item.z].every(Number.isFinite)) {
+        throw new RangeError(`Story 4-1 belt item ${item.id} has a non-finite position`);
+      }
+      let entry = this.story41BeltItems.get(item.id);
+      if (!entry) {
+        const ingredientId = STORY41_SUPPLY_INGREDIENTS.find((id) => id === item.ingredientId);
+        if (!ingredientId) {
+          throw new Error(`Unsupported Story 4-1 belt ingredient: ${item.ingredientId}`);
+        }
+        const object = library.createIngredient(ingredientId, 'whole');
+        object.name = `story41_belt_item_${item.id}`;
+        object.scale.setScalar(0.35);
+        this.story41BeltItemsGroup.add(object);
+        entry = { ingredientId: item.ingredientId, object };
+        this.story41BeltItems.set(item.id, entry);
+      }
+      entry.object.position.set(item.x, item.y, item.z);
+    }
+  }
+
+  private clearStory41BeltItems(): void {
+    for (const entry of this.story41BeltItems.values()) {
+      entry.object.removeFromParent();
+    }
+    this.story41BeltItems.clear();
   }
 
   /** Story 2-6: fixed outer kitchen + rotating turntable bar (stations follow the visual groups). */
@@ -3974,6 +4161,12 @@ export class Kitchen34InteractiveScene {
     this.story36CourseActive = false;
     this.story36LastSnapshot = null;
     this.story36AtmosphereSeconds = 0;
+    this.teardownStory41Layout();
+    this.story41CourseActive = false;
+    this.story41CourseGroup.visible = false;
+    this.story41LastVehicles = [];
+    this.story41LastItems = [];
+    this.story41ElapsedSeconds = 0;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();
