@@ -166,6 +166,14 @@ import type { KitchenTrafficVehiclePose } from '../levels/KitchenTrafficMotion';
 import { sampleStory41TrafficLights } from '../levels/Story41TrafficLights';
 import { Story41StreetVisual } from '../levels/Story41StreetVisual';
 import {
+  SURF34_ALL_STATIONS_HOME,
+  SURF34_GRID_STEP_DEV,
+  surf34StationsForPhase,
+  getSurf34WaveSnapshot,
+  type Surf34WaveSnapshot
+} from '../levels/SurfStory34WaveKitchen';
+import { SurfStory34WaveVisual } from '../levels/SurfStory34WaveVisual';
+import {
   isStory25LeftCartStation,
   story25RowCenterX,
   story25RowShiftX
@@ -851,6 +859,12 @@ export class Kitchen34InteractiveScene {
   private story36Visual: Story36RiverMineVisual | null = null;
   private story36LastSnapshot: Story36RaftMotionSnapshot | null = null;
   private story36AtmosphereSeconds = 0;
+  private readonly surf34CourseGroup = new THREE.Group();
+  private surf34CourseActive = false;
+  private surf34Visual: SurfStory34WaveVisual | null = null;
+  private readonly surf34StationHolders = new Map<string, THREE.Object3D>();
+  private readonly surf34StationAnchors = new Map<string, THREE.Group>();
+  private surf34ElapsedSeconds = 0;
   private readonly story41CourseGroup = new THREE.Group();
   private story41CourseActive = false;
   private story41Visual: Story41StreetVisual | null = null;
@@ -923,6 +937,7 @@ export class Kitchen34InteractiveScene {
     this.story34CourseGroup.name = 'Kitchen34Story34CastleTwoPortalBurgerCourse';
     this.story35CourseGroup.name = 'Kitchen34Story35MovingRaftFriedCourse';
     this.story36CourseGroup.name = 'Kitchen34Story36MineWaterfallBurritoCourse';
+    this.surf34CourseGroup.name = 'Kitchen34SurfStory34WaveBeachCourse';
     this.story41CourseGroup.name = 'Kitchen34Story41TrafficSushiCourse';
     this.story41BeltItemsGroup.name = 'Kitchen34Story41BeltIngredients';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
@@ -963,6 +978,7 @@ export class Kitchen34InteractiveScene {
       this.story34CourseGroup,
       this.story35CourseGroup,
       this.story36CourseGroup,
+      this.surf34CourseGroup,
       this.story41CourseGroup,
       this.entitiesGroup,
       this.selectionRing
@@ -1470,6 +1486,7 @@ export class Kitchen34InteractiveScene {
     if (this.story34CourseActive) this.buildStory34Layout();
     if (this.story35CourseActive) this.buildStory35Layout();
     if (this.story36CourseActive) this.buildStory36Layout();
+    if (this.surf34CourseActive) this.buildSurf34Layout();
     if (this.story41CourseActive) this.buildStory41Layout();
   }
 
@@ -1552,6 +1569,7 @@ export class Kitchen34InteractiveScene {
       this.story34CourseActive ||
       this.story35CourseActive ||
       this.story36CourseActive ||
+      this.surf34CourseActive ||
       this.story41CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
@@ -1574,6 +1592,7 @@ export class Kitchen34InteractiveScene {
       !this.story34CourseActive &&
       !this.story35CourseActive &&
       !this.story36CourseActive &&
+      !this.surf34CourseActive &&
       !this.story41CourseActive;
   }
 
@@ -1645,7 +1664,8 @@ export class Kitchen34InteractiveScene {
     fitTargetXZ?: number,
     boundsBox?: THREE.Box3 | null,
     boundsSize?: THREE.Vector3 | null,
-    fitTargetSpanX?: number
+    fitTargetSpanX?: number,
+    dlcAssetId?: Kitchen34StationPlacement['dlcAssetId']
   ): void {
     const holder = new THREE.Group();
     holder.name = stationId;
@@ -1655,7 +1675,7 @@ export class Kitchen34InteractiveScene {
     if (rotationY) {
       modelWrap.rotation.y = rotationY;
     }
-    const model = this.createCourseStationModel(equipmentKey, simKind);
+    const model = this.createCourseStationModel(equipmentKey, simKind, dlcAssetId);
     if (fitTargetXZ && boundsBox && boundsSize) {
       boundsBox.setFromObject(model).getSize(boundsSize);
       if (boundsSize.x > 0.05 && boundsSize.z > 0.05) {
@@ -2729,6 +2749,117 @@ export class Kitchen34InteractiveScene {
     }
   }
 
+  public setSurf34CourseActive(active: boolean): void {
+    if (active === this.surf34CourseActive && (!active || this.surf34Visual)) {
+      this.surf34CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.surf34CourseActive = active;
+    this.surf34CourseGroup.visible = active;
+    if (active) this.buildSurf34Layout();
+    else this.teardownSurf34Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  /** Applies a caller-owned round time to the wave, belts, wind and matching station phase. */
+  public setSurf34TimelineTime(simulationSeconds: number): Surf34WaveSnapshot {
+    if (Number.isFinite(simulationSeconds)) this.surf34ElapsedSeconds = Math.max(0, simulationSeconds);
+    const snapshot = getSurf34WaveSnapshot(this.surf34ElapsedSeconds);
+    this.surf34Visual?.setWaveSnapshot(snapshot);
+    if (this.surf34CourseActive) this.applySurf34StationPlacements(snapshot);
+    return snapshot;
+  }
+
+  private buildSurf34Layout(): void {
+    this.teardownSurf34Layout();
+    const visual = new SurfStory34WaveVisual();
+    this.surf34Visual = visual;
+    this.surf34CourseGroup.add(visual.root);
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    for (const station of SURF34_ALL_STATIONS_HOME) {
+      this.mountCourseStationHolder(
+        this.surf34CourseGroup,
+        station.stationId,
+        station.simKind,
+        station.equipmentKey,
+        station.position,
+        station.workPoint[1] - station.position[1],
+        station.rotationY ?? 0,
+        SURF34_GRID_STEP_DEV,
+        boundsBox,
+        boundsSize,
+        undefined,
+        station.dlcAssetId
+      );
+      const holder = this.stationObjects.get(station.stationId);
+      const anchor = this.stationAnchors.get(station.stationId);
+      if (holder) this.surf34StationHolders.set(station.stationId, holder);
+      if (anchor) this.surf34StationAnchors.set(station.stationId, anchor);
+    }
+    this.setSurf34TimelineTime(this.surf34ElapsedSeconds);
+    this.surf34CourseGroup.updateMatrixWorld(true);
+  }
+
+  private applySurf34StationPlacements(snapshot: Surf34WaveSnapshot): void {
+    const placements = surf34StationsForPhase(snapshot.phase, snapshot.phaseSeconds);
+    const byId = new Map<string, Kitchen34StationPlacement>();
+    for (const placement of placements) byId.set(placement.stationId, placement);
+    for (const [stationId, holder] of this.surf34StationHolders) {
+      const placement = byId.get(stationId);
+      if (!placement) {
+        holder.visible = false;
+        continue;
+      }
+      holder.visible = true;
+      holder.position.set(placement.position[0], placement.position[1], placement.position[2]);
+      holder.rotation.y = placement.rotationY ?? 0;
+      const model = holder.children.find((child) => child.name === `${stationId}_model`);
+      if (model) model.rotation.y = 0;
+    }
+    this.surf34CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownSurf34Layout(): void {
+    for (const [stationId, holder] of this.surf34StationHolders) {
+      const anchor = this.surf34StationAnchors.get(stationId) ?? this.stationAnchors.get(stationId);
+      if (anchor) {
+        this.rootGroup.updateMatrixWorld(true);
+        const entityObjects = new Set([...this.entityMeshes.values()].map((entry) => entry.obj));
+        const anchoredEntities: THREE.Object3D[] = [];
+        anchor.traverse((child) => {
+          if (entityObjects.has(child)) anchoredEntities.push(child);
+        });
+        for (const entity of anchoredEntities) this.entitiesGroup.attach(entity);
+        for (const child of [...anchor.children]) child.removeFromParent();
+        anchor.removeFromParent();
+      }
+      const model = holder.children.find((child) => child.name === `${stationId}_model`);
+      if (model) {
+        model.removeFromParent();
+        this.disposeObject(model);
+      }
+      holder.removeFromParent();
+      this.crateBadgeMaterials.delete(stationId);
+      this.surf34StationAnchors.delete(stationId);
+      this.stationAnchors.delete(stationId);
+      this.stationObjects.delete(stationId);
+    }
+    this.surf34StationHolders.clear();
+    this.surf34StationAnchors.clear();
+    if (this.surf34Visual) {
+      this.surf34Visual.dispose();
+      this.surf34Visual.root.removeFromParent();
+      this.surf34Visual = null;
+    }
+    while (this.surf34CourseGroup.children.length > 0) {
+      const child = this.surf34CourseGroup.children[0];
+      this.disposeObject(child);
+      this.surf34CourseGroup.remove(child);
+    }
+  }
+
   public setStory41CourseActive(active: boolean): void {
     if (active === this.story41CourseActive && (!active || this.story41Visual)) {
       this.story41CourseGroup.visible = active;
@@ -3151,8 +3282,16 @@ export class Kitchen34InteractiveScene {
   /** Reuses the base library equipment model for a station (procedural fallback when absent). */
   private createCourseStationModel(
     equipmentKey: Kitchen34StationPlacement['equipmentKey'],
-    simKind?: StationKind
+    simKind?: StationKind,
+    dlcAssetId?: Kitchen34StationPlacement['dlcAssetId']
   ): THREE.Object3D {
+    if (dlcAssetId && this.dlcLibrary) {
+      try {
+        return this.dlcLibrary.createEquipment(dlcAssetId);
+      } catch {
+        // procedural below
+      }
+    }
     if (simKind === 'trash_bin' && this.dlcLibrary) {
       try {
         return this.dlcLibrary.createEquipment('trash_bin');
@@ -4161,6 +4300,10 @@ export class Kitchen34InteractiveScene {
     this.story36CourseActive = false;
     this.story36LastSnapshot = null;
     this.story36AtmosphereSeconds = 0;
+    this.teardownSurf34Layout();
+    this.surf34CourseActive = false;
+    this.surf34CourseGroup.visible = false;
+    this.surf34ElapsedSeconds = 0;
     this.teardownStory41Layout();
     this.story41CourseActive = false;
     this.story41CourseGroup.visible = false;
