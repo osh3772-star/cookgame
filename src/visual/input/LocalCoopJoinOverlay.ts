@@ -31,7 +31,7 @@ export class LocalCoopJoinOverlay {
       if (!s.device) {
         return `${s.slot}: ${this.layout === 'pad_pad' || s.slot !== 'P1' ? '게임패드 연결 후 아무 버튼' : '대기'}`;
       }
-      if (s.device.kind === 'keyboard') return `${s.slot}: 키보드`;
+      if (s.device.kind === 'keyboard') return `${s.slot}: ${s.label ?? '키보드'}`;
       return `${s.slot}: 패드 ${s.device.index + 1}${s.connected ? '' : ' (연결 끊김 — 다시 연결하면 복귀)'}`;
     });
     const text = `${this.playerCount}인 협동 · ${parts.join(' · ')}${note ? ` · ${note}` : ''}`;

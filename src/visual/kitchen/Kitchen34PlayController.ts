@@ -137,7 +137,7 @@ import {
   type ShuttleBeltEndpointKind,
   type ShuttleBeltId
 } from '../levels/ShuttleKitchenCourse';
-import { PeriodicAxisMotion, type PeriodicAxisMotionSnapshot } from '../levels/PeriodicAxisMotion';
+import { PeriodicAxisMotion, type PeriodicAxisMotionConfig, type PeriodicAxisMotionSnapshot } from '../levels/PeriodicAxisMotion';
 import {
   STORY15_COURSE_ID,
   STORY15_PREP_BENCH_MOTION_DEV,
@@ -691,7 +691,7 @@ export interface Kitchen34CoursePreset {
   readonly id: Kitchen34CoursePresetId;
   readonly labelKo: string;
   readonly recipeIds: readonly string[];
-  readonly crateIngredients: readonly [string, string, string, string, string, string];
+  readonly crateIngredients: readonly string[];
   /** DLC courses only: replaces a station's initial container (e.g. a second cup on the prep counter). */
   readonly containerOverrides?: Readonly<
     Record<string, { readonly containerId: string; readonly kind: ContainerKind }>
@@ -8390,13 +8390,17 @@ export class Kitchen34PlayController {
         (extHolder === this.actorId ? this.handSocket : undefined)
       : undefined;
     const extSnap = this.extinguisher.getSnapshot();
+    const droppedXZ: readonly [number, number] | null =
+      extSnap !== null && extSnap.owner.kind === 'floor'
+        ? [extSnap.owner.x, extSnap.owner.z]
+        : null;
     const dropFloorY =
-      this.story34CourseActive && extSnap.droppedXZ
-        ? story34FloorHeightAt(extSnap.droppedXZ[0], extSnap.droppedXZ[1], this.story34ExtinguisherRegion) ?? 0
-        : this.story34CourseActive && extSnap.location === 'stand'
+      this.story34CourseActive && droppedXZ
+        ? story34FloorHeightAt(droppedXZ[0], droppedXZ[1], this.story34ExtinguisherRegion) ?? 0
+        : this.story34CourseActive && extSnap !== null && extSnap.owner.kind === 'stand'
           ? STORY34_STATIONS.find((s) => s.stationId === STORY34_EXTINGUISHER_STAND_ID)?.position[1] ?? 0
-          : this.hasCourseElevation() && extSnap.droppedXZ
-            ? this.getCourseFloorHeight(extSnap.droppedXZ[0], extSnap.droppedXZ[1])
+          : this.hasCourseElevation() && droppedXZ
+            ? this.getCourseFloorHeight(droppedXZ[0], droppedXZ[1])
             : 0;
     this.sceneView.syncExtinguisherVisual(extSnap, extCarrySocket, extHandSocket, dropFloorY);
   }

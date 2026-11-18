@@ -105,13 +105,17 @@ import {
   STORY24_STATION_MODEL_TARGET_XZ_DEV
 } from '../levels/Story24KitchenCourse';
 import { Story24MineVisual } from '../levels/Story24MineVisual';
-import { STORY25_CART_CELL_STATIONS_HOME, STORY25_STATIONS } from '../levels/Story25KitchenCourse';
+import {
+  STORY25_CART_CELL_STATIONS_HOME,
+  STORY25_DOUBLE_SPAN_MODELS_DEV,
+  STORY25_STATIONS
+} from '../levels/Story25KitchenCourse';
 import {
   STORY25_EXTINGUISHER_STAND_ID,
   STORY25_STATION_MODEL_TARGET_XZ_DEV
 } from '../levels/Story25KitchenLayout';
 import { Story25MineVisual } from '../levels/Story25MineVisual';
-import { STORY26_EXTINGUISHER_STAND_XZ_DEV, STORY26_STATIONS } from '../levels/Story26KitchenCourse';
+import { STORY26_DOUBLE_SPAN_MODELS_DEV, STORY26_EXTINGUISHER_STAND_XZ_DEV, STORY26_STATIONS } from '../levels/Story26KitchenCourse';
 import { STORY26_STATION_MODEL_TARGET_XZ_DEV } from '../levels/Story26KitchenLayout';
 import { isStory26RotatingStation } from '../levels/Story26FloorGeometry';
 import { Story26MineVisual } from '../levels/Story26MineVisual';
@@ -165,6 +169,16 @@ import {
 import type { KitchenTrafficVehiclePose } from '../levels/KitchenTrafficMotion';
 import { sampleStory41TrafficLights } from '../levels/Story41TrafficLights';
 import { Story41StreetVisual } from '../levels/Story41StreetVisual';
+import {
+  STORY42_DOUBLE_SPAN_MODELS_DEV,
+  STORY42_LOCAL_STATIONS_BY_RAFT,
+  STORY42_RAFT_IDS,
+  STORY42_RAFT_INITIAL_OFFSETS_DEV,
+  STORY42_STATION_MODEL_TARGET_XZ_DEV,
+  type Story42RaftId,
+  type Story42RaftOffset
+} from '../levels/Story42KitchenCourse';
+import { Story42SwampRaftVisual } from '../levels/Story42SwampRaftVisual';
 import {
   HANGRY_HORDE11_STATIONS,
   HANGRY_HORDE11_STATION_IDS
@@ -395,6 +409,10 @@ interface Story41BeltItemVisual {
   readonly ingredientId: string;
   readonly object: THREE.Object3D;
 }
+
+export type Story42RaftPoseInput =
+  | Readonly<Record<Story42RaftId, Story42RaftOffset>>
+  | { readonly offsets: Readonly<Record<Story42RaftId, Story42RaftOffset>> };
 
 const DLC_APPLIANCE_LOCAL_WORK_POINTS = (() => {
   const equipment = (dlcApplianceManifestJson as unknown as {
@@ -872,7 +890,7 @@ export class Kitchen34InteractiveScene {
   private surf34CourseActive = false;
   private surf34Visual: SurfStory34WaveVisual | null = null;
   private readonly surf34StationHolders = new Map<string, THREE.Object3D>();
-  private readonly surf34StationAnchors = new Map<string, THREE.Group>();
+  private readonly surf34StationAnchors = new Map<string, THREE.Object3D>();
   private surf34ElapsedSeconds = 0;
   private readonly horde11CourseGroup = new THREE.Group();
   private horde11CourseActive = false;
@@ -889,6 +907,11 @@ export class Kitchen34InteractiveScene {
   private story41ElapsedSeconds = 0;
   private story41ExtinguisherRestAnchor: THREE.Group | null = null;
   private story41ExtinguisherFloorAnchor: THREE.Group | null = null;
+  private readonly story42CourseGroup = new THREE.Group();
+  private story42CourseActive = false;
+  private story42Visual: Story42SwampRaftVisual | null = null;
+  private story42LastOffsets: Readonly<Record<Story42RaftId, Story42RaftOffset>> | null = null;
+  private story42AtmosphereSeconds = 0;
   private readonly story26CourseGroup = new THREE.Group();
   private story26CourseActive = false;
   private story26Visual: Story26MineVisual | null = null;
@@ -954,6 +977,7 @@ export class Kitchen34InteractiveScene {
     this.horde11CourseGroup.name = 'Kitchen34HangryHorde11SoupCourse';
     this.story41CourseGroup.name = 'Kitchen34Story41TrafficSushiCourse';
     this.story41BeltItemsGroup.name = 'Kitchen34Story41BeltIngredients';
+    this.story42CourseGroup.name = 'Kitchen34Story42SwampRaftCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -995,6 +1019,7 @@ export class Kitchen34InteractiveScene {
       this.surf34CourseGroup,
       this.horde11CourseGroup,
       this.story41CourseGroup,
+      this.story42CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1504,6 +1529,7 @@ export class Kitchen34InteractiveScene {
     if (this.surf34CourseActive) this.buildSurf34Layout();
     if (this.horde11CourseActive) this.buildHangryHorde11Layout();
     if (this.story41CourseActive) this.buildStory41Layout();
+    if (this.story42CourseActive) this.buildStory42Layout();
   }
 
   public syncApplianceLoops(
@@ -1587,7 +1613,8 @@ export class Kitchen34InteractiveScene {
       this.story36CourseActive ||
       this.surf34CourseActive ||
       this.horde11CourseActive ||
-      this.story41CourseActive;
+      this.story41CourseActive ||
+      this.story42CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1611,7 +1638,8 @@ export class Kitchen34InteractiveScene {
       !this.story36CourseActive &&
       !this.surf34CourseActive &&
       !this.horde11CourseActive &&
-      !this.story41CourseActive;
+      !this.story41CourseActive &&
+      !this.story42CourseActive;
   }
 
   /**
@@ -3129,6 +3157,114 @@ export class Kitchen34InteractiveScene {
     this.story41BeltItems.clear();
   }
 
+  public setStory42CourseActive(active: boolean): void {
+    if (active === this.story42CourseActive && (!active || this.story42Visual)) {
+      this.story42CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story42CourseActive = active;
+    this.story42CourseGroup.visible = active;
+    if (active) {
+      this.buildStory42Layout();
+    } else {
+      this.story42LastOffsets = null;
+      this.story42AtmosphereSeconds = 0;
+      this.teardownStory42Layout();
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  public setStory42Poses(poses: Story42RaftPoseInput, simulationSeconds?: number): void {
+    const rawOffsets = 'offsets' in poses ? poses.offsets : poses;
+    const isValidOffset = (offset: Story42RaftOffset | undefined): offset is Story42RaftOffset =>
+      Boolean(offset) &&
+      Number.isFinite(offset!.x) &&
+      Number.isFinite(offset!.y) &&
+      Number.isFinite(offset!.z);
+    if (!isValidOffset(rawOffsets?.northRaft) || !isValidOffset(rawOffsets?.southRaft)) return;
+    const offsets: Readonly<Record<Story42RaftId, Story42RaftOffset>> = {
+      northRaft: { x: rawOffsets.northRaft.x, y: rawOffsets.northRaft.y, z: rawOffsets.northRaft.z },
+      southRaft: { x: rawOffsets.southRaft.x, y: rawOffsets.southRaft.y, z: rawOffsets.southRaft.z }
+    };
+    this.story42LastOffsets = offsets;
+    if (simulationSeconds !== undefined && Number.isFinite(simulationSeconds)) {
+      this.story42AtmosphereSeconds = simulationSeconds;
+    }
+    if (!this.story42Visual) return;
+    this.story42Visual.setRaftPoses(offsets);
+    if (simulationSeconds !== undefined && Number.isFinite(simulationSeconds)) {
+      this.story42Visual.setSimulationTime(simulationSeconds);
+    }
+    this.story42CourseGroup.updateMatrixWorld(true);
+  }
+
+  public setStory42AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.story42AtmosphereSeconds = simulationSeconds;
+    this.story42Visual?.setSimulationTime(simulationSeconds);
+  }
+
+  private buildStory42Layout(): void {
+    this.teardownStory42Layout();
+    const visual = new Story42SwampRaftVisual();
+    const offsets = this.story42LastOffsets ?? STORY42_RAFT_INITIAL_OFFSETS_DEV;
+    this.story42CourseGroup.add(visual.root);
+    this.story42Visual = visual;
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    for (const raftId of [STORY42_RAFT_IDS.northRaft, STORY42_RAFT_IDS.southRaft] as const) {
+      visual.setRaftPose(raftId, offsets[raftId]);
+      for (const spec of STORY42_LOCAL_STATIONS_BY_RAFT[raftId]) {
+        const doubleModel = (
+          STORY42_DOUBLE_SPAN_MODELS_DEV as Readonly<
+            Record<string, { readonly spanX: number; readonly spanZ: number }>
+          >
+        )[spec.stationId];
+        this.mountCourseStationHolder(
+          visual.raftRoots[raftId],
+          spec.stationId,
+          spec.simKind,
+          spec.equipmentKey,
+          [spec.localX, spec.localY, spec.localZ],
+          spec.workY - spec.localY,
+          spec.rotationY,
+          STORY42_STATION_MODEL_TARGET_XZ_DEV,
+          boundsBox,
+          boundsSize,
+          doubleModel?.spanX
+        );
+      }
+    }
+    visual.setSimulationTime(this.story42AtmosphereSeconds);
+    this.story42CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownStory42Layout(): void {
+    for (const raftId of [STORY42_RAFT_IDS.northRaft, STORY42_RAFT_IDS.southRaft] as const) {
+      for (const spec of STORY42_LOCAL_STATIONS_BY_RAFT[raftId]) {
+        const holder = this.stationObjects.get(spec.stationId);
+        if (holder) {
+          holder.removeFromParent();
+          this.disposeObject(holder);
+        }
+        this.crateBadgeMaterials.delete(spec.stationId);
+        this.stationAnchors.delete(spec.stationId);
+        this.stationObjects.delete(spec.stationId);
+      }
+    }
+    if (this.story42Visual) {
+      this.story42Visual.dispose();
+      this.story42Visual.root.removeFromParent();
+      this.story42Visual = null;
+    }
+    while (this.story42CourseGroup.children.length > 0) {
+      const child = this.story42CourseGroup.children[0];
+      this.disposeObject(child);
+      this.story42CourseGroup.remove(child);
+    }
+  }
+
   /** Story 2-6: fixed outer kitchen + rotating turntable bar (stations follow the visual groups). */
   public setStory26CourseActive(active: boolean): void {
     if (active === this.story26CourseActive && (!active || this.story26Visual)) {
@@ -3163,11 +3299,29 @@ export class Kitchen34InteractiveScene {
     visual.fixedKitchenGroup.add(this.story26FixedStationGroup);
     visual.turntableGroup.add(this.story26TurntableStationGroup);
     // Authored positions are world at yaw 0; the turntable group pivots at the Layout pivot (0, 0).
-    this.mountStaticCourseStations(
-      this.story26FixedStationGroup,
-      STORY26_STATIONS.filter((st) => !isStory26RotatingStation(st.stationId)),
-      STORY26_STATION_MODEL_TARGET_XZ_DEV
-    );
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    for (const s of STORY26_STATIONS.filter((st) => !isStory26RotatingStation(st.stationId))) {
+      const doubleModel = (
+        STORY26_DOUBLE_SPAN_MODELS_DEV as Readonly<
+          Record<string, { readonly spanX: number; readonly spanZ: number }>
+        >
+      )[s.stationId];
+      const fitSpanX = doubleModel ? Math.max(doubleModel.spanX, doubleModel.spanZ) : undefined;
+      this.mountCourseStationHolder(
+        this.story26FixedStationGroup,
+        s.stationId,
+        s.simKind,
+        s.equipmentKey,
+        s.position,
+        s.workPoint[1] - s.position[1],
+        s.rotationY ?? 0,
+        STORY26_STATION_MODEL_TARGET_XZ_DEV,
+        boundsBox,
+        boundsSize,
+        fitSpanX
+      );
+    }
     this.mountStaticCourseStations(
       this.story26TurntableStationGroup,
       STORY26_STATIONS.filter((st) => isStory26RotatingStation(st.stationId)),
@@ -3245,7 +3399,29 @@ export class Kitchen34InteractiveScene {
     this.story25LeftCartGroup.position.set(story25RowShiftX('left', 0), 0, 0);
     this.story25RightCartGroup.position.set(story25RowShiftX('right', 0), 0, 0);
     this.story25CourseGroup.add(this.story25LeftCartGroup, this.story25RightCartGroup);
-    this.mountStaticCourseStations(this.story25CourseGroup, STORY25_STATIONS, STORY25_STATION_MODEL_TARGET_XZ_DEV);
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    for (const s of STORY25_STATIONS) {
+      const doubleModel = (
+        STORY25_DOUBLE_SPAN_MODELS_DEV as Readonly<
+          Record<string, { readonly spanX: number; readonly spanZ: number }>
+        >
+      )[s.stationId];
+      const fitSpanX = doubleModel ? Math.max(doubleModel.spanX, doubleModel.spanZ) : undefined;
+      this.mountCourseStationHolder(
+        this.story25CourseGroup,
+        s.stationId,
+        s.simKind,
+        s.equipmentKey,
+        s.position,
+        s.workPoint[1] - s.position[1],
+        s.rotationY ?? 0,
+        STORY25_STATION_MODEL_TARGET_XZ_DEV,
+        boundsBox,
+        boundsSize,
+        fitSpanX
+      );
+    }
     this.mountStaticCourseStations(
       this.story25LeftCartGroup,
       STORY25_CART_CELL_STATIONS_HOME.filter((st) => isStory25LeftCartStation(st.stationId)),
@@ -4465,6 +4641,11 @@ export class Kitchen34InteractiveScene {
     this.story41LastVehicles = [];
     this.story41LastItems = [];
     this.story41ElapsedSeconds = 0;
+    this.teardownStory42Layout();
+    this.story42CourseActive = false;
+    this.story42CourseGroup.visible = false;
+    this.story42LastOffsets = null;
+    this.story42AtmosphereSeconds = 0;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();

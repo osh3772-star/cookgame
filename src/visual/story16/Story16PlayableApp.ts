@@ -307,6 +307,8 @@ export class Story16PlayableApp {
   private gamepad: GamepadInput | null = null;
   private gamepadHelpOverlay: GamepadHelpOverlay | null = null;
   private keyboard: KeyboardInput | null = null;
+  /** `coop=keys` only: the second keyboard instance owns P2 (arrows + Enter/Period). */
+  private secondKeyboard: KeyboardInput | null = null;
   private touchPad: TouchPadOverlay | null = null;
   private readonly workHoldInputMux = new WorkHoldInputMux();
   /**
@@ -505,16 +507,20 @@ export class Story16PlayableApp {
     this.cameraRig = new KitchenCameraRig(this.host.renderer.domElement);
     this.gamepad = new GamepadInput(0);
     this.gamepadHelpOverlay = new GamepadHelpOverlay(document.body);
-    this.keyboard = new KeyboardInput(window);
-    this.touchPad = new TouchPadOverlay(this.stageContainer);
     // Explicit 2–4 player local co-op only when requested; no query keeps the solo path unchanged.
     const coopConfig = typeof window !== 'undefined' ? parseLocalCoopConfig(window.location.search) : null;
+    const coopKeys = coopConfig?.layout === 'keyboard_keyboard';
+    this.keyboard = new KeyboardInput(window, coopKeys ? 'player1' : 'solo');
+    // `coop=keys`: a second keyboard instance owns P2 (arrows + Enter/Period).
+    this.secondKeyboard = coopKeys ? new KeyboardInput(window, 'player2') : null;
+    this.touchPad = new TouchPadOverlay(this.stageContainer);
     if (coopConfig) {
       this.localCoopRouter = new LocalCoopInputRouter(
         coopConfig.layout,
         this.keyboard,
         this.touchPad,
-        coopConfig.players
+        coopConfig.players,
+        this.secondKeyboard
       );
       this.localCoopJoinOverlay = new LocalCoopJoinOverlay(document.body, coopConfig.layout, coopConfig.players);
     }
@@ -3821,6 +3827,8 @@ export class Story16PlayableApp {
     this.kitchenCampaignHud = null;
     this.kitchenCampaignRound = null;
     this.keyboard?.dispose();
+    this.secondKeyboard?.dispose();
+    this.secondKeyboard = null;
     this.touchPad?.dispose();
     this.hudOverlay?.dispose();
     this.roundEndOverlay?.dispose();

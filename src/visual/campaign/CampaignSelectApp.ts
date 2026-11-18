@@ -790,7 +790,8 @@ export class CampaignSelectApp {
   /** Applies a cooperative input layout without changing the selected quality or player count. */
   setInputLayout(layout: CampaignInputLayout): void {
     if (this.disposed) return;
-    this.inputLayout = layout === 'pad_pad' ? 'pad_pad' : 'keyboard_pad';
+    this.inputLayout =
+      layout === 'pad_pad' ? 'pad_pad' : layout === 'keyboard_keyboard' ? 'keyboard_keyboard' : 'keyboard_pad';
     this.updateInputLayoutControls();
     for (const item of this.launchAnchors) {
       item.anchor.setAttribute('href', this.buildRoutedHref(item.baseLaunchPath));
@@ -1108,6 +1109,15 @@ export class CampaignSelectApp {
     padOnlyButton.dataset.campaignInputLayout = 'pad_pad';
     padOnlyButton.dataset.campaignNavigationKey = 'input-layout-pad-pad';
     padOnlyButton.setAttribute('aria-pressed', this.inputLayout === 'pad_pad' ? 'true' : 'false');
+    const keysButton = createEl('button', 'campaign-quality-btn', '키보드 2인');
+    keysButton.type = 'button';
+    keysButton.disabled = this.playerMode === 'solo';
+    keysButton.dataset.campaignInputLayout = 'keyboard_keyboard';
+    keysButton.dataset.campaignNavigationKey = 'input-layout-keyboard-keys';
+    keysButton.setAttribute(
+      'aria-pressed',
+      this.inputLayout === 'keyboard_keyboard' ? 'true' : 'false',
+    );
     const bindInputLayout = (
       button: HTMLButtonElement,
       layout: CampaignInputLayout,
@@ -1119,11 +1129,12 @@ export class CampaignSelectApp {
     };
     bindInputLayout(keyboardPadButton, 'keyboard_pad');
     bindInputLayout(padOnlyButton, 'pad_pad');
-    inputLayoutGroup.append(keyboardPadButton, padOnlyButton);
+    bindInputLayout(keysButton, 'keyboard_keyboard');
+    inputLayoutGroup.append(keyboardPadButton, padOnlyButton, keysButton);
     const inputLayoutHelp = createEl(
       'span',
       'campaign-quality-label',
-      '키보드+패드: P1 키보드와 나머지 인원 수 패드 · 게임패드만: P1 포함 인원수만큼 패드',
+      '키보드+패드: P1 키보드와 나머지 인원 수 패드 · 게임패드만: P1 포함 인원수만큼 패드 · 키보드 2인: P1 WASD+스페이스, P2 방향키+Enter',
     );
     nav.append(
       backLink,
