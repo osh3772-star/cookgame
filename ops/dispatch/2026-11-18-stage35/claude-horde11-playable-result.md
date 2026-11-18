@@ -49,7 +49,15 @@ Handoff notes:
   - the plate as vessel (no bowl kind);
   - pot capacity 3, boil time, score, round 240 s, all coordinates and spawns.
   - Serving hatch and dirty return are inferred stations per the course data.
-- **Known edge:** a thrown vegetable landing on a pot uses the shared flight landing path, not the soup gate. A raw vegetable thrown in would make a soup that matches no recipe.
+- **Throw-into-pot gate (closed):** hand and projectile deposits now share one rule, `HangryHorde11SoupRuntime.checkPotInput(potStationId, ingredientId, prep)`. It accepts only prepared soup vegetables into a present pot that is not ruined or full.
+  - The hand path (`addHeldToPot`) uses it.
+  - In the controller's flight `tryLandStation`, a Horde landing on any station holding a pot is checked first. A rejection returns `{ ok: false, reason }` through the existing failed-landing path, so the item stays a WORLD floor item with no loss or duplication.
+  - Accepted landings use the unchanged shared `landWorldIngredientOnStation`.
+  - Pot routing for hand deposit and ladling now keys on "station holds a pot" (`hasPotAt`), so a pot set down off its hob keeps the same rules.
+  - Other courses are untouched: the gate only runs while the Horde runtime exists.
+  - Changed for this fix:
+    - `C:/Users/eric5/orca/workspaces/오버쿡/surf34-playable-integration/src/visual/levels/HangryHorde11SoupKitchen.ts` (`checkPotInput`, `hasPotAt`, `addHeldToPot` refactor);
+    - `C:/Users/eric5/orca/workspaces/오버쿡/surf34-playable-integration/src/visual/kitchen/Kitchen34PlayController.ts` (landing gate, pot-presence routing; removed the unused hob id set).
 
 Fubuki checks:
 - the select screen shows a Horde group → launch → 240 s round;

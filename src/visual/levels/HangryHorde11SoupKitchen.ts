@@ -209,6 +209,39 @@ export class HangryHorde11SoupRuntime {
   }
 
   /**
+   * Shared pot-input rule for hand deposits and thrown (projectile) landings: only prepared soup
+   * vegetables, into a pot that is present, not ruined and not full. The engine path that performs
+   * the insertion stays the caller's (hand: insert; projectile: the shared landing path).
+   */
+  public checkPotInput(
+    potStationId: string,
+    ingredientId: string,
+    prep: string
+  ): { readonly ok: true } | { readonly ok: false; readonly reason: string; readonly message: string } {
+    if (!this.accepted.has(ingredientId)) {
+      return { ok: false, reason: 'NOT_SOUP_VEGETABLE', message: '수프에 넣을 수 없는 재료입니다.' };
+    }
+    if (prep !== 'prepared') {
+      return { ok: false, reason: 'NOT_PREPARED', message: '채소를 먼저 손질 장치에서 손질하세요.' };
+    }
+    const pot = this.potAt(potStationId);
+    if (!pot) return { ok: false, reason: 'NO_POT', message: '여기에는 냄비가 없습니다.' };
+    const state = this.stateOf(pot, potStationId);
+    if (state.phase === 'ruined') {
+      return { ok: false, reason: 'RUINED_CONTENT', message: '탄 수프는 먼저 버리세요.' };
+    }
+    if (state.contents.length >= this.capacity) {
+      return { ok: false, reason: 'POT_FULL', message: `냄비가 가득 찼습니다 (${this.capacity}개).` };
+    }
+    return { ok: true };
+  }
+
+  /** True when `stationId` currently holds a pot (soup rules apply to any pot, not only hobs). */
+  public hasPotAt(stationId: string): boolean {
+    return this.potAt(stationId) !== null;
+  }
+
+  /**
    * Adds the chef's held vegetable to the pot at `potStationId`. Only prepared soup vegetables are
    * accepted; contents are kept and the boil restarts over all of them (engine behaviour).
    */
@@ -216,28 +249,16 @@ export class HangryHorde11SoupRuntime {
     const runtime = this.simulation.getRuntimeEntitiesSnapshot();
     const held = runtime.ingredients.find((i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === actorId) ?? null;
     if (!held) return { ok: false, action: 'none', message: '냄비에 넣을 손질된 채소를 들고 있어야 합니다.' };
-    if (!this.accepted.has(held.ingredientId)) {
-      return { ok: false, action: 'soup_rejected', message: '수프에 넣을 수 없는 재료입니다.', reason: 'NOT_SOUP_VEGETABLE' };
-    }
-    if (held.prep !== 'prepared') {
-      return { ok: false, action: 'soup_rejected', message: '채소를 먼저 손질 장치에서 손질하세요.', reason: 'NOT_PREPARED' };
-    }
-    const pot = this.potAt(potStationId);
-    if (!pot) return { ok: false, action: 'soup_rejected', message: '여기에는 냄비가 없습니다.', reason: 'NO_POT' };
-    const state = this.stateOf(pot, potStationId);
-    if (state.phase === 'ruined') {
-      return { ok: false, action: 'soup_rejected', message: '탄 수프는 먼저 버리세요.', reason: 'RUINED_CONTENT' };
-    }
-    if (state.contents.length >= this.capacity) {
-      return { ok: false, action: 'soup_rejected', message: `냄비가 가득 찼습니다 (${this.capacity}개).`, reason: 'POT_FULL' };
-    }
+    const check = this.checkPotInput(potStationId, held.ingredientId, held.prep);
+    if (!check.ok) return { ok: false, action: 'soup_rejected', message: check.message, reason: check.reason };
+    const countBefore = this.getPotState(potStationId)?.contents.length ?? 0;
     try {
       this.simulation.insertHeldIngredientIntoContainer(actorId, potStationId, 'boil');
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
       return { ok: false, action: 'soup_rejected', message: `냄비에 넣을 수 없습니다: ${reason}`, reason };
     }
-    return { ok: true, action: 'soup_add', message: `냄비에 넣었습니다 (${state.contents.length + 1}/${this.capacity}).` };
+    return { ok: true, action: 'soup_add', message: `냄비에 넣었습니다 (${countBefore + 1}/${this.capacity}).` };
   }
 
   /** Chef holds an empty clean plate; the cooked soup in the pot at `potStationId` goes onto it. */

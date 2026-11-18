@@ -77,18 +77,12 @@ import {
   HANGRY_HORDE11_RECIPE_IDS,
   HANGRY_HORDE11_SOUP_POLICY_PATCH_DEV,
   HANGRY_HORDE11_STATIONS,
-  HANGRY_HORDE11_STATION_IDS,
   HANGRY_HORDE11_THROW_BOUNDS_DEV,
   HANGRY_HORDE11_VIEW_BOUNDS_DEV,
   getHangryHorde11SpawnPose,
   isHangryHorde11PositionWalkable
 } from '../levels/HangryHorde11KitchenCourse';
 
-/** Hangry Horde 1-1 soup pots (hob stations holding `pot_1` / `pot_2`). */
-const HORDE11_POT_STATION_ID_SET: ReadonlySet<string> = new Set([
-  HANGRY_HORDE11_STATION_IDS.soupHob1,
-  HANGRY_HORDE11_STATION_IDS.soupHob2
-]);
 import {
   SURF34_COURSE_ID,
   SURF34_RECIPE_IDS,
@@ -3585,9 +3579,11 @@ export class Kitchen34PlayController {
       if (this.horde11Soup) {
         const soup = this.horde11Soup;
         let soupResult: { readonly ok: boolean; readonly action: string; readonly message: string } | null = null;
-        if (HORDE11_POT_STATION_ID_SET.has(target.stationId) && heldIng) {
+        // Soup rules follow any pot (on a hob or set down elsewhere), not only the two hob ids.
+        const targetHasPot = stationCont?.kind === 'pot' || soup.hasPotAt(target.stationId);
+        if (targetHasPot && heldIng) {
           soupResult = soup.addHeldToPot(this.actorId, target.stationId);
-        } else if (HORDE11_POT_STATION_ID_SET.has(target.stationId) && heldCont?.servingVessel) {
+        } else if (targetHasPot && heldCont?.servingVessel) {
           soupResult = soup.ladleIntoHeldPlate(this.actorId, target.stationId);
         } else if (heldCont?.kind === 'pot' && stationCont?.servingVessel) {
           soupResult = soup.pourHeldPotOntoPlate(this.actorId, target.stationId);
@@ -6485,6 +6481,17 @@ export class Kitchen34PlayController {
         const targetOp = cont
           ? resolveOperationForStationAndContainer(placement, cont.kind)
           : undefined;
+        // Hangry Horde 1-1: a thrown vegetable obeys the same pot rules as a hand deposit; a
+        // rejected landing returns through the shared failed-landing path (item kept as WORLD).
+        if (this.horde11Soup && cont?.kind === 'pot') {
+          const flying = snap.ingredients.find((i) => i.entityId === entityId) ?? null;
+          const check = flying
+            ? this.horde11Soup.checkPotInput(stationId, flying.ingredientId, flying.prep)
+            : ({ ok: false, reason: 'UNKNOWN_ENTITY' } as const);
+          if (!check.ok) {
+            return { ok: false, reason: check.reason };
+          }
+        }
         const res = this.simulation.landWorldIngredientOnStation(
           entityId,
           stationId,
