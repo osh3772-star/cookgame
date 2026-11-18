@@ -369,11 +369,20 @@ export function isShuttleCourseWalkable(
   return Math.abs(x) <= SHUTTLE_WALK_HALF_X && Math.abs(z - snap.z) <= SHUTTLE_WALK_HALF_Z;
 }
 
+/**
+ * chef_1 north dock, chef_2 south dock (unchanged). Local co-op chef_3/chef_4 get their own dock
+ * spots (north / south, mirrored across X) instead of reusing chef_1's pose. DEV positions.
+ */
+export const SHUTTLE_SPAWN_POSES_DEV: Readonly<Record<string, IslandPlanarPose>> = {
+  chef_1: { x: -0.9, z: -2.35, yaw: 0 },
+  chef_2: { x: 0.9, z: 2.35, yaw: Math.PI },
+  chef_3: { x: 0.9, z: -2.35, yaw: 0 },
+  chef_4: { x: -0.9, z: 2.35, yaw: Math.PI },
+};
+
 export function getShuttleCourseSpawnPose(actorId: string): IslandPlanarPose {
-  if (actorId === 'chef_2') {
-    return { x: 0.9, z: 2.35, yaw: Math.PI };
-  }
-  return { x: -0.9, z: -2.35, yaw: 0 };
+  const pose = SHUTTLE_SPAWN_POSES_DEV[actorId] ?? SHUTTLE_SPAWN_POSES_DEV.chef_1;
+  return { x: pose.x, z: pose.z, yaw: pose.yaw };
 }
 
 export function getNearestShuttleLever(x: number, z: number): 'north' | 'south' | null {
@@ -387,4 +396,56 @@ export function getNearestShuttleLever(x: number, z: number): 'north' | 'south' 
     }
   }
   return closest;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Dock-gated reach for the moving platform (Kevin 1 core loop: call the platform to your side).
+// ---------------------------------------------------------------------------------------------
+
+/** Every station that rides the platform (sink, two boards, four belt endpoints). */
+export const SHUTTLE_MOVING_STATION_IDS: ReadonlySet<string> = new Set([
+  ...SHUTTLE_LOCAL_EQUIPMENT_SPECS.map((spec) => spec.stationId),
+  ...SHUTTLE_BELT_ENDPOINT_SPECS.map((ep) => ep.stationId),
+]);
+
+export type ShuttleChefZone = 'north_dock' | 'south_dock' | 'deck' | 'none';
+
+/** Where a chef stands: a fixed dock, the platform deck, or neither (water/outside). */
+export function getShuttleChefZone(x: number, z: number, snap: ShuttlePlatformSnapshot): ShuttleChefZone {
+  if (isOnFixedNorthDock(x, z)) return 'north_dock';
+  if (isOnFixedSouthDock(x, z)) return 'south_dock';
+  if (isOnShuttleDeck(x, z, snap.z)) return 'deck';
+  return 'none';
+}
+
+/**
+ * Whether a chef at (x, z) may use `stationId` given the platform state:
+ * - fixed dock stations: always (distance rules stay with the caller);
+ * - platform stations: from the deck itself, or from the dock the platform is currently docked at
+ *   (north = `dock === 'from'`, south = `dock === 'to'`). While the platform travels, or when it is
+ *   docked at the far side, its equipment cannot be reached across the water.
+ */
+export function isShuttleStationReachable(
+  stationId: string,
+  x: number,
+  z: number,
+  snap: ShuttlePlatformSnapshot
+): boolean {
+  if (!SHUTTLE_MOVING_STATION_IDS.has(stationId)) return true;
+  const zone = getShuttleChefZone(x, z, snap);
+  if (zone === 'deck') return true;
+  if (zone === 'north_dock') return snap.dock === 'from';
+  if (zone === 'south_dock') return snap.dock === 'to';
+  return false;
+}
+
+/** Interaction candidates for a chef: fixed stations + platform stations it can reach right now. */
+export function shuttleReachableStationsAt(
+  x: number,
+  z: number,
+  snap: ShuttlePlatformSnapshot
+): Kitchen34StationPlacement[] {
+  return shuttleCourseInteractiveStationsAt(snap.z).filter((st) =>
+    isShuttleStationReachable(st.stationId, x, z, snap)
+  );
 }

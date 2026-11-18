@@ -1,0 +1,18 @@
+# Claude Opus — Surf 'n' Turf Kevin 1 shuttle mechanics (implemented / awaiting verification)
+- Existing level: `course_dlc_kevin_shuttle`.
+  - Data/geometry: `src/visual/levels/ShuttleKitchenCourse.ts`.
+  - Motion: `ShuttlePlatformState.ts`. Belts: `ConveyorLaneState.ts`. Visual: `ShuttlePlatformVisual.ts`.
+  - Riders: the shared `IslandRiderTransport`, driven by the controller.
+  - Already wired in the controller: levers (toggle, refused while moving), deck riders, both belts, docks and walkability. No duplicate level created.
+- Gap found (source + wave23 reference: the platform is called between the two docks): station reach is pure XZ distance (1.65).
+  - Mid-travel, the platform's north and south ends are within reach of both docks, so chefs could load belts, chop or wash across open water without calling the platform.
+  - That bypasses the level's core loop.
+- Implemented in `ShuttleKitchenCourse.ts` (new exports; existing callers unchanged):
+  - `SHUTTLE_MOVING_STATION_IDS` (sink, 2 boards, 4 belt endpoints);
+  - `getShuttleChefZone(x, z, snap)` → 'north_dock' | 'south_dock' | 'deck' | 'none';
+  - `isShuttleStationReachable(stationId, x, z, snap)`: platform stations only from the deck, or from the dock where the platform is docked (`dock === 'from'` north, `'to'` south); fixed stations always;
+  - `shuttleReachableStationsAt(x, z, snap)` = `shuttleCourseInteractiveStationsAt(snap.z)` filtered by that rule.
+- Co-op spawns: `SHUTTLE_SPAWN_POSES_DEV` adds chef_3 at north dock (0.9, -2.35) and chef_4 at south dock (-0.9, 2.35); before, both reused chef_1's pose. chef_1/chef_2 are unchanged. Positions are DEV.
+- Central wiring still required (central controller not edited per brief): in `Kitchen34PlayController.findNearestStation`, change the shuttle candidate branch from `shuttleCourseInteractiveStationsAt(this.shuttleState.getSnapshot().z)` to `shuttleReachableStationsAt(chefX, chefZ, this.shuttleState.getSnapshot())`, and add the import. Every interact/work/co-op `*For` path goes through `findNearestStation`, so that single line gates all of them. The course-start station registration stays as is; the spawn change applies through the existing `getCourseSpawnPose`.
+- DEV / unmeasured: all shuttle dimensions, travel speed 1.6 u/s, belt speed 0.72 / spacing 0.36, dock seams, lever positions and reach 1.15, and the new co-op spawns. The original's lever semantics (toggle vs call, mid-travel reversal) are also unobserved. Thrown-item landing on platform stations is deliberately not gated (throwing across water stays possible).
+- Fubuki checks after wiring: north/south dock use of the sink, boards and belt ends only while docked on that side; nothing usable while the platform travels or sits at the far dock; lever and fixed stations unaffected; 1–4 player spawns on docks; retry/course switch. Not run: tests, typecheck, lint, build, browser.
