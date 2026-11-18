@@ -1,5 +1,5 @@
 import {
-  getBaseCampaignLevels,
+  getAllCampaignLevels,
   getCampaignLevel,
   type CampaignLevelEntry,
 } from './CampaignLevelCatalog';
@@ -144,6 +144,18 @@ function groupCampaignLevels(entries: readonly CampaignLevelEntry[]): readonly C
       key: 'kevin',
       heading: `Kevin (${kevinEntries.length}개)`,
       entries: kevinEntries,
+      openByDefault: false,
+    });
+  }
+
+  const surfEntries = entries
+    .filter((entry) => entry.kind === 'surf_story')
+    .sort((a, b) => (a.world ?? 0) - (b.world ?? 0) || a.number - b.number);
+  if (surfEntries.length > 0) {
+    groups.push({
+      key: 'surf_n_turf',
+      heading: `Surf 'n' Turf (${surfEntries.length}개)`,
+      entries: surfEntries,
       openByDefault: false,
     });
   }
@@ -660,7 +672,7 @@ export class CampaignSelectApp {
     private readonly container: HTMLElement,
     options: CampaignSelectOptions = {},
   ) {
-    this.levels = options.levels ?? getBaseCampaignLevels();
+    this.levels = options.levels ?? getAllCampaignLevels();
     this.lookupLevel =
       options.getLevel ??
       ((id: string) => {

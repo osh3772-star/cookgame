@@ -155,6 +155,11 @@ export class SurfStory34Runtime {
 
   // ---- queries for the host ----------------------------------------------------------------------
 
+  /** Course gameplay seconds driving the wave timeline (same clock the scene timeline uses). */
+  public get elapsedSeconds(): number {
+    return this.seconds;
+  }
+
   public getSnapshot(): Surf34WaveSnapshot {
     return getSurf34WaveSnapshot(this.seconds);
   }

@@ -1564,7 +1564,8 @@ export class Story16PlayableApp {
       if (
         (controller.getStory34Snapshot()?.active ||
           controller.getStory35Snapshot()?.active ||
-          controller.getStory36Snapshot()?.active) &&
+          controller.getStory36Snapshot()?.active ||
+          controller.isSurf34CourseActive()) &&
         this.isKitchenSpawnFree(slot.transform.x, slot.transform.z, slot.transform, slot.actorId)
       ) {
         this.kitchenPlacedExtraChefs.add(slot.actorId);

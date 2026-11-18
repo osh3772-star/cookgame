@@ -70,6 +70,8 @@ export const STORY34_DURATION_SECONDS_DEV = 240;
 export const STORY35_DURATION_SECONDS_DEV = 240;
 // Source shows READY 04:10 (250s), 04:09 at opening, and normal countdown through waterfall (DEV duration).
 export const STORY36_DURATION_SECONDS_DEV = 250;
+// Surf 'n' Turf 3-4: four wave layouts (~58 s each, DEV) then the maze; round length unmeasured (DEV).
+export const SURF34_DURATION_SECONDS_DEV = 240;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -192,6 +194,14 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-3-5',
       title: '스토리 3-5 · 강 위의 튀김 주방',
       durationSeconds: STORY35_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_surf_3_4_wave_beach') {
+    return new KitchenCampaignRound({
+      levelId: 'surf-3-4',
+      title: "Surf 'n' Turf 3-4 · 파도가 바꾸는 해변 주방",
+      durationSeconds: SURF34_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

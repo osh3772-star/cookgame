@@ -406,6 +406,19 @@ export function getSurf34WaveSnapshot(
   };
 }
 
+/** Phase-0 (split) spawns: chef_1/chef_3 left of the wall, chef_2/chef_4 right of it (DEV). */
+export const SURF34_SPAWN_POSES_DEV: Readonly<Record<string, { readonly x: number; readonly z: number; readonly yaw: number }>> = {
+  chef_1: { x: -2.1, z: 0.7, yaw: 0 },
+  chef_2: { x: 2.1, z: 1.05, yaw: 0 },
+  chef_3: { x: -3.5, z: 2.45, yaw: 0 },
+  chef_4: { x: 3.5, z: 1.75, yaw: 0 }
+};
+
+export function getSurf34SpawnPose(actorId: string): { readonly x: number; readonly z: number; readonly yaw: number } {
+  const pose = SURF34_SPAWN_POSES_DEV[actorId] ?? SURF34_SPAWN_POSES_DEV.chef_1;
+  return { x: pose.x, z: pose.z, yaw: pose.yaw };
+}
+
 export const SURF34_COURSE_METADATA = {
   courseId: SURF34_COURSE_ID,
   titleKo: SURF34_TITLE_KO,

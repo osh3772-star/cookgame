@@ -1,7 +1,7 @@
 export interface CampaignLevelEntry {
   readonly id: string;
-  readonly campaign: 'base';
-  readonly kind: 'tutorial' | 'story' | 'kevin';
+  readonly campaign: 'base' | 'surf_n_turf';
+  readonly kind: 'tutorial' | 'story' | 'kevin' | 'surf_story';
   readonly world: number | null;
   readonly number: number;
   readonly title: string;
@@ -162,12 +162,38 @@ const BASE_CAMPAIGN_LEVELS: readonly CampaignLevelEntry[] = [
   ...Array.from({ length: 8 }, (_, i) => kevinEntry(i + 1)),
 ];
 
+/**
+ * Surf 'n' Turf DLC levels with a playable candidate. Kept out of the base list (its count and
+ * order stay unchanged); the select screen shows them in their own group.
+ */
+const SURF_CAMPAIGN_LEVELS: readonly CampaignLevelEntry[] = [
+  {
+    id: 'surf-3-4',
+    campaign: 'surf_n_turf',
+    kind: 'surf_story',
+    world: 3,
+    number: 4,
+    title: "Surf 'n' Turf 3-4 · 파도가 바꾸는 해변 주방",
+    implementation: 'candidate',
+    launchPath: '/fixtures/web/story-1-6/?mode=kitchen34&course=course_surf_3_4_wave_beach&quality=low',
+  },
+];
+
 export function getBaseCampaignLevels(): readonly CampaignLevelEntry[] {
   return BASE_CAMPAIGN_LEVELS.map((entry) => ({ ...entry }));
 }
 
+export function getSurfCampaignLevels(): readonly CampaignLevelEntry[] {
+  return SURF_CAMPAIGN_LEVELS.map((entry) => ({ ...entry }));
+}
+
+/** Base campaign followed by the DLC levels (select screen default). */
+export function getAllCampaignLevels(): readonly CampaignLevelEntry[] {
+  return [...getBaseCampaignLevels(), ...getSurfCampaignLevels()];
+}
+
 export function getCampaignLevel(id: string): CampaignLevelEntry | null {
   if (!id) return null;
-  const entry = BASE_CAMPAIGN_LEVELS.find((e) => e.id === id);
+  const entry = BASE_CAMPAIGN_LEVELS.find((e) => e.id === id) ?? SURF_CAMPAIGN_LEVELS.find((e) => e.id === id);
   return entry ? { ...entry } : null;
 }

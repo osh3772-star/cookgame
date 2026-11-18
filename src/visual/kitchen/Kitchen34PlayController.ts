@@ -66,6 +66,14 @@ import {
 } from './KitchenOrderArrivalState';
 import type { SmoreVariant } from '../fx/KitchenSmoreVisual';
 import { ConveyorLaneState } from '../levels/ConveyorLaneState';
+import { SurfStory34Runtime } from '../levels/SurfStory34Runtime';
+import {
+  SURF34_COURSE_ID,
+  SURF34_RECIPE_IDS,
+  SURF34_TITLE_KO,
+  SURF34_VIEW_BOUNDS_DEV,
+  getSurf34SpawnPose
+} from '../levels/SurfStory34WaveKitchen';
 import { IslandRotationState, type IslandRotationSnapshot } from '../levels/IslandRotationState';
 import {
   IslandRiderTransport,
@@ -573,6 +581,7 @@ export type Kitchen34CoursePresetId =
   | 'course_dlc_campfire_smores'
   | 'course_dlc_rotating_pancakes'
   | 'course_dlc_kevin_shuttle'
+  | 'course_surf_3_4_wave_beach'
   | 'course_story_1_5_pasta'
   | 'course_story_1_1_sashimi'
   | 'course_story_1_2_sushi'
@@ -640,6 +649,8 @@ export interface Kitchen34CoursePreset {
   readonly story35Course?: boolean;
   /** Story 3-6 development recreation candidate: mine shuttle, waterfall transition, river rafts, burrito. */
   readonly story36Course?: boolean;
+  /** Surf 'n' Turf 3-4: four wave layouts, phase-2 belts into the trash, wind boards, maze (DEV). */
+  readonly surf34Course?: boolean;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -928,6 +939,14 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     recipeIds: [...STORY36_RECIPE_IDS],
     crateIngredients: ['tortilla', 'rice', 'beef', 'chicken', 'tortilla', 'rice'],
     story36Course: true
+  },
+  course_surf_3_4_wave_beach: {
+    id: SURF34_COURSE_ID,
+    labelKo: SURF34_TITLE_KO,
+    recipeIds: [...SURF34_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: ['chicken', 'tomato', 'pineapple', 'banana', 'strawberry', 'chicken'],
+    surf34Course: true
   }
 };
 
@@ -1728,6 +1747,8 @@ export class Kitchen34PlayController {
     readonly rotationY: number;
   } | null = null;
   private story36CourseActive = false;
+  /** Surf 3-4 wave runtime (stations per layout, belts, wash-up, displacement); null on other courses. */
+  private surf34: SurfStory34Runtime | null = null;
   private story36Motion: Story36RaftMotion | null = null;
   private story36SimSec = 0;
   private readonly story36ActorGroups = new Map<string, Story36GroupId>();
@@ -1919,7 +1940,8 @@ export class Kitchen34PlayController {
         preset.story21Course ||
         preset.story22Course ||
         preset.story32Course ||
-        preset.story36Course
+        preset.story36Course ||
+        preset.surf34Course
           ? false
           : true
     };
@@ -2118,6 +2140,12 @@ export class Kitchen34PlayController {
       this.sceneView.setStory35Poses(initSnap);
       this.sceneView.setStory35AtmosphereTime(this.story35SimSec);
     }
+    this.surf34 = preset.surf34Course ? new SurfStory34Runtime(this.simulation) : null;
+    this.sceneView.setSurf34CourseActive(preset.surf34Course === true);
+    if (this.surf34) {
+      this.chefPoses.clear();
+      this.sceneView.setSurf34TimelineTime(0);
+    }
     this.story36CourseActive = preset.story36Course === true;
     this.story36Motion = this.story36CourseActive ? new Story36RaftMotion() : null;
     this.story36SimSec = 0;
@@ -2271,7 +2299,9 @@ export class Kitchen34PlayController {
       delete this.worldEntityPositions[key];
     }
 
-    const activeStations = preset.story36Course
+    const activeStations = preset.surf34Course && this.surf34
+      ? this.surf34.getRegistrationStations()
+      : preset.story36Course
       ? getStory36RaftStationPoses(this.story36Motion!.getSnapshot())
       : preset.story35Course
       ? getStory35RaftStationPoses(this.story35Motion!.getSnapshot())
@@ -2341,7 +2371,8 @@ export class Kitchen34PlayController {
             preset.story33Course ||
             preset.story34Course ||
             preset.story35Course ||
-            preset.story36Course) &&
+            preset.story36Course ||
+            preset.surf34Course) &&
           st.defaultCrateIngredientId
             ? st.defaultCrateIngredientId
             : preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -2369,6 +2400,17 @@ export class Kitchen34PlayController {
 
     if (preset.story25Course) {
       this.syncStory25CartStations(this.story25Cart?.getTrainOffsetX() ?? 0);
+    }
+
+    if (preset.surf34Course && this.surf34) {
+      // Belt slots + wave system actor, then only phase-0 stations stay targetable.
+      this.surf34.registerEngineExtras();
+      const initial = this.surf34.getInitialSync();
+      for (const st of initial.upserts) {
+        this.activeStationMap.set(st.stationId, st);
+        this.activeStationWorkCoords[st.stationId] = st.workPoint;
+      }
+      for (const id of initial.removals) this.activeStationMap.delete(id);
     }
 
     if (this.activeStationMap.has(GRILL_STATION_ID)) {
@@ -2401,7 +2443,9 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.story36Course
+    this.lastActionMessage = preset.surf34Course
+      ? `코스 전환: ${preset.labelKo} (개발 배치 · 파도마다 4단계 배치 전환: 분단 → 벨트(폐기구행) → 바람 도마 → 미로 · 배치/주기/벨트 _DEV)`
+      : preset.story36Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 광산 왕복 보급선 → 폭포 전환 → 야외 강 뗏목 이동 · 소고기/닭고기 부리토 · 무세척 접시 자동 반환 & 붉은 물체 소화기 _DEV)`
       : preset.story35Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 좌 튀김/배식 뗏목 ↔ 우 손질/세척 뗏목 교환 · 튀김 뗏목 북측 경유 · 치킨/감자 튀김 3종 · 더러운 접시 세척 + 소화기 _DEV)`
@@ -2508,7 +2552,9 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.story36CourseActive && this.story36Motion
+    const candidates = this.surf34
+      ? this.surf34.activeStations()
+      : this.story36CourseActive && this.story36Motion
       ? getStory36RaftStationPoses(this.story36Motion.getSnapshot())
       : this.story35CourseActive && this.story35Motion
       ? getStory35RaftStationPoses(this.story35Motion.getSnapshot())
@@ -3301,6 +3347,13 @@ export class Kitchen34PlayController {
       : null;
 
     try {
+      // 0A. Surf 3-4 phase-2 belt intakes: the item rides the belt into the trash.
+      const surfBelt = this.surf34?.interactBeltIntake(this.actorId, target.stationId) ?? null;
+      if (surfBelt) {
+        this.lastActionMessage = surfBelt.message;
+        return { ok: surfBelt.ok, action: surfBelt.action, message: surfBelt.message };
+      }
+
       // 0B. Shuttle conveyor belt endpoints: atomic enqueue at entrance, atomic takeExit at exit.
       const beltEp = SHUTTLE_ALL_BELT_ENDPOINT_IDS.get(target.stationId);
       if (beltEp && this.shuttleBelts && this.shuttleState) {
@@ -3825,6 +3878,7 @@ export class Kitchen34PlayController {
       this.advanceStory34Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory35Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory36Course(dtSec, chefX, chefZ, yawRad);
+      this.advanceSurf34Course(dtSec);
       const effectivePose = this.chefPoses.get(this.actorId);
       const nextX = effectivePose ? effectivePose.x : chefX;
       const nextZ = effectivePose ? effectivePose.z : chefZ;
@@ -3845,7 +3899,8 @@ export class Kitchen34PlayController {
       this.story33CourseActive ||
       this.story34CourseActive ||
       this.story35CourseActive ||
-      this.story36CourseActive
+      this.story36CourseActive ||
+      this.surf34 !== null
     ) {
       this.pendingRiderPoses = [];
     }
@@ -3890,6 +3945,7 @@ export class Kitchen34PlayController {
       this.advanceStory34Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory35Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory36Course(dtSec, chefX, chefZ, yawRad);
+      this.advanceSurf34Course(dtSec);
       const activePose = this.chefPoses.get(this.actorId);
       if (
         (this.islandRotation ||
@@ -3905,7 +3961,8 @@ export class Kitchen34PlayController {
           this.story33CourseActive ||
           this.story34CourseActive ||
           this.story35CourseActive ||
-          this.story36CourseActive) &&
+          this.story36CourseActive ||
+          this.surf34 !== null) &&
         activePose
       ) {
         effX = activePose.x;
@@ -3937,7 +3994,8 @@ export class Kitchen34PlayController {
       this.story33CourseActive ||
       this.story34CourseActive ||
       this.story35CourseActive ||
-      this.story36CourseActive
+      this.story36CourseActive ||
+      this.surf34 !== null
     ) {
       this.pendingRiderPoses = [];
     }
@@ -4014,6 +4072,50 @@ export class Kitchen34PlayController {
   }
 
   /** Story 2-4 mine lamps: driven only by the simulation runtime clock (no RAF/timer). */
+  /**
+   * Surf 3-4: one runtime step per frame. Applies the layout swap (targetable stations + work
+   * points), belt slot positions, chef displacement (rider-pose path the host already applies) and
+   * floor-item displacement; the scene follows the same gameplay clock.
+   */
+  private advanceSurf34Course(dtSec: number): void {
+    const runtime = this.surf34;
+    if (!runtime || !Number.isFinite(dtSec) || dtSec <= 0) return;
+    const chefs = [...this.chefPoses.entries()].map(([actorId, pose]) => ({ actorId, x: pose.x, z: pose.z }));
+    const floorItems = this.ingredientFlight
+      .getFloorItems()
+      .filter((item) => item.platformId === null && !this.ingredientFlight.hasFlight(item.entityId))
+      .map((item) => ({ entityId: item.entityId, x: item.worldX, z: item.worldZ }));
+    const step = runtime.step(dtSec, chefs, floorItems);
+    for (const st of step.stationUpserts) {
+      this.activeStationMap.set(st.stationId, st);
+      this.activeStationWorkCoords[st.stationId] = st.workPoint;
+    }
+    for (const id of step.stationRemovals) this.activeStationMap.delete(id);
+    for (const [slotId, workPoint] of Object.entries(step.slotWorkPoints)) {
+      this.activeStationWorkCoords[slotId] = workPoint;
+    }
+    if (step.floorItemMoves.length > 0) {
+      const byId = new Map(this.ingredientFlight.getFloorItems().map((item) => [item.entityId, item]));
+      for (const move of step.floorItemMoves) {
+        const item = byId.get(move.entityId);
+        if (!item || item.platformId !== null) continue;
+        item.worldX = move.x;
+        item.worldZ = move.z;
+        item.localX = move.x;
+        item.localZ = move.z;
+      }
+    }
+    this.pendingRiderPoses = step.chefOverrides.map((override) => {
+      const yaw = this.chefPoses.get(override.actorId)?.yaw ?? 0;
+      this.chefPoses.set(override.actorId, { x: override.x, z: override.z, yaw });
+      return { actorId: override.actorId, x: override.x, z: override.z, yaw };
+    });
+    this.sceneView.setSurf34TimelineTime(runtime.elapsedSeconds);
+    if (step.phaseChanged) {
+      this.lastActionMessage = `파도가 해변을 휩쓸었습니다 → ${step.snapshot.phase + 1}단계 배치 (${step.snapshot.phaseId})`;
+    }
+  }
+
   private advanceStory24Atmosphere(): void {
     if (this.story25CourseActive) this.sceneView.setStory25AtmosphereTime(this.runtimeSec);
     if (this.story26CourseActive) this.sceneView.setStory26AtmosphereTime(this.runtimeSec);
@@ -5477,6 +5579,10 @@ export class Kitchen34PlayController {
   }
 
   private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.surf34) {
+      // Sand inside the fence; beyond it is the sea.
+      return this.surf34.isWalkable(x, z) ? { walkable: true, platform: null } : { walkable: false, hazardKind: 'water' };
+    }
     if (this.story36Motion) {
       const offsets = this.story36Motion.getSnapshot().offsets;
       const groupId = story36GroupAt(x, z, offsets);
@@ -5723,8 +5829,9 @@ export class Kitchen34PlayController {
     }
 
     const chefs = this.buildFlightChefTargets(runtime, activeX, activeZ);
-    const roomClampXZ =
-      this.story15Motion ||
+    const roomClampXZ = this.surf34
+      ? this.surf34.movementBounds()
+      : this.story15Motion ||
       this.shuttleState ||
       this.islandRotation ||
       this.story21Motion ||
@@ -6039,6 +6146,9 @@ export class Kitchen34PlayController {
 
   /** Extra movement colliders for the active course (Story 1-1..2-3, island, shuttle, or campfire). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.surf34) {
+      return this.surf34.colliders();
+    }
     if (this.story36CourseActive && this.story36Motion) {
       return getStory36RaftStationColliders(this.story36Motion.getSnapshot());
     }
@@ -6119,8 +6229,18 @@ export class Kitchen34PlayController {
    * True when the active course uses course-owned colliders, walkability, and spawn poses instead
    * of the default perimeter kitchen (covers static Story 1-1..1-4 and moving-platform courses).
    */
+  /** Surf 3-4 wave timeline for HUD/host code; null on other courses. */
+  public getSurf34Snapshot(): ReturnType<SurfStory34Runtime['getSnapshot']> | null {
+    return this.surf34?.getSnapshot() ?? null;
+  }
+
+  public isSurf34CourseActive(): boolean {
+    return this.surf34 !== null;
+  }
+
   public isCustomLayoutCourseActive(): boolean {
     return (
+      this.surf34 !== null ||
       this.story11CourseActive ||
       this.story12CourseActive ||
       this.story13CourseActive ||
@@ -6207,6 +6327,9 @@ export class Kitchen34PlayController {
   }
 
   public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.surf34) {
+      return this.surf34.isWalkable(x, z);
+    }
     if (this.story36CourseActive && this.story36Motion) {
       return this.isCoursePositionWalkableFor(this.actorId, x, z);
     }
@@ -6271,6 +6394,9 @@ export class Kitchen34PlayController {
 
   /** Per-actor course walkability so Story 3-4 regions and Story 3-5/3-6 raft attachments stay consistent. */
   public isCoursePositionWalkableFor(actorId: string, x: number, z: number): boolean {
+    if (this.surf34) {
+      return this.surf34.isWalkable(x, z);
+    }
     if (this.story36CourseActive && this.story36Motion) {
       return isStory36PositionWalkable(
         x,
@@ -6360,6 +6486,9 @@ export class Kitchen34PlayController {
   }
 
   public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.surf34) {
+      return getSurf34SpawnPose(actorId);
+    }
     if (this.story36CourseActive && this.story36Motion) {
       const pose = getStory36CourseSpawnPose(actorId, this.story36Motion.getSnapshot().offsets);
       return { x: pose.x, z: pose.z, yaw: pose.yaw };
@@ -6436,6 +6565,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.surf34) {
+      return this.surf34.movementBounds();
+    }
     if (this.story36CourseActive) {
       return { ...STORY36_MOVEMENT_BOUNDS_DEV };
     }
@@ -6486,6 +6618,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.surf34) {
+      return { ...SURF34_VIEW_BOUNDS_DEV };
+    }
     if (this.story36CourseActive) {
       return { ...STORY36_VIEW_BOUNDS_DEV };
     }
@@ -7585,6 +7720,7 @@ export class Kitchen34PlayController {
     this.story35FallStates.clear();
     this.story35PrevActorPoses.clear();
     this.story35ExtinguisherFloorPose = null;
+    this.surf34 = null;
     this.story36CourseActive = false;
     this.story36Motion?.reset();
     this.story36Motion = null;
