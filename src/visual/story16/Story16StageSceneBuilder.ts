@@ -104,6 +104,58 @@ function buildIngredientPropMesh(
     );
     rice.position.y = 0.06;
     grp.add(bowl, rice);
+  } else if (kind === 'lettuce_whole') {
+    // Whole lettuce head: light-green flattened sphere on a darker leaf base.
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13, 14, 12),
+      new THREE.MeshStandardMaterial({ color: '#68d391', roughness: 0.55 })
+    );
+    head.scale.set(1.0, 0.72, 1.0);
+    head.position.y = 0.09;
+    head.castShadow = true;
+    const base = new THREE.Mesh(
+      new THREE.SphereGeometry(0.1, 12, 10),
+      new THREE.MeshStandardMaterial({ color: '#2f855a', roughness: 0.6 })
+    );
+    base.scale.set(1.0, 0.5, 1.0);
+    base.position.y = 0.03;
+    base.castShadow = true;
+    grp.add(base, head);
+  } else if (kind === 'lettuce') {
+    // Chopped lettuce: three small light-green leaf pieces.
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#68d391', roughness: 0.5 });
+    for (let i = -1; i <= 1; i++) {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.02, 0.12), leafMat);
+      leaf.position.set(i * 0.07, 0.02, (i % 2) * 0.04);
+      leaf.rotation.y = i * 0.5;
+      leaf.castShadow = true;
+      grp.add(leaf);
+    }
+  } else if (kind === 'tomato_whole') {
+    // Whole tomato: red sphere with a green stem.
+    const fruit = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 14, 12),
+      new THREE.MeshStandardMaterial({ color: '#e53e3e', roughness: 0.4 })
+    );
+    fruit.scale.set(1.0, 0.85, 1.0);
+    fruit.position.y = 0.09;
+    fruit.castShadow = true;
+    const stem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.015, 0.02, 0.06, 8),
+      new THREE.MeshStandardMaterial({ color: '#2f855a', roughness: 0.6 })
+    );
+    stem.position.y = 0.19;
+    stem.castShadow = true;
+    grp.add(fruit, stem);
+  } else if (kind === 'tomato') {
+    // Chopped tomato: three thin red slices.
+    const sliceMat = new THREE.MeshStandardMaterial({ color: '#fc8181', roughness: 0.45 });
+    for (let i = -1; i <= 1; i++) {
+      const slice = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 12), sliceMat);
+      slice.position.set(i * 0.06, 0.02, (i % 2) * 0.03);
+      slice.castShadow = true;
+      grp.add(slice);
+    }
   }
   return grp;
 }
@@ -553,6 +605,15 @@ export class Story16StageSceneBuilder {
       bar.visible = false;
       this.progressBars.set(s.stationId, bar);
       grp.add(bar);
+    }
+
+    if (s.kind === 'crate' && s.crateIngredient) {
+      // External (GLB) crates otherwise show a bare box: add the ingredient
+      // icon on top so each crate is identifiable (mirrors buildStationMesh).
+      const topIcon = buildIngredientPropMesh(s.crateIngredient, this.resolveProp);
+      topIcon.position.set(0, 0.81, 0);
+      topIcon.scale.setScalar(0.85);
+      grp.add(topIcon);
     }
 
     const itemAnchor = new THREE.Group();
