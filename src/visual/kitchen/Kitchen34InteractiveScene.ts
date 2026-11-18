@@ -166,6 +166,11 @@ import type { KitchenTrafficVehiclePose } from '../levels/KitchenTrafficMotion';
 import { sampleStory41TrafficLights } from '../levels/Story41TrafficLights';
 import { Story41StreetVisual } from '../levels/Story41StreetVisual';
 import {
+  HANGRY_HORDE11_STATIONS,
+  HANGRY_HORDE11_STATION_IDS
+} from '../levels/HangryHorde11KitchenCourse';
+import { HangryHorde11KitchenVisual } from '../levels/HangryHorde11KitchenVisual';
+import {
   SURF34_ALL_STATIONS_HOME,
   SURF34_GRID_STEP_DEV,
   surf34StationsForPhase,
@@ -220,6 +225,10 @@ export const DLC_REQUIRED_PROP_IDS: readonly DlcPropId[] = [
   'wood_log',
   'coal_bucket'
 ];
+const HANGRY_HORDE11_POT_STATION_ID_SET = new Set<string>([
+  HANGRY_HORDE11_STATION_IDS.soupHob1,
+  HANGRY_HORDE11_STATION_IDS.soupHob2
+]);
 export const DLC_REQUIRED_ASSET_ROOT_IDS: readonly string[] = [
   'anchor_station_trash_bin',
   'anchor_station_blender',
@@ -865,6 +874,10 @@ export class Kitchen34InteractiveScene {
   private readonly surf34StationHolders = new Map<string, THREE.Object3D>();
   private readonly surf34StationAnchors = new Map<string, THREE.Group>();
   private surf34ElapsedSeconds = 0;
+  private readonly horde11CourseGroup = new THREE.Group();
+  private horde11CourseActive = false;
+  private horde11Visual: HangryHorde11KitchenVisual | null = null;
+  private readonly horde11StationSelectionAnchors = new Map<string, THREE.Group>();
   private readonly story41CourseGroup = new THREE.Group();
   private story41CourseActive = false;
   private story41Visual: Story41StreetVisual | null = null;
@@ -938,6 +951,7 @@ export class Kitchen34InteractiveScene {
     this.story35CourseGroup.name = 'Kitchen34Story35MovingRaftFriedCourse';
     this.story36CourseGroup.name = 'Kitchen34Story36MineWaterfallBurritoCourse';
     this.surf34CourseGroup.name = 'Kitchen34SurfStory34WaveBeachCourse';
+    this.horde11CourseGroup.name = 'Kitchen34HangryHorde11SoupCourse';
     this.story41CourseGroup.name = 'Kitchen34Story41TrafficSushiCourse';
     this.story41BeltItemsGroup.name = 'Kitchen34Story41BeltIngredients';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
@@ -979,6 +993,7 @@ export class Kitchen34InteractiveScene {
       this.story35CourseGroup,
       this.story36CourseGroup,
       this.surf34CourseGroup,
+      this.horde11CourseGroup,
       this.story41CourseGroup,
       this.entitiesGroup,
       this.selectionRing
@@ -1487,6 +1502,7 @@ export class Kitchen34InteractiveScene {
     if (this.story35CourseActive) this.buildStory35Layout();
     if (this.story36CourseActive) this.buildStory36Layout();
     if (this.surf34CourseActive) this.buildSurf34Layout();
+    if (this.horde11CourseActive) this.buildHangryHorde11Layout();
     if (this.story41CourseActive) this.buildStory41Layout();
   }
 
@@ -1570,6 +1586,7 @@ export class Kitchen34InteractiveScene {
       this.story35CourseActive ||
       this.story36CourseActive ||
       this.surf34CourseActive ||
+      this.horde11CourseActive ||
       this.story41CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
@@ -1593,6 +1610,7 @@ export class Kitchen34InteractiveScene {
       !this.story35CourseActive &&
       !this.story36CourseActive &&
       !this.surf34CourseActive &&
+      !this.horde11CourseActive &&
       !this.story41CourseActive;
   }
 
@@ -1745,6 +1763,113 @@ export class Kitchen34InteractiveScene {
       const child = courseGroup.children[0];
       this.disposeObject(child);
       courseGroup.remove(child);
+    }
+  }
+
+  /** Stable Horde 1-1 station IDs and authored work points for the central course integrator. */
+  public getHangryHorde11StationWorkPoints(): readonly Kitchen34StationPlacement[] {
+    return HANGRY_HORDE11_STATIONS;
+  }
+
+  public setHangryHorde11CourseActive(active: boolean): void {
+    if (active === this.horde11CourseActive && (!active || this.horde11Visual)) {
+      this.horde11CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.horde11CourseActive = active;
+    this.horde11CourseGroup.visible = active;
+    if (active) this.buildHangryHorde11Layout();
+    else this.teardownHangryHorde11Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  private buildHangryHorde11Layout(): void {
+    this.teardownHangryHorde11Layout();
+    const visual = new HangryHorde11KitchenVisual();
+    visual.update({ stations: HANGRY_HORDE11_STATIONS });
+    const anchors = new Map<string, THREE.Object3D>();
+    const missingStationIds: string[] = [];
+    for (const station of HANGRY_HORDE11_STATIONS) {
+      const anchor = visual.getStationAnchor(station.stationId);
+      if (anchor) anchors.set(station.stationId, anchor);
+      else missingStationIds.push(station.stationId);
+    }
+    if (missingStationIds.length > 0) {
+      visual.dispose();
+      throw new Error(`Hangry Horde 1-1 visual is missing station anchors: ${missingStationIds.join(', ')}`);
+    }
+    this.horde11Visual = visual;
+    this.horde11CourseGroup.add(visual.root);
+    for (const station of HANGRY_HORDE11_STATIONS) {
+      const anchor = anchors.get(station.stationId);
+      if (!anchor) throw new Error(`Hangry Horde 1-1 anchor lookup failed: ${station.stationId}`);
+      this.stationAnchors.set(station.stationId, anchor);
+      const selectionAnchor = new THREE.Group();
+      selectionAnchor.name = `${station.stationId}_selection_anchor`;
+      selectionAnchor.position.set(station.position[0], station.position[1], station.position[2]);
+      this.horde11CourseGroup.add(selectionAnchor);
+      this.horde11StationSelectionAnchors.set(station.stationId, selectionAnchor);
+      this.stationObjects.set(station.stationId, selectionAnchor);
+    }
+    this.horde11CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownHangryHorde11Layout(): void {
+    for (const station of HANGRY_HORDE11_STATIONS) {
+      this.stationAnchors.delete(station.stationId);
+      this.stationObjects.delete(station.stationId);
+    }
+    for (const anchor of this.horde11StationSelectionAnchors.values()) anchor.removeFromParent();
+    this.horde11StationSelectionAnchors.clear();
+    if (this.horde11Visual) {
+      this.horde11Visual.dispose();
+      this.horde11Visual = null;
+    }
+    while (this.horde11CourseGroup.children.length > 0) {
+      this.horde11CourseGroup.remove(this.horde11CourseGroup.children[0]);
+    }
+  }
+
+  private syncHangryHorde11VisualState(snapshot: KitchenVisualSceneSnapshot): void {
+    const visual = this.horde11Visual;
+    if (!this.horde11CourseActive || !visual) return;
+
+    const prepStationId = HANGRY_HORDE11_STATION_IDS.prepButton;
+    const prepIngredient = snapshot.entities.find(
+      (entity) =>
+        entity.kind === 'ingredient' &&
+        entity.ownerType === 'STATION_SLOT' &&
+        entity.ownerId === prepStationId
+    );
+    visual.syncPrepVisual(prepStationId, {
+      ingredientId: prepIngredient?.itemKey ?? null,
+      prepared: prepIngredient?.visualState5 === 'prepared'
+    });
+
+    for (const stationId of HANGRY_HORDE11_POT_STATION_ID_SET) {
+      const pot = snapshot.entities.find(
+        (entity) =>
+          entity.kind === 'container' &&
+          entity.itemKey === 'pot' &&
+          entity.ownerType === 'STATION_SLOT' &&
+          entity.ownerId === stationId
+      );
+      const ingredientCount = pot
+        ? snapshot.entities.filter(
+            (entity) =>
+              entity.kind === 'ingredient' &&
+              entity.ownerType === 'CONTAINER_CONTENT' &&
+              entity.ownerId === pot.entityId
+          ).length
+        : 0;
+      visual.syncPotVisual(stationId, {
+        ingredientCount,
+        cooked: pot?.visualState5 === 'prepared' ||
+          pot?.visualState5 === 'warning' ||
+          pot?.visualState5 === 'ruined',
+        present: pot !== undefined
+      });
     }
   }
 
@@ -4148,7 +4273,33 @@ export class Kitchen34InteractiveScene {
     }
 
     const activeIds = new Set<string>();
-    const toRender = [...snapshot.entities];
+    const hordePotContainerIds = this.horde11CourseActive
+      ? new Set(
+          snapshot.entities
+            .filter((entity) => entity.kind === 'container' && entity.itemKey === 'pot')
+            .map((entity) => entity.entityId)
+        )
+      : new Set<string>();
+    // Parked hob pots use the course visual; held or loose pots remain in the shared entity layer.
+    const toRender = snapshot.entities.filter((entity) => {
+      if (
+        this.horde11CourseActive &&
+        entity.kind === 'ingredient' &&
+        entity.ownerType === 'CONTAINER_CONTENT' &&
+        entity.ownerId !== null &&
+        hordePotContainerIds.has(entity.ownerId)
+      ) {
+        return false;
+      }
+      return !(
+        this.horde11CourseActive &&
+        entity.kind === 'container' &&
+        entity.itemKey === 'pot' &&
+        entity.ownerType === 'STATION_SLOT' &&
+        entity.ownerId !== null &&
+        HANGRY_HORDE11_POT_STATION_ID_SET.has(entity.ownerId)
+      );
+    });
     let pitcherAway = false;
     const liveGlb: Record<DlcVesselId, number> = { cup: 0, grill_rack: 0 };
     const liveFallback: Record<DlcVesselId, number> = { cup: 0, grill_rack: 0 };
@@ -4234,6 +4385,7 @@ export class Kitchen34InteractiveScene {
       if (entry.proceduralDlcIngredient) liveProcedural += 1;
     }
     this.liveProceduralDlcEntities = liveProcedural;
+    this.syncHangryHorde11VisualState(snapshot);
   }
 
   private disposeObject(obj: THREE.Object3D): void {
@@ -4304,6 +4456,9 @@ export class Kitchen34InteractiveScene {
     this.surf34CourseActive = false;
     this.surf34CourseGroup.visible = false;
     this.surf34ElapsedSeconds = 0;
+    this.teardownHangryHorde11Layout();
+    this.horde11CourseActive = false;
+    this.horde11CourseGroup.visible = false;
     this.teardownStory41Layout();
     this.story41CourseActive = false;
     this.story41CourseGroup.visible = false;
