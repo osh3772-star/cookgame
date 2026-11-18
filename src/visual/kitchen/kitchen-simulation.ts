@@ -219,6 +219,12 @@ export interface KitchenSimulationPolicyConfig {
    * `blender_pitcher` at 4 (Ch. 10.2 minimum for 4-ingredient smoothies); the retail cap is unmeasured.
    */
   readonly containerCapacity?: Readonly<Partial<Record<ContainerKind, number | null>>>;
+  /**
+   * Level-supplied recipes outside the base/DLC catalogs (e.g. Hangry Horde soups). Registered after
+   * the catalogs; ids must not collide with an existing recipe. Optional and additive: courses that
+   * do not pass it are unchanged.
+   */
+  readonly extraRecipes?: readonly Recipe[];
 }
 
 export const KITCHEN_HAZARD_RECOVERY_DELAY_TICKS_DEV = 4;
@@ -384,6 +390,14 @@ export class KitchenSimulation {
         baseScoreCandidate: 80,
         baseScoreConfirmed: config.confirmedBaseScores?.[candidate.id] ?? null
       });
+    }
+
+    if (config.extraRecipes && config.extraRecipes.length > 0) {
+      validateCatalog(config.extraRecipes);
+      for (const extra of config.extraRecipes) {
+        if (this.recipes.has(extra.id)) throw new DomainError(`DUPLICATE_EXTRA_RECIPE:${extra.id}`);
+        this.recipes.set(extra.id, { ...extra });
+      }
     }
 
     if (config.activeRecipeIds.length === 0) {
