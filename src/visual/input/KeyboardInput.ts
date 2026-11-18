@@ -13,6 +13,15 @@ export type DiscreteInputCommand =
   | 'toggle_pause';
 
 /**
+ * Which key set this instance listens to. `solo` is the unchanged single-player
+ * mapping (WASD + arrows merged, all commands). Local co-op `coop=keys` splits one
+ * keyboard in two: `player1` = WASD + Space/E/C/T/Shift-Left, `player2` = arrows +
+ * Enter/Period/Comma/Shift-Right. Two instances never share a move key, so the two
+ * chefs can never be driven by the same press.
+ */
+export type KeyboardBinding = 'solo' | 'player1' | 'player2';
+
+/**
  * PC Keyboard input handler with automatic state flush on `blur` and `visibilitychange`
  * so keys never stick across tab switches (Card T26, Scenario V11).
  */
@@ -48,6 +57,41 @@ export class KeyboardInput {
     this.heldCodes.add(e.code);
     if (e.repeat) return;
 
+    // `player2` owns a separate key set; its presses never reach the solo/player1 map.
+    if (this.binding === 'player2') {
+      switch (e.code) {
+        case 'Enter':
+        case 'NumpadEnter':
+          e.preventDefault();
+          this.commandQueue.push('interact_pickup_putdown');
+          break;
+        case 'Period':
+        case 'Numpad0':
+          // One discrete chop command per fresh press; also opens a new held session.
+          this.workHoldSessionId += 1;
+          this.commandQueue.push('chop');
+          break;
+        case 'Comma':
+          this.commandQueue.push('throw');
+          break;
+        case 'Slash':
+          this.commandQueue.push('toggle_throw_target');
+          break;
+        case 'ShiftRight':
+          e.preventDefault();
+          this.commandQueue.push('dash');
+          break;
+        case 'Backslash':
+          this.commandQueue.push('cancel_action');
+          // Cancel ends any held work session; a still-held Period needs a new press to resume.
+          this.heldCodes.delete('Period');
+          this.heldCodes.delete('Numpad0');
+          this.inputInterruptCount += 1;
+          break;
+      }
+      return;
+    }
+
     switch (e.code) {
       case 'Space':
       case 'KeyE':
@@ -71,9 +115,16 @@ export class KeyboardInput {
         this.commandQueue.push('switch_chef');
         break;
       case 'ShiftLeft':
-      case 'ShiftRight':
+        // Solo and `player1` dash on Shift-Left; Shift-Right is player2's dash key.
         e.preventDefault();
         this.commandQueue.push('dash');
+        break;
+      case 'ShiftRight':
+        // Solo keeps both Shifts as dash; `player1` ignores Shift-Right (player2's key).
+        if (this.binding === 'solo') {
+          e.preventDefault();
+          this.commandQueue.push('dash');
+        }
         break;
       case 'KeyP':
         // Text fields never reach here (INPUT/SELECT/TEXTAREA return early above).
@@ -104,7 +155,10 @@ export class KeyboardInput {
     }
   };
 
-  constructor(private readonly targetWindow: Window = window) {
+  constructor(
+    private readonly targetWindow: Window = window,
+    private readonly binding: KeyboardBinding = 'solo'
+  ) {
     this.targetWindow.addEventListener('keydown', this.onKeyDown);
     this.targetWindow.addEventListener('keyup', this.onKeyUp);
     this.targetWindow.addEventListener('blur', this.onBlurOrHide);
@@ -112,6 +166,9 @@ export class KeyboardInput {
   }
 
   public isWorkHeld(): boolean {
+    if (this.binding === 'player2') {
+      return this.heldCodes.has('Period') || this.heldCodes.has('Numpad0');
+    }
     return this.heldCodes.has('KeyC') || this.heldCodes.has('KeyF');
   }
 
@@ -126,10 +183,13 @@ export class KeyboardInput {
   public getMoveAxes(): readonly [number, number] {
     let x = 0;
     let y = 0;
-    if (this.heldCodes.has('KeyA') || this.heldCodes.has('ArrowLeft')) x -= 1;
-    if (this.heldCodes.has('KeyD') || this.heldCodes.has('ArrowRight')) x += 1;
-    if (this.heldCodes.has('KeyS') || this.heldCodes.has('ArrowDown')) y -= 1;
-    if (this.heldCodes.has('KeyW') || this.heldCodes.has('ArrowUp')) y += 1;
+    // Solo keeps the merged WASD + arrows axes; split bindings read only their own keys.
+    const useWasd = this.binding !== 'player2';
+    const useArrows = this.binding !== 'player1';
+    if ((useWasd && this.heldCodes.has('KeyA')) || (useArrows && this.heldCodes.has('ArrowLeft'))) x -= 1;
+    if ((useWasd && this.heldCodes.has('KeyD')) || (useArrows && this.heldCodes.has('ArrowRight'))) x += 1;
+    if ((useWasd && this.heldCodes.has('KeyS')) || (useArrows && this.heldCodes.has('ArrowDown'))) y -= 1;
+    if ((useWasd && this.heldCodes.has('KeyW')) || (useArrows && this.heldCodes.has('ArrowUp'))) y += 1;
     return [x, y];
   }
 
