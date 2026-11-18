@@ -550,9 +550,12 @@ import {
   STORY41_STATION_IDS,
   STORY41_THROW_BOUNDS_DEV,
   STORY41_TRAFFIC_LANES_DEV,
-  STORY41_VIEW_BOUNDS_DEV,
-  type Story41BeltRegionWorldDev
+  STORY41_VIEW_BOUNDS_DEV
 } from '../levels/Story41KitchenCourse';
+import {
+  Story41IngredientSupply,
+  type Story41SupplyItem
+} from '../levels/Story41IngredientSupply';
 import {
   STORY41_TRAFFIC_ACTOR_RADIUS_DEV,
   STORY41_TRAFFIC_IMPACT_POLICY_DEV,
@@ -1299,16 +1302,7 @@ export interface Kitchen34Story36Snapshot {
   readonly layoutSource: 'development';
 }
 
-export interface Story41BeltItemPose {
-  readonly id: string;
-  readonly beltId: string;
-  readonly ingredientId: string;
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly progress: number;
-  readonly cycleIndex: number;
-}
+export type Story41BeltItemPose = Story41SupplyItem;
 
 export interface Kitchen34Story41Snapshot {
   readonly active: boolean;
@@ -1884,8 +1878,8 @@ export class Kitchen34PlayController {
   private story41CourseActive = false;
   private story41SimSec = 0;
   private story41Traffic: Story41StreetTrafficController | null = null;
+  private story41Supply: Story41IngredientSupply | null = null;
   private readonly story41PrevActorPoses = new Map<string, { readonly x: number; readonly z: number }>();
-  private readonly story41CapturedBeltItemIds = new Set<string>();
   private story41RecentTrafficImpacts: Story41TrafficImpact[] = [];
   private story41TrafficImpactsTotal = 0;
   private readonly story41PendingLandingByActor = new Map<
@@ -2311,8 +2305,9 @@ export class Kitchen34PlayController {
           (actorId, target) => this.resolveStory41TrafficLanding(actorId, target)
         )
       : null;
+    this.story41Supply?.reset();
+    this.story41Supply = this.story41CourseActive ? new Story41IngredientSupply() : null;
     this.story41PrevActorPoses.clear();
-    this.story41CapturedBeltItemIds.clear();
     this.story41RecentTrafficImpacts = [];
     this.story41TrafficImpactsTotal = 0;
     this.story41PendingLandingByActor.clear();
@@ -5255,89 +5250,9 @@ export class Kitchen34PlayController {
     return { x: spawn.x, z: spawn.z };
   }
 
-  private getStory41BeltWindow(
-    belt: Story41BeltRegionWorldDev,
-    atSeconds: number
-  ): { readonly scheduleTime: number; readonly first: number; readonly last: number } | null {
-    const spawnInterval = belt.spawnIntervalSecondsDev;
-    const travelSeconds = belt.travelSecondsDev;
-    if (
-      !Number.isFinite(atSeconds) ||
-      atSeconds < 0 ||
-      !Number.isFinite(spawnInterval) ||
-      spawnInterval <= 0 ||
-      !Number.isFinite(travelSeconds) ||
-      travelSeconds <= 0
-    ) {
-      return null;
-    }
-    const scheduleTime = atSeconds + spawnInterval;
-    const first = Math.max(0, Math.floor((scheduleTime - travelSeconds) / spawnInterval) + 1);
-    const last = Math.floor(scheduleTime / spawnInterval);
-    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || last < first) {
-      return null;
-    }
-    return { scheduleTime, first, last };
-  }
-
-  private pruneStory41CapturedBeltItems(atSeconds = this.story41SimSec): void {
-    if (this.story41CapturedBeltItemIds.size === 0) return;
-    const firstByBelt = new Map<string, number>();
-    for (const belt of [STORY41_BELT_REGIONS_DEV.leftSupply, STORY41_BELT_REGIONS_DEV.rightSupply]) {
-      const win = this.getStory41BeltWindow(belt, atSeconds);
-      if (win) firstByBelt.set(belt.beltId, win.first);
-    }
-    for (const id of [...this.story41CapturedBeltItemIds]) {
-      const sep = id.lastIndexOf(':');
-      if (sep <= 0) {
-        this.story41CapturedBeltItemIds.delete(id);
-        continue;
-      }
-      const beltId = id.slice(0, sep);
-      const cycle = Number.parseInt(id.slice(sep + 1), 10);
-      const first = firstByBelt.get(beltId);
-      if (first === undefined || !Number.isSafeInteger(cycle) || cycle < first) {
-        this.story41CapturedBeltItemIds.delete(id);
-      }
-    }
-  }
-
-  private getStory41LiveBeltItems(atSeconds = this.story41SimSec): Story41BeltItemPose[] {
-    if (!this.story41CourseActive) return [];
-    const items: Story41BeltItemPose[] = [];
-    for (const belt of [STORY41_BELT_REGIONS_DEV.leftSupply, STORY41_BELT_REGIONS_DEV.rightSupply]) {
-      const win = this.getStory41BeltWindow(belt, atSeconds);
-      if (!win || belt.ingredientIds.length === 0 || belt.maxVisibleItemsDev <= 0) continue;
-      const halfSpanX = Math.max(0, belt.width / 2 - 0.35);
-      const halfSpanZ = Math.max(0, belt.depth / 2 - 0.35);
-      const startX = belt.worldX - belt.direction.x * halfSpanX;
-      const endX = belt.worldX + belt.direction.x * halfSpanX;
-      const startZ = belt.worldZ - belt.direction.z * halfSpanZ;
-      const endZ = belt.worldZ + belt.direction.z * halfSpanZ;
-      const beltEntries: Story41BeltItemPose[] = [];
-      for (let cycle = win.first; cycle <= win.last; cycle += 1) {
-        const progress = (win.scheduleTime - cycle * belt.spawnIntervalSecondsDev) / belt.travelSecondsDev;
-        if (progress < 0 || progress >= 1) continue;
-        const id = `${belt.beltId}:${cycle}`;
-        const ingredientId = belt.ingredientIds[cycle % belt.ingredientIds.length];
-        beltEntries.push({
-          id,
-          beltId: belt.beltId,
-          ingredientId,
-          x: Number((startX + (endX - startX) * progress).toFixed(4)),
-          y: belt.raisedSurfaceYDev,
-          z: Number((startZ + (endZ - startZ) * progress).toFixed(4)),
-          progress,
-          cycleIndex: cycle
-        });
-      }
-      for (const entry of beltEntries.slice(-belt.maxVisibleItemsDev)) {
-        if (!this.story41CapturedBeltItemIds.has(entry.id)) {
-          items.push(entry);
-        }
-      }
-    }
-    return items;
+  private getStory41LiveBeltItems(): readonly Story41BeltItemPose[] {
+    if (!this.story41CourseActive || !this.story41Supply) return [];
+    return this.story41Supply.getSnapshot();
   }
 
   private tryStory41BeltSupplyPickup(
@@ -5348,7 +5263,7 @@ export class Kitchen34PlayController {
     runtime: ReturnType<KitchenSimulation['getRuntimeEntitiesSnapshot']>,
     handFull: boolean
   ): { readonly ok: boolean; readonly action: string; readonly message: string } | null {
-    if (!this.story41CourseActive) return null;
+    if (!this.story41CourseActive || !this.story41Supply) return null;
     const liveItems = this.getStory41LiveBeltItems();
     if (liveItems.length === 0) return null;
     const fwdX = Math.sin(yawRad);
@@ -5366,14 +5281,8 @@ export class Kitchen34PlayController {
     if (!best) return null;
 
     if (handFull) {
-      if (!target) {
-        this.lastActionMessage = '벨트 재료를 집으려면 손을 비우세요.';
-        return { ok: false, action: 'mobile_supply_rejected', message: this.lastActionMessage };
-      }
-      return null;
-    }
-
-    if (target) {
+      if (target) return null;
+    } else if (target) {
       const stationSlotId =
         runtime.stations.find((s) => s.stationId === target.stationId)?.occupiedEntityId ?? null;
       const stationEmptyHandAction = target.simKind === 'ingredient_crate' || stationSlotId !== null;
@@ -5388,15 +5297,25 @@ export class Kitchen34PlayController {
       }
     }
 
-    try {
-      this.simulation.pickupFromMobileSupply(this.actorId, best.item.ingredientId, best.item.id);
-    } catch (err) {
-      this.lastActionMessage = `벨트 집기 불가: ${err instanceof Error ? err.message : String(err)}`;
+    const candidate = best.item;
+    let rejectErrorMessage: unknown = null;
+    const accepted = this.story41Supply.tryPickup(candidate.id, (token) => {
+      try {
+        this.simulation.pickupFromMobileSupply(this.actorId, token.ingredientId, token.id);
+        return true;
+      } catch (err) {
+        rejectErrorMessage = err instanceof Error ? err.message : String(err);
+        return false;
+      }
+    });
+    if (!accepted) {
+      this.lastActionMessage = handFull
+        ? '벨트 재료를 집으려면 손을 비우세요.'
+        : `벨트 집기 불가: ${typeof rejectErrorMessage === 'string' ? rejectErrorMessage : 'UNAVAILABLE'}`;
       return { ok: false, action: 'mobile_supply_rejected', message: this.lastActionMessage };
     }
-    this.story41CapturedBeltItemIds.add(best.item.id);
     this.syncSceneStory41State();
-    this.lastActionMessage = `벨트에서 ${ingredientLabel(best.item.ingredientId)} 집음`;
+    this.lastActionMessage = `벨트에서 ${ingredientLabel(candidate.ingredientId)} 집음`;
     return { ok: true, action: 'pickup_mobile_supply', message: this.lastActionMessage };
   }
 
@@ -5411,7 +5330,7 @@ export class Kitchen34PlayController {
     }
 
     this.story41SimSec += dtSec;
-    this.pruneStory41CapturedBeltItems(this.story41SimSec);
+    this.story41Supply?.update(dtSec);
 
     const wasControllable = new Map<string, boolean>();
     const inputs: Story41TrafficActorInput[] = [];
@@ -8442,8 +8361,9 @@ export class Kitchen34PlayController {
     this.story41SimSec = 0;
     this.story41Traffic?.reset();
     this.story41Traffic = null;
+    this.story41Supply?.reset();
+    this.story41Supply = null;
     this.story41PrevActorPoses.clear();
-    this.story41CapturedBeltItemIds.clear();
     this.story41RecentTrafficImpacts = [];
     this.story41TrafficImpactsTotal = 0;
     this.story41PendingLandingByActor.clear();
