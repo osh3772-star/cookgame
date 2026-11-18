@@ -2330,7 +2330,7 @@ export class Kitchen34PlayController {
     this.sceneView.setStory42CourseActive(preset.story42Course === true);
     if (this.story42) {
       this.chefPoses.clear();
-      this.sceneView.setStory42RaftOffsets(this.story42.getOffsets());
+      this.sceneView.setStory42Poses(this.story42.getOffsets(), this.story42.elapsedSeconds);
     }
     this.horde11Soup = preset.hangryHorde11Course ? new HangryHorde11SoupRuntime(this.simulation, { recipes: HANGRY_HORDE11_RECIPE_CANDIDATES }) : null;
     this.sceneView.setHangryHorde11CourseActive(preset.hangryHorde11Course === true);
@@ -4438,7 +4438,7 @@ export class Kitchen34PlayController {
    * Story 4-2 per tick: raft motion + rider carry (grounded chefs only), raft station re-placement,
    * rim belts into the trash, then water falls (chef over open water) with the shared fall state:
    * held item lost through the engine (vessels queued for recovery), work/tools released, respawn
-   * at the chef's raft spawn when ready. The scene follows offsets and belt visuals.
+   * at the chef's raft spawn when ready. The scene follows raft poses and the atmosphere clock.
    */
   private advanceStory42Course(dtSec: number): void {
     const runtime = this.story42;
@@ -4498,8 +4498,10 @@ export class Kitchen34PlayController {
       }
     }
     this.pendingRiderPoses = moved;
-    this.sceneView.setStory42RaftOffsets(runtime.getOffsets());
-    this.sceneView.setStory42BeltVisuals(step.beltVisuals);
+    // Scene contract (main Kitchen34InteractiveScene): raft group poses + swamp atmosphere clock.
+    // Belt items need no extra hook: they sit on STATION_SLOT anchors that ride the raft roots.
+    if (step.moved) this.sceneView.setStory42Poses(runtime.getOffsets(), runtime.elapsedSeconds);
+    else this.sceneView.setStory42AtmosphereTime(runtime.elapsedSeconds);
   }
 
   private advanceStory24Atmosphere(): void {
