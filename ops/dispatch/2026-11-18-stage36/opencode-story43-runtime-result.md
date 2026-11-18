@@ -111,3 +111,8 @@ This is a gameplay-only runtime. It contains no Blender source, GLB creation, As
 - The runtime is not integrated into the shared controller.
 - No online work was performed.
 - Status is implemented / verification pending.
+
+## 2026-11-19 — Runtime clock rename (implemented / verification pending)
+- `src/visual/levels/Story43ConveyorRuntime.ts`: the private field and the public getter were both named `elapsedSeconds`. The private clock is now `elapsedClockSeconds`; `reset()`, the paused early-return in `step()`, the `+= dtSec` accumulation, and the final `Story43ConveyorStepResult.elapsedSeconds` value all read and write that one backing clock.
+- The public `get elapsedSeconds` getter and the `Story43ConveyorStepResult.elapsedSeconds` field are unchanged, so the API the campaign controller consumes is preserved. No other file was edited.
+- No tests, typecheck, lint, build, browser, art, or online work was run; no commit was made. Verification is pending.

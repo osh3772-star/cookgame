@@ -62,7 +62,7 @@ export class Story43ConveyorRuntime {
   private readonly chefRadius: number;
   private readonly otherChefHalfXZ: number;
   private readonly itemRadius: number;
-  private elapsedSeconds = 0;
+  private elapsedClockSeconds = 0;
   private paused = false;
 
   public constructor(options: Story43ConveyorRuntimeOptions = {}) {
@@ -79,7 +79,7 @@ export class Story43ConveyorRuntime {
   }
 
   public get elapsedSeconds(): number {
-    return this.elapsedSeconds;
+    return this.elapsedClockSeconds;
   }
 
   public get isPaused(): boolean {
@@ -135,7 +135,7 @@ export class Story43ConveyorRuntime {
 
   public reset(): void {
     this.motion.reset();
-    this.elapsedSeconds = 0;
+    this.elapsedClockSeconds = 0;
     this.paused = false;
   }
 
@@ -146,7 +146,7 @@ export class Story43ConveyorRuntime {
   ): Story43ConveyorStepResult {
     if (this.paused || !Number.isFinite(dtSec) || dtSec <= 0) {
       return {
-        elapsedSeconds: this.elapsedSeconds,
+        elapsedSeconds: this.elapsedClockSeconds,
         paused: this.paused,
         travel: this.motion.getTravelRecord(),
         movedChefs: [],
@@ -154,7 +154,7 @@ export class Story43ConveyorRuntime {
       };
     }
 
-    this.elapsedSeconds += dtSec;
+    this.elapsedClockSeconds += dtSec;
     const travel = this.motion.advanceTravel(dtSec);
     const chefStep = this.motion.stepChefs(
       chefs,
@@ -173,7 +173,7 @@ export class Story43ConveyorRuntime {
     );
 
     return {
-      elapsedSeconds: this.elapsedSeconds,
+      elapsedSeconds: this.elapsedClockSeconds,
       paused: false,
       travel,
       movedChefs: chefStep.movedPoses,
