@@ -31,6 +31,10 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
   const isStory36 = world === 3 && number === 6;
   const isStory41 = world === 4 && number === 1;
   const isStory42 = world === 4 && number === 2;
+  const isStory43 = world === 4 && number === 3;
+  const isStory44 = world === 4 && number === 4;
+  const isStory45 = world === 4 && number === 5;
+  const isStory46 = world === 4 && number === 6;
   return {
     id,
     campaign: 'base',
@@ -73,7 +77,15 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                                       ? '스토리 4-1 · 교통 체증 스시'
                                       : isStory42
                                         ? '스토리 4-2 · 두 뗏목 튀김·샐러드 주방'
-                                        : `스토리 ${world}-${number}`,
+                                        : isStory43
+                                          ? '스토리 4-3 · 컨베이어 버거 주방'
+                                          : isStory44
+                                            ? '스토리 4-4 · 늪지 사원 튀김 주방'
+                                            : isStory45
+                                              ? '스토리 4-5 · 초밥 주방'
+                                              : isStory46
+                                                ? '스토리 4-6 · 광산 주방'
+                                                : `스토리 ${world}-${number}`,
     implementation: isStory16
       ? 'available'
       : isStory11 ||
@@ -94,7 +106,11 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
           isStory35 ||
           isStory36 ||
           isStory41 ||
-          isStory42
+          isStory42 ||
+          isStory43 ||
+          isStory44 ||
+          isStory45 ||
+          isStory46
         ? 'candidate'
         : 'planned',
     launchPath: isStory16
@@ -137,7 +153,15 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                                           ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_1_traffic_sushi&quality=low'
                                           : isStory42
                                             ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_2_raft_kitchen&quality=low'
-                                            : null,
+                                            : isStory43
+                                              ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_3_conveyor_burger&quality=low'
+                                              : isStory44
+                                                ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_4_temple_fry&quality=low'
+                                                : isStory45
+                                                  ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_5_sushi_kitchen&quality=low'
+                                                  : isStory46
+                                                    ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_6_mine_burger&quality=low'
+                                                    : null,
   };
 }
 

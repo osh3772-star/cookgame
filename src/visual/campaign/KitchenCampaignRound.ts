@@ -1,4 +1,6 @@
 import { STORY42_ROUND_DURATION_SECONDS_DEV } from '../levels/Story42KitchenLayout';
+import { STORY43_ROUND_DURATION_SECONDS_DEV } from '../levels/Story43KitchenLayout';
+import { STORY44_ROUND_DURATION_SECONDS_OBSERVED } from '../levels/Story44KitchenLayout';
 import { HANGRY_HORDE11_ROUND_DURATION_SECONDS_DEV } from '../levels/HangryHorde11KitchenLayout';
 /** Round flow for campaign maps hosted by the common kitchen engine. No browser clock. */
 export type KitchenCampaignRoundPhase = 'READY' | 'PLAYING' | 'ENDED';
@@ -80,6 +82,14 @@ export const HORDE11_DURATION_SECONDS_DEV = HANGRY_HORDE11_ROUND_DURATION_SECOND
 export const STORY41_DURATION_SECONDS_DEV = 180;
 // Story 4-2: frames show 03:48 and 01:57 remaining; the 04:00 opening was not captured (DEV 240 s).
 export const STORY42_DURATION_SECONDS_DEV = STORY42_ROUND_DURATION_SECONDS_DEV;
+// Story 4-3: course data DEV round length (opening clock not captured).
+export const STORY43_DURATION_SECONDS_DEV = STORY43_ROUND_DURATION_SECONDS_DEV;
+// Story 4-4: preview-1 READY shows 03:30 (210 s observed); normal countdown from round start.
+export const STORY44_DURATION_SECONDS_DEV = STORY44_ROUND_DURATION_SECONDS_OBSERVED;
+// Story 4-5: stills show 02:43 / 02:16 / 00:43 only; round length unresolved (DEV 240 s).
+export const STORY45_DURATION_SECONDS_DEV = 240;
+// Story 4-6: stills are mid-round only; round length unresolved (DEV 240 s).
+export const STORY46_DURATION_SECONDS_DEV = 240;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -234,6 +244,38 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-4-2',
       title: '스토리 4-2 · 두 뗏목 튀김·샐러드 주방',
       durationSeconds: STORY42_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_4_3_conveyor_burger') {
+    return new KitchenCampaignRound({
+      levelId: 'story-4-3',
+      title: '스토리 4-3 · 컨베이어 버거 주방',
+      durationSeconds: STORY43_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_4_4_temple_fry') {
+    return new KitchenCampaignRound({
+      levelId: 'story-4-4',
+      title: '스토리 4-4 · 늪지 사원 튀김 주방',
+      durationSeconds: STORY44_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_4_5_sushi_kitchen') {
+    return new KitchenCampaignRound({
+      levelId: 'story-4-5',
+      title: '스토리 4-5 · 초밥 주방',
+      durationSeconds: STORY45_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_4_6_mine_burger') {
+    return new KitchenCampaignRound({
+      levelId: 'story-4-6',
+      title: '스토리 4-6 · 광산 주방',
+      durationSeconds: STORY46_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

@@ -76,6 +76,61 @@ import {
   STORY42_THROW_BOUNDS_DEV,
   STORY42_VIEW_BOUNDS_DEV
 } from '../levels/Story42KitchenCourse';
+import {
+  STORY43_COLLISION_BOXES_DEV,
+  STORY43_COURSE_ID,
+  STORY43_COURSE_TITLE_KO,
+  STORY43_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+  STORY43_EXTINGUISHER_STAND_ID,
+  STORY43_EXTINGUISHER_STAND_XZ_DEV,
+  STORY43_MOVEMENT_BOUNDS_DEV,
+  STORY43_RECIPE_IDS,
+  STORY43_STATIONS,
+  STORY43_THROW_BOUNDS_DEV,
+  STORY43_VIEW_BOUNDS_DEV,
+  getStory43CourseSpawnPose,
+  isStory43CourseWalkable
+} from '../levels/Story43KitchenCourse';
+import { Story43ConveyorRuntime } from '../levels/Story43ConveyorRuntime';
+import {
+  STORY44_COLLISION_BOXES_DEV,
+  STORY44_COURSE_ID,
+  STORY44_COURSE_TITLE_KO,
+  STORY44_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+  STORY44_MOVEMENT_BOUNDS_DEV,
+  STORY44_RECIPE_IDS,
+  STORY44_STATIONS_DEV,
+  STORY44_THROW_BOUNDS_DEV,
+  STORY44_VIEW_BOUNDS_DEV,
+  getStory44CourseSpawnPose,
+  isStory44PointWalkable,
+  type Story44SlidingBankId
+} from '../levels/Story44KitchenCourse';
+import { Story44SlidingCounters } from '../levels/Story44SlidingCounters';
+import {
+  STORY45_COLLISION_BOXES_DEV,
+  STORY45_COURSE_ID,
+  STORY45_COURSE_TITLE_KO,
+  STORY45_MOVEMENT_BOUNDS_DEV,
+  STORY45_RECIPE_IDS,
+  STORY45_STATIONS_DEV,
+  STORY45_THROW_BOUNDS_DEV,
+  STORY45_VIEW_BOUNDS_DEV,
+  getStory45CourseSpawnPose,
+  isStory45CourseWalkable
+} from '../levels/Story45KitchenCourse';
+import {
+  STORY46_COLLISION_BOXES_DEV,
+  STORY46_COURSE_ID,
+  STORY46_COURSE_TITLE_KO,
+  STORY46_MOVEMENT_BOUNDS_DEV,
+  STORY46_RECIPE_IDS,
+  STORY46_STATIONS_DEV,
+  STORY46_THROW_BOUNDS_DEV,
+  STORY46_VIEW_BOUNDS_DEV,
+  getStory46CourseSpawnPose,
+  isStory46CourseWalkable
+} from '../levels/Story46KitchenCourse';
 import { HangryHorde11SoupRuntime } from '../levels/HangryHorde11SoupKitchen';
 import {
   HANGRY_HORDE11_COLLIDERS_DEV,
@@ -668,6 +723,10 @@ export type Kitchen34CoursePresetId =
   | 'course_surf_3_4_wave_beach'
   | 'course_dlc_hangry_horde_1_1_soup'
   | 'course_story_4_2_raft_kitchen'
+  | 'course_story_4_3_conveyor_burger'
+  | 'course_story_4_4_temple_fry'
+  | 'course_story_4_5_sushi_kitchen'
+  | 'course_story_4_6_mine_burger'
   | 'course_story_1_5_pasta'
   | 'course_story_1_1_sashimi'
   | 'course_story_1_2_sushi'
@@ -744,6 +803,133 @@ export interface Kitchen34CoursePreset {
   readonly story42Course?: boolean;
   /** Story 4-1 development recreation candidate: fixed street-edge sushi kitchens, two-lane traffic, raised supply belts. */
   readonly story41Course?: boolean;
+  /** Story 4-3..4-6 development recreation candidates (shared World 4 course table). */
+  readonly world4Course?: World4CourseKey;
+}
+
+/** Story 4-3..4-6: one course table instead of per-course flag chains. Every value is course-data DEV. */
+export type World4CourseKey = 'story43' | 'story44' | 'story45' | 'story46';
+
+interface World4BoundsXZ {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+interface World4ViewBounds extends World4BoundsXZ {
+  readonly minY: number;
+  readonly maxY: number;
+}
+
+interface World4CourseSpec {
+  readonly key: World4CourseKey;
+  readonly courseId: string;
+  readonly titleKo: string;
+  /** Home placements (Story 4-4 banks move them through the sliding-counter runtime). */
+  readonly stations: readonly Kitchen34StationPlacement[];
+  /** Station + wall/chasm colliders at home. */
+  readonly colliders: readonly StaticBoxXZ[];
+  /** Point-on-floor test (banks, bridges, crossings); off-floor is the course hazard. */
+  readonly isPointOnFloor: (x: number, z: number) => boolean;
+  readonly spawnPose: (actorId: string) => IslandPlanarPose;
+  readonly movementBounds: World4BoundsXZ;
+  readonly throwBounds: World4BoundsXZ;
+  readonly viewBounds: World4ViewBounds;
+  readonly offFloorHazard: 'water' | 'abyss';
+  readonly doubleSpanHalfXZ: Readonly<Record<string, readonly [number, number]>>;
+  readonly summaryKo: string;
+}
+
+const WORLD4_NO_DOUBLE_SPAN: Readonly<Record<string, readonly [number, number]>> = {};
+
+const WORLD4_COURSE_SPECS: Readonly<Record<World4CourseKey, World4CourseSpec>> = {
+  story43: {
+    key: 'story43',
+    courseId: STORY43_COURSE_ID,
+    titleKo: STORY43_COURSE_TITLE_KO,
+    stations: STORY43_STATIONS,
+    colliders: STORY43_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory43CourseWalkable,
+    spawnPose: getStory43CourseSpawnPose,
+    movementBounds: STORY43_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY43_THROW_BOUNDS_DEV,
+    viewBounds: STORY43_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: STORY43_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+    summaryKo: '좌/우 주방 + 북/남 컨베이어 다리(시계 방향 순환, 요리사·바닥 재료 운반) · 버거 3종 · 더러운 접시 반환→싱크 세척 + 소화기 · 치수/벨트속도 _DEV'
+  },
+  story44: {
+    key: 'story44',
+    courseId: STORY44_COURSE_ID,
+    titleKo: STORY44_COURSE_TITLE_KO,
+    stations: STORY44_STATIONS_DEV,
+    colliders: STORY44_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory44PointWalkable,
+    spawnPose: getStory44CourseSpawnPose,
+    movementBounds: STORY44_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY44_THROW_BOUNDS_DEV,
+    viewBounds: STORY44_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'water',
+    doubleSpanHalfXZ: STORY44_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+    summaryKo: '좌/우 사원 섬 + 북/남 다리 · 외벽 2칸 작업대 묶음 남↔북 왕복 이동 · 치킨/감자/콤보 튀김 · 우측 반환→좌측 싱크 세척 · 주기/치수 _DEV'
+  },
+  story45: {
+    key: 'story45',
+    courseId: STORY45_COURSE_ID,
+    titleKo: STORY45_COURSE_TITLE_KO,
+    stations: STORY45_STATIONS_DEV,
+    colliders: STORY45_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory45CourseWalkable,
+    spawnPose: getStory45CourseSpawnPose,
+    movementBounds: STORY45_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY45_THROW_BOUNDS_DEV,
+    viewBounds: STORY45_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '단일 초밥 주방 · 북 김/쌀 · 남 오이/새우/생선 · 냄비 밥 + 도마 · 사시미/초밥 4종 · 동측 반환→싱크 세척 · 배치/역할 _DEV'
+  },
+  story46: {
+    key: 'story46',
+    courseId: STORY46_COURSE_ID,
+    titleKo: STORY46_COURSE_TITLE_KO,
+    stations: STORY46_STATIONS_DEV,
+    colliders: STORY46_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory46CourseWalkable,
+    spawnPose: getStory46CourseSpawnPose,
+    movementBounds: STORY46_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY46_THROW_BOUNDS_DEV,
+    viewBounds: STORY46_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '서/동 광산 작업대 + 중앙 수로를 건너는 북/남 고정 돌다리 · 버거 4종 · 서측 반환→싱크 세척 · 다리 이동은 미관찰(고정) · 치수 _DEV'
+  }
+};
+
+export interface Kitchen34World4Snapshot {
+  readonly active: true;
+  readonly key: World4CourseKey;
+  readonly courseId: string;
+  readonly titleKo: string;
+  /** Story 4-3 belt travel per segment (scene scrolling); empty for other courses. */
+  readonly beltTravel: Readonly<Record<string, number>>;
+  /** Story 4-4 bank offsets along Z; null for other courses. */
+  readonly bankOffsetsZ: Readonly<Record<Story44SlidingBankId, number>> | null;
+  readonly simSeconds: number;
+}
+
+/**
+ * Scene hooks for Story 4-3..4-6, owned by the scene worker (Copilot). Called through this port so
+ * the controller follows the agreed names; the contract is recorded in the stage36 closeout report.
+ */
+interface World4ScenePort {
+  setStory43CourseActive?: (active: boolean) => void;
+  setStory43BeltTravel?: (travel: Readonly<Record<string, number>>) => void;
+  setStory44CourseActive?: (active: boolean) => void;
+  setStory44BankOffsets?: (offsetsZ: Readonly<Record<Story44SlidingBankId, number>>) => void;
+  setStory45CourseActive?: (active: boolean) => void;
+  setStory46CourseActive?: (active: boolean) => void;
+  setStory46AtmosphereTime?: (simulationSeconds: number) => void;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -1070,6 +1256,35 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
       STORY41_FIXED_CRATE_INGREDIENTS[0]
     ],
     story41Course: true
+  },
+  course_story_4_3_conveyor_burger: {
+    id: STORY43_COURSE_ID,
+    labelKo: STORY43_COURSE_TITLE_KO,
+    recipeIds: [...STORY43_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: ['burger_bun', 'cheese', 'beef', 'lettuce', 'burger_bun', 'beef'],
+    world4Course: 'story43'
+  },
+  course_story_4_4_temple_fry: {
+    id: STORY44_COURSE_ID,
+    labelKo: STORY44_COURSE_TITLE_KO,
+    recipeIds: [...STORY44_RECIPE_IDS],
+    crateIngredients: ['chicken', 'potato', 'chicken', 'potato', 'chicken', 'potato'],
+    world4Course: 'story44'
+  },
+  course_story_4_5_sushi_kitchen: {
+    id: STORY45_COURSE_ID,
+    labelKo: STORY45_COURSE_TITLE_KO,
+    recipeIds: [...STORY45_RECIPE_IDS],
+    crateIngredients: ['rice', 'nori', 'cucumber', 'fish', 'shrimp', 'rice'],
+    world4Course: 'story45'
+  },
+  course_story_4_6_mine_burger: {
+    id: STORY46_COURSE_ID,
+    labelKo: STORY46_COURSE_TITLE_KO,
+    recipeIds: [...STORY46_RECIPE_IDS],
+    crateIngredients: ['burger_bun', 'beef', 'cheese', 'lettuce', 'tomato', 'beef'],
+    world4Course: 'story46'
   }
 };
 
@@ -1910,6 +2125,11 @@ export class Kitchen34PlayController {
   private horde11Soup: HangryHorde11SoupRuntime | null = null;
   /** Story 4-2 raft runtime (motion, riders, raft stations, rim belts); null on other courses. */
   private story42: Story42RaftRuntime | null = null;
+  /** Story 4-3..4-6 active course spec (null otherwise) and its runtimes. */
+  private world4: World4CourseSpec | null = null;
+  private world4SimSec = 0;
+  private story43Conveyor: Story43ConveyorRuntime | null = null;
+  private story44Banks: Story44SlidingCounters | null = null;
   /** Story 4-2 per-chef water fall/respawn, shared `ChefFallState` with `CHEF_FALL_CONFIG_DEV`. */
   private readonly story42FallStates = new Map<string, ChefFallState>();
   /**
@@ -2332,6 +2552,12 @@ export class Kitchen34PlayController {
       this.chefPoses.clear();
       this.sceneView.setStory42Poses(this.story42.getOffsets(), this.story42.elapsedSeconds);
     }
+    this.world4 = preset.world4Course ? WORLD4_COURSE_SPECS[preset.world4Course] : null;
+    this.world4SimSec = 0;
+    this.story43Conveyor = this.world4?.key === 'story43' ? new Story43ConveyorRuntime() : null;
+    this.story44Banks = this.world4?.key === 'story44' ? new Story44SlidingCounters() : null;
+    if (this.world4) this.chefPoses.clear();
+    this.syncWorld4SceneActive();
     this.horde11Soup = preset.hangryHorde11Course ? new HangryHorde11SoupRuntime(this.simulation, { recipes: HANGRY_HORDE11_RECIPE_CANDIDATES }) : null;
     this.sceneView.setHangryHorde11CourseActive(preset.hangryHorde11Course === true);
     if (this.horde11Soup) this.chefPoses.clear();
@@ -2504,6 +2730,12 @@ export class Kitchen34PlayController {
         STORY41_EXTINGUISHER_STAND_DEV.position[0],
         STORY41_EXTINGUISHER_STAND_DEV.position[2]
       );
+    } else if (this.world4?.key === 'story43') {
+      this.extinguisher.activate(
+        STORY43_EXTINGUISHER_STAND_ID,
+        STORY43_EXTINGUISHER_STAND_XZ_DEV[0],
+        STORY43_EXTINGUISHER_STAND_XZ_DEV[1]
+      );
     } else if (this.story26CourseActive) {
       this.extinguisher.activate(
         STORY26_EXTINGUISHER_STAND_ID,
@@ -2528,7 +2760,9 @@ export class Kitchen34PlayController {
       delete this.worldEntityPositions[key];
     }
 
-    const activeStations = preset.story42Course && this.story42
+    const activeStations = preset.world4Course && this.world4
+      ? this.world4Stations()
+      : preset.story42Course && this.story42
       ? this.story42.getRegistrationStations()
       : preset.hangryHorde11Course
       ? HANGRY_HORDE11_STATIONS
@@ -2610,7 +2844,8 @@ export class Kitchen34PlayController {
             preset.surf34Course ||
             preset.story41Course ||
             preset.hangryHorde11Course ||
-            preset.story42Course) &&
+            preset.story42Course ||
+            preset.world4Course !== undefined) &&
           st.defaultCrateIngredientId
             ? st.defaultCrateIngredientId
             : preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -2685,7 +2920,9 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.story42Course
+    this.lastActionMessage = this.world4
+      ? `코스 전환: ${preset.labelKo} (개발 배치 · ${this.world4.summaryKo})`
+      : preset.story42Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 두 뗏목 분리↔접안 · 접안 때만 건너감 · 가장자리 벨트→쓰레기통 · 물에 빠지면 복귀 · 주기/속도 _DEV)`
       : preset.hangryHorde11Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 버튼 손질대(C)로 채소 손질 → 냄비 3재료 수프 → 접시 배식 · 반납 접시 싱크 세척 · 치수/주기/점수 _DEV)`
@@ -2800,7 +3037,9 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.story42
+    const candidates = this.world4
+      ? this.world4Stations()
+      : this.story42
       ? this.story42.activeStations()
       : this.horde11Soup
       ? HANGRY_HORDE11_STATIONS
@@ -2866,7 +3105,9 @@ export class Kitchen34PlayController {
     const actorRegion = this.story34CourseActive ? this.getStory34ActorRegion(this.actorId) : null;
     for (const s of candidates) {
       if (actorRegion !== null && STORY34_STATION_REGION_BY_ID[s.stationId] !== actorRegion) continue;
-      const doubleSpan = this.story41CourseActive
+      const doubleSpan = this.world4
+        ? this.world4.doubleSpanHalfXZ[s.stationId]
+        : this.story41CourseActive
         ? STORY41_DOUBLE_SPAN_STATION_HALF_XZ_DEV[s.stationId]
         : this.story36CourseActive
           ? STORY36_DOUBLE_SPAN_STATION_HALF_XZ_DEV[s.stationId]
@@ -4173,6 +4414,7 @@ export class Kitchen34PlayController {
       this.advanceSurf34Course(dtSec);
       this.advanceStory41Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory42Course(dtSec);
+      this.advanceWorld4Course(dtSec, chefX, chefZ, yawRad);
       const effectivePose = this.chefPoses.get(this.actorId);
       const nextX = effectivePose ? effectivePose.x : chefX;
       const nextZ = effectivePose ? effectivePose.z : chefZ;
@@ -4196,7 +4438,8 @@ export class Kitchen34PlayController {
       this.story36CourseActive ||
       this.surf34 !== null ||
       this.story41CourseActive ||
-      this.story42 !== null
+      this.story42 !== null ||
+      this.world4 !== null
     ) {
       this.pendingRiderPoses = [];
     }
@@ -4244,6 +4487,7 @@ export class Kitchen34PlayController {
       this.advanceSurf34Course(dtSec);
       this.advanceStory41Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory42Course(dtSec);
+      this.advanceWorld4Course(dtSec, chefX, chefZ, yawRad);
       const activePose = this.chefPoses.get(this.actorId);
       if (
         (this.islandRotation ||
@@ -4262,7 +4506,8 @@ export class Kitchen34PlayController {
           this.story36CourseActive ||
           this.surf34 !== null ||
           this.story41CourseActive ||
-          this.story42 !== null) &&
+          this.story42 !== null ||
+          this.world4 !== null) &&
         activePose
       ) {
         effX = activePose.x;
@@ -4297,7 +4542,8 @@ export class Kitchen34PlayController {
       this.story36CourseActive ||
       this.surf34 !== null ||
       this.story41CourseActive ||
-      this.story42 !== null
+      this.story42 !== null ||
+      this.world4 !== null
     ) {
       this.pendingRiderPoses = [];
     }
@@ -6293,6 +6539,11 @@ export class Kitchen34PlayController {
   }
 
   private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.world4) {
+      return this.world4.isPointOnFloor(x, z)
+        ? { walkable: true, platform: null }
+        : { walkable: false, hazardKind: this.world4.offFloorHazard };
+    }
     if (this.story42) {
       return this.story42.sampleFloor(x, z);
     }
@@ -6461,7 +6712,9 @@ export class Kitchen34PlayController {
   private buildFlightBoxObstacles(): FlightBoxObstacle[] {
     const boxes: FlightBoxObstacle[] = [];
     for (const st of this.activeStationMap.values()) {
-      const doubleSpan = this.story41CourseActive
+      const doubleSpan = this.world4
+        ? this.world4.doubleSpanHalfXZ[st.stationId]
+        : this.story41CourseActive
         ? STORY41_DOUBLE_SPAN_STATION_HALF_XZ_DEV[st.stationId]
         : this.story36CourseActive
           ? STORY36_DOUBLE_SPAN_STATION_HALF_XZ_DEV[st.stationId]
@@ -6556,7 +6809,9 @@ export class Kitchen34PlayController {
     }
 
     const chefs = this.buildFlightChefTargets(runtime, activeX, activeZ);
-    const roomClampXZ = this.story42
+    const roomClampXZ = this.world4
+      ? this.world4.throwBounds
+      : this.story42
       ? STORY42_THROW_BOUNDS_DEV
       : this.horde11Soup
       ? HANGRY_HORDE11_THROW_BOUNDS_DEV
@@ -6912,6 +7167,9 @@ export class Kitchen34PlayController {
 
   /** Extra movement colliders for the active course (Story 1-1..2-3, island, shuttle, or campfire). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.world4) {
+      return this.world4Colliders();
+    }
     if (this.story42) {
       return this.story42.colliders();
     }
@@ -7013,6 +7271,132 @@ export class Kitchen34PlayController {
     return this.surf34 !== null;
   }
 
+  /** Story 4-3..4-6 course key when one is active (app spawn gate, HUD). */
+  public getWorld4CourseKey(): World4CourseKey | null {
+    return this.world4?.key ?? null;
+  }
+
+  public getWorld4Snapshot(): Kitchen34World4Snapshot | null {
+    const spec = this.world4;
+    if (!spec) return null;
+    return {
+      active: true,
+      key: spec.key,
+      courseId: spec.courseId,
+      titleKo: spec.titleKo,
+      beltTravel: this.story43Conveyor?.getTravelRecord() ?? {},
+      bankOffsetsZ: this.story44Banks?.getBankOffsetsZ() ?? null,
+      simSeconds: this.world4SimSec
+    };
+  }
+
+  /** Live interactive stations (Story 4-4 bank counters follow the sliding runtime). */
+  private world4Stations(): readonly Kitchen34StationPlacement[] {
+    if (this.story44Banks) return this.story44Banks.getStations();
+    return this.world4?.stations ?? [];
+  }
+
+  private world4Colliders(): readonly StaticBoxXZ[] {
+    if (this.story44Banks) return this.story44Banks.getCollisionBoxes();
+    return this.world4?.colliders ?? [];
+  }
+
+  /** Chef footprint centre on the course floor (bridges/crossings included); colliders block separately. */
+  private isWorld4PositionWalkable(x: number, z: number): boolean {
+    return this.world4 !== null && this.world4.isPointOnFloor(x, z);
+  }
+
+  private syncWorld4SceneActive(): void {
+    const port = this.sceneView as Kitchen34InteractiveScene & World4ScenePort;
+    const key = this.world4?.key ?? null;
+    port.setStory43CourseActive?.(key === 'story43');
+    port.setStory44CourseActive?.(key === 'story44');
+    port.setStory45CourseActive?.(key === 'story45');
+    port.setStory46CourseActive?.(key === 'story46');
+    if (this.story43Conveyor) port.setStory43BeltTravel?.(this.story43Conveyor.getTravelRecord());
+    if (this.story44Banks) port.setStory44BankOffsets?.(this.story44Banks.getBankOffsetsZ());
+    if (key === 'story46') port.setStory46AtmosphereTime?.(0);
+  }
+
+  /**
+   * Story 4-3..4-6 per tick. 4-3: the conveyor runtime carries chefs and loose WORLD ingredients on
+   * the belt ring (collision/bounds inside the runtime). 4-4: the sliding-counter runtime moves the
+   * two outer-wall banks; their stations/work points/colliders follow and chefs in the way are pushed
+   * clear. 4-5/4-6 are fixed kitchens (4-6 crossing spans stay fixed: no motion observed).
+   */
+  private advanceWorld4Course(dtSec: number, activeX: number, activeZ: number, activeYaw: number): void {
+    const spec = this.world4;
+    if (!spec || !Number.isFinite(dtSec) || dtSec <= 0) return;
+    this.world4SimSec += dtSec;
+    const port = this.sceneView as Kitchen34InteractiveScene & World4ScenePort;
+    const chefs: { actorId: string; x: number; z: number; yaw: number }[] = [];
+    for (const actorId of this.actorRoster) {
+      const pose = this.chefPoses.get(actorId);
+      if (pose && Number.isFinite(pose.x) && Number.isFinite(pose.z)) {
+        chefs.push({ actorId, x: pose.x, z: pose.z, yaw: pose.yaw });
+      } else if (actorId === this.actorId && Number.isFinite(activeX) && Number.isFinite(activeZ)) {
+        chefs.push({ actorId, x: activeX, z: activeZ, yaw: Number.isFinite(activeYaw) ? activeYaw : 0 });
+      }
+    }
+    const moved: IslandRiderPose[] = [];
+
+    if (this.story43Conveyor) {
+      const runtime = this.simulation.getRuntimeEntitiesSnapshot();
+      const worldIngredientIds = new Set(
+        runtime.ingredients.filter((ing) => ing.ownerType === 'WORLD').map((ing) => ing.entityId)
+      );
+      const floorItems = this.ingredientFlight
+        .getFloorItems()
+        .filter(
+          (item) =>
+            item.platformId === null &&
+            !this.ingredientFlight.hasFlight(item.entityId) &&
+            worldIngredientIds.has(item.entityId)
+        );
+      const step = this.story43Conveyor.step(
+        dtSec,
+        chefs,
+        floorItems.map((item) => ({ entityId: item.entityId, x: item.worldX, z: item.worldZ }))
+      );
+      for (const pose of step.movedChefs) {
+        this.chefPoses.set(pose.actorId, { x: pose.x, z: pose.z, yaw: pose.yaw });
+        moved.push(pose);
+      }
+      if (step.movedFloorItems.length > 0) {
+        const byId = new Map(floorItems.map((item) => [item.entityId, item]));
+        for (const next of step.movedFloorItems) {
+          const entry = byId.get(next.entityId);
+          if (!entry) continue;
+          entry.worldX = next.x;
+          entry.worldZ = next.z;
+          entry.localX = next.x;
+          entry.localZ = next.z;
+        }
+      }
+      port.setStory43BeltTravel?.(step.travel);
+    }
+
+    if (this.story44Banks) {
+      const snap = this.story44Banks.update(dtSec);
+      if (snap.bankStepDeltaZ.leftBank !== 0 || snap.bankStepDeltaZ.rightBank !== 0) {
+        for (const st of snap.movingStations) {
+          this.activeStationMap.set(st.stationId, st);
+          this.activeStationWorkCoords[st.stationId] = st.workPoint;
+        }
+        for (const chef of chefs) {
+          const push = this.story44Banks.resolveChefPush(chef.x, chef.z);
+          if (!push) continue;
+          this.chefPoses.set(chef.actorId, { x: push.x, z: push.z, yaw: chef.yaw });
+          moved.push({ actorId: chef.actorId, x: push.x, z: push.z, yaw: chef.yaw });
+        }
+      }
+      port.setStory44BankOffsets?.(snap.bankOffsetsZ);
+    }
+
+    if (spec.key === 'story46') port.setStory46AtmosphereTime?.(this.world4SimSec);
+    this.pendingRiderPoses = moved;
+  }
+
   public isStory42CourseActive(): boolean {
     return this.story42 !== null;
   }
@@ -7034,6 +7418,7 @@ export class Kitchen34PlayController {
   public isCustomLayoutCourseActive(): boolean {
     return (
       this.story42 !== null ||
+      this.world4 !== null ||
       this.horde11Soup !== null ||
       this.surf34 !== null ||
       this.story11CourseActive ||
@@ -7123,6 +7508,9 @@ export class Kitchen34PlayController {
   }
 
   public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.world4) {
+      return this.isWorld4PositionWalkable(x, z);
+    }
     if (this.story42) {
       return this.story42.isMovementAllowed(x, z);
     }
@@ -7199,6 +7587,9 @@ export class Kitchen34PlayController {
 
   /** Per-actor course walkability so Story 3-4 regions and Story 3-5/3-6 raft attachments stay consistent. */
   public isCoursePositionWalkableFor(actorId: string, x: number, z: number): boolean {
+    if (this.world4) {
+      return this.isWorld4PositionWalkable(x, z);
+    }
     if (this.story42) {
       return this.story42.isMovementAllowed(x, z);
     }
@@ -7297,6 +7688,9 @@ export class Kitchen34PlayController {
   }
 
   public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.world4) {
+      return this.world4.spawnPose(actorId);
+    }
     if (this.story42) {
       return this.story42.spawnPose(actorId);
     }
@@ -7386,6 +7780,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.world4) {
+      return { ...this.world4.movementBounds };
+    }
     if (this.story42) {
       return { ...STORY42_MOVEMENT_BOUNDS_DEV };
     }
@@ -7448,6 +7845,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.world4) {
+      return { ...this.world4.viewBounds };
+    }
     if (this.story42) {
       return { ...STORY42_VIEW_BOUNDS_DEV };
     }
@@ -8636,6 +9036,10 @@ export class Kitchen34PlayController {
     this.horde11Soup = null;
     this.story42 = null;
     this.story42FallStates.clear();
+    this.world4 = null;
+    this.world4SimSec = 0;
+    this.story43Conveyor = null;
+    this.story44Banks = null;
     this.courseGrillStationIds = [];
     this.story36CourseActive = false;
     this.story36Motion?.reset();
