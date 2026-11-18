@@ -180,6 +180,35 @@ import {
 } from '../levels/Story42KitchenCourse';
 import { Story42SwampRaftVisual } from '../levels/Story42SwampRaftVisual';
 import {
+  STORY43_DOUBLE_SPAN_MODELS_DEV,
+  STORY43_EXTINGUISHER_STAND_XZ_DEV,
+  STORY43_STATIONS,
+  STORY43_STATION_MODEL_TARGET_XZ_DEV
+} from '../levels/Story43KitchenCourse';
+import {
+  STORY44_DOUBLE_SPAN_MODELS_DEV,
+  STORY44_FIXED_STATIONS_DEV,
+  STORY44_MOVING_STATIONS_HOME_DEV,
+  STORY44_SLIDING_BANKS_DEV,
+  STORY44_SLIDING_BANK_INITIAL_OFFSETS_DEV,
+  STORY44_STATIONS_DEV,
+  STORY44_STATION_MODEL_TARGET_XZ_DEV,
+  type Story44SlidingBankId
+} from '../levels/Story44KitchenCourse';
+import {
+  STORY45_GRID_STEP_DEV,
+  STORY45_STATIONS_DEV
+} from '../levels/Story45KitchenCourse';
+import {
+  Story45KitchenVisual,
+  type Story45EnvLoadStatus
+} from '../levels/Story45KitchenVisual';
+import {
+  STORY46_GRID_STEP_DEV,
+  STORY46_STATIONS_DEV
+} from '../levels/Story46KitchenCourse';
+import { Story46MineKitchenVisual } from '../levels/Story46MineKitchenVisual';
+import {
   HANGRY_HORDE11_STATIONS,
   HANGRY_HORDE11_STATION_IDS
 } from '../levels/HangryHorde11KitchenCourse';
@@ -912,6 +941,23 @@ export class Kitchen34InteractiveScene {
   private story42Visual: Story42SwampRaftVisual | null = null;
   private story42LastOffsets: Readonly<Record<Story42RaftId, Story42RaftOffset>> | null = null;
   private story42AtmosphereSeconds = 0;
+  private readonly story43CourseGroup = new THREE.Group();
+  private story43CourseActive = false;
+  private story43BeltTravel: Readonly<Record<string, number>> = {};
+  private readonly story44CourseGroup = new THREE.Group();
+  private readonly story44LeftBankGroup = new THREE.Group();
+  private readonly story44RightBankGroup = new THREE.Group();
+  private story44CourseActive = false;
+  private story44BankOffsetsZ: Readonly<Record<Story44SlidingBankId, number>> =
+    STORY44_SLIDING_BANK_INITIAL_OFFSETS_DEV;
+  private readonly story45CourseGroup = new THREE.Group();
+  private story45CourseActive = false;
+  private story45Visual: Story45KitchenVisual | null = null;
+  private story45ElapsedSeconds = 0;
+  private readonly story46CourseGroup = new THREE.Group();
+  private story46CourseActive = false;
+  private story46Visual: Story46MineKitchenVisual | null = null;
+  private story46ElapsedSeconds = 0;
   private readonly story26CourseGroup = new THREE.Group();
   private story26CourseActive = false;
   private story26Visual: Story26MineVisual | null = null;
@@ -978,6 +1024,10 @@ export class Kitchen34InteractiveScene {
     this.story41CourseGroup.name = 'Kitchen34Story41TrafficSushiCourse';
     this.story41BeltItemsGroup.name = 'Kitchen34Story41BeltIngredients';
     this.story42CourseGroup.name = 'Kitchen34Story42SwampRaftCourse';
+    this.story43CourseGroup.name = 'Kitchen34Story43ConveyorBurgerCourse';
+    this.story44CourseGroup.name = 'Kitchen34Story44SlidingSwampFryCourse';
+    this.story45CourseGroup.name = 'Kitchen34Story45SushiCourse';
+    this.story46CourseGroup.name = 'Kitchen34Story46MineBurgerCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -1020,6 +1070,10 @@ export class Kitchen34InteractiveScene {
       this.horde11CourseGroup,
       this.story41CourseGroup,
       this.story42CourseGroup,
+      this.story43CourseGroup,
+      this.story44CourseGroup,
+      this.story45CourseGroup,
+      this.story46CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1530,6 +1584,10 @@ export class Kitchen34InteractiveScene {
     if (this.horde11CourseActive) this.buildHangryHorde11Layout();
     if (this.story41CourseActive) this.buildStory41Layout();
     if (this.story42CourseActive) this.buildStory42Layout();
+    if (this.story43CourseActive) this.buildStory43Layout();
+    if (this.story44CourseActive) this.buildStory44Layout();
+    if (this.story45CourseActive) this.buildStory45Layout();
+    if (this.story46CourseActive) this.buildStory46Layout();
   }
 
   public syncApplianceLoops(
@@ -1614,7 +1672,11 @@ export class Kitchen34InteractiveScene {
       this.surf34CourseActive ||
       this.horde11CourseActive ||
       this.story41CourseActive ||
-      this.story42CourseActive;
+      this.story42CourseActive ||
+      this.story43CourseActive ||
+      this.story44CourseActive ||
+      this.story45CourseActive ||
+      this.story46CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1639,7 +1701,9 @@ export class Kitchen34InteractiveScene {
       !this.surf34CourseActive &&
       !this.horde11CourseActive &&
       !this.story41CourseActive &&
-      !this.story42CourseActive;
+      !this.story42CourseActive &&
+      !this.story45CourseActive &&
+      !this.story46CourseActive;
   }
 
   /**
@@ -2043,7 +2107,8 @@ export class Kitchen34InteractiveScene {
       this.story34CourseActive ||
       this.story35CourseActive ||
       this.story36CourseActive ||
-      this.story41CourseActive
+      this.story41CourseActive ||
+      this.story43CourseActive
     );
   }
 
@@ -3263,6 +3328,265 @@ export class Kitchen34InteractiveScene {
       this.disposeObject(child);
       this.story42CourseGroup.remove(child);
     }
+  }
+
+  public setStory43CourseActive(active: boolean): void {
+    if (active === this.story43CourseActive && (!active || this.story43CourseGroup.children.length > 0)) {
+      this.story43CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story43CourseActive = active;
+    this.story43CourseGroup.visible = active;
+    if (active) {
+      this.buildStory43Layout();
+    } else {
+      this.story43BeltTravel = {};
+      this.story43CourseGroup.userData.beltTravel = this.story43BeltTravel;
+      this.teardownStory43Layout();
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  public setStory43BeltTravel(travel: Readonly<Record<string, number>>): void {
+    this.story43BeltTravel = { ...travel };
+    this.story43CourseGroup.userData.beltTravel = this.story43BeltTravel;
+  }
+
+  public getStory43BeltTravel(): Readonly<Record<string, number>> {
+    return this.story43BeltTravel;
+  }
+
+  private buildStory43Layout(): void {
+    this.teardownStory43Layout();
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    for (const spec of STORY43_STATIONS) {
+      const doubleModel = (
+        STORY43_DOUBLE_SPAN_MODELS_DEV as Readonly<
+          Record<string, { readonly spanX: number; readonly spanZ: number }>
+        >
+      )[spec.stationId];
+      const fitTargetSpanX = doubleModel ? Math.max(doubleModel.spanX, doubleModel.spanZ) : undefined;
+      this.mountCourseStationHolder(
+        this.story43CourseGroup,
+        spec.stationId,
+        spec.simKind,
+        spec.equipmentKey,
+        spec.position,
+        spec.workPoint[1] - spec.position[1],
+        spec.rotationY ?? 0,
+        STORY43_STATION_MODEL_TARGET_XZ_DEV,
+        boundsBox,
+        boundsSize,
+        fitTargetSpanX
+      );
+    }
+    this.mountCourseExtinguisher(this.story43CourseGroup, STORY43_EXTINGUISHER_STAND_XZ_DEV);
+    this.story43CourseGroup.userData.beltTravel = this.story43BeltTravel;
+    this.story43CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownStory43Layout(): void {
+    if (!this.isExtinguisherCourseActive()) {
+      this.releaseExtinguisherVisual();
+    }
+    this.unmountStaticCourseStations(this.story43CourseGroup, STORY43_STATIONS);
+  }
+
+  public setStory44CourseActive(active: boolean): void {
+    if (active === this.story44CourseActive && (!active || this.story44CourseGroup.children.length > 0)) {
+      this.story44CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story44CourseActive = active;
+    this.story44CourseGroup.visible = active;
+    if (active) {
+      this.buildStory44Layout();
+    } else {
+      this.story44BankOffsetsZ = STORY44_SLIDING_BANK_INITIAL_OFFSETS_DEV;
+      this.teardownStory44Layout();
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  public setStory44BankOffsets(offsetsZ: Readonly<Record<Story44SlidingBankId, number>>): void {
+    if (!offsetsZ || !Number.isFinite(offsetsZ.leftBank) || !Number.isFinite(offsetsZ.rightBank)) return;
+    this.story44BankOffsetsZ = {
+      leftBank: offsetsZ.leftBank,
+      rightBank: offsetsZ.rightBank
+    };
+    this.story44LeftBankGroup.position.set(0, 0, offsetsZ.leftBank);
+    this.story44RightBankGroup.position.set(0, 0, offsetsZ.rightBank);
+    this.story44CourseGroup.updateMatrixWorld(true);
+  }
+
+  private buildStory44Layout(): void {
+    this.teardownStory44Layout();
+    this.story44LeftBankGroup.name = 'Kitchen34Story44LeftSlidingBank';
+    this.story44RightBankGroup.name = 'Kitchen34Story44RightSlidingBank';
+    this.story44LeftBankGroup.position.set(0, 0, this.story44BankOffsetsZ.leftBank);
+    this.story44RightBankGroup.position.set(0, 0, this.story44BankOffsetsZ.rightBank);
+    this.story44CourseGroup.add(this.story44LeftBankGroup, this.story44RightBankGroup);
+
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    for (const spec of STORY44_FIXED_STATIONS_DEV) {
+      const doubleModel = (
+        STORY44_DOUBLE_SPAN_MODELS_DEV as Readonly<
+          Record<string, { readonly spanX: number; readonly spanZ: number }>
+        >
+      )[spec.stationId];
+      const fitTargetSpanX = doubleModel ? Math.max(doubleModel.spanX, doubleModel.spanZ) : undefined;
+      this.mountCourseStationHolder(
+        this.story44CourseGroup,
+        spec.stationId,
+        spec.simKind,
+        spec.equipmentKey,
+        spec.position,
+        spec.workPoint[1] - spec.position[1],
+        spec.rotationY ?? 0,
+        STORY44_STATION_MODEL_TARGET_XZ_DEV,
+        boundsBox,
+        boundsSize,
+        fitTargetSpanX
+      );
+    }
+
+    const leftBankIds = new Set<string>(STORY44_SLIDING_BANKS_DEV.leftBank.stationIds);
+    for (const spec of STORY44_MOVING_STATIONS_HOME_DEV) {
+      const parentGroup = leftBankIds.has(spec.stationId)
+        ? this.story44LeftBankGroup
+        : this.story44RightBankGroup;
+      this.mountCourseStationHolder(
+        parentGroup,
+        spec.stationId,
+        spec.simKind,
+        spec.equipmentKey,
+        spec.position,
+        spec.workPoint[1] - spec.position[1],
+        spec.rotationY ?? 0,
+        STORY44_STATION_MODEL_TARGET_XZ_DEV,
+        boundsBox,
+        boundsSize
+      );
+    }
+    this.story44CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownStory44Layout(): void {
+    for (const group of [this.story44LeftBankGroup, this.story44RightBankGroup]) {
+      while (group.children.length > 0) {
+        const child = group.children[0];
+        this.disposeObject(child);
+        group.remove(child);
+      }
+      group.removeFromParent();
+      group.position.set(0, 0, 0);
+    }
+    this.unmountStaticCourseStations(this.story44CourseGroup, STORY44_STATIONS_DEV);
+  }
+
+  public setStory45CourseActive(active: boolean): void {
+    if (active === this.story45CourseActive && (!active || this.story45Visual)) {
+      this.story45CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story45CourseActive = active;
+    this.story45CourseGroup.visible = active;
+    if (active) {
+      this.buildStory45Layout();
+    } else {
+      this.story45ElapsedSeconds = 0;
+      this.teardownStory45Layout();
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  public setStory45AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.story45ElapsedSeconds = simulationSeconds;
+    this.story45Visual?.update(simulationSeconds, { courseActive: this.story45CourseActive });
+  }
+
+  public getStory45EnvironmentLoadStatus(): Story45EnvLoadStatus | null {
+    return this.story45Visual?.getEnvironmentLoadStatus() ?? null;
+  }
+
+  private buildStory45Layout(): void {
+    this.teardownStory45Layout();
+    const visual = new Story45KitchenVisual({
+      showFallbackStations: false,
+      stationLibrary: null
+    });
+    visual.activate(true);
+    this.story45CourseGroup.add(visual.root);
+    this.story45Visual = visual;
+    this.mountStaticCourseStations(
+      this.story45CourseGroup,
+      STORY45_STATIONS_DEV,
+      STORY45_GRID_STEP_DEV
+    );
+    visual.update(this.story45ElapsedSeconds, { courseActive: true });
+    this.story45CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownStory45Layout(): void {
+    if (this.story45Visual) {
+      this.story45Visual.dispose();
+      this.story45Visual.root.removeFromParent();
+      this.story45Visual = null;
+    }
+    this.unmountStaticCourseStations(this.story45CourseGroup, STORY45_STATIONS_DEV);
+  }
+
+  public setStory46CourseActive(active: boolean): void {
+    if (active === this.story46CourseActive && (!active || this.story46Visual)) {
+      this.story46CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story46CourseActive = active;
+    this.story46CourseGroup.visible = active;
+    if (active) {
+      this.buildStory46Layout();
+    } else {
+      this.story46ElapsedSeconds = 0;
+      this.teardownStory46Layout();
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  public setStory46AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.story46ElapsedSeconds = simulationSeconds;
+    this.story46Visual?.update(simulationSeconds);
+  }
+
+  private buildStory46Layout(): void {
+    this.teardownStory46Layout();
+    const visual = new Story46MineKitchenVisual();
+    visual.activate(true);
+    this.story46CourseGroup.add(visual.root);
+    this.story46Visual = visual;
+    this.mountStaticCourseStations(
+      this.story46CourseGroup,
+      STORY46_STATIONS_DEV,
+      STORY46_GRID_STEP_DEV
+    );
+    visual.update(this.story46ElapsedSeconds);
+    this.story46CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownStory46Layout(): void {
+    if (this.story46Visual) {
+      this.story46Visual.dispose();
+      this.story46Visual.root.removeFromParent();
+      this.story46Visual = null;
+    }
+    this.unmountStaticCourseStations(this.story46CourseGroup, STORY46_STATIONS_DEV);
   }
 
   /** Story 2-6: fixed outer kitchen + rotating turntable bar (stations follow the visual groups). */
@@ -4646,6 +4970,22 @@ export class Kitchen34InteractiveScene {
     this.story42CourseGroup.visible = false;
     this.story42LastOffsets = null;
     this.story42AtmosphereSeconds = 0;
+    this.teardownStory43Layout();
+    this.story43CourseActive = false;
+    this.story43CourseGroup.visible = false;
+    this.story43BeltTravel = {};
+    this.teardownStory44Layout();
+    this.story44CourseActive = false;
+    this.story44CourseGroup.visible = false;
+    this.story44BankOffsetsZ = STORY44_SLIDING_BANK_INITIAL_OFFSETS_DEV;
+    this.teardownStory45Layout();
+    this.story45CourseActive = false;
+    this.story45CourseGroup.visible = false;
+    this.story45ElapsedSeconds = 0;
+    this.teardownStory46Layout();
+    this.story46CourseActive = false;
+    this.story46CourseGroup.visible = false;
+    this.story46ElapsedSeconds = 0;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();
