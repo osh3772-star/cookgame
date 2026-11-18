@@ -72,6 +72,8 @@ export const STORY35_DURATION_SECONDS_DEV = 240;
 export const STORY36_DURATION_SECONDS_DEV = 250;
 // Surf 'n' Turf 3-4: four wave layouts (~58 s each, DEV) then the maze; round length unmeasured (DEV).
 export const SURF34_DURATION_SECONDS_DEV = 240;
+// Source fresh run after restart shows 03:00 (180s) normal countdown from round start (DEV duration).
+export const STORY41_DURATION_SECONDS_DEV = 180;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -210,6 +212,14 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-3-6',
       title: '스토리 3-6 · 광산 수상 주방',
       durationSeconds: STORY36_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_4_1_traffic_sushi') {
+    return new KitchenCampaignRound({
+      levelId: 'story-4-1',
+      title: '스토리 4-1 · 교통 체증 스시',
+      durationSeconds: STORY41_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }
