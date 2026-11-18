@@ -67,6 +67,28 @@ import {
 import type { SmoreVariant } from '../fx/KitchenSmoreVisual';
 import { ConveyorLaneState } from '../levels/ConveyorLaneState';
 import { SurfStory34Runtime } from '../levels/SurfStory34Runtime';
+import { HangryHorde11SoupRuntime } from '../levels/HangryHorde11SoupKitchen';
+import {
+  HANGRY_HORDE11_COLLIDERS_DEV,
+  HANGRY_HORDE11_COURSE_ID,
+  HANGRY_HORDE11_COURSE_TITLE_KO,
+  HANGRY_HORDE11_MOVEMENT_BOUNDS_DEV,
+  HANGRY_HORDE11_RECIPE_CANDIDATES,
+  HANGRY_HORDE11_RECIPE_IDS,
+  HANGRY_HORDE11_SOUP_POLICY_PATCH_DEV,
+  HANGRY_HORDE11_STATIONS,
+  HANGRY_HORDE11_STATION_IDS,
+  HANGRY_HORDE11_THROW_BOUNDS_DEV,
+  HANGRY_HORDE11_VIEW_BOUNDS_DEV,
+  getHangryHorde11SpawnPose,
+  isHangryHorde11PositionWalkable
+} from '../levels/HangryHorde11KitchenCourse';
+
+/** Hangry Horde 1-1 soup pots (hob stations holding `pot_1` / `pot_2`). */
+const HORDE11_POT_STATION_ID_SET: ReadonlySet<string> = new Set([
+  HANGRY_HORDE11_STATION_IDS.soupHob1,
+  HANGRY_HORDE11_STATION_IDS.soupHob2
+]);
 import {
   SURF34_COURSE_ID,
   SURF34_RECIPE_IDS,
@@ -638,6 +660,7 @@ export type Kitchen34CoursePresetId =
   | 'course_dlc_rotating_pancakes'
   | 'course_dlc_kevin_shuttle'
   | 'course_surf_3_4_wave_beach'
+  | 'course_dlc_hangry_horde_1_1_soup'
   | 'course_story_1_5_pasta'
   | 'course_story_1_1_sashimi'
   | 'course_story_1_2_sushi'
@@ -708,6 +731,8 @@ export interface Kitchen34CoursePreset {
   readonly story36Course?: boolean;
   /** Surf 'n' Turf 3-4: four wave layouts, phase-2 belts into the trash, wind boards, maze (DEV). */
   readonly surf34Course?: boolean;
+  /** Night of the Hangry Horde 1-1: soup kitchen with the button prep device (DEV layout/timing). */
+  readonly hangryHorde11Course?: boolean;
   /** Story 4-1 development recreation candidate: fixed street-edge sushi kitchens, two-lane traffic, raised supply belts. */
   readonly story41Course?: boolean;
 }
@@ -1006,6 +1031,14 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     // Crates carry their own default ingredient; this list is only the generic fallback.
     crateIngredients: ['chicken', 'tomato', 'pineapple', 'banana', 'strawberry', 'chicken'],
     surf34Course: true
+  },
+  course_dlc_hangry_horde_1_1_soup: {
+    id: HANGRY_HORDE11_COURSE_ID,
+    labelKo: HANGRY_HORDE11_COURSE_TITLE_KO,
+    recipeIds: [...HANGRY_HORDE11_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: ['potato', 'onion', 'carrot', 'leek', 'potato', 'onion'],
+    hangryHorde11Course: true
   },
   course_story_4_1_traffic_sushi: {
     id: STORY41_COURSE_ID,
@@ -1865,6 +1898,8 @@ export class Kitchen34PlayController {
   private story36CourseActive = false;
   /** Surf 3-4 wave runtime (stations per layout, belts, wash-up, displacement); null on other courses. */
   private surf34: SurfStory34Runtime | null = null;
+  /** Hangry Horde 1-1 soup runtime (prepared-only pot input, plating, pot state); null elsewhere. */
+  private horde11Soup: HangryHorde11SoupRuntime | null = null;
   /**
    * Grill stations registered by the active course (base kitchen: the DLC grill; Surf 3-4: its
    * moving barbecue). Ids are stable while layouts/wind move the station; heat rates follow them.
@@ -2053,7 +2088,7 @@ export class Kitchen34PlayController {
       allowDlcCandidateIds: preset.recipeIds.filter((id) => DLC_CANDIDATE_ID_SET.has(id)),
       prepDurationTicks: 3,
       processDurationsTicks: {
-        boil: 4,
+        boil: preset.hangryHorde11Course ? HANGRY_HORDE11_SOUP_POLICY_PATCH_DEV.processDurationsTicks.boil : 4,
         pan: 4,
         deep_fry: 4,
         mix: 3,
@@ -2066,6 +2101,12 @@ export class Kitchen34PlayController {
       returnDelayTicks: 4,
       orderLifetimeTicks: 80,
       hazardRecoveryDelayTicks: KITCHEN_HAZARD_RECOVERY_DELAY_TICKS_DEV,
+      ...(preset.hangryHorde11Course
+        ? {
+            extraRecipes: HANGRY_HORDE11_RECIPE_CANDIDATES,
+            containerCapacity: HANGRY_HORDE11_SOUP_POLICY_PATCH_DEV.containerCapacity
+          }
+        : {}),
       requiresWashOnReturn:
         preset.story11Course ||
         preset.story12Course ||
@@ -2272,6 +2313,9 @@ export class Kitchen34PlayController {
       this.sceneView.setStory35Poses(initSnap);
       this.sceneView.setStory35AtmosphereTime(this.story35SimSec);
     }
+    this.horde11Soup = preset.hangryHorde11Course ? new HangryHorde11SoupRuntime(this.simulation, { recipes: HANGRY_HORDE11_RECIPE_CANDIDATES }) : null;
+    this.sceneView.setHangryHorde11CourseActive(preset.hangryHorde11Course === true);
+    if (this.horde11Soup) this.chefPoses.clear();
     this.surf34 = preset.surf34Course ? new SurfStory34Runtime(this.simulation) : null;
     this.sceneView.setSurf34CourseActive(preset.surf34Course === true);
     if (this.surf34) {
@@ -2464,7 +2508,9 @@ export class Kitchen34PlayController {
       delete this.worldEntityPositions[key];
     }
 
-    const activeStations = preset.surf34Course && this.surf34
+    const activeStations = preset.hangryHorde11Course
+      ? HANGRY_HORDE11_STATIONS
+      : preset.surf34Course && this.surf34
       ? this.surf34.getRegistrationStations()
       : preset.story41Course
       ? STORY41_STATIONS_DEV
@@ -2540,7 +2586,8 @@ export class Kitchen34PlayController {
             preset.story35Course ||
             preset.story36Course ||
             preset.surf34Course ||
-            preset.story41Course) &&
+            preset.story41Course ||
+            preset.hangryHorde11Course) &&
           st.defaultCrateIngredientId
             ? st.defaultCrateIngredientId
             : preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -2610,7 +2657,9 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.surf34Course
+    this.lastActionMessage = preset.hangryHorde11Course
+      ? `코스 전환: ${preset.labelKo} (개발 배치 · 버튼 손질대(C)로 채소 손질 → 냄비 3재료 수프 → 접시 배식 · 반납 접시 싱크 세척 · 치수/주기/점수 _DEV)`
+      : preset.surf34Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 파도마다 4단계 배치 전환: 분단 → 벨트(폐기구행) → 바람 도마 → 미로 · 배치/주기/벨트 _DEV)`
       : preset.story41Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 좌/우 고정 주방 + 2차선 도로 차량 · 좌 쌀·김 / 우 생선·새우 이동 벨트 · 우측 반납→좌측 싱크 세척 + 소화기 · 치수·주기·충돌결과 _DEV)`
@@ -2721,7 +2770,9 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.surf34
+    const candidates = this.horde11Soup
+      ? HANGRY_HORDE11_STATIONS
+      : this.surf34
       ? this.surf34.activeStations()
       : this.story41CourseActive
       ? STORY41_STATIONS_DEV
@@ -3535,6 +3586,23 @@ export class Kitchen34PlayController {
       : null;
 
     try {
+      // 0H. Hangry Horde 1-1 soup: prepared vegetables into pots, cooked soup onto empty plates.
+      if (this.horde11Soup) {
+        const soup = this.horde11Soup;
+        let soupResult: { readonly ok: boolean; readonly action: string; readonly message: string } | null = null;
+        if (HORDE11_POT_STATION_ID_SET.has(target.stationId) && heldIng) {
+          soupResult = soup.addHeldToPot(this.actorId, target.stationId);
+        } else if (HORDE11_POT_STATION_ID_SET.has(target.stationId) && heldCont?.servingVessel) {
+          soupResult = soup.ladleIntoHeldPlate(this.actorId, target.stationId);
+        } else if (heldCont?.kind === 'pot' && stationCont?.servingVessel) {
+          soupResult = soup.pourHeldPotOntoPlate(this.actorId, target.stationId);
+        }
+        if (soupResult) {
+          this.lastActionMessage = soupResult.message;
+          return { ok: soupResult.ok, action: soupResult.action, message: soupResult.message };
+        }
+      }
+
       // 0A. Surf 3-4 phase-2 belt intakes: the item rides the belt into the trash.
       const surfBelt = this.surf34?.interactBeltIntake(this.actorId, target.stationId) ?? null;
       if (surfBelt) {
@@ -6174,6 +6242,9 @@ export class Kitchen34PlayController {
   }
 
   private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.horde11Soup) {
+      return { walkable: true, platform: null };
+    }
     if (this.surf34) {
       // Sand inside the fence; beyond it is the sea.
       return this.surf34.isWalkable(x, z) ? { walkable: true, platform: null } : { walkable: false, hazardKind: 'water' };
@@ -6431,7 +6502,9 @@ export class Kitchen34PlayController {
     }
 
     const chefs = this.buildFlightChefTargets(runtime, activeX, activeZ);
-    const roomClampXZ = this.surf34
+    const roomClampXZ = this.horde11Soup
+      ? HANGRY_HORDE11_THROW_BOUNDS_DEV
+      : this.surf34
       ? this.surf34.movementBounds()
       : this.story15Motion ||
       this.shuttleState ||
@@ -6772,6 +6845,9 @@ export class Kitchen34PlayController {
 
   /** Extra movement colliders for the active course (Story 1-1..2-3, island, shuttle, or campfire). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.horde11Soup) {
+      return HANGRY_HORDE11_COLLIDERS_DEV;
+    }
     if (this.surf34) {
       return this.surf34.colliders();
     }
@@ -6867,8 +6943,18 @@ export class Kitchen34PlayController {
     return this.surf34 !== null;
   }
 
+  public isHangryHorde11CourseActive(): boolean {
+    return this.horde11Soup !== null;
+  }
+
+  /** Soup pot state for HUD/progress (stable hob ids `horde11_soup_hob_1|2`); null elsewhere. */
+  public getHangryHorde11PotState(stationId: string): ReturnType<HangryHorde11SoupRuntime['getPotState']> {
+    return this.horde11Soup?.getPotState(stationId) ?? null;
+  }
+
   public isCustomLayoutCourseActive(): boolean {
     return (
+      this.horde11Soup !== null ||
       this.surf34 !== null ||
       this.story11CourseActive ||
       this.story12CourseActive ||
@@ -6957,6 +7043,9 @@ export class Kitchen34PlayController {
   }
 
   public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.horde11Soup) {
+      return isHangryHorde11PositionWalkable(x, z);
+    }
     if (this.surf34) {
       return this.surf34.isWalkable(x, z);
     }
@@ -7027,6 +7116,9 @@ export class Kitchen34PlayController {
 
   /** Per-actor course walkability so Story 3-4 regions and Story 3-5/3-6 raft attachments stay consistent. */
   public isCoursePositionWalkableFor(actorId: string, x: number, z: number): boolean {
+    if (this.horde11Soup) {
+      return isHangryHorde11PositionWalkable(x, z);
+    }
     if (this.surf34) {
       return this.surf34.isWalkable(x, z);
     }
@@ -7119,6 +7211,10 @@ export class Kitchen34PlayController {
   }
 
   public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.horde11Soup) {
+      const pose = getHangryHorde11SpawnPose(actorId);
+      return { x: pose.x, z: pose.z, yaw: pose.yaw };
+    }
     if (this.surf34) {
       return getSurf34SpawnPose(actorId);
     }
@@ -7201,6 +7297,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.horde11Soup) {
+      return { ...HANGRY_HORDE11_MOVEMENT_BOUNDS_DEV };
+    }
     if (this.surf34) {
       return this.surf34.movementBounds();
     }
@@ -7257,6 +7356,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.horde11Soup) {
+      return { ...HANGRY_HORDE11_VIEW_BOUNDS_DEV };
+    }
     if (this.surf34) {
       return { ...SURF34_VIEW_BOUNDS_DEV };
     }
@@ -8429,6 +8531,7 @@ export class Kitchen34PlayController {
     this.story35PrevActorPoses.clear();
     this.story35ExtinguisherFloorPose = null;
     this.surf34 = null;
+    this.horde11Soup = null;
     this.courseGrillStationIds = [];
     this.story36CourseActive = false;
     this.story36Motion?.reset();

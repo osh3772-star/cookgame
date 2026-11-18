@@ -1,7 +1,7 @@
 export interface CampaignLevelEntry {
   readonly id: string;
-  readonly campaign: 'base' | 'surf_n_turf';
-  readonly kind: 'tutorial' | 'story' | 'kevin' | 'surf_story';
+  readonly campaign: 'base' | 'surf_n_turf' | 'hangry_horde';
+  readonly kind: 'tutorial' | 'story' | 'kevin' | 'surf_story' | 'horde_story';
   readonly world: number | null;
   readonly number: number;
   readonly title: string;
@@ -185,6 +185,24 @@ const SURF_CAMPAIGN_LEVELS: readonly CampaignLevelEntry[] = [
   },
 ];
 
+/** Night of the Hangry Horde DLC levels with a playable candidate (own select-screen group). */
+const HORDE_CAMPAIGN_LEVELS: readonly CampaignLevelEntry[] = [
+  {
+    id: 'horde-1-1',
+    campaign: 'hangry_horde',
+    kind: 'horde_story',
+    world: 1,
+    number: 1,
+    title: '배고픈 무리의 밤 1-1 · 수프 주방',
+    implementation: 'candidate',
+    launchPath: '/fixtures/web/story-1-6/?mode=kitchen34&course=course_dlc_hangry_horde_1_1_soup&quality=low',
+  },
+];
+
+export function getHordeCampaignLevels(): readonly CampaignLevelEntry[] {
+  return HORDE_CAMPAIGN_LEVELS.map((entry) => ({ ...entry }));
+}
+
 export function getBaseCampaignLevels(): readonly CampaignLevelEntry[] {
   return BASE_CAMPAIGN_LEVELS.map((entry) => ({ ...entry }));
 }
@@ -195,11 +213,14 @@ export function getSurfCampaignLevels(): readonly CampaignLevelEntry[] {
 
 /** Base campaign followed by the DLC levels (select screen default). */
 export function getAllCampaignLevels(): readonly CampaignLevelEntry[] {
-  return [...getBaseCampaignLevels(), ...getSurfCampaignLevels()];
+  return [...getBaseCampaignLevels(), ...getSurfCampaignLevels(), ...getHordeCampaignLevels()];
 }
 
 export function getCampaignLevel(id: string): CampaignLevelEntry | null {
   if (!id) return null;
-  const entry = BASE_CAMPAIGN_LEVELS.find((e) => e.id === id) ?? SURF_CAMPAIGN_LEVELS.find((e) => e.id === id);
+  const entry =
+    BASE_CAMPAIGN_LEVELS.find((e) => e.id === id) ??
+    SURF_CAMPAIGN_LEVELS.find((e) => e.id === id) ??
+    HORDE_CAMPAIGN_LEVELS.find((e) => e.id === id);
   return entry ? { ...entry } : null;
 }

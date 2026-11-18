@@ -160,6 +160,18 @@ function groupCampaignLevels(entries: readonly CampaignLevelEntry[]): readonly C
     });
   }
 
+  const hordeEntries = entries
+    .filter((entry) => entry.kind === 'horde_story')
+    .sort((a, b) => (a.world ?? 0) - (b.world ?? 0) || a.number - b.number);
+  if (hordeEntries.length > 0) {
+    groups.push({
+      key: 'hangry_horde',
+      heading: `배고픈 무리의 밤 (${hordeEntries.length}개)`,
+      entries: hordeEntries,
+      openByDefault: false,
+    });
+  }
+
   return groups;
 }
 

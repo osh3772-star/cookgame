@@ -1,3 +1,4 @@
+import { HANGRY_HORDE11_ROUND_DURATION_SECONDS_DEV } from '../levels/HangryHorde11KitchenLayout';
 /** Round flow for campaign maps hosted by the common kitchen engine. No browser clock. */
 export type KitchenCampaignRoundPhase = 'READY' | 'PLAYING' | 'ENDED';
 
@@ -72,6 +73,8 @@ export const STORY35_DURATION_SECONDS_DEV = 240;
 export const STORY36_DURATION_SECONDS_DEV = 250;
 // Surf 'n' Turf 3-4: four wave layouts (~58 s each, DEV) then the maze; round length unmeasured (DEV).
 export const SURF34_DURATION_SECONDS_DEV = 240;
+// Hangry Horde 1-1: normal countdown from round start; length unmeasured (course data DEV value).
+export const HORDE11_DURATION_SECONDS_DEV = HANGRY_HORDE11_ROUND_DURATION_SECONDS_DEV;
 // Source fresh run after restart shows 03:00 (180s) normal countdown from round start (DEV duration).
 export const STORY41_DURATION_SECONDS_DEV = 180;
 
@@ -196,6 +199,14 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-3-5',
       title: '스토리 3-5 · 강 위의 튀김 주방',
       durationSeconds: STORY35_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_dlc_hangry_horde_1_1_soup') {
+    return new KitchenCampaignRound({
+      levelId: 'horde-1-1',
+      title: '배고픈 무리의 밤 1-1 · 수프 주방',
+      durationSeconds: HORDE11_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }
