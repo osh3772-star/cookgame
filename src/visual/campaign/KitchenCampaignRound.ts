@@ -1,3 +1,4 @@
+import { STORY42_ROUND_DURATION_SECONDS_DEV } from '../levels/Story42KitchenLayout';
 import { HANGRY_HORDE11_ROUND_DURATION_SECONDS_DEV } from '../levels/HangryHorde11KitchenLayout';
 /** Round flow for campaign maps hosted by the common kitchen engine. No browser clock. */
 export type KitchenCampaignRoundPhase = 'READY' | 'PLAYING' | 'ENDED';
@@ -77,6 +78,8 @@ export const SURF34_DURATION_SECONDS_DEV = 240;
 export const HORDE11_DURATION_SECONDS_DEV = HANGRY_HORDE11_ROUND_DURATION_SECONDS_DEV;
 // Source fresh run after restart shows 03:00 (180s) normal countdown from round start (DEV duration).
 export const STORY41_DURATION_SECONDS_DEV = 180;
+// Story 4-2: frames show 03:48 and 01:57 remaining; the 04:00 opening was not captured (DEV 240 s).
+export const STORY42_DURATION_SECONDS_DEV = STORY42_ROUND_DURATION_SECONDS_DEV;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -223,6 +226,14 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-3-6',
       title: '스토리 3-6 · 광산 수상 주방',
       durationSeconds: STORY36_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_4_2_raft_kitchen') {
+    return new KitchenCampaignRound({
+      levelId: 'story-4-2',
+      title: '스토리 4-2 · 두 뗏목 튀김·샐러드 주방',
+      durationSeconds: STORY42_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

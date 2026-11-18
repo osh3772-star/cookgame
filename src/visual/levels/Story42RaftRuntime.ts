@@ -27,6 +27,7 @@ import {
   story42CourseBeltsAt,
   story42CourseCollidersAt,
   story42CourseStationsAt,
+  story42RaftFloorRectAt,
   type Story42RaftId
 } from './Story42KitchenCourse';
 import {
@@ -45,6 +46,11 @@ import {
 } from './Story42RaftMotion';
 
 export const STORY42_SYSTEM_ACTOR_ID = 'story42_raft_system';
+/**
+ * DEV: chefs may step off the facing (inner) raft rims into the open water gap while the rafts are
+ * apart, which starts the shared water fall/respawn. Outer rims stay blocked. Unobserved policy.
+ */
+export const STORY42_GAP_STEP_IN_DEV = true;
 const RAFTS: readonly Story42RaftId[] = ['northRaft', 'southRaft'];
 
 export interface Story42ChefPose {
@@ -142,6 +148,31 @@ export class Story42RaftRuntime {
 
   public raftAt(x: number, z: number): Story42RaftId | null {
     return story42RaftAt(x, z, this.snapshot.offsets);
+  }
+
+  /** Open water between the facing raft rims (empty while docked). */
+  public isInWaterGap(x: number, z: number): boolean {
+    const north = story42RaftFloorRectAt('northRaft', this.snapshot.offsets.northRaft);
+    const south = story42RaftFloorRectAt('southRaft', this.snapshot.offsets.southRaft);
+    const minX = Math.max(north.minX, south.minX);
+    const maxX = Math.min(north.maxX, south.maxX);
+    return south.minZ - north.maxZ > 1e-6 && x >= minX && x <= maxX && z > north.maxZ && z < south.minZ;
+  }
+
+  /**
+   * Chef movement: whole footprint on deck; with the DEV gap rule, footprint points may also hang
+   * over (or the chef may step into) the open gap between the rafts, never past the outer rims.
+   */
+  public isMovementAllowed(x: number, z: number, radius = 0.16): boolean {
+    if (this.isWalkable(x, z)) return true;
+    if (!STORY42_GAP_STEP_IN_DEV) return false;
+    const ok = (px: number, pz: number): boolean => this.raftAt(px, pz) !== null || this.isInWaterGap(px, pz);
+    if (!ok(x, z)) return false;
+    for (let k = 0; k < 12; k += 1) {
+      const a = (k / 12) * Math.PI * 2;
+      if (!ok(x + Math.cos(a) * radius, z + Math.sin(a) * radius)) return false;
+    }
+    return true;
   }
 
   public spawnPose(actorId: string): IslandPlanarPose {

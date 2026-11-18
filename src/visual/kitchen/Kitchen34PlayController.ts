@@ -67,6 +67,15 @@ import {
 import type { SmoreVariant } from '../fx/KitchenSmoreVisual';
 import { ConveyorLaneState } from '../levels/ConveyorLaneState';
 import { SurfStory34Runtime } from '../levels/SurfStory34Runtime';
+import { Story42RaftRuntime } from '../levels/Story42RaftRuntime';
+import {
+  STORY42_COURSE_ID,
+  STORY42_COURSE_TITLE_KO,
+  STORY42_MOVEMENT_BOUNDS_DEV,
+  STORY42_RECIPE_IDS,
+  STORY42_THROW_BOUNDS_DEV,
+  STORY42_VIEW_BOUNDS_DEV
+} from '../levels/Story42KitchenCourse';
 import { HangryHorde11SoupRuntime } from '../levels/HangryHorde11SoupKitchen';
 import {
   HANGRY_HORDE11_COLLIDERS_DEV,
@@ -658,6 +667,7 @@ export type Kitchen34CoursePresetId =
   | 'course_dlc_kevin_shuttle'
   | 'course_surf_3_4_wave_beach'
   | 'course_dlc_hangry_horde_1_1_soup'
+  | 'course_story_4_2_raft_kitchen'
   | 'course_story_1_5_pasta'
   | 'course_story_1_1_sashimi'
   | 'course_story_1_2_sushi'
@@ -730,6 +740,8 @@ export interface Kitchen34CoursePreset {
   readonly surf34Course?: boolean;
   /** Night of the Hangry Horde 1-1: soup kitchen with the button prep device (DEV layout/timing). */
   readonly hangryHorde11Course?: boolean;
+  /** Story 4-2 development recreation candidate: two swamp rafts drifting apart/docked, rim belts into trash. */
+  readonly story42Course?: boolean;
   /** Story 4-1 development recreation candidate: fixed street-edge sushi kitchens, two-lane traffic, raised supply belts. */
   readonly story41Course?: boolean;
 }
@@ -1036,6 +1048,14 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     // Crates carry their own default ingredient; this list is only the generic fallback.
     crateIngredients: ['potato', 'onion', 'carrot', 'leek', 'potato', 'onion'],
     hangryHorde11Course: true
+  },
+  course_story_4_2_raft_kitchen: {
+    id: STORY42_COURSE_ID,
+    labelKo: STORY42_COURSE_TITLE_KO,
+    recipeIds: [...STORY42_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: ['lettuce', 'tomato', 'chicken', 'potato', 'lettuce', 'tomato'],
+    story42Course: true
   },
   course_story_4_1_traffic_sushi: {
     id: STORY41_COURSE_ID,
@@ -1888,6 +1908,10 @@ export class Kitchen34PlayController {
   private surf34: SurfStory34Runtime | null = null;
   /** Hangry Horde 1-1 soup runtime (prepared-only pot input, plating, pot state); null elsewhere. */
   private horde11Soup: HangryHorde11SoupRuntime | null = null;
+  /** Story 4-2 raft runtime (motion, riders, raft stations, rim belts); null on other courses. */
+  private story42: Story42RaftRuntime | null = null;
+  /** Story 4-2 per-chef water fall/respawn, shared `ChefFallState` with `CHEF_FALL_CONFIG_DEV`. */
+  private readonly story42FallStates = new Map<string, ChefFallState>();
   /**
    * Grill stations registered by the active course (base kitchen: the DLC grill; Surf 3-4: its
    * moving barbecue). Ids are stable while layouts/wind move the station; heat rates follow them.
@@ -2301,6 +2325,13 @@ export class Kitchen34PlayController {
       this.sceneView.setStory35Poses(initSnap);
       this.sceneView.setStory35AtmosphereTime(this.story35SimSec);
     }
+    this.story42 = preset.story42Course ? new Story42RaftRuntime(this.simulation) : null;
+    this.story42FallStates.clear();
+    this.sceneView.setStory42CourseActive(preset.story42Course === true);
+    if (this.story42) {
+      this.chefPoses.clear();
+      this.sceneView.setStory42RaftOffsets(this.story42.getOffsets());
+    }
     this.horde11Soup = preset.hangryHorde11Course ? new HangryHorde11SoupRuntime(this.simulation, { recipes: HANGRY_HORDE11_RECIPE_CANDIDATES }) : null;
     this.sceneView.setHangryHorde11CourseActive(preset.hangryHorde11Course === true);
     if (this.horde11Soup) this.chefPoses.clear();
@@ -2497,7 +2528,9 @@ export class Kitchen34PlayController {
       delete this.worldEntityPositions[key];
     }
 
-    const activeStations = preset.hangryHorde11Course
+    const activeStations = preset.story42Course && this.story42
+      ? this.story42.getRegistrationStations()
+      : preset.hangryHorde11Course
       ? HANGRY_HORDE11_STATIONS
       : preset.surf34Course && this.surf34
       ? this.surf34.getRegistrationStations()
@@ -2576,7 +2609,8 @@ export class Kitchen34PlayController {
             preset.story36Course ||
             preset.surf34Course ||
             preset.story41Course ||
-            preset.hangryHorde11Course) &&
+            preset.hangryHorde11Course ||
+            preset.story42Course) &&
           st.defaultCrateIngredientId
             ? st.defaultCrateIngredientId
             : preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -2604,6 +2638,11 @@ export class Kitchen34PlayController {
 
     if (preset.story25Course) {
       this.syncStory25CartStations(this.story25Cart?.getTrainOffsetX() ?? 0);
+    }
+
+    if (preset.story42Course && this.story42) {
+      // Hidden system actor that moves items along the rim belts into the raft trash bins.
+      this.story42.registerEngineExtras();
     }
 
     if (preset.surf34Course && this.surf34) {
@@ -2646,7 +2685,9 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.hangryHorde11Course
+    this.lastActionMessage = preset.story42Course
+      ? `코스 전환: ${preset.labelKo} (개발 배치 · 두 뗏목 분리↔접안 · 접안 때만 건너감 · 가장자리 벨트→쓰레기통 · 물에 빠지면 복귀 · 주기/속도 _DEV)`
+      : preset.hangryHorde11Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 버튼 손질대(C)로 채소 손질 → 냄비 3재료 수프 → 접시 배식 · 반납 접시 싱크 세척 · 치수/주기/점수 _DEV)`
       : preset.surf34Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 파도마다 4단계 배치 전환: 분단 → 벨트(폐기구행) → 바람 도마 → 미로 · 배치/주기/벨트 _DEV)`
@@ -2759,7 +2800,9 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.horde11Soup
+    const candidates = this.story42
+      ? this.story42.activeStations()
+      : this.horde11Soup
       ? HANGRY_HORDE11_STATIONS
       : this.surf34
       ? this.surf34.activeStations()
@@ -4129,6 +4172,7 @@ export class Kitchen34PlayController {
       this.advanceStory36Course(dtSec, chefX, chefZ, yawRad);
       this.advanceSurf34Course(dtSec);
       this.advanceStory41Course(dtSec, chefX, chefZ, yawRad);
+      this.advanceStory42Course(dtSec);
       const effectivePose = this.chefPoses.get(this.actorId);
       const nextX = effectivePose ? effectivePose.x : chefX;
       const nextZ = effectivePose ? effectivePose.z : chefZ;
@@ -4151,7 +4195,8 @@ export class Kitchen34PlayController {
       this.story35CourseActive ||
       this.story36CourseActive ||
       this.surf34 !== null ||
-      this.story41CourseActive
+      this.story41CourseActive ||
+      this.story42 !== null
     ) {
       this.pendingRiderPoses = [];
     }
@@ -4198,6 +4243,7 @@ export class Kitchen34PlayController {
       this.advanceStory36Course(dtSec, chefX, chefZ, yawRad);
       this.advanceSurf34Course(dtSec);
       this.advanceStory41Course(dtSec, chefX, chefZ, yawRad);
+      this.advanceStory42Course(dtSec);
       const activePose = this.chefPoses.get(this.actorId);
       if (
         (this.islandRotation ||
@@ -4215,7 +4261,8 @@ export class Kitchen34PlayController {
           this.story35CourseActive ||
           this.story36CourseActive ||
           this.surf34 !== null ||
-          this.story41CourseActive) &&
+          this.story41CourseActive ||
+          this.story42 !== null) &&
         activePose
       ) {
         effX = activePose.x;
@@ -4249,7 +4296,8 @@ export class Kitchen34PlayController {
       this.story35CourseActive ||
       this.story36CourseActive ||
       this.surf34 !== null ||
-      this.story41CourseActive
+      this.story41CourseActive ||
+      this.story42 !== null
     ) {
       this.pendingRiderPoses = [];
     }
@@ -4368,6 +4416,90 @@ export class Kitchen34PlayController {
     if (step.phaseChanged) {
       this.lastActionMessage = `파도가 해변을 휩쓸었습니다 → ${step.snapshot.phase + 1}단계 배치 (${step.snapshot.phaseId})`;
     }
+  }
+
+  private getStory42FallState(actorId: string): ChefFallState {
+    let state = this.story42FallStates.get(actorId);
+    if (!state) {
+      const recorded = this.chefPoses.get(actorId);
+      const spawn = this.story42?.spawnPose(actorId) ?? { x: 0, z: 0, yaw: 0 };
+      state = new ChefFallState(CHEF_FALL_CONFIG_DEV, {
+        x: recorded?.x ?? spawn.x,
+        y: 0,
+        z: recorded?.z ?? spawn.z,
+        yaw: recorded?.yaw ?? spawn.yaw
+      });
+      this.story42FallStates.set(actorId, state);
+    }
+    return state;
+  }
+
+  /**
+   * Story 4-2 per tick: raft motion + rider carry (grounded chefs only), raft station re-placement,
+   * rim belts into the trash, then water falls (chef over open water) with the shared fall state:
+   * held item lost through the engine (vessels queued for recovery), work/tools released, respawn
+   * at the chef's raft spawn when ready. The scene follows offsets and belt visuals.
+   */
+  private advanceStory42Course(dtSec: number): void {
+    const runtime = this.story42;
+    if (!runtime || !Number.isFinite(dtSec) || dtSec <= 0) return;
+    const grounded = this.actorRoster.filter((id) => this.getStory42FallState(id).getSnapshot().phase === 'grounded');
+    const chefs = grounded
+      .map((actorId) => ({ actorId, pose: this.chefPoses.get(actorId) }))
+      .filter((c): c is { actorId: string; pose: { x: number; z: number; yaw: number } } => !!c.pose)
+      .map(({ actorId, pose }) => ({ actorId, x: pose.x, z: pose.z, yaw: pose.yaw }));
+    const step = runtime.step(dtSec, chefs);
+    for (const st of step.stationUpserts) {
+      this.activeStationMap.set(st.stationId, st);
+      this.activeStationWorkCoords[st.stationId] = st.workPoint;
+    }
+    const moved: IslandRiderPose[] = [...step.riderPoses];
+    for (const pose of step.riderPoses) {
+      this.chefPoses.set(pose.actorId, { x: pose.x, z: pose.z, yaw: pose.yaw });
+    }
+
+    // Water: a grounded chef whose centre is no longer on a deck falls in.
+    for (const actorId of grounded) {
+      const pose = this.chefPoses.get(actorId);
+      if (!pose || runtime.raftAt(pose.x, pose.z) !== null) continue;
+      this.getStory42FallState(actorId).beginFall({ x: pose.x, y: 0, z: pose.z, yaw: pose.yaw }, { x: 0, z: 0 }, 'water');
+    }
+    for (const actorId of this.actorRoster) {
+      const fallState = this.getStory42FallState(actorId);
+      const snap = fallState.advance(dtSec);
+      for (let event = fallState.consumeFallStartEvent(); event; event = fallState.consumeFallStartEvent()) {
+        const hold = this.workHoldOf(actorId);
+        hold.latchedSessionId = hold.sessionId;
+        hold.held = false;
+        if (this.bellowsHolderActorId === actorId) this.bellows.end(this.runtimeSec, 'input_cancelled');
+        const rt = this.simulation.getRuntimeEntitiesSnapshot();
+        const heldIng = rt.ingredients.find((i) => i.ownerType === 'ACTOR_HAND' && i.ownerId === actorId);
+        const heldCont = rt.containers.find((c) => c.ownerType === 'ACTOR_HAND' && c.ownerId === actorId);
+        const expected = heldIng
+          ? { entityId: heldIng.entityId, revision: heldIng.revision }
+          : heldCont
+            ? { entityId: heldCont.containerId, revision: heldCont.revision }
+            : undefined;
+        const outcome = this.simulation.loseActorHeldEntity(actorId, 'water', expected);
+        this.lastActionMessage =
+          outcome.ok && outcome.kind === 'ingredient_lost'
+            ? `${actorId} 늪에 빠져 들고 있던 재료를 잃었습니다.`
+            : outcome.ok && outcome.kind === 'vessel_recovery_queued'
+              ? `${actorId} 늪에 빠졌습니다 (용기는 원위치 복구 대기).`
+              : `${actorId}이(가) 늪에 빠졌습니다!`;
+      }
+      if (snap.phase === 'awaiting_respawn' && snap.respawnReady) {
+        const spawn = runtime.spawnPose(actorId);
+        if (fallState.acceptRespawn({ x: spawn.x, y: 0, z: spawn.z, yaw: spawn.yaw })) {
+          this.chefPoses.set(actorId, { x: spawn.x, z: spawn.z, yaw: spawn.yaw });
+          moved.push({ actorId, x: spawn.x, z: spawn.z, yaw: spawn.yaw });
+          this.lastActionMessage = `${actorId} 뗏목으로 복귀 중...`;
+        }
+      }
+    }
+    this.pendingRiderPoses = moved;
+    this.sceneView.setStory42RaftOffsets(runtime.getOffsets());
+    this.sceneView.setStory42BeltVisuals(step.beltVisuals);
   }
 
   private advanceStory24Atmosphere(): void {
@@ -6113,6 +6245,8 @@ export class Kitchen34PlayController {
   }
 
   private resolveFlightPlatformPose(platformId: string): FlightPlatformPose | null {
+    const story42Platform = this.story42?.platformPose(platformId) ?? null;
+    if (story42Platform) return story42Platform;
     if (this.story36Motion) {
       for (const groupId of ['northKitchen', 'southKitchen', 'supplyPlatform'] as const) {
         if (platformId === STORY36_FLIGHT_PLATFORM_IDS[groupId]) {
@@ -6157,6 +6291,9 @@ export class Kitchen34PlayController {
   }
 
   private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.story42) {
+      return this.story42.sampleFloor(x, z);
+    }
     if (this.horde11Soup) {
       return { walkable: true, platform: null };
     }
@@ -6417,7 +6554,9 @@ export class Kitchen34PlayController {
     }
 
     const chefs = this.buildFlightChefTargets(runtime, activeX, activeZ);
-    const roomClampXZ = this.horde11Soup
+    const roomClampXZ = this.story42
+      ? STORY42_THROW_BOUNDS_DEV
+      : this.horde11Soup
       ? HANGRY_HORDE11_THROW_BOUNDS_DEV
       : this.surf34
       ? this.surf34.movementBounds()
@@ -6771,6 +6910,9 @@ export class Kitchen34PlayController {
 
   /** Extra movement colliders for the active course (Story 1-1..2-3, island, shuttle, or campfire). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.story42) {
+      return this.story42.colliders();
+    }
     if (this.horde11Soup) {
       return HANGRY_HORDE11_COLLIDERS_DEV;
     }
@@ -6869,6 +7011,15 @@ export class Kitchen34PlayController {
     return this.surf34 !== null;
   }
 
+  public isStory42CourseActive(): boolean {
+    return this.story42 !== null;
+  }
+
+  /** Story 4-2 raft motion snapshot (offsets, phase, docked) for HUD/host code; null elsewhere. */
+  public getStory42MotionSnapshot(): ReturnType<Story42RaftRuntime['getMotionSnapshot']> | null {
+    return this.story42?.getMotionSnapshot() ?? null;
+  }
+
   public isHangryHorde11CourseActive(): boolean {
     return this.horde11Soup !== null;
   }
@@ -6880,6 +7031,7 @@ export class Kitchen34PlayController {
 
   public isCustomLayoutCourseActive(): boolean {
     return (
+      this.story42 !== null ||
       this.horde11Soup !== null ||
       this.surf34 !== null ||
       this.story11CourseActive ||
@@ -6969,6 +7121,9 @@ export class Kitchen34PlayController {
   }
 
   public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.story42) {
+      return this.story42.isMovementAllowed(x, z);
+    }
     if (this.horde11Soup) {
       return isHangryHorde11PositionWalkable(x, z);
     }
@@ -7042,6 +7197,9 @@ export class Kitchen34PlayController {
 
   /** Per-actor course walkability so Story 3-4 regions and Story 3-5/3-6 raft attachments stay consistent. */
   public isCoursePositionWalkableFor(actorId: string, x: number, z: number): boolean {
+    if (this.story42) {
+      return this.story42.isMovementAllowed(x, z);
+    }
     if (this.horde11Soup) {
       return isHangryHorde11PositionWalkable(x, z);
     }
@@ -7137,6 +7295,9 @@ export class Kitchen34PlayController {
   }
 
   public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.story42) {
+      return this.story42.spawnPose(actorId);
+    }
     if (this.horde11Soup) {
       const pose = getHangryHorde11SpawnPose(actorId);
       return { x: pose.x, z: pose.z, yaw: pose.yaw };
@@ -7223,6 +7384,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story42) {
+      return { ...STORY42_MOVEMENT_BOUNDS_DEV };
+    }
     if (this.horde11Soup) {
       return { ...HANGRY_HORDE11_MOVEMENT_BOUNDS_DEV };
     }
@@ -7282,6 +7446,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story42) {
+      return { ...STORY42_VIEW_BOUNDS_DEV };
+    }
     if (this.horde11Soup) {
       return { ...HANGRY_HORDE11_VIEW_BOUNDS_DEV };
     }
@@ -7989,6 +8156,9 @@ export class Kitchen34PlayController {
   }
 
   public getChefFallState(actorId = this.activeActorId): ChefFallSnapshot | null {
+    if (this.story42) {
+      return this.getStory42FallState(actorId).getSnapshot();
+    }
     if (this.story36CourseActive) {
       return this.getStory36FallState(actorId).getSnapshot();
     }
@@ -8458,6 +8628,8 @@ export class Kitchen34PlayController {
     this.story35ExtinguisherFloorPose = null;
     this.surf34 = null;
     this.horde11Soup = null;
+    this.story42 = null;
+    this.story42FallStates.clear();
     this.courseGrillStationIds = [];
     this.story36CourseActive = false;
     this.story36Motion?.reset();

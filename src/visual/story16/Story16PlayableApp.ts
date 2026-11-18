@@ -1581,6 +1581,7 @@ export class Story16PlayableApp {
           controller.getStory36Snapshot()?.active ||
           controller.isSurf34CourseActive() ||
           controller.isHangryHorde11CourseActive() ||
+          controller.isStory42CourseActive() ||
           controller.getStory41Snapshot()?.active) &&
         this.isKitchenSpawnFree(slot.transform.x, slot.transform.z, slot.transform, slot.actorId)
       ) {
