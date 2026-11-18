@@ -9,12 +9,19 @@
 - `public readonly root: THREE.Group`
 - `public loadRawVegetable(vegetableId: string): boolean`
 - `public pressButton(): void`
-- `public takePrepared(): FoodNode | null`
+- `public takePrepared(): { vegetableId: string; prep: 'prepared' } | null`
+- `public syncFromSimulation(vegetableId: string | null, preparedVegetableId: string | null, status: Story11PrepStatus): void`
 - `public get vegetableId(): string | null`
 - `public get preparedVegetableId(): string | null`
-- `public get prepStatus(): 'idle' | 'loading' | 'preparing' | 'ready' | 'taken'`
-- `public get action(): 'none' | 'load' | 'prepare' | 'take'`
+- `public get prepStatus(): Story11PrepStatus`
 - `dispose(): void`
+
+## Contract
+- Prep device is visual mirror only. Ops owns simulation ingredient identity.
+- Flow: loadRawVegetable on place → pressButton on work → takePrepared on pickup.
+- Never spawns a second item from its FoodNode; takes the identity only.
+- syncFromSimulation(): central scene owner keeps visual in sync with simulation.
+- Course registers it as `chopping_board` (simKind).
 
 ## Exported constants (DEV)
 - `STORY11_SUPPORTED_VEGETABLES`: `['potato', 'onion', 'leek', 'carrot']`
@@ -25,14 +32,14 @@
 - `STORY11_PREP_STATION_BUTTON_Y_DEV`: 0.25
 
 ## Dependencies
-- `../kitchen/kitchen-catalog-data` — `INGREDIENT_CATALOG_BY_ID`, `IngredientCatalogEntry`, `Operation`
-- `../kitchen/kitchen-core` — `FoodNode`, `Operation`
+- `../kitchen/kitchen-catalog-data` — `INGREDIENT_CATALOG_BY_ID`, `IngredientCatalogEntry`
+- `../kitchen/kitchen-core` — `FoodNode` (for prepared node reference)
 
 ## Read existing kitchen item types
 - Uses `INGREDIENT_CATALOG_BY_ID` (map from catalog data) to validate vegetable IDs
 - Uses `prepOperations` / `allowedProcessOps` from catalog to determine valid prep ops
-- Uses `FoodNode` type from kitchen-core for prepared node representation
-- Uses `Operation` type from kitchen-core for operation naming
+- Uses `FoodNode` type from kitchen-core for prepared node reference
+- Uses `Operation` type from kitchen-catalog-data for operation naming
 
 ## Assumed gameplay values (explicit DEV)
 - Prep duration not modeled as a tick; pressButton() is a synchronous state transition.

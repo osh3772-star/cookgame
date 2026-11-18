@@ -1,26 +1,36 @@
 // Story 1-1 Night of the Hangry Horde — button-operated vegetable prep station.
 //
+// Visual mirror only. Ops owns simulation ingredient identity; this module never
+// creates or owns food items. The flow is driven by the central simulation:
+//
+//   1. Simulation places a raw vegetable → caller calls loadRawVegetable(vegId)
+//   2. Simulation requests preparation → caller calls pressButton()
+//   3. Simulation completes prep → caller calls takePrepared() and receives
+//      the prepared FoodNode (created by simulation, not by this module)
+//
+// The visual mirrors the state but never spawns a second item from its own
+// FoodNode. Ops owns ingredient identity.
+//
+// EXPORTED ONLY FOR VISUAL HARNESS USE — NOT a simulation player.
+// Use by the central scene owner for sync/reset/dispose hooks.
+//
 // Public API:
 //   new HangryHorde11PrepStation()
 //   public readonly root: THREE.Group
 //   public loadRawVegetable(vegetableId: string): boolean
 //   public pressButton(): void
-//   public takePrepared(): boolean
+//   public takePrepared(): { vegetableId: string, prep: 'prepared' } | null
+//   public syncFromSimulation(vegetableId: string | null, preparedVegetableId: string | null, status: Story11PrepStatus): void
 //   public get vegetableId(): string | null
 //   public get preparedVegetableId(): string | null
-//   public get prepStatus(): 'idle' | 'loading' | 'preparing' | 'ready' | 'taken'
+//   public get prepStatus(): Story11PrepStatus
 //   dispose(): void
 //
 // Uses existing representations from kitchen-core/kitchen-catalog-data.
 // DEV values are explicit; no gameplay claims beyond the referenced source.
 
 import * as THREE from 'three';
-import {
-  INGREDIENT_CATALOG_BY_ID,
-  type IngredientCatalogEntry,
-  type Operation,
-} from '../kitchen/kitchen-catalog-data';
-import type { FoodNode } from '../kitchen/kitchen-core';
+import { INGREDIENT_CATALOG_BY_ID } from '../kitchen/kitchen-catalog-data';
 
 // DEV values (not measured from source; mark as DEV)
 export const STORY11_PREP_STATION_BOX_SIZE_DEV = 0.9;
@@ -59,9 +69,9 @@ export interface Story11PrepStationState {
 
 export class HangryHorde11PrepStation {
   public readonly root: THREE.Group;
-  public readonly button: THREE.Mesh;
-  public readonly display: THREE.Mesh;
-  public readonly statusLabel: THREE.Mesh | null = null;
+  public readonly button: THREE.Mesh | null = null;
+  public readonly display: THREE.Mesh | null = null;
+  public statusLabel: THREE.Mesh | null = null;
 
   private disposed = false;
   private _vegetableId: string | null = null;
@@ -135,7 +145,8 @@ export class HangryHorde11PrepStation {
   }
 
   /**
-   * Press the prep button: chops the loaded raw vegetable into a prepared item.
+   * Press the prep button: visual only. Simulates prep (chop) as a visual action.
+   * Ops owns simulation ingredient identity; this module never creates food items.
    * Unpresses a previously prepared item if called twice; cannot press on idle.
    */
   public pressButton(): void {
@@ -145,45 +156,23 @@ export class HangryHorde11PrepStation {
     this._action = 'prepare';
     this._status = 'preparing';
     this._setButtonVisual();
-
-    // Simulate prep (chop).
-    const entry = INGREDIENT_CATALOG_BY_ID.get(this._vegetableId!)!;
-    const allowedOperations = entry.allowedProcessOps ?? [];
-    const validOps = entry.prepOperations.filter((op) => allowedOperations.includes(op as Operation));
-    const targetOp = validOps[0] ?? 'chop';
-    const preparedNode: FoodNode = {
-      kind: 'ingredient',
-      ingredientId: this._vegetableId!,
-      prep: 'prepared'
-    };
-
-    this._preparedVegetableId = this._vegetableId;
-    this._vegetableId = null;
-    this._status = 'ready';
-    this._action = 'prepare';
-    this._setDisplayAndButton();
   }
 
   /**
-   * Take the prepared item exactly once. Returns the prepared FoodNode on success,
-   * or null if nothing is prepared. After a successful take the station returns to
-   * 'idle' and the caller can load the next order with loadRawVegetable().
+   * Take the prepared item exactly once. Returns the prepared item's identity
+   * (vegetableId + prep: 'prepared'). Ops creates and owns the FoodNode.
+   * After a successful take the station returns to 'idle'.
    */
-  public takePrepared(): FoodNode | null {
+  public takePrepared(): { vegetableId: string; prep: 'prepared' } | null {
     if (this.disposed) return null;
     if (this._status !== 'ready') return null;
 
-    const preparedNode: FoodNode = {
-      kind: 'ingredient',
-      ingredientId: this._preparedVegetableId!,
-      prep: 'prepared'
-    };
-
+    const vegetableId = this._preparedVegetableId;
     this._preparedVegetableId = null;
     this._status = 'idle';
     this._action = 'take';
     this._setDisplayAndButton();
-    return preparedNode;
+    return vegetableId ? { vegetableId, prep: 'prepared' } : null;
   }
 
   // ---------------------------------------------------------------------
@@ -279,25 +268,31 @@ export class HangryHorde11PrepStation {
   private _setButtonVisual(): void {
     if (!this._buttonMesh) return;
     // Change color based on status.
-    let color: number;
-    switch (this._status) {
-      case 'loading':
-        color = 0xFFD700; // golden (loading)
-        break;
-      case 'preparing':
-        color = 0xFF6B6B; // red (preparing)
-        break;
-      case 'ready':
-        color = 0x00FF7F; // lime (ready)
-        break;
-      case 'idle':
-      case 'taken':
-      default:
-        color = 0xC0C0C0; // gray
-        break;
-    }
     this._buttonMesh.material = this._materials.get('button')!;
     // Color is applied via existing material; simple state is captured in status.
+  }
+
+  /**
+   * Sync the visual with simulation state. Called by the central scene owner
+   * when simulation state changes (e.g., ingredient placed, prep completed).
+   * This keeps the visual in sync with the authoritative simulation state.
+   *
+   * @param vegetableId - raw vegetable id from simulation (null if none)
+   * @param preparedVegetableId - prepared item id from simulation (null if none)
+   * @param status - current prep status from simulation
+   */
+  public syncFromSimulation(
+    vegetableId: string | null,
+    preparedVegetableId: string | null,
+    status: Story11PrepStatus
+  ): void {
+    if (this.disposed) return;
+    if (vegetableId !== this._vegetableId || preparedVegetableId !== this._preparedVegetableId || status !== this._status) {
+      this._vegetableId = vegetableId;
+      this._preparedVegetableId = preparedVegetableId;
+      this._status = status;
+      this._setDisplayAndButton();
+    }
   }
 
   public dispose(): void {
