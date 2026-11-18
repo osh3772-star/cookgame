@@ -66,6 +66,10 @@ export const STORY32_DURATION_SECONDS_DEV = 240;
 export const STORY33_DURATION_SECONDS_DEV = 240;
 // Source clock counts down normally from round start before first serve (DEV duration).
 export const STORY34_DURATION_SECONDS_DEV = 240;
+// Source clock counts down normally from round start before first serve (DEV duration).
+export const STORY35_DURATION_SECONDS_DEV = 240;
+// Source shows READY 04:10 (250s), 04:09 at opening, and normal countdown through waterfall (DEV duration).
+export const STORY36_DURATION_SECONDS_DEV = 250;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -180,6 +184,22 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-3-4',
       title: '스토리 3-4 · 두 포털의 버거 주방',
       durationSeconds: STORY34_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_3_5_river_raft_fried') {
+    return new KitchenCampaignRound({
+      levelId: 'story-3-5',
+      title: '스토리 3-5 · 강 위의 튀김 주방',
+      durationSeconds: STORY35_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_3_6_mine_kitchen') {
+    return new KitchenCampaignRound({
+      levelId: 'story-3-6',
+      title: '스토리 3-6 · 광산 수상 주방',
+      durationSeconds: STORY36_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

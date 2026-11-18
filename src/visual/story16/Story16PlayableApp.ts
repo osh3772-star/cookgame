@@ -1562,7 +1562,9 @@ export class Story16PlayableApp {
     this.chefSlots.forEach((slot, index) => {
       if (index < 2) return;
       if (
-        controller.getStory34Snapshot()?.active &&
+        (controller.getStory34Snapshot()?.active ||
+          controller.getStory35Snapshot()?.active ||
+          controller.getStory36Snapshot()?.active) &&
         this.isKitchenSpawnFree(slot.transform.x, slot.transform.z, slot.transform, slot.actorId)
       ) {
         this.kitchenPlacedExtraChefs.add(slot.actorId);

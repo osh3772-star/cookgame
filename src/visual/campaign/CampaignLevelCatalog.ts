@@ -27,6 +27,8 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
   const isStory32 = world === 3 && number === 2;
   const isStory33 = world === 3 && number === 3;
   const isStory34 = world === 3 && number === 4;
+  const isStory35 = world === 3 && number === 5;
+  const isStory36 = world === 3 && number === 6;
   return {
     id,
     campaign: 'base',
@@ -61,7 +63,11 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                               ? '스토리 3-3 · 성 안의 회전 피자 주방'
                               : isStory34
                                 ? '스토리 3-4 · 두 포털의 버거 주방'
-                                : `스토리 ${world}-${number}`,
+                                : isStory35
+                                  ? '스토리 3-5 · 강 위의 튀김 주방'
+                                  : isStory36
+                                    ? '스토리 3-6 · 광산 수상 주방'
+                                    : `스토리 ${world}-${number}`,
     implementation: isStory16
       ? 'available'
       : isStory11 ||
@@ -78,7 +84,9 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
           isStory31 ||
           isStory32 ||
           isStory33 ||
-          isStory34
+          isStory34 ||
+          isStory35 ||
+          isStory36
         ? 'candidate'
         : 'planned',
     launchPath: isStory16
@@ -113,7 +121,11 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                                   ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_3_3_castle_orbit_pizza&quality=low'
                                   : isStory34
                                     ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_3_4_castle_portal_burger&quality=low'
-                                    : null,
+                                    : isStory35
+                                      ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_3_5_river_raft_fried&quality=low'
+                                      : isStory36
+                                        ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_3_6_mine_kitchen&quality=low'
+                                        : null,
   };
 }
 
