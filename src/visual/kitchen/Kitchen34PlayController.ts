@@ -514,6 +514,44 @@ import {
   getStory36RaftStationPoses,
   type Story36RaftMotionSnapshot
 } from '../levels/Story36RaftMotion';
+import type {
+  KitchenTrafficPoint,
+  KitchenTrafficVehiclePose
+} from '../levels/KitchenTrafficMotion';
+import {
+  STORY41_BELT_CYCLE_DEV,
+  STORY41_BELT_REGIONS_DEV,
+  STORY41_COLLISION_BOXES_DEV,
+  STORY41_COURSE_ID,
+  STORY41_COURSE_METADATA,
+  STORY41_COURSE_TITLE_KO,
+  STORY41_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+  STORY41_EXTINGUISHER_STAND_DEV,
+  STORY41_EXTINGUISHER_STAND_ID,
+  STORY41_FIXED_CRATE_INGREDIENTS,
+  STORY41_FLOOR_RECTS_DEV,
+  STORY41_INITIAL_CONTAINER_IDS,
+  STORY41_INITIAL_PLATE_COUNT,
+  STORY41_INITIAL_POT_COUNT,
+  STORY41_MOVEMENT_BOUNDS_DEV,
+  STORY41_RECIPE_IDS,
+  STORY41_ROUND_DURATION_SECONDS_OBSERVED,
+  STORY41_SPAWN_POSES_DEV,
+  STORY41_STATIONS_DEV,
+  STORY41_STATION_IDS,
+  STORY41_THROW_BOUNDS_DEV,
+  STORY41_TRAFFIC_LANES_DEV,
+  STORY41_VIEW_BOUNDS_DEV,
+  type Story41BeltRegionWorldDev
+} from '../levels/Story41KitchenCourse';
+import {
+  STORY41_TRAFFIC_ACTOR_RADIUS_DEV,
+  STORY41_TRAFFIC_IMPACT_POLICY_DEV,
+  Story41StreetTrafficController,
+  type Story41TrafficActorInput,
+  type Story41TrafficImpact,
+  type Story41TrafficSnapshot
+} from '../levels/Story41StreetTrafficController';
 
 const STORY35_EXTINGUISHER_STAND_ID_DEV = 's35_prep_north_counter_1';
 const STORY35_EXTINGUISHER_STAND_LOCAL_XZ_DEV: readonly [number, number] = [-2.8, -1.4];
@@ -528,6 +566,23 @@ const STORY36_FLIGHT_PLATFORM_IDS: Readonly<Record<Story36GroupId, string>> = {
   supplyPlatform: 'story36_group_supplyPlatform'
 };
 const STORY36_MOTION_MAX_SUBSTEP_SEC = 0.04;
+const STORY41_WALK_FOOTPRINT_RADIUS_DEV = 0.16;
+const STORY41_BELT_PICKUP_REACH_DEV = 1.65;
+
+interface Story41ScenePort {
+  setStory41CourseActive?: (active: boolean) => void;
+  setStory41State?: (
+    vehicles: KitchenTrafficVehiclePose[],
+    items: readonly {
+      id: string;
+      ingredientId: string;
+      x: number;
+      y: number;
+      z: number;
+    }[],
+    elapsedSeconds: number
+  ) => void;
+}
 import type { StaticBoxXZ } from '../movement/MovementController';
 import {
   CHEF_FALL_CONFIG_DEV,
@@ -589,7 +644,8 @@ export type Kitchen34CoursePresetId =
   | 'course_story_3_3_castle_orbit_pizza'
   | 'course_story_3_4_castle_portal_burger'
   | 'course_story_3_5_river_raft_fried'
-  | 'course_story_3_6_mine_kitchen';
+  | 'course_story_3_6_mine_kitchen'
+  | 'course_story_4_1_traffic_sushi';
 
 export interface Kitchen34CoursePreset {
   readonly id: Kitchen34CoursePresetId;
@@ -640,6 +696,8 @@ export interface Kitchen34CoursePreset {
   readonly story35Course?: boolean;
   /** Story 3-6 development recreation candidate: mine shuttle, waterfall transition, river rafts, burrito. */
   readonly story36Course?: boolean;
+  /** Story 4-1 development recreation candidate: fixed street-edge sushi kitchens, two-lane traffic, raised supply belts. */
+  readonly story41Course?: boolean;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -928,6 +986,20 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     recipeIds: [...STORY36_RECIPE_IDS],
     crateIngredients: ['tortilla', 'rice', 'beef', 'chicken', 'tortilla', 'rice'],
     story36Course: true
+  },
+  course_story_4_1_traffic_sushi: {
+    id: STORY41_COURSE_ID,
+    labelKo: STORY41_COURSE_TITLE_KO,
+    recipeIds: [...STORY41_RECIPE_IDS],
+    crateIngredients: [
+      STORY41_FIXED_CRATE_INGREDIENTS[0],
+      'rice',
+      'nori',
+      'fish',
+      'shrimp',
+      STORY41_FIXED_CRATE_INGREDIENTS[0]
+    ],
+    story41Course: true
   }
 };
 
@@ -1204,6 +1276,48 @@ export interface Kitchen34Story36Snapshot {
     readonly maxZ: number;
   };
   readonly extinguisher: KitchenExtinguisherSnapshot | null;
+  readonly layoutSource: 'development';
+}
+
+export interface Story41BeltItemPose {
+  readonly id: string;
+  readonly beltId: string;
+  readonly ingredientId: string;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly progress: number;
+  readonly cycleIndex: number;
+}
+
+export interface Kitchen34Story41Snapshot {
+  readonly active: boolean;
+  readonly courseId: string;
+  readonly titleKo: string;
+  readonly recipeIds: readonly string[];
+  readonly roundDurationSeconds: number;
+  readonly requiresWashOnReturn: boolean;
+  readonly servingStationId: string;
+  readonly plateReturnStationId: string;
+  readonly sinkId: string;
+  readonly cucumberCrateId: string;
+  readonly extinguisherStandId: string;
+  readonly initialPotCount: number;
+  readonly initialPlateCount: number;
+  readonly initialContainerIds: readonly string[];
+  readonly courseSimulationSeconds: number;
+  readonly vehicles: readonly KitchenTrafficVehiclePose[];
+  readonly traffic: Story41TrafficSnapshot;
+  readonly trafficImpactsCount: number;
+  readonly recentTrafficImpacts: readonly Story41TrafficImpact[];
+  readonly beltItems: readonly Story41BeltItemPose[];
+  readonly beltRegions: typeof STORY41_BELT_REGIONS_DEV;
+  readonly beltCycleDev: typeof STORY41_BELT_CYCLE_DEV;
+  readonly movementBounds: typeof STORY41_MOVEMENT_BOUNDS_DEV;
+  readonly throwBounds: typeof STORY41_THROW_BOUNDS_DEV;
+  readonly viewBounds: typeof STORY41_VIEW_BOUNDS_DEV;
+  readonly extinguisher: KitchenExtinguisherSnapshot | null;
+  readonly collisionOutcomeStatus: 'unobserved_in_source_explicit_DEV_knockback_stun_invulnerable_held_preserved';
   readonly layoutSource: 'development';
 }
 
@@ -1494,6 +1608,7 @@ export interface Kitchen34PlaySnapshot {
   readonly story34: Kitchen34Story34Snapshot | null;
   readonly story35: Kitchen34Story35Snapshot | null;
   readonly story36: Kitchen34Story36Snapshot | null;
+  readonly story41: Kitchen34Story41Snapshot | null;
   /** Carryable fire extinguisher tool snapshot when enabled on the active course (Story 1-2 / 1-3 / 1-4 / 2-1 / 2-2 / 2-3). */
   readonly extinguisher: KitchenExtinguisherSnapshot | null;
 }
@@ -1739,6 +1854,17 @@ export class Kitchen34PlayController {
     readonly localZ: number;
     readonly rotationY: number;
   } | null = null;
+  private story41CourseActive = false;
+  private story41SimSec = 0;
+  private story41Traffic: Story41StreetTrafficController | null = null;
+  private readonly story41PrevActorPoses = new Map<string, { readonly x: number; readonly z: number }>();
+  private readonly story41CapturedBeltItemIds = new Set<string>();
+  private story41RecentTrafficImpacts: Story41TrafficImpact[] = [];
+  private story41TrafficImpactsTotal = 0;
+  private readonly story41PendingLandingByActor = new Map<
+    string,
+    { readonly x: number; readonly z: number; readonly yaw: number }
+  >();
   private story14CourseActive = false;
   private story14FloorConveyor: FloorConveyorMotion | null = null;
   private story21Motion: Story21RiverMotion | null = null;
@@ -2138,6 +2264,33 @@ export class Kitchen34PlayController {
       this.sceneView.setStory36Poses(initSnap);
       this.sceneView.setStory36AtmosphereTime(this.story36SimSec);
     }
+    this.story41CourseActive = preset.story41Course === true;
+    this.story41SimSec = 0;
+    this.story41Traffic?.reset();
+    this.story41Traffic = this.story41CourseActive
+      ? new Story41StreetTrafficController(
+          {
+            lanes: STORY41_TRAFFIC_LANES_DEV,
+            policy: STORY41_TRAFFIC_IMPACT_POLICY_DEV,
+            actorRadius: STORY41_TRAFFIC_ACTOR_RADIUS_DEV
+          },
+          (actorId, target) => this.resolveStory41TrafficLanding(actorId, target)
+        )
+      : null;
+    this.story41PrevActorPoses.clear();
+    this.story41CapturedBeltItemIds.clear();
+    this.story41RecentTrafficImpacts = [];
+    this.story41TrafficImpactsTotal = 0;
+    this.story41PendingLandingByActor.clear();
+    this.setSceneStory41CourseActive(this.story41CourseActive);
+    if (this.story41CourseActive && this.story41Traffic) {
+      this.chefPoses.clear();
+      this.story41Traffic.setRoster(this.actorRoster);
+      for (const actorId of this.actorRoster) {
+        const spawn = this.getStory41CourseSpawnPose(actorId);
+        this.story41PrevActorPoses.set(actorId, { x: spawn.x, z: spawn.z });
+      }
+    }
     this.story26CourseActive = preset.story26Course === true;
     this.story26SimSec = 0;
     this.story26Yaw = getStory26TurntableSnapshot(0).yawRadians;
@@ -2247,6 +2400,12 @@ export class Kitchen34PlayController {
         standPose.x,
         standPose.z
       );
+    } else if (this.story41CourseActive) {
+      this.extinguisher.activate(
+        STORY41_EXTINGUISHER_STAND_ID,
+        STORY41_EXTINGUISHER_STAND_DEV.position[0],
+        STORY41_EXTINGUISHER_STAND_DEV.position[2]
+      );
     } else if (this.story26CourseActive) {
       this.extinguisher.activate(
         STORY26_EXTINGUISHER_STAND_ID,
@@ -2271,7 +2430,9 @@ export class Kitchen34PlayController {
       delete this.worldEntityPositions[key];
     }
 
-    const activeStations = preset.story36Course
+    const activeStations = preset.story41Course
+      ? STORY41_STATIONS_DEV
+      : preset.story36Course
       ? getStory36RaftStationPoses(this.story36Motion!.getSnapshot())
       : preset.story35Course
       ? getStory35RaftStationPoses(this.story35Motion!.getSnapshot())
@@ -2341,7 +2502,8 @@ export class Kitchen34PlayController {
             preset.story33Course ||
             preset.story34Course ||
             preset.story35Course ||
-            preset.story36Course) &&
+            preset.story36Course ||
+            preset.story41Course) &&
           st.defaultCrateIngredientId
             ? st.defaultCrateIngredientId
             : preset.crateIngredients[crateIdx % preset.crateIngredients.length] ?? crateIng;
@@ -2401,7 +2563,9 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `과열 경고! (${entityId})`;
       }
     });
-    this.lastActionMessage = preset.story36Course
+    this.lastActionMessage = preset.story41Course
+      ? `코스 전환: ${preset.labelKo} (개발 배치 · 좌/우 고정 주방 + 2차선 도로 차량 · 좌 쌀·김 / 우 생선·새우 이동 벨트 · 우측 반납→좌측 싱크 세척 + 소화기 · 치수·주기·충돌결과 _DEV)`
+      : preset.story36Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 광산 왕복 보급선 → 폭포 전환 → 야외 강 뗏목 이동 · 소고기/닭고기 부리토 · 무세척 접시 자동 반환 & 붉은 물체 소화기 _DEV)`
       : preset.story35Course
       ? `코스 전환: ${preset.labelKo} (개발 배치 · 좌 튀김/배식 뗏목 ↔ 우 손질/세척 뗏목 교환 · 튀김 뗏목 북측 경유 · 치킨/감자 튀김 3종 · 더러운 접시 세척 + 소화기 _DEV)`
@@ -2508,7 +2672,9 @@ export class Kitchen34PlayController {
     let best: Kitchen34StationPlacement | null = null;
     let bestScore = Infinity;
 
-    const candidates = this.story36CourseActive && this.story36Motion
+    const candidates = this.story41CourseActive
+      ? STORY41_STATIONS_DEV
+      : this.story36CourseActive && this.story36Motion
       ? getStory36RaftStationPoses(this.story36Motion.getSnapshot())
       : this.story35CourseActive && this.story35Motion
       ? getStory35RaftStationPoses(this.story35Motion.getSnapshot())
@@ -2565,10 +2731,12 @@ export class Kitchen34PlayController {
     const actorRegion = this.story34CourseActive ? this.getStory34ActorRegion(this.actorId) : null;
     for (const s of candidates) {
       if (actorRegion !== null && STORY34_STATION_REGION_BY_ID[s.stationId] !== actorRegion) continue;
-      const story36Span = this.story36CourseActive
-        ? STORY36_DOUBLE_SPAN_STATION_HALF_XZ_DEV[s.stationId]
-        : undefined;
-      const extraHalfX = story36Span ? Math.max(0, story36Span[0] - 0.35) : 0;
+      const doubleSpan = this.story41CourseActive
+        ? STORY41_DOUBLE_SPAN_STATION_HALF_XZ_DEV[s.stationId]
+        : this.story36CourseActive
+          ? STORY36_DOUBLE_SPAN_STATION_HALF_XZ_DEV[s.stationId]
+          : undefined;
+      const extraHalfX = doubleSpan ? Math.max(0, doubleSpan[0] - 0.35) : 0;
       const targetX =
         extraHalfX > 0
           ? Math.max(s.position[0] - extraHalfX, Math.min(chefX, s.position[0] + extraHalfX))
@@ -2647,7 +2815,9 @@ export class Kitchen34PlayController {
     yawRad: number
   ): { readonly ok: boolean; readonly message: string } {
     if (!this.canActorInteract(this.actorId)) {
-      this.lastActionMessage = '낙하·복귀 중에는 던질 수 없습니다.';
+      this.lastActionMessage = this.story41CourseActive
+        ? '차량 충돌 경직 중에는 던질 수 없습니다.'
+        : '낙하·복귀 중에는 던질 수 없습니다.';
       return { ok: false, message: this.lastActionMessage };
     }
     if (!Number.isFinite(chefX) || !Number.isFinite(chefZ) || !Number.isFinite(yawRad)) {
@@ -3150,7 +3320,9 @@ export class Kitchen34PlayController {
     yawRad = 0
   ): { readonly ok: boolean; readonly action: string; readonly message: string } {
     if (!this.canActorInteract(this.actorId)) {
-      this.lastActionMessage = '낙하·복귀 중에는 상호작용할 수 없습니다.';
+      this.lastActionMessage = this.story41CourseActive
+        ? '차량 충돌 경직 중에는 상호작용할 수 없습니다.'
+        : '낙하·복귀 중에는 상호작용할 수 없습니다.';
       return { ok: false, action: 'none', message: this.lastActionMessage };
     }
     const fromBackpack = this.tryBackpackTake(chefX, chefZ, yawRad);
@@ -3194,6 +3366,16 @@ export class Kitchen34PlayController {
       handFull
     );
     if (floorPickup) return floorPickup;
+
+    const beltPickup = this.tryStory41BeltSupplyPickup(
+      chefX,
+      chefZ,
+      yawRad,
+      target,
+      runtime,
+      handFull
+    );
+    if (beltPickup) return beltPickup;
 
     if (buttonWinning && this.islandRotation) {
       const accepted = this.islandRotation.requestTurn();
@@ -3505,7 +3687,9 @@ export class Kitchen34PlayController {
         actionKind: 'none',
         completed: false,
         stationId: null,
-        message: '낙하·복귀 중에는 작업할 수 없습니다.'
+        message: this.story41CourseActive
+          ? '차량 충돌 경직 중에는 작업할 수 없습니다.'
+          : '낙하·복귀 중에는 작업할 수 없습니다.'
       };
     }
     if (this.extinguisher.getHolderActorId() === this.actorId) {
@@ -3825,6 +4009,7 @@ export class Kitchen34PlayController {
       this.advanceStory34Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory35Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory36Course(dtSec, chefX, chefZ, yawRad);
+      this.advanceStory41Course(dtSec, chefX, chefZ, yawRad);
       const effectivePose = this.chefPoses.get(this.actorId);
       const nextX = effectivePose ? effectivePose.x : chefX;
       const nextZ = effectivePose ? effectivePose.z : chefZ;
@@ -3845,7 +4030,8 @@ export class Kitchen34PlayController {
       this.story33CourseActive ||
       this.story34CourseActive ||
       this.story35CourseActive ||
-      this.story36CourseActive
+      this.story36CourseActive ||
+      this.story41CourseActive
     ) {
       this.pendingRiderPoses = [];
     }
@@ -3890,6 +4076,7 @@ export class Kitchen34PlayController {
       this.advanceStory34Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory35Course(dtSec, chefX, chefZ, yawRad);
       this.advanceStory36Course(dtSec, chefX, chefZ, yawRad);
+      this.advanceStory41Course(dtSec, chefX, chefZ, yawRad);
       const activePose = this.chefPoses.get(this.actorId);
       if (
         (this.islandRotation ||
@@ -3905,7 +4092,8 @@ export class Kitchen34PlayController {
           this.story33CourseActive ||
           this.story34CourseActive ||
           this.story35CourseActive ||
-          this.story36CourseActive) &&
+          this.story36CourseActive ||
+          this.story41CourseActive) &&
         activePose
       ) {
         effX = activePose.x;
@@ -3937,7 +4125,8 @@ export class Kitchen34PlayController {
       this.story33CourseActive ||
       this.story34CourseActive ||
       this.story35CourseActive ||
-      this.story36CourseActive
+      this.story36CourseActive ||
+      this.story41CourseActive
     ) {
       this.pendingRiderPoses = [];
     }
@@ -4830,6 +5019,406 @@ export class Kitchen34PlayController {
     this.pendingRiderPoses = nextPendingPoses;
   }
 
+  private setSceneStory41CourseActive(active: boolean): void {
+    const scenePort = this.sceneView as Kitchen34InteractiveScene & Story41ScenePort;
+    scenePort.setStory41CourseActive?.(active);
+  }
+
+  private syncSceneStory41State(): void {
+    if (!this.story41CourseActive || !this.story41Traffic) return;
+    const scenePort = this.sceneView as Kitchen34InteractiveScene & Story41ScenePort;
+    const vehicles = [...this.story41Traffic.getSnapshot().vehicles];
+    const items = this.getStory41LiveBeltItems().map((item) => ({
+      id: item.id,
+      ingredientId: item.ingredientId,
+      x: item.x,
+      y: item.y,
+      z: item.z
+    }));
+    scenePort.setStory41State?.(vehicles, items, this.story41SimSec);
+  }
+
+  private getStory41CourseSpawnPose(actorId: string): IslandPlanarPose {
+    const match = /(\d+)$/.exec(actorId);
+    const slotIndex = match ? Math.max(0, Number.parseInt(match[1], 10) - 1) : 0;
+    const pose = STORY41_SPAWN_POSES_DEV[slotIndex % STORY41_SPAWN_POSES_DEV.length];
+    return { x: pose.x, z: pose.z, yaw: pose.yaw };
+  }
+
+  private isStory41PointOnFloor(x: number, z: number): boolean {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+    if (
+      x < STORY41_MOVEMENT_BOUNDS_DEV.minX - 1e-9 ||
+      x > STORY41_MOVEMENT_BOUNDS_DEV.maxX + 1e-9 ||
+      z < STORY41_MOVEMENT_BOUNDS_DEV.minZ - 1e-9 ||
+      z > STORY41_MOVEMENT_BOUNDS_DEV.maxZ + 1e-9
+    ) {
+      return false;
+    }
+    const rects = [
+      STORY41_FLOOR_RECTS_DEV.leftKitchen,
+      STORY41_FLOOR_RECTS_DEV.rightKitchen,
+      STORY41_FLOOR_RECTS_DEV.roadway,
+      STORY41_FLOOR_RECTS_DEV.southAccess
+    ];
+    return rects.some(
+      (rect) =>
+        x >= rect.minX - 1e-9 &&
+        x <= rect.maxX + 1e-9 &&
+        z >= rect.minZ - 1e-9 &&
+        z <= rect.maxZ + 1e-9
+    );
+  }
+
+  private isStory41PositionWalkable(
+    x: number,
+    z: number,
+    radius = STORY41_WALK_FOOTPRINT_RADIUS_DEV
+  ): boolean {
+    if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(radius) || radius < 0) {
+      return false;
+    }
+    if (radius === 0) {
+      return this.isStory41PointOnFloor(x, z);
+    }
+    const bounds = STORY41_MOVEMENT_BOUNDS_DEV;
+    const eps = 1e-9;
+    if (
+      x < bounds.minX + radius - eps ||
+      x > bounds.maxX - radius + eps ||
+      z < bounds.minZ + radius - eps ||
+      z > bounds.maxZ - radius + eps
+    ) {
+      return false;
+    }
+    const left = STORY41_FLOOR_RECTS_DEV.leftKitchen;
+    const right = STORY41_FLOOR_RECTS_DEV.rightKitchen;
+    const road = STORY41_FLOOR_RECTS_DEV.roadway;
+    const south = STORY41_FLOOR_RECTS_DEV.southAccess;
+    const offFloorCorners = [
+      { minX: bounds.minX, maxX: road.minX, minZ: bounds.minZ, maxZ: left.minZ },
+      { minX: road.maxX, maxX: bounds.maxX, minZ: bounds.minZ, maxZ: right.minZ },
+      { minX: bounds.minX, maxX: road.minX, minZ: south.maxZ, maxZ: bounds.maxZ },
+      { minX: road.maxX, maxX: bounds.maxX, minZ: south.maxZ, maxZ: bounds.maxZ }
+    ];
+    const minDistSq = Math.max(0, radius - eps) ** 2;
+    for (const corner of offFloorCorners) {
+      const cx = Math.max(corner.minX, Math.min(x, corner.maxX));
+      const cz = Math.max(corner.minZ, Math.min(z, corner.maxZ));
+      const dx = x - cx;
+      const dz = z - cz;
+      if (dx * dx + dz * dz < minDistSq) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private resolveStory41TrafficLanding(actorId: string, target: KitchenTrafficPoint): KitchenTrafficPoint {
+    const r = STORY41_TRAFFIC_ACTOR_RADIUS_DEV;
+    const isClear = (x: number, z: number): boolean => {
+      if (!this.isStory41PositionWalkable(x, z, r)) return false;
+      for (const box of STORY41_COLLISION_BOXES_DEV) {
+        if (x > box.minX - r && x < box.maxX + r && z > box.minZ - r && z < box.maxZ + r) {
+          return false;
+        }
+      }
+      return true;
+    };
+    if (isClear(target.x, target.z)) return target;
+    const bounds = STORY41_MOVEMENT_BOUNDS_DEV;
+    const road = STORY41_FLOOR_RECTS_DEV.roadway;
+    const clampedZ = Math.max(bounds.minZ + r, Math.min(bounds.maxZ - r, target.z));
+    const clampedX =
+      clampedZ < STORY41_FLOOR_RECTS_DEV.leftKitchen.minZ ||
+      clampedZ > STORY41_FLOOR_RECTS_DEV.southAccess.maxZ
+        ? Math.max(road.minX + r, Math.min(road.maxX - r, target.x))
+        : Math.max(bounds.minX + r, Math.min(bounds.maxX - r, target.x));
+    if (isClear(clampedX, clampedZ)) return { x: clampedX, z: clampedZ };
+    for (const dist of [0.25, 0.5, 0.75, 1.0, 1.4]) {
+      for (let k = 0; k < 8; k += 1) {
+        const angle = (k * Math.PI) / 4;
+        const cx = clampedX + Math.cos(angle) * dist;
+        const cz = clampedZ + Math.sin(angle) * dist;
+        if (isClear(cx, cz)) return { x: cx, z: cz };
+      }
+    }
+    const spawn = this.getStory41CourseSpawnPose(actorId);
+    return { x: spawn.x, z: spawn.z };
+  }
+
+  private getStory41BeltWindow(
+    belt: Story41BeltRegionWorldDev,
+    atSeconds: number
+  ): { readonly scheduleTime: number; readonly first: number; readonly last: number } | null {
+    const spawnInterval = belt.spawnIntervalSecondsDev;
+    const travelSeconds = belt.travelSecondsDev;
+    if (
+      !Number.isFinite(atSeconds) ||
+      atSeconds < 0 ||
+      !Number.isFinite(spawnInterval) ||
+      spawnInterval <= 0 ||
+      !Number.isFinite(travelSeconds) ||
+      travelSeconds <= 0
+    ) {
+      return null;
+    }
+    const scheduleTime = atSeconds + spawnInterval;
+    const first = Math.max(0, Math.floor((scheduleTime - travelSeconds) / spawnInterval) + 1);
+    const last = Math.floor(scheduleTime / spawnInterval);
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || last < first) {
+      return null;
+    }
+    return { scheduleTime, first, last };
+  }
+
+  private pruneStory41CapturedBeltItems(atSeconds = this.story41SimSec): void {
+    if (this.story41CapturedBeltItemIds.size === 0) return;
+    const firstByBelt = new Map<string, number>();
+    for (const belt of [STORY41_BELT_REGIONS_DEV.leftSupply, STORY41_BELT_REGIONS_DEV.rightSupply]) {
+      const win = this.getStory41BeltWindow(belt, atSeconds);
+      if (win) firstByBelt.set(belt.beltId, win.first);
+    }
+    for (const id of [...this.story41CapturedBeltItemIds]) {
+      const sep = id.lastIndexOf(':');
+      if (sep <= 0) {
+        this.story41CapturedBeltItemIds.delete(id);
+        continue;
+      }
+      const beltId = id.slice(0, sep);
+      const cycle = Number.parseInt(id.slice(sep + 1), 10);
+      const first = firstByBelt.get(beltId);
+      if (first === undefined || !Number.isSafeInteger(cycle) || cycle < first) {
+        this.story41CapturedBeltItemIds.delete(id);
+      }
+    }
+  }
+
+  private getStory41LiveBeltItems(atSeconds = this.story41SimSec): Story41BeltItemPose[] {
+    if (!this.story41CourseActive) return [];
+    const items: Story41BeltItemPose[] = [];
+    for (const belt of [STORY41_BELT_REGIONS_DEV.leftSupply, STORY41_BELT_REGIONS_DEV.rightSupply]) {
+      const win = this.getStory41BeltWindow(belt, atSeconds);
+      if (!win || belt.ingredientIds.length === 0 || belt.maxVisibleItemsDev <= 0) continue;
+      const halfSpanX = Math.max(0, belt.width / 2 - 0.35);
+      const halfSpanZ = Math.max(0, belt.depth / 2 - 0.35);
+      const startX = belt.worldX - belt.direction.x * halfSpanX;
+      const endX = belt.worldX + belt.direction.x * halfSpanX;
+      const startZ = belt.worldZ - belt.direction.z * halfSpanZ;
+      const endZ = belt.worldZ + belt.direction.z * halfSpanZ;
+      const beltEntries: Story41BeltItemPose[] = [];
+      for (let cycle = win.first; cycle <= win.last; cycle += 1) {
+        const progress = (win.scheduleTime - cycle * belt.spawnIntervalSecondsDev) / belt.travelSecondsDev;
+        if (progress < 0 || progress >= 1) continue;
+        const id = `${belt.beltId}:${cycle}`;
+        const ingredientId = belt.ingredientIds[cycle % belt.ingredientIds.length];
+        beltEntries.push({
+          id,
+          beltId: belt.beltId,
+          ingredientId,
+          x: Number((startX + (endX - startX) * progress).toFixed(4)),
+          y: belt.raisedSurfaceYDev,
+          z: Number((startZ + (endZ - startZ) * progress).toFixed(4)),
+          progress,
+          cycleIndex: cycle
+        });
+      }
+      for (const entry of beltEntries.slice(-belt.maxVisibleItemsDev)) {
+        if (!this.story41CapturedBeltItemIds.has(entry.id)) {
+          items.push(entry);
+        }
+      }
+    }
+    return items;
+  }
+
+  private tryStory41BeltSupplyPickup(
+    chefX: number,
+    chefZ: number,
+    yawRad: number,
+    target: Kitchen34StationPlacement | null,
+    runtime: ReturnType<KitchenSimulation['getRuntimeEntitiesSnapshot']>,
+    handFull: boolean
+  ): { readonly ok: boolean; readonly action: string; readonly message: string } | null {
+    if (!this.story41CourseActive) return null;
+    const liveItems = this.getStory41LiveBeltItems();
+    if (liveItems.length === 0) return null;
+    const fwdX = Math.sin(yawRad);
+    const fwdZ = Math.cos(yawRad);
+    let best: { readonly item: Story41BeltItemPose; readonly score: number } | null = null;
+    for (const item of liveItems) {
+      const dx = item.x - chefX;
+      const dz = item.z - chefZ;
+      if (Math.hypot(dx, dz) > STORY41_BELT_PICKUP_REACH_DEV) continue;
+      const score = this.directionScore(dx, dz, fwdX, fwdZ);
+      if (!best || score < best.score) {
+        best = { item, score };
+      }
+    }
+    if (!best) return null;
+
+    if (handFull) {
+      if (!target) {
+        this.lastActionMessage = '벨트 재료를 집으려면 손을 비우세요.';
+        return { ok: false, action: 'mobile_supply_rejected', message: this.lastActionMessage };
+      }
+      return null;
+    }
+
+    if (target) {
+      const stationSlotId =
+        runtime.stations.find((s) => s.stationId === target.stationId)?.occupiedEntityId ?? null;
+      const stationEmptyHandAction = target.simKind === 'ingredient_crate' || stationSlotId !== null;
+      if (stationEmptyHandAction) {
+        const competingScore = this.directionScore(
+          target.position[0] - chefX,
+          target.position[2] - chefZ,
+          fwdX,
+          fwdZ
+        );
+        if (competingScore < best.score) return null;
+      }
+    }
+
+    try {
+      this.simulation.pickupFromMobileSupply(this.actorId, best.item.ingredientId, best.item.id);
+    } catch (err) {
+      this.lastActionMessage = `벨트 집기 불가: ${err instanceof Error ? err.message : String(err)}`;
+      return { ok: false, action: 'mobile_supply_rejected', message: this.lastActionMessage };
+    }
+    this.story41CapturedBeltItemIds.add(best.item.id);
+    this.syncSceneStory41State();
+    this.lastActionMessage = `벨트에서 ${ingredientLabel(best.item.ingredientId)} 집음`;
+    return { ok: true, action: 'pickup_mobile_supply', message: this.lastActionMessage };
+  }
+
+  private advanceStory41Course(
+    dtSec: number,
+    activeX?: number,
+    activeZ?: number,
+    activeYaw?: number
+  ): void {
+    if (!this.story41CourseActive || !this.story41Traffic || !Number.isFinite(dtSec) || dtSec <= 0) {
+      return;
+    }
+
+    this.story41SimSec += dtSec;
+    this.pruneStory41CapturedBeltItems(this.story41SimSec);
+
+    const wasControllable = new Map<string, boolean>();
+    const inputs: Story41TrafficActorInput[] = [];
+    const inputYawByActor = new Map<string, number>();
+
+    for (const actorId of this.actorRoster) {
+      wasControllable.set(actorId, this.story41Traffic.isActorControllable(actorId));
+      const recorded = this.chefPoses.get(actorId);
+      const prevRecorded = this.story41PrevActorPoses.get(actorId);
+      const spawn = this.getStory41CourseSpawnPose(actorId);
+      let current: KitchenTrafficPoint;
+      let yaw: number;
+
+      if (
+        actorId === this.actorId &&
+        activeX !== undefined &&
+        activeZ !== undefined &&
+        Number.isFinite(activeX) &&
+        Number.isFinite(activeZ)
+      ) {
+        current = { x: activeX, z: activeZ };
+        yaw = activeYaw ?? recorded?.yaw ?? spawn.yaw;
+      } else if (recorded && Number.isFinite(recorded.x) && Number.isFinite(recorded.z)) {
+        current = { x: recorded.x, z: recorded.z };
+        yaw = recorded.yaw;
+      } else {
+        current = prevRecorded ?? { x: spawn.x, z: spawn.z };
+        yaw = spawn.yaw;
+      }
+
+      const previous =
+        actorId === this.actorId &&
+        recorded &&
+        Number.isFinite(recorded.x) &&
+        Number.isFinite(recorded.z) &&
+        (Math.abs(recorded.x - current.x) > 1e-6 || Math.abs(recorded.z - current.z) > 1e-6)
+          ? { x: recorded.x, z: recorded.z }
+          : prevRecorded ?? current;
+
+      inputYawByActor.set(actorId, yaw);
+      inputs.push({
+        actorId,
+        previous,
+        current,
+        yaw,
+        floorY: 0,
+        impactEligible: true
+      });
+    }
+
+    const stepResult = this.story41Traffic.step(dtSec, inputs);
+    for (const impact of stepResult.impacts) {
+      this.story41TrafficImpactsTotal += 1;
+      this.story41RecentTrafficImpacts = [...this.story41RecentTrafficImpacts, impact].slice(-12);
+      const hold = this.workHoldOf(impact.actorId);
+      hold.held = false;
+      hold.latchedSessionId = hold.sessionId;
+      if (impact.actorId === this.activeActorId) {
+        this.latchBellowsInput();
+      }
+      if (this.bellowsHolderActorId === impact.actorId) {
+        this.bellows.end(this.runtimeSec, 'input_cancelled');
+      }
+      if (this.extinguisher.getHolderActorId() === impact.actorId && this.extinguisher.isSpraying()) {
+        this.extinguisher.endSpray('input_cancelled');
+      }
+      this.story34PendingTransientCancels.add(impact.actorId);
+      this.story41PendingLandingByActor.set(impact.actorId, {
+        x: impact.to.x,
+        z: impact.to.z,
+        yaw: inputYawByActor.get(impact.actorId) ?? 0
+      });
+      this.lastActionMessage = `${impact.actorId} 차량 충돌! 소지 물품은 유지되며 잠시 조작이 불가합니다 (_DEV)`;
+    }
+
+    const overrideMap = new Map(stepResult.overrides.map((override) => [override.actorId, override]));
+    const nextPendingPoses: IslandRiderPose[] = [];
+
+    for (const input of inputs) {
+      const override = overrideMap.get(input.actorId);
+      if (override) {
+        const actorSnap = this.story41Traffic.actorSnapshot(input.actorId);
+        const spinYaw = override.yaw + (actorSnap?.pose?.spin ?? 0);
+        const pose = { x: override.x, z: override.z, yaw: spinYaw };
+        this.chefPoses.set(input.actorId, pose);
+        this.story41PrevActorPoses.set(input.actorId, { x: pose.x, z: pose.z });
+        nextPendingPoses.push({ actorId: input.actorId, ...pose });
+        if (override.phase === 'stunned') {
+          this.story41PendingLandingByActor.delete(input.actorId);
+        }
+        continue;
+      }
+
+      const pendingLanding = this.story41PendingLandingByActor.get(input.actorId);
+      if (pendingLanding) {
+        this.story41PendingLandingByActor.delete(input.actorId);
+        const pose = { x: pendingLanding.x, z: pendingLanding.z, yaw: pendingLanding.yaw };
+        this.chefPoses.set(input.actorId, pose);
+        this.story41PrevActorPoses.set(input.actorId, { x: pose.x, z: pose.z });
+        nextPendingPoses.push({ actorId: input.actorId, ...pose });
+        continue;
+      }
+
+      const finalPose = { x: input.current.x, z: input.current.z, yaw: input.yaw };
+      this.chefPoses.set(input.actorId, finalPose);
+      this.story41PrevActorPoses.set(input.actorId, { x: finalPose.x, z: finalPose.z });
+      if (wasControllable.get(input.actorId) === false) {
+        nextPendingPoses.push({ actorId: input.actorId, ...finalPose });
+      }
+    }
+
+    this.pendingRiderPoses = nextPendingPoses;
+    this.syncSceneStory41State();
+  }
+
   private getStory32BridgeWalkability(): Story32BridgeWalkability {
     return story32WalkabilityFromBridgeSnapshot(getStory32BridgeSnapshot(this.story32SimSec));
   }
@@ -5477,6 +6066,11 @@ export class Kitchen34PlayController {
   }
 
   private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.story41CourseActive) {
+      return this.isStory41PointOnFloor(x, z)
+        ? { walkable: true, platform: null }
+        : { walkable: false, hazardKind: 'abyss' };
+    }
     if (this.story36Motion) {
       const offsets = this.story36Motion.getSnapshot().offsets;
       const groupId = story36GroupAt(x, z, offsets);
@@ -5630,11 +6224,13 @@ export class Kitchen34PlayController {
   private buildFlightBoxObstacles(): FlightBoxObstacle[] {
     const boxes: FlightBoxObstacle[] = [];
     for (const st of this.activeStationMap.values()) {
-      const story36Span = this.story36CourseActive
-        ? STORY36_DOUBLE_SPAN_STATION_HALF_XZ_DEV[st.stationId]
-        : undefined;
-      const halfX = story36Span
-        ? story36Span[0]
+      const doubleSpan = this.story41CourseActive
+        ? STORY41_DOUBLE_SPAN_STATION_HALF_XZ_DEV[st.stationId]
+        : this.story36CourseActive
+          ? STORY36_DOUBLE_SPAN_STATION_HALF_XZ_DEV[st.stationId]
+          : undefined;
+      const halfX = doubleSpan
+        ? doubleSpan[0]
         : st.stationId === 's21_serving' ||
             st.stationId === 's23_sink' ||
             st.stationId === STORY34_SERVING_STATION_ID ||
@@ -5642,8 +6238,8 @@ export class Kitchen34PlayController {
             st.stationId === STORY35_STATION_IDS.prep.sink
           ? 0.65
           : THROW_STATION_HIT_HALF_XZ_DEV;
-      const halfZ = story36Span
-        ? story36Span[1]
+      const halfZ = doubleSpan
+        ? doubleSpan[1]
         : st.stationId === 's22_serving' ||
             st.stationId === 's23_serving' ||
             st.stationId === 's32_serving' ||
@@ -5739,6 +6335,8 @@ export class Kitchen34PlayController {
       this.story35CourseActive ||
       this.story36CourseActive
         ? null
+        : this.story41CourseActive
+          ? STORY41_THROW_BOUNDS_DEV
         : this.story31CourseActive
           ? STORY31_MOVEMENT_BOUNDS_DEV
         : this.story14CourseActive
@@ -6039,6 +6637,9 @@ export class Kitchen34PlayController {
 
   /** Extra movement colliders for the active course (Story 1-1..2-3, island, shuttle, or campfire). */
   public getCourseObstacles(): readonly StaticBoxXZ[] {
+    if (this.story41CourseActive) {
+      return STORY41_COLLISION_BOXES_DEV;
+    }
     if (this.story36CourseActive && this.story36Motion) {
       return getStory36RaftStationColliders(this.story36Motion.getSnapshot());
     }
@@ -6134,6 +6735,7 @@ export class Kitchen34PlayController {
       this.story34CourseActive ||
       this.story35CourseActive ||
       this.story36CourseActive ||
+      this.story41CourseActive ||
       this.story21Motion !== null ||
       this.story22Motion !== null ||
       this.story23Motion !== null ||
@@ -6207,6 +6809,9 @@ export class Kitchen34PlayController {
   }
 
   public isCoursePositionWalkable(x: number, z: number): boolean {
+    if (this.story41CourseActive) {
+      return this.isStory41PositionWalkable(x, z);
+    }
     if (this.story36CourseActive && this.story36Motion) {
       return this.isCoursePositionWalkableFor(this.actorId, x, z);
     }
@@ -6360,6 +6965,9 @@ export class Kitchen34PlayController {
   }
 
   public getCourseSpawnPose(actorId: string): IslandPlanarPose | null {
+    if (this.story41CourseActive) {
+      return this.getStory41CourseSpawnPose(actorId);
+    }
     if (this.story36CourseActive && this.story36Motion) {
       const pose = getStory36CourseSpawnPose(actorId, this.story36Motion.getSnapshot().offsets);
       return { x: pose.x, z: pose.z, yaw: pose.yaw };
@@ -6436,6 +7044,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story41CourseActive) {
+      return { ...STORY41_MOVEMENT_BOUNDS_DEV };
+    }
     if (this.story36CourseActive) {
       return { ...STORY36_MOVEMENT_BOUNDS_DEV };
     }
@@ -6486,6 +7097,9 @@ export class Kitchen34PlayController {
     readonly minZ: number;
     readonly maxZ: number;
   } | null {
+    if (this.story41CourseActive) {
+      return { ...STORY41_VIEW_BOUNDS_DEV };
+    }
     if (this.story36CourseActive) {
       return { ...STORY36_VIEW_BOUNDS_DEV };
     }
@@ -6751,6 +7365,44 @@ export class Kitchen34PlayController {
       movementBounds: { ...STORY36_MOVEMENT_BOUNDS_DEV },
       viewBounds: { ...STORY36_VIEW_BOUNDS_DEV },
       extinguisher: this.extinguisher.getSnapshot(),
+      layoutSource: 'development'
+    };
+  }
+
+  public getStory41Snapshot(): Kitchen34Story41Snapshot | null {
+    if (!this.story41CourseActive || !this.story41Traffic) {
+      return null;
+    }
+    const traffic = this.story41Traffic.getSnapshot();
+    return {
+      active: true,
+      courseId: STORY41_COURSE_ID,
+      titleKo: STORY41_COURSE_TITLE_KO,
+      recipeIds: [...STORY41_RECIPE_IDS],
+      roundDurationSeconds: STORY41_ROUND_DURATION_SECONDS_OBSERVED,
+      requiresWashOnReturn: STORY41_COURSE_METADATA.washing.requiredObserved,
+      servingStationId: STORY41_STATION_IDS.rightKitchen.servingHatch,
+      plateReturnStationId: STORY41_STATION_IDS.rightKitchen.dirtyPlateReturn,
+      sinkId: STORY41_STATION_IDS.leftKitchen.sink,
+      cucumberCrateId: STORY41_STATION_IDS.leftKitchen.cucumberCrate,
+      extinguisherStandId: STORY41_EXTINGUISHER_STAND_ID,
+      initialPotCount: STORY41_INITIAL_POT_COUNT,
+      initialPlateCount: STORY41_INITIAL_PLATE_COUNT,
+      initialContainerIds: [...STORY41_INITIAL_CONTAINER_IDS],
+      courseSimulationSeconds: this.story41SimSec,
+      vehicles: traffic.vehicles,
+      traffic,
+      trafficImpactsCount: this.story41TrafficImpactsTotal,
+      recentTrafficImpacts: [...this.story41RecentTrafficImpacts],
+      beltItems: this.getStory41LiveBeltItems(),
+      beltRegions: STORY41_BELT_REGIONS_DEV,
+      beltCycleDev: STORY41_BELT_CYCLE_DEV,
+      movementBounds: STORY41_MOVEMENT_BOUNDS_DEV,
+      throwBounds: STORY41_THROW_BOUNDS_DEV,
+      viewBounds: STORY41_VIEW_BOUNDS_DEV,
+      extinguisher: this.extinguisher.getSnapshot(),
+      collisionOutcomeStatus:
+        'unobserved_in_source_explicit_DEV_knockback_stun_invulnerable_held_preserved',
       layoutSource: 'development'
     };
   }
@@ -7118,6 +7770,9 @@ export class Kitchen34PlayController {
   }
 
   public canActorMove(actorId = this.activeActorId): boolean {
+    if (this.story41CourseActive && this.story41Traffic) {
+      return this.story41Traffic.isActorControllable(actorId);
+    }
     if (this.story36CourseActive) {
       return this.getStory36FallState(actorId).getSnapshot().canMove;
     }
@@ -7129,6 +7784,9 @@ export class Kitchen34PlayController {
   }
 
   public canActorInteract(actorId = this.activeActorId): boolean {
+    if (this.story41CourseActive && this.story41Traffic) {
+      return this.story41Traffic.isActorControllable(actorId);
+    }
     if (this.story36CourseActive) {
       return this.getStory36FallState(actorId).getSnapshot().canInteract;
     }
@@ -7232,8 +7890,14 @@ export class Kitchen34PlayController {
       this.story36ActorGroups.delete(id);
       this.story36FallStates.delete(id);
       this.story36PrevActorPoses.delete(id);
+      this.story41Traffic?.removeActor(id);
+      this.story41PrevActorPoses.delete(id);
+      this.story41PendingLandingByActor.delete(id);
     }
     this.actorRoster = next;
+    if (this.story41CourseActive) {
+      this.story41Traffic?.setRoster(next);
+    }
     for (const id of next) {
       this.simulation?.addActor(id);
       this.workHoldOf(id);
@@ -7270,6 +7934,10 @@ export class Kitchen34PlayController {
           this.story36PrevActorPoses.set(id, { x: spawn.x, z: spawn.z });
         }
         this.getStory36FallState(id);
+      }
+      if (this.story41CourseActive && !this.story41PrevActorPoses.has(id)) {
+        const spawn = this.getStory41CourseSpawnPose(id);
+        this.story41PrevActorPoses.set(id, { x: spawn.x, z: spawn.z });
       }
     }
     if (!next.includes(this.activeActorId)) this.activeActorId = next[0];
@@ -7433,6 +8101,16 @@ export class Kitchen34PlayController {
     );
     this.sceneView.syncVesselContents(this.buildVesselContentsTokens());
     this.sceneView.syncSmoreVisuals(this.buildSmoreVariants());
+    if (this.story41CourseActive) {
+      if (this.story41SimSec === 0) {
+        for (const [actorId, pose] of this.chefPoses.entries()) {
+          if (Number.isFinite(pose.x) && Number.isFinite(pose.z)) {
+            this.story41PrevActorPoses.set(actorId, { x: pose.x, z: pose.z });
+          }
+        }
+      }
+      this.syncSceneStory41State();
+    }
   }
 
   /**
@@ -7535,6 +8213,7 @@ export class Kitchen34PlayController {
       story34: this.getStory34Snapshot(),
       story35: this.getStory35Snapshot(),
       story36: this.getStory36Snapshot(),
+      story41: this.getStory41Snapshot(),
       extinguisher: this.extinguisher.getSnapshot()
     };
   }
@@ -7593,6 +8272,16 @@ export class Kitchen34PlayController {
     this.story36FallStates.clear();
     this.story36PrevActorPoses.clear();
     this.story36ExtinguisherFloorPose = null;
+    this.story41CourseActive = false;
+    this.story41SimSec = 0;
+    this.story41Traffic?.reset();
+    this.story41Traffic = null;
+    this.story41PrevActorPoses.clear();
+    this.story41CapturedBeltItemIds.clear();
+    this.story41RecentTrafficImpacts = [];
+    this.story41TrafficImpactsTotal = 0;
+    this.story41PendingLandingByActor.clear();
+    this.setSceneStory41CourseActive(false);
     this.story26CourseActive = false;
     this.story26SimSec = 0;
     this.story26Yaw = 0;

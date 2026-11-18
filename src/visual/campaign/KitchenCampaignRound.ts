@@ -70,6 +70,8 @@ export const STORY34_DURATION_SECONDS_DEV = 240;
 export const STORY35_DURATION_SECONDS_DEV = 240;
 // Source shows READY 04:10 (250s), 04:09 at opening, and normal countdown through waterfall (DEV duration).
 export const STORY36_DURATION_SECONDS_DEV = 250;
+// Source fresh run after restart shows 03:00 (180s) normal countdown from round start (DEV duration).
+export const STORY41_DURATION_SECONDS_DEV = 180;
 
 export function createKitchenCampaignRound(courseId: string): KitchenCampaignRound | null {
   if (courseId === 'course_story_1_1_sashimi') {
@@ -200,6 +202,14 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-3-6',
       title: '스토리 3-6 · 광산 수상 주방',
       durationSeconds: STORY36_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === 'course_story_4_1_traffic_sushi') {
+    return new KitchenCampaignRound({
+      levelId: 'story-4-1',
+      title: '스토리 4-1 · 교통 체증 스시',
+      durationSeconds: STORY41_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

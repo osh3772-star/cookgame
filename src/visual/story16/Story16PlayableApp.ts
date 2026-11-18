@@ -1039,11 +1039,17 @@ export class Story16PlayableApp {
   }
 
   private canKitchenChefMove(actorId: string): boolean {
+    if (this.kitchen34ModeActive && this.kitchen34Controller && !this.kitchen34Controller.canActorMove(actorId)) {
+      return false;
+    }
     const fall = this.getKitchenChefFallState(actorId);
     return !fall || fall.canMove;
   }
 
   private canKitchenChefInteract(actorId: string): boolean {
+    if (this.kitchen34ModeActive && this.kitchen34Controller && !this.kitchen34Controller.canActorInteract(actorId)) {
+      return false;
+    }
     const fall = this.getKitchenChefFallState(actorId);
     return !fall || fall.canInteract;
   }
@@ -1294,11 +1300,19 @@ export class Story16PlayableApp {
       this.chefRoster?.setPose(slot.actorId, [pose.x, 0, pose.z], pose.yaw);
       this.kitchen34Controller.setChefPose(slot.actorId, pose.x, pose.z, pose.yaw);
     }
+    const story41Snap = this.kitchen34Controller.getStory41Snapshot();
     for (const cancelActorId of this.kitchen34Controller.consumeStory34TransientCancelActorIds()) {
       const slot = this.chefSlots.find((candidate) => candidate.actorId === cancelActorId);
-      if (slot) this.clearKitchenChefTransientActions(slot);
+      if (!slot) continue;
+      this.clearKitchenChefTransientActions(slot);
+      if (story41Snap?.active) {
+        const carrying =
+          this.isKitchenActorCarrying(slot.actorId, null) ||
+          story41Snap.extinguisher?.holderActorId === slot.actorId;
+        slot.visual.setLocomotion(false, carrying, 1.0, true);
+      }
     }
-    if (movedAny && this.kitchen34Controller.getStory34Snapshot()?.active) {
+    if (movedAny && (this.kitchen34Controller.getStory34Snapshot()?.active || story41Snap?.active)) {
       this.applyKitchen34Movement();
     }
   }
@@ -1564,7 +1578,8 @@ export class Story16PlayableApp {
       if (
         (controller.getStory34Snapshot()?.active ||
           controller.getStory35Snapshot()?.active ||
-          controller.getStory36Snapshot()?.active) &&
+          controller.getStory36Snapshot()?.active ||
+          controller.getStory41Snapshot()?.active) &&
         this.isKitchenSpawnFree(slot.transform.x, slot.transform.z, slot.transform, slot.actorId)
       ) {
         this.kitchenPlacedExtraChefs.add(slot.actorId);
@@ -2408,13 +2423,19 @@ export class Story16PlayableApp {
         this.chefTransform.yawRad
       );
       if (kRes.ok) {
-        if (nearestK) {
+        if (
+          nearestK &&
+          kRes.action !== 'pickup_mobile_supply' &&
+          kRes.action !== 'backpack_take'
+        ) {
           this.faceStation(nearestK.position);
         }
         if (
           kRes.action === 'pickup_crate' ||
           kRes.action === 'pickup_station' ||
           kRes.action === 'pickup_floor' ||
+          kRes.action === 'pickup_mobile_supply' ||
+          kRes.action === 'backpack_take' ||
           kRes.action === 'bellows_pick_up' ||
           kRes.action === 'wood_pick' ||
           kRes.action === 'extinguisher_pick_up'
@@ -2944,6 +2965,7 @@ export class Story16PlayableApp {
       } else {
         this.chefTransform.speedUnitsPerSec = 0;
         this.chefTransform.isMoving = false;
+        if (!activeCanMove) this.chefVisual.setLocomotion(false, isCarrying, 1.0);
       }
 
       this.chefVisual.stepAndEvaluateEvents(simulationDt, (ev) => this.handleChefEvent(ev));
@@ -3218,6 +3240,7 @@ export class Story16PlayableApp {
     } else {
       this.chefTransform.speedUnitsPerSec = 0;
       this.chefTransform.isMoving = false;
+      if (!canMove) visual.setLocomotion(false, isCarrying, 1.0);
     }
     // Animation events (chop impacts etc.) fire while this chef's context is active.
     visual.stepAndEvaluateEvents(simulationDt, (ev) => this.handleChefEvent(ev));
