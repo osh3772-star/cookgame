@@ -25,6 +25,7 @@ const DEFAULT_SESSION_PATH = '/session';
 const PRINCIPAL_STORAGE_KEY = 'story16-online-principal-id';
 const PRINCIPAL_ID_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 const SESSION_TIMEOUT_MS = 5000;
+const CONNECT_TIMEOUT_MS = 10_000;
 
 const KNOWN_SERVER_MESSAGE_TYPES: ReadonlySet<string> = new Set<Story16ServerMessage['type']>([
   'join_accepted',
@@ -102,6 +103,8 @@ export class Story16ClientTransport implements IStory16BrowserTransport {
   private state: Story16BrowserConnectionState = 'disconnected';
   private disposed = false;
   private connectPromise: Promise<void> | null = null;
+  private connectAbortController: AbortController | null = null;
+  private connectAttemptId = 0;
   private principalId: string | null = null;
 
   private readonly messageListeners = new Set<(message: Story16ServerMessage) => void>();
@@ -138,34 +141,67 @@ export class Story16ClientTransport implements IStory16BrowserTransport {
       return await this.connectPromise;
     }
 
+    this.cancelConnectAttempt('reconnect_replaced');
     this.closeSocketOnly('reconnect_replaced');
     this.endpointUrl = nextEndpoint;
+
+    const attemptId = this.connectAttemptId;
+    const controller = new AbortController();
+    this.connectAbortController = controller;
+    const attemptPromise = this.runConnectAttempt(attemptId, nextEndpoint, controller);
+    this.connectPromise = attemptPromise;
     this.setState(
       this.state === 'reconnecting' ? 'reconnecting' : 'connecting',
       `서버 연결 중: ${nextEndpoint}`
     );
 
-    const promise = (async () => {
-      const principalToken = await this.ensurePrincipalToken(nextEndpoint);
-      if (this.disposed) throw new Error('Transport is disposed');
-      await this.openSocket(nextEndpoint, principalToken);
-    })();
-    this.connectPromise = promise;
     try {
-      await promise;
+      await attemptPromise;
     } catch (error) {
+      if (!this.isCurrentConnectAttempt(attemptId)) throw error;
+      if (this.connectPromise === attemptPromise) this.connectPromise = null;
+      if (this.connectAbortController === controller) this.connectAbortController = null;
       const message = error instanceof Error ? error.message : String(error);
       this.setState('disconnected', message);
       throw error;
     } finally {
-      if (this.connectPromise === promise) this.connectPromise = null;
+      if (this.connectAbortController === controller) this.connectAbortController = null;
+      if (this.connectPromise === attemptPromise) this.connectPromise = null;
     }
   }
 
   public disconnect(reason = 'client_disconnect'): void {
-    this.connectPromise = null;
+    this.cancelConnectAttempt(reason);
     this.closeSocketOnly(reason);
     this.setState('disconnected', reason);
+  }
+
+  private runConnectAttempt(
+    attemptId: number,
+    endpointUrl: string,
+    controller: AbortController
+  ): Promise<void> {
+    return (async () => {
+      const principalToken = await this.ensurePrincipalToken(endpointUrl, controller.signal);
+      if (!this.isCurrentConnectAttempt(attemptId)) {
+        throw new Error('Connection attempt superseded');
+      }
+      await this.openSocket(endpointUrl, principalToken, attemptId, controller.signal);
+    })();
+  }
+
+  private isCurrentConnectAttempt(attemptId: number): boolean {
+    return !this.disposed && attemptId === this.connectAttemptId;
+  }
+
+  private cancelConnectAttempt(reason: string): void {
+    this.connectAttemptId += 1;
+    this.connectPromise = null;
+    const controller = this.connectAbortController;
+    this.connectAbortController = null;
+    if (controller && !controller.signal.aborted) {
+      controller.abort(reason);
+    }
   }
 
   public send(message: Story16ClientMessage): void {
@@ -202,7 +238,7 @@ export class Story16ClientTransport implements IStory16BrowserTransport {
 
   // ─────────── principal + socket ───────────
 
-  private async ensurePrincipalToken(endpointUrl: string): Promise<string> {
+  private async ensurePrincipalToken(endpointUrl: string, signal: AbortSignal): Promise<string> {
     if (this.fetchFn === null) {
       throw new Error('fetch is unavailable; cannot request a principal token');
     }
@@ -210,6 +246,12 @@ export class Story16ClientTransport implements IStory16BrowserTransport {
       this.principalId ?? readStoredPrincipalId(this.principalStorage) ?? createClientPrincipalId();
 
     const controller = new AbortController();
+    const abortFromParent = (): void => controller.abort();
+    if (signal.aborted) {
+      controller.abort();
+    } else {
+      signal.addEventListener('abort', abortFromParent, { once: true });
+    }
     const timer = setTimeout(() => controller.abort(), SESSION_TIMEOUT_MS);
     try {
       const response = await this.fetchFn(`${toHttpBase(endpointUrl)}${this.sessionPath}`, {
@@ -234,11 +276,22 @@ export class Story16ClientTransport implements IStory16BrowserTransport {
       return data.principalToken;
     } finally {
       clearTimeout(timer);
+      signal.removeEventListener('abort', abortFromParent);
     }
   }
 
-  private openSocket(endpointUrl: string, principalToken: string): Promise<void> {
+  private openSocket(
+    endpointUrl: string,
+    principalToken: string,
+    attemptId: number,
+    signal: AbortSignal
+  ): Promise<void> {
     return new Promise<void>((resolve, reject) => {
+      if (!this.isCurrentConnectAttempt(attemptId) || signal.aborted) {
+        reject(new Error('Connection attempt cancelled'));
+        return;
+      }
+
       if (typeof WebSocket === 'undefined') {
         const error = new Error('이 브라우저 환경은 WebSocket을 지원하지 않습니다.');
         this.setState('disconnected', error.message);
@@ -259,15 +312,63 @@ export class Story16ClientTransport implements IStory16BrowserTransport {
         return;
       }
 
+      if (!this.isCurrentConnectAttempt(attemptId) || signal.aborted) {
+        if (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN) {
+          ws.close(1000, 'superseded');
+        }
+        reject(new Error('Connection attempt cancelled'));
+        return;
+      }
+
       this.socket = ws;
+      const transport = this;
       let settled = false;
+      let openTimer: ReturnType<typeof setTimeout> | null = null;
+
+      function clearOpenTimer(): void {
+        if (openTimer !== null) {
+          clearTimeout(openTimer);
+          openTimer = null;
+        }
+      }
+
+      function detachAbort(): void {
+        signal.removeEventListener('abort', onAbort);
+      }
+
+      function abandonSocket(reason: string): void {
+        if (transport.socket === ws) transport.socket = null;
+        try {
+          if (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN) {
+            ws.close(1000, reason.slice(0, 120));
+          }
+        } catch {
+          return;
+        }
+      }
+
+      function rejectBeforeOpen(error: Error): void {
+        if (settled) return;
+        settled = true;
+        clearOpenTimer();
+        detachAbort();
+        reject(error);
+      }
+
+      function onAbort(): void {
+        rejectBeforeOpen(new Error('Connection attempt aborted'));
+        abandonSocket('connect_aborted');
+      }
 
       ws.addEventListener('open', () => {
-        if (this.socket !== ws || this.disposed) {
-          ws.close(1000, 'superseded');
+        if (this.socket !== ws || !this.isCurrentConnectAttempt(attemptId)) {
+          rejectBeforeOpen(new Error('Connection attempt superseded'));
+          abandonSocket('superseded');
           return;
         }
         settled = true;
+        clearOpenTimer();
+        detachAbort();
         this.setState('connected', `서버 연결됨 (${endpointUrl})`);
         resolve();
       });
@@ -288,42 +389,46 @@ export class Story16ClientTransport implements IStory16BrowserTransport {
       });
 
       ws.addEventListener('error', () => {
-        if (this.socket !== ws) {
-          if (!settled) {
-            settled = true;
-            reject(new Error(`서버 연결 오류 (${endpointUrl})`));
-          }
+        const message = `서버 연결 오류 (${endpointUrl})`;
+        if (!settled) {
+          rejectBeforeOpen(new Error(message));
+          abandonSocket('connect_error');
           return;
         }
-        if (!settled) {
-          settled = true;
-          const message = `서버 연결 오류 (${endpointUrl})`;
+        if (this.socket !== ws) return;
+        abandonSocket('socket_error');
+        if (!this.disposed) {
           this.setState('disconnected', message);
-          reject(new Error(message));
         }
       });
 
       ws.addEventListener('close', (event) => {
+        const detail = event.reason ? ` (${event.reason})` : ` (code ${event.code})`;
         if (this.socket !== ws) {
-          if (!settled) {
-            settled = true;
-            reject(new Error('연결이 열리기 전에 종료되었습니다'));
-          }
+          rejectBeforeOpen(new Error(`연결이 열리기 전에 종료되었습니다${detail}`));
           return;
         }
         this.socket = null;
-        const detail = event.reason ? ` (${event.reason})` : ` (code ${event.code})`;
         if (!settled) {
-          settled = true;
-          const message = `연결이 열리기 전에 종료되었습니다${detail}`;
-          this.setState('disconnected', message);
-          reject(new Error(message));
+          rejectBeforeOpen(new Error(`연결이 열리기 전에 종료되었습니다${detail}`));
           return;
         }
+        clearOpenTimer();
+        detachAbort();
         if (!this.disposed) {
           this.setState('disconnected', `서버 연결 끊김${detail}`);
         }
       });
+
+      signal.addEventListener('abort', onAbort, { once: true });
+      if (signal.aborted) {
+        onAbort();
+        return;
+      }
+      openTimer = setTimeout(() => {
+        rejectBeforeOpen(new Error(`서버 연결 시간 초과 (${endpointUrl})`));
+        abandonSocket('connect_timeout');
+      }, CONNECT_TIMEOUT_MS);
     });
   }
 

@@ -1,4 +1,8 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+
+const rootDir = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   server: {
@@ -9,6 +13,14 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
-    chunkSizeWarningLimit: 900
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      input: {
+        main: resolve(rootDir, 'index.html'),
+        story16: resolve(rootDir, 'fixtures/web/story-1-6/index.html'),
+        campaign: resolve(rootDir, 'fixtures/web/campaign/index.html'),
+        story16Online: resolve(rootDir, 'fixtures/web/story-1-6-online/index.html')
+      }
+    }
   }
 });
