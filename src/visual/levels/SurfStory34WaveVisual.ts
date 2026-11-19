@@ -197,7 +197,6 @@ export class SurfStory34WaveVisual {
 
   private buildShoreline(): void {
     const postGeometry = this.trackGeometry(new THREE.CylinderGeometry(0.11, 0.14, 0.72, 7));
-    const railGeometry = this.trackGeometry(new THREE.BoxGeometry(1, 0.09, 0.09));
     const woodMaterial = this.trackMaterial(
       new THREE.MeshStandardMaterial({ color: 0x9b6236, roughness: 0.94, flatShading: true })
     );

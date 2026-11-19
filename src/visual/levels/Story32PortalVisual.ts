@@ -19,9 +19,6 @@ export class Story32PortalVisual {
   private disposed = false;
   private _materials: Map<string, THREE.Material> = new Map();
   private _geometries: Map<string, THREE.BufferGeometry> = new Map();
-  private _simTime = 0;
-  private _flashTime = 0;
-  private _flashIntensity = 0;
 
   constructor() {
     this.root = new THREE.Group();
@@ -104,7 +101,6 @@ export class Story32PortalVisual {
     if (this.disposed) return;
     if (!Number.isFinite(seconds)) return;
 
-    this._simTime = seconds;
     // Gentle rotation: portal slowly turns around its vertical axis as sim time advances.
     this.root.rotation.y = seconds * 0.035;
   }
@@ -113,8 +109,6 @@ export class Story32PortalVisual {
     if (this.disposed) return;
     if (!Number.isFinite(seconds)) return;
 
-    this._flashTime = seconds;
-    this._flashIntensity = 1.0;
   }
 
   public dispose(): void {

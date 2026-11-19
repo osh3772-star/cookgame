@@ -1,6 +1,6 @@
 // 게임패드 연결 안내 오버레이. Story16HudOverlay 스타일 재사용.
 export class GamepadHelpOverlay {
-  private readonly root: HTMLDivElement;
+  private root: HTMLDivElement;
   private readonly messageEl: HTMLDivElement;
   private readonly deviceLabelEl: HTMLDivElement;
 

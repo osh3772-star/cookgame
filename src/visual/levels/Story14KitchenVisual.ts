@@ -15,13 +15,11 @@ import {
   RestaurantEnvironmentPart,
 } from './RestaurantEnvironmentAsset';
 import {
-  STORY14_COURSE_ID,
   STORY14_FLOOR_BELTS_DEV,
   STORY14_FLOOR_DRAINS_DEV,
   STORY14_PLANTERS_DEV,
   STORY14_RING_CENTERS_DEV,
   STORY14_ROOM_BOUNDS_DEV,
-  STORY14_RING_HALF_SIZE_DEV,
   STORY14_EXTINGUISHER_STAND_XZ_DEV,
 } from './Story14KitchenLayout';
 
@@ -40,7 +38,6 @@ export class Story14KitchenVisual {
 
   // Belt travel state (signed cumulative distance per belt ID)
   private beltTravel: Map<string, number> = new Map();
-  private disposed = false;
 
   // Fallback group (shown before restaurant environment loads)
   private fallbackGroup: THREE.Group | null = null;
@@ -50,9 +47,11 @@ export class Story14KitchenVisual {
   private beltsGroup: THREE.Group | null = null;
   private signageGroup: THREE.Group | null = null;
   private externalDecorationsGroup: THREE.Group | null = null;
+  // Procedural planters live in their own subgroup so GLB bambooPot can hide only them
+  private planterGroup: THREE.Group | null = null;
 
-  // Own textures
-  private beltTexture: THREE.Texture | null = null;
+  // Own textures (one per belt; see _createBeltStrips)
+  private beltTextures: Map<string, THREE.Texture> = new Map();
 
   constructor(options?: { includeFallbackExtinguisher?: boolean }) {
     this.root = new THREE.Group();
@@ -75,11 +74,11 @@ export class Story14KitchenVisual {
     this.externalDecorationsGroup = new THREE.Group();
     this.externalDecorationsGroup.name = 'ExternalDecorations';
 
-    // Build fallback floor/drains/plants/signage/extinguisher
+    // Build fallback floor/drains/plants/extinguisher (fallback signage removed:
+    // night signage is the intended sign; see _createNightSignage)
     this._createFallbackFloor();
     this._createFallbackDrains();
     this._createFallbackPlanters();
-    this._createFallbackSignage();
     if (options?.includeFallbackExtinguisher !== false) {
       this._createFallbackExtinguisher();
     }
@@ -103,7 +102,6 @@ export class Story14KitchenVisual {
 
   public getEnvironmentLoadStatus(): 'loading' | 'loaded' | 'failed' | 'disposed' {
     if (this.disposed) return 'disposed';
-    if (this.loadPromise === null) return 'loading';
     if (this.loadSuccess) return 'loaded';
     if (this.loadFailed) return 'failed';
     return 'loading';
@@ -118,7 +116,7 @@ export class Story14KitchenVisual {
     }
 
     // Update belt surface texture offset based on travel
-    for (const [beltId, dist] of Object.entries(travel)) {
+    for (const [beltId] of Object.entries(travel)) {
       const current = this.beltTravel.get(beltId) ?? 0;
       this._updateBeltTexture(beltId, current);
     }
@@ -160,14 +158,13 @@ export class Story14KitchenVisual {
       this.externalDecorationsGroup.removeFromParent();
       this.externalDecorationsGroup = null;
     }
-
-    // Release belt texture
-    if (this.beltTexture) {
-      this.beltTexture.dispose();
-      this.beltTexture = null;
+    if (this.planterGroup) {
+      this.planterGroup.removeFromParent();
+      this.planterGroup = null;
     }
 
-    // Release owned geometries/materials/textures
+    // Release owned geometries/materials/textures (includes per-belt textures)
+    this.beltTextures.clear();
     for (const geo of this.ownedGeometries) {
       geo.dispose();
     }
@@ -224,41 +221,13 @@ export class Story14KitchenVisual {
   private _createFallbackPlanters(): void {
     const mat = this._makeMaterial(0x7cb342, 0.7, 0.2);
     const soilMat = this._makeMaterial(0x3a2e0b, 0.85, 0.05);
-    const potGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.3, 12);
-    const soilGeo = new THREE.CylinderGeometry(0.14, 0.18, 0.1, 12);
+    const potGeo = this.trackGeo(new THREE.CylinderGeometry(0.18, 0.22, 0.3, 12));
+    const soilGeo = this.trackGeo(new THREE.CylinderGeometry(0.14, 0.18, 0.1, 12));
 
     for (const [x, z] of STORY14_PLANTERS_DEV) {
       this.fallbackGroup!.add(this.makeMesh(potGeo, mat, [x, 0.15, z]));
       this.fallbackGroup!.add(this.makeMesh(soilGeo, soilMat, [x, 0.14, z]));
     }
-  }
-
-  private _createFallbackSignage(): void {
-    // CanvasTexture for cyan/red "CONVEYOR" sign (animating phase)
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#1a1a2e';
-    ctx.fillRect(0, 0, 512, 256);
-    ctx.fillStyle = '#00e5ff';
-    ctx.font = 'bold 64px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('CONVEYOR', 256, 72);
-    ctx.fillStyle = '#cc2222';
-    ctx.font = 'bold 48px sans-serif';
-    ctx.fillText('NIGHT', 256, 180);
-
-    const tex = new THREE.CanvasTexture(canvas);
-    this.ownedTextures.push(tex);
-
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
-    const plane = new THREE.PlaneGeometry(4.8, 2.4);
-    const mesh = new THREE.Mesh(plane, mat);
-    mesh.position.set(0, 0.3, -3.5);
-    mesh.rotation.y = Math.PI;
-    this.signageGroup!.add(mesh);
   }
 
   private _createFallbackExtinguisher(): void {
@@ -267,9 +236,9 @@ export class Story14KitchenVisual {
 
     const bodyMat = this._makeMaterial(0xcc2222, 0.5, 0.3, 0x000000, 0.2);
     const handleMat = this._makeMaterial(0x333333, 0.6, 0.2);
-    const bodyGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.3, 16);
-    const headGeo = new THREE.CylinderGeometry(0.08, 0.14, 0.08, 12);
-    const handleGeo = new THREE.TorusGeometry(0.04, 0.015, 6, 8);
+    const bodyGeo = this.trackGeo(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 16));
+    const headGeo = this.trackGeo(new THREE.CylinderGeometry(0.08, 0.14, 0.08, 12));
+    const handleGeo = this.trackGeo(new THREE.TorusGeometry(0.04, 0.015, 6, 8));
 
     const body = new THREE.Mesh(bodyGeo, bodyMat);
     body.position.y = 0.15;
@@ -294,6 +263,7 @@ export class Story14KitchenVisual {
     let asset: RestaurantEnvironmentAsset;
     try {
       asset = await this._ensureRestaurantEnvironment();
+      this.restaurantAsset = asset;
       this.loadSuccess = true;
     } catch (err) {
       console.error('[Story14KitchenVisual] Restaurant environment load failed:', err);
@@ -360,6 +330,12 @@ export class Story14KitchenVisual {
     if (this.fallbackGroup) {
       this.fallbackGroup.visible = false;
     }
+
+    // Hide procedural planters only (GLB bambooPot replaces them);
+    // rock/flame in decorationsGroup stay visible
+    if (this.planterGroup) {
+      this.planterGroup.visible = false;
+    }
   }
 
   private _ensureRestaurantEnvironment(): Promise<RestaurantEnvironmentAsset> {
@@ -408,7 +384,9 @@ export class Story14KitchenVisual {
   // ---------- Belt strips ----------
 
   private _createBeltStrips(): void {
-    // Create belt texture (repeating black/dark pattern)
+    // Create belt texture (repeating black/dark pattern).
+    // Each belt gets its own clone so north/south can scroll independently
+    // in opposite directions; RepeatWrapping keeps offset scrolling seamless.
     const canvas = document.createElement('canvas');
     canvas.width = 32;
     canvas.height = 32;
@@ -418,14 +396,19 @@ export class Story14KitchenVisual {
     ctx.fillStyle = '#2a2a2a';
     ctx.fillRect(0, 0, 16, 16);
     ctx.fillRect(16, 16, 16, 16);
-    const tex = new THREE.CanvasTexture(canvas);
-    this.ownedTextures.push(tex);
-    this.beltTexture = tex;
+    const baseTex = new THREE.CanvasTexture(canvas);
+    this.ownedTextures.push(baseTex);
 
     for (const belt of STORY14_FLOOR_BELTS_DEV) {
       const width = belt.maxX - belt.minX;
       const depth = belt.maxZ - belt.minZ;
       const beltGeo = this.trackGeo(new THREE.BoxGeometry(width, 0.015, depth));
+      const tex = baseTex.clone();
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.needsUpdate = true;
+      this.ownedTextures.push(tex);
+      this.beltTextures.set(belt.id, tex);
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
         roughness: 0.9,
@@ -444,7 +427,8 @@ export class Story14KitchenVisual {
   }
 
   private _updateBeltTexture(beltId: string, travel: number): void {
-    if (!this.beltTexture) return;
+    const tex = this.beltTextures.get(beltId);
+    if (!tex) return;
 
     const belt = STORY14_FLOOR_BELTS_DEV.find((b) => b.id === beltId);
     if (!belt) return;
@@ -455,8 +439,8 @@ export class Story14KitchenVisual {
     const phase = ((travel % beltWidth) + beltWidth) % beltWidth / beltWidth;
 
     const offset = new THREE.Vector2(phase, 0);
-    this.beltTexture.offset = offset;
-    this.beltTexture.needsUpdate = true;
+    tex.offset = offset;
+    tex.needsUpdate = true;
   }
 
   // ---------- Night signage (cyan/red) ----------
@@ -481,7 +465,8 @@ export class Story14KitchenVisual {
     this.ownedTextures.push(tex);
 
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
-    const plane = new THREE.PlaneGeometry(4.8, 2.4);
+    this.ownedMaterials.push(mat);
+    const plane = this.trackGeo(new THREE.PlaneGeometry(4.8, 2.4));
     const mesh = new THREE.Mesh(plane, mat);
     mesh.position.set(0, 0.3, -3.5);
     mesh.rotation.y = Math.PI;
@@ -491,51 +476,32 @@ export class Story14KitchenVisual {
   // ---------- External decorations (roads, planters, tables) ----------
 
   private _createExternalDecorations(): void {
-    // Low planters on left/right sides
+    // Low planters on left/right sides, in their own subgroup so GLB
+    // bambooPot can hide only the planters (not rock/flame)
+    this.planterGroup = new THREE.Group();
+    this.planterGroup.name = 'ExternalPlanters';
+    this.externalDecorationsGroup!.add(this.planterGroup);
     const planterMat = this._makeMaterial(0x7cb342, 0.7, 0.2);
     const soilMat = this._makeMaterial(0x3a2e0b, 0.85, 0.05);
-    const potGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.3, 12);
-    const soilGeo = new THREE.CylinderGeometry(0.14, 0.18, 0.1, 12);
+    const potGeo = this.trackGeo(new THREE.CylinderGeometry(0.18, 0.22, 0.3, 12));
+    const soilGeo = this.trackGeo(new THREE.CylinderGeometry(0.14, 0.18, 0.1, 12));
 
     for (const [x, z] of STORY14_PLANTERS_DEV) {
-      this.decorationsGroup!.add(this.makeMesh(potGeo, planterMat, [x, 0.15, z]));
-      this.decorationsGroup!.add(this.makeMesh(soilGeo, soilMat, [x, 0.14, z]));
+      this.planterGroup.add(this.makeMesh(potGeo, planterMat, [x, 0.15, z]));
+      this.planterGroup.add(this.makeMesh(soilGeo, soilMat, [x, 0.14, z]));
     }
 
-    // External tables (two side tables)
+    // External tables (two side tables): one top + four corner legs each
     const tableMat = this._makeMaterial(0x5a4a3a, 0.85, 0.15);
     const tableTopGeo = this.trackGeo(new THREE.BoxGeometry(0.8, 0.06, 0.8));
     const legGeo = this.trackGeo(new THREE.BoxGeometry(0.05, 0.3, 0.05));
 
-    // Right table
-    for (let i = 0; i < 8; i += 1) {
-      const angle = (i / 8) * Math.PI * 2;
-      const x = 4.4 + Math.cos(angle) * 0.3;
-      const z = 0 + Math.sin(angle) * 0.3;
-      this.externalDecorationsGroup!.add(this.makeMesh(tableTopGeo, tableMat, [x, 0.12, z]));
-    }
-    // Left table
-    for (let i = 0; i < 8; i += 1) {
-      const angle = (i / 8) * Math.PI * 2;
-      const x = -4.4 + Math.cos(angle) * 0.3;
-      const z = 0 + Math.sin(angle) * 0.3;
-      this.externalDecorationsGroup!.add(this.makeMesh(tableTopGeo, tableMat, [x, 0.12, z]));
-    }
-
-    // Legs for right table
-    for (let i = 0; i < 8; i += 1) {
-      const angle = (i / 8) * Math.PI * 2;
-      const x = 4.4 + Math.cos(angle) * 0.3;
-      const z = 0 + Math.sin(angle) * 0.3;
-      this.externalDecorationsGroup!.add(this.makeMesh(legGeo, tableMat, [x, 0.03, z]));
-    }
-
-    // Legs for left table
-    for (let i = 0; i < 8; i += 1) {
-      const angle = (i / 8) * Math.PI * 2;
-      const x = -4.4 + Math.cos(angle) * 0.3;
-      const z = 0 + Math.sin(angle) * 0.3;
-      this.externalDecorationsGroup!.add(this.makeMesh(legGeo, tableMat, [x, 0.03, z]));
+    for (const tableX of [4.4, -4.4]) {
+      // Top: legs span y 0~0.3, top sits on them (0.3~0.36)
+      this.externalDecorationsGroup!.add(this.makeMesh(tableTopGeo, tableMat, [tableX, 0.33, 0]));
+      for (const [dx, dz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]] as const) {
+        this.externalDecorationsGroup!.add(this.makeMesh(legGeo, tableMat, [tableX + dx, 0.15, dz]));
+      }
     }
   }
 

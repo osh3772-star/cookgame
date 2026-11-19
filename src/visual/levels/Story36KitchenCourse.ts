@@ -359,7 +359,7 @@ const southKitchenStations: readonly Story36LocalStationSpec[] = [
     STORY36_STATION_IDS.southKitchen.trash,
     '쓰레기통',
     'trash_bin',
-    'trash_bin',
+    'dlc_appliance',
     -2.8,
     1.4,
     Math.PI / 2

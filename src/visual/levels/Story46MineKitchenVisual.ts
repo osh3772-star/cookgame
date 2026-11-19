@@ -9,11 +9,6 @@ import {
   STORY46_WALL_COLLISION_BOXES_DEV
 } from './Story46KitchenCourse';
 
-export interface Story46MineKitchenVisualState {
-  readonly elapsedSeconds: number;
-  readonly courseActive: boolean;
-}
-
 export class Story46MineKitchenVisual {
   public readonly root: THREE.Group;
   public readonly westBankGroup: THREE.Group;
@@ -75,6 +70,10 @@ export class Story46MineKitchenVisual {
 
   public setStory46CourseActive(active: boolean): void {
     this.activate(active);
+  }
+
+  public isCourseActive(): boolean {
+    return this.courseActive;
   }
 
   public mountStations(
@@ -197,7 +196,7 @@ export class Story46MineKitchenVisual {
           this.geometry(new THREE.BoxGeometry(0.16, 0.12, 0.16)),
           edgeMaterial
         );
-        trim.position.set(x - rect.x, y, z - rect.z);
+        trim.position.set(x, y, z);
         target.add(trim);
       }
     }

@@ -356,7 +356,7 @@ export function findStory32SafeRespawnPose(
   portals: { readonly left: Story32PortalSpecDev; readonly right: Story32PortalSpecDev } = STORY32_PORTALS_DEV
 ): Story32PlanarPose | null {
   const isCandidateLegal = (x: number, z: number): boolean => {
-    if (!isStory32PositionWalkable(x, z, STORY32_WALK_FOOTPRINT_RADIUS_DEV, islands)) {
+    if (!isStory32PositionWalkable(x, z, ISLAND_ONLY_WALKABILITY, STORY32_WALK_FOOTPRINT_RADIUS_DEV, islands)) {
       return false;
     }
     if (overlapsAnyBox(x, z, ISLAND_SAFE_CHEF_RADIUS_DEV, colliders)) {

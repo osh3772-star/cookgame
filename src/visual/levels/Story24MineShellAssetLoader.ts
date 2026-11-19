@@ -25,6 +25,9 @@ export interface LoadedStory24MineShellAsset {
   dispose(): void;
 }
 
+let loadStatus = false;
+let loadError: string | null = null;
+
 const MATERIAL_TEXTURE_KEYS = [
   'map',
   'normalMap',
@@ -116,17 +119,6 @@ function stripCamerasAndLights(root: THREE.Object3D): void {
   }
 }
 
-function isDescendantOfAny(candidate: THREE.Object3D, others: readonly THREE.Object3D[]): boolean {
-  let cur = candidate.parent;
-  while (cur) {
-    if (others.includes(cur)) {
-      return true;
-    }
-    cur = cur.parent;
-  }
-  return false;
-}
-
 function prepareExtractedRoot(node: THREE.Object3D, worldMatrix: THREE.Matrix4): number {
   node.removeFromParent();
   worldMatrix.decompose(node.position, node.quaternion, node.scale);
@@ -194,6 +186,7 @@ export async function loadStory24MineShellAsset(): Promise<LoadedStory24MineShel
   loadError = null;
 
   let disposed = false;
+  return {
     environment: clone,
     dispose(): void {
       if (disposed) {

@@ -236,7 +236,7 @@ export class Story32CastleAssetLoader {
     try {
       assetRoot = extractBackdrop(scene, this.url);
     } catch (error) {
-      if (this.loadState === 'disposed') return null;
+      if (this.getLoadState() === 'disposed') return null;
       const loadError = toError(error);
       this.loadState = 'failed';
       this.loadError = loadError;
@@ -244,7 +244,7 @@ export class Story32CastleAssetLoader {
       return null;
     }
 
-    if (this.loadState === 'disposed') {
+    if (this.getLoadState() === 'disposed') {
       disposeResources([assetRoot]);
       return null;
     }

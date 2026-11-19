@@ -107,13 +107,6 @@ export const STORY33_EXT_SLOT_DEV = {
 
 const HALF_TILE = STORY33_GRID_STEP_DEV * 0.5;
 
-export const STORY33_DOUBLE_SPAN_STATION_HALF_XZ_DEV: Readonly<
-  Record<string, readonly [number, number]>
-> = {
-  [STORY33_SINK_ID]: [STORY33_GRID_STEP_DEV, HALF_TILE],
-  [STORY33_SERVING_STATION_ID]: [HALF_TILE, STORY33_GRID_STEP_DEV]
-};
-
 export const STORY33_DOUBLE_SPAN_MODELS_DEV = {
   [STORY33_SINK_ID]: {
     spanX: STORY33_GRID_STEP_DEV * 2,
@@ -130,43 +123,6 @@ export const STORY33_DOUBLE_SPAN_MODELS_DEV = {
 export const STORY33_PLATE_RETURN_MODE = 'dirty_return_dev' as const;
 export const STORY33_WASH_STATUS = 'confirmed_wash_action_dev_timing_unmeasured' as const;
 export const STORY33_RETURN_STATUS = 'confirmed_dirty_return_dev_timing_unmeasured' as const;
-
-export const STORY33_COURSE_METADATA = {
-  courseId: STORY33_COURSE_ID,
-  titleKo: STORY33_COURSE_TITLE_KO,
-  recipeIds: STORY33_RECIPE_IDS,
-  crateIngredients: STORY33_CRATE_INGREDIENTS,
-  ingredientAliasesDev: STORY33_INGREDIENT_ALIASES_DEV,
-  requiresWashOnReturn: STORY33_REQUIRES_WASH_ON_RETURN,
-  washDurationTicksDev: STORY33_WASH_DURATION_TICKS_DEV,
-  washStatus: STORY33_WASH_STATUS,
-  returnDelayTicksDev: STORY33_RETURN_DELAY_TICKS_DEV,
-  plateReturnId: STORY33_PLATE_RETURN_ID,
-  plateReturnMode: STORY33_PLATE_RETURN_MODE,
-  plateReturnStatus: STORY33_RETURN_STATUS,
-  servingStationId: STORY33_SERVING_STATION_ID,
-  sinkId: STORY33_SINK_ID,
-  extinguisherStandId: STORY33_EXTINGUISHER_STAND_ID,
-  unclassifiedRedPropSlotDev: STORY33_EXT_SLOT_DEV,
-  roundDurationSecondsDev: STORY33_ROUND_DURATION_SECONDS_DEV,
-  timerStartRule: 'normal_countdown_from_round_start_dev',
-  initialPlateCount: STORY33_INITIAL_PLATE_COUNT,
-  initialPlateStationIds: STORY33_INITIAL_PLATE_STATION_IDS,
-  initialContainerIds: STORY33_INITIAL_CONTAINER_IDS,
-  floorRects: STORY33_FLOOR_RECTS_DEV,
-  ovenAlcoves: STORY33_OVEN_ALCOVES_DEV,
-  orbitPivot: STORY33_ORBIT_PIVOT_DEV,
-  innerCrateOrbitRadiusDev: STORY33_INNER_CRATE_ORBIT_RADIUS_DEV,
-  outerCrateOrbitRadiusDev: STORY33_OUTER_CRATE_ORBIT_RADIUS_DEV,
-  innerMovingStationIds: STORY33_INNER_MOVING_STATION_IDS,
-  outerMovingStationIds: STORY33_OUTER_MOVING_STATION_IDS,
-  movingStationIds: STORY33_MOVING_STATION_IDS,
-  orbitObservationDev: STORY33_ORBIT_OBSERVATION_DEV,
-  movementBounds: STORY33_MOVEMENT_BOUNDS_DEV,
-  viewBounds: STORY33_VIEW_BOUNDS_DEV,
-  stationTargetModelXZDev: STORY33_STATION_MODEL_TARGET_XZ_DEV,
-  doubleSpanModelsDev: STORY33_DOUBLE_SPAN_MODELS_DEV
-} as const;
 
 interface StationEntry {
   readonly placement: Kitchen34StationPlacement;

@@ -5,18 +5,38 @@ import {
   STORY12_PLATE_RETURN_SPOT_XZ_DEV,
   STORY12_ROOM_BOUNDS_DEV,
 } from './Story12KitchenCourse';
+import {
+  Story12WatersideLanternAsset,
+  loadStory12WatersideLanternAsset,
+} from './Story12WatersideLanternAssetLoader';
+
+/**
+ * Authored development spots for the two waterside lanterns (unchanged from the previous
+ * procedural boxes). The same authentic lantern GLB is cloned into both.
+ */
+const STORY12_LANTERN_POSITIONS_DEV: readonly (readonly [number, number, number])[] = [
+  [3.62, 1.15, -2.35],
+  [-3.62, 1.15, 2.05],
+] as const;
 
 /**
  * Stylized procedural Three.js waterside restaurant decor for Story 1-2 ("스토리 1-2 · 물가의 초밥 주방").
  * Builds turquoise water lagoon, lily pads & blossoms, stone deck foundation & checkered tiles,
  * flat floor drain grate, stone west/east parapet walls, exterior decorative wooden bridges & patrons'
  * dining hints (never connected as chef paths), upper terracotta roof eaves, purple plate-return pad,
- * and low unobstructive bottom edge trim. Uses zero external assets, timers, RAFs, or audio.
+ * and low unobstructive bottom edge trim. The two warm lantern boxes are replaced by the authentic
+ * Fubuki waterside lantern GLB when it loads; the boxes stay as the failure fallback.
+ * Uses no timers, RAFs, or audio.
  */
 export class Story12KitchenVisual {
   public readonly root: THREE.Group;
   private readonly ownedGeometries: THREE.BufferGeometry[] = [];
   private readonly ownedMaterials: THREE.Material[] = [];
+  private readonly proceduralLanterns: THREE.Mesh[] = [];
+  private readonly lanternInstances: THREE.Object3D[] = [];
+  private lanternAsset: Story12WatersideLanternAsset | null = null;
+  private lanternLoadStatus: 'loading' | 'loaded' | 'failed' = 'loading';
+  private disposed = false;
 
   constructor(options?: { readonly includeFallbackExtinguisher?: boolean }) {
     this.root = new THREE.Group();
@@ -29,6 +49,13 @@ export class Story12KitchenVisual {
     this.buildPlateReturnIndicator();
     this.buildCenterIslandPlinth();
     this.buildWatersideSurround();
+    void this.loadWatersideLanternsAsync();
+  }
+
+  /** GLB 랜턴 로드 상태 조회. 게임 UI에 기술 상태 노출 없음(내부용). */
+  public getLanternLoadStatus(): 'loading' | 'loaded' | 'failed' | 'disposed' {
+    if (this.disposed) return 'disposed';
+    return this.lanternLoadStatus;
   }
 
   private trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
@@ -224,12 +251,15 @@ export class Story12KitchenVisual {
       this.makeMesh(servingCanopyGeo, roofTileMat, [2.38, 1.38, -2.96], [0.22, 0, 0])
     );
 
-    // Warm lanterns flanking right serving side and left walkway edge
+    // Warm lanterns flanking right serving side and left walkway edge.
+    // Procedural boxes stay as the load-failure fallback; the authentic Fubuki GLB
+    // (same file reused twice) replaces them at these authored spots on success.
     const lanternGeo = this.trackGeo(new THREE.BoxGeometry(0.22, 0.36, 0.22));
-    this.root.add(
-      this.makeMesh(lanternGeo, lanternGlowMat, [3.62, 1.15, -2.35]),
-      this.makeMesh(lanternGeo, lanternGlowMat, [-3.62, 1.15, 2.05])
-    );
+    for (const [lx, ly, lz] of STORY12_LANTERN_POSITIONS_DEV) {
+      const lantern = this.makeMesh(lanternGeo, lanternGlowMat, [lx, ly, lz]);
+      this.proceduralLanterns.push(lantern);
+      this.root.add(lantern);
+    }
 
     // Low blossom accents + minimal low front roof edge strictly outside/behind bottom row (zero occlusion)
     const bushGeo = this.trackGeo(new THREE.SphereGeometry(0.32, 10, 8));
@@ -241,7 +271,57 @@ export class Story12KitchenVisual {
     this.root.add(this.makeMesh(lowCurbGeo, bottomEdgeMat, [0, 0.05, 3.66], undefined, true));
   }
 
+  private async loadWatersideLanternsAsync(): Promise<void> {
+    try {
+      const asset = await loadStory12WatersideLanternAsset();
+      if (this.disposed) {
+        // Course left before the load finished: release the library once, attach nothing.
+        asset.dispose();
+        return;
+      }
+
+      const group = new THREE.Group();
+      group.name = 'Story12WatersideLanterns';
+      for (const [lx, ly, lz] of STORY12_LANTERN_POSITIONS_DEV) {
+        const lantern = asset.create();
+        if (!lantern) continue;
+        lantern.position.set(lx, ly, lz);
+        group.add(lantern);
+        this.lanternInstances.push(lantern);
+      }
+      if (this.lanternInstances.length === 0) {
+        asset.dispose();
+        throw new Error('Story 1-2 waterside lantern asset produced no instances');
+      }
+
+      this.root.add(group);
+      for (const procedural of this.proceduralLanterns) {
+        procedural.visible = false;
+      }
+      this.lanternAsset = asset;
+      this.lanternLoadStatus = 'loaded';
+    } catch (error) {
+      if (!this.disposed) this.lanternLoadStatus = 'failed';
+      console.error('[Story12KitchenVisual] Waterside lantern load failed:', error);
+    }
+  }
+
   public dispose(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.disposed = true;
+
+    // Detach GLB lantern instances before releasing the shared library resources.
+    for (const instance of this.lanternInstances) {
+      instance.removeFromParent();
+    }
+    this.lanternInstances.length = 0;
+    if (this.lanternAsset) {
+      this.lanternAsset.dispose();
+      this.lanternAsset = null;
+    }
+
     while (this.root.children.length > 0) {
       this.root.children[0].removeFromParent();
     }

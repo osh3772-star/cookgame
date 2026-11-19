@@ -48,15 +48,12 @@ const GROUND_RING_RADIUS_OUTER = 0.39;
 const BADGE_SPRITE_SIZE = 0.62;
 
 export class ChefPlayerBadge {
-  public readonly root: THREE.Group;
+  public root: THREE.Group;
 
-  private readonly faceGroup: THREE.Group;
-  private readonly badgeSprite: THREE.Sprite;
-  private readonly groundRing: THREE.Mesh;
-  private visible = true;
+  private faceGroup: THREE.Group;
+  private badgeSprite: THREE.Sprite;
+  private groundRing: THREE.Mesh;
 
-  // disposeId: 같은 인스턴스가 두 번 dispose되었는지 추적 (shared resource 방지)
-  private readonly disposeId = ChefPlayerBadge.acquireDisposeId();
 
   // Shared material/geometry pool: double-dispose 방지
   private static readonly ownedRingGeometry = new THREE.RingGeometry(
@@ -65,10 +62,6 @@ export class ChefPlayerBadge {
     24
   );
 
-  private static nextDisposeId = 0;
-  private static acquireDisposeId(): number {
-    return ChefPlayerBadge.nextDisposeId++;
-  }
 
   private disposed = false;
 
@@ -133,7 +126,6 @@ export class ChefPlayerBadge {
 
   public setVisible(visible: boolean): void {
     if (this.disposed) return;
-    this.visible = visible;
     this.root.visible = visible;
     if (this.badgeSprite.material) {
       this.badgeSprite.material.visible = visible;
@@ -151,7 +143,6 @@ export class ChefPlayerBadge {
     // badgeSprite material 해제
     if (this.badgeSprite.material) {
       this.badgeSprite.material.dispose();
-      this.badgeSprite.material = null;
     }
     this.badgeSprite = null as unknown as THREE.Sprite;
 
@@ -161,7 +152,12 @@ export class ChefPlayerBadge {
       this.groundRing.geometry = null as unknown as THREE.BufferGeometry;
     }
     if (this.groundRing.material) {
-      this.groundRing.material.dispose();
+      const ringMat = this.groundRing.material;
+      if (Array.isArray(ringMat)) {
+        for (const m of ringMat) m.dispose();
+      } else {
+        ringMat.dispose();
+      }
       this.groundRing.material = null as unknown as THREE.Material;
     }
     this.groundRing = null as unknown as THREE.Mesh;

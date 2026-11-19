@@ -25,7 +25,7 @@ Removed all newly authored Three.js primitive appearance and bespoke replacement
   - Procedural fallback station bodies, cutting boards, sink water, burners, serving hatches, return pads, and crate badge boxes.
   - Procedural floor deck box, `CanvasTexture` checkered tiles, luminous blue/lavender bay planes, and center spine purple/blue pads.
   - Procedural crimson walls, coping trims, south roof curb, NW rack + 3 red cylinder canisters, corner box/cylinder bamboo planters, square hibachi fire braziers + flame cones, `"NEGI SUSHI"` `CanvasTexture` neon signs, and exterior table/cushion boxes.
-- Removed Fubuki replacement/fallback hook options (`environmentGlbUrl`, `setShowFallbackStations`, `syncCrateColors`) so new model production and replacement hooks remain exclusively owned by Fubuki.
+- Removed Fubuki replacement/fallback hook options (`environmentGlbUrl`, `setShowFallbackStations`, `syncCrateColors`) so new model production and replacement hooks remain exclusively owned by Fubuki. Retained optional `readonly showFallbackStations?: boolean` in `Story45KitchenVisualOptions` strictly as a no-op caller-compatibility field for `Kitchen34InteractiveScene.ts` (`new Story45KitchenVisual({ showFallbackStations: false, stationLibrary: null })`).
 
 ---
 

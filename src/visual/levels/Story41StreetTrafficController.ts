@@ -303,7 +303,7 @@ export class Story41StreetTrafficController {
           state.phaseSec = 0;
           state.phase =
             state.phase === 'knockback' ? 'stunned' : state.phase === 'stunned' ? 'invulnerable' : 'free';
-          if (state.phase !== 'knockback') state.from = { ...state.to };
+          state.from = { ...state.to };
         }
       }
     }

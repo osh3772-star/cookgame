@@ -10,6 +10,7 @@ import {
   STORY35_INITIAL_FRY_BASKET_COUNT,
   STORY35_INITIAL_ORDER_RECIPE_IDS,
   STORY35_INITIAL_PLATE_COUNT,
+  STORY35_INITIAL_WATER_GAP_DEV,
   STORY35_MOVEMENT_BOUNDS_DEV,
   STORY35_MOVEMENT_BOUNDS_STATUS_DEV,
   STORY35_RAFT_INITIAL_OFFSETS_DEV,
@@ -255,7 +256,7 @@ const prepSouthEdge: readonly Story35LocalStationSpec[] = [
     STORY35_STATION_IDS.prep.trash,
     '쓰레기통',
     'trash_bin',
-    'trash_bin',
+    'dlc_appliance',
     1.4,
     1.4,
     Math.PI

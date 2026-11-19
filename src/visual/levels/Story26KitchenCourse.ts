@@ -57,6 +57,10 @@ const DOUBLE_SPAN_STATION_HALF_XZ_DEV: Readonly<Record<string, readonly [number,
   s26_sink: [STORY26_GRID_STEP_DEV, HALF_TILE]
 };
 
+export const STORY26_DOUBLE_SPAN_MODELS_DEV = {
+  s26_sink: { spanX: STORY26_GRID_STEP_DEV, spanZ: STORY26_GRID_STEP_DEV * 2, rotationY: 0 }
+} as const;
+
 type Station = Kitchen34StationPlacement;
 
 function createStation(
@@ -239,6 +243,7 @@ export const STORY26_COURSE_METADATA = {
   movementBounds: STORY26_MOVEMENT_BOUNDS_DEV,
   viewBounds: STORY26_VIEW_BOUNDS_DEV,
   stationTargetModelXZDev: STORY26_STATION_MODEL_TARGET_XZ_DEV,
+  doubleSpanModelsDev: STORY26_DOUBLE_SPAN_MODELS_DEV,
   mainFloorDev: STORY26_MAIN_FLOOR_DEV,
   serviceLedgeDev: STORY26_SERVICE_LEDGE_DEV,
   turntablePivotDev: STORY26_TURNTABLE_PIVOT_DEV,
