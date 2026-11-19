@@ -35,7 +35,7 @@ import {
 } from './Story24MineShellAssetLoader';
 
 export class Story24MineVisual {
-  public readonly root: THREE.Group;
+  public root: THREE.Group;
   public leftLedgeGroup: THREE.Group;
   public rightLedgeGroup: THREE.Group;
   public bridgeGroup: THREE.Group;
@@ -47,11 +47,21 @@ export class Story24MineVisual {
   private deckMaterial: THREE.MeshStandardMaterial | null = null;
   private rockMaterial: THREE.MeshStandardMaterial | null = null;
   private bridgeMaterial: THREE.MeshStandardMaterial | null = null;
+  // Dark crevice floor (own material/geometry so dispose can release them)
+  private creviceMaterial: THREE.MeshStandardMaterial | null = null;
+  private creviceGeometry: THREE.BufferGeometry | null = null;
 
   private disposed = false;
   private asset?: LoadedStory24MineShellAsset;
   private _pendingAssetLoad?: Promise<LoadedStory24MineShellAsset>;
   private proceduralMeshes = new Set<THREE.Mesh>();
+
+  // Owned geometry/material tracking (Story22 decision 10 pattern):
+  // every geometry/material created in this file is tracked so dispose()
+  // has a single release path. The static shared deck/rock geometries are
+  // class constants and are never disposed here; only their clones are tracked.
+  private ownedGeometries: THREE.BufferGeometry[] = [];
+  private ownedMaterials: THREE.Material[] = [];
 
   constructor(asset?: LoadedStory24MineShellAsset) {
     this.root = new THREE.Group();
@@ -116,7 +126,9 @@ export class Story24MineVisual {
     if (this.disposed || this._pendingAssetLoad) {
       return;
     }
-    this._pendingAssetLoad = loadStory24MineShellAsset()
+    const loadPromise = loadStory24MineShellAsset();
+    this._pendingAssetLoad = loadPromise;
+    loadPromise
       .then((resolvedAsset) => {
         if (this.disposed) {
           // Late-arriving asset after dispose: dispose it and do not attach.
@@ -177,25 +189,23 @@ export class Story24MineVisual {
     // Remove all groups
     this.root.removeFromParent();
 
-    // Dispose deck materials
-    if (this.deckMaterial) {
-      this.deckMaterial.dispose();
-      this.deckMaterial = null;
+    // Release every tracked geometry/material once (Set dedup guards
+    // against the same resource being tracked twice). This is the only
+    // dispose path for file-owned resources; the static shared
+    // deck/rock geometries are class constants and are not disposed.
+    for (const geo of new Set(this.ownedGeometries)) {
+      geo.dispose();
     }
-    // Dispose rock materials
-    if (this.rockMaterial) {
-      this.rockMaterial.dispose();
-      this.rockMaterial = null;
+    this.ownedGeometries.length = 0;
+    for (const mat of new Set(this.ownedMaterials)) {
+      mat.dispose();
     }
-    // Dispose bridge material
-    if (this.bridgeMaterial) {
-      this.bridgeMaterial.dispose();
-      this.bridgeMaterial = null;
-    }
-
-    // Dispose geometry pools (they were never individually disposed)
-    this.deckGeometry.dispose();
-    Story24MineVisual.rockGeometry.dispose();
+    this.ownedMaterials.length = 0;
+    this.deckMaterial = null;
+    this.rockMaterial = null;
+    this.bridgeMaterial = null;
+    this.creviceMaterial = null;
+    this.creviceGeometry = null;
 
     // Clear groups
     this.leftLedgeGroup.clear();
@@ -211,44 +221,43 @@ export class Story24MineVisual {
 
   private _createMaterials(): void {
     // Deck material: ochre stone floor (left/right ledges)
-    const deckMat = new THREE.MeshStandardMaterial({
+    const deckMat = this.trackMat(new THREE.MeshStandardMaterial({
       color: 0xB87333,
       roughness: 0.85,
       metalness: 0,
-    });
-    // Dark deep crevice floor
-    const darkCreviceMat = new THREE.MeshStandardMaterial({
-      color: 0x2a2a3a,
-      roughness: 0.9,
-      metalness: 0,
-    });
+    }));
     // Bridge material: wood
-    const bridgeMat = new THREE.MeshStandardMaterial({
+    const bridgeMat = this.trackMat(new THREE.MeshStandardMaterial({
       color: 0x8B6914,
       roughness: 0.9,
       metalness: 0,
-    });
+    }));
     // Rock material: gray granite
-    const rockMat = new THREE.MeshStandardMaterial({
+    const rockMat = this.trackMat(new THREE.MeshStandardMaterial({
       color: 0x6a6a6a,
       roughness: 0.95,
       metalness: 0,
-    });
+    }));
 
     this.deckMaterial = deckMat;
     this.rockMaterial = rockMat;
     this.bridgeMaterial = bridgeMat;
 
-    // Assign materials to geometry pool so all instances share them
-    this.deckGeometry.material = deckMat;
-    this.rockGeometry.material = rockMat;
   }
 
   private _createGround(): void {
-    // Central dark deep crevice floor (not a wide floorplane filling everything)
-    const creviceGeo = new THREE.PlaneGeometry(4.2, 6.3);
-    const creviceMesh = new THREE.Mesh(creviceGeo, this.deckMaterial);
-    creviceMesh.position.set(0, 0, 0);
+    // Central dark deep crevice floor (not a wide floorplane filling everything).
+    // Laid flat (rotation.x = -PI/2) and slightly below Y0 so it reads as a
+    // recessed dark gap between the ledges; dark material per header intent.
+    this.creviceMaterial = this.trackMat(new THREE.MeshStandardMaterial({
+      color: 0x14141c,
+      roughness: 1,
+      metalness: 0,
+    }));
+    this.creviceGeometry = this.trackGeo(new THREE.PlaneGeometry(4.2, 6.3));
+    const creviceMesh = new THREE.Mesh(this.creviceGeometry, this.creviceMaterial);
+    creviceMesh.position.set(0, -0.05, 0);
+    creviceMesh.rotation.x = -Math.PI / 2;
     this.root.add(creviceMesh);
   }
 
@@ -259,15 +268,15 @@ export class Story24MineVisual {
     const group = new THREE.Group();
     group.name = 'LeftLedgeDeck';
 
-    const geo = Story24MineVisual.deckGeometry.clone();
+    const geo = this.trackGeo(Story24MineVisual.deckGeometry.clone());
     geo.scale(STORY24_LEFT_LEDGE_DEV.width, 1, STORY24_LEFT_LEDGE_DEV.depth);
-    const mesh = new THREE.Mesh(geo, this.deckMaterial);
+    const mesh = new THREE.Mesh(geo, this.deckMaterial ?? undefined);
     mesh.position.y = 0.075;
     group.add(mesh);
 
     // Edge trim (small border)
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x9a7a3a, roughness: 0.9 });
-    const trimGeo = new THREE.BoxGeometry(0.06, 0.04, 0.06);
+    const trimMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x9a7a3a, roughness: 0.9 }));
+    const trimGeo = this.trackGeo(new THREE.BoxGeometry(0.06, 0.04, 0.06));
     const trim = new THREE.Mesh(trimGeo, trimMat);
     trim.position.set(0, 0.095, STORY24_LEFT_LEDGE_DEV.depth / 2);
     group.add(trim);
@@ -283,15 +292,15 @@ export class Story24MineVisual {
     const group = new THREE.Group();
     group.name = 'RightLedgeDeck';
 
-    const geo = Story24MineVisual.deckGeometry.clone();
+    const geo = this.trackGeo(Story24MineVisual.deckGeometry.clone());
     geo.scale(STORY24_RIGHT_LEDGE_DEV.width, 1, STORY24_RIGHT_LEDGE_DEV.depth);
-    const mesh = new THREE.Mesh(geo, this.deckMaterial);
+    const mesh = new THREE.Mesh(geo, this.deckMaterial ?? undefined);
     mesh.position.y = 0.075;
     group.add(mesh);
 
     // Edge trim (small border)
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x9a7a3a, roughness: 0.9 });
-    const trimGeo = new THREE.BoxGeometry(0.06, 0.04, 0.06);
+    const trimMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x9a7a3a, roughness: 0.9 }));
+    const trimGeo = this.trackGeo(new THREE.BoxGeometry(0.06, 0.04, 0.06));
     const trim = new THREE.Mesh(trimGeo, trimMat);
     trim.position.set(0, 0.095, STORY24_RIGHT_LEDGE_DEV.depth / 2);
     group.add(trim);
@@ -307,15 +316,15 @@ export class Story24MineVisual {
     const group = new THREE.Group();
     group.name = 'BridgeDeck';
 
-    const geo = Story24MineVisual.deckGeometry.clone();
+    const geo = this.trackGeo(Story24MineVisual.deckGeometry.clone());
     geo.scale(STORY24_BRIDGE_DEV.width, 1, STORY24_BRIDGE_DEV.depth);
-    const mesh = new THREE.Mesh(geo, this.bridgeMaterial);
+    const mesh = new THREE.Mesh(geo, this.bridgeMaterial ?? undefined);
     mesh.position.y = 0.06;
     group.add(mesh);
 
     // Rail posts along the bridge edges
-    const postMat = new THREE.MeshStandardMaterial({ color: 0x4a4a4a, roughness: 0.8 });
-    const postGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.2, 6);
+    const postMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x4a4a4a, roughness: 0.8 }));
+    const postGeo = this.trackGeo(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 6));
     const halfWidth = STORY24_BRIDGE_DEV.width / 2;
     const halfDepth = STORY24_BRIDGE_DEV.depth / 2;
 
@@ -347,9 +356,9 @@ export class Story24MineVisual {
       [5.5, 0, 2.0],
     ];
     for (const pos of positions) {
-      const geo = Story24MineVisual.rockGeometry.clone();
+      const geo = this.trackGeo(Story24MineVisual.rockGeometry.clone());
       geo.scale(1.2, 1, 0.8);
-      const mesh = new THREE.Mesh(geo, this.rockMaterial);
+      const mesh = new THREE.Mesh(geo, this.rockMaterial ?? undefined);
       mesh.position.set(pos[0], pos[1], pos[2]);
       this.root.add(mesh);
     }
@@ -366,9 +375,9 @@ export class Story24MineVisual {
       [0, 0, 3.5],
     ];
     for (const pos of positions) {
-      const geo = Story24MineVisual.rockGeometry.clone();
+      const geo = this.trackGeo(Story24MineVisual.rockGeometry.clone());
       geo.scale(0.7, 0.7, 0.5);
-      const mesh = new THREE.Mesh(geo, this.rockMaterial);
+      const mesh = new THREE.Mesh(geo, this.rockMaterial ?? undefined);
       mesh.position.set(pos[0], pos[1], pos[2]);
       this.root.add(mesh);
     }
@@ -376,15 +385,15 @@ export class Story24MineVisual {
 
   private _createIronRail(): void {
     // Back elevated iron rail / tunnel silhouette (not connected to bridge in front)
-    const railMat = new THREE.MeshStandardMaterial({ color: 0x4a4a5a, roughness: 0.7, metalness: 0.3 });
-    const railGeo = new THREE.BoxGeometry(0.15, 2.5, 12);
+    const railMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x4a4a5a, roughness: 0.7, metalness: 0.3 }));
+    const railGeo = this.trackGeo(new THREE.BoxGeometry(0.15, 2.5, 12));
     const rail = new THREE.Mesh(railGeo, railMat);
     rail.position.set(0, 1.2, -6.5);
     this.root.add(rail);
 
     // Tunnel silhouette (dark, elevated)
-    const tunnelMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2a, roughness: 0.9, metalness: 0 });
-    const tunnelGeo = new THREE.BoxGeometry(0.6, 1.2, 10);
+    const tunnelMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x1a1a2a, roughness: 0.9, metalness: 0 }));
+    const tunnelGeo = this.trackGeo(new THREE.BoxGeometry(0.6, 1.2, 10));
     const tunnel = new THREE.Mesh(tunnelGeo, tunnelMat);
     tunnel.position.set(0, 0.2, -6.8);
     this.root.add(tunnel);
@@ -392,21 +401,21 @@ export class Story24MineVisual {
 
   private _createBackSilhouette(): void {
     // Back elevated iron/rail silhouette (if any)
-    const mat = new THREE.MeshStandardMaterial({ color: 0x3a3a4a, roughness: 0.8, metalness: 0 });
-    const geo = new THREE.BoxGeometry(0.3, 0.3, 1.5);
+    const mat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x3a3a4a, roughness: 0.8, metalness: 0 }));
+    const geo = this.trackGeo(new THREE.BoxGeometry(0.3, 0.3, 1.5));
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(-2.5, 0.5, -5.0);
     this.root.add(mesh);
 
-    const mesh2 = new THREE.Mesh(geo.clone(), mat);
+    const mesh2 = new THREE.Mesh(this.trackGeo(geo.clone()), mat);
     mesh2.position.set(2.5, 0.5, -5.0);
     this.root.add(mesh2);
   }
 
   private _createTimberPillars(): void {
     // Timber pillars / rope around serving area
-    const mat = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.9 });
-    const geo = new THREE.CylinderGeometry(0.06, 0.08, 1.5, 6);
+    const mat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.9 }));
+    const geo = this.trackGeo(new THREE.CylinderGeometry(0.06, 0.08, 1.5, 6));
     const positions = [
       [-2.5, 0.75, -2.5],
       [2.5, 0.75, -2.5],
@@ -420,8 +429,8 @@ export class Story24MineVisual {
     }
 
     // Rope bordering around serving area
-    const ropeMat = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.9 });
-    const ropeGeo = new THREE.TorusGeometry(2.0, 0.04, 8, 16, Math.PI * 2);
+    const ropeMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.9 }));
+    const ropeGeo = this.trackGeo(new THREE.TorusGeometry(2.0, 0.04, 8, 16, Math.PI * 2));
     const rope = new THREE.Mesh(ropeGeo, ropeMat);
     rope.position.set(0, 0.07, 0);
     rope.rotation.x = Math.PI / 2;
@@ -430,14 +439,14 @@ export class Story24MineVisual {
 
   private _createMineLamp(): void {
     // Warm mine lamp: emissive material + small point light (shadow off)
-    const lampMat = new THREE.MeshStandardMaterial({
+    const lampMat = this.trackMat(new THREE.MeshStandardMaterial({
       color: 0xff8844,
       emissive: 0xff6633,
       emissiveIntensity: 0.6,
       roughness: 0.7,
       metalness: 0.2,
-    });
-    const lampGeo = new THREE.SphereGeometry(0.3, 12, 12);
+    }));
+    const lampGeo = this.trackGeo(new THREE.SphereGeometry(0.3, 12, 12));
     const lamp = new THREE.Mesh(lampGeo, lampMat);
     lamp.position.set(-2.5, 2.0, -4.5);
     this.root.add(lamp);
@@ -463,15 +472,15 @@ export class Story24MineVisual {
 
   private _createRestaurantDecor(): void {
     // Left serving-area outside guest restaurant decor
-    const mat = new THREE.MeshStandardMaterial({ color: 0x6a4a3a, roughness: 0.85 });
-    const geo = new THREE.BoxGeometry(1.2, 0.3, 0.8);
+    const mat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x6a4a3a, roughness: 0.85 }));
+    const geo = this.trackGeo(new THREE.BoxGeometry(1.2, 0.3, 0.8));
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(-3.5, 0.15, -1.5);
     this.root.add(mesh);
 
     // Sign board
-    const signMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 });
-    const signGeo = new THREE.PlaneGeometry(0.8, 0.4);
+    const signMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 }));
+    const signGeo = this.trackGeo(new THREE.PlaneGeometry(0.8, 0.4));
     const sign = new THREE.Mesh(signGeo, signMat);
     sign.position.set(-3.5, 0.45, -1.5);
     this.root.add(sign);
@@ -479,4 +488,14 @@ export class Story24MineVisual {
 
   private _lampMat: THREE.MeshStandardMaterial | null = null;
   private _lampLight: THREE.PointLight | null = null;
+
+  private trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
+    this.ownedGeometries.push(geo);
+    return geo;
+  }
+
+  private trackMat<T extends THREE.Material>(mat: T): T {
+    this.ownedMaterials.push(mat);
+    return mat;
+  }
 }

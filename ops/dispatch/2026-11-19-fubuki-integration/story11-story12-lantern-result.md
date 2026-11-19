@@ -16,6 +16,7 @@
   - `buildRestaurantSurround()`: attach 실패를 catch해 `failed` 기록, 폴백 유지.
   - `loadRestaurantEnvironmentAsync()`: 바닥 패치 누락 시 라이브러리 dispose 후 throw, 화분 2개를 `group`에 +5.4/−5.4로 배치, 사용하지 않는 `wallPanel` 블록 제거.
   - `dispose()`: `environmentGroup`을 먼저 분리한 뒤 `restaurantAsset.dispose()` 1회, 이후 절차 지오메트리/머티리얼 해제.
+  - **추가 수정(2026-11-19)**: 원본에 누락돼 있던 `RestaurantEnvironmentPart` import 복원. `logs/build-after-port.txt`의 TS2552 5건(162·191·206·215·225행)이 이 누락 때문이며, import 복원으로 해소된다. 사용하지 않는 `STORY11_ROOM_BOUNDS_DEV` import는 제거.
 - **GLB 자체 변경 없음** — 기존 `public/assets/astra/restaurant-environment-v1.glb` 그대로 사용.
 
 ## 2. Story 1-2 — 수변 랜턴 GLB 연결

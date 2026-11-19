@@ -26,7 +26,6 @@ export class ShuttlePlatformState {
   private x: number;
   private z: number;
   private moving: boolean;
-  private direction: number;
   private distance: number;
 
   constructor(config: ShuttlePlatformConfig) {
@@ -62,7 +61,6 @@ export class ShuttlePlatformState {
     this.x = this.fromX + (this.toX - this.fromX) * this.progress;
     this.z = this.fromZ + (this.toZ - this.fromZ) * this.progress;
     this.moving = false;
-    this.direction = 0;
   }
 
   setTarget(progress: number): void {
@@ -70,27 +68,19 @@ export class ShuttlePlatformState {
     this.targetProgress = Math.max(0, Math.min(1, progress));
     if (this.moving) {
       if (this.targetProgress > this.progress) {
-        this.direction = 1;
       } else if (this.targetProgress < this.progress) {
-        this.direction = -1;
       } else {
         this.moving = false;
-        this.direction = 0;
       }
     }
   }
 
   toggleDestination(): void {
     this.targetProgress = this.targetProgress >= 0.5 ? 0 : 1;
-    if (this.moving) {
-      this.moving = true;
-      this.direction = this.targetProgress > this.progress ? 1 : -1;
-    }
   }
 
   stop(): void {
     this.moving = false;
-    this.direction = 0;
     this.targetProgress = this.progress;
   }
 
@@ -100,10 +90,8 @@ export class ShuttlePlatformState {
     if (!this.moving) {
       if (this.targetProgress > this.progress) {
         this.moving = true;
-        this.direction = 1;
       } else if (this.targetProgress < this.progress) {
         this.moving = true;
-        this.direction = -1;
       }
       return;
     }
@@ -114,7 +102,6 @@ export class ShuttlePlatformState {
       if (this.progress + stepProgress >= this.targetProgress) {
         this.progress = this.targetProgress;
         this.moving = false;
-        this.direction = 0;
         this.x = this.toX;
         this.z = this.toZ;
       } else {
@@ -126,7 +113,6 @@ export class ShuttlePlatformState {
       if (this.progress - stepProgress <= this.targetProgress) {
         this.progress = this.targetProgress;
         this.moving = false;
-        this.direction = 0;
         this.x = this.fromX;
         this.z = this.fromZ;
       } else {
@@ -154,6 +140,5 @@ export class ShuttlePlatformState {
     this.x = this.fromX + (this.toX - this.fromX) * this.progress;
     this.z = this.fromZ + (this.toZ - this.fromZ) * this.progress;
     this.moving = false;
-    this.direction = 0;
   }
 }

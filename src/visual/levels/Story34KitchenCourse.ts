@@ -62,7 +62,7 @@ const rightStations: readonly RegionStation[] = [
   counter('right', 's34_sink_north_work', 2.45, -1.75, -Math.PI / 2),
   station('right', STORY34_SINK_ID, '싱크대', 'sink', 'sink', 2.45, -0.7, -Math.PI / 2),
   counter('right', 's34_sink_south_work', 2.45, 0.35, -Math.PI / 2),
-  station('right', 's34_trash', '쓰레기통', 'trash_bin', 'trash_bin', 5.25, 1.05, -Math.PI / 2),
+  station('right', 's34_trash', '쓰레기통', 'trash_bin', 'dlc_appliance', 5.25, 1.05, -Math.PI / 2),
   station('right', 's34_plate_3', '접시 작업대 3', 'counter', 'counter', 5.25, 1.75, -Math.PI / 2,
     { initialContainer: { containerId: 'plate_3', kind: 'plate' } }),
   station('right', 's34_plate_4', '접시 작업대 4', 'counter', 'counter', 5.25, 2.45, -Math.PI / 2,

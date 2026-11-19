@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import { RestaurantEnvironmentAsset, loadRestaurantEnvironmentAsset } from './RestaurantEnvironmentAsset';
+import {
+  RestaurantEnvironmentAsset,
+  RestaurantEnvironmentPart,
+  loadRestaurantEnvironmentAsset,
+} from './RestaurantEnvironmentAsset';
 import {
   STORY11_CORNER_COUNTERS_DEV,
   STORY11_FLOOR_DRAINS_DEV,

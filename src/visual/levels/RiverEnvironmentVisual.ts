@@ -2,7 +2,7 @@
 // 원본: https://www.youtube.com/watch?v=lGd6lL2VSXM (2-1 강 주방)
 //
 // 공개 API: new RiverEnvironmentVisual(options?: {halfX, halfZ, waterY}), root, setFlowDistance(distance), dispose().
-// 기본값: halfX=7.5, halfZ=7.0, waterY=-.24. 유효 유한 양수만 허용, 무효면 기본값.
+// 기본값: halfX=7.5, halfZ=7.0, waterY=-.24. halfX/halfZ는 유효 유한 양수만 허용, waterY는 유효 유한 수(음수 허용), 무효면 기본값.
 // 물 흐름: 매 외부 simulation dt의 부호 있는 누적 distance로만 이동. 자체 RAF/Date.now/setInterval/오디오/물리/셰프 이동 없음.
 // H255: InstancedMesh로 반복 소품 합치기, geometry/material 공유, dispose idempotent.
 // 뗏목과 설비는 이번 파일에서 만들지 않는다 (Astra Blender shell, Gemini 레벨 연결).
@@ -47,6 +47,10 @@ export class RiverEnvironmentVisual {
   // Flow distance for water pattern
   private flowDistance = 0;
 
+  // Water surface height (constructor option, default -0.24); leaf/lotus
+  // instances rest just above it (waterY + 0.01).
+  private waterY = -0.24;
+
   constructor(options?: RiverEnvironmentOptions) {
     this.root = new THREE.Group();
     this.root.name = 'RiverEnvironmentVisual';
@@ -54,14 +58,16 @@ export class RiverEnvironmentVisual {
     // Validate and set defaults
     const halfX = this._clampPositive(options?.halfX, 7.5);
     const halfZ = this._clampPositive(options?.halfZ, 7.0);
-    const waterY = this._clampPositive(options?.waterY, -0.24);
+    const waterY = this._clampFinite(options?.waterY, -0.24);
+    this.waterY = waterY;
 
     this._initWater(halfX, halfZ, waterY);
-    this._initDecorations(halfX, halfZ);
+    this._initDecorations();
   }
 
   public setFlowDistance(distance: number): void {
     if (this.disposed) return;
+    if (!Number.isFinite(distance)) return;
     this.flowDistance = distance;
     this._updateWaterPattern();
   }
@@ -87,10 +93,9 @@ export class RiverEnvironmentVisual {
 
     // Dispose rock meshes
     for (const mesh of this.rockMeshInstances) {
+      mesh.dispose();
       mesh.geometry?.dispose();
-      if (mesh.material) {
-        mesh.material.dispose();
-      }
+      this._disposeMaterial(mesh.material);
     }
     this.rockMeshInstances = [];
     if (this.rockGeometry) {
@@ -104,10 +109,9 @@ export class RiverEnvironmentVisual {
 
     // Dispose leaf meshes
     for (const mesh of this.leafMeshInstances) {
+      mesh.dispose();
       mesh.geometry?.dispose();
-      if (mesh.material) {
-        mesh.material.dispose();
-      }
+      this._disposeMaterial(mesh.material);
     }
     this.leafMeshInstances = [];
     if (this.leafMaterial) {
@@ -117,10 +121,9 @@ export class RiverEnvironmentVisual {
 
     // Dispose flower meshes
     for (const mesh of this.flowerMeshInstances) {
+      mesh.dispose();
       mesh.geometry?.dispose();
-      if (mesh.material) {
-        mesh.material.dispose();
-      }
+      this._disposeMaterial(mesh.material);
     }
     this.flowerMeshInstances = [];
     if (this.flowerMaterial) {
@@ -143,10 +146,27 @@ export class RiverEnvironmentVisual {
     this.ownedTextures.length = 0;
   }
 
+  private _disposeMaterial(material: THREE.Material | THREE.Material[] | null | undefined): void {
+    if (!material) return;
+    if (Array.isArray(material)) {
+      for (const mat of material) mat.dispose();
+    } else {
+      material.dispose();
+    }
+  }
+
   // ---------- Private methods ----------
 
   private _clampPositive(value: number | undefined, fallback: number): number {
     if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      return value;
+    }
+    return fallback;
+  }
+
+  // waterY처럼 음수가 유효한 값용: 유한 수면 그대로 허용
+  private _clampFinite(value: number | undefined, fallback: number): number {
+    if (typeof value === 'number' && Number.isFinite(value)) {
       return value;
     }
     return fallback;
@@ -166,6 +186,8 @@ export class RiverEnvironmentVisual {
     ctx.fillRect(0, 0, 128, 128);
 
     const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
     this.ownedTextures.push(tex);
 
     const mat = new THREE.MeshStandardMaterial({
@@ -194,62 +216,9 @@ export class RiverEnvironmentVisual {
     // Map flow distance to texture offset for repeating wave pattern
     const phase = (this.flowDistance % 12) / 12;
     this.waterTexture.offset.x = phase;
-    this.waterTexture.needsUpdate = true;
   }
 
-  private _initDecorations(halfX: number, halfZ: number): void {
-    // Create rock geometry
-    const rockGeo = new THREE.CylinderGeometry(0.4, 0.6, 0.3, 6);
-    this.rockGeometry = rockGeo as THREE.CylinderGeometry;
-    this.ownedGeometries.push(rockGeo);
-
-    // Create rock material
-    const rockMat = new THREE.MeshStandardMaterial({
-      color: 0xd4804c,
-      roughness: 0.8,
-      metalness: 0.2,
-    });
-    this.ownedMaterials.push(rockMat);
-    this.rockMaterial = rockMat;
-
-    // Create leaf geometry (simple leaf shape)
-    const leafGeo = new THREE.PlaneGeometry(0.5, 0.25);
-    this.ownedGeometries.push(leafGeo);
-
-    // Create leaf material
-    const leafMat = new THREE.MeshStandardMaterial({
-      color: 0x4a8a3a,
-      roughness: 0.9,
-      side: THREE.DoubleSide,
-    });
-    this.ownedMaterials.push(leafMat);
-    this.leafMaterial = leafMat;
-
-    // Create flower geometry (lotus petal)
-    const petalGeo = new THREE.ShapeGeometry(
-      new THREE.Shape().moveTo(0, 0.2).lineTo(-0.15, -0.2).lineTo(0.15, -0.2).closePath()
-    );
-    this.ownedGeometries.push(petalGeo as THREE.BufferGeometry);
-
-    // Create flower material
-    const flowerMat = new THREE.MeshStandardMaterial({
-      color: 0xcd6a9a,
-      roughness: 0.6,
-      metalness: 0.1,
-    });
-    this.ownedMaterials.push(flowerMat);
-    this.flowerMaterial = flowerMat;
-
-    // Place decorations in distant upper/side riverbanks (outside game center absX<4.8, absZ<5.0 at lower foreground)
-    this._placeDecorations(halfX, halfZ);
-
-    // Build instanced meshes
-    this._buildRockInstances();
-    this._buildLeafInstances();
-    this._buildFlowerInstances();
-  }
-
-  private _initDecorations(halfX: number, halfZ: number): void {
+  private _initDecorations(): void {
     // Create rock geometry
     const rockGeo = new THREE.CylinderGeometry(0.4, 0.6, 0.3, 6);
     this.rockGeometry = rockGeo;
@@ -294,8 +263,6 @@ export class RiverEnvironmentVisual {
     this.ownedMaterials.push(flowerMat);
     this.flowerMaterial = flowerMat;
 
-    // Place decorations in distant upper/side riverbanks (outside game center absX<4.8, absZ<5.0)
-    this._placeDecorations(halfX, halfZ);
 
     // Build instanced meshes
     this._buildRockInstances();
@@ -303,49 +270,11 @@ export class RiverEnvironmentVisual {
     this._buildFlowerInstances();
   }
 
-  private _placeDecorations(halfX: number, halfZ: number): void {
-    // Rock positions (distant upper/side riverbanks, all outside game center absX<4.8, absZ<5.0)
-    const rockPositions = [
-      [-6.0, 0.0],
-      [-5.0, 2.0],
-      [6.0, 0.0],
-      [5.0, 2.0],
-      [-6.5, -4.0],
-      [6.5, -4.0],
-      [-6.0, -6.0],
-      [6.0, -6.0],
-      [-7.0, 0.0],
-      [7.0, 0.0],
-      [-6.5, 1.5],
-      [6.5, 1.5],
-    ];
-
-    // Leaf bunch positions (distant, wide leaves, all outside game center)
-    const leafBunchPositions = [
-      [-6.0, 3.5],
-      [6.0, 3.5],
-      [-5.5, -3.0],
-      [5.5, -3.0],
-      [-6.5, -1.0],
-      [6.5, -1.0],
-      [-6.0, -4.0],
-      [6.0, -4.0],
-    ];
-
-    // Lotus positions (near water edges, all outside game center)
-    const lotusPositions = [
-      [-7.2, 0.0],
-      [7.2, 0.0],
-      [0.0, -6.8],
-      [0.0, 6.8],
-    ];
-  }
-
   private _buildRockInstances(): void {
     const count = 12;
     const mesh = new THREE.InstancedMesh(
-      this.rockGeometry,
-      this.rockMaterial,
+      this.rockGeometry ?? undefined,
+      this.rockMaterial ?? undefined,
       count
     );
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -370,8 +299,8 @@ export class RiverEnvironmentVisual {
       const pos = positions[i];
       const matrix = new THREE.Matrix4();
       matrix.identity();
-      matrix.setPosition(pos[0], 0.0, pos[1]);
-      matrix.scale(1, 1, 1);
+      matrix.setPosition(pos[0], this.waterY + 0.10, pos[1]);
+      matrix.scale(new THREE.Vector3(1, 1, 1));
       mesh.setMatrixAt(i, matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
@@ -382,8 +311,8 @@ export class RiverEnvironmentVisual {
   private _buildLeafInstances(): void {
     const count = 8;
     const mesh = new THREE.InstancedMesh(
-      this.leafGeometry,
-      this.leafMaterial,
+      this.leafGeometry ?? undefined,
+      this.leafMaterial ?? undefined,
       count
     );
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -402,10 +331,11 @@ export class RiverEnvironmentVisual {
 
     for (let i = 0; i < count; i++) {
       const pos = positions[i];
+      // Lay flat on the water (PlaneGeometry is vertical by default) and
+      // rest just above the surface instead of floating 0.29 above it.
       const matrix = new THREE.Matrix4();
-      matrix.identity();
-      matrix.setPosition(pos[0], 0.05, pos[1]);
-      matrix.scale(1, 1, 1);
+      matrix.makeRotationX(-Math.PI / 2);
+      matrix.setPosition(pos[0], this.waterY + 0.01, pos[1]);
       mesh.setMatrixAt(i, matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
@@ -416,8 +346,8 @@ export class RiverEnvironmentVisual {
   private _buildFlowerInstances(): void {
     const count = 4;
     const mesh = new THREE.InstancedMesh(
-      this.flowerGeometry,
-      this.flowerMaterial,
+      this.flowerGeometry ?? undefined,
+      this.flowerMaterial ?? undefined,
       count
     );
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -432,10 +362,11 @@ export class RiverEnvironmentVisual {
 
     for (let i = 0; i < count; i++) {
       const pos = positions[i];
+      // Lay flat on the water (ShapeGeometry is vertical by default) and
+      // rest just above the surface instead of floating 0.34 above it.
       const matrix = new THREE.Matrix4();
-      matrix.identity();
-      matrix.setPosition(pos[0], 0.1, pos[1]);
-      matrix.scale(1, 1, 1);
+      matrix.makeRotationX(-Math.PI / 2);
+      matrix.setPosition(pos[0], this.waterY + 0.01, pos[1]);
       mesh.setMatrixAt(i, matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
@@ -443,12 +374,4 @@ export class RiverEnvironmentVisual {
     this.flowerMeshInstances.push(mesh);
   }
 
-  private get rockGeometry(): THREE.BufferGeometry | null {
-    return this.rockGeometry;
-  }
-
-  private get petalGeometry(): THREE.BufferGeometry | null {
-    // Need to store the flower geometry as a property
-    return null;
-  }
 }

@@ -173,7 +173,7 @@ function pushOutFromBox(
   ] as const;
 
   const sweepLen = Math.hypot(sweepX, sweepZ);
-  let best = candidates[0];
+  let best: (typeof candidates)[number] = candidates[0];
   let bestScore = Infinity;
   for (const cand of candidates) {
     // Prefer minimum penetration; for nearly tied exits during swept crate contact, favor

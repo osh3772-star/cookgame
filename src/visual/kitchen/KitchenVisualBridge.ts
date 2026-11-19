@@ -347,6 +347,8 @@ export class KitchenVisualBridge {
       case 'OrderTimedOut':
       case 'CommandRejected':
         return [];
+      default:
+        return [];
     }
   }
 

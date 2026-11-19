@@ -1,5 +1,6 @@
 // Story 4-1 traffic lights (signals) visual: shared lane schedules and light
 // positions, with DEV lead/clear times and frozen simulation time.
+// NOTE: signals are decor/HUD only - vehicles ignore the light state and always follow their lane schedule (no coupling; decided 2026-11-19).
 //
 // Public API:
 //   export function sampleStory41TrafficLights(elapsedSeconds: number): Story41TrafficLightState
@@ -12,11 +13,10 @@
 
 import {
   STORY41_TRAFFIC_LIGHT_POSITIONS_DEV,
-  STORY41_TRAFFIC_TIMING_DEV,
 } from './Story41KitchenCourse';
 
 export type Story41TrafficLightState = {
-  /** 'green' = vehicle may proceed; 'red' = vehicle must stop. */
+  /** Signal display only ('green'/'red'); vehicles ignore the light state and always follow their lane schedule. */
   northbound: 'green' | 'red';
   southbound: 'green' | 'red';
   /** 0..1 progress through the current phase (1 = at end of green or red). */

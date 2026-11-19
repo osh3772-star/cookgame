@@ -1,5 +1,8 @@
 // Story 2-1 river raft visual. Owns the two rafts (prep/cook), loads the GLB via
-// Story21RiverAsset, keeps the fallback wooden shell until the GLB is loaded.
+// Story21RiverAsset. The fallback wooden shell is shown until the GLB loads; on
+// load the shell meshes are removed and the GLB raft is mounted inside the same
+// raft group (the group also carries the station holders mounted by the scene,
+// so the group itself stays and keeps the runtime pose).
 // RiverEnvironmentVisual is added to root. No new collision/equipment/game data.
 //
 // Contract:
@@ -31,9 +34,11 @@ export class Story21RiverVisual {
   public prepRaftGroup: THREE.Group;
   public cookRaftGroup: THREE.Group;
 
-  private fallbackGroup: THREE.Group | null = null;
-  private rockGroup: THREE.Group | null = null;
   private riverEnvironment: RiverEnvironmentVisual | null = null;
+
+  // True once the GLB rafts replaced the fallback shells. The fallback shell
+  // meshes are disposed at that point, so dispose() must not touch them again.
+  private glbMounted = false;
 
   private asset: Story21RiverAsset | null = null;
   private loadPromise: Promise<Story21RiverAsset> | null = null;
@@ -89,7 +94,6 @@ export class Story21RiverVisual {
 
   public getGlbLoadStatus(): 'loading' | 'loaded' | 'failed' | 'disposed' {
     if (this.disposed) return 'disposed';
-    if (this.loadPromise === null) return 'loading';
     if (this.asset) return 'loaded';
     if (this.loadError) return 'failed';
     return 'loading';
@@ -113,10 +117,12 @@ export class Story21RiverVisual {
       this.riverEnvironment = null;
     }
 
-    // Dispose fallback groups
-    if (this.fallbackGroup) {
-      this.fallbackGroup.removeFromParent();
-      this.fallbackGroup = null;
+    // Dispose the fallback shells, but only while they are still mounted.
+    // After the GLB replacement their meshes are already disposed, and the
+    // raft groups then carry the GLB rafts plus the scene's station holders.
+    if (!this.glbMounted) {
+      this._removeFallbackShellMeshes(this.prepRaftGroup);
+      this._removeFallbackShellMeshes(this.cookRaftGroup);
     }
 
     // Dispose asset
@@ -193,12 +199,16 @@ export class Story21RiverVisual {
 
     try {
       const asset = await this.loadPromise;
+      if (this.disposed) {
+        // Torn down while loading: the asset is no longer needed.
+        asset.dispose();
+        return;
+      }
       this.asset = asset;
       this.loadError = null;
 
-      // Store references to rafts for later replacement
-      // The fallback shells are already in the root children
-      // We'll replace the fallback groups with the GLB instances after load
+      // Replace the fallback wooden shells with the GLB rafts.
+      this._replaceFallbackShellsWithGlb(asset);
     } catch (err) {
       this.loadError = err instanceof Error ? err.message : 'Unknown error';
       console.error('[Story21RiverVisual] GLB load failed:', err);
@@ -207,14 +217,56 @@ export class Story21RiverVisual {
   }
 
   private async _loadGlbCore(url: string): Promise<Story21RiverAsset> {
-    const asset = await loadStory21RiverAsset(url);
+    // Load only; the caller mounts the rafts via _replaceFallbackShellsWithGlb.
+    return loadStory21RiverAsset(url);
+  }
 
-    // Both roots available now, we can attach them.
-    // The fallback shells are already in this.root children; we simply
-    // replace them by adding the GLB rafts as additional children.
+  /**
+   * Replace the fallback wooden shells with the GLB rafts.
+   *
+   * The raft groups themselves stay: the scene mounts its station holders
+   * under prepRaftGroup/cookRaftGroup, so removing the groups would detach
+   * the stations. Only the fallback shell meshes are removed and disposed.
+   * Each GLB raft is mounted at local (0,0,0) inside its group, so the group
+   * keeps the runtime pose (setPrepPose keeps working) and the authored GLB
+   * position is discarded on purpose. On load failure the caller keeps the
+   * fallback (this is never reached then).
+   */
+  private _replaceFallbackShellsWithGlb(asset: Story21RiverAsset): void {
+    this._removeFallbackShellMeshes(this.prepRaftGroup);
+    this._removeFallbackShellMeshes(this.cookRaftGroup);
 
-    // For simplicity, we don't remove the fallback shells here;
-    // the caller may remove them or we may replace them in the future.
-    return asset;
+    asset.prepRaft.position.set(0, 0, 0);
+    asset.cookRaft.position.set(0, 0, 0);
+    this.prepRaftGroup.add(asset.prepRaft);
+    this.cookRaftGroup.add(asset.cookRaft);
+
+    // The groups no longer carry a fallback shell.
+    this.prepRaftGroup.name = 'PrepRaft';
+    this.cookRaftGroup.name = 'CookRaft';
+    this.glbMounted = true;
+  }
+
+  /**
+   * Remove and dispose the fallback shell meshes that are direct children of
+   * the given raft group. Station holders are Groups, so they are left alone;
+   * only direct Mesh children (hull, rail, logs from _createFallbackRaft)
+   * are removed. Safe to call when no shell is present (no-op).
+   */
+  private _removeFallbackShellMeshes(group: THREE.Group): void {
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    for (const child of [...group.children]) {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) continue;
+      group.remove(child);
+      if (mesh.geometry) geometries.add(mesh.geometry);
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of mats) {
+        if (mat) materials.add(mat);
+      }
+    }
+    for (const geo of geometries) geo.dispose();
+    for (const mat of materials) mat.dispose();
   }
 }
