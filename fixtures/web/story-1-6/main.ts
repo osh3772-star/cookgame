@@ -22,24 +22,88 @@ declare global {
   }
 }
 
+function setBootStatus(message: string | null): void {
+  const overlay = document.getElementById('story16-boot-status');
+  const text = document.getElementById('story16-boot-status-text');
+  if (!overlay) return;
+  if (message === null) {
+    overlay.style.display = 'none';
+    return;
+  }
+  if (text) text.textContent = message;
+  overlay.style.display = 'flex';
+}
+
+function showBootError(error: unknown): void {
+  setBootStatus(null);
+  const errorBox = document.getElementById('story16-boot-error');
+  const messageEl = document.getElementById('story16-boot-error-message');
+  const retryBtn = document.getElementById('story16-boot-retry');
+  const msg = error instanceof Error ? error.message : String(error);
+  if (messageEl) {
+    messageEl.textContent = msg || '알 수 없는 초기화 오류가 발생했습니다.';
+  }
+  if (retryBtn) {
+    retryBtn.addEventListener('click', () => window.location.reload(), { once: true });
+  }
+  if (errorBox) {
+    errorBox.style.display = 'flex';
+  }
+}
+
 async function bootstrapStory16(): Promise<void> {
   const stageEl = document.getElementById('canvas-stage');
   if (!stageEl) {
     throw new Error('Missing #canvas-stage container element');
   }
 
+  const params = new URLSearchParams(window.location.search);
+  const isKitchen34Mode = params.get('mode') === 'kitchen34';
+  setBootStatus(
+    isKitchen34Mode ? '선택한 주방 코스를 불러오는 중...' : '스토리 1-6 로컬 플레이를 불러오는 중...'
+  );
+
   const app = new Story16PlayableApp(stageEl);
   window.__STORY_1_6__ = app;
 
-  const params = new URLSearchParams(window.location.search);
+  let stagePack: Story16StagePack | null = null;
+  let disposed = false;
+  const disposeAll = (): void => {
+    if (disposed) return;
+    disposed = true;
+    app.dispose();
+    stagePack?.dispose();
+    stagePack = null;
+  };
+  window.addEventListener('pagehide', (ev) => {
+    if (!ev.persisted) {
+      disposeAll();
+    }
+  });
+
   const activeSet = params.get('activeSet') ?? '/assets/active-set.json';
   await app.init(activeSet);
+  if (disposed) return;
 
-  let stagePack: Story16StagePack | null = null;
-  const skipPack = params.get('pack') === '0';
+  const skipPack = params.get('pack') === '0' || isKitchen34Mode;
   if (!skipPack) {
-    stagePack = await loadStory16StagePack();
-    stagePack.mount(app);
+    setBootStatus('스토리 1-6 무대 에셋을 불러오는 중...');
+    let pendingPack: Story16StagePack | null = null;
+    try {
+      pendingPack = await loadStory16StagePack();
+      if (disposed) {
+        pendingPack.dispose();
+        return;
+      }
+      pendingPack.mount(app);
+      stagePack = pendingPack;
+    } catch (packError) {
+      pendingPack?.dispose();
+      console.warn(
+        '[Story16] Stage pack load/mount failed; continuing with built-in stage fallback.',
+        packError
+      );
+    }
   }
 
   const presetParam = params.get('preset');
@@ -65,31 +129,37 @@ async function bootstrapStory16(): Promise<void> {
   const rulesUrl = params.get('rules');
   if (rulesUrl) {
     await app.loadExternalRuleUrl(rulesUrl, { preserveActiveSession: false });
+    if (disposed) return;
   }
 
   const measurementsUrl = params.get('measurements');
   if (measurementsUrl) {
     window.__MEASUREMENT_READINESS__ = await app.loadMeasurementPackUrl(measurementsUrl);
+    if (disposed) return;
   }
 
   if (params.get('sandbox') === 'base34') {
     const { mount, suite } = await app.runBase34SandboxWithLibrary();
+    if (disposed) return;
     window.__BASE34_SANDBOX_REPORT__ = { ...suite, mount };
   }
 
   const propsGlbUrl = params.get('propsGlb');
   if (propsGlbUrl) {
     await app.loadExternalPropsGlbUrl(propsGlbUrl);
+    if (disposed) return;
   }
 
   const balloonGlbUrl = params.get('balloonGlb');
   if (balloonGlbUrl) {
     await app.loadExternalStageGlbUrl('balloon', balloonGlbUrl);
+    if (disposed) return;
   }
 
   const restaurantGlbUrl = params.get('restaurantGlb');
   if (restaurantGlbUrl) {
     await app.loadExternalStageGlbUrl('restaurant', restaurantGlbUrl);
+    if (disposed) return;
   }
 
   const qualityParam = params.get('quality');
@@ -101,25 +171,28 @@ async function bootstrapStory16(): Promise<void> {
     app.setTouchPadForceVisible(true);
   }
 
-  if (params.get('autostart') === '1') {
-    app.startCountdown('url_autostart');
-  }
-
   const courseParam = params.get('course') as Kitchen34CoursePresetId | null;
-  if (params.get('mode') === 'kitchen34') {
+  if (isKitchen34Mode) {
     await app.setKitchen34InteractiveMode(true, courseParam ?? undefined);
+    if (disposed) return;
     window.__KITCHEN34_INTERACTIVE__ = app.getKitchen34Controller() ?? undefined;
     app.setFubukiPanelExpanded(true);
-  } else if (params.get('fubuki') === '1') {
-    app.setFubukiPanelExpanded(true);
+  } else {
+    if (params.get('autostart') === '1') {
+      app.startCountdown('url_autostart');
+    }
+    if (params.get('fubuki') === '1') {
+      app.setFubukiPanelExpanded(true);
+    }
   }
 
-  window.addEventListener('pagehide', (ev) => {
-    if (!ev.persisted) {
-      app.dispose();
-      stagePack?.dispose();
-    }
-  });
+  if (disposed) return;
+  setBootStatus(null);
+  stageEl.focus({ preventScroll: true });
+  window.focus();
 }
 
-void bootstrapStory16();
+void bootstrapStory16().catch((error) => {
+  console.error('[Story16] Bootstrap failed:', error);
+  showBootError(error);
+});

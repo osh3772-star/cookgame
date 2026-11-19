@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <link rel="icon" href="data:," />
-    <title>오버쿡 2 본편 스토리 1-6 플레이 가능 프로토타입 (Gemini W 후보)</title>
+    <title>오버쿡 2 · 스토리 1-6 로컬 플레이</title>
     <style>
       html,
       body {
@@ -14,17 +14,115 @@
         height: 100%;
         overflow: hidden;
         background: #0f172a;
-        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        color: #f8fafc;
+        touch-action: none;
+        font-family: "Pretendard", "Segoe UI", system-ui, -apple-system, sans-serif;
       }
       #canvas-stage {
         position: relative;
         width: 100%;
         height: 100%;
+        outline: none;
+      }
+      #story16-boot-status {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(15, 23, 42, 0.88);
+        pointer-events: none;
+      }
+      .story16-boot-card {
+        max-width: 460px;
+        padding: 18px 22px;
+        border-radius: 14px;
+        background: rgba(30, 41, 59, 0.96);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        text-align: center;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      #story16-boot-error {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(15, 23, 42, 0.92);
+      }
+      .story16-error-card {
+        max-width: 520px;
+        width: 100%;
+        padding: 22px 24px;
+        border-radius: 14px;
+        background: rgba(69, 10, 10, 0.95);
+        border: 1px solid #f87171;
+        color: #fef2f2;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .story16-error-card h1 {
+        margin: 0;
+        font-size: 17px;
+      }
+      #story16-boot-error-message {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+        color: #fecaca;
+      }
+      .story16-error-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .story16-error-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .story16-error-btn:hover {
+        background: rgba(255, 255, 255, 0.24);
       }
     </style>
   </head>
   <body>
-    <div id="canvas-stage"></div>
+    <div id="canvas-stage" tabindex="-1"></div>
+    <div id="story16-boot-status" role="status" aria-live="polite">
+      <div class="story16-boot-card" id="story16-boot-status-text">
+        스토리 1-6 로컬 플레이를 불러오는 중...
+      </div>
+    </div>
+    <div id="story16-boot-error" role="alert">
+      <div class="story16-error-card">
+        <h1>스토리 1-6 실행 중 오류가 발생했습니다</h1>
+        <p id="story16-boot-error-message"></p>
+        <div class="story16-error-actions">
+          <button type="button" class="story16-error-btn" id="story16-boot-retry">다시 시도</button>
+          <a class="story16-error-btn" href="../../../">시작 메뉴로 돌아가기</a>
+        </div>
+      </div>
+    </div>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

@@ -161,6 +161,7 @@ import { ViewportLayout } from '../viewport/ViewportLayout';
 import {
   STORY_1_6_REQUIRED_PROP_ROOT_IDS,
   STORY_1_6_UNMEASURED_MANIFEST,
+  createDefaultStory16TestRuleModule,
   getStageLayout
 } from './story-1-6-config';
 import { FubukiVerificationPanel } from '../kitchen/FubukiVerificationPanel';
@@ -204,10 +205,97 @@ import { Story16StageSceneBuilder } from './Story16StageSceneBuilder';
 import { Story16StateEngine } from './Story16StateEngine';
 import type {
   IStory16RuleModule,
+  Story16PeriodicOrderSpawnConfig,
   Story16RecipeKind,
   Story16StageId,
+  Story16StageScheduleEntry,
   Story16StateSnapshot
 } from './story-1-6-types';
+
+/** Original 1-6 stage order: balloon → storm → descent → crash landing in the restaurant. */
+const STORY16_STAGE_SEQUENCE: readonly Story16StageId[] = [
+  'balloon',
+  'balloon_storm',
+  'descent',
+  'sushi_restaurant_after_crash'
+];
+
+/**
+ * DEV stage schedule for one local round when the rule module has none. Each entry is the HUD clock
+ * of the PS4 frame that already shows that stage (163240 storm 02:11, 163254 descent 02:08,
+ * 163303 restaurant 02:03). The real onset of each stage is UNMEASURED (it can only be earlier).
+ */
+const STORY16_DEV_STAGE_SCHEDULE: readonly Story16StageScheduleEntry[] = [
+  { atRemainingSeconds: 131, targetStage: 'balloon_storm' },
+  { atRemainingSeconds: 128, targetStage: 'descent' },
+  { atRemainingSeconds: 123, targetStage: 'sushi_restaurant_after_crash' }
+];
+
+/**
+ * DEV order arrival for one local round when the rule module has none: without it the queue runs
+ * dry after the opening cards and the rest of the 04:10 round has nothing to cook. Interval is a
+ * DEV value (original interval/RNG UNMEASURED). The queue is only topped back up to the module's
+ * opening card count (default 3, observed-salad pack 2): a served card is replaced at the next
+ * interval, so serving still shows one card fewer right away. (Up to 4 cards were seen at once in
+ * 163240/163254; that larger cap stays UNMEASURED.)
+ * Balloon stages only stock salad ingredients; the restaurant adds nori/rice for cucumber sushi.
+ */
+const STORY16_DEV_ORDER_INTERVAL_SEC = 20;
+const STORY16_DEV_BALLOON_POOL: readonly Story16RecipeKind[] = [
+  'salad_lettuce_tomato',
+  'salad_lettuce',
+  'salad_lettuce_tomato_cucumber'
+];
+const STORY16_DEV_RESTAURANT_POOL: readonly Story16RecipeKind[] = [
+  'sushi_cucumber',
+  'salad_lettuce_tomato',
+  'sushi_cucumber',
+  'salad_lettuce'
+];
+/** Spawn configs created as the DEV fill (to report the source; rule-pack configs are never here). */
+const STORY16_DEV_ORDER_SPAWNS = new WeakSet<Story16PeriodicOrderSpawnConfig>();
+
+function createStory16DevOrderSpawn(module: IStory16RuleModule): Story16PeriodicOrderSpawnConfig {
+  let openingCards = 0;
+  try {
+    openingCards = module.createInitialOrderQueue(module.initialRemainingSeconds).length;
+  } catch {
+    openingCards = 0;
+  }
+  const config: Story16PeriodicOrderSpawnConfig = {
+    intervalSeconds: STORY16_DEV_ORDER_INTERVAL_SEC,
+    maxQueueSize: Math.max(1, openingCards),
+    balloonPool: STORY16_DEV_BALLOON_POOL,
+    restaurantPool: STORY16_DEV_RESTAURANT_POOL
+  };
+  STORY16_DEV_ORDER_SPAWNS.add(config);
+  return config;
+}
+
+/** Fills only the round-flow fields a rule module leaves empty; anything it defines is kept. */
+function withStory16DevPlaySchedule(module: IStory16RuleModule): IStory16RuleModule {
+  const needsStages = !module.automaticStageSchedule || module.automaticStageSchedule.length === 0;
+  const needsOrders = !module.periodicOrderSpawn;
+  if (!needsStages && !needsOrders) return module;
+  return {
+    ...module,
+    automaticStageSchedule: needsStages ? STORY16_DEV_STAGE_SCHEDULE : module.automaticStageSchedule,
+    periodicOrderSpawn: needsOrders ? createStory16DevOrderSpawn(module) : module.periodicOrderSpawn
+  };
+}
+
+function describeStory16PlaySchedule(module: IStory16RuleModule): {
+  readonly stages: 'rule_module' | 'dev_fill';
+  readonly orders: 'rule_module' | 'dev_fill';
+} {
+  return {
+    stages: module.automaticStageSchedule === STORY16_DEV_STAGE_SCHEDULE ? 'dev_fill' : 'rule_module',
+    orders:
+      module.periodicOrderSpawn && STORY16_DEV_ORDER_SPAWNS.has(module.periodicOrderSpawn)
+        ? 'dev_fill'
+        : 'rule_module'
+  };
+}
 
 export type Story16ExternalCommand =
   | { readonly type: 'start_countdown'; readonly triggerSource?: string }
@@ -292,7 +380,15 @@ export interface Stage5MeasurementLedgerSummary {
  * `ChefVisual`, `KitchenCameraRig`, `KitchenLighting`) + M `KitchenFxSystem`.
  */
 export class Story16PlayableApp {
-  public readonly engine = new Story16StateEngine();
+  /** Default 1-6 rules plus the DEV round flow (stage schedule / order arrival) they leave empty. */
+  public readonly engine = new Story16StateEngine(
+    withStory16DevPlaySchedule(createDefaultStory16TestRuleModule())
+  );
+  /** The default module defines neither field, so both start as the DEV fill. */
+  private playScheduleSource: ReturnType<typeof describeStory16PlaySchedule> = {
+    stages: 'dev_fill',
+    orders: 'dev_fill'
+  };
   public readonly assetStore = new AssetStore();
   public readonly clock = new TimelineClock();
   public readonly dispatcher = new ActionEventDispatcher();
@@ -426,9 +522,17 @@ export class Story16PlayableApp {
         else if (phase === 'ENDED') this.resetKitchenCourseRound(true);
         return;
       }
-      if (this.engine.getPhase() === 'READY') {
+      const storyPhase = this.engine.getPhase();
+      if (storyPhase === 'READY') {
         e.preventDefault();
         this.startCountdown('keyboard_enter');
+      } else if (storyPhase === 'ENDED' && this.roundEndOverlay?.isVisible()) {
+        // Result screen without keyboard focus (e.g. after a click elsewhere): Enter takes the
+        // selected action (retry by default), like the kitchen rounds. A focused overlay handles
+        // Enter itself and stops it before it reaches the window.
+        e.preventDefault();
+        this.resumeGuardFrames = 1;
+        this.roundEndOverlay.activateSelection();
       }
     } else if (e.code === 'Digit1') {
       this.transitionStage('balloon', 'keyboard_1');
@@ -527,43 +631,56 @@ export class Story16PlayableApp {
     window.addEventListener('keydown', this.onWindowKeyDown);
     window.addEventListener('oc2:story16:command', this.onExternalCommand);
 
+    // Every HUD button gives keyboard focus back after its click: a focused button would otherwise
+    // be re-pressed by the next Space (interact) / Enter, e.g. reloading a test order queue mid-round.
+    const hudAction =
+      <A extends unknown[]>(fn: (...args: A) => void) =>
+      (...args: A): void => {
+        try {
+          fn(...args);
+        } finally {
+          this.releaseHudButtonFocus();
+        }
+      };
     this.hudOverlay = new Story16HudOverlay(document.body, {
-      onStartCountdown: () => this.startCountdown('hud_ready_button'),
-      onTransitionStage: (stage) => this.transitionStage(stage, 'hud_stage_button'),
-      onResetPreset: (preset) => {
+      onStartCountdown: hudAction(() => {
+        this.startCountdown('hud_ready_button');
+      }),
+      onTransitionStage: hudAction((stage: Story16StageId) => this.transitionStage(stage, 'hud_stage_button')),
+      onResetPreset: hudAction((preset: Parameters<Story16StateEngine['resetToTestPreset']>[0]) => {
         this.engine.resetToTestPreset(preset);
         this.syncStoryChefSelection();
         this.syncHudNow();
-      },
-      onEnsureSushiCoexistence: () => {
+      }),
+      onEnsureSushiCoexistence: hudAction(() => {
         this.engine.ensureSushiOrderCoexistence();
         this.syncHudNow();
-      },
-      onQuickInteract: () => {
+      }),
+      onQuickInteract: hudAction(() => {
         this.executeInteract();
-      },
-      onQuickChop: () => {
+      }),
+      onQuickChop: hudAction(() => {
         this.executeChop();
-      },
-      onToggleWashMode: () => {
+      }),
+      onToggleWashMode: hudAction(() => {
         const next = this.engine.getPlateReturnMode() === 'clean' ? 'dirty' : 'clean';
         this.engine.setPlateReturnMode(next);
         this.syncHudNow();
-      },
-      onToggleTouchPad: () => {
+      }),
+      onToggleTouchPad: hudAction(() => {
         const next = !(this.touchPad?.isForceVisible() ?? false);
         this.setTouchPadForceVisible(next);
-      },
-      onToggleQualityTier: () => {
+      }),
+      onToggleQualityTier: hudAction(() => {
         const next: QualityTier = this.qualityManager.getTier() === 'high' ? 'low' : 'high';
         this.setQualityTier(next);
-      },
-      onTogglePause: () => this.togglePause(),
-      onRunAutoVerify: () => {
+      }),
+      onTogglePause: hudAction(() => this.togglePause()),
+      onRunAutoVerify: hudAction(() => {
         const report = this.runHeadlessSelfVerification();
         this.syncHudNow();
         console.info('[Story16 SelfVerify]', report);
-      }
+      })
     });
 
     // Local pause screen (Story and kitchen34) + focus/visibility auto-pause (no auto-resume).
@@ -688,8 +805,16 @@ export class Story16PlayableApp {
     nextModule: IStory16RuleModule,
     options?: { readonly preserveActiveSession?: boolean }
   ): void {
-    this.engine.replaceRuleModule(nextModule, options);
+    // A rule pack without a stage schedule / order arrival still plays the full original stage order.
+    const playable = withStory16DevPlaySchedule(nextModule);
+    this.playScheduleSource = describeStory16PlaySchedule(playable);
+    this.engine.replaceRuleModule(playable, options);
     this.syncHudNow();
+  }
+
+  /** Whether the round's stage schedule / order arrival come from the rule module or the DEV fill. */
+  public getPlayScheduleSource(): ReturnType<typeof describeStory16PlaySchedule> {
+    return this.playScheduleSource;
   }
 
   public loadExternalRuleJson(
@@ -795,6 +920,7 @@ export class Story16PlayableApp {
       phase: snap.phase,
       ruleModuleId: snap.ruleModuleId,
       isTestConfigOnly: snap.isTestConfigOnly,
+      playScheduleSource: this.playScheduleSource,
       plateReturnMode: snap.plateReturnMode,
       touchPadForceVisible: this.touchPad?.isForceVisible() ?? false,
       isPortraitViewport: this.isPortraitViewport,
@@ -1885,9 +2011,8 @@ export class Story16PlayableApp {
     if (summary.roundEndSeq === this.handledRoundEndSeq) return;
     this.handledRoundEndSeq = summary.roundEndSeq;
     this.clearAllInput();
-    this.chefTransform.speedUnitsPerSec = 0;
-    this.chefTransform.isMoving = false;
-    this.chefVisual?.setLocomotion(false, this.engine.getHeldItem() !== null, 1.0, true);
+    // Every chef stops where the clock hit 0: no knife/wash/stir clip keeps looping under the results.
+    this.settleStoryChefs(false);
     try {
       // Played-round record; `completed` stays false until win/star rules are measured.
       this.campaignStore?.recordResult({
@@ -1959,11 +2084,37 @@ export class Story16PlayableApp {
     this.engine.restartRound();
     this.clearAllInput();
     this.resetChefDashes();
+    // The retried round starts with no time carried over from the result screen.
+    this.resumeGuardFrames = 1;
     if (!this.kitchen34ModeActive) {
       this.syncStoryChefSelection();
+      // Always rebuild the balloon stage (even if the round ended there) so one-shot stage FX
+      // (storm fire, crash landing) can fire again in the new round.
+      this.activeLayoutStage = null;
       this.applyActiveStageLayout(true);
+      this.settleStoryChefs(true);
     }
     this.syncHudNow();
+  }
+
+  /**
+   * Story chefs at round end / retry: work clips stopped, standing still, idle (or carry) pose.
+   * `emptyHands` = after a retry the engine has already emptied every hand.
+   */
+  private settleStoryChefs(emptyHands: boolean): void {
+    this.lastChopStationId = null;
+    this.lastChopItemId = null;
+    for (const slot of this.chefSlots) {
+      slot.actions.knife?.stop();
+      slot.actions.wash?.stop();
+      slot.actions.extinguish?.stop();
+      slot.actions.mixStir?.stop();
+      slot.actions.plateStack?.stop();
+      slot.transform.speedUnitsPerSec = 0;
+      slot.transform.isMoving = false;
+      const carrying = !emptyHands && this.engine.getHeldItemFor(slot.actorId) !== null;
+      slot.visual.setLocomotion(false, carrying, 1.0, true);
+    }
   }
 
   public getCampaignProgress() {
@@ -2348,7 +2499,22 @@ export class Story16PlayableApp {
     return started;
   }
 
+  /**
+   * Manual stage change (1–4 keys, HUD, `?stage=`, external event). A finished round stays frozen
+   * under its result screen. A forward jump passes through every stage in between in the original
+   * order, so the round's automatic schedule never later pulls the stage back to a skipped earlier
+   * one (the engine only re-fires stages it has not entered yet).
+   */
   public transitionStage(nextStage: Story16StageId, eventSource = 'api_call'): void {
+    if (this.engine.getPhase() === 'ENDED') return;
+    const from = STORY16_STAGE_SEQUENCE.indexOf(this.engine.getStage());
+    const to = STORY16_STAGE_SEQUENCE.indexOf(nextStage);
+    if (to < 0) return;
+    if (from >= 0 && to > from + 1) {
+      for (let i = from + 1; i < to; i += 1) {
+        this.engine.transitionToStage(STORY16_STAGE_SEQUENCE[i], { eventSource });
+      }
+    }
     this.engine.transitionToStage(nextStage, { eventSource });
     this.applyActiveStageLayout(false);
     this.syncHudNow();
@@ -2778,13 +2944,16 @@ export class Story16PlayableApp {
       ...touchCmds,
       ...supportedGamepadCmds
     ];
-    // A finished Story round takes no gameplay input until retry.
-    const pendingCmds = storyRoundEnded ? [] : drainedCmds;
+    // Story gameplay input only while the round clock runs: READY? waits for the start signal
+    // (no prep before the timer, same as the kitchen rounds) and a finished round waits for retry.
+    // P (pause) and the start signal itself are still read from `drainedCmds` / the key handler.
+    const storyInputLocked = storyPhaseAtFrameStart !== null && storyPhaseAtFrameStart !== 'PLAYING';
+    const pendingCmds = storyInputLocked ? [] : drainedCmds;
     const [kbdX, kbdY] = this.keyboard ? this.keyboard.getMoveAxes() : [0, 0];
     const [padX, padY] = this.touchPad ? this.touchPad.getMoveAxes() : [0, 0];
     const [gamepadX, gamepadY] = this.gamepad ? this.gamepad.getMoveAxes() : [0, 0];
-    const rawMoveX = storyRoundEnded ? 0 : kbdX + padX + gamepadX;
-    const rawMoveY = storyRoundEnded ? 0 : kbdY + padY + gamepadY;
+    const rawMoveX = storyInputLocked ? 0 : kbdX + padX + gamepadX;
+    const rawMoveY = storyInputLocked ? 0 : kbdY + padY + gamepadY;
     const rawMag = Math.hypot(rawMoveX, rawMoveY);
     const moveX = rawMag > 1 ? rawMoveX / rawMag : rawMoveX;
     const moveY = rawMag > 1 ? rawMoveY / rawMag : rawMoveY;
@@ -3072,6 +3241,13 @@ export class Story16PlayableApp {
     this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
     this.hudOverlay?.render(snap, nearest);
     this.fubukiPanel?.render(false, null);
+  }
+
+  /** Drops keyboard focus from a clicked HUD button so Space/Enter go back to play. */
+  private releaseHudButtonFocus(): void {
+    if (typeof document === 'undefined') return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest('#story16-hud-root')) active.blur();
   }
 
   private syncHudDeviceState(): void {
@@ -3640,14 +3816,15 @@ export class Story16PlayableApp {
       }
     }
 
-    const ended = phase === 'ENDED';
+    // Same as solo: chefs act and move only while the round clock runs (not at READY? or after it).
+    const inputLocked = phase !== 'PLAYING';
     const cameraYawRad = this.cameraRig.getYawRad();
     const players: { readonly input: LocalCoopPlayerFrame; readonly actorId: string }[] = frame.players.map(
       (input) => ({ input, actorId: COOP_SLOT_ACTOR[input.slot] })
     );
 
     // 1. Each player's discrete actions in their own chef context (deterministic P1 → P2 order).
-    if (!ended) {
+    if (!inputLocked) {
       for (const { input, actorId } of players) {
         if (!input.connected || input.commands.length === 0) continue;
         this.withChefContext(actorId, () => {
@@ -3669,7 +3846,7 @@ export class Story16PlayableApp {
     const simulationDt = scaledDt;
     const dashFrames = this.advanceChefDashes(simulationDt);
     for (const { input, actorId } of players) {
-      const live = input.connected && !ended;
+      const live = input.connected && !inputLocked;
       this.withChefContext(actorId, () =>
         this.stepChefBodyInContext(
           live ? input.moveX : 0,

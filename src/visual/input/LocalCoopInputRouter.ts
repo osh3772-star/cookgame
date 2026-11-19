@@ -125,6 +125,9 @@ export class LocalCoopInputRouter {
         // Fresh (re)connection: block buttons already held so they cannot fire this frame.
         pad.clearAllInput();
         if (!this.padSlot.has(index)) this.assignPad(index);
+      } else if (!connected && this.padWasConnected[index]) {
+        // Drop any held movement, commands, or work state immediately on disconnect.
+        pad.clearAllInput();
       }
       this.padWasConnected[index] = connected;
     }
@@ -171,10 +174,29 @@ export class LocalCoopInputRouter {
 
   /** Drains every device once and returns per-player frames + one global pause request. */
   public takeFrame(): LocalCoopFrame {
+    if (this.disposed) {
+      return {
+        players: this.slots.map((slot) => ({
+          slot,
+          connected: false,
+          moveX: 0,
+          moveY: 0,
+          commands: [],
+          workHold: RELEASED
+        })),
+        pauseRequested: false,
+        pauseFromGamepad: false
+      };
+    }
+
     const keyboardCmds = this.keyboard?.drainCommands() ?? [];
+    const secondKeyboardCmds = this.secondKeyboard?.drainCommands() ?? [];
     const touchCmds = this.touchPad?.drainCommands() ?? [];
     const padCmds = this.pads.map((pad) => pad.drainCommands());
-    let pauseRequested = keyboardCmds.includes('toggle_pause') || touchCmds.includes('toggle_pause');
+    let pauseRequested =
+      keyboardCmds.includes('toggle_pause') ||
+      secondKeyboardCmds.includes('toggle_pause') ||
+      touchCmds.includes('toggle_pause');
     let pauseFromGamepad = false;
     padCmds.forEach((cmds, index) => {
       // Only assigned pads may pause; unassigned extra pads are ignored entirely.
@@ -191,7 +213,7 @@ export class LocalCoopInputRouter {
       const hold = this.slotHold.get(slot)!;
       if (device?.kind === 'keyboard' && slot === 'P2') {
         // `coop=keys`: the second keyboard drives P2 alone (arrows + Enter/Period).
-        // Its commands are drained here, never from P1's keyboard.
+        // Its drained commands are routed here, never mixed with P1's keyboard.
         const kb = this.secondKeyboard;
         const [moveX, moveY] = kb?.getMoveAxes() ?? [0, 0];
         return {
@@ -199,7 +221,7 @@ export class LocalCoopInputRouter {
           connected: kb !== null,
           moveX,
           moveY,
-          commands: gameplay(kb?.drainCommands() ?? []),
+          commands: gameplay(secondKeyboardCmds),
           workHold: hold.update(kb?.getWorkHoldInput() ?? RELEASED, RELEASED)
         };
       }
@@ -241,11 +263,24 @@ export class LocalCoopInputRouter {
     return { players, pauseRequested, pauseFromGamepad };
   }
 
+  /** Returns keyboard focus to the game window after UI/control interaction. */
+  public recoverFocus(): void {
+    if (this.disposed) return;
+    this.keyboard?.recoverFocus?.();
+    this.secondKeyboard?.recoverFocus?.();
+  }
+
   /** Join, pause/resume, retry, level switch: drop presses and require fresh presses for holds. */
   public neutralizeAll(): void {
     this.keyboard?.clearAllInput();
     this.secondKeyboard?.clearAllInput();
-    this.touchPad?.resetStick();
+    if (this.touchPad) {
+      if (typeof this.touchPad.clearAllInput === 'function') {
+        this.touchPad.clearAllInput();
+      } else {
+        this.touchPad.resetStick();
+      }
+    }
     for (const pad of this.pads) pad.clearAllInput();
     for (const hold of this.slotHold.values()) hold.reset();
   }
@@ -253,6 +288,7 @@ export class LocalCoopInputRouter {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.neutralizeAll();
     for (const pad of this.pads) pad.dispose();
     this.pads.length = 0;
     this.slotPad.clear();

@@ -154,6 +154,11 @@ export class Story16StateEngine {
   private readonly triggeredAutoStages = new Set<Story16StageId>();
   private nextOrderSeq = 10;
   private roundEndSeq = 0;
+  /**
+   * Served plates still owed back to the kitchen because every return/plate spot was occupied at
+   * serve time. They land on the first free spot later (each tick), so no plate leaves the round.
+   */
+  private pendingPlateReturns = 0;
 
   private orderQueue: Story16OrderCard[];
   private readonly deliveredHistory: Story16DeliveryReceipt[] = [];
@@ -383,6 +388,7 @@ export class Story16StateEngine {
     this.comboStreak = 0;
     this.expiredOrderCount = 0;
     this.deliveredHistory.length = 0;
+    this.pendingPlateReturns = 0;
     this.initializeAllStations();
     this.resetChefHands();
     this.lastActionMessage = `다시 하기 — READY (${formatRemainingClock(this.remainingSeconds)} · ${this.score}점)`;
@@ -554,6 +560,9 @@ export class Story16StateEngine {
         }
       }
     }
+
+    // Owed plates land as soon as a return/plate spot frees up (or a stage change offers new spots).
+    this.flushPendingPlateReturns();
 
     const activeLayout = this.getActiveLayout();
     for (const spec of activeLayout.stations) {
@@ -1190,19 +1199,27 @@ export class Story16StateEngine {
     return { matched: true, receipt };
   }
 
+  /** A served plate comes back now if a return/plate spot is free, otherwise as soon as one is. */
   private spawnCleanPlateOnReturn(): void {
+    this.pendingPlateReturns += 1;
+    this.flushPendingPlateReturns();
+  }
+
+  private flushPendingPlateReturns(): void {
+    if (this.pendingPlateReturns <= 0) return;
     const layout = this.getActiveLayout();
     const candidates = layout.stations.filter(
       (s) => s.kind === 'plate_return' || s.kind === 'plate_spawn'
     );
     for (const c of candidates) {
+      if (this.pendingPlateReturns <= 0) return;
       const st = this.stationStates.get(c.stationId);
       if (st && !st.itemOnSurface) {
         st.itemOnSurface =
           this.plateReturnMode === 'dirty'
             ? { kind: 'dirty_plate', washCount: 0 }
             : { kind: 'plate', ingredients: [] };
-        return;
+        this.pendingPlateReturns -= 1;
       }
     }
   }
