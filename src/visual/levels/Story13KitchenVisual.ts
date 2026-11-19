@@ -208,10 +208,12 @@ export class Story13KitchenVisual {
 
   private _createFallbackSignage(): void {
     // CanvasTexture for cyan "SUSHI" sign (right top)
+    if (typeof document === 'undefined') return;
     const canvas = document.createElement('canvas');
     canvas.width = 256;
     canvas.height = 128;
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
     ctx.fillStyle = '#1a1a2e';
     ctx.fillRect(0, 0, 256, 128);
     ctx.fillStyle = '#00e5ff';
@@ -224,7 +226,8 @@ export class Story13KitchenVisual {
     this.ownedTextures.push(tex);
 
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
-    const plane = new THREE.PlaneGeometry(2.4, 1.2);
+    this.ownedMaterials.push(mat);
+    const plane = this.trackGeo(new THREE.PlaneGeometry(2.4, 1.2));
     const mesh = new THREE.Mesh(plane, mat);
     mesh.position.set(0, 0.2, -4.2);
     mesh.rotation.y = Math.PI;

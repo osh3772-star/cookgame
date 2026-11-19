@@ -4156,7 +4156,7 @@ export class Kitchen34PlayController {
           const gate = stationCont.servingVessel
             ? evaluateStory52PlateInsert({ ingredientId: heldIng.ingredientId, prep: heldIng.prep, vesselKind: stationCont.kind })
             : stationCont.kind === 'pan'
-              ? evaluateStory52PanInsert({ ingredientId: heldIng.ingredientId, prep: heldIng.prep, operation: op })
+              ? evaluateStory52PanInsert({ ingredientId: heldIng.ingredientId, prep: heldIng.prep, operation: op ?? null })
               : null;
           if (gate && !gate.allowed) {
             this.lastActionMessage = gate.messageKo;
