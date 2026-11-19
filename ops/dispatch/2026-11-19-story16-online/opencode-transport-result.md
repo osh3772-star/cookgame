@@ -1,0 +1,69 @@
+# Story 1-6 온라인 2인 트랜스포트 바인딩 구현 결과
+
+- **상태**: `구현 완료 / 검증 대기` (`AGENTS.md`에 따라 타입체크·테스트·린트·빌드·브라우저 실행 미수행)
+- **작업 워크트리**: `C:/Users/eric5/orca/workspaces/오버쿡/story16-online-duo` (기준 `d77b058`, HEAD `04ea987`)
+- **담당 작업**: `task_a5be23de0d53`
+- **소유 범위**: `server/story16/transport/`, `src/online/story16/client-transport.ts`, `package.json`/`package-lock.json`
+
+## 1. 구현 산출물
+
+- [config.ts](file:///C:/Users/eric5/orca/workspaces/오버쿡/story16-online-duo/server/story16/transport/config.ts)
+  - 안전한 로컬 기본값: `127.0.0.1:20001`, WS `/ws`, health `/health`, session `/session`.
+  - `STORY16_HOST`(폴백 `GAME_SERVER_HOST`), `STORY16_PORT`(폴백 `GAME_SERVER_PORT`), `STORY16_PRINCIPAL_SECRET`(16자 이상), `STORY16_ALLOWED_ORIGINS`(쉼표 구분), `STORY16_MAX_ROOMS=64`, `STORY16_MAX_CONNECTIONS_PER_ROOM=6`, `STORY16_HANDSHAKE_TIMEOUT_MS=15000`, `STORY16_IDLE_ROOM_TTL_MS=60000`, `STORY16_PING_INTERVAL_MS=30000`, `STORY16_MAX_MESSAGE_BYTES=16384`, `STORY16_TICK_INTERVAL_MS=50`.
+  - 루프백이 아닌 호스트 바인딩에 시크릿이 없으면 기동을 거부한다(익명 좌석 탈취 방지).
+- [principal.ts](file:///C:/Users/eric5/orca/workspaces/오버쿡/story16-online-duo/server/story16/transport/principal.ts)
+  - `POST /session`이 발급한 `principalId`를 HMAC-SHA256(base64url) 서명 토큰으로 묶고, WebSocket 업그레이드 시 서브프로토콜 `story16.v1`, `story16.principal.<token>`로 제시받아 `timingSafeEqual`로 검증.
+  - 루프백 + 시크릿 미설정 시 토큰은 `principalId` 그대로(로컬 전용 편의 경로).
+  - Origin 허용 판정: 루프백 origin은 항상 허용, 그 외는 `STORY16_ALLOWED_ORIGINS` 목록만 허용.
+- [room-registry.ts](file:///C:/Users/eric5/orca/workspaces/오버쿡/story16-online-duo/server/story16/transport/room-registry.ts)
+  - `connectionId -> {roomCode, principalId, accepted}` 매핑만 소유. 좌석·epoch·유예·호스트 제어·게임플레이는 전부 `authoritative-room.ts`가 소유(중복 권위 없음).
+  - 클라이언트가 생성한 방 코드로 방 생성/참가를 라우팅하고, 첫 `join_rejected`면 연결을 방에서 분리해 다른 코드로 재시도 가능.
+  - 핸드셰이크 타임아웃, 유휴 방 TTL, 빈 방 dispose, 50ms 고정 틱으로 `room.authority.advance(nowMs)` 호출(방별 try/catch로 틱 루프 보호).
+- [ws-server.ts](file:///C:/Users/eric5/orca/workspaces/오버쿡/story16-online-duo/server/story16/transport/ws-server.ts)
+  - HTTP: `GET /health` → `{ok, service, protocolVersion, transport:'websocket-json', uptimeSec, rooms, connections}`, `POST /session` → `{ok, principalId, principalToken, protocolVersion}`, OPTIONS 프리플라이트/루프백·허용 origin CORS.
+  - `WebSocketServer({noServer:true, maxPayload, handleProtocols})`, `/ws` 업그레이드에서 Origin + 주체 토큰 검증, ping/pong keepalive, 50ms 틱.
+  - `startStory16TransportServer(config)` → `{url, healthUrl, close()}`.
+- [main.ts](file:///C:/Users/eric5/orca/workspaces/오버쿡/story16-online-duo/server/story16/transport/main.ts) / [index.ts](file:///C:/Users/eric5/orca/workspaces/오버쿡/story16-online-duo/server/story16/transport/index.ts)
+  - `npm run start:story16-online` 진입점, SIGINT/SIGTERM 그레이스풀 종료.
+- [client-transport.ts](file:///C:/Users/eric5/orca/workspaces/오버쿡/story16-online-duo/src/online/story16/client-transport.ts)
+  - `IStory16BrowserTransport` 구현체. `POST /session`으로 주체 토큰 발급(탭 단위 `sessionStorage` 보존 → 새로고침 후에도 동일 주체로 좌석 재접속), 서브프로토콜 2종 제시, `send(Story16ClientMessage)`는 소켓 OPEN일 때만, 수신은 `parseStory16ServerMessage`로 검증된 canonical 봉투만 전달. 예측/게임 상태 없음.
+  - `Story16OnlineBrowserApp.ts`의 `resolveTransport`가 이미 이 팩토리(`createStory16ClientTransport`)를 기본 트랜스포트로 사용 중임을 확인.
+- `package.json` / `package-lock.json`
+  - `"start:story16-online": "tsx server/story16/transport/main.ts"`, 의존성 `ws@8.23.0`, `tsx@4.23.15`, devDep `@types/ws@8.18.2`. Colyseus 패키지는 잔존 0건.
+
+## 2. 어댑터 계약 (Opus `authoritative-room.ts`와 합의된 경계)
+
+`Story16RoomOutputPort`(`send(connectionId, message)`, `close?`)만 구현하고, 방 코드/좌석/epoch/유예/호스트 시작/스냅샷은 전부 `createStory16AuthoritativeRoom`이 소유한다. 와이어 스키마는 `src/online/story16/protocol.ts` 하나만 사용하며 두 번째 스키마를 만들지 않았다.
+
+**Colyseus 판단**: 디자인 후보였으나 0.17/0.18 모두 matchmaking 핸드셰이크가 브라우저 워커의 `connect()` → `send(join_room)` 계약과 맞지 않고 두 번째 와이어 스키마를 강제한다. 1차 문서와 npm 메타데이터(Node ≥22, sdk peer `@colyseus/core 0.17.x`) 확인 후 미채택, 설치분 전량 제거.
+
+## 3. 로컬 실행
+
+```bash
+npm install
+npm run start:story16-online
+# [story16-transport] listening ws://127.0.0.1:20001/ws (health /health, session /session)
+```
+
+- 헬스 확인: `curl http://127.0.0.1:20001/health`
+- 세션 발급: `curl -X POST http://127.0.0.1:20001/session -H 'Content-Type: application/json' -d '{}'`
+- 브라우저: `npm run dev` 후 `http://127.0.0.1:5173/fixtures/web/story-1-6-online/?ws=ws://127.0.0.1:20001/ws`
+- 로컬 기본값은 루프백 바인딩이라 시크릿 없이 기동된다. `coop=keys` 로컬 협력 진입점과 기존 3D 에셋은 미수정.
+
+## 4. 외부 WSS 배포 요구사항 (애플리케이션 레벨만)
+
+VM 프로비저닝·systemd·프록시·인증서는 후부키 소유이며 본 작업에서 변경하지 않았다. Node 프로세스가 요구하는 것은 다음과 같다.
+
+1. `STORY16_PRINCIPAL_SECRET` 필수(16자 이상, 비밀 관리자 주입). 없으면 비루프백 바인딩 기동 거부.
+2. `STORY16_HOST=127.0.0.1` 유지 + 리버스 프록시가 외부 `443`에서 HTTPS/WSS 종료. WS 업그레이드 헤더 전달(`/ws`), `/health`·`/session` 동일 호스트 노출.
+3. `STORY16_ALLOWED_ORIGINS=https://<배포 도메인>` 설정. 비어 있으면 루프백 외 브라우저 origin은 전부 거절된다.
+4. 클라이언트는 `VITE_APP_WS_ENDPOINT=wss://<도메인>/ws` 또는 `?ws=wss://<도메인>/ws`.
+5. `POST /session`은 인증 없는 공개 발급이므로 프록시 레벨 레이트리밋(및 필요 시 WAF)을 권장. 토큰은 좌석 재접속용이며 계정 인증이 아니다.
+6. 프록시 idle timeout은 앱 ping 30s보다 길게, `maxPayload` 16KB·방당 연결 6개 기본값은 프록시 바디/연결 제한과 충돌하지 않게 확인.
+7. 기존 템플릿(`ops/online/story16/`)은 Colyseus/`node src/main.ts` 기준이라 현 실행 명령과 불일치. 후부키가 `npm run start:story16-online` 기준으로 갱신 필요.
+
+## 5. 미수행 / 남은 검증
+
+- 타입체크·테스트·린트·빌드·브라우저 실행·실제 2클라이언트 접속·VM 배포·외부 WSS 접속은 **미수행**. 후부키/Muse 검증 대상.
+- 검증 시 확인할 것: `/health` 200, `/session` 발급, 2클라이언트 방 생성/코드 참가, P1 시작, 새로고침 후 좌석 재접속(15초 유예 내), 3번째 참가 `room_full` 거절, 비루프백+시크릿 미설정 기동 거부.
+- 커밋/푸시/배포 없음. `package.json`, `package-lock.json`만 수정했고 나머지는 신규 파일이다.

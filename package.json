@@ -11,15 +11,19 @@
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "start:story16-online": "tsx server/story16/transport/main.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "three": "^0.170.0"
+    "three": "^0.170.0",
+    "tsx": "4.23.15",
+    "ws": "8.23.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/three": "^0.170.0",
+    "@types/ws": "8.18.2",
     "jsdom": "^25.0.1",
     "typescript": "^5.6.3",
     "vite": "^6.0.1",
