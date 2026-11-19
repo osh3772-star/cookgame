@@ -124,6 +124,8 @@ export function createStory16AuthoritativeRoom(options: Story16RoomOptions): Sto
 // ───────────────────────────── internal state ─────────────────────────────
 
 interface PendingCommand {
+  /** The exact key the client sent; every final result for this command is cached under it. */
+  readonly key: Story16CommandKey;
   readonly seq: number;
   readonly command: Story16KitchenCommandKind;
   readonly receivedTick: number;
@@ -535,17 +537,22 @@ export class Story16AuthoritativeRoom {
     }
   }
 
+  /**
+   * Fences queued commands with a final rejection under their ORIGINAL key and moves the sequence
+   * cursor past them, so a later gap skip can never re-cache the same key with another status.
+   */
   private neutraliseInput(seat: SeatState, pendingStatus: Story16CommandStatus): void {
     seat.moveIntent = null;
     for (const p of seat.pending.values()) {
       this.cacheResult(seat, {
-        key: { matchEpoch: this.matchEpoch, inputStreamEpoch: seat.inputStreamEpoch, commandSeq: p.seq },
+        key: p.key,
         command: p.command,
         status: pendingStatus,
         duplicate: false,
         executedAtTick: null,
         outcome: null
       });
+      if (p.seq > seat.lastExecutedSeq) seat.lastExecutedSeq = p.seq;
     }
     seat.pending.clear();
     const t = this.transforms.get(seat.actorId);
@@ -581,10 +588,11 @@ export class Story16AuthoritativeRoom {
       }
       case 'restart_round': {
         if (phase !== 'ENDED') return reply('rejected_wrong_phase');
+        // Fence the old match's input under its own keys before the epoch moves on.
+        for (const s of this.seats) this.neutraliseInput(s, 'rejected_stale_match');
         this.engine.restartRound();
         this.matchEpoch += 1;
         for (const s of this.seats) {
-          this.neutraliseInput(s, 'rejected_stale_match');
           s.ready = false;
           s.inputStreamEpoch = 0;
           s.lastExecutedSeq = 0;
@@ -650,18 +658,23 @@ export class Story16AuthoritativeRoom {
         type: 'command_result',
         result: { key, command: msg.command, status, duplicate: false, executedAtTick: null, outcome: null }
       });
-    const fence = this.fenceStatus(seat, msg);
-    if (fence) return reply(fence);
+    if (msg.actorId !== seat.actorId) return reply('rejected_actor_mismatch');
+    // A key that already has a final result answers with that SAME result, before any fence: a
+    // resend carrying an older connection/stream epoch (e.g. retransmitted after a reconnect) must
+    // learn the original outcome (served receipt included), never a rejection that hides a score
+    // that was already applied, and never a second execution.
     const cached = seat.results.get(story16CommandKeyString(seat.seatId, key));
     if (cached) {
       this.send(connectionId, { type: 'command_result', result: { ...cached, duplicate: true } });
       return;
     }
+    const fence = this.fenceStatus(seat, msg);
+    if (fence) return reply(fence);
     if (seat.pending.has(msg.commandSeq)) return reply('pending');
     if (msg.commandSeq <= seat.lastExecutedSeq) return reply('rejected_bad_sequence');
     if (this.engine.getPhase() !== 'PLAYING') return reply('rejected_not_playing');
     if (seat.pending.size >= STORY16_ONLINE_MAX_PENDING_COMMANDS) return reply('rejected_rate_limited');
-    seat.pending.set(msg.commandSeq, { seq: msg.commandSeq, command: msg.command, receivedTick: this.serverTick });
+    seat.pending.set(msg.commandSeq, { key, seq: msg.commandSeq, command: msg.command, receivedTick: this.serverTick });
   }
 
   private lookupResult(seat: SeatState, key: Story16CommandKey): Story16CommandResultDto {
@@ -681,9 +694,13 @@ export class Story16AuthoritativeRoom {
     };
   }
 
+  /**
+   * Every cached result is final: the first one recorded for a key wins and is never replaced, so
+   * the issuing connection, a duplicate send and a post-reconnect query all see the same value.
+   */
   private cacheResult(seat: SeatState, result: Story16CommandResultDto): void {
     const k = story16CommandKeyString(seat.seatId, result.key);
-    seat.results.delete(k);
+    if (seat.results.has(k)) return;
     seat.results.set(k, result);
     while (seat.results.size > STORY16_ONLINE_RESULT_CACHE_SIZE) {
       const oldest = seat.results.keys().next().value;
@@ -843,7 +860,7 @@ export class Story16AuthoritativeRoom {
       }
     }
     const result: Story16CommandResultDto = {
-      key: { matchEpoch: this.matchEpoch, inputStreamEpoch: seat.inputStreamEpoch, commandSeq: cmd.seq },
+      key: cmd.key,
       command: cmd.command,
       status: 'executed',
       duplicate: false,
