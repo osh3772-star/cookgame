@@ -280,11 +280,36 @@ export async function startStory16TransportServer(
   function attachSocket(ws: WebSocket, principalId: string): void {
     const tracked = ws as TrackedWebSocket;
     tracked.isAlive = true;
+    let slowConsumerFenced = false;
     const connection: Story16TransportConnection = {
       id: `c${nextConnectionId++}`,
       principalId,
       send: (message) => {
-        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+        if (ws.readyState !== WebSocket.OPEN) return;
+        if (ws.bufferedAmount > config.maxBufferedBytes) {
+          // Slow consumer: fence only this socket. The close event feeds the registry's
+          // disconnect path, so the seat stays provisional through the reconnect grace and
+          // the client restores from the existing full-snapshot reconnect flow. Messages for
+          // healthy seats are never dropped individually.
+          if (!slowConsumerFenced) {
+            slowConsumerFenced = true;
+            console.warn(
+              `[story16-transport] socket ${connection.id} send backlog ${ws.bufferedAmount} B ` +
+                `exceeds ${config.maxBufferedBytes} B; terminating slow consumer`
+            );
+          }
+          try {
+            tracked.terminate();
+          } catch {
+            // already closing
+          }
+          return;
+        }
+        try {
+          ws.send(JSON.stringify(message));
+        } catch (error) {
+          console.error(`[story16-transport] socket ${connection.id} send failed:`, error);
+        }
       },
       close: (reason) => {
         try {

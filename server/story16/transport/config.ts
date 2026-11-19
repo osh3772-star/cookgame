@@ -32,6 +32,13 @@ export interface Story16TransportConfig {
   readonly idleRoomTtlMs: number;
   readonly pingIntervalMs: number;
   readonly maxMessageBytes: number;
+  /**
+   * Outbound per-socket send queue cap (bytes). A socket above this backlog is a slow
+   * consumer: only that socket is terminated, its seat stays in the reconnect grace and
+   * the client restores from the existing full-snapshot path. Healthy seats keep every
+   * message; nothing is dropped per-message.
+   */
+  readonly maxBufferedBytes: number;
   readonly tickIntervalMs: number;
 }
 
@@ -113,6 +120,11 @@ export function loadStory16TransportConfig(
     idleRoomTtlMs: positiveInt(env.STORY16_IDLE_ROOM_TTL_MS, 60_000, 'STORY16_IDLE_ROOM_TTL_MS'),
     pingIntervalMs: positiveInt(env.STORY16_PING_INTERVAL_MS, 30_000, 'STORY16_PING_INTERVAL_MS'),
     maxMessageBytes: positiveInt(env.STORY16_MAX_MESSAGE_BYTES, 16_384, 'STORY16_MAX_MESSAGE_BYTES'),
+    maxBufferedBytes: positiveInt(
+      env.STORY16_MAX_BUFFERED_BYTES,
+      1_048_576,
+      'STORY16_MAX_BUFFERED_BYTES'
+    ),
     tickIntervalMs: positiveInt(env.STORY16_TICK_INTERVAL_MS, 50, 'STORY16_TICK_INTERVAL_MS')
   };
 }

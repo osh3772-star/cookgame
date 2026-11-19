@@ -93,3 +93,10 @@ VM 프로비저닝·systemd·프록시·인증서는 후부키 소유이며 본 
 - 기존 방 참가: `room !== undefined`이면 방 수 검사를 건너뛰고 방당 연결 상한만 적용. 재접속(`handleReconnectSeat`, 같은 파일 236행~)은 방 수 검사가 없어 한도와 무관하게 허용.
 
 참고: 후부키 소유 `ops/online/story16/config-template.env`에는 아직 `STORY16_MAX_ROOMS` 항목이 없다(배포 문서 보강 후보, 본 작업에서 수정하지 않음). 테스트·VM·commit/push 미수행.
+
+## 8. 2026-11-19 — 느린 소켓 송신 대기열 상한 (구현 완료 / 검증 대기)
+
+- **확인**: `ws-server.ts`의 기존 송신 경로는 `ws.readyState === OPEN`일 때 `ws.send(JSON.stringify(message))`만 호출했고 `ws.bufferedAmount` 상한이 없어, 느린 수신자 한 명의 송신 큐가 무제한으로 쌓일 수 있었다.
+- **구현**: `config.ts`에 `STORY16_MAX_BUFFERED_BYTES`(기본 1,048,576 B, `positiveInt`) 추가. `ws-server.ts` `attachSocket`의 `send`에서 `ws.bufferedAmount > maxBufferedBytes`이면 소켓별 경고 1회 후 `tracked.terminate()`로 해당 소켓만 종료한다. 개별 메시지를 임의로 버리지 않는다.
+- **복구 경로**: terminate → `close` 이벤트 → `registry.handleDisconnect` → authority 좌석 `provisional`(기존 15초 유예) → 클라이언트 `reconnect_seat` → `join_accepted` 전체 스냅샷 + `query_command_results`. 정상 좌석과 다른 소켓의 명령 영수증·점수 이벤트는 그대로 전송된다.
+- **미수행**: 테스트·빌드·QA·VM·commit/push. 후부키 소유 배포 템플릿에는 새 환경변수 항목을 추가하지 않았다.
