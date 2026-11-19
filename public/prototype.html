@@ -614,6 +614,7 @@
           <ul class="top-nav-links">
             <li><a href="#courses">코스 선택</a></li>
             <li><a href="fixtures/web/campaign/" data-campaign-link="true">캠페인 선택</a></li>
+            <li><a href="fixtures/web/story-1-6-online/?quality=low" data-online-link="true">온라인 2인 (스토리 1-6)</a></li>
             <li><a href="#campfire-flow">추가 코스 안내</a></li>
             <li><a href="#controls">키보드 조작</a></li>
           </ul>
@@ -679,6 +680,29 @@
                 href="fixtures/web/story-1-6/?quality=low"
               >
                 스토리 1-6 시작하기
+              </a>
+            </div>
+          </article>
+
+          <article class="course-card" id="online-duo">
+            <div class="course-card-head">
+              <div class="course-badges">
+                <span class="badge badge-blue">온라인 2인 · 개발 중</span>
+                <span class="badge badge-green">스토리 1-6</span>
+              </div>
+              <h3>온라인 2인 협동 · 스토리 1-6</h3>
+              <p class="course-summary">
+                서로 다른 기기의 두 사람이 방 코드로 같은 1-6 주방에 들어가 P1·P2 셰프로 함께 조리합니다. 로비에서 방을 만들거나 받은 방 코드로 참가한 뒤, 두 사람 모두 준비하면 P1이 시작합니다. 온라인 서버(<code>npm run start:story16-online</code>)가 실행 중이어야 합니다.
+              </p>
+            </div>
+            <div class="course-footer">
+              <span class="course-meta">한 기기 로컬 협동은 위 인원 선택 + 스토리 1-6을 사용하세요</span>
+              <a
+                class="launch-link"
+                data-online-link="true"
+                href="fixtures/web/story-1-6-online/?quality=low"
+              >
+                온라인 로비 열기
               </a>
             </div>
           </article>
@@ -1240,6 +1264,8 @@
         var inputLayoutGroup = document.querySelector('[data-input-layout-group]');
         var links = document.querySelectorAll('[data-course-link]');
         var campaignLink = document.querySelector('[data-campaign-link]');
+        // Online 2P lobby: quality only. Local players/coop options never apply to the online room.
+        var onlineLinks = document.querySelectorAll('[data-online-link]');
         var statusText = document.getElementById('quality-status-text');
 
         var pageOptions = new URLSearchParams(window.location.search);
@@ -1323,6 +1349,15 @@
               'href',
               withCurrentOptions(campaignLink.getAttribute('href') || '')
             );
+          }
+          for (var q = 0; q < onlineLinks.length; q++) {
+            var onlineLink = onlineLinks[q];
+            var onlineHref = onlineLink.getAttribute('href') || '';
+            var onlineQueryIndex = onlineHref.indexOf('?');
+            var onlinePath = onlineQueryIndex >= 0 ? onlineHref.slice(0, onlineQueryIndex) : onlineHref;
+            var onlineParams = new URLSearchParams(onlineQueryIndex >= 0 ? onlineHref.slice(onlineQueryIndex + 1) : '');
+            onlineParams.set('quality', selectedQuality);
+            onlineLink.setAttribute('href', onlinePath + '?' + onlineParams.toString());
           }
           if (statusText) {
             statusText.textContent = selectedQuality;
