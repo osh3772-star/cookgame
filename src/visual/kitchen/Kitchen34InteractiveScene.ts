@@ -3518,7 +3518,6 @@ export class Kitchen34InteractiveScene {
   private buildStory45Layout(): void {
     this.teardownStory45Layout();
     const visual = new Story45KitchenVisual({
-      showFallbackStations: false,
       stationLibrary: null
     });
     visual.activate(true);

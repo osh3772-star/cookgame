@@ -37,6 +37,8 @@ export class Story13KitchenVisual {
   private loadSuccess = false;
   private loadFailed = false;
   private disposed = false;
+  private environmentGroup: THREE.Group | null = null;
+  private persistentDetails: THREE.Group | null = null;
 
   // Fallback group (shown before restaurant environment loads)
   private fallbackGroup: THREE.Group | null = null;
@@ -53,6 +55,8 @@ export class Story13KitchenVisual {
     // Create a single fallback group to hold all fallback objects
     this.fallbackGroup = new THREE.Group();
     this.fallbackGroup.name = 'FallbackGroup';
+    this.persistentDetails = new THREE.Group();
+    this.persistentDetails.name = 'RestaurantDetails';
 
     this.northBackGroup = new THREE.Group();
     this.northBackGroup.name = 'NorthBack';
@@ -78,7 +82,7 @@ export class Story13KitchenVisual {
     this._createLeftRightCorridors();
     this._createExternalTablesAndPlants();
 
-    this.root.add(this.fallbackGroup);
+    this.root.add(this.fallbackGroup, this.persistentDetails);
     this.root.add(this.northBackGroup);
     this.root.add(this.lowerCurbGroup);
     this.root.add(this.leftRightCorridorsGroup);
@@ -90,7 +94,6 @@ export class Story13KitchenVisual {
 
   public getEnvironmentLoadStatus(): 'loading' | 'loaded' | 'failed' | 'disposed' {
     if (this.disposed) return 'disposed';
-    if (this.loadPromise === null) return 'loading';
     if (this.loadSuccess) return 'loaded';
     if (this.loadFailed) return 'failed';
     return 'loading';
@@ -100,14 +103,17 @@ export class Story13KitchenVisual {
     if (this.disposed) return;
     this.disposed = true;
 
-    // Restaurant environment asset first
+    this.environmentGroup?.removeFromParent();
+    this.environmentGroup = null;
+    this.persistentDetails?.removeFromParent();
+    this.persistentDetails = null;
+    this.root.removeFromParent();
+
+    // Release the library only after detaching its instances.
     if (this.restaurantAsset) {
       this.restaurantAsset.dispose();
       this.restaurantAsset = null;
     }
-
-    // Remove all instances from scene
-    this.root.removeFromParent();
 
     // Remove fallback group
     if (this.fallbackGroup) {
@@ -223,7 +229,7 @@ export class Story13KitchenVisual {
     mesh.position.set(0, 0.2, -4.2);
     mesh.rotation.y = Math.PI;
     mesh.visible = false;
-    this.fallbackGroup!.add(mesh);
+    this.persistentDetails!.add(mesh);
   }
 
   private _createFallbackExtinguisher(): void {
@@ -250,7 +256,7 @@ export class Story13KitchenVisual {
     const [x, z] = STORY13_EXTINGUISHER_STAND_XZ_DEV;
     group.position.set(x, 0.05, z);
 
-    this.fallbackGroup!.add(group);
+    this.persistentDetails!.add(group);
   }
 
   private _createNorthBackground(): void {
@@ -299,7 +305,6 @@ export class Story13KitchenVisual {
     const tableMat = this._makeMaterial(0x5a4a3a, 0.85, 0.15);
     const tableTopGeo = this.trackGeo(new THREE.BoxGeometry(0.8, 0.06, 0.8));
     const legGeo = this.trackGeo(new THREE.BoxGeometry(0.05, 0.3, 0.05));
-    const plantMat = this._makeMaterial(0x2e7d32, 0.6, 0.2);
     const leafGeo = this.trackGeo(new THREE.SphereGeometry(0.1, 6, 6));
 
     // Right external table (positive X)
@@ -334,10 +339,10 @@ export class Story13KitchenVisual {
 
     // Bamboo plants on sides (outside cooking space)
     const potGeo = this.trackGeo(new THREE.CylinderGeometry(0.15, 0.18, 0.25, 6));
-    const plantMat = this._makeMaterial(0x6a9a3a, 0.6, 0.1);
+    const bambooPotMat = this._makeMaterial(0x6a9a3a, 0.6, 0.1);
     const leafMat = this._makeMaterial(0x4a7a2a, 0.5, 0.1);
     for (const [x, z] of [[-4.3, -3.0], [-4.3, 0], [-4.3, 3.0], [4.3, -3.0], [4.3, 0], [4.3, 3.0]]) {
-      const pot = this.makeMesh(potGeo, plantMat, [x, 0.1, z]);
+      const pot = this.makeMesh(potGeo, bambooPotMat, [x, 0.1, z]);
       this.externalTablesGroup!.add(pot);
       const leaf = this.makeMesh(leafGeo, leafMat, [x, 0.28, z], [0, 0, Math.random() * Math.PI * 2]);
       this.externalTablesGroup!.add(leaf);
@@ -348,7 +353,7 @@ export class Story13KitchenVisual {
     let asset: RestaurantEnvironmentAsset;
     try {
       asset = await this._ensureRestaurantEnvironment();
-      this.loadSuccess = true;
+
     } catch (err) {
       console.error('[Story13KitchenVisual] Restaurant environment load failed:', err);
       this.loadFailed = true;
@@ -366,6 +371,11 @@ export class Story13KitchenVisual {
 
     // 1. Floor patch 3x3 (7.8x7.0 room, Y=0)
     const floorPatch = asset.create(RestaurantEnvironmentPart.floorPatch);
+    if (!floorPatch) {
+      asset.dispose();
+      this.loadFailed = true;
+      return;
+    }
     if (floorPatch) {
       const patchSizeX = 2.6;
       const patchSizeZ = 7 / 3;
@@ -412,6 +422,9 @@ export class Story13KitchenVisual {
 
     // Attach instances to root
     this.root.add(group);
+    this.environmentGroup = group;
+    this.restaurantAsset = asset;
+    this.loadSuccess = true;
 
     // Hide procedural fallback
     if (this.fallbackGroup) {
