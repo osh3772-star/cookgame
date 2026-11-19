@@ -17,11 +17,14 @@ import { Story16OnlineLobbyOverlay } from './Story16OnlineLobbyOverlay';
 import { Story16OnlineStagePresenter } from './Story16OnlineStagePresenter';
 import {
   STORY16_ONLINE_DEFAULT_RULE_MODULE_ID,
+  buildStory16InviteUrl,
   formatCommandStatusKo,
   formatHostControlStatusKo,
   formatJoinRejectReasonKo,
   formatProtocolErrorKo,
+  isValidStory16RoomCode,
   normalizeStory16RoomCode,
+  parseStory16InviteRoomCodeFromUrl,
   resolveDefaultStory16WsEndpoint,
   type IStory16BrowserTransport,
   type Story16BrowserConnectionState,
@@ -112,6 +115,9 @@ export class Story16OnlineBrowserApp {
   private readonly unsubState: () => void;
 
   private session: Story16OnlineSessionState;
+  private readonly initialInviteRoomCode: string | null;
+  private inviteAutoJoinStarted = false;
+  private inviteReconnectFallbackUsed = false;
   private hostControlSeq = 0;
   private connectGeneration = 0;
   private userInitiatedLeave = false;
@@ -123,6 +129,9 @@ export class Story16OnlineBrowserApp {
   constructor(options: Story16OnlineBrowserAppOptions) {
     const overlayContainer = options.overlayContainer ?? document.body;
     const saved = readStoredSeatSession();
+    const resolvedInviteRaw = options.initialRoomCode ?? parseStory16InviteRoomCodeFromUrl() ?? '';
+    const resolvedInvite = normalizeStory16RoomCode(resolvedInviteRaw);
+    this.initialInviteRoomCode = isValidStory16RoomCode(resolvedInvite) ? resolvedInvite : null;
 
     this.transport = resolveTransport(options);
 
@@ -134,6 +143,7 @@ export class Story16OnlineBrowserApp {
       connectionState: this.transport.getState(),
       connectionDetail: null,
       roomCode: null,
+      inviteUrl: null,
       seatId: null,
       actorId: null,
       seatToken: null,
@@ -274,9 +284,15 @@ export class Story16OnlineBrowserApp {
             this.session = { ...this.session, errorBanner: null };
             this.renderLobby();
           }
+        },
+        onQuickInteract: () => {
+          this.inputAdapter.triggerInteract();
+        },
+        onQuickWork: () => {
+          this.inputAdapter.triggerWork();
         }
       },
-      normalizeStory16RoomCode(options.initialRoomCode ?? '')
+      this.initialInviteRoomCode ?? ''
     );
 
     this.unsubMessage = this.transport.onMessage((msg) => {
@@ -291,7 +307,24 @@ export class Story16OnlineBrowserApp {
   }
 
   public async init(): Promise<void> {
+    if (
+      this.initialInviteRoomCode &&
+      !this.inviteAutoJoinStarted &&
+      this.session.seatId === null
+    ) {
+      this.inviteAutoJoinStarted = true;
+      void this.autoJoinFromInviteLink(this.initialInviteRoomCode);
+    }
     await this.presenter.init();
+  }
+
+  private async autoJoinFromInviteLink(roomCode: string): Promise<void> {
+    const saved = readStoredSeatSession();
+    if (saved && saved.roomCode === roomCode) {
+      await this.reconnectSeatWithEndpoint(roomCode, saved.seatToken, saved.endpointUrl);
+      return;
+    }
+    await this.joinRoomWithEndpoint(roomCode, '', this.session.endpointUrl, false);
   }
 
   public getSessionState(): Story16OnlineSessionState {
@@ -412,30 +445,48 @@ export class Story16OnlineBrowserApp {
     }
   }
 
+  private readonly pendingHostControls = new Map<string, Story16HostControl>();
+
   public setReady(ready: boolean): void {
     if (this.disposed) return;
     if (
       this.session.connectionState !== 'connected' ||
       this.session.seatId === null ||
       this.session.connectionEpoch <= 0 ||
-      !this.session.assets.ready
+      this.session.roomPhase !== 'LOBBY'
     ) {
       return;
     }
+    this.blurFocusedControl();
     this.safeSend({
       type: 'set_ready',
       connectionEpoch: this.session.connectionEpoch,
       ready
     });
+
+    // Reflect local ready click immediately until the next authoritative server tick arrives.
+    const nextSeats = this.session.seats.map((s) =>
+      s.seatId === this.session.seatId ? { ...s, ready } : s
+    );
+    this.session = {
+      ...this.session,
+      seats: nextSeats,
+      errorBanner: null
+    };
+    this.renderLobby();
   }
 
   public sendHostControl(body: Story16HostControl): void {
     if (this.disposed) return;
     if (this.session.seatId !== 'P1') {
+      const reason = '호스트(P1)만 라운드 시작 및 방 제어를 실행할 수 있습니다.';
       this.session = {
         ...this.session,
-        errorBanner: '호스트(P1)만 라운드 시작 및 방 제어를 실행할 수 있습니다.'
+        errorBanner: reason
       };
+      if (this.session.roomPhase === 'ENDED') {
+        this.presenter.syncRoundEndDeniedFeedback(reason);
+      }
       this.renderLobby();
       return;
     }
@@ -452,10 +503,19 @@ export class Story16OnlineBrowserApp {
       return;
     }
 
+    this.blurFocusedControl();
     this.hostControlSeq += 1;
+    const requestId = `hc_${this.session.connectionEpoch}_${this.hostControlSeq}`;
+    this.pendingHostControls.set(requestId, body);
+    while (this.pendingHostControls.size > 32) {
+      const oldest = this.pendingHostControls.keys().next().value;
+      if (oldest === undefined) break;
+      this.pendingHostControls.delete(oldest);
+    }
+
     this.safeSend({
       type: 'host_control',
-      requestId: `hc_${this.session.connectionEpoch}_${this.hostControlSeq}`,
+      requestId,
       matchEpoch: this.session.matchEpoch,
       connectionEpoch: this.session.connectionEpoch,
       body
@@ -472,6 +532,7 @@ export class Story16OnlineBrowserApp {
     this.manualConnectInFlight = false;
     this.userInitiatedLeave = true;
     this.cancelScheduledReconnect();
+    this.pendingHostControls.clear();
     this.inputAdapter.handleDisconnect();
     if (this.session.connectionState === 'connected') {
       this.safeSend({ type: 'leave_room' });
@@ -479,10 +540,12 @@ export class Story16OnlineBrowserApp {
     this.transport.disconnect('leave_room');
     writeStoredSeatSession(null);
     this.presenter.resetToPreviewState();
+    this.syncBrowserUrlForRoom(null);
 
     this.session = {
       ...this.session,
       roomCode: null,
+      inviteUrl: null,
       seatId: null,
       actorId: null,
       seatToken: null,
@@ -597,10 +660,12 @@ export class Story16OnlineBrowserApp {
           seatToken: msg.seatToken,
           endpointUrl: this.session.endpointUrl
         });
+        const inviteUrl = this.syncBrowserUrlForRoom(msg.snapshot.roomCode);
 
         this.session = {
           ...this.session,
           roomCode: msg.snapshot.roomCode,
+          inviteUrl,
           seatId: msg.seatId,
           actorId: expectedActor,
           seatToken: msg.seatToken,
@@ -642,6 +707,16 @@ export class Story16OnlineBrowserApp {
             savedReconnectAvailable: null,
             errorBanner: formatJoinRejectReasonKo(msg.reason)
           };
+          if (this.initialInviteRoomCode && !this.inviteReconnectFallbackUsed) {
+            this.inviteReconnectFallbackUsed = true;
+            void this.joinRoomWithEndpoint(
+              this.initialInviteRoomCode,
+              '',
+              this.session.endpointUrl,
+              false
+            );
+            break;
+          }
         } else {
           this.session = {
             ...this.session,
@@ -669,6 +744,7 @@ export class Story16OnlineBrowserApp {
           return;
         }
 
+        const becamePlaying = this.session.roomPhase !== 'PLAYING' && msg.roomPhase === 'PLAYING';
         this.presenter.applyTickUpdate(msg);
 
         const prevSnap = this.session.snapshot;
@@ -710,6 +786,9 @@ export class Story16OnlineBrowserApp {
           seats: msg.seats,
           snapshot: updatedSnapshot
         };
+        if (becamePlaying) {
+          this.blurFocusedControl();
+        }
         this.syncInputAuthority();
         this.renderLobby();
         break;
@@ -760,18 +839,36 @@ export class Story16OnlineBrowserApp {
       }
 
       case 'host_control_result': {
+        const appliedControl = this.pendingHostControls.get(msg.requestId);
+        this.pendingHostControls.delete(msg.requestId);
+
         if (msg.status !== 'applied') {
+          const reason = formatHostControlStatusKo(msg.status);
           this.session = {
             ...this.session,
-            errorBanner: formatHostControlStatusKo(msg.status)
+            errorBanner: reason
           };
+          if (this.session.roomPhase === 'ENDED') {
+            this.presenter.syncRoundEndDeniedFeedback(reason);
+          }
           this.renderLobby();
         } else {
+          const startedNow = appliedControl?.control === 'start_round' && this.session.roomPhase === 'LOBBY';
+          if (startedNow) {
+            this.blurFocusedControl();
+          }
           this.session = {
             ...this.session,
+            ...(startedNow ? { roomPhase: 'PLAYING' as const } : {}),
             errorBanner: null,
-            statusBanner: '호스트 제어 명령이 방에 적용되었습니다.'
+            statusBanner:
+              appliedControl?.control === 'start_round'
+                ? '호스트가 라운드를 시작했습니다.'
+                : '호스트 제어 명령이 방에 적용되었습니다.'
           };
+          if (startedNow) {
+            this.syncInputAuthority();
+          }
           this.renderLobby();
         }
         break;
@@ -792,11 +889,14 @@ export class Story16OnlineBrowserApp {
   }
 
   private applyAuthoritativeSnapshot(snapshot: Story16RoomSnapshotDto): void {
+    const becamePlaying = this.session.roomPhase !== 'PLAYING' && snapshot.roomPhase === 'PLAYING';
     this.presenter.applyRoomSnapshot(snapshot, this.session.seatId);
+    const inviteUrl = this.syncBrowserUrlForRoom(snapshot.roomCode);
 
     this.session = {
       ...this.session,
       roomCode: snapshot.roomCode,
+      inviteUrl,
       roomPhase: snapshot.roomPhase,
       matchEpoch: snapshot.matchEpoch,
       serverTick: snapshot.serverTick,
@@ -805,19 +905,22 @@ export class Story16OnlineBrowserApp {
       snapshot,
       pendingCommandCount: this.inputAdapter.getPendingCommandCount()
     };
+    if (becamePlaying) {
+      this.blurFocusedControl();
+    }
     this.syncInputAuthority();
     this.renderLobby();
   }
 
   private syncInputAuthority(): void {
-    const playable =
+    const canMove =
       this.session.connectionState === 'connected' &&
       this.session.seatId !== null &&
       this.session.actorId !== null &&
-      this.session.roomPhase === 'PLAYING' &&
+      this.session.roomPhase !== 'ENDED' &&
       this.session.matchEpoch > 0 &&
-      this.session.connectionEpoch > 0 &&
-      this.session.assets.ready;
+      this.session.connectionEpoch > 0;
+    const playable = canMove && this.session.roomPhase === 'PLAYING';
 
     this.inputAdapter.setAuthorityContext(
       this.session.seatId && this.session.actorId
@@ -826,7 +929,8 @@ export class Story16OnlineBrowserApp {
             connectionEpoch: this.session.connectionEpoch,
             seatId: this.session.seatId,
             actorId: this.session.actorId,
-            playable
+            playable,
+            canMove
           }
         : null
     );
@@ -836,6 +940,34 @@ export class Story16OnlineBrowserApp {
         ...this.session,
         inputStreamEpoch: syncedStreamEpoch
       };
+    }
+  }
+
+  private syncBrowserUrlForRoom(roomCode: string | null): string | null {
+    const inviteUrl = roomCode ? buildStory16InviteUrl(roomCode, this.session.endpointUrl) : null;
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('invite');
+        url.searchParams.delete('code');
+        if (roomCode) {
+          url.searchParams.set('room', roomCode);
+        } else {
+          url.searchParams.delete('room');
+        }
+        window.history.replaceState(null, '', url.toString());
+      } catch {
+        // Ignore history restrictions in sandboxed environments
+      }
+    }
+    return inviteUrl;
+  }
+
+  private blurFocusedControl(): void {
+    if (typeof document === 'undefined') return;
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active !== document.body && typeof active.blur === 'function') {
+      active.blur();
     }
   }
 

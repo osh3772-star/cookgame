@@ -1,7 +1,9 @@
 import type { Story16StageId } from '../../../visual/story16/story-1-6-types';
 import type { Story16HostControl, Story16SeatDto, Story16SeatId } from '../protocol';
 import {
+  buildStory16InviteUrl,
   generateStory16RoomCode,
+  isLoopbackHostname,
   isValidStory16RoomCode,
   normalizeStory16RoomCode,
   type Story16OnlineSessionState
@@ -18,6 +20,8 @@ export interface Story16OnlineLobbyCallbacks {
   readonly onToggleTouchPad: () => void;
   readonly onToggleQualityTier: () => void;
   readonly onClearError: () => void;
+  readonly onQuickInteract?: () => void;
+  readonly onQuickWork?: () => void;
 }
 
 const STAGE_BUTTON_DEFS: readonly [Story16StageId, string][] = [
@@ -46,8 +50,45 @@ function createButton(
     font-weight: 700;
     cursor: pointer;
   `;
-  btn.addEventListener('click', onClick);
+  btn.addEventListener('click', () => {
+    btn.blur();
+    onClick();
+  });
   return btn;
+}
+
+function blurActiveElement(): void {
+  if (typeof document === 'undefined') return;
+  const active = document.activeElement as HTMLElement | null;
+  if (active && typeof active.blur === 'function') {
+    active.blur();
+  }
+}
+
+function copyTextToClipboard(text: string): void {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    void navigator.clipboard.writeText(text).catch(() => {
+      fallbackCopyText(text);
+    });
+    return;
+  }
+  fallbackCopyText(text);
+}
+
+function fallbackCopyText(text: string): void {
+  if (typeof document === 'undefined') return;
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', 'true');
+    textarea.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;';
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    textarea.remove();
+  } catch {
+    // Ignore clipboard fallback failures
+  }
 }
 
 function presenceTextKo(seat: Story16SeatDto): string {
@@ -80,9 +121,9 @@ function connectionBadgeInfo(state: Story16OnlineSessionState['connectionState']
 }
 
 /**
- * Online 2-seat Room-Code Lobby & In-Round Online Control Overlay for Story 1-6.
- * Mirrors Story 1-6 HUD visual language while replacing local solo controls with
- * room code create/join, P1/P2 seat readiness, P1-only host controls, and error/reconnect alerts.
+ * Online 2-seat Room-Code / Invite-Link Lobby & In-Round Online Control Overlay for Story 1-6.
+ * Connects directly to the server protocol (`join_room`, `set_ready`, `host_control`,
+ * `reconnect_seat`, `request_snapshot`, `leave_room`) and exposes shareable invite URLs.
  */
 export class Story16OnlineLobbyOverlay {
   private readonly root: HTMLDivElement;
@@ -93,6 +134,7 @@ export class Story16OnlineLobbyOverlay {
   private readonly connPillEl: HTMLSpanElement;
   private readonly endpointInputEl: HTMLInputElement;
   private readonly assetReadinessEl: HTMLDivElement;
+  private readonly inviteDetectedBannerEl: HTMLDivElement;
   private readonly alertBannerEl: HTMLDivElement;
   private readonly reconnectCardEl: HTMLDivElement;
   private readonly reconnectDescEl: HTMLDivElement;
@@ -107,7 +149,11 @@ export class Story16OnlineLobbyOverlay {
   private readonly seatedSectionEl: HTMLDivElement;
   private readonly roomCodeValueEl: HTMLSpanElement;
   private readonly copyCodeBtn: HTMLButtonElement;
+  private readonly inviteUrlInputEl: HTMLInputElement;
+  private readonly copyInviteBtn: HTMLButtonElement;
+  private readonly inviteLanHintEl: HTMLDivElement;
   private readonly seatCardsEl: HTMLDivElement;
+  private readonly lobbyWashBtn: HTMLButtonElement;
   private readonly readyToggleBtn: HTMLButtonElement;
   private readonly startRoundBtn: HTMLButtonElement;
   private readonly leaveLobbyBtn: HTMLButtonElement;
@@ -116,14 +162,17 @@ export class Story16OnlineLobbyOverlay {
   // Compact top-right panel (visible during PLAYING / ENDED when seated)
   private readonly playingBarEl: HTMLDivElement;
   private readonly playingHeaderEl: HTMLDivElement;
+  private readonly playingCopyInviteBtn: HTMLButtonElement;
   private readonly playingStatusEl: HTMLDivElement;
   private readonly playingErrorEl: HTMLDivElement;
   private readonly hostStageButtons = new Map<Story16StageId, HTMLButtonElement>();
-  private readonly hostWashBtn: HTMLButtonElement;
+  private readonly interactBtn: HTMLButtonElement;
+  private readonly workBtn: HTMLButtonElement;
   private readonly hostRestartBtn: HTMLButtonElement;
   private readonly touchBtn: HTMLButtonElement;
   private readonly qualityBtn: HTMLButtonElement;
 
+  private readonly initialInviteCode: string;
   private latestState: Story16OnlineSessionState | null = null;
   private disposed = false;
 
@@ -132,6 +181,8 @@ export class Story16OnlineLobbyOverlay {
     private readonly cb: Story16OnlineLobbyCallbacks,
     initialRoomCode = ''
   ) {
+    this.initialInviteCode = normalizeStory16RoomCode(initialRoomCode);
+
     this.root = document.createElement('div');
     this.root.id = 'story16-online-overlay-root';
     this.root.style.cssText = `
@@ -160,7 +211,7 @@ export class Story16OnlineLobbyOverlay {
     this.lobbyCardEl = document.createElement('div');
     this.lobbyCardEl.style.cssText = `
       width: 100%;
-      max-width: 560px;
+      max-width: 580px;
       border-radius: 16px;
       background: rgba(15, 23, 42, 0.94);
       border: 2px solid rgba(96, 165, 250, 0.55);
@@ -200,6 +251,7 @@ export class Story16OnlineLobbyOverlay {
     endpointLabel.textContent = '서버 WS';
     endpointLabel.style.cssText = 'font-size:11px;font-weight:700;color:#94a3b8;white-space:nowrap;';
     this.endpointInputEl = document.createElement('input');
+    this.endpointInputEl.id = 'input-online-ws-endpoint';
     this.endpointInputEl.type = 'text';
     this.endpointInputEl.spellcheck = false;
     this.endpointInputEl.style.cssText = `
@@ -208,6 +260,15 @@ export class Story16OnlineLobbyOverlay {
       color:#f8fafc;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;
     `;
     endpointRow.append(endpointLabel, this.endpointInputEl);
+
+    // Invite link detected banner (before seated)
+    this.inviteDetectedBannerEl = document.createElement('div');
+    this.inviteDetectedBannerEl.id = 'story16-online-invite-detected';
+    this.inviteDetectedBannerEl.style.cssText = `
+      display:none;padding:8px 11px;border-radius:10px;
+      background:rgba(14,116,144,0.35);border:1px solid #38bdf8;
+      color:#e0f2fe;font-size:12px;font-weight:700;line-height:1.4;
+    `;
 
     // Rejection / Error Alert Banner
     this.alertBannerEl = document.createElement('div');
@@ -231,6 +292,7 @@ export class Story16OnlineLobbyOverlay {
       () => {
         const saved = this.latestState?.savedReconnectAvailable;
         if (saved) {
+          blurActiveElement();
           this.cb.onReconnectSeat(
             saved.roomCode,
             saved.seatToken,
@@ -253,6 +315,7 @@ export class Story16OnlineLobbyOverlay {
     nameLabel.textContent = '닉네임';
     nameLabel.style.cssText = 'font-size:12px;font-weight:700;color:#cbd5e1;width:54px;';
     this.displayNameInputEl = document.createElement('input');
+    this.displayNameInputEl.id = 'input-online-display-name';
     this.displayNameInputEl.type = 'text';
     this.displayNameInputEl.maxLength = 32;
     this.displayNameInputEl.placeholder = '예: 셰프A (선택)';
@@ -270,12 +333,13 @@ export class Story16OnlineLobbyOverlay {
     createBox.style.cssText =
       'padding:11px;border-radius:12px;background:rgba(30,58,95,0.55);border:1px solid rgba(147,197,253,0.4);display:flex;flex-direction:column;gap:8px;';
     createBox.innerHTML =
-      '<div style="font-size:13px;font-weight:800;">새 방 만들기 (P1)</div><div style="font-size:11px;color:#cbd5e1;">6자리 방 코드를 생성하고 P1 (chef_1 · 파랑) 좌석으로 입장합니다.</div>';
+      '<div style="font-size:13px;font-weight:800;">새 방 만들기 (P1)</div><div style="font-size:11px;color:#cbd5e1;">6자리 방 코드·초대 링크를 생성하고 P1 (chef_1 · 파랑) 좌석으로 입장합니다.</div>';
     this.createRoomBtn = createButton(
       '새 방 만들기',
       () => {
         const code = generateStory16RoomCode();
         this.roomCodeInputEl.value = code;
+        blurActiveElement();
         this.cb.onCreateRoom(
           code,
           this.displayNameInputEl.value.trim(),
@@ -293,7 +357,7 @@ export class Story16OnlineLobbyOverlay {
       'padding:11px;border-radius:12px;background:rgba(30,41,59,0.72);border:1px solid rgba(148,163,184,0.35);display:flex;flex-direction:column;gap:8px;';
     const joinTitle = document.createElement('div');
     joinTitle.innerHTML =
-      '<div style="font-size:13px;font-weight:800;">방 코드로 참가</div><div style="font-size:11px;color:#cbd5e1;">전달받은 6자리 코드를 입력해 P2 (chef_2 · 빨강)로 참가합니다.</div>';
+      '<div style="font-size:13px;font-weight:800;">초대 코드로 참가</div><div style="font-size:11px;color:#cbd5e1;">초대 링크를 열거나 6자리 코드를 입력해 P2 (chef_2 · 빨강)로 참가합니다.</div>';
     const joinRow = document.createElement('div');
     joinRow.style.cssText = 'display:flex;gap:6px;';
     this.roomCodeInputEl = document.createElement('input');
@@ -301,7 +365,7 @@ export class Story16OnlineLobbyOverlay {
     this.roomCodeInputEl.type = 'text';
     this.roomCodeInputEl.maxLength = 6;
     this.roomCodeInputEl.placeholder = '예: ABC234';
-    this.roomCodeInputEl.value = normalizeStory16RoomCode(initialRoomCode);
+    this.roomCodeInputEl.value = this.initialInviteCode;
     this.roomCodeInputEl.style.cssText = `
       flex:1;min-width:0;padding:7px 9px;border-radius:8px;
       border:1px solid rgba(148,163,184,0.45);background:rgba(2,6,23,0.85);
@@ -334,15 +398,18 @@ export class Story16OnlineLobbyOverlay {
     actionCards.append(createBox, joinBox);
     this.unseatedSectionEl.append(nameRow, actionCards);
 
-    // Seated Section (Room code display + P1/P2 seats + Ready + Start)
+    // Seated Section (Room code + Invite Link + P1/P2 seats + Ready + Start)
     this.seatedSectionEl = document.createElement('div');
     this.seatedSectionEl.style.cssText = 'display:none;flex-direction:column;gap:10px;';
 
     const roomBanner = document.createElement('div');
     roomBanner.style.cssText = `
-      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      display:flex;flex-direction:column;gap:8px;
       padding:10px 12px;border-radius:12px;background:rgba(30,58,95,0.65);border:1px solid #93c5fd;
     `;
+    const roomTopRow = document.createElement('div');
+    roomTopRow.style.cssText =
+      'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;';
     const codeWrap = document.createElement('div');
     codeWrap.style.cssText = 'display:flex;align-items:center;gap:8px;';
     const codeLabel = document.createElement('span');
@@ -355,11 +422,49 @@ export class Story16OnlineLobbyOverlay {
     codeWrap.append(codeLabel, this.roomCodeValueEl);
 
     const codeBtns = document.createElement('div');
-    codeBtns.style.cssText = 'display:flex;gap:6px;';
+    codeBtns.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
     this.copyCodeBtn = createButton('코드 복사', () => this.copyRoomCode(), '#1e293b');
+    this.copyCodeBtn.id = 'btn-online-copy-code';
     this.leaveLobbyBtn = createButton('방 나가기', () => this.cb.onLeaveRoom(), '#7f1d1d', '#fca5a5');
+    this.leaveLobbyBtn.id = 'btn-online-leave-room';
     codeBtns.append(this.copyCodeBtn, this.leaveLobbyBtn);
-    roomBanner.append(codeWrap, codeBtns);
+    roomTopRow.append(codeWrap, codeBtns);
+
+    const inviteRow = document.createElement('div');
+    inviteRow.style.cssText = 'display:flex;align-items:center;gap:6px;';
+    const inviteLabel = document.createElement('span');
+    inviteLabel.textContent = '초대 링크';
+    inviteLabel.style.cssText = 'font-size:11px;color:#cbd5e1;font-weight:700;white-space:nowrap;';
+    this.inviteUrlInputEl = document.createElement('input');
+    this.inviteUrlInputEl.id = 'story16-online-invite-url';
+    this.inviteUrlInputEl.type = 'text';
+    this.inviteUrlInputEl.readOnly = true;
+    this.inviteUrlInputEl.style.cssText = `
+      flex:1;min-width:0;padding:5px 8px;border-radius:7px;
+      border:1px solid rgba(147,197,253,0.45);background:rgba(2,6,23,0.72);
+      color:#e0f2fe;font-family:ui-monospace,Consolas,monospace;font-size:11px;
+    `;
+    this.inviteUrlInputEl.addEventListener('focus', () => {
+      this.inviteUrlInputEl.select();
+    });
+    this.copyInviteBtn = createButton(
+      '초대 링크 복사',
+      () => this.copyInviteLink(this.copyInviteBtn, '초대 링크 복사'),
+      '#0369a1',
+      '#7dd3fc'
+    );
+    this.copyInviteBtn.id = 'btn-online-copy-invite';
+    inviteRow.append(inviteLabel, this.inviteUrlInputEl, this.copyInviteBtn);
+
+    this.inviteLanHintEl = document.createElement('div');
+    this.inviteLanHintEl.id = 'story16-online-invite-lan-hint';
+    this.inviteLanHintEl.style.fontSize = '11px';
+    this.inviteLanHintEl.style.color = '#fcd34d';
+    this.inviteLanHintEl.style.display = 'none';
+    this.inviteLanHintEl.textContent =
+      '현재 로컬 주소(localhost/127.0.0.1)에서 실행 중입니다. 다른 기기에서 참가하려면 LAN IP 또는 공개 HTTPS 주소로 접속해 초대 링크를 복사하세요.';
+
+    roomBanner.append(roomTopRow, inviteRow, this.inviteLanHintEl);
 
     this.seatCardsEl = document.createElement('div');
     this.seatCardsEl.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px;';
@@ -387,7 +492,16 @@ export class Story16OnlineLobbyOverlay {
     this.startRoundBtn.id = 'btn-online-start-round';
     this.startRoundBtn.style.flex = '1.2';
 
-    readyStartRow.append(this.readyToggleBtn, this.startRoundBtn);
+    this.lobbyWashBtn = createButton('오염접시: OFF', () => {
+      const currentMode = this.latestState?.snapshot?.engine.plateReturnMode ?? 'clean';
+      this.cb.onHostControl({
+        control: 'set_plate_return_mode',
+        mode: currentMode === 'dirty' ? 'clean' : 'dirty'
+      });
+    });
+    this.lobbyWashBtn.id = 'btn-online-lobby-wash';
+
+    readyStartRow.append(this.readyToggleBtn, this.startRoundBtn, this.lobbyWashBtn);
 
     this.lobbyHintEl = document.createElement('div');
     this.lobbyHintEl.style.cssText = 'font-size:11.5px;color:#cbd5e1;line-height:1.4;';
@@ -398,6 +512,7 @@ export class Story16OnlineLobbyOverlay {
       headerRow,
       this.assetReadinessEl,
       endpointRow,
+      this.inviteDetectedBannerEl,
       this.alertBannerEl,
       this.reconnectCardEl,
       this.unseatedSectionEl,
@@ -412,7 +527,7 @@ export class Story16OnlineLobbyOverlay {
       position: fixed;
       top: 10px;
       right: 10px;
-      width: 332px;
+      width: 344px;
       pointer-events: auto;
       display: none;
       flex-direction: column;
@@ -448,15 +563,36 @@ export class Story16OnlineLobbyOverlay {
       stageGrid.appendChild(btn);
     }
 
+    const actionRow = document.createElement('div');
+    actionRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;';
+    this.interactBtn = createButton(
+      '상호작용 (Space)',
+      () => this.cb.onQuickInteract?.(),
+      '#2563eb',
+      '#93c5fd'
+    );
+    this.interactBtn.id = 'btn-online-interact';
+    this.workBtn = createButton(
+      '손질 (C)',
+      () => this.cb.onQuickWork?.(),
+      '#15803d',
+      '#86efac'
+    );
+    this.workBtn.id = 'btn-online-work';
+    this.playingCopyInviteBtn = createButton(
+      '초대 링크 복사',
+      () => this.copyInviteLink(this.playingCopyInviteBtn, '초대 링크 복사'),
+      '#0369a1'
+    );
+    this.playingCopyInviteBtn.id = 'btn-online-playing-copy-invite';
+    for (const b of [this.interactBtn, this.workBtn, this.playingCopyInviteBtn]) {
+      b.style.padding = '5px 7px';
+      b.style.fontSize = '11px';
+      actionRow.appendChild(b);
+    }
+
     const utilityRow = document.createElement('div');
     utilityRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;';
-    this.hostWashBtn = createButton('오염접시: OFF', () => {
-      const currentMode = this.latestState?.snapshot?.engine.plateReturnMode ?? 'clean';
-      this.cb.onHostControl({
-        control: 'set_plate_return_mode',
-        mode: currentMode === 'dirty' ? 'clean' : 'dirty'
-      });
-    });
     this.hostRestartBtn = createButton(
       '재시작 (P1)',
       () => this.cb.onHostControl({ control: 'restart_round' }),
@@ -468,7 +604,6 @@ export class Story16OnlineLobbyOverlay {
     const leavePlayingBtn = createButton('나가기', () => this.cb.onLeaveRoom(), '#7f1d1d', '#fca5a5');
 
     for (const b of [
-      this.hostWashBtn,
       this.hostRestartBtn,
       resyncBtn,
       this.touchBtn,
@@ -486,12 +621,13 @@ export class Story16OnlineLobbyOverlay {
 
     const controlsHint = document.createElement('div');
     controlsHint.textContent =
-      '조작: WASD/방향키 이동 · Space 집기/담기/배식 · C 썰기/설거지 · V 교대 비활성(좌석 고정)';
+      '조작: WASD/방향키 이동 · Space/E/Enter 상호작용 · C/F/. 썰기·설거지 · V 교대 비활성';
     controlsHint.style.cssText = 'color:#94a3b8;font-size:10.5px;';
 
     this.playingBarEl.append(
       this.playingHeaderEl,
       this.playingErrorEl,
+      actionRow,
       stageGrid,
       utilityRow,
       this.playingStatusEl,
@@ -528,7 +664,7 @@ export class Story16OnlineLobbyOverlay {
 
     // Assets + Protocol/Level/Rule readiness strip
     const assetStatusHtml = state.assets.error
-      ? `<span style="color:#fca5a5;">오류: ${state.assets.error}</span>`
+      ? `<span style="color:#fca5a5;">경고(폴백 무대): ${state.assets.error}</span>`
       : state.assets.ready
         ? `<span style="color:#86efac;">준비 완료</span> (${state.assets.detail})`
         : `<span style="color:#fde047;">로딩 중</span> (${state.assets.detail})`;
@@ -537,6 +673,17 @@ export class Story16OnlineLobbyOverlay {
       `<div><b>규칙:</b> ${state.ruleModuleId} <span style="color:#fde047;">[TEST · 산식 UNMEASURED]</span></div>`,
       `<div><b>3D 맵·셰프:</b> ${assetStatusHtml}</div>`
     ].join('');
+
+    // Invite link detection banner when arriving with ?room=
+    if (state.seatId === null && isValidStory16RoomCode(this.initialInviteCode)) {
+      this.inviteDetectedBannerEl.style.display = 'block';
+      this.inviteDetectedBannerEl.textContent =
+        state.connectionState === 'connecting' || state.connectionState === 'reconnecting'
+          ? `초대 방 코드(${this.initialInviteCode})로 자동 입장 연결 중...`
+          : `초대 링크 방 코드(${this.initialInviteCode})가 입력되었습니다. "참가"를 눌러 입장하세요.`;
+    } else {
+      this.inviteDetectedBannerEl.style.display = 'none';
+    }
 
     // Alert banner
     const activeError = state.errorBanner ?? state.connectionDetail;
@@ -567,6 +714,23 @@ export class Story16OnlineLobbyOverlay {
       this.unseatedSectionEl.style.display = 'none';
       this.seatedSectionEl.style.display = 'flex';
       this.roomCodeValueEl.textContent = state.roomCode ?? '------';
+      const resolvedInviteUrl =
+        state.inviteUrl ??
+        (state.roomCode ? buildStory16InviteUrl(state.roomCode, state.endpointUrl) : '');
+      if (this.inviteUrlInputEl !== document.activeElement) {
+        this.inviteUrlInputEl.value = resolvedInviteUrl;
+      }
+      let inviteIsLoopback = false;
+      try {
+        const parsedInvite = new URL(
+          resolvedInviteUrl || (typeof window !== 'undefined' ? window.location.href : 'http://localhost')
+        );
+        inviteIsLoopback = isLoopbackHostname(parsedInvite.hostname);
+      } catch {
+        inviteIsLoopback =
+          typeof window !== 'undefined' && isLoopbackHostname(window.location.hostname);
+      }
+      this.inviteLanHintEl.style.display = inviteIsLoopback ? 'block' : 'none';
       this.renderSeatCards(state);
       this.renderLobbyButtons(state);
     }
@@ -591,6 +755,7 @@ export class Story16OnlineLobbyOverlay {
         '방 코드는 O/I/0/1을 제외한 6자리 영숫자(예: ABC234)여야 합니다.';
       return;
     }
+    blurActiveElement();
     this.cb.onJoinRoom(
       code,
       this.displayNameInputEl.value.trim(),
@@ -601,13 +766,25 @@ export class Story16OnlineLobbyOverlay {
   private copyRoomCode(): void {
     const code = this.latestState?.roomCode;
     if (!code) return;
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(code).catch(() => {});
-    }
-    this.copyCodeBtn.textContent = '복사됨';
+    copyTextToClipboard(code);
+    this.flashButtonLabel(this.copyCodeBtn, '복사됨', '코드 복사');
+  }
+
+  private copyInviteLink(btn: HTMLButtonElement, defaultLabel: string): void {
+    const state = this.latestState;
+    const invite =
+      state?.inviteUrl ??
+      (state?.roomCode ? buildStory16InviteUrl(state.roomCode, state.endpointUrl) : null);
+    if (!invite) return;
+    copyTextToClipboard(invite);
+    this.flashButtonLabel(btn, '링크 복사됨', defaultLabel);
+  }
+
+  private flashButtonLabel(btn: HTMLButtonElement, tempLabel: string, defaultLabel: string): void {
+    btn.textContent = tempLabel;
     window.setTimeout(() => {
       if (!this.disposed) {
-        this.copyCodeBtn.textContent = '코드 복사';
+        btn.textContent = defaultLabel;
       }
     }, 1200);
   }
@@ -669,7 +846,7 @@ export class Story16OnlineLobbyOverlay {
     const localSeat = this.findLocalSeat(state);
     const p1 = state.seats.find((s) => s.seatId === 'P1');
     const p2 = state.seats.find((s) => s.seatId === 'P2');
-    const connectedOk = state.connectionState === 'connected';
+    const connectedOk = state.connectionState === 'connected' && state.connectionEpoch > 0;
     const bothReady =
       p1?.presence === 'connected' &&
       p1.ready &&
@@ -679,18 +856,28 @@ export class Story16OnlineLobbyOverlay {
     const localReady = localSeat?.ready === true;
     this.readyToggleBtn.textContent = localReady ? '준비 해제' : '준비 완료';
     this.readyToggleBtn.style.background = localReady ? '#334155' : '#0284c7';
-    this.readyToggleBtn.disabled = !connectedOk || !state.assets.ready;
+    this.readyToggleBtn.disabled = !connectedOk;
 
     const isHost = state.seatId === 'P1';
-    this.startRoundBtn.disabled = !(isHost && connectedOk && state.assets.ready && bothReady);
+    this.startRoundBtn.disabled = !(isHost && connectedOk);
+    this.startRoundBtn.style.background = bothReady && isHost ? '#16a34a' : isHost ? '#475569' : '#1e293b';
     this.startRoundBtn.style.opacity = this.startRoundBtn.disabled ? '0.55' : '1';
-    this.startRoundBtn.textContent = isHost ? '라운드 시작 (P1)' : 'P1 시작 대기 중';
+    this.startRoundBtn.textContent = isHost
+      ? bothReady
+        ? '라운드 시작 (P1)'
+        : '라운드 시작 (P1 · 양측 READY 필요)'
+      : 'P1 시작 대기 중';
 
-    if (!state.assets.ready) {
-      this.lobbyHintEl.textContent = '3D 맵/셰프 에셋 로드가 완료되면 READY 할 수 있습니다.';
-    } else if (!bothReady) {
-      this.lobbyHintEl.textContent =
-        '두 플레이어(P1, P2) 모두 접속 후 READY 하면 P1이 라운드를 시작할 수 있습니다. (3번째 참가는 자동 거절)';
+    const washDirty = state.snapshot?.engine.plateReturnMode === 'dirty';
+    this.lobbyWashBtn.textContent = washDirty ? '오염접시: ON' : '오염접시: OFF';
+    this.lobbyWashBtn.style.background = washDirty ? '#0284c7' : '#1e293b';
+    this.lobbyWashBtn.disabled = !(isHost && connectedOk);
+    this.lobbyWashBtn.style.opacity = this.lobbyWashBtn.disabled ? '0.6' : '1';
+
+    if (!bothReady) {
+      this.lobbyHintEl.textContent = isHost
+        ? '초대 링크를 상대에게 공유하세요. 두 플레이어(P1, P2) 모두 접속·READY 후 라운드를 시작할 수 있습니다.'
+        : '두 플레이어(P1, P2) 모두 접속·READY 후 호스트(P1)가 라운드를 시작합니다.';
     } else if (isHost) {
       this.lobbyHintEl.textContent =
         '양쪽 모두 READY 완료! "라운드 시작 (P1)" 버튼을 눌러 타이머를 시작하세요.';
@@ -721,21 +908,22 @@ export class Story16OnlineLobbyOverlay {
       this.playingErrorEl.style.display = 'none';
     }
 
+    const canAct = state.connectionState === 'connected' && state.roomPhase === 'PLAYING';
+    this.interactBtn.disabled = !canAct;
+    this.workBtn.disabled = !canAct;
+
     const isHost = state.seatId === 'P1' && state.connectionState === 'connected';
     const currentStage = state.snapshot?.engine.stage ?? 'balloon';
     for (const [stageId, btn] of this.hostStageButtons.entries()) {
       const active = stageId === currentStage;
-      btn.disabled = !isHost;
+      btn.disabled = !(isHost && state.roomPhase === 'PLAYING');
       btn.style.background = active ? '#2563eb' : '#1e293b';
       btn.style.borderColor = active ? '#93c5fd' : 'rgba(148,163,184,0.45)';
-      btn.style.opacity = isHost ? '1' : '0.6';
+      btn.style.opacity = btn.disabled ? '0.6' : '1';
     }
 
-    const washDirty = state.snapshot?.engine.plateReturnMode === 'dirty';
-    this.hostWashBtn.textContent = washDirty ? '오염접시: ON' : '오염접시: OFF';
-    this.hostWashBtn.style.background = washDirty ? '#0284c7' : '#1e293b';
-    this.hostWashBtn.disabled = !isHost;
-    this.hostRestartBtn.disabled = !isHost;
+    this.hostRestartBtn.disabled = !(isHost && state.roomPhase === 'ENDED');
+    this.hostRestartBtn.style.opacity = this.hostRestartBtn.disabled ? '0.6' : '1';
 
     this.touchBtn.textContent = touchForceVisible ? '터치패드: ON' : '터치패드: AUTO';
     this.touchBtn.style.background = touchForceVisible ? '#0284c7' : '#1e293b';
@@ -751,7 +939,7 @@ export class Story16OnlineLobbyOverlay {
     this.playingStatusEl.innerHTML = [
       `${seatsLine}`,
       `stage=${currentStage} · tick=${state.serverTick} · epoch=${state.matchEpoch} · cmd=${state.pendingCommandCount}`,
-      isHost ? '호스트 권한: P1 (단계/오염접시/재시작 제어)' : '게스트(P2): 호스트 제어가 잠겨 있습니다',
+      isHost ? '호스트 권한: P1 (단계 전환·종료 후 재시작)' : '게스트(P2): 호스트 제어가 잠겨 있습니다',
       statusMsg ? `상태: ${statusMsg}` : ''
     ]
       .filter(Boolean)

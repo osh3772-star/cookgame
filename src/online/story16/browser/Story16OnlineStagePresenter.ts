@@ -47,7 +47,9 @@ import { OnlineResultsView } from '../results';
 import type {
   Story16ChefPoseDto,
   Story16PresentationEventDto,
+  Story16RoomPhase,
   Story16RoomSnapshotDto,
+  Story16SeatDto,
   Story16SeatId,
   Story16TickUpdateMsg
 } from '../protocol';
@@ -204,6 +206,8 @@ export class Story16OnlineStagePresenter {
   private lastAppliedServerTick = -1;
   private authoritativeEngineSnapshot: Story16StateSnapshot = createInitialPlaceholderSnapshot();
   private roomInLobby = true;
+  private roomPhase: Story16RoomPhase = 'LOBBY';
+  private lastSeats: readonly Story16SeatDto[] = [];
 
   private touchForceVisible = false;
   private isPortraitViewport = false;
@@ -301,6 +305,11 @@ export class Story16OnlineStagePresenter {
       });
       this.hideLocalSoloHudPanels();
 
+      this.resultsView = new OnlineResultsView(this.overlayContainer, {
+        onRetryRequested: () => this.options.onRoundEndRetryRequested?.(),
+        onLeaveRequested: () => this.options.onRoundEndLeaveRequested?.()
+      });
+
       this.createChefSlot('chef_1', 1, 'blue', bundle, [-0.55, 1.1]);
       this.createChefSlot('chef_2', 2, 'red', bundle, [0.55, 1.1]);
 
@@ -310,36 +319,49 @@ export class Story16OnlineStagePresenter {
 
       this.syncStageLayoutAndSockets(true);
 
-      this.updateReadiness({
-        activeSetLoaded: true,
-        stagePackMounted: false,
-        ready: false,
-        detail: this.options.skipStagePack ? '기본 무대 적용 중...' : '스토리 1-6 3D 무대 GLB 로딩 중...',
-        error: null
-      });
-
-      if (!this.options.skipStagePack) {
-        this.stagePack = await loadStory16StagePack();
-        if (this.disposed) return;
-        this.stagePack.mount(
-          this as unknown as Parameters<Story16StagePack['mount']>[0]
-        );
-      }
-
       this.viewportLayout = new ViewportLayout(this.stageContainer, (w, h) => {
         this.host?.resize(w, h);
       });
 
       this.updateReadiness({
         activeSetLoaded: true,
-        stagePackMounted: true,
+        stagePackMounted: false,
         ready: true,
-        detail: this.options.skipStagePack ? '기본 스테이지·셰프 로드 완료' : 'StagePack·셰프·프롭 로드 완료',
+        detail: this.options.skipStagePack
+          ? '기본 스테이지·셰프 로드 완료'
+          : '기본 무대·셰프 준비 완료 (StagePack 로딩 중...)',
         error: null
       });
 
       this.syncHudNow();
       this.host.start();
+
+      if (!this.options.skipStagePack) {
+        try {
+          this.stagePack = await loadStory16StagePack();
+          if (this.disposed) return;
+          this.stagePack.mount(
+            this as unknown as Parameters<Story16StagePack['mount']>[0]
+          );
+          this.updateReadiness({
+            activeSetLoaded: true,
+            stagePackMounted: true,
+            ready: true,
+            detail: 'StagePack·셰프·프롭 로드 완료',
+            error: null
+          });
+        } catch (packErr) {
+          if (this.disposed) return;
+          const packMsg = packErr instanceof Error ? packErr.message : String(packErr);
+          this.updateReadiness({
+            activeSetLoaded: true,
+            stagePackMounted: false,
+            ready: true,
+            detail: '기본 무대 사용 중 (StagePack 로드 건너뜀)',
+            error: packMsg
+          });
+        }
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       this.updateReadiness({
@@ -423,7 +445,9 @@ export class Story16OnlineStagePresenter {
     const stageChanged = snapshot.engine.stage !== this.currentStage;
     this.currentMatchEpoch = snapshot.matchEpoch;
     this.lastAppliedServerTick = snapshot.serverTick;
+    this.roomPhase = snapshot.roomPhase;
     this.roomInLobby = snapshot.roomPhase === 'LOBBY';
+    this.lastSeats = snapshot.seats;
     this.currentStage = snapshot.engine.stage;
 
     this.presentationBuffer.resetForSnapshot(snapshot.matchEpoch, snapshot.serverTick);
@@ -483,7 +507,9 @@ export class Story16OnlineStagePresenter {
 
     this.currentMatchEpoch = tick.matchEpoch;
     this.lastAppliedServerTick = tick.serverTick;
+    this.roomPhase = tick.roomPhase;
     this.roomInLobby = tick.roomPhase === 'LOBBY';
+    this.lastSeats = tick.seats;
 
     const engineBase = tick.engine ?? this.authoritativeEngineSnapshot;
     const prevStage = this.currentStage;
@@ -526,7 +552,9 @@ export class Story16OnlineStagePresenter {
     this.localActorId = 'chef_1';
     this.currentMatchEpoch = 0;
     this.lastAppliedServerTick = -1;
+    this.roomPhase = 'LOBBY';
     this.roomInLobby = true;
+    this.lastSeats = [];
     this.currentStage = 'balloon';
     this.presentationBuffer.clear();
     this.authoritativeEngineSnapshot = createInitialPlaceholderSnapshot();
@@ -552,12 +580,14 @@ export class Story16OnlineStagePresenter {
 
     this.updateSelectionMarkerTarget();
     this.syncStageLayoutAndSockets(false);
-    this.disposeResultsView();
+    this.resultsView?.hide();
     this.syncHudNow();
   }
 
-  public syncRoundEndDeniedFeedback(): void {
-    this.syncRoundEndOverlay();
+  public syncRoundEndDeniedFeedback(reason?: string): void {
+    this.resultsView?.notifyActionDenied(
+      reason ?? '다시 하기는 호스트(P1)만 요청할 수 있습니다. P1의 선택을 기다리는 중입니다.'
+    );
   }
 
   public dispose(): void {
@@ -976,22 +1006,15 @@ export class Story16OnlineStagePresenter {
   }
 
   private syncRoundEndOverlay(): void {
-    const snap = this.authoritativeEngineSnapshot;
-    if (!this.roomInLobby && snap.phase === 'ENDED') {
-      if (!this.resultsView) {
-        this.resultsView = new OnlineResultsView(this.overlayContainer);
-        this.resultsView.mount();
-      }
-      this.resultsView.update({
-        score: snap.score,
-        deliveredCount: snap.deliveredHistory.length,
-        expiredOrderCount: snap.expiredOrderCount,
-        isTestScore: snap.isTestConfigOnly,
-        roundEndSeq: Math.max(1, this.currentMatchEpoch)
-      });
-      return;
-    }
-    this.disposeResultsView();
+    this.resultsView?.syncFromServer(
+      {
+        roomPhase: this.roomPhase,
+        matchEpoch: this.currentMatchEpoch,
+        engine: this.authoritativeEngineSnapshot,
+        seats: this.lastSeats
+      },
+      this.localSeatId
+    );
   }
 
   private syncHudNow(): void {

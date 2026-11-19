@@ -67,6 +67,7 @@ export interface Story16OnlineSessionState {
   readonly connectionState: Story16BrowserConnectionState;
   readonly connectionDetail: string | null;
   readonly roomCode: string | null;
+  readonly inviteUrl: string | null;
   readonly seatId: Story16SeatId | null;
   readonly actorId: 'chef_1' | 'chef_2' | null;
   readonly seatToken: string | null;
@@ -103,6 +104,132 @@ export function isValidStory16RoomCode(code: string): boolean {
   return STORY16_ROOM_CODE_PATTERN.test(code);
 }
 
+export function parseStory16InviteRoomCodeFromUrl(searchOrHref?: string): string | null {
+  try {
+    let rawSearch = searchOrHref;
+    if (rawSearch === undefined) {
+      if (typeof window === 'undefined' || !window.location) return null;
+      rawSearch = window.location.search;
+    }
+    if (!rawSearch) return null;
+    const params =
+      rawSearch.startsWith('http://') || rawSearch.startsWith('https://')
+        ? new URL(rawSearch).searchParams
+        : new URLSearchParams(rawSearch.startsWith('?') ? rawSearch : `?${rawSearch}`);
+    for (const key of ['room', 'invite', 'code'] as const) {
+      const candidate = params.get(key);
+      if (!candidate) continue;
+      const normalized = normalizeStory16RoomCode(candidate);
+      if (isValidStory16RoomCode(normalized)) {
+        return normalized;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function isLoopbackHostname(hostname: string): boolean {
+  const normalized = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  return (
+    normalized === '127.0.0.1' ||
+    normalized === 'localhost' ||
+    normalized === '::1' ||
+    normalized.startsWith('127.')
+  );
+}
+
+function readViteEnvVar(name: string): string | null {
+  const raw = (import.meta as unknown as { env?: Record<string, string | undefined> })?.env?.[name];
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.includes('${')) return null;
+  return trimmed;
+}
+
+function normalizeWsEndpointString(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('http://')) {
+    return `ws://${trimmed.slice('http://'.length)}`;
+  }
+  if (trimmed.startsWith('https://')) {
+    return `wss://${trimmed.slice('https://'.length)}`;
+  }
+  return trimmed;
+}
+
+function isLoopbackEndpointUrl(endpointUrl: string): boolean {
+  try {
+    const parsed = new URL(normalizeWsEndpointString(endpointUrl), 'http://127.0.0.1');
+    return isLoopbackHostname(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function buildStory16InviteUrl(
+  roomCode: string,
+  endpointUrl?: string,
+  currentHref?: string
+): string {
+  const normalized = normalizeStory16RoomCode(roomCode);
+  const fallbackHref = 'http://127.0.0.1:5173/fixtures/web/story-1-6-online/';
+  const baseHref =
+    currentHref ??
+    (typeof window !== 'undefined' && window.location?.href ? window.location.href : fallbackHref);
+  try {
+    const url = new URL(baseHref, fallbackHref);
+
+    if (isLoopbackHostname(url.hostname)) {
+      const envOrigin = readViteEnvVar('VITE_APP_ORIGIN');
+      if (envOrigin) {
+        try {
+          const originUrl = new URL(envOrigin);
+          if (
+            (originUrl.protocol === 'http:' || originUrl.protocol === 'https:') &&
+            !isLoopbackHostname(originUrl.hostname)
+          ) {
+            url.protocol = originUrl.protocol;
+            url.host = originUrl.host;
+          }
+        } catch {
+          // Ignore invalid VITE_APP_ORIGIN
+        }
+      }
+    }
+
+    url.searchParams.delete('invite');
+    url.searchParams.delete('code');
+    if (isValidStory16RoomCode(normalized)) {
+      url.searchParams.set('room', normalized);
+    } else {
+      url.searchParams.delete('room');
+    }
+
+    const sameOriginWs = `${url.protocol === 'https:' ? 'wss:' : 'ws:'}//${url.host}/ws`;
+    const envWsRaw = readViteEnvVar('VITE_APP_WS_ENDPOINT');
+    const urlWsRaw = url.searchParams.get('ws')?.trim() ?? '';
+    const candidateWs = normalizeWsEndpointString(
+      endpointUrl?.trim() || urlWsRaw || envWsRaw || ''
+    );
+
+    if (!candidateWs || isLoopbackEndpointUrl(candidateWs)) {
+      url.searchParams.delete('ws');
+    } else if (url.protocol === 'https:' && candidateWs === sameOriginWs) {
+      url.searchParams.delete('ws');
+    } else if (candidateWs !== sameOriginWs) {
+      url.searchParams.set('ws', candidateWs);
+    } else {
+      url.searchParams.delete('ws');
+    }
+
+    return url.toString();
+  } catch {
+    return `?room=${normalized}`;
+  }
+}
+
 export function generateStory16RoomCode(): string {
   const alphabet = STORY16_ROOM_CODE_ALPHABET;
   const chars: string[] = [];
@@ -125,28 +252,19 @@ export function resolveDefaultStory16WsEndpoint(): string {
     const params = new URLSearchParams(window.location.search);
     const wsOverride = params.get('ws');
     if (wsOverride && wsOverride.trim().length > 0) {
-      return wsOverride.trim();
+      return normalizeWsEndpointString(wsOverride);
     }
   }
 
-  const envEndpoint = (
-    import.meta as unknown as { env?: Record<string, string | undefined> }
-  )?.env?.VITE_APP_WS_ENDPOINT;
-  if (envEndpoint && envEndpoint.trim().length > 0) {
-    if (envEndpoint.startsWith('http://')) {
-      return `ws://${envEndpoint.slice('http://'.length)}`;
-    }
-    if (envEndpoint.startsWith('https://')) {
-      return `wss://${envEndpoint.slice('https://'.length)}`;
-    }
-    return envEndpoint.trim();
+  const envEndpoint = readViteEnvVar('VITE_APP_WS_ENDPOINT');
+  if (envEndpoint) {
+    return normalizeWsEndpointString(envEndpoint);
   }
 
   if (typeof window !== 'undefined' && window.location) {
     const { protocol, hostname, port, host } = window.location;
-    const isLoopback = hostname === '127.0.0.1' || hostname === 'localhost';
     const isViteDevPort = port === '5173' || port === '5174' || port === '4173';
-    if (isLoopback && isViteDevPort && protocol === 'http:') {
+    if (isLoopbackHostname(hostname) && isViteDevPort && protocol === 'http:') {
       return `ws://${hostname}:20001/ws`;
     }
     const proto = protocol === 'https:' ? 'wss:' : 'ws:';
