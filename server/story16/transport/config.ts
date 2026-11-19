@@ -24,6 +24,11 @@ export interface Story16TransportConfig {
   /** WebSocket connections per room (2 seats + reconnect overlap). */
   readonly maxConnectionsPerRoom: number;
   readonly handshakeTimeoutMs: number;
+  /**
+   * TTL for rooms that never got an accepted seat. Also the fallback window before an
+   * accepted room with zero connections is force-disposed if the authority never
+   * reports disposable; the reconnect grace is always honored first.
+   */
   readonly idleRoomTtlMs: number;
   readonly pingIntervalMs: number;
   readonly maxMessageBytes: number;

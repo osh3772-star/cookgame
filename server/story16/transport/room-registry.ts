@@ -5,12 +5,25 @@
  * The registry only routes sockets to a room by the client-generated room code,
  * tracks connection handshakes, drives `advance(nowMs)` on a fixed interval and
  * disposes rooms the authority reports as empty. No gameplay state lives here.
+ *
+ * Room lifetime (both devices may drop at once):
+ * - A network drop only detaches the socket and marks the seat `provisional` in the
+ *   authority; the registry keeps the room and its state untouched so a same-process
+ *   `reconnect_seat` can restore the seat inside the authority's reconnect grace.
+ * - The room is disposed only when the authority reports every seat `empty` (grace
+ *   expired or explicit leave), which also removes it from the tick loop. There are no
+ *   per-room timers: the shared transport tick is the only clock, so disposal cannot
+ *   leave a timer behind.
+ * - Safety net: an accepted room that still has zero transport connections after
+ *   `idleRoomTtlMs` (well past the 15 s grace) is disposed even if the authority never
+ *   reports disposable, so a stuck advance cannot leak a room.
  */
 import {
   createStory16AuthoritativeRoom,
   type Story16AuthoritativeRoom
 } from '../authoritative-room';
 import {
+  STORY16_ONLINE_RECONNECT_GRACE_MS_DEV,
   STORY16_ROOM_CODE_PATTERN,
   parseStory16ClientMessage,
   type Story16ClientMessage,
@@ -46,6 +59,8 @@ interface RoomEntry {
   readonly createdAtMs: number;
   everAccepted: boolean;
   disposing: boolean;
+  /** First moment the room had zero transport connections; null while occupied. */
+  emptySinceMs: number | null;
 }
 
 export interface Story16RoomRegistryStats {
@@ -124,8 +139,10 @@ export class Story16RoomRegistry {
     if (entry.roomCode === null) return;
     const room = this.rooms.get(entry.roomCode);
     if (!room) return;
+    const nowMs = this.options.now();
     room.connections.delete(connection.id);
-    if (!room.disposing) room.authority.disconnect(connection.id, this.options.now());
+    if (room.connections.size === 0) room.emptySinceMs = nowMs;
+    if (!room.disposing) room.authority.disconnect(connection.id, nowMs);
   }
 
   /** Fixed transport clock: advances every room, enforces handshake timeouts, disposes empty rooms. */
@@ -137,14 +154,12 @@ export class Story16RoomRegistry {
       if (room.disposing) continue;
       try {
         room.authority.advance(nowMs);
-        if (!room.everAccepted) {
-          if (nowMs - room.createdAtMs >= this.options.idleRoomTtlMs) disposable.push(room);
-        } else if (room.authority.isDisposable()) {
-          disposable.push(room);
-        }
       } catch (error) {
         console.error(`[story16-transport] room ${room.code} tick failed:`, error);
       }
+      // Evaluate lifetime outside the advance try/catch: a failing authority tick must
+      // not stop grace-expired or abandoned rooms from being cleaned up.
+      if (this.shouldDisposeRoom(room, nowMs)) disposable.push(room);
     }
     for (const room of disposable) this.disposeRoom(room);
 
@@ -156,6 +171,7 @@ export class Story16RoomRegistry {
         if (room && !room.disposing) {
           room.authority.disconnect(id, nowMs);
           room.connections.delete(id);
+          if (room.connections.size === 0) room.emptySinceMs = nowMs;
         }
       }
       this.connections.delete(id);
@@ -250,6 +266,7 @@ export class Story16RoomRegistry {
     const nowMs = this.options.now();
     entry.roomCode = room.code;
     room.connections.set(entry.connection.id, entry.connection);
+    room.emptySinceMs = null;
     room.authority.connect(entry.connection.id, entry.connection.principalId, nowMs);
     room.authority.receive(entry.connection.id, message, nowMs);
   }
@@ -271,7 +288,8 @@ export class Story16RoomRegistry {
       connections: new Map<string, Story16TransportConnection>(),
       createdAtMs: nowMs,
       everAccepted: false,
-      disposing: false
+      disposing: false,
+      emptySinceMs: null
     };
     try {
       room.authority = createStory16AuthoritativeRoom({
@@ -305,6 +323,7 @@ export class Story16RoomRegistry {
       // the client may retry with another room code on the same connection.
       entry.roomCode = null;
       room.connections.delete(connectionId);
+      if (room.connections.size === 0) room.emptySinceMs = this.options.now();
       room.authority.disconnect(connectionId, this.options.now());
     }
   }
@@ -317,7 +336,36 @@ export class Story16RoomRegistry {
     const connection = room.connections.get(connectionId);
     if (connection === undefined) return;
     room.connections.delete(connectionId);
+    if (room.connections.size === 0) room.emptySinceMs = this.options.now();
     connection.close(reason);
+  }
+
+  /**
+   * Room lifetime rule. Seats stay `provisional` in the authority during the reconnect
+   * grace, so `isDisposable()` is false while both devices may still come back. The
+   * fallback only fires with zero transport connections and never earlier than the
+   * protocol reconnect grace, even if `idleRoomTtlMs` is configured smaller.
+   */
+  private shouldDisposeRoom(room: RoomEntry, nowMs: number): boolean {
+    if (!room.everAccepted) {
+      return nowMs - room.createdAtMs >= this.options.idleRoomTtlMs;
+    }
+    if (room.authority.isDisposable()) return true;
+    const emptyFallbackMs = Math.max(
+      this.options.idleRoomTtlMs,
+      STORY16_ONLINE_RECONNECT_GRACE_MS_DEV
+    );
+    if (
+      room.connections.size === 0 &&
+      room.emptySinceMs !== null &&
+      nowMs - room.emptySinceMs >= emptyFallbackMs
+    ) {
+      console.warn(
+        `[story16-transport] room ${room.code} still not disposable after ${nowMs - room.emptySinceMs} ms empty; forcing cleanup`
+      );
+      return true;
+    }
+    return false;
   }
 
   private disposeRoom(room: RoomEntry): void {
@@ -328,6 +376,8 @@ export class Story16RoomRegistry {
       connection.close('left');
     }
     room.connections.clear();
+    // Removing the entry also ends this room's participation in the shared tick loop;
+    // the registry owns no per-room timers that could outlive the room.
     try {
       room.authority.dispose();
     } catch (error) {

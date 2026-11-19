@@ -67,3 +67,16 @@ VM 프로비저닝·systemd·프록시·인증서는 후부키 소유이며 본 
 - 타입체크·테스트·린트·빌드·브라우저 실행·실제 2클라이언트 접속·VM 배포·외부 WSS 접속은 **미수행**. 후부키/Muse 검증 대상.
 - 검증 시 확인할 것: `/health` 200, `/session` 발급, 2클라이언트 방 생성/코드 참가, P1 시작, 새로고침 후 좌석 재접속(15초 유예 내), 3번째 참가 `room_full` 거절, 비루프백+시크릿 미설정 기동 거부.
 - 커밋/푸시/배포 없음. `package.json`, `package-lock.json`만 수정했고 나머지는 신규 파일이다.
+
+## 6. 2026-11-19 — 방 수명 관리 보강 (구현 완료 / 검증 대기)
+
+두 기기가 동시에 끊겨도 authority의 기존 재접속 유예(15초) 동안 좌석과 상태를 유지하고, 유예 종료 후 빈 방과 틱 참여를 정리하도록 `room-registry.ts`를 보강했다. authority의 좌석·유예·상태 소유는 그대로 두고 레지스트리 수명 판정만 명시했다.
+
+- `server/story16/transport/room-registry.ts`
+  - 끊김은 소켓 분리 + `authority.disconnect`(좌석 `provisional`)만 수행. 방은 `authority.isDisposable()`(모든 좌석 `empty`)일 때만 폐기하므로 두 기기 동시 끊김 중에는 좌석·상태가 유지된다.
+  - `RoomEntry.emptySinceMs`로 마지막 연결이 떨어진 시각을 추적하고, 재접속 `bind`·거절 해제·핸드셰이크 타임아웃·`left`/`replaced` 종료에서 일관되게 갱신한다.
+  - 수명 판정을 `advance()` try/catch 밖으로 분리: authority 틱이 예외를 던져도 유예 만료·빈 방 정리가 같은 틱에 계속된다.
+  - 안전망: 연결 0이고 `max(idleRoomTtlMs, STORY16_ONLINE_RECONNECT_GRACE_MS_DEV)`가 지나도 disposable이 아니면 경고 후 강제 정리. 유예(15초) 중에는 절대 발동하지 않는다.
+  - `disposeRoom`은 `rooms`에서 항목을 제거해 공유 틱 루프 참여를 끝낸다. 방별 타이머는 없으므로 방 폐기 후 남는 타이머도 없다.
+- `server/story16/transport/config.ts`: `idleRoomTtlMs` 주석에 폴백 의미만 추가(값·기본값 변경 없음).
+- 미수행: 타입체크·테스트·빌드·브라우저·QA·VM·commit/push.
