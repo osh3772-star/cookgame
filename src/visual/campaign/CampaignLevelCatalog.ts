@@ -3,9 +3,20 @@ import {
   STORY51_COURSE_READINESS,
   STORY51_COURSE_TITLE_KO
 } from '../levels/Story51KitchenCourse';
+import {
+  STORY52_COURSE_ID,
+  STORY52_COURSE_READINESS,
+  STORY52_COURSE_TITLE_KO
+} from '../levels/Story52KitchenCourse';
 
 /** Story 5-1 opens only when the course module reports a playable course (not layout-only). */
 const STORY51_LAUNCHABLE = (STORY51_COURSE_READINESS.status as string) === 'playable_dev';
+
+/**
+ * Story 5-2 opens in the menu only once its fire hazard runtime is wired (the course's defining
+ * gimmick); until then the course is reachable only by its direct dev URL.
+ */
+const STORY52_LAUNCHABLE = (STORY52_COURSE_READINESS.fireHazardRuntime as string) !== 'data_only_not_wired';
 
 export interface CampaignLevelEntry {
   readonly id: string;
@@ -46,6 +57,8 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
   const isStory46 = world === 4 && number === 6;
   const isStory51 = world === 5 && number === 1;
   const story51Launchable = isStory51 && STORY51_LAUNCHABLE;
+  const isStory52 = world === 5 && number === 2;
+  const story52Launchable = isStory52 && STORY52_LAUNCHABLE;
   return {
     id,
     campaign: 'base',
@@ -98,7 +111,9 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                                                 ? '스토리 4-6 · 광산 주방'
                                                 : isStory51
                                                   ? STORY51_COURSE_TITLE_KO
-                                                  : `스토리 ${world}-${number}`,
+                                                  : isStory52
+                                                    ? STORY52_COURSE_TITLE_KO
+                                                    : `스토리 ${world}-${number}`,
     implementation: isStory16
       ? 'available'
       : isStory11 ||
@@ -124,7 +139,8 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
           isStory44 ||
           isStory45 ||
           isStory46 ||
-          story51Launchable
+          story51Launchable ||
+          story52Launchable
         ? 'candidate'
         : 'planned',
     launchPath: isStory16
@@ -177,7 +193,9 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                                                     ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_6_mine_burger&quality=low'
                                                     : story51Launchable
                                                       ? `/fixtures/web/story-1-6/?mode=kitchen34&course=${STORY51_COURSE_ID}&quality=low`
-                                                      : null,
+                                                      : story52Launchable
+                                                        ? `/fixtures/web/story-1-6/?mode=kitchen34&course=${STORY52_COURSE_ID}&quality=low`
+                                                        : null,
   };
 }
 

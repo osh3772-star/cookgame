@@ -218,6 +218,12 @@ import {
 import { Story51RaftSceneAdapter } from '../levels/Story51RaftSceneAdapter';
 import type { Story51RaftSnapshot } from '../levels/Story51RaftRuntime';
 import {
+  STORY52_DOUBLE_SPAN_MODELS_DEV,
+  STORY52_EXTINGUISHER_STAND_ID,
+  STORY52_STATIONS_DEV,
+  STORY52_STATION_MODEL_TARGET_XZ_DEV
+} from '../levels/Story52KitchenCourse';
+import {
   HANGRY_HORDE11_STATIONS,
   HANGRY_HORDE11_STATION_IDS
 } from '../levels/HangryHorde11KitchenCourse';
@@ -972,6 +978,9 @@ export class Kitchen34InteractiveScene {
   private story51CourseActive = false;
   private story51Raft: Story51RaftSceneAdapter | null = null;
   private story51LastSnapshot: Story51RaftSnapshot | null = null;
+  /** Story 5-2: balloon basket kitchen (shared station models only; fire visuals belong to the fire worker). */
+  private readonly story52CourseGroup = new THREE.Group();
+  private story52CourseActive = false;
   private readonly story26CourseGroup = new THREE.Group();
   private story26CourseActive = false;
   private story26Visual: Story26MineVisual | null = null;
@@ -1043,6 +1052,7 @@ export class Kitchen34InteractiveScene {
     this.story45CourseGroup.name = 'Kitchen34Story45SushiCourse';
     this.story46CourseGroup.name = 'Kitchen34Story46MineBurgerCourse';
     this.story51CourseGroup.name = 'Kitchen34Story51CanalRaftCourse';
+    this.story52CourseGroup.name = 'Kitchen34Story52BalloonBurgerCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -1090,6 +1100,7 @@ export class Kitchen34InteractiveScene {
       this.story45CourseGroup,
       this.story46CourseGroup,
       this.story51CourseGroup,
+      this.story52CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1605,6 +1616,7 @@ export class Kitchen34InteractiveScene {
     if (this.story45CourseActive) this.buildStory45Layout();
     if (this.story46CourseActive) this.buildStory46Layout();
     if (this.story51CourseActive) this.buildStory51Layout();
+    if (this.story52CourseActive) this.buildStory52Layout();
   }
 
   public syncApplianceLoops(
@@ -1694,7 +1706,8 @@ export class Kitchen34InteractiveScene {
       this.story44CourseActive ||
       this.story45CourseActive ||
       this.story46CourseActive ||
-      this.story51CourseActive;
+      this.story51CourseActive ||
+      this.story52CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -2127,7 +2140,8 @@ export class Kitchen34InteractiveScene {
       this.story36CourseActive ||
       this.story41CourseActive ||
       this.story43CourseActive ||
-      this.story51CourseActive
+      this.story51CourseActive ||
+      this.story52CourseActive
     );
   }
 
@@ -3695,6 +3709,61 @@ export class Kitchen34InteractiveScene {
       this.story51Raft = null;
     }
     this.unmountStaticCourseStations(this.story51CourseGroup, STORY51_FIXED_STATIONS_DEV);
+  }
+
+  /**
+   * Story 5-2 balloon basket kitchen: shared station models on the course group (west hatch and
+   * island sink fitted to their two-cell span) + the shared extinguisher. No basket/balloon/fire
+   * environment model exists yet; the base kitchen floor stays visible (handoff item for Fubuki).
+   */
+  public setStory52CourseActive(active: boolean): void {
+    if (active === this.story52CourseActive && (!active || this.story52CourseGroup.children.length > 0)) {
+      this.story52CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story52CourseActive = active;
+    this.story52CourseGroup.visible = active;
+    if (active) this.buildStory52Layout();
+    else this.teardownStory52Layout();
+    this.syncCourseGroupVisibility();
+  }
+
+  private buildStory52Layout(): void {
+    this.teardownStory52Layout();
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    const doubleModels = STORY52_DOUBLE_SPAN_MODELS_DEV as Readonly<
+      Record<string, { readonly spanX: number; readonly spanZ: number }>
+    >;
+    for (const spec of STORY52_STATIONS_DEV) {
+      const doubleModel = doubleModels[spec.stationId];
+      const fitTargetSpanX = doubleModel ? Math.max(doubleModel.spanX, doubleModel.spanZ) : undefined;
+      this.mountCourseStationHolder(
+        this.story52CourseGroup,
+        spec.stationId,
+        spec.simKind,
+        spec.equipmentKey,
+        spec.position,
+        spec.workPoint[1] - spec.position[1],
+        spec.rotationY ?? 0,
+        STORY52_STATION_MODEL_TARGET_XZ_DEV,
+        boundsBox,
+        boundsSize,
+        fitTargetSpanX,
+        spec.dlcAssetId
+      );
+    }
+    const stand = STORY52_STATIONS_DEV.find((st) => st.stationId === STORY52_EXTINGUISHER_STAND_ID);
+    if (stand) this.mountCourseExtinguisher(this.story52CourseGroup, [stand.position[0], stand.position[2]]);
+    this.story52CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownStory52Layout(): void {
+    if (!this.isExtinguisherCourseActive()) {
+      this.releaseExtinguisherVisual();
+    }
+    this.unmountStaticCourseStations(this.story52CourseGroup, STORY52_STATIONS_DEV);
   }
 
   /** Story 2-6: fixed outer kitchen + rotating turntable bar (stations follow the visual groups). */

@@ -149,6 +149,22 @@ import {
   isStory51CourseWalkable
 } from '../levels/Story51KitchenCourse';
 import { Story51RaftRuntime, type Story51RaftSnapshot } from '../levels/Story51RaftRuntime';
+import {
+  STORY52_COLLISION_BOXES_DEV,
+  STORY52_COURSE_ID,
+  STORY52_COURSE_INITIAL_ORDER_RECIPE_IDS,
+  STORY52_COURSE_TITLE_KO,
+  STORY52_CRATE_INGREDIENTS,
+  STORY52_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+  STORY52_EXTINGUISHER_STAND_ID,
+  STORY52_MOVEMENT_BOUNDS_DEV,
+  STORY52_RECIPE_IDS,
+  STORY52_STATIONS_DEV,
+  STORY52_THROW_BOUNDS_DEV,
+  STORY52_VIEW_BOUNDS_DEV,
+  getStory52SpawnPose,
+  isStory52CourseWalkable
+} from '../levels/Story52KitchenCourse';
 import { HangryHorde11SoupRuntime } from '../levels/HangryHorde11SoupKitchen';
 import {
   HANGRY_HORDE11_COLLIDERS_DEV,
@@ -746,6 +762,7 @@ export type Kitchen34CoursePresetId =
   | 'course_story_4_5_sushi_kitchen'
   | 'course_story_4_6_mine_burger'
   | typeof STORY51_COURSE_ID
+  | typeof STORY52_COURSE_ID
   | 'course_story_1_5_pasta'
   | 'course_story_1_1_sashimi'
   | 'course_story_1_2_sushi'
@@ -830,7 +847,22 @@ export interface Kitchen34CoursePreset {
  * Story 4-3..4-6 (+ 5-1, which reuses the same table with its raft runtime): one course table
  * instead of per-course flag chains. Every value is course-data DEV.
  */
-export type World4CourseKey = 'story43' | 'story44' | 'story45' | 'story46' | 'story51';
+export type World4CourseKey = 'story43' | 'story44' | 'story45' | 'story46' | 'story51' | 'story52';
+
+/**
+ * Story 5-2 order cycle: the shared arrival state seeds `initialCount` (2) ids from the front, so the
+ * two tickets on screen at 03:58 [cheese, lettuce_tomato] come first, then the remaining observed
+ * burgers (basic arrives next, matching 03:43). Arrival interval stays the shared DEV value.
+ */
+const STORY52_ORDER_CYCLE_RECIPE_IDS: readonly string[] = [
+  ...STORY52_COURSE_INITIAL_ORDER_RECIPE_IDS,
+  ...STORY52_RECIPE_IDS.filter((id) => !(STORY52_COURSE_INITIAL_ORDER_RECIPE_IDS as readonly string[]).includes(id))
+];
+
+function getStory52CoursePlanarSpawnPose(actorId: string): IslandPlanarPose {
+  const pose = getStory52SpawnPose(actorId);
+  return { x: pose.x, z: pose.z, yaw: pose.yaw };
+}
 
 interface World4BoundsXZ {
   readonly minX: number;
@@ -941,6 +973,21 @@ const WORLD4_COURSE_SPECS: Readonly<Record<World4CourseKey, World4CourseSpec>> =
     offFloorHazard: 'water',
     doubleSpanHalfXZ: STORY51_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
     summaryKo: '좌/우 고정 둑 + 운하 뗏목 1척(X축만 이동, 시작 우측 접안) · 뗏목 조이스틱 앞에서 상호작용으로 조종 잡기/놓기 → 이동 입력이 뗏목을 움직임 · 접안 때만 둑↔뗏목 건너감 · 초밥 3종 + 버거 · 우측 반환→싱크 세척 + 소화기 · 속도/조작 방식/치수 _DEV'
+  },
+  story52: {
+    key: 'story52',
+    courseId: STORY52_COURSE_ID,
+    titleKo: STORY52_COURSE_TITLE_KO,
+    stations: STORY52_STATIONS_DEV,
+    colliders: STORY52_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory52CourseWalkable,
+    spawnPose: getStory52CoursePlanarSpawnPose,
+    movementBounds: STORY52_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY52_THROW_BOUNDS_DEV,
+    viewBounds: STORY52_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: STORY52_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+    summaryKo: '열기구 바구니 주방 · 중앙 5재료 상자 + 버너 구덩이(통과 불가) · 팬 화구 3 · 소고기 팬 조리 버거 4종(첫 주문 치즈·양상추토마토) · 서쪽 2칸 배식 해치 → 동쪽 반환 → 중앙 싱크 세척 + 소화기 · 화염 런타임은 별도 워커(미연결) · 치수 _DEV'
   }
 };
 
@@ -972,6 +1019,7 @@ interface World4ScenePort {
   setStory46AtmosphereTime?: (simulationSeconds: number) => void;
   setStory51CourseActive?: (active: boolean) => void;
   setStory51RaftSnapshot?: (snapshot: Story51RaftSnapshot) => void;
+  setStory52CourseActive?: (active: boolean) => void;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -1335,6 +1383,14 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     // Crates carry their own default ingredient; this list is only the generic fallback.
     crateIngredients: [...STORY51_CRATE_INGREDIENTS],
     world4Course: 'story51'
+  },
+  [STORY52_COURSE_ID]: {
+    id: STORY52_COURSE_ID,
+    labelKo: STORY52_COURSE_TITLE_KO,
+    recipeIds: [...STORY52_ORDER_CYCLE_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: [...STORY52_CRATE_INGREDIENTS],
+    world4Course: 'story52'
   }
 };
 
@@ -2794,6 +2850,11 @@ export class Kitchen34PlayController {
       const stand = STORY51_FIXED_STATIONS_DEV.find((st) => st.stationId === STORY51_EXTINGUISHER_STAND_ID);
       if (stand) {
         this.extinguisher.activate(STORY51_EXTINGUISHER_STAND_ID, stand.position[0], stand.position[2]);
+      }
+    } else if (this.world4?.key === 'story52') {
+      const stand = STORY52_STATIONS_DEV.find((st) => st.stationId === STORY52_EXTINGUISHER_STAND_ID);
+      if (stand) {
+        this.extinguisher.activate(STORY52_EXTINGUISHER_STAND_ID, stand.position[0], stand.position[2]);
       }
     } else if (this.story26CourseActive) {
       this.extinguisher.activate(
@@ -7438,6 +7499,7 @@ export class Kitchen34PlayController {
     port.setStory45CourseActive?.(key === 'story45');
     port.setStory46CourseActive?.(key === 'story46');
     port.setStory51CourseActive?.(key === 'story51');
+    port.setStory52CourseActive?.(key === 'story52');
     if (this.story51Raft) port.setStory51RaftSnapshot?.(this.story51Raft.getSnapshot());
     if (this.story43Conveyor) port.setStory43BeltTravel?.(this.story43Conveyor.getTravelRecord());
     if (this.story44Banks) port.setStory44BankOffsets?.(this.story44Banks.getBankOffsetsZ());
