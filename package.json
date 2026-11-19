@@ -13,7 +13,8 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "start:story16-online": "tsx server/story16/transport/main.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:story16-server": "tsc --noEmit -p tsconfig.story16-server.json"
   },
   "dependencies": {
     "three": "^0.170.0",

@@ -1,0 +1,18 @@
+// Story 1-6 online server typecheck only: `npm run typecheck:story16-server`.
+// Node runtime, so no DOM lib. Covers the authoritative room, the transport and the shared wire
+// contracts; the engine/movement/kitchen-core modules they import are checked transitively.
+// The browser build keeps using tsconfig.json (src only); tsx runs the server without emitting.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": [
+    "server/story16/**/*.ts",
+    "src/online/story16/protocol.ts",
+    "src/online/story16/presentation-events.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}
