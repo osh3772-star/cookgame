@@ -16,13 +16,41 @@ import {
   STORY45_SURFACE_IDS,
   STORY45_WALL_COLLISION_BOXES_DEV
 } from './Story45KitchenCourse';
+import {
+  loadStory45NeonSignAsset,
+  type Story45NeonSignAsset
+} from './Story45NeonSignAssetLoader';
 
 export type Story45EnvLoadStatus = 'loading' | 'loaded' | 'failed' | 'disposed' | 'disabled';
+export type Story45NeonSignLoadStatus = Story45EnvLoadStatus;
 
 export interface Story45KitchenVisualOptions {
   readonly loadEnvironmentGlb?: boolean;
+  /** Load Fubuki's `story45-sushi-neon-v02.glb` and place it on the north and east walls. */
+  readonly loadNeonSignGlb?: boolean;
   readonly stationLibrary?: Kitchen34AssetLibrary | null;
 }
+
+export interface Story45NeonSignPlacementDev {
+  readonly id: 'north' | 'east';
+  /** Course-local Three.js position of the sign root (bottom-back centre of the housing). */
+  readonly position: readonly [number, number, number];
+  /** Yaw so the glyph face (+Z in the GLB) faces into the room. */
+  readonly rotationYRad: number;
+}
+
+/**
+ * Fubuki `STORY45_SIGN_PLACEMENT.md` / `placement_verification.json` candidates (DEV, Blender
+ * check only, not measured from the game). Source: original game frame 02:16
+ * (`STORY45_TWO_SIGN_SOURCE.jpg`): north sign centred over the north service wall, east sign on the
+ * east wall facing west. The east sign runs off the right edge of that frame, so reusing the same
+ * model there is a proposal; its end shape and exact length are unconfirmed.
+ * Both backs sit on the room bounds side of the movement bounds (planar clearance 0.0842u).
+ */
+export const STORY45_NEON_SIGN_PLACEMENTS_DEV: readonly Story45NeonSignPlacementDev[] = [
+  { id: 'north', position: [0, 1.55, -4.16], rotationYRad: 0 },
+  { id: 'east', position: [6.26, 1.55, 0.55], rotationYRad: -Math.PI / 2 }
+];
 
 export interface Story45KitchenVisualState {
   readonly elapsedSeconds: number;
@@ -37,7 +65,12 @@ export interface Story45KitchenVisualState {
  * exposes neutral anchors grounded in `Story45KitchenLayout` / `Story45KitchenCourse` and
  * local stills (`work/references/base-story-4-5-y-97beWSP0Q/preview-1..3.jpg`).
  *
- * All bespoke Story 4-5 3D models, GLBs, and replacement hooks are deferred to Fubuki; no
+ * Fubuki-delivered Story 4-5 GLBs: `story45-sushi-neon-v02.glb` (bytes unchanged) is loaded once
+ * via `Story45NeonSignAssetLoader` and cloned onto the north and east walls
+ * (`STORY45_NEON_SIGN_PLACEMENTS_DEV`). Without it nothing replaces the signs (no procedural
+ * stand-in).
+ *
+ * Other bespoke Story 4-5 3D models, GLBs, and replacement hooks are deferred to Fubuki; no
  * procedural box/cylinder kitchen or prop meshes are constructed here, while release-era
  * station fallbacks outside this module remain preserved in the central scene.
  *
@@ -56,6 +89,7 @@ export class Story45KitchenVisual {
   public readonly stationAnchorRoot: THREE.Group;
   public readonly spawnAnchorRoot: THREE.Group;
   public readonly wallMarkerRoot: THREE.Group;
+  public readonly neonSignRoot: THREE.Group;
 
   private readonly stationAnchors = new Map<string, THREE.Group>();
   private readonly stationWorkAnchors = new Map<string, THREE.Group>();
@@ -64,6 +98,9 @@ export class Story45KitchenVisual {
 
   private restaurantAsset: RestaurantEnvironmentAsset | null = null;
   private envLoadStatus: Story45EnvLoadStatus;
+  private neonSignAsset: Story45NeonSignAsset | null = null;
+  private readonly neonSignInstances: THREE.Object3D[] = [];
+  private neonSignLoadStatus: Story45NeonSignLoadStatus;
   private stationLibrary: Kitchen34AssetLibrary | null;
   private currentStations: readonly Kitchen34StationPlacement[] = STORY45_STATIONS_DEV;
   private courseActive = false;
@@ -85,6 +122,9 @@ export class Story45KitchenVisual {
     this.wallMarkerRoot = new THREE.Group();
     this.wallMarkerRoot.name = 'Story45WallMarkers';
 
+    this.neonSignRoot = new THREE.Group();
+    this.neonSignRoot.name = 'Story45NeonSigns';
+
     this.stationLibrary = options.stationLibrary ?? null;
 
     this.buildSpawnAnchors();
@@ -94,6 +134,7 @@ export class Story45KitchenVisual {
     this.root.add(
       this.environmentGroup,
       this.wallMarkerRoot,
+      this.neonSignRoot,
       this.spawnAnchorRoot,
       this.stationAnchorRoot
     );
@@ -103,6 +144,13 @@ export class Story45KitchenVisual {
     } else {
       this.envLoadStatus = 'loading';
       void this.loadRestaurantEnvironmentAsync();
+    }
+
+    if (options.loadNeonSignGlb === false) {
+      this.neonSignLoadStatus = 'disabled';
+    } else {
+      this.neonSignLoadStatus = 'loading';
+      void this.loadNeonSignsAsync();
     }
   }
 
@@ -127,6 +175,15 @@ export class Story45KitchenVisual {
 
   public getEnvironmentLoadStatus(): Story45EnvLoadStatus {
     return this.envLoadStatus;
+  }
+
+  public getNeonSignLoadStatus(): Story45NeonSignLoadStatus {
+    return this.neonSignLoadStatus;
+  }
+
+  /** Placed sign instance (`north` / `east`) once the GLB has loaded, else null. */
+  public getNeonSign(id: Story45NeonSignPlacementDev['id']): THREE.Object3D | null {
+    return this.neonSignRoot.getObjectByName(`s45_neon_sign_${id}`) ?? null;
   }
 
   /** Attaches or clears an externally owned shared `Kitchen34AssetLibrary`. */
@@ -229,6 +286,18 @@ export class Story45KitchenVisual {
     if (this.disposed) return;
     this.disposed = true;
     this.envLoadStatus = 'disposed';
+    this.neonSignLoadStatus = 'disposed';
+
+    // Detach the sign clones before releasing the shared sign resources (loader rule).
+    for (const instance of this.neonSignInstances) {
+      instance.removeFromParent();
+    }
+    this.neonSignInstances.length = 0;
+    if (this.neonSignAsset) {
+      this.neonSignAsset.dispose();
+      this.neonSignAsset = null;
+    }
+    this.neonSignRoot.clear();
 
     this.stationAnchors.clear();
     this.stationWorkAnchors.clear();
@@ -292,6 +361,43 @@ export class Story45KitchenVisual {
     } catch {
       if (this.disposed) return;
       this.envLoadStatus = 'failed';
+    }
+  }
+
+  private async loadNeonSignsAsync(): Promise<void> {
+    try {
+      const asset = await loadStory45NeonSignAsset();
+      if (this.disposed) {
+        // Course left before the load finished: release the asset once, attach nothing.
+        asset.dispose();
+        return;
+      }
+
+      for (const placement of STORY45_NEON_SIGN_PLACEMENTS_DEV) {
+        const sign = asset.create();
+        if (!sign) continue;
+        sign.name = `s45_neon_sign_${placement.id}`;
+        sign.userData.story45NeonSign = placement.id;
+        sign.userData.placementStatus = 'dev_fubuki_blender_candidate';
+        sign.position.set(placement.position[0], placement.position[1], placement.position[2]);
+        sign.rotation.y = placement.rotationYRad;
+        this.neonSignInstances.push(sign);
+      }
+      if (this.neonSignInstances.length === 0) {
+        asset.dispose();
+        throw new Error('Story 4-5 neon sign asset produced no instances');
+      }
+
+      for (const sign of this.neonSignInstances) {
+        this.neonSignRoot.add(sign);
+      }
+      this.neonSignAsset = asset;
+      this.neonSignLoadStatus = 'loaded';
+    } catch (error) {
+      if (this.disposed) return;
+      this.neonSignInstances.length = 0;
+      this.neonSignLoadStatus = 'failed';
+      console.error('[Story45KitchenVisual] Neon sign load failed:', error);
     }
   }
 
