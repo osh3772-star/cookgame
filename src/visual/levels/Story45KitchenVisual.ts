@@ -21,8 +21,6 @@ export type Story45EnvLoadStatus = 'loading' | 'loaded' | 'failed' | 'disposed' 
 
 export interface Story45KitchenVisualOptions {
   readonly loadEnvironmentGlb?: boolean;
-  /** Compatibility option for callers such as `Kitchen34InteractiveScene`; no procedural station fallbacks are authored here. */
-  readonly showFallbackStations?: boolean;
   readonly stationLibrary?: Kitchen34AssetLibrary | null;
 }
 
@@ -87,7 +85,6 @@ export class Story45KitchenVisual {
     this.wallMarkerRoot = new THREE.Group();
     this.wallMarkerRoot.name = 'Story45WallMarkers';
 
-    void options.showFallbackStations;
     this.stationLibrary = options.stationLibrary ?? null;
 
     this.buildSpawnAnchors();
