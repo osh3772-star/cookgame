@@ -220,6 +220,15 @@ import type { Story51RaftSnapshot } from '../levels/Story51RaftRuntime';
 import type { Story52FireSnapshot } from '../levels/Story52FireRuntime';
 import { Story52FireSceneAdapter } from '../levels/Story52FireSceneAdapter';
 import {
+  STORY53_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+  STORY53_EXTINGUISHER_STAND_ID,
+  STORY53_FIXED_STATIONS_DEV,
+  STORY53_PLATFORM_STATIONS_LOCAL_DEV,
+  STORY53_STATION_MODEL_TARGET_XZ_DEV
+} from '../levels/Story53KitchenCourse';
+import { Story53PlatformSceneAdapter } from '../levels/Story53PlatformSceneAdapter';
+import type { Story53PlatformSnapshot } from '../levels/Story53PlatformRuntime';
+import {
   STORY52_DOUBLE_SPAN_MODELS_DEV,
   STORY52_EXTINGUISHER_STAND_ID,
   STORY52_STATIONS_DEV,
@@ -989,6 +998,11 @@ export class Kitchen34InteractiveScene {
   private story52FireAdapter: Story52FireSceneAdapter | null = null;
   /** 'ready' only while the adapter is mounted and has not thrown; the controller gates floor-fire blocking on it. */
   private story52FireVisualStatus: 'inactive' | 'ready' | 'failed' = 'inactive';
+  /** Story 5-3: fixed outer ring on the course group + the 2D elevator platform (adapter). */
+  private readonly story53CourseGroup = new THREE.Group();
+  private story53CourseActive = false;
+  private story53Platform: Story53PlatformSceneAdapter | null = null;
+  private story53LastSnapshot: Story53PlatformSnapshot | null = null;
   private readonly story26CourseGroup = new THREE.Group();
   private story26CourseActive = false;
   private story26Visual: Story26MineVisual | null = null;
@@ -1061,6 +1075,7 @@ export class Kitchen34InteractiveScene {
     this.story46CourseGroup.name = 'Kitchen34Story46MineBurgerCourse';
     this.story51CourseGroup.name = 'Kitchen34Story51CanalRaftCourse';
     this.story52CourseGroup.name = 'Kitchen34Story52BalloonBurgerCourse';
+    this.story53CourseGroup.name = 'Kitchen34Story53MinePlatformCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -1109,6 +1124,7 @@ export class Kitchen34InteractiveScene {
       this.story46CourseGroup,
       this.story51CourseGroup,
       this.story52CourseGroup,
+      this.story53CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1625,6 +1641,7 @@ export class Kitchen34InteractiveScene {
     if (this.story46CourseActive) this.buildStory46Layout();
     if (this.story51CourseActive) this.buildStory51Layout();
     if (this.story52CourseActive) this.buildStory52Layout();
+    if (this.story53CourseActive) this.buildStory53Layout();
   }
 
   public syncApplianceLoops(
@@ -1715,7 +1732,8 @@ export class Kitchen34InteractiveScene {
       this.story45CourseActive ||
       this.story46CourseActive ||
       this.story51CourseActive ||
-      this.story52CourseActive;
+      this.story52CourseActive ||
+      this.story53CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -2149,7 +2167,8 @@ export class Kitchen34InteractiveScene {
       this.story41CourseActive ||
       this.story43CourseActive ||
       this.story51CourseActive ||
-      this.story52CourseActive
+      this.story52CourseActive ||
+      this.story53CourseActive
     );
   }
 
@@ -3846,6 +3865,96 @@ export class Kitchen34InteractiveScene {
     // course-group sweep disposes the remaining station holders.
     this.disposeStory52FireAdapter();
     this.unmountStaticCourseStations(this.story52CourseGroup, STORY52_STATIONS_DEV);
+  }
+
+  /**
+   * Story 5-3 mine elevator platform. Fixed ring stations mount on the course group; the six centre
+   * island stations mount platform-local into the adapter's `stationRoot`, so
+   * `setStory53PlatformSnapshot` moves them (and what sits on them) with the platform in X/Z.
+   * Existing assets only: shared station models, the Story 3-5 raft shell as the stand-in deck and
+   * the shared extinguisher. No chasm/rock environment exists yet (handoff item for Fubuki).
+   */
+  public setStory53CourseActive(active: boolean): void {
+    if (active === this.story53CourseActive && (!active || this.story53Platform)) {
+      this.story53CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story53CourseActive = active;
+    this.story53CourseGroup.visible = active;
+    if (active) {
+      this.buildStory53Layout();
+    } else {
+      this.story53LastSnapshot = null;
+      this.teardownStory53Layout();
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  /** Platform offset + steering state from the controller's `Story53PlatformRuntime`. */
+  public setStory53PlatformSnapshot(snapshot: Story53PlatformSnapshot): void {
+    if (!Number.isFinite(snapshot.offsetX) || !Number.isFinite(snapshot.offsetZ)) return;
+    this.story53LastSnapshot = snapshot;
+    this.story53Platform?.applySnapshot(snapshot);
+  }
+
+  public getStory53PlatformShellStatus(): ReturnType<Story53PlatformSceneAdapter['getShellStatus']> | null {
+    return this.story53Platform?.getShellStatus() ?? null;
+  }
+
+  private mountStory53Stations(
+    parent: THREE.Group,
+    stations: readonly Kitchen34StationPlacement[],
+    boundsBox: THREE.Box3,
+    boundsSize: THREE.Vector3
+  ): void {
+    for (const s of stations) {
+      const span = STORY53_DOUBLE_SPAN_STATION_HALF_XZ_DEV[s.stationId];
+      const fitTargetSpanX =
+        span && s.simKind !== 'serving_station' ? Math.max(span[0], span[1]) * 2 : undefined;
+      this.mountCourseStationHolder(
+        parent,
+        s.stationId,
+        s.simKind,
+        s.equipmentKey,
+        s.position,
+        s.workPoint[1] - s.position[1],
+        s.rotationY ?? 0,
+        STORY53_STATION_MODEL_TARGET_XZ_DEV,
+        boundsBox,
+        boundsSize,
+        fitTargetSpanX,
+        s.dlcAssetId
+      );
+    }
+  }
+
+  private buildStory53Layout(): void {
+    this.teardownStory53Layout();
+    const adapter = new Story53PlatformSceneAdapter();
+    adapter.mount(this.story53CourseGroup);
+    this.story53Platform = adapter;
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    this.mountStory53Stations(this.story53CourseGroup, STORY53_FIXED_STATIONS_DEV, boundsBox, boundsSize);
+    this.mountStory53Stations(adapter.stationRoot, STORY53_PLATFORM_STATIONS_LOCAL_DEV, boundsBox, boundsSize);
+    const stand = STORY53_FIXED_STATIONS_DEV.find((st) => st.stationId === STORY53_EXTINGUISHER_STAND_ID);
+    if (stand) this.mountCourseExtinguisher(this.story53CourseGroup, [stand.position[0], stand.position[2]]);
+    if (this.story53LastSnapshot) adapter.applySnapshot(this.story53LastSnapshot);
+    this.story53CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownStory53Layout(): void {
+    if (!this.isExtinguisherCourseActive()) {
+      this.releaseExtinguisherVisual();
+    }
+    if (this.story53Platform) {
+      // Island station holders first (registry + GPU resources), then the adapter releases its shell.
+      this.unmountStaticCourseStations(this.story53Platform.stationRoot, STORY53_PLATFORM_STATIONS_LOCAL_DEV);
+      this.story53Platform.dispose();
+      this.story53Platform = null;
+    }
+    this.unmountStaticCourseStations(this.story53CourseGroup, STORY53_FIXED_STATIONS_DEV);
   }
 
   /** Story 2-6: fixed outer kitchen + rotating turntable bar (stations follow the visual groups). */

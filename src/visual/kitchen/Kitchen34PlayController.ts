@@ -172,6 +172,30 @@ import {
   evaluateStory52PlateInsert,
   evaluateStory52Serve
 } from '../levels/Story52KitchenRules';
+import {
+  STORY53_COURSE_ID,
+  STORY53_COURSE_INITIAL_ORDER_RECIPE_IDS,
+  STORY53_COURSE_TITLE_KO,
+  STORY53_CRATE_INGREDIENTS,
+  STORY53_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+  STORY53_EXTINGUISHER_STAND_ID,
+  STORY53_FIXED_STATIONS_DEV,
+  STORY53_FIXED_STATION_COLLISION_BOXES_DEV,
+  STORY53_MOVEMENT_BOUNDS_DEV,
+  STORY53_PLATFORM_STATIONS_LOCAL_DEV,
+  STORY53_RECIPE_IDS,
+  STORY53_STATIONS_DEV,
+  STORY53_THROW_BOUNDS_DEV,
+  STORY53_VIEW_BOUNDS_DEV,
+  getStory53CourseSpawnPose,
+  isStory53CourseWalkable
+} from '../levels/Story53KitchenCourse';
+import { Story53PlatformRuntime, type Story53PlatformSnapshot } from '../levels/Story53PlatformRuntime';
+import {
+  evaluateStory53CookInput,
+  evaluateStory53PlateAdd,
+  story53IngredientNode
+} from '../levels/Story53KitchenRules';
 import { HangryHorde11SoupRuntime } from '../levels/HangryHorde11SoupKitchen';
 import {
   HANGRY_HORDE11_COLLIDERS_DEV,
@@ -770,6 +794,7 @@ export type Kitchen34CoursePresetId =
   | 'course_story_4_6_mine_burger'
   | typeof STORY51_COURSE_ID
   | typeof STORY52_COURSE_ID
+  | typeof STORY53_COURSE_ID
   | 'course_story_1_5_pasta'
   | 'course_story_1_1_sashimi'
   | 'course_story_1_2_sushi'
@@ -854,7 +879,31 @@ export interface Kitchen34CoursePreset {
  * Story 4-3..4-6 (+ 5-1, which reuses the same table with its raft runtime): one course table
  * instead of per-course flag chains. Every value is course-data DEV.
  */
-export type World4CourseKey = 'story43' | 'story44' | 'story45' | 'story46' | 'story51' | 'story52';
+export type World4CourseKey =
+  | 'story43'
+  | 'story44'
+  | 'story45'
+  | 'story46'
+  | 'story51'
+  | 'story52'
+  | 'story53';
+
+/**
+ * Story 5-3 order cycle: the shared arrival state seeds 2 ids from the front, matching the 03:56
+ * opening bar [beef, mushroom]; chicken follows. Arrival interval stays the shared DEV value.
+ */
+const STORY53_ORDER_CYCLE_RECIPE_IDS: readonly string[] = [
+  ...STORY53_COURSE_INITIAL_ORDER_RECIPE_IDS,
+  ...STORY53_RECIPE_IDS.filter((id) => !(STORY53_COURSE_INITIAL_ORDER_RECIPE_IDS as readonly string[]).includes(id))
+];
+
+function getStory53CoursePlanarSpawnPose(actorId: string): IslandPlanarPose {
+  return getStory53CourseSpawnPose(actorId);
+}
+
+function isStory53CourseFloorPoint(x: number, z: number): boolean {
+  return isStory53CourseWalkable(x, z);
+}
 
 /**
  * Story 5-2 order cycle: the shared arrival state seeds `initialCount` (2) ids from the front, so the
@@ -995,6 +1044,23 @@ const WORLD4_COURSE_SPECS: Readonly<Record<World4CourseKey, World4CourseSpec>> =
     offFloorHazard: 'abyss',
     doubleSpanHalfXZ: STORY52_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
     summaryKo: '열기구 바구니 주방 · 중앙 5재료 상자 + 버너 구덩이(통과 불가) · 팬 화구 3 · 소고기 팬 조리 버거 4종(첫 주문 치즈·양상추토마토) · 서쪽 2칸 배식 해치 → 동쪽 반환 → 중앙 싱크 세척 + 소화기 · 화염 런타임은 별도 워커(미연결) · 치수 _DEV'
+  },
+  story53: {
+    key: 'story53',
+    courseId: STORY53_COURSE_ID,
+    titleKo: STORY53_COURSE_TITLE_KO,
+    // Home placements at the initial platform offset; the live list comes from `Story53PlatformRuntime`.
+    stations: STORY53_STATIONS_DEV,
+    // Fixed ring only: the centre island collider moves with the platform (runtime `colliders()`).
+    colliders: STORY53_FIXED_STATION_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory53CourseFloorPoint,
+    spawnPose: getStory53CoursePlanarSpawnPose,
+    movementBounds: STORY53_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY53_THROW_BOUNDS_DEV,
+    viewBounds: STORY53_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: STORY53_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+    summaryKo: '광산 구덩이 위 2D 승강 플랫폼(중앙 3x2 섬 + 둘레 통로) · 섬 남쪽 조이스틱 상호작용으로 조종 잡기/놓기 → 이동 입력이 플랫폼을 X/Z로 이동 · 외곽 작업대 링에 접안해 사용 · 부리토 3종 · 동쪽 배식/반환 + 북쪽 싱크 세척 + 소화기 · 속도/조작 방식/치수 _DEV'
   }
 };
 
@@ -1030,6 +1096,8 @@ interface World4ScenePort {
   setStory52FireSnapshot?: (snapshot: Story52FireSnapshot, dtSec?: number) => void;
   /** True while the scene actually draws floor fire; false (or missing) → floor fire never blocks. */
   isStory52FireVisible?: () => boolean;
+  setStory53CourseActive?: (active: boolean) => void;
+  setStory53PlatformSnapshot?: (snapshot: Story53PlatformSnapshot) => void;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -1401,6 +1469,14 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     // Crates carry their own default ingredient; this list is only the generic fallback.
     crateIngredients: [...STORY52_CRATE_INGREDIENTS],
     world4Course: 'story52'
+  },
+  [STORY53_COURSE_ID]: {
+    id: STORY53_COURSE_ID,
+    labelKo: STORY53_COURSE_TITLE_KO,
+    recipeIds: [...STORY53_ORDER_CYCLE_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: [...STORY53_CRATE_INGREDIENTS],
+    world4Course: 'story53'
   }
 };
 
@@ -2250,6 +2326,8 @@ export class Kitchen34PlayController {
   private story51Raft: Story51RaftRuntime | null = null;
   /** Story 5-2 balloon fire hazards (pit, aisle barrier, jet gates, spread); null on other courses. */
   private story52Fire: Story52FireRuntime | null = null;
+  /** Story 5-3 2D mine elevator platform (steering, riders, island stations); null on other courses. */
+  private story53Platform: Story53PlatformRuntime | null = null;
   /** Story 4-2 per-chef water fall/respawn, shared `ChefFallState` with `CHEF_FALL_CONFIG_DEV`. */
   private readonly story42FallStates = new Map<string, ChefFallState>();
   /**
@@ -2680,6 +2758,11 @@ export class Kitchen34PlayController {
       this.world4?.key === 'story51' ? new Story51RaftRuntime({ raftStationsLocal: STORY51_RAFT_STATIONS_LOCAL_DEV }) : null;
     // Retry / course switch re-runs this: a fresh fire schedule from round second 0, no live fires.
     this.story52Fire = this.world4?.key === 'story52' ? new Story52FireRuntime() : null;
+    // Retry / course switch re-runs this: platform back at its start offset, nobody steering.
+    this.story53Platform =
+      this.world4?.key === 'story53'
+        ? new Story53PlatformRuntime({ platformStationsLocal: STORY53_PLATFORM_STATIONS_LOCAL_DEV })
+        : null;
     if (this.world4) this.chefPoses.clear();
     this.syncWorld4SceneActive();
     this.horde11Soup = preset.hangryHorde11Course ? new HangryHorde11SoupRuntime(this.simulation, { recipes: HANGRY_HORDE11_RECIPE_CANDIDATES }) : null;
@@ -2869,6 +2952,11 @@ export class Kitchen34PlayController {
       const stand = STORY52_STATIONS_DEV.find((st) => st.stationId === STORY52_EXTINGUISHER_STAND_ID);
       if (stand) {
         this.extinguisher.activate(STORY52_EXTINGUISHER_STAND_ID, stand.position[0], stand.position[2]);
+      }
+    } else if (this.world4?.key === 'story53') {
+      const stand = STORY53_FIXED_STATIONS_DEV.find((st) => st.stationId === STORY53_EXTINGUISHER_STAND_ID);
+      if (stand) {
+        this.extinguisher.activate(STORY53_EXTINGUISHER_STAND_ID, stand.position[0], stand.position[2]);
       }
     } else if (this.story26CourseActive) {
       this.extinguisher.activate(
@@ -3858,6 +3946,8 @@ export class Kitchen34PlayController {
 
     const raftControl = this.tryStory51RaftControl(chefX, chefZ, target, handFull);
     if (raftControl) return raftControl;
+    const platformControl = this.tryStory53PlatformControl(chefX, chefZ, target, handFull);
+    if (platformControl) return platformControl;
 
     const extAction = this.tryExtinguisherInteract(
       chefX,
@@ -4114,6 +4204,13 @@ export class Kitchen34PlayController {
 
       // 4A. Pour held cooked container contents onto stationary serving plate
       if (heldCont && !heldCont.servingVessel && heldCont.completedFood && stationCont?.servingVessel) {
+        if (this.world4?.key === 'story53') {
+          const gate = evaluateStory53PlateAdd({ plateFood: stationCont.completedFood, added: heldCont.completedFood });
+          if (!gate.allowed) {
+            this.lastActionMessage = gate.messageKo;
+            return { ok: false, action: 'plate_rejected', message: this.lastActionMessage };
+          }
+        }
         this.simulation.transferContainerContentsToPlate(
           this.actorId,
           heldCont.containerId,
@@ -4125,6 +4222,13 @@ export class Kitchen34PlayController {
 
       // 4B. Scoop stationary cooked container contents onto held serving plate
       if (heldCont?.servingVessel && stationCont && !stationCont.servingVessel && stationCont.completedFood) {
+        if (this.world4?.key === 'story53') {
+          const gate = evaluateStory53PlateAdd({ plateFood: heldCont.completedFood, added: stationCont.completedFood });
+          if (!gate.allowed) {
+            this.lastActionMessage = gate.messageKo;
+            return { ok: false, action: 'plate_rejected', message: this.lastActionMessage };
+          }
+        }
         this.simulation.transferContainerContentsToPlate(
           this.actorId,
           stationCont.containerId,
@@ -4143,6 +4247,18 @@ export class Kitchen34PlayController {
         !stationCont.servingVessel
       ) {
         const op = resolveOperationForStationAndContainer(target, stationCont.kind);
+        if (this.world4?.key === 'story53') {
+          // No 5-3 burrito nests processes: a finished batch never goes into another pot/pan.
+          const gate = evaluateStory53CookInput({
+            input: heldCont.completedFood,
+            operation: op,
+            containerItemCount: stationCont.rawItems.length
+          });
+          if (!gate.allowed) {
+            this.lastActionMessage = gate.messageKo;
+            return { ok: false, action: 'pour_rejected', message: this.lastActionMessage };
+          }
+        }
         this.simulation.pourHeldBatchIntoStationContainer(this.actorId, target.stationId, op);
         this.lastActionMessage = `${heldCont.kind} -> ${stationCont.kind} 반죽 붓기 완료 (${op ?? '조리'} 시작)`;
         return { ok: true, action: 'pour_to_container', message: this.lastActionMessage };
@@ -4163,6 +4279,21 @@ export class Kitchen34PlayController {
             return {
               ok: false,
               action: stationCont.servingVessel ? 'plate_rejected' : 'pan_rejected',
+              message: this.lastActionMessage
+            };
+          }
+        }
+        if (this.world4?.key === 'story53') {
+          // 5-3 gates from base.burrito.*: plate parts must fit one burrito; pot ← rice, pan ← chopped protein, one each.
+          const node = story53IngredientNode(heldIng.ingredientId, heldIng.prep);
+          const gate = stationCont.servingVessel
+            ? evaluateStory53PlateAdd({ plateFood: stationCont.completedFood, added: node })
+            : evaluateStory53CookInput({ input: node, operation: op, containerItemCount: stationCont.rawItems.length });
+          if (!gate.allowed) {
+            this.lastActionMessage = gate.messageKo;
+            return {
+              ok: false,
+              action: stationCont.servingVessel ? 'plate_rejected' : 'cook_rejected',
               message: this.lastActionMessage
             };
           }
@@ -6704,6 +6835,8 @@ export class Kitchen34PlayController {
     if (story42Platform) return story42Platform;
     const story51Platform = this.story51Raft?.platformPose(platformId) ?? null;
     if (story51Platform) return story51Platform;
+    const story53Platform = this.story53Platform?.platformPose(platformId) ?? null;
+    if (story53Platform) return story53Platform;
     if (this.story36Motion) {
       for (const groupId of ['northKitchen', 'southKitchen', 'supplyPlatform'] as const) {
         if (platformId === STORY36_FLIGHT_PLATFORM_IDS[groupId]) {
@@ -6748,6 +6881,10 @@ export class Kitchen34PlayController {
   }
 
   private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.story53Platform) {
+      // Deck walkway → rides the platform; everywhere else is the mine chasm.
+      return this.story53Platform.sampleFloor(x, z);
+    }
     if (this.story51Raft) {
       // Deck → rides the raft platform; bank → fixed floor; canal → water.
       return this.story51Raft.sampleFloor(x, z);
@@ -7518,6 +7655,7 @@ export class Kitchen34PlayController {
   private world4Stations(): readonly Kitchen34StationPlacement[] {
     if (this.story44Banks) return this.story44Banks.getStations();
     if (this.story51Raft) return [...STORY51_FIXED_STATIONS_DEV, ...this.story51Raft.activeStations()];
+    if (this.story53Platform) return [...STORY53_FIXED_STATIONS_DEV, ...this.story53Platform.activeStations()];
     return this.world4?.stations ?? [];
   }
 
@@ -7525,6 +7663,10 @@ export class Kitchen34PlayController {
     if (this.story44Banks) return this.story44Banks.getCollisionBoxes();
     // 5-1: fixed stations + walls, plus the raft spine counter row at its live offset.
     if (this.story51Raft) return [...STORY51_COLLISION_BOXES_DEV, ...this.story51Raft.colliders()];
+    // 5-3: fixed outer ring + the centre island at the live platform offset.
+    if (this.story53Platform) {
+      return [...STORY53_FIXED_STATION_COLLISION_BOXES_DEV, ...this.story53Platform.colliders()];
+    }
     // 5-2: course colliders + central burner pit + currently burning floor fire cells.
     if (this.story52Fire) {
       return [...STORY52_COLLISION_BOXES_DEV, ...this.story52Fire.colliders(this.story52FloorFireBlocks())];
@@ -7539,6 +7681,11 @@ export class Kitchen34PlayController {
       // Live raft offset: banks + decks, whole footprint on floor (crossing only while docked).
       const b = this.world4.movementBounds;
       return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && this.story51Raft.isMovementAllowed(x, z);
+    }
+    if (this.story53Platform) {
+      // Only the platform walkway exists (no fixed floor): whole footprint on the live deck ring.
+      const b = this.world4.movementBounds;
+      return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && this.story53Platform.isMovementAllowed(x, z);
     }
     // 5-2: deck floor minus stations/pit, minus burning floor fire cells (chef centre; colliders apart).
     if (this.story52Fire) {
@@ -7609,6 +7756,51 @@ export class Kitchen34PlayController {
     return { ok: true, action: 'story51_raft_engage', message: this.lastActionMessage };
   }
 
+  /** Story 5-3 platform snapshot (offset, dock walls, steering chef) for HUD/host code; null elsewhere. */
+  public getStory53PlatformSnapshot(): Story53PlatformSnapshot | null {
+    return this.story53Platform?.getSnapshot() ?? null;
+  }
+
+  /**
+   * Story 5-3 joystick (`s53_platform_joystick`, DEV toggle like 5-1; grab/release input unobserved).
+   * Empty hands at the joystick tile take the platform; the steering chef's next interact lets go.
+   * While steering, that chef's move input drives the platform in X/Z instead of walking.
+   */
+  private tryStory53PlatformControl(
+    chefX: number,
+    chefZ: number,
+    target: Kitchen34StationPlacement | null,
+    handFull: boolean
+  ): { readonly ok: boolean; readonly action: string; readonly message: string } | null {
+    const platform = this.story53Platform;
+    if (!platform) return null;
+    if (platform.isSteering(this.actorId)) {
+      platform.release(this.actorId);
+      this.syncStory53PlatformScene();
+      this.lastActionMessage = '플랫폼 조종을 놓았습니다.';
+      return { ok: true, action: 'story53_platform_release', message: this.lastActionMessage };
+    }
+    if (handFull || target?.stationId !== platform.joystickStationId) return null;
+    const pose = this.chefPoses.get(this.actorId) ?? { x: chefX, z: chefZ, yaw: 0 };
+    const engaged = platform.toggleControl(this.actorId, { x: pose.x, z: pose.z, yaw: pose.yaw });
+    this.syncStory53PlatformScene();
+    if (!engaged) {
+      const busy = platform.getSnapshot().engagedActorId;
+      this.lastActionMessage = busy
+        ? '다른 셰프가 플랫폼을 조종 중입니다.'
+        : '조이스틱 남쪽 통로에서 조종할 수 있습니다.';
+      return { ok: false, action: 'story53_platform_rejected', message: this.lastActionMessage };
+    }
+    this.lastActionMessage = '플랫폼 조종 시작 (이동 입력으로 동서남북 이동 · 다시 상호작용하면 놓기 · 조작 방식 _DEV)';
+    return { ok: true, action: 'story53_platform_engage', message: this.lastActionMessage };
+  }
+
+  private syncStory53PlatformScene(): void {
+    if (!this.story53Platform) return;
+    const port = this.sceneView as Kitchen34InteractiveScene & World4ScenePort;
+    port.setStory53PlatformSnapshot?.(this.story53Platform.getSnapshot());
+  }
+
   private syncStory51RaftScene(): void {
     if (!this.story51Raft) return;
     const port = this.sceneView as Kitchen34InteractiveScene & World4ScenePort;
@@ -7624,6 +7816,8 @@ export class Kitchen34PlayController {
     port.setStory46CourseActive?.(key === 'story46');
     port.setStory51CourseActive?.(key === 'story51');
     port.setStory52CourseActive?.(key === 'story52');
+    port.setStory53CourseActive?.(key === 'story53');
+    if (this.story53Platform) port.setStory53PlatformSnapshot?.(this.story53Platform.getSnapshot());
     if (this.story52Fire) port.setStory52FireSnapshot?.(this.story52Fire.getSnapshot());
     if (this.story51Raft) port.setStory51RaftSnapshot?.(this.story51Raft.getSnapshot());
     if (this.story43Conveyor) port.setStory43BeltTravel?.(this.story43Conveyor.getTravelRecord());
@@ -7741,6 +7935,26 @@ export class Kitchen34PlayController {
         this.lastActionMessage = `열기구 화염 발생 (${step.newlyIgnitedCellIds.length}칸 · 소화기로 진압 · 주기 _DEV)`;
       }
       port.setStory52FireSnapshot?.(step.snapshot, dtSec);
+    }
+
+    if (this.story53Platform) {
+      const platform = this.story53Platform;
+      const pilotId = platform.getSnapshot().engagedActorId;
+      const step = platform.step(dtSec, chefs);
+      // Steering input is per frame: the host's next movement resolve sets it again.
+      if (pilotId) platform.setSteerInput(pilotId, 0, 0);
+      if (step.moved) {
+        for (const st of step.stationUpserts) {
+          this.activeStationMap.set(st.stationId, st);
+          this.activeStationWorkCoords[st.stationId] = st.workPoint;
+        }
+        for (const pose of step.riderPoses) {
+          this.chefPoses.set(pose.actorId, { x: pose.x, z: pose.z, yaw: pose.yaw });
+          moved.push(pose);
+        }
+      }
+      if (step.releasedActorId) this.lastActionMessage = '조이스틱에서 멀어져 플랫폼 조종이 풀렸습니다.';
+      port.setStory53PlatformSnapshot?.(step.snapshot);
     }
 
     if (spec.key === 'story46') port.setStory46AtmosphereTime?.(this.world4SimSec);
@@ -7981,6 +8195,15 @@ export class Kitchen34PlayController {
     desiredX: number,
     desiredZ: number
   ): readonly [number, number] {
+    if (this.story53Platform?.isSteering(actorId)) {
+      // Story 5-3: the steering chef stays at the joystick; the move direction steers the platform in X/Z.
+      const dx = desiredX - currentX;
+      const dz = desiredZ - currentZ;
+      const len = Math.hypot(dx, dz);
+      if (len > 1e-5) this.story53Platform.setSteerInput(actorId, dx / len, dz / len);
+      else this.story53Platform.setSteerInput(actorId, 0, 0);
+      return [currentX, currentZ];
+    }
     if (this.story51Raft?.isSteering(actorId)) {
       // Story 5-1: the steering chef stays at the joystick; the move direction's world-X part steers.
       const dx = desiredX - currentX;
@@ -9400,6 +9623,7 @@ export class Kitchen34PlayController {
     this.story44Banks = null;
     this.story51Raft = null;
     this.story52Fire = null;
+    this.story53Platform = null;
     this.courseGrillStationIds = [];
     this.story36CourseActive = false;
     this.story36Motion?.reset();

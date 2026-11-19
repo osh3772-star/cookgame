@@ -14,6 +14,12 @@ import {
   STORY52_LEVEL_KEY,
   STORY52_ROUND_DURATION_SECONDS_DEV
 } from '../levels/Story52KitchenLayout';
+import {
+  STORY53_COURSE_ID,
+  STORY53_COURSE_TITLE_KO,
+  STORY53_LEVEL_KEY,
+  STORY53_ROUND_DURATION_SECONDS_DEV
+} from '../levels/Story53KitchenLayout';
 /** Round flow for campaign maps hosted by the common kitchen engine. No browser clock. */
 export type KitchenCampaignRoundPhase = 'READY' | 'PLAYING' | 'ENDED';
 
@@ -297,6 +303,15 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: STORY51_LEVEL_KEY,
       title: STORY51_COURSE_TITLE_KO,
       durationSeconds: STORY51_ROUND_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === STORY53_COURSE_ID) {
+    // 04:00 → 00:00 observed in the 2P recordings; the start rule stays DEV.
+    return new KitchenCampaignRound({
+      levelId: STORY53_LEVEL_KEY,
+      title: STORY53_COURSE_TITLE_KO,
+      durationSeconds: STORY53_ROUND_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

@@ -8,6 +8,11 @@ import {
   STORY52_COURSE_READINESS,
   STORY52_COURSE_TITLE_KO
 } from '../levels/Story52KitchenCourse';
+import {
+  STORY53_COURSE_ID,
+  STORY53_COURSE_READINESS,
+  STORY53_COURSE_TITLE_KO
+} from '../levels/Story53KitchenCourse';
 
 /** Story 5-1 opens only when the course module reports a playable course (not layout-only). */
 const STORY51_LAUNCHABLE = (STORY51_COURSE_READINESS.status as string) === 'playable_dev';
@@ -22,6 +27,14 @@ const STORY52_FIRE_VISIBLE_IN_SCENE_DEV = true;
 const STORY52_LAUNCHABLE =
   STORY52_FIRE_VISIBLE_IN_SCENE_DEV &&
   (STORY52_COURSE_READINESS.fireHazardRuntime as string) !== 'data_only_not_wired';
+
+/**
+ * Story 5-3 opens only when the course module reports a playable course (`status: 'playable_dev'`,
+ * same rule as 5-1). The platform runtime/scene wiring is in; the course record does not carry an
+ * overall `status` yet, so 5-3 stays reachable only by its direct dev URL until the owner adds it.
+ */
+const STORY53_LAUNCHABLE =
+  ((STORY53_COURSE_READINESS as { readonly status?: string }).status ?? '') === 'playable_dev';
 
 export interface CampaignLevelEntry {
   readonly id: string;
@@ -64,6 +77,8 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
   const story51Launchable = isStory51 && STORY51_LAUNCHABLE;
   const isStory52 = world === 5 && number === 2;
   const story52Launchable = isStory52 && STORY52_LAUNCHABLE;
+  const isStory53 = world === 5 && number === 3;
+  const story53Launchable = isStory53 && STORY53_LAUNCHABLE;
   return {
     id,
     campaign: 'base',
@@ -118,7 +133,9 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                                                   ? STORY51_COURSE_TITLE_KO
                                                   : isStory52
                                                     ? STORY52_COURSE_TITLE_KO
-                                                    : `스토리 ${world}-${number}`,
+                                                    : isStory53
+                                                      ? STORY53_COURSE_TITLE_KO
+                                                      : `스토리 ${world}-${number}`,
     implementation: isStory16
       ? 'available'
       : isStory11 ||
@@ -145,7 +162,8 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
           isStory45 ||
           isStory46 ||
           story51Launchable ||
-          story52Launchable
+          story52Launchable ||
+          story53Launchable
         ? 'candidate'
         : 'planned',
     launchPath: isStory16
@@ -200,7 +218,9 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                                                       ? `/fixtures/web/story-1-6/?mode=kitchen34&course=${STORY51_COURSE_ID}&quality=low`
                                                       : story52Launchable
                                                         ? `/fixtures/web/story-1-6/?mode=kitchen34&course=${STORY52_COURSE_ID}&quality=low`
-                                                        : null,
+                                                        : story53Launchable
+                                                          ? `/fixtures/web/story-1-6/?mode=kitchen34&course=${STORY53_COURSE_ID}&quality=low`
+                                                          : null,
   };
 }
 
