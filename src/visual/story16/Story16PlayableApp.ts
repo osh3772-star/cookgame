@@ -1192,6 +1192,7 @@ export class Story16PlayableApp {
     slot.actions.extinguish?.stop();
     slot.actions.mixStir?.stop();
     slot.actions.plateStack?.stop();
+    if (slot.visual === this.chefVisual) this.syncKitchenKnifeVisual(false);
     this.getChefDashState(slot.actorId).cancel();
   }
 
@@ -1779,6 +1780,8 @@ export class Story16PlayableApp {
         this.kitchen34Controller.interruptToolWork('chef_switched');
         this.kitchen34Controller.setActiveActor(actorId);
         this.kitchen34Controller.setHandSocket(slot.visual.getSocket('hand_r_socket'));
+        // The shared-kitchen knife follows the newly selected chef while a chop clip is running.
+        this.syncKitchenKnifeVisual(this.sceneBuilder?.knifeVisualRoot.visible ?? false);
       }
     } else {
       this.engine.setActiveActor(actorId);
@@ -1791,6 +1794,21 @@ export class Story16PlayableApp {
       );
     }
     this.chefSelectionMarker?.setTarget(slot.instance.actorRoot);
+  }
+
+  /**
+   * Shared kitchen (`kitchen34`): the existing 1-6 `props.glb` knife rides the active chef's right
+   * hand while a chop clip runs. It is the same `sceneBuilder.knifeVisualRoot` used by Story 1-6,
+   * so no second knife model is created for the shared courses.
+   */
+  private syncKitchenKnifeVisual(visible: boolean): void {
+    const root = this.sceneBuilder?.knifeVisualRoot;
+    if (!root) return;
+    if (visible) {
+      const hand = this.chefVisual?.getSocket('hand_r_socket');
+      if (hand && root.parent !== hand) hand.add(root);
+    }
+    root.visible = visible;
   }
 
   /** V in Story 1-6: hand input to the other chef; both keep pose and hand item. */
@@ -2734,6 +2752,7 @@ export class Story16PlayableApp {
         // Machine button / bellows pump: no knife or wash work clip.
         this.faceStation(nearestK.workPoint);
         this.chefVisual?.playAction('putdown', 0.06);
+        this.syncKitchenKnifeVisual(false);
       } else if (kWork.ok && (nearestK || kWork.actionKind === 'extinguish')) {
         if (nearestK) {
           this.faceStation(nearestK.workPoint);
@@ -2741,11 +2760,15 @@ export class Story16PlayableApp {
         if (kWork.actionKind === 'wash') {
           this.washWorkAction?.reset().setEffectiveWeight(1).play();
           this.chefVisual?.playAction('chop', 0.05);
+          this.syncKitchenKnifeVisual(false);
         } else if (kWork.actionKind === 'extinguish') {
           this.extinguishWorkAction?.reset().setEffectiveWeight(1).play();
+          this.syncKitchenKnifeVisual(false);
         } else {
           this.knifeWorkAction?.reset().setEffectiveWeight(1).play();
           this.chefVisual?.playAction('chop', 0.05);
+          // Reuse the 1-6 knife model for the shared kitchen's chopping motion.
+          this.syncKitchenKnifeVisual(true);
         }
       }
       this.syncHudNow();
@@ -3158,6 +3181,8 @@ export class Story16PlayableApp {
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
       // Same frame, after discrete commands (C press → workAt pump) and before the controller tick.
       this.stepKitchenChefs(simulationDt);
+      // The reused 1-6 knife is visible only while the one-shot chop clip is running.
+      this.syncKitchenKnifeVisual(this.knifeWorkAction?.isRunning() ?? false);
       this.kitchen34Controller.setWorkHoldInput(workHoldInput);
       this.kitchen34Controller.tick(
         simulationDt,

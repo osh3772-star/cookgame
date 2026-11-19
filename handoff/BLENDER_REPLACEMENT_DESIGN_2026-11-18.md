@@ -97,3 +97,8 @@
 - 본뜰 연결: `src/visual/levels/Story24MineVisual.ts` (proceduralMeshes Set 패턴)
 - GLB 목록: `public/assets/astra/` (11개), `public/assets/sets/`, `public/assets/story-1-6/`
 - Blender 원본: `art/`, `build/submissions/astra-*/v1/`
+
+## 기존 칼 소품 재사용 (2026-11-19 추가)
+- `public/assets/sets/pilot-e-m-v0.1/props.glb`의 `knife` 노드에 칼날·나무 손잡이 메시가 이미 있다. 새 칼 GLB를 만들지 않는다.
+- 1-6 기본 장면은 이 노드를 셰프 `hand_r_socket`에 붙여 손질 중에 표시한다. 공용 주방(`Kitchen34`)도 같은 노드를 재사용해 손질 클립 동안 표시한다.
+- 다른 장면도 같은 `knife` 노드를 재사용한다. 칼이 필요한 장면은 먼저 이 노드의 메시·그립 앵커를 확인하고, 부족할 때만 새 모델을 검토한다.
