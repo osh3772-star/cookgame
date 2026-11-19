@@ -80,3 +80,16 @@ VM 프로비저닝·systemd·프록시·인증서는 후부키 소유이며 본 
   - `disposeRoom`은 `rooms`에서 항목을 제거해 공유 틱 루프 참여를 끝낸다. 방별 타이머는 없으므로 방 폐기 후 남는 타이머도 없다.
 - `server/story16/transport/config.ts`: `idleRoomTtlMs` 주석에 폴백 의미만 추가(값·기본값 변경 없음).
 - 미수행: 타입체크·테스트·빌드·브라우저·QA·VM·commit/push.
+
+## 7. 2026-11-19 — 최대 활성 방 수 확인 (이미 지원, 코드 변경 없음)
+
+최대 활성 방 수 제한은 이미 구현되어 있어 중복 구현하지 않았다. 확인 위치:
+
+- `server/story16/transport/config.ts:23` — `Story16TransportConfig.maxRooms` 필드.
+- `server/story16/transport/config.ts:102` — `STORY16_MAX_ROOMS` 환경변수, 기본값 64, `positiveInt` 검증.
+- `server/story16/transport/ws-server.ts:192` — `maxRooms: config.maxRooms`를 레지스트리에 전달(타 소유 파일, 변경 없음).
+- `server/story16/transport/room-registry.ts:41` — `Story16RoomRegistryOptions.maxRooms`.
+- `server/story16/transport/room-registry.ts:217-223` — `this.rooms.get(code) === undefined`인 새 방 생성 경로에서만 `this.rooms.size >= maxRooms` 검사 후 기존 `{ type: 'join_rejected', reason: 'room_full' }` 응답으로 거절.
+- 기존 방 참가: `room !== undefined`이면 방 수 검사를 건너뛰고 방당 연결 상한만 적용. 재접속(`handleReconnectSeat`, 같은 파일 236행~)은 방 수 검사가 없어 한도와 무관하게 허용.
+
+참고: 후부키 소유 `ops/online/story16/config-template.env`에는 아직 `STORY16_MAX_ROOMS` 항목이 없다(배포 문서 보강 후보, 본 작업에서 수정하지 않음). 테스트·VM·commit/push 미수행.
