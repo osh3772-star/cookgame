@@ -2,6 +2,12 @@ import { STORY42_ROUND_DURATION_SECONDS_DEV } from '../levels/Story42KitchenLayo
 import { STORY43_ROUND_DURATION_SECONDS_DEV } from '../levels/Story43KitchenLayout';
 import { STORY44_ROUND_DURATION_SECONDS_OBSERVED } from '../levels/Story44KitchenLayout';
 import { HANGRY_HORDE11_ROUND_DURATION_SECONDS_DEV } from '../levels/HangryHorde11KitchenLayout';
+import {
+  STORY51_COURSE_ID,
+  STORY51_COURSE_TITLE_KO,
+  STORY51_LEVEL_KEY,
+  STORY51_ROUND_DURATION_SECONDS_DEV
+} from '../levels/Story51KitchenLayout';
 /** Round flow for campaign maps hosted by the common kitchen engine. No browser clock. */
 export type KitchenCampaignRoundPhase = 'READY' | 'PLAYING' | 'ENDED';
 
@@ -276,6 +282,15 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-4-6',
       title: '스토리 4-6 · 광산 주방',
       durationSeconds: STORY46_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === STORY51_COURSE_ID) {
+    // 04:00 READY is observed in the 2P/1P recordings; the start rule stays DEV.
+    return new KitchenCampaignRound({
+      levelId: STORY51_LEVEL_KEY,
+      title: STORY51_COURSE_TITLE_KO,
+      durationSeconds: STORY51_ROUND_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

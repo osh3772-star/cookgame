@@ -131,6 +131,24 @@ import {
   getStory46CourseSpawnPose,
   isStory46CourseWalkable
 } from '../levels/Story46KitchenCourse';
+import {
+  STORY51_COLLISION_BOXES_DEV,
+  STORY51_COURSE_ID,
+  STORY51_COURSE_TITLE_KO,
+  STORY51_CRATE_INGREDIENTS,
+  STORY51_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+  STORY51_EXTINGUISHER_STAND_ID,
+  STORY51_FIXED_STATIONS_DEV,
+  STORY51_MOVEMENT_BOUNDS_DEV,
+  STORY51_RAFT_STATIONS_LOCAL_DEV,
+  STORY51_RECIPE_IDS,
+  STORY51_STATIONS_DEV,
+  STORY51_THROW_BOUNDS_DEV,
+  STORY51_VIEW_BOUNDS_DEV,
+  getStory51CourseSpawnPose,
+  isStory51CourseWalkable
+} from '../levels/Story51KitchenCourse';
+import { Story51RaftRuntime, type Story51RaftSnapshot } from '../levels/Story51RaftRuntime';
 import { HangryHorde11SoupRuntime } from '../levels/HangryHorde11SoupKitchen';
 import {
   HANGRY_HORDE11_COLLIDERS_DEV,
@@ -727,6 +745,7 @@ export type Kitchen34CoursePresetId =
   | 'course_story_4_4_temple_fry'
   | 'course_story_4_5_sushi_kitchen'
   | 'course_story_4_6_mine_burger'
+  | typeof STORY51_COURSE_ID
   | 'course_story_1_5_pasta'
   | 'course_story_1_1_sashimi'
   | 'course_story_1_2_sushi'
@@ -803,12 +822,15 @@ export interface Kitchen34CoursePreset {
   readonly story42Course?: boolean;
   /** Story 4-1 development recreation candidate: fixed street-edge sushi kitchens, two-lane traffic, raised supply belts. */
   readonly story41Course?: boolean;
-  /** Story 4-3..4-6 development recreation candidates (shared World 4 course table). */
+  /** Story 4-3..4-6 and 5-1 development recreation candidates (shared course table). */
   readonly world4Course?: World4CourseKey;
 }
 
-/** Story 4-3..4-6: one course table instead of per-course flag chains. Every value is course-data DEV. */
-export type World4CourseKey = 'story43' | 'story44' | 'story45' | 'story46';
+/**
+ * Story 4-3..4-6 (+ 5-1, which reuses the same table with its raft runtime): one course table
+ * instead of per-course flag chains. Every value is course-data DEV.
+ */
+export type World4CourseKey = 'story43' | 'story44' | 'story45' | 'story46' | 'story51';
 
 interface World4BoundsXZ {
   readonly minX: number;
@@ -903,6 +925,22 @@ const WORLD4_COURSE_SPECS: Readonly<Record<World4CourseKey, World4CourseSpec>> =
     offFloorHazard: 'abyss',
     doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
     summaryKo: '서/동 광산 작업대 + 중앙 수로를 건너는 북/남 고정 돌다리 · 버거 4종 · 서측 반환→싱크 세척 · 다리 이동은 미관찰(고정) · 치수 _DEV'
+  },
+  story51: {
+    key: 'story51',
+    courseId: STORY51_COURSE_ID,
+    titleKo: STORY51_COURSE_TITLE_KO,
+    // Home placements with the raft docked right; the live list comes from `Story51RaftRuntime`.
+    stations: STORY51_STATIONS_DEV,
+    colliders: STORY51_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory51CourseWalkable,
+    spawnPose: getStory51CourseSpawnPose,
+    movementBounds: STORY51_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY51_THROW_BOUNDS_DEV,
+    viewBounds: STORY51_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'water',
+    doubleSpanHalfXZ: STORY51_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+    summaryKo: '좌/우 고정 둑 + 운하 뗏목 1척(X축만 이동, 시작 우측 접안) · 뗏목 조이스틱 앞에서 상호작용으로 조종 잡기/놓기 → 이동 입력이 뗏목을 움직임 · 접안 때만 둑↔뗏목 건너감 · 초밥 3종 + 버거 · 우측 반환→싱크 세척 + 소화기 · 속도/조작 방식/치수 _DEV'
   }
 };
 
@@ -915,6 +953,8 @@ export interface Kitchen34World4Snapshot {
   readonly beltTravel: Readonly<Record<string, number>>;
   /** Story 4-4 bank offsets along Z; null for other courses. */
   readonly bankOffsetsZ: Readonly<Record<Story44SlidingBankId, number>> | null;
+  /** Story 5-1 canal raft (offset, dock, steering chef); null for other courses. */
+  readonly story51Raft: Story51RaftSnapshot | null;
   readonly simSeconds: number;
 }
 
@@ -930,6 +970,8 @@ interface World4ScenePort {
   setStory45CourseActive?: (active: boolean) => void;
   setStory46CourseActive?: (active: boolean) => void;
   setStory46AtmosphereTime?: (simulationSeconds: number) => void;
+  setStory51CourseActive?: (active: boolean) => void;
+  setStory51RaftSnapshot?: (snapshot: Story51RaftSnapshot) => void;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -1285,6 +1327,14 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     recipeIds: [...STORY46_RECIPE_IDS],
     crateIngredients: ['burger_bun', 'beef', 'cheese', 'lettuce', 'tomato', 'beef'],
     world4Course: 'story46'
+  },
+  [STORY51_COURSE_ID]: {
+    id: STORY51_COURSE_ID,
+    labelKo: STORY51_COURSE_TITLE_KO,
+    recipeIds: [...STORY51_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: [...STORY51_CRATE_INGREDIENTS],
+    world4Course: 'story51'
   }
 };
 
@@ -2130,6 +2180,8 @@ export class Kitchen34PlayController {
   private world4SimSec = 0;
   private story43Conveyor: Story43ConveyorRuntime | null = null;
   private story44Banks: Story44SlidingCounters | null = null;
+  /** Story 5-1 canal raft (steering, riders, raft stations); null on other courses. */
+  private story51Raft: Story51RaftRuntime | null = null;
   /** Story 4-2 per-chef water fall/respawn, shared `ChefFallState` with `CHEF_FALL_CONFIG_DEV`. */
   private readonly story42FallStates = new Map<string, ChefFallState>();
   /**
@@ -2556,6 +2608,8 @@ export class Kitchen34PlayController {
     this.world4SimSec = 0;
     this.story43Conveyor = this.world4?.key === 'story43' ? new Story43ConveyorRuntime() : null;
     this.story44Banks = this.world4?.key === 'story44' ? new Story44SlidingCounters() : null;
+    this.story51Raft =
+      this.world4?.key === 'story51' ? new Story51RaftRuntime({ raftStationsLocal: STORY51_RAFT_STATIONS_LOCAL_DEV }) : null;
     if (this.world4) this.chefPoses.clear();
     this.syncWorld4SceneActive();
     this.horde11Soup = preset.hangryHorde11Course ? new HangryHorde11SoupRuntime(this.simulation, { recipes: HANGRY_HORDE11_RECIPE_CANDIDATES }) : null;
@@ -2736,6 +2790,11 @@ export class Kitchen34PlayController {
         STORY43_EXTINGUISHER_STAND_XZ_DEV[0],
         STORY43_EXTINGUISHER_STAND_XZ_DEV[1]
       );
+    } else if (this.world4?.key === 'story51') {
+      const stand = STORY51_FIXED_STATIONS_DEV.find((st) => st.stationId === STORY51_EXTINGUISHER_STAND_ID);
+      if (stand) {
+        this.extinguisher.activate(STORY51_EXTINGUISHER_STAND_ID, stand.position[0], stand.position[2]);
+      }
     } else if (this.story26CourseActive) {
       this.extinguisher.activate(
         STORY26_EXTINGUISHER_STAND_ID,
@@ -3719,6 +3778,9 @@ export class Kitchen34PlayController {
     // 0W. Campfire course wood (Ch. 14.4): carried apart from food; one object in hand at a time.
     const wood = this.woodSupply.getSnapshot().heldItem;
     const handFull = this.hasAnyHandItem(runtime, this.actorId);
+
+    const raftControl = this.tryStory51RaftControl(chefX, chefZ, target, handFull);
+    if (raftControl) return raftControl;
 
     const extAction = this.tryExtinguisherInteract(
       chefX,
@@ -6495,6 +6557,8 @@ export class Kitchen34PlayController {
   private resolveFlightPlatformPose(platformId: string): FlightPlatformPose | null {
     const story42Platform = this.story42?.platformPose(platformId) ?? null;
     if (story42Platform) return story42Platform;
+    const story51Platform = this.story51Raft?.platformPose(platformId) ?? null;
+    if (story51Platform) return story51Platform;
     if (this.story36Motion) {
       for (const groupId of ['northKitchen', 'southKitchen', 'supplyPlatform'] as const) {
         if (platformId === STORY36_FLIGHT_PLATFORM_IDS[groupId]) {
@@ -6539,6 +6603,10 @@ export class Kitchen34PlayController {
   }
 
   private sampleFlightFloor(x: number, z: number): FloorSurfaceSample {
+    if (this.story51Raft) {
+      // Deck → rides the raft platform; bank → fixed floor; canal → water.
+      return this.story51Raft.sampleFloor(x, z);
+    }
     if (this.world4) {
       return this.world4.isPointOnFloor(x, z)
         ? { walkable: true, platform: null }
@@ -7286,6 +7354,7 @@ export class Kitchen34PlayController {
       titleKo: spec.titleKo,
       beltTravel: this.story43Conveyor?.getTravelRecord() ?? {},
       bankOffsetsZ: this.story44Banks?.getBankOffsetsZ() ?? null,
+      story51Raft: this.story51Raft?.getSnapshot() ?? null,
       simSeconds: this.world4SimSec
     };
   }
@@ -7293,17 +7362,72 @@ export class Kitchen34PlayController {
   /** Live interactive stations (Story 4-4 bank counters follow the sliding runtime). */
   private world4Stations(): readonly Kitchen34StationPlacement[] {
     if (this.story44Banks) return this.story44Banks.getStations();
+    if (this.story51Raft) return [...STORY51_FIXED_STATIONS_DEV, ...this.story51Raft.activeStations()];
     return this.world4?.stations ?? [];
   }
 
   private world4Colliders(): readonly StaticBoxXZ[] {
     if (this.story44Banks) return this.story44Banks.getCollisionBoxes();
+    // 5-1: fixed stations + walls, plus the raft spine counter row at its live offset.
+    if (this.story51Raft) return [...STORY51_COLLISION_BOXES_DEV, ...this.story51Raft.colliders()];
     return this.world4?.colliders ?? [];
   }
 
   /** Chef footprint centre on the course floor (bridges/crossings included); colliders block separately. */
   private isWorld4PositionWalkable(x: number, z: number): boolean {
-    return this.world4 !== null && this.world4.isPointOnFloor(x, z);
+    if (this.world4 === null) return false;
+    if (this.story51Raft) {
+      // Live raft offset: banks + decks, whole footprint on floor (crossing only while docked).
+      const b = this.world4.movementBounds;
+      return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && this.story51Raft.isMovementAllowed(x, z);
+    }
+    return this.world4.isPointOnFloor(x, z);
+  }
+
+  /** Story 5-1 raft snapshot (offset, dock state, steering chef) for HUD/host code; null elsewhere. */
+  public getStory51RaftSnapshot(): Story51RaftSnapshot | null {
+    return this.story51Raft?.getSnapshot() ?? null;
+  }
+
+  /**
+   * Story 5-1 joystick (DEV control scheme: the grab/release input was not observed). Interact with
+   * empty hands at the joystick tile to take the raft; the steering chef's next interact anywhere lets
+   * go. While steering, that chef's move input drives the raft along X instead of walking
+   * (`resolveCourseMovementForActor`). Holding something, the joystick tile behaves as a counter.
+   */
+  private tryStory51RaftControl(
+    chefX: number,
+    chefZ: number,
+    target: Kitchen34StationPlacement | null,
+    handFull: boolean
+  ): { readonly ok: boolean; readonly action: string; readonly message: string } | null {
+    const raft = this.story51Raft;
+    if (!raft) return null;
+    if (raft.isSteering(this.actorId)) {
+      raft.release(this.actorId);
+      this.syncStory51RaftScene();
+      this.lastActionMessage = '뗏목 조종을 놓았습니다.';
+      return { ok: true, action: 'story51_raft_release', message: this.lastActionMessage };
+    }
+    if (handFull || target?.stationId !== raft.joystickStationId) return null;
+    const pose = this.chefPoses.get(this.actorId) ?? { x: chefX, z: chefZ, yaw: 0 };
+    const engaged = raft.toggleControl(this.actorId, { x: pose.x, z: pose.z, yaw: pose.yaw });
+    this.syncStory51RaftScene();
+    if (!engaged) {
+      const busy = raft.getSnapshot().engagedActorId;
+      this.lastActionMessage = busy
+        ? '다른 셰프가 뗏목을 조종 중입니다.'
+        : '조이스틱 옆 뗏목 갑판에서 조종할 수 있습니다.';
+      return { ok: false, action: 'story51_raft_rejected', message: this.lastActionMessage };
+    }
+    this.lastActionMessage = '뗏목 조종 시작 (이동 입력 좌/우로 운하 횡단 · 다시 상호작용하면 놓기 · 조작 방식 _DEV)';
+    return { ok: true, action: 'story51_raft_engage', message: this.lastActionMessage };
+  }
+
+  private syncStory51RaftScene(): void {
+    if (!this.story51Raft) return;
+    const port = this.sceneView as Kitchen34InteractiveScene & World4ScenePort;
+    port.setStory51RaftSnapshot?.(this.story51Raft.getSnapshot());
   }
 
   private syncWorld4SceneActive(): void {
@@ -7313,6 +7437,8 @@ export class Kitchen34PlayController {
     port.setStory44CourseActive?.(key === 'story44');
     port.setStory45CourseActive?.(key === 'story45');
     port.setStory46CourseActive?.(key === 'story46');
+    port.setStory51CourseActive?.(key === 'story51');
+    if (this.story51Raft) port.setStory51RaftSnapshot?.(this.story51Raft.getSnapshot());
     if (this.story43Conveyor) port.setStory43BeltTravel?.(this.story43Conveyor.getTravelRecord());
     if (this.story44Banks) port.setStory44BankOffsets?.(this.story44Banks.getBankOffsetsZ());
     if (key === 'story46') port.setStory46AtmosphereTime?.(0);
@@ -7391,6 +7517,26 @@ export class Kitchen34PlayController {
         }
       }
       port.setStory44BankOffsets?.(snap.bankOffsetsZ);
+    }
+
+    if (this.story51Raft) {
+      const raft = this.story51Raft;
+      const pilotId = raft.getSnapshot().engagedActorId;
+      const step = raft.step(dtSec, chefs);
+      // Steering input is per frame: the host's next movement resolve sets it again.
+      if (pilotId) raft.setSteerInput(pilotId, 0);
+      if (step.moved) {
+        for (const st of step.stationUpserts) {
+          this.activeStationMap.set(st.stationId, st);
+          this.activeStationWorkCoords[st.stationId] = st.workPoint;
+        }
+        for (const pose of step.riderPoses) {
+          this.chefPoses.set(pose.actorId, { x: pose.x, z: pose.z, yaw: pose.yaw });
+          moved.push(pose);
+        }
+      }
+      if (step.releasedActorId) this.lastActionMessage = '조이스틱에서 멀어져 뗏목 조종이 풀렸습니다.';
+      port.setStory51RaftSnapshot?.(step.snapshot);
     }
 
     if (spec.key === 'story46') port.setStory46AtmosphereTime?.(this.world4SimSec);
@@ -7631,6 +7777,14 @@ export class Kitchen34PlayController {
     desiredX: number,
     desiredZ: number
   ): readonly [number, number] {
+    if (this.story51Raft?.isSteering(actorId)) {
+      // Story 5-1: the steering chef stays at the joystick; the move direction's world-X part steers.
+      const dx = desiredX - currentX;
+      const dz = desiredZ - currentZ;
+      const len = Math.hypot(dx, dz);
+      this.story51Raft.setSteerInput(actorId, len > 1e-5 ? dx / len : 0);
+      return [currentX, currentZ];
+    }
     if (this.story36CourseActive && this.story36Motion) {
       const snap = this.story36Motion.getSnapshot();
       const resolved = resolveStory36Movement(
@@ -9040,6 +9194,7 @@ export class Kitchen34PlayController {
     this.world4SimSec = 0;
     this.story43Conveyor = null;
     this.story44Banks = null;
+    this.story51Raft = null;
     this.courseGrillStationIds = [];
     this.story36CourseActive = false;
     this.story36Motion?.reset();

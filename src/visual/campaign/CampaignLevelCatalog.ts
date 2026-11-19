@@ -1,3 +1,12 @@
+import {
+  STORY51_COURSE_ID,
+  STORY51_COURSE_READINESS,
+  STORY51_COURSE_TITLE_KO
+} from '../levels/Story51KitchenCourse';
+
+/** Story 5-1 opens only when the course module reports a playable course (not layout-only). */
+const STORY51_LAUNCHABLE = (STORY51_COURSE_READINESS.status as string) === 'playable_dev';
+
 export interface CampaignLevelEntry {
   readonly id: string;
   readonly campaign: 'base' | 'surf_n_turf' | 'hangry_horde';
@@ -35,6 +44,8 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
   const isStory44 = world === 4 && number === 4;
   const isStory45 = world === 4 && number === 5;
   const isStory46 = world === 4 && number === 6;
+  const isStory51 = world === 5 && number === 1;
+  const story51Launchable = isStory51 && STORY51_LAUNCHABLE;
   return {
     id,
     campaign: 'base',
@@ -85,7 +96,9 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                                               ? '스토리 4-5 · 초밥 주방'
                                               : isStory46
                                                 ? '스토리 4-6 · 광산 주방'
-                                                : `스토리 ${world}-${number}`,
+                                                : isStory51
+                                                  ? STORY51_COURSE_TITLE_KO
+                                                  : `스토리 ${world}-${number}`,
     implementation: isStory16
       ? 'available'
       : isStory11 ||
@@ -110,7 +123,8 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
           isStory43 ||
           isStory44 ||
           isStory45 ||
-          isStory46
+          isStory46 ||
+          story51Launchable
         ? 'candidate'
         : 'planned',
     launchPath: isStory16
@@ -161,7 +175,9 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                                                   ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_5_sushi_kitchen&quality=low'
                                                   : isStory46
                                                     ? '/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_6_mine_burger&quality=low'
-                                                    : null,
+                                                    : story51Launchable
+                                                      ? `/fixtures/web/story-1-6/?mode=kitchen34&course=${STORY51_COURSE_ID}&quality=low`
+                                                      : null,
   };
 }
 

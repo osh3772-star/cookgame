@@ -209,6 +209,15 @@ import {
 } from '../levels/Story46KitchenCourse';
 import { Story46MineKitchenVisual } from '../levels/Story46MineKitchenVisual';
 import {
+  STORY51_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
+  STORY51_EXTINGUISHER_STAND_ID,
+  STORY51_FIXED_STATIONS_DEV,
+  STORY51_RAFT_STATIONS_LOCAL_DEV,
+  STORY51_STATION_MODEL_TARGET_XZ_DEV
+} from '../levels/Story51KitchenCourse';
+import { Story51RaftSceneAdapter } from '../levels/Story51RaftSceneAdapter';
+import type { Story51RaftSnapshot } from '../levels/Story51RaftRuntime';
+import {
   HANGRY_HORDE11_STATIONS,
   HANGRY_HORDE11_STATION_IDS
 } from '../levels/HangryHorde11KitchenCourse';
@@ -958,6 +967,11 @@ export class Kitchen34InteractiveScene {
   private story46CourseActive = false;
   private story46Visual: Story46MineKitchenVisual | null = null;
   private story46ElapsedSeconds = 0;
+  /** Story 5-1: fixed banks (stations on the course group) + one steered canal raft (adapter). */
+  private readonly story51CourseGroup = new THREE.Group();
+  private story51CourseActive = false;
+  private story51Raft: Story51RaftSceneAdapter | null = null;
+  private story51LastSnapshot: Story51RaftSnapshot | null = null;
   private readonly story26CourseGroup = new THREE.Group();
   private story26CourseActive = false;
   private story26Visual: Story26MineVisual | null = null;
@@ -1028,6 +1042,7 @@ export class Kitchen34InteractiveScene {
     this.story44CourseGroup.name = 'Kitchen34Story44SlidingSwampFryCourse';
     this.story45CourseGroup.name = 'Kitchen34Story45SushiCourse';
     this.story46CourseGroup.name = 'Kitchen34Story46MineBurgerCourse';
+    this.story51CourseGroup.name = 'Kitchen34Story51CanalRaftCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
     this.selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.56, 32),
@@ -1074,6 +1089,7 @@ export class Kitchen34InteractiveScene {
       this.story44CourseGroup,
       this.story45CourseGroup,
       this.story46CourseGroup,
+      this.story51CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1588,6 +1604,7 @@ export class Kitchen34InteractiveScene {
     if (this.story44CourseActive) this.buildStory44Layout();
     if (this.story45CourseActive) this.buildStory45Layout();
     if (this.story46CourseActive) this.buildStory46Layout();
+    if (this.story51CourseActive) this.buildStory51Layout();
   }
 
   public syncApplianceLoops(
@@ -1676,7 +1693,8 @@ export class Kitchen34InteractiveScene {
       this.story43CourseActive ||
       this.story44CourseActive ||
       this.story45CourseActive ||
-      this.story46CourseActive;
+      this.story46CourseActive ||
+      this.story51CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -2108,7 +2126,8 @@ export class Kitchen34InteractiveScene {
       this.story35CourseActive ||
       this.story36CourseActive ||
       this.story41CourseActive ||
-      this.story43CourseActive
+      this.story43CourseActive ||
+      this.story51CourseActive
     );
   }
 
@@ -3586,6 +3605,96 @@ export class Kitchen34InteractiveScene {
       this.story46Visual = null;
     }
     this.unmountStaticCourseStations(this.story46CourseGroup, STORY46_STATIONS_DEV);
+  }
+
+  /**
+   * Story 5-1 canal raft course. Fixed bank stations mount on the course group; raft stations mount
+   * raft-local into the adapter's `stationRoot`, so `setStory51RaftSnapshot` moves them with the
+   * raft. Only existing assets: shared station equipment, the shipped Story 3-5 raft shell (stand-in
+   * for the plank raft) and the shared extinguisher. No canal/bank environment model exists yet; the
+   * base kitchen floor stays visible as on Story 4-3/4-4 (handoff item for Fubuki).
+   */
+  public setStory51CourseActive(active: boolean): void {
+    if (active === this.story51CourseActive && (!active || this.story51Raft)) {
+      this.story51CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.story51CourseActive = active;
+    this.story51CourseGroup.visible = active;
+    if (active) {
+      this.buildStory51Layout();
+    } else {
+      this.story51LastSnapshot = null;
+      this.teardownStory51Layout();
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  /** Raft offset + steering state from the controller's `Story51RaftRuntime`. */
+  public setStory51RaftSnapshot(snapshot: Story51RaftSnapshot): void {
+    if (!Number.isFinite(snapshot.offsetX)) return;
+    this.story51LastSnapshot = snapshot;
+    this.story51Raft?.applySnapshot(snapshot);
+  }
+
+  public getStory51RaftShellStatus(): ReturnType<Story51RaftSceneAdapter['getShellStatus']> | null {
+    return this.story51Raft?.getShellStatus() ?? null;
+  }
+
+  private mountStory51Stations(
+    parent: THREE.Group,
+    stations: readonly Kitchen34StationPlacement[],
+    boundsBox: THREE.Box3,
+    boundsSize: THREE.Vector3
+  ): void {
+    for (const s of stations) {
+      const span = STORY51_DOUBLE_SPAN_STATION_HALF_XZ_DEV[s.stationId];
+      const fitTargetSpanX =
+        span && s.simKind !== 'serving_station' ? Math.max(span[0], span[1]) * 2 : undefined;
+      this.mountCourseStationHolder(
+        parent,
+        s.stationId,
+        s.simKind,
+        s.equipmentKey,
+        s.position,
+        s.workPoint[1] - s.position[1],
+        s.rotationY ?? 0,
+        STORY51_STATION_MODEL_TARGET_XZ_DEV,
+        boundsBox,
+        boundsSize,
+        fitTargetSpanX,
+        s.dlcAssetId
+      );
+    }
+  }
+
+  private buildStory51Layout(): void {
+    this.teardownStory51Layout();
+    const adapter = new Story51RaftSceneAdapter();
+    adapter.mount(this.story51CourseGroup);
+    this.story51Raft = adapter;
+    const boundsBox = new THREE.Box3();
+    const boundsSize = new THREE.Vector3();
+    this.mountStory51Stations(this.story51CourseGroup, STORY51_FIXED_STATIONS_DEV, boundsBox, boundsSize);
+    this.mountStory51Stations(adapter.stationRoot, STORY51_RAFT_STATIONS_LOCAL_DEV, boundsBox, boundsSize);
+    const stand = STORY51_FIXED_STATIONS_DEV.find((st) => st.stationId === STORY51_EXTINGUISHER_STAND_ID);
+    if (stand) this.mountCourseExtinguisher(this.story51CourseGroup, [stand.position[0], stand.position[2]]);
+    if (this.story51LastSnapshot) adapter.applySnapshot(this.story51LastSnapshot);
+    this.story51CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownStory51Layout(): void {
+    if (!this.isExtinguisherCourseActive()) {
+      this.releaseExtinguisherVisual();
+    }
+    if (this.story51Raft) {
+      // Station holders first (registry + GPU resources), then the adapter releases the shell asset.
+      this.unmountStaticCourseStations(this.story51Raft.stationRoot, STORY51_RAFT_STATIONS_LOCAL_DEV);
+      this.story51Raft.dispose();
+      this.story51Raft = null;
+    }
+    this.unmountStaticCourseStations(this.story51CourseGroup, STORY51_FIXED_STATIONS_DEV);
   }
 
   /** Story 2-6: fixed outer kitchen + rotating turntable bar (stations follow the visual groups). */
