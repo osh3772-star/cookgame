@@ -217,6 +217,8 @@ import {
 } from '../levels/Story51KitchenCourse';
 import { Story51RaftSceneAdapter } from '../levels/Story51RaftSceneAdapter';
 import type { Story51RaftSnapshot } from '../levels/Story51RaftRuntime';
+import type { Story52FireSnapshot } from '../levels/Story52FireRuntime';
+import { Story52FireSceneAdapter } from '../levels/Story52FireSceneAdapter';
 import {
   STORY52_DOUBLE_SPAN_MODELS_DEV,
   STORY52_EXTINGUISHER_STAND_ID,
@@ -981,6 +983,12 @@ export class Kitchen34InteractiveScene {
   /** Story 5-2: balloon basket kitchen (shared station models only; fire visuals belong to the fire worker). */
   private readonly story52CourseGroup = new THREE.Group();
   private story52CourseActive = false;
+  /** Latest 5-2 fire hazard state (floor-fire visual adapter hook; station fires use the appliance loop). */
+  private story52FireSnapshot: Story52FireSnapshot | null = null;
+  /** Floor fire / burner presenter (Gemini). Station fires stay on the shared appliance loop. */
+  private story52FireAdapter: Story52FireSceneAdapter | null = null;
+  /** 'ready' only while the adapter is mounted and has not thrown; the controller gates floor-fire blocking on it. */
+  private story52FireVisualStatus: 'inactive' | 'ready' | 'failed' = 'inactive';
   private readonly story26CourseGroup = new THREE.Group();
   private story26CourseActive = false;
   private story26Visual: Story26MineVisual | null = null;
@@ -3725,8 +3733,78 @@ export class Kitchen34InteractiveScene {
     this.story52CourseActive = active;
     this.story52CourseGroup.visible = active;
     if (active) this.buildStory52Layout();
-    else this.teardownStory52Layout();
+    else {
+      this.story52FireSnapshot = null;
+      this.story52CourseGroup.userData.story52Fire = null;
+      this.teardownStory52Layout();
+    }
     this.syncCourseGroupVisibility();
+  }
+
+  /**
+   * 5-2 fire hazard state from the controller each sim tick (`dtSec` drives the flame animation;
+   * 0 on course sync). Burning stations show through `syncApplianceLoops`; floor cells, warnings,
+   * health bars and the central burner through `Story52FireSceneAdapter`.
+   */
+  public setStory52FireSnapshot(snapshot: Story52FireSnapshot, dtSec = 0): void {
+    this.story52FireSnapshot = snapshot;
+    this.story52CourseGroup.userData.story52Fire = snapshot;
+    const adapter = this.story52FireAdapter;
+    if (!adapter) return;
+    try {
+      adapter.applySnapshot(snapshot, dtSec);
+    } catch (error) {
+      this.failStory52FireVisual(error);
+    }
+  }
+
+  /**
+   * True while burning floor cells are actually drawn. The controller only lets floor fire block
+   * or push chefs when this is true, so a failed presenter never leaves invisible walls.
+   */
+  public isStory52FireVisible(): boolean {
+    return this.story52CourseActive && this.story52FireVisualStatus === 'ready';
+  }
+
+  public getStory52FireVisualStatus(): 'inactive' | 'ready' | 'failed' {
+    return this.story52FireVisualStatus;
+  }
+
+  private mountStory52FireAdapter(): void {
+    this.disposeStory52FireAdapter();
+    try {
+      // Station fires already render through the shared appliance loop (controller merges the ids).
+      const adapter = new Story52FireSceneAdapter({ includeStationFireLoops: false });
+      adapter.mount(this.story52CourseGroup);
+      this.story52FireAdapter = adapter;
+      this.story52FireVisualStatus = 'ready';
+      if (this.story52FireSnapshot) adapter.applySnapshot(this.story52FireSnapshot, 0);
+    } catch (error) {
+      this.failStory52FireVisual(error);
+    }
+  }
+
+  private failStory52FireVisual(error: unknown): void {
+    console.error('[Kitchen34InteractiveScene] Story 5-2 fire visual failed; floor fire will not block chefs:', error);
+    this.disposeStory52FireAdapter();
+    this.story52FireVisualStatus = 'failed';
+  }
+
+  private disposeStory52FireAdapter(): void {
+    const adapter = this.story52FireAdapter;
+    this.story52FireAdapter = null;
+    this.story52FireVisualStatus = 'inactive';
+    if (!adapter) return;
+    try {
+      adapter.dispose();
+    } catch (error) {
+      console.error('[Kitchen34InteractiveScene] Story 5-2 fire adapter dispose failed:', error);
+      adapter.root.removeFromParent();
+    }
+  }
+
+  public getStory52FireSnapshot(): Story52FireSnapshot | null {
+    return this.story52FireSnapshot;
   }
 
   private buildStory52Layout(): void {
@@ -3756,6 +3834,7 @@ export class Kitchen34InteractiveScene {
     }
     const stand = STORY52_STATIONS_DEV.find((st) => st.stationId === STORY52_EXTINGUISHER_STAND_ID);
     if (stand) this.mountCourseExtinguisher(this.story52CourseGroup, [stand.position[0], stand.position[2]]);
+    this.mountStory52FireAdapter();
     this.story52CourseGroup.updateMatrixWorld(true);
   }
 
@@ -3763,6 +3842,9 @@ export class Kitchen34InteractiveScene {
     if (!this.isExtinguisherCourseActive()) {
       this.releaseExtinguisherVisual();
     }
+    // The adapter owns its geometries/FX: release it (and detach its root) before the generic
+    // course-group sweep disposes the remaining station holders.
+    this.disposeStory52FireAdapter();
     this.unmountStaticCourseStations(this.story52CourseGroup, STORY52_STATIONS_DEV);
   }
 

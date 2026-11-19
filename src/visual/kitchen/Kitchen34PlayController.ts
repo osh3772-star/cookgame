@@ -165,6 +165,13 @@ import {
   getStory52SpawnPose,
   isStory52CourseWalkable
 } from '../levels/Story52KitchenCourse';
+import { Story52FireRuntime, type Story52FireSnapshot } from '../levels/Story52FireRuntime';
+import {
+  evaluateStory52BoardWork,
+  evaluateStory52PanInsert,
+  evaluateStory52PlateInsert,
+  evaluateStory52Serve
+} from '../levels/Story52KitchenRules';
 import { HangryHorde11SoupRuntime } from '../levels/HangryHorde11SoupKitchen';
 import {
   HANGRY_HORDE11_COLLIDERS_DEV,
@@ -1020,6 +1027,9 @@ interface World4ScenePort {
   setStory51CourseActive?: (active: boolean) => void;
   setStory51RaftSnapshot?: (snapshot: Story51RaftSnapshot) => void;
   setStory52CourseActive?: (active: boolean) => void;
+  setStory52FireSnapshot?: (snapshot: Story52FireSnapshot, dtSec?: number) => void;
+  /** True while the scene actually draws floor fire; false (or missing) → floor fire never blocks. */
+  isStory52FireVisible?: () => boolean;
 }
 
 export interface Kitchen34CampfireSnapshot {
@@ -2238,6 +2248,8 @@ export class Kitchen34PlayController {
   private story44Banks: Story44SlidingCounters | null = null;
   /** Story 5-1 canal raft (steering, riders, raft stations); null on other courses. */
   private story51Raft: Story51RaftRuntime | null = null;
+  /** Story 5-2 balloon fire hazards (pit, aisle barrier, jet gates, spread); null on other courses. */
+  private story52Fire: Story52FireRuntime | null = null;
   /** Story 4-2 per-chef water fall/respawn, shared `ChefFallState` with `CHEF_FALL_CONFIG_DEV`. */
   private readonly story42FallStates = new Map<string, ChefFallState>();
   /**
@@ -2666,6 +2678,8 @@ export class Kitchen34PlayController {
     this.story44Banks = this.world4?.key === 'story44' ? new Story44SlidingCounters() : null;
     this.story51Raft =
       this.world4?.key === 'story51' ? new Story51RaftRuntime({ raftStationsLocal: STORY51_RAFT_STATIONS_LOCAL_DEV }) : null;
+    // Retry / course switch re-runs this: a fresh fire schedule from round second 0, no live fires.
+    this.story52Fire = this.world4?.key === 'story52' ? new Story52FireRuntime() : null;
     if (this.world4) this.chefPoses.clear();
     this.syncWorld4SceneActive();
     this.horde11Soup = preset.hangryHorde11Course ? new HangryHorde11SoupRuntime(this.simulation, { recipes: HANGRY_HORDE11_RECIPE_CANDIDATES }) : null;
@@ -3225,6 +3239,8 @@ export class Kitchen34PlayController {
     const actorRegion = this.story34CourseActive ? this.getStory34ActorRegion(this.actorId) : null;
     for (const s of candidates) {
       if (actorRegion !== null && STORY34_STATION_REGION_BY_ID[s.stationId] !== actorRegion) continue;
+      // 5-2: a station on fire cannot be used until it is put out (DEV rule).
+      if (this.story52Fire?.isStationBurning(s.stationId)) continue;
       const doubleSpan = this.world4
         ? this.world4.doubleSpanHalfXZ[s.stationId]
         : this.story41CourseActive
@@ -4041,8 +4057,22 @@ export class Kitchen34PlayController {
 
       // 3. Serving pass
       if (target.simKind === 'serving_station' && heldCont?.servingVessel) {
+        let tipValue = 8;
+        if (this.world4?.key === 'story52') {
+          // 5-2 pre-gate (hatch, plate, dish, live ticket); the engine still makes the final call.
+          const decision = evaluateStory52Serve({
+            stationId: target.stationId,
+            held: heldCont,
+            orders: this.simulation.getSnapshot().orders
+          });
+          if (!decision.allowed) {
+            this.lastActionMessage = decision.messageKo;
+            return { ok: false, action: 'serve_rejected', message: this.lastActionMessage };
+          }
+          tipValue = decision.tipValue;
+        }
         this.cmdCounter += 1;
-        const out = this.simulation.serveHeldDish(this.actorId, `cmd_k34_${this.cmdCounter}`, 8);
+        const out = this.simulation.serveHeldDish(this.actorId, `cmd_k34_${this.cmdCounter}`, tipValue);
         if (out.kind === 'served') {
           this.sceneView.emitApplianceBurst(target.stationId, 'ServeSuccessSparkle');
           this.lastActionMessage = `배식 성공! (+${out.scoreDelta} TEST 점수)`;
@@ -4121,6 +4151,22 @@ export class Kitchen34PlayController {
       // 5. Insert held ingredient into station container
       if (heldIng && stationCont) {
         const op = resolveOperationForStationAndContainer(target, stationCont.kind);
+        if (this.world4?.key === 'story52') {
+          // 5-2 pre-gates: plates take burger ingredients only (chopped), pans take chopped beef only.
+          const gate = stationCont.servingVessel
+            ? evaluateStory52PlateInsert({ ingredientId: heldIng.ingredientId, prep: heldIng.prep, vesselKind: stationCont.kind })
+            : stationCont.kind === 'pan'
+              ? evaluateStory52PanInsert({ ingredientId: heldIng.ingredientId, prep: heldIng.prep, operation: op })
+              : null;
+          if (gate && !gate.allowed) {
+            this.lastActionMessage = gate.messageKo;
+            return {
+              ok: false,
+              action: stationCont.servingVessel ? 'plate_rejected' : 'pan_rejected',
+              message: this.lastActionMessage
+            };
+          }
+        }
         this.simulation.insertHeldIngredientIntoContainer(this.actorId, target.stationId, op);
         this.lastActionMessage = `${stationCont.kind}에 재료 투입`;
         return { ok: true, action: 'insert_ingredient', message: this.lastActionMessage };
@@ -4173,6 +4219,21 @@ export class Kitchen34PlayController {
           this.extinguisher.getSuppressionProgress(aim.containerId) /
           this.extinguisher.getPolicy().suppressRequiredSecDev;
         this.lastActionMessage = `소화기 분사 중 (${aim.station.labelKo} 진압 ${Math.round(ratio * 100)}% · _DEV)`;
+      } else if (this.story52Fire) {
+        const fireAim = this.story52Fire.findBurningTargetInSprayAim(
+          chefX,
+          chefZ,
+          yawRad,
+          this.extinguisher.getPolicy()
+        );
+        if (fireAim) {
+          const cell = this.story52Fire.getSnapshot().cells.find((c) => c.cellId === fireAim.cellId);
+          this.lastActionMessage = `소화기 분사 중 (열기구 화염 진압 ${Math.round((cell?.suppressionRatio ?? 0) * 100)}% · _DEV)`;
+          return { ok: true, stationId: fireAim.stationId, message: this.lastActionMessage };
+        }
+        this.lastActionMessage = this.story52Fire.isCentralBurnerInSprayAim(chefX, chefZ, yawRad, this.extinguisher.getPolicy())
+          ? '중앙 열기구 버너의 상시 불꽃은 끌 수 없습니다'
+          : '소화기 분사 중 (불길을 향해 분사하세요 · _DEV)';
       } else {
         this.lastActionMessage = '소화기 분사 중 (불붙은 화구를 향해 분사하세요 · _DEV)';
       }
@@ -4326,6 +4387,20 @@ export class Kitchen34PlayController {
         const done = this.simulation.workOnBoard(this.actorId, target.stationId, 1);
         const snap = this.simulation.getRuntimeEntitiesSnapshot();
         const st = snap.stations.find((s) => s.stationId === target.stationId);
+        // 5-2: progress text (`토마토 손질 1/3`) and the real ingredient id for the knife FX.
+        const story52BoardIng =
+          this.world4?.key === 'story52' && st?.occupiedEntityId
+            ? snap.ingredients.find((i) => i.entityId === st.occupiedEntityId) ?? null
+            : null;
+        const story52Board = story52BoardIng
+          ? evaluateStory52BoardWork({
+              ingredientId: story52BoardIng.ingredientId,
+              prep: story52BoardIng.prep,
+              prepProgressTicks: story52BoardIng.prepProgressTicks,
+              prepRequiredTicks: story52BoardIng.prepRequiredTicks,
+              completedNow: done
+            })
+          : null;
         const chopEvt = clipContract.clips.chop.events.find((e) => e.kind === 'impact');
         if (chopEvt && st?.occupiedEntityId) {
           const crossed = new ActionEventDispatcher().collectCrossedEvents(
@@ -4349,13 +4424,17 @@ export class Kitchen34PlayController {
             this.presentationFx.knifeContact(marker, {
               actorId: this.actorId,
               runId: crossed[0].runId,
-              ingredientId: st.occupiedEntityId,
+              ingredientId: story52BoardIng?.ingredientId ?? st.occupiedEntityId,
               stationId: target.stationId,
               simulationTick: this.simulation.getSnapshot().tickCount
             });
           }
         }
-        this.lastActionMessage = done ? '도마 썰기 완료!' : '도마 썰기 진행 중...';
+        this.lastActionMessage = story52Board
+          ? story52Board.messageKo
+          : done
+            ? '도마 썰기 완료!'
+            : '도마 썰기 진행 중...';
         return {
           ok: true,
           actionKind: 'chop',
@@ -4435,6 +4514,11 @@ export class Kitchen34PlayController {
           activeAppliances.set(cont.ownerId, appKind);
         }
       }
+    }
+    if (this.story52Fire) {
+      // 5-2 station fires reuse the shared burning-station flame/smoke loop.
+      for (const id of this.story52Fire.getBurningStationIds()) burningStations.add(id);
+      for (const id of this.story52Fire.getExtinguishingStationIds()) extinguishingStations.add(id);
     }
     this.sceneView.syncApplianceLoops(activeAppliances, burningStations, dtSec, extinguishingStations);
   }
@@ -7289,6 +7373,16 @@ export class Kitchen34PlayController {
             this.extinguishedContainerIds.add(aim.containerId);
             this.lastActionMessage = `${aim.station.labelKo} 화재 진압 완료 (탄 음식은 쓰레기통 폐기)`;
           }
+        } else if (this.story52Fire) {
+          // 5-2 floor/station fires: same cone and suppression ledger as the shared extinguisher.
+          const res = this.story52Fire.applyExtinguisherSpray(
+            holderPose.x,
+            holderPose.z,
+            holderPose.yaw,
+            dtSec,
+            this.extinguisher
+          );
+          if (res.messageKo) this.lastActionMessage = res.messageKo;
         }
       }
     }
@@ -7431,6 +7525,10 @@ export class Kitchen34PlayController {
     if (this.story44Banks) return this.story44Banks.getCollisionBoxes();
     // 5-1: fixed stations + walls, plus the raft spine counter row at its live offset.
     if (this.story51Raft) return [...STORY51_COLLISION_BOXES_DEV, ...this.story51Raft.colliders()];
+    // 5-2: course colliders + central burner pit + currently burning floor fire cells.
+    if (this.story52Fire) {
+      return [...STORY52_COLLISION_BOXES_DEV, ...this.story52Fire.colliders(this.story52FloorFireBlocks())];
+    }
     return this.world4?.colliders ?? [];
   }
 
@@ -7442,7 +7540,33 @@ export class Kitchen34PlayController {
       const b = this.world4.movementBounds;
       return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && this.story51Raft.isMovementAllowed(x, z);
     }
+    // 5-2: deck floor minus stations/pit, minus burning floor fire cells (chef centre; colliders apart).
+    if (this.story52Fire) {
+      return this.story52FloorFireBlocks()
+        ? this.story52Fire.isPointWalkable(x, z)
+        : this.world4.isPointOnFloor(x, z);
+    }
     return this.world4.isPointOnFloor(x, z);
+  }
+
+  /**
+   * Floor fire blocks/pushes chefs only while the scene reports it visible (adapter mounted and not
+   * failed). If the presenter fails, fire keeps burning, can be sprayed and still marks stations,
+   * but never becomes an invisible wall.
+   */
+  private story52FloorFireBlocks(): boolean {
+    if (!this.story52Fire) return false;
+    const port = this.sceneView as Kitchen34InteractiveScene & World4ScenePort;
+    try {
+      return port.isStory52FireVisible?.() === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Story 5-2 fire hazard snapshot (cells, waves, central burner) for HUD/host code; null elsewhere. */
+  public getStory52FireSnapshot(): Story52FireSnapshot | null {
+    return this.story52Fire?.getSnapshot() ?? null;
   }
 
   /** Story 5-1 raft snapshot (offset, dock state, steering chef) for HUD/host code; null elsewhere. */
@@ -7500,6 +7624,7 @@ export class Kitchen34PlayController {
     port.setStory46CourseActive?.(key === 'story46');
     port.setStory51CourseActive?.(key === 'story51');
     port.setStory52CourseActive?.(key === 'story52');
+    if (this.story52Fire) port.setStory52FireSnapshot?.(this.story52Fire.getSnapshot());
     if (this.story51Raft) port.setStory51RaftSnapshot?.(this.story51Raft.getSnapshot());
     if (this.story43Conveyor) port.setStory43BeltTravel?.(this.story43Conveyor.getTravelRecord());
     if (this.story44Banks) port.setStory44BankOffsets?.(this.story44Banks.getBankOffsetsZ());
@@ -7599,6 +7724,23 @@ export class Kitchen34PlayController {
       }
       if (step.releasedActorId) this.lastActionMessage = '조이스틱에서 멀어져 뗏목 조종이 풀렸습니다.';
       port.setStory51RaftSnapshot?.(step.snapshot);
+    }
+
+    if (this.story52Fire) {
+      // Schedule, burn-out and spread advance with sim time only (no step while paused: dt <= 0
+      // returns above). Spraying is applied in the extinguisher frame update, not here.
+      const step = this.story52Fire.step(dtSec, chefs, { extinguisher: this.extinguisher });
+      // Invisible fire must not shove chefs: pushes apply only while the scene draws floor fire.
+      if (this.story52FloorFireBlocks()) {
+        for (const push of step.pushedChefs) {
+          this.chefPoses.set(push.actorId, { x: push.x, z: push.z, yaw: push.yaw });
+          moved.push({ actorId: push.actorId, x: push.x, z: push.z, yaw: push.yaw });
+        }
+      }
+      if (step.newlyIgnitedCellIds.length > 0) {
+        this.lastActionMessage = `열기구 화염 발생 (${step.newlyIgnitedCellIds.length}칸 · 소화기로 진압 · 주기 _DEV)`;
+      }
+      port.setStory52FireSnapshot?.(step.snapshot, dtSec);
     }
 
     if (spec.key === 'story46') port.setStory46AtmosphereTime?.(this.world4SimSec);
@@ -9257,6 +9399,7 @@ export class Kitchen34PlayController {
     this.story43Conveyor = null;
     this.story44Banks = null;
     this.story51Raft = null;
+    this.story52Fire = null;
     this.courseGrillStationIds = [];
     this.story36CourseActive = false;
     this.story36Motion?.reset();

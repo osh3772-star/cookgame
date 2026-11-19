@@ -76,12 +76,17 @@ export const STORY52_COOKING_RULES = {
   ticketSubIconLegend: {
     patty_with_pan_and_steam: 'beef must be pan-cooked',
     plain_bun: 'burger_bun, no prep',
-    cheese_wedge: 'cheese, added raw by the base recipe',
-    lettuce_head: 'lettuce, added raw by the base recipe',
-    tomato: 'tomato, added raw by the base recipe'
+    cheese_wedge: 'cheese, prepared (chopped) before plating',
+    lettuce_head: 'lettuce, prepared (chopped) before plating',
+    tomato: 'tomato, prepared (chopped) before plating'
   },
   choppingObservedInFootage: ['tomato', 'lettuce'] as const,
-  choppingModeledByBaseRecipes: false,
+  /**
+   * The base burger recipes use `prepared(lettuce/tomato/cheese)` and `pan(prepared(beef))`, and the
+   * shared engine rejects raw choppables on a serving vessel. Chopping is therefore already modelled
+   * as the engine's prep flag; `Story52KitchenRules.ts` adds the 5-2 board/plate/pan pre-gates.
+   */
+  choppingModeledByBaseRecipes: true,
   platingRule: 'assemble the finished burger on a clean plate, then carry it to the west serving hatch',
   variantRules: [
     {
@@ -109,8 +114,10 @@ export const STORY52_COOKING_RULES = {
       ticketEvidence: 'bun + lettuce + tomato + pan-beef (03:58 second ticket, 01:40 twice)'
     }
   ] as readonly Story52BurgerVariantRule[],
+  rulesModule: 'Story52KitchenRules.ts',
+  hostWiring: 'connected',
   status:
-    'Pan-cooked beef is the only process the tickets demand. The footage also shows tomato/lettuce being chopped on the three boards, but the base burger catalog consumes raw cheese/lettuce/tomato, so this course keeps the engine recipes unchanged and records chopping as an observed, unmodelled step.' as const
+    'Pan-cooked beef is the only heat process the tickets demand. Tomato and lettuce are chopped on the three boards; the base burger recipes already require prepared(lettuce/tomato/cheese) and pan(prepared(beef)), so the engine recipes stay unchanged. Story52KitchenRules.ts turns those requirements into 5-2-only board, plate and pan pre-gates, and the controller calls them under world4.key === "story52".' as const
 } as const;
 
 /* ------------------------------------------------------------------------------------------
@@ -457,8 +464,10 @@ export const STORY52_SERVING_POLICY = {
   stationId: STORY52_SERVING_STATION_ID,
   side: 'west',
   deliveryRule: 'carry the plated burger to the west hatch; it spans rows 4..5 across the gap to the dining annex',
+  rulesModule: 'Story52KitchenRules.ts',
+  hostWiring: 'connected',
   status:
-    'The west double-span hatch is the only serving fixture; the dining annex behind it is decor and is not walkable.' as const
+    'The west double-span hatch is the only serving fixture; the dining annex behind it is decor and is not walkable. The controller calls evaluateStory52Serve before the engine serve path and passes the returned tip value to serveHeldDish.' as const
 } as const;
 
 export const STORY52_WASHING_POLICY = {
@@ -479,17 +488,20 @@ export const STORY52_HAZARD_POLICY = {
   centralBurnerPit: STORY52_CENTRAL_BURNER_HAZARD_DEV,
   fireHazardCellsDev: STORY52_FIRE_HAZARD_CELLS_DEV,
   firePolicyDev: STORY52_FIRE_HAZARD_POLICY_DEV,
+  runtimeModule: 'Story52FireRuntime.ts',
+  sceneAdapter: 'Story52FireSceneAdapter.ts',
+  hostWiring: 'connected',
   status:
-    'The centre burner pit burns for the whole round, four vertical jet gates erupt across Col 3 / Col 7 mid-round, the east aisle barrier ignites, and late-round fires reach the perimeter. This course only publishes the hazard data; no fire runtime is wired here.' as const
+    'The centre burner pit burns for the whole round, four vertical jet gates erupt across Col 3 / Col 7 mid-round, the east aisle barrier ignites, and late-round fires reach the perimeter. The fire runtime is advanced from the play tick, the scene adapter is mounted in the 5-2 course group, and floor fire blocks movement only while the adapter is visible. The adapter procedural visuals are a Fubuki review item.' as const
 } as const;
 
 export const STORY52_COURSE_READINESS = {
   stationPlacements: 'ready_dev',
-  cookingRules: 'ready_observed',
+  cookingRules: 'connected_pending_verification',
   orderCourse: 'ready_observed',
   collisionBoxes: 'ready_dev',
-  fireHazardRuntime: 'data_only_not_wired',
-  servingRuntime: 'data_only_not_wired',
+  fireHazardRuntime: 'runtime_and_scene_connected_pending_verification',
+  servingRuntime: 'serving_connected_pending_verification',
   verification: 'pending_fubuki'
 } as const;
 

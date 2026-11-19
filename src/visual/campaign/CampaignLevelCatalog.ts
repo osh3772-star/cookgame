@@ -13,10 +13,15 @@ import {
 const STORY51_LAUNCHABLE = (STORY51_COURSE_READINESS.status as string) === 'playable_dev';
 
 /**
- * Story 5-2 opens in the menu only once its fire hazard runtime is wired (the course's defining
- * gimmick); until then the course is reachable only by its direct dev URL.
+ * Story 5-2 opens in the menu only once its fire actually plays: the fire runtime is wired into the
+ * play tick, extinguisher and restart, and the fire scene adapter is mounted (floor fire only blocks
+ * chefs while it is drawn). The course readiness record must also leave `data_only_not_wired`
+ * (course owner). Until both hold, the course is reachable only by its direct dev URL.
  */
-const STORY52_LAUNCHABLE = (STORY52_COURSE_READINESS.fireHazardRuntime as string) !== 'data_only_not_wired';
+const STORY52_FIRE_VISIBLE_IN_SCENE_DEV = true;
+const STORY52_LAUNCHABLE =
+  STORY52_FIRE_VISIBLE_IN_SCENE_DEV &&
+  (STORY52_COURSE_READINESS.fireHazardRuntime as string) !== 'data_only_not_wired';
 
 export interface CampaignLevelEntry {
   readonly id: string;
