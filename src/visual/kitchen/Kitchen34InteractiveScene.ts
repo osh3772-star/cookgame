@@ -845,6 +845,48 @@ export const KITCHEN34_BOUNDS = {
  * W-Stage 3A: Builds and synchronizes the live 3D interactive Base-34 kitchen backed by
  * `Kitchen34AssetLibrary` (with automatic procedural fallbacks when loaded headless).
  */
+/** Generic floor drop (units) while a course draws its own surface at Y=0 (visual only, DEV). */
+const GENERIC_FLOOR_SINK_UNDER_COURSE_SURFACE = -0.02;
+
+/** KitchenVisualBridge places items it cannot locate at this point (CONTAINER_CONTENT, unknown WORLD). */
+const BRIDGE_UNPLACED_FALLBACK: readonly [number, number, number] = [0, 1.05, 0];
+
+function isBridgeUnplacedFallback(pos: readonly [number, number, number]): boolean {
+  return (
+    Math.abs(pos[0] - BRIDGE_UNPLACED_FALLBACK[0]) < 1e-6 &&
+    Math.abs(pos[1] - BRIDGE_UNPLACED_FALLBACK[1]) < 1e-6 &&
+    Math.abs(pos[2] - BRIDGE_UNPLACED_FALLBACK[2]) < 1e-6
+  );
+}
+
+/** Liquid (blend:) and modifier (sauce / ice …) tokens render as thin layers, not solid pieces. */
+function isLiquidContentToken(token: string): boolean {
+  return token.startsWith('blend:') || MODIFIER_CONTENT_COLORS[token] !== undefined;
+}
+
+/** Each liquid layer is 0.05 tall at scale 1; drawn at 60% and stacked by its own height. */
+const VESSEL_LIQUID_LAYER_SCALE = 0.6;
+const VESSEL_LIQUID_LAYER_STEP = 0.05 * VESSEL_LIQUID_LAYER_SCALE;
+
+/**
+ * Distinct local offsets for solid pieces inside a vessel (DEV layout). Grill rack: up to three
+ * per row across the rack, extra rows behind/in front. Cup: one piece centred, more pieces on a
+ * small ring with a slight rise so none share the same point.
+ */
+function vesselSolidOffset(vesselId: DlcVesselId, index: number, count: number): [number, number, number] {
+  if (count <= 1) return [0, 0, 0];
+  if (vesselId === 'grill_rack') {
+    const perRow = Math.min(3, count);
+    const rows = Math.ceil(count / perRow);
+    const row = Math.floor(index / perRow);
+    const col = index % perRow;
+    const inRow = row === rows - 1 ? count - row * perRow : perRow;
+    return [(col - (inRow - 1) / 2) * 0.1, 0, (row - (rows - 1) / 2) * 0.08];
+  }
+  const angle = (index / count) * Math.PI * 2;
+  return [Math.cos(angle) * 0.032, index * 0.012, Math.sin(angle) * 0.032];
+}
+
 export class Kitchen34InteractiveScene {
   public readonly rootGroup = new THREE.Group();
   public readonly applianceFx = new KitchenApplianceFx();
@@ -1429,6 +1471,7 @@ export class Kitchen34InteractiveScene {
         const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), badgeMat);
         badge.userData.proceduralOwned = true;
         badge.position.set(0, 0.86, 0);
+        badgeMat.userData.crateBadgeMesh = badge;
         container.add(badge);
         this.crateBadgeMaterials.set(s.stationId, badgeMat);
       }
@@ -1768,6 +1811,15 @@ export class Kitchen34InteractiveScene {
       !this.story42CourseActive &&
       !this.story45CourseActive &&
       !this.story46CourseActive;
+    // 4-3 belt tiles, 4-4 bridges, the 5-1 raft deck and the 5-2 course floor sit at Y=0 over the
+    // generic kitchen floor: sink that floor a little and hide its grid so the surfaces never
+    // z-fight and the grid lines never show through the deck. Other courses keep it unchanged.
+    const ownSurfaceOverFloor =
+      this.story43CourseActive || this.story44CourseActive || this.story51CourseActive || this.story52CourseActive;
+    this.floorGroup.position.y = ownSurfaceOverFloor ? GENERIC_FLOOR_SINK_UNDER_COURSE_SURFACE : 0;
+    for (const child of this.floorGroup.children) {
+      if ((child as THREE.GridHelper).type === 'GridHelper') child.visible = !ownSurfaceOverFloor;
+    }
   }
 
   /**
@@ -4333,6 +4385,7 @@ export class Kitchen34InteractiveScene {
     const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), badgeMat);
     badge.userData.proceduralOwned = true;
     badge.position.set(0, 0.86, 0);
+    badgeMat.userData.crateBadgeMesh = badge;
     holder.add(badge);
     this.crateBadgeMaterials.set(stationId, badgeMat);
   }
@@ -4975,15 +5028,26 @@ export class Kitchen34InteractiveScene {
       this.disposeObject(v.contentsGroup);
       v.contentsGroup.clear();
       const count = tokens.length;
-      tokens.forEach((token, index) => {
+      const solidTokens = tokens.filter((token) => !isLiquidContentToken(token));
+      let liquidLayer = 0;
+      let solidIndex = 0;
+      tokens.forEach((token) => {
         const item = this.createContentItem(token, look, v.id);
-        if (v.id === 'grill_rack') {
-          item.position.x += (index - (count - 1) / 2) * 0.1;
+        if (isLiquidContentToken(token)) {
+          // Liquid / sauce layers stack by their own height instead of sharing one slab.
+          item.scale.y *= VESSEL_LIQUID_LAYER_SCALE;
+          item.position.y += liquidLayer * VESSEL_LIQUID_LAYER_STEP;
+          liquidLayer += 1;
         } else {
-          item.position.y += index * 0.02;
+          const [ox, oy, oz] = vesselSolidOffset(v.id, solidIndex, solidTokens.length);
+          item.position.x += ox;
+          item.position.y += oy + (v.id === 'cup' ? liquidLayer * VESSEL_LIQUID_LAYER_STEP : 0);
+          item.position.z += oz;
+          solidIndex += 1;
         }
         v.contentsGroup.add(item);
       });
+      v.contentsGroup.userData.itemCount = count;
     }
   }
 
@@ -5126,11 +5190,23 @@ export class Kitchen34InteractiveScene {
     /** Two-chef mode: each actor's carry socket, so an inactive chef keeps showing what it holds. */
     actorCarrySockets?: ReadonlyMap<string, THREE.Object3D>
   ): void {
+    // The crate badge is an ingredient-coloured block on the crate top, at the same height as an
+    // item resting on that crate: while the crate slot holds a real item the badge is hidden, so the
+    // two never read as two overlapping ingredients.
+    const occupiedStationIds = new Set<string>();
+    for (const station of snapshot.stations) {
+      if (station.occupiedEntityId) occupiedStationIds.add(station.stationId);
+    }
+    for (const entity of snapshot.entities) {
+      if (entity.ownerType === 'STATION_SLOT' && entity.ownerId) occupiedStationIds.add(entity.ownerId);
+    }
     for (const [stId, mat] of this.crateBadgeMaterials.entries()) {
       const hex = crateColors[stId];
       if (hex) {
         mat.color.set(hex);
       }
+      const badgeMesh = mat.userData.crateBadgeMesh as THREE.Object3D | undefined;
+      if (badgeMesh) badgeMesh.visible = !occupiedStationIds.has(stId);
     }
 
     if (nearestStationId && this.stationObjects.has(nearestStationId)) {
@@ -5226,6 +5302,16 @@ export class Kitchen34InteractiveScene {
         entry.vessel.visualState = ent.visualState5;
         this.placeVessel(entry, ent, ent.ownerType === 'ACTOR_HAND', entSocket);
       }
+
+      // A held item whose chef has no carry socket, or a loose item whose position the bridge does
+      // not know, would be drawn at the bridge fallback (0, 1.05, 0) as a ghost overlapping other
+      // ghosts in mid-kitchen: hide it until it has a real place.
+      const unplaced =
+        (ent.ownerType === 'ACTOR_HAND' && !entSocket) ||
+        ((ent.ownerType === 'WORLD' || ent.ownerType === 'CONTAINER_CONTENT') &&
+          isBridgeUnplacedFallback(ent.worldPosition));
+      entry.obj.visible = !unplaced;
+      if (unplaced) continue;
 
       if (ent.ownerType === 'ACTOR_HAND' && entSocket) {
         entSocket.getWorldPosition(this.tmpVec);

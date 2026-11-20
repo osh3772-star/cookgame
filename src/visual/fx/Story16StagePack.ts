@@ -1,9 +1,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { adaptExternalStageScene, type ExternalStageMountReport } from '../story16/Story16ExternalAdapter';
+import {
+  adaptExternalStageScene,
+  registerStory16Backdrop,
+  type ExternalStageMountReport,
+  type MountedStory16Backdrop
+} from '../story16/Story16ExternalAdapter';
 import { getStageLayout } from '../story16/story-1-6-config';
 import type { Story16PlayableApp } from '../story16/Story16PlayableApp';
-import type { Story16StageId } from '../story16/story-1-6-types';
+import type { Story16StageId, Story16StageLayout } from '../story16/story-1-6-types';
 import { disposeStory16Objects, Story16StageFx } from './Story16StageFx';
 
 export const story16AssetUrls = {
@@ -17,60 +22,43 @@ type StageGroup = 'balloon' | 'restaurant';
 type PlayableHost = Pick<Story16PlayableApp, 'engine' | 'clock' | 'registerExternalPropPack' |
   'mountExternalStageScene' | 'setExternalFxHookHandler'>;
 
-interface Backdrop {
+interface Backdrop extends MountedStory16Backdrop {
   readonly stage: Story16StageId;
   readonly root: THREE.Group;
-  release(): void;
-}
-
-/**
- * W clones each station separately at floor level. Use the stationary pass's clone lifecycle
- * to attach the authored backdrop to the same stage and share the host's rocking transform.
- */
-class ServicePassTemplate extends THREE.Group {
-  onStageMount?: (stage: THREE.Object3D) => () => void;
-
-  override copy(source: THREE.Object3D, recursive = true): this {
-    super.copy(source, recursive);
-    if (!(source instanceof ServicePassTemplate) || !source.onStageMount) return this;
-    const mount = source.onStageMount;
-    const onCloneAdded = () => {
-      this.removeEventListener('added', onCloneAdded);
-      const wrapper = this.parent!;
-      const onStationAdded = () => {
-        wrapper.removeEventListener('added', onStationAdded);
-        const release = mount(wrapper.parent!);
-        const onRemoved = () => {
-          wrapper.removeEventListener('removed', onRemoved);
-          release();
-        };
-        wrapper.addEventListener('removed', onRemoved);
-      };
-      wrapper.addEventListener('added', onStationAdded);
-    };
-    this.addEventListener('added', onCloneAdded);
-    return this;
-  }
 }
 
 export class Story16StagePack {
   private backdrop?: Backdrop;
   private host?: PlayableHost;
+  private readonly unregisterBackdrops: (() => void)[] = [];
   private disposed = false;
 
   constructor(private readonly balloon: THREE.Group, private readonly restaurant: THREE.Group,
               private readonly props: THREE.Group) {}
 
-  private attachBackdrop(stageGroup: THREE.Object3D, source: THREE.Group, group: StageGroup,
-                         host: PlayableHost): () => void {
-    if (this.disposed) return () => {};
-    const layout = host.engine.getActiveLayout();
-    const fallback = stageGroup.getObjectByName('stage_floor_' + layout.stage);
-    if (!fallback) throw new Error('W stage floor mount missing: ' + layout.stage);
+  private attachBackdrop(
+    stageGroup: THREE.Object3D,
+    fallback: THREE.Object3D,
+    layout: Story16StageLayout,
+    source: THREE.Group,
+    group: StageGroup,
+    host: PlayableHost
+  ): Backdrop | null {
+    if (this.disposed) return null;
+    this.backdrop?.release();
     const root = new THREE.Group();
     root.name = 'astra_backdrop_' + layout.stage;
     root.add(source.getObjectByName(group + '_scenery')!.clone(true));
-    for (const hook of layout.fxHooks) root.add(source.getObjectByName(hook.fxHookId)!.clone(false));
+    const steamByStation: { stationId: string; anchor: THREE.Object3D }[] = [];
+    for (const hook of layout.fxHooks) {
+      const anchor = source.getObjectByName(hook.fxHookId)!.clone(false);
+      root.add(anchor);
+      if (hook.kind === 'pot_steam') {
+        const station = layout.stations.find((item) => item.fxHookId === hook.fxHookId);
+        anchor.visible = false;
+        if (station) steamByStation.push({ stationId: station.stationId, anchor });
+      }
+    }
     let clockMesh: THREE.Mesh | undefined;
     root.traverse(obj => {
       if (obj instanceof THREE.Mesh) {
@@ -79,14 +67,14 @@ export class Story16StagePack {
       }
     });
     if (!clockMesh) throw new Error('Empty Story 1-6 scenery');
+    const samplerMesh = clockMesh;
     const fx = new Story16StageFx(root, layout);
-    clockMesh.renderOrder = -5;
-    clockMesh.onBeforeRender = () => {
+    samplerMesh.renderOrder = -5;
+    samplerMesh.onBeforeRender = () => {
       fx.sample(host.clock.getElapsedSec());
       root.updateWorldMatrix(false, true);
     };
     const wasVisible = fallback.visible;
-    this.backdrop?.release();
     fallback.visible = false;
     stageGroup.add(root);
     let released = false;
@@ -95,11 +83,22 @@ export class Story16StagePack {
       released = true;
       fallback.visible = wasVisible;
       root.removeFromParent();
+      samplerMesh.onBeforeRender = () => {};
       fx.dispose();
       if (this.backdrop?.root === root) this.backdrop = undefined;
     };
-    this.backdrop = {stage: layout.stage, root, release};
-    return release;
+    this.backdrop = {
+      stage: layout.stage,
+      root,
+      release,
+      syncCooking(stations) {
+        if (released) return;
+        for (const { stationId, anchor } of steamByStation) {
+          anchor.visible = Boolean(stations.find((station) => station.stationId === stationId)?.cookingState);
+        }
+      }
+    };
+    return this.backdrop;
   }
 
   /** Call once after app.init(). W retains ownership of stage switching, item state, input and the frame loop. */
@@ -124,12 +123,10 @@ export class Story16StagePack {
       if (anchor?.userData.kind === kind) anchor.position.fromArray(point);
     });
     for (const [group, tree] of sets) {
-      const pass = tree.getObjectByName(group + '_service_pass')!;
-      const parent = pass.parent!;
-      const template = new ServicePassTemplate().copy(pass);
-      template.onStageMount = stage => this.attachBackdrop(stage, tree, group, host);
-      parent.remove(pass);
-      parent.add(template);
+      this.unregisterBackdrops.push(registerStory16Backdrop(
+        tree,
+        (parent, fallback, layout) => this.attachBackdrop(parent, fallback, layout, tree, group, host)
+      ));
       host.mountExternalStageScene(group, tree);
     }
     return reports;
@@ -148,6 +145,7 @@ export class Story16StagePack {
     this.disposed = true;
     this.host?.setExternalFxHookHandler(null);
     this.backdrop?.release();
+    for (const unregister of this.unregisterBackdrops.splice(0)) unregister();
     disposeStory16Objects([this.balloon, this.restaurant, this.props]);
   }
 }

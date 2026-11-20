@@ -1,4 +1,4 @@
-/* Overcooked! 2 Frontend Title Screen (uses /assets/frontend/*.png & /assets/frontend/main/*.jpg) */
+/* Overcooked! 2 Frontend Title Screen (CSS illustration + live 3D kitchen, /assets/frontend/*.png) */
 
 .oc2-title {
   position: relative;
@@ -14,17 +14,64 @@
     env(safe-area-inset-right, 0px)
     env(safe-area-inset-bottom, 0px)
     env(safe-area-inset-left, 0px);
-  background-color: #4c291d;
+  /* Painted roadside: warm sky above, sun glow, grass verge and an asphalt road. */
+  background-color: #cfe9f7;
   background-image:
-    radial-gradient(circle at 50% 42%, rgba(255, 224, 150, 0.14), rgba(34, 17, 11, 0.62) 78%),
-    url('/assets/frontend/main/original-capture-road-kitchen.jpg');
-  background-size: cover, cover;
-  background-position: center, center;
-  background-repeat: no-repeat, no-repeat;
+    radial-gradient(ellipse 58% 30% at 50% 26%, rgba(255, 241, 198, 0.92), rgba(255, 241, 198, 0) 72%),
+    linear-gradient(
+      180deg,
+      #9fd7f2 0%,
+      #c9e9f8 28%,
+      #e9f3e2 48%,
+      #d8c8a2 54%,
+      #bda87f 60%,
+      #7f6d55 72%,
+      #5d5040 100%
+    );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   color: #fff8e6;
   font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', system-ui, sans-serif;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Road surface with a dashed centre line along the bottom of the screen. */
+.oc2-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26%;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 246, 214, 0.85) 0 46px,
+      rgba(255, 246, 214, 0) 46px 132px
+    ),
+    linear-gradient(180deg, #8a7a60 0%, #6d5f4b 38%, #554939 100%);
+  background-size: 100% 6px, 100% 100%;
+  background-position: 0 46%, 0 0;
+  background-repeat: no-repeat, no-repeat;
+}
+
+/* Scalloped roadside tree line sitting just above the road. */
+.oc2-title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 26%;
+  height: 11%;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 50% 100%, #4d7c45 0 46%, rgba(77, 124, 69, 0) 47%);
+  background-size: 104px 100%;
+  background-repeat: repeat-x;
+  opacity: 0.92;
 }
 
 .oc2-title *,
@@ -70,6 +117,82 @@
   box-shadow:
     inset 0 0 0 clamp(3px, 0.4vw, 5px) rgba(56, 44, 34, 0.55),
     inset 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+/* Live 3D kitchen behind the shutter. Painted fallback stays visible until the first frame. */
+.oc2-truck-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background-color: #3a2415;
+}
+
+.oc2-truck-scene__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.oc2-truck-scene.is-live .oc2-truck-scene__canvas {
+  opacity: 1;
+}
+
+/* Warm painted kitchen: cream wall, wainscot, counter and stove silhouettes. */
+.oc2-truck-scene__fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: #f0d9a8;
+  background-image:
+    radial-gradient(ellipse 46% 34% at 50% 6%, rgba(255, 205, 122, 0.72), rgba(255, 205, 122, 0) 70%),
+    radial-gradient(circle at 18% 30%, rgba(255, 238, 190, 0.55), rgba(255, 238, 190, 0) 34%),
+    radial-gradient(circle at 82% 30%, rgba(255, 238, 190, 0.55), rgba(255, 238, 190, 0) 34%),
+    linear-gradient(
+      180deg,
+      #f4e0b4 0%,
+      #efd6a4 54%,
+      #c98f52 54%,
+      #b47b42 74%,
+      #8d5c2f 100%
+    );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  transition: opacity 320ms ease;
+}
+
+/* Counter top band with a subtle steel sheen. */
+.oc2-truck-scene__fallback::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52%;
+  height: 9%;
+  background: linear-gradient(180deg, #dfe5e8 0%, #aeb7bd 62%, #7f878d 100%);
+  box-shadow: 0 6px 12px rgba(60, 34, 12, 0.28);
+}
+
+/* Window with sky and grass on the back wall. */
+.oc2-truck-scene__fallback::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 10%;
+  height: 30%;
+  border-radius: 10px;
+  border: 6px solid #f7f1e2;
+  background-image: linear-gradient(180deg, #bfe8fb 0%, #d9f1fb 62%, #8ec96b 62%, #74ad55 100%);
+  box-shadow: inset 0 4px 12px rgba(30, 20, 10, 0.18);
+}
+
+.oc2-truck-scene.is-live .oc2-truck-scene__fallback {
+  opacity: 0;
 }
 
 /* Silver corrugated shutter: horizontal slats, side sheen, rivet columns. */
@@ -561,6 +684,11 @@
   }
 
   .oc2-shutter {
+    transition: none;
+  }
+
+  .oc2-truck-scene__canvas,
+  .oc2-truck-scene__fallback {
     transition: none;
   }
 }

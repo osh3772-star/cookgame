@@ -1,4 +1,10 @@
 import * as THREE from 'three';
+import {
+  mountStory16Backdrop,
+  separateStory16BakedItems,
+  type MountedStory16Backdrop
+} from './Story16ExternalAdapter';
+import { getStageLayout } from './story-1-6-config';
 import type {
   Story16HeldItem,
   Story16PreparedIngredientId,
@@ -24,6 +30,7 @@ function cloneExternalTemplate(source: THREE.Object3D): THREE.Object3D {
     if ((obj as THREE.Mesh).isMesh) {
       const m = obj as THREE.Mesh;
       if (m.geometry) m.geometry = m.geometry.clone();
+      delete m.userData[SHARED_ASSET_RESOURCES_FLAG];
       if (Array.isArray(m.material)) {
         m.material = m.material.map((mat) => mat.clone());
       } else if (m.material) {
@@ -167,6 +174,22 @@ function buildIngredientPropMesh(
   return grp;
 }
 
+/** Contact is measured before parenting so a tilted stage or carry socket cannot change it. */
+function restOnSurface(root: THREE.Object3D, y: number): void {
+  const bounds = new THREE.Box3().setFromObject(root);
+  if (!bounds.isEmpty()) root.position.y += y - bounds.min.y;
+}
+
+function dishSurfaceAt(dish: THREE.Object3D, x: number, z: number): number {
+  const bounds = new THREE.Box3().setFromObject(dish);
+  if (bounds.isEmpty()) return 0;
+  const ray = new THREE.Raycaster(
+    new THREE.Vector3(x, bounds.max.y + 0.02, z),
+    new THREE.Vector3(0, -1, 0)
+  );
+  return ray.intersectObject(dish, true)[0]?.point.y ?? bounds.max.y;
+}
+
 function buildPlateWithToppingsMesh(
   ingredients: readonly Story16PreparedIngredientId[],
   lookupAssetMesh?: MeshLookup
@@ -174,81 +197,90 @@ function buildPlateWithToppingsMesh(
   const grp = new THREE.Group();
   grp.name = 'story16_plate';
 
-  const basePlate = lookupAssetMesh?.('plate');
-  if (basePlate) {
-    basePlate.scale.setScalar(1.1);
-    grp.add(basePlate);
-  } else {
-    const disc = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.19, 0.035, 18),
-      new THREE.MeshStandardMaterial({ color: '#f5f4f0', roughness: 0.25 })
-    );
-    disc.position.y = 0.02;
-    disc.castShadow = true;
-    grp.add(disc);
-  }
+  const basePlate = lookupAssetMesh?.('plate') ?? new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.19, 0.035, 18),
+    new THREE.MeshStandardMaterial({ color: '#f5f4f0', roughness: 0.25 })
+  );
+  basePlate.castShadow = true;
+  basePlate.scale.multiplyScalar(1.1);
+  restOnSurface(basePlate, 0);
+  grp.add(basePlate);
 
   if (ingredients.length === 0) return grp;
+  const plateSize = new THREE.Box3().setFromObject(basePlate).getSize(new THREE.Vector3());
+  const plateRadius = Math.min(plateSize.x, plateSize.z) / 2;
+  const placeFood = (food: THREE.Object3D, x: number, z: number): void => {
+    food.position.set(x, 0, z);
+    restOnSurface(food, dishSurfaceAt(basePlate, x, z) + 0.003);
+    grp.add(food);
+  };
 
-  const isSushiSet =
-    ingredients.includes('nori') || ingredients.includes('cooked_rice');
-
-  if (isSushiSet && ingredients.includes('nori') && ingredients.includes('cooked_rice') && ingredients.includes('cucumber')) {
+  if (ingredients.length === 3 && ingredients.includes('nori') && ingredients.includes('cooked_rice') &&
+      ingredients.includes('cucumber')) {
     const externalSushi = lookupAssetMesh?.('sushi_cucumber');
     if (externalSushi) {
-      externalSushi.position.y = 0.05;
-      grp.add(externalSushi);
+      const size = new THREE.Box3().setFromObject(externalSushi).getSize(new THREE.Vector3());
+      const width = Math.max(size.x, size.z);
+      if (width > 0) externalSushi.scale.multiplyScalar(Math.min(1, plateRadius * 1.55 / width));
+      placeFood(externalSushi, 0, 0);
       return grp;
     }
-    // Render 3 crisp cucumber sushi maki rolls matching `163254.png` card
-    const offsets: readonly [number, number][] = [
-      [-0.075, 0.045],
-      [0.075, 0.045],
-      [0, -0.065]
-    ];
-    for (const [ox, oz] of offsets) {
+    const rollRadius = plateRadius * 0.23;
+    for (const [x, z] of [[-0.33, 0.2], [0.33, 0.2], [0, -0.29]] as const) {
       const roll = new THREE.Group();
-      roll.position.set(ox, 0.07, oz);
       const wrap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.055, 0.055, 0.065, 12),
+        new THREE.CylinderGeometry(rollRadius, rollRadius, 0.065, 12),
         new THREE.MeshStandardMaterial({ color: '#1b3a2b', roughness: 0.7 })
       );
-      const riceTop = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.047, 0.047, 0.068, 12),
+      const rice = new THREE.Mesh(
+        new THREE.CylinderGeometry(rollRadius * 0.86, rollRadius * 0.86, 0.009, 12),
         new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55 })
       );
-      const core = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.02, 0.02, 0.072, 10),
+      const cucumber = new THREE.Mesh(
+        new THREE.CylinderGeometry(rollRadius * 0.36, rollRadius * 0.36, 0.006, 10),
         new THREE.MeshStandardMaterial({ color: '#48bb78', roughness: 0.45 })
       );
-      roll.add(wrap, riceTop, core);
-      grp.add(roll);
+      rice.position.y = 0.036;
+      cucumber.position.y = 0.043;
+      roll.add(wrap, rice, cucumber);
+      placeFood(roll, x * plateRadius, z * plateRadius);
     }
     return grp;
   }
 
-  // Otherwise layer distinct colored prepared ingredients cleanly atop the plate
-  const colorMap: Readonly<Record<Story16PreparedIngredientId, string>> = {
+  const colors: Readonly<Record<Story16PreparedIngredientId, string>> = {
     lettuce: '#48bb78',
     tomato: '#e53e3e',
     cucumber: '#2f855a',
     nori: '#1a202c',
     cooked_rice: '#f8fafc'
   };
-  ingredients.forEach((ing, idx) => {
-    const angle = (idx / Math.max(1, ingredients.length)) * Math.PI * 2;
-    const radius = ingredients.length === 1 ? 0 : 0.07;
-    const mound = new THREE.Mesh(
-      new THREE.SphereGeometry(0.078, 10, 8),
-      new THREE.MeshStandardMaterial({ color: colorMap[ing], roughness: 0.5 })
-    );
-    mound.scale.set(1.1, 0.55, 1.1);
-    mound.position.set(Math.cos(angle) * radius, 0.06 + idx * 0.012, Math.sin(angle) * radius);
-    mound.castShadow = true;
-    grp.add(mound);
+  const offset = ingredients.length === 1 ? 0 : plateRadius * 0.53;
+  const radius = plateRadius * 0.25;
+  ingredients.forEach((ingredient, index) => {
+    const angle = index / ingredients.length * Math.PI * 2;
+    const geometry = ingredient === 'nori'
+      ? new THREE.BoxGeometry(radius * 1.6, 0.01, radius * 1.3)
+      : new THREE.SphereGeometry(radius, 10, 8);
+    const topping = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: colors[ingredient], roughness: 0.5 }));
+    if (ingredient !== 'nori') topping.scale.y = 0.62;
+    topping.castShadow = true;
+    placeFood(topping, Math.cos(angle) * offset, Math.sin(angle) * offset);
   });
-
   return grp;
+}
+
+function buildPotContents(ready: boolean): THREE.Mesh {
+  const geometry = ready
+    ? new THREE.SphereGeometry(0.153, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+    : new THREE.CylinderGeometry(0.158, 0.158, 0.01, 18);
+  const contents = new THREE.Mesh(
+    geometry,
+    new THREE.MeshStandardMaterial({ color: ready ? '#fff5d9' : '#dbc6a2', roughness: 0.6 })
+  );
+  if (ready) contents.scale.y = 0.22;
+  restOnSurface(contents, 0);
+  return contents;
 }
 
 function buildDirtyPlateMesh(lookupAssetMesh?: MeshLookup): THREE.Object3D {
@@ -270,7 +302,7 @@ function buildDirtyPlateMesh(lookupAssetMesh?: MeshLookup): THREE.Object3D {
     [0.01, 0.07, 0.045]
   ] as const) {
     const spot = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.012, 10), smudgeMat);
-    spot.position.set(sx, 0.042, sz);
+    spot.position.set(sx, dishSurfaceAt(base, sx, sz) + 0.004, sz);
     grp.add(spot);
   }
   return grp;
@@ -288,6 +320,8 @@ export class Story16StageSceneBuilder {
 
   private activeStage: Story16StageId | null = null;
   private readonly stationItemAnchors = new Map<string, THREE.Group>();
+  private readonly crateTopIcons = new Map<string, THREE.Object3D>();
+  private externalBackdrop: MountedStory16Backdrop | null = null;
   private readonly progressBars = new Map<string, THREE.Mesh>();
   private readonly animatedFlames: THREE.Object3D[] = [];
   private readonly externalPropTemplates = new Map<string, THREE.Object3D>();
@@ -322,9 +356,13 @@ export class Story16StageSceneBuilder {
   }
 
   public registerExternalPropRoot(propId: string, templateRoot: THREE.Object3D): void {
-    this.externalPropTemplates.set(propId, cloneExternalTemplate(templateRoot));
+    const template = cloneExternalTemplate(templateRoot);
+    const previous = this.externalPropTemplates.get(propId);
+    if (previous) this.disposeOwnedObjects([previous]);
+    this.externalPropTemplates.set(propId, template);
     this.stationStateSignatures.clear();
     this.lastHeldSignature = '';
+    for (const slot of this.otherHeldVisuals.values()) slot.sig = '';
   }
 
   public registerExternalPropPack(packRoot: THREE.Object3D, propIds: readonly string[]): string[] {
@@ -384,9 +422,13 @@ export class Story16StageSceneBuilder {
   ): void {
     if (this.activeStage !== layout.stage) {
       this.rebuildEnvironmentForStage(layout, scene);
-      this.activeStage = layout.stage;
     }
     if (heldSocket && this.heldVisualRoot.parent !== heldSocket) {
+      // A chef switch can move the primary root onto a socket still carrying
+      // yesterday's secondary visual. Detach that visual before reparenting.
+      for (const slot of this.otherHeldVisuals.values()) {
+        if (slot.root.parent === heldSocket) slot.root.removeFromParent();
+      }
       heldSocket.add(this.heldVisualRoot);
     }
     if (handRSocket && this.knifeVisualRoot.parent !== handRSocket) {
@@ -405,9 +447,12 @@ export class Story16StageSceneBuilder {
 
   private rebuildEnvironmentForStage(layout: Story16StageLayout, scene: THREE.Scene): void {
     this.disposeStageChildren();
+    this.activeStage = layout.stage;
+    this.elapsedSec = 0;
     this.stageGroup.rotation.set(0, 0, 0);
     this.stormRainStreaks = null;
     this.stationItemAnchors.clear();
+    this.crateTopIcons.clear();
     this.progressBars.clear();
     this.animatedFlames.length = 0;
     this.stationStateSignatures.clear();
@@ -569,6 +614,9 @@ export class Story16StageSceneBuilder {
     const groupKey: 'balloon' | 'restaurant' =
       layout.stage === 'sushi_restaurant_after_crash' ? 'restaurant' : 'balloon';
     const extRoot = this.externalStageRoots.get(groupKey);
+    if (extRoot) {
+      this.externalBackdrop = mountStory16Backdrop(extRoot, this.stageGroup, floorGroup, layout);
+    }
 
     for (const s of layout.stations) {
       const extNode = extRoot?.getObjectByName(s.stationId);
@@ -604,7 +652,9 @@ export class Story16StageSceneBuilder {
     grp.position.set(s.position[0], 0, s.position[2]);
 
     const cloned = cloneExternalTemplate(sourceNode);
+    cloned.name = `${s.stationId}_model`;
     cloned.position.set(0, 0, 0);
+    const bakedCrateContents = separateStory16BakedItems(s, cloned);
     grp.add(cloned);
 
     if (s.kind === 'chopping_board' || s.kind === 'sink' || s.kind === 'stove_pot') {
@@ -619,20 +669,7 @@ export class Story16StageSceneBuilder {
       grp.add(bar);
     }
 
-    if (s.kind === 'crate' && s.crateIngredient) {
-      // External (GLB) crates otherwise show a bare box: add the ingredient
-      // icon on top so each crate is identifiable (mirrors buildStationMesh).
-      const topIcon = buildIngredientPropMesh(s.crateIngredient, this.resolveProp);
-      topIcon.position.set(0, 0.81, 0);
-      topIcon.scale.setScalar(0.85);
-      grp.add(topIcon);
-    }
-
-    const itemAnchor = new THREE.Group();
-    itemAnchor.name = `anchor_${s.stationId}`;
-    itemAnchor.position.set(0, s.kind === 'stove_pot' ? 1.02 : 0.84, 0);
-    grp.add(itemAnchor);
-    this.stationItemAnchors.set(s.stationId, itemAnchor);
+    this.mountStationItemSurface(s, grp, true, bakedCrateContents);
     return grp;
   }
 
@@ -689,11 +726,6 @@ export class Story16StageSceneBuilder {
       bar.visible = false;
       this.progressBars.set(s.stationId, bar);
       grp.add(bar);
-    } else if (s.kind === 'crate' && s.crateIngredient) {
-      const topIcon = buildIngredientPropMesh(s.crateIngredient, this.resolveProp);
-      topIcon.position.set(0, 0.81, 0);
-      topIcon.scale.setScalar(0.85);
-      grp.add(topIcon);
     } else if (s.kind === 'sink') {
       const bar = new THREE.Mesh(
         new THREE.BoxGeometry(0.55, 0.05, 0.08),
@@ -721,13 +753,46 @@ export class Story16StageSceneBuilder {
       grp.add(bar);
     }
 
-    const itemAnchor = new THREE.Group();
-    itemAnchor.name = `anchor_${s.stationId}`;
-    itemAnchor.position.set(0, s.kind === 'stove_pot' ? 1.02 : 0.84, 0);
-    grp.add(itemAnchor);
-    this.stationItemAnchors.set(s.stationId, itemAnchor);
-
+    this.mountStationItemSurface(s, grp, false);
     return grp;
+  }
+
+  private mountStationItemSurface(
+    station: Story16StationSpec,
+    group: THREE.Group,
+    external: boolean,
+    bakedCrateContents: THREE.Object3D | null = null
+  ): void {
+    let surfaceY = station.position[1] + 0.004;
+    let surfaceZ = 0;
+    if (station.kind === 'chopping_board') {
+      surfaceY += external ? 0.04 : 0.05;
+    } else if (station.kind === 'stove_pot') {
+      surfaceY += 0.24;
+    } else if (external && station.kind === 'sink') {
+      surfaceY += 0.02;
+      surfaceZ = 0.036;
+    } else if (external && station.kind === 'plate_return') {
+      surfaceY += 0.046;
+    } else if (bakedCrateContents) {
+      surfaceY += 0.05;
+    }
+
+    if (station.kind === 'crate' && station.crateIngredient) {
+      const icon = bakedCrateContents ?? buildIngredientPropMesh(station.crateIngredient, this.resolveProp);
+      if (!bakedCrateContents) {
+        icon.scale.setScalar(0.85);
+        restOnSurface(icon, surfaceY);
+        group.add(icon);
+      }
+      this.crateTopIcons.set(station.stationId, icon);
+    }
+
+    const anchor = new THREE.Group();
+    anchor.name = `anchor_${station.stationId}`;
+    anchor.position.set(0, surfaceY, surfaceZ);
+    this.stationItemAnchors.set(station.stationId, anchor);
+    group.add(anchor);
   }
 
   public syncDynamicState(
@@ -736,6 +801,11 @@ export class Story16StageSceneBuilder {
     dtSec: number,
     isChopping = false
   ): void {
+    const scene = this.stageGroup.parent;
+    if (this.activeStage !== snapshot.stage && scene instanceof THREE.Scene) {
+      // An engine tick can publish a new stage before the host's next layout pass.
+      this.rebuildEnvironmentForStage(getStageLayout(snapshot.stage), scene);
+    }
     this.elapsedSec += dtSec;
     this.knifeVisualRoot.visible = isChopping;
 
@@ -772,44 +842,45 @@ export class Story16StageSceneBuilder {
       }
     }
 
-    // Sync items sitting on station surfaces
-    for (const st of snapshot.stations) {
-      const anchor = this.stationItemAnchors.get(st.stationId);
-      if (!anchor) continue;
+    this.externalBackdrop?.syncCooking(snapshot.stations);
 
-      const sig = JSON.stringify({ item: st.itemOnSurface, cook: st.cookingState?.ready ?? null });
-      if (this.stationStateSignatures.get(st.stationId) !== sig) {
-        this.stationStateSignatures.set(st.stationId, sig);
+    // Visible station contents come from this snapshot, including cleared surfaces.
+    const stationStates = new Map(snapshot.stations.map((station) => [station.stationId, station] as const));
+    for (const [stationId, anchor] of this.stationItemAnchors) {
+      const state = stationStates.get(stationId);
+      const item = state?.itemOnSurface ?? null;
+      const cook = state?.cookingState ?? null;
+      const icon = this.crateTopIcons.get(stationId);
+      if (icon) icon.visible = item === null;
+
+      const sig = JSON.stringify({ item, cook: cook?.ready ?? null });
+      if (this.stationStateSignatures.get(stationId) !== sig) {
+        this.stationStateSignatures.set(stationId, sig);
         this.clearGroup(anchor);
-        if (st.itemOnSurface) {
-          if (st.itemOnSurface.kind === 'raw' || st.itemOnSurface.kind === 'prepared') {
-            anchor.add(buildIngredientPropMesh(st.itemOnSurface.ingredient, this.resolveProp));
-          } else if (st.itemOnSurface.kind === 'plate') {
-            anchor.add(buildPlateWithToppingsMesh(st.itemOnSurface.ingredients, this.resolveProp));
-          } else if (st.itemOnSurface.kind === 'dirty_plate') {
-            anchor.add(buildDirtyPlateMesh(this.resolveProp));
-          }
-        } else if (st.cookingState?.ready) {
-          anchor.add(buildIngredientPropMesh('cooked_rice', this.resolveProp));
+        if (item) {
+          const mesh = this.createHeldMesh(item);
+          if (mesh) anchor.add(mesh);
+        } else if (cook) {
+          anchor.add(buildPotContents(cook.ready));
         }
       }
 
-      const bar = this.progressBars.get(st.stationId);
+      const bar = this.progressBars.get(stationId);
       if (bar) {
-        if (st.itemOnSurface?.kind === 'raw' && st.itemOnSurface.chopCount > 0) {
+        if (item?.kind === 'raw' && item.chopCount > 0) {
           bar.visible = true;
-          bar.scale.x = Math.max(0.15, st.itemOnSurface.chopCount / 3);
-        } else if (st.itemOnSurface?.kind === 'dirty_plate' && st.itemOnSurface.washCount > 0) {
+          bar.scale.x = Math.max(0.15, item.chopCount / 3);
+        } else if (item?.kind === 'dirty_plate' && item.washCount > 0) {
           bar.visible = true;
-          bar.scale.x = Math.max(0.15, st.itemOnSurface.washCount / 2);
-        } else if (st.cookingState) {
+          bar.scale.x = Math.max(0.15, item.washCount / 2);
+        } else if (cook) {
           bar.visible = true;
           bar.scale.x = Math.max(
             0.15,
-            st.cookingState.elapsedSec / st.cookingState.durationSec
+            cook.elapsedSec / cook.durationSec
           );
           (bar.material as THREE.MeshBasicMaterial).color.set(
-            st.cookingState.ready ? '#22c55e' : '#f59e0b'
+            cook.ready ? '#22c55e' : '#f59e0b'
           );
         } else {
           bar.visible = false;
@@ -841,8 +912,12 @@ export class Story16StageSceneBuilder {
     }[]
   ): void {
     const keep = new Set<string>();
+    const usedSockets = new Set<THREE.Object3D>();
     for (const entry of entries) {
+      if (!entry.socket || !entry.item || keep.has(entry.actorId) ||
+          entry.socket === this.heldVisualRoot.parent || usedSockets.has(entry.socket)) continue;
       keep.add(entry.actorId);
+      usedSockets.add(entry.socket);
       let slot = this.otherHeldVisuals.get(entry.actorId);
       if (!slot) {
         const root = new THREE.Group();
@@ -850,8 +925,7 @@ export class Story16StageSceneBuilder {
         slot = { root, sig: '' };
         this.otherHeldVisuals.set(entry.actorId, slot);
       }
-      if (entry.socket && slot.root.parent !== entry.socket) entry.socket.add(slot.root);
-      if (!entry.socket) slot.root.removeFromParent();
+      if (slot.root.parent !== entry.socket) entry.socket.add(slot.root);
       const sig = JSON.stringify(entry.item);
       if (slot.sig !== sig) {
         slot.sig = sig;
@@ -870,34 +944,37 @@ export class Story16StageSceneBuilder {
 
   private createHeldMesh(held: Story16HeldItem | null): THREE.Object3D | null {
     if (!held) return null;
-    if (held.kind === 'dirty_plate') {
-      return buildDirtyPlateMesh(this.resolveProp);
-    }
-    if (held.kind === 'plate') {
-      return buildPlateWithToppingsMesh(held.ingredients, this.resolveProp);
-    }
-    return buildIngredientPropMesh(held.ingredient, this.resolveProp);
+    const mesh = held.kind === 'dirty_plate' ? buildDirtyPlateMesh(this.resolveProp)
+      : held.kind === 'plate' ? buildPlateWithToppingsMesh(held.ingredients, this.resolveProp)
+      : buildIngredientPropMesh(held.ingredient, this.resolveProp);
+    restOnSurface(mesh, 0);
+    return mesh;
   }
 
-  private clearGroup(grp: THREE.Group): void {
-    while (grp.children.length > 0) {
-      const child = grp.children[0];
-      grp.remove(child);
-      child.traverse((n) => {
-        // Shared asset-set resources (e.g. the props.glb plate/tomato carried by any chef) stay
-        // alive for the other chefs, stations and the next pickup.
-        if (n.userData[SHARED_ASSET_RESOURCES_FLAG] === true) return;
-        if ((n as THREE.Mesh).isMesh) {
-          const m = n as THREE.Mesh;
-          m.geometry?.dispose();
-          const mats = Array.isArray(m.material) ? m.material : [m.material];
-          for (const mat of mats) mat?.dispose();
-        }
-      });
-    }
+  private clearGroup(group: THREE.Group): void {
+    const children = [...group.children];
+    group.clear();
+    this.disposeOwnedObjects(children);
+  }
+
+  private disposeOwnedObjects(roots: readonly THREE.Object3D[]): void {
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    for (const root of roots) root.traverse((node) => {
+      // AssetStore still owns shared props.glb resources.
+      if (node.userData[SHARED_ASSET_RESOURCES_FLAG] === true || !(node instanceof THREE.Mesh)) return;
+      geometries.add(node.geometry);
+      for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+        materials.add(material);
+      }
+    });
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
   }
 
   private disposeStageChildren(): void {
+    this.externalBackdrop?.release();
+    this.externalBackdrop = null;
     this.clearGroup(this.stageGroup);
     this.stageGroup.removeFromParent();
   }
@@ -909,6 +986,7 @@ export class Story16StageSceneBuilder {
     this.clearGroup(this.knifeVisualRoot);
     this.knifeVisualRoot.removeFromParent();
     this.disposeStageChildren();
+    this.disposeOwnedObjects([...this.externalPropTemplates.values()]);
     this.externalPropTemplates.clear();
     this.externalStageRoots.clear();
   }

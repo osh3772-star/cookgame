@@ -11,6 +11,8 @@ import type {
   Story16StageLayout,
   Story16StageScheduleEntry,
   Story16StateSnapshot,
+  Story16StationRuntimeState,
+  Story16StationSpec,
   Story16TipAndComboScoringConfig
 } from './story-1-6-types';
 
@@ -82,6 +84,93 @@ export type ExternalFxHookHandler = (
   worldPosition: Vec3Tuple,
   stage: Story16StageId
 ) => void;
+
+export interface MountedStory16Backdrop {
+  syncCooking(stations: readonly Story16StationRuntimeState[]): void;
+  release(): void;
+}
+
+type Story16BackdropMount = (
+  parent: THREE.Object3D,
+  fallback: THREE.Object3D,
+  layout: Story16StageLayout
+) => MountedStory16Backdrop | null;
+
+const backdropMounts = new WeakMap<THREE.Object3D, Story16BackdropMount>();
+
+export function registerStory16Backdrop(source: THREE.Object3D, mount: Story16BackdropMount): () => void {
+  backdropMounts.set(source, mount);
+  return () => {
+    if (backdropMounts.get(source) === mount) backdropMounts.delete(source);
+  };
+}
+
+export function mountStory16Backdrop(
+  source: THREE.Object3D,
+  parent: THREE.Object3D,
+  fallback: THREE.Object3D,
+  layout: Story16StageLayout
+): MountedStory16Backdrop | null {
+  return backdropMounts.get(source)?.(parent, fallback, layout) ?? null;
+}
+
+// E-v1 flattened its station children into paint and hardware meshes. These
+// palette rows identify only the baked food, plates and stock above the cabinet.
+const crateSupplyColors: Partial<Record<NonNullable<Story16StationSpec['crateIngredient']>, readonly Vec3Tuple[]>> = {
+  cucumber_whole: [[0.02843, 0.23455, 0.10224], [0.05781, 0.13843, 0.10462], [0.13843, 0.65141, 0.28315]],
+  lettuce_whole: [[0.32778, 0.74540, 0.18448], [0.10462, 0.45079, 0.05781]],
+  tomato_whole: [[0.08866, 0.23455, 0.03689], [0.74540, 0.04519, 0.03071]],
+  nori: [[0.05781, 0.13843, 0.10462], [0.01850, 0.05781, 0.04817]],
+  rice_raw: [[0.93869, 0.86316, 0.67244], [0.04092, 0.07421, 0.17144], [0.90466, 0.72306, 0.42327], [0.67954, 0.44520, 0.19807]]
+};
+const bakedPlateColors: readonly Vec3Tuple[] = [[0.91310, 0.90466, 0.87137]];
+const bakedStockColors: readonly Vec3Tuple[] = [[0.90466, 0.72306, 0.42327]];
+
+/** Adjusts owned station clones. Baked crate contents remain one hideable mesh. */
+export function separateStory16BakedItems(station: Story16StationSpec, visual: THREE.Object3D): THREE.Mesh | null {
+  const kind = station.kind;
+  const colors = kind === 'crate' && station.crateIngredient ? crateSupplyColors[station.crateIngredient]
+    : kind === 'plate_spawn' ? bakedPlateColors
+    : kind === 'stove_pot' ? bakedStockColors
+    : undefined;
+  if (!colors) return null;
+  const mesh = visual.getObjectByName(`${station.stationId}_paint`) ??
+    visual.getObjectByName(`${station.stationId} paint`);
+  if (!(mesh instanceof THREE.Mesh) || Array.isArray(mesh.material)) return null;
+
+  const geometry = mesh.geometry;
+  const position = geometry.getAttribute('position');
+  const color = geometry.getAttribute('color');
+  if (!position || !color) return null;
+  const index = geometry.getIndex();
+  const count = index?.count ?? position.count;
+  const hardware: number[] = [];
+  const items: number[] = [];
+  const matchesSupply = (vertex: number): boolean =>
+    position.getY(vertex) >= station.position[1] - 0.001 &&
+    colors.some(([r, g, b]) =>
+      Math.abs(color.getX(vertex) - r) < 0.003 &&
+      Math.abs(color.getY(vertex) - g) < 0.003 &&
+      Math.abs(color.getZ(vertex) - b) < 0.003
+    );
+
+  for (let i = 0; i + 2 < count; i += 3) {
+    const a = index?.getX(i) ?? i;
+    const b = index?.getX(i + 1) ?? i + 1;
+    const c = index?.getX(i + 2) ?? i + 2;
+    (matchesSupply(a) && matchesSupply(b) && matchesSupply(c) ? items : hardware).push(a, b, c);
+  }
+  if (items.length === 0 || hardware.length === 0) return null;
+  geometry.setIndex(hardware);
+  if (kind !== 'crate') return null;
+
+  const crateContents = mesh.clone(false);
+  crateContents.name = `${station.stationId}_contents`;
+  crateContents.geometry = geometry.clone();
+  crateContents.geometry.setIndex(items);
+  mesh.parent?.add(crateContents);
+  return crateContents;
+}
 
 export interface ExternalStageMountReport {
   readonly stage: Story16StageId;
@@ -345,7 +434,8 @@ export class Story16StageFxDirector {
       }
     }
 
-    if (dtSec > 0 && fxSystem && snapshot.stage === 'sushi_restaurant_after_crash') {
+    const packOwnsSteam = stageRoot ? backdropMounts.has(stageRoot) : false;
+    if (dtSec > 0 && fxSystem && !packOwnsSteam && snapshot.stage === 'sushi_restaurant_after_crash') {
       this.steamAccumulatorSec += dtSec;
       if (this.steamAccumulatorSec >= 0.45) {
         this.steamAccumulatorSec = 0;

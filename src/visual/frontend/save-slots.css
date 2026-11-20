@@ -13,17 +13,64 @@
     env(safe-area-inset-right, 0px)
     env(safe-area-inset-bottom, 0px)
     env(safe-area-inset-left, 0px);
-  background-color: #12222e;
+  /* Painted roadside outside the food truck: evening sky, grass, truck body and road. */
+  background-color: #f6d9a4;
   background-image:
-    radial-gradient(circle at 50% 6%, rgba(255, 218, 150, 0.16), rgba(8, 18, 26, 0.72) 72%),
-    url('/assets/frontend/main/original-capture-road-kitchen.jpg');
-  background-size: cover, cover;
-  background-position: center, center;
-  background-repeat: no-repeat, no-repeat;
+    radial-gradient(ellipse 62% 30% at 50% 8%, rgba(255, 238, 182, 0.9), rgba(255, 238, 182, 0) 72%),
+    linear-gradient(
+      180deg,
+      #7fc7e8 0%,
+      #bfe4f6 26%,
+      #e8f3e2 44%,
+      #efc76f 50%,
+      #e08c1c 70%,
+      #b45f07 82%,
+      #5d5040 100%
+    );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   color: #f4fbff;
   font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', system-ui, sans-serif;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Road surface with a dashed centre line under the truck. */
+.oc2-slots::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18%;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 246, 214, 0.8) 0 40px,
+      rgba(255, 246, 214, 0) 40px 120px
+    ),
+    linear-gradient(180deg, #8a7a60 0%, #6d5f4b 44%, #554939 100%);
+  background-size: 100% 6px, 100% 100%;
+  background-position: 0 48%, 0 0;
+  background-repeat: no-repeat, no-repeat;
+}
+
+/* Scalloped roadside tree line just above the road. */
+.oc2-slots::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18%;
+  height: 9%;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 50% 100%, #4d7c45 0 46%, rgba(77, 124, 69, 0) 47%);
+  background-size: 96px 100%;
+  background-repeat: repeat-x;
+  opacity: 0.9;
 }
 
 .oc2-slots *,

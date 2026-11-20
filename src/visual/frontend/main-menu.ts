@@ -1,13 +1,18 @@
 import './main-menu.css';
+import {
+  mountFoodTruckBackdrop,
+  type FoodTruckBackdropHandle,
+  type FoodTruckSeat
+} from './food-truck-backdrop';
 import type { FrontendPrefs } from './frontend-prefs';
 
 /**
  * Overcooked! 2 style main menu (reference: originals/main-menu.jpg).
  *
- * Food-truck window (CSS frame over the approved road-kitchen capture) with a 4.8:1 `ui-tab` bar,
- * a blue/orange Story drop-down under its tab, the bunting rope, the bottom-right party chalkboard
- * (`main-invite-*` PNGs) and the bottom-left controls ribbon. Only modes that really work are shown:
- * Story, Online 2P, Chef and Settings — no disabled placeholders for unbuilt modes.
+ * Stylized food-truck frame hosting a live Three.js 3D kitchen + chef backdrop (`FoodTruckBackdrop`),
+ * a 4.8:1 `ui-tab` bar, a blue/orange Story drop-down under its tab, the bunting rope, the bottom-right
+ * party chalkboard (`main-invite-*` PNGs) and the bottom-left controls ribbon. Only modes that really
+ * work are shown: Story, Online 2P, Chef and Settings — no disabled placeholders for unbuilt modes.
  *
  * Keyboard: ←/→ move between tabs, ↓/↑ move inside the Story menu (↓ on Story opens it),
  * Enter activates, Esc closes the menu (otherwise the caller's Esc handler returns to the title).
@@ -49,6 +54,7 @@ interface StoryItem {
 }
 
 const SEAT_COLORS = ['blue', 'red', 'yellow', 'green'] as const;
+const SEAT_QUERY_KEYS = ['chef', 'chef2', 'chef3', 'chef4'] as const;
 const COARSE_POINTER = '(hover: none) and (pointer: coarse)';
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -66,21 +72,44 @@ function clampPlayers(value: number): MainMenuPlayers {
   return (Math.max(1, Math.min(4, Math.round(value))) as MainMenuPlayers);
 }
 
+function parseSeatChefAppearance(raw: string | null): 'default' | 'glasses' {
+  return raw?.trim().toLowerCase() === 'glasses' ? 'glasses' : 'default';
+}
+
+function buildFoodTruckSeats(playerCount: MainMenuPlayers): FoodTruckSeat[] {
+  let params: URLSearchParams | null = null;
+  try {
+    params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  } catch {
+    params = null;
+  }
+  const seats: FoodTruckSeat[] = [];
+  for (let i = 0; i < playerCount; i += 1) {
+    const seatIndex = i as 0 | 1 | 2 | 3;
+    const chef = parseSeatChefAppearance(params?.get(SEAT_QUERY_KEYS[i]) ?? null);
+    seats.push({ seatIndex, chef });
+  }
+  return seats;
+}
+
 export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): MainMenuHandle {
   let players: MainMenuPlayers = clampPlayers(options.prefs.players);
   let coop = options.prefs.coop;
   let disposed = false;
   let storyOpen = false;
+  let backdropHandle: FoodTruckBackdropHandle | null = null;
 
   const screen = el('section', 'oc2-mm');
   screen.setAttribute('aria-label', '메인 메뉴');
 
-  // ---- Food truck window + tab bar -----------------------------------------------------------
+  // ---- Food truck window + 3D backdrop stage + tab bar --------------------------------------
   const truck = el('div', 'oc2-mm-truck');
   const roof = el('div', 'oc2-mm-truck__roof');
   roof.setAttribute('aria-hidden', 'true');
   const frame = el('div', 'oc2-mm-truck__frame');
   const windowEl = el('div', 'oc2-mm-truck__window');
+  const truckStage = el('div', 'oc2-mm-truck__stage');
+  truckStage.setAttribute('aria-hidden', 'true');
 
   const tabBar = el('nav', 'oc2-mm-tabs');
   tabBar.setAttribute('role', 'menubar');
@@ -200,7 +229,13 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
   });
 
   frame.append(windowEl);
-  windowEl.append(tabBar);
+  windowEl.append(truckStage, tabBar);
+  try {
+    backdropHandle = mountFoodTruckBackdrop(truckStage, buildFoodTruckSeats(players));
+  } catch {
+    // Non-WebGL / test environments keep the stylized CSS truck window fallback.
+    backdropHandle = null;
+  }
   const bunting = el('div', 'oc2-mm-bunting');
   bunting.setAttribute('aria-hidden', 'true');
   bunting.append(el('span', 'oc2-mm-bunting__rope'));
@@ -272,6 +307,7 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
         if (next === players) return;
         players = next;
         renderSeats(Math.min(seat, 4));
+        backdropHandle?.updateSeats(buildFoodTruckSeats(players));
         options.onPlayersChange(players);
       });
       row.append(button);
@@ -379,7 +415,10 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
       if (disposed) return;
       coop = prefs.coop;
       const nextPlayers = clampPlayers(prefs.players);
-      if (nextPlayers !== players) players = nextPlayers;
+      if (nextPlayers !== players) {
+        players = nextPlayers;
+        backdropHandle?.updateSeats(buildFoodTruckSeats(players));
+      }
       renderSeats();
     },
     focusTabs(): void {
@@ -391,6 +430,8 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
       if (disposed) return;
       disposed = true;
       closeStory(false);
+      backdropHandle?.dispose();
+      backdropHandle = null;
       screen.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown, true);
       coarse?.removeEventListener?.('change', syncRibbon);

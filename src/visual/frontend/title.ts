@@ -1,6 +1,13 @@
 import './title.css';
+import {
+  mountFoodTruckBackdrop,
+  type FoodTruckBackdropHandle,
+  type FoodTruckSeat
+} from './food-truck-backdrop';
 
 const SHUTTER_OPEN_MS = 260;
+const SEAT_INDEXES = [0, 1, 2, 3] as const;
+const SEAT_QUERY_KEYS = ['chef', 'chef2', 'chef3', 'chef4'] as const;
 
 const BUNTING_COLORS: readonly string[] = [
   '#2fa8d8',
@@ -27,15 +34,46 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
+ * Seats for the 3D kitchen behind the window: `?players=1..4` with the same `chef` / `chef2..4`
+ * keys the game uses. Missing values fall back to the default chef, so the backdrop always has
+ * at least one cook behind the counter.
+ */
+function readSeats(): readonly FoodTruckSeat[] {
+  const seats: FoodTruckSeat[] = [{ seatIndex: 0, chef: 'default' }];
+  if (typeof window === 'undefined' || typeof window.location === 'undefined') return seats;
+
+  let params: URLSearchParams;
+  try {
+    params = new URL(window.location.href).searchParams;
+  } catch {
+    return seats;
+  }
+
+  const rawPlayers = params.get('players');
+  const count =
+    rawPlayers === '2' || rawPlayers === '3' || rawPlayers === '4' ? Number(rawPlayers) : 1;
+
+  seats.length = 0;
+  for (let index = 0; index < count; index += 1) {
+    seats.push({
+      seatIndex: SEAT_INDEXES[index],
+      chef: params.get(SEAT_QUERY_KEYS[index]) === 'glasses' ? 'glasses' : 'default'
+    });
+  }
+  return seats;
+}
+
+/**
  * Renders the Overcooked! 2 title screen into `root`.
  *
- * Layout follows the original `press-buttons-to-continue` capture: the approved road-kitchen
- * background behind an orange food-truck window frame, a silver corrugated roller shutter with
- * rivets, the `OVERCOOKED! 2` wordmark on the shutter, the 4.8:1 `게임 시작` ui-tab button and the
- * shoulder keycap hints. Clicking the button (or pressing Enter / Space / L / R) rolls the shutter
- * up and then calls `next()` exactly once.
+ * Layout follows the original `press-buttons-to-continue` composition: a warm orange food-truck
+ * window frame over a real 3D kitchen backdrop (the project's own chef GLBs behind a counter,
+ * rendered by `food-truck-backdrop.ts`), a silver corrugated roller shutter with rivets, the
+ * `OVERCOOKED! 2` wordmark on the shutter, the 4.8:1 `게임 시작` ui-tab button and the shoulder
+ * keycap hints. Clicking the button (or pressing Enter / Space / L / R) rolls the shutter up and
+ * then calls `next()` exactly once.
  *
- * Uses `/assets/frontend/main/original-capture-road-kitchen.jpg` and `/assets/frontend/*.png`.
+ * Background art is drawn with CSS plus the live 3D scene; no reference capture is used.
  */
 export function renderTitle(root: HTMLElement, next: () => void): void {
   let started = false;
@@ -46,6 +84,9 @@ export function renderTitle(root: HTMLElement, next: () => void): void {
   const stage = create('div', 'oc2-title-stage');
   const frame = create('div', 'oc2-truck-frame');
   const windowEl = create('div', 'oc2-truck-window');
+
+  // Live 3D kitchen seen through the window; the shutter sits in front of it.
+  const sceneEl = create('div', 'oc2-truck-scene');
 
   // Roller shutter: the moving panel that hides the menu while the game loads.
   const shutter = create('div', 'oc2-shutter');
@@ -91,7 +132,7 @@ export function renderTitle(root: HTMLElement, next: () => void): void {
 
   inner.append(emblem, actions, keyhints);
   shutter.append(inner);
-  windowEl.append(shutter);
+  windowEl.append(sceneEl, shutter);
 
   // Bunting rope strung along the bottom of the truck window.
   const bunting = create('div', 'oc2-bunting');
@@ -118,6 +159,8 @@ export function renderTitle(root: HTMLElement, next: () => void): void {
 
   screen.append(stage, footer);
 
+  let backdrop: FoodTruckBackdropHandle | null = null;
+
   /** Rolls the shutter up, then hands control over exactly once. */
   function triggerStart(): void {
     if (started) return;
@@ -126,6 +169,9 @@ export function renderTitle(root: HTMLElement, next: () => void): void {
     startButton.disabled = true;
     const finish = (): void => {
       if (!screen.isConnected) return;
+      // Release the WebGL context before the screen is replaced by the next one.
+      backdrop?.dispose();
+      backdrop = null;
       next();
     };
     if (prefersReducedMotion()) {
@@ -151,5 +197,6 @@ export function renderTitle(root: HTMLElement, next: () => void): void {
   });
 
   root.replaceChildren(screen);
+  backdrop = mountFoodTruckBackdrop(sceneEl, readSeats());
   startButton.focus({ preventScroll: true });
 }
