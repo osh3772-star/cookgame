@@ -568,8 +568,21 @@ export class Story16PlayableApp {
   private activeLayoutStage: Story16StageId | null = null;
   private ready = false;
   private disposed = false;
+  /** Controls guide re-opened from the pause menu: the round stays paused until it closes. */
+  private guideReplayFromPause = false;
 
   private readonly onWindowKeyDown = (e: KeyboardEvent): void => {
+    // Guide re-opened from pause: Enter / Space / Escape close it and resume play (no other key acts).
+    if (this.paused && this.guideReplayFromPause) {
+      if (
+        !e.repeat &&
+        (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || e.code === 'Escape')
+      ) {
+        e.preventDefault();
+        this.resumeGame();
+      }
+      return;
+    }
     if (e.repeat || this.paused) return;
     // First-run guide open: Enter/Space start, Escape closes; no other key reaches the game.
     if (this.hudOverlay?.isFirstRunGuideVisible()) {
@@ -778,7 +791,8 @@ export class Story16PlayableApp {
       onRetry: () => this.retryFromPause(),
       onCampaignSelect: () => {
         window.location.href = withPreservedPlayQuery(CAMPAIGN_SELECT_URL);
-      }
+      },
+      onShowGuide: () => this.showGuideFromPause()
     });
     window.addEventListener('blur', this.onWindowBlurPause);
     window.addEventListener('focus', this.onWindowFocusReturn);
@@ -1979,10 +1993,30 @@ export class Story16PlayableApp {
   /** Resume with flushed input and a zero-dt first frame; the round state is untouched. */
   public resumeGame(): void {
     if (!this.paused) return;
+    if (this.guideReplayFromPause) {
+      // Closing the re-opened guide goes straight back to play (not to the pause menu).
+      this.guideReplayFromPause = false;
+      this.hudOverlay?.hideFirstRunGuide();
+    }
     this.paused = false;
     this.pauseOverlay?.hide();
     this.clearAllInput();
     this.resumeGuardFrames = 1;
+  }
+
+  /**
+   * Pause menu "조작 안내": close the menu and show the controls guide again while the round stays
+   * paused. Both guide buttons resume play; the first-run "seen" flag in storage is not touched.
+   */
+  private showGuideFromPause(): void {
+    if (this.disposed || !this.paused || !this.hudOverlay || this.guideReplayFromPause) return;
+    this.guideReplayFromPause = true;
+    this.pauseOverlay?.hide();
+    this.clearAllInput();
+    this.hudOverlay.showFirstRunGuide(
+      () => this.resumeGame(),
+      () => this.resumeGame()
+    );
   }
 
   private clearAllInput(): void {
@@ -3011,6 +3045,26 @@ export class Story16PlayableApp {
     // SceneHost hands over the raw rAF gap. A throttled / backgrounded tab, a rotation relayout or
     // a long stall must never jump the round clock or teleport chefs: cap every simulated step.
     rawDtSec = Number.isFinite(rawDtSec) ? Math.min(Math.max(0, rawDtSec), STORY16_MAX_FRAME_DT_SEC) : 0;
+    if (this.paused && this.guideReplayFromPause) {
+      // Guide re-opened from pause: still paused (nothing simulates). P / Esc / gamepad confirm,
+      // cancel or start close it and resume play; every other input is dropped.
+      const replayKeyCmds = this.keyboard?.drainCommands() ?? [];
+      const replayTouchCmds = this.touchPad?.drainCommands() ?? [];
+      this.gamepad?.poll();
+      const replayPadCmds = this.gamepad?.drainCommands() ?? [];
+      this.clearAllInput();
+      const replayCmds = [...replayKeyCmds, ...replayTouchCmds, ...replayPadCmds];
+      if (
+        replayCmds.includes('toggle_pause') ||
+        replayCmds.includes('cancel_action') ||
+        replayPadCmds.includes('interact_pickup_putdown')
+      ) {
+        this.resumeGame();
+      }
+      this.cameraRig.update();
+      this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+      return;
+    }
     if (this.hudOverlay?.isFirstRunGuideVisible()) {
       if (this.kitchen34ModeActive) {
         // The guide belongs to the Story READY screen only.
@@ -4240,6 +4294,7 @@ export class Story16PlayableApp {
     if (this.disposed) return;
     this.disposed = true;
     this.clearAllInput();
+    this.guideReplayFromPause = false;
     this.chefDashStates.clear();
     this.disposeKitchenThrowTutorial();
     window.removeEventListener('keydown', this.onWindowKeyDown);

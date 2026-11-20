@@ -1,7 +1,7 @@
 /**
  * Local single-play pause screen (Story 1-6 and kitchen34). DOM overlay in the existing HUD style.
- * Three actions: 계속하기 / 재시작 / 나가기. Opening focuses 계속하기 only (no focus trap: Tab moves
- * natively); Arrow / Home / End move between the three buttons, Enter/Space activate, P or Escape
+ * Actions: 계속하기 / 조작 안내 (optional `onShowGuide`) / 재시작 / 나가기. Opening focuses 계속하기 only
+ * (no focus trap: Tab moves natively); Arrow / Home / End move between the buttons, Enter/Space activate, P or Escape
  * resume. Key and pointer events are stopped at the backdrop so they never reach the game's
  * window-level input. Styles are scoped under `#story16-pause-overlay`.
  */
@@ -9,6 +9,8 @@ export interface Story16PauseCallbacks {
   readonly onResume: () => void;
   readonly onRetry: () => void;
   readonly onCampaignSelect: () => void;
+  /** Optional "조작 안내" (controls guide again). Without it the button is not created. */
+  readonly onShowGuide?: () => void;
 }
 
 const PAUSE_STYLE = `
@@ -40,6 +42,7 @@ const PAUSE_STYLE = `
 }
 #story16-pause-overlay .s16-pause__btn--resume { background: #16a34a; }
 #story16-pause-overlay .s16-pause__btn--retry { background: #1e293b; }
+#story16-pause-overlay .s16-pause__btn--guide { background: #1e293b; }
 #story16-pause-overlay .s16-pause__btn--exit { background: #3f1d1d; border-color: rgba(252,165,165,0.5); }
 #story16-pause-overlay .s16-pause__btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
 #story16-pause-overlay .s16-pause__btn:focus:not(:focus-visible) { outline: none; }
@@ -144,7 +147,10 @@ export class Story16PauseOverlay {
     const exitBtn = makeBtn('나가기', 'exit', () => this.cb.onCampaignSelect());
     exitBtn.setAttribute('aria-label', '나가기 (코스 선택으로)');
 
-    this.buttons = [this.resumeBtn, retryBtn, exitBtn];
+    // Order: 계속하기 → 조작 안내 (only with onShowGuide) → 재시작 → 나가기.
+    const onShowGuide = this.cb.onShowGuide;
+    const guideBtn = onShowGuide ? makeBtn('조작 안내', 'guide', () => onShowGuide()) : null;
+    this.buttons = guideBtn ? [this.resumeBtn, guideBtn, retryBtn, exitBtn] : [this.resumeBtn, retryBtn, exitBtn];
     this.buttons.forEach((button, index) => {
       button.addEventListener('focus', () => {
         this.selectedIndex = index;
