@@ -34,6 +34,11 @@ const INGREDIENT_BADGE: Readonly<
   cooked_rice: { shortKo: '익힌밥🍲', bg: '#f8fafc', fg: '#0f172a' }
 };
 
+/** Serve score popup lifetime (ms), counted in render() calls — no setTimeout. */
+const SCORE_POPUP_MS = 900;
+/** Popup sits this far above the score card's bottom safe margin (card ≈ 56px tall + gap; above the context prompt). */
+const SCORE_POPUP_OFFSET_PX = 100;
+
 /** Remaining-time thresholds (seconds) for the timer warning states. */
 export const STORY16_TIMER_WARN_SECONDS = 30;
 export const STORY16_TIMER_CRITICAL_SECONDS = 10;
@@ -232,6 +237,39 @@ const HUD_STYLE = `
 #story16-hud-root .s16-prompt__key { color: #fde68a; }
 @media (max-width: 600px) {
   #story16-hud-root .s16-prompt { font-size: 12.5px; padding: 5px 10px; }
+}
+/* Serve score popup (+N): above the score card, score-card tokens, visual only. */
+#story16-hud-root .s16-score-pop {
+  position: fixed;
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  box-sizing: border-box;
+  max-width: calc(100vw - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: rgba(30, 58, 95, 0.92);
+  border: 2px solid #93c5fd;
+  color: #fde68a;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+  pointer-events: none;
+  animation: s16-score-pop 0.9s ease-out both;
+}
+@keyframes s16-score-pop {
+  0% { transform: translateY(8px) scale(0.85); opacity: 0; }
+  15% { transform: translateY(0) scale(1.08); opacity: 1; }
+  30% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-14px) scale(1); opacity: 0.85; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #story16-hud-root .s16-score-pop { animation: none; }
+}
+@media (max-width: 600px) {
+  #story16-hud-root .s16-score-pop { font-size: 16px; padding: 3px 9px; }
 }
 /* First-run controls guide (READY, shown once). */
 #story16-hud-root .s16-guide {
@@ -628,6 +666,11 @@ export class Story16HudOverlay {
   /** Nearest-station context prompt (aria-hidden: announcements stay with the live region). */
   private readonly promptEl: HTMLDivElement;
   private lastPromptHtml = '';
+  /** Serve score popup: one node at a time, removed by render() after SCORE_POPUP_MS (no timers). */
+  private scorePopupEl: HTMLDivElement | null = null;
+  private scorePopupShownAtMs = 0;
+  /** Score seen on the previous render (null until the first render, so no popup on load). */
+  private prevRenderedScore: number | null = null;
   private touchSafeBottomPx = 14;
 
   /** Live ticket nodes by orderId (reused across frames; rebuilt only when the recipe changes). */
@@ -1012,6 +1055,43 @@ export class Story16HudOverlay {
     }
   }
 
+  private removeScorePopup(): void {
+    if (!this.scorePopupEl) return;
+    this.scorePopupEl.remove();
+    this.scorePopupEl = null;
+  }
+
+  /** +N popup when the score rose since the last render (serve); gone after SCORE_POPUP_MS or on ENDED. */
+  private renderScorePopup(snap: Story16StateSnapshot): void {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const prev = this.prevRenderedScore;
+    this.prevRenderedScore = snap.score;
+    if (snap.phase === 'ENDED') {
+      this.removeScorePopup();
+      return;
+    }
+    const delta = prev === null ? 0 : snap.score - prev;
+    if (delta > 0 && Number.isFinite(delta)) {
+      // A newer serve replaces the current popup (fresh node restarts the CSS animation).
+      this.removeScorePopup();
+      const el = document.createElement('div');
+      el.className = 's16-score-pop';
+      el.setAttribute('aria-hidden', 'true');
+      el.textContent = `+${delta}`;
+      el.style.bottom = `calc(${this.touchSafeBottomPx + SCORE_POPUP_OFFSET_PX}px + env(safe-area-inset-bottom, 0px))`;
+      this.root.appendChild(el);
+      this.scorePopupEl = el;
+      this.scorePopupShownAtMs = now;
+      return;
+    }
+    if (delta < 0) {
+      // Penalty / restart: no popup for decreases, and drop a stale +N.
+      this.removeScorePopup();
+      return;
+    }
+    if (this.scorePopupEl && now - this.scorePopupShownAtMs >= SCORE_POPUP_MS) this.removeScorePopup();
+  }
+
   public render(snap: Story16StateSnapshot, nearestStation: Story16StationSpec | null): void {
     this.renderStationPrompt(snap, nearestStation);
     const readyDisplay = snap.phase === 'READY' ? 'flex' : 'none';
@@ -1021,6 +1101,8 @@ export class Story16HudOverlay {
     }
 
     this.renderOrders(snap);
+
+    this.renderScorePopup(snap);
 
     // Score card (`TEST` warning always visible)
     const scoreText = String(snap.score);
@@ -1215,6 +1297,8 @@ export class Story16HudOverlay {
     this.guideOnDismiss = null;
     this.promptEl.remove();
     this.lastPromptHtml = '';
+    this.removeScorePopup();
+    this.prevRenderedScore = null;
     this.root.remove();
   }
 }
