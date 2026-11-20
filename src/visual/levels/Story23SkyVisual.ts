@@ -20,6 +20,10 @@
 //  - Resource dispose / late-callbacks, no unnecessary GLB load. Decorations lightly grouped.
 
 import * as THREE from 'three';
+import {
+  loadStory23ShuttleBasketAsset,
+  type Story23ShuttleBasketAsset
+} from './Story23ShuttleBasketAssetLoader';
 
 // Deck sizes from Story23KitchenLayout (DEV)
 import {
@@ -42,6 +46,13 @@ export class Story23SkyVisual {
   // Descendants
   private decorationsGroup: THREE.Group | null = null;
   private externalBackgroundGroup: THREE.Group | null = null;
+
+  // Shuttle Basket GLB & Fallback
+  private proceduralShuttle: THREE.Group | null = null;
+  private shuttleBasketAsset: Story23ShuttleBasketAsset | null = null;
+  private readonly shuttleBasketInstances: THREE.Object3D[] = [];
+  private readonly shuttleBasketGlbRoot: THREE.Group = new THREE.Group();
+  private shuttleBasketLoadStatus: 'loading' | 'loaded' | 'failed' | 'disposed' = 'loading';
 
   private disposed = false;
   private skyTravel = 0;
@@ -76,6 +87,7 @@ export class Story23SkyVisual {
 
     // Apply initial shuttle pose
     this.setShuttleX(initialShuttleX);
+    void this._loadShuttleBasketAsync();
   }
 
   public setShuttleX(x: number): void {
@@ -94,9 +106,37 @@ export class Story23SkyVisual {
     this._updateClouds(this.skyTravel);
   }
 
+  public getShuttleBasketLoadStatus(): 'loading' | 'loaded' | 'failed' | 'disposed' {
+    return this.shuttleBasketLoadStatus;
+  }
+
+  public getMountedProps(): readonly THREE.Object3D[] {
+    return this.shuttleBasketInstances;
+  }
+
+  /**
+   * Minimum clearance between S23_ShuttleBasket_Skin front edge (world Z = 3.5 - 1.341 = 2.159)
+   * and the chef walking deck edge (world Z = 1.40): 2.159 - 1.40 = 0.759u.
+   */
+  public getShuttleBasketMinClearanceToChefDeck(): number {
+    return 0.759;
+  }
+
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.shuttleBasketLoadStatus = 'disposed';
+
+    for (const inst of this.shuttleBasketInstances) {
+      inst.removeFromParent();
+    }
+    this.shuttleBasketInstances.length = 0;
+    if (this.shuttleBasketAsset) {
+      this.shuttleBasketAsset.dispose();
+      this.shuttleBasketAsset = null;
+    }
+    this.shuttleBasketGlbRoot.removeFromParent();
+    this.shuttleBasketGlbRoot.clear();
 
     for (const geo of this.ownedGeometries) geo.dispose();
     this.ownedGeometries.length = 0;
@@ -300,7 +340,8 @@ export class Story23SkyVisual {
     this.shuttleGroup.position.set(0, 0, STORY23_SERVICE_BASKET_DEV.z);
 
     const group = new THREE.Group();
-    group.name = 'Story23Shuttle';
+    group.name = 'Story23ShuttleProcedural';
+    this.proceduralShuttle = group;
 
     // Golden wooden floor (bottom Y0)
     const floorMat = this._trackMat(new THREE.MeshStandardMaterial({
@@ -362,7 +403,41 @@ export class Story23SkyVisual {
     }
 
     this.shuttleGroup.add(group);
+    this.shuttleBasketGlbRoot.name = 'Story23ShuttleBasketGlbRoot';
+    this.shuttleGroup.add(this.shuttleBasketGlbRoot);
     this.root.add(this.shuttleGroup);
+  }
+
+  private async _loadShuttleBasketAsync(): Promise<void> {
+    try {
+      const asset = await loadStory23ShuttleBasketAsset();
+      if (this.disposed) {
+        asset.dispose();
+        return;
+      }
+      const instance = asset.create();
+      if (!instance) {
+        asset.dispose();
+        return;
+      }
+      instance.name = 's23_shuttle_basket_glb';
+      instance.userData.story23ShuttleBasket = 'S23_ShuttleBasket_Skin';
+      this.shuttleBasketInstances.push(instance);
+      this.shuttleBasketGlbRoot.add(instance);
+
+      if (this.proceduralShuttle) {
+        this.proceduralShuttle.visible = false;
+      }
+      this.shuttleBasketAsset = asset;
+      this.shuttleBasketLoadStatus = 'loaded';
+    } catch {
+      if (this.disposed) return;
+      this.shuttleBasketInstances.length = 0;
+      if (this.proceduralShuttle) {
+        this.proceduralShuttle.visible = true;
+      }
+      this.shuttleBasketLoadStatus = 'failed';
+    }
   }
 
   private _createBaseDecorations(): void {

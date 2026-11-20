@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   STORY12_EXTINGUISHER_STAND_XZ_DEV,
   STORY12_FLOOR_DRAIN_XZ_DEV,
@@ -6,9 +7,13 @@ import {
   STORY12_ROOM_BOUNDS_DEV,
 } from './Story12KitchenCourse';
 import {
+  STORY12_WATERSIDE_LANTERN_ROOT_NAME,
   Story12WatersideLanternAsset,
   loadStory12WatersideLanternAsset,
 } from './Story12WatersideLanternAssetLoader';
+
+export const STORY12_WATERSIDE_LANTERN_SET_GLB_URL =
+  '/assets/sets/map-tools-v0.1/w12-waterside-lantern.glb';
 
 /**
  * Authored development spots for the two waterside lanterns (unchanged from the previous
@@ -18,6 +23,11 @@ const STORY12_LANTERN_POSITIONS_DEV: readonly (readonly [number, number, number]
   [3.62, 1.15, -2.35],
   [-3.62, 1.15, 2.05],
 ] as const;
+
+export interface Story12KitchenVisualOptions {
+  readonly includeFallbackExtinguisher?: boolean;
+  readonly lanternUrl?: string;
+}
 
 /**
  * Stylized procedural Three.js waterside restaurant decor for Story 1-2 ("스토리 1-2 · 물가의 초밥 주방").
@@ -34,13 +44,15 @@ export class Story12KitchenVisual {
   private readonly ownedMaterials: THREE.Material[] = [];
   private readonly proceduralLanterns: THREE.Mesh[] = [];
   private readonly lanternInstances: THREE.Object3D[] = [];
+  private readonly lanternUrl: string;
   private lanternAsset: Story12WatersideLanternAsset | null = null;
-  private lanternLoadStatus: 'loading' | 'loaded' | 'failed' = 'loading';
+  private lanternLoadStatus: 'loading' | 'loaded' | 'failed' | 'disposed' = 'loading';
   private disposed = false;
 
-  constructor(options?: { readonly includeFallbackExtinguisher?: boolean }) {
+  constructor(options?: Story12KitchenVisualOptions) {
     this.root = new THREE.Group();
     this.root.name = 'Story12KitchenVisual';
+    this.lanternUrl = options?.lanternUrl ?? STORY12_WATERSIDE_LANTERN_SET_GLB_URL;
 
     this.buildWaterAndLilies();
     this.buildDeckAndTileFloor();
@@ -56,6 +68,18 @@ export class Story12KitchenVisual {
   public getLanternLoadStatus(): 'loading' | 'loaded' | 'failed' | 'disposed' {
     if (this.disposed) return 'disposed';
     return this.lanternLoadStatus;
+  }
+
+  public getMountedProps(): readonly THREE.Object3D[] {
+    return this.lanternInstances;
+  }
+
+  /**
+   * Minimum clearance between lantern positions (|X| = 3.62) and chef walking deck bounds (|X| <= 2.80):
+   * 3.62 - 2.80 = 0.82u.
+   */
+  public getLanternMinClearanceToWalkingDeck(): number {
+    return 0.82;
   }
 
   private trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
@@ -273,36 +297,74 @@ export class Story12KitchenVisual {
 
   private async loadWatersideLanternsAsync(): Promise<void> {
     try {
-      const asset = await loadStory12WatersideLanternAsset();
-      if (this.disposed) {
-        // Course left before the load finished: release the library once, attach nothing.
-        asset.dispose();
+      const loader = new GLTFLoader();
+      let gltf: { scene: THREE.Group };
+      try {
+        gltf = await loader.loadAsync(this.lanternUrl);
+      } catch {
+        const fallbackAsset = await loadStory12WatersideLanternAsset();
+        if (this.disposed) {
+          fallbackAsset.dispose();
+          return;
+        }
+        const group = new THREE.Group();
+        group.name = 'Story12WatersideLanterns';
+        for (const [lx, ly, lz] of STORY12_LANTERN_POSITIONS_DEV) {
+          const lantern = fallbackAsset.create();
+          if (!lantern) continue;
+          lantern.position.set(lx, ly, lz);
+          group.add(lantern);
+          this.lanternInstances.push(lantern);
+        }
+        if (this.lanternInstances.length === 0) {
+          fallbackAsset.dispose();
+          throw new Error('Story 1-2 waterside lantern fallback produced no instances');
+        }
+        this.root.add(group);
+        for (const procedural of this.proceduralLanterns) {
+          procedural.visible = false;
+        }
+        this.lanternAsset = fallbackAsset;
+        this.lanternLoadStatus = 'loaded';
         return;
+      }
+
+      if (this.disposed) return;
+      gltf.scene.updateMatrixWorld(true);
+      const authoredRoot = gltf.scene.getObjectByName(STORY12_WATERSIDE_LANTERN_ROOT_NAME);
+      if (!authoredRoot) {
+        throw new Error(
+          `Incomplete waterside lantern (${this.lanternUrl}): missing ${STORY12_WATERSIDE_LANTERN_ROOT_NAME}`
+        );
       }
 
       const group = new THREE.Group();
       group.name = 'Story12WatersideLanterns';
+
+      // Shared materials between the two instances to avoid extra draw calls
       for (const [lx, ly, lz] of STORY12_LANTERN_POSITIONS_DEV) {
-        const lantern = asset.create();
-        if (!lantern) continue;
+        const lantern = authoredRoot.clone(true);
         lantern.position.set(lx, ly, lz);
         group.add(lantern);
         this.lanternInstances.push(lantern);
       }
+
       if (this.lanternInstances.length === 0) {
-        asset.dispose();
-        throw new Error('Story 1-2 waterside lantern asset produced no instances');
+        throw new Error('Story 1-2 waterside lantern produced no instances');
       }
 
       this.root.add(group);
       for (const procedural of this.proceduralLanterns) {
         procedural.visible = false;
       }
-      this.lanternAsset = asset;
       this.lanternLoadStatus = 'loaded';
-    } catch (error) {
-      if (!this.disposed) this.lanternLoadStatus = 'failed';
-      console.error('[Story12KitchenVisual] Waterside lantern load failed:', error);
+    } catch {
+      if (this.disposed) return;
+      this.lanternInstances.length = 0;
+      for (const procedural of this.proceduralLanterns) {
+        procedural.visible = true;
+      }
+      this.lanternLoadStatus = 'failed';
     }
   }
 
@@ -311,10 +373,19 @@ export class Story12KitchenVisual {
       return;
     }
     this.disposed = true;
+    this.lanternLoadStatus = 'disposed';
 
-    // Detach GLB lantern instances before releasing the shared library resources.
+    // Detach GLB lantern instances before releasing resources.
     for (const instance of this.lanternInstances) {
       instance.removeFromParent();
+      instance.traverse((node) => {
+        if ((node as THREE.Mesh).isMesh) {
+          const m = node as THREE.Mesh;
+          m.geometry?.dispose();
+          const mats = Array.isArray(m.material) ? m.material : [m.material];
+          for (const mat of mats) mat?.dispose();
+        }
+      });
     }
     this.lanternInstances.length = 0;
     if (this.lanternAsset) {
