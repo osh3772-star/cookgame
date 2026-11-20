@@ -17,6 +17,14 @@ import {
   KEVIN3_STATION_IDS,
   type Kevin3RectDev
 } from './Kevin3KitchenCourse';
+import {
+  loadKevinPlatformAsset,
+  type LoadedKevinPlatformAsset
+} from './ShuttlePlatformAsset';
+import {
+  loadStory12WatersideLanternAsset,
+  type Story12WatersideLanternAsset
+} from './Story12WatersideLanternAssetLoader';
 
 const WEST_WING_COLOR = '#d8b98f';
 const EAST_WING_COLOR = '#cfd5c4';
@@ -45,6 +53,9 @@ export class Kevin3KitchenVisual {
   private readonly glowLights: { readonly light: THREE.PointLight; readonly base: number; readonly phase: number }[] = [];
   private surfaceCount = 0;
   private disposed = false;
+  private platformAsset: LoadedKevinPlatformAsset | null = null;
+  private lanternAsset: Story12WatersideLanternAsset | null = null;
+  private readonly mountedProps: THREE.Object3D[] = [];
 
   constructor() {
     this.root = new THREE.Group();
@@ -63,6 +74,52 @@ export class Kevin3KitchenVisual {
     this.addGlow(KEVIN3_STATION_IDS.panHob1, HOB_GLOW_COLOR, HOB_GLOW_INTENSITY, 3.6);
     this.addGlow(KEVIN3_STATION_IDS.panHob2, HOB_GLOW_COLOR, HOB_GLOW_INTENSITY, 4.3);
     this.update(0);
+    void this.mountExteriorAssets();
+  }
+
+  private async mountExteriorAssets(): Promise<void> {
+    try {
+      const [platformAsset, lanternAsset] = await Promise.all([
+        loadKevinPlatformAsset(),
+        loadStory12WatersideLanternAsset()
+      ]);
+      if (this.disposed) {
+        platformAsset.dispose();
+        lanternAsset.dispose();
+        return;
+      }
+      this.platformAsset = platformAsset;
+      this.lanternAsset = lanternAsset;
+
+      const hero = platformAsset.heroRoot;
+      hero.name = 'Kevin3OuterPlatformBackdrop';
+      hero.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(hero);
+      const safeMaxZ = -4.55;
+      if (box.max.z > safeMaxZ) {
+        hero.position.z += safeMaxZ - box.max.z;
+      }
+      hero.position.y -= 0.2;
+      this.root.add(hero);
+      this.mountedProps.push(hero);
+
+      const corners: readonly (readonly [number, number, number])[] = [
+        [-6.85, 1.15, -4.55],
+        [6.85, 1.15, -4.55],
+        [-6.85, 1.15, 4.55],
+        [6.85, 1.15, 4.55]
+      ];
+      for (const [i, [x, y, z]] of corners.entries()) {
+        const lantern = lanternAsset.create();
+        if (!lantern) continue;
+        lantern.name = `Kevin3OuterLantern_${i + 1}`;
+        lantern.position.set(x, y, z);
+        this.root.add(lantern);
+        this.mountedProps.push(lantern);
+      }
+    } catch {
+      // Headless Node/Vitest or missing GLB: keep procedural surfaces and lights only.
+    }
   }
 
   private material(color: string): THREE.MeshStandardMaterial {
@@ -112,6 +169,12 @@ export class Kevin3KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const prop of this.mountedProps) prop.removeFromParent();
+    this.mountedProps.length = 0;
+    this.platformAsset?.dispose();
+    this.platformAsset = null;
+    this.lanternAsset?.dispose();
+    this.lanternAsset = null;
     for (const glow of this.glowLights) glow.light.dispose();
     this.glowLights.length = 0;
     for (const geometry of this.geometries) geometry.dispose();

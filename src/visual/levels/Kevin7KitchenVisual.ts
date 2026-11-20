@@ -6,6 +6,14 @@ import {
   KEVIN7_STATION_IDS,
   type Kevin7RectDev
 } from './Kevin7KitchenCourse';
+import {
+  loadStory12WatersideLanternAsset,
+  type Story12WatersideLanternAsset
+} from './Story12WatersideLanternAssetLoader';
+import {
+  loadStory33StoneFloorAsset,
+  type LoadedStory33StoneFloorAsset
+} from './Story33StoneFloorAssetLoader';
 
 const IDS = KEVIN7_STATION_IDS;
 
@@ -20,6 +28,9 @@ export class Kevin7KitchenVisual {
   public readonly root = new THREE.Group();
   private readonly floors: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>[] = [];
   private readonly glows: { light: THREE.PointLight; base: number; phase: number }[] = [];
+  private stoneFloorAsset: LoadedStory33StoneFloorAsset | null = null;
+  private lanternAsset: Story12WatersideLanternAsset | null = null;
+  private readonly mountedProps: THREE.Object3D[] = [];
   private disposed = false;
 
   constructor() {
@@ -32,6 +43,62 @@ export class Kevin7KitchenVisual {
     this.addGlow(IDS.panHob1, '#ff9f63', 0.55, 0.7);
     this.addGlow(IDS.panHob2, '#ffaf70', 0.55, 2.6);
     this.update(0);
+    void this.mountExteriorAssets();
+  }
+
+  private async mountExteriorAssets(): Promise<void> {
+    try {
+      const [stoneAsset, lanternAsset] = await Promise.all([
+        loadStory33StoneFloorAsset(),
+        loadStory12WatersideLanternAsset()
+      ]);
+      if (this.disposed) {
+        stoneAsset.dispose();
+        lanternAsset.dispose();
+        return;
+      }
+      this.stoneFloorAsset = stoneAsset;
+      this.lanternAsset = lanternAsset;
+
+      for (const [sideName, targetX] of [
+        ['West', -7.4],
+        ['East', 7.4]
+      ] as const) {
+        const apron = stoneAsset.swatch.clone(true);
+        apron.name = `Kevin7OuterStoneApron_${sideName}`;
+        apron.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(apron);
+        const size = box.getSize(new THREE.Vector3());
+        const scaleX = size.x > 1e-4 ? 1.6 / size.x : 1;
+        const scaleZ = size.z > 1e-4 ? 8.4 / size.z : 1;
+        apron.scale.multiply(new THREE.Vector3(scaleX, 1, scaleZ));
+        apron.updateMatrixWorld(true);
+        const fitted = new THREE.Box3().setFromObject(apron);
+        const center = fitted.getCenter(new THREE.Vector3());
+        apron.position.x += targetX - center.x;
+        apron.position.y += -0.02 - fitted.max.y;
+        apron.position.z += -center.z;
+        this.root.add(apron);
+        this.mountedProps.push(apron);
+      }
+
+      const corners: readonly (readonly [number, number, number])[] = [
+        [-6.85, 1.15, -4.55],
+        [6.85, 1.15, -4.55],
+        [-6.85, 1.15, 4.55],
+        [6.85, 1.15, 4.55]
+      ];
+      for (const [i, [x, y, z]] of corners.entries()) {
+        const lantern = lanternAsset.create();
+        if (!lantern) continue;
+        lantern.name = `Kevin7OuterLantern_${i + 1}`;
+        lantern.position.set(x, y, z);
+        this.root.add(lantern);
+        this.mountedProps.push(lantern);
+      }
+    } catch {
+      // Headless Node/Vitest or missing GLB: keep procedural surfaces and lights only.
+    }
   }
 
   private addFloor(rect: Kevin7RectDev, color: string): void {
@@ -74,6 +141,12 @@ export class Kevin7KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const prop of this.mountedProps) prop.removeFromParent();
+    this.mountedProps.length = 0;
+    this.stoneFloorAsset?.dispose();
+    this.stoneFloorAsset = null;
+    this.lanternAsset?.dispose();
+    this.lanternAsset = null;
     this.root.removeFromParent();
     this.root.clear();
     for (const floor of this.floors) {

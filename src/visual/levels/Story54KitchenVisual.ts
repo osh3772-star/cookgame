@@ -17,6 +17,11 @@ import {
   STORY54_STATION_IDS,
   type Story54RectDev
 } from './Story54KitchenCourse';
+import {
+  loadRestaurantEnvironmentAsset,
+  RestaurantEnvironmentPart,
+  type RestaurantEnvironmentAsset
+} from './RestaurantEnvironmentAsset';
 
 const NORTH_ISLAND_COLOR = '#d9b98a';
 const SOUTH_ISLAND_COLOR = '#e3c497';
@@ -42,6 +47,8 @@ export class Story54KitchenVisual {
   private readonly glowLights: { readonly light: THREE.PointLight; readonly phase: number }[] = [];
   private surfaceCount = 0;
   private disposed = false;
+  private restaurantAsset: RestaurantEnvironmentAsset | null = null;
+  private readonly envInstances: THREE.Group[] = [];
 
   constructor() {
     this.root = new THREE.Group();
@@ -56,6 +63,53 @@ export class Story54KitchenVisual {
     this.addGlow(STORY54_STATION_IDS.panHob2, 1.3);
     this.addGlow(STORY54_STATION_IDS.panHob3, 2.6);
     this.update(0);
+    void this.mountOuterRestaurantBackdrop();
+  }
+
+  private async mountOuterRestaurantBackdrop(): Promise<void> {
+    try {
+      const asset = await loadRestaurantEnvironmentAsset();
+      if (this.disposed) {
+        asset.dispose();
+        return;
+      }
+      this.restaurantAsset = asset;
+      const wallPlacements: readonly { x: number; z: number; rotY: number }[] = [
+        { x: -4.5, z: -4.65, rotY: 0 },
+        { x: -1.5, z: -4.65, rotY: 0 },
+        { x: 1.5, z: -4.65, rotY: 0 },
+        { x: 4.5, z: -4.65, rotY: 0 },
+        { x: -6.75, z: -2.2, rotY: Math.PI / 2 },
+        { x: -6.75, z: 2.2, rotY: Math.PI / 2 },
+        { x: 6.75, z: -2.2, rotY: -Math.PI / 2 },
+        { x: 6.75, z: 2.2, rotY: -Math.PI / 2 }
+      ];
+      for (const [i, placement] of wallPlacements.entries()) {
+        const panel = asset.create(RestaurantEnvironmentPart.wallPanel);
+        if (!panel) continue;
+        panel.name = `Story54OuterWallPanel_${i + 1}`;
+        panel.position.set(placement.x, 0, placement.z);
+        panel.rotation.y = placement.rotY;
+        this.root.add(panel);
+        this.envInstances.push(panel);
+      }
+      const corners: readonly (readonly [number, number])[] = [
+        [-6.85, -4.65],
+        [6.85, -4.65],
+        [-6.85, 4.65],
+        [6.85, 4.65]
+      ];
+      for (const [i, [x, z]] of corners.entries()) {
+        const pot = asset.create(RestaurantEnvironmentPart.bambooPot);
+        if (!pot) continue;
+        pot.name = `Story54OuterBambooPot_${i + 1}`;
+        pot.position.set(x, 0, z);
+        this.root.add(pot);
+        this.envInstances.push(pot);
+      }
+    } catch {
+      // Headless Node/Vitest or missing GLB: keep procedural surfaces and lights only.
+    }
   }
 
   private material(color: string, roughness: number): THREE.MeshStandardMaterial {
@@ -105,6 +159,10 @@ export class Story54KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const instance of this.envInstances) instance.removeFromParent();
+    this.envInstances.length = 0;
+    this.restaurantAsset?.dispose();
+    this.restaurantAsset = null;
     for (const glow of this.glowLights) glow.light.dispose();
     this.glowLights.length = 0;
     for (const geometry of this.geometries) geometry.dispose();

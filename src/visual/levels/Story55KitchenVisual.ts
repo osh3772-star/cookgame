@@ -20,6 +20,10 @@ import {
   STORY55_WATER_Y_DEV,
   type Story55RectDev
 } from './Story55KitchenCourse';
+import {
+  loadStory12WatersideLanternAsset,
+  type Story12WatersideLanternAsset
+} from './Story12WatersideLanternAssetLoader';
 
 const WEST_DECK_COLOR = '#8a6a45';
 const EAST_DECK_COLOR = '#93734c';
@@ -50,6 +54,8 @@ export class Story55KitchenVisual {
   private readonly waterMesh: THREE.Mesh;
   private surfaceCount = 0;
   private disposed = false;
+  private lanternAsset: Story12WatersideLanternAsset | null = null;
+  private readonly lanternInstances: THREE.Group[] = [];
 
   constructor() {
     this.root = new THREE.Group();
@@ -82,6 +88,34 @@ export class Story55KitchenVisual {
     this.addGlow(STORY55_STATION_IDS.panHob1, 2.4);
     this.addGlow(STORY55_STATION_IDS.panHob2, 3.6);
     this.update(0);
+    void this.mountOuterLanterns();
+  }
+
+  private async mountOuterLanterns(): Promise<void> {
+    try {
+      const asset = await loadStory12WatersideLanternAsset();
+      if (this.disposed) {
+        asset.dispose();
+        return;
+      }
+      this.lanternAsset = asset;
+      const corners: readonly (readonly [number, number, number])[] = [
+        [-6.7, 1.15, -4.55],
+        [6.7, 1.15, -4.55],
+        [-6.7, 1.15, 4.55],
+        [6.7, 1.15, 4.55]
+      ];
+      for (const [i, [x, y, z]] of corners.entries()) {
+        const instance = asset.create();
+        if (!instance) continue;
+        instance.name = `Story55OuterLantern_${i + 1}`;
+        instance.position.set(x, y, z);
+        this.root.add(instance);
+        this.lanternInstances.push(instance);
+      }
+    } catch {
+      // Headless Node/Vitest or missing GLB: keep procedural surfaces and lights only.
+    }
   }
 
   private material(color: string, roughness: number): THREE.MeshStandardMaterial {
@@ -135,6 +169,10 @@ export class Story55KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const instance of this.lanternInstances) instance.removeFromParent();
+    this.lanternInstances.length = 0;
+    this.lanternAsset?.dispose();
+    this.lanternAsset = null;
     for (const glow of this.glowLights) glow.light.dispose();
     this.glowLights.length = 0;
     for (const geometry of this.geometries) geometry.dispose();

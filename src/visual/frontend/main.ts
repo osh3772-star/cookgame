@@ -1,4 +1,6 @@
 ﻿import './base.css';
+import './loading-overlay.css';
+import { showLoadingOverlay } from './loading-overlay';
 import { renderTitle } from './title';
 import { renderMainMenu, type MainMenuHandle } from './main-menu';
 import { renderChefSelect } from './chef-select';
@@ -34,6 +36,8 @@ const screenNames: Record<Screen, string> = {
   chef: '셰프 선택',
   map: '맵 선택'
 };
+const loading = showLoadingOverlay();
+
 const ONLINE_URL = '/fixtures/web/online-1-6/';
 const STAGE_LIST_URL = '/fixtures/web/campaign/';
 const selectedChefKey = 'overcook.frontend.chef';
@@ -314,6 +318,7 @@ function display(): void {
 
   if (screen === 'title') {
     cleanup = renderTitle(menu, () => navigate('menu', chef));
+    loading.dismiss();
   } else if (screen === 'menu') {
     cleanup = renderMenuScreen(chef);
   } else if (screen === 'slots') {
@@ -376,3 +381,4 @@ if (legacySections.includes(location.hash)) {
   });
   display();
 }
+

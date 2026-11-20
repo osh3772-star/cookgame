@@ -13,6 +13,14 @@
  */
 import * as THREE from 'three';
 import { KEVIN1_FLOOR_RECTS_DEV, KEVIN1_TRIM_RECTS_DEV, type Kevin1RectDev } from './Kevin1KitchenCourse';
+import {
+  loadStory12WatersideLanternAsset,
+  type Story12WatersideLanternAsset
+} from './Story12WatersideLanternAssetLoader';
+import {
+  loadStory45NeonSignAsset,
+  type Story45NeonSignAsset
+} from './Story45NeonSignAssetLoader';
 
 const HALL_FLOOR_COLOR = '#b98a58';
 const BAR_INSET_COLOR = '#d2a874';
@@ -40,6 +48,9 @@ export class Kevin1KitchenVisual {
   private readonly lights: { readonly light: THREE.PointLight; readonly phase: number }[] = [];
   private surfaceCount = 0;
   private disposed = false;
+  private neonAsset: Story45NeonSignAsset | null = null;
+  private lanternAsset: Story12WatersideLanternAsset | null = null;
+  private readonly mountedProps: THREE.Group[] = [];
 
   constructor() {
     this.root = new THREE.Group();
@@ -59,6 +70,49 @@ export class Kevin1KitchenVisual {
       this.lights.push({ light, phase: index * 1.3 });
     });
     this.update(0);
+    void this.mountExteriorAssets();
+  }
+
+  private async mountExteriorAssets(): Promise<void> {
+    try {
+      const [neon, lantern] = await Promise.all([
+        loadStory45NeonSignAsset(),
+        loadStory12WatersideLanternAsset()
+      ]);
+      if (this.disposed) {
+        neon.dispose();
+        lantern.dispose();
+        return;
+      }
+      this.neonAsset = neon;
+      this.lanternAsset = lantern;
+
+      for (const [i, x] of [-3.2, 3.2].entries()) {
+        const sign = neon.create();
+        if (!sign) continue;
+        sign.name = `Kevin1ExteriorSushiNeon_${i + 1}`;
+        sign.position.set(x, 1.35, -4.45);
+        this.root.add(sign);
+        this.mountedProps.push(sign);
+      }
+
+      const corners: readonly (readonly [number, number, number])[] = [
+        [-6.75, 1.15, -4.55],
+        [6.75, 1.15, -4.55],
+        [-6.75, 1.15, 4.55],
+        [6.75, 1.15, 4.55]
+      ];
+      for (const [i, [x, y, z]] of corners.entries()) {
+        const instance = lantern.create();
+        if (!instance) continue;
+        instance.name = `Kevin1OuterLantern_${i + 1}`;
+        instance.position.set(x, y, z);
+        this.root.add(instance);
+        this.mountedProps.push(instance);
+      }
+    } catch {
+      // Headless Node/Vitest or missing GLB: keep procedural surfaces and lights only.
+    }
   }
 
   private material(color: string, roughness: number): THREE.MeshStandardMaterial {
@@ -96,6 +150,12 @@ export class Kevin1KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const prop of this.mountedProps) prop.removeFromParent();
+    this.mountedProps.length = 0;
+    this.neonAsset?.dispose();
+    this.neonAsset = null;
+    this.lanternAsset?.dispose();
+    this.lanternAsset = null;
     for (const entry of this.lights) entry.light.dispose();
     this.lights.length = 0;
     for (const geometry of this.geometries) geometry.dispose();

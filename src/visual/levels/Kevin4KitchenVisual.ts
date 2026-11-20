@@ -14,10 +14,20 @@
 import * as THREE from 'three';
 import {
   KEVIN4_FLOOR_RECTS_DEV,
+  KEVIN4_MOVEMENT_BOUNDS_DEV,
+  KEVIN4_ROOM_BOUNDS_DEV,
   KEVIN4_STATIONS_DEV,
   KEVIN4_STATION_IDS,
   type Kevin4RectDev
 } from './Kevin4KitchenCourse';
+import {
+  loadStory24MineShellAsset,
+  type LoadedStory24MineShellAsset
+} from './Story24MineShellAssetLoader';
+import {
+  loadStory26MineFloorAsset,
+  type LoadedStory26MineFloorAsset
+} from './Story26FloorAssetLoader';
 
 const WEST_WING_COLOR = '#7a6a5c';
 const EAST_WING_COLOR = '#6f6152';
@@ -50,6 +60,9 @@ export class Kevin4KitchenVisual {
   private readonly geometries: THREE.BufferGeometry[] = [];
   private readonly materials: THREE.Material[] = [];
   private readonly glowLights: { readonly light: THREE.PointLight; readonly base: number; readonly phase: number }[] = [];
+  private readonly proceduralFloors: THREE.Mesh[] = [];
+  private mineFloorAsset: LoadedStory26MineFloorAsset | null = null;
+  private mineShellAsset: LoadedStory24MineShellAsset | null = null;
   private surfaceCount = 0;
   private disposed = false;
 
@@ -58,10 +71,12 @@ export class Kevin4KitchenVisual {
     this.root.name = 'Kevin4KitchenVisual';
 
     const rects = KEVIN4_FLOOR_RECTS_DEV;
-    this.addSurface(rects.westWing, this.material(WEST_WING_COLOR), 0);
-    this.addSurface(rects.eastWing, this.material(EAST_WING_COLOR), 0);
-    this.addSurface(rects.serviceStrip, this.material(SERVICE_COLOR), 0);
-    this.addSurface(rects.islandSeam, this.material(ISLAND_SEAM_COLOR), 0.002);
+    this.proceduralFloors.push(
+      this.addSurface(rects.westWing, this.material(WEST_WING_COLOR), 0),
+      this.addSurface(rects.eastWing, this.material(EAST_WING_COLOR), 0),
+      this.addSurface(rects.serviceStrip, this.material(SERVICE_COLOR), 0),
+      this.addSurface(rects.islandSeam, this.material(ISLAND_SEAM_COLOR), 0.002)
+    );
 
     this.addStationGlow(KEVIN4_STATION_IDS.potHob, 0);
     this.addStationGlow(KEVIN4_STATION_IDS.panHob1, 1.1);
@@ -70,6 +85,56 @@ export class Kevin4KitchenVisual {
       this.addLight(`lantern_${index + 1}`, LANTERN_COLOR, LANTERN_INTENSITY, 6, position, 3.1 + index);
     });
     this.update(0);
+    void this.mountMineGlbAssets();
+  }
+
+  private async mountMineGlbAssets(): Promise<void> {
+    try {
+      const [floorAsset, shellAsset] = await Promise.all([
+        loadStory26MineFloorAsset(),
+        loadStory24MineShellAsset()
+      ]);
+      if (this.disposed) {
+        floorAsset.dispose();
+        shellAsset.dispose();
+        return;
+      }
+      this.mineFloorAsset = floorAsset;
+      this.mineShellAsset = shellAsset;
+
+      const floor = floorAsset.floor;
+      floor.name = 'Kevin4GlbMineFloor';
+      floor.updateMatrixWorld(true);
+      const rawFloorBox = new THREE.Box3().setFromObject(floor);
+      const rawSize = rawFloorBox.getSize(new THREE.Vector3());
+      const move = KEVIN4_MOVEMENT_BOUNDS_DEV;
+      const sx = rawSize.x > 1e-4 ? (move.maxX - move.minX) / rawSize.x : 1;
+      const sz = rawSize.z > 1e-4 ? (move.maxZ - move.minZ) / rawSize.z : 1;
+      floor.scale.multiply(new THREE.Vector3(sx, 1, sz));
+      floor.updateMatrixWorld(true);
+      const fittedBox = new THREE.Box3().setFromObject(floor);
+      const center = fittedBox.getCenter(new THREE.Vector3());
+      floor.position.x += (move.minX + move.maxX) / 2 - center.x;
+      floor.position.y += -fittedBox.max.y;
+      floor.position.z += (move.minZ + move.maxZ) / 2 - center.z;
+      this.root.add(floor);
+
+      for (const mesh of this.proceduralFloors) {
+        mesh.visible = false;
+      }
+
+      const shell = shellAsset.environment;
+      shell.name = 'Kevin4OuterMineShell';
+      shell.updateMatrixWorld(true);
+      const shellBox = new THREE.Box3().setFromObject(shell);
+      const safeMaxZ = KEVIN4_ROOM_BOUNDS_DEV.minZ - 0.35;
+      if (shellBox.max.z > safeMaxZ) {
+        shell.position.z += safeMaxZ - shellBox.max.z;
+      }
+      this.root.add(shell);
+    } catch {
+      // Headless Node/Vitest or missing GLB: keep procedural mine surfaces intact.
+    }
   }
 
   private material(color: string): THREE.MeshStandardMaterial {
@@ -130,6 +195,11 @@ export class Kevin4KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.mineFloorAsset?.dispose();
+    this.mineFloorAsset = null;
+    this.mineShellAsset?.dispose();
+    this.mineShellAsset = null;
+    this.proceduralFloors.length = 0;
     for (const glow of this.glowLights) glow.light.dispose();
     this.glowLights.length = 0;
     for (const geometry of this.geometries) geometry.dispose();

@@ -14,6 +14,14 @@ import {
   KEVIN8_STATION_IDS,
   type Kevin8RectDev
 } from './Kevin8KitchenCourse';
+import {
+  loadKevinPlatformAsset,
+  type LoadedKevinPlatformAsset
+} from './ShuttlePlatformAsset';
+import {
+  loadStory12WatersideLanternAsset,
+  type Story12WatersideLanternAsset
+} from './Story12WatersideLanternAssetLoader';
 
 const IDS = KEVIN8_STATION_IDS;
 
@@ -28,6 +36,9 @@ export class Kevin8KitchenVisual {
   private readonly geometries: THREE.BufferGeometry[] = [];
   private readonly materials: THREE.Material[] = [];
   private readonly glows: { light: THREE.PointLight; base: number; phase: number }[] = [];
+  private platformAsset: LoadedKevinPlatformAsset | null = null;
+  private lanternAsset: Story12WatersideLanternAsset | null = null;
+  private readonly mountedProps: THREE.Object3D[] = [];
   private floorCount = 0;
   private disposed = false;
 
@@ -52,6 +63,52 @@ export class Kevin8KitchenVisual {
     this.addPointGlow('kv8_lamp_west', -7.85, 2.4, 0, '#ffe0b2', 1.2, 0.7);
     this.addPointGlow('kv8_lamp_east', 7.85, 2.4, 0, '#ffe0b2', 1.2, 2.4);
     this.update(0);
+    void this.mountExteriorAssets();
+  }
+
+  private async mountExteriorAssets(): Promise<void> {
+    try {
+      const [platformAsset, lanternAsset] = await Promise.all([
+        loadKevinPlatformAsset(),
+        loadStory12WatersideLanternAsset()
+      ]);
+      if (this.disposed) {
+        platformAsset.dispose();
+        lanternAsset.dispose();
+        return;
+      }
+      this.platformAsset = platformAsset;
+      this.lanternAsset = lanternAsset;
+
+      const hero = platformAsset.heroRoot;
+      hero.name = 'Kevin8OuterPlatformBackdrop';
+      hero.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(hero);
+      const safeMaxZ = KEVIN8_ROOM_BOUNDS_DEV.minZ - 0.3;
+      if (box.max.z > safeMaxZ) {
+        hero.position.z += safeMaxZ - box.max.z;
+      }
+      hero.position.y -= 0.2;
+      this.root.add(hero);
+      this.mountedProps.push(hero);
+
+      const corners: readonly (readonly [number, number, number])[] = [
+        [-8.85, 1.15, -4.95],
+        [8.85, 1.15, -4.95],
+        [-8.85, 1.15, 4.95],
+        [8.85, 1.15, 4.95]
+      ];
+      for (const [i, [x, y, z]] of corners.entries()) {
+        const lantern = lanternAsset.create();
+        if (!lantern) continue;
+        lantern.name = `Kevin8OuterLantern_${i + 1}`;
+        lantern.position.set(x, y, z);
+        this.root.add(lantern);
+        this.mountedProps.push(lantern);
+      }
+    } catch {
+      // Headless Node/Vitest or missing GLB: keep procedural surfaces and lights only.
+    }
   }
 
   private addPlane(rect: Kevin8RectDev, color: string, y: number, name: string): void {
@@ -153,6 +210,12 @@ export class Kevin8KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const prop of this.mountedProps) prop.removeFromParent();
+    this.mountedProps.length = 0;
+    this.platformAsset?.dispose();
+    this.platformAsset = null;
+    this.lanternAsset?.dispose();
+    this.lanternAsset = null;
     this.root.removeFromParent();
     this.root.clear();
     for (const geo of this.geometries) geo.dispose();

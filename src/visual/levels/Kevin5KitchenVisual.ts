@@ -18,6 +18,15 @@ import {
   KEVIN5_ROOM_BOUNDS_DEV,
   type Kevin5RectDev
 } from './Kevin5KitchenLayout';
+import {
+  loadStory41TrafficSignalAsset,
+  type Story41TrafficSignalAsset,
+  type Story41TrafficSignalInstance
+} from './Story41TrafficSignalAssetLoader';
+import {
+  loadStory45NeonSignAsset,
+  type Story45NeonSignAsset
+} from './Story45NeonSignAssetLoader';
 
 const OUTER_GROUND_COLOR = '#2e2b2a';
 const ASPHALT_COLOR = '#4a4643';
@@ -42,6 +51,10 @@ export class Kevin5KitchenVisual {
   private readonly geometries: THREE.BufferGeometry[] = [];
   private readonly materials: THREE.Material[] = [];
   private readonly overheadLights: THREE.PointLight[] = [];
+  private trafficSignalAsset: Story41TrafficSignalAsset | null = null;
+  private neonAsset: Story45NeonSignAsset | null = null;
+  private readonly signalInstances: Story41TrafficSignalInstance[] = [];
+  private readonly mountedProps: THREE.Object3D[] = [];
   private meshCount = 0;
   private disposed = false;
 
@@ -55,6 +68,55 @@ export class Kevin5KitchenVisual {
     this.buildLowStoneTrims();
     this.buildOverheadLighting();
     this.update(0);
+    void this.mountExteriorAssets();
+  }
+
+  private async mountExteriorAssets(): Promise<void> {
+    try {
+      const [signalAsset, neonAsset] = await Promise.all([
+        loadStory41TrafficSignalAsset(),
+        loadStory45NeonSignAsset()
+      ]);
+      if (this.disposed) {
+        signalAsset.dispose();
+        neonAsset.dispose();
+        return;
+      }
+      this.trafficSignalAsset = signalAsset;
+      this.neonAsset = neonAsset;
+
+      const signalSpecs: readonly { x: number; z: number; rotY: number; name: string }[] = [
+        { x: -2.05, z: -4.65, rotY: 0, name: 'Kevin5NorthTrafficSignal' },
+        { x: 2.05, z: 4.65, rotY: Math.PI, name: 'Kevin5SouthTrafficSignal' }
+      ];
+      for (const spec of signalSpecs) {
+        const instance = signalAsset.create();
+        if (!instance) continue;
+        instance.root.name = spec.name;
+        instance.root.position.set(spec.x, 0, spec.z);
+        instance.root.rotation.y = spec.rotY;
+        this.root.add(instance.root);
+        this.signalInstances.push(instance);
+        this.mountedProps.push(instance.root);
+      }
+
+      const signSpecs: readonly { x: number; z: number; rotY: number; name: string }[] = [
+        { x: -7.1, z: 0, rotY: Math.PI / 2, name: 'Kevin5ExteriorWestNeon' },
+        { x: 7.1, z: 0, rotY: -Math.PI / 2, name: 'Kevin5ExteriorEastNeon' }
+      ];
+      for (const spec of signSpecs) {
+        const sign = neonAsset.create();
+        if (!sign) continue;
+        sign.name = spec.name;
+        sign.position.set(spec.x, 0.9, spec.z);
+        sign.rotation.y = spec.rotY;
+        this.root.add(sign);
+        this.mountedProps.push(sign);
+      }
+      this.update(0);
+    } catch {
+      // Headless Node/Vitest or missing GLB: keep procedural street visual intact.
+    }
   }
 
   private trackGeometry<T extends THREE.BufferGeometry>(geometry: T): T {
@@ -347,13 +409,20 @@ export class Kevin5KitchenVisual {
     }
   }
 
-  /** Deterministic subtle warm-lamp modulation from simulation time (no own loop, no wall clock). */
+  /** Deterministic subtle warm-lamp & traffic signal modulation from simulation time (no own loop). */
   public update(simSeconds: number): void {
     if (this.disposed) return;
     const t = Number.isFinite(simSeconds) ? simSeconds : 0;
     const intensity = 1.15 + 0.05 * Math.sin(t * 2.1);
     for (const light of this.overheadLights) {
       light.intensity = intensity;
+    }
+    const greenNorth = Math.floor(t / 8) % 2 === 0;
+    for (const [index, instance] of this.signalInstances.entries()) {
+      const activeAspect = index === 0 ? (greenNorth ? 'green' : 'red') : greenNorth ? 'red' : 'green';
+      instance.lenses.red.emissiveIntensity = activeAspect === 'red' ? 0.9 : 0.02;
+      instance.lenses.amber.emissiveIntensity = 0.02;
+      instance.lenses.green.emissiveIntensity = activeAspect === 'green' ? 0.9 : 0.02;
     }
   }
 
@@ -368,6 +437,18 @@ export class Kevin5KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const prop of this.mountedProps) prop.removeFromParent();
+    this.mountedProps.length = 0;
+    for (const instance of this.signalInstances) {
+      instance.lenses.red.dispose();
+      instance.lenses.amber.dispose();
+      instance.lenses.green.dispose();
+    }
+    this.signalInstances.length = 0;
+    this.trafficSignalAsset?.dispose();
+    this.trafficSignalAsset = null;
+    this.neonAsset?.dispose();
+    this.neonAsset = null;
     for (const light of this.overheadLights) {
       light.dispose();
     }

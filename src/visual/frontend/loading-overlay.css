@@ -1,0 +1,279 @@
+﻿/* Mobile Loading Overlay (CSS-only illustration + spinner; no images/canvases/3D) */
+
+.oc2-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  padding:
+    env(safe-area-inset-top, 16px)
+    env(safe-area-inset-right, 16px)
+    env(safe-area-inset-bottom, 16px)
+    env(safe-area-inset-left, 16px);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: auto;
+
+  /* Painted roadside / sky tone matching title.css */
+  background-color: #cfe9f7;
+  background-image:
+    radial-gradient(ellipse 60% 32% at 50% 28%, rgba(255, 241, 198, 0.95), rgba(255, 241, 198, 0) 74%),
+    linear-gradient(
+      180deg,
+      #9fd7f2 0%,
+      #c9e9f8 26%,
+      #e9f3e2 48%,
+      #d8c8a2 56%,
+      #bda87f 64%,
+      #7f6d55 76%,
+      #5d5040 100%
+    );
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  color: #fff8e6;
+  font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', system-ui, sans-serif;
+
+  opacity: 1;
+  transition: opacity 240ms ease-out;
+  will-change: opacity;
+}
+
+/* Road surface line along the bottom matching title.css */
+.oc2-loading-overlay::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24%;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 246, 214, 0.85) 0 46px,
+      rgba(255, 246, 214, 0) 46px 132px
+    ),
+    linear-gradient(180deg, #8a7a60 0%, #6d5f4b 38%, #554939 100%);
+  background-size: 100% 6px, 100% 100%;
+  background-position: 0 46%, 0 0;
+  background-repeat: no-repeat, no-repeat;
+}
+
+/* Roadside green tree line */
+.oc2-loading-overlay::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24%;
+  height: 10%;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 50% 100%, #4d7c45 0 46%, rgba(77, 124, 69, 0) 47%);
+  background-size: 104px 100%;
+  background-repeat: repeat-x;
+  opacity: 0.92;
+}
+
+.oc2-loading-overlay *,
+.oc2-loading-overlay *::before,
+.oc2-loading-overlay *::after {
+  box-sizing: border-box;
+}
+
+.oc2-loading-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-width: 90vw;
+  gap: clamp(12px, 2.5vh, 24px);
+}
+
+/* Emblem container */
+.oc2-loading-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.6vw, 16px);
+  transform: rotate(-2deg);
+}
+
+.oc2-loading-title {
+  margin: 0;
+  font-size: clamp(2rem, 6.8vw, 4.4rem);
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.015em;
+  color: #fffaf0;
+  text-transform: uppercase;
+  -webkit-text-stroke: clamp(2px, 0.36vw, 4px) #b3281a;
+  paint-order: stroke fill;
+  text-shadow:
+    0 4px 0 #7d1a10,
+    0 10px 22px rgba(24, 10, 5, 0.5);
+}
+
+.oc2-loading-numeral {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: clamp(42px, 6vw, 76px);
+  height: clamp(42px, 6vw, 76px);
+  padding: 0 6px;
+  border-radius: clamp(10px, 1.6vw, 18px);
+  background: linear-gradient(180deg, #ffe07a 0%, #ffc22e 46%, #ee9a08 100%);
+  border: clamp(3px, 0.4vw, 5px) solid #b3281a;
+  color: #fffdf5;
+  font-size: clamp(1.6rem, 4.5vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1;
+  transform: rotate(6deg);
+  box-shadow:
+    0 4px 0 #8c3a05,
+    0 10px 20px rgba(24, 10, 5, 0.5);
+  text-shadow:
+    0 2px 0 #8c3a05,
+    0 0 6px rgba(120, 52, 6, 0.5);
+}
+
+/* Status message (high contrast > 4.5:1 against light sky background) */
+.oc2-loading-status {
+  margin: 0;
+  color: #382414;
+  font-size: clamp(0.95rem, 2.2vw, 1.25rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* CSS-only 3-dot bouncing progress indicator */
+.oc2-loading-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.5vw, 12px);
+  margin-top: 4px;
+}
+
+.oc2-loading-dot {
+  display: block;
+  width: clamp(10px, 2vw, 14px);
+  height: clamp(10px, 2vw, 14px);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffc93c 0%, #ff9a16 100%);
+  border: 2px solid #b3281a;
+  box-shadow: 0 2px 4px rgba(30, 15, 5, 0.35);
+  animation: oc2-loading-bounce 960ms ease-in-out infinite both;
+}
+
+.oc2-loading-dot:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.oc2-loading-dot:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+@keyframes oc2-loading-bounce {
+  0%, 80%, 100% {
+    transform: scale(0.72) translateY(0);
+    opacity: 0.55;
+  }
+  40% {
+    transform: scale(1.18) translateY(-6px);
+    opacity: 1;
+  }
+}
+
+/* Dismissing state */
+.oc2-loading-overlay--dismissing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Mobile & Touch Responsive */
+@media (max-width: 480px), ((hover: none) and (pointer: coarse) and (max-width: 640px)) {
+  .oc2-loading-content {
+    gap: 16px;
+    padding-inline: 12px;
+  }
+
+  .oc2-loading-title {
+    font-size: clamp(1.7rem, 9vw, 2.5rem);
+    -webkit-text-stroke: 2.5px #b3281a;
+  }
+
+  .oc2-loading-numeral {
+    min-width: 38px;
+    height: 38px;
+    font-size: 1.5rem;
+    border-width: 2.5px;
+  }
+
+  .oc2-loading-status {
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  .oc2-loading-dot {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+/* Landscape orientation on compact mobile displays */
+@media (max-height: 480px) {
+  .oc2-loading-content {
+    gap: 8px;
+  }
+
+  .oc2-loading-title {
+    font-size: clamp(1.4rem, 8vh, 2.2rem);
+  }
+
+  .oc2-loading-numeral {
+    min-width: clamp(30px, 8vh, 40px);
+    height: clamp(30px, 8vh, 40px);
+    font-size: clamp(1.2rem, 6vh, 1.6rem);
+  }
+
+  .oc2-loading-status {
+    font-size: 0.88rem;
+  }
+
+  .oc2-loading-dots {
+    margin-top: 2px;
+  }
+
+  .oc2-loading-dot {
+    width: 8px;
+    height: 8px;
+  }
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .oc2-loading-overlay {
+    transition: none;
+  }
+
+  .oc2-loading-dot {
+    animation: none;
+    opacity: 0.9;
+    transform: none;
+  }
+}
