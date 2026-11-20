@@ -138,6 +138,9 @@ export class Story16RoundEndOverlay {
 
     const scopedStyleEl = document.createElement('style');
     scopedStyleEl.textContent = `
+      [data-story16-round-end="${scopeKey}"] button:focus:not(:focus-visible) {
+        outline: none;
+      }
       [data-story16-round-end="${scopeKey}"] button:focus-visible {
         outline: 3px solid #facc15;
         outline-offset: 2px;
@@ -447,20 +450,33 @@ export class Story16RoundEndOverlay {
     this.actionInvoked = false;
     this.backdropEl.hidden = true;
     this.backdropEl.style.display = 'none';
+    // Cleared so the next show() announces its summary even if the numbers are identical.
+    this.summaryLiveEl.textContent = '';
 
-    if (wasVisible && this.previousFocus) {
-      const target = this.previousFocus;
+    if (!wasVisible) {
       this.previousFocus = null;
-      if (
-        target.isConnected &&
-        !this.backdropEl.contains(target) &&
-        !target.hasAttribute('disabled') &&
-        !target.hidden
-      ) {
-        target.focus({ preventScroll: true });
-      }
+      return;
+    }
+    // Closing hands focus back to the game canvas (`#canvas-stage`), else the element focused before.
+    const target = this.previousFocus;
+    this.previousFocus = null;
+    const doc = this.backdropEl.ownerDocument;
+    const stage = doc.getElementById('canvas-stage');
+    if (stage instanceof HTMLElement && stage.isConnected) {
+      stage.focus({ preventScroll: true });
+      return;
+    }
+    if (
+      target &&
+      target.isConnected &&
+      !this.backdropEl.contains(target) &&
+      !target.hasAttribute('disabled') &&
+      !target.hidden
+    ) {
+      target.focus({ preventScroll: true });
     } else {
-      this.previousFocus = null;
+      const active = doc.activeElement;
+      if (active instanceof HTMLElement && this.backdropEl.contains(active)) active.blur();
     }
   }
 

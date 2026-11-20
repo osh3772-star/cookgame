@@ -42,6 +42,7 @@ const PAUSE_STYLE = `
 #story16-pause-overlay .s16-pause__btn--retry { background: #1e293b; }
 #story16-pause-overlay .s16-pause__btn--exit { background: #3f1d1d; border-color: rgba(252,165,165,0.5); }
 #story16-pause-overlay .s16-pause__btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+#story16-pause-overlay .s16-pause__btn:focus:not(:focus-visible) { outline: none; }
 #story16-pause-overlay .s16-pause__btn:hover { filter: brightness(1.08); }
 @media (max-height: 460px) {
   #story16-pause-overlay .s16-pause__card { padding: 12px 16px; gap: 8px; }
@@ -225,12 +226,16 @@ export class Story16PauseOverlay {
     this.buttons[this.selectedIndex]?.focus({ preventScroll: true });
   }
 
+  /** Closing hands focus back to the game canvas (`#canvas-stage`), else the element focused before. */
   private restoreFocus(): void {
     const active = document.activeElement;
     if (active instanceof HTMLElement && this.backdropEl.contains(active)) {
       active.blur();
     }
-    if (this.previousFocus && document.contains(this.previousFocus)) {
+    const stage = document.getElementById('canvas-stage');
+    if (stage instanceof HTMLElement && stage.isConnected) {
+      stage.focus({ preventScroll: true });
+    } else if (this.previousFocus && document.contains(this.previousFocus)) {
       this.previousFocus.focus({ preventScroll: true });
     }
     this.previousFocus = null;

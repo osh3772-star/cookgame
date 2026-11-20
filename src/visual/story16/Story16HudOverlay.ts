@@ -157,7 +157,13 @@ const HUD_STYLE = `
   padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.45);
   background: #1e293b; color: #f8fafc; font-size: 11px; cursor: pointer;
 }
-#story16-hud-root .s16-btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+/* Keyboard focus ring on every interactive HUD element (buttons + the dev panel summary);
+   :focus-visible keeps it off for mouse clicks. */
+#story16-hud-root .s16-btn:focus-visible,
+#story16-hud-root .s16-dev > summary:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+#story16-hud-root .s16-btn:focus:not(:focus-visible),
+#story16-hud-root .s16-dev > summary:focus:not(:focus-visible) { outline: none; }
+#story16-hud-root .s16-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #93c5fd; }
 @media (pointer: coarse) {
   #story16-hud-root .s16-btn { min-height: 44px; }
   #story16-hud-root .s16-dev > summary { min-height: 44px; line-height: 44px; }
@@ -370,12 +376,20 @@ export class Story16HudOverlay {
     btnSushiCoexist.id = 'btn-story16-add-sushi';
     const btnInteract = this.makeBtn('상호작용 (Space)', () => this.cb.onQuickInteract());
     const btnChop = this.makeBtn('썰기·설거지 (C)', () => this.cb.onQuickChop());
+    // Toggle buttons: a fixed accessible name + aria-pressed carry the state; the visible text
+    // still shows ON/OFF for sighted players.
     const btnWash = this.makeBtn('설거지 모드: OFF', () => this.cb.onToggleWashMode());
     btnWash.id = 'btn-story16-toggle-wash';
+    btnWash.setAttribute('aria-label', '설거지 모드');
+    btnWash.setAttribute('aria-pressed', 'false');
     const btnTouch = this.makeBtn('터치패드: AUTO', () => this.cb.onToggleTouchPad());
     btnTouch.id = 'btn-story16-toggle-touch';
+    btnTouch.setAttribute('aria-label', '터치패드 항상 표시');
+    btnTouch.setAttribute('aria-pressed', 'false');
     const btnQuality = this.makeBtn('화질: HIGH', () => this.cb.onToggleQualityTier());
     btnQuality.id = 'btn-story16-toggle-quality';
+    btnQuality.setAttribute('aria-label', '저화질 모드');
+    btnQuality.setAttribute('aria-pressed', 'false');
     const btnVerify = this.makeBtn('자체 검증 실행', () => this.cb.onRunAutoVerify(), '#0f766e');
     btnVerify.id = 'btn-story16-auto-verify';
     const btnPause = this.makeBtn('일시정지 (P)', () => this.cb.onTogglePause?.(), '#7c2d12');
@@ -620,12 +634,17 @@ export class Story16HudOverlay {
       const active = btn.dataset.stageBtn === snap.stage;
       btn.style.background = active ? '#2563eb' : '#1e293b';
       btn.style.borderColor = active ? '#93c5fd' : 'rgba(148,163,184,0.45)';
+      // Current stage is a selection, not a toggle: expose it with aria-current.
+      if (active) btn.setAttribute('aria-current', 'step');
+      else btn.removeAttribute('aria-current');
     }
 
     const washBtn = document.getElementById('btn-story16-toggle-wash');
     if (washBtn) {
-      washBtn.textContent = snap.plateReturnMode === 'dirty' ? '설거지 모드: ON' : '설거지 모드: OFF';
-      washBtn.style.background = snap.plateReturnMode === 'dirty' ? '#0284c7' : '#1e293b';
+      const washOn = snap.plateReturnMode === 'dirty';
+      washBtn.textContent = washOn ? '설거지 모드: ON' : '설거지 모드: OFF';
+      washBtn.style.background = washOn ? '#0284c7' : '#1e293b';
+      washBtn.setAttribute('aria-pressed', washOn ? 'true' : 'false');
     }
 
     const heldText = !snap.heldItem
@@ -661,11 +680,13 @@ export class Story16HudOverlay {
     if (touchBtn) {
       touchBtn.textContent = touchForceVisible ? '터치패드: ON' : '터치패드: AUTO';
       touchBtn.style.background = touchForceVisible ? '#0284c7' : '#1e293b';
+      touchBtn.setAttribute('aria-pressed', touchForceVisible ? 'true' : 'false');
     }
     const qualBtn = document.getElementById('btn-story16-toggle-quality');
     if (qualBtn) {
       qualBtn.textContent = qualityTier === 'low' ? '화질: LOW' : '화질: HIGH';
       qualBtn.style.background = qualityTier === 'low' ? '#b45309' : '#1e293b';
+      qualBtn.setAttribute('aria-pressed', qualityTier === 'low' ? 'true' : 'false');
     }
   }
 
