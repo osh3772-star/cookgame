@@ -403,7 +403,7 @@ export class Story15GondolaVisual {
     // Kept directly on mainDeckGroup so it stays visible even after GLB deck replacement.
     const standMat = this.makeMaterial(0x475569, 0.6, 0.35);
     const torchWoodMat = this.makeMaterial(0x5c3a1e, 0.85);
-    const flameMat = this.makeMaterial(0xf59e0b, 0.35, 0.05, 0xf97316, 1.4);
+    const flameMat = this.makeMaterial(0xf59e0b, 0.35, 0.05, 0xf97316, 1.15);
     const baseGeo = this.trackGeo(new THREE.BoxGeometry(0.46, 0.42, 0.46));
     const postGeo = this.trackGeo(new THREE.CylinderGeometry(0.055, 0.07, 0.45, 8));
     const flameGeo = this.trackGeo(new THREE.ConeGeometry(0.08, 0.18, 7));
