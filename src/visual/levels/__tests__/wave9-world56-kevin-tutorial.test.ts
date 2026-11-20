@@ -2,6 +2,56 @@
 
 import { describe, expect, it } from 'vitest';
 import { buildBaseCatalog } from '../../kitchen/kitchen-core';
+import { getBaseCampaignLevels } from '../../campaign/CampaignLevelCatalog';
+import {
+  KEVIN1_COURSE_ID,
+  KEVIN1_RECIPE_IDS,
+  KEVIN1_STATIONS_DEV,
+  getKevin1CourseSpawnPose,
+  isKevin1CourseWalkable,
+} from '../Kevin1KitchenCourse';
+import {
+  KEVIN2_COURSE_ID,
+  KEVIN2_RECIPE_IDS,
+  KEVIN2_STATIONS_DEV,
+  getKevin2CourseSpawnPose,
+  isKevin2CourseWalkable,
+} from '../Kevin2KitchenCourse';
+import {
+  KEVIN3_COURSE_ID,
+  KEVIN3_RECIPE_IDS,
+  KEVIN3_STATIONS_DEV,
+  getKevin3CourseSpawnPose,
+  isKevin3CourseWalkable,
+} from '../Kevin3KitchenCourse';
+import {
+  KEVIN4_COURSE_ID,
+  KEVIN4_RECIPE_IDS,
+  KEVIN4_STATIONS_DEV,
+  getKevin4CourseSpawnPose,
+  isKevin4CourseWalkable,
+} from '../Kevin4KitchenCourse';
+import {
+  KEVIN6_COURSE_ID,
+  KEVIN6_RECIPE_IDS,
+  KEVIN6_STATIONS_DEV,
+  getKevin6CourseSpawnPose,
+  isKevin6CourseWalkable,
+} from '../Kevin6KitchenCourse';
+import {
+  KEVIN7_COURSE_ID,
+  KEVIN7_RECIPE_IDS,
+  KEVIN7_STATIONS_DEV,
+  getKevin7CourseSpawnPose,
+  isKevin7CourseWalkable,
+} from '../Kevin7KitchenCourse';
+import {
+  KEVIN8_COURSE_ID,
+  KEVIN8_RECIPE_IDS,
+  KEVIN8_STATIONS_DEV,
+  getKevin8CourseSpawnPose,
+  isKevin8CourseWalkable,
+} from '../Kevin8KitchenCourse';
 import {
   STORY53_COURSE_ID,
   STORY53_STATIONS_DEV,
@@ -184,6 +234,62 @@ const ALL_COURSES = [
     isWalkable: isTutorialCourseWalkable,
     getSpawnPose: getTutorialCourseSpawnPose,
   },
+  {
+    name: 'Kevin 1',
+    courseId: KEVIN1_COURSE_ID,
+    stations: KEVIN1_STATIONS_DEV,
+    recipeIds: KEVIN1_RECIPE_IDS,
+    isWalkable: isKevin1CourseWalkable,
+    getSpawnPose: getKevin1CourseSpawnPose,
+  },
+  {
+    name: 'Kevin 2',
+    courseId: KEVIN2_COURSE_ID,
+    stations: KEVIN2_STATIONS_DEV,
+    recipeIds: KEVIN2_RECIPE_IDS,
+    isWalkable: isKevin2CourseWalkable,
+    getSpawnPose: getKevin2CourseSpawnPose,
+  },
+  {
+    name: 'Kevin 3',
+    courseId: KEVIN3_COURSE_ID,
+    stations: KEVIN3_STATIONS_DEV,
+    recipeIds: KEVIN3_RECIPE_IDS,
+    isWalkable: isKevin3CourseWalkable,
+    getSpawnPose: getKevin3CourseSpawnPose,
+  },
+  {
+    name: 'Kevin 4',
+    courseId: KEVIN4_COURSE_ID,
+    stations: KEVIN4_STATIONS_DEV,
+    recipeIds: KEVIN4_RECIPE_IDS,
+    isWalkable: isKevin4CourseWalkable,
+    getSpawnPose: getKevin4CourseSpawnPose,
+  },
+  {
+    name: 'Kevin 6',
+    courseId: KEVIN6_COURSE_ID,
+    stations: KEVIN6_STATIONS_DEV,
+    recipeIds: KEVIN6_RECIPE_IDS,
+    isWalkable: isKevin6CourseWalkable,
+    getSpawnPose: getKevin6CourseSpawnPose,
+  },
+  {
+    name: 'Kevin 7',
+    courseId: KEVIN7_COURSE_ID,
+    stations: KEVIN7_STATIONS_DEV,
+    recipeIds: KEVIN7_RECIPE_IDS,
+    isWalkable: isKevin7CourseWalkable,
+    getSpawnPose: getKevin7CourseSpawnPose,
+  },
+  {
+    name: 'Kevin 8',
+    courseId: KEVIN8_COURSE_ID,
+    stations: KEVIN8_STATIONS_DEV,
+    recipeIds: KEVIN8_RECIPE_IDS,
+    isWalkable: isKevin8CourseWalkable,
+    getSpawnPose: getKevin8CourseSpawnPose,
+  },
 ] as const;
 
 const COURSE_IDS = ALL_COURSES.map((c) => c.courseId);
@@ -225,5 +331,12 @@ describe('Wave 9-J: World 5-6, Tutorial & Kevin tutorial levels integrity', () =
         expect(course.isWalkable(pose.x, pose.z)).toBe(true);
       }
     }
+  });
+
+  it('Base campaign has all 45 stages (1 tutorial + 36 story + 8 kevin) playable with 0 planned entries', () => {
+    const base = getBaseCampaignLevels();
+    expect(base.length).toBe(45);
+    const planned = base.filter((entry) => entry.implementation === 'planned' || !entry.launchPath);
+    expect(planned).toEqual([]);
   });
 });

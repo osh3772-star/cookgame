@@ -18,8 +18,26 @@ import { STORY63_COURSE_ID, STORY63_COURSE_TITLE_KO } from '../levels/Story63Kit
 import { STORY64_COURSE_ID, STORY64_COURSE_TITLE_KO } from '../levels/Story64KitchenLayout';
 import { STORY65_COURSE_ID, STORY65_COURSE_TITLE_KO } from '../levels/Story65KitchenLayout';
 import { STORY66_COURSE_ID, STORY66_COURSE_TITLE_KO } from '../levels/Story66KitchenLayout';
+import { KEVIN1_COURSE_ID, KEVIN1_COURSE_TITLE_KO } from '../levels/Kevin1KitchenLayout';
+import { KEVIN2_COURSE_ID, KEVIN2_COURSE_TITLE_KO } from '../levels/Kevin2KitchenLayout';
+import { KEVIN3_COURSE_ID, KEVIN3_COURSE_TITLE_KO } from '../levels/Kevin3KitchenLayout';
+import { KEVIN4_COURSE_ID, KEVIN4_COURSE_TITLE_KO } from '../levels/Kevin4KitchenLayout';
 import { KEVIN5_COURSE_ID, KEVIN5_COURSE_TITLE_KO } from '../levels/Kevin5KitchenLayout';
+import { KEVIN6_COURSE_ID, KEVIN6_COURSE_TITLE_KO } from '../levels/Kevin6KitchenLayout';
+import { KEVIN7_COURSE_ID, KEVIN7_COURSE_TITLE_KO } from '../levels/Kevin7KitchenLayout';
+import { KEVIN8_COURSE_ID, KEVIN8_COURSE_TITLE_KO } from '../levels/Kevin8KitchenLayout';
 import { TUTORIAL_COURSE_ID, TUTORIAL_COURSE_TITLE_KO } from '../levels/TutorialKitchenLayout';
+
+const KEVIN_COURSES: Readonly<Record<number, { readonly courseId: string; readonly title: string }>> = {
+  1: { courseId: KEVIN1_COURSE_ID, title: KEVIN1_COURSE_TITLE_KO },
+  2: { courseId: KEVIN2_COURSE_ID, title: KEVIN2_COURSE_TITLE_KO },
+  3: { courseId: KEVIN3_COURSE_ID, title: KEVIN3_COURSE_TITLE_KO },
+  4: { courseId: KEVIN4_COURSE_ID, title: KEVIN4_COURSE_TITLE_KO },
+  5: { courseId: KEVIN5_COURSE_ID, title: KEVIN5_COURSE_TITLE_KO },
+  6: { courseId: KEVIN6_COURSE_ID, title: KEVIN6_COURSE_TITLE_KO },
+  7: { courseId: KEVIN7_COURSE_ID, title: KEVIN7_COURSE_TITLE_KO },
+  8: { courseId: KEVIN8_COURSE_ID, title: KEVIN8_COURSE_TITLE_KO },
+};
 
 const WAVE9_STORY_COURSES: Readonly<Record<string, { readonly courseId: string; readonly title: string }>> = {
   'story-5-3': { courseId: STORY53_COURSE_ID, title: STORY53_COURSE_TITLE_KO },
@@ -243,16 +261,17 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
 }
 
 function kevinEntry(kevinNumber: number): CampaignLevelEntry {
-  if (kevinNumber === 5) {
+  const course = KEVIN_COURSES[kevinNumber];
+  if (course) {
     return {
-      id: 'kevin-5',
+      id: `kevin-${kevinNumber}`,
       campaign: 'base',
       kind: 'kevin',
       world: null,
-      number: 5,
-      title: KEVIN5_COURSE_TITLE_KO,
+      number: kevinNumber,
+      title: course.title,
       implementation: 'candidate',
-      launchPath: `/fixtures/web/story-1-6/?mode=kitchen34&course=${KEVIN5_COURSE_ID}&quality=low`,
+      launchPath: `/fixtures/web/story-1-6/?mode=kitchen34&course=${course.courseId}&quality=low`,
     };
   }
   return {

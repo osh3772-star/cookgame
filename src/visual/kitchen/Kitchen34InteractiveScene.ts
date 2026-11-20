@@ -249,8 +249,22 @@ import { STORY65_GRID_STEP_DEV, STORY65_STATIONS_DEV } from '../levels/Story65Ki
 import { Story65KitchenVisual } from '../levels/Story65KitchenVisual';
 import { STORY66_GRID_STEP_DEV, STORY66_STATIONS_DEV } from '../levels/Story66KitchenCourse';
 import { Story66KitchenVisual } from '../levels/Story66KitchenVisual';
+import { KEVIN1_GRID_STEP_DEV, KEVIN1_STATIONS_DEV } from '../levels/Kevin1KitchenCourse';
+import { Kevin1KitchenVisual } from '../levels/Kevin1KitchenVisual';
+import { KEVIN2_GRID_STEP_DEV, KEVIN2_STATIONS_DEV } from '../levels/Kevin2KitchenCourse';
+import { Kevin2KitchenVisual } from '../levels/Kevin2KitchenVisual';
+import { KEVIN3_GRID_STEP_DEV, KEVIN3_STATIONS_DEV } from '../levels/Kevin3KitchenCourse';
+import { Kevin3KitchenVisual } from '../levels/Kevin3KitchenVisual';
+import { KEVIN4_GRID_STEP_DEV, KEVIN4_STATIONS_DEV } from '../levels/Kevin4KitchenCourse';
+import { Kevin4KitchenVisual } from '../levels/Kevin4KitchenVisual';
 import { KEVIN5_GRID_STEP_DEV, KEVIN5_STATIONS_DEV } from '../levels/Kevin5KitchenCourse';
 import { Kevin5KitchenVisual } from '../levels/Kevin5KitchenVisual';
+import { KEVIN6_GRID_STEP_DEV, KEVIN6_STATIONS_DEV } from '../levels/Kevin6KitchenCourse';
+import { Kevin6KitchenVisual } from '../levels/Kevin6KitchenVisual';
+import { KEVIN7_GRID_STEP_DEV, KEVIN7_STATIONS_DEV } from '../levels/Kevin7KitchenCourse';
+import { Kevin7KitchenVisual } from '../levels/Kevin7KitchenVisual';
+import { KEVIN8_GRID_STEP_DEV, KEVIN8_STATIONS_DEV } from '../levels/Kevin8KitchenCourse';
+import { Kevin8KitchenVisual } from '../levels/Kevin8KitchenVisual';
 import { TUTORIAL_GRID_STEP_DEV, TUTORIAL_STATIONS_DEV } from '../levels/TutorialKitchenCourse';
 import { TutorialKitchenVisual } from '../levels/TutorialKitchenVisual';
 
@@ -266,7 +280,14 @@ export type TableCourseVisualKey =
   | 'story64'
   | 'story65'
   | 'story66'
-  | 'kevin5';
+  | 'kevin1'
+  | 'kevin2'
+  | 'kevin3'
+  | 'kevin4'
+  | 'kevin5'
+  | 'kevin6'
+  | 'kevin7'
+  | 'kevin8';
 
 interface TableCourseVisualHandle {
   readonly root: THREE.Group;
@@ -1372,7 +1393,14 @@ export class Kitchen34InteractiveScene {
       story64: makeTableSlot('Kitchen34Story64Course', STORY64_STATIONS_DEV, STORY64_GRID_STEP_DEV, () => new Story64KitchenVisual()),
       story65: makeTableSlot('Kitchen34Story65Course', STORY65_STATIONS_DEV, STORY65_GRID_STEP_DEV, () => new Story65KitchenVisual()),
       story66: makeTableSlot('Kitchen34Story66Course', STORY66_STATIONS_DEV, STORY66_GRID_STEP_DEV, () => new Story66KitchenVisual()),
-      kevin5: makeTableSlot('Kitchen34Kevin5Course', KEVIN5_STATIONS_DEV, KEVIN5_GRID_STEP_DEV, () => new Kevin5KitchenVisual())
+      kevin1: makeTableSlot('Kitchen34Kevin1Course', KEVIN1_STATIONS_DEV, KEVIN1_GRID_STEP_DEV, () => new Kevin1KitchenVisual()),
+      kevin2: makeTableSlot('Kitchen34Kevin2Course', KEVIN2_STATIONS_DEV, KEVIN2_GRID_STEP_DEV, () => new Kevin2KitchenVisual()),
+      kevin3: makeTableSlot('Kitchen34Kevin3Course', KEVIN3_STATIONS_DEV, KEVIN3_GRID_STEP_DEV, () => new Kevin3KitchenVisual()),
+      kevin4: makeTableSlot('Kitchen34Kevin4Course', KEVIN4_STATIONS_DEV, KEVIN4_GRID_STEP_DEV, () => new Kevin4KitchenVisual()),
+      kevin5: makeTableSlot('Kitchen34Kevin5Course', KEVIN5_STATIONS_DEV, KEVIN5_GRID_STEP_DEV, () => new Kevin5KitchenVisual()),
+      kevin6: makeTableSlot('Kitchen34Kevin6Course', KEVIN6_STATIONS_DEV, KEVIN6_GRID_STEP_DEV, () => new Kevin6KitchenVisual()),
+      kevin7: makeTableSlot('Kitchen34Kevin7Course', KEVIN7_STATIONS_DEV, KEVIN7_GRID_STEP_DEV, () => new Kevin7KitchenVisual()),
+      kevin8: makeTableSlot('Kitchen34Kevin8Course', KEVIN8_STATIONS_DEV, KEVIN8_GRID_STEP_DEV, () => new Kevin8KitchenVisual())
     };
     this.story51CourseGroup.name = 'Kitchen34Story51CanalRaftCourse';
     this.story52CourseGroup.name = 'Kitchen34Story52BalloonBurgerCourse';

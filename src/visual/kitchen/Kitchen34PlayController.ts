@@ -292,6 +292,58 @@ import {
   STORY66_VIEW_BOUNDS_DEV
 } from '../levels/Story66KitchenCourse';
 import {
+  getKevin1CourseSpawnPose,
+  isKevin1CourseWalkable,
+  KEVIN1_COLLISION_BOXES_DEV,
+  KEVIN1_COURSE_ID,
+  KEVIN1_COURSE_TITLE_KO,
+  KEVIN1_CRATE_INGREDIENTS,
+  KEVIN1_MOVEMENT_BOUNDS_DEV,
+  KEVIN1_RECIPE_IDS,
+  KEVIN1_STATIONS_DEV,
+  KEVIN1_THROW_BOUNDS_DEV,
+  KEVIN1_VIEW_BOUNDS_DEV
+} from '../levels/Kevin1KitchenCourse';
+import {
+  getKevin2CourseSpawnPose,
+  isKevin2CourseWalkable,
+  KEVIN2_COLLISION_BOXES_DEV,
+  KEVIN2_COURSE_ID,
+  KEVIN2_COURSE_TITLE_KO,
+  KEVIN2_CRATE_INGREDIENTS,
+  KEVIN2_MOVEMENT_BOUNDS_DEV,
+  KEVIN2_RECIPE_IDS,
+  KEVIN2_STATIONS_DEV,
+  KEVIN2_THROW_BOUNDS_DEV,
+  KEVIN2_VIEW_BOUNDS_DEV
+} from '../levels/Kevin2KitchenCourse';
+import {
+  getKevin3CourseSpawnPose,
+  isKevin3CourseWalkable,
+  KEVIN3_COLLISION_BOXES_DEV,
+  KEVIN3_COURSE_ID,
+  KEVIN3_COURSE_TITLE_KO,
+  KEVIN3_CRATE_INGREDIENTS,
+  KEVIN3_MOVEMENT_BOUNDS_DEV,
+  KEVIN3_RECIPE_IDS,
+  KEVIN3_STATIONS_DEV,
+  KEVIN3_THROW_BOUNDS_DEV,
+  KEVIN3_VIEW_BOUNDS_DEV
+} from '../levels/Kevin3KitchenCourse';
+import {
+  getKevin4CourseSpawnPose,
+  isKevin4CourseWalkable,
+  KEVIN4_COLLISION_BOXES_DEV,
+  KEVIN4_COURSE_ID,
+  KEVIN4_COURSE_TITLE_KO,
+  KEVIN4_CRATE_INGREDIENTS,
+  KEVIN4_MOVEMENT_BOUNDS_DEV,
+  KEVIN4_RECIPE_IDS,
+  KEVIN4_STATIONS_DEV,
+  KEVIN4_THROW_BOUNDS_DEV,
+  KEVIN4_VIEW_BOUNDS_DEV
+} from '../levels/Kevin4KitchenCourse';
+import {
   getKevin5SpawnPose,
   isKevin5CourseWalkable,
   KEVIN5_COURSE_ID,
@@ -304,6 +356,45 @@ import {
   KEVIN5_THROW_BOUNDS_DEV,
   KEVIN5_VIEW_BOUNDS_DEV
 } from '../levels/Kevin5KitchenCourse';
+import {
+  getKevin6CourseSpawnPose,
+  isKevin6CourseWalkable,
+  KEVIN6_COLLISION_BOXES_DEV,
+  KEVIN6_COURSE_ID,
+  KEVIN6_COURSE_TITLE_KO,
+  KEVIN6_CRATE_INGREDIENTS,
+  KEVIN6_MOVEMENT_BOUNDS_DEV,
+  KEVIN6_RECIPE_IDS,
+  KEVIN6_STATIONS_DEV,
+  KEVIN6_THROW_BOUNDS_DEV,
+  KEVIN6_VIEW_BOUNDS_DEV
+} from '../levels/Kevin6KitchenCourse';
+import {
+  getKevin7CourseSpawnPose,
+  isKevin7CourseWalkable,
+  KEVIN7_COLLISION_BOXES_DEV,
+  KEVIN7_COURSE_ID,
+  KEVIN7_COURSE_TITLE_KO,
+  KEVIN7_CRATE_INGREDIENTS,
+  KEVIN7_MOVEMENT_BOUNDS_DEV,
+  KEVIN7_RECIPE_IDS,
+  KEVIN7_STATIONS_DEV,
+  KEVIN7_THROW_BOUNDS_DEV,
+  KEVIN7_VIEW_BOUNDS_DEV
+} from '../levels/Kevin7KitchenCourse';
+import {
+  getKevin8CourseSpawnPose,
+  isKevin8CourseWalkable,
+  KEVIN8_COLLISION_BOXES_DEV,
+  KEVIN8_COURSE_ID,
+  KEVIN8_COURSE_TITLE_KO,
+  KEVIN8_CRATE_INGREDIENTS,
+  KEVIN8_MOVEMENT_BOUNDS_DEV,
+  KEVIN8_RECIPE_IDS,
+  KEVIN8_STATIONS_DEV,
+  KEVIN8_THROW_BOUNDS_DEV,
+  KEVIN8_VIEW_BOUNDS_DEV
+} from '../levels/Kevin8KitchenCourse';
 import {
   getTutorialCourseSpawnPose,
   isTutorialCourseWalkable,
@@ -971,7 +1062,14 @@ export type Kitchen34CoursePresetId =
   | typeof STORY64_COURSE_ID
   | typeof STORY65_COURSE_ID
   | typeof STORY66_COURSE_ID
+  | typeof KEVIN1_COURSE_ID
+  | typeof KEVIN2_COURSE_ID
+  | typeof KEVIN3_COURSE_ID
+  | typeof KEVIN4_COURSE_ID
   | typeof KEVIN5_COURSE_ID
+  | typeof KEVIN6_COURSE_ID
+  | typeof KEVIN7_COURSE_ID
+  | typeof KEVIN8_COURSE_ID
   | 'course_story_1_5_pasta'
   | 'course_story_1_1_sashimi'
   | 'course_story_1_2_sushi'
@@ -1086,7 +1184,14 @@ const TABLE_COURSE_VISUAL_KEYS: ReadonlySet<World4CourseKey> = new Set<TableCour
   'story64',
   'story65',
   'story66',
-  'kevin5'
+  'kevin1',
+  'kevin2',
+  'kevin3',
+  'kevin4',
+  'kevin5',
+  'kevin6',
+  'kevin7',
+  'kevin8'
 ]);
 
 function isTableCourseVisualKey(key: World4CourseKey | null): key is TableCourseVisualKey {
@@ -1433,6 +1538,66 @@ const WORLD4_COURSE_SPECS: Readonly<Record<World4CourseKey, World4CourseSpec>> =
     doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
     summaryKo: '언브레드 최종 결전 주방 · 버거/피자/파스타/팬케이크/케이크 5종 종합 코스 · 치수 _DEV'
   },
+  kevin1: {
+    key: 'kevin1',
+    courseId: KEVIN1_COURSE_ID,
+    titleKo: KEVIN1_COURSE_TITLE_KO,
+    stations: KEVIN1_STATIONS_DEV,
+    colliders: KEVIN1_COLLISION_BOXES_DEV,
+    isPointOnFloor: isKevin1CourseWalkable,
+    spawnPose: getKevin1CourseSpawnPose,
+    movementBounds: KEVIN1_MOVEMENT_BOUNDS_DEV,
+    throwBounds: KEVIN1_THROW_BOUNDS_DEV,
+    viewBounds: KEVIN1_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: 'Kevin 1 고속 사시미 & 초밥 주방 · 냄비 2 + 도마 3 · 사시미 2종 + 초밥 3종 · 치수 _DEV'
+  },
+  kevin2: {
+    key: 'kevin2',
+    courseId: KEVIN2_COURSE_ID,
+    titleKo: KEVIN2_COURSE_TITLE_KO,
+    stations: KEVIN2_STATIONS_DEV,
+    colliders: KEVIN2_COLLISION_BOXES_DEV,
+    isPointOnFloor: isKevin2CourseWalkable,
+    spawnPose: getKevin2CourseSpawnPose,
+    movementBounds: KEVIN2_MOVEMENT_BOUNDS_DEV,
+    throwBounds: KEVIN2_THROW_BOUNDS_DEV,
+    viewBounds: KEVIN2_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: 'Kevin 2 버거 & 튀김 보너스 주방 · 팬 2 + 튀김기 2 + 플랫폼 2 · 버거 2종 + 튀김 3종 · 치수 _DEV'
+  },
+  kevin3: {
+    key: 'kevin3',
+    courseId: KEVIN3_COURSE_ID,
+    titleKo: KEVIN3_COURSE_TITLE_KO,
+    stations: KEVIN3_STATIONS_DEV,
+    colliders: KEVIN3_COLLISION_BOXES_DEV,
+    isPointOnFloor: isKevin3CourseWalkable,
+    spawnPose: getKevin3CourseSpawnPose,
+    movementBounds: KEVIN3_MOVEMENT_BOUNDS_DEV,
+    throwBounds: KEVIN3_THROW_BOUNDS_DEV,
+    viewBounds: KEVIN3_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: 'Kevin 3 파스타 & 피자 특급 주방 · 오븐 2 + 냄비 2 + 팬 2 · 파스타 2종 + 피자 2종 · 치수 _DEV'
+  },
+  kevin4: {
+    key: 'kevin4',
+    courseId: KEVIN4_COURSE_ID,
+    titleKo: KEVIN4_COURSE_TITLE_KO,
+    stations: KEVIN4_STATIONS_DEV,
+    colliders: KEVIN4_COLLISION_BOXES_DEV,
+    isPointOnFloor: isKevin4CourseWalkable,
+    spawnPose: getKevin4CourseSpawnPose,
+    movementBounds: KEVIN4_MOVEMENT_BOUNDS_DEV,
+    throwBounds: KEVIN4_THROW_BOUNDS_DEV,
+    viewBounds: KEVIN4_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: 'Kevin 4 광산 부리토 & 팬케이크 주방 · 믹서 2 + 냄비 1 + 팬 2 · 부리토 3종 + 팬케이크 2종 · 치수 _DEV'
+  },
   kevin5: {
     key: 'kevin5',
     courseId: KEVIN5_COURSE_ID,
@@ -1447,6 +1612,51 @@ const WORLD4_COURSE_SPECS: Readonly<Record<World4CourseKey, World4CourseSpec>> =
     offFloorHazard: 'abyss',
     doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
     summaryKo: 'Kevin 5 도로주방 · 중앙 횡단보도 + 좌/우 식당 · 믹서 2 + 찜기 2 · 만두 3종 + 생선찜 · 치수 _DEV'
+  },
+  kevin6: {
+    key: 'kevin6',
+    courseId: KEVIN6_COURSE_ID,
+    titleKo: KEVIN6_COURSE_TITLE_KO,
+    stations: KEVIN6_STATIONS_DEV,
+    colliders: KEVIN6_COLLISION_BOXES_DEV,
+    isPointOnFloor: isKevin6CourseWalkable,
+    spawnPose: getKevin6CourseSpawnPose,
+    movementBounds: KEVIN6_MOVEMENT_BOUNDS_DEV,
+    throwBounds: KEVIN6_THROW_BOUNDS_DEV,
+    viewBounds: KEVIN6_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: 'Kevin 6 케이크 & 딤섬 보너스 주방 · 믹서 2 + 오븐 2 + 찜기 2 · 케이크 2종 + 만두 2종 · 치수 _DEV'
+  },
+  kevin7: {
+    key: 'kevin7',
+    courseId: KEVIN7_COURSE_ID,
+    titleKo: KEVIN7_COURSE_TITLE_KO,
+    stations: KEVIN7_STATIONS_DEV,
+    colliders: KEVIN7_COLLISION_BOXES_DEV,
+    isPointOnFloor: isKevin7CourseWalkable,
+    spawnPose: getKevin7CourseSpawnPose,
+    movementBounds: KEVIN7_MOVEMENT_BOUNDS_DEV,
+    throwBounds: KEVIN7_THROW_BOUNDS_DEV,
+    viewBounds: KEVIN7_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: 'Kevin 7 샐러드 & 치즈버거 급행 주방 · 팬 2 + 튀김기 2 · 샐러드 + 버거 2종 + 콤보 튀김 · 치수 _DEV'
+  },
+  kevin8: {
+    key: 'kevin8',
+    courseId: KEVIN8_COURSE_ID,
+    titleKo: KEVIN8_COURSE_TITLE_KO,
+    stations: KEVIN8_STATIONS_DEV,
+    colliders: KEVIN8_COLLISION_BOXES_DEV,
+    isPointOnFloor: isKevin8CourseWalkable,
+    spawnPose: getKevin8CourseSpawnPose,
+    movementBounds: KEVIN8_MOVEMENT_BOUNDS_DEV,
+    throwBounds: KEVIN8_THROW_BOUNDS_DEV,
+    viewBounds: KEVIN8_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: 'Kevin 8 그랜드 챌린지 주방 · 초밥/해산물 파스타/닭고기 피자/초콜릿 케이크 4종 종합 · 치수 _DEV'
   }
 };
 
@@ -1954,12 +2164,61 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     crateIngredients: [...STORY66_CRATE_INGREDIENTS],
     world4Course: 'story66'
   },
+  [KEVIN1_COURSE_ID]: {
+    id: KEVIN1_COURSE_ID,
+    labelKo: KEVIN1_COURSE_TITLE_KO,
+    recipeIds: [...KEVIN1_RECIPE_IDS],
+    crateIngredients: [...KEVIN1_CRATE_INGREDIENTS],
+    world4Course: 'kevin1'
+  },
+  [KEVIN2_COURSE_ID]: {
+    id: KEVIN2_COURSE_ID,
+    labelKo: KEVIN2_COURSE_TITLE_KO,
+    recipeIds: [...KEVIN2_RECIPE_IDS],
+    crateIngredients: [...KEVIN2_CRATE_INGREDIENTS],
+    world4Course: 'kevin2'
+  },
+  [KEVIN3_COURSE_ID]: {
+    id: KEVIN3_COURSE_ID,
+    labelKo: KEVIN3_COURSE_TITLE_KO,
+    recipeIds: [...KEVIN3_RECIPE_IDS],
+    crateIngredients: [...KEVIN3_CRATE_INGREDIENTS],
+    world4Course: 'kevin3'
+  },
+  [KEVIN4_COURSE_ID]: {
+    id: KEVIN4_COURSE_ID,
+    labelKo: KEVIN4_COURSE_TITLE_KO,
+    recipeIds: [...KEVIN4_RECIPE_IDS],
+    crateIngredients: [...KEVIN4_CRATE_INGREDIENTS],
+    world4Course: 'kevin4'
+  },
   [KEVIN5_COURSE_ID]: {
     id: KEVIN5_COURSE_ID,
     labelKo: KEVIN5_COURSE_TITLE_KO,
     recipeIds: [...KEVIN5_RECIPE_IDS],
     crateIngredients: [...KEVIN5_CRATE_INGREDIENTS],
     world4Course: 'kevin5'
+  },
+  [KEVIN6_COURSE_ID]: {
+    id: KEVIN6_COURSE_ID,
+    labelKo: KEVIN6_COURSE_TITLE_KO,
+    recipeIds: [...KEVIN6_RECIPE_IDS],
+    crateIngredients: [...KEVIN6_CRATE_INGREDIENTS],
+    world4Course: 'kevin6'
+  },
+  [KEVIN7_COURSE_ID]: {
+    id: KEVIN7_COURSE_ID,
+    labelKo: KEVIN7_COURSE_TITLE_KO,
+    recipeIds: [...KEVIN7_RECIPE_IDS],
+    crateIngredients: [...KEVIN7_CRATE_INGREDIENTS],
+    world4Course: 'kevin7'
+  },
+  [KEVIN8_COURSE_ID]: {
+    id: KEVIN8_COURSE_ID,
+    labelKo: KEVIN8_COURSE_TITLE_KO,
+    recipeIds: [...KEVIN8_RECIPE_IDS],
+    crateIngredients: [...KEVIN8_CRATE_INGREDIENTS],
+    world4Course: 'kevin8'
   }
 };
 
