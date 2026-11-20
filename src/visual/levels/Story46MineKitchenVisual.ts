@@ -248,10 +248,10 @@ export class Story46MineKitchenVisual {
 
     const rockGeometry = this.geometry(new THREE.CylinderGeometry(0.18, 0.28, 0.36, 6));
     for (const [x, z] of [
-      [-5.25, -2.65],
-      [5.25, -2.65],
-      [-5.25, 2.65],
-      [5.25, 2.65]
+      [-5.95, -3.1],
+      [5.95, -3.1],
+      [-5.95, 3.1],
+      [5.95, 3.1]
     ] as const) {
       const rock = new THREE.Mesh(rockGeometry, rockMaterial);
       rock.position.set(x, 0.18, z);

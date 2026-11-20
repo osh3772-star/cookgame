@@ -379,7 +379,7 @@ describe('Story16OnlineRoom deterministic online two-player suite (MP001-MP020)'
 
   it('MP010: P1 chops lettuce and P2 plates & serves for +28 TEST score once and -1 order', () => {
     const { room, p1, p2 } = startPlayingRoom();
-    const initialOrders = room.getFullSnapshot().engineSnapshot.orders.length;
+    const initialOrders = room.getFullSnapshot().engineSnapshot.orderQueue.length;
 
     // P2 walks south past spawn to plate_south_1, picks up a plate, then clears left lane
     const plateSouth1 = stationStandPoint('balloon_plate_south_1');
@@ -425,7 +425,7 @@ describe('Story16OnlineRoom deterministic online two-player suite (MP001-MP020)'
 
     const snapshot = room.getFullSnapshot();
     expect(snapshot.engineSnapshot.score).toBe(28);
-    expect(snapshot.engineSnapshot.orders.length).toBe(initialOrders - 1);
+    expect(snapshot.engineSnapshot.orderQueue.length).toBe(initialOrders - 1);
   });
 
   it('MP011: resending identical commandSeq returns duplicate cached ack without mutating score/orders/items', () => {
@@ -474,7 +474,7 @@ describe('Story16OnlineRoom deterministic online two-player suite (MP001-MP020)'
 
     const snapAfter = room.getFullSnapshot();
     expect(snapAfter.engineSnapshot.score).toBe(snapBefore.engineSnapshot.score);
-    expect(snapAfter.engineSnapshot.orders.length).toBe(snapBefore.engineSnapshot.orders.length);
+    expect(snapAfter.engineSnapshot.orderQueue.length).toBe(snapBefore.engineSnapshot.orderQueue.length);
     expect(snapAfter.engineSnapshot.deliveredHistory.length).toBe(
       snapBefore.engineSnapshot.deliveredHistory.length
     );
@@ -587,6 +587,7 @@ describe('Story16OnlineRoom deterministic online two-player suite (MP001-MP020)'
     const { room, p1 } = startPlayingRoom();
 
     const m1 = room.submitMovement(p1.sessionId, makeMove(p1, 1, 0, { moveSeq: 5 }));
+    p1.moveSeq = 5;
     expect(m1.accepted).toBe(true);
     expect(m1.lastAppliedMoveSeq).toBe(5);
 

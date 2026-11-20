@@ -437,6 +437,11 @@ interface EntityVisualEntry {
   vessel: VesselVisual | null;
   /** Finished s'more shown on a plate (self-owned visual; disposed with the entry). */
   smore?: { visual: KitchenSmoreVisual; variant: SmoreVariant } | null;
+  /** Entity kind / item key (container kind for containers). */
+  kind?: 'ingredient' | 'container';
+  itemKey?: string;
+  /** Contents drawn inside a plain (non-GLB-vessel) container; rides on `obj`. */
+  dish?: { group: THREE.Group; sig: string; itemCount: number } | null;
 }
 
 /** Outlet/anchor binding for the four W-Stage 5 DLC appliance stations. */
@@ -845,6 +850,144 @@ export const KITCHEN34_BOUNDS = {
  * W-Stage 3A: Builds and synchronizes the live 3D interactive Base-34 kitchen backed by
  * `Kitchen34AssetLibrary` (with automatic procedural fallbacks when loaded headless).
  */
+/**
+ * equipment.glb bakes four lettuce heads into the crate model (`anchor_station_crate_surface`,
+ * primitives with these material names, y 0.852–1.081). They may only show on a lettuce crate.
+ */
+const CRATE_BAKED_LETTUCE_MATERIALS: ReadonlySet<string> = new Set(['lettuce_whole', 'lettuce_chopped_inner']);
+/** Inner crate floor (equipment.glb `crate_wood`, top y 0.85) and return pad (`linen`, top 0.845). */
+const CRATE_FLOOR_MATERIAL = 'crate_wood';
+const RETURN_PAD_MATERIAL = 'linen';
+/** Crate icon fit (parent-local units): footprint inside the wooden rim, compact height. */
+const CRATE_ICON_MAX_FOOTPRINT = 0.42;
+const CRATE_ICON_MAX_HEIGHT = 0.2;
+const CRATE_ICON_FALLBACK_FLOOR_Y = 0.852;
+/** Max visual lift for an item resting on a crate / return pad (sanity bound, units). */
+const STATION_SUPPORT_MAX_LIFT = 0.12;
+
+interface CrateDisplayState {
+  /** Object the badge (and the icon) live in: the crate model's own frame. */
+  readonly parent: THREE.Object3D;
+  readonly badge: THREE.Mesh;
+  /** Baked lettuce meshes of an equipment.glb crate (empty for procedural crates). */
+  readonly lettuce: readonly THREE.Mesh[];
+  icon: THREE.Object3D | null;
+  /** Ingredient the icon was last built for (also set when building failed, to avoid retries). */
+  iconKey: string | null;
+}
+
+let crateIngredientByHex: Map<string, string | null> | null = null;
+
+/**
+ * The scene only receives each crate's ingredient colour (controller: palette `whole.colorHex`).
+ * Every palette colour that belongs to exactly one ingredient maps back to that ingredient;
+ * shared/unknown colours stay unknown (no icon, no baked lettuce).
+ */
+function crateIngredientForHex(hex: string | undefined): string | null {
+  if (!hex) return null;
+  if (!crateIngredientByHex) {
+    crateIngredientByHex = new Map();
+    for (const [id, spec] of Object.entries(INGREDIENT_5STATE_PALETTE)) {
+      const key = spec.whole.colorHex.toLowerCase();
+      crateIngredientByHex.set(key, crateIngredientByHex.has(key) ? null : id);
+    }
+  }
+  return crateIngredientByHex.get(hex.toLowerCase()) ?? null;
+}
+
+function meshHasMaterialNamed(mesh: THREE.Mesh, names: ReadonlySet<string> | string): boolean {
+  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  return materials.some((m) => (typeof names === 'string' ? m?.name === names : names.has(m?.name ?? '')));
+}
+
+/** Union bounds of `root`'s meshes using `materialName`, expressed in `frame`'s local space. */
+function materialBoundsIn(root: THREE.Object3D, materialName: string, frame: THREE.Object3D): THREE.Box3 | null {
+  root.updateWorldMatrix(true, true);
+  frame.updateWorldMatrix(true, false);
+  const toFrame = frame.matrixWorld.clone().invert();
+  const out = new THREE.Box3();
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh || !meshHasMaterialNamed(mesh, materialName)) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    if (!mesh.geometry.boundingBox) return;
+    out.union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld).applyMatrix4(toFrame));
+  });
+  return out.isEmpty() ? null : out;
+}
+
+/**
+ * Inner layout of plain containers, in the container model's own frame (origin at its base).
+ * Heights/radii measured from build/submissions/kitchen34/1/equipment.glb `<kind>_surface` nodes:
+ * plate top 0.053 r0.245, platter 0.056 (0.413×0.272), combo tray 0.069, bowl 0.16 r0.2,
+ * pot walls 0.248 (0.29×0.218), pan 0.16 body r0.23 (handle +X), mixing bowl 0.25 r0.252,
+ * bamboo steamer 0.154 r0.257, fry basket 0.275 (handle +Z), mug 0.24 r0.115. Blender pitcher /
+ * cup / grill rack (no GLB vessel loaded) use small DEV values.
+ */
+interface DishContentsProfile {
+  /** Local Y the contents rest on. */
+  readonly baseY: number;
+  /** Ring radius available for several items. */
+  readonly radius: number;
+  /** Largest footprint of one item when alone. */
+  readonly itemSize: number;
+  /** Flat dishes get a small per-item rise so stacked parts (burger, pizza) never share a plane. */
+  readonly flat: boolean;
+}
+
+const DISH_CONTENTS_PROFILES: Readonly<Record<string, DishContentsProfile>> = {
+  plate: { baseY: 0.05, radius: 0.1, itemSize: 0.17, flat: true },
+  platter: { baseY: 0.054, radius: 0.15, itemSize: 0.2, flat: true },
+  tray: { baseY: 0.066, radius: 0.11, itemSize: 0.16, flat: true },
+  bowl: { baseY: 0.06, radius: 0.08, itemSize: 0.14, flat: false },
+  pot: { baseY: 0.12, radius: 0.1, itemSize: 0.16, flat: false },
+  pan: { baseY: 0.03, radius: 0.1, itemSize: 0.16, flat: false },
+  mixing_bowl: { baseY: 0.1, radius: 0.1, itemSize: 0.16, flat: false },
+  bamboo_steamer: { baseY: 0.04, radius: 0.1, itemSize: 0.15, flat: false },
+  fry_basket: { baseY: 0.08, radius: 0.07, itemSize: 0.12, flat: false },
+  mug: { baseY: 0.12, radius: 0.04, itemSize: 0.08, flat: false },
+  blender_pitcher: { baseY: 0.1, radius: 0.04, itemSize: 0.08, flat: false },
+  cup: { baseY: 0.1, radius: 0.04, itemSize: 0.08, flat: false },
+  grill_rack: { baseY: 0.03, radius: 0.1, itemSize: 0.12, flat: true }
+};
+const DEFAULT_DISH_CONTENTS_PROFILE: DishContentsProfile = { baseY: 0.06, radius: 0.08, itemSize: 0.14, flat: false };
+/** Items per ring before a second, raised ring starts. */
+const DISH_RING_CAPACITY = 6;
+
+type DishContentLook = 'whole' | 'prepared' | 'cooking' | 'ruined';
+
+interface ParsedContentToken {
+  readonly ingredientId: string;
+  readonly visualState: DishContentLook;
+  readonly isBlend: boolean;
+}
+
+const CONTENT_STATE_LOOKS: Readonly<Record<string, DishContentLook>> = {
+  chopped: 'prepared',
+  cooked: 'cooking',
+  burnt: 'ruined'
+};
+
+/** `blend:<id>` | `<id>:chopped|cooked|burnt` | `<id>` (whole). */
+function parseContentToken(token: string): ParsedContentToken {
+  if (token.startsWith('blend:')) {
+    return { ingredientId: token.slice('blend:'.length), visualState: 'prepared', isBlend: true };
+  }
+  const sep = token.lastIndexOf(':');
+  if (sep > 0) {
+    const look = CONTENT_STATE_LOOKS[token.slice(sep + 1)];
+    if (look) return { ingredientId: token.slice(0, sep), visualState: look, isBlend: false };
+  }
+  return { ingredientId: token, visualState: 'whole', isBlend: false };
+}
+
+/** GLB vessels keep their established token handling: a state suffix is ignored there. */
+function stripContentStateSuffix(token: string): string {
+  if (token.startsWith('blend:')) return token;
+  const sep = token.lastIndexOf(':');
+  return sep > 0 && CONTENT_STATE_LOOKS[token.slice(sep + 1)] ? token.slice(0, sep) : token;
+}
+
 /** Generic floor drop (units) while a course draws its own surface at Y=0 (visual only, DEV). */
 const GENERIC_FLOOR_SINK_UNDER_COURSE_SURFACE = -0.02;
 
@@ -1472,6 +1615,7 @@ export class Kitchen34InteractiveScene {
         badge.userData.proceduralOwned = true;
         badge.position.set(0, 0.86, 0);
         badgeMat.userData.crateBadgeMesh = badge;
+        this.registerCrateDisplay(container, badge, badgeMat);
         container.add(badge);
         this.crateBadgeMaterials.set(s.stationId, badgeMat);
       }
@@ -4386,8 +4530,103 @@ export class Kitchen34InteractiveScene {
     badge.userData.proceduralOwned = true;
     badge.position.set(0, 0.86, 0);
     badgeMat.userData.crateBadgeMesh = badge;
+    this.registerCrateDisplay(holder, badge, badgeMat);
     holder.add(badge);
     this.crateBadgeMaterials.set(stationId, badgeMat);
+  }
+
+  /**
+   * Remembers a crate's baked lettuce meshes (equipment.glb) next to its badge. The state rides on
+   * the badge material's userData, so every existing crateBadgeMaterials cleanup path also drops it.
+   */
+  private registerCrateDisplay(parent: THREE.Object3D, badge: THREE.Mesh, badgeMat: THREE.Material): void {
+    const lettuce: THREE.Mesh[] = [];
+    parent.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (mesh === badge || !mesh.isMesh) return;
+      if (meshHasMaterialNamed(mesh, CRATE_BAKED_LETTUCE_MATERIALS)) lettuce.push(mesh);
+    });
+    // Hidden until the crate's ingredient is known to be lettuce (never on fish/rice/… crates).
+    for (const mesh of lettuce) mesh.visible = false;
+    const state: CrateDisplayState = { parent, badge, lettuce, icon: null, iconKey: null };
+    badgeMat.userData.crateDisplay = state;
+  }
+
+  /** Miniature of the crate's real ingredient inside the wooden rim (library clone, fitted). */
+  private rebuildCrateIcon(display: CrateDisplayState, ingredientId: string): void {
+    if (display.icon) {
+      display.icon.removeFromParent();
+      this.disposeObject(display.icon);
+      display.icon = null;
+    }
+    const baseLib = BASE_22_ID_SET.has(ingredientId) ? this.library : null;
+    const dlcLib = !baseLib && DLC_31_ID_SET.has(ingredientId) ? this.dlcIngredientLibrary : null;
+    // No library for it yet (e.g. DLC ingredients attach later): keep the colour badge and retry.
+    if (!baseLib && !dlcLib) {
+      display.iconKey = null;
+      return;
+    }
+    display.iconKey = ingredientId;
+    let clone: THREE.Object3D | null = null;
+    try {
+      clone = baseLib
+        ? baseLib.createIngredient(ingredientId as never, 'whole' as IngredientLook)
+        : dlcLib!.createIngredient(ingredientId as DlcIngredientId, 'whole');
+    } catch {
+      clone = null;
+    }
+    if (!clone) return;
+
+    const wrap = new THREE.Group();
+    wrap.name = `crate_icon_${ingredientId}`;
+    wrap.add(clone);
+    clone.updateWorldMatrix(true, true);
+    const size = new THREE.Vector3();
+    const raw = new THREE.Box3().setFromObject(clone);
+    if (raw.isEmpty()) return;
+    raw.getSize(size);
+    const floor = materialBoundsIn(display.parent, CRATE_FLOOR_MATERIAL, display.parent);
+    const footprintLimit = floor
+      ? Math.min(CRATE_ICON_MAX_FOOTPRINT, (floor.max.x - floor.min.x) * 0.66, (floor.max.z - floor.min.z) * 0.66)
+      : CRATE_ICON_MAX_FOOTPRINT;
+    const footprint = Math.max(size.x, size.z, 1e-4);
+    const fit = Math.min(footprintLimit / footprint, CRATE_ICON_MAX_HEIGHT / Math.max(size.y, 1e-4));
+    clone.scale.multiplyScalar(fit);
+    clone.updateWorldMatrix(true, true);
+    const fitted = new THREE.Box3().setFromObject(clone);
+    const center = new THREE.Vector3();
+    fitted.getCenter(center);
+    const baseY = floor ? floor.max.y + 0.002 : CRATE_ICON_FALLBACK_FLOOR_Y;
+    const floorCenterX = floor ? (floor.min.x + floor.max.x) / 2 : 0;
+    const floorCenterZ = floor ? (floor.min.z + floor.max.z) / 2 : 0;
+    clone.position.x += floorCenterX - center.x;
+    clone.position.z += floorCenterZ - center.z;
+    clone.position.y += baseY - fitted.min.y;
+    clone.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (mesh.isMesh) {
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+      }
+    });
+    display.parent.add(wrap);
+    display.icon = wrap;
+  }
+
+  /**
+   * Visual top of the support an item rests on (crate floor / return pad), in world Y, or null.
+   * Work points of these stations sit under the model surface (crate 0.80 vs floor 0.85, return
+   * 0.84 vs pad 0.845), which sank items into the model.
+   */
+  private stationSupportTopY(stationId: string, kind: StationKind): number | null {
+    const materialName =
+      kind === 'ingredient_crate' ? CRATE_FLOOR_MATERIAL : kind === 'return_station' ? RETURN_PAD_MATERIAL : null;
+    if (!materialName) return null;
+    const holder = this.stationObjects.get(stationId);
+    if (!holder) return null;
+    // Measured every call (few items rest on crates/returns): stations on moving platforms stay right.
+    const bounds = materialBoundsIn(holder, materialName, this.entitiesGroup);
+    return bounds ? bounds.max.y + 0.002 : null;
   }
 
   private buildIslandLayout(): void {
@@ -4823,6 +5062,10 @@ export class Kitchen34InteractiveScene {
       entry.obj.add(visual.root);
       entry.smore = { visual, variant };
     }
+    // The s'more visual replaces the plate's ingredient tokens (no double drawing).
+    for (const entry of this.entityMeshes.values()) {
+      if (entry.dish) entry.dish.group.visible = entry.dish.itemCount > 0 && !entry.smore;
+    }
   }
 
   /**
@@ -4931,6 +5174,13 @@ export class Kitchen34InteractiveScene {
       entry.smore.visual.dispose();
       entry.smore = null;
     }
+    if (entry.dish) {
+      // Procedural content meshes are disposed; library clones only detach (shared resources).
+      this.disposeObject(entry.dish.group);
+      entry.dish.group.clear();
+      entry.dish.group.removeFromParent();
+      entry.dish = null;
+    }
     if (entry.vessel) {
       this.disposeObject(entry.vessel.contentsGroup);
       entry.vessel.contentsGroup.clear();
@@ -5012,8 +5262,12 @@ export class Kitchen34InteractiveScene {
   public syncVesselContents(contents: VesselContentsTokens): void {
     for (const [entityId, entry] of this.entityMeshes.entries()) {
       const v = entry.vessel;
-      if (!v) continue;
-      const tokens = contents.get(entityId) ?? [];
+      if (!v) {
+        // Plates, pots, pans, bowls, trays, … (and cups / grill racks without the GLB vessel).
+        if (entry.kind === 'container') this.syncDishContents(entry, contents.get(entityId) ?? []);
+        continue;
+      }
+      const tokens = (contents.get(entityId) ?? []).map(stripContentStateSuffix);
       const look: ContractIngredientLook =
         v.visualState === 'ruined'
           ? 'ruined'
@@ -5049,6 +5303,141 @@ export class Kitchen34InteractiveScene {
       });
       v.contentsGroup.userData.itemCount = count;
     }
+  }
+
+  /**
+   * Contents of a plain container (the simulation consumes ingredient entities that go in, so
+   * this is the only place they are drawn). The group is a child of the container object, so it
+   * follows the container in hand, on stations and when served.
+   */
+  private syncDishContents(entry: EntityVisualEntry, tokens: readonly string[]): void {
+    const profile = DISH_CONTENTS_PROFILES[entry.itemKey ?? ''] ?? DEFAULT_DISH_CONTENTS_PROFILE;
+    let dish = entry.dish ?? null;
+    if (!dish) {
+      if (tokens.length === 0) return;
+      const group = new THREE.Group();
+      group.name = `${entry.obj.name}_dish_contents`;
+      dish = { group, sig: '', itemCount: 0 };
+      entry.dish = dish;
+    }
+    if (dish.group.parent !== entry.obj) entry.obj.add(dish.group);
+    const sig = tokens.join(',');
+    if (sig !== dish.sig) {
+      dish.sig = sig;
+      this.disposeObject(dish.group);
+      dish.group.clear();
+      this.layoutDishContents(dish.group, tokens, profile);
+      dish.itemCount = tokens.length;
+    }
+    // A finished s'more draws its own visual on the plate: never both.
+    dish.group.visible = dish.itemCount > 0 && !entry.smore;
+  }
+
+  private layoutDishContents(group: THREE.Group, tokens: readonly string[], profile: DishContentsProfile): void {
+    const parsed = tokens.map(parseContentToken);
+    const liquids = parsed.filter((t) => t.isBlend || MODIFIER_CONTENT_COLORS[t.ingredientId] !== undefined);
+    const solids = parsed.filter((t) => !t.isBlend && MODIFIER_CONTENT_COLORS[t.ingredientId] === undefined);
+
+    // Liquids / sauces: thin discs filling the inner radius, stacked by their own thickness.
+    let liquidTop = profile.baseY;
+    liquids.forEach((token) => {
+      const hex =
+        MODIFIER_CONTENT_COLORS[token.ingredientId] ??
+        INGREDIENT_5STATE_PALETTE[token.ingredientId]?.prepared.colorHex ??
+        '#f3e5b5';
+      const thickness = 0.018;
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(profile.radius + profile.itemSize * 0.35, profile.radius + profile.itemSize * 0.3, thickness, 20),
+        new THREE.MeshStandardMaterial({ color: hex, roughness: 0.3, metalness: 0 })
+      );
+      disc.userData.proceduralOwned = true;
+      disc.position.y = liquidTop + thickness / 2;
+      liquidTop += thickness + 0.002;
+      group.add(disc);
+    });
+
+    // Solids: one centred, more on a ring sized so neighbours never overlap; a second ring above.
+    const count = solids.length;
+    const firstRing = Math.min(count, DISH_RING_CAPACITY);
+    solids.forEach((token, index) => {
+      const ring = index < DISH_RING_CAPACITY ? 0 : 1;
+      const inRing = ring === 0 ? firstRing : count - DISH_RING_CAPACITY;
+      const slot = ring === 0 ? index : index - DISH_RING_CAPACITY;
+      let ox = 0;
+      let oz = 0;
+      let footprint = profile.itemSize;
+      if (inRing > 1) {
+        const ringRadius = profile.radius * (inRing === 2 ? 0.75 : 1) * (ring === 1 ? 0.6 : 1);
+        const angle = (slot / inRing) * Math.PI * 2 + (ring === 1 ? Math.PI / inRing : 0);
+        ox = Math.cos(angle) * ringRadius;
+        oz = Math.sin(angle) * ringRadius;
+        const chord = 2 * ringRadius * Math.sin(Math.PI / inRing);
+        footprint = Math.min(profile.itemSize, chord * 0.9, ringRadius * 1.4);
+      }
+      const item = this.createDishItem(token, footprint);
+      const rise = (profile.flat ? index * 0.006 : 0) + (ring === 1 ? footprint * 0.55 : 0);
+      item.position.set(ox, liquidTop + rise, oz);
+      group.add(item);
+    });
+  }
+
+  /** One fitted content piece: library clone for its look, else a palette-coloured stand-in. */
+  private createDishItem(token: ParsedContentToken, footprint: number): THREE.Object3D {
+    let clone: THREE.Object3D | null = null;
+    try {
+      if (BASE_22_ID_SET.has(token.ingredientId) && this.library) {
+        clone = this.library.createIngredient(token.ingredientId as never, token.visualState as IngredientLook);
+      } else if (DLC_31_ID_SET.has(token.ingredientId) && this.dlcIngredientLibrary) {
+        clone = this.dlcIngredientLibrary.createIngredient(
+          token.ingredientId as DlcIngredientId,
+          token.visualState as ContractIngredientLook
+        );
+      }
+    } catch {
+      clone = null;
+    }
+    if (!clone) {
+      const spec = INGREDIENT_5STATE_PALETTE[token.ingredientId]?.[token.visualState];
+      const mesh = new THREE.Mesh(
+        token.visualState === 'prepared'
+          ? new THREE.CylinderGeometry(0.5, 0.5, 0.35, 14)
+          : new THREE.SphereGeometry(0.5, 14, 10),
+        new THREE.MeshStandardMaterial({
+          color: spec?.colorHex ?? '#cccccc',
+          roughness: spec?.roughness ?? 0.6,
+          metalness: 0
+        })
+      );
+      mesh.userData.proceduralOwned = true;
+      clone = mesh;
+    }
+    // Fit into `footprint` (and a matching height), centred, resting on y=0 of the wrapper.
+    const wrap = new THREE.Group();
+    wrap.name = `dish_item_${token.ingredientId}`;
+    wrap.add(clone);
+    clone.updateWorldMatrix(true, true);
+    const box = new THREE.Box3().setFromObject(clone);
+    if (!box.isEmpty()) {
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const fit = Math.min(footprint / Math.max(size.x, size.z, 1e-4), (footprint * 0.9) / Math.max(size.y, 1e-4));
+      clone.scale.multiplyScalar(fit);
+      clone.updateWorldMatrix(true, true);
+      const fitted = new THREE.Box3().setFromObject(clone);
+      const center = new THREE.Vector3();
+      fitted.getCenter(center);
+      clone.position.x -= center.x;
+      clone.position.z -= center.z;
+      clone.position.y -= fitted.min.y;
+    }
+    clone.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (mesh.isMesh) {
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+      }
+    });
+    return wrap;
   }
 
   private createContentItem(token: string, look: ContractIngredientLook, vesselId: DlcVesselId): THREE.Object3D {
@@ -5205,9 +5594,27 @@ export class Kitchen34InteractiveScene {
       if (hex) {
         mat.color.set(hex);
       }
-      const badgeMesh = mat.userData.crateBadgeMesh as THREE.Object3D | undefined;
-      if (badgeMesh) badgeMesh.visible = !occupiedStationIds.has(stId);
+      const occupied = occupiedStationIds.has(stId);
+      const display = mat.userData.crateDisplay as CrateDisplayState | undefined;
+      if (!display) {
+        const badgeMesh = mat.userData.crateBadgeMesh as THREE.Object3D | undefined;
+        if (badgeMesh) badgeMesh.visible = !occupied;
+        continue;
+      }
+      // Baked lettuce only on a lettuce crate; every other crate shows its own ingredient icon
+      // (colour badge only when no icon model exists). Nothing shows while an item sits on it.
+      const ingredientId = crateIngredientForHex(hex);
+      const bakedLettuce = ingredientId === 'lettuce' && display.lettuce.length > 0;
+      if (ingredientId && !bakedLettuce && display.iconKey !== ingredientId) {
+        this.rebuildCrateIcon(display, ingredientId);
+      }
+      const iconShown = !occupied && !bakedLettuce && display.icon !== null && display.iconKey === ingredientId;
+      for (const mesh of display.lettuce) mesh.visible = !occupied && bakedLettuce;
+      if (display.icon) display.icon.visible = iconShown;
+      display.badge.visible = !occupied && !bakedLettuce && !iconShown;
     }
+    const stationKindById = new Map<string, StationKind>();
+    for (const station of snapshot.stations) stationKindById.set(station.stationId, station.kind);
 
     if (nearestStationId && this.stationObjects.has(nearestStationId)) {
       const stObj = this.stationObjects.get(nearestStationId)!;
@@ -5284,7 +5691,10 @@ export class Kitchen34InteractiveScene {
           obj,
           proceduralDlcIngredient:
             built.procedural && ent.kind === 'ingredient' && DLC_31_ID_SET.has(ent.itemKey),
-          vessel: built.vessel ?? null
+          vessel: built.vessel ?? null,
+          kind: ent.kind,
+          itemKey: ent.itemKey,
+          dish: null
         };
         this.entityMeshes.set(ent.entityId, entry);
       }
@@ -5326,7 +5736,13 @@ export class Kitchen34InteractiveScene {
           this.tmpVec.z
         );
       } else {
-        entry.obj.position.set(ent.worldPosition[0], ent.worldPosition[1], ent.worldPosition[2]);
+        let y = ent.worldPosition[1];
+        const ownerKind = ent.ownerType === 'STATION_SLOT' && ent.ownerId ? stationKindById.get(ent.ownerId) : undefined;
+        if (ownerKind && ent.ownerId && !entry.vessel) {
+          const supportTop = this.stationSupportTopY(ent.ownerId, ownerKind);
+          if (supportTop !== null && supportTop > y && supportTop - y <= STATION_SUPPORT_MAX_LIFT) y = supportTop;
+        }
+        entry.obj.position.set(ent.worldPosition[0], y, ent.worldPosition[2]);
       }
     }
 

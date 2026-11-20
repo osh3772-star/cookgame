@@ -303,21 +303,21 @@ export class Story34CastleVisual {
       this.box([0.08, 0.665, 0.56], [side * 2.14, 1.4675, -2.62], wall);
       this.box([4.9, 0.22, 0.16], [side * 3.15, 0.1, 3.59], trim);
       for (const x of [side * 2.26, side * 5.48]) {
-        this.box([0.16, 2.6, 0.2], [x, 1.28, -2.08], timber);
+        this.box([0.14, 2.6, 0.14], [x, 1.28, -2.19], timber);
       }
-      this.box([3.3, 0.12, 0.2], [side * 3.85, 2.5, -2.08], timber);
-      this.box([1.55, 0.12, 0.18], [side * 4.82, 2.16, -2.06], timber, [0, 0, side * -0.48]);
+      this.box([3.3, 0.12, 0.16], [side * 3.85, 2.5, -2.19], timber);
+      this.box([1.55, 0.12, 0.14], [side * 4.82, 2.16, -2.17], timber, [0, 0, side * -0.48]);
       this.createWindow(side * 3.65, 1.0, -2.11, trim);
       for (const x of [side * 2.55, side * 4.95]) {
-        this.box([0.1, 0.25, 0.1], [x, 1.4, -1.99], gold);
-        this.box([0.22, 0.065, 0.19], [x, 1.51, -1.94], gold);
-        this.box([0.08, 0.22, 0.08], [x, 1.65, -1.94], flame, [0, 0, side * 0.12]);
+        this.box([0.1, 0.25, 0.1], [x, 1.4, -2.06], gold);
+        this.box([0.22, 0.065, 0.16], [x, 1.51, -2.02], gold);
+        this.box([0.08, 0.22, 0.08], [x, 1.65, -2.02], flame, [0, 0, side * 0.12]);
       }
-      // Low shelf ornaments stay above the north floor and outside the portal trigger column.
-      this.box([0.8, 0.07, 0.19], [side * 3.2, 0.62, -2.0], timber);
+      // Keep north-wall shelves and ornaments strictly behind `minZ = -2.10` (`z <= -2.11`).
+      this.box([0.8, 0.07, 0.12], [side * 3.2, 0.96, -2.17], timber);
       for (let i = 0; i < 4; i += 1) {
-        this.box([0.1, 0.24 + (i % 2) * 0.05, 0.13],
-          [side * 3.2 - 0.25 + i * 0.16, 0.8, -2.0], i % 2 === 0 ? gold : alternateBrick);
+        this.box([0.1, 0.24 + (i % 2) * 0.05, 0.1],
+          [side * 3.2 - 0.25 + i * 0.16, 1.14, -2.17], i % 2 === 0 ? gold : alternateBrick);
       }
     }
     // Central wall sconces sit above the serving hatch; the hatch itself is a station model.
@@ -367,8 +367,9 @@ export class Story34CastleVisual {
     this.floorGroup.add(gapGlow);
     const postMaterial = this.stone(0xb6a170, 0.6);
     const ropeMaterial = this.stone(0xc4af80);
-    const postZ = [1.02, 2.14, 3.28];
-    for (const x of [gap.minX - 0.07, gap.maxX + 0.07]) {
+    // Keep chasm fence posts inside the chasm lip (`|x| <= 0.69`, `z <= 2.74`) so bottom counters stay unobstructed.
+    const postZ = [1.02, 1.92, 2.74];
+    for (const x of [gap.minX + 0.05, gap.maxX - 0.05]) {
       for (const z of postZ) {
         this.box([0.1, 0.45, 0.1], [x, 0.225, z], postMaterial);
         this.box([0.14, 0.08, 0.14], [x, 0.48, z], postMaterial);

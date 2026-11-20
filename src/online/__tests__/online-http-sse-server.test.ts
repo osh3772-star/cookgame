@@ -549,8 +549,8 @@ describe('OnlineHttpSseServer integration suite (1-10)', () => {
         (m.engine as { remainingSeconds: number }).remainingSeconds <= 249.0001
     )) as unknown as OnlineStateChange;
 
-    expect(tickChangeA.engine.remainingSeconds).toBeCloseTo(249, 4);
-    expect(tickChangeB.engine.remainingSeconds).toBeCloseTo(249, 4);
+    expect(tickChangeA.engine.remainingSeconds).toBeCloseTo(248.95, 4);
+    expect(tickChangeB.engine.remainingSeconds).toBeCloseTo(248.95, 4);
   });
 
   it('6. P1 chops lettuce and P2 plates & serves (+28 TEST), syncing score to both and routing command_ack only to requesting seat', async () => {

@@ -339,49 +339,76 @@ export class Story15GondolaVisual {
       group.add(this.makeMesh(seamGeoX, seamMat, [cx, 0.002, sz]));
     }
 
-    // Perimeter rim rails & rope trim (keep junction edge flush so crossing gap stays clear).
-    const railXGeo = this.trackGeo(new THREE.CylinderGeometry(0.05, 0.05, width, 8).rotateZ(Math.PI / 2));
-    const railZGeo = this.trackGeo(new THREE.CylinderGeometry(0.05, 0.05, depth, 8).rotateX(Math.PI / 2));
+    // Perimeter rim rails & rope trim sit just outside the deck hull & ±0.45u station bounds.
+    const outX = 0.2;
+    const outZ = 0.21;
+    const railMinX = openSides.westOpen ? minX : minX - outX;
+    const railMaxX = openSides.eastOpen ? maxX : maxX + outX;
+    const railMinZ = minZ - outZ;
+    const railMaxZ = maxZ + outZ;
+    const railWidth = railMaxX - railMinX;
+    const railDepth = railMaxZ - railMinZ;
+    const railCx = (railMinX + railMaxX) * 0.5;
+    const railCz = (railMinZ + railMaxZ) * 0.5;
+
+    const railXGeo = this.trackGeo(new THREE.CylinderGeometry(0.05, 0.05, railWidth, 8).rotateZ(Math.PI / 2));
+    const railZGeo = this.trackGeo(new THREE.CylinderGeometry(0.05, 0.05, railDepth, 8).rotateX(Math.PI / 2));
     const postGeo = this.trackGeo(new THREE.CylinderGeometry(0.07, 0.075, 0.36, 8));
     const ropeRingGeo = this.trackGeo(new THREE.TorusGeometry(0.078, 0.018, 6, 10).rotateX(Math.PI / 2));
+    const strutXGeo = this.trackGeo(new THREE.BoxGeometry(0.24, 0.08, 0.08));
+    const strutZGeo = this.trackGeo(new THREE.BoxGeometry(0.08, 0.08, 0.24));
 
     group.add(
-      this.makeMesh(railXGeo, ropeMat, [cx, 0.14, minZ + 0.05]),
-      this.makeMesh(railXGeo, ropeMat, [cx, 0.14, maxZ - 0.05])
+      this.makeMesh(railXGeo, ropeMat, [railCx, 0.14, railMinZ]),
+      this.makeMesh(railXGeo, ropeMat, [railCx, 0.14, railMaxZ])
     );
     if (!openSides.westOpen) {
-      group.add(this.makeMesh(railZGeo, ropeMat, [minX + 0.05, 0.14, cz]));
+      group.add(this.makeMesh(railZGeo, ropeMat, [railMinX, 0.14, railCz]));
     } else {
       const curbGeo = this.trackGeo(new THREE.BoxGeometry(0.08, 0.03, depth));
       group.add(this.makeMesh(curbGeo, seamMat, [minX + 0.04, 0.01, cz]));
     }
     if (!openSides.eastOpen) {
-      group.add(this.makeMesh(railZGeo, ropeMat, [maxX - 0.05, 0.14, cz]));
+      group.add(this.makeMesh(railZGeo, ropeMat, [railMaxX, 0.14, railCz]));
     } else {
       const curbGeo = this.trackGeo(new THREE.BoxGeometry(0.08, 0.03, depth));
       group.add(this.makeMesh(curbGeo, seamMat, [maxX - 0.04, 0.01, cz]));
     }
 
     const corners: ReadonlyArray<readonly [number, number]> = [
-      [minX + 0.07, minZ + 0.07],
-      [maxX - 0.07, minZ + 0.07],
-      [minX + 0.07, maxZ - 0.07],
-      [maxX - 0.07, maxZ - 0.07],
+      [railMinX, railMinZ],
+      [railMaxX, railMinZ],
+      [railMinX, railMaxZ],
+      [railMaxX, railMaxZ],
     ];
     for (const [px, pz] of corners) {
       group.add(
         this.makeMesh(postGeo, basketMat, [px, 0.12, pz]),
-        this.makeMesh(ropeRingGeo, ropeMat, [px, 0.18, pz])
+        this.makeMesh(ropeRingGeo, ropeMat, [px, 0.18, pz]),
+        this.makeMesh(strutZGeo, basketMat, [
+          px === railMinX && !openSides.westOpen ? minX : px === railMaxX && !openSides.eastOpen ? maxX : px,
+          -0.06,
+          pz < cz ? minZ - outZ * 0.5 : maxZ + outZ * 0.5,
+        ])
       );
+      if ((px === railMinX && !openSides.westOpen) || (px === railMaxX && !openSides.eastOpen)) {
+        group.add(
+          this.makeMesh(strutXGeo, basketMat, [
+            px < cx ? minX - outX * 0.5 : maxX + outX * 0.5,
+            -0.06,
+            pz < cz ? minZ : maxZ,
+          ])
+        );
+      }
     }
 
-    // Small underside corner pennant/sail trim stays below deck horizon so nothing hides chefs.
+    // Small exterior corner pennant/sail trim stays outside deck & station bounds.
     const pennantPoleGeo = this.trackGeo(new THREE.CylinderGeometry(0.025, 0.03, 0.52, 6));
     const pennantGeo = this.trackGeo(new THREE.BoxGeometry(0.28, 0.16, 0.02));
-    const px = !openSides.westOpen ? minX + 0.08 : maxX - 0.08;
+    const px = !openSides.westOpen ? railMinX : railMaxX;
     group.add(
-      this.makeMesh(pennantPoleGeo, seamMat, [px, 0.36, minZ + 0.08]),
-      this.makeMesh(pennantGeo, sailMat, [px + (!openSides.westOpen ? 0.14 : -0.14), 0.52, minZ + 0.08])
+      this.makeMesh(pennantPoleGeo, seamMat, [px, 0.36, railMinZ]),
+      this.makeMesh(pennantGeo, sailMat, [px + (!openSides.westOpen ? -0.14 : 0.14), 0.52, railMinZ])
     );
   }
 

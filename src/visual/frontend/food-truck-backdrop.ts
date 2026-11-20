@@ -428,7 +428,7 @@ export function mountFoodTruckBackdrop(
     let mixer: THREE.AnimationMixer | null = null;
     if (clips.length > 0) {
       mixer = new THREE.AnimationMixer(rig);
-      const clip = THREE.AnimationClip.findByName(clips, 'idle') ?? clips[0];
+      const clip = THREE.AnimationClip.findByName([...clips], 'idle') ?? clips[0];
       mixer.clipAction(clip).play();
       mixer.update(0.01);
     }

@@ -28,6 +28,8 @@ interface TrafficLightMeshes {
 
 const BELT_MARK_SPACING = 0.78;
 const BELT_MARK_SPEED = 0.56;
+/** North roadside Z outside left/right walkable kitchen floors (minZ = -3.5) and road lane edges. */
+const TRAFFIC_SIGNAL_VISUAL_Z = -3.8;
 
 export class Story41StreetVisual {
   public readonly root = new THREE.Group();
@@ -299,7 +301,8 @@ export class Story41StreetVisual {
     };
 
     for (const [lightIndex, spec] of STORY41_TRAFFIC_LIGHT_POSITIONS_DEV.entries()) {
-      const [x, , z] = spec.position;
+      const [x] = spec.position;
+      const z = TRAFFIC_SIGNAL_VISUAL_Z;
       const fallback = new THREE.Group();
       fallback.name = `${spec.id}_procedural_fallback`;
       this.root.add(fallback);
@@ -363,9 +366,9 @@ export class Story41StreetVisual {
     for (const [lightIndex, spec] of STORY41_TRAFFIC_LIGHT_POSITIONS_DEV.entries()) {
       const instance = instances[lightIndex]!;
       const light = this.trafficLights[lightIndex];
-      const [x, , z] = spec.position;
+      const [x] = spec.position;
       instance.root.name = `${spec.id}_glb`;
-      instance.root.position.set(x, 0, z);
+      instance.root.position.set(x, 0, TRAFFIC_SIGNAL_VISUAL_Z);
       for (const lens of Object.values(instance.lenses)) this.trackMaterial(lens);
       this.root.add(instance.root);
       this.trafficSignalRoots.push(instance.root);
@@ -407,7 +410,7 @@ export class Story41StreetVisual {
     );
 
     for (const side of [-1, 1] as const) {
-      const x = side * 11.25;
+      const x = side * 11.45;
       const facing = side < 0 ? 1 : -1;
       const z = -2.25;
       this.addMesh(

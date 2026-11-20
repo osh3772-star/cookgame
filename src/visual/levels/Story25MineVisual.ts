@@ -539,19 +539,20 @@ export class Story25MineVisual {
 
   private buildCliffWallsAndCrystals(palette: ReturnType<typeof this.createPalette>): void {
     const cliffGeo = this.trackGeo(new THREE.DodecahedronGeometry(0.65, 0));
+    // Keep all outer cliff boulders strictly outside station boxes (`|x| > 5.75`, `|z| > 2.95`).
     const rockCoords: ReadonlyArray<readonly [number, number, number, number]> = [
-      [-6.35, -0.5, -2.5, 1.3],
-      [-6.45, -0.4, 0.6, 1.35],
-      [-6.35, -0.5, 2.4, 1.25],
-      [6.35, -0.5, -2.4, 1.3],
-      [6.45, -0.4, 0.65, 1.35],
-      [6.35, -0.5, 2.5, 1.25],
-      [-3.9, -0.75, -3.55, 1.1],
-      [-1.7, -0.8, -3.55, 1.0],
-      [1.8, -0.75, -3.55, 1.0],
-      [4.5, -0.65, -3.55, 1.15],
-      [-3.6, -1.0, 3.65, 1.05],
-      [3.5, -1.0, 3.65, 1.05]
+      [-6.85, -0.5, -2.5, 1.3],
+      [-6.95, -0.4, 0.6, 1.35],
+      [-6.85, -0.5, 2.4, 1.25],
+      [6.85, -0.5, -2.4, 1.3],
+      [6.95, -0.4, 0.65, 1.35],
+      [6.85, -0.5, 2.5, 1.25],
+      [-3.9, -0.75, -3.95, 1.1],
+      [-1.7, -0.8, -3.95, 1.0],
+      [1.8, -0.75, -3.95, 1.0],
+      [4.5, -0.65, -3.95, 1.15],
+      [-3.6, -1.0, 4.0, 1.05],
+      [3.5, -1.0, 4.0, 1.05]
     ];
     for (const [rx, ry, rz, scale] of rockCoords) {
       const rock = new THREE.Mesh(
@@ -566,8 +567,8 @@ export class Story25MineVisual {
 
     const crystalGeo = this.trackGeo(new THREE.OctahedronGeometry(0.24, 0));
     const blueShards: ReadonlyArray<readonly [number, number, number, number]> = [
-      [-5.95, 0.65, -2.1, 1.35],
-      [-5.95, 0.35, 0.85, 0.95],
+      [-6.3, 0.65, -2.1, 1.35],
+      [-6.3, 0.35, 0.85, 0.95],
       [0.05, -0.75, 0.8, 1.15],
       [-0.1, -0.85, 2.0, 1.25],
       [0.35, -0.85, 3.1, 1.05]
@@ -584,8 +585,8 @@ export class Story25MineVisual {
       [-0.08, -0.55, -2.55, 1.0],
       [0.12, -0.7, -1.45, 1.1],
       [0.2, -0.8, -0.95, 0.95],
-      [3.95, 0.25, -3.15, 1.15],
-      [5.95, 0.5, -0.1, 1.2]
+      [3.95, 0.25, -3.55, 1.15],
+      [6.3, 0.5, -0.1, 1.2]
     ];
     for (const [gx, gy, gz, s] of greenShards) {
       const crystal = new THREE.Mesh(crystalGeo, palette.greenCrystalMat);
@@ -630,8 +631,8 @@ export class Story25MineVisual {
     this.root.add(leftTrestle);
 
     const rightTrestle = new THREE.Mesh(backTrestleGeo, palette.darkWoodMat);
-    rightTrestle.position.set(4.5, 0.82, -3.55);
-    rightTrestle.rotation.set(0.12, -0.45, 0.15);
+    rightTrestle.position.set(4.5, 0.82, -4.15);
+    rightTrestle.rotation.set(0.12, -0.25, 0.15);
     this.root.add(rightTrestle);
 
     const foreBrokenGeo = this.trackGeo(new THREE.BoxGeometry(2.4, 0.08, 0.56));
@@ -645,21 +646,21 @@ export class Story25MineVisual {
       this.root.add(track);
     }
 
-    const terraceGeo = this.trackGeo(new THREE.BoxGeometry(2.2, 0.3, 1.1));
+    const terraceGeo = this.trackGeo(new THREE.BoxGeometry(2.2, 0.3, 0.9));
     const terrace = new THREE.Mesh(terraceGeo, palette.cliffRockMat);
-    terrace.position.set(2.25, 0.1, -3.65);
+    terrace.position.set(2.25, 0.1, -3.95);
     this.root.add(terrace);
 
     const tableGeo = this.trackGeo(new THREE.BoxGeometry(0.62, 0.36, 0.54));
     const table = new THREE.Mesh(tableGeo, palette.clothTableMat);
-    table.position.set(2.25, 0.42, -3.6);
+    table.position.set(2.25, 0.42, -3.9);
     this.root.add(table);
 
     const dinerBodyGeo = this.trackGeo(new THREE.CylinderGeometry(0.13, 0.16, 0.26, 8));
     const dinerHeadGeo = this.trackGeo(new THREE.SphereGeometry(0.13, 8, 8));
     for (const [dx, dz] of [
-      [1.75, -3.65],
-      [2.72, -3.45]
+      [1.75, -3.95],
+      [2.72, -3.8]
     ] as const) {
       const body = new THREE.Mesh(dinerBodyGeo, palette.dinerCoatMat);
       body.position.set(dx, 0.42, dz);
@@ -671,11 +672,11 @@ export class Story25MineVisual {
     const lanternGeo = this.trackGeo(new THREE.SphereGeometry(0.13, 10, 10));
     const lanternCapGeo = this.trackGeo(new THREE.ConeGeometry(0.16, 0.1, 8));
     const lanternCoords: ReadonlyArray<readonly [number, number, number]> = [
-      [-5.65, 0.72, -1.6],
-      [-5.65, 0.72, 1.35],
-      [2.25, 0.78, -3.6],
-      [5.65, 0.85, -1.85],
-      [5.65, 0.72, 1.35]
+      [-6.0, 0.72, -1.6],
+      [-6.0, 0.72, 1.35],
+      [2.25, 0.78, -3.9],
+      [6.0, 0.85, -1.85],
+      [6.0, 0.72, 1.35]
     ];
     for (const [lx, ly, lz] of lanternCoords) {
       const glass = new THREE.Mesh(lanternGeo, palette.lanternGlassMat);

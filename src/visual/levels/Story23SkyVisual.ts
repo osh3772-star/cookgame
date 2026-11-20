@@ -236,51 +236,66 @@ export class Story23SkyVisual {
     const group = new THREE.Group();
     group.name = 'Story23LeftKitchenShell';
 
-    // Wicker basket base (golden wood floor replaced by wicker)
-    const wickerMat = this._trackMat(new THREE.MeshStandardMaterial({
+    // Rectangular wooden floor flush at Y0 + wicker skirt below so perimeter never pierces stations.
+    const deckGeo = this._trackGeo(
+      new THREE.BoxGeometry(STORY23_LEFT_KITCHEN_DEV.width, 0.14, STORY23_LEFT_KITCHEN_DEV.depth)
+    );
+    const deckMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0x8B7355,
       roughness: 0.85,
       metalness: 0,
     }));
-    const wickerGeo = this._trackGeo(new THREE.CylinderGeometry(2.1, 2.1, 0.15, 12));
+    const deck = new THREE.Mesh(deckGeo, deckMat);
+    deck.position.y = -0.07;
+    group.add(deck);
+
+    const wickerMat = this._trackMat(new THREE.MeshStandardMaterial({
+      color: 0x7c5a3c,
+      roughness: 0.88,
+      metalness: 0,
+    }));
+    const wickerGeo = this._trackGeo(new THREE.BoxGeometry(
+      STORY23_LEFT_KITCHEN_DEV.width - 0.16,
+      0.34,
+      STORY23_LEFT_KITCHEN_DEV.depth - 0.16
+    ));
     const base = new THREE.Mesh(wickerGeo, wickerMat);
-    base.position.y = 0.075;
+    base.position.y = -0.31;
     group.add(base);
 
-    // Cream railing trim
+    // Cream railing trim flush below Y0 along the outer deck rim (never protruding through stations).
     const railMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0xF5E6C8,
       roughness: 0.9,
       metalness: 0,
     }));
-    const railXGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 4.0, 8).rotateZ(Math.PI / 2));
-    const railZGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 4.0, 8).rotateX(Math.PI / 2));
-    const postGeo = this._trackGeo(new THREE.CylinderGeometry(0.05, 0.055, 0.3, 8));
+    const railXGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 4.24, 8).rotateZ(Math.PI / 2));
+    const railZGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 4.24, 8).rotateX(Math.PI / 2));
+    const postGeo = this._trackGeo(new THREE.CylinderGeometry(0.05, 0.055, 0.24, 8));
 
-    // Rails along the top perimeter (north/south run along X, east/west along Z)
     const northRail = new THREE.Mesh(railXGeo, railMat);
-    northRail.position.set(0, 0.15, 2.0);
+    northRail.position.set(0, -0.04, 2.12);
     group.add(northRail);
     const southRail = new THREE.Mesh(railXGeo, railMat);
-    southRail.position.set(0, 0.15, -2.0);
+    southRail.position.set(0, -0.04, -2.12);
     group.add(southRail);
     const eastRail = new THREE.Mesh(railZGeo, railMat);
-    eastRail.position.set(2.0, 0.15, 0);
+    eastRail.position.set(2.12, -0.04, 0);
     group.add(eastRail);
     const westRail = new THREE.Mesh(railZGeo, railMat);
-    westRail.position.set(-2.0, 0.15, 0);
+    westRail.position.set(-2.12, -0.04, 0);
     group.add(westRail);
 
-    // Corner posts
+    // Corner posts below deck top Y0
     const corners: [number, number][] = [
-      [-2.0, -2.0],
-      [2.0, -2.0],
-      [-2.0, 2.0],
-      [2.0, 2.0],
+      [-2.12, -2.12],
+      [2.12, -2.12],
+      [-2.12, 2.12],
+      [2.12, 2.12],
     ];
     for (const [cx, cz] of corners) {
       const post = new THREE.Mesh(postGeo, railMat);
-      post.position.set(cx, 0.15, cz);
+      post.position.set(cx, -0.12, cz);
       group.add(post);
     }
 
@@ -299,51 +314,66 @@ export class Story23SkyVisual {
     const group = new THREE.Group();
     group.name = 'Story23RightKitchenShell';
 
-    // Wicker basket base (golden wood floor replaced by wicker)
-    const wickerMat = this._trackMat(new THREE.MeshStandardMaterial({
+    // Rectangular wooden floor flush at Y0 + wicker skirt below so perimeter never pierces stations.
+    const deckGeo = this._trackGeo(
+      new THREE.BoxGeometry(STORY23_RIGHT_KITCHEN_DEV.width, 0.14, STORY23_RIGHT_KITCHEN_DEV.depth)
+    );
+    const deckMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0x8B7355,
       roughness: 0.85,
       metalness: 0,
     }));
-    const wickerGeo = this._trackGeo(new THREE.CylinderGeometry(2.45, 2.45, 0.15, 12));
+    const deck = new THREE.Mesh(deckGeo, deckMat);
+    deck.position.y = -0.07;
+    group.add(deck);
+
+    const wickerMat = this._trackMat(new THREE.MeshStandardMaterial({
+      color: 0x7c5a3c,
+      roughness: 0.88,
+      metalness: 0,
+    }));
+    const wickerGeo = this._trackGeo(new THREE.BoxGeometry(
+      STORY23_RIGHT_KITCHEN_DEV.width - 0.16,
+      0.34,
+      STORY23_RIGHT_KITCHEN_DEV.depth - 0.16
+    ));
     const base = new THREE.Mesh(wickerGeo, wickerMat);
-    base.position.y = 0.075;
+    base.position.y = -0.31;
     group.add(base);
 
-    // Cream railing trim
+    // Cream railing trim flush below Y0 along the outer deck rim.
     const railMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0xF5E6C8,
       roughness: 0.9,
       metalness: 0,
     }));
-    const railXGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 4.7, 8).rotateZ(Math.PI / 2));
-    const railZGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 4.7, 8).rotateX(Math.PI / 2));
-    const postGeo = this._trackGeo(new THREE.CylinderGeometry(0.05, 0.055, 0.3, 8));
+    const railXGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 4.94, 8).rotateZ(Math.PI / 2));
+    const railZGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 4.94, 8).rotateX(Math.PI / 2));
+    const postGeo = this._trackGeo(new THREE.CylinderGeometry(0.05, 0.055, 0.24, 8));
 
-    // Rails along the top perimeter (north/south run along X, east/west along Z)
     const northRail = new THREE.Mesh(railXGeo, railMat);
-    northRail.position.set(0, 0.15, 2.35);
+    northRail.position.set(0, -0.04, 2.47);
     group.add(northRail);
     const southRail = new THREE.Mesh(railXGeo, railMat);
-    southRail.position.set(0, 0.15, -2.35);
+    southRail.position.set(0, -0.04, -2.47);
     group.add(southRail);
     const eastRail = new THREE.Mesh(railZGeo, railMat);
-    eastRail.position.set(2.35, 0.15, 0);
+    eastRail.position.set(2.47, -0.04, 0);
     group.add(eastRail);
     const westRail = new THREE.Mesh(railZGeo, railMat);
-    westRail.position.set(-2.35, 0.15, 0);
+    westRail.position.set(-2.47, -0.04, 0);
     group.add(westRail);
 
-    // Corner posts
+    // Corner posts below deck top Y0
     const corners: [number, number][] = [
-      [-2.35, -2.35],
-      [2.35, -2.35],
-      [-2.35, 2.35],
-      [2.35, 2.35],
+      [-2.47, -2.47],
+      [2.47, -2.47],
+      [-2.47, 2.47],
+      [2.47, 2.47],
     ];
     for (const [cx, cz] of corners) {
       const post = new THREE.Mesh(postGeo, railMat);
-      post.position.set(cx, 0.15, cz);
+      post.position.set(cx, -0.12, cz);
       group.add(post);
     }
 
@@ -359,7 +389,7 @@ export class Story23SkyVisual {
     const group = new THREE.Group();
     group.name = 'Story23Shuttle';
 
-    // Golden wooden floor (bottom Y0). The deck stays visible; the GLB skin replaces only the shell.
+    // Golden wooden floor (top Y0). The deck stays visible; the GLB skin replaces only the shell.
     const floorMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0x8B6914,
       roughness: 0.9,
@@ -367,60 +397,56 @@ export class Story23SkyVisual {
     }));
     const floorGeo = this._trackGeo(new THREE.BoxGeometry(STORY23_SERVICE_BASKET_DEV.width, 0.12, STORY23_SERVICE_BASKET_DEV.depth));
     const floor = new THREE.Mesh(floorGeo, floorMat);
-    floor.position.y = 0.06;
+    floor.position.y = -0.06;
     group.add(floor);
 
-    // Procedural shell fallback (wicker body + railing + posts). Kept visible until the GLB skin
+    // Procedural shell fallback (wicker body + outer/south rim railing). Kept visible until the GLB skin
     // is loaded, validated and attached; then only this subgroup is hidden.
     const shellGroup = new THREE.Group();
     shellGroup.name = 'Story23ShuttleShellFallback';
     this.basketShellFallbackGroup = shellGroup;
 
-    // Wicker basket (decorative border around the floor)
+    // Wicker basket underside skirt below the floor slab
     const wickerMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0x8B7355,
       roughness: 0.85,
       metalness: 0,
     }));
-    const wickerGeo = this._trackGeo(new THREE.CylinderGeometry(2.0, 2.0, 0.1, 12));
+    const wickerGeo = this._trackGeo(
+      new THREE.BoxGeometry(STORY23_SERVICE_BASKET_DEV.width - 0.16, 0.28, STORY23_SERVICE_BASKET_DEV.depth - 0.16)
+    );
     const base = new THREE.Mesh(wickerGeo, wickerMat);
-    base.position.y = 0.0;
+    base.position.y = -0.26;
     shellGroup.add(base);
 
-    // Cream railing trim around the basket
+    // Cream railing trim: north(-Z) delivery approach face stays open; outer rims sit clear of stations.
     const railMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0xF5E6C8,
       roughness: 0.9,
       metalness: 0,
     }));
-    const railXGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 4.0, 8).rotateZ(Math.PI / 2));
-    const railZGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 8).rotateX(Math.PI / 2));
-    const postGeo = this._trackGeo(new THREE.CylinderGeometry(0.05, 0.055, 0.3, 8));
+    const railXGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 4.24, 8).rotateZ(Math.PI / 2));
+    const railZGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 2.84, 8).rotateX(Math.PI / 2));
+    const postGeo = this._trackGeo(new THREE.CylinderGeometry(0.05, 0.055, 0.24, 8));
 
-    // Rails along the top perimeter (north/south run along X, east/west along Z)
-    const northRail = new THREE.Mesh(railXGeo, railMat);
-    northRail.position.set(0, 0.15, 1.3);
-    shellGroup.add(northRail);
-    const southRail = new THREE.Mesh(railXGeo, railMat);
-    southRail.position.set(0, 0.15, -1.3);
-    shellGroup.add(southRail);
+    const southGuestRail = new THREE.Mesh(railXGeo, railMat);
+    southGuestRail.position.set(0, -0.04, 1.42);
+    shellGroup.add(southGuestRail);
     const eastRail = new THREE.Mesh(railZGeo, railMat);
-    eastRail.position.set(1.9, 0.15, 0);
+    eastRail.position.set(2.12, -0.04, 0);
     shellGroup.add(eastRail);
     const westRail = new THREE.Mesh(railZGeo, railMat);
-    westRail.position.set(-1.9, 0.15, 0);
+    westRail.position.set(-2.12, -0.04, 0);
     shellGroup.add(westRail);
 
-    // Corner posts
+    // Corner posts outside deck bounds below Y0 (south approach corners only at +Z).
     const corners: [number, number][] = [
-      [-1.9, -1.3],
-      [1.9, -1.3],
-      [-1.9, 1.3],
-      [1.9, 1.3],
+      [-2.12, 1.42],
+      [2.12, 1.42],
     ];
     for (const [cx, cz] of corners) {
       const post = new THREE.Mesh(postGeo, railMat);
-      post.position.set(cx, 0.15, cz);
+      post.position.set(cx, -0.12, cz);
       shellGroup.add(post);
     }
 
@@ -434,31 +460,30 @@ export class Story23SkyVisual {
     this.decorationsGroup.name = 'Story23Decorations';
     this.root.add(this.decorationsGroup);
 
-    // Check table (small) behind the guest basket
+    // Place guest dining props cleanly inside the open center gap between kitchens (never inside left/right kitchens).
     const tableMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0xE8D5B7,
       roughness: 0.8,
       metalness: 0,
     }));
-    const tableTopGeo = this._trackGeo(new THREE.BoxGeometry(1.2, 0.04, 0.6));
+    const tableTopGeo = this._trackGeo(new THREE.BoxGeometry(0.9, 0.04, 0.5));
     const tableTop = new THREE.Mesh(tableTopGeo, tableMat);
-    tableTop.position.set(0, 0.08, -3.3);
+    tableTop.position.set(-0.35, 0.08, -3.65);
     this.decorationsGroup.add(tableTop);
-    // 체크 테이블 다리 4개 (상판 하단 y=0.06까지, 의자 다리와 같은 방식)
     const tableLegGeo = this._trackGeo(new THREE.BoxGeometry(0.04, 0.06, 0.04));
     const tableLegPositions: [number, number][] = [
-      [-0.55, -0.25],
-      [0.55, -0.25],
-      [-0.55, 0.25],
-      [0.55, 0.25],
+      [-0.4, -0.2],
+      [0.4, -0.2],
+      [-0.4, 0.2],
+      [0.4, 0.2],
     ];
     for (const [lx, lz] of tableLegPositions) {
       const tableLeg = new THREE.Mesh(tableLegGeo, tableMat);
-      tableLeg.position.set(lx, 0.03, -3.3 + lz);
+      tableLeg.position.set(-0.35 + lx, 0.03, -3.65 + lz);
       this.decorationsGroup.add(tableLeg);
     }
 
-    // Chair beside the guest basket
+    // Chair in open center gap facing table (clear of both left x<=-1.4 and right x>=0.7 kitchens)
     const chairMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0xE8D5B7,
       roughness: 0.8,
@@ -467,17 +492,16 @@ export class Story23SkyVisual {
     const chairSeatGeo = this._trackGeo(new THREE.BoxGeometry(0.3, 0.02, 0.3));
     const chairLegGeo = this._trackGeo(new THREE.BoxGeometry(0.02, 0.06, 0.02));
     const seat = new THREE.Mesh(chairSeatGeo, chairMat);
-    seat.position.set(1.7, 0.07, -1.3);
+    seat.position.set(-0.35, 0.07, -3.15);
     this.decorationsGroup.add(seat);
-    // legs
     for (let i = 0; i < 4; i += 1) {
       const a = (i / 4) * Math.PI * 2;
       const leg = new THREE.Mesh(chairLegGeo, chairMat);
-      leg.position.set(1.7 + Math.cos(a) * 0.15, 0.03, -1.3 + Math.sin(a) * 0.15);
+      leg.position.set(-0.35 + Math.cos(a) * 0.12, 0.03, -3.15 + Math.sin(a) * 0.12);
       this.decorationsGroup.add(leg);
     }
 
-    // Background guest (simple decorative silhouette, no chef function/collision)
+    // Background guest silhouette behind the open center table (clear of left/right kitchens and shuttle)
     const guestMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0xF0E0C8,
       roughness: 0.9,
@@ -487,14 +511,14 @@ export class Story23SkyVisual {
       this._trackGeo(new THREE.CylinderGeometry(0.15, 0.2, 0.4, 8)),
       guestMat
     );
-    body.position.set(-3.8, 0.2, -1.5);
+    body.position.set(-0.35, 0.2, -4.12);
     body.scale.set(1, 1.3, 1);
     this.decorationsGroup.add(body);
     const head = new THREE.Mesh(
       this._trackGeo(new THREE.SphereGeometry(0.12, 8, 8)),
       guestMat
     );
-    head.position.set(-3.8, 0.6, -1.5);
+    head.position.set(-0.35, 0.6, -4.12);
     this.decorationsGroup.add(head);
   }
 
@@ -503,7 +527,7 @@ export class Story23SkyVisual {
     this.externalBackgroundGroup.name = 'Story23ExternalBackground';
     this.root.add(this.externalBackgroundGroup);
 
-    // Distant hills / background sky band (light, layered)
+    // Distant hills / background sky band strictly north of kitchens (`z <= -4.4`).
     const hillMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0x8B7355,
       roughness: 0.9,
@@ -511,12 +535,12 @@ export class Story23SkyVisual {
     }));
     const hillGeo = this._trackGeo(new THREE.CylinderGeometry(3, 3, 0.05, 16));
     const hill1 = new THREE.Mesh(hillGeo, hillMat);
-    hill1.position.set(-4, 0.025, -6);
-    hill1.scale.set(2, 1, 1.5);
+    hill1.position.set(-4, 0.025, -7.2);
+    hill1.scale.set(2, 1, 0.85);
     this.externalBackgroundGroup.add(hill1);
     const hill2 = new THREE.Mesh(hillGeo, hillMat);
-    hill2.position.set(4, 0.025, -5);
-    hill2.scale.set(1.8, 1, 1.2);
+    hill2.position.set(4, 0.025, -7.0);
+    hill2.scale.set(1.8, 1, 0.8);
     this.externalBackgroundGroup.add(hill2);
 
     // Distant mountains / cloud band

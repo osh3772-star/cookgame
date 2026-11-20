@@ -22,6 +22,7 @@ import {
 import {
   STORY13_FLOOR_DRAINS_DEV,
   STORY13_PLANTERS_DEV,
+  STORY13_ROOM_BOUNDS_DEV,
   STORY13_EXTINGUISHER_STAND_XZ_DEV,
 } from './Story13KitchenCourse';
 
@@ -158,7 +159,7 @@ export class Story13KitchenVisual {
     // Procedural fallback floor 7.8x7.0, height 0.
     const floorMat = this._makeMaterial(0x7a7a7a, 0.9, 0.2);
     const tileMat = this._makeMaterial(0x6a6a6a, 0.85, 0.15);
-    const tileGeo = this.trackGeo(new THREE.PlaneGeometry(0.68, 0.68));
+    const tileGeo = this.trackGeo(new THREE.PlaneGeometry(0.68, 0.68).rotateX(-Math.PI / 2));
     const floorGeo = this.trackGeo(new THREE.PlaneGeometry(7.8, 7.0));
 
     const floorMesh = this.makeMesh(floorGeo, floorMat, [0, 0, 0], [-Math.PI / 2, 0, 0]);
@@ -257,7 +258,7 @@ export class Story13KitchenVisual {
     group.add(handle);
 
     const [x, z] = STORY13_EXTINGUISHER_STAND_XZ_DEV;
-    group.position.set(x, 0.05, z);
+    group.position.set(x, 0.8, z);
 
     this.persistentDetails!.add(group);
   }
@@ -267,7 +268,7 @@ export class Story13KitchenVisual {
     const wallMat = this._makeMaterial(0x2a2a3a, 0.7, 0.4, 0x000000, 0.1);
     const awningMat = this._makeMaterial(0x111111, 0.5, 0.3);
     const wallGeo = this.trackGeo(new THREE.BoxGeometry(7.8, 1.8, 1.2));
-    const awningGeo = this.trackGeo(new THREE.BoxGeometry(7.8, 0.3, 1.2));
+    const awningGeo = this.trackGeo(new THREE.BoxGeometry(7.84, 0.3, 1.28));
     const wallMesh = this.makeMesh(wallGeo, wallMat, [0, 0.9, 4.6]);
     this.northBackGroup!.add(wallMesh);
     const awningMesh = this.makeMesh(awningGeo, awningMat, [0, 1.05, 4.6]);
@@ -276,7 +277,7 @@ export class Story13KitchenVisual {
     // Small red lighting accent (static, no new lights)
     const redLightMat = this._makeMaterial(0xcc2222, 0.3, 0.1, 0x660000, 0.15);
     const redLightGeo = this.trackGeo(new THREE.BoxGeometry(0.6, 0.6, 0.6));
-    const redLightMesh = this.makeMesh(redLightGeo, redLightMat, [0, 1.2, 4.3]);
+    const redLightMesh = this.makeMesh(redLightGeo, redLightMat, [0, 1.2, 4.24]);
     this.northBackGroup!.add(redLightMesh);
   }
 
@@ -310,45 +311,29 @@ export class Story13KitchenVisual {
     const legGeo = this.trackGeo(new THREE.BoxGeometry(0.05, 0.3, 0.05));
     const leafGeo = this.trackGeo(new THREE.SphereGeometry(0.1, 6, 6));
 
-    // Right external table (positive X)
-    const rightTable = new THREE.Group();
-    const rightTableTop = this.makeMesh(tableTopGeo, tableMat, [3.95, 0.12, 0], undefined, false);
-    rightTableTop.userData.proceduralOwned = true;
-    rightTable.add(rightTableTop);
-    for (let i = 0; i < 8; i += 1) {
-      const angle = (i / 8) * Math.PI * 2;
-      const x = 3.95 + Math.cos(angle) * 0.35;
-      const z = 0 + Math.sin(angle) * 0.35;
-      const leg = this.makeMesh(legGeo, tableMat, [x, 0.03, z]);
-      rightTable.add(leg);
+    const tableX = STORY13_ROOM_BOUNDS_DEV.halfX + 1.6;
+    for (const x of [-tableX, tableX]) {
+      const table = new THREE.Group();
+      table.position.set(x, 0, 0);
+      table.add(this.makeMesh(tableTopGeo, tableMat, [0, 0.33, 0]));
+      for (const dx of [-0.35, 0.35]) {
+        for (const dz of [-0.35, 0.35]) {
+          table.add(this.makeMesh(legGeo, tableMat, [dx, 0.15, dz]));
+        }
+      }
+      this.externalTablesGroup!.add(table);
     }
-    rightTable.position.set(3.95, 0.15, 0);
-    this.externalTablesGroup!.add(rightTable);
-
-    // Left external table (negative X)
-    const leftTable = new THREE.Group();
-    const leftTableTop = this.makeMesh(tableTopGeo, tableMat, [-3.95, 0.12, 0], undefined, false);
-    leftTableTop.userData.proceduralOwned = true;
-    leftTable.add(leftTableTop);
-    for (let i = 0; i < 8; i += 1) {
-      const angle = (i / 8) * Math.PI * 2;
-      const x = -3.95 + Math.cos(angle) * 0.35;
-      const z = 0 + Math.sin(angle) * 0.35;
-      const leg = this.makeMesh(legGeo, tableMat, [x, 0.03, z]);
-      leftTable.add(leg);
-    }
-    leftTable.position.set(-3.95, 0.15, 0);
-    this.externalTablesGroup!.add(leftTable);
 
     // Bamboo plants on sides (outside cooking space)
     const potGeo = this.trackGeo(new THREE.CylinderGeometry(0.15, 0.18, 0.25, 6));
     const bambooPotMat = this._makeMaterial(0x6a9a3a, 0.6, 0.1);
     const leafMat = this._makeMaterial(0x4a7a2a, 0.5, 0.1);
-    for (const [x, z] of [[-4.3, -3.0], [-4.3, 0], [-4.3, 3.0], [4.3, -3.0], [4.3, 0], [4.3, 3.0]]) {
-      const pot = this.makeMesh(potGeo, bambooPotMat, [x, 0.1, z]);
-      this.externalTablesGroup!.add(pot);
-      const leaf = this.makeMesh(leafGeo, leafMat, [x, 0.28, z], [0, 0, Math.random() * Math.PI * 2]);
-      this.externalTablesGroup!.add(leaf);
+    for (const x of [-4.7, 4.7]) {
+      for (const z of [-3.0, 0, 3.0]) {
+        // The corridor platform top is at Y0.1.
+        this.externalTablesGroup!.add(this.makeMesh(potGeo, bambooPotMat, [x, 0.225, z]));
+        this.externalTablesGroup!.add(this.makeMesh(leafGeo, leafMat, [x, 0.405, z]));
+      }
     }
   }
 
@@ -413,7 +398,7 @@ export class Story13KitchenVisual {
     if (pot) {
       for (const [x, z] of STORY13_PLANTERS_DEV) {
         const clone = pot.clone(true);
-        clone.position.set(x, 0.07, z);
+        clone.position.set(x, 0.004, z);
         clone.scale.set(0.55, 0.55, 0.55);
         group.add(clone);
       }

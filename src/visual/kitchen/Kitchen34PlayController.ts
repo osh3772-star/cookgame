@@ -2065,7 +2065,7 @@ function firstIngredientLeaf(node: FoodNode): string | null {
   return null;
 }
 
-/** Flattens vessel contents to display tokens; a blend process is one liquid token. */
+/** Legacy display tokens for cups and grill racks. A blend is one liquid token. */
 function vesselContentTokens(items: readonly FoodNode[]): string[] {
   const out: string[] = [];
   const walk = (node: FoodNode): void => {
@@ -2077,6 +2077,32 @@ function vesselContentTokens(items: readonly FoodNode[]): string[] {
   };
   items.forEach(walk);
   return out;
+}
+
+function vesselStateContentTokens(items: readonly FoodNode[], burnt: boolean): string[] {
+  const tokens: string[] = [];
+  const walk = (node: FoodNode, cooked: boolean): void => {
+    switch (node.kind) {
+      case 'ingredient': {
+        const suffix = burnt ? ':burnt' : cooked ? ':cooked' : node.prep === 'prepared' ? ':chopped' : '';
+        tokens.push(`${node.ingredientId}${suffix}`);
+        break;
+      }
+      case 'process':
+        if (node.operation === 'blend' && !burnt) {
+          tokens.push(`blend:${firstIngredientLeaf(node.input) ?? 'mixture'}`);
+        } else {
+          walk(node.input, true);
+        }
+        break;
+      case 'group':
+        node.children.forEach((child) => walk(child, cooked));
+        break;
+    }
+  };
+
+  items.forEach((item) => walk(item, false));
+  return tokens;
 }
 
 function ingredientLabel(id: string): string {
@@ -9299,12 +9325,19 @@ export class Kitchen34PlayController {
     return out;
   }
 
-  /** Cup / grill_rack contents as display tokens (leaf ids; blended drinks as `blend:<first>`). */
   private buildVesselContentsTokens(): Map<string, readonly string[]> {
     const out = new Map<string, readonly string[]>();
-    for (const c of this.simulation.getRuntimeEntitiesSnapshot().containers) {
-      if (c.kind !== 'cup' && c.kind !== 'grill_rack') continue;
-      out.set(c.containerId, vesselContentTokens(c.rawItems));
+    for (const container of this.simulation.getRuntimeEntitiesSnapshot().containers) {
+      if (container.kind === 'cup' || container.kind === 'grill_rack') {
+        out.set(container.containerId, vesselContentTokens(container.rawItems));
+        continue;
+      }
+
+      // The process node only exists in completedFood until the batch is transferred.
+      // Burning clears completedFood and leaves the original ingredients in rawItems.
+      const { completedFood, rawItems, ruined } = container;
+      const items = completedFood && !ruined ? [completedFood] : rawItems;
+      out.set(container.containerId, vesselStateContentTokens(items, ruined));
     }
     return out;
   }

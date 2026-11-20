@@ -8,6 +8,7 @@ import {
   STORY11_CORNER_COUNTERS_DEV,
   STORY11_FLOOR_DRAINS_DEV,
   STORY11_PLATE_RETURN_SPOT_XZ_DEV,
+  STORY11_ROOM_BOUNDS_DEV,
 } from './Story11KitchenCourse';
 
 /**
@@ -174,11 +175,11 @@ export class Story11KitchenVisual {
       const scaleX = 2.6 / 2.64;
       const scaleZ = (7 / 3) / 2.64;
       const scale = new THREE.Vector3(scaleX, 1, scaleZ);
-      const roomHalfX = 7.8 / 2;
-      const roomHalfZ = 7.0 / 2;
+      const { halfX: roomHalfX, halfZ: roomHalfZ } = STORY11_ROOM_BOUNDS_DEV;
 
-      for (let ix = 0; ix < 3; ix += 1) {
-        for (let iz = 0; iz < 3; iz += 1) {
+      // Extend the existing tilework beneath the two patios and the rear rail.
+      for (let ix = -1; ix <= 3; ix += 1) {
+        for (let iz = -1; iz < 3; iz += 1) {
           const patch = floorPatch.clone(true);
           const x = -roomHalfX + (ix + 0.5) * patchSizeX;
           const z = -roomHalfZ + (iz + 0.5) * patchSizeZ;
@@ -201,16 +202,18 @@ export class Story11KitchenVisual {
 
     // Dining set 4개
     const diningScale = 0.72;
+    // The scaled set extends 0.583u from its center, leaving over 0.8u to the kitchen edge.
+    const patioX = STORY11_ROOM_BOUNDS_DEV.halfX + 1.4;
     for (const [tx, tz] of [
-      [-4.85, -1.3],
-      [-4.85, 1.3],
-      [4.85, -1.4],
-      [4.85, 1.2],
+      [-patioX, -1.3],
+      [-patioX, 1.3],
+      [patioX, -1.4],
+      [patioX, 1.2],
     ] as const) {
       const diningSet = asset.create(RestaurantEnvironmentPart.diningSet);
       if (diningSet) {
-        diningSet.position.set(tx * diningScale, 0.28, tz * diningScale);
-        diningSet.rotation.y = 0;
+        diningSet.scale.setScalar(diningScale);
+        diningSet.position.set(tx, 0, tz);
         group.add(diningSet);
       }
     }
@@ -229,7 +232,8 @@ export class Story11KitchenVisual {
     const lowRail = asset.create(RestaurantEnvironmentPart.lowRail);
     if (lowRail) {
       lowRail.position.set(0, 0, -4.6);
-      lowRail.scale.set(1, 1, 6.2);
+      // The GLB rail runs along local X. Leave its depth unscaled.
+      lowRail.scale.set(6.2, 1, 1);
       group.add(lowRail);
     }
 

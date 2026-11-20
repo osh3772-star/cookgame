@@ -243,11 +243,12 @@ export class OnlineLobbyOverlay {
 
     this.root.replaceChildren(board);
 
-    if (preserveInputFocus && this.activeCodeInput) {
-      this.activeCodeInput.focus({ preventScroll: true });
+    const inputEl = this.activeCodeInput as HTMLInputElement | null;
+    if (preserveInputFocus && inputEl) {
+      inputEl.focus({ preventScroll: true });
       if (selStart !== null && selEnd !== null) {
         try {
-          this.activeCodeInput.setSelectionRange(selStart, selEnd);
+          inputEl.setSelectionRange(selStart, selEnd);
         } catch {
           // Ignore selection restoration failure in synthetic DOMs.
         }

@@ -415,14 +415,14 @@ export class Story24MineVisual {
   }
 
   private _createTimberPillars(): void {
-    // Timber pillars / rope around serving area
+    // Place mine timber supports strictly outside both kitchen ledges (`|x| > 4.55, |z| > 3.15`).
     const mat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.9 }));
     const geo = this.trackGeo(new THREE.CylinderGeometry(0.06, 0.08, 1.5, 6));
     const positions = [
-      [-2.5, 0.75, -2.5],
-      [2.5, 0.75, -2.5],
-      [-2.5, 0.75, 2.5],
-      [2.5, 0.75, 2.5],
+      [-5.05, 0.75, -3.65],
+      [5.05, 0.75, -3.65],
+      [-5.05, 0.75, 3.65],
+      [5.05, 0.75, 3.65],
     ];
     for (const pos of positions) {
       const pillar = new THREE.Mesh(geo, mat);
@@ -430,12 +430,12 @@ export class Story24MineVisual {
       this.root.add(pillar);
     }
 
-    // Rope bordering around serving area
+    // Safety rope spanning the north chasm edge strictly between `x in [-0.95, 0.95]` (`z = -3.35`).
     const ropeMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.9 }));
-    const ropeGeo = this.trackGeo(new THREE.TorusGeometry(2.0, 0.04, 8, 16, Math.PI * 2));
+    const ropeGeo = this.trackGeo(new THREE.CylinderGeometry(0.035, 0.035, 1.9, 8));
+    ropeGeo.rotateZ(Math.PI / 2);
     const rope = new THREE.Mesh(ropeGeo, ropeMat);
-    rope.position.set(0, 0.07, 0);
-    rope.rotation.x = Math.PI / 2;
+    rope.position.set(0, 0.15, -3.35);
     this.root.add(rope);
   }
 
@@ -473,18 +473,19 @@ export class Story24MineVisual {
   }
 
   private _createRestaurantDecor(): void {
-    // Left serving-area outside guest restaurant decor
+    // Left serving-area outside guest restaurant decor strictly west of `minX = -4.55`.
     const mat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x6a4a3a, roughness: 0.85 }));
-    const geo = this.trackGeo(new THREE.BoxGeometry(1.2, 0.3, 0.8));
+    const geo = this.trackGeo(new THREE.BoxGeometry(0.8, 0.3, 1.2));
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(-3.5, 0.15, -1.5);
+    mesh.position.set(-5.65, 0.15, 1.75);
     this.root.add(mesh);
 
-    // Sign board
+    // Sign board facing the kitchen serving hatch
     const signMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 }));
     const signGeo = this.trackGeo(new THREE.PlaneGeometry(0.8, 0.4));
     const sign = new THREE.Mesh(signGeo, signMat);
-    sign.position.set(-3.5, 0.45, -1.5);
+    sign.position.set(-5.65, 0.45, 1.75);
+    sign.rotation.y = Math.PI / 2;
     this.root.add(sign);
   }
 

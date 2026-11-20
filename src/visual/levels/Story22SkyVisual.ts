@@ -300,40 +300,41 @@ export class Story22SkyVisual {
     const railZGeo = this.trackGeo(
       new THREE.CylinderGeometry(0.05, 0.05, depth, 8).rotateX(Math.PI / 2)
     );
-    const postGeo = this.trackGeo(new THREE.CylinderGeometry(0.07, 0.075, 0.36, 8));
+    const postGeo = this.trackGeo(new THREE.CylinderGeometry(0.065, 0.07, 0.18, 8));
     const ropeRingGeo = this.trackGeo(
-      new THREE.TorusGeometry(0.078, 0.018, 6, 10).rotateX(Math.PI / 2)
+      new THREE.TorusGeometry(0.072, 0.016, 6, 10).rotateX(Math.PI / 2)
     );
 
-    // East and west rails (one on each z edge)
+    // Keep fallback rim rails/posts flush at or below Y0 outside the walkable/station footprint.
+    const railY = -0.04;
     const eastRail = new THREE.Mesh(railXGeo, ropeMat);
-    eastRail.position.set(0, 0.14, halfD - 0.05);
+    eastRail.position.set(0, railY, halfD + 0.01);
     group.add(eastRail);
     const westRail = new THREE.Mesh(railXGeo, ropeMat);
-    westRail.position.set(0, 0.14, -halfD + 0.05);
+    westRail.position.set(0, railY, -halfD - 0.01);
     group.add(westRail);
 
     // South and north rails
     const southRail = new THREE.Mesh(railZGeo, ropeMat);
-    southRail.position.set(halfW - 0.05, 0.14, 0);
+    southRail.position.set(halfW + 0.01, railY, 0);
     group.add(southRail);
     const northRail = new THREE.Mesh(railZGeo, ropeMat);
-    northRail.position.set(-halfW + 0.05, 0.14, 0);
+    northRail.position.set(-halfW - 0.01, railY, 0);
     group.add(northRail);
 
     // Corner posts
     const corners: [number, number][] = [
-      [-halfW + 0.07, -halfD + 0.07],
-      [halfW - 0.07, -halfD + 0.07],
-      [-halfW + 0.07, halfD - 0.07],
-      [halfW - 0.07, halfD - 0.07],
+      [-halfW - 0.01, -halfD - 0.01],
+      [halfW + 0.01, -halfD - 0.01],
+      [-halfW - 0.01, halfD + 0.01],
+      [halfW + 0.01, halfD + 0.01],
     ];
     for (const [px, pz] of corners) {
       const post = new THREE.Mesh(postGeo, basketMat);
-      post.position.set(px, 0, pz);
+      post.position.set(px, -0.09, pz);
       group.add(post);
       const ropeRing = new THREE.Mesh(ropeRingGeo, ropeMat);
-      ropeRing.position.set(px, 0, pz);
+      ropeRing.position.set(px, -0.02, pz);
       group.add(ropeRing);
     }
   }
@@ -353,9 +354,9 @@ export class Story22SkyVisual {
         side: THREE.DoubleSide,
       })
     );
-    const wallGeo = this.trackGeo(new THREE.PlaneGeometry(8, 2.4));
+    const wallGeo = this.trackGeo(new THREE.PlaneGeometry(3.2, 2.4));
     const wall = new THREE.Mesh(wallGeo, wallMat);
-    wall.position.set(-7, 0.05, 1.5);
+    wall.position.set(-8.0, 0.05, 1.5);
     wall.rotation.y = 0;
     this.externalBackgroundGroup.add(wall);
 

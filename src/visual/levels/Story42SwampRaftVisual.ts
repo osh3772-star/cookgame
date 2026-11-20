@@ -397,7 +397,7 @@ export class Story42SwampRaftVisual {
       })
     );
 
-    const postX = rect.width / 2 + 0.16;
+    const postX = rect.width / 2 + 0.22;
     const postZ = raftId === 'northRaft' ? -0.35 : 0.25;
     const postHeight = 1.9;
 

@@ -644,7 +644,7 @@ export class HttpSseOnlineClientTransport implements OnlineClientTransport {
   ): void {
     const changed = next !== this.state;
     this.state = next;
-    if (!changed && detail.reason !== 'error') return;
+    if (!changed && detail.reason !== 'error' && detail.reason !== 'reconnect') return;
     notifyState(this.stateHandlers, next, detail);
   }
 
@@ -733,9 +733,6 @@ export class WebSocketOnlineClientTransport implements OnlineClientTransport {
   private attempt = 0;
   private requestSeq = 0;
   private queue: QueuedFrame[] = [];
-
-  private roomCode: string | null = null;
-  private sessionId: string | null = null;
 
   private readonly fence: SequenceFence = {
     lastMovementStream: -1,
@@ -892,10 +889,12 @@ export class WebSocketOnlineClientTransport implements OnlineClientTransport {
 
     this.closeSocket();
     const generation = ++this.generation;
-    this.setState(isReconnect ? 'reconnecting' : 'connecting', {
-      reason: isReconnect ? 'reconnect' : 'connect',
-      attempt: this.attempt,
-    });
+    if (!isReconnect) {
+      this.setState('connecting', {
+        reason: 'connect',
+        attempt: this.attempt,
+      });
+    }
 
     let socket: OnlineWebSocketLike;
     try {
@@ -967,7 +966,6 @@ export class WebSocketOnlineClientTransport implements OnlineClientTransport {
           return;
         }
         this.queue = [];
-        this.setState('reconnecting', { reason: 'close' });
         this.scheduleReconnect();
       };
     });
@@ -1171,9 +1169,7 @@ export class WebSocketOnlineClientTransport implements OnlineClientTransport {
 
   // --- room binding / state ------------------------------------------------------------------
 
-  private bindRoom(ticket: OnlineRoomTicket): void {
-    this.roomCode = ticket.roomCode;
-    this.sessionId = ticket.sessionId;
+  private bindRoom(_ticket: OnlineRoomTicket): void {
     this.queue = [];
     resetSequenceFence(this.fence);
   }
@@ -1206,7 +1202,7 @@ export class WebSocketOnlineClientTransport implements OnlineClientTransport {
   ): void {
     const changed = next !== this.state;
     this.state = next;
-    if (!changed && detail.reason !== 'error') return;
+    if (!changed && detail.reason !== 'error' && detail.reason !== 'reconnect') return;
     notifyState(this.stateHandlers, next, detail);
   }
 

@@ -425,8 +425,8 @@ export class Story45KitchenVisual {
     }
 
     // 2. Existing RST_BambooPot placed at the four perimeter corners observed in preview-1..3.jpg,
-    // kept strictly outside STORY45_MOVEMENT_BOUNDS_DEV (unmeasured visual framing).
-    const cornerX = STORY45_MOVEMENT_BOUNDS_DEV.maxX + 0.15;
+    // The scaled foliage extends up to 0.173u from its center along X.
+    const cornerX = STORY45_ROOM_BOUNDS_DEV.maxX + 0.4;
     const cornerZ = STORY45_MOVEMENT_BOUNDS_DEV.maxZ - 0.55;
     for (const [label, px, pz] of [
       ['nw', -cornerX, -cornerZ],

@@ -200,8 +200,8 @@ export class SurfStory34WaveVisual {
     const woodMaterial = this.trackMaterial(
       new THREE.MeshStandardMaterial({ color: 0x9b6236, roughness: 0.94, flatShading: true })
     );
-    const postX = SURF34_ROOM_BOUNDS_DEV.maxX + 0.2;
-    const postZ = SURF34_ROOM_BOUNDS_DEV.maxZ + 0.2;
+    const postX = SURF34_ROOM_BOUNDS_DEV.maxX + 0.28;
+    const postZ = SURF34_ROOM_BOUNDS_DEV.maxZ + 0.28;
     const postSpacing = SURF34_GRID_STEP_DEV * 3;
     for (const side of [-1, 1] as const) {
       for (let z = -postZ; z <= postZ + 0.001; z += postSpacing) {
@@ -226,10 +226,10 @@ export class SurfStory34WaveVisual {
       this.trackMaterial(new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true }))
     );
     const rockPositions: readonly (readonly [number, number, number])[] = [
-      [-5.68, -0.08, -2.55], [-5.74, -0.12, 0.3], [-5.62, -0.1, 2.65],
-      [5.66, -0.11, -2.65], [5.78, -0.1, 0.2], [5.58, -0.08, 2.55],
-      [-3.6, -0.1, -3.88], [0.2, -0.12, -3.9], [3.7, -0.1, -3.82],
-      [-3.8, -0.1, 3.9], [0.1, -0.12, 3.88], [3.75, -0.1, 3.85]
+      [-5.9, -0.08, -2.55], [-5.95, -0.12, 0.3], [-5.88, -0.1, 2.65],
+      [5.9, -0.11, -2.65], [5.98, -0.1, 0.2], [5.88, -0.08, 2.55],
+      [-3.6, -0.1, -4.02], [0.2, -0.12, -4.04], [3.7, -0.1, -4.0],
+      [-3.8, -0.1, 4.04], [0.1, -0.12, 4.02], [3.75, -0.1, 4.0]
     ];
     rockPositions.forEach((position, index) => {
       const rock = this.addMesh(

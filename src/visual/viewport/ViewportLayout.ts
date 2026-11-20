@@ -9,7 +9,7 @@ function pickPositive(value: number | undefined): number {
 export class ViewportLayout {
   private observer: ResizeObserver | null = null;
   private visualViewport: VisualViewport | null = null;
-  private orientationRafId: number | null = null;
+  private orientationTimerId: ReturnType<typeof setTimeout> | null = null;
   private lastWidthPx: number | null = null;
   private lastHeightPx: number | null = null;
   private disposed = false;
@@ -21,12 +21,10 @@ export class ViewportLayout {
   private readonly onOrientationChange = (): void => {
     this.emitSize(true);
     this.cancelScheduledOrientationSync();
-    if (typeof requestAnimationFrame === 'function') {
-      this.orientationRafId = requestAnimationFrame(() => {
-        this.orientationRafId = null;
-        this.emitSize(true);
-      });
-    }
+    this.orientationTimerId = setTimeout(() => {
+      this.orientationTimerId = null;
+      this.emitSize(true);
+    }, 16);
   };
 
   constructor(
@@ -94,9 +92,9 @@ export class ViewportLayout {
   }
 
   private cancelScheduledOrientationSync(): void {
-    if (this.orientationRafId !== null && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(this.orientationRafId);
+    if (this.orientationTimerId !== null) {
+      clearTimeout(this.orientationTimerId);
     }
-    this.orientationRafId = null;
+    this.orientationTimerId = null;
   }
 }

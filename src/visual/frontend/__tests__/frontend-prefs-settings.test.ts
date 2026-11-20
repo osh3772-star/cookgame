@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// @vitest-environment-options { "url": "http://localhost/" }
 /**
  * Unit tests for `frontend-prefs.ts` and `settings-modal.ts`.
  * Drives real public APIs and actual DOM selectors without modifying source modules.
@@ -15,14 +16,51 @@ import { openSettingsModal } from '../settings-modal';
 
 const PREFS_KEY = 'overcook.frontend.prefs.v1';
 
+function createMemoryStorage(): Storage {
+  const store = new Map<string, string>();
+  return {
+    get length() {
+      return store.size;
+    },
+    clear() {
+      store.clear();
+    },
+    getItem(key: string) {
+      return store.has(key) ? store.get(key)! : null;
+    },
+    key(index: number) {
+      return Array.from(store.keys())[index] ?? null;
+    },
+    removeItem(key: string) {
+      store.delete(key);
+    },
+    setItem(key: string, value: string) {
+      store.set(key, String(value));
+    }
+  };
+}
+
+function ensureLocalStorage(): Storage {
+  const existing = window.localStorage;
+  if (existing && typeof existing.clear === 'function') {
+    return existing;
+  }
+  const memory = createMemoryStorage();
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    value: memory
+  });
+  return memory;
+}
+
 describe('frontend-prefs', () => {
   beforeEach(() => {
-    window.localStorage.clear();
+    ensureLocalStorage().clear();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    window.localStorage.clear();
+    ensureLocalStorage().clear();
   });
 
   it('1. getSlotStorageKey returns expected localStorage keys for slots 1, 2, and 3', () => {
@@ -103,7 +141,7 @@ describe('settings-modal', () => {
   let host: HTMLDivElement;
 
   beforeEach(() => {
-    window.localStorage.clear();
+    ensureLocalStorage().clear();
     host = document.createElement('div');
     host.tabIndex = -1;
     document.body.appendChild(host);
@@ -111,8 +149,8 @@ describe('settings-modal', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    host.remove();
-    window.localStorage.clear();
+    host?.remove();
+    ensureLocalStorage().clear();
   });
 
   it('4. openSettingsModal propagates quality, players, coop, volume, and mute updates to onChange and localStorage', () => {

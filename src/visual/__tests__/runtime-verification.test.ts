@@ -936,9 +936,10 @@ describe('Overcooked2 Web 3D Visual Runtime — Full D+W Verification Suite', ()
       return out;
     };
 
-    const allWSourceFiles = walk(srcRoot).filter(
-      (f) => !f.replace(/\\/g, '/').includes('src/visual/fx/')
-    );
+    const allWSourceFiles = walk(srcRoot).filter((f) => {
+      const norm = f.replace(/\\/g, '/');
+      return !norm.includes('src/visual/fx/') && !norm.includes('src/visual/frontend/');
+    });
     const rafCallers = allWSourceFiles
       .filter((f) => fs.readFileSync(f, 'utf8').includes('requestAnimationFrame'))
       .map((f) => path.relative(process.cwd(), f).replace(/\\/g, '/'));

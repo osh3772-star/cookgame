@@ -186,19 +186,19 @@ export class Story14KitchenVisual {
     // Procedural fallback floor 9.6x8.4, height 0.
     const floorMat = this._makeMaterial(0x7a7a7a, 0.9, 0.2);
     const tileMat = this._makeMaterial(0x6a6a6a, 0.85, 0.15);
-    const tileGeo = this.trackGeo(new THREE.PlaneGeometry(0.66, 0.66));
+    const tileGeo = this.trackGeo(new THREE.PlaneGeometry(0.66, 0.66).rotateX(-Math.PI / 2));
     const floorGeo = this.trackGeo(new THREE.PlaneGeometry(9.6, 8.4));
 
     const floorMesh = this.makeMesh(floorGeo, floorMat, [0, 0, 0], [-Math.PI / 2, 0, 0]);
     this.fallbackGroup!.add(floorMesh);
 
-    const step = 0.66;
+    const { halfX, halfZ, gridStep: step } = STORY14_ROOM_BOUNDS_DEV;
     for (let ix = -7; ix <= 7; ix += 1) {
       for (let iz = -6; iz <= 6; iz += 1) {
         if ((ix + iz) % 2 === 0) continue;
         const tx = ix * step;
         const tz = iz * step;
-        if (Math.abs(tx) > 4.8 || Math.abs(tz) > 4.2) continue;
+        if (Math.abs(tx) + step / 2 > halfX || Math.abs(tz) + step / 2 > halfZ) continue;
         this.fallbackGroup!.add(this.makeMesh(tileGeo, tileMat, [tx, 0.002, tz]));
       }
     }
@@ -241,9 +241,9 @@ export class Story14KitchenVisual {
     group.add(handle);
 
     const [x, z] = STORY14_EXTINGUISHER_STAND_XZ_DEV;
-    group.position.set(x, 0.05, z);
+    group.position.set(x, 0.8, z);
 
-    this.fallbackGroup!.add(group);
+    this.decorationsGroup!.add(group);
   }
 
   // ---------- Restaurant environment loading ----------
@@ -306,7 +306,7 @@ export class Story14KitchenVisual {
       const pot = asset.create(RestaurantEnvironmentPart.bambooPot);
       if (pot) {
         const clone = pot.clone(true);
-        clone.position.set(x, 0.07, z);
+        clone.position.set(x, 0, z);
         clone.scale.set(0.55, 0.55, 0.55);
         group.add(clone);
       }
@@ -471,8 +471,7 @@ export class Story14KitchenVisual {
     this.ownedMaterials.push(mat);
     const plane = this.trackGeo(new THREE.PlaneGeometry(4.8, 2.4));
     const mesh = new THREE.Mesh(plane, mat);
-    mesh.position.set(0, 0.3, -3.5);
-    mesh.rotation.y = Math.PI;
+    mesh.position.set(0, 1.2, -STORY14_ROOM_BOUNDS_DEV.halfZ - 0.55);
     this.signageGroup!.add(mesh);
   }
 
@@ -499,7 +498,8 @@ export class Story14KitchenVisual {
     const tableTopGeo = this.trackGeo(new THREE.BoxGeometry(0.8, 0.06, 0.8));
     const legGeo = this.trackGeo(new THREE.BoxGeometry(0.05, 0.3, 0.05));
 
-    for (const tableX of [4.4, -4.4]) {
+    const sideTableX = STORY14_ROOM_BOUNDS_DEV.halfX + 0.9;
+    for (const tableX of [sideTableX, -sideTableX]) {
       // Top: legs span y 0~0.3, top sits on them (0.3~0.36)
       this.externalDecorationsGroup!.add(this.makeMesh(tableTopGeo, tableMat, [tableX, 0.33, 0]));
       for (const [dx, dz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]] as const) {

@@ -283,78 +283,78 @@ export class Story26MineVisual {
     this.turntableMesh.position.y = -0.15;
     this.turntableGroup.add(this.turntableMesh);
 
-    // Rail ring (outer rail)
+    // Rail ring recessed flush with turntable surface (y <= 0 so rotating pans/chefs never clip)
     const railGeo = this._trackGeo(
       new THREE.TorusGeometry(
         STORY26_TURNTABLE_RAIL_RADIUS_MIN_DEV,
-        0.06,
+        0.03,
         8,
         24
       )
     );
     const railMat = this.materials.get('rail')!;
     this.railRingMesh = new THREE.Mesh(railGeo, railMat);
-    this.railRingMesh.position.y = 0.06;
+    this.railRingMesh.position.y = -0.03;
     this.railRingMesh.rotation.x = -Math.PI / 2;
     this.turntableGroup.add(this.railRingMesh);
 
-    // Wooden plank (center plank)
+    // Wooden plank flush below turntable top
     const plankGeo = this._trackGeo(new THREE.PlaneGeometry(STORY26_TURNTABLE_PLANK_W_DEV, STORY26_TURNTABLE_PLANK_DEV));
     const plankMat = this.materials.get('turntable')!;
     const plankMesh = new THREE.Mesh(plankGeo, plankMat);
     plankMesh.rotation.x = -Math.PI / 2;
-    plankMesh.position.set(0, 0.01, 0);
+    plankMesh.position.set(0, -0.005, 0);
     this.turntableGroup.add(plankMesh);
 
-    // Central horizontal crossing rail
+    // Central horizontal crossing rail recessed under disc top
     const crossRailGeo = this._trackGeo(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 8));
     const crossRailMat = this.materials.get('rail')!;
     this.centralRailMesh = new THREE.Mesh(crossRailGeo, crossRailMat);
-    this.centralRailMesh.position.set(0, 0.04, 0);
+    this.centralRailMesh.position.set(0, -0.04, 0);
     this.centralRailMesh.rotation.x = Math.PI / 2;
     this.turntableGroup.add(this.centralRailMesh);
 
-    // Cart body (7-kan north) — local+z is north, so body extends +z
+    // Cart chassis tucked flush below Y0 (`[-0.18, 0]`) so all 7 turntable stations rest unobstructed on Y0
     const cartGeo = this._trackGeo(
       new THREE.BoxGeometry(
-        STORY26_CART_BODY_W_HALF_DEV * 2,
-        0.35,
-        STORY26_CART_BODY_LEN_DEV
+        STORY26_CART_BODY_W_HALF_DEV * 2 - 0.02,
+        0.18,
+        STORY26_CART_BODY_LEN_DEV - 0.04
       )
     );
     const cartMat = this.materials.get('cart')!;
     this.cartBodyMesh = new THREE.Mesh(cartGeo, cartMat);
-    this.cartBodyMesh.position.set(0, 0.2, 0);
+    this.cartBodyMesh.position.set(0, -0.09, 0);
     this.turntableGroup.add(this.cartBodyMesh);
 
-    // Cart wheels (small wheels)
+    // Cart wheels below turntable deck
     this.cartWheels = [];
     const wheelGeo = this._trackGeo(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 8));
     for (let i = 0; i < 2; i++) {
       const wheel = new THREE.Mesh(wheelGeo, this.materials.get('wheel')!);
       wheel.rotation.z = Math.PI / 2;
       const angle = (i / 2) * Math.PI * 2;
-      const dist = STORY26_CART_BODY_W_HALF_DEV + 0.2;
+      const dist = STORY26_CART_BODY_W_HALF_DEV + 0.08;
       wheel.position.set(
         Math.cos(angle) * dist,
-        0.12,
-        Math.sin(angle) * dist + STORY26_CART_BODY_LEN_DEV * 0.5 - 0.25
+        -0.18,
+        Math.sin(angle) * dist + STORY26_CART_BODY_LEN_DEV * 0.5 - 0.45
       );
       this.turntableGroup.add(wheel);
       this.cartWheels!.push(wheel);
     }
 
-    // Base support (under cart, same turntableGroup)
+    // Base support under disc
     const baseGeo = this._trackGeo(new THREE.CylinderGeometry(0.8, 0.6, 0.1, 16));
     const baseMat = this.materials.get('turntable')!;
     const baseMesh = new THREE.Mesh(baseGeo, baseMat);
-    baseMesh.position.set(0, 0.02, 0);
+    baseMesh.position.set(0, -0.25, 0);
     this.turntableGroup.add(baseMesh);
 
-    // Ember glow (emission-focused, shadow off)
+    // Ember glow tucked flush below center station Y0
     const emberGeo = this._trackGeo(new THREE.CircleGeometry(0.25, 12));
     const emberMesh = new THREE.Mesh(emberGeo, this.materials.get('ember')!);
-    emberMesh.position.set(0, 0.35, 0.1);
+    emberMesh.position.set(0, -0.004, 0.1);
     emberMesh.rotation.x = -Math.PI / 2;
     this.turntableGroup.add(emberMesh);
 
@@ -379,75 +379,48 @@ export class Story26MineVisual {
       this.fixedKitchenGroup.add(rail);
     }
 
-    // Vertical support pillar at the outer edge of the notch (world Z = minZ)
-    const pillarGeo = this._trackGeo(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 8));
+    // Vertical support pillar inside the non-walkable notch, clear of turntable station pan_3 (`z <= 2.55`).
+    const pillarGeo = this._trackGeo(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 8));
     const pillarMat = this.materials.get('rail')!;
+    const pillarZ = Math.min(maxZ - 0.06, minZ + 0.21);
     for (let x = minX; x <= maxX; x += 0.7) {
       const pillar = new THREE.Mesh(pillarGeo, pillarMat);
-      pillar.position.set(x, 0.2, minZ);
+      pillar.position.set(x, -0.05, pillarZ);
       this.fixedKitchenGroup.add(pillar);
     }
   }
 
   private _createFixedKitchen(): void {
-    // Fixed kitchen elements live in fixedKitchenGroup (world coordinates)
-    // Left fixed sink/rail platform (two-kan wide, center ~(-3.15, 0))
+    // Fixed background rail structures placed strictly outside walkable/station footprints.
     this._createLeftRailPlatform();
-
-    // Right counter-side rail (vertical wall x=2.8, z=-2.1..0)
     this._createRightCounterRail();
-
-    // Bottom-right delivery spur (fixed, world coordinates)
     this._createServiceSpur();
   }
 
   private _createLeftRailPlatform(): void {
-    // Rail platform on left side — fixed background structure (no equipment creation)
-    const railGeo = this._trackGeo(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 8));
+    // Background mine rail beam strictly west of `minX = -5.6` (never on top of `s26_sink`).
+    const railGeo = this._trackGeo(new THREE.BoxGeometry(0.14, 0.08, 2.2));
     const railMat = this.materials.get('rail')!;
     const rail = new THREE.Mesh(railGeo, railMat);
-    rail.position.set(-3.15, 0.1, 0);
+    rail.position.set(-5.95, -0.04, 0);
     this.fixedKitchenGroup.add(rail);
-
-    // Sink (visible, not a game station — just background)
-    const sinkGeo = this._trackGeo(new THREE.CylinderGeometry(0.25, 0.3, 0.4, 12));
-    const sinkMat = this.materials.get('turntable')!;
-    const sink = new THREE.Mesh(sinkGeo, sinkMat);
-    sink.position.set(-3.15, 0.2, 0);
-    this.fixedKitchenGroup.add(sink);
   }
 
   private _createRightCounterRail(): void {
-    // Right counter-side rail — fixed background structure
-    const railGeo = this._trackGeo(new THREE.CylinderGeometry(0.06, 0.06, 2.1, 8));
+    // Background mine rail strictly north of `minZ = -2.8` (never piercing east boards/counters).
+    const railGeo = this._trackGeo(new THREE.BoxGeometry(2.4, 0.08, 0.14));
     const railMat = this.materials.get('rail')!;
     const rail = new THREE.Mesh(railGeo, railMat);
-    rail.position.set(2.8, 0.1, -1.05);
+    rail.position.set(2.8, -0.04, -3.5);
     this.fixedKitchenGroup.add(rail);
-
-    // Cutting board (vertical wall) — background structure
-    const boardGeo = this._trackGeo(new THREE.PlaneGeometry(0.15, 1.4));
-    const boardMat = this.materials.get('turntable')!;
-    const board = new THREE.Mesh(boardGeo, boardMat);
-    board.position.set(2.8, 0.5, -0.7);
-    board.rotation.y = Math.PI / 2;
-    this.fixedKitchenGroup.add(board);
   }
 
   private _createServiceSpur(): void {
-    // Bottom-right delivery spur — fixed world coordinates
-    const spurGeo = this._trackGeo(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 8));
+    // Background mine spur strictly east of `maxX = 5.6` (never on top of `s26_serving`/`s26_plate_return`).
+    const spurGeo = this._trackGeo(new THREE.BoxGeometry(0.8, 0.08, 0.14));
     const spurMat = this.materials.get('rail')!;
     const spur = new THREE.Mesh(spurGeo, spurMat);
-    spur.position.set(4.2, 0.1, 2.45);
+    spur.position.set(6.15, -0.04, 2.45);
     this.fixedKitchenGroup.add(spur);
-
-    // Return ledge
-    const ledgeGeo = this._trackGeo(new THREE.PlaneGeometry(0.5, 0.3));
-    const ledgeMat = this.materials.get('turntable')!;
-    const ledge = new THREE.Mesh(ledgeGeo, ledgeMat);
-    ledge.rotation.x = -Math.PI / 2;
-    ledge.position.set(3.15, 0.02, 2.45);
-    this.fixedKitchenGroup.add(ledge);
   }
 }
