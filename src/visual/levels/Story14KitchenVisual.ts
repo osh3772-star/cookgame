@@ -390,12 +390,14 @@ export class Story14KitchenVisual {
     const canvas = document.createElement('canvas');
     canvas.width = 32;
     canvas.height = 32;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#1a1a1a';
-    ctx.fillRect(0, 0, 32, 32);
-    ctx.fillStyle = '#2a2a2a';
-    ctx.fillRect(0, 0, 16, 16);
-    ctx.fillRect(16, 16, 16, 16);
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#1a1a1a';
+      ctx.fillRect(0, 0, 32, 32);
+      ctx.fillStyle = '#2a2a2a';
+      ctx.fillRect(0, 0, 16, 16);
+      ctx.fillRect(16, 16, 16, 16);
+    }
     const baseTex = new THREE.CanvasTexture(canvas);
     this.ownedTextures.push(baseTex);
 
@@ -449,17 +451,19 @@ export class Story14KitchenVisual {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 256;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#1a1a2e';
-    ctx.fillRect(0, 0, 512, 256);
-    ctx.fillStyle = '#00e5ff';
-    ctx.font = 'bold 64px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('SUSHI', 256, 72);
-    ctx.fillStyle = '#cc2222';
-    ctx.font = 'bold 48px sans-serif';
-    ctx.fillText('NIGHT', 256, 180);
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#1a1a2e';
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.fillStyle = '#00e5ff';
+      ctx.font = 'bold 64px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SUSHI', 256, 72);
+      ctx.fillStyle = '#cc2222';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.fillText('NIGHT', 256, 180);
+    }
 
     const tex = new THREE.CanvasTexture(canvas);
     this.ownedTextures.push(tex);
