@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 
 const ROOT_DIR = fileURLToPath(new URL('.', import.meta.url));
 const VISUAL_DIR = resolve(ROOT_DIR, 'src/visual').replace(/\\/g, '/') + '/';
+const ONLINE_DIR = resolve(ROOT_DIR, 'src/online').replace(/\\/g, '/') + '/';
 const kitchenRuntimeModules = new Set([
   'Kitchen34InteractiveScene.ts',
   'Kitchen34PlayController.ts',
@@ -15,6 +16,7 @@ function manualChunks(id: string): string | undefined {
   const modulePath = id.replace(/\\/g, '/');
   if (modulePath.includes('/node_modules/three/examples/')) return 'three-addons';
   if (modulePath.includes('/node_modules/three/')) return 'three-core';
+  if (modulePath.startsWith(ONLINE_DIR)) return 'online-2p';
   if (!modulePath.startsWith(VISUAL_DIR)) return undefined;
 
   const visualPath = modulePath.slice(VISUAL_DIR.length);
@@ -41,7 +43,14 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: 5173,
-    strictPort: false
+    strictPort: false,
+    proxy: {
+      // Forward response streams and their headers directly to EventSource.
+      '/api/online': {
+        target: process.env.ONLINE_SERVER_URL ?? 'http://127.0.0.1:8787',
+        changeOrigin: true
+      }
+    }
   },
   build: {
     target: 'es2022',
@@ -51,7 +60,8 @@ export default defineConfig({
       input: {
         main: resolve(ROOT_DIR, 'index.html'),
         story16: resolve(ROOT_DIR, 'fixtures/web/story-1-6/index.html'),
-        campaign: resolve(ROOT_DIR, 'fixtures/web/campaign/index.html')
+        campaign: resolve(ROOT_DIR, 'fixtures/web/campaign/index.html'),
+        online16: resolve(ROOT_DIR, 'fixtures/web/online-1-6/index.html')
       },
       output: {
         // Shared dependencies stay with Rollup's normal chunk assignment.

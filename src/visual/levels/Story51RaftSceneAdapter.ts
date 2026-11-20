@@ -100,16 +100,18 @@ export class Story51RaftSceneAdapter {
     if (this.disposed) return;
     this.disposed = true;
     this.shellStatus = 'disposed';
-    // Detach the shell before releasing the shared asset resources.
-    this.shellRoot.clear();
-    if (this.asset) {
-      this.asset.dispose();
-      this.asset = null;
-    }
+    this.releaseShellAsset();
     // Station holders belong to the host's mounting; it unmounts them before calling dispose().
     this.stationRoot.clear();
     this.root.removeFromParent();
     this.root.clear();
+  }
+
+  private releaseShellAsset(): void {
+    // Detach meshes before releasing the resources owned by the loader.
+    this.shellRoot.clear();
+    this.asset?.dispose();
+    this.asset = null;
   }
 
   private async loadShellAsync(): Promise<void> {
@@ -119,14 +121,15 @@ export class Story51RaftSceneAdapter {
         asset.dispose();
         return;
       }
+      this.asset = asset;
       const shell = asset.prepRaft;
       this.fitShell(shell);
       this.shellRoot.add(shell);
-      this.asset = asset;
-      this.shellStatus = 'loaded';
       this.raftGroup.updateMatrixWorld(true);
+      this.shellStatus = 'loaded';
     } catch (error) {
       if (this.disposed) return;
+      this.releaseShellAsset();
       this.shellStatus = 'failed';
       console.error('[Story51RaftSceneAdapter] Raft shell load failed:', error);
     }

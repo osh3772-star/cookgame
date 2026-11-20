@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#3c2214" />
+    <link rel="icon" href="data:," />
+    <title>온라인 협동 · 스토리 1-6</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #3c2214;
+        color: #fff4de;
+        font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+      }
+
+      #online16-stage,
+      #online16-ui {
+        position: fixed;
+        inset: 0;
+      }
+
+      #online16-stage {
+        touch-action: none;
+      }
+
+      #online16-stage canvas {
+        display: block;
+      }
+
+      #online16-ui {
+        z-index: 10;
+        pointer-events: none;
+      }
+
+      :where(#online16-ui) > * {
+        pointer-events: auto;
+      }
+
+      #online16-boot-status,
+      .online16-noscript {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        overflow: auto;
+        padding:
+          max(14px, env(safe-area-inset-top))
+          max(14px, env(safe-area-inset-right))
+          max(14px, env(safe-area-inset-bottom))
+          max(14px, env(safe-area-inset-left));
+        background: radial-gradient(ellipse at 50% 42%, #71472b, #3c2214 68%, #27160e);
+      }
+
+      #online16-boot-status {
+        z-index: 20;
+      }
+
+      #online16-boot-status[hidden] {
+        display: none;
+      }
+
+      .online16-boot-card {
+        box-sizing: border-box;
+        display: grid;
+        justify-items: center;
+        gap: 14px;
+        width: min(100%, 420px);
+        padding: clamp(16px, 5vw, 28px);
+        border: 1px solid #966644;
+        border-radius: 18px;
+        background: #4b2f20;
+        box-shadow: 0 16px 36px #20120bcc;
+        text-align: center;
+      }
+
+      /* 2172x724, visible rect [38, 271, 2097, 180]. */
+      .online16-boot-ribbon {
+        position: relative;
+        width: min(100%, 320px);
+        aspect-ratio: 2097 / 180;
+        background: url('/assets/frontend/loading-title-ribbon.png') no-repeat;
+        background-size: 103.5765% 402.2222%;
+        background-position: 50.6667% 49.8162%;
+        filter: drop-shadow(0 4px 8px #28180f99);
+      }
+
+      #online16-boot-title {
+        position: absolute;
+        inset: 16.11% 13.59% 26.11% 10.11%;
+        display: grid;
+        place-items: center;
+        margin: 0;
+        color: #fff8e6;
+        font-size: clamp(0.66rem, 3vw, 0.86rem);
+        font-weight: 900;
+        line-height: 1;
+        text-shadow: 0 1px 3px #2c180e;
+        white-space: nowrap;
+      }
+
+      #online16-boot-message,
+      .online16-noscript p {
+        margin: 0;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        word-break: keep-all;
+      }
+
+      /* 1860x846, visible rect [59, 403, 1742, 38]. */
+      .online16-boot-track {
+        position: relative;
+        width: min(100%, 320px);
+        height: 10px;
+        border-radius: 999px;
+        background: #2a1a12 url('/assets/frontend/loading-progress-track.png') no-repeat;
+        background-size: 106.7738% 2226.3158%;
+        background-position: 50% 49.8762%;
+      }
+
+      /* Reveal by changing the right inset with each completed boot step. */
+      #online16-boot-fill {
+        position: absolute;
+        inset: 2px;
+        border-radius: inherit;
+        background: #ecae52 url('/assets/frontend/loading-progress-fill.png') no-repeat;
+        background-size: 113.5673% 3852.381%;
+        background-position: 50% 49.8731%;
+        clip-path: inset(0 100% 0 0);
+        transition: clip-path 180ms ease-out;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #online16-boot-fill {
+          transition: none;
+        }
+      }
+
+      .online16-noscript {
+        z-index: 30;
+      }
+
+      .online16-noscript a {
+        color: #ffda91;
+        font-weight: 800;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="online16-stage" tabindex="-1" aria-label="스토리 1-6 주방"></main>
+    <div id="online16-ui"></div>
+    <div id="online16-boot-status">
+      <section class="online16-boot-card" aria-labelledby="online16-boot-title">
+        <div class="online16-boot-ribbon">
+          <h1 id="online16-boot-title">온라인 협동 · 1-6</h1>
+        </div>
+        <p id="online16-boot-message" role="status">온라인 주방을 준비하는 중…</p>
+        <div
+          id="online16-boot-progress"
+          class="online16-boot-track"
+          role="progressbar"
+          aria-label="불러오기 진행 상태"
+          aria-valuemin="0"
+          aria-valuemax="1"
+          aria-valuenow="0"
+        >
+          <div id="online16-boot-fill"></div>
+        </div>
+      </section>
+    </div>
+    <noscript>
+      <div class="online16-noscript">
+        <div class="online16-boot-card">
+          <p>온라인 협동을 플레이하려면 JavaScript를 켜 주세요.</p>
+          <a href="/#map">맵 선택으로 돌아가기</a>
+        </div>
+      </div>
+    </noscript>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

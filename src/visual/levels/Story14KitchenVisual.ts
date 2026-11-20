@@ -381,39 +381,57 @@ export class Story14KitchenVisual {
     }
   }
 
+  // ---------- Canvas texture helper ----------
+
+  private _createCanvasTexture(
+    width: number,
+    height: number,
+    draw: (ctx: CanvasRenderingContext2D) => void
+  ): THREE.CanvasTexture | null {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    draw(ctx);
+    const tex = new THREE.CanvasTexture(canvas);
+    this.ownedTextures.push(tex);
+    return tex;
+  }
+
   // ---------- Belt strips ----------
 
   private _createBeltStrips(): void {
     // Create belt texture (repeating black/dark pattern).
     // Each belt gets its own clone so north/south can scroll independently
     // in opposite directions; RepeatWrapping keeps offset scrolling seamless.
-    const canvas = document.createElement('canvas');
-    canvas.width = 32;
-    canvas.height = 32;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#1a1a1a';
-    ctx.fillRect(0, 0, 32, 32);
-    ctx.fillStyle = '#2a2a2a';
-    ctx.fillRect(0, 0, 16, 16);
-    ctx.fillRect(16, 16, 16, 16);
-    const baseTex = new THREE.CanvasTexture(canvas);
-    this.ownedTextures.push(baseTex);
+    const baseTex = this._createCanvasTexture(32, 32, (ctx) => {
+      ctx.fillStyle = '#1a1a1a';
+      ctx.fillRect(0, 0, 32, 32);
+      ctx.fillStyle = '#2a2a2a';
+      ctx.fillRect(0, 0, 16, 16);
+      ctx.fillRect(16, 16, 16, 16);
+    });
 
     for (const belt of STORY14_FLOOR_BELTS_DEV) {
       const width = belt.maxX - belt.minX;
       const depth = belt.maxZ - belt.minZ;
       const beltGeo = this.trackGeo(new THREE.BoxGeometry(width, 0.015, depth));
-      const tex = baseTex.clone();
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.needsUpdate = true;
-      this.ownedTextures.push(tex);
-      this.beltTextures.set(belt.id, tex);
-      const mat = new THREE.MeshStandardMaterial({
-        map: tex,
-        roughness: 0.9,
-        metalness: 0.0,
-      });
+      let tex: THREE.CanvasTexture | null = null;
+      if (baseTex) {
+        tex = baseTex.clone();
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.needsUpdate = true;
+        this.ownedTextures.push(tex);
+        this.beltTextures.set(belt.id, tex);
+      }
+      const mat = new THREE.MeshStandardMaterial(
+        tex
+          ? { map: tex, roughness: 0.9, metalness: 0.0 }
+          : { color: 0x222222, roughness: 0.9, metalness: 0.0 }
+      );
       this.ownedMaterials.push(mat);
 
       const beltMesh = new THREE.Mesh(beltGeo, mat);
@@ -446,23 +464,19 @@ export class Story14KitchenVisual {
   // ---------- Night signage (cyan/red) ----------
 
   private _createNightSignage(): void {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#1a1a2e';
-    ctx.fillRect(0, 0, 512, 256);
-    ctx.fillStyle = '#00e5ff';
-    ctx.font = 'bold 64px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('SUSHI', 256, 72);
-    ctx.fillStyle = '#cc2222';
-    ctx.font = 'bold 48px sans-serif';
-    ctx.fillText('NIGHT', 256, 180);
-
-    const tex = new THREE.CanvasTexture(canvas);
-    this.ownedTextures.push(tex);
+    const tex = this._createCanvasTexture(512, 256, (ctx) => {
+      ctx.fillStyle = '#1a1a2e';
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.fillStyle = '#00e5ff';
+      ctx.font = 'bold 64px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SUSHI', 256, 72);
+      ctx.fillStyle = '#cc2222';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.fillText('NIGHT', 256, 180);
+    });
+    if (!tex) return;
 
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
     this.ownedMaterials.push(mat);

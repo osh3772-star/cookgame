@@ -701,6 +701,8 @@ const STORY36_FLIGHT_PLATFORM_IDS: Readonly<Record<Story36GroupId, string>> = {
 const STORY36_MOTION_MAX_SUBSTEP_SEC = 0.04;
 const STORY41_WALK_FOOTPRINT_RADIUS_DEV = 0.16;
 const STORY41_BELT_PICKUP_REACH_DEV = 1.65;
+const STORY52_TRASH_REACH_DEV = 1.1;
+const STORY52_TRASH_MIN_FACING_DOT_DEV = 0.94;
 
 interface Story41ScenePort {
   setStory41CourseActive?: (active: boolean) => void;
@@ -3255,7 +3257,8 @@ export class Kitchen34PlayController {
           : s.position[0];
       const dx = targetX - chefX;
       const dz = s.position[2] - chefZ;
-      if (Math.hypot(dx, dz) > maxDist) continue;
+      const distance = Math.hypot(dx, dz);
+      if (distance > maxDist) continue;
       // Elevated/multi-deck courses: only enforce physical elevation delta, not group IDs.
       if (
         (this.story34CourseActive || this.story36CourseActive) &&
@@ -3264,6 +3267,18 @@ export class Kitchen34PlayController {
         continue;
       }
       if (this.courseFloorSpec && !isStory31StationReachable(chefFloorY, s.position[1])) continue;
+      if (this.world4?.key === 'story52' && s.simKind === 'trash_bin') {
+        // The southwest plate and bin share an approach. A close, direct aim
+        // selects the bin; device-neutral proximity scoring handles other stations.
+        if (
+          distance > 1e-4 &&
+          distance <= STORY52_TRASH_REACH_DEV &&
+          dx * fwdX + dz * fwdZ >= distance * STORY52_TRASH_MIN_FACING_DOT_DEV
+        ) {
+          return s;
+        }
+        continue;
+      }
       const score = this.directionScore(dx, dz, fwdX, fwdZ);
       if (score < bestScore) {
         bestScore = score;
@@ -7383,6 +7398,12 @@ export class Kitchen34PlayController {
             this.extinguisher
           );
           if (res.messageKo) this.lastActionMessage = res.messageKo;
+          if (res.suppressed) {
+            // Spread and ignition were presented earlier this tick. Remove the
+            // suppressed effect now without advancing the animation twice.
+            const port = this.sceneView as Kitchen34InteractiveScene & World4ScenePort;
+            port.setStory52FireSnapshot?.(this.story52Fire.getSnapshot());
+          }
         }
       }
     }
@@ -7806,6 +7827,11 @@ export class Kitchen34PlayController {
       this.story35CourseActive ||
       this.story36CourseActive
     );
+  }
+
+  /** Whether the host must rebuild its movement obstacles after each simulation tick. */
+  public shouldRefreshCourseObstaclesEachFrame(): boolean {
+    return this.isMovingPlatformCourseActive() || this.story51Raft !== null || this.story52Fire !== null;
   }
 
   /** True when the active course has more than one floor height (hosts lift chefs to it). */

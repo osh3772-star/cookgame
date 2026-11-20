@@ -172,12 +172,14 @@ export class RiverEnvironmentVisual {
     return fallback;
   }
 
-  private _initWater(halfX: number, halfZ: number, waterY: number): void {
-    // Create water texture (simple wave pattern)
+  private _createWaterTexture(): THREE.CanvasTexture | null {
+    if (typeof document === 'undefined') return null;
     const canvas = document.createElement('canvas');
     canvas.width = 128;
     canvas.height = 128;
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
     const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
     gradient.addColorStop(0, 'rgba(60, 180, 200, 0.3)');
     gradient.addColorStop(0.5, 'rgba(30, 100, 150, 0.2)');
@@ -189,9 +191,15 @@ export class RiverEnvironmentVisual {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     this.ownedTextures.push(tex);
+    return tex;
+  }
+
+  private _initWater(halfX: number, halfZ: number, waterY: number): void {
+    // Create water texture (simple wave pattern); omit texture in non-DOM environments
+    const tex = this._createWaterTexture();
 
     const mat = new THREE.MeshStandardMaterial({
-      map: tex,
+      ...(tex ? { map: tex } : {}),
       transparent: true,
       color: 0x44aaff,
       roughness: 0.4,

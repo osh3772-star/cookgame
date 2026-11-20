@@ -566,7 +566,7 @@ export class Story52FireRuntime {
   public isBlockingPoint(x: number, z: number): boolean {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
     if (isStory52PointInCentralBurnerPit(x, z)) return true;
-    return this.getActiveFloorFireAtPoint(x, z) !== null;
+    return this.blockWalkThroughActiveFloorFire && this.getActiveFloorFireAtPoint(x, z) !== null;
   }
 
   public getActiveFloorFireAtPoint(x: number, z: number, pad = 0): Story52FireHazardCellDev | null {
@@ -582,15 +582,12 @@ export class Story52FireRuntime {
   }
 
   /**
-   * Returns active dynamic hazard colliders. Includes `STORY52_CENTRAL_BURNER_COLLIDER_DEV` by
-   * default so the central burner pit blocks movement even before course colliders add it.
+   * The central pit always blocks movement. The host can omit temporary floor
+   * fire colliders when flames cannot be rendered.
    */
-  public colliders(includeCentralBurnerPit = true): readonly StaticBoxXZ[] {
-    const boxes: StaticBoxXZ[] = [];
-    if (includeCentralBurnerPit) {
-      boxes.push(STORY52_CENTRAL_BURNER_COLLIDER_DEV);
-    }
-    if (this.blockWalkThroughActiveFloorFire) {
+  public colliders(includeActiveFloorFire = true): readonly StaticBoxXZ[] {
+    const boxes: StaticBoxXZ[] = [STORY52_CENTRAL_BURNER_COLLIDER_DEV];
+    if (includeActiveFloorFire && this.blockWalkThroughActiveFloorFire) {
       for (const cell of this.cells) {
         if (cell.phase === 'burning' && cell.meta.surfaceKind === 'walkable_floor') {
           boxes.push({

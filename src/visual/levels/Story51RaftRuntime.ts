@@ -237,19 +237,38 @@ export class Story51RaftRuntime {
     return Number.isFinite(x) && Number.isFinite(z) && this.isPointOnFloor(x, z);
   }
 
+  private hasDockContact(offsetX: number): boolean {
+    return (
+      offsetX === STORY51_RAFT_TRAVEL_BOUNDS_X_DEV.minOffsetX ||
+      offsetX === STORY51_RAFT_TRAVEL_BOUNDS_X_DEV.maxOffsetX
+    );
+  }
+
   /**
    * Whole chef footprint on bank/deck floor. A docked deck edge meets the bank edge, so chefs
    * cross only while docked; open water blocks (no canal step-in, DEV).
    */
   public isMovementAllowed(x: number, z: number, radius: number = STORY51_RAFT_RUNTIME_DEV.footprintRadius): boolean {
-    if (!this.isPointWalkable(x, z)) return false;
+    return this.isMovementAllowedAt(x, z, radius, this.offsetX);
+  }
+
+  private isMovementAllowedAt(x: number, z: number, radius: number, offsetX: number): boolean {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+    const { westDeck, eastDeck } = story51RaftFloorRectsAt(offsetX);
+    const onDeck = (px: number, pz: number): boolean =>
+      insideRect(px, pz, westDeck) || insideRect(px, pz, eastDeck);
+    const centerOnDeck = onDeck(x, z);
+    if (!centerOnDeck && !isStory51PointOnFixedBank(x, z)) return false;
+    const docked = this.hasDockContact(offsetX);
     const r = Math.max(0, radius - EPS);
     for (let k = 0; k < RIM_SAMPLES && r > 0; k += 1) {
       const a = (k / RIM_SAMPLES) * Math.PI * 2;
       const px = x + Math.cos(a) * r;
       const pz = z + Math.sin(a) * r;
-      if (this.isPointOnFloor(px, pz)) continue;
-      if (STORY51_RAFT_RUNTIME_DEV.allowCanalStepIn && isStory51PointInCanalHazard(px, pz, this.offsetX)) continue;
+      const deckSupports = (docked || centerOnDeck) && onDeck(px, pz);
+      const bankSupports = (docked || !centerOnDeck) && isStory51PointOnFixedBank(px, pz);
+      if (deckSupports || bankSupports) continue;
+      if (STORY51_RAFT_RUNTIME_DEV.allowCanalStepIn && isStory51PointInCanalHazard(px, pz, offsetX)) continue;
       return false;
     }
     return true;
@@ -307,6 +326,7 @@ export class Story51RaftRuntime {
       return false;
     }
     if (this.engagedActorId !== null) return false;
+    if (!this.isOnDeck(pose.x, pose.z, STORY51_RAFT_RUNTIME_DEV.footprintRadius)) return false;
     if (!this.isWithinControlReach(pose.x, pose.z)) return false;
     this.engagedActorId = actorId;
     this.steerAxis = 0;
@@ -363,7 +383,18 @@ export class Story51RaftRuntime {
 
     const axis = this.engagedActorId !== null ? this.steerAxis : 0;
     const nextX = story51ClampRaftOffsetX(prevX + axis * this.speed * dtSec);
-    const moved = Math.abs(nextX - prevX) > 1e-7;
+    let moved = Math.abs(nextX - prevX) > 1e-7;
+    const riderPoses = moved ? this.riders.getWorldPoses({ x: nextX, z: 0, yaw: 0 }) : [];
+    if (moved && this.hasDockContact(prevX)) {
+      // A chef straddling the dock seam needs both surfaces. Hold the raft until
+      // everyone has stepped onto a single surface and can move after departure.
+      const riderX = new Map(riderPoses.map((pose) => [pose.actorId, pose.x] as const));
+      const radius = STORY51_RAFT_RUNTIME_DEV.footprintRadius;
+      moved = !chefs.some((chef) =>
+        this.isMovementAllowed(chef.x, chef.z) &&
+        !this.isMovementAllowedAt(riderX.get(chef.actorId) ?? chef.x, chef.z, radius, nextX)
+      );
+    }
     this.offsetX = moved ? nextX : prevX;
     this.moving = moved;
 
@@ -371,7 +402,7 @@ export class Story51RaftRuntime {
       snapshot: this.getSnapshot(),
       moved,
       stationUpserts: moved ? this.activeStations() : [],
-      riderPoses: moved ? this.riders.getWorldPoses({ x: this.offsetX, z: 0, yaw: 0 }) : [],
+      riderPoses: moved ? riderPoses : [],
       releasedActorId
     };
   }

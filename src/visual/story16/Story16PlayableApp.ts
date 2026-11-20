@@ -1457,6 +1457,15 @@ export class Story16PlayableApp {
     this.cameraRig.setWorldBounds(this.getKitchenCourseViewBounds());
   }
 
+  private refreshKitchenMovementAfterTick(): void {
+    if (
+      this.kitchen34Controller?.shouldRefreshCourseObstaclesEachFrame() ||
+      this.isKitchenChefFallCourseActive()
+    ) {
+      this.applyKitchen34Movement();
+    }
+  }
+
   /**
    * Elevated kitchen courses (Story 3-1): every chef stands on the course floor height under it
    * (stairs, upper service floor). Carried items ride the chef sockets. Flat courses are untouched.
@@ -3443,9 +3452,7 @@ export class Story16PlayableApp {
       this.applyCourseFloorHeights();
       this.syncKitchenChefFallVisuals();
       this.handleKitchenCampaignRoundEnd();
-      if (this.isMovingPlatformCourseActive() || this.isKitchenChefFallCourseActive()) {
-        this.applyKitchen34Movement();
-      }
+      this.refreshKitchenMovementAfterTick();
       this.chefSelectionMarker?.update(simulationDt);
       this.scene.updateMatrixWorld(true);
       this.fxSystem?.update(simulationDt);
@@ -3973,9 +3980,7 @@ export class Story16PlayableApp {
     this.applyCourseFloorHeights();
     this.syncKitchenChefFallVisuals();
     this.handleKitchenCampaignRoundEnd();
-    if (this.isMovingPlatformCourseActive() || this.isKitchenChefFallCourseActive()) {
-      this.applyKitchen34Movement();
-    }
+    this.refreshKitchenMovementAfterTick();
     this.chefSelectionMarker?.update(simulationDt);
     this.scene.updateMatrixWorld(true);
     this.fxSystem?.update(simulationDt);
