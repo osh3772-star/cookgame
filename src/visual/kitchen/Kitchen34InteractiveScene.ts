@@ -245,6 +245,10 @@ import {
 } from '../levels/Story25RailCart';
 import type { WoodCarryItem } from './KitchenWoodSupply';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
+import {
+  Kitchen34EquipmentAssetLoader,
+  type Kitchen34EquipmentLoaderStatus
+} from './Kitchen34EquipmentAssetLoader';
 import type { KitchenExtinguisherSnapshot } from './KitchenExtinguisherState';
 import type {
   DlcIngredientId,
@@ -550,6 +554,42 @@ const UNIQUE_STATION_TYPES: readonly BaseEquipmentKey[] = [
 ];
 
 /** Ch. D-Stage 3: 18-station perimeter layout leaving center `[-2.3..2.3, -2.0..2.0]` clear for movement. */
+/**
+ * Station kind → `anchor_station_*` root of the registered `w12-salad-equipment-v0.1` GLBs
+ * (`equipment.glb` / `appliances.glb`). Simulation kinds win where one equipment key covers several
+ * appliances (trash bin rides `counter`, DLC appliances ride `dlc_appliance`). Kinds missing here
+ * keep their procedural mesh.
+ */
+export const KITCHEN34_EQUIPMENT_ANCHOR_BY_EQUIPMENT_KEY: Readonly<Partial<Record<string, string>>> = {
+  chopping_board: 'anchor_station_chopping_board',
+  counter: 'anchor_station_counter',
+  crate: 'anchor_station_crate',
+  deep_fryer: 'anchor_station_deep_fryer',
+  hob: 'anchor_station_hob',
+  pan_hob: 'anchor_station_pan_hob',
+  oven: 'anchor_station_oven',
+  return: 'anchor_station_return',
+  serving: 'anchor_station_serving',
+  sink: 'anchor_station_sink',
+  stand_mixer: 'anchor_station_stand_mixer',
+  steamer: 'anchor_station_steamer'
+};
+export const KITCHEN34_EQUIPMENT_ANCHOR_BY_SIM_KIND: Readonly<Partial<Record<string, string>>> = {
+  trash_bin: 'anchor_station_trash_bin',
+  blender: 'anchor_station_blender',
+  grill: 'anchor_station_grill',
+  sauce_dispenser: 'anchor_station_sauce_dispenser',
+  drink_dispenser: 'anchor_station_drink_dispenser'
+};
+
+export function kitchen34EquipmentAnchorFor(simKind: string, equipmentKey: string): string | null {
+  return (
+    KITCHEN34_EQUIPMENT_ANCHOR_BY_SIM_KIND[simKind] ??
+    KITCHEN34_EQUIPMENT_ANCHOR_BY_EQUIPMENT_KEY[equipmentKey] ??
+    null
+  );
+}
+
 export const KITCHEN34_INTERACTIVE_STATIONS: readonly Kitchen34StationPlacement[] = [
   // North wall (service pass, plates, return, sink)
   {
@@ -844,6 +884,11 @@ export class Kitchen34InteractiveScene {
   private readonly crateBadgeMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private library: Kitchen34AssetLibrary | null = null;
   private dlcLibrary: KitchenDlcAssetLibrary | null = null;
+  /** Registered station GLBs (w12-salad-equipment-v0.1) for the base kitchen's procedural stations. */
+  private readonly equipmentLoader = new Kitchen34EquipmentAssetLoader();
+  private equipmentGlbDisposed = false;
+  private equipmentGlbStationCount = 0;
+  private equipmentGlbMeshCount = 0;
   private dlcIngredientLibrary: KitchenDlcIngredientLibrary | null = null;
   private dlcIngredientProbe: Omit<DlcIngredientMountSummary, 'liveProceduralDlcEntities'> | null = null;
   private mountedStationTypes = 0;
@@ -1114,6 +1159,74 @@ export class Kitchen34InteractiveScene {
     );
     this.buildFloor();
     this.rebuildStations();
+    this.startEquipmentGlbLoad();
+  }
+
+  /**
+   * Loads the registered station GLBs once (browser only; headless Node skips it) and swaps the
+   * base kitchen's procedural station bodies when they arrive. Failures keep the procedural meshes.
+   */
+  private startEquipmentGlbLoad(): void {
+    void this.equipmentLoader
+      .load()
+      .then((loaded) => {
+        if (this.equipmentGlbDisposed || !loaded) return;
+        this.applyEquipmentGlbs(this.stationsGroup);
+      })
+      .catch(() => {
+        // Loader reports failures through its status; procedural stations stay visible.
+      });
+  }
+
+  /**
+   * Visual-only swap: every procedural body tagged `k34EquipmentRoot` under `scope` gets one GLB
+   * clone added beside it (same parent → same station position / rotation, scale 1, base on the
+   * station floor) and is hidden only once the clone exists. Colliders, anchors and station logic
+   * are untouched. Clones share geometry / materials with the loader (Object3D copies only).
+   */
+  private applyEquipmentGlbs(scope: THREE.Object3D): void {
+    if (this.equipmentGlbDisposed || !this.equipmentLoader.isLoaded()) return;
+    const byParent = new Map<THREE.Object3D, THREE.Object3D[]>();
+    scope.traverse((node) => {
+      const root = node.userData.k34EquipmentRoot;
+      if (typeof root !== 'string' || node.userData.k34EquipmentSwapped === true || !node.parent) return;
+      const list = byParent.get(node.parent) ?? [];
+      list.push(node);
+      byParent.set(node.parent, list);
+    });
+    for (const [parent, procedural] of byParent) {
+      const rootName = procedural[0].userData.k34EquipmentRoot as string;
+      const clone = this.equipmentLoader.createStation(rootName);
+      if (!clone) continue;
+      parent.add(clone);
+      for (const node of procedural) {
+        node.visible = false;
+        node.userData.k34EquipmentSwapped = true;
+      }
+      // Crate ingredient badge stays readable on top of the taller GLB crate.
+      const height = this.equipmentLoader.getStationHeight(rootName);
+      if (height !== null) {
+        for (const sibling of parent.children) {
+          if (sibling.userData.k34CrateBadge === true) sibling.position.y = Math.max(sibling.position.y, height + 0.06);
+        }
+      }
+      this.equipmentGlbStationCount += 1;
+      clone.traverse((node) => {
+        if ((node as THREE.Mesh).isMesh) this.equipmentGlbMeshCount += 1;
+      });
+    }
+  }
+
+  /** Registered station GLB mount state (loader + live clone counts) for checks / HUD. */
+  public getEquipmentGlbStatus(): Kitchen34EquipmentLoaderStatus & {
+    readonly mountedStationCount: number;
+    readonly mountedMeshCount: number;
+  } {
+    return {
+      ...this.equipmentLoader.getStatus(),
+      mountedStationCount: this.equipmentGlbStationCount,
+      mountedMeshCount: this.equipmentGlbMeshCount
+    };
   }
 
   private buildFloor(): void {
@@ -1309,6 +1422,8 @@ export class Kitchen34InteractiveScene {
   }
 
   private rebuildStations(): void {
+    this.equipmentGlbStationCount = 0;
+    this.equipmentGlbMeshCount = 0;
     this.applianceFx.dispose();
     this.bellowsFx?.dispose();
     this.bellowsFx = null;
@@ -1385,6 +1500,9 @@ export class Kitchen34InteractiveScene {
         );
         box.userData.proceduralOwned = true;
         box.position.y = 0.4;
+        // Swapped for the registered station GLB once it loads (see applyEquipmentGlbs).
+        const equipmentRoot = kitchen34EquipmentAnchorFor(s.simKind, s.equipmentKey);
+        if (equipmentRoot) box.userData.k34EquipmentRoot = equipmentRoot;
         mounted = box;
       }
       container.add(mounted);
@@ -1396,6 +1514,8 @@ export class Kitchen34InteractiveScene {
         );
         rim.userData.proceduralOwned = true;
         rim.position.y = 0.87;
+        // Part of the procedural trash body: hidden together with it when the GLB body mounts.
+        if (mounted.userData.k34EquipmentRoot) rim.userData.k34EquipmentRoot = mounted.userData.k34EquipmentRoot;
         container.add(rim);
       }
 
@@ -1403,6 +1523,7 @@ export class Kitchen34InteractiveScene {
         const badgeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.5 });
         const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), badgeMat);
         badge.userData.proceduralOwned = true;
+        badge.userData.k34CrateBadge = true;
         badge.position.set(0, 0.86, 0);
         container.add(badge);
         this.crateBadgeMaterials.set(s.stationId, badgeMat);
@@ -1590,6 +1711,8 @@ export class Kitchen34InteractiveScene {
       }
     }
 
+    // Base kitchen procedural station bodies → registered station GLBs (when already loaded).
+    this.applyEquipmentGlbs(this.stationsGroup);
     this.mountedStationTypes = matchedStationSet.size;
     this.matchedVesselTypes = matchedVesselSet.size;
     this.matchedDlcStationTypes = matchedDlcStationSet.size;
@@ -5246,6 +5369,10 @@ export class Kitchen34InteractiveScene {
     this.story46CourseGroup.visible = false;
     this.story46ElapsedSeconds = 0;
     this.disposeObject(this.rootGroup);
+    // Station GLB clones share the loader's geometry/materials: release the originals once, after
+    // the scene graph is torn down; late loads see the flag and do nothing.
+    this.equipmentGlbDisposed = true;
+    this.equipmentLoader.dispose();
     this.stationAnchors.clear();
     this.stationObjects.clear();
     this.crateBadgeMaterials.clear();
