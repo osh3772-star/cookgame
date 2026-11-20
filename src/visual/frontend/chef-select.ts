@@ -213,8 +213,7 @@ export function renderChefSelect(
   modelInfo.append(modelCaption, modelIndex);
 
   const modelControls = makeElement('div', 'cs-models');
-  modelControls.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
-  modelControls.setAttribute('role', 'radiogroup');
+  modelControls.setAttribute('role', 'group');
   preview.append(stage, modelInfo, modelControls);
 
   const rail = makeElement('div', 'cs-rail');
@@ -242,14 +241,27 @@ export function renderChefSelect(
     return button;
   });
 
-  const modelButtons = CHEF_OPTIONS.map(({ id, label }) => {
-    const button = makeButton('cs-model', label);
-    button.style.cssText = 'padding-inline:4px;font-size:clamp(0.72rem, 1.6vw, 1rem);';
+  const modelTiles = CHEF_OPTIONS.map(({ id, label }) => {
+    const button = makeButton('cs-model');
     button.dataset.chef = id;
-    button.setAttribute('role', 'radio');
+
+    const swatch = makeElement('span', 'cs-model-swatch');
+    swatch.setAttribute('aria-hidden', 'true');
+    const name = makeElement('span', 'cs-model-label', label);
+    const occupants = makeElement('span', 'cs-model-seats');
+    occupants.setAttribute('aria-hidden', 'true');
+    const badges = SEATS.map(({ number, variant }) => {
+      const badge = makeElement('span', 'cs-model-seat', `P${number}`);
+      badge.dataset.variant = variant;
+      badge.style.setProperty('--cs-seat-color', CHEF_VARIANT_HEX[variant]);
+      occupants.append(badge);
+      return badge;
+    });
+
+    button.append(swatch, name, occupants);
     button.addEventListener('click', () => selectChef(id), listenerOptions);
     modelControls.append(button);
-    return button;
+    return { id, label, button, badges };
   });
 
   const seatCards = SEATS.map(({ number: seat, variant }, index) => {
@@ -385,10 +397,17 @@ export function renderChefSelect(
     modelIndex.textContent = `${CHEF_APPEARANCE_IDS.indexOf(choices[activeSeat]) + 1} / ${CHEF_OPTIONS.length}`;
     modelControls.setAttribute('aria-label', `${seatLabel} 셰프`);
     canvas.setAttribute('aria-label', `${seatLabel} ${getChefOption(choices[activeSeat]).label}. 좌우로 드래그해 돌려보세요.`);
-    for (const [index, button] of modelButtons.entries()) {
-      const selected = CHEF_OPTIONS[index].id === choices[activeSeat];
-      button.setAttribute('aria-checked', String(selected));
+    modelControls.dataset.party = String(playerCount > 1);
+    for (const { id, label, button, badges } of modelTiles) {
+      const selected = id === choices[activeSeat];
+      button.setAttribute('aria-pressed', String(selected));
       button.tabIndex = selected ? 0 : -1;
+      const otherSeats: string[] = [];
+      for (const [index, badge] of badges.entries()) {
+        badge.hidden = index >= playerCount || index === activeSeat || choices[index] !== id;
+        if (!badge.hidden) otherSeats.push(`P${SEATS[index].number}`);
+      }
+      button.setAttribute('aria-label', otherSeats.length ? `${label}, ${otherSeats.join(', ')} 선택` : label);
     }
     syncPreview();
   }
@@ -519,7 +538,7 @@ export function renderChefSelect(
         stepChef(previousChef ? -1 : 1);
       }
       if (target?.closest('.cs-models')) {
-        modelButtons.find((button) => button.dataset.chef === choices[activeSeat])?.focus({ preventScroll: true });
+        modelTiles.find(({ id }) => id === choices[activeSeat])?.button.focus({ preventScroll: true });
       }
       return;
     }

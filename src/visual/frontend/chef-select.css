@@ -14,6 +14,14 @@
   --cs-ink: #172b2a;
   --cs-frame: #213e3b;
   --cs-gold: #efd28b;
+  --cs-tile-cream: #fff8e6;
+  --cs-tile-navy: #163a51;
+  --cs-tile-rim: #79bfd6;
+  --cs-tile-gold: #ffe6a0;
+  --cs-tile-selected: #eb923f;
+  --cs-tile-selected-border: #744323;
+  --cs-tile-selected-ink: #34291e;
+  --cs-tile-shadow: #102538;
   --cs-window-height: clamp(210px, 39vh, 345px);
   width: 100%;
   height: 100vh;
@@ -72,8 +80,10 @@
 }
 
 .cs-models {
-  margin-top: 6px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 8px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  padding-bottom: 3px;
 }
 
 :is(#game-menu, .cs-screen) :is(.cs-count-button, .cs-model, .cs-arrow-btn, .cs-seat-pick, .cs-reset-view, .cs-btn) {
@@ -89,15 +99,106 @@
   cursor: pointer;
 }
 
-:is(#game-menu, .cs-screen) :is(.cs-count-button, .cs-model, .cs-btn) {
+:is(#game-menu, .cs-screen) :is(.cs-count-button, .cs-btn) {
   background: #2d4d47;
   border-color: #677d67;
 }
 
-:is(#game-menu, .cs-screen) :is(.cs-count-button[aria-pressed='true'], .cs-model[aria-checked='true']) {
+:is(#game-menu, .cs-screen) .cs-count-button[aria-pressed='true'] {
   background: var(--cs-cream);
   color: var(--cs-ink);
   border-color: var(--cs-cream);
+}
+
+:is(#game-menu, .cs-screen) .cs-model {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  justify-items: center;
+  gap: 2px 4px;
+  padding: 4px;
+  border-color: var(--cs-tile-rim);
+  background-color: var(--cs-tile-navy);
+  color: var(--cs-tile-cream);
+  box-shadow: inset 0 1px 0 #9cdeed4d, 0 3px 0 var(--cs-tile-shadow);
+  font-size: clamp(0.72rem, 1.35vw, 0.88rem);
+  line-height: 1.15;
+  touch-action: manipulation;
+  transition: background-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+
+:is(#game-menu, .cs-screen) .cs-model[aria-pressed='true'] {
+  border-color: var(--cs-tile-selected-border);
+  background-color: var(--cs-tile-selected);
+  color: var(--cs-tile-selected-ink);
+  box-shadow: inset 0 2px 0 #ffca73, 0 3px 0 var(--cs-tile-selected-border);
+}
+
+@media (hover: hover) {
+  :is(#game-menu, .cs-screen) .cs-model:hover {
+    border-color: var(--cs-tile-gold);
+    transform: translateY(-1px);
+  }
+}
+
+:is(#game-menu, .cs-screen) .cs-model:active {
+  box-shadow: inset 0 2px 4px #10253855;
+  transform: translateY(2px);
+}
+
+.cs-model-swatch {
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: var(--cs-chef-accent, currentColor);
+}
+
+.cs-model[data-chef='default'] { --cs-chef-accent: #68b8ff; }
+.cs-model[data-chef='glasses'] { --cs-chef-accent: #f6ae65; }
+.cs-model[data-chef='squirrel'] { --cs-chef-accent: #f5746a; }
+.cs-model[data-chef='human_green'] { --cs-chef-accent: #a0d66f; }
+.cs-model[data-chef='alien'] { --cs-chef-accent: #f8e17c; }
+.cs-model[data-chef='panda'] { --cs-chef-accent: #f3c450; }
+.cs-model[data-chef='cat'] { --cs-chef-accent: #d3a584; }
+.cs-model[data-chef='grandma'] { --cs-chef-accent: #e4cde7; }
+
+.cs-model-label {
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.cs-model-seats {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  min-height: 13px;
+  max-width: 100%;
+}
+
+.cs-models[data-party='false'] .cs-model-seats {
+  display: none;
+}
+
+.cs-model-seat {
+  min-width: 16px;
+  padding: 0 2px;
+  border: 1px solid #fff8e680;
+  border-radius: 4px;
+  background: var(--cs-seat-color);
+  background: color-mix(in srgb, var(--cs-seat-color) 70%, var(--cs-tile-shadow));
+  color: var(--cs-tile-cream);
+  font-size: 0.62rem;
+  line-height: 1.1;
+}
+
+.cs-model-seat[data-variant='yellow'] {
+  background: var(--cs-seat-color);
+  color: var(--cs-tile-selected-ink);
 }
 
 .cs-layout {
@@ -448,6 +549,27 @@
   outline: 2px solid #fff7e4;
   outline-offset: 2px;
   z-index: 1;
+}
+
+:is(#game-menu, .cs-screen) .cs-model:focus-visible {
+  outline-color: var(--cs-tile-gold);
+  box-shadow: 0 0 0 2px var(--cs-tile-shadow);
+}
+
+@media (max-width: 900px) {
+  .cs-models {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#game-menu, .cs-screen) .cs-model {
+    transition: none;
+  }
+
+  :is(#game-menu, .cs-screen) .cs-model:is(:hover, :active) {
+    transform: none;
+  }
 }
 
 @media (max-width: 720px) {
