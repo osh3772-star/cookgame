@@ -35,6 +35,9 @@ export class Story21RiverVisual {
   public cookRaftGroup: THREE.Group;
 
   private riverEnvironment: RiverEnvironmentVisual | null = null;
+  private riverbankGroup: THREE.Group | null = null;
+  private readonly ownedGeometries: THREE.BufferGeometry[] = [];
+  private readonly ownedMaterials: THREE.Material[] = [];
 
   // True once the GLB rafts replaced the fallback shells. The fallback shell
   // meshes are disposed at that point, so dispose() must not touch them again.
@@ -72,6 +75,10 @@ export class Story21RiverVisual {
     // Add river environment to root
     this.riverEnvironment = new RiverEnvironmentVisual();
     this.root.add(this.riverEnvironment.root);
+
+    // Enhance river water contrast and build distinct riverbank shorelines
+    this._enhanceWaterContrast();
+    this._createRiverbanks();
 
     // Load GLB if provided
     if (options?.glbUrl) {
@@ -117,6 +124,16 @@ export class Story21RiverVisual {
       this.riverEnvironment = null;
     }
 
+    // Dispose riverbank decorations and owned geometry/materials
+    if (this.riverbankGroup) {
+      this.riverbankGroup.removeFromParent();
+      this.riverbankGroup = null;
+    }
+    for (const geo of this.ownedGeometries) geo.dispose();
+    this.ownedGeometries.length = 0;
+    for (const mat of this.ownedMaterials) mat.dispose();
+    this.ownedMaterials.length = 0;
+
     // Dispose the fallback shells, but only while they are still mounted.
     // After the GLB replacement their meshes are already disposed, and the
     // raft groups then carry the GLB rafts plus the scene's station holders.
@@ -135,6 +152,86 @@ export class Story21RiverVisual {
     if (this.loadPromise) {
       this.loadPromise = null;
     }
+  }
+
+  private _enhanceWaterContrast(): void {
+    if (!this.riverEnvironment) return;
+    this.riverEnvironment.root.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (mesh.isMesh && mesh.geometry?.type === 'PlaneGeometry') {
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        if (mat && mat.isMeshStandardMaterial) {
+          // Tune water: deeper saturated blue (0x1a6b9e), glossy reflectance (roughness 0.18)
+          mat.color.setHex(0x1a6b9e);
+          mat.roughness = 0.18;
+          mat.metalness = 0.08;
+        }
+      }
+    });
+  }
+
+  private _createRiverbanks(): void {
+    this.riverbankGroup = new THREE.Group();
+    this.riverbankGroup.name = 'Story21Riverbanks';
+    this.root.add(this.riverbankGroup);
+
+    // Earthen embankment: 0x3d3024, roughness 0.88
+    const bankGeo = this._trackGeo(new THREE.BoxGeometry(2.4, 0.5, 14.2));
+    const bankMat = this._trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x3d3024,
+        roughness: 0.88,
+        metalness: 0.05
+      })
+    );
+    // Grass top cap: 0x385526, roughness 0.92
+    const grassGeo = this._trackGeo(new THREE.BoxGeometry(2.35, 0.06, 14.15));
+    const grassMat = this._trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x385526,
+        roughness: 0.92,
+        metalness: 0
+      })
+    );
+    // Foam rim at water-bank edge: 0xc4e5f2, roughness 0.3, opacity 0.75
+    const foamGeo = this._trackGeo(new THREE.BoxGeometry(0.25, 0.02, 14.0));
+    const foamMat = this._trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xc4e5f2,
+        roughness: 0.3,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.75
+      })
+    );
+
+    // Left bank (west) at X = -7.2 (inner rim at X = -6.0, foam at X = -5.9)
+    const leftBank = new THREE.Mesh(bankGeo, bankMat);
+    leftBank.position.set(-7.2, -0.05, 0.8);
+    const leftGrass = new THREE.Mesh(grassGeo, grassMat);
+    leftGrass.position.set(-7.2, 0.22, 0.8);
+    const leftFoam = new THREE.Mesh(foamGeo, foamMat);
+    leftFoam.position.set(-5.9, -0.23, 0.8);
+    this.riverbankGroup.add(leftBank, leftGrass, leftFoam);
+
+    // Right bank (east) at X = +7.2 (inner rim at X = +6.0, foam at X = +5.9)
+    const rightBank = new THREE.Mesh(bankGeo, bankMat);
+    rightBank.position.set(7.2, -0.05, 0.8);
+    const rightGrass = new THREE.Mesh(grassGeo, grassMat);
+    rightGrass.position.set(7.2, 0.22, 0.8);
+    const rightFoam = new THREE.Mesh(foamGeo, foamMat);
+    rightFoam.position.set(5.9, -0.23, 0.8);
+    this.riverbankGroup.add(rightBank, rightGrass, rightFoam);
+  }
+
+  private _trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
+    this.ownedGeometries.push(geo);
+    return geo;
+  }
+
+  private _trackMat<T extends THREE.Material>(mat: T): T {
+    this.ownedMaterials.push(mat);
+    return mat;
   }
 
   private _createFallbackRaft(width: number, depth: number): THREE.Group {
