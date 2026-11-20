@@ -3314,7 +3314,14 @@ export class Story16PlayableApp {
 
   private syncHudDeviceState(): void {
     const forceTouch = this.touchPad?.isForceVisible() ?? false;
-    this.hudOverlay?.setTouchSafeBottomMargin(forceTouch || this.isPortraitViewport ? 185 : 14);
+    // Lift the HUD score/timer cards above the touch pad whenever the pad is shown (coarse-pointer
+    // phones in landscape too), using its measured height (safe-area included); 185 is the fallback
+    // before layout.
+    const padShown = this.touchPad?.isShown() ?? false;
+    const padReserved = padShown ? this.touchPad?.getReservedBottomPx() ?? 0 : 0;
+    this.hudOverlay?.setTouchSafeBottomMargin(
+      padShown || forceTouch || this.isPortraitViewport ? Math.max(14, padReserved > 0 ? padReserved : 185) : 14
+    );
     this.hudOverlay?.syncDeviceControls(forceTouch, this.qualityManager.getTier());
   }
 

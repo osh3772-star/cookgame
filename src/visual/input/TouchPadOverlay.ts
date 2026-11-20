@@ -1,9 +1,121 @@
 // 태블릿/터치 오버레이. 왼쪽 가상 썸스틱 + 오른쪽 액션 버튼 (Card T26, B10.3).
-// 포트레이트 모드에서 전용 하단 26% 안전 영역(`V02`)에 자동 도킹, `blur`/`pointercancel` 시 활성 포인터 상태 플러시 (`V11`).
+// 포트레이트 모드에서 하단 전용 띠에 도킹, `blur`/`pointercancel` 시 활성 포인터 상태 플러시 (`V11`).
+//
+// 손가락 조작 품질 (Story 1-6):
+// - 모든 터치 버튼 히트 영역 최소 48x48 CSS px (스틱 132px, 가로 화면 112px).
+// - 버튼 사이 12px, 스틱과 액션 묶음 사이 최소 16px 간격 (오터치 방지).
+// - 액션 묶음은 화면 하단(엄지 도달 범위)에 도킹, env(safe-area-inset-*) 반영.
+// - 멀티터치: 스틱은 자기 pointerId 하나만 추적하고, 액션 버튼은 pointerId별로 눌림을 추적해
+//   왼손 이동과 오른손 액션이 서로를 취소하지 않는다.
+// - 키보드 입력과는 독립 (명령 큐/이동 축만 제공, 키 이벤트를 막지 않음).
 //
 // 본 모듈 소유자: Hermes/OMH. 앱/Keyboard/Gamepad/다른 HUD는 다른 담당 소유.
-// 소유 파일: src/visual/input/TouchPadOverlay.ts, 결과서 ops/dispatch/2026-11-17-stage16/hermes-touch-controls-result.md
 import type { DiscreteInputCommand } from './KeyboardInput';
+
+/** Minimum touch target (CSS px) for every action button. */
+export const TOUCH_PAD_MIN_BUTTON_PX = 48;
+/** Gap between action buttons (CSS px). */
+export const TOUCH_PAD_BUTTON_GAP_PX = 12;
+/** Gap between the move stick and the action cluster (CSS px). */
+export const TOUCH_PAD_STICK_CLUSTER_GAP_PX = 16;
+
+const TOUCH_PAD_STYLE = `
+#touch-controls-root {
+  position: absolute;
+  z-index: 25;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  column-gap: ${TOUCH_PAD_STICK_CLUSTER_GAP_PX}px;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#touch-controls-root.tp-root--landscape {
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+#touch-controls-root.tp-root--portrait {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  align-items: center;
+  padding: 12px calc(16px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+  background: rgba(15, 23, 42, 0.82);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+#touch-controls-root .tp-stick {
+  position: relative;
+  flex: 0 0 auto;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.52);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  touch-action: none;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#touch-controls-root .tp-stick--active { border-color: rgba(250, 204, 21, 0.8); }
+#touch-controls-root .tp-knob {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(248, 250, 252, 0.88);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transform: translate(0px, 0px);
+}
+#touch-controls-root .tp-cluster {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(${TOUCH_PAD_MIN_BUTTON_PX + 16}px, 1fr));
+  gap: ${TOUCH_PAD_BUTTON_GAP_PX}px;
+  pointer-events: auto;
+  touch-action: none;
+}
+#touch-controls-root .tp-btn {
+  box-sizing: border-box;
+  min-width: ${TOUCH_PAD_MIN_BUTTON_PX}px;
+  min-height: ${TOUCH_PAD_MIN_BUTTON_PX}px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#touch-controls-root .tp-btn--wide { grid-column: span 2; font-size: 12px; }
+#touch-controls-root .tp-btn--pressed { filter: brightness(1.25); transform: scale(0.96); }
+#touch-controls-root .tp-btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+/* Narrow portrait phones (390 wide): keep the cluster inside the screen. */
+@media (max-width: 420px) {
+  #touch-controls-root .tp-stick { width: 120px; height: 120px; }
+  #touch-controls-root .tp-btn { font-size: 12px; padding: 4px 6px; }
+}
+/* Landscape phones (e.g. 844x390): stay in the bottom third — smaller stick, 3-column cluster. */
+@media (max-height: 460px) {
+  #touch-controls-root .tp-stick { width: 112px; height: 112px; }
+  #touch-controls-root .tp-knob { width: 46px; height: 46px; }
+  #touch-controls-root.tp-root--landscape .tp-cluster {
+    grid-template-columns: repeat(3, minmax(${TOUCH_PAD_MIN_BUTTON_PX + 16}px, auto));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #touch-controls-root .tp-btn--pressed { transform: none; }
+}
+`;
 
 export class TouchPadOverlay {
   public readonly rootEl: HTMLDivElement;
@@ -15,9 +127,13 @@ export class TouchPadOverlay {
   private readonly btnDash: HTMLButtonElement;
   private readonly btnSwitchChef: HTMLButtonElement;
 
+  /** The one pointer driving the stick; other fingers on the stick are ignored. */
   private activePointerId: number | null = null;
+  /** pointerId → pressed action button (each finger tracked on its own). */
+  private readonly pressedButtons = new Map<number, HTMLButtonElement>();
   private stickOriginX = 0;
   private stickOriginY = 0;
+  private stickMaxRadius = 44;
   private moveX = 0;
   private moveY = 0;
   private forceVisibleOnDesktop = false;
@@ -35,72 +151,59 @@ export class TouchPadOverlay {
     }
   };
 
+  /** Any finger lifting anywhere releases only its own pressed button. */
+  private readonly onGlobalPointerEnd = (e: PointerEvent): void => {
+    this.releaseButtonPointer(e.pointerId);
+  };
+
   constructor(container: HTMLElement) {
     this.rootEl = document.createElement('div');
     this.rootEl.id = 'touch-controls-root';
+    const style = document.createElement('style');
+    style.textContent = TOUCH_PAD_STYLE;
+    this.rootEl.appendChild(style);
     this.applyContainerStyle();
 
     // Left virtual joystick
     this.stickZone = document.createElement('div');
-    this.stickZone.style.cssText = `
-      position: relative;
-      width: 118px;
-      height: 118px;
-      border-radius: 50%;
-      background: rgba(15, 23, 42, 0.52);
-      border: 2px solid rgba(255, 255, 255, 0.28);
-      touch-action: none;
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    `;
+    this.stickZone.className = 'tp-stick';
+    this.stickZone.setAttribute('role', 'application');
+    this.stickZone.setAttribute('aria-label', '이동 스틱');
 
     this.stickKnob = document.createElement('div');
-    this.stickKnob.style.cssText = `
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: rgba(248, 250, 252, 0.88);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-      pointer-events: none;
-      transform: translate(0px, 0px);
-    `;
+    this.stickKnob.className = 'tp-knob';
     this.stickZone.appendChild(this.stickKnob);
 
     // Right action cluster
     const btnGrid = document.createElement('div');
-    btnGrid.style.cssText = `
-      display: grid;
-      grid-template-columns: repeat(2, auto);
-      gap: 5px;
-      pointer-events: auto;
-    `;
+    btnGrid.className = 'tp-cluster';
+    btnGrid.setAttribute('role', 'group');
+    btnGrid.setAttribute('aria-label', '액션 버튼');
 
     const makeActionBtn = (label: string, cmd: DiscreteInputCommand, accentHex: string): HTMLButtonElement => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = label;
-      btn.style.cssText = `
-        min-width: 80px;
-        height: 36px;
-        padding: 0 10px;
-        border-radius: 12px;
-        border: 1px solid rgba(255,255,255,0.28);
-        background: ${accentHex};
-        color: #fff;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        touch-action: manipulation;
-      `;
+      btn.className = 'tp-btn';
+      btn.style.background = accentHex;
       btn.addEventListener('pointerdown', (ev) => {
+        // preventDefault keeps focus / synthetic click / text selection off the button, so the
+        // keyboard keeps driving the game and no duplicate command is produced.
         ev.preventDefault();
         ev.stopPropagation();
         if (this.disposed) return;
         if (btn.disabled) return;
+        // A finger already holding this button (e.g. pointer re-sent) does not double-fire.
+        if (this.pressedButtons.get(ev.pointerId) === btn) return;
+        this.pressedButtons.set(ev.pointerId, btn);
+        btn.classList.add('tp-btn--pressed');
         this.commandQueue.push(cmd);
       });
+      for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
+        btn.addEventListener(type, (ev) => {
+          if (this.pressedButtons.get(ev.pointerId) === btn) this.releaseButtonPointer(ev.pointerId);
+        });
+      }
       return btn;
     };
 
@@ -109,11 +212,8 @@ export class TouchPadOverlay {
     this.btnThrow = makeActionBtn('던지기 (Throw)', 'throw', 'rgba(217, 119, 6, 0.88)');
     const btnCancel = makeActionBtn('동작 취소', 'cancel_action', 'rgba(185, 28, 28, 0.82)');
     this.targetBtn = makeActionBtn('목표: 조리대', 'toggle_throw_target', 'rgba(51, 65, 85, 0.86)');
-    this.targetBtn.style.gridColumn = 'span 2';
-    this.targetBtn.style.height = '30px';
-    this.targetBtn.style.fontSize = '11px';
+    this.targetBtn.classList.add('tp-btn--wide');
 
-    // New buttons
     this.btnDash = makeActionBtn('대시', 'dash', 'rgba(120, 120, 120, 0.86)');
     this.btnSwitchChef = makeActionBtn('셰프 전환', 'switch_chef', 'rgba(255, 165, 0, 0.86)');
 
@@ -124,6 +224,8 @@ export class TouchPadOverlay {
 
     this.bindStickEvents();
     window.addEventListener('blur', this.onWindowBlur);
+    window.addEventListener('pointerup', this.onGlobalPointerEnd);
+    window.addEventListener('pointercancel', this.onGlobalPointerEnd);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     this.refreshVisibility();
   }
@@ -135,7 +237,7 @@ export class TouchPadOverlay {
   public setThrowAvailability(enabled: boolean, targetModeEnabled = false): void {
     // Throw button: update display and disabled state
     if (enabled) {
-      this.btnThrow.style.display = 'block';
+      this.btnThrow.style.display = '';
       this.btnThrow.disabled = false;
     } else {
       this.btnThrow.style.display = 'none';
@@ -146,7 +248,7 @@ export class TouchPadOverlay {
 
     // Target button: show/hide based on enabled && targetModeEnabled
     if (enabled && targetModeEnabled) {
-      this.targetBtn.style.display = 'block';
+      this.targetBtn.style.display = '';
       this.targetBtn.disabled = false;
     } else {
       this.targetBtn.style.display = 'none';
@@ -178,6 +280,24 @@ export class TouchPadOverlay {
     return this.forceVisibleOnDesktop;
   }
 
+  /** True while the pad is shown (coarse pointer, portrait or forced). */
+  public isShown(): boolean {
+    return !this.disposed && this.rootEl.style.display !== 'none';
+  }
+
+  /**
+   * CSS px the pad occupies from the bottom of its container (plus an 8px breathing gap), so other
+   * HUD elements can sit above it. 0 while hidden or before layout.
+   */
+  public getReservedBottomPx(): number {
+    if (!this.isShown()) return 0;
+    const parent = this.rootEl.parentElement;
+    const rect = this.rootEl.getBoundingClientRect();
+    if (!parent || rect.height <= 0) return 0;
+    const parentRect = parent.getBoundingClientRect();
+    return Math.max(0, Math.round(parentRect.bottom - rect.top + 8));
+  }
+
   public getMoveAxes(): readonly [number, number] {
     return [this.moveX, this.moveY];
   }
@@ -190,6 +310,7 @@ export class TouchPadOverlay {
   /** 비우기+스틱 리셋. 일반 pointerup에는 쓰지 않음 (resetStick만 사용). blur / visibilitychange(hidden) / dispose에서 사용. */
   public clearAllInput(): void {
     this.commandQueue.length = 0;
+    for (const pointerId of [...this.pressedButtons.keys()]) this.releaseButtonPointer(pointerId);
     this.resetStick();
   }
 
@@ -198,6 +319,7 @@ export class TouchPadOverlay {
     this.moveX = 0;
     this.moveY = 0;
     this.stickKnob.style.transform = 'translate(0px, 0px)';
+    this.stickZone.classList.remove('tp-stick--active');
   }
 
   public dispose(): void {
@@ -205,8 +327,18 @@ export class TouchPadOverlay {
     this.disposed = true;
     this.clearAllInput();
     window.removeEventListener('blur', this.onWindowBlur);
+    window.removeEventListener('pointerup', this.onGlobalPointerEnd);
+    window.removeEventListener('pointercancel', this.onGlobalPointerEnd);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.rootEl.remove();
+  }
+
+  private releaseButtonPointer(pointerId: number): void {
+    const btn = this.pressedButtons.get(pointerId);
+    if (!btn) return;
+    this.pressedButtons.delete(pointerId);
+    // Another finger may still hold the same button.
+    if (![...this.pressedButtons.values()].includes(btn)) btn.classList.remove('tp-btn--pressed');
   }
 
   private refreshVisibility(): void {
@@ -215,58 +347,39 @@ export class TouchPadOverlay {
       window.matchMedia('(pointer: coarse)').matches;
     const shouldShow = isCoarsePointer || this.isPortraitMode || this.forceVisibleOnDesktop;
     this.rootEl.style.display = shouldShow ? 'flex' : 'none';
+    if (!shouldShow) this.clearAllInput();
   }
 
   private applyContainerStyle(): void {
-    if (this.isPortraitMode) {
-      this.rootEl.style.cssText = `
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 25%;
-        min-height: 156px;
-        z-index: 25;
-        padding: 12px 20px;
-        background: rgba(15, 23, 42, 0.82);
-        border-top: 1px solid rgba(255, 255, 255, 0.16);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        pointer-events: none;
-      `;
-    } else {
-      this.rootEl.style.cssText = `
-        position: absolute;
-        left: 18px;
-        right: 18px;
-        bottom: 18px;
-        z-index: 25;
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        pointer-events: none;
-      `;
-    }
+    this.rootEl.classList.toggle('tp-root--portrait', this.isPortraitMode);
+    this.rootEl.classList.toggle('tp-root--landscape', !this.isPortraitMode);
   }
 
   private bindStickEvents(): void {
-    const maxRadius = 40;
-
     this.stickZone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      e.stopPropagation();
+      // Multi-touch: a second finger on the stick never steals it from the first.
+      if (this.activePointerId !== null && this.activePointerId !== e.pointerId) return;
       this.activePointerId = e.pointerId;
-      this.stickZone.setPointerCapture(e.pointerId);
+      try {
+        this.stickZone.setPointerCapture(e.pointerId);
+      } catch {
+        // Capture can fail for synthetic / already-released pointers; tracking still works.
+      }
       const rect = this.stickZone.getBoundingClientRect();
       this.stickOriginX = rect.left + rect.width * 0.5;
       this.stickOriginY = rect.top + rect.height * 0.5;
-      this.updateStickFromPointer(e.clientX, e.clientY, maxRadius);
+      // Knob travel scales with the (responsive) stick size.
+      this.stickMaxRadius = Math.max(24, rect.width * 0.5 - 22);
+      this.stickZone.classList.add('tp-stick--active');
+      this.updateStickFromPointer(e.clientX, e.clientY);
     });
 
     this.stickZone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.activePointerId) return;
       e.preventDefault();
-      this.updateStickFromPointer(e.clientX, e.clientY, maxRadius);
+      this.updateStickFromPointer(e.clientX, e.clientY);
     });
 
     const endHandler = (e: PointerEvent) => {
@@ -276,9 +389,11 @@ export class TouchPadOverlay {
 
     this.stickZone.addEventListener('pointerup', endHandler);
     this.stickZone.addEventListener('pointercancel', endHandler);
+    this.stickZone.addEventListener('lostpointercapture', endHandler);
   }
 
-  private updateStickFromPointer(clientX: number, clientY: number, maxRadius: number): void {
+  private updateStickFromPointer(clientX: number, clientY: number): void {
+    const maxRadius = this.stickMaxRadius;
     const dx = clientX - this.stickOriginX;
     const dy = clientY - this.stickOriginY;
     const dist = Math.hypot(dx, dy);
