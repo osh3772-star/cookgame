@@ -6,3 +6,7 @@ dist/
 # Worker edit backups (StoryXX*.ts.bak-YYYYMMDD, *.ts.bak-*-metaN)
 *.bak-*
 *.tsbuildinfo
+
+# Fubuki image transfer chunks (base64)
+handoff/fubuki/*.base64
+handoff/fubuki/*.base64.part-*
