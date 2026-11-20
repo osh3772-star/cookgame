@@ -66,7 +66,9 @@ export class Story16StagePack {
     if (this.disposed) return () => {};
     const layout = host.engine.getActiveLayout();
     const fallback = stageGroup.getObjectByName('stage_floor_' + layout.stage);
-    if (!fallback) throw new Error('W stage floor mount missing: ' + layout.stage);
+    if (!fallback) {
+      return () => {};
+    }
     const root = new THREE.Group();
     root.name = 'astra_backdrop_' + layout.stage;
     root.add(source.getObjectByName(group + '_scenery')!.clone(true));
@@ -75,10 +77,17 @@ export class Story16StagePack {
     root.traverse(obj => {
       if (obj instanceof THREE.Mesh) {
         obj.castShadow = obj.receiveShadow = true;
+        obj.renderOrder = -5;
         clockMesh ??= obj;
+        if (Array.isArray(obj.material)) {
+          obj.material = obj.material.map(m => m.clone());
+        } else if (obj.material) {
+          obj.material = obj.material.clone();
+        }
       }
     });
     if (!clockMesh) throw new Error('Empty Story 1-6 scenery');
+    this.tuneBackdropMaterials(root, layout.stage);
     const fx = new Story16StageFx(root, layout);
     clockMesh.renderOrder = -5;
     clockMesh.onBeforeRender = () => {
@@ -96,10 +105,46 @@ export class Story16StagePack {
       fallback.visible = wasVisible;
       root.removeFromParent();
       fx.dispose();
+      disposeStory16Objects([root]);
       if (this.backdrop?.root === root) this.backdrop = undefined;
     };
     this.backdrop = {stage: layout.stage, root, release};
     return release;
+  }
+
+  private tuneBackdropMaterials(root: THREE.Group, stage: Story16StageId): void {
+    root.traverse(obj => {
+      if (!(obj instanceof THREE.Mesh) || !obj.material) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const mat of mats) {
+        if (!('color' in mat) || !(mat.color instanceof THREE.Color)) continue;
+        if (stage === 'balloon_storm') {
+          // Stormy weathering: darken diffuse, shift towards cool slate, wet sheen
+          mat.color.multiplyScalar(0.72).lerp(new THREE.Color('#334155'), 0.2);
+          if ('roughness' in mat && typeof mat.roughness === 'number') {
+            mat.roughness = Math.max(0.28, mat.roughness * 0.65);
+          }
+        } else if (stage === 'descent') {
+          // Sunset hazard: warm amber-crimson rim glow
+          mat.color.multiplyScalar(0.85).lerp(new THREE.Color('#c2410c'), 0.22);
+          if ('emissive' in mat && mat.emissive instanceof THREE.Color) {
+            mat.emissive.set('#7c2d12');
+            if ('emissiveIntensity' in mat) (mat as any).emissiveIntensity = 0.25;
+          }
+        } else if (stage === 'sushi_restaurant_after_crash') {
+          // Interior restaurant: deepen background walls for foreground contrast, boost neon
+          const name = (obj.name || '').toLowerCase();
+          if (name.includes('neon') || name.includes('sign')) {
+            if ('emissive' in mat && mat.emissive instanceof THREE.Color) {
+              mat.emissive.set('#06b6d4');
+              if ('emissiveIntensity' in mat) (mat as any).emissiveIntensity = 1.4;
+            }
+          } else {
+            mat.color.multiplyScalar(0.88);
+          }
+        }
+      }
+    });
   }
 
   /** Call once after app.init(). W retains ownership of stage switching, item state, input and the frame loop. */
@@ -118,6 +163,10 @@ export class Story16StagePack {
     }
     const registered = host.registerExternalPropPack(this.props);
     if (registered.length !== 7) throw new Error('Incomplete Story 1-6 prop pack');
+    if (this.disposed) {
+      this.dispose();
+      return [];
+    }
     this.host = host;
     host.setExternalFxHookHandler((id, kind, point, stage) => {
       const anchor = this.backdrop?.stage === stage ? this.backdrop.root.getObjectByName(id) : undefined;
@@ -131,6 +180,10 @@ export class Story16StagePack {
       parent.remove(pass);
       parent.add(template);
       host.mountExternalStageScene(group, tree);
+    }
+    if (this.disposed) {
+      this.dispose();
+      return [];
     }
     return reports;
   }

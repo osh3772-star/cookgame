@@ -18,6 +18,12 @@
         touch-action: none;
         font-family: "Pretendard", "Segoe UI", system-ui, -apple-system, sans-serif;
       }
+      /* Mobile browser chrome: prefer the dynamic viewport so the stage is not
+         clipped behind the address bar. 100% stays as the fallback. */
+      html,
+      body {
+        height: 100dvh;
+      }
       #canvas-stage {
         position: relative;
         width: 100%;
@@ -31,7 +37,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 20px;
+        padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
+          calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
         background: rgba(15, 23, 42, 0.88);
         pointer-events: none;
       }
@@ -90,7 +97,8 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 8px 14px;
+        min-height: 44px;
+        padding: 8px 16px;
         border-radius: 8px;
         border: 1px solid rgba(255, 255, 255, 0.25);
         background: rgba(255, 255, 255, 0.14);
@@ -103,6 +111,32 @@
       }
       .story16-error-btn:hover {
         background: rgba(255, 255, 255, 0.24);
+      }
+      .story16-error-btn:focus-visible {
+        outline: 2px solid #fca5a5;
+        outline-offset: 2px;
+      }
+      @media (max-height: 480px) {
+        #story16-boot-status,
+        #story16-boot-error {
+          padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right))
+            calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+          align-items: flex-start;
+        }
+        .story16-boot-card,
+        .story16-error-card {
+          max-width: 100%;
+          padding: 12px 16px;
+          font-size: 13px;
+        }
+        .story16-error-card h1 {
+          font-size: 15px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .story16-error-btn {
+          transition: none;
+        }
       }
     </style>
   </head>

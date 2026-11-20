@@ -1,7 +1,9 @@
 /**
  * Local single-play pause screen (Story 1-6 and kitchen34). DOM overlay in the existing HUD style.
- * Keyboard reachable: Tab between buttons, Enter/Space activate, P or Escape resume. Key and pointer
- * events are stopped at the backdrop so they never reach the game's window-level input.
+ * Three actions: 계속하기 / 재시작 / 나가기. Opening focuses 계속하기 only (no focus trap: Tab moves
+ * natively); Arrow / Home / End move between the three buttons, Enter/Space activate, P or Escape
+ * resume. Key and pointer events are stopped at the backdrop so they never reach the game's
+ * window-level input. Styles are scoped under `#story16-pause-overlay`.
  */
 export interface Story16PauseCallbacks {
   readonly onResume: () => void;
@@ -9,13 +11,50 @@ export interface Story16PauseCallbacks {
   readonly onCampaignSelect: () => void;
 }
 
+const PAUSE_STYLE = `
+#story16-pause-overlay {
+  position: fixed; left: 0; top: 0; width: 100%;
+  height: 100vh; height: 100dvh;
+  z-index: 60; display: none; align-items: center; justify-content: center;
+  box-sizing: border-box;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(2, 6, 23, 0.55);
+  overflow-y: auto;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+#story16-pause-overlay .s16-pause__card {
+  box-sizing: border-box; width: min(320px, 100%); max-height: 100%; overflow-y: auto;
+  padding: 18px 20px; border-radius: 12px;
+  border: 1px solid rgba(148,163,184,0.45); background: rgba(15,23,42,0.95);
+  color: #f8fafc; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+#story16-pause-overlay .s16-pause__title { margin: 0; font-size: 20px; font-weight: 900; text-align: center; }
+#story16-pause-overlay .s16-pause__reason { font-size: 11px; color: #94a3b8; text-align: center; }
+#story16-pause-overlay .s16-pause__actions { display: flex; flex-direction: column; gap: 8px; }
+#story16-pause-overlay .s16-pause__btn {
+  min-height: 44px; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid rgba(148,163,184,0.45); color: #f8fafc;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+}
+#story16-pause-overlay .s16-pause__btn--resume { background: #16a34a; }
+#story16-pause-overlay .s16-pause__btn--retry { background: #1e293b; }
+#story16-pause-overlay .s16-pause__btn--exit { background: #3f1d1d; border-color: rgba(252,165,165,0.5); }
+#story16-pause-overlay .s16-pause__btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+#story16-pause-overlay .s16-pause__btn:hover { filter: brightness(1.08); }
+@media (max-height: 460px) {
+  #story16-pause-overlay .s16-pause__card { padding: 12px 16px; gap: 8px; }
+  #story16-pause-overlay .s16-pause__actions { flex-direction: row; flex-wrap: wrap; }
+  #story16-pause-overlay .s16-pause__btn { flex: 1 1 90px; }
+}
+`;
+
 export class Story16PauseOverlay {
   private readonly backdropEl: HTMLDivElement;
   private readonly resumeBtn: HTMLButtonElement;
   private readonly subtitleEl: HTMLDivElement;
-  private readonly statusEl: HTMLDivElement;
   private readonly buttons: readonly HTMLButtonElement[];
-  private readonly fullscreenBtn: HTMLButtonElement | null;
   private visible = false;
   private disposed = false;
   private selectedIndex = 0;
@@ -30,10 +69,12 @@ export class Story16PauseOverlay {
     if (!this.visible || this.disposed) return;
     switch (e.code) {
       case 'ArrowDown':
+      case 'ArrowRight':
         e.preventDefault();
         if (!e.repeat) this.moveSelection(1);
         return;
       case 'ArrowUp':
+      case 'ArrowLeft':
         e.preventDefault();
         if (!e.repeat) this.moveSelection(-1);
         return;
@@ -45,11 +86,8 @@ export class Story16PauseOverlay {
         e.preventDefault();
         if (!e.repeat) this.selectButton(this.buttons.length - 1);
         return;
-      case 'Tab':
-        e.preventDefault();
-        if (!e.repeat) this.moveSelection(e.shiftKey ? -1 : 1);
-        return;
       case 'Enter':
+      case 'NumpadEnter':
       case 'Space':
         e.preventDefault();
         if (!e.repeat) this.activateSelection();
@@ -60,12 +98,8 @@ export class Story16PauseOverlay {
         e.preventDefault();
         this.cb.onResume();
         return;
+      // Tab is left to the browser (initial focus only, no trap).
     }
-  };
-
-  private readonly onFullscreenChange = (): void => {
-    this.updateFullscreenButton();
-    this.statusEl.textContent = '';
   };
 
   constructor(
@@ -77,85 +111,58 @@ export class Story16PauseOverlay {
     this.backdropEl.setAttribute('role', 'dialog');
     this.backdropEl.setAttribute('aria-modal', 'true');
     this.backdropEl.setAttribute('aria-labelledby', 'story16-pause-title');
-    this.backdropEl.style.cssText = `
-      position: fixed; inset: 0; z-index: 60; display: none;
-      align-items: center; justify-content: center;
-      background: rgba(2, 6, 23, 0.55);
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    `;
+    this.backdropEl.setAttribute('aria-describedby', 'story16-pause-reason');
+
+    const style = document.createElement('style');
+    style.textContent = PAUSE_STYLE;
 
     const card = document.createElement('div');
-    card.style.cssText = `
-      min-width: 260px; padding: 18px 20px; border-radius: 12px;
-      border: 1px solid rgba(148,163,184,0.45); background: rgba(15,23,42,0.95);
-      color: #f8fafc; display: flex; flex-direction: column; gap: 10px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-    `;
-    const title = document.createElement('div');
+    card.className = 's16-pause__card';
+    const title = document.createElement('h2');
     title.id = 'story16-pause-title';
+    title.className = 's16-pause__title';
     title.textContent = '일시정지';
-    title.style.cssText = 'font-size: 20px; font-weight: 900; text-align: center;';
     this.subtitleEl = document.createElement('div');
-    this.subtitleEl.style.cssText = 'font-size: 11px; color: #94a3b8; text-align: center;';
-    this.statusEl = document.createElement('div');
-    this.statusEl.setAttribute('role', 'status');
-    this.statusEl.style.cssText = 'min-height: 14px; font-size: 11px; color: #fca5a5; text-align: center;';
+    this.subtitleEl.id = 'story16-pause-reason';
+    this.subtitleEl.className = 's16-pause__reason';
+    this.subtitleEl.setAttribute('aria-live', 'polite');
 
-    const makeBtn = (text: string, onClick: () => void, bg: string): HTMLButtonElement => {
+    const makeBtn = (text: string, variant: string, onClick: () => void): HTMLButtonElement => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = text;
-      btn.style.cssText = `
-        padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.45);
-        background: ${bg}; color: #f8fafc; font-size: 13px; font-weight: 700; cursor: pointer;
-        outline: 2px solid transparent; outline-offset: 2px;
-      `;
+      btn.className = `s16-pause__btn s16-pause__btn--${variant}`;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (this.visible) onClick();
       });
-      btn.addEventListener('focus', () => {
-        btn.style.outlineColor = '#facc15';
-      });
-      btn.addEventListener('blur', () => {
-        btn.style.outlineColor = 'transparent';
-      });
       return btn;
     };
-    this.resumeBtn = makeBtn('계속하기 (P)', () => this.cb.onResume(), '#16a34a');
-    const retryBtn = makeBtn('다시 하기', () => this.cb.onRetry(), '#1e293b');
-    const campaignBtn = makeBtn('캠페인 선택', () => this.cb.onCampaignSelect(), '#1e293b');
+    this.resumeBtn = makeBtn('계속하기 (P)', 'resume', () => this.cb.onResume());
+    const retryBtn = makeBtn('재시작', 'retry', () => this.cb.onRetry());
+    const exitBtn = makeBtn('나가기', 'exit', () => this.cb.onCampaignSelect());
+    exitBtn.setAttribute('aria-label', '나가기 (코스 선택으로)');
 
-    const buttons = [this.resumeBtn, retryBtn, campaignBtn];
-    const supportsFullscreen =
-      typeof document.documentElement.requestFullscreen === 'function' &&
-      typeof document.exitFullscreen === 'function';
-    if (supportsFullscreen) {
-      const fullscreenButton = makeBtn('전체 화면', () => this.toggleFullscreen(), '#1e293b');
-      fullscreenButton.setAttribute('aria-pressed', 'false');
-      this.fullscreenBtn = fullscreenButton;
-      buttons.push(fullscreenButton);
-    } else {
-      this.fullscreenBtn = null;
-    }
-    this.buttons = buttons;
+    this.buttons = [this.resumeBtn, retryBtn, exitBtn];
     this.buttons.forEach((button, index) => {
       button.addEventListener('focus', () => {
         this.selectedIndex = index;
       });
     });
 
-    card.append(title, this.subtitleEl, this.statusEl, ...this.buttons);
-    this.backdropEl.appendChild(card);
+    const actions = document.createElement('div');
+    actions.className = 's16-pause__actions';
+    actions.setAttribute('role', 'group');
+    actions.setAttribute('aria-label', '일시정지 메뉴');
+    actions.append(...this.buttons);
+
+    card.append(title, this.subtitleEl, actions);
+    this.backdropEl.append(style, card);
     for (const type of ['keyup', 'keypress', 'click', 'pointerdown', 'mousedown', 'touchstart'] as const) {
       this.backdropEl.addEventListener(type, this.stopBubble);
     }
     this.backdropEl.addEventListener('keydown', this.onKeyDown);
     container.appendChild(this.backdropEl);
-    if (this.fullscreenBtn) {
-      document.addEventListener('fullscreenchange', this.onFullscreenChange);
-      this.updateFullscreenButton();
-    }
   }
 
   /** `reason` is shown under the title (e.g. focus lost). */
@@ -166,7 +173,6 @@ export class Story16PauseOverlay {
       this.previousFocus = active instanceof HTMLElement ? active : null;
     }
     this.subtitleEl.textContent = reason;
-    this.statusEl.textContent = '';
     this.backdropEl.style.display = 'flex';
     this.visible = true;
     this.selectButton(0);
@@ -206,9 +212,6 @@ export class Story16PauseOverlay {
       this.backdropEl.removeEventListener(type, this.stopBubble);
     }
     this.backdropEl.removeEventListener('keydown', this.onKeyDown);
-    if (this.fullscreenBtn) {
-      document.removeEventListener('fullscreenchange', this.onFullscreenChange);
-    }
     this.backdropEl.remove();
   }
 
@@ -231,34 +234,5 @@ export class Story16PauseOverlay {
       this.previousFocus.focus({ preventScroll: true });
     }
     this.previousFocus = null;
-  }
-
-  private toggleFullscreen(): void {
-    if (!this.visible || this.disposed || !this.fullscreenBtn) return;
-    try {
-      const transition = document.fullscreenElement
-        ? document.exitFullscreen()
-        : document.documentElement.requestFullscreen();
-      void transition.catch(() => {
-        if (this.visible && !this.disposed) {
-          this.statusEl.textContent = '전체 화면 전환에 실패했습니다.';
-        }
-      });
-    } catch {
-      this.statusEl.textContent = '전체 화면 전환에 실패했습니다.';
-    }
-  }
-
-  private updateFullscreenButton(): void {
-    if (!this.fullscreenBtn) return;
-    const fullscreen = document.fullscreenElement !== null;
-    const label = fullscreen ? '창 모드' : '전체 화면';
-    if (this.fullscreenBtn.textContent !== label) {
-      this.fullscreenBtn.textContent = label;
-    }
-    const pressed = fullscreen ? 'true' : 'false';
-    if (this.fullscreenBtn.getAttribute('aria-pressed') !== pressed) {
-      this.fullscreenBtn.setAttribute('aria-pressed', pressed);
-    }
   }
 }

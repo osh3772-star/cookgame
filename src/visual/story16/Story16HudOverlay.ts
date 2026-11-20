@@ -1,4 +1,6 @@
 import type {
+  Story16HeldItem,
+  Story16OrderCard,
   Story16PreparedIngredientId,
   Story16StageId,
   Story16StateSnapshot,
@@ -32,13 +34,225 @@ const INGREDIENT_BADGE: Readonly<
   cooked_rice: { shortKo: '익힌밥🍲', bg: '#f8fafc', fg: '#0f172a' }
 };
 
+/** Remaining-time thresholds (seconds) for the timer warning states. */
+export const STORY16_TIMER_WARN_SECONDS = 30;
+export const STORY16_TIMER_CRITICAL_SECONDS = 10;
+/** How long (in round seconds) an expired order ticket stays in the failed state. */
+const FAILED_TICKET_HOLD_SECONDS = 3;
+/** Wide screens open the developer panel by default; phones keep it collapsed. */
+const DEV_PANEL_OPEN_MIN_WIDTH = 900;
+
+/** Order ticket display state, derived from the snapshot (no engine field exists for it). */
+export type Story16TicketState = 'waiting' | 'progress' | 'ready' | 'failed';
+
+const HUD_STYLE = `
+#story16-hud-root {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: 40;
+  overflow: hidden;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+#story16-hud-root .s16-sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+#story16-hud-root .s16-orders {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  display: flex; gap: 8px; flex-wrap: wrap;
+  max-width: min(720px, calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  pointer-events: none;
+}
+#story16-hud-root .s16-ticket {
+  box-sizing: border-box; width: 118px;
+  background: rgba(248, 250, 252, 0.96);
+  border: 2px solid #cbd5e1; border-top-width: 6px; border-top-color: #94a3b8;
+  border-radius: 8px; padding: 6px; color: #0f172a;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+  display: flex; flex-direction: column; gap: 4px;
+}
+#story16-hud-root .s16-ticket__head {
+  font-size: 10px; color: #475569; font-weight: 700; display: flex; justify-content: space-between;
+}
+#story16-hud-root .s16-ticket__title { font-size: 11.5px; font-weight: 800; line-height: 1.2; min-height: 26px; }
+#story16-hud-root .s16-ticket__ings { display: flex; flex-wrap: wrap; gap: 3px; }
+#story16-hud-root .s16-ing {
+  font-size: 9.5px; font-weight: 700; padding: 1px 4px; border-radius: 4px;
+  border: 1px dashed currentColor; opacity: 0.55;
+}
+#story16-hud-root .s16-ing--done { border-style: solid; opacity: 1; }
+#story16-hud-root .s16-ticket__status {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 800; border-radius: 4px; padding: 2px 4px;
+  background: #e2e8f0; color: #334155;
+}
+#story16-hud-root .s16-ticket__icon { font-size: 11px; line-height: 1; }
+#story16-hud-root .s16-ticket--progress { border-top-color: #f59e0b; }
+#story16-hud-root .s16-ticket--progress .s16-ticket__status { background: #fef3c7; color: #92400e; }
+#story16-hud-root .s16-ticket--ready { border-color: #16a34a; border-top-color: #16a34a; border-style: solid; }
+#story16-hud-root .s16-ticket--ready .s16-ticket__status { background: #16a34a; color: #ffffff; }
+#story16-hud-root .s16-ticket--failed { border-color: #dc2626; border-top-color: #dc2626; border-style: dashed; }
+#story16-hud-root .s16-ticket--failed .s16-ticket__status { background: #dc2626; color: #ffffff; }
+#story16-hud-root .s16-orders__empty {
+  padding: 8px 14px; border-radius: 8px; background: rgba(22,163,74,0.92);
+  color: #fff; font-weight: 700; font-size: 12px;
+}
+#story16-hud-root .s16-score, #story16-hud-root .s16-timer {
+  position: fixed;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box; padding: 8px 14px; border-radius: 10px;
+  background: rgba(30, 58, 95, 0.92); border: 2px solid #93c5fd; color: #ffffff;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+}
+#story16-hud-root .s16-score {
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: 10px;
+}
+#story16-hud-root .s16-timer {
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  min-width: 150px; text-align: center;
+}
+#story16-hud-root .s16-timer__label { margin-top: 3px; font-size: 9.5px; color: #cbd5e1; }
+#story16-hud-root .s16-timer--warn { border-color: #facc15; background: rgba(113, 63, 18, 0.94); }
+#story16-hud-root .s16-timer--critical {
+  border-color: #ef4444; background: rgba(127, 29, 29, 0.95);
+  animation: s16-timer-blink 0.9s steps(2, start) infinite;
+}
+@keyframes s16-timer-blink { to { border-color: #fecaca; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.45); } }
+@media (prefers-reduced-motion: reduce) {
+  #story16-hud-root .s16-timer--critical { animation: none; }
+}
+#story16-hud-root .s16-ready {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  box-sizing: border-box; max-width: calc(100vw - 24px);
+  padding: 20px 30px; border-radius: 16px; background: rgba(15, 23, 42, 0.9);
+  border: 3px solid #f97316; color: #ffffff; box-shadow: 0 18px 40px rgba(0,0,0,0.55); text-align: center;
+}
+#story16-hud-root .s16-dev {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+  width: min(325px, calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  max-height: calc(100vh - 140px);
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  pointer-events: auto;
+  background: rgba(15, 23, 42, 0.88); color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 10px; padding: 8px 10px;
+  font-size: 11.5px; backdrop-filter: blur(8px);
+}
+#story16-hud-root .s16-dev:not([open]) { width: auto; }
+#story16-hud-root .s16-dev > summary { cursor: pointer; font-weight: 800; min-height: 24px; line-height: 24px; }
+#story16-hud-root .s16-dev__body { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
+#story16-hud-root .s16-btn {
+  padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.45);
+  background: #1e293b; color: #f8fafc; font-size: 11px; cursor: pointer;
+}
+#story16-hud-root .s16-btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+@media (pointer: coarse) {
+  #story16-hud-root .s16-btn { min-height: 44px; }
+  #story16-hud-root .s16-dev > summary { min-height: 44px; line-height: 44px; }
+}
+/* Phones (390x844 portrait): smaller tickets so the queue never pushes past the viewport. */
+@media (max-width: 600px) {
+  #story16-hud-root .s16-orders { gap: 5px; }
+  #story16-hud-root .s16-ticket { width: 92px; padding: 4px; }
+  #story16-hud-root .s16-ticket__title { font-size: 10.5px; min-height: 0; }
+  #story16-hud-root .s16-timer { min-width: 112px; padding: 6px 10px; }
+  #story16-hud-root .s16-score { padding: 6px 10px; }
+  #story16-hud-root .s16-dev { top: auto; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Phones in landscape (844x390): keep the HUD in thin bands at the edges. */
+@media (max-height: 460px) {
+  #story16-hud-root .s16-ticket { width: 96px; padding: 4px; }
+  #story16-hud-root .s16-ticket__title { min-height: 0; }
+  #story16-hud-root .s16-orders { max-width: calc(60vw - 20px); }
+  #story16-hud-root .s16-timer { min-width: 110px; padding: 5px 10px; }
+  #story16-hud-root .s16-dev { max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); }
+}
+`;
+
+function multisetCount(items: readonly string[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1);
+  return counts;
+}
+
+/** Plates currently assembled anywhere (chef hands + station surfaces). */
+function collectPlates(snap: Story16StateSnapshot): (readonly Story16PreparedIngredientId[])[] {
+  const plates: (readonly Story16PreparedIngredientId[])[] = [];
+  const pushHeld = (item: Story16HeldItem | null | undefined): void => {
+    if (item && item.kind === 'plate') plates.push(item.ingredients);
+  };
+  pushHeld(snap.heldItem);
+  for (const item of Object.values(snap.heldItemsByActor)) pushHeld(item);
+  for (const station of snap.stations) {
+    const surface = station.itemOnSurface;
+    if (surface && surface.kind === 'plate') plates.push(surface.ingredients);
+  }
+  return plates;
+}
+
+/**
+ * Best progress of an order over the existing plates: a plate counts only when everything on it
+ * belongs to the recipe (no extra / wrong ingredient). Returns the per-ingredient filled flags.
+ */
+function orderProgress(
+  card: Story16OrderCard,
+  plates: readonly (readonly Story16PreparedIngredientId[])[]
+): { readonly filled: readonly boolean[]; readonly complete: boolean } {
+  let best: boolean[] = card.requiredIngredients.map(() => false);
+  let bestCount = 0;
+  let complete = false;
+  for (const plate of plates) {
+    if (plate.length === 0) continue;
+    const need = multisetCount(card.requiredIngredients);
+    let fits = true;
+    for (const ing of plate) {
+      const left = need.get(ing) ?? 0;
+      if (left <= 0) {
+        fits = false;
+        break;
+      }
+      need.set(ing, left - 1);
+    }
+    if (!fits) continue;
+    const have = multisetCount(plate);
+    const filled = card.requiredIngredients.map((ing) => {
+      const left = have.get(ing) ?? 0;
+      if (left <= 0) return false;
+      have.set(ing, left - 1);
+      return true;
+    });
+    const count = filled.filter(Boolean).length;
+    if (count > bestCount) {
+      best = filled;
+      bestCount = count;
+    }
+    if (plate.length === card.requiredIngredients.length) complete = true;
+  }
+  return { filled: best, complete };
+}
+
 /**
  * Story 1-6 Gameplay HUD matching PS4 & Solo reference frames:
- * - Top-Left: Active order cards (salads + cucumber sushi coexistence)
+ * - Top-Left: Active order tickets (salads + cucumber sushi coexistence) with state —
+ *   waiting / in progress (n/m on a plate) / ready to serve / failed (expired) — shown by colour,
+ *   border style, icon and text together.
  * - Bottom-Left: Coin score + explicit `[TEST 설정 · 산식 UNMEASURED]` marker
- * - Bottom-Right: Remaining time clock (`04:10` start, counts down after separate start signal)
+ * - Bottom-Right: Remaining time clock with warn / critical states (blink stops for reduced motion)
  * - Center (when READY): `READY?` banner with start trigger button / Enter shortcut
- * - Top-Right: External transition controls (`balloon` -> `balloon_storm` -> `descent` -> `sushi_restaurant_after_crash`)
+ * - Top-Right: collapsible developer / stage transition panel (collapsed on phones)
+ * Styles are injected once inside the HUD root (scoped to `#story16-hud-root`).
  */
 export class Story16HudOverlay {
   private readonly root: HTMLDivElement;
@@ -46,10 +260,18 @@ export class Story16HudOverlay {
   private readonly scoreCardEl: HTMLDivElement;
   private readonly timerCardEl: HTMLDivElement;
   private readonly readyOverlayEl: HTMLDivElement;
-  private readonly controlPanelEl: HTMLDivElement;
+  private readonly controlPanelEl: HTMLDetailsElement;
   private readonly statusLineEl: HTMLDivElement;
+  private readonly liveRegionEl: HTMLDivElement;
 
   private lastOrderSig = '';
+  private lastTimerState: 'normal' | 'warn' | 'critical' = 'normal';
+  private lastExpiredCount = 0;
+  /** orderId → createdAtRemainingSec seen last frame (expiry resets it). */
+  private readonly orderCreatedAt = new Map<string, number>();
+  /** orderId → remainingSeconds value until which the ticket shows the failed state. */
+  private readonly failedUntil = new Map<string, number>();
+  private readonly announcedReady = new Set<string>();
 
   constructor(
     container: HTMLElement,
@@ -57,84 +279,42 @@ export class Story16HudOverlay {
   ) {
     this.root = document.createElement('div');
     this.root.id = 'story16-hud-root';
-    this.root.style.cssText = `
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 40;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    `;
+    const style = document.createElement('style');
+    style.textContent = HUD_STYLE;
 
-    // 1. Top-Left Order Cards Queue (`01_장면별_주문타이머점수.jpg`)
+    // Screen-reader announcements for state changes (ticket ready / failed, timer warnings).
+    this.liveRegionEl = document.createElement('div');
+    this.liveRegionEl.className = 's16-sr-only';
+    this.liveRegionEl.setAttribute('aria-live', 'polite');
+    this.liveRegionEl.setAttribute('role', 'status');
+
+    // 1. Top-Left Order Tickets Queue (`01_장면별_주문타이머점수.jpg`)
     this.ordersBarEl = document.createElement('div');
     this.ordersBarEl.id = 'story16-orders-bar';
-    this.ordersBarEl.style.cssText = `
-      position: fixed;
-      top: 10px;
-      left: 10px;
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      max-width: 720px;
-      pointer-events: none;
-    `;
+    this.ordersBarEl.className = 's16-orders';
+    this.ordersBarEl.setAttribute('role', 'group');
+    this.ordersBarEl.setAttribute('aria-label', '주문 목록');
 
     // 2. Bottom-Left Coin Score + TEST disclosure
     this.scoreCardEl = document.createElement('div');
     this.scoreCardEl.id = 'story16-score-card';
-    this.scoreCardEl.style.cssText = `
-      position: fixed;
-      bottom: 14px;
-      left: 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 14px;
-      border-radius: 10px;
-      background: rgba(30, 58, 95, 0.92);
-      border: 2px solid #93c5fd;
-      color: #ffffff;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.4);
-    `;
+    this.scoreCardEl.className = 's16-score';
+    this.scoreCardEl.setAttribute('role', 'group');
+    this.scoreCardEl.setAttribute('aria-label', '점수');
 
     // 3. Bottom-Right Remaining Timer Clock (`04:10` start)
     this.timerCardEl = document.createElement('div');
     this.timerCardEl.id = 'story16-timer-card';
-    this.timerCardEl.style.cssText = `
-      position: fixed;
-      bottom: 14px;
-      right: 14px;
-      min-width: 150px;
-      padding: 8px 16px;
-      border-radius: 10px;
-      background: rgba(30, 58, 95, 0.92);
-      border: 2px solid #93c5fd;
-      color: #ffffff;
-      text-align: center;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.4);
-    `;
+    this.timerCardEl.className = 's16-timer';
+    this.timerCardEl.setAttribute('role', 'group');
+    this.timerCardEl.setAttribute('aria-label', '남은 시간');
 
     // 4. Center READY? Banner (`solo-ready-04-10.jpg`)
     this.readyOverlayEl = document.createElement('div');
     this.readyOverlayEl.id = 'story16-ready-banner';
-    this.readyOverlayEl.style.cssText = `
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      padding: 20px 30px;
-      border-radius: 16px;
-      background: rgba(15, 23, 42, 0.9);
-      border: 3px solid #f97316;
-      color: #ffffff;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.55);
-      text-align: center;
-    `;
+    this.readyOverlayEl.className = 's16-ready';
+    this.readyOverlayEl.setAttribute('role', 'group');
+    this.readyOverlayEl.setAttribute('aria-label', '라운드 준비');
     const readyTitle = document.createElement('div');
     readyTitle.textContent = 'READY?';
     readyTitle.style.cssText =
@@ -145,35 +325,25 @@ export class Story16HudOverlay {
     readyNote.style.cssText = 'font-size: 12px; color: #cbd5e1; max-width: 340px;';
     const startBtn = this.makeBtn('시작 신호 보내기 (Enter)', () => this.cb.onStartCountdown(), '#16a34a');
     startBtn.id = 'btn-story16-start';
+    startBtn.style.minHeight = '44px';
     this.readyOverlayEl.append(readyTitle, readyNote, startBtn);
 
-    // 5. Top-Right Stage & Dev Controls Panel (`외부 전환 / 테스트 입력 패널`)
-    this.controlPanelEl = document.createElement('div');
+    // 5. Top-Right Stage & Dev Controls Panel (collapsible; collapsed on phones)
+    this.controlPanelEl = document.createElement('details');
     this.controlPanelEl.id = 'story16-control-panel';
-    this.controlPanelEl.style.cssText = `
-      position: fixed;
-      top: 10px;
-      right: 10px;
-      width: 325px;
-      pointer-events: auto;
-      background: rgba(15, 23, 42, 0.88);
-      color: #f8fafc;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 10px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      font-size: 11.5px;
-      backdrop-filter: blur(8px);
-    `;
-
-    const title = document.createElement('div');
-    title.innerHTML =
-      '<strong>본편 1-6 프로토타입 (후보 경로)</strong> <span style="color:#fbbf24">[TEST 규칙·미측정 분리]</span>';
-    this.controlPanelEl.appendChild(title);
+    this.controlPanelEl.className = 's16-dev';
+    this.controlPanelEl.open =
+      typeof window === 'undefined' || window.innerWidth >= DEV_PANEL_OPEN_MIN_WIDTH;
+    const summary = document.createElement('summary');
+    summary.innerHTML =
+      '본편 1-6 프로토타입 (후보 경로) <span style="color:#fbbf24">[TEST 규칙·미측정 분리]</span>';
+    const panelBody = document.createElement('div');
+    panelBody.className = 's16-dev__body';
+    this.controlPanelEl.append(summary, panelBody);
 
     const stageGrid = document.createElement('div');
+    stageGrid.setAttribute('role', 'group');
+    stageGrid.setAttribute('aria-label', '단계 전환');
     stageGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';
     const stageDefs: readonly [Story16StageId, string][] = [
       ['balloon', '1: 열기구 (163232)'],
@@ -186,9 +356,11 @@ export class Story16HudOverlay {
       btn.dataset.stageBtn = id;
       stageGrid.appendChild(btn);
     }
-    this.controlPanelEl.appendChild(stageGrid);
+    panelBody.appendChild(stageGrid);
 
     const actionGrid = document.createElement('div');
+    actionGrid.setAttribute('role', 'group');
+    actionGrid.setAttribute('aria-label', '테스트 동작');
     actionGrid.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;';
     const btnSalads = this.makeBtn('샐러드 3종 큐(TEST)', () => this.cb.onResetPreset('salads_3'));
     btnSalads.id = 'btn-story16-reset-salads';
@@ -219,20 +391,22 @@ export class Story16HudOverlay {
       btnQuality,
       btnVerify
     );
-    this.controlPanelEl.appendChild(actionGrid);
+    panelBody.appendChild(actionGrid);
 
     this.statusLineEl = document.createElement('div');
     this.statusLineEl.id = 'story16-status-readout';
     this.statusLineEl.style.cssText =
-      'background:rgba(2,6,23,0.65);padding:6px 8px;border-radius:6px;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.45;color:#cbd5e1;';
-    this.controlPanelEl.appendChild(this.statusLineEl);
+      'background:rgba(2,6,23,0.65);padding:6px 8px;border-radius:6px;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.45;color:#cbd5e1;overflow-wrap:anywhere;';
+    panelBody.appendChild(this.statusLineEl);
 
     const keyHint = document.createElement('div');
     keyHint.textContent = '조작: WASD/방향키 이동 · Space 집기/담기/배식 · C 썰기 · V 셰프 교대 · P 일시정지 · 1~4 단계전환';
     keyHint.style.cssText = 'color:#94a3b8;font-size:10.5px;';
-    this.controlPanelEl.appendChild(keyHint);
+    panelBody.appendChild(keyHint);
 
     this.root.append(
+      style,
+      this.liveRegionEl,
       this.ordersBarEl,
       this.scoreCardEl,
       this.timerCardEl,
@@ -246,95 +420,200 @@ export class Story16HudOverlay {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = text;
-    btn.style.cssText = `
-      padding: 5px 8px;
-      border-radius: 6px;
-      border: 1px solid rgba(148,163,184,0.45);
-      background: ${bg};
-      color: #f8fafc;
-      font-size: 11px;
-      cursor: pointer;
-    `;
+    btn.className = 's16-btn';
+    btn.style.background = bg;
     btn.addEventListener('click', onClick);
     return btn;
+  }
+
+  private announce(message: string): void {
+    // Re-set so identical consecutive messages are still announced.
+    this.liveRegionEl.textContent = '';
+    this.liveRegionEl.textContent = message;
+  }
+
+  /** Expired orders are reset in place by the engine (same orderId, new createdAtRemainingSec). */
+  private trackExpiredOrders(snap: Story16StateSnapshot): void {
+    const expiredRose = snap.expiredOrderCount > this.lastExpiredCount;
+    const liveIds = new Set<string>();
+    for (const card of snap.orderQueue) {
+      liveIds.add(card.orderId);
+      const previous = this.orderCreatedAt.get(card.orderId);
+      if (expiredRose && previous !== undefined && previous !== card.createdAtRemainingSec) {
+        this.failedUntil.set(card.orderId, snap.remainingSeconds - FAILED_TICKET_HOLD_SECONDS);
+        this.announcedReady.delete(card.orderId);
+        this.announce(`주문 실패: ${card.labelKo} 시간 초과`);
+      }
+      this.orderCreatedAt.set(card.orderId, card.createdAtRemainingSec);
+    }
+    for (const id of [...this.orderCreatedAt.keys()]) {
+      if (!liveIds.has(id)) {
+        this.orderCreatedAt.delete(id);
+        this.failedUntil.delete(id);
+        this.announcedReady.delete(id);
+      }
+    }
+    for (const [id, until] of this.failedUntil) {
+      if (snap.remainingSeconds <= until || snap.phase !== 'PLAYING') this.failedUntil.delete(id);
+    }
+    this.lastExpiredCount = snap.expiredOrderCount;
+  }
+
+  private renderOrders(snap: Story16StateSnapshot): void {
+    const plates = collectPlates(snap);
+    const views = snap.orderQueue.map((card) => {
+      const progress = orderProgress(card, plates);
+      const filledCount = progress.filled.filter(Boolean).length;
+      const state: Story16TicketState = this.failedUntil.has(card.orderId)
+        ? 'failed'
+        : progress.complete
+          ? 'ready'
+          : filledCount > 0
+            ? 'progress'
+            : 'waiting';
+      return { card, filled: progress.filled, filledCount, state };
+    });
+
+    const orderSig = JSON.stringify(
+      views.map((v) => [v.card.orderId, v.card.recipeKind, v.card.requiredIngredients, v.filled, v.state])
+    );
+    if (this.lastOrderSig === orderSig) return;
+    this.lastOrderSig = orderSig;
+
+    for (const view of views) {
+      if (view.state === 'ready' && !this.announcedReady.has(view.card.orderId)) {
+        this.announcedReady.add(view.card.orderId);
+        this.announce(`서빙 가능: ${view.card.labelKo}`);
+      } else if (view.state !== 'ready') {
+        this.announcedReady.delete(view.card.orderId);
+      }
+    }
+
+    this.ordersBarEl.replaceChildren();
+    for (const view of views) {
+      const { card, filled, filledCount, state } = view;
+      const total = card.requiredIngredients.length;
+      const el = document.createElement('div');
+      el.className = `s16-ticket s16-ticket--${state}`;
+      el.dataset.orderId = card.orderId;
+      el.dataset.recipeKind = card.recipeKind;
+      el.dataset.ticketState = state;
+
+      const head = document.createElement('div');
+      head.className = 's16-ticket__head';
+      const idEl = document.createElement('span');
+      idEl.textContent = card.orderId;
+      const testEl = document.createElement('span');
+      testEl.textContent = 'TEST';
+      head.append(idEl, testEl);
+
+      const title = document.createElement('div');
+      title.className = 's16-ticket__title';
+      title.textContent = card.labelKo;
+
+      const ingRow = document.createElement('div');
+      ingRow.className = 's16-ticket__ings';
+      card.requiredIngredients.forEach((ing, index) => {
+        const b = INGREDIENT_BADGE[ing];
+        const pill = document.createElement('span');
+        const done = filled[index] === true;
+        pill.className = done ? 's16-ing s16-ing--done' : 's16-ing';
+        pill.textContent = done ? `✓${b.shortKo}` : b.shortKo;
+        pill.style.background = b.bg;
+        pill.style.color = b.fg;
+        ingRow.appendChild(pill);
+      });
+
+      const status = document.createElement('div');
+      status.className = 's16-ticket__status';
+      const icon = document.createElement('span');
+      icon.className = 's16-ticket__icon';
+      icon.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      if (state === 'ready') {
+        icon.textContent = '✓';
+        text.textContent = '서빙 가능';
+      } else if (state === 'failed') {
+        icon.textContent = '✕';
+        text.textContent = '실패 · 시간 초과';
+      } else if (state === 'progress') {
+        icon.textContent = '◐';
+        text.textContent = `담는 중 ${filledCount}/${total}`;
+      } else {
+        icon.textContent = '○';
+        text.textContent = `대기 0/${total}`;
+      }
+      status.append(icon, text);
+
+      el.setAttribute('role', 'group');
+      el.setAttribute('aria-label', `${card.labelKo} · ${text.textContent}`);
+      el.append(head, title, ingRow, status);
+      this.ordersBarEl.appendChild(el);
+    }
+    if (snap.orderQueue.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 's16-orders__empty';
+      empty.textContent = '모든 테스트 주문 완료!';
+      this.ordersBarEl.appendChild(empty);
+    }
+  }
+
+  private renderTimer(snap: Story16StateSnapshot): void {
+    const playing = snap.phase === 'PLAYING';
+    const timerState: 'normal' | 'warn' | 'critical' = !playing
+      ? 'normal'
+      : snap.remainingSeconds <= STORY16_TIMER_CRITICAL_SECONDS
+        ? 'critical'
+        : snap.remainingSeconds <= STORY16_TIMER_WARN_SECONDS
+          ? 'warn'
+          : 'normal';
+    this.timerCardEl.classList.toggle('s16-timer--warn', timerState === 'warn');
+    this.timerCardEl.classList.toggle('s16-timer--critical', timerState === 'critical');
+    this.timerCardEl.dataset.timerState = timerState;
+    if (timerState !== this.lastTimerState) {
+      if (timerState === 'warn') this.announce(`남은 시간 ${STORY16_TIMER_WARN_SECONDS}초 이하`);
+      else if (timerState === 'critical') this.announce(`남은 시간 ${STORY16_TIMER_CRITICAL_SECONDS}초 이하`);
+      this.lastTimerState = timerState;
+    }
+
+    const ratio = Math.max(0, Math.min(1, snap.remainingSeconds / 250));
+    const barColor = ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#eab308' : '#ef4444';
+    const warnIcon = timerState === 'critical' ? '⚠ ' : timerState === 'warn' ? '⏳ ' : '';
+    const label =
+      snap.phase === 'READY'
+        ? 'READY 정지'
+        : snap.phase === 'ENDED'
+          ? '라운드 종료'
+          : timerState === 'critical'
+            ? '곧 종료!'
+            : timerState === 'warn'
+              ? '시간이 얼마 남지 않음'
+              : '진행 중 (첫 배식 전 감소)';
+    this.timerCardEl.innerHTML = `
+      <div id="story16-timer-val" style="font-size:26px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;">${warnIcon}${snap.formattedTime}</div>
+      <div style="margin-top:5px;height:6px;border-radius:999px;background:rgba(15,23,42,0.7);overflow:hidden;">
+        <div style="width:${(ratio * 100).toFixed(1)}%;height:100%;background:${barColor};"></div>
+      </div>
+      <div class="s16-timer__label">${label}</div>
+    `;
   }
 
   public render(snap: Story16StateSnapshot, nearestStation: Story16StationSpec | null): void {
     this.readyOverlayEl.style.display = snap.phase === 'READY' ? 'flex' : 'none';
 
-    // Update order cards only when changed
-    const orderSig = JSON.stringify(
-      snap.orderQueue.map((o) => [o.orderId, o.recipeKind, o.requiredIngredients])
-    );
-    if (this.lastOrderSig !== orderSig) {
-      this.lastOrderSig = orderSig;
-      this.ordersBarEl.innerHTML = '';
-      for (const card of snap.orderQueue) {
-        const el = document.createElement('div');
-        el.dataset.orderId = card.orderId;
-        el.dataset.recipeKind = card.recipeKind;
-        el.style.cssText = `
-          width: 118px;
-          background: rgba(248, 250, 252, 0.96);
-          border: 2px solid #cbd5e1;
-          border-top: 6px solid #22c55e;
-          border-radius: 8px;
-          padding: 6px;
-          color: #0f172a;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.28);
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        `;
-        const head = document.createElement('div');
-        head.style.cssText = 'font-size:10px;color:#475569;font-weight:700;display:flex;justify-content:space-between;';
-        head.innerHTML = `<span>${card.orderId}</span><span>TEST</span>`;
-
-        const title = document.createElement('div');
-        title.textContent = card.labelKo;
-        title.style.cssText = 'font-size:11.5px;font-weight:800;line-height:1.2;min-height:26px;';
-
-        const ingRow = document.createElement('div');
-        ingRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:3px;';
-        for (const ing of card.requiredIngredients) {
-          const b = INGREDIENT_BADGE[ing];
-          const pill = document.createElement('span');
-          pill.textContent = b.shortKo;
-          pill.style.cssText = `font-size:9.5px;font-weight:700;padding:2px 4px;border-radius:4px;background:${b.bg};color:${b.fg};`;
-          ingRow.appendChild(pill);
-        }
-
-        el.append(head, title, ingRow);
-        this.ordersBarEl.appendChild(el);
-      }
-      if (snap.orderQueue.length === 0) {
-        const empty = document.createElement('div');
-        empty.textContent = '모든 테스트 주문 완료!';
-        empty.style.cssText =
-          'padding:8px 14px;border-radius:8px;background:rgba(22,163,74,0.92);color:#fff;font-weight:700;font-size:12px;';
-        this.ordersBarEl.appendChild(empty);
-      }
-    }
+    this.trackExpiredOrders(snap);
+    this.renderOrders(snap);
 
     // Score card (`TEST` warning always visible)
     this.scoreCardEl.innerHTML = `
-      <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:#facc15;color:#713f12;font-weight:900;">◎</span>
+      <span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:#facc15;color:#713f12;font-weight:900;">◎</span>
       <div>
         <div id="story16-score-val" style="font-size:24px;font-weight:900;line-height:1;">${snap.score}</div>
         <div style="font-size:9.5px;color:#fde047;">${snap.isTestConfigOnly ? 'TEST 점수(산식 UNMEASURED)' : '외부 규칙 점수'}${snap.comboStreak > 1 ? ` · ${snap.comboStreak}x` : ''}</div>
       </div>
     `;
 
-    // Timer card (`04:10` start, decrements before first delivery once PLAYING)
-    const ratio = Math.max(0, Math.min(1, snap.remainingSeconds / 250));
-    const barColor = ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#eab308' : '#ef4444';
-    this.timerCardEl.innerHTML = `
-      <div id="story16-timer-val" style="font-size:26px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;">${snap.formattedTime}</div>
-      <div style="margin-top:5px;height:6px;border-radius:999px;background:rgba(15,23,42,0.7);overflow:hidden;">
-        <div style="width:${(ratio * 100).toFixed(1)}%;height:100%;background:${barColor};"></div>
-      </div>
-      <div style="margin-top:3px;font-size:9.5px;color:#cbd5e1;">${snap.phase === 'READY' ? 'READY 정지' : snap.phase === 'ENDED' ? '라운드 종료' : '진행 중 (첫 배식 전 감소)'}</div>
-    `;
+    this.renderTimer(snap);
 
     // Highlight active stage button
     for (const btn of this.controlPanelEl.querySelectorAll<HTMLButtonElement>('button[data-stage-btn]')) {
@@ -372,7 +651,7 @@ export class Story16HudOverlay {
   }
 
   public setTouchSafeBottomMargin(bottomPx: number): void {
-    const px = `${Math.max(14, Math.round(bottomPx))}px`;
+    const px = `calc(${Math.max(14, Math.round(bottomPx))}px + env(safe-area-inset-bottom, 0px))`;
     this.scoreCardEl.style.bottom = px;
     this.timerCardEl.style.bottom = px;
   }

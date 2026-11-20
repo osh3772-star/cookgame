@@ -514,27 +514,48 @@ export class Story16PlayableApp {
 
   private readonly onWindowKeyDown = (e: KeyboardEvent): void => {
     if (e.repeat || this.paused) return;
-    if (e.code === 'Enter') {
+    const isEnter = e.code === 'Enter' || e.code === 'NumpadEnter';
+    const isSpace = e.code === 'Space';
+    if (isEnter || isSpace) {
       if (this.kitchen34ModeActive) {
-        e.preventDefault();
-        const phase = this.kitchenCampaignRound?.getSnapshot().phase;
-        if (phase === 'READY') this.startKitchenCampaignRound();
-        else if (phase === 'ENDED') this.resetKitchenCourseRound(true);
+        if (isEnter) {
+          e.preventDefault();
+          const phase = this.kitchenCampaignRound?.getSnapshot().phase;
+          if (phase === 'READY') this.startKitchenCampaignRound();
+          else if (phase === 'ENDED') this.resetKitchenCourseRound(true);
+        }
         return;
       }
       const storyPhase = this.engine.getPhase();
       if (storyPhase === 'READY') {
         e.preventDefault();
-        this.startCountdown('keyboard_enter');
+        this.startCountdown(isEnter ? 'keyboard_enter' : 'keyboard_space');
+        return;
       } else if (storyPhase === 'ENDED' && this.roundEndOverlay?.isVisible()) {
-        // Result screen without keyboard focus (e.g. after a click elsewhere): Enter takes the
-        // selected action (retry by default), like the kitchen rounds. A focused overlay handles
-        // Enter itself and stops it before it reaches the window.
         e.preventDefault();
         this.resumeGuardFrames = 1;
         this.roundEndOverlay.activateSelection();
+        return;
       }
-    } else if (e.code === 'Digit1') {
+    }
+    const storyPhase = this.kitchen34ModeActive ? null : this.engine.getPhase();
+    if (storyPhase === 'ENDED' && this.roundEndOverlay?.isVisible()) {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        this.roundEndOverlay.moveSelection(-1);
+        return;
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        this.roundEndOverlay.moveSelection(1);
+        return;
+      } else if (e.code === 'Escape' || e.code === 'KeyX') {
+        e.preventDefault();
+        this.resumeGuardFrames = 1;
+        this.roundEndOverlay.activateMenu();
+        return;
+      }
+    }
+    if (e.code === 'Digit1') {
       this.transitionStage('balloon', 'keyboard_1');
     } else if (e.code === 'Digit2') {
       this.transitionStage('balloon_storm', 'keyboard_2');
@@ -1272,7 +1293,31 @@ export class Story16PlayableApp {
   }
 
   private isKitchenThrowEnabled(): boolean {
-    return this.getKitchenThrowPort() !== null;
+    if (this.kitchen34ModeActive) {
+      return this.getKitchenThrowPort() !== null;
+    }
+    const held = this.engine.getHeldItem();
+    return held !== null && held.kind !== 'plate' && held.kind !== 'dirty_plate';
+  }
+
+  private executeStoryThrow(): void {
+    const res = this.engine.throwHeldItem(
+      this.chefTransform.x,
+      this.chefTransform.z,
+      this.chefTransform.yawRad
+    );
+    if (res.ok) {
+      this.chefVisual?.playAction('throw', 0.06);
+    }
+    this.syncHudNow();
+  }
+
+  private executeAnyThrow(): void {
+    if (this.kitchen34ModeActive) {
+      this.executeKitchenThrow();
+    } else {
+      this.executeStoryThrow();
+    }
   }
 
   private executeKitchenThrow(): void {
@@ -2081,6 +2126,7 @@ export class Story16PlayableApp {
   /** Retry: current rule module's initial setup, balloon READY, chef_1 selected, empty hands. */
   public retryStoryRound(): void {
     this.roundEndOverlay?.hide();
+    this.handledRoundEndSeq = 0;
     this.engine.restartRound();
     this.clearAllInput();
     this.resetChefDashes();
@@ -2093,6 +2139,7 @@ export class Story16PlayableApp {
       this.activeLayoutStage = null;
       this.applyActiveStageLayout(true);
       this.settleStoryChefs(true);
+      this.sceneBuilder.syncOtherChefHeldVisuals([]);
     }
     this.syncHudNow();
   }
@@ -2927,6 +2974,11 @@ export class Story16PlayableApp {
       storyPhaseAtFrameStart === 'READY' &&
       gamepadCmds.includes('toggle_pause');
     if (gamepadStartStartsStory) this.startCountdown('gamepad_start');
+    const keyboardStartStartsStory =
+      !this.kitchen34ModeActive &&
+      storyPhaseAtFrameStart === 'READY' &&
+      keyboardCmds.includes('interact_pickup_putdown');
+    if (keyboardStartStartsStory) this.startCountdown('keyboard_space_start');
     if (campaignPhaseAtFrameStart === 'READY' || campaignPhaseAtFrameStart === 'ENDED') {
       this.kitchenCampaignRound?.advance(scaledDt);
       if (gamepadStartsKitchenCampaign) this.startKitchenCampaignRound();
@@ -2977,7 +3029,7 @@ export class Story16PlayableApp {
       } else if (cmd === 'dash') {
         dashRequested = true;
       } else if (cmd === 'throw' && throwEnabled) {
-        if (cmdCanInteract) this.executeKitchenThrow();
+        if (cmdCanInteract) this.executeAnyThrow();
       }
     }
     // P during play (the result screen ignores it via pauseGame's guard).
@@ -2994,7 +3046,14 @@ export class Story16PlayableApp {
     const activeCanInteract =
       !this.kitchen34ModeActive || !postCmdActorId || this.canKitchenChefInteract(postCmdActorId);
     if (cancelWorkInput || !activeCanMove) {
-      if (cancelWorkInput) this.cancelChefDashes();
+      if (cancelWorkInput) {
+        this.cancelChefDashes();
+        this.knifeWorkAction?.stop();
+        this.washWorkAction?.stop();
+        this.extinguishWorkAction?.stop();
+        this.mixStirWorkAction?.stop();
+        this.plateStackWorkAction?.stop();
+      }
       else if (postCmdActorId) this.getChefDashState(postCmdActorId).cancel();
       dashRequested = false;
     }
@@ -3131,7 +3190,7 @@ export class Story16PlayableApp {
             this.chefTransform.x - previousX,
             this.chefTransform.z - previousZ
           );
-          this.chefTransform.speedUnitsPerSec = movedDistance / simulationDt;
+          this.chefTransform.speedUnitsPerSec = simulationDt > 0 ? movedDistance / simulationDt : 0;
           this.chefTransform.isMoving = movedDistance > 1e-4;
         }
         const soloFloorY = courseLayoutController?.hasCourseElevation()
@@ -3139,7 +3198,10 @@ export class Story16PlayableApp {
           : 0;
         this.chefInstance.actorRoot.position.set(this.chefTransform.x, soloFloorY, this.chefTransform.z);
         this.chefInstance.actorRoot.rotation.set(0, this.chefTransform.yawRad, 0);
-        const speedRatio = this.chefTransform.speedUnitsPerSec / (isCarrying ? 3.3 : 3.8);
+        const baseSpeed = isCarrying ? 3.3 : 3.8;
+        const speedRatio = Number.isFinite(this.chefTransform.speedUnitsPerSec)
+          ? this.chefTransform.speedUnitsPerSec / baseSpeed
+          : 0;
         this.chefVisual.setLocomotion(this.chefTransform.isMoving, isCarrying, speedRatio);
       } else {
         this.chefTransform.speedUnitsPerSec = 0;
@@ -3412,7 +3474,7 @@ export class Story16PlayableApp {
       }
       if (dashMoving) {
         const moved = Math.hypot(this.chefTransform.x - previousX, this.chefTransform.z - previousZ);
-        this.chefTransform.speedUnitsPerSec = moved / simulationDt;
+        this.chefTransform.speedUnitsPerSec = simulationDt > 0 ? moved / simulationDt : 0;
         this.chefTransform.isMoving = moved > 1e-4;
       }
       const coopFloorY =
@@ -3421,7 +3483,10 @@ export class Story16PlayableApp {
           : 0;
       instance.actorRoot.position.set(this.chefTransform.x, coopFloorY, this.chefTransform.z);
       instance.actorRoot.rotation.set(0, this.chefTransform.yawRad, 0);
-      const speedRatio = this.chefTransform.speedUnitsPerSec / (isCarrying ? 3.3 : 3.8);
+      const baseSpeed = isCarrying ? 3.3 : 3.8;
+      const speedRatio = Number.isFinite(this.chefTransform.speedUnitsPerSec)
+        ? this.chefTransform.speedUnitsPerSec / baseSpeed
+        : 0;
       visual.setLocomotion(this.chefTransform.isMoving, isCarrying, speedRatio);
     } else {
       this.chefTransform.speedUnitsPerSec = 0;

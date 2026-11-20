@@ -280,6 +280,8 @@ export class Story16StageSceneBuilder {
   public readonly knifeVisualRoot = new THREE.Group();
 
   private activeStage: Story16StageId | null = null;
+  private currentScene: THREE.Scene | null = null;
+  private stageLight: THREE.DirectionalLight | null = null;
   private readonly stationItemAnchors = new Map<string, THREE.Group>();
   private readonly progressBars = new Map<string, THREE.Mesh>();
   private readonly animatedFlames: THREE.Object3D[] = [];
@@ -392,6 +394,7 @@ export class Story16StageSceneBuilder {
   }
 
   private rebuildEnvironmentForStage(layout: Story16StageLayout, scene: THREE.Scene): void {
+    this.currentScene = scene;
     this.disposeStageChildren();
     this.stageGroup.rotation.set(0, 0, 0);
     this.stormRainStreaks = null;
@@ -402,32 +405,62 @@ export class Story16StageSceneBuilder {
     this.externalStationCount = 0;
     this.proceduralFallbackCount = 0;
 
-    // Update sky/background atmosphere per stage (`163232`, `163240`, `163254`, `163303`)
-    if (layout.stage === 'balloon') {
-      scene.background = new THREE.Color('#4a90d9');
-    } else if (layout.stage === 'balloon_storm') {
-      scene.background = new THREE.Color('#4a5568');
-    } else if (layout.stage === 'descent') {
-      scene.background = new THREE.Color('#64748b');
-    } else {
-      scene.background = new THREE.Color('#1f2937');
+    // 1. Atmosphere, sky background, and depth fog per stage (`163232`, `163240`, `163254`, `163303`)
+    if (scene) {
+      if (layout.stage === 'balloon') {
+        scene.background = new THREE.Color('#58a6ff');
+        scene.fog = new THREE.Fog('#93c5fd', 20, 52);
+      } else if (layout.stage === 'balloon_storm') {
+        scene.background = new THREE.Color('#1e293b');
+        scene.fog = new THREE.Fog('#253041', 10, 28);
+      } else if (layout.stage === 'descent') {
+        scene.background = new THREE.Color('#4c1d0f');
+        scene.fog = new THREE.Fog('#6c2712', 9, 27);
+      } else {
+        scene.background = new THREE.Color('#0a0e17');
+        scene.fog = new THREE.Fog('#0f172a', 15, 36);
+      }
     }
+
+    // 2. Stage-specific accent lighting (strictly at most 1 additional light, no shadow map resolution increase)
+    if (layout.stage === 'balloon') {
+      this.stageLight = new THREE.DirectionalLight('#fffbeb', 0.65);
+      this.stageLight.name = 'story16_stage_light_balloon';
+      this.stageLight.position.set(5, 12, 4);
+      this.stageLight.castShadow = false;
+    } else if (layout.stage === 'balloon_storm') {
+      this.stageLight = new THREE.DirectionalLight('#93c5fd', 0.5);
+      this.stageLight.name = 'story16_stage_light_storm';
+      this.stageLight.position.set(-4, 11, 3);
+      this.stageLight.castShadow = false;
+    } else if (layout.stage === 'descent') {
+      this.stageLight = new THREE.DirectionalLight('#f97316', 0.65);
+      this.stageLight.name = 'story16_stage_light_descent';
+      this.stageLight.position.set(6, 4.5, -3);
+      this.stageLight.castShadow = false;
+    } else {
+      this.stageLight = new THREE.DirectionalLight('#ffedd5', 0.6);
+      this.stageLight.name = 'story16_stage_light_restaurant';
+      this.stageLight.position.set(0, 8, 2);
+      this.stageLight.castShadow = false;
+    }
+    this.stageGroup.add(this.stageLight);
 
     const floorGroup = new THREE.Group();
     floorGroup.name = `stage_floor_${layout.stage}`;
 
     if (layout.stage === 'sushi_restaurant_after_crash') {
-      // Restaurant tile + crashed wooden balloon plank shards (`163303.png`)
+      // Polished slate restaurant tile floor (`163303.png`)
       const baseFloor = new THREE.Mesh(
         new THREE.BoxGeometry(8.6, 0.16, 7.4),
-        new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.78 })
+        new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.52, metalness: 0.1 })
       );
       baseFloor.position.set(0, -0.08, -0.1);
       baseFloor.receiveShadow = true;
       floorGroup.add(baseFloor);
 
-      // Damaged plank debris strips from crashed balloon
-      const plankMat = new THREE.MeshStandardMaterial({ color: '#b7895c', roughness: 0.72 });
+      // Damaged plank debris strips from crashed balloon (splintered cedar/pine with clear contrast against tile)
+      const plankMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.68 });
       for (const [px, pz, rot] of [
         [-1.8, -0.5, 0.15],
         [-0.4, 0.8, -0.25],
@@ -444,7 +477,7 @@ export class Story16StageSceneBuilder {
       // Outer crimson/brick restaurant perimeter + NEGI SUSHI cyan sign bar
       const backWall = new THREE.Mesh(
         new THREE.BoxGeometry(9.0, 1.35, 0.28),
-        new THREE.MeshStandardMaterial({ color: '#7f1d1d', roughness: 0.75 })
+        new THREE.MeshStandardMaterial({ color: '#881337', roughness: 0.65 })
       );
       backWall.position.set(0, 0.65, -4.05);
       const neonSign = new THREE.Mesh(
@@ -452,23 +485,34 @@ export class Story16StageSceneBuilder {
         new THREE.MeshStandardMaterial({
           color: '#38bdf8',
           emissive: '#0284c7',
-          emissiveIntensity: 0.9
+          emissiveIntensity: 1.3,
+          roughness: 0.2
         })
       );
       neonSign.position.set(0, 1.15, -3.88);
       floorGroup.add(backWall, neonSign);
     } else {
-      // Hot-air balloon wooden gondola deck (`163232`, `163240`, `163254`)
-      const deck = new THREE.Mesh(
-        new THREE.BoxGeometry(7.2, 0.2, 6.8),
-        new THREE.MeshStandardMaterial({ color: '#c69966', roughness: 0.68 })
-      );
+      // Hot-air balloon wooden gondola deck differentiated per stage
+      const deckMat =
+        layout.stage === 'balloon_storm'
+          ? new THREE.MeshStandardMaterial({ color: '#4a3b32', roughness: 0.42, metalness: 0.08 })
+          : layout.stage === 'descent'
+          ? new THREE.MeshStandardMaterial({ color: '#543624', roughness: 0.78 })
+          : new THREE.MeshStandardMaterial({ color: '#c2925b', roughness: 0.62 });
+
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.2, 6.8), deckMat);
       deck.position.set(0, -0.1, -0.15);
       deck.receiveShadow = true;
       floorGroup.add(deck);
 
       // Sandbag bamboo railing posts at 4 corners
-      const railMat = new THREE.MeshStandardMaterial({ color: '#9c7349', roughness: 0.75 });
+      const railMat =
+        layout.stage === 'balloon_storm'
+          ? new THREE.MeshStandardMaterial({ color: '#3d3028', roughness: 0.55 })
+          : layout.stage === 'descent'
+          ? new THREE.MeshStandardMaterial({ color: '#442618', roughness: 0.82 })
+          : new THREE.MeshStandardMaterial({ color: '#8f6543', roughness: 0.72 });
+
       for (const [rx, rz, rw, rd] of [
         [0, -3.6, 7.2, 0.2],
         [0, 3.3, 7.2, 0.2],
@@ -484,7 +528,10 @@ export class Story16StageSceneBuilder {
       // Center balloon burner assembly
       const burnerBase = new THREE.Mesh(
         new THREE.BoxGeometry(0.85, 0.45, 0.85),
-        new THREE.MeshStandardMaterial({ color: '#8f6543', roughness: 0.72 })
+        new THREE.MeshStandardMaterial({
+          color: layout.stage === 'balloon' ? '#785235' : '#523826',
+          roughness: 0.7
+        })
       );
       burnerBase.position.set(0, 0.22, 0);
       burnerBase.castShadow = true;
@@ -493,7 +540,7 @@ export class Story16StageSceneBuilder {
         new THREE.MeshStandardMaterial({
           color: '#fb923c',
           emissive: '#ea580c',
-          emissiveIntensity: 1.2
+          emissiveIntensity: layout.stage === 'descent' ? 1.6 : 1.2
         })
       );
       flame.position.set(0, 0.75, 0);
@@ -504,9 +551,9 @@ export class Story16StageSceneBuilder {
         const streaks = new THREE.Group();
         streaks.name = 'storm_rain_streaks';
         const streakMat = new THREE.MeshBasicMaterial({
-          color: '#e2e8f0',
+          color: layout.stage === 'descent' ? '#fed7aa' : '#bae6fd',
           transparent: true,
-          opacity: 0.38
+          opacity: layout.stage === 'descent' ? 0.35 : 0.45
         });
         for (let i = 0; i < 16; i++) {
           const streak = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.35, 0.03), streakMat);
@@ -528,8 +575,8 @@ export class Story16StageSceneBuilder {
             new THREE.ConeGeometry(0.24, 0.7, 8),
             new THREE.MeshStandardMaterial({
               color: '#f97316',
-              emissive: '#dc2626',
-              emissiveIntensity: 1.3
+              emissive: layout.stage === 'descent' ? '#b91c1c' : '#dc2626',
+              emissiveIntensity: layout.stage === 'descent' ? 1.5 : 1.3
             })
           );
           cornerFire.position.set(fx, 0.45, fz);
@@ -541,9 +588,12 @@ export class Story16StageSceneBuilder {
         const cloudDisc = new THREE.Mesh(
           new THREE.CylinderGeometry(5.8, 5.8, 0.08, 24),
           new THREE.MeshStandardMaterial({
-            color: '#cbd5e1',
+            color: '#ea580c',
+            emissive: '#7c2d12',
+            emissiveIntensity: 0.35,
             transparent: true,
-            opacity: 0.32
+            opacity: 0.45,
+            roughness: 0.9
           })
         );
         cloudDisc.position.set(0, -1.2, 0);
@@ -630,41 +680,49 @@ export class Story16StageSceneBuilder {
     grp.position.set(s.position[0], 0, s.position[2]);
 
     const colorByKind: Readonly<Record<string, string>> = {
-      service_pass: '#e2e8f0',
-      plate_return: '#9f7aea',
-      chopping_board: '#b7791f',
-      crate: '#975a16',
-      stove_pot: '#4a5568',
-      sink: '#63b3ed',
-      trash: '#2d3748',
-      plate_spawn: '#a06c42',
-      counter: '#a06c42'
+      service_pass: '#f1f5f9',
+      plate_return: '#9333ea',
+      chopping_board: '#b45309',
+      crate: '#78350f',
+      stove_pot: '#334155',
+      sink: '#0284c7',
+      trash: '#1e293b',
+      plate_spawn: '#9a3412',
+      counter: '#9a3412'
     };
 
     const body = new THREE.Mesh(
-      new THREE.BoxGeometry(0.92, 0.8, 0.92),
+      new THREE.BoxGeometry(0.92, 0.78, 0.92),
       new THREE.MeshStandardMaterial({
         color: colorByKind[s.kind] ?? '#8f6543',
         roughness: 0.65
       })
     );
-    body.position.y = 0.4;
+    body.position.y = 0.39;
     body.castShadow = true;
     body.receiveShadow = true;
     grp.add(body);
 
-    if (s.kind === 'service_pass') {
+    if (s.kind === 'counter' || s.kind === 'plate_spawn') {
+      const counterTop = new THREE.Mesh(
+        new THREE.BoxGeometry(0.94, 0.03, 0.94),
+        new THREE.MeshStandardMaterial({ color: '#f5efe6', roughness: 0.35 })
+      );
+      counterTop.position.y = 0.795;
+      counterTop.receiveShadow = true;
+      grp.add(counterTop);
+    } else if (s.kind === 'service_pass') {
       const arrow = new THREE.Mesh(
         new THREE.ConeGeometry(0.22, 0.35, 3),
-        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.5 })
+        new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.5 })
       );
       arrow.rotation.x = -Math.PI / 2;
       arrow.position.set(0, 0.83, 0);
       grp.add(arrow);
     } else if (s.kind === 'chopping_board') {
       const board = new THREE.Mesh(
-        new THREE.BoxGeometry(0.62, 0.05, 0.54),
-        new THREE.MeshStandardMaterial({ color: '#e2c091', roughness: 0.55 })
+        new THREE.BoxGeometry(0.64, 0.05, 0.56),
+        new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.45 })
       );
       board.position.set(0, 0.825, 0);
       grp.add(board);
@@ -683,6 +741,13 @@ export class Story16StageSceneBuilder {
       topIcon.scale.setScalar(0.85);
       grp.add(topIcon);
     } else if (s.kind === 'sink') {
+      const sinkBasin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.72, 0.03, 0.72),
+        new THREE.MeshStandardMaterial({ color: '#bae6fd', roughness: 0.25 })
+      );
+      sinkBasin.position.set(0, 0.795, 0);
+      grp.add(sinkBasin);
+
       const bar = new THREE.Mesh(
         new THREE.BoxGeometry(0.55, 0.05, 0.08),
         new THREE.MeshBasicMaterial({ color: '#38bdf8' })
@@ -691,6 +756,13 @@ export class Story16StageSceneBuilder {
       bar.visible = false;
       this.progressBars.set(s.stationId, bar);
       grp.add(bar);
+    } else if (s.kind === 'trash') {
+      const trashRim = new THREE.Mesh(
+        new THREE.BoxGeometry(0.86, 0.04, 0.86),
+        new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.5, roughness: 0.4 })
+      );
+      trashRim.position.set(0, 0.8, 0);
+      grp.add(trashRim);
     } else if (s.kind === 'stove_pot') {
       const pot = new THREE.Mesh(
         new THREE.CylinderGeometry(0.24, 0.21, 0.24, 16),
@@ -872,7 +944,10 @@ export class Story16StageSceneBuilder {
       const child = grp.children[0];
       grp.remove(child);
       child.traverse((n) => {
-        if ((n as THREE.Mesh).isMesh) {
+        if ((n as any).isLight && typeof (n as any).dispose === 'function') {
+          (n as any).dispose();
+        }
+        if ((n as THREE.Mesh).isMesh || (n as THREE.LineSegments).isLineSegments) {
           const m = n as THREE.Mesh;
           m.geometry?.dispose();
           const mats = Array.isArray(m.material) ? m.material : [m.material];
@@ -883,11 +958,20 @@ export class Story16StageSceneBuilder {
   }
 
   private disposeStageChildren(): void {
+    if (this.stageLight) {
+      this.stageLight.removeFromParent();
+      this.stageLight.dispose();
+      this.stageLight = null;
+    }
     this.clearGroup(this.stageGroup);
     this.stageGroup.removeFromParent();
   }
 
   public dispose(): void {
+    if (this.currentScene) {
+      this.currentScene.fog = null;
+      this.currentScene = null;
+    }
     this.syncOtherChefHeldVisuals([]);
     this.clearGroup(this.heldVisualRoot);
     this.heldVisualRoot.removeFromParent();

@@ -9,7 +9,12 @@ export interface Story16RoundEndView {
 export interface Story16RoundEndCallbacks {
   readonly onRetry: () => void;
   readonly onMenu: () => void;
+  /** Optional "다음" (next course) action; the button is shown only when this is provided. */
+  readonly onNext?: () => void;
 }
+
+/** Star slots on the result screen (Overcooked 0~3 stars). */
+const STORY16_RESULT_STAR_SLOTS = 3;
 
 let nextOverlayInstanceId = 1;
 
@@ -51,9 +56,11 @@ function createActionButton(text: string, bgColor: string, borderColor: string):
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = text;
+  button.className = 's16-result__btn';
   button.style.cssText = `
-    flex: 1 1 130px;
-    min-height: 42px;
+    flex: 1 1 110px;
+    min-height: 44px;
+    min-width: 44px;
     padding: 10px 14px;
     border-radius: 10px;
     border: 2px solid ${borderColor};
@@ -79,16 +86,19 @@ export class Story16RoundEndOverlay {
   private readonly deliveredValueEl: HTMLDivElement;
   private readonly expiredValueEl: HTMLDivElement;
   private readonly retryBtn: HTMLButtonElement;
+  private readonly nextBtn: HTMLButtonElement;
   private readonly menuBtn: HTMLButtonElement;
+  /** Shown actions in order (the next button only when `onNext` is provided). */
   private readonly actionButtons: readonly HTMLButtonElement[];
+  private readonly summaryLiveEl: HTMLDivElement;
 
   private readonly stopBubbleHandler: (event: Event) => void;
   private readonly mouseDownHandler: (event: MouseEvent) => void;
   private readonly keyDownHandler: (event: KeyboardEvent) => void;
   private readonly retryClickHandler: () => void;
+  private readonly nextClickHandler: () => void;
   private readonly menuClickHandler: () => void;
-  private readonly retryFocusHandler: () => void;
-  private readonly menuFocusHandler: () => void;
+  private readonly buttonFocusHandlers: readonly (() => void)[];
 
   private previousFocus: HTMLElement | null = null;
   private selectedIndex = 0;
@@ -108,12 +118,18 @@ export class Story16RoundEndOverlay {
     this.backdropEl.hidden = true;
     this.backdropEl.style.cssText = `
       position: fixed;
-      inset: 0;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      box-sizing: border-box;
       z-index: 60;
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+        max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
       background: rgba(2, 6, 23, 0.64);
       pointer-events: auto;
       overflow-y: auto;
@@ -129,6 +145,20 @@ export class Story16RoundEndOverlay {
       [data-story16-round-end="${scopeKey}"] button:hover {
         filter: brightness(1.08);
       }
+      [data-story16-round-end="${scopeKey}"] .s16-result__sr {
+        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+      }
+      [data-story16-round-end="${scopeKey}"] .s16-result__star--earned { color: #facc15; }
+      [data-story16-round-end="${scopeKey}"] .s16-result__star--empty { color: #475569; }
+      [data-story16-round-end="${scopeKey}"] .s16-result__stars-note {
+        display: block; font-size: 11px; letter-spacing: 0; color: #94a3b8;
+      }
+      @media (max-height: 460px) {
+        /* Inline dialog styles win otherwise; landscape phones (844x390) need the compact form. */
+        [data-story16-round-end="${scopeKey}"] [role="dialog"] { gap: 8px !important; padding: 12px 16px !important; }
+        [data-story16-round-end="${scopeKey}"] h2 { font-size: 22px !important; }
+      }
     `;
 
     this.dialogEl = document.createElement('div');
@@ -138,8 +168,8 @@ export class Story16RoundEndOverlay {
     this.dialogEl.setAttribute('aria-labelledby', titleId);
     this.dialogEl.style.cssText = `
       width: min(100%, 420px);
-      max-width: calc(100vw - 32px);
-      max-height: calc(100dvh - 32px);
+      max-width: 100%;
+      max-height: 100%;
       overflow-y: auto;
       box-sizing: border-box;
       display: flex;
@@ -190,31 +220,51 @@ export class Story16RoundEndOverlay {
 
     headerEl.append(titleEl, this.testScoreBadgeEl);
 
+    // Stars 0~3, always shown (empty slots when the star thresholds are not available).
     this.starsRowEl = document.createElement('div');
-    this.starsRowEl.hidden = true;
+    this.starsRowEl.className = 's16-result__stars';
+    this.starsRowEl.setAttribute('role', 'img');
     this.starsRowEl.style.cssText =
-      'display: none; font-size: 24px; letter-spacing: 4px; color: #facc15; text-align: center;';
+      'display: block; font-size: 26px; letter-spacing: 4px; text-align: center; line-height: 1.2;';
 
     const statsGridEl = document.createElement('div');
+    statsGridEl.className = 's16-result__stats';
+    statsGridEl.setAttribute('role', 'group');
+    statsGridEl.setAttribute('aria-label', '라운드 결과');
     statsGridEl.style.cssText = 'display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;';
 
     const scoreStat = createStatBox('점수');
-    const deliveredStat = createStatBox('배식 수');
-    const expiredStat = createStatBox('놓친 주문 수');
+    const deliveredStat = createStatBox('주문 성공');
+    const expiredStat = createStatBox('주문 실패');
     this.scoreValueEl = scoreStat.valueEl;
     this.deliveredValueEl = deliveredStat.valueEl;
     this.expiredValueEl = expiredStat.valueEl;
+    deliveredStat.valueEl.style.color = '#86efac';
+    expiredStat.valueEl.style.color = '#fca5a5';
     statsGridEl.append(scoreStat.box, deliveredStat.box, expiredStat.box);
 
+    // Polite announcement of the whole result when the dialog opens.
+    this.summaryLiveEl = document.createElement('div');
+    this.summaryLiveEl.className = 's16-result__sr';
+    this.summaryLiveEl.setAttribute('aria-live', 'polite');
+    this.summaryLiveEl.setAttribute('role', 'status');
+
     const actionsEl = document.createElement('div');
+    actionsEl.className = 's16-result__actions';
+    actionsEl.setAttribute('role', 'group');
+    actionsEl.setAttribute('aria-label', '다음 행동');
     actionsEl.style.cssText = 'display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px;';
 
     this.retryBtn = createActionButton('다시 하기', '#16a34a', '#86efac');
+    this.nextBtn = createActionButton('다음', '#2563eb', '#93c5fd');
     this.menuBtn = createActionButton('코스 선택', '#1e293b', '#93c5fd');
-    this.actionButtons = [this.retryBtn, this.menuBtn];
-    actionsEl.append(this.retryBtn, this.menuBtn);
+    const hasNext = typeof this.callbacks.onNext === 'function';
+    this.nextBtn.hidden = !hasNext;
+    this.nextBtn.style.display = hasNext ? '' : 'none';
+    this.actionButtons = hasNext ? [this.retryBtn, this.nextBtn, this.menuBtn] : [this.retryBtn, this.menuBtn];
+    actionsEl.append(this.retryBtn, this.nextBtn, this.menuBtn);
 
-    this.dialogEl.append(headerEl, this.starsRowEl, statsGridEl, actionsEl);
+    this.dialogEl.append(headerEl, this.starsRowEl, statsGridEl, actionsEl, this.summaryLiveEl);
     this.backdropEl.append(scopedStyleEl, this.dialogEl);
     this.container.appendChild(this.backdropEl);
 
@@ -229,7 +279,7 @@ export class Story16RoundEndOverlay {
         return;
       }
       event.stopPropagation();
-      if (event.target !== this.retryBtn && event.target !== this.menuBtn) {
+      if (!this.actionButtons.includes(event.target as HTMLButtonElement)) {
         event.preventDefault();
       }
     };
@@ -243,14 +293,13 @@ export class Story16RoundEndOverlay {
       if (event.key === 'Tab') {
         event.preventDefault();
         if (event.repeat) return;
+        // Modal result dialog: Tab cycles through its own action buttons only.
         const active = this.backdropEl.ownerDocument.activeElement;
-        if (event.shiftKey) {
-          const next = active === this.menuBtn ? this.retryBtn : this.menuBtn;
-          next.focus({ preventScroll: true });
-        } else {
-          const next = active === this.retryBtn ? this.menuBtn : this.retryBtn;
-          next.focus({ preventScroll: true });
-        }
+        const count = this.actionButtons.length;
+        const current = this.actionButtons.indexOf(active as HTMLButtonElement);
+        const from = current >= 0 ? current : event.shiftKey ? 0 : count - 1;
+        const nextIndex = (from + (event.shiftKey ? -1 : 1) + count) % count;
+        this.actionButtons[nextIndex].focus({ preventScroll: true });
         return;
       }
 
@@ -281,13 +330,14 @@ export class Story16RoundEndOverlay {
     };
 
     this.retryClickHandler = (): void => invokeOnce(this.callbacks.onRetry);
+    this.nextClickHandler = (): void => {
+      const onNext = this.callbacks.onNext;
+      if (onNext) invokeOnce(onNext);
+    };
     this.menuClickHandler = (): void => invokeOnce(this.callbacks.onMenu);
-    this.retryFocusHandler = (): void => {
-      this.selectedIndex = 0;
-    };
-    this.menuFocusHandler = (): void => {
-      this.selectedIndex = 1;
-    };
+    this.buttonFocusHandlers = this.actionButtons.map((_, index) => (): void => {
+      this.selectedIndex = index;
+    });
 
     this.backdropEl.addEventListener('keydown', this.keyDownHandler);
     this.backdropEl.addEventListener('keyup', this.stopBubbleHandler);
@@ -296,9 +346,11 @@ export class Story16RoundEndOverlay {
     this.backdropEl.addEventListener('pointerdown', this.stopBubbleHandler);
     this.backdropEl.addEventListener('mousedown', this.mouseDownHandler);
     this.retryBtn.addEventListener('click', this.retryClickHandler);
+    this.nextBtn.addEventListener('click', this.nextClickHandler);
     this.menuBtn.addEventListener('click', this.menuClickHandler);
-    this.retryBtn.addEventListener('focus', this.retryFocusHandler);
-    this.menuBtn.addEventListener('focus', this.menuFocusHandler);
+    this.actionButtons.forEach((button, index) => {
+      button.addEventListener('focus', this.buttonFocusHandlers[index]);
+    });
   }
 
   /**
@@ -323,19 +375,35 @@ export class Story16RoundEndOverlay {
     this.testScoreBadgeEl.hidden = !view.isTestScore;
     this.testScoreBadgeEl.style.display = view.isTestScore ? 'inline-block' : 'none';
 
-    if (view.stars !== null && Number.isFinite(view.stars)) {
-      const earned = Math.max(0, Math.trunc(view.stars));
-      const totalSlots = Math.max(3, earned);
-      this.starsRowEl.textContent = `${'★'.repeat(earned)}${'☆'.repeat(totalSlots - earned)}`;
-      this.starsRowEl.setAttribute('aria-label', `별 등급 ${earned}개`);
-      this.starsRowEl.hidden = false;
-      this.starsRowEl.style.display = 'block';
-    } else {
-      this.starsRowEl.textContent = '';
-      this.starsRowEl.removeAttribute('aria-label');
-      this.starsRowEl.hidden = true;
-      this.starsRowEl.style.display = 'none';
+    const starsKnown = view.stars !== null && Number.isFinite(view.stars);
+    const earned = starsKnown
+      ? Math.max(0, Math.min(STORY16_RESULT_STAR_SLOTS, Math.trunc(view.stars as number)))
+      : 0;
+    this.starsRowEl.replaceChildren();
+    for (let i = 0; i < STORY16_RESULT_STAR_SLOTS; i += 1) {
+      const star = document.createElement('span');
+      const isEarned = i < earned;
+      star.className = isEarned ? 's16-result__star s16-result__star--earned' : 's16-result__star s16-result__star--empty';
+      star.textContent = isEarned ? '★' : '☆';
+      star.setAttribute('aria-hidden', 'true');
+      this.starsRowEl.appendChild(star);
     }
+    if (!starsKnown) {
+      const note = document.createElement('span');
+      note.className = 's16-result__stars-note';
+      note.textContent = '별 기준 미측정';
+      note.setAttribute('aria-hidden', 'true');
+      this.starsRowEl.appendChild(note);
+    }
+    const starsLabel = starsKnown
+      ? `별 ${earned}개 / ${STORY16_RESULT_STAR_SLOTS}개`
+      : '별 등급 기준 미측정';
+    this.starsRowEl.setAttribute('aria-label', starsLabel);
+    this.starsRowEl.hidden = false;
+    this.starsRowEl.style.display = 'block';
+    this.summaryLiveEl.textContent =
+      `라운드 결과: 점수 ${formatSafeNumber(view.score)}, ${starsLabel}, ` +
+      `주문 성공 ${formatSafeNumber(view.deliveredCount)}건, 주문 실패 ${formatSafeNumber(view.expiredOrderCount)}건`;
 
     this.visible = true;
     this.backdropEl.hidden = false;
@@ -422,9 +490,11 @@ export class Story16RoundEndOverlay {
     this.backdropEl.removeEventListener('pointerdown', this.stopBubbleHandler);
     this.backdropEl.removeEventListener('mousedown', this.mouseDownHandler);
     this.retryBtn.removeEventListener('click', this.retryClickHandler);
+    this.nextBtn.removeEventListener('click', this.nextClickHandler);
     this.menuBtn.removeEventListener('click', this.menuClickHandler);
-    this.retryBtn.removeEventListener('focus', this.retryFocusHandler);
-    this.menuBtn.removeEventListener('focus', this.menuFocusHandler);
+    this.actionButtons.forEach((button, index) => {
+      button.removeEventListener('focus', this.buttonFocusHandlers[index]);
+    });
 
     this.backdropEl.remove();
   }

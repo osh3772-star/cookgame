@@ -96,6 +96,7 @@ function rawAfterChop(raw: Story16RawIngredientId): Story16PreparedIngredientId 
 }
 
 export function formatRemainingClock(seconds: number): string {
+  if (!Number.isFinite(seconds) || Number.isNaN(seconds)) return '00:00';
   const clamped = Math.max(0, Math.ceil(seconds));
   const mins = Math.floor(clamped / 60);
   const secs = clamped % 60;
@@ -187,6 +188,13 @@ export class Story16StateEngine {
     this.remainingSeconds = this.ruleModule.initialRemainingSeconds;
     this.score = this.ruleModule.initialScore;
     this.orderQueue = this.ruleModule.createInitialOrderQueue(this.remainingSeconds);
+    if (!this.orderQueue || this.orderQueue.length === 0) {
+      this.orderQueue = [
+        buildOrderCard(this.allocateOrderId(), 'salad_lettuce', this.remainingSeconds),
+        buildOrderCard(this.allocateOrderId(), 'salad_lettuce_tomato', this.remainingSeconds),
+        buildOrderCard(this.allocateOrderId(), 'salad_lettuce_tomato_cucumber', this.remainingSeconds)
+      ];
+    }
     this.initializeAllStations();
   }
 
@@ -347,6 +355,137 @@ export class Story16StateEngine {
     }
   }
 
+  /**
+   * Story 1-6 던지기 (T/Q 키):
+   * 들고 있는 식재료(원재료/손질재료)를 바라보는 방향으로 던져 작업대, 도마, 냄비, 또는 접시에 전달합니다.
+   * 접시나 오염 접시는 던질 수 없습니다.
+   */
+  public throwHeldItem(
+    chefX: number,
+    chefZ: number,
+    yawRad = 0
+  ): {
+    readonly ok: boolean;
+    readonly message: string;
+    readonly targetStationId: string | null;
+  } {
+    if (this.phase === 'ENDED') {
+      return { ok: false, message: '라운드 종료', targetStationId: null };
+    }
+    const held = this.heldItem;
+    if (!held) {
+      return { ok: false, message: '던질 재료를 들고 있지 않습니다.', targetStationId: null };
+    }
+    if (held.kind === 'plate' || held.kind === 'dirty_plate') {
+      return { ok: false, message: '접시는 던질 수 없습니다.', targetStationId: null };
+    }
+
+    const fwdX = Math.sin(yawRad);
+    const fwdZ = Math.cos(yawRad);
+    const layout = this.getActiveLayout();
+
+    let targetStation: Story16StationSpec | null = null;
+    let targetDist = Infinity;
+
+    for (const s of layout.stations) {
+      const dx = s.position[0] - chefX;
+      const dz = s.position[2] - chefZ;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.4 || dist > 3.8) continue;
+      const dot = (dx * fwdX + dz * fwdZ) / dist;
+      if (dot > 0.72 && dist < targetDist) {
+        const st = this.stationStates.get(s.stationId);
+        if (st) {
+          if (s.kind === 'counter' && !st.itemOnSurface) {
+            targetStation = s;
+            targetDist = dist;
+          } else if (
+            s.kind === 'chopping_board' &&
+            !st.itemOnSurface &&
+            held.kind === 'raw' &&
+            rawAfterChop(held.ingredient) !== null
+          ) {
+            targetStation = s;
+            targetDist = dist;
+          } else if (
+            s.kind === 'stove_pot' &&
+            !st.itemOnSurface &&
+            held.kind === 'raw' &&
+            held.ingredient === 'rice_raw'
+          ) {
+            targetStation = s;
+            targetDist = dist;
+          } else if (
+            (s.kind === 'counter' || s.kind === 'plate_spawn' || s.kind === 'plate_return') &&
+            st.itemOnSurface?.kind === 'plate' &&
+            held.kind === 'prepared' &&
+            !st.itemOnSurface.ingredients.includes(held.ingredient)
+          ) {
+            targetStation = s;
+            targetDist = dist;
+          }
+        }
+      }
+    }
+
+    if (targetStation) {
+      const st = this.stationStates.get(targetStation.stationId)!;
+      if (targetStation.kind === 'counter' && !st.itemOnSurface) {
+        st.itemOnSurface =
+          held.kind === 'raw'
+            ? { kind: 'raw', ingredient: held.ingredient, chopCount: 0 }
+            : held;
+      } else if (targetStation.kind === 'chopping_board' && !st.itemOnSurface && held.kind === 'raw') {
+        st.itemOnSurface = { kind: 'raw', ingredient: held.ingredient, chopCount: 0 };
+      } else if (targetStation.kind === 'stove_pot' && held.kind === 'raw' && held.ingredient === 'rice_raw') {
+        st.cookingState = {
+          input: 'rice_raw',
+          ready: false,
+          elapsedSec: 0,
+          durationSec: RICE_COOK_DURATION_SEC
+        };
+      } else if (st.itemOnSurface?.kind === 'plate' && held.kind === 'prepared') {
+        st.itemOnSurface = {
+          kind: 'plate',
+          ingredients: [...st.itemOnSurface.ingredients, held.ingredient]
+        };
+      }
+      this.heldItem = null;
+      this.lastActionMessage = `${ingredientLabelKo(held.ingredient)} 던져서 ${targetStation.labelKo}에 안착! (T/Q)`;
+      return { ok: true, message: this.lastActionMessage, targetStationId: targetStation.stationId };
+    }
+
+    // 빈 카운터 방향으로 던지기
+    let emptyCounter: Story16StationSpec | null = null;
+    let emptyDist = Infinity;
+    for (const s of layout.stations) {
+      if (s.kind !== 'counter') continue;
+      const st = this.stationStates.get(s.stationId);
+      if (st && !st.itemOnSurface) {
+        const dx = s.position[0] - chefX;
+        const dz = s.position[2] - chefZ;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.4 && dist < 3.8) {
+          const dot = (dx * fwdX + dz * fwdZ) / dist;
+          if (dot > 0.65 && dist < emptyDist) {
+            emptyDist = dist;
+            emptyCounter = s;
+          }
+        }
+      }
+    }
+    if (emptyCounter) {
+      const st = this.stationStates.get(emptyCounter.stationId)!;
+      st.itemOnSurface =
+        held.kind === 'raw' ? { kind: 'raw', ingredient: held.ingredient, chopCount: 0 } : held;
+      this.heldItem = null;
+      this.lastActionMessage = `${ingredientLabelKo(held.ingredient)} 던져서 ${emptyCounter.labelKo}에 놓임 (T/Q)`;
+      return { ok: true, message: this.lastActionMessage, targetStationId: emptyCounter.stationId };
+    }
+
+    return { ok: false, message: '던질 방향에 받을 수 있는 작업대가 없습니다.', targetStationId: null };
+  }
+
   /** Empties every chef's hand and selects the first chef (preset / reset / session restart). */
   public resetChefHands(): void {
     for (const id of this.actorIds) this.heldItems.set(id, null);
@@ -378,6 +517,7 @@ export class Story16StateEngine {
   public restartRound(): void {
     this.phase = 'READY';
     this.stage = 'balloon';
+    this.roundEndSeq = 0;
     this.countdownTriggerSource = null;
     this.spawnAccumulatorSec = 0;
     this.spawnCursor = 0;
@@ -385,6 +525,13 @@ export class Story16StateEngine {
     this.remainingSeconds = this.ruleModule.initialRemainingSeconds;
     this.score = this.ruleModule.initialScore;
     this.orderQueue = this.ruleModule.createInitialOrderQueue(this.remainingSeconds);
+    if (!this.orderQueue || this.orderQueue.length === 0) {
+      this.orderQueue = [
+        buildOrderCard(this.allocateOrderId(), 'salad_lettuce', this.remainingSeconds),
+        buildOrderCard(this.allocateOrderId(), 'salad_lettuce_tomato', this.remainingSeconds),
+        buildOrderCard(this.allocateOrderId(), 'salad_lettuce_tomato_cucumber', this.remainingSeconds)
+      ];
+    }
     this.comboStreak = 0;
     this.expiredOrderCount = 0;
     this.deliveredHistory.length = 0;
@@ -490,7 +637,7 @@ export class Story16StateEngine {
    */
   public tick(dtSec: number): void {
     // ENDED freezes the round: no orders, cooking, scoring or stage schedule advance.
-    if (dtSec <= 0 || this.phase === 'ENDED') return;
+    if (!Number.isFinite(dtSec) || Number.isNaN(dtSec) || dtSec <= 0 || this.phase === 'ENDED') return;
 
     if (this.phase === 'PLAYING') {
       this.remainingSeconds = Math.max(0, this.remainingSeconds - dtSec);
@@ -532,8 +679,9 @@ export class Story16StateEngine {
           this.orderQueue = updatedQueue;
           this.expiredOrderCount += expiredNow;
           this.comboStreak = 0;
-          this.score = Math.max(0, this.score - tipCfg.expiredPenaltyPoints * expiredNow);
-          this.lastActionMessage = `주문 만료 재설정 (${expiredNow}건) — 콤보 초기화 (-${tipCfg.expiredPenaltyPoints * expiredNow})`;
+          const penalty = Number.isFinite(tipCfg.expiredPenaltyPoints) ? tipCfg.expiredPenaltyPoints : 0;
+          this.score = Math.max(0, this.score - penalty * expiredNow);
+          this.lastActionMessage = `주문 만료 재설정 (${expiredNow}건) — 콤보 초기화 (-${penalty * expiredNow})`;
         }
       }
 
@@ -776,6 +924,8 @@ export class Story16StateEngine {
           };
         }
       }
+      const potDuration = st.cookingState && st.cookingState.durationSec > 0 ? st.cookingState.durationSec : 1;
+      const potPct = st.cookingState ? Math.min(100, Math.max(0, Math.round((st.cookingState.elapsedSec / potDuration) * 100))) : 0;
       return {
         ok: false,
         action: 'none',
@@ -783,7 +933,7 @@ export class Story16StateEngine {
         message: st.cookingState
           ? st.cookingState.ready
             ? '밥이 다 익었습니다 (빈 손이나 접시로 꺼내세요).'
-            : `밥 짓는 중 (${Math.round((st.cookingState.elapsedSec / st.cookingState.durationSec) * 100)}%)`
+            : `밥 짓는 중 (${potPct}%)`
           : '생쌀을 들고 밥솥에 넣으세요.'
       };
     }
@@ -1140,18 +1290,17 @@ export class Story16StateEngine {
     receipt?: Story16DeliveryReceipt;
   } {
     const platedFoodKey = platedIngredientsToFoodKey(ingredients);
-    if (!platedFoodKey) {
-      this.comboStreak = 0;
-      return { matched: false };
-    }
 
     // Select the matching order with least remaining lifetime (highest createdAtRemainingSec, tie-break by index — Ch. 15.4)
     let matchIndex = -1;
     let oldestCreatedSec = -Infinity;
     for (let i = 0; i < this.orderQueue.length; i++) {
       const card = this.orderQueue[i];
-      const matchesCanonical = CANONICAL_FOOD_KEY_BY_RECIPE[card.recipeKind] === platedFoodKey;
-      if (matchesCanonical && sameIngredientSet(card.requiredIngredients, ingredients)) {
+      const matchesCanonical =
+        Boolean(CANONICAL_FOOD_KEY_BY_RECIPE[card.recipeKind]) &&
+        CANONICAL_FOOD_KEY_BY_RECIPE[card.recipeKind] === platedFoodKey;
+      const matchesIngredients = sameIngredientSet(card.requiredIngredients, ingredients);
+      if (matchesIngredients || (matchesCanonical && platedFoodKey !== null)) {
         if (card.createdAtRemainingSec > oldestCreatedSec) {
           oldestCreatedSec = card.createdAtRemainingSec;
           matchIndex = i;
@@ -1171,20 +1320,23 @@ export class Story16StateEngine {
 
     this.comboStreak += 1;
     const scoreEntry = this.ruleModule.getDeliveryScore(matchedCard.recipeKind);
-    let totalDelta = scoreEntry.delta;
+    let totalDelta = Number.isFinite(scoreEntry.delta) ? scoreEntry.delta : 0;
     const tipCfg = this.ruleModule.tipAndComboScoring;
     if (tipCfg) {
       const elapsedSec = Math.max(0, matchedCard.createdAtRemainingSec - this.remainingSeconds);
-      const lifeRatio =
-        tipCfg.orderLifetimeSeconds > 0
-          ? Math.max(0, Math.min(1, 1 - elapsedSec / tipCfg.orderLifetimeSeconds))
-          : 1;
-      const baseTip = Math.round(tipCfg.tipPerOrderMax * lifeRatio);
-      const comboMult = Math.min(tipCfg.maxComboMultiplier, Math.max(1, this.comboStreak));
-      totalDelta += baseTip * comboMult;
+      const lifetime = Number.isFinite(tipCfg.orderLifetimeSeconds) && tipCfg.orderLifetimeSeconds > 0
+        ? tipCfg.orderLifetimeSeconds
+        : 1;
+      const lifeRatio = Math.max(0, Math.min(1, 1 - elapsedSec / lifetime));
+      const maxTip = Number.isFinite(tipCfg.tipPerOrderMax) ? tipCfg.tipPerOrderMax : 0;
+      const baseTip = Math.round(maxTip * lifeRatio);
+      const maxCombo = Number.isFinite(tipCfg.maxComboMultiplier) ? tipCfg.maxComboMultiplier : 1;
+      const comboMult = Math.min(maxCombo, Math.max(1, this.comboStreak));
+      const bonus = baseTip * comboMult;
+      if (Number.isFinite(bonus)) totalDelta += bonus;
     }
 
-    this.score += totalDelta;
+    this.score = Math.max(0, Math.round(Number.isFinite(this.score + totalDelta) ? this.score + totalDelta : this.score));
 
     const receipt: Story16DeliveryReceipt = {
       orderId: matchedCard.orderId,
@@ -1196,6 +1348,7 @@ export class Story16StateEngine {
       isTestScoreDelta: true
     };
     this.deliveredHistory.push(receipt);
+
     return { matched: true, receipt };
   }
 
