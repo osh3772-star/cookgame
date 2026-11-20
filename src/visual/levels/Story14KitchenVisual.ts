@@ -22,6 +22,7 @@ import {
   STORY14_ROOM_BOUNDS_DEV,
   STORY14_EXTINGUISHER_STAND_XZ_DEV,
 } from './Story14KitchenLayout';
+import { STORY14_INTERACTIVE_STATIONS } from './Story14KitchenCourse';
 
 export class Story14KitchenVisual {
   public readonly root: THREE.Group;
@@ -82,6 +83,7 @@ export class Story14KitchenVisual {
     if (options?.includeFallbackExtinguisher !== false) {
       this._createFallbackExtinguisher();
     }
+    this._createStationGroundingPlinths();
 
     // Build own decorations: ring decorations, belt strips, night signage, external roads/planters
     this._createRingDecorations();
@@ -180,6 +182,26 @@ export class Story14KitchenVisual {
   }
 
   // ---------- Fallback creation (procedural versions) ----------
+
+  /**
+   * Low grounding pad under each interactive station so the counters read as sitting on the tiled
+   * floor. One shared geometry and material keeps this cheap.
+   */
+  private _createStationGroundingPlinths(): void {
+    const plinthMat = this._makeMaterial(0x3a3f4a, 0.92);
+    const plinthGeo = this.trackGeo(new THREE.BoxGeometry(0.74, 0.03, 0.74));
+    for (const station of STORY14_INTERACTIVE_STATIONS) {
+      const pad = this.makeMesh(
+        plinthGeo,
+        plinthMat,
+        [station.position[0], 0.015, station.position[2]],
+        undefined,
+        true
+      );
+      pad.name = `Story14StationPlinth_${station.stationId}`;
+      this.root.add(pad);
+    }
+  }
 
   private _createFallbackFloor(): void {
     // Procedural fallback floor 9.6x8.4, height 0.
