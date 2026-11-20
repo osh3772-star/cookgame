@@ -1,3 +1,4 @@
+import type { KitchenAudioCue } from '../audio/KitchenAudioBus';
 import {
   assembly,
   buildBaseCatalog,
@@ -155,6 +156,7 @@ export class Story16StateEngine {
   private readonly triggeredAutoStages = new Set<Story16StageId>();
   private nextOrderSeq = 10;
   private roundEndSeq = 0;
+  private cueListener: ((cue: KitchenAudioCue) => void) | null = null;
   /**
    * Served plates still owed back to the kitchen because every return/plate spot was occupied at
    * serve time. They land on the first free spot later (each tick), so no plate leaves the round.
@@ -486,6 +488,25 @@ export class Story16StateEngine {
     return { ok: false, message: '던질 방향에 받을 수 있는 작업대가 없습니다.', targetStationId: null };
   }
 
+  /**
+   * Optional sound-cue hook (Story 1-6 app wires KitchenAudioBus here). Called only at pickup,
+   * board chop completion, successful serve, mismatched serve and round end. `null` removes it;
+   * without a listener nothing happens. Listener errors never affect the round.
+   */
+  public setCueListener(listener: ((cue: KitchenAudioCue) => void) | null): void {
+    this.cueListener = listener;
+  }
+
+  private emitCue(cue: KitchenAudioCue): void {
+    const listener = this.cueListener;
+    if (!listener) return;
+    try {
+      listener(cue);
+    } catch {
+      // Sound is feedback only; never let it break the engine.
+    }
+  }
+
   /** Empties every chef's hand and selects the first chef (preset / reset / session restart). */
   public resetChefHands(): void {
     for (const id of this.actorIds) this.heldItems.set(id, null);
@@ -497,6 +518,7 @@ export class Story16StateEngine {
     if (this.phase === 'ENDED') return;
     this.phase = 'ENDED';
     this.roundEndSeq += 1;
+    this.emitCue('round_end');
     this.lastActionMessage = `라운드 종료 — 점수 ${this.score} · 배식 ${this.deliveredHistory.length} · 만료 ${this.expiredOrderCount}`;
   }
 
@@ -837,6 +859,7 @@ export class Story16StateEngine {
       const res = this.submitPlatedIngredients(this.heldItem.ingredients);
       if (!res.matched || !res.receipt) {
         this.lastActionMessage = `주문 불일치 (${this.heldItem.ingredients.join('+') || '빈 접시'})`;
+        this.emitCue('reject');
         return {
           ok: false,
           action: 'none',
@@ -847,6 +870,7 @@ export class Story16StateEngine {
       this.heldItem = null;
       this.spawnCleanPlateOnReturn();
       this.lastActionMessage = `배식 완료: ${res.receipt.labelKo} (+${res.receipt.scoreDelta} TEST 점수)`;
+      this.emitCue('serve');
       return {
         ok: true,
         action: 'served_order',
@@ -871,6 +895,7 @@ export class Story16StateEngine {
         ? { kind: 'prepared', ingredient: readyImmediate }
         : { kind: 'raw', ingredient: station.crateIngredient };
       this.lastActionMessage = `${station.labelKo}에서 ${ingredientLabelKo(station.crateIngredient)} 꺼냄`;
+      this.emitCue('pickup');
       return {
         ok: true,
         action: 'pickup_ingredient',
@@ -917,6 +942,7 @@ export class Story16StateEngine {
           this.heldItem = { kind: 'prepared', ingredient: 'cooked_rice' };
           st.cookingState = null;
           this.lastActionMessage = '익힌 밥을 꺼냈습니다.';
+          this.emitCue('pickup');
           return {
             ok: true,
             action: 'scoop_cooked_rice',
@@ -967,6 +993,7 @@ export class Story16StateEngine {
           this.heldItem = { kind: 'prepared', ingredient: prep };
           st.itemOnSurface = null;
           this.lastActionMessage = `${ingredientLabelKo(prep)} 집음`;
+          this.emitCue('pickup');
           return {
             ok: true,
             action: 'pickup_ingredient',
@@ -994,6 +1021,7 @@ export class Story16StateEngine {
         this.heldItem = { kind: 'raw', ingredient: st.itemOnSurface.ingredient };
         st.itemOnSurface = null;
         this.lastActionMessage = `${ingredientLabelKo(this.heldItem.ingredient)} 다시 집음`;
+        this.emitCue('pickup');
         return {
           ok: true,
           action: 'pickup_ingredient',
@@ -1089,6 +1117,7 @@ export class Story16StateEngine {
           this.heldItem = { kind: 'dirty_plate' };
           st.itemOnSurface = null;
           this.lastActionMessage = '오염 접시 집음 (싱크대로 가져가세요)';
+          this.emitCue('pickup');
           return {
             ok: true,
             action: 'pickup_dirty_plate',
@@ -1100,6 +1129,7 @@ export class Story16StateEngine {
           this.heldItem = { kind: 'plate', ingredients: [...st.itemOnSurface.ingredients] };
           st.itemOnSurface = null;
           this.lastActionMessage = `접시 집음 (${this.heldItem.ingredients.length}종 재료)`;
+          this.emitCue('pickup');
           return {
             ok: true,
             action: 'pickup_plate',
@@ -1111,6 +1141,7 @@ export class Story16StateEngine {
           this.heldItem = { kind: 'prepared', ingredient: st.itemOnSurface.ingredient };
           st.itemOnSurface = null;
           this.lastActionMessage = `${ingredientLabelKo(this.heldItem.ingredient)} 집음`;
+          this.emitCue('pickup');
           return {
             ok: true,
             action: 'pickup_ingredient',
@@ -1261,6 +1292,7 @@ export class Story16StateEngine {
       }
       st.itemOnSurface = { kind: 'prepared', ingredient: done };
       this.lastActionMessage = `${bestBoard.labelKo} 썰기 완료: ${ingredientLabelKo(done)}!`;
+      this.emitCue('chop');
       return {
         chopped: true,
         completed: true,

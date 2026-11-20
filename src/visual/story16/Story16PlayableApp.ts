@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { AssetStore } from '../assets/AssetStore';
+import { KitchenAudioBus } from '../audio/KitchenAudioBus';
 import type { ClonedChefInstance } from '../assets/chef-instancing';
 import { KitchenCameraRig, type CameraWorldBounds } from '../camera/KitchenCameraRig';
 import { ChefVisual } from '../chef/ChefVisual';
@@ -96,6 +97,25 @@ const KITCHEN_THROW_TUTORIAL_COURSE_ID = 'course_story_2_1_river_fry';
 const STORY16_MAX_FRAME_DT_SEC = 0.25;
 /** localStorage flag: the first-run controls guide was closed once (shown again only if unreadable). */
 const STORY16_FIRST_RUN_GUIDE_KEY = 'overcook.story16.firstRunGuideSeen.v1';
+
+/** Story 1-6 sound mute flag ('1' = muted). Default: sound on. */
+const STORY16_AUDIO_MUTED_KEY = 'overcook.s16.audioMuted';
+
+function readStory16AudioMuted(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage?.getItem(STORY16_AUDIO_MUTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeStory16AudioMuted(muted: boolean): void {
+  try {
+    window.localStorage?.setItem(STORY16_AUDIO_MUTED_KEY, muted ? '1' : '0');
+  } catch {
+    // Private mode / blocked storage: the choice lasts for this page only.
+  }
+}
 
 function readFirstRunGuideSeen(): boolean {
   try {
@@ -574,6 +594,18 @@ export class Story16PlayableApp {
   private activeLayoutStage: Story16StageId | null = null;
   private ready = false;
   private disposed = false;
+  /**
+   * Story 1-6 sound cues (synthesized, no files). One bus for the page: retries keep it (browsers
+   * cap AudioContexts); only teardown / leaving the page disposes it. No AudioContext until unlock.
+   */
+  private readonly audioBus = new KitchenAudioBus();
+  private audioMuted = false;
+  private audioUnlockArmed = false;
+  /** First user gesture (key or pointer, incl. the Enter start) unlocks WebAudio once. */
+  private readonly onFirstGestureUnlockAudio = (): void => {
+    this.disarmAudioUnlock();
+    void this.audioBus.unlock();
+  };
   /** Controls guide re-opened from the pause menu: the round stays paused until it closes. */
   private guideReplayFromPause = false;
 
@@ -738,6 +770,7 @@ export class Story16PlayableApp {
     }
     window.addEventListener('keydown', this.onWindowKeyDown);
     window.addEventListener('oc2:story16:command', this.onExternalCommand);
+    this.setupStory16Audio();
 
     // Every HUD button gives keyboard focus back after its click: a focused button would otherwise
     // be re-pressed by the next Space (interact) / Enter, e.g. reloading a test order queue mid-round.
@@ -795,11 +828,11 @@ export class Story16PlayableApp {
     this.pauseOverlay = new Story16PauseOverlay(document.body, {
       onResume: () => this.resumeGame(),
       onRetry: () => this.retryFromPause(),
-      onCampaignSelect: () => {
-        window.location.href = withPreservedPlayQuery(CAMPAIGN_SELECT_URL);
-      },
-      onShowGuide: () => this.showGuideFromPause()
+      onCampaignSelect: () => this.leaveToCampaignSelect(),
+      onShowGuide: () => this.showGuideFromPause(),
+      onToggleSound: () => this.toggleStory16Sound()
     });
+    this.pauseOverlay.setSoundMuted(this.audioMuted);
     window.addEventListener('blur', this.onWindowBlurPause);
     window.addEventListener('focus', this.onWindowFocusReturn);
     window.addEventListener('pagehide', this.onPageHidePause);
@@ -809,9 +842,7 @@ export class Story16PlayableApp {
     this.roundEndOverlay = new Story16RoundEndOverlay(document.body, {
       onRetry: () => this.retryCurrentRound(),
       onNext: () => this.nextRoundFromResult(),
-      onMenu: () => {
-        window.location.href = withPreservedPlayQuery(CAMPAIGN_SELECT_URL);
-      }
+      onMenu: () => this.leaveToCampaignSelect()
     });
     this.kitchenCampaignHud = new KitchenCampaignHud(document.body, {
       onStart: () => this.startKitchenCampaignRound(),
@@ -2023,6 +2054,46 @@ export class Story16PlayableApp {
       () => this.resumeGame(),
       () => this.resumeGame()
     );
+  }
+
+  /**
+   * Sound cues: the engine reports pickup / chop / serve / reject / round_end; they play only in the
+   * Story 1-6 round (kitchen34 mode is not wired yet). Mute state comes back from storage.
+   */
+  private setupStory16Audio(): void {
+    this.audioMuted = readStory16AudioMuted();
+    this.audioBus.setMuted(this.audioMuted);
+    this.engine.setCueListener((cue) => {
+      if (this.disposed || this.kitchen34ModeActive) return;
+      this.audioBus.play(cue);
+    });
+    if (typeof window === 'undefined' || this.audioUnlockArmed) return;
+    this.audioUnlockArmed = true;
+    window.addEventListener('keydown', this.onFirstGestureUnlockAudio, true);
+    window.addEventListener('pointerdown', this.onFirstGestureUnlockAudio, true);
+  }
+
+  private disarmAudioUnlock(): void {
+    if (!this.audioUnlockArmed || typeof window === 'undefined') return;
+    this.audioUnlockArmed = false;
+    window.removeEventListener('keydown', this.onFirstGestureUnlockAudio, true);
+    window.removeEventListener('pointerdown', this.onFirstGestureUnlockAudio, true);
+  }
+
+  /** Pause menu "소리 끄기 / 켜기": flips, applies, remembers (storage failures ignored). */
+  private toggleStory16Sound(): void {
+    if (this.disposed) return;
+    this.audioMuted = !this.audioMuted;
+    this.audioBus.setMuted(this.audioMuted);
+    writeStory16AudioMuted(this.audioMuted);
+    this.pauseOverlay?.setSoundMuted(this.audioMuted);
+  }
+
+  /** Leaving for course select: release the sound bus before the page navigates away. */
+  private leaveToCampaignSelect(): void {
+    this.engine.setCueListener(null);
+    this.audioBus.dispose();
+    window.location.href = withPreservedPlayQuery(CAMPAIGN_SELECT_URL);
   }
 
   private clearAllInput(): void {
@@ -4301,6 +4372,9 @@ export class Story16PlayableApp {
     this.disposed = true;
     this.clearAllInput();
     this.guideReplayFromPause = false;
+    this.engine.setCueListener(null);
+    this.disarmAudioUnlock();
+    this.audioBus.dispose();
     this.chefDashStates.clear();
     this.disposeKitchenThrowTutorial();
     window.removeEventListener('keydown', this.onWindowKeyDown);

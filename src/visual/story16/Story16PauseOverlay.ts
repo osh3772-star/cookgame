@@ -11,6 +11,11 @@ export interface Story16PauseCallbacks {
   readonly onCampaignSelect: () => void;
   /** Optional "조작 안내" (controls guide again). Without it the button is not created. */
   readonly onShowGuide?: () => void;
+  /**
+   * Optional sound on/off toggle (Story 1-6 sound cues). Without it the button is not created.
+   * The host owns the state and reports it back through `setSoundMuted`.
+   */
+  readonly onToggleSound?: () => void;
 }
 
 const PAUSE_STYLE = `
@@ -43,6 +48,7 @@ const PAUSE_STYLE = `
 #story16-pause-overlay .s16-pause__btn--resume { background: #16a34a; }
 #story16-pause-overlay .s16-pause__btn--retry { background: #1e293b; }
 #story16-pause-overlay .s16-pause__btn--guide { background: #1e293b; }
+#story16-pause-overlay .s16-pause__btn--sound { background: #1e293b; }
 #story16-pause-overlay .s16-pause__btn--exit { background: #3f1d1d; border-color: rgba(252,165,165,0.5); }
 #story16-pause-overlay .s16-pause__btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
 #story16-pause-overlay .s16-pause__btn:focus:not(:focus-visible) { outline: none; }
@@ -59,6 +65,9 @@ export class Story16PauseOverlay {
   private readonly resumeBtn: HTMLButtonElement;
   private readonly subtitleEl: HTMLDivElement;
   private readonly buttons: readonly HTMLButtonElement[];
+  /** Sound toggle (null without `onToggleSound`); `aria-pressed="true"` = muted. */
+  private readonly soundBtn: HTMLButtonElement | null;
+  private lastSoundMuted: boolean | null = null;
   private visible = false;
   private disposed = false;
   private selectedIndex = 0;
@@ -150,7 +159,13 @@ export class Story16PauseOverlay {
     // Order: 계속하기 → 조작 안내 (only with onShowGuide) → 재시작 → 나가기.
     const onShowGuide = this.cb.onShowGuide;
     const guideBtn = onShowGuide ? makeBtn('조작 안내', 'guide', () => onShowGuide()) : null;
-    this.buttons = guideBtn ? [this.resumeBtn, guideBtn, retryBtn, exitBtn] : [this.resumeBtn, retryBtn, exitBtn];
+    // Sound toggle (only with onToggleSound): after the guide, before 재시작.
+    const onToggleSound = this.cb.onToggleSound;
+    this.soundBtn = onToggleSound ? makeBtn('', 'sound', () => onToggleSound()) : null;
+    this.setSoundMuted(false);
+    this.buttons = [this.resumeBtn, guideBtn, this.soundBtn, retryBtn, exitBtn].filter(
+      (b): b is HTMLButtonElement => b !== null
+    );
     this.buttons.forEach((button, index) => {
       button.addEventListener('focus', () => {
         this.selectedIndex = index;
@@ -203,6 +218,15 @@ export class Story16PauseOverlay {
   public activateSelection(): void {
     if (!this.visible || this.disposed || this.buttons.length === 0) return;
     this.buttons[this.selectedIndex]?.click();
+  }
+
+  /** Reflects the host's sound state on the toggle (writes only when it changes). */
+  public setSoundMuted(muted: boolean): void {
+    const btn = this.soundBtn;
+    if (!btn || this.disposed || this.lastSoundMuted === muted) return;
+    this.lastSoundMuted = muted;
+    btn.textContent = muted ? '소리 켜기' : '소리 끄기';
+    btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
   }
 
   public isVisible(): boolean {
