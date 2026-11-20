@@ -77,6 +77,9 @@ export class Story35RiverStageVisual {
         transparent: true,
         opacity: 0.34,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       })
     );
     this.foamMaterial = this.trackMaterial(
@@ -302,8 +305,9 @@ export class Story35RiverStageVisual {
       const baseX = minX + ((index * 7.13) % spanX);
       const z = minZ + ((index * 1.91) % spanZ);
       const mesh = new THREE.Mesh(streakGeometry, this.streakMaterial);
-      mesh.position.set(baseX, WATER_SURFACE_Y + 0.012, z);
+      mesh.position.set(baseX, WATER_SURFACE_Y + 0.012 + (index % 5) * 0.002, z);
       mesh.rotation.y = Math.sin(phase) * 0.045;
+      mesh.renderOrder = 1;
       group.add(mesh);
       this.waterStreaks.push({
         mesh,

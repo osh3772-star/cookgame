@@ -78,7 +78,8 @@ export class Story14KitchenVisual {
     // night signage is the intended sign; see _createNightSignage)
     this._createFallbackFloor();
     this._createFallbackDrains();
-    this._createFallbackPlanters();
+    // Procedural planters come only from `planterGroup` (_createExternalDecorations); a second
+    // set here stood on the same STORY14_PLANTERS_DEV spots and drew every planter twice.
     if (options?.includeFallbackExtinguisher !== false) {
       this._createFallbackExtinguisher();
     }
@@ -215,18 +216,6 @@ export class Story14KitchenVisual {
       for (let i = -2; i <= 2; i += 1) {
         this.fallbackGroup!.add(this.makeMesh(barGeo, slotMat, [dx, 0.003, dz + i * 0.09]));
       }
-    }
-  }
-
-  private _createFallbackPlanters(): void {
-    const mat = this._makeMaterial(0x7cb342, 0.7, 0.2);
-    const soilMat = this._makeMaterial(0x3a2e0b, 0.85, 0.05);
-    const potGeo = this.trackGeo(new THREE.CylinderGeometry(0.18, 0.22, 0.3, 12));
-    const soilGeo = this.trackGeo(new THREE.CylinderGeometry(0.14, 0.18, 0.1, 12));
-
-    for (const [x, z] of STORY14_PLANTERS_DEV) {
-      this.fallbackGroup!.add(this.makeMesh(potGeo, mat, [x, 0.15, z]));
-      this.fallbackGroup!.add(this.makeMesh(soilGeo, soilMat, [x, 0.14, z]));
     }
   }
 

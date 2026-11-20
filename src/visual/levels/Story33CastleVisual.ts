@@ -19,6 +19,9 @@ import {
 const FLOOR_TILE_THICKNESS = 0.09;
 const FLOOR_GROUT_GAP = 0.03;
 const ABYSS_DEPTH_Y = -1.6;
+const OUTER_RING_Y_OFFSET = 0.012;
+const INNER_RING_Y_OFFSET = 0.015;
+const CARRIER_PAD_Y_OFFSET = 0.022;
 
 /**
  * Pure Three.js castle interior & magic orbit floor visual for Story 3-3 (no timers/RAF/GLB):
@@ -68,7 +71,7 @@ export class Story33CastleVisual {
     for (const crate of snapshot.orderedCrates) {
       const entry = this.crateCarrierPads.get(crate.stationId);
       if (!entry) continue;
-      entry.mesh.position.set(crate.x, crate.y + 0.014, crate.z);
+      entry.mesh.position.set(crate.x, crate.y + CARRIER_PAD_Y_OFFSET, crate.z);
     }
 
     for (const mat of this.innerRingMaterials) {
@@ -182,19 +185,43 @@ export class Story33CastleVisual {
     ];
     for (const region of regions) {
       const isMain = region.id === 'main';
+      // Trim alcove grout/plinth to the non-overlapping outer wing so main and alcove slabs never z-fight.
+      const groutMinX = isMain
+        ? region.minX
+        : region.minX < STORY33_MAIN_FLOOR_DEV.minX
+          ? region.minX
+          : STORY33_MAIN_FLOOR_DEV.maxX;
+      const groutMaxX = isMain
+        ? region.maxX
+        : region.maxX > STORY33_MAIN_FLOOR_DEV.maxX
+          ? region.maxX
+          : STORY33_MAIN_FLOOR_DEV.minX;
+      const groutWidth = groutMaxX - groutMinX;
+      const groutCenterX = (groutMinX + groutMaxX) * 0.5;
+
       this.addBox(
         this.floorGroup,
-        [region.width, 0.1, region.depth],
+        [groutWidth, 0.1, region.depth],
         groutMat,
-        [region.x, region.y - 0.055, region.z],
+        [groutCenterX, region.y - 0.055, region.z],
         { receiveShadow: true }
       );
       const plinthH = region.y - ABYSS_DEPTH_Y - 0.08;
+      const plinthMinX = isMain
+        ? region.minX + 0.04
+        : region.minX < STORY33_MAIN_FLOOR_DEV.minX
+          ? region.minX + 0.04
+          : STORY33_MAIN_FLOOR_DEV.maxX - 0.04;
+      const plinthMaxX = isMain
+        ? region.maxX - 0.04
+        : region.maxX > STORY33_MAIN_FLOOR_DEV.maxX
+          ? region.maxX - 0.04
+          : STORY33_MAIN_FLOOR_DEV.minX + 0.04;
       this.addBox(
         this.floorGroup,
-        [region.width - 0.08, plinthH, region.depth - 0.08],
+        [plinthMaxX - plinthMinX, plinthH, region.depth - 0.08],
         plinthMat,
-        [region.x, region.y - 0.09 - plinthH * 0.5, region.z]
+        [(plinthMinX + plinthMaxX) * 0.5, region.y - 0.09 - plinthH * 0.5, region.z]
       );
 
       const cols = Math.round(region.width / STORY33_GRID_STEP_DEV);
@@ -228,7 +255,10 @@ export class Story33CastleVisual {
         color: 0x38bdf8,
         transparent: true,
         opacity: 0.28,
-        depthWrite: false
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1
       })
     );
     this.innerRingMaterials.push(innerRingMat);
@@ -246,9 +276,10 @@ export class Story33CastleVisual {
     innerRing.rotation.x = -Math.PI / 2;
     innerRing.position.set(
       STORY33_ORBIT_PIVOT_DEV.x,
-      STORY33_ORBIT_PIVOT_DEV.y + 0.009,
+      STORY33_ORBIT_PIVOT_DEV.y + INNER_RING_Y_OFFSET,
       STORY33_ORBIT_PIVOT_DEV.z
     );
+    innerRing.renderOrder = 1;
     this.orbitFxGroup.add(innerRing);
 
     const outerRingMat = this.ownMat(
@@ -256,7 +287,10 @@ export class Story33CastleVisual {
         color: 0xf59e0b,
         transparent: true,
         opacity: 0.24,
-        depthWrite: false
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1
       })
     );
     this.outerRingMaterials.push(outerRingMat);
@@ -274,9 +308,10 @@ export class Story33CastleVisual {
     outerRing.rotation.x = -Math.PI / 2;
     outerRing.position.set(
       STORY33_ORBIT_PIVOT_DEV.x,
-      STORY33_ORBIT_PIVOT_DEV.y + 0.008,
+      STORY33_ORBIT_PIVOT_DEV.y + OUTER_RING_Y_OFFSET,
       STORY33_ORBIT_PIVOT_DEV.z
     );
+    outerRing.renderOrder = 1;
     this.orbitFxGroup.add(outerRing);
 
     const padGeo = this.ownGeo(new THREE.PlaneGeometry(0.68, 0.68));
@@ -287,12 +322,16 @@ export class Story33CastleVisual {
           color: crate.ring === 'inner' ? 0x38bdf8 : 0xf59e0b,
           transparent: true,
           opacity: 0.44,
-          depthWrite: false
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2
         })
       );
       const mesh = new THREE.Mesh(padGeo, mat);
       mesh.rotation.x = -Math.PI / 2;
-      mesh.position.set(crate.x, crate.y + 0.014, crate.z);
+      mesh.position.set(crate.x, crate.y + CARRIER_PAD_Y_OFFSET, crate.z);
+      mesh.renderOrder = 2;
       mesh.name = `${crate.stationId}_magic_pad`;
       this.orbitFxGroup.add(mesh);
       this.crateCarrierPads.set(crate.stationId, { mesh, mat, ring: crate.ring });

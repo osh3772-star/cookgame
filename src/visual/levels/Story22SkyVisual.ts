@@ -37,17 +37,15 @@ export class Story22SkyVisual {
   private skyMesh: THREE.Mesh | null = null;
   private cloudsGroup: THREE.Group | null = null;
   private farBalloons: THREE.Mesh[] = [];
-  private decorationsGroup: THREE.Group | null = null;
   private externalBackgroundGroup: THREE.Group | null = null;
 
-  private fallbackShellGroup: THREE.Group | null = null;
+  private readonly fallbackShells: THREE.Group[] = [];
   private asset: LoadedStory22SkyAsset | null = null;
-  private loadPromise: Promise<LoadedStory22SkyAsset> | null = null;
   private loadError: string | null = null;
 
   // Own geometry/material tracking (dispose releases each once)
-  private readonly ownedGeometries: THREE.BufferGeometry[] = [];
-  private readonly ownedMaterials: THREE.Material[] = [];
+  private readonly ownedGeometries = new Set<THREE.BufferGeometry>();
+  private readonly ownedMaterials = new Set<THREE.Material>();
   // Cloud base x positions (setSkyTravel is a pure function of distance)
   private cloudBaseX: number[] = [];
 
@@ -71,17 +69,14 @@ export class Story22SkyVisual {
     this.cookDeckGroup = new THREE.Group();
     this.cookDeckGroup.name = 'Story22CookDeck';
 
-    // Create fallback shell (tree shells, ochre plank/rope style)
-    this.fallbackShellGroup = this._createFallbackShells();
+    this._createFallbackShell(this.serveDeckGroup, STORY22_SERVE_DECK_DEV);
+    this._createFallbackShell(this.prepDeckGroup, STORY22_PREP_DECK_DEV);
+    this._createFallbackShell(this.cookDeckGroup, STORY22_COOK_DECK_DEV);
 
     this._createSkyBackground();
-    this._createBaseDecorations();
     this._createExternalBackground();
 
-    // Assemble root
-    if (this.fallbackShellGroup) this.root.add(this.fallbackShellGroup);
     if (this.cloudsGroup) this.root.add(this.cloudsGroup);
-    if (this.decorationsGroup) this.root.add(this.decorationsGroup);
     if (this.externalBackgroundGroup) this.root.add(this.externalBackgroundGroup);
     this.root.add(this.serveDeckGroup);
     this.root.add(this.prepDeckGroup);
@@ -134,6 +129,7 @@ export class Story22SkyVisual {
     this.disposed = true;
 
     this.root.removeFromParent();
+    this._releaseFallbackShells();
     this.root.clear();
 
     if (this.asset) {
@@ -145,50 +141,28 @@ export class Story22SkyVisual {
     for (const geo of this.ownedGeometries) {
       geo.dispose();
     }
-    this.ownedGeometries.length = 0;
+    this.ownedGeometries.clear();
     for (const mat of this.ownedMaterials) {
       mat.dispose();
     }
-    this.ownedMaterials.length = 0;
+    this.ownedMaterials.clear();
 
     this.skyMesh = null;
     this.cloudsGroup = null;
     this.cloudBaseX = [];
     this.farBalloons = [];
-    this.decorationsGroup = null;
     this.externalBackgroundGroup = null;
-    this.fallbackShellGroup = null;
-
-    if (this.loadPromise) {
-      this.loadPromise = null;
-    }
   }
 
-  private _createFallbackShells(): THREE.Group {
-    const group = new THREE.Group();
-    group.name = 'Story22FallbackShells';
-    this._buildBasketShell(
-      group,
-      STORY22_SERVE_DECK_DEV.x,
-      STORY22_SERVE_DECK_DEV.z,
-      STORY22_SERVE_DECK_DEV.width,
-      STORY22_SERVE_DECK_DEV.depth
-    );
-    this._buildBasketShell(
-      group,
-      STORY22_PREP_DECK_DEV.x,
-      STORY22_PREP_DECK_DEV.z,
-      STORY22_PREP_DECK_DEV.width,
-      STORY22_PREP_DECK_DEV.depth
-    );
-    this._buildBasketShell(
-      group,
-      STORY22_COOK_DECK_DEV.x,
-      STORY22_COOK_DECK_DEV.z,
-      STORY22_COOK_DECK_DEV.width,
-      STORY22_COOK_DECK_DEV.depth
-    );
-    return group;
+  private _createFallbackShell(
+    deck: THREE.Group,
+    { width, depth }: { width: number; depth: number }
+  ): void {
+    const shell = new THREE.Group();
+    shell.name = `${deck.name}FallbackShell`;
+    this._buildBasketShell(shell, width, depth);
+    deck.add(shell);
+    this.fallbackShells.push(shell);
   }
 
   private _createSkyBackground(): void {
@@ -263,13 +237,9 @@ export class Story22SkyVisual {
 
   private _buildBasketShell(
     group: THREE.Group,
-    x: number,
-    z: number,
     width: number,
     depth: number
   ): void {
-    const centerX = x;
-    const centerZ = z;
     const halfW = width * 0.5;
     const halfD = depth * 0.5;
 
@@ -307,19 +277,19 @@ export class Story22SkyVisual {
     const hullGeo = this.trackGeo(new THREE.BoxGeometry(width - 0.16, 0.42, depth - 0.16));
     const seamGeoX = this.trackGeo(new THREE.BoxGeometry(width - 0.12, 0.004, 0.025));
 
-    // Floor (bottom Y0)
+    // The walking surface is at Y0. The hull meets its underside.
     const floor = new THREE.Mesh(floorGeo, plankMat);
-    floor.position.set(centerX, 0, centerZ);
+    floor.position.y = -0.07;
     const hull = new THREE.Mesh(hullGeo, basketMat);
-    hull.position.set(centerX, 0, centerZ);
+    hull.position.y = -0.35;
     group.add(floor, hull);
 
-    // Seam lines (vertical)
+    // Plank seams sit just above the floor.
     const seamCount = Math.max(3, Math.floor(depth / 0.65));
     for (let i = 1; i < seamCount; i += 1) {
-      const sz = centerZ + (depth * i) / seamCount - depth / 2;
+      const sz = (depth * i) / seamCount - depth / 2;
       const seamMesh = new THREE.Mesh(seamGeoX, seamMat);
-      seamMesh.position.set(centerX, 0.002, sz);
+      seamMesh.position.set(0, 0.003, sz);
       group.add(seamMesh);
     }
 
@@ -337,26 +307,26 @@ export class Story22SkyVisual {
 
     // East and west rails (one on each z edge)
     const eastRail = new THREE.Mesh(railXGeo, ropeMat);
-    eastRail.position.set(centerX, 0.14, centerZ + halfD - 0.05);
+    eastRail.position.set(0, 0.14, halfD - 0.05);
     group.add(eastRail);
     const westRail = new THREE.Mesh(railXGeo, ropeMat);
-    westRail.position.set(centerX, 0.14, centerZ - halfD + 0.05);
+    westRail.position.set(0, 0.14, -halfD + 0.05);
     group.add(westRail);
 
     // South and north rails
     const southRail = new THREE.Mesh(railZGeo, ropeMat);
-    southRail.position.set(centerX + halfW - 0.05, 0.14, centerZ);
+    southRail.position.set(halfW - 0.05, 0.14, 0);
     group.add(southRail);
     const northRail = new THREE.Mesh(railZGeo, ropeMat);
-    northRail.position.set(centerX - halfW + 0.05, 0.14, centerZ);
+    northRail.position.set(-halfW + 0.05, 0.14, 0);
     group.add(northRail);
 
     // Corner posts
     const corners: [number, number][] = [
-      [centerX - halfW + 0.07, centerZ - halfD + 0.07],
-      [centerX + halfW - 0.07, centerZ - halfD + 0.07],
-      [centerX - halfW + 0.07, centerZ + halfD - 0.07],
-      [centerX + halfW - 0.07, centerZ + halfD - 0.07],
+      [-halfW + 0.07, -halfD + 0.07],
+      [halfW - 0.07, -halfD + 0.07],
+      [-halfW + 0.07, halfD - 0.07],
+      [halfW - 0.07, halfD - 0.07],
     ];
     for (const [px, pz] of corners) {
       const post = new THREE.Mesh(postGeo, basketMat);
@@ -366,52 +336,6 @@ export class Story22SkyVisual {
       ropeRing.position.set(px, 0, pz);
       group.add(ropeRing);
     }
-  }
-
-  private _createBaseDecorations(): void {
-    this.decorationsGroup = new THREE.Group();
-    this.decorationsGroup.name = 'Story22Decorations';
-    this.root.add(this.decorationsGroup);
-
-    // Decorations around the three baskets: low bench under serve dish rack,
-    // low flower box under prep board, small stone platform under cook pot.
-    const benchMat = this.trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x5a4a3a,
-        roughness: 0.85,
-        metalness: 0.05,
-      })
-    );
-    const boxGeo = this.trackGeo(new THREE.BoxGeometry(1.2, 0.06, 0.4));
-    const bench = new THREE.Mesh(boxGeo, benchMat);
-    bench.position.set(STORY22_SERVE_DECK_DEV.x, 0.03, STORY22_SERVE_DECK_DEV.z);
-    this.decorationsGroup.add(bench);
-
-    // Low flower box (ochre)
-    const flowerMat = this.trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0xd4a373,
-        roughness: 0.9,
-        metalness: 0,
-      })
-    );
-    const flowerGeo = this.trackGeo(new THREE.BoxGeometry(0.5, 0.08, 0.3));
-    const flower = new THREE.Mesh(flowerGeo, flowerMat);
-    flower.position.set(STORY22_PREP_DECK_DEV.x, 0.04, STORY22_PREP_DECK_DEV.z);
-    this.decorationsGroup.add(flower);
-
-    // Small stone platform under cook pot
-    const stoneMat = this.trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x8a8a8a,
-        roughness: 0.9,
-        metalness: 0,
-      })
-    );
-    const stoneGeo = this.trackGeo(new THREE.BoxGeometry(1.0, 0.08, 1.0));
-    const stone = new THREE.Mesh(stoneGeo, stoneMat);
-    stone.position.set(STORY22_COOK_DECK_DEV.x, 0.04, STORY22_COOK_DECK_DEV.z);
-    this.decorationsGroup.add(stone);
   }
 
   private _createExternalBackground(): void {
@@ -479,76 +403,50 @@ export class Story22SkyVisual {
   }
 
   private async _loadGlb(url: string): Promise<void> {
-    if (this.disposed) {
-      return;
-    }
-
-    this.loadPromise = this._loadGlbCore(url).finally(() => {
-      this.loadPromise = null;
-    });
-
     try {
-      const asset = await this.loadPromise;
+      const asset = await loadStory22SkyAsset(url);
+      if (this.disposed) {
+        asset.dispose();
+        return;
+      }
+
+      // The loader supplies all three roots. Mount them under the moving decks
+      // before releasing the fallback shells, preserving the station holders.
+      this.serveDeckGroup.add(asset.serveDeck);
+      this.prepDeckGroup.add(asset.prepDeck);
+      this.cookDeckGroup.add(asset.cookDeck);
       this.asset = asset;
-      this.loadError = null;
-
-      // Once all 3 roots are ready, replace only the shell child of each deckGroup.
-      // Gemini's station/anchor and world pose are preserved.
-      this._replaceFallbackShellsWithGlb();
-
-      this.loadError = null;
+      this._releaseFallbackShells();
     } catch (err) {
+      if (this.disposed) return;
       this.loadError = err instanceof Error ? err.message : 'Unknown error';
       console.error('[Story22SkyVisual] GLB load failed, using fallback:', err);
-      // Keep fallback shells
     }
   }
 
-  private async _loadGlbCore(url: string): Promise<LoadedStory22SkyAsset> {
-    return loadStory22SkyAsset(url);
-  }
-
-  private _replaceFallbackShellsWithGlb(): void {
-    if (!this.asset) {
-      return;
-    }
-
-    // Dispose existing fallback shells, then remove them
-    // (kept only if GLB has missing roots)
-    if (this.fallbackShellGroup) {
-      const geos = new Set<THREE.BufferGeometry>();
-      const mats = new Set<THREE.Material>();
-      this.fallbackShellGroup.traverse((obj) => {
-        const mesh = obj as THREE.Mesh;
-        if (mesh.isMesh) {
-          if (mesh.geometry) geos.add(mesh.geometry);
-          const m = mesh.material;
-          if (Array.isArray(m)) {
-            m.forEach((mm) => mats.add(mm));
-          } else if (m) {
-            mats.add(m);
-          }
+  private _releaseFallbackShells(): void {
+    for (const shell of this.fallbackShells) {
+      shell.removeFromParent();
+      shell.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        if (this.ownedGeometries.delete(mesh.geometry)) mesh.geometry.dispose();
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const material of materials) {
+          if (this.ownedMaterials.delete(material)) material.dispose();
         }
       });
-      geos.forEach((g) => g.dispose());
-      mats.forEach((m) => m.dispose());
-      this.fallbackShellGroup.removeFromParent();
-      this.fallbackShellGroup = null;
     }
-
-    // Add GLB roots to deck groups
-    this.serveDeckGroup.add(this.asset.serveDeck);
-    this.prepDeckGroup.add(this.asset.prepDeck);
-    this.cookDeckGroup.add(this.asset.cookDeck);
+    this.fallbackShells.length = 0;
   }
 
   private trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
-    this.ownedGeometries.push(geo);
+    this.ownedGeometries.add(geo);
     return geo;
   }
 
   private trackMat<T extends THREE.Material>(mat: T): T {
-    this.ownedMaterials.push(mat);
+    this.ownedMaterials.add(mat);
     return mat;
   }
 }

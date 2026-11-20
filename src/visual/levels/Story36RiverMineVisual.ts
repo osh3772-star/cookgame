@@ -187,6 +187,9 @@ export class Story36RiverMineVisual {
         transparent: true,
         opacity: 0.72,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       })
     );
 
@@ -583,24 +586,29 @@ export class Story36RiverMineVisual {
     const pad = 0.16;
     const barThick = 0.14;
     const h = 0.025;
+    const barCenterZOffset = rect.depth / 2 + pad * 0.55;
+    const innerSpanZ = Math.max(0.2, (barCenterZOffset - barThick * 0.5) * 2);
 
     const northSouthGeo = this.trackGeometry(
       new THREE.BoxGeometry(rect.width + pad * 2, h, barThick)
     );
     const eastWestGeo = this.trackGeometry(
-      new THREE.BoxGeometry(barThick, h, rect.depth + pad * 0.8)
+      new THREE.BoxGeometry(barThick, h, innerSpanZ)
     );
 
     const northBar = new THREE.Mesh(northSouthGeo, this.foamMat);
-    northBar.position.set(0, WATER_Y + 0.035, -(rect.depth / 2 + pad * 0.55));
+    northBar.position.set(0, WATER_Y + 0.035, -barCenterZOffset);
     const southBar = new THREE.Mesh(northSouthGeo, this.foamMat);
-    southBar.position.set(0, WATER_Y + 0.035, rect.depth / 2 + pad * 0.55);
+    southBar.position.set(0, WATER_Y + 0.035, barCenterZOffset);
 
     const westBar = new THREE.Mesh(eastWestGeo, this.foamMat);
     westBar.position.set(-(rect.width / 2 + pad * 0.55), WATER_Y + 0.035, 0);
     const eastBar = new THREE.Mesh(eastWestGeo, this.foamMat);
     eastBar.position.set(rect.width / 2 + pad * 0.55, WATER_Y + 0.035, 0);
 
+    for (const bar of [northBar, southBar, westBar, eastBar]) {
+      bar.renderOrder = 1;
+    }
     foamGroup.add(northBar, southBar, westBar, eastBar);
     return foamGroup;
   }
@@ -656,6 +664,9 @@ export class Story36RiverMineVisual {
         transparent: true,
         opacity: 0.42,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       })
     );
     const streakGeo = this.trackGeometry(new THREE.PlaneGeometry(1, 1));
@@ -943,6 +954,9 @@ export class Story36RiverMineVisual {
         opacity: 0,
         side: THREE.DoubleSide,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       })
     );
     const veilCurtainMat = this.trackMaterial(
@@ -956,6 +970,9 @@ export class Story36RiverMineVisual {
         opacity: 0,
         side: THREE.DoubleSide,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       })
     );
     this.waterfallCurtainMats.push(mainCurtainMat, veilCurtainMat);
@@ -983,6 +1000,9 @@ export class Story36RiverMineVisual {
         opacity: 0,
         side: THREE.DoubleSide,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
       })
     );
     const streakGeo = this.trackGeometry(new THREE.PlaneGeometry(1, 1));
@@ -1253,7 +1273,7 @@ export class Story36RiverMineVisual {
       const zSway = seed.z + Math.sin(t * 1.1 + seed.phase) * 0.14;
       const pulse = 0.85 + Math.sin(t * 2.1 + seed.phase) * 0.15;
 
-      this.scratchDummy.position.set(xPos, WATER_Y + 0.014, zSway);
+      this.scratchDummy.position.set(xPos, WATER_Y + 0.016 + (i % 4) * 0.002, zSway);
       this.scratchDummy.rotation.set(0, 0, 0);
       this.scratchDummy.scale.set(
         seed.length * (1 + waterfallIntensity * 0.45),

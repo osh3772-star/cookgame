@@ -16,7 +16,7 @@
 //  getGlbLoadError(): string|null
 //  dispose():void
 //
-// Prep: 5.6x2.1, cook: 6.3x2.8, bottom at Y0.
+// Prep: 5.6x2.1, cook: 6.3x2.8, walkable deck at Y0.
 // prepRaftGroup.position=(pose.x,0,pose.z), cookRaftGroup.position=(0,0,1.75).
 // setFlowDistance delegates to RiverEnvironmentVisual.
 
@@ -142,7 +142,7 @@ export class Story21RiverVisual {
     group.name = 'FallbackRaft';
     group.position.set(0, 0, 0);
 
-    // Main hull (colored wood)
+    // Align the hull top with the gameplay deck at local Y0.
     const hullMat = new THREE.MeshStandardMaterial({
       color: 0x8B5A2B,
       roughness: 0.8,
@@ -150,7 +150,7 @@ export class Story21RiverVisual {
     });
     const hullGeo = new THREE.BoxGeometry(width, 0.3, depth);
     const hull = new THREE.Mesh(hullGeo, hullMat);
-    hull.position.y = 0.15;
+    hull.position.y = -0.15;
     hull.castShadow = true;
     hull.receiveShadow = true;
     group.add(hull);
@@ -163,7 +163,7 @@ export class Story21RiverVisual {
     });
     const railGeo = new THREE.BoxGeometry(width * 0.7, 0.08, depth * 0.7);
     const rail = new THREE.Mesh(railGeo, railMat);
-    rail.position.y = 0.02;
+    rail.position.y = -0.32;
     rail.castShadow = true;
     rail.receiveShadow = true;
     group.add(rail);
@@ -179,7 +179,7 @@ export class Story21RiverVisual {
       const r = 0.3;
       const logGeo = new THREE.CylinderGeometry(0.04, 0.05, 0.6);
       const log = new THREE.Mesh(logGeo, logMat);
-      log.position.set(Math.cos(angle) * r, 0.06, Math.sin(angle) * r);
+      log.position.set(Math.cos(angle) * r, -0.34, Math.sin(angle) * r);
       log.rotation.x = Math.PI / 2;
       log.castShadow = true;
       group.add(log);
@@ -210,6 +210,7 @@ export class Story21RiverVisual {
       // Replace the fallback wooden shells with the GLB rafts.
       this._replaceFallbackShellsWithGlb(asset);
     } catch (err) {
+      if (this.disposed) return;
       this.loadError = err instanceof Error ? err.message : 'Unknown error';
       console.error('[Story21RiverVisual] GLB load failed:', err);
       // Keep fallback

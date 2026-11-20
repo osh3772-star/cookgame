@@ -130,7 +130,9 @@ export class Story12KitchenVisual {
     const floorDarkMat = this.makeMaterial(0xd4c8b4, 0.85);
 
     const skirtGeo = this.trackGeo(new THREE.BoxGeometry(7.72, 0.34, 6.92));
-    this.root.add(this.makeMesh(skirtGeo, skirtMat, [0, -0.17, 0], undefined, true));
+    // Visual only: the skirt's top sat exactly at y=0, coplanar with the floor plane below and
+    // z-fighting across the whole kitchen; its top now sits 0.004 under the floor.
+    this.root.add(this.makeMesh(skirtGeo, skirtMat, [0, -0.174, 0], undefined, true));
 
     const baseFloorGeo = this.trackGeo(new THREE.PlaneGeometry(7.6, 6.8));
     this.root.add(

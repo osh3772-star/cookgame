@@ -253,15 +253,22 @@ export class Story34CastleVisual {
     }));
     this.flameMaterials.push(flame);
 
-    // Visible centre enclosure walls follow the exact shared collision footprints.
+    // Visible centre enclosure walls follow the exact shared collision footprints without corner overlap.
     const enclosureTop = STORY34_CENTER_FLOOR_Y_DEV + 0.34;
+    const southWall = STORY34_CENTER_WALLS_DEV.find((wallBounds) => wallBounds.id === 's34_center_south_wall');
+    const southWallMinZ = southWall?.minZ ?? 0.64;
+    const southTrimMinZ = southWallMinZ - 0.0175;
     for (const bounds of STORY34_CENTER_WALLS_DEV) {
       const width = bounds.maxX - bounds.minX;
-      const depth = bounds.maxZ - bounds.minZ;
+      const isSouthWall = bounds.id === 's34_center_south_wall';
+      const maxZ = isSouthWall ? bounds.maxZ : Math.min(bounds.maxZ, southWallMinZ);
+      const depth = maxZ - bounds.minZ;
       const x = (bounds.minX + bounds.maxX) / 2;
-      const z = (bounds.minZ + bounds.maxZ) / 2;
+      const z = (bounds.minZ + maxZ) / 2;
       this.box([width, enclosureTop + 0.08, depth], [x, (enclosureTop - 0.08) / 2, z], wall);
-      this.box([width + 0.035, 0.09, depth + 0.035], [x, enclosureTop + 0.045, z], trim);
+      const trimMinZ = bounds.minZ - 0.0175;
+      const trimMaxZ = isSouthWall ? bounds.maxZ + 0.0175 : Math.min(bounds.maxZ + 0.0175, southTrimMinZ);
+      this.box([width + 0.035, 0.09, trimMaxZ - trimMinZ], [x, enclosureTop + 0.045, (trimMinZ + trimMaxZ) / 2], trim);
     }
 
     // Stepped north wall stays behind each region, leaving every portal approach clear.
@@ -292,7 +299,8 @@ export class Story34CastleVisual {
     for (const side of [-1, 1]) {
       this.box([0.22, 1.45, 5.74], [side * 5.72, 0.65, 0.65], wall);
       this.box([0.27, 0.1, 5.74], [side * 5.72, 1.43, 0.65], trim);
-      this.box([0.12, 1.1, 0.76], [side * 2.1, 1.25, -2.55], wall);
+      // Step-back bridge between center and side north bays sits cleanly above enclosure trim and outside inner portals.
+      this.box([0.08, 0.665, 0.56], [side * 2.14, 1.4675, -2.62], wall);
       this.box([4.9, 0.22, 0.16], [side * 3.15, 0.1, 3.59], trim);
       for (const x of [side * 2.26, side * 5.48]) {
         this.box([0.16, 2.6, 0.2], [x, 1.28, -2.08], timber);
@@ -329,10 +337,11 @@ export class Story34CastleVisual {
     shape.quadraticCurveTo(-0.32, 1.12, -0.32, 0.77);
     shape.closePath();
     const glassMaterial = this.ownMaterial(new THREE.MeshStandardMaterial({
-      color: 0x9ec9df, emissive: 0x628fbc, emissiveIntensity: 0.42, roughness: 0.4
+      color: 0x9ec9df, emissive: 0x628fbc, emissiveIntensity: 0.42, roughness: 0.4,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
     }));
     const window = new THREE.Mesh(this.ownGeometry(new THREE.ShapeGeometry(shape, 10)), glassMaterial);
-    window.position.set(x, y, z);
+    window.position.set(x, y, z + 0.015);
     this.fallbackBackdropGroup.add(window);
     this.box([0.74, 0.09, 0.12], [x, y, z + 0.04], frameMaterial);
     this.box([0.055, 1.2, 0.075], [x, y + 0.6, z + 0.04], frameMaterial);
@@ -400,11 +409,13 @@ export class Story34CastleVisual {
           simulationTime: { value: 0 }, transitFlash: { value: 0 }
         },
         vertexShader: PORTAL_VERTEX_SHADER, fragmentShader: PORTAL_FRAGMENT_SHADER,
-        transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false
+        transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
       }));
       const surface = new THREE.Mesh(surfaceGeometry, surfaceMaterial);
       surface.position.set(0, 0.6, 0.015);
       surface.scale.set(0.72, 1.06, 1);
+      surface.renderOrder = 1;
       anchor.add(surface);
       this.portalsGroup.add(anchor);
       this.portals.set(spec.id, { anchor, surface: surfaceMaterial, flashStarted: -Infinity });

@@ -412,7 +412,8 @@ export class Story25MineVisual {
     );
     const bridgeDeck = new THREE.Mesh(bridgeDeckGeo, palette.plankWoodMat);
     bridgeDeck.name = 'Story25CenterPlankDeck';
-    bridgeDeck.position.set(0, -0.06, 0);
+    // The board overlaps both ledges at its ends. Keep its top just above their Y0 surface.
+    bridgeDeck.position.set(0, -0.06 + 0.004, 0);
     bridgeDeck.receiveShadow = true;
     this.bridgeGroup.add(bridgeDeck);
     this.ownedBridgeMeshes.push(bridgeDeck);
@@ -478,7 +479,8 @@ export class Story25MineVisual {
     bayList: TrackedCartBay[],
     palette: ReturnType<typeof this.createPalette>
   ): void {
-    // 5 flush 0.7 x 0.7 modular cart bays (`3.5` total width, top flush at `y = 0`).
+    // Keep the cart floor above the fixed rails (top at 0.024) as it crosses the bridge and ledges.
+    const cartFloorY = 0.03;
     const bedGeo = this.trackGeo(
       new THREE.BoxGeometry(STORY25_CART_CELL_STEP_DEV, 0.052, STORY25_CART_BODY_DEPTH_DEV)
     );
@@ -500,23 +502,23 @@ export class Story25MineVisual {
       bayGroup.position.set(localX, 0, 0);
 
       const bed = new THREE.Mesh(bedGeo, palette.plankWoodMat);
-      bed.position.set(0, -0.026, 0);
+      bed.position.set(0, cartFloorY - 0.026, 0);
       bayGroup.add(bed);
 
       for (const sz of [-STORY25_CART_BODY_DEPTH_DEV * 0.5, STORY25_CART_BODY_DEPTH_DEV * 0.5]) {
         const sideRail = new THREE.Mesh(sideRailGeo, palette.ironChassisMat);
-        sideRail.position.set(0, -0.036, sz);
+        sideRail.position.set(0, cartFloorY + 0.002 - 0.036, sz);
         bayGroup.add(sideRail);
       }
 
       if (i === 0) {
         const leftCap = new THREE.Mesh(endBumperGeo, palette.ironChassisMat);
-        leftCap.position.set(-STORY25_CART_CELL_STEP_DEV * 0.5, -0.036, 0);
+        leftCap.position.set(-STORY25_CART_CELL_STEP_DEV * 0.5, cartFloorY - 0.036, 0);
         bayGroup.add(leftCap);
       }
       if (i === CART_BAY_LOCAL_OFFSETS_DEV.length - 1) {
         const rightCap = new THREE.Mesh(endBumperGeo, palette.ironChassisMat);
-        rightCap.position.set(STORY25_CART_CELL_STEP_DEV * 0.5, -0.036, 0);
+        rightCap.position.set(STORY25_CART_CELL_STEP_DEV * 0.5, cartFloorY - 0.036, 0);
         bayGroup.add(rightCap);
       }
 

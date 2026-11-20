@@ -200,10 +200,17 @@ export class Story15GondolaVisual {
 
       this.glbStatus = 'loaded';
       this.glbError = null;
-      this.onGlbStatusChange?.('loaded');
     } catch (err) {
       if (this.disposed) {
         return;
+      }
+      // A partially attached GLB must not stay next to the re-shown fallback (double gondola).
+      if (this.glbAsset) {
+        this.glbAsset.mainDeck.removeFromParent();
+        this.glbAsset.servingDeck.removeFromParent();
+        this.glbAsset.prepBench.removeFromParent();
+        this.glbAsset.dispose();
+        this.glbAsset = null;
       }
       this.fallbackMainGroup.visible = true;
       this.fallbackServingGroup.visible = true;
@@ -213,7 +220,20 @@ export class Story15GondolaVisual {
       if (typeof console !== 'undefined' && typeof console.warn === 'function') {
         console.warn(`[Story15GondolaVisual] GLB load failed, using fallback: ${this.glbError}`);
       }
-      this.onGlbStatusChange?.('failed');
+      this.notifyGlbStatus('failed');
+      return;
+    }
+    // Outside the attach try: an observer error can no longer re-show the fallback under the GLB.
+    this.notifyGlbStatus('loaded');
+  }
+
+  private notifyGlbStatus(status: Story15GlbLoadStatus): void {
+    try {
+      this.onGlbStatusChange?.(status);
+    } catch (error) {
+      if (typeof console !== 'undefined' && typeof console.warn === 'function') {
+        console.warn('[Story15GondolaVisual] GLB status observer failed:', error);
+      }
     }
   }
 

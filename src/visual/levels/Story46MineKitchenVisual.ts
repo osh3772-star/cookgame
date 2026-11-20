@@ -9,6 +9,19 @@ import {
   STORY46_WALL_COLLISION_BOXES_DEV
 } from './Story46KitchenCourse';
 
+/**
+ * Corner edge blocks sit this far in from each deck edge (block half-size 0.08 + 0.03 gap) so the
+ * block's outer faces never coincide with the deck's side faces at `rect.minX/maxX/minZ/maxZ`.
+ * Those coplanar quads shared the same normal and produced z-fighting along the deck border.
+ */
+const DECK_TRIM_INSET_U = 0.11;
+
+/**
+ * Trim centre Y for a 0.12-thick block on a deck whose walking surface is Y=0: the block spans
+ * -0.116..0.004, so it is buried in the deck and only 4 mm stands proud instead of 80 mm.
+ */
+const DECK_TRIM_CENTER_Y_U = -0.056;
+
 export class Story46MineKitchenVisual {
   public readonly root: THREE.Group;
   public readonly westBankGroup: THREE.Group;
@@ -172,6 +185,9 @@ export class Story46MineKitchenVisual {
       })
     );
 
+    // One shared corner block geometry for both banks (was rebuilt 8 times).
+    const trimGeometry = this.geometry(new THREE.BoxGeometry(0.16, 0.12, 0.16));
+
     for (const rect of floorRects) {
       const target =
         rect.surfaceId === 's46_west_bank_floor'
@@ -185,18 +201,14 @@ export class Story46MineKitchenVisual {
       deck.receiveShadow = true;
       target.add(deck);
 
-      const trimPositions: readonly [number, number, number][] = [
-        [rect.minX + 0.08, 0.02, rect.minZ + 0.08],
-        [rect.maxX - 0.08, 0.02, rect.minZ + 0.08],
-        [rect.minX + 0.08, 0.02, rect.maxZ - 0.08],
-        [rect.maxX - 0.08, 0.02, rect.maxZ - 0.08]
-      ];
-      for (const [x, y, z] of trimPositions) {
-        const trim = new THREE.Mesh(
-          this.geometry(new THREE.BoxGeometry(0.16, 0.12, 0.16)),
-          edgeMaterial
-        );
-        trim.position.set(x, y, z);
+      for (const [x, z] of [
+        [rect.minX + DECK_TRIM_INSET_U, rect.minZ + DECK_TRIM_INSET_U],
+        [rect.maxX - DECK_TRIM_INSET_U, rect.minZ + DECK_TRIM_INSET_U],
+        [rect.minX + DECK_TRIM_INSET_U, rect.maxZ - DECK_TRIM_INSET_U],
+        [rect.maxX - DECK_TRIM_INSET_U, rect.maxZ - DECK_TRIM_INSET_U]
+      ] as const) {
+        const trim = new THREE.Mesh(trimGeometry, edgeMaterial);
+        trim.position.set(x, DECK_TRIM_CENTER_Y_U, z);
         target.add(trim);
       }
     }

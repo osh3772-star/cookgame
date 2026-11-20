@@ -19,6 +19,7 @@
 
 import * as THREE from 'three';
 import {
+  HANGRY_HORDE11_FLOOR_RECTS_DEV,
   HANGRY_HORDE11_PREP_STATION_ID,
   HANGRY_HORDE11_PREP_STATION_PLACEMENT_DEV,
   HANGRY_HORDE11_STATIONS
@@ -174,6 +175,11 @@ export class HangryHorde11KitchenVisual {
       color: 0x8B7350,
       roughness: 0.85,
       metalness: 0,
+      // The courtyard plane is the only surface at Y=0 for this course; bias it toward the camera
+      // so a station/prop base coplanar at the same height can never z-fight it.
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
     const crateMat = new THREE.MeshStandardMaterial({
       color: 0x9E9E9E,
@@ -224,9 +230,14 @@ export class HangryHorde11KitchenVisual {
   private _buildFloor(): void {
     // reset() rebuilds the floor; release the previous geometry first.
     this._geometries.get('floor')?.dispose();
-    const geo = new THREE.PlaneGeometry(14, 8);
+    // Build from the authored courtyard rect (12.6 x 7 at 0,0). The previous hardcoded 14 x 8
+    // plane overhung the walkable floor by 0.7u in X and 0.5u in Z on every side.
+    const rect = HANGRY_HORDE11_FLOOR_RECTS_DEV.courtyard;
+    const geo = new THREE.PlaneGeometry(rect.width, rect.depth);
     this._geometries.set('floor', geo);
     const mesh = new THREE.Mesh(geo, this._materials.get('floor')!);
+    mesh.name = 'horde11_courtyard_floor_visual';
+    mesh.position.set(rect.x, rect.topY, rect.z);
     mesh.rotation.x = -Math.PI / 2;
     mesh.receiveShadow = true;
     this.root.add(mesh);

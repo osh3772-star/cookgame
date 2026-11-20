@@ -54,7 +54,7 @@ export class Story24MineVisual {
   private disposed = false;
   private asset?: LoadedStory24MineShellAsset;
   private _pendingAssetLoad?: Promise<LoadedStory24MineShellAsset>;
-  private proceduralMeshes = new Set<THREE.Mesh>();
+  private readonly proceduralMeshes = new Set<THREE.Mesh>();
 
   // Owned geometry/material tracking (Story22 decision 10 pattern):
   // every geometry/material created in this file is tracked so dispose()
@@ -93,7 +93,6 @@ export class Story24MineVisual {
     // When the GLB loader resolves, only meshes in this Set are hidden; the
     // public leftLedgeGroup/rightLedgeGroup/bridgeGroup stay visible for
     // external device parent use, and asset.environment is never added here.
-    this.proceduralMeshes = new Set<THREE.Mesh>();
     this.root.traverse((node) => {
       if (node instanceof THREE.Mesh) {
         this.proceduralMeshes.add(node);
@@ -206,6 +205,9 @@ export class Story24MineVisual {
     this.bridgeMaterial = null;
     this.creviceMaterial = null;
     this.creviceGeometry = null;
+    this._lampMat = null;
+    this._lampLight = null;
+    this.proceduralMeshes.clear();
 
     // Clear groups
     this.leftLedgeGroup.clear();
@@ -271,14 +273,14 @@ export class Story24MineVisual {
     const geo = this.trackGeo(Story24MineVisual.deckGeometry.clone());
     geo.scale(STORY24_LEFT_LEDGE_DEV.width, 1, STORY24_LEFT_LEDGE_DEV.depth);
     const mesh = new THREE.Mesh(geo, this.deckMaterial ?? undefined);
-    mesh.position.y = 0.075;
+    mesh.position.y = -0.075;
     group.add(mesh);
 
     // Edge trim (small border)
     const trimMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x9a7a3a, roughness: 0.9 }));
     const trimGeo = this.trackGeo(new THREE.BoxGeometry(0.06, 0.04, 0.06));
     const trim = new THREE.Mesh(trimGeo, trimMat);
-    trim.position.set(0, 0.095, STORY24_LEFT_LEDGE_DEV.depth / 2);
+    trim.position.set(0, 0.02, STORY24_LEFT_LEDGE_DEV.depth / 2);
     group.add(trim);
 
     this.leftLedgeGroup.add(group);
@@ -295,14 +297,14 @@ export class Story24MineVisual {
     const geo = this.trackGeo(Story24MineVisual.deckGeometry.clone());
     geo.scale(STORY24_RIGHT_LEDGE_DEV.width, 1, STORY24_RIGHT_LEDGE_DEV.depth);
     const mesh = new THREE.Mesh(geo, this.deckMaterial ?? undefined);
-    mesh.position.y = 0.075;
+    mesh.position.y = -0.075;
     group.add(mesh);
 
     // Edge trim (small border)
     const trimMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x9a7a3a, roughness: 0.9 }));
     const trimGeo = this.trackGeo(new THREE.BoxGeometry(0.06, 0.04, 0.06));
     const trim = new THREE.Mesh(trimGeo, trimMat);
-    trim.position.set(0, 0.095, STORY24_RIGHT_LEDGE_DEV.depth / 2);
+    trim.position.set(0, 0.02, STORY24_RIGHT_LEDGE_DEV.depth / 2);
     group.add(trim);
 
     this.rightLedgeGroup.add(group);
@@ -319,7 +321,7 @@ export class Story24MineVisual {
     const geo = this.trackGeo(Story24MineVisual.deckGeometry.clone());
     geo.scale(STORY24_BRIDGE_DEV.width, 1, STORY24_BRIDGE_DEV.depth);
     const mesh = new THREE.Mesh(geo, this.bridgeMaterial ?? undefined);
-    mesh.position.y = 0.06;
+    mesh.position.y = -0.075;
     group.add(mesh);
 
     // Rail posts along the bridge edges

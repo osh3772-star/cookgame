@@ -393,7 +393,7 @@ export class Story13KitchenVisual {
           const patch = floorPatch.clone(true);
           const x = -roomHalfX + (ix + 0.5) * patchSizeX;
           const z = -roomHalfZ + (iz + 0.5) * patchSizeZ;
-          patch.position.set(x, 0, z);
+          patch.position.set(x, 0.004, z);
           patch.scale.copy(scale);
           group.add(patch);
         }
