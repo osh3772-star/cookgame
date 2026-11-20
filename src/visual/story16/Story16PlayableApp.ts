@@ -92,6 +92,8 @@ import { createKitchenCampaignRound, KitchenCampaignRound } from '../campaign/Ki
 export const STORY16_CAMPAIGN_LEVEL_ID = 'story-1-6';
 export const PROTOTYPE_MENU_URL = '/prototype.html';
 const KITCHEN_THROW_TUTORIAL_COURSE_ID = 'course_story_2_1_river_fry';
+/** Longest frame step (s) the simulation accepts; bigger rAF gaps are cut (≈ 4 fps worst case). */
+const STORY16_MAX_FRAME_DT_SEC = 0.25;
 
 /** localStorage when the browser allows it; null (in-memory progress only) otherwise. */
 function resolveCampaignStorage(): { getItem(key: string): string | null; setItem(key: string, value: string): void } | null {
@@ -489,12 +491,45 @@ export class Story16PlayableApp {
   private resumeGuardFrames = 0;
 
   private readonly onWindowBlurPause = (): void => {
-    this.pauseGame('창 포커스를 잃어 일시정지했습니다.');
+    this.handleFocusLoss('창 포커스를 잃어 일시정지했습니다.');
   };
 
   private readonly onVisibilityPause = (): void => {
-    if (document.hidden) this.pauseGame('탭이 숨겨져 일시정지했습니다.');
+    if (document.hidden) this.handleFocusLoss('탭이 숨겨져 일시정지했습니다.');
+    else this.handleFocusReturn();
   };
+
+  private readonly onWindowFocusReturn = (): void => {
+    this.handleFocusReturn();
+  };
+
+  /** Mobile browsers may hide the page (app switch, bfcache) without a blur. */
+  private readonly onPageHidePause = (): void => {
+    this.handleFocusLoss('페이지가 숨겨져 일시정지했습니다.');
+  };
+
+  /**
+   * blur / visibilitychange(hidden) / pagehide all land here. Held keys and touches never get their
+   * keyup / pointerup while away, so input is flushed even when the pause itself is refused (result
+   * screen, throw tutorial, still loading). `pauseGame` is idempotent, so back-to-back events pause
+   * once and never stack the overlay.
+   */
+  private handleFocusLoss(reason: string): void {
+    if (this.disposed) return;
+    this.clearAllInput();
+    this.pauseGame(reason);
+  }
+
+  /**
+   * focus / visibilitychange(visible): flush anything latched while away and run the next frame
+   * with dt 0 — the first rAF after a hidden tab carries the whole gap. A pause stays until the
+   * player resumes (no auto-resume).
+   */
+  private handleFocusReturn(): void {
+    if (this.disposed) return;
+    this.clearAllInput();
+    this.resumeGuardFrames = Math.max(this.resumeGuardFrames, 1);
+  }
   private chefRoster: KitchenChefRoster | null = null;
   private chefBundle: {
     readonly chefAnimations: ConstructorParameters<typeof ChefVisual>[3];
@@ -715,6 +750,8 @@ export class Story16PlayableApp {
       }
     });
     window.addEventListener('blur', this.onWindowBlurPause);
+    window.addEventListener('focus', this.onWindowFocusReturn);
+    window.addEventListener('pagehide', this.onPageHidePause);
     document.addEventListener('visibilitychange', this.onVisibilityPause);
 
     // Round flow: result screen (retry / course menu) and campaign progress (best score, plays).
@@ -2884,6 +2921,9 @@ export class Story16PlayableApp {
 
   private tickFrame(rawDtSec: number): void {
     if (this.disposed || !this.ready) return;
+    // SceneHost hands over the raw rAF gap. A throttled / backgrounded tab, a rotation relayout or
+    // a long stall must never jump the round clock or teleport chefs: cap every simulated step.
+    rawDtSec = Number.isFinite(rawDtSec) ? Math.min(Math.max(0, rawDtSec), STORY16_MAX_FRAME_DT_SEC) : 0;
     const coopRouter = this.localCoopRouter;
     if (coopRouter && !this.kitchen34ModeActive) {
       this.tickCoopStoryFrame(rawDtSec, coopRouter);
@@ -4095,6 +4135,8 @@ export class Story16PlayableApp {
     this.disposeKitchenThrowTutorial();
     window.removeEventListener('keydown', this.onWindowKeyDown);
     window.removeEventListener('blur', this.onWindowBlurPause);
+    window.removeEventListener('focus', this.onWindowFocusReturn);
+    window.removeEventListener('pagehide', this.onPageHidePause);
     document.removeEventListener('visibilitychange', this.onVisibilityPause);
     this.pauseOverlay?.dispose();
     this.pauseOverlay = null;
