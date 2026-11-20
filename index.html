@@ -671,6 +671,19 @@
         border-left-color: var(--accent-fire);
       }
 
+      /* Chapter groups inside #courses: spacing between groups only; the grid rules are unchanged. */
+      .course-chapter {
+        margin-top: 28px;
+      }
+
+      .course-chapter > h3 {
+        margin: 0 0 12px;
+        font-size: 1.08rem;
+        letter-spacing: -0.015em;
+        color: var(--ink-main);
+        overflow-wrap: anywhere;
+      }
+
       .courses-grid--planned {
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
         gap: 12px;
@@ -862,7 +875,11 @@
               </a>
             </div>
           </article>
+        </div>
 
+        <section class="course-chapter" aria-labelledby="course-chapter-1-heading">
+          <h3 id="course-chapter-1-heading" class="course-chapter__title">1장 · 사시미와 스시 (5)</h3>
+          <div class="courses-grid courses-grid--live">
           <article class="course-card">
             <div class="course-card-head">
               <div class="course-badges">
@@ -972,7 +989,12 @@
               </a>
             </div>
           </article>
+          </div>
+        </section>
 
+        <section class="course-chapter" aria-labelledby="course-chapter-2-heading">
+          <h3 id="course-chapter-2-heading" class="course-chapter__title">2장 · 강과 하늘과 광산 (6)</h3>
+          <div class="courses-grid courses-grid--live">
           <article class="course-card">
             <div class="course-card-head">
               <div class="course-badges">
@@ -1104,7 +1126,12 @@
               </a>
             </div>
           </article>
+          </div>
+        </section>
 
+        <section class="course-chapter" aria-labelledby="course-chapter-3-heading">
+          <h3 id="course-chapter-3-heading" class="course-chapter__title">3장 · 성과 뱃길 (1)</h3>
+          <div class="courses-grid courses-grid--live">
           <article class="course-card">
             <div class="course-card-head">
               <div class="course-badges">
@@ -1126,29 +1153,12 @@
               </a>
             </div>
           </article>
+          </div>
+        </section>
 
-          <article class="course-card">
-            <div class="course-card-head">
-              <div class="course-badges">
-                <span class="badge badge-blue">보조 코스 · 자유 연습</span>
-              </div>
-              <h3>기본 34종 주방</h3>
-              <p class="course-summary">
-                여러 조리대와 레시피 구성을 자유롭게 확인하며 셰프 전환과 손질·조리·배식을 연습할 수 있는 보조 주방 코스입니다.
-              </p>
-            </div>
-            <div class="course-footer">
-              <span class="course-meta">보조 코스: 34종 자유 플레이</span>
-              <a
-                class="launch-link"
-                data-course-link="true"
-                href="fixtures/web/story-1-6/?mode=kitchen34&amp;course=course_all_34_freeplay&amp;quality=low"
-              >
-                기본 34종 주방 시작하기
-              </a>
-            </div>
-          </article>
-
+        <section class="course-chapter" aria-labelledby="course-chapter-dlc-heading">
+          <h3 id="course-chapter-dlc-heading" class="course-chapter__title">추가 코스 · DLC (3)</h3>
+          <div class="courses-grid courses-grid--live">
           <article class="course-card">
             <div class="course-card-head">
               <div class="course-badges">
@@ -1214,7 +1224,35 @@
               </a>
             </div>
           </article>
-        </div>
+          </div>
+        </section>
+
+        <section class="course-chapter" aria-labelledby="course-chapter-free-heading">
+          <h3 id="course-chapter-free-heading" class="course-chapter__title">자유 플레이 (1)</h3>
+          <div class="courses-grid courses-grid--live">
+          <article class="course-card">
+            <div class="course-card-head">
+              <div class="course-badges">
+                <span class="badge badge-blue">보조 코스 · 자유 연습</span>
+              </div>
+              <h3>기본 34종 주방</h3>
+              <p class="course-summary">
+                여러 조리대와 레시피 구성을 자유롭게 확인하며 셰프 전환과 손질·조리·배식을 연습할 수 있는 보조 주방 코스입니다.
+              </p>
+            </div>
+            <div class="course-footer">
+              <span class="course-meta">보조 코스: 34종 자유 플레이</span>
+              <a
+                class="launch-link"
+                data-course-link="true"
+                href="fixtures/web/story-1-6/?mode=kitchen34&amp;course=course_all_34_freeplay&amp;quality=low"
+              >
+                기본 34종 주방 시작하기
+              </a>
+            </div>
+          </article>
+          </div>
+        </section>
       </section>
 
       <!-- Planned stages (campaign catalog `implementation: 'planned'`): shown as disabled cards, never links. -->
