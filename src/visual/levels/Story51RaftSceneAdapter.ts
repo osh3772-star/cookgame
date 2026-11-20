@@ -37,11 +37,13 @@ export interface Story51RaftSceneAdapterOptions {
 export class Story51RaftSceneAdapter {
   /** Add to the course group once. */
   public readonly root: THREE.Group;
-  /** Moves with the raft offset (X only). */
   public readonly raftGroup: THREE.Group;
   /** Host mounts raft-local stations here. */
   public readonly stationRoot: THREE.Group;
   private readonly shellRoot: THREE.Group;
+  private canalEnvironmentGroup: THREE.Group | null = null;
+  private readonly ownedGeometries: THREE.BufferGeometry[] = [];
+  private readonly ownedMaterials: THREE.Material[] = [];
 
   private asset: Story35RaftAsset | null = null;
   private shellStatus: Story51RaftShellStatus;
@@ -64,6 +66,8 @@ export class Story51RaftSceneAdapter {
     this.raftGroup.add(this.shellRoot, this.stationRoot);
     this.root.add(this.raftGroup);
     this.setRaftOffsetX(STORY51_RAFT_TRAVEL_BOUNDS_X_DEV.initialOffsetX);
+
+    this.buildCanalEnvironment();
 
     if (options.loadShellGlb === false) {
       this.shellStatus = 'disabled';
@@ -100,6 +104,16 @@ export class Story51RaftSceneAdapter {
     if (this.disposed) return;
     this.disposed = true;
     this.shellStatus = 'disposed';
+    // Detach and release canal environment
+    if (this.canalEnvironmentGroup) {
+      this.canalEnvironmentGroup.removeFromParent();
+      this.canalEnvironmentGroup = null;
+    }
+    for (const geo of this.ownedGeometries) geo.dispose();
+    this.ownedGeometries.length = 0;
+    for (const mat of this.ownedMaterials) mat.dispose();
+    this.ownedMaterials.length = 0;
+
     // Detach the shell before releasing the shared asset resources.
     this.shellRoot.clear();
     if (this.asset) {
@@ -153,6 +167,89 @@ export class Story51RaftSceneAdapter {
     const center = box.getCenter(new THREE.Vector3());
     shell.position.x += target.x - center.x;
     shell.position.z += target.z - center.z;
+
+    // Enhance deck top luminance: tune shell materials to bright warm bamboo/pine (0xdeb887, roughness 0.72)
+    // so raft stations (white plates, grey counters, dark hobs) contrast vividly against the deck and dark water
+    shell.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (mesh.isMesh) {
+        const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+        mat.color.setHex(0xdeb887);
+        mat.roughness = 0.72;
+        mat.metalness = 0.0;
+        mesh.material = mat;
+        this.ownedMaterials.push(mat);
+      }
+    });
+
     shell.updateMatrixWorld(true);
+  }
+
+  private buildCanalEnvironment(): void {
+    this.canalEnvironmentGroup = new THREE.Group();
+    this.canalEnvironmentGroup.name = 'Story51CanalEnvironment';
+    this.root.add(this.canalEnvironmentGroup);
+
+    // 1. Deep teal canal water plane: Y = -0.22, color 0x114f6b (luminance ~ 0.20, roughness 0.18)
+    const waterGeo = this.trackGeo(new THREE.PlaneGeometry(6.4, 9.6));
+    const waterMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x114f6b,
+        roughness: 0.18,
+        metalness: 0.08
+      })
+    );
+    const water = new THREE.Mesh(waterGeo, waterMat);
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(0, -0.22, 0.35);
+    this.canalEnvironmentGroup.add(water);
+
+    // 2. Canal quay stone walls on left (X = -2.85) and right (X = +2.85)
+    const curbGeo = this.trackGeo(new THREE.BoxGeometry(0.15, 0.32, 9.6));
+    const curbMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x3a454a,
+        roughness: 0.85,
+        metalness: 0.05
+      })
+    );
+    const leftCurb = new THREE.Mesh(curbGeo, curbMat);
+    leftCurb.position.set(-2.85, -0.06, 0.35);
+    const rightCurb = new THREE.Mesh(curbGeo, curbMat);
+    rightCurb.position.set(2.85, -0.06, 0.35);
+    this.canalEnvironmentGroup.add(leftCurb, rightCurb);
+
+    // 3. Decorative bridges safely outside station bounds:
+    // North bridge facade at Z = -3.5 (clearance 0.85m to Z = -2.45 north counters)
+    const bridgeGeo = this.trackGeo(new THREE.BoxGeometry(5.8, 0.6, 0.4));
+    const northBridgeMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x4a3c30,
+        roughness: 0.85
+      })
+    );
+    const northBridge = new THREE.Mesh(bridgeGeo, northBridgeMat);
+    northBridge.position.set(0, 0.2, -3.5);
+
+    // South red parapet bridge facade at Z = +3.6 (clearance 0.95m to Z = +2.45 south counters)
+    const southBridgeMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xa33226,
+        roughness: 0.8
+      })
+    );
+    const southBridge = new THREE.Mesh(bridgeGeo, southBridgeMat);
+    southBridge.position.set(0, 0.2, 3.6);
+    this.canalEnvironmentGroup.add(northBridge, southBridge);
+  }
+
+  private trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
+    this.ownedGeometries.push(geo);
+    return geo;
+  }
+
+  private trackMat<T extends THREE.Material>(mat: T): T {
+    this.ownedMaterials.push(mat);
+    return mat;
   }
 }

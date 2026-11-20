@@ -3,23 +3,23 @@ import json, struct, os
 ROOT = 'C:/Users/eric5/OneDrive/Desktop/오버쿡'
 
 def load_gltf(p):
+    # These .glb files carry a custom header: JSON text runs from offset 20
+    # up to the BIN payload (preceded by its byteLength prefix).
     data = open(p, 'rb').read()
     assert data[0:4] == b'glTF', 'not a glTF (magic)'
-    l0, l1 = struct.unpack('<II', data[8:16])
-    chunks = {}
-    off = 16
-    while off < len(data):
-        ctype = data[off:off + 4]
-        clen = struct.unpack('<I', data[off + 4:off + 8])[0]
-        payload = data[off + 8:off + 8 + clen]
-        chunks[ctype.decode('latin1')] = payload
-        off += 8 + clen
-    j = json.loads(chunks.get('JSON', b'{}').decode('utf-8'))
+    i = data.find(b'BIN', 24)
+    if i == -1:
+        j = json.loads(data[24:].decode('utf-8'))
+    else:
+        j = json.loads(data[20:i - 4].decode('utf-8'))
     return j
 
+GLTF = None
+
 def parse_glb_min_size(p):
-    j = load_gltf(p)
-    nodes = j.get('nodes', [])
+    global GLTF
+    GLTF = load_gltf(p)
+    nodes = GLTF.get('nodes', [])
 
     def walk(ni, trans):
         n = nodes[ni]
@@ -40,23 +40,37 @@ def parse_glb_min_size(p):
                 accs = prim.get('attributes', {}) or {}
                 if 'POSITION' in accs:
                     ai = accs['POSITION']
-                    bv = j['accessors'][ai]['bufferView']
-                    ext = j['bufferViews'][bv]
+                    bv = GLTF['accessors'][ai]['bufferView']
+                    ext = GLTF['bufferViews'][bv]
                     buf_idx = ext.get('buffer', 0)
                     buf_offset = ext.get('byteOffset', 0)
-                    count = j['accessors'][ai]['count']
-                    comp = j['accessors'][ai]['componentType']
+                    count = GLTF['accessors'][ai]['count']
+                    comp = GLTF['accessors'][ai]['componentType']
                     fmt = {5126: 'f', 5120: 'i'}[comp]
-                    acc_data = chunks.get('BIN' + str(buf_idx), b'')
-                    raw = acc_data[buf_offset:]
+                    raw = GLTF_bin.get('BIN' + str(buf_idx), b'')
+                    offs = raw[buf_offset:]
                     for k in range(min(count, 5000)):
                         o = k * 12
-                        x, y, z = struct.unpack('<3f', raw[o:o + 12])
+                        x, y, z = struct.unpack('<3f', offs[o:o + 12])
                         mn = [min(mn[0], x), min(mn[1], y), min(mn[2], z)]
                         mx = [max(mx[0], x), max(mx[1], y), max(mx[2], z)]
         return mn, mx
 
-    mn, mx = walk(j.get('scene', 0), [0, 0, 0])
+    # walk from the node below the scene root, so the scene root's own
+    # transform (setup offset) is not baked into the box
+    sr = GLTF.get('scene', 0)
+    sc = GLTF['nodes'][sr]
+    st = sc.get('translation', [0, 0, 0])
+    sc2 = sc.get('children', [])
+    if sc2 and isinstance(sc2, list) and sc2 and isinstance(sc2[0], int):
+        mn, mx = walk(sc2[0], [0, 0, 0])
+    else:
+        mn, mx = walk(sr, [0, 0, 0])
+    if st and st != [0, 0, 0]:
+        mn = [mn[i] - st[i] for i in range(3)]
+        mx = [mx[i] - st[i] for i in range(3)]
+    size = [round(mx[i] - mn[i], 3) for i in range(3)]
+    return [round(mn[i], 3) for i in range(3)], size
     size = [round(mx[i] - mn[i], 3) for i in range(3)]
     return [round(mn[i], 3) for i in range(3)], size
 
@@ -65,3 +79,8 @@ if __name__ == '__main__':
                          ('Set B (map-tools-v0.1)', 'dist/assets/sets/map-tools-v0.1')]:
         print('###', setname)
         for fn in ['appliances.glb','equipment.glb','w12_salad_props.glb',
+                   'story23-shuttle-basket.glb','story33-floor-seam.glb','story41-traffic-signal.glb',
+                   'story43-belt-tile.glb','story44-rope-bridge.glb','story45-sushi-neon.glb',
+                   'w12-waterside-lantern.glb']:
+            mn, sz = parse_glb_min_size(os.path.join(ROOT, sub, fn))
+            print(f"{fn}: min={mn} size={sz}")

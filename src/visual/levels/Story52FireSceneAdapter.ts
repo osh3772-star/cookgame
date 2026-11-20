@@ -79,6 +79,8 @@ interface CellAnchorHandle {
   readonly cellId: string;
   readonly isStationSurface: boolean;
   readonly anchor: THREE.Group;
+  readonly coreMesh: THREE.Mesh;
+  readonly coreMaterial: THREE.MeshStandardMaterial;
   fireLoopActive: boolean;
   sprayLoopActive: boolean;
 }
@@ -97,6 +99,10 @@ export class Story52FireSceneAdapter {
   private readonly applianceFx = new KitchenApplianceFx();
   private readonly centralAnchors: THREE.Group[] = [];
   private readonly cellAnchors = new Map<string, CellAnchorHandle>();
+  private readonly ownedGeometries: THREE.BufferGeometry[] = [];
+  private readonly ownedMaterials: THREE.Material[] = [];
+  private managedAmbientLight: THREE.AmbientLight | null = null;
+  private originalAmbientIntensity: number | null = null;
 
   private status: Story52FireAdapterStatus;
   private lastSnapshot: Story52FireSnapshot | null = null;
@@ -133,6 +139,7 @@ export class Story52FireSceneAdapter {
   public mount(parent: THREE.Object3D): void {
     if (this.disposed) return;
     parent.add(this.root);
+    this.tuneAmbientLight(parent);
   }
 
   public applySnapshot(snapshot: Story52FireSnapshot, dtSec = 0): void {
@@ -145,8 +152,15 @@ export class Story52FireSceneAdapter {
       ? snapshot.centralBurner.flareIntensity
       : 1;
     const centralScale = 0.65 + 0.35 * Math.min(1.5, Math.max(0, rawFlare));
+    // Emissive intensity for central burner pit flame cores (capped at 1.15 to prevent blowout)
+    const pitEmissive = Math.min(1.15, Math.max(0.45, 0.65 + 0.35 * Math.min(1.2, rawFlare)));
     for (const anchor of this.centralAnchors) {
       anchor.scale.setScalar(centralScale);
+      const core = anchor.getObjectByName(anchor.name.replace('Anchor', 'FlameCore')) as THREE.Mesh | undefined;
+      if (core && core.material && (core.material as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+        (core.material as THREE.MeshStandardMaterial).emissiveIntensity = pitEmissive;
+        core.visible = snapshot.centralPitActive;
+      }
     }
 
     for (const cell of snapshot.cells) {
@@ -159,12 +173,22 @@ export class Story52FireSceneAdapter {
       if (shouldShowFire) {
         const scale = 0.65 + 0.35 * Math.min(1, Math.max(0, cell.intensity01));
         handle.anchor.scale.setScalar(scale);
+
+        // Dynamically tune emissive with strict upper bound of 1.15 to avoid blinding white blowouts
+        const cellEmissive = Math.min(
+          1.15,
+          Math.max(0.35, 0.45 + 0.55 * Math.min(1.0, cell.intensity01))
+        );
+        handle.coreMaterial.emissiveIntensity = cellEmissive;
+        handle.coreMesh.visible = true;
+
         if (!handle.fireLoopActive) {
           this.applianceFx.startLoop(handle.anchor, { kind: 'StationFireLoop' });
           handle.fireLoopActive = true;
         }
       } else {
         handle.anchor.scale.setScalar(1);
+        handle.coreMesh.visible = false;
         if (handle.fireLoopActive) {
           this.applianceFx.stopLoop(handle.anchor, 'StationFireLoop');
           handle.fireLoopActive = false;
@@ -229,6 +253,18 @@ export class Story52FireSceneAdapter {
     this.lastElapsedSeconds = null;
     this.centralLoopsStarted = false;
 
+    // Restore ambient light intensity if tuned
+    if (this.managedAmbientLight && this.originalAmbientIntensity !== null) {
+      this.managedAmbientLight.intensity = this.originalAmbientIntensity;
+      this.managedAmbientLight = null;
+      this.originalAmbientIntensity = null;
+    }
+
+    for (const g of this.ownedGeometries) g.dispose();
+    this.ownedGeometries.length = 0;
+    for (const m of this.ownedMaterials) m.dispose();
+    this.ownedMaterials.length = 0;
+
     this.applianceFx.dispose();
     this.centralAnchors.length = 0;
     this.cellAnchors.clear();
@@ -238,13 +274,51 @@ export class Story52FireSceneAdapter {
 
   // ---- internals ------------------------------------------------------------------------------
 
+  private tuneAmbientLight(parent: THREE.Object3D): void {
+    let curr: THREE.Object3D | null = parent;
+    while (curr) {
+      for (const child of curr.children) {
+        if ((child as THREE.AmbientLight).isAmbientLight) {
+          const ambient = child as THREE.AmbientLight;
+          if (this.managedAmbientLight !== ambient) {
+            this.managedAmbientLight = ambient;
+            this.originalAmbientIntensity = ambient.intensity;
+            // Gently dim ambient light to 0.68 so flames contrast vividly against the balloon deck
+            ambient.intensity = Math.max(0.45, Math.min(0.68, ambient.intensity * 0.72));
+          }
+          return;
+        }
+      }
+      curr = curr.parent;
+    }
+  }
+
   private buildAnchors(): void {
+    const flameCoreGeo = this.trackGeo(new THREE.CylinderGeometry(0.04, 0.14, 0.32, 6));
+
     const pit = STORY52_CENTRAL_BURNER_HAZARD_DEV;
     const rowZs = [story52RowZ(4), story52RowZ(5)];
     for (let i = 0; i < rowZs.length; i += 1) {
       const anchor = new THREE.Group();
       anchor.name = `Story52CentralBurnerAnchor_${i + 1}`;
       anchor.position.set(pit.x, CENTRAL_PIT_ANCHOR_Y, rowZs[i]);
+
+      const coreMat = this.trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xff3b00,
+          emissive: 0xff6200,
+          emissiveIntensity: 0.85,
+          roughness: 0.2,
+          metalness: 0,
+          transparent: true,
+          opacity: 0.85
+        })
+      );
+      const coreMesh = new THREE.Mesh(flameCoreGeo, coreMat);
+      coreMesh.position.y = 0.16;
+      coreMesh.name = `Story52CentralBurnerFlameCore_${i + 1}`;
+      anchor.add(coreMesh);
+
       this.root.add(anchor);
       this.centralAnchors.push(anchor);
     }
@@ -258,15 +332,45 @@ export class Story52FireSceneAdapter {
         isStationSurface ? STATION_FIRE_ANCHOR_Y : FLOOR_FIRE_ANCHOR_Y,
         meta.z
       );
+
+      const coreMat = this.trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xff3b00,
+          emissive: 0xff6200,
+          emissiveIntensity: 0.65,
+          roughness: 0.2,
+          metalness: 0,
+          transparent: true,
+          opacity: 0.85
+        })
+      );
+      const coreMesh = new THREE.Mesh(flameCoreGeo, coreMat);
+      coreMesh.position.y = 0.16;
+      coreMesh.visible = false;
+      coreMesh.name = `Story52CellFlameCore_${meta.id}`;
+      anchor.add(coreMesh);
+
       this.root.add(anchor);
       this.cellAnchors.set(meta.id, {
         cellId: meta.id,
         isStationSurface,
         anchor,
+        coreMesh,
+        coreMaterial: coreMat,
         fireLoopActive: false,
         sprayLoopActive: false
       });
     }
+  }
+
+  private trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
+    this.ownedGeometries.push(geo);
+    return geo;
+  }
+
+  private trackMat<T extends THREE.Material>(mat: T): T {
+    this.ownedMaterials.push(mat);
+    return mat;
   }
 
   private ensureCentralLoops(active: boolean): void {
