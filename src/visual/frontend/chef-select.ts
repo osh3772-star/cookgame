@@ -9,13 +9,11 @@ export type ChefId = 'default' | 'glasses';
 interface ChefOption {
   readonly id: ChefId;
   readonly label: string;
-  readonly roleLabel: string;
   readonly description: string;
   readonly glbUrl: string;
 }
 
 interface PreparedChefModel {
-  readonly option: ChefOption;
   readonly root: THREE.Group;
   readonly mixer: THREE.AnimationMixer | null;
 }
@@ -24,15 +22,13 @@ const CHEF_OPTIONS: readonly ChefOption[] = [
   {
     id: 'default',
     label: '기본 셰프',
-    roleLabel: '플레이 기본 모델 · 파랑',
-    description: '현재 게임 플레이에서 사용하는 리깅·8종 클립 포함 기본 셰프입니다.',
+    description: '파란 유니폼을 입은 셰프',
     glbUrl: '/assets/sets/pilot-e-m-v0.1/chef.glb'
   },
   {
     id: 'glasses',
     label: '안경 셰프',
-    roleLabel: '후부키 경량 모델 · 정적',
-    description: '제공된 안경 셰프 GLB(/assets/frontend/glasses.glb) 미리보기 모델입니다.',
+    description: '안경을 쓴 셰프',
     glbUrl: '/assets/frontend/glasses.glb'
   }
 ];
@@ -112,7 +108,7 @@ function prepareLoadedChefModel(option: ChefOption, gltf: GLTF): PreparedChefMod
     mixer.update(0.01);
   }
 
-  return { option, root: container, mixer };
+  return { root: container, mixer };
 }
 
 function disposeObjectResources(root: THREE.Object3D): void {
@@ -181,8 +177,7 @@ function buildArrowButton(direction: 'prev' | 'next', ariaLabel: string): HTMLBu
 }
 
 /**
- * Renders the frontend chef selection screen backed solely by shipped W26 assets
- * and selectable character GLB models (`default` and `glasses`).
+ * Renders the chef selection screen for the `default` and `glasses` options.
  * Returns a cleanup callback that cancels RAF and removes all listeners/WebGL state.
  */
 export function renderChefSelect(
@@ -218,26 +213,11 @@ export function renderChefSelect(
   headerPortrait.width = 52;
   headerPortrait.height = 48;
 
-  const headerText = document.createElement('div');
-  headerText.className = 'cs-header-text';
-  const eyebrow = document.createElement('p');
-  eyebrow.className = 'cs-eyebrow';
-  eyebrow.textContent = 'KITCHEN CREW · CHEF SELECT';
   const heading = document.createElement('h1');
   heading.id = 'cs-heading';
   heading.className = 'cs-title';
   heading.textContent = '셰프 선택';
-  headerText.append(eyebrow, heading);
-
-  const slotPill = document.createElement('div');
-  slotPill.className = 'cs-slot-pill';
-  const p1HeaderBadge = document.createElement('img');
-  p1HeaderBadge.className = 'cs-p1-badge';
-  p1HeaderBadge.src = ASSET_PATHS.playerP1;
-  p1HeaderBadge.alt = 'P1';
-  const slotPillText = document.createElement('span');
-  slotPill.append(p1HeaderBadge, slotPillText);
-  header.append(headerPortrait, headerText, slotPill);
+  header.append(headerPortrait, heading);
 
   // Two-column body: real roster + 3D GLB preview stage
   const layout = document.createElement('div');
@@ -248,26 +228,15 @@ export function renderChefSelect(
   rosterPanel.className = 'cs-panel cs-roster-panel';
   rosterPanel.setAttribute('aria-labelledby', 'cs-roster-title');
 
-  const rosterHead = document.createElement('div');
-  rosterHead.className = 'cs-panel-head';
   const rosterTitle = document.createElement('h2');
   rosterTitle.id = 'cs-roster-title';
-  rosterTitle.textContent = '선택 가능한 셰프';
-  const rosterCount = document.createElement('span');
-  rosterCount.className = 'cs-count-badge';
-  rosterCount.textContent = `${CHEF_OPTIONS.length}종`;
-  rosterHead.append(rosterTitle, rosterCount);
-
-  const rosterHelp = document.createElement('p');
-  rosterHelp.className = 'cs-muted';
-  rosterHelp.id = 'cs-roster-help';
-  rosterHelp.textContent = '방향키(←/→) 또는 클릭으로 고르고, Enter로 확정합니다.';
+  rosterTitle.className = 'cs-roster-title';
+  rosterTitle.textContent = '셰프 목록';
 
   const rosterGrid = document.createElement('div');
   rosterGrid.className = 'cs-roster';
   rosterGrid.setAttribute('role', 'radiogroup');
   rosterGrid.setAttribute('aria-labelledby', 'cs-roster-title');
-  rosterGrid.setAttribute('aria-describedby', 'cs-roster-help');
 
   const tileRefs = new Map<
     ChefId,
@@ -296,27 +265,21 @@ export function renderChefSelect(
     const thumb = document.createElement('img');
     thumb.className = 'cs-tile-img';
     thumb.src = ASSET_PATHS.placeholderPortrait;
-    thumb.alt = `${option.label} 미리보기`;
+    thumb.alt = '';
     art.appendChild(thumb);
 
-    const meta = document.createElement('span');
-    meta.className = 'cs-tile-meta';
     const nameEl = document.createElement('span');
     nameEl.className = 'cs-tile-name';
     nameEl.textContent = option.label;
-    const idEl = document.createElement('span');
-    idEl.className = 'cs-tile-id';
-    idEl.textContent = option.id;
-    meta.append(nameEl, idEl);
 
-    tile.append(badge, art, meta);
+    tile.append(badge, art, nameEl);
     rosterGrid.appendChild(tile);
     tileRefs.set(option.id, { button: tile, badge, thumb, thumbUpgraded: false });
   }
 
-  rosterPanel.append(rosterHead, rosterHelp, rosterGrid);
+  rosterPanel.append(rosterTitle, rosterGrid);
 
-  // Right: P1 rail + 3D GLB hero preview + verified specs
+  // Right: selected chef preview
   const heroPanel = document.createElement('section');
   heroPanel.className = 'cs-panel';
   heroPanel.setAttribute('aria-labelledby', 'cs-preview-title');
@@ -339,7 +302,7 @@ export function renderChefSelect(
   const railP1 = document.createElement('img');
   railP1.className = 'cs-p1-badge';
   railP1.src = ASSET_PATHS.playerP1;
-  railP1.alt = 'P1';
+  railP1.alt = '플레이어 1';
   const railName = document.createElement('strong');
   railName.id = 'cs-preview-title';
   railName.className = 'cs-rail-name';
@@ -353,7 +316,7 @@ export function renderChefSelect(
   const canvas = document.createElement('canvas');
   canvas.className = 'cs-canvas';
   canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label', '선택한 셰프 3D GLB 미리보기 (좌우 드래그로 회전)');
+  canvas.setAttribute('aria-label', '선택한 셰프. 좌우로 드래그해 돌려보세요.');
 
   const stageFallback = document.createElement('div');
   stageFallback.className = 'cs-stage-fallback';
@@ -371,25 +334,16 @@ export function renderChefSelect(
   const resetViewBtn = document.createElement('button');
   resetViewBtn.type = 'button';
   resetViewBtn.className = 'cs-reset-view';
-  resetViewBtn.textContent = '정면 보기';
+  resetViewBtn.textContent = '시점 재설정';
+  resetViewBtn.hidden = true;
   stageOverlay.append(stageStatus, resetViewBtn);
 
   stage.append(canvas, stageFallback, stageOverlay);
 
-  const specCard = document.createElement('div');
-  specCard.className = 'cs-spec-card';
-  const specTitleRow = document.createElement('div');
-  specTitleRow.className = 'cs-spec-title';
-  const specRole = document.createElement('strong');
-  const specIdCode = document.createElement('code');
-  specTitleRow.append(specRole, specIdCode);
-  const specDesc = document.createElement('p');
-  specDesc.className = 'cs-spec-desc';
-  const specSource = document.createElement('p');
-  specSource.className = 'cs-spec-source';
-  specCard.append(specTitleRow, specDesc, specSource);
+  const chefDescription = document.createElement('p');
+  chefDescription.className = 'cs-chef-description';
 
-  heroPanel.append(rail, stage, specCard);
+  heroPanel.append(rail, stage, chefDescription);
   layout.append(rosterPanel, heroPanel);
 
   // Footer action strip
@@ -405,18 +359,20 @@ export function renderChefSelect(
 
   const hints = document.createElement('p');
   hints.className = 'cs-hints';
-  hints.textContent = '←/→ 선택 · 드래그 회전 · Enter 다음 · Esc 뒤로';
+  hints.textContent = '←/→ 선택 · Enter 확정 · Esc 뒤로';
 
   const actions = document.createElement('div');
   actions.className = 'cs-actions';
   const backBtn = document.createElement('button');
   backBtn.type = 'button';
   backBtn.className = 'cs-btn';
-  backBtn.textContent = '뒤로 (Esc)';
+  backBtn.textContent = '뒤로';
   const confirmBtn = document.createElement('button');
   confirmBtn.type = 'button';
   confirmBtn.className = 'cs-btn cs-btn--confirm';
-  confirmBtn.textContent = '이 셰프로 진행';
+  const confirmLabel = document.createElement('span');
+  confirmLabel.textContent = '이 셰프로 진행';
+  confirmBtn.appendChild(confirmLabel);
   actions.append(backBtn, confirmBtn);
 
   footer.append(footerBg, hints, actions);
@@ -480,7 +436,6 @@ export function renderChefSelect(
     lighting = null;
     webglAvailable = false;
     stageFallback.hidden = false;
-    stageStatus.textContent = '3D 미리보기를 지원하지 않는 환경입니다 (기본 초상화 표시).';
   }
 
   const getPreviewDisplayId = (): ChefId => {
@@ -501,27 +456,16 @@ export function renderChefSelect(
     const displayId = getPreviewDisplayId();
     const isFallbackToDefault = activeChef !== displayId && displayId === 'default';
 
-    if (!webglAvailable) {
-      stageFallback.hidden = false;
-      stageStatus.textContent = '3D 미리보기를 지원하지 않는 환경입니다 (기본 초상화 표시).';
-      return;
-    }
+    const previewReady = webglAvailable && preparedModels.has(displayId);
+    stageFallback.hidden = previewReady;
+    resetViewBtn.hidden = !previewReady;
 
-    if (preparedModels.has(displayId)) {
-      stageFallback.hidden = true;
-      stageStatus.textContent = isFallbackToDefault
-        ? `${getChefOption(activeChef).label} GLB 로드 실패 · 기본 셰프 모델로 대체 표시 (드래그 회전)`
-        : `${getChefOption(displayId).label} GLB 미리보기 (드래그 회전)`;
-      return;
-    }
-
-    stageFallback.hidden = false;
-    if (failedModels.has(displayId)) {
-      stageStatus.textContent = `${getChefOption(activeChef).label} GLB를 불러오지 못해 초상화로 표시합니다.`;
-    } else if (isFallbackToDefault) {
-      stageStatus.textContent = `${getChefOption(activeChef).label} GLB 로드 실패 · 기본 셰프 모델 불러오는 중...`;
+    if (previewReady) {
+      stageStatus.textContent = isFallbackToDefault ? '기본 셰프를 대신 표시합니다.' : '';
+    } else if (!webglAvailable || failedModels.has(displayId)) {
+      stageStatus.textContent = '셰프를 화면에 표시할 수 없습니다.';
     } else {
-      stageStatus.textContent = `${getChefOption(displayId).label} GLB 불러오는 중...`;
+      stageStatus.textContent = '셰프 불러오는 중…';
     }
   };
 
@@ -572,7 +516,6 @@ export function renderChefSelect(
           const dataUrl = captureSquareSnapshot(renderer.domElement);
           if (dataUrl) {
             tileRef.thumb.src = dataUrl;
-            tileRef.thumb.alt = `${prepared.option.label} 실제 3D 모델 썸네일`;
             tileRef.thumbUpgraded = true;
           }
           pivotGroup.rotation.y = savedYaw;
@@ -597,12 +540,8 @@ export function renderChefSelect(
 
   const renderUiState = (): void => {
     const option = getChefOption(activeChef);
-    slotPillText.textContent = option.label;
     railName.textContent = option.label;
-    specRole.textContent = option.roleLabel;
-    specIdCode.textContent = `ID: ${option.id}`;
-    specDesc.textContent = option.description;
-    specSource.textContent = `GLB: ${option.glbUrl}`;
+    chefDescription.textContent = option.description;
 
     for (const item of CHEF_OPTIONS) {
       const ref = tileRefs.get(item.id);
@@ -856,6 +795,7 @@ export function renderChefSelect(
   }
 
   renderUiState();
+  updateStageFeedback();
   if (webglAvailable) {
     ensureModelLoaded(activeChef);
     const otherChef: ChefId = activeChef === 'default' ? 'glasses' : 'default';

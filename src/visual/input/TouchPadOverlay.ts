@@ -1,8 +1,5 @@
 // 태블릿/터치 오버레이. 왼쪽 가상 썸스틱 + 오른쪽 액션 버튼 (Card T26, B10.3).
-// 포트레이트 모드에서 전용 하단 26% 안전 영역(`V02`)에 자동 도킹, `blur`/`pointercancel` 시 활성 포인터 상태 플러시 (`V11`).
-//
-// 본 모듈 소유자: Hermes/OMH. 앱/Keyboard/Gamepad/다른 HUD는 다른 담당 소유.
-// 소유 파일: src/visual/input/TouchPadOverlay.ts, 결과서 ops/dispatch/2026-11-17-stage16/hermes-touch-controls-result.md
+// 포트레이트/좁은 모바일(390x844 등)에서 safe-area와 44px+ 터치 타깃을 반영하며 `blur`/`pointercancel` 시 상태를 플러시 (`V11`).
 import type { DiscreteInputCommand } from './KeyboardInput';
 
 export class TouchPadOverlay {
@@ -10,6 +7,7 @@ export class TouchPadOverlay {
 
   private readonly stickZone: HTMLDivElement;
   private readonly stickKnob: HTMLDivElement;
+  private readonly btnGrid: HTMLDivElement;
   private readonly targetBtn: HTMLButtonElement;
   private readonly btnThrow: HTMLButtonElement;
   private readonly btnDash: HTMLButtonElement;
@@ -35,125 +33,210 @@ export class TouchPadOverlay {
     }
   };
 
+  private readonly onWindowResize = (): void => {
+    if (this.disposed) return;
+    this.applyResponsiveGeometry();
+  };
+
   constructor(container: HTMLElement) {
     this.rootEl = document.createElement('div');
     this.rootEl.id = 'touch-controls-root';
-    this.applyContainerStyle();
+    this.rootEl.setAttribute('aria-label', '터치 조작 패드');
 
     // Left virtual joystick
     this.stickZone = document.createElement('div');
+    this.stickZone.setAttribute('role', 'group');
+    this.stickZone.setAttribute('aria-label', '이동 가상 스틱');
     this.stickZone.style.cssText = `
       position: relative;
-      width: 118px;
-      height: 118px;
+      flex: 0 0 auto;
+      width: 108px;
+      height: 108px;
       border-radius: 50%;
-      background: rgba(15, 23, 42, 0.52);
-      border: 2px solid rgba(255, 255, 255, 0.28);
+      background: radial-gradient(circle at 50% 45%, rgba(56, 38, 27, 0.78) 0%, rgba(28, 19, 14, 0.88) 100%);
+      border: 2px solid rgba(255, 228, 163, 0.52);
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.35);
       touch-action: none;
       pointer-events: auto;
+      user-select: none;
+      -webkit-user-select: none;
       display: flex;
       align-items: center;
       justify-content: center;
+      box-sizing: border-box;
     `;
 
     this.stickKnob = document.createElement('div');
     this.stickKnob.style.cssText = `
-      width: 48px;
-      height: 48px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
-      background: rgba(248, 250, 252, 0.88);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      background: radial-gradient(circle at 35% 30%, #fff8e6 0%, #f5dfb2 72%, #d4b072 100%);
+      border: 2px solid #744323;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
       pointer-events: none;
       transform: translate(0px, 0px);
     `;
     this.stickZone.appendChild(this.stickKnob);
 
     // Right action cluster
-    const btnGrid = document.createElement('div');
-    btnGrid.style.cssText = `
+    this.btnGrid = document.createElement('div');
+    this.btnGrid.style.cssText = `
       display: grid;
-      grid-template-columns: repeat(2, auto);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 5px;
       pointer-events: auto;
+      min-width: 0;
     `;
 
-    const makeActionBtn = (label: string, cmd: DiscreteInputCommand, accentHex: string): HTMLButtonElement => {
+    const makeActionBtn = (
+      label: string,
+      cmd: DiscreteInputCommand,
+      bgGradient: string,
+      borderHex: string,
+      textHex = '#fff8e6'
+    ): HTMLButtonElement => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = label;
       btn.style.cssText = `
-        min-width: 80px;
-        height: 36px;
-        padding: 0 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 72px;
+        min-height: 44px;
+        padding: 4px 8px;
         border-radius: 12px;
-        border: 1px solid rgba(255,255,255,0.28);
-        background: ${accentHex};
-        color: #fff;
+        border: 2px solid ${borderHex};
+        background: ${bgGradient};
+        color: ${textHex};
+        font-family: "Pretendard", "Malgun Gothic", "Segoe UI", system-ui, sans-serif;
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 800;
+        line-height: 1.15;
+        white-space: nowrap;
+        text-shadow: ${textHex === '#2b1b10' ? 'none' : '0 1px 2px rgba(15, 23, 42, 0.65)'};
+        box-shadow: 0 3px 0 rgba(19, 36, 58, 0.65), 0 4px 10px rgba(0, 0, 0, 0.28);
         cursor: pointer;
         touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+        box-sizing: border-box;
       `;
       btn.addEventListener('pointerdown', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        if (this.disposed) return;
-        if (btn.disabled) return;
+        if (this.disposed || btn.disabled) return;
         this.commandQueue.push(cmd);
       });
       return btn;
     };
 
-    const btnPickup = makeActionBtn('집기 / 놓기', 'interact_pickup_putdown', 'rgba(37, 99, 235, 0.86)');
-    const btnChop = makeActionBtn('썰기 (Chop)', 'chop', 'rgba(22, 163, 74, 0.86)');
-    this.btnThrow = makeActionBtn('던지기 (Throw)', 'throw', 'rgba(217, 119, 6, 0.88)');
-    const btnCancel = makeActionBtn('동작 취소', 'cancel_action', 'rgba(185, 28, 28, 0.82)');
-    this.targetBtn = makeActionBtn('목표: 조리대', 'toggle_throw_target', 'rgba(51, 65, 85, 0.86)');
+    const btnPickup = makeActionBtn(
+      '집기·놓기',
+      'interact_pickup_putdown',
+      'linear-gradient(180deg, #2b8be6 0%, #1d5fa7 100%)',
+      '#a8d5f2'
+    );
+    const btnChop = makeActionBtn(
+      '썰기',
+      'chop',
+      'linear-gradient(180deg, #f59e0b 0%, #d97706 100%)',
+      '#fde68a'
+    );
+    this.btnThrow = makeActionBtn(
+      '던지기',
+      'throw',
+      'linear-gradient(180deg, #ea580c 0%, #c2410c 100%)',
+      '#fed7aa'
+    );
+    const btnCancel = makeActionBtn(
+      '취소',
+      'cancel_action',
+      'linear-gradient(180deg, #dc2626 0%, #991b1b 100%)',
+      '#fecaca'
+    );
+    this.targetBtn = makeActionBtn(
+      '목표: 조리대',
+      'toggle_throw_target',
+      'linear-gradient(180deg, #4b382d 0%, #33251d 100%)',
+      '#e5cfa8'
+    );
     this.targetBtn.style.gridColumn = 'span 2';
-    this.targetBtn.style.height = '30px';
-    this.targetBtn.style.fontSize = '11px';
+    this.targetBtn.style.fontSize = '11.5px';
 
-    // New buttons
-    this.btnDash = makeActionBtn('대시', 'dash', 'rgba(120, 120, 120, 0.86)');
-    this.btnSwitchChef = makeActionBtn('셰프 전환', 'switch_chef', 'rgba(255, 165, 0, 0.86)');
+    this.btnDash = makeActionBtn(
+      '대시',
+      'dash',
+      'linear-gradient(180deg, #3b6e8c 0%, #244a63 100%)',
+      '#a8ccd2'
+    );
+    this.btnSwitchChef = makeActionBtn(
+      '셰프 교대',
+      'switch_chef',
+      'linear-gradient(180deg, #ffd27b 0%, #eb923f 100%)',
+      '#fff4d6',
+      '#2b1b10'
+    );
 
     // Order: pickup, chop, throw, cancel, target (span 2), dash, switch_chef
-    btnGrid.append(btnPickup, btnChop, this.btnThrow, btnCancel, this.targetBtn, this.btnDash, this.btnSwitchChef);
-    this.rootEl.append(this.stickZone, btnGrid);
+    this.btnGrid.append(
+      btnPickup,
+      btnChop,
+      this.btnThrow,
+      btnCancel,
+      this.targetBtn,
+      this.btnDash,
+      this.btnSwitchChef
+    );
+    this.rootEl.append(this.stickZone, this.btnGrid);
     container.appendChild(this.rootEl);
 
+    this.applyContainerStyle();
+    this.applyResponsiveGeometry();
     this.bindStickEvents();
     window.addEventListener('blur', this.onWindowBlur);
+    window.addEventListener('resize', this.onWindowResize);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     this.refreshVisibility();
   }
 
   public setThrowTargetLabel(mode: 'counter' | 'floor'): void {
-    this.targetBtn.textContent = mode === 'counter' ? '투척 목표: 우측 조리대' : '투척 목표: 남쪽 바닥';
+    this.targetBtn.textContent = mode === 'counter' ? '목표: 조리대' : '목표: 바닥';
   }
 
   public setThrowAvailability(enabled: boolean, targetModeEnabled = false): void {
-    // Throw button: update display and disabled state
-    if (enabled) {
-      this.btnThrow.style.display = 'block';
-      this.btnThrow.disabled = false;
-    } else {
-      this.btnThrow.style.display = 'none';
-      this.btnThrow.disabled = true;
-      // Remove throw command from queue (inactive when disabled)
-      this.removeFromQueue('throw');
-    }
+    this.setButtonAvailability(this.btnThrow, 'throw', enabled);
+    this.setButtonAvailability(this.targetBtn, 'toggle_throw_target', enabled && targetModeEnabled);
+  }
 
-    // Target button: show/hide based on enabled && targetModeEnabled
-    if (enabled && targetModeEnabled) {
-      this.targetBtn.style.display = 'block';
-      this.targetBtn.disabled = false;
-    } else {
-      this.targetBtn.style.display = 'none';
-      this.targetBtn.disabled = true;
-      // Remove toggle_throw_target command from queue when target mode is disabled
-      this.removeFromQueue('toggle_throw_target');
+  public setThrowControlVisible(visible: boolean, targetModeEnabled = false): void {
+    this.setThrowAvailability(visible, targetModeEnabled);
+  }
+
+  public setDashVisible(visible: boolean): void {
+    this.setButtonAvailability(this.btnDash, 'dash', visible);
+  }
+
+  public setSwitchChefVisible(visible: boolean): void {
+    this.setButtonAvailability(this.btnSwitchChef, 'switch_chef', visible);
+  }
+
+  private setButtonAvailability(
+    btn: HTMLButtonElement,
+    cmd: DiscreteInputCommand,
+    visible: boolean
+  ): void {
+    if (visible) {
+      btn.style.display = 'inline-flex';
+      btn.style.alignItems = 'center';
+      btn.style.justifyContent = 'center';
+      btn.disabled = false;
+      return;
     }
+    btn.style.display = 'none';
+    btn.disabled = true;
+    this.removeFromQueue(cmd);
   }
 
   private removeFromQueue(cmd: DiscreteInputCommand): void {
@@ -166,7 +249,12 @@ export class TouchPadOverlay {
   public setPortraitLayout(isPortrait: boolean): void {
     this.isPortraitMode = isPortrait;
     this.applyContainerStyle();
+    this.applyResponsiveGeometry();
     this.refreshVisibility();
+  }
+
+  public setPortraitMode(isPortrait: boolean): void {
+    this.setPortraitLayout(isPortrait);
   }
 
   public setForceVisible(force: boolean): void {
@@ -205,6 +293,7 @@ export class TouchPadOverlay {
     this.disposed = true;
     this.clearAllInput();
     window.removeEventListener('blur', this.onWindowBlur);
+    window.removeEventListener('resize', this.onWindowResize);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.rootEl.remove();
   }
@@ -224,53 +313,87 @@ export class TouchPadOverlay {
         left: 0;
         right: 0;
         bottom: 0;
-        height: 25%;
+        height: auto;
         min-height: 156px;
         z-index: 25;
-        padding: 12px 20px;
-        background: rgba(15, 23, 42, 0.82);
-        border-top: 1px solid rgba(255, 255, 255, 0.16);
+        box-sizing: border-box;
+        padding: 8px max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+        background: linear-gradient(180deg, rgba(44, 29, 20, 0.90) 0%, rgba(26, 17, 12, 0.96) 100%);
+        border-top: 2px solid rgba(255, 210, 123, 0.45);
+        box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 10px;
         pointer-events: none;
       `;
     } else {
       this.rootEl.style.cssText = `
         position: absolute;
-        left: 18px;
-        right: 18px;
-        bottom: 18px;
+        left: max(14px, env(safe-area-inset-left, 0px));
+        right: max(14px, env(safe-area-inset-right, 0px));
+        bottom: max(14px, env(safe-area-inset-bottom, 0px));
         z-index: 25;
+        box-sizing: border-box;
         display: flex;
         align-items: flex-end;
         justify-content: space-between;
+        gap: 12px;
         pointer-events: none;
       `;
     }
   }
 
-  private bindStickEvents(): void {
-    const maxRadius = 40;
+  private applyResponsiveGeometry(): void {
+    const viewportW = typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1280;
+    const isCompactWidth = viewportW <= 520;
+    const stickSizePx = isCompactWidth ? 104 : 118;
+    const knobSizePx = isCompactWidth ? 42 : 48;
 
+    this.stickZone.style.width = `${stickSizePx}px`;
+    this.stickZone.style.height = `${stickSizePx}px`;
+    this.stickKnob.style.width = `${knobSizePx}px`;
+    this.stickKnob.style.height = `${knobSizePx}px`;
+
+    if (this.isPortraitMode && isCompactWidth) {
+      this.btnGrid.style.flex = '1 1 auto';
+      this.btnGrid.style.maxWidth = '252px';
+      this.btnGrid.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+    } else {
+      this.btnGrid.style.flex = '0 0 auto';
+      this.btnGrid.style.maxWidth = 'none';
+      this.btnGrid.style.gridTemplateColumns = 'repeat(2, minmax(92px, auto))';
+    }
+  }
+
+  private getMaxStickRadius(): number {
+    const rect = this.stickZone.getBoundingClientRect();
+    const width = rect.width || parseFloat(this.stickZone.style.width) || 108;
+    return Math.max(28, Math.min(42, width * 0.34));
+  }
+
+  private bindStickEvents(): void {
     this.stickZone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.activePointerId = e.pointerId;
-      this.stickZone.setPointerCapture(e.pointerId);
+      this.stickZone.setPointerCapture?.(e.pointerId);
       const rect = this.stickZone.getBoundingClientRect();
       this.stickOriginX = rect.left + rect.width * 0.5;
       this.stickOriginY = rect.top + rect.height * 0.5;
-      this.updateStickFromPointer(e.clientX, e.clientY, maxRadius);
+      this.updateStickFromPointer(e.clientX, e.clientY, this.getMaxStickRadius());
     });
 
     this.stickZone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.activePointerId) return;
       e.preventDefault();
-      this.updateStickFromPointer(e.clientX, e.clientY, maxRadius);
+      this.updateStickFromPointer(e.clientX, e.clientY, this.getMaxStickRadius());
     });
 
     const endHandler = (e: PointerEvent) => {
       if (e.pointerId !== this.activePointerId) return;
+      if (this.stickZone.hasPointerCapture?.(e.pointerId)) {
+        this.stickZone.releasePointerCapture(e.pointerId);
+      }
       this.resetStick();
     };
 

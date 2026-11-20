@@ -6,6 +6,10 @@ import {
   STORY41_TRAFFIC_LIGHT_POSITIONS_DEV
 } from './Story41KitchenCourse';
 import type { KitchenTrafficVehiclePose } from './KitchenTrafficMotion';
+import {
+  loadStory41TrafficSignalAsset,
+  type Story41TrafficSignalAsset
+} from './Story41TrafficSignalAssetLoader';
 
 export type Story41TrafficLightAspect = 'red' | 'amber' | 'green';
 
@@ -16,7 +20,10 @@ interface BeltChevron {
 }
 
 interface TrafficLightMeshes {
-  readonly lamps: Readonly<Record<Story41TrafficLightAspect, THREE.MeshStandardMaterial>>;
+  /** Lamp materials driven by setTrafficLightAspects (procedural, or the GLB's per-signal lenses). */
+  lamps: Readonly<Record<Story41TrafficLightAspect, THREE.MeshStandardMaterial>>;
+  /** Procedural pole/housing/lamps; hidden only after the GLB signal is attached. */
+  readonly fallback: THREE.Group;
 }
 
 const BELT_MARK_SPACING = 0.78;
@@ -38,6 +45,11 @@ export class Story41StreetVisual {
   private readonly cabinMaterial: THREE.MeshStandardMaterial;
   private readonly wheelMaterial: THREE.MeshStandardMaterial;
   private simulationSeconds = 0;
+  private trafficLightAspects: readonly [Story41TrafficLightAspect, Story41TrafficLightAspect] = ['green', 'red'];
+  private trafficSignalAsset: Story41TrafficSignalAsset | null = null;
+  private readonly trafficSignalRoots: THREE.Group[] = [];
+  /** 'glb' once the traffic signal GLB replaced both procedural signals. */
+  private trafficSignalSource: 'procedural' | 'glb' = 'procedural';
   private disposed = false;
 
   constructor() {
@@ -62,6 +74,11 @@ export class Story41StreetVisual {
     this.buildTrafficLights();
     this.buildStreetscape();
     this.setTrafficLightAspects(['green', 'red']);
+    void this.mountTrafficSignalAsset();
+  }
+
+  public getTrafficSignalSource(): 'procedural' | 'glb' {
+    return this.trafficSignalSource;
   }
 
   public setVehicles(vehicles: readonly KitchenTrafficVehiclePose[]): void {
@@ -105,6 +122,7 @@ export class Story41StreetVisual {
 
   public setTrafficLightAspects(aspects: readonly [Story41TrafficLightAspect, Story41TrafficLightAspect]): void {
     if (this.disposed) return;
+    this.trafficLightAspects = [aspects[0], aspects[1]];
     for (const [index, light] of this.trafficLights.entries()) {
       for (const aspect of ['red', 'amber', 'green'] as const) {
         light.lamps[aspect].emissiveIntensity = aspects[index] === aspect ? 0.9 : 0.02;
@@ -120,6 +138,11 @@ export class Story41StreetVisual {
     this.carBodies.clear();
     this.beltChevrons.length = 0;
     this.trafficLights.length = 0;
+    for (const signal of this.trafficSignalRoots) signal.removeFromParent();
+    this.trafficSignalRoots.length = 0;
+    // Shared GLB geometry/materials; the per-signal lens clones are in ownedMaterials.
+    this.trafficSignalAsset?.dispose();
+    this.trafficSignalAsset = null;
     for (const material of this.ownedMaterials) material.dispose();
     for (const geometry of this.ownedGeometries) geometry.dispose();
     this.ownedMaterials.clear();
@@ -277,9 +300,12 @@ export class Story41StreetVisual {
 
     for (const [lightIndex, spec] of STORY41_TRAFFIC_LIGHT_POSITIONS_DEV.entries()) {
       const [x, , z] = spec.position;
-      const pole = this.addMesh(this.root, poleGeometry, poleMaterial, [x, spec.heightDev / 2, z], true);
+      const fallback = new THREE.Group();
+      fallback.name = `${spec.id}_procedural_fallback`;
+      this.root.add(fallback);
+      const pole = this.addMesh(fallback, poleGeometry, poleMaterial, [x, spec.heightDev / 2, z], true);
       pole.name = `${spec.id}_pole`;
-      this.addMesh(this.root, housingGeometry, housingMaterial, [x, spec.heightDev - 0.18, z]);
+      this.addMesh(fallback, housingGeometry, housingMaterial, [x, spec.heightDev - 0.18, z]);
       const lamps = {} as Record<Story41TrafficLightAspect, THREE.MeshStandardMaterial>;
       for (const [lampIndex, aspect] of (['red', 'amber', 'green'] as const).entries()) {
         const color = lampColors[aspect];
@@ -293,14 +319,61 @@ export class Story41StreetVisual {
         );
         lamps[aspect] = material;
         this.addMesh(
-          this.root,
+          fallback,
           lampGeometry,
           material,
           [x, spec.heightDev + 0.11 - lampIndex * 0.22, z + 0.12]
         );
       }
-      this.trafficLights[lightIndex] = { lamps };
+      this.trafficLights[lightIndex] = { lamps, fallback };
     }
+  }
+
+  /**
+   * Swaps both procedural signals for the Story 4-1 traffic signal GLB once it has loaded and
+   * every instance was created. Each signal gets its own three lens materials, so the two signals
+   * keep independent aspects. On any failure the procedural signals stay as they are. Visual
+   * only: signal positions come from the same course data and no collision box changes.
+   */
+  private async mountTrafficSignalAsset(): Promise<void> {
+    let asset: Story41TrafficSignalAsset;
+    try {
+      asset = await loadStory41TrafficSignalAsset();
+    } catch (error) {
+      if (!this.disposed) {
+        console.warn('[Story41StreetVisual] Traffic signal GLB unavailable; keeping procedural signals.', error);
+      }
+      return;
+    }
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    const instances = STORY41_TRAFFIC_LIGHT_POSITIONS_DEV.map(() => asset.create());
+    if (instances.some((instance) => instance === null) || instances.length !== this.trafficLights.length) {
+      for (const instance of instances) {
+        if (!instance) continue;
+        for (const lens of Object.values(instance.lenses)) lens.dispose();
+      }
+      asset.dispose();
+      console.warn('[Story41StreetVisual] Traffic signal GLB instances incomplete; keeping procedural signals.');
+      return;
+    }
+    this.trafficSignalAsset = asset;
+    for (const [lightIndex, spec] of STORY41_TRAFFIC_LIGHT_POSITIONS_DEV.entries()) {
+      const instance = instances[lightIndex]!;
+      const light = this.trafficLights[lightIndex];
+      const [x, , z] = spec.position;
+      instance.root.name = `${spec.id}_glb`;
+      instance.root.position.set(x, 0, z);
+      for (const lens of Object.values(instance.lenses)) this.trackMaterial(lens);
+      this.root.add(instance.root);
+      this.trafficSignalRoots.push(instance.root);
+      light.lamps = instance.lenses;
+      light.fallback.visible = false;
+    }
+    this.trafficSignalSource = 'glb';
+    this.setTrafficLightAspects(this.trafficLightAspects);
   }
 
   private buildStreetscape(): void {

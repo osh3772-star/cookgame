@@ -17,57 +17,270 @@ function formatSafeNumber(value: number): string {
   return Number.isFinite(value) ? String(Math.round(value)) : '0';
 }
 
+/**
+ * Scoped styles for the round-end paper.
+ *
+ * Asset crops are fixed by each README's visible rectangle, so the percentages below
+ * only work while every box keeps its source aspect ratio (paper 1469:803, ribbon
+ * 2097:180, star 790:745, tab 4.8:1).
+ */
+function buildScopedCss(scope: string): string {
+  return `
+    ${scope} {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 38%, rgba(72, 38, 14, 0.52), rgba(16, 9, 4, 0.78) 72%);
+      pointer-events: auto;
+      overflow-y: auto;
+      font-family: "Pretendard", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #3b2414;
+      -webkit-font-smoothing: antialiased;
+    }
+    ${scope} *,
+    ${scope} *::before,
+    ${scope} *::after {
+      box-sizing: border-box;
+    }
+    ${scope} .s16re-shell {
+      position: relative;
+      width: min(100%, 640px);
+      margin: auto;
+      padding-top: clamp(16px, 3.2vw, 26px);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: clamp(10px, 1.8vh, 16px);
+    }
+    ${scope} .s16re-paper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1469 / 803;
+      background-color: #f4ead6;
+      background-image: url('/assets/frontend/results-paper.png');
+      background-repeat: no-repeat;
+      background-size: 109.5984% 121.6687%;
+      background-position: 49.6454% 47.7011%;
+      filter: drop-shadow(0 18px 34px rgba(24, 12, 4, 0.5));
+    }
+    ${scope} .s16re-ribbon {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translate(-50%, -46%);
+      width: 72%;
+      aspect-ratio: 2097 / 180;
+      background-image: url('/assets/frontend/loading-title-ribbon.png');
+      background-repeat: no-repeat;
+      background-size: 103.5765% 402.2222%;
+      background-position: 50.6667% 49.8162%;
+      filter: drop-shadow(0 6px 10px rgba(16, 40, 48, 0.35));
+    }
+    ${scope} .s16re-ribbon-title {
+      position: absolute;
+      left: 10.11%;
+      top: 16.11%;
+      width: 76.3%;
+      height: 57.8%;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(12px, 3.1vw, 21px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 2px 0 rgba(10, 68, 84, 0.55), 0 3px 8px rgba(6, 40, 50, 0.4);
+      white-space: nowrap;
+    }
+    ${scope} .s16re-body {
+      position: absolute;
+      left: 7.49%;
+      top: 10.83%;
+      width: 83.73%;
+      height: 67.25%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(6px, 1.6vh, 14px);
+    }
+    ${scope} .s16re-stars {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(4px, 1.2vw, 10px);
+      line-height: 0;
+    }
+    ${scope} .s16re-star {
+      width: clamp(30px, 7.6vw, 54px);
+      height: clamp(30px, 7.6vw, 54px);
+      background-repeat: no-repeat;
+      background-size: 162.7848% 164.1611%;
+      background-position: 49.7984% 49.3724%;
+    }
+    ${scope} .s16re-star--earned {
+      background-image: url('/assets/frontend/stage-rank-star.png');
+    }
+    ${scope} .s16re-star--unearned {
+      background-image: url('/assets/frontend/results-star-unearned.png');
+    }
+    ${scope} .s16re-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(6px, 1.6vw, 12px);
+      width: 100%;
+    }
+    ${scope} .s16re-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(2px, 0.6vh, 6px);
+      min-width: 0;
+      padding: clamp(8px, 1.8vh, 16px) 6px;
+      border-radius: 10px;
+      background: rgba(255, 252, 243, 0.62);
+      border: 1.5px solid rgba(122, 82, 42, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 6px rgba(90, 60, 24, 0.1);
+    }
+    ${scope} .s16re-stat-label {
+      font-size: clamp(10px, 1.9vw, 13px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #7a4a22;
+      text-align: center;
+      white-space: nowrap;
+    }
+    ${scope} .s16re-stat-value {
+      font-size: clamp(18px, 3.6vw, 28px);
+      font-weight: 900;
+      line-height: 1.1;
+      color: #3a2109;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+    ${scope} .s16re-sum {
+      position: absolute;
+      left: 7.49%;
+      top: 86.43%;
+      width: 83.73%;
+      height: 9.09%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    ${scope} .s16re-test-badge {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 14px;
+      border-radius: 999px;
+      background: rgba(59, 33, 9, 0.92);
+      border: 1px solid rgba(255, 214, 140, 0.55);
+      color: #ffe9b8;
+      font-size: clamp(10px, 1.9vw, 13px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1.4;
+      box-shadow: 0 2px 8px rgba(40, 22, 4, 0.35);
+      white-space: nowrap;
+    }
+    ${scope} .s16re-actions {
+      display: flex;
+      gap: clamp(8px, 1.6vw, 12px);
+      width: 100%;
+    }
+    ${scope} .s16re-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      aspect-ratio: 4.8 / 1;
+      padding: 0;
+      border: 0;
+      background-color: transparent;
+      background-repeat: no-repeat;
+      background-image: url('/assets/frontend/ui-tab-default.png');
+      background-size: 105.3857% 189.0339%;
+      background-position: 50.4505% 49.8534%;
+      color: #fff8e6;
+      font: inherit;
+      font-size: clamp(14px, 2.4vw, 18px);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      line-height: 1;
+      text-shadow: 0 2px 0 rgba(22, 58, 81, 0.85), 0 3px 8px rgba(0, 0, 0, 0.35);
+      filter: drop-shadow(0 8px 14px rgba(18, 10, 6, 0.4));
+      cursor: pointer;
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+    ${scope} .s16re-btn:hover,
+    ${scope} .s16re-btn:focus-visible {
+      background-image: url('/assets/frontend/ui-tab-focused.png');
+      background-size: 105.7964% 167.9814%;
+      background-position: 50.4202% 49.8294%;
+      filter: drop-shadow(0 10px 18px rgba(116, 56, 18, 0.42));
+    }
+    ${scope} .s16re-btn:focus-visible {
+      outline: 3px solid #ffe6a0;
+      outline-offset: 3px;
+      border-radius: 10px;
+    }
+    ${scope} .s16re-btn:active {
+      background-image: url('/assets/frontend/ui-tab-pressed.png');
+      background-size: 105.5394% 167.5926%;
+      background-position: 50.8772% 50%;
+      transform: translateY(2px) scale(0.99);
+    }
+    @media (max-width: 480px) {
+      ${scope} .s16re-actions {
+        flex-direction: column;
+      }
+      ${scope} .s16re-ribbon {
+        width: 82%;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      ${scope} .s16re-btn {
+        transition: none;
+      }
+    }
+  `;
+}
+
 function createStatBox(labelText: string): {
   readonly box: HTMLDivElement;
   readonly valueEl: HTMLDivElement;
 } {
   const box = document.createElement('div');
-  box.style.cssText = `
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 10px 8px;
-    border-radius: 10px;
-    background: rgba(30, 58, 95, 0.72);
-    border: 1px solid #93c5fd;
-    min-width: 0;
-  `;
+  box.className = 's16re-stat';
 
   const labelEl = document.createElement('div');
+  labelEl.className = 's16re-stat-label';
   labelEl.textContent = labelText;
-  labelEl.style.cssText = 'font-size: 12px; font-weight: 700; color: #cbd5e1; text-align: center;';
 
   const valueEl = document.createElement('div');
+  valueEl.className = 's16re-stat-value';
   valueEl.textContent = '0';
-  valueEl.style.cssText =
-    'font-size: 22px; font-weight: 900; color: #ffffff; font-variant-numeric: tabular-nums; line-height: 1.15;';
 
   box.append(labelEl, valueEl);
   return { box, valueEl };
 }
 
-function createActionButton(text: string, bgColor: string, borderColor: string): HTMLButtonElement {
+function createActionButton(text: string): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
+  button.className = 's16re-btn';
   button.textContent = text;
-  button.style.cssText = `
-    flex: 1 1 130px;
-    min-height: 42px;
-    padding: 10px 14px;
-    border-radius: 10px;
-    border: 2px solid ${borderColor};
-    background: ${bgColor};
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 800;
-    cursor: pointer;
-  `;
   return button;
 }
 
 /**
- * Story 1-6 Round-End / Restart Modal Overlay matching Story16HudOverlay styling.
+ * Story 1-6 round-end result screen built on the imported results paper, title ribbon and tab assets.
  * Reuses pre-built DOM nodes and scoped modal listeners across show/hide cycles without leaking focus or game input.
  */
 export class Story16RoundEndOverlay {
@@ -106,115 +319,71 @@ export class Story16RoundEndOverlay {
     this.backdropEl = document.createElement('div');
     this.backdropEl.dataset.story16RoundEnd = scopeKey;
     this.backdropEl.hidden = true;
-    this.backdropEl.style.cssText = `
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      background: rgba(2, 6, 23, 0.64);
-      pointer-events: auto;
-      overflow-y: auto;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    `;
+    this.backdropEl.style.display = 'none';
 
     const scopedStyleEl = document.createElement('style');
-    scopedStyleEl.textContent = `
-      [data-story16-round-end="${scopeKey}"] button:focus-visible {
-        outline: 3px solid #facc15;
-        outline-offset: 2px;
-      }
-      [data-story16-round-end="${scopeKey}"] button:hover {
-        filter: brightness(1.08);
-      }
-    `;
+    scopedStyleEl.textContent = buildScopedCss(`[data-story16-round-end="${scopeKey}"]`);
 
     this.dialogEl = document.createElement('div');
+    this.dialogEl.className = 's16re-shell';
     this.dialogEl.tabIndex = -1;
     this.dialogEl.setAttribute('role', 'dialog');
     this.dialogEl.setAttribute('aria-modal', 'true');
     this.dialogEl.setAttribute('aria-labelledby', titleId);
-    this.dialogEl.style.cssText = `
-      width: min(100%, 420px);
-      max-width: calc(100vw - 32px);
-      max-height: calc(100dvh - 32px);
-      overflow-y: auto;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 14px;
-      padding: 20px;
-      border-radius: 16px;
-      background: rgba(15, 23, 42, 0.94);
-      border: 3px solid #f97316;
-      color: #ffffff;
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.58);
-      text-align: center;
-      word-break: keep-all;
-    `;
 
-    const headerEl = document.createElement('div');
-    headerEl.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 6px;';
+    const paperEl = document.createElement('div');
+    paperEl.className = 's16re-paper';
+
+    const ribbonEl = document.createElement('div');
+    ribbonEl.className = 's16re-ribbon';
 
     const titleEl = document.createElement('h2');
     titleEl.id = titleId;
+    titleEl.className = 's16re-ribbon-title';
     titleEl.textContent = '시간 종료';
-    titleEl.style.cssText = `
-      margin: 0;
-      font-size: 28px;
-      font-weight: 900;
-      letter-spacing: 0.5px;
-      color: #ffffff;
-      background: #ea580c;
-      padding: 6px 20px;
-      border-radius: 10px;
-      border: 2px solid #ffffff;
-    `;
+    ribbonEl.append(titleEl);
 
     this.testScoreBadgeEl = document.createElement('div');
+    this.testScoreBadgeEl.className = 's16re-test-badge';
     this.testScoreBadgeEl.textContent = '개발 점수';
     this.testScoreBadgeEl.hidden = true;
-    this.testScoreBadgeEl.style.cssText = `
-      display: none;
-      padding: 2px 9px;
-      border-radius: 999px;
-      border: 1px solid rgba(251, 191, 36, 0.48);
-      background: rgba(251, 191, 36, 0.16);
-      color: #fbbf24;
-      font-size: 11px;
-      font-weight: 800;
-    `;
+    this.testScoreBadgeEl.style.display = 'none';
 
-    headerEl.append(titleEl, this.testScoreBadgeEl);
+    const sumEl = document.createElement('div');
+    sumEl.className = 's16re-sum';
+    sumEl.append(this.testScoreBadgeEl);
 
     this.starsRowEl = document.createElement('div');
+    this.starsRowEl.className = 's16re-stars';
     this.starsRowEl.hidden = true;
-    this.starsRowEl.style.cssText =
-      'display: none; font-size: 24px; letter-spacing: 4px; color: #facc15; text-align: center;';
+    this.starsRowEl.style.display = 'none';
 
     const statsGridEl = document.createElement('div');
-    statsGridEl.style.cssText = 'display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;';
+    statsGridEl.className = 's16re-stats';
 
     const scoreStat = createStatBox('점수');
-    const deliveredStat = createStatBox('배식 수');
-    const expiredStat = createStatBox('놓친 주문 수');
+    const deliveredStat = createStatBox('배달');
+    const expiredStat = createStatBox('만료');
     this.scoreValueEl = scoreStat.valueEl;
     this.deliveredValueEl = deliveredStat.valueEl;
     this.expiredValueEl = expiredStat.valueEl;
     statsGridEl.append(scoreStat.box, deliveredStat.box, expiredStat.box);
 
-    const actionsEl = document.createElement('div');
-    actionsEl.style.cssText = 'display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px;';
+    const bodyEl = document.createElement('div');
+    bodyEl.className = 's16re-body';
+    bodyEl.append(this.starsRowEl, statsGridEl);
 
-    this.retryBtn = createActionButton('다시 하기', '#16a34a', '#86efac');
-    this.menuBtn = createActionButton('코스 선택', '#1e293b', '#93c5fd');
+    paperEl.append(ribbonEl, bodyEl, sumEl);
+
+    const actionsEl = document.createElement('div');
+    actionsEl.className = 's16re-actions';
+
+    this.retryBtn = createActionButton('다시 하기');
+    this.menuBtn = createActionButton('맵 선택');
     this.actionButtons = [this.retryBtn, this.menuBtn];
     actionsEl.append(this.retryBtn, this.menuBtn);
 
-    this.dialogEl.append(headerEl, this.starsRowEl, statsGridEl, actionsEl);
+    this.dialogEl.append(paperEl, actionsEl);
     this.backdropEl.append(scopedStyleEl, this.dialogEl);
     this.container.appendChild(this.backdropEl);
 
@@ -302,7 +471,7 @@ export class Story16RoundEndOverlay {
   }
 
   /**
-   * Populates round stats and presents the centered modal dialog, moving focus onto retry.
+   * Populates round stats and presents the centered result paper, moving focus onto retry.
    */
   show(view: Story16RoundEndView): void {
     if (this.disposed) {
@@ -321,21 +490,9 @@ export class Story16RoundEndOverlay {
     this.expiredValueEl.textContent = formatSafeNumber(view.expiredOrderCount);
 
     this.testScoreBadgeEl.hidden = !view.isTestScore;
-    this.testScoreBadgeEl.style.display = view.isTestScore ? 'inline-block' : 'none';
+    this.testScoreBadgeEl.style.display = view.isTestScore ? 'inline-flex' : 'none';
 
-    if (view.stars !== null && Number.isFinite(view.stars)) {
-      const earned = Math.max(0, Math.trunc(view.stars));
-      const totalSlots = Math.max(3, earned);
-      this.starsRowEl.textContent = `${'★'.repeat(earned)}${'☆'.repeat(totalSlots - earned)}`;
-      this.starsRowEl.setAttribute('aria-label', `별 등급 ${earned}개`);
-      this.starsRowEl.hidden = false;
-      this.starsRowEl.style.display = 'block';
-    } else {
-      this.starsRowEl.textContent = '';
-      this.starsRowEl.removeAttribute('aria-label');
-      this.starsRowEl.hidden = true;
-      this.starsRowEl.style.display = 'none';
-    }
+    this.renderStars(view.stars);
 
     this.visible = true;
     this.backdropEl.hidden = false;
@@ -344,7 +501,33 @@ export class Story16RoundEndOverlay {
     this.retryBtn.focus({ preventScroll: true });
   }
 
-  /** Moves focus between retry and course selection while the result dialog is visible. */
+  /**
+   * Renders image stars only when the host supplies a real rating; `null` hides the row entirely.
+   */
+  private renderStars(stars: number | null): void {
+    this.starsRowEl.replaceChildren();
+
+    if (stars === null || !Number.isFinite(stars)) {
+      this.starsRowEl.removeAttribute('aria-label');
+      this.starsRowEl.hidden = true;
+      this.starsRowEl.style.display = 'none';
+      return;
+    }
+
+    const earned = Math.max(0, Math.trunc(stars));
+    const totalSlots = Math.max(3, earned);
+    for (let index = 0; index < totalSlots; index += 1) {
+      const starEl = document.createElement('span');
+      starEl.className = index < earned ? 's16re-star s16re-star--earned' : 's16re-star s16re-star--unearned';
+      this.starsRowEl.append(starEl);
+    }
+
+    this.starsRowEl.setAttribute('aria-label', `별 등급 ${earned}개`);
+    this.starsRowEl.hidden = false;
+    this.starsRowEl.style.display = 'flex';
+  }
+
+  /** Moves focus between retry and map selection while the result paper is visible. */
   moveSelection(delta: number): void {
     if (this.disposed || !this.visible || this.actionInvoked || !Number.isFinite(delta) || delta === 0) {
       return;
@@ -360,14 +543,14 @@ export class Story16RoundEndOverlay {
     this.actionButtons[this.selectedIndex].click();
   }
 
-  /** Activates course selection through the existing menu button callback. */
+  /** Activates map selection through the existing menu button callback. */
   activateMenu(): void {
     if (this.disposed || !this.visible || this.actionInvoked) return;
     this.menuBtn.click();
   }
 
   /**
-   * Hides the modal overlay and restores focus to the prior valid non-modal element if still active in DOM.
+   * Hides the result paper and restores focus to the prior valid non-modal element if still active in DOM.
    */
   hide(): void {
     if (this.disposed) {
@@ -397,7 +580,7 @@ export class Story16RoundEndOverlay {
   }
 
   /**
-   * Reports whether the round-end modal overlay is currently visible.
+   * Reports whether the round-end result screen is currently visible.
    */
   isVisible(): boolean {
     return !this.disposed && this.visible;

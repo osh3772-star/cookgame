@@ -1,16 +1,48 @@
 export type CampaignPlayerMode = 'solo' | 'coop' | 'coop-3' | 'coop-4';
 export type CampaignInputLayout = 'keyboard_pad' | 'pad_pad' | 'keyboard_keyboard';
 
+/** Chef ids accepted by the frontend chef selection (`#chef`). */
+export type CampaignChefId = 'default' | 'glasses';
+
+/** Query keys that carry the chef chosen for each local player seat. */
+export const CAMPAIGN_CHEF_QUERY_KEYS = ['chef', 'chef2', 'chef3', 'chef4'] as const;
+
+export type CampaignChefSeatKey = (typeof CAMPAIGN_CHEF_QUERY_KEYS)[number];
+
+/** Per-seat chef selection; seats absent from the selection keep their default chef. */
+export type CampaignChefSelection = Readonly<
+  Partial<Record<CampaignChefSeatKey, CampaignChefId>>
+>;
+
 export interface CampaignLaunchOptions {
   readonly quality: 'low' | 'high';
   readonly playerMode: CampaignPlayerMode;
   readonly inputLayout?: CampaignInputLayout;
+  /** Optional chef selection preserved from the menu URL and forwarded to stage links. */
+  readonly chefs?: CampaignChefSelection;
+}
+
+function normalizeChefId(raw: string | null): CampaignChefId | null {
+  if (raw === null) return null;
+  const normalized = raw.trim().toLowerCase();
+  return normalized === 'default' || normalized === 'glasses' ? normalized : null;
+}
+
+function readChefSelection(params: URLSearchParams): CampaignChefSelection | undefined {
+  let selection: Partial<Record<CampaignChefSeatKey, CampaignChefId>> | null = null;
+  for (const key of CAMPAIGN_CHEF_QUERY_KEYS) {
+    const chef = normalizeChefId(params.get(key));
+    if (chef === null) continue;
+    selection ??= {};
+    selection[key] = chef;
+  }
+  return selection ?? undefined;
 }
 
 export function readCampaignLaunchOptions(search: string): CampaignLaunchOptions {
   const params = new URLSearchParams(search);
   const players = params.get('players');
-  return {
+  const options: CampaignLaunchOptions = {
     quality: params.get('quality') === 'high' ? 'high' : 'low',
     inputLayout:
       params.get('coop') === 'pads'
@@ -27,6 +59,8 @@ export function readCampaignLaunchOptions(search: string): CampaignLaunchOptions
             ? 'coop-4'
             : 'solo',
   };
+  const chefs = readChefSelection(params);
+  return chefs ? { ...options, chefs } : options;
 }
 
 export function withCampaignLaunchOptions(
@@ -55,6 +89,12 @@ export function withCampaignLaunchOptions(
   if (players) params.set('players', players);
   if (players && options.inputLayout === 'pad_pad') params.set('coop', 'pads');
   if (players && options.inputLayout === 'keyboard_keyboard') params.set('coop', 'keys');
+  if (options.chefs) {
+    for (const key of CAMPAIGN_CHEF_QUERY_KEYS) {
+      const chef = options.chefs[key];
+      if (chef) params.set(key, chef);
+    }
+  }
   const query = params.toString();
   return `${path}${query ? `?${query}` : ''}${hash}`;
 }

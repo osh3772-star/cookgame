@@ -14,15 +14,13 @@
   --cs-cream: #fff4d6;
   --cs-orange: #ffd27b;
   --cs-muted: #bedce1;
-  --cs-teal: #9ceaf1;
   width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  max-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
   margin: 0;
   padding: 16px 18px 20px;
   color: var(--cs-cream);
@@ -35,7 +33,9 @@
   width: 100%;
   max-width: 1120px;
   margin: auto;
+  flex: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
@@ -60,38 +60,11 @@
   flex-shrink: 0;
 }
 
-.cs-header-text {
-  min-width: 0;
-}
-
-.cs-eyebrow {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: var(--cs-orange);
-}
-
 .cs-title {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: clamp(1.5rem, 3.2vw, 2.2rem);
   line-height: 1.12;
   color: var(--cs-cream);
-}
-
-.cs-slot-pill {
-  margin-inline-start: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
-  border-radius: 12px;
-  border: 1px solid #577a94;
-  background: #1a314b;
-  color: var(--cs-cream);
-  font-size: 0.86rem;
-  font-weight: 700;
-  white-space: nowrap;
 }
 
 .cs-p1-badge {
@@ -129,33 +102,10 @@
   background-repeat: no-repeat;
 }
 
-.cs-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.cs-panel-head h2 {
+.cs-roster-title {
   margin: 0;
   font-size: 1.08rem;
   color: var(--cs-cream);
-}
-
-.cs-count-badge {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #172b42;
-  border: 1px solid #577a94;
-  color: var(--cs-muted);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.cs-muted {
-  margin: 0;
-  color: var(--cs-muted);
-  font-size: 0.84rem;
 }
 
 .cs-roster {
@@ -238,6 +188,7 @@
   border-radius: 12px;
   background: var(--cs-swatch, #ffe4a3);
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   overflow: hidden;
   padding: 6px;
@@ -260,21 +211,10 @@
   display: block;
 }
 
-.cs-tile-meta {
-  display: grid;
-  gap: 2px;
-  text-align: center;
-}
-
 .cs-tile-name {
   font-size: 1rem;
   font-weight: 800;
   color: var(--cs-cream);
-}
-
-.cs-tile-id {
-  font-size: 0.76rem;
-  color: var(--cs-muted);
 }
 
 .cs-rail {
@@ -308,23 +248,22 @@
   top: -128.0788%;
 }
 
-.cs-arrow-btn {
+:is(#game-menu, .cs-screen) .cs-arrow-btn {
   appearance: none;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 8px 10px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 1px solid rgba(21, 43, 66, 0.35);
   border-radius: 10px;
   background: rgba(19, 36, 58, 0.28);
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.12s ease;
+  transition: background-color 0.12s ease;
 }
 
-.cs-arrow-btn:hover {
+:is(#game-menu, .cs-screen) .cs-arrow-btn:hover {
   background: rgba(19, 36, 58, 0.5);
-  transform: scale(1.04);
 }
 
 .cs-arrow-btn:focus-visible {
@@ -332,6 +271,7 @@
   outline-offset: 2px;
 }
 
+/* Keep the artwork at 24x28 inside the 44x44 button. */
 .cs-arrow-crop {
   position: relative;
   width: 24px;
@@ -387,10 +327,12 @@
   background: radial-gradient(circle at 50% 42%, #f8ebd0 0%, #ead19f 68%, #d7b87e 100%);
   overflow: hidden;
   display: grid;
-  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 
 .cs-canvas {
+  min-width: 0;
+  min-height: 0;
   width: 100%;
   height: 100%;
   display: block;
@@ -433,7 +375,6 @@
   bottom: 10px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   pointer-events: none;
 }
@@ -447,10 +388,16 @@
   font-weight: 700;
 }
 
-.cs-reset-view {
+.cs-stage-status:empty {
+  padding: 0;
+}
+
+:is(#game-menu, .cs-screen) .cs-reset-view {
   appearance: none;
   pointer-events: auto;
-  min-height: 34px;
+  min-height: 44px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
   padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid #577a94;
@@ -462,7 +409,7 @@
   cursor: pointer;
 }
 
-.cs-reset-view:hover {
+:is(#game-menu, .cs-screen) .cs-reset-view:hover {
   background: #284664;
 }
 
@@ -471,43 +418,11 @@
   outline-offset: 2px;
 }
 
-.cs-spec-card {
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid #486985;
-  background: #1a314b;
-  display: grid;
-  gap: 4px;
-}
-
-.cs-spec-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.cs-spec-title strong {
-  font-size: 1rem;
-  color: var(--cs-cream);
-}
-
-.cs-spec-title code {
-  font-size: 0.78rem;
-  color: var(--cs-teal);
-}
-
-.cs-spec-desc {
+.cs-chef-description {
   margin: 0;
-  font-size: 0.84rem;
   color: var(--cs-muted);
-}
-
-.cs-spec-source {
-  margin: 0;
-  font-size: 0.75rem;
-  color: #9ec0cc;
-  word-break: break-all;
+  font-size: 0.9rem;
+  text-align: center;
 }
 
 .cs-footer {
@@ -542,8 +457,9 @@
   top: -159.8837%;
 }
 
-.cs-btn {
+:is(#game-menu, .cs-screen) .cs-btn {
   appearance: none;
+  min-width: 44px;
   min-height: 44px;
   padding: 8px 18px;
   border-radius: 10px;
@@ -556,7 +472,7 @@
   transition: transform 0.12s ease, background-color 0.12s ease;
 }
 
-.cs-btn:hover {
+:is(#game-menu, .cs-screen) .cs-btn:not(.cs-btn--confirm):hover {
   background: #2f5476;
   transform: translateY(-1px);
 }
@@ -566,14 +482,64 @@
   outline-offset: 2px;
 }
 
-.cs-btn--confirm {
-  border-color: #744323;
-  background: var(--cs-orange);
-  color: var(--cs-ink);
+:is(#game-menu, .cs-screen) .cs-btn--confirm {
+  display: grid;
+  place-items: center;
+  width: 216px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff8e6;
+  text-shadow: 0 2px 2px #163a51;
 }
 
-.cs-btn--confirm:hover {
-  background: #ffb256;
+.cs-btn--confirm > span,
+.cs-btn--confirm::before {
+  grid-area: 1 / 1;
+}
+
+.cs-btn--confirm > span {
+  position: relative;
+  max-width: 90%;
+}
+
+/* Crop into the visual frame independently of the button's hit area. */
+.cs-btn--confirm::before {
+  content: '';
+  width: 100%;
+  aspect-ratio: 4.8 / 1;
+  background-repeat: no-repeat;
+
+  /* ui-tab-default.png: 2172x724, sourceRect [56, 170, 2061, 383] */
+  background-image: url('/assets/frontend/ui-tab-default.png');
+  background-size: 105.3857% 189.0339%;
+  background-position: 50.4505% 49.8534%;
+}
+
+.cs-btn--confirm:is(:hover, :focus-visible):not(:disabled)::before {
+  /* ui-tab-focused.png: 2172x724, sourceRect [60, 146, 2053, 431] */
+  background-image: url('/assets/frontend/ui-tab-focused.png');
+  background-size: 105.7964% 167.9814%;
+  background-position: 50.4202% 49.8294%;
+}
+
+.cs-btn--confirm:active:not(:disabled)::before {
+  /* ui-tab-pressed.png: 2172x724, sourceRect [58, 146, 2058, 432] */
+  background-image: url('/assets/frontend/ui-tab-pressed.png');
+  background-size: 105.5394% 167.5926%;
+  background-position: 50.8772% 50%;
+}
+
+.cs-btn--confirm:disabled {
+  cursor: not-allowed;
+}
+
+.cs-btn--confirm:disabled::before {
+  /* ui-tab-disabled.png: 2170x725, sourceRect [197, 194, 1778, 337] */
+  background-image: url('/assets/frontend/ui-tab-disabled.png');
+  background-size: 122.0472% 215.1335%;
+  background-position: 50.2551% 50%;
 }
 
 .cs-hints {
@@ -590,35 +556,117 @@
   gap: 10px;
 }
 
-@media (max-width: 780px) {
+@media (max-width: 768px) {
+  #game-menu:has(> .cs-screen) {
+    padding: 0;
+  }
+
   .cs-screen {
-    padding: 12px 10px 18px;
+    padding:
+      max(10px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom))
+      max(10px, env(safe-area-inset-left));
+  }
+
+  .cs-shell,
+  .cs-layout {
+    gap: 10px;
   }
 
   .cs-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cs-header {
-    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+
+  .cs-header-portrait {
+    width: 40px;
+    height: 36px;
+  }
+
+  .cs-panel {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .cs-roster {
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cs-tile {
+    min-height: 0;
+    min-width: 0;
+    grid-template-rows: auto auto;
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .cs-tile-art {
+    min-width: 0;
+    height: 64px;
+    padding: 3px;
+  }
+
+  .cs-tile-badge {
+    top: 6px;
+    left: 8px;
+    width: 34px;
+    height: 19px;
+  }
+
+  .cs-rail {
+    min-height: 52px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 4px 6px;
+  }
+
+  .cs-rail-center {
+    gap: 6px;
+  }
+
+  .cs-rail-name {
+    font-size: 1rem;
   }
 
   .cs-stage {
-    height: 260px;
-    min-height: 240px;
+    min-height: 0;
+    height: clamp(176px, 36vh, 280px);
+    height: clamp(176px, 36dvh, 280px);
   }
 
   .cs-footer {
     justify-content: center;
-    padding: 12px;
+    padding: 8px 10px;
+  }
+
+  .cs-hints {
+    display: none;
   }
 
   .cs-actions {
+    display: grid;
     width: 100%;
-    justify-content: space-between;
+    max-width: 324px;
+    grid-template-columns: minmax(44px, 1fr) minmax(0, 2fr);
+    gap: 8px;
   }
 
-  .cs-actions .cs-btn {
-    flex: 1;
+  :is(#game-menu, .cs-screen) .cs-btn--confirm {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-tile,
+  .cs-arrow-btn,
+  .cs-btn {
+    transition: none;
   }
 }

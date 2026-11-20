@@ -185,6 +185,19 @@ import {
   STORY43_STATIONS,
   STORY43_STATION_MODEL_TARGET_XZ_DEV
 } from '../levels/Story43KitchenCourse';
+import { STORY43_CONVEYOR_SEGMENTS_DEV } from '../levels/Story43KitchenLayout';
+import {
+  createStory43BeltTileField,
+  loadStory43BeltTileAsset,
+  story43BeltTilePlacements,
+  type Story43BeltTileAsset,
+  type Story43BeltTileField
+} from '../levels/Story43BeltTileAssetLoader';
+import {
+  loadStory44RopeBridgeAsset,
+  STORY44_ROPE_BRIDGE_SURFACE_LIFT_DEV,
+  type Story44RopeBridgeAsset
+} from '../levels/Story44RopeBridgeAssetLoader';
 import {
   STORY44_DOUBLE_SPAN_MODELS_DEV,
   STORY44_FIXED_STATIONS_DEV,
@@ -195,6 +208,7 @@ import {
   STORY44_STATION_MODEL_TARGET_XZ_DEV,
   type Story44SlidingBankId
 } from '../levels/Story44KitchenCourse';
+import { STORY44_BRIDGE_RECTS_DEV } from '../levels/Story44KitchenLayout';
 import {
   STORY45_GRID_STEP_DEV,
   STORY45_STATIONS_DEV
@@ -967,6 +981,17 @@ export class Kitchen34InteractiveScene {
   private story44CourseActive = false;
   private story44BankOffsetsZ: Readonly<Record<Story44SlidingBankId, number>> =
     STORY44_SLIDING_BANK_INITIAL_OFFSETS_DEV;
+  // World 4 GLB skins (visual only). Assets are cached across course activations and released
+  // in dispose(); a mount sequence drops loads that finish after the layout was torn down.
+  private story43BeltTileAsset: Story43BeltTileAsset | null = null;
+  private story43BeltTileLoad: Promise<Story43BeltTileAsset | null> | null = null;
+  private story43BeltTileField: Story43BeltTileField | null = null;
+  private story43BeltTileMountSeq = 0;
+  private story44RopeBridgeAsset: Story44RopeBridgeAsset | null = null;
+  private story44RopeBridgeLoad: Promise<Story44RopeBridgeAsset | null> | null = null;
+  private readonly story44RopeBridgeRoots: THREE.Group[] = [];
+  private story44RopeBridgeMountSeq = 0;
+  private world4GlbAssetsDisposed = false;
   private readonly story45CourseGroup = new THREE.Group();
   private story45CourseActive = false;
   private story45Visual: Story45KitchenVisual | null = null;
@@ -3426,13 +3451,55 @@ export class Kitchen34InteractiveScene {
     this.mountCourseExtinguisher(this.story43CourseGroup, STORY43_EXTINGUISHER_STAND_XZ_DEV);
     this.story43CourseGroup.userData.beltTravel = this.story43BeltTravel;
     this.story43CourseGroup.updateMatrixWorld(true);
+    void this.mountStory43BeltTiles();
   }
 
   private teardownStory43Layout(): void {
     if (!this.isExtinguisherCourseActive()) {
       this.releaseExtinguisherVisual();
     }
+    this.unmountStory43BeltTiles();
     this.unmountStaticCourseStations(this.story43CourseGroup, STORY43_STATIONS);
+  }
+
+  /**
+   * Lays `story43-belt-tile.glb` over the four conveyor segments (one tile per 0.7u cell, arrow
+   * turned onto each segment's velocity). The course has no procedural belt or moving arrow to
+   * replace, so the static chevrons stay visible; if the GLB fails nothing changes. Visual only.
+   */
+  private async mountStory43BeltTiles(): Promise<void> {
+    const seq = ++this.story43BeltTileMountSeq;
+    this.story43BeltTileLoad ??= loadStory43BeltTileAsset().then(
+      (asset) => {
+        if (this.world4GlbAssetsDisposed) {
+          asset.dispose();
+          return null;
+        }
+        this.story43BeltTileAsset = asset;
+        return asset;
+      },
+      (error: unknown) => {
+        console.warn('[Kitchen34InteractiveScene] Story 4-3 belt tile GLB unavailable; belts stay unskinned.', error);
+        return null;
+      }
+    );
+    const asset = await this.story43BeltTileLoad;
+    if (!asset || asset.disposed || seq !== this.story43BeltTileMountSeq || !this.story43CourseActive) return;
+    this.unmountStory43BeltTiles(false);
+    const field = createStory43BeltTileField(asset, story43BeltTilePlacements(STORY43_CONVEYOR_SEGMENTS_DEV), {
+      hideChevrons: false
+    });
+    if (!field) return;
+    this.story43BeltTileField = field;
+    this.story43CourseGroup.add(field.root);
+    this.story43CourseGroup.userData.beltTileSource = 'glb';
+  }
+
+  private unmountStory43BeltTiles(cancelPending = true): void {
+    if (cancelPending) this.story43BeltTileMountSeq += 1;
+    this.story43BeltTileField?.dispose();
+    this.story43BeltTileField = null;
+    delete this.story43CourseGroup.userData.beltTileSource;
   }
 
   public setStory44CourseActive(active: boolean): void {
@@ -3514,9 +3581,56 @@ export class Kitchen34InteractiveScene {
       );
     }
     this.story44CourseGroup.updateMatrixWorld(true);
+    void this.mountStory44RopeBridges();
+  }
+
+  /**
+   * Places `story44-rope-bridge-v02.glb` on both fixed bridge rects (north/south, 2.8 x 1.4u).
+   * The course draws no procedural bridge to hide; if the GLB fails nothing changes. Floor rects,
+   * river hazards and the sliding banks are untouched.
+   */
+  private async mountStory44RopeBridges(): Promise<void> {
+    const seq = ++this.story44RopeBridgeMountSeq;
+    this.story44RopeBridgeLoad ??= loadStory44RopeBridgeAsset().then(
+      (asset) => {
+        if (this.world4GlbAssetsDisposed) {
+          asset.dispose();
+          return null;
+        }
+        this.story44RopeBridgeAsset = asset;
+        return asset;
+      },
+      (error: unknown) => {
+        console.warn('[Kitchen34InteractiveScene] Story 4-4 rope bridge GLB unavailable; bridges stay unskinned.', error);
+        return null;
+      }
+    );
+    const asset = await this.story44RopeBridgeLoad;
+    if (!asset || asset.disposed || seq !== this.story44RopeBridgeMountSeq || !this.story44CourseActive) return;
+    this.unmountStory44RopeBridges(false);
+    const bridges = Object.entries(STORY44_BRIDGE_RECTS_DEV);
+    const roots = bridges.map(() => asset.create());
+    if (roots.some((root) => root === null)) return;
+    bridges.forEach(([bridgeId, rect], index) => {
+      const root = roots[index]!;
+      root.name = `Kitchen34Story44RopeBridge_${bridgeId}`;
+      root.position.set(rect.x, rect.topY + STORY44_ROPE_BRIDGE_SURFACE_LIFT_DEV, rect.z);
+      this.story44CourseGroup.add(root);
+      this.story44RopeBridgeRoots.push(root);
+    });
+    this.story44CourseGroup.userData.bridgeSource = 'glb';
+  }
+
+  /** Clones share the cached asset's geometry/material: only detach them here. */
+  private unmountStory44RopeBridges(cancelPending = true): void {
+    if (cancelPending) this.story44RopeBridgeMountSeq += 1;
+    for (const root of this.story44RopeBridgeRoots) root.removeFromParent();
+    this.story44RopeBridgeRoots.length = 0;
+    delete this.story44CourseGroup.userData.bridgeSource;
   }
 
   private teardownStory44Layout(): void {
+    this.unmountStory44RopeBridges();
     for (const group of [this.story44LeftBankGroup, this.story44RightBankGroup]) {
       while (group.children.length > 0) {
         const child = group.children[0];
@@ -5237,6 +5351,12 @@ export class Kitchen34InteractiveScene {
     this.story44CourseActive = false;
     this.story44CourseGroup.visible = false;
     this.story44BankOffsetsZ = STORY44_SLIDING_BANK_INITIAL_OFFSETS_DEV;
+    // World 4 GLB skins: instances are already detached above; release the cached assets once.
+    this.world4GlbAssetsDisposed = true;
+    this.story43BeltTileAsset?.dispose();
+    this.story43BeltTileAsset = null;
+    this.story44RopeBridgeAsset?.dispose();
+    this.story44RopeBridgeAsset = null;
     this.teardownStory45Layout();
     this.story45CourseActive = false;
     this.story45CourseGroup.visible = false;

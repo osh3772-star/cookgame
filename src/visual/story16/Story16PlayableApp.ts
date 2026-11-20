@@ -27,6 +27,8 @@ import { Story16RoundEndOverlay } from './Story16RoundEndOverlay';
 import { Story16PauseOverlay } from './Story16PauseOverlay';
 
 export const CAMPAIGN_SELECT_URL = '/fixtures/web/campaign/';
+/** Frontend map-select screen (title → chef select → map); pause / result "menu" returns here. */
+export const FRONTEND_MAP_SELECT_URL = '/#map';
 
 /**
  * Per-actor kitchen controller API approved for local co-op (Astra, stage 23). Detected at runtime:
@@ -553,6 +555,7 @@ export class Story16PlayableApp {
   private glassesChefTemplate: StaticChefAppearanceTemplate | null = null;
   private glassesChefTemplateLoad: Promise<StaticChefAppearanceTemplate> | null = null;
   private glassesChefTemplateError: string | null = null;
+  private readonly chefAppearanceRequestSeq = new Map<string, number>();
   private chefTransform: ActorTransformXZ = {
     x: 0,
     z: 1.1,
@@ -743,7 +746,7 @@ export class Story16PlayableApp {
       onResume: () => this.resumeGame(),
       onRetry: () => this.retryFromPause(),
       onCampaignSelect: () => {
-        window.location.href = withPreservedPlayQuery(CAMPAIGN_SELECT_URL);
+        window.location.href = withPreservedPlayQuery(FRONTEND_MAP_SELECT_URL);
       }
     });
     window.addEventListener('blur', this.onWindowBlurPause);
@@ -753,7 +756,7 @@ export class Story16PlayableApp {
     this.roundEndOverlay = new Story16RoundEndOverlay(document.body, {
       onRetry: () => this.retryCurrentRound(),
       onMenu: () => {
-        window.location.href = withPreservedPlayQuery(CAMPAIGN_SELECT_URL);
+        window.location.href = withPreservedPlayQuery(FRONTEND_MAP_SELECT_URL);
       }
     });
     this.kitchenCampaignHud = new KitchenCampaignHud(document.body, {
@@ -1607,12 +1610,18 @@ export class Story16PlayableApp {
 
   /** Runtime switch for one seat; rig, clips, sockets and the chef's state are untouched. */
   public async setChefAppearance(actorId: string, id: ChefAppearanceId) {
+    // Last request wins: a slower GLB load must not overwrite a later switch for the same seat.
+    const token = (this.chefAppearanceRequestSeq.get(actorId) ?? 0) + 1;
+    this.chefAppearanceRequestSeq.set(actorId, token);
     if (id === 'glasses') {
       try {
         await this.loadGlassesChefTemplate();
       } catch {
         // Recorded in glassesChefTemplateError; the seat keeps the default chef.
       }
+    }
+    if (this.chefAppearanceRequestSeq.get(actorId) !== token) {
+      return this.getChefAppearanceReport().actors.find((entry) => entry.actorId === actorId) ?? null;
     }
     const next = { ...this.chefAppearanceSelection };
     if (id === 'default') delete next[actorId];
@@ -1736,6 +1745,8 @@ export class Story16PlayableApp {
     this.chefRigRestPoses.clear();
     this.glassesChefTemplate?.dispose();
     this.glassesChefTemplate = null;
+    // The settled load promise still holds the disposed template; never hand it out again.
+    this.glassesChefTemplateLoad = null;
   }
 
   /** Kitchen entry: second chef from the same loaded chef template, both at their start poses. */

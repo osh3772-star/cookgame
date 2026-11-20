@@ -2,7 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" href="data:," />
     <title>오버쿡 2 · 스토리 1-6 로컬 플레이</title>
     <style>
@@ -13,6 +13,8 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
         background: #0f172a;
         color: #f8fafc;
         touch-action: none;
@@ -32,19 +34,88 @@
         align-items: center;
         justify-content: center;
         padding: 20px;
-        background: rgba(15, 23, 42, 0.88);
+        background:
+          radial-gradient(circle at 50% 42%, rgba(30, 58, 95, 0.42), rgba(15, 23, 42, 0.94) 76%),
+          #0f172a;
         pointer-events: none;
       }
       .story16-boot-card {
-        max-width: 460px;
-        padding: 18px 22px;
-        border-radius: 14px;
-        background: rgba(30, 41, 59, 0.96);
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        box-sizing: border-box;
+        width: min(420px, calc(100vw - 32px));
+        padding: 20px 22px 22px;
+        border-radius: 16px;
+        background: rgba(19, 36, 58, 0.92);
+        border: 1px solid rgba(168, 204, 210, 0.35);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
         text-align: center;
+      }
+      /* loading-title-ribbon.png: 2172x724, visible [38,271,2097,180] */
+      .story16-boot-ribbon {
+        position: relative;
+        width: min(320px, 100%);
+        aspect-ratio: 2097 / 180;
+        background-image: url('/assets/frontend/loading-title-ribbon.png');
+        background-repeat: no-repeat;
+        background-size: 103.5765% 402.2222%;
+        background-position: 50.6667% 49.8162%;
+        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+      }
+      /* Text safe rect: [250,300,1600,104] relative to [38,271,2097,180] */
+      .story16-boot-ribbon__safe {
+        position: absolute;
+        top: 16.11%;
+        right: 13.59%;
+        bottom: 26.11%;
+        left: 10.11%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .story16-boot-ribbon__title {
+        color: #ffffff;
+        font-size: clamp(11px, 2.8vw, 13.5px);
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        line-height: 1;
+        text-shadow: 0 1px 3px rgba(8, 51, 68, 0.85);
+        white-space: nowrap;
+      }
+      #story16-boot-status-text {
         font-size: 14px;
-        line-height: 1.5;
+        font-weight: 700;
+        line-height: 1.45;
+        color: #fff4d6;
+        word-break: keep-all;
+      }
+      /* loading-progress-track.png: 1860x846, visible [59,403,1742,38] */
+      .story16-boot-progress-track {
+        position: relative;
+        width: min(320px, 100%);
+        height: 10px;
+        background-image: url('/assets/frontend/loading-progress-track.png');
+        background-repeat: no-repeat;
+        background-size: 106.7738% 2226.3158%;
+        background-position: 50% 49.8762%;
+      }
+      .story16-boot-progress-clip {
+        position: absolute;
+        inset: 2px;
+        overflow: hidden;
+      }
+      /* loading-progress-fill.png: 1942x809, visible [116,393,1710,21], left-clipped without distortion */
+      #story16-boot-progress-fill {
+        width: 100%;
+        height: 100%;
+        background-image: url('/assets/frontend/loading-progress-fill.png');
+        background-repeat: no-repeat;
+        background-size: 113.5673% 3852.381%;
+        background-position: 50% 49.8731%;
+        clip-path: inset(0 100% 0 0);
+        transition: clip-path 180ms ease-out;
       }
       #story16-boot-error {
         display: none;
@@ -109,8 +180,28 @@
   <body>
     <div id="canvas-stage" tabindex="-1"></div>
     <div id="story16-boot-status" role="status" aria-live="polite">
-      <div class="story16-boot-card" id="story16-boot-status-text">
-        스토리 1-6 로컬 플레이를 불러오는 중...
+      <div class="story16-boot-card">
+        <div class="story16-boot-ribbon">
+          <div class="story16-boot-ribbon__safe">
+            <span class="story16-boot-ribbon__title">OVERCOOKED! 2 · STORY 1-6</span>
+          </div>
+        </div>
+        <div id="story16-boot-status-text">
+          스토리 1-6 로컬 플레이를 불러오는 중...
+        </div>
+        <div
+          id="story16-boot-progress-track"
+          class="story16-boot-progress-track"
+          role="progressbar"
+          aria-label="불러오기 진행 상태"
+          aria-valuemin="0"
+          aria-valuemax="1"
+          aria-valuenow="0"
+        >
+          <div class="story16-boot-progress-clip">
+            <div id="story16-boot-progress-fill"></div>
+          </div>
+        </div>
       </div>
     </div>
     <div id="story16-boot-error" role="alert">

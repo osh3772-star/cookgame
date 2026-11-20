@@ -15,6 +15,7 @@ const screenNames: Record<Screen, string> = {
   map: '맵 선택'
 };
 const selectedChefKey = 'overcook.frontend.chef';
+const playQueryKeys = ['chef', 'chef2', 'chef3', 'chef4', 'players', 'coop', 'quality'];
 let cleanup: ScreenCleanup;
 let currentRoute = '';
 let goingBack = false;
@@ -41,14 +42,51 @@ function currentScreen(url: URL): Screen {
   return 'title';
 }
 
-function navigate(screen: Screen, chef: Chef, replace = false): void {
-  const url = new URL(location.href);
-  const from = currentScreen(url);
+function screenUrl(source: URL, screen: Screen, chef: Chef): URL {
+  const url = new URL(source);
   url.hash = screen === 'title' ? '' : screen;
   if (screen !== 'title' || url.searchParams.has('chef')) url.searchParams.set('chef', chef);
-  const state = { frontendScreen: screen, previous: replace ? null : from };
+  return url;
+}
+
+function navigate(screen: Screen, chef: Chef, replace = false): void {
+  const source = new URL(location.href);
+  const url = screenUrl(source, screen, chef);
+  const state = { frontendScreen: screen, previous: replace ? null : currentScreen(source) };
   if (replace) history.replaceState(state, '', url);
   else history.pushState(state, '', url);
+  display();
+}
+
+function initializeMenuHistory(): void {
+  const url = new URL(location.href);
+  const screen = currentScreen(url);
+  const previous = screen === 'title' ? null : previousScreen[screen];
+  if (history.state?.frontendScreen === screen && history.state?.previous === previous) return;
+
+  // Game exits and direct links open a fresh document at #map or #chef.
+  const chef = selectedChef(url);
+  const titleUrl = screen === 'title' ? url : screenUrl(url, 'title', chef);
+  history.replaceState({ frontendScreen: 'title', previous: null }, '', titleUrl);
+  if (screen === 'title') return;
+
+  history.pushState({ frontendScreen: 'chef', previous: 'title' }, '', screenUrl(url, 'chef', chef));
+  if (screen === 'map') {
+    history.pushState({ frontendScreen: 'map', previous: 'chef' }, '', url);
+  }
+}
+
+function restoreMenuRoute(): void {
+  const url = new URL(location.href);
+  if (currentRoute && history.state?.frontendScreen === currentScreen(url)) {
+    // Older menu entries should pick up the current play setup after going back.
+    const previousUrl = new URL(currentRoute);
+    for (const key of playQueryKeys) {
+      const value = previousUrl.searchParams.get(key);
+      if (value !== null && url.searchParams.get(key) !== value) url.searchParams.set(key, value);
+    }
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }
   display();
 }
 
@@ -96,6 +134,9 @@ function display(): void {
   } else {
     cleanup = renderMapSelect(menu, chef, () => back('map'));
   }
+
+  menu.scrollTo(0, 0);
+  window.scrollTo(0, 0);
 }
 
 const legacySections = ['#main-content', '#courses', '#campfire-flow', '#controls'];
@@ -105,7 +146,9 @@ if (legacySections.includes(location.hash)) {
   legacy.hash = location.hash;
   location.replace(legacy);
 } else {
-  window.addEventListener('popstate', display);
+  history.scrollRestoration = 'manual';
+  initializeMenuHistory();
+  window.addEventListener('popstate', restoreMenuRoute);
   window.addEventListener('hashchange', display);
   window.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.repeat || event.key !== 'Escape') return;

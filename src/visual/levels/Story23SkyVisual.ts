@@ -27,6 +27,12 @@ import {
   STORY23_RIGHT_KITCHEN_DEV,
   STORY23_SERVICE_BASKET_DEV,
 } from './Story23KitchenLayout';
+import {
+  getStory23ShuttleBasketLoadError,
+  getStory23ShuttleBasketLoadStatus,
+  loadStory23ShuttleBasketAsset,
+  type LoadedStory23ShuttleBasketAsset,
+} from './Story23BasketAssetLoader';
 
 export class Story23SkyVisual {
   public readonly root: THREE.Group;
@@ -50,6 +56,10 @@ export class Story23SkyVisual {
   // (root traverse는 Gemini가 공개 덱 그룹에 붙인 외부 설비까지 dispose할 수 있어 채택 안 함)
   private readonly ownedGeometries: THREE.BufferGeometry[] = [];
   private readonly ownedMaterials: THREE.Material[] = [];
+  // Story 2-3 basket skin GLB (optional). The procedural shell stays until the real skin is attached.
+  private basketSkin: LoadedStory23ShuttleBasketAsset | null = null;
+  private basketSkinLoad: Promise<void> | null = null;
+  private basketShellFallbackGroup: THREE.Group | null = null;
   // cloudsGroup에 옮긴 구름의 기준 x (setSkyTravel 순수 함수용)
   private cloudBaseX: number[] = [];
 
@@ -76,6 +86,9 @@ export class Story23SkyVisual {
 
     // Apply initial shuttle pose
     this.setShuttleX(initialShuttleX);
+
+    // Optional GLB skin: never blocks the scene; the procedural shell stays on any failure.
+    this._startBasketSkinLoad();
   }
 
   public setShuttleX(x: number): void {
@@ -94,9 +107,52 @@ export class Story23SkyVisual {
     this._updateClouds(this.skyTravel);
   }
 
+  /** Reports whether the Story 2-3 basket skin GLB finished loading (shared loader status). */
+  public getGlbLoadStatus(): boolean {
+    return getStory23ShuttleBasketLoadStatus();
+  }
+
+  /** Reports the last Story 2-3 basket skin load error, or null. */
+  public getGlbLoadError(): string | null {
+    return getStory23ShuttleBasketLoadError();
+  }
+
+  private _startBasketSkinLoad(): void {
+    if (this.disposed || this.basketSkinLoad) return;
+    const loadPromise = loadStory23ShuttleBasketAsset()
+      .then((asset) => {
+        if (this.disposed) {
+          // Late-arriving skin after dispose: release it and do not attach.
+          asset.dispose();
+          return;
+        }
+        this.basketSkin = asset;
+        // Attach to the moving shuttle parent so setShuttleX keeps carrying the skin.
+        this.shuttleGroup.add(asset.skin);
+        // Hide only the procedural shell; the deck and external stations stay untouched.
+        if (this.basketShellFallbackGroup) {
+          this.basketShellFallbackGroup.visible = false;
+        }
+      })
+      .catch(() => {
+        // GLB missing or failed: keep the procedural shell so play is never blocked.
+      })
+      .finally(() => {
+        this.basketSkinLoad = null;
+      });
+    this.basketSkinLoad = loadPromise;
+  }
+
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+
+    // Release the attached skin once; a late-arriving load releases itself in its own callback.
+    if (this.basketSkin) {
+      this.basketSkin.dispose();
+      this.basketSkin = null;
+    }
+    this.basketSkinLoad = null;
 
     for (const geo of this.ownedGeometries) geo.dispose();
     this.ownedGeometries.length = 0;
@@ -111,6 +167,7 @@ export class Story23SkyVisual {
     this.farBalloons = [];
     this.decorationsGroup = null;
     this.externalBackgroundGroup = null;
+    this.basketShellFallbackGroup = null;
   }
 
   private _trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
@@ -302,7 +359,7 @@ export class Story23SkyVisual {
     const group = new THREE.Group();
     group.name = 'Story23Shuttle';
 
-    // Golden wooden floor (bottom Y0)
+    // Golden wooden floor (bottom Y0). The deck stays visible; the GLB skin replaces only the shell.
     const floorMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0x8B6914,
       roughness: 0.9,
@@ -313,6 +370,12 @@ export class Story23SkyVisual {
     floor.position.y = 0.06;
     group.add(floor);
 
+    // Procedural shell fallback (wicker body + railing + posts). Kept visible until the GLB skin
+    // is loaded, validated and attached; then only this subgroup is hidden.
+    const shellGroup = new THREE.Group();
+    shellGroup.name = 'Story23ShuttleShellFallback';
+    this.basketShellFallbackGroup = shellGroup;
+
     // Wicker basket (decorative border around the floor)
     const wickerMat = this._trackMat(new THREE.MeshStandardMaterial({
       color: 0x8B7355,
@@ -322,7 +385,7 @@ export class Story23SkyVisual {
     const wickerGeo = this._trackGeo(new THREE.CylinderGeometry(2.0, 2.0, 0.1, 12));
     const base = new THREE.Mesh(wickerGeo, wickerMat);
     base.position.y = 0.0;
-    group.add(base);
+    shellGroup.add(base);
 
     // Cream railing trim around the basket
     const railMat = this._trackMat(new THREE.MeshStandardMaterial({
@@ -337,16 +400,16 @@ export class Story23SkyVisual {
     // Rails along the top perimeter (north/south run along X, east/west along Z)
     const northRail = new THREE.Mesh(railXGeo, railMat);
     northRail.position.set(0, 0.15, 1.3);
-    group.add(northRail);
+    shellGroup.add(northRail);
     const southRail = new THREE.Mesh(railXGeo, railMat);
     southRail.position.set(0, 0.15, -1.3);
-    group.add(southRail);
+    shellGroup.add(southRail);
     const eastRail = new THREE.Mesh(railZGeo, railMat);
     eastRail.position.set(1.9, 0.15, 0);
-    group.add(eastRail);
+    shellGroup.add(eastRail);
     const westRail = new THREE.Mesh(railZGeo, railMat);
     westRail.position.set(-1.9, 0.15, 0);
-    group.add(westRail);
+    shellGroup.add(westRail);
 
     // Corner posts
     const corners: [number, number][] = [
@@ -358,9 +421,10 @@ export class Story23SkyVisual {
     for (const [cx, cz] of corners) {
       const post = new THREE.Mesh(postGeo, railMat);
       post.position.set(cx, 0.15, cz);
-      group.add(post);
+      shellGroup.add(post);
     }
 
+    group.add(shellGroup);
     this.shuttleGroup.add(group);
     this.root.add(this.shuttleGroup);
   }

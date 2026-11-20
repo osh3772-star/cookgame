@@ -69,7 +69,7 @@ export function renderTitle(root: HTMLElement, next: () => void): void {
   ribbon.className = 'oc2-controls-ribbon';
   ribbon.setAttribute('aria-label', '조작 안내');
 
-  const keycap = document.createElement('span');
+  const keycap = document.createElement('kbd');
   keycap.className = 'oc2-keycap';
   keycap.textContent = 'Enter';
 

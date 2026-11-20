@@ -7,6 +7,11 @@ import type { LocalCoopLayout, LocalCoopSlotStatus } from './LocalCoopInputRoute
 export class LocalCoopJoinOverlay {
   private readonly root: HTMLDivElement;
   private lastText = '';
+  private disposed = false;
+
+  private readonly onWindowResize = (): void => {
+    this.applyResponsiveLayout();
+  };
 
   constructor(
     container: HTMLElement,
@@ -16,13 +21,40 @@ export class LocalCoopJoinOverlay {
     this.root = document.createElement('div');
     this.root.id = 'local-coop-status';
     this.root.setAttribute('role', 'status');
+    this.root.setAttribute('aria-live', 'polite');
     this.root.style.cssText = `
-      position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 45;
-      padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.45);
-      background: rgba(15,23,42,0.85); color: #e2e8f0; pointer-events: none;
-      font: 600 11px "Segoe UI", system-ui, sans-serif; white-space: nowrap;
+      position: fixed;
+      top: 146px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      box-sizing: border-box;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 210, 123, 0.45);
+      background: rgba(28, 19, 14, 0.90);
+      color: #fff4d6;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      font: 600 11px/1.35 "Pretendard", "Malgun Gothic", "Segoe UI", system-ui, sans-serif;
+      white-space: normal;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      text-align: center;
     `;
+    this.applyResponsiveLayout();
+    window.addEventListener('resize', this.onWindowResize);
     container.appendChild(this.root);
+  }
+
+  private applyResponsiveLayout(): void {
+    if (this.disposed) return;
+    const width = typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1280;
+    // Clear top-left order tickets and top-right pause/control bar on both mobile and desktop.
+    this.root.style.top = width <= 640 ? '118px' : '146px';
+    this.root.style.maxWidth = 'calc(100vw - 24px)';
   }
 
   /** `note` is an optional short notice (e.g. a mode where co-op is not available yet). */
@@ -46,6 +78,9 @@ export class LocalCoopJoinOverlay {
   }
 
   public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    window.removeEventListener('resize', this.onWindowResize);
     this.root.remove();
   }
 }

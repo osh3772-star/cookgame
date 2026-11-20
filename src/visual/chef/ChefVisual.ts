@@ -11,6 +11,7 @@ import {
   type ActiveRunEventState
 } from '../timeline/ActionEventDispatcher';
 import { SecondaryMotion } from './SecondaryMotion';
+import { CHEF_VARIANT_HEX } from '../assets/chef-instancing';
 
 const LOCOMOTION_CLIPS: ReadonlySet<ClipName> = new Set([
   'idle',
@@ -273,6 +274,8 @@ export class ChefVisual {
   }
 
   public dispose(): void {
+    // A look still attached to this rig releases its per-seat material here (detach is idempotent).
+    liveAppearanceByRig.get(this.rigRoot)?.detach();
     this.dispatcher.clearActorHistory(this.actorId);
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.rigRoot);
@@ -473,7 +476,44 @@ export interface ChefAppearanceAttachment {
   readonly sourcePartCount: number;
   readonly meshCount: number;
   readonly hiddenDefaultMeshCount: number;
+  /** True when the coat follows the seat colour through a per-seat material clone. */
+  readonly seatTinted: boolean;
   detach(): void;
+}
+
+/** At most one live look per rig; a new attach or ChefVisual.dispose() detaches the old one. */
+const liveAppearanceByRig = new WeakMap<THREE.Object3D, ChefAppearanceAttachment>();
+
+/** Name of the per-chef seat colour material cloned by chef-instancing (`setColorVariant`). */
+const SEAT_TINT_MATERIAL_NAME = 'mat_chef_cloth_tint';
+/** Coat material of the static look; only this one is recoloured per seat. */
+const STATIC_LOOK_COAT_MATERIAL = /chef[\s_]*coat/i;
+/** Seat 1 (blue) keeps the look's own authored coat colour instead of the jacket blue. */
+const DEFAULT_SEAT_TINT_HEX = new THREE.Color(CHEF_VARIANT_HEX.blue).getHex();
+
+function findSeatTintMaterial(rigRoot: THREE.Object3D): THREE.MeshStandardMaterial | null {
+  let found: THREE.MeshStandardMaterial | null = null;
+  rigRoot.traverse((node) => {
+    if (found) return;
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh || mesh.userData?.chefAppearance) return;
+    for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      const standard = mat as THREE.MeshStandardMaterial;
+      if (standard?.name === SEAT_TINT_MATERIAL_NAME && standard.color) {
+        found = standard;
+        return;
+      }
+    }
+  });
+  return found;
+}
+
+function isStaticLookCoat(material: THREE.Material | THREE.Material[]): material is THREE.MeshStandardMaterial {
+  return (
+    !Array.isArray(material) &&
+    STATIC_LOOK_COAT_MATERIAL.test(material.name ?? '') &&
+    (material as THREE.MeshStandardMaterial).color instanceof THREE.Color
+  );
 }
 
 function sameMergeLayout(geometries: readonly THREE.BufferGeometry[]): boolean {
@@ -550,6 +590,10 @@ export function attachStaticChefAppearance(
   rest: ChefRigRestPose,
   template: StaticChefAppearanceTemplate
 ): ChefAppearanceAttachment {
+  // Re-attach (glasses → default → glasses, or a repeated attach) must not stack looks or lose the
+  // hidden default body: the previous look on this rig comes off first.
+  liveAppearanceByRig.get(rigRoot)?.detach();
+  const seatTint = findSeatTintMaterial(rigRoot);
   const defaultBody = new THREE.Box3();
   const hidden: THREE.Object3D[] = [];
   rigRoot.traverse((node) => {
@@ -572,10 +616,40 @@ export function attachStaticChefAppearance(
     .multiply(new THREE.Matrix4().makeScale(fitScale, fitScale, fitScale));
 
   const layout = layoutFor(template, rigRoot, rest, fit);
+
+  // Seat colour: one coat material clone per attachment (the shared template material is never
+  // touched). It follows the rig's own seat tint every render, so a later setColorVariant applies
+  // in any call order; the blue seat (1P) keeps the authored cobalt.
+  const seat: {
+    coat: THREE.MeshStandardMaterial | null;
+    authoredColor: THREE.Color | null;
+    lastTintHex: number;
+  } = { coat: null, authoredColor: null, lastTintHex: -1 };
+  const syncSeatCoat = (): void => {
+    if (!seatTint || !seat.coat || !seat.authoredColor) return;
+    const hex = seatTint.color.getHex();
+    if (hex === seat.lastTintHex) return;
+    seat.lastTintHex = hex;
+    seat.coat.color.copy(hex === DEFAULT_SEAT_TINT_HEX ? seat.authoredColor : seatTint.color);
+  };
+
   const meshes: THREE.Mesh[] = [];
   layout.forEach((part, index) => {
     const parent = (part.bone && rigRoot.getObjectByName(part.bone)) || rigRoot;
-    const mesh = new THREE.Mesh(part.geometry, part.material);
+    let material: THREE.Material | THREE.Material[] = part.material;
+    let seatCoated = false;
+    if (seatTint && isStaticLookCoat(material)) {
+      if (!seat.coat) {
+        seat.authoredColor = material.color.clone();
+        const clone = material.clone();
+        clone.name = `${material.name} (seat)`;
+        seat.coat = clone;
+      }
+      material = seat.coat;
+      seatCoated = true;
+    }
+    const mesh = new THREE.Mesh(part.geometry, material);
+    if (seatCoated) mesh.onBeforeRender = syncSeatCoat;
     mesh.name = `ChefAppearance_${template.id}_${part.bone || 'rig'}_${index}`;
     mesh.matrixAutoUpdate = true;
     part.local.decompose(mesh.position, mesh.quaternion, mesh.scale);
@@ -586,20 +660,31 @@ export function attachStaticChefAppearance(
     meshes.push(mesh);
   });
   for (const node of hidden) node.visible = false;
+  syncSeatCoat();
 
   let detached = false;
-  return {
+  const attachment: ChefAppearanceAttachment = {
     id: template.id,
     fitScale,
     sourcePartCount: template.partCount,
     meshCount: meshes.length,
     hiddenDefaultMeshCount: hidden.length,
+    seatTinted: seat.coat !== null,
     detach() {
       if (detached) return;
       detached = true;
-      for (const mesh of meshes) mesh.removeFromParent();
+      for (const mesh of meshes) {
+        mesh.onBeforeRender = THREE.Object3D.prototype.onBeforeRender;
+        mesh.removeFromParent();
+      }
       meshes.length = 0;
       for (const node of hidden) node.visible = true;
+      // Only the per-seat clone made here; template geometry/materials stay with the template.
+      seat.coat?.dispose();
+      seat.coat = null;
+      if (liveAppearanceByRig.get(rigRoot) === attachment) liveAppearanceByRig.delete(rigRoot);
     }
   };
+  liveAppearanceByRig.set(rigRoot, attachment);
+  return attachment;
 }

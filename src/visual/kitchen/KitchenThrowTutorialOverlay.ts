@@ -3,9 +3,191 @@ export interface KitchenThrowTutorialCallbacks {
   readonly onCancel: () => void;
 }
 
+const tutorialStyles = `
+  #kitchen-throw-tutorial {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: none;
+    overflow: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    padding: 12px;
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+    background: rgba(11, 9, 7, 0.76);
+    color: #fff7e2;
+    font-family: "Malgun Gothic", system-ui, sans-serif;
+    pointer-events: auto;
+  }
+
+  #kitchen-throw-tutorial .throw-card {
+    width: min(100%, 560px);
+    flex: none;
+    margin: auto;
+    border-radius: 18px;
+    background-color: #23392d;
+    background-repeat: no-repeat;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+
+    /* 1645x956 artwork, visible rect (64, 88)-(1582, 866). */
+    background-image: url('/assets/frontend/recipe-chalkboard.png');
+    background-size: 108.3663% 122.8792%;
+    background-position: 50.3937% 49.4382%;
+  }
+
+  #kitchen-throw-tutorial .throw-content {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+    padding: clamp(28px, 8vw, 46px) 9%;
+    text-align: center;
+  }
+
+  #kitchen-throw-tutorial .throw-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    text-align: left;
+  }
+
+  #kitchen-throw-tutorial-title {
+    margin: 0;
+    color: inherit;
+    font-size: clamp(1.2rem, 5.6vw, 1.85rem);
+    line-height: 1.2;
+    font-weight: 900;
+    word-break: keep-all;
+  }
+
+  #kitchen-throw-tutorial .throw-badge {
+    position: relative;
+    width: clamp(80px, 25vw, 118px);
+    aspect-ratio: 1251 / 697;
+    color: #42301e;
+    background: url('/assets/frontend/recipe-new-paper.png') no-repeat;
+
+    /* 1610x977 artwork, visible rect [182, 128, 1251, 697]. */
+    background-size: 128.6970% 140.1722%;
+    background-position: 50.6964% 45.7143%;
+  }
+
+  #kitchen-throw-tutorial .throw-badge span {
+    position: absolute;
+    inset: 30.42% 13.83% 29.41% 11.83%;
+    display: grid;
+    place-items: center;
+    font-size: clamp(0.65rem, 3vw, 0.9rem);
+    font-weight: 900;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  #kitchen-throw-tutorial .throw-diagram {
+    justify-self: center;
+    max-width: 100%;
+    height: auto;
+  }
+
+  #kitchen-throw-tutorial-description {
+    display: grid;
+    gap: 4px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+
+  #kitchen-throw-tutorial .throw-warning {
+    color: #ffdaa0;
+    font-weight: 700;
+  }
+
+  #kitchen-throw-tutorial .throw-controls {
+    margin: 0;
+    color: #fde5a9;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+
+  #kitchen-throw-tutorial .throw-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 430px);
+    gap: 8px;
+    justify-self: center;
+  }
+
+  #kitchen-throw-tutorial .throw-button {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #fff8e6;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 900;
+    text-shadow: 0 2px 2px #123247;
+    cursor: pointer;
+  }
+
+  #kitchen-throw-tutorial .throw-button:focus-visible {
+    outline: 3px solid #ffe7ae;
+    outline-offset: 2px;
+  }
+
+  #kitchen-throw-tutorial .throw-button::before,
+  #kitchen-throw-tutorial .throw-button span {
+    grid-area: 1 / 1;
+  }
+
+  #kitchen-throw-tutorial .throw-button span {
+    position: relative;
+    max-width: 82%;
+    word-break: keep-all;
+  }
+
+  #kitchen-throw-tutorial .throw-button::before {
+    content: '';
+    width: 100%;
+    aspect-ratio: 4.8 / 1;
+    background-repeat: no-repeat;
+
+    /* 2172x724 artwork, sourceRect [56, 170, 2061, 383]. */
+    background-image: url('/assets/frontend/ui-tab-default.png');
+    background-size: 105.3857% 189.0339%;
+    background-position: 50.4505% 49.8534%;
+  }
+
+  #kitchen-throw-tutorial .throw-button:is(:hover, :focus)::before {
+    /* sourceRect [60, 146, 2053, 431]. */
+    background-image: url('/assets/frontend/ui-tab-focused.png');
+    background-size: 105.7964% 167.9814%;
+    background-position: 50.4202% 49.8294%;
+  }
+
+  #kitchen-throw-tutorial .throw-button:active::before {
+    /* sourceRect [58, 146, 2058, 432]. */
+    background-image: url('/assets/frontend/ui-tab-pressed.png');
+    background-size: 105.5394% 167.5926%;
+    background-position: 50.8772% 50%;
+  }
+`;
+
 export class KitchenThrowTutorialOverlay {
   private readonly backdrop: HTMLDivElement;
   private readonly startButton: HTMLButtonElement;
+  private readonly cancelButton: HTMLButtonElement;
   private readonly buttons: readonly HTMLButtonElement[];
   private visible = false;
   private disposed = false;
@@ -17,20 +199,24 @@ export class KitchenThrowTutorialOverlay {
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     event.stopPropagation();
-    if (!this.visible || this.disposed || event.repeat) return;
-    if (event.code === 'Tab') {
+    if (!this.visible || this.disposed) return;
+    const key = event.key || event.code;
+    if (key === 'Tab') {
       event.preventDefault();
+      if (event.repeat) return;
       const activeIndex = this.buttons.indexOf(document.activeElement as HTMLButtonElement);
-      const currentIndex = activeIndex >= 0 ? activeIndex : 0;
+      const currentIndex = activeIndex >= 0 ? activeIndex : event.shiftKey ? 0 : this.buttons.length - 1;
       const direction = event.shiftKey ? -1 : 1;
       const nextIndex = (currentIndex + direction + this.buttons.length) % this.buttons.length;
-      this.buttons[nextIndex].focus({ preventScroll: true });
-    } else if (event.code === 'Enter' || event.code === 'Space') {
+      this.buttons[nextIndex].focus();
+    } else if (key === 'Enter' || key === 'NumpadEnter' || key === ' ' || key === 'Space') {
       event.preventDefault();
-      this.start();
-    } else if (event.code === 'Escape') {
+      if (event.repeat) return;
+      if (document.activeElement === this.cancelButton) this.cancel();
+      else this.start();
+    } else if (key === 'Escape') {
       event.preventDefault();
-      this.cancel();
+      if (!event.repeat) this.cancel();
     }
   };
 
@@ -41,40 +227,50 @@ export class KitchenThrowTutorialOverlay {
     this.backdrop.setAttribute('aria-modal', 'true');
     this.backdrop.setAttribute('aria-labelledby', 'kitchen-throw-tutorial-title');
     this.backdrop.setAttribute('aria-describedby', 'kitchen-throw-tutorial-description');
-    this.backdrop.style.cssText =
-      'position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box; background: rgba(2, 6, 23, 0.72); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; pointer-events: auto;';
-
+    const style = document.createElement('style');
+    style.textContent = tutorialStyles;
     const card = document.createElement('div');
-    card.style.cssText =
-      'width: min(100%, 430px); max-height: calc(100vh - 36px); overflow-y: auto; padding: 22px 24px; box-sizing: border-box; border: 1px solid rgba(148, 163, 184, 0.55); border-radius: 16px; background: rgba(15, 23, 42, 0.97); color: #f8fafc; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.62); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;';
+    card.className = 'throw-card';
+    const content = document.createElement('div');
+    content.className = 'throw-content';
+
+    const heading = document.createElement('header');
+    heading.className = 'throw-heading';
 
     const title = document.createElement('h2');
     title.id = 'kitchen-throw-tutorial-title';
     title.textContent = '재료 던지기';
-    title.style.cssText = 'margin: 0; font-size: 24px; font-weight: 900;';
+    const badge = document.createElement('div');
+    badge.className = 'throw-badge';
+    const badgeLabel = document.createElement('span');
+    badgeLabel.textContent = '새 조작';
+    badge.appendChild(badgeLabel);
+    heading.append(title, badge);
 
     const diagram = this.createDiagram();
 
     const description = document.createElement('div');
     description.id = 'kitchen-throw-tutorial-description';
-    description.style.cssText = 'display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5;';
     const instruction = document.createElement('div');
     instruction.textContent = '건너편 도마나 빈손인 요리사에게 재료를 던져 보내세요.';
     const warning = document.createElement('div');
     warning.textContent = '접시와 냄비는 던질 수 없어요.';
-    warning.style.cssText = 'color: #fca5a5; font-weight: 700;';
+    warning.className = 'throw-warning';
     description.append(instruction, warning);
 
-    const controls = document.createElement('div');
+    const controls = document.createElement('p');
     controls.textContent = '키보드 Q/T · 패드 Y · 화면 던지기 버튼';
-    controls.style.cssText =
-      'padding: 7px 10px; border-radius: 8px; background: rgba(30, 58, 95, 0.9); color: #bfdbfe; font-size: 12px; font-weight: 700;';
+    controls.className = 'throw-controls';
 
-    this.startButton = this.createButton('요리 시작', '#16a34a', callbacks.onStart);
-    const cancelButton = this.createButton('돌아가기', '#334155', callbacks.onCancel);
-    this.buttons = [this.startButton, cancelButton];
-    card.append(title, diagram, description, controls, ...this.buttons);
-    this.backdrop.appendChild(card);
+    this.startButton = this.createButton('요리 시작', () => this.start());
+    this.cancelButton = this.createButton('돌아가기', () => this.cancel());
+    this.buttons = [this.startButton, this.cancelButton];
+    const actions = document.createElement('div');
+    actions.className = 'throw-actions';
+    actions.append(...this.buttons);
+    content.append(heading, diagram, description, controls, actions);
+    card.appendChild(content);
+    this.backdrop.append(style, card);
 
     for (const type of ['keyup', 'keypress', 'click', 'pointerdown', 'mousedown', 'touchstart'] as const) {
       this.backdrop.addEventListener(type, this.stopPropagation);
@@ -90,6 +286,7 @@ export class KitchenThrowTutorialOverlay {
       this.previousFocus = activeElement instanceof HTMLElement ? activeElement : null;
     }
     this.backdrop.style.display = 'flex';
+    this.backdrop.scrollTop = 0;
     this.visible = true;
     this.startButton.focus({ preventScroll: true });
   }
@@ -124,21 +321,16 @@ export class KitchenThrowTutorialOverlay {
     this.backdrop.remove();
   }
 
-  private createButton(text: string, background: string, onClick: () => void): HTMLButtonElement {
+  private createButton(text: string, onClick: () => void): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = text;
-    button.style.cssText =
-      `min-width: 150px; padding: 10px 18px; border: 1px solid rgba(148, 163, 184, 0.55); border-radius: 9px; background: ${background}; color: #f8fafc; font-size: 14px; font-weight: 800; cursor: pointer; outline: 2px solid transparent; outline-offset: 3px;`;
-    button.addEventListener('focus', () => {
-      button.style.outlineColor = '#facc15';
-    });
-    button.addEventListener('blur', () => {
-      button.style.outlineColor = 'transparent';
-    });
+    button.className = 'throw-button';
+    const label = document.createElement('span');
+    label.textContent = text;
+    button.appendChild(label);
     button.addEventListener('click', (event) => {
       event.stopPropagation();
-      if (this.visible && !this.disposed) onClick();
+      onClick();
     });
     return button;
   }
@@ -151,7 +343,7 @@ export class KitchenThrowTutorialOverlay {
     svg.setAttribute('aria-label', '두 뗏목 사이로 재료를 던지는 모습');
     svg.setAttribute('width', '320');
     svg.setAttribute('height', '100');
-    svg.style.cssText = 'max-width: 100%; height: auto;';
+    svg.classList.add('throw-diagram');
 
     const raft = (x: string): SVGRectElement => {
       const element = document.createElementNS(namespace, 'rect');

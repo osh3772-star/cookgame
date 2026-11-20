@@ -1,3 +1,4 @@
+import './story16-hud.css';
 import type {
   Story16PreparedIngredientId,
   Story16StageId,
@@ -32,149 +33,196 @@ const INGREDIENT_BADGE: Readonly<
   cooked_rice: { shortKo: '익힌밥🍲', bg: '#f8fafc', fg: '#0f172a' }
 };
 
+function hasFubukiQueryFlag(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URLSearchParams(window.location.search).get('fubuki') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function appendBoldLine(parent: HTMLElement, parts: readonly (string | { readonly bold: string })[]): void {
+  const line = document.createElement('div');
+  for (const part of parts) {
+    if (typeof part === 'string') {
+      line.append(document.createTextNode(part));
+    } else {
+      const strong = document.createElement('b');
+      strong.textContent = part.bold;
+      line.append(strong);
+    }
+  }
+  parent.append(line);
+}
+
 /**
- * Story 1-6 Gameplay HUD matching PS4 & Solo reference frames:
- * - Top-Left: Active order cards (salads + cucumber sushi coexistence)
- * - Bottom-Left: Coin score + explicit `[TEST 설정 · 산식 UNMEASURED]` marker
- * - Bottom-Right: Remaining time clock (`04:10` start, counts down after separate start signal)
- * - Center (when READY): `READY?` banner with start trigger button / Enter shortcut
- * - Top-Right: External transition controls (`balloon` -> `balloon_storm` -> `descent` -> `sushi_restaurant_after_crash`)
+ * Story 1-6 Gameplay HUD matching shipped Overcooked HUD assets and PS4/Solo reference anchors:
+ * - Top-Left: Active order ticket queue (`hud-order-ticket-paper.png`)
+ * - Bottom-Left: Coin + score plaque (`hud-score-panel.png` + `hud-score-gold-coin.png`)
+ * - Bottom-Right: Remaining time plaque + hourglass (`hud-timer-panel.png` + `hud-timer-hourglass.png`)
+ * - Center (when READY): `READY?` plaque (`round-ready-plaque.png`) + `ui-tab-*` start button
+ * - Top-Right: Compact pause + collapsible dev/QA drawer (auto-expanded only when `fubuki=1`)
  */
 export class Story16HudOverlay {
   private readonly root: HTMLDivElement;
   private readonly ordersBarEl: HTMLDivElement;
   private readonly scoreCardEl: HTMLDivElement;
+  private readonly scoreValEl: HTMLDivElement;
+  private readonly scoreMetaEl: HTMLDivElement;
   private readonly timerCardEl: HTMLDivElement;
+  private readonly timerValEl: HTMLDivElement;
+  private readonly timerFillEl: HTMLDivElement;
+  private readonly timerPhaseEl: HTMLDivElement;
   private readonly readyOverlayEl: HTMLDivElement;
   private readonly controlPanelEl: HTMLDivElement;
+  private readonly toggleControlsBtn: HTMLButtonElement;
+  private readonly controlDrawerEl: HTMLDivElement;
   private readonly statusLineEl: HTMLDivElement;
+  private readonly washBtn: HTMLButtonElement;
+  private readonly touchBtn: HTMLButtonElement;
+  private readonly qualityBtn: HTMLButtonElement;
+  private readonly stageButtons: HTMLButtonElement[] = [];
 
+  private controlsExpanded: boolean;
   private lastOrderSig = '';
 
   constructor(
     container: HTMLElement,
     private readonly cb: Story16HudCallbacks
   ) {
+    this.controlsExpanded = hasFubukiQueryFlag();
+
     this.root = document.createElement('div');
     this.root.id = 'story16-hud-root';
-    this.root.style.cssText = `
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 40;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    `;
 
-    // 1. Top-Left Order Cards Queue (`01_장면별_주문타이머점수.jpg`)
+    // 1. Top-Left Order Cards Queue
     this.ordersBarEl = document.createElement('div');
     this.ordersBarEl.id = 'story16-orders-bar';
-    this.ordersBarEl.style.cssText = `
-      position: fixed;
-      top: 10px;
-      left: 10px;
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      max-width: 720px;
-      pointer-events: none;
-    `;
 
-    // 2. Bottom-Left Coin Score + TEST disclosure
+    // 2. Bottom-Left Coin + Score Card
     this.scoreCardEl = document.createElement('div');
     this.scoreCardEl.id = 'story16-score-card';
-    this.scoreCardEl.style.cssText = `
-      position: fixed;
-      bottom: 14px;
-      left: 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 14px;
-      border-radius: 10px;
-      background: rgba(30, 58, 95, 0.92);
-      border: 2px solid #93c5fd;
-      color: #ffffff;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.4);
-    `;
 
-    // 3. Bottom-Right Remaining Timer Clock (`04:10` start)
+    const scorePlaque = document.createElement('div');
+    scorePlaque.className = 'story16-score-plaque';
+    const scoreCoin = document.createElement('div');
+    scoreCoin.className = 'story16-score-coin';
+    scoreCoin.setAttribute('aria-hidden', 'true');
+    const scoreSafe = document.createElement('div');
+    scoreSafe.className = 'story16-score-safe';
+    this.scoreValEl = document.createElement('div');
+    this.scoreValEl.id = 'story16-score-val';
+    this.scoreValEl.textContent = '0';
+    scoreSafe.append(this.scoreValEl);
+    scorePlaque.append(scoreCoin, scoreSafe);
+
+    this.scoreMetaEl = document.createElement('div');
+    this.scoreMetaEl.className = 'story16-score-meta';
+    this.scoreMetaEl.textContent = 'TEST 점수(산식 UNMEASURED)';
+    this.scoreCardEl.append(scorePlaque, this.scoreMetaEl);
+
+    // 3. Bottom-Right Timer Card + Hourglass
     this.timerCardEl = document.createElement('div');
     this.timerCardEl.id = 'story16-timer-card';
-    this.timerCardEl.style.cssText = `
-      position: fixed;
-      bottom: 14px;
-      right: 14px;
-      min-width: 150px;
-      padding: 8px 16px;
-      border-radius: 10px;
-      background: rgba(30, 58, 95, 0.92);
-      border: 2px solid #93c5fd;
-      color: #ffffff;
-      text-align: center;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.4);
-    `;
 
-    // 4. Center READY? Banner (`solo-ready-04-10.jpg`)
+    const timerPlaque = document.createElement('div');
+    timerPlaque.className = 'story16-timer-plaque';
+    const timerHourglass = document.createElement('div');
+    timerHourglass.className = 'story16-timer-hourglass';
+    timerHourglass.setAttribute('aria-hidden', 'true');
+    const timerSafe = document.createElement('div');
+    timerSafe.className = 'story16-timer-safe';
+    this.timerValEl = document.createElement('div');
+    this.timerValEl.id = 'story16-timer-val';
+    this.timerValEl.textContent = '04:10';
+    const timerTrack = document.createElement('div');
+    timerTrack.className = 'story16-timer-track';
+    this.timerFillEl = document.createElement('div');
+    this.timerFillEl.className = 'story16-timer-fill';
+    timerTrack.append(this.timerFillEl);
+    timerSafe.append(this.timerValEl, timerTrack);
+    timerPlaque.append(timerHourglass, timerSafe);
+
+    this.timerPhaseEl = document.createElement('div');
+    this.timerPhaseEl.className = 'story16-timer-phase';
+    this.timerPhaseEl.textContent = 'READY 정지';
+    this.timerCardEl.append(timerPlaque, this.timerPhaseEl);
+
+    // 4. Center READY? Banner (`round-ready-plaque.png` + `ui-tab-*` start CTA)
     this.readyOverlayEl = document.createElement('div');
     this.readyOverlayEl.id = 'story16-ready-banner';
-    this.readyOverlayEl.style.cssText = `
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      padding: 20px 30px;
-      border-radius: 16px;
-      background: rgba(15, 23, 42, 0.9);
-      border: 3px solid #f97316;
-      color: #ffffff;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.55);
-      text-align: center;
-    `;
+
+    const readyPlaque = document.createElement('div');
+    readyPlaque.className = 'story16-ready-plaque';
+    const readySafe = document.createElement('div');
+    readySafe.className = 'story16-ready-plaque__safe';
     const readyTitle = document.createElement('div');
+    readyTitle.className = 'story16-ready-title';
     readyTitle.textContent = 'READY?';
-    readyTitle.style.cssText =
-      'font-size: 38px; font-weight: 900; letter-spacing: 2px; color: #ffffff; background: #ea580c; padding: 6px 22px; border-radius: 10px; border: 2px solid #ffffff;';
+    readySafe.append(readyTitle);
+    readyPlaque.append(readySafe);
+
+    const readySubcard = document.createElement('div');
+    readySubcard.className = 'story16-ready-subcard';
     const readyNote = document.createElement('div');
+    readyNote.className = 'story16-ready-note';
     readyNote.textContent =
       '초기 HUD 04:10 · 0점 대기 | 정확한 타이머 시작 프레임은 UNMEASURED (시작 신호 분리)';
-    readyNote.style.cssText = 'font-size: 12px; color: #cbd5e1; max-width: 340px;';
-    const startBtn = this.makeBtn('시작 신호 보내기 (Enter)', () => this.cb.onStartCountdown(), '#16a34a');
+    const startBtn = document.createElement('button');
+    startBtn.type = 'button';
     startBtn.id = 'btn-story16-start';
-    this.readyOverlayEl.append(readyTitle, readyNote, startBtn);
+    startBtn.className = 'story16-ui-tab';
+    startBtn.textContent = '시작 신호 보내기 (Enter)';
+    startBtn.addEventListener('click', () => this.cb.onStartCountdown());
+    readySubcard.append(readyNote, startBtn);
+    this.readyOverlayEl.append(readyPlaque, readySubcard);
 
-    // 5. Top-Right Stage & Dev Controls Panel (`외부 전환 / 테스트 입력 패널`)
+    // 5. Top-Right Compact Bar + Collapsible Stage/QA Control Drawer
     this.controlPanelEl = document.createElement('div');
     this.controlPanelEl.id = 'story16-control-panel';
-    this.controlPanelEl.style.cssText = `
-      position: fixed;
-      top: 10px;
-      right: 10px;
-      width: 325px;
-      pointer-events: auto;
-      background: rgba(15, 23, 42, 0.88);
-      color: #f8fafc;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 10px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      font-size: 11.5px;
-      backdrop-filter: blur(8px);
-    `;
+    this.controlPanelEl.dataset.expanded = String(this.controlsExpanded);
+
+    const controlBar = document.createElement('div');
+    controlBar.className = 'story16-control-bar';
+
+    const btnPause = document.createElement('button');
+    btnPause.type = 'button';
+    btnPause.id = 'btn-story16-pause';
+    btnPause.className = 'story16-ui-tab story16-ui-tab--compact';
+    btnPause.textContent = '일시정지 (P)';
+    btnPause.addEventListener('click', () => this.cb.onTogglePause?.());
+
+    this.toggleControlsBtn = document.createElement('button');
+    this.toggleControlsBtn.type = 'button';
+    this.toggleControlsBtn.id = 'btn-story16-toggle-controls';
+    this.toggleControlsBtn.className = 'story16-ui-tab story16-ui-tab--compact';
+    this.toggleControlsBtn.setAttribute('aria-controls', 'story16-control-drawer');
+    this.syncDrawerToggleState();
+    this.toggleControlsBtn.addEventListener('click', (ev) => {
+      this.controlsExpanded = !this.controlsExpanded;
+      this.controlPanelEl.dataset.expanded = String(this.controlsExpanded);
+      this.syncDrawerToggleState();
+      if (ev.detail > 0) this.toggleControlsBtn.blur();
+    });
+
+    controlBar.append(btnPause, this.toggleControlsBtn);
+
+    this.controlDrawerEl = document.createElement('div');
+    this.controlDrawerEl.id = 'story16-control-drawer';
+    this.controlDrawerEl.className = 'story16-control-drawer';
 
     const title = document.createElement('div');
-    title.innerHTML =
-      '<strong>본편 1-6 프로토타입 (후보 경로)</strong> <span style="color:#fbbf24">[TEST 규칙·미측정 분리]</span>';
-    this.controlPanelEl.appendChild(title);
+    const titleStrong = document.createElement('strong');
+    titleStrong.textContent = '본편 1-6 프로토타입 (후보 경로) ';
+    const titleTag = document.createElement('span');
+    titleTag.style.color = '#fbbf24';
+    titleTag.textContent = '[TEST 규칙·미측정 분리]';
+    title.append(titleStrong, titleTag);
+    this.controlDrawerEl.appendChild(title);
 
     const stageGrid = document.createElement('div');
-    stageGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;';
+    stageGrid.className = 'story16-stage-grid';
     const stageDefs: readonly [Story16StageId, string][] = [
       ['balloon', '1: 열기구 (163232)'],
       ['balloon_storm', '2: 폭풍·화재 (163240)'],
@@ -182,55 +230,61 @@ export class Story16HudOverlay {
       ['sushi_restaurant_after_crash', '4: 착지 후 식당 (163303)']
     ];
     for (const [id, label] of stageDefs) {
-      const btn = this.makeBtn(label, () => this.cb.onTransitionStage(id));
+      const btn = this.makeControlBtn(label, () => this.cb.onTransitionStage(id));
       btn.dataset.stageBtn = id;
+      this.stageButtons.push(btn);
       stageGrid.appendChild(btn);
     }
-    this.controlPanelEl.appendChild(stageGrid);
+    this.controlDrawerEl.appendChild(stageGrid);
 
     const actionGrid = document.createElement('div');
-    actionGrid.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;';
-    const btnSalads = this.makeBtn('샐러드 3종 큐(TEST)', () => this.cb.onResetPreset('salads_3'));
+    actionGrid.className = 'story16-action-grid';
+    const btnSalads = this.makeControlBtn('샐러드 3종 큐(TEST)', () =>
+      this.cb.onResetPreset('salads_3')
+    );
     btnSalads.id = 'btn-story16-reset-salads';
-    const btnSushiCoexist = this.makeBtn('오이 초밥 카드 추가', () =>
+    const btnSushiCoexist = this.makeControlBtn('오이 초밥 카드 추가', () =>
       this.cb.onEnsureSushiCoexistence()
     );
     btnSushiCoexist.id = 'btn-story16-add-sushi';
-    const btnInteract = this.makeBtn('상호작용 (Space)', () => this.cb.onQuickInteract());
-    const btnChop = this.makeBtn('썰기·설거지 (C)', () => this.cb.onQuickChop());
-    const btnWash = this.makeBtn('설거지 모드: OFF', () => this.cb.onToggleWashMode());
-    btnWash.id = 'btn-story16-toggle-wash';
-    const btnTouch = this.makeBtn('터치패드: AUTO', () => this.cb.onToggleTouchPad());
-    btnTouch.id = 'btn-story16-toggle-touch';
-    const btnQuality = this.makeBtn('화질: HIGH', () => this.cb.onToggleQualityTier());
-    btnQuality.id = 'btn-story16-toggle-quality';
-    const btnVerify = this.makeBtn('자체 검증 실행', () => this.cb.onRunAutoVerify(), '#0f766e');
+    const btnInteract = this.makeControlBtn('상호작용 (Space)', () => this.cb.onQuickInteract());
+    const btnChop = this.makeControlBtn('썰기·설거지 (C)', () => this.cb.onQuickChop());
+    this.washBtn = this.makeControlBtn('설거지 모드: OFF', () => this.cb.onToggleWashMode());
+    this.washBtn.id = 'btn-story16-toggle-wash';
+    this.washBtn.dataset.tone = 'info';
+    this.touchBtn = this.makeControlBtn('터치패드: AUTO', () => this.cb.onToggleTouchPad());
+    this.touchBtn.id = 'btn-story16-toggle-touch';
+    this.touchBtn.dataset.tone = 'info';
+    this.qualityBtn = this.makeControlBtn('화질: HIGH', () => this.cb.onToggleQualityTier());
+    this.qualityBtn.id = 'btn-story16-toggle-quality';
+    this.qualityBtn.dataset.tone = 'warn';
+    const btnVerify = this.makeControlBtn('자체 검증 실행', () => this.cb.onRunAutoVerify());
     btnVerify.id = 'btn-story16-auto-verify';
-    const btnPause = this.makeBtn('일시정지 (P)', () => this.cb.onTogglePause?.(), '#7c2d12');
-    btnPause.id = 'btn-story16-pause';
+    btnVerify.dataset.tone = 'verify';
+
     actionGrid.append(
-      btnPause,
       btnSalads,
       btnSushiCoexist,
       btnInteract,
       btnChop,
-      btnWash,
-      btnTouch,
-      btnQuality,
+      this.washBtn,
+      this.touchBtn,
+      this.qualityBtn,
       btnVerify
     );
-    this.controlPanelEl.appendChild(actionGrid);
+    this.controlDrawerEl.appendChild(actionGrid);
 
     this.statusLineEl = document.createElement('div');
     this.statusLineEl.id = 'story16-status-readout';
-    this.statusLineEl.style.cssText =
-      'background:rgba(2,6,23,0.65);padding:6px 8px;border-radius:6px;font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.45;color:#cbd5e1;';
-    this.controlPanelEl.appendChild(this.statusLineEl);
+    this.controlDrawerEl.appendChild(this.statusLineEl);
 
     const keyHint = document.createElement('div');
-    keyHint.textContent = '조작: WASD/방향키 이동 · Space 집기/담기/배식 · C 썰기 · V 셰프 교대 · P 일시정지 · 1~4 단계전환';
-    keyHint.style.cssText = 'color:#94a3b8;font-size:10.5px;';
-    this.controlPanelEl.appendChild(keyHint);
+    keyHint.className = 'story16-key-hint';
+    keyHint.textContent =
+      '조작: WASD/방향키 이동 · Space 집기/담기/배식 · C 썰기 · V 셰프 교대 · P 일시정지 · 1~4 단계전환';
+    this.controlDrawerEl.appendChild(keyHint);
+
+    this.controlPanelEl.append(controlBar, this.controlDrawerEl);
 
     this.root.append(
       this.ordersBarEl,
@@ -242,19 +296,16 @@ export class Story16HudOverlay {
     container.appendChild(this.root);
   }
 
-  private makeBtn(text: string, onClick: () => void, bg = '#1e293b'): HTMLButtonElement {
+  private syncDrawerToggleState(): void {
+    this.toggleControlsBtn.setAttribute('aria-expanded', String(this.controlsExpanded));
+    this.toggleControlsBtn.textContent = this.controlsExpanded ? '개발 도구 ▴' : '개발 도구 ▾';
+  }
+
+  private makeControlBtn(text: string, onClick: () => void): HTMLButtonElement {
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.className = 'story16-ctrl-btn';
     btn.textContent = text;
-    btn.style.cssText = `
-      padding: 5px 8px;
-      border-radius: 6px;
-      border: 1px solid rgba(148,163,184,0.45);
-      background: ${bg};
-      color: #f8fafc;
-      font-size: 11px;
-      cursor: pointer;
-    `;
     btn.addEventListener('click', onClick);
     return btn;
   }
@@ -262,92 +313,82 @@ export class Story16HudOverlay {
   public render(snap: Story16StateSnapshot, nearestStation: Story16StationSpec | null): void {
     this.readyOverlayEl.style.display = snap.phase === 'READY' ? 'flex' : 'none';
 
-    // Update order cards only when changed
     const orderSig = JSON.stringify(
       snap.orderQueue.map((o) => [o.orderId, o.recipeKind, o.requiredIngredients])
     );
     if (this.lastOrderSig !== orderSig) {
       this.lastOrderSig = orderSig;
-      this.ordersBarEl.innerHTML = '';
+      this.ordersBarEl.replaceChildren();
       for (const card of snap.orderQueue) {
-        const el = document.createElement('div');
-        el.dataset.orderId = card.orderId;
-        el.dataset.recipeKind = card.recipeKind;
-        el.style.cssText = `
-          width: 118px;
-          background: rgba(248, 250, 252, 0.96);
-          border: 2px solid #cbd5e1;
-          border-top: 6px solid #22c55e;
-          border-radius: 8px;
-          padding: 6px;
-          color: #0f172a;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.28);
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        `;
+        const ticket = document.createElement('div');
+        ticket.className = 'story16-order-ticket';
+        ticket.dataset.orderId = card.orderId;
+        ticket.dataset.recipeKind = card.recipeKind;
+
+        const safe = document.createElement('div');
+        safe.className = 'story16-order-ticket__safe';
+
         const head = document.createElement('div');
-        head.style.cssText = 'font-size:10px;color:#475569;font-weight:700;display:flex;justify-content:space-between;';
-        head.innerHTML = `<span>${card.orderId}</span><span>TEST</span>`;
+        head.className = 'story16-order-ticket__head';
+        const idSpan = document.createElement('span');
+        idSpan.textContent = card.orderId;
+        const tagSpan = document.createElement('span');
+        tagSpan.textContent = 'TEST';
+        head.append(idSpan, tagSpan);
 
         const title = document.createElement('div');
+        title.className = 'story16-order-ticket__title';
         title.textContent = card.labelKo;
-        title.style.cssText = 'font-size:11.5px;font-weight:800;line-height:1.2;min-height:26px;';
 
         const ingRow = document.createElement('div');
-        ingRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:3px;';
+        ingRow.className = 'story16-order-ticket__ingredients';
         for (const ing of card.requiredIngredients) {
-          const b = INGREDIENT_BADGE[ing];
+          const badge = INGREDIENT_BADGE[ing];
           const pill = document.createElement('span');
-          pill.textContent = b.shortKo;
-          pill.style.cssText = `font-size:9.5px;font-weight:700;padding:2px 4px;border-radius:4px;background:${b.bg};color:${b.fg};`;
+          pill.className = 'story16-order-ticket__pill';
+          pill.textContent = badge.shortKo;
+          pill.style.background = badge.bg;
+          pill.style.color = badge.fg;
           ingRow.appendChild(pill);
         }
 
-        el.append(head, title, ingRow);
-        this.ordersBarEl.appendChild(el);
+        safe.append(head, title, ingRow);
+        ticket.appendChild(safe);
+        this.ordersBarEl.appendChild(ticket);
       }
+
       if (snap.orderQueue.length === 0) {
         const empty = document.createElement('div');
+        empty.className = 'story16-orders-empty';
         empty.textContent = '모든 테스트 주문 완료!';
-        empty.style.cssText =
-          'padding:8px 14px;border-radius:8px;background:rgba(22,163,74,0.92);color:#fff;font-weight:700;font-size:12px;';
         this.ordersBarEl.appendChild(empty);
       }
     }
 
-    // Score card (`TEST` warning always visible)
-    this.scoreCardEl.innerHTML = `
-      <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:#facc15;color:#713f12;font-weight:900;">◎</span>
-      <div>
-        <div id="story16-score-val" style="font-size:24px;font-weight:900;line-height:1;">${snap.score}</div>
-        <div style="font-size:9.5px;color:#fde047;">${snap.isTestConfigOnly ? 'TEST 점수(산식 UNMEASURED)' : '외부 규칙 점수'}${snap.comboStreak > 1 ? ` · ${snap.comboStreak}x` : ''}</div>
-      </div>
-    `;
+    // Score update (real state only; never generate synthetic stars or score)
+    this.scoreValEl.textContent = String(snap.score);
+    this.scoreMetaEl.textContent = `${snap.isTestConfigOnly ? 'TEST 점수(산식 UNMEASURED)' : '외부 규칙 점수'}${snap.comboStreak > 1 ? ` · ${snap.comboStreak}x` : ''}`;
 
-    // Timer card (`04:10` start, decrements before first delivery once PLAYING)
+    // Timer update
     const ratio = Math.max(0, Math.min(1, snap.remainingSeconds / 250));
     const barColor = ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#eab308' : '#ef4444';
-    this.timerCardEl.innerHTML = `
-      <div id="story16-timer-val" style="font-size:26px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;">${snap.formattedTime}</div>
-      <div style="margin-top:5px;height:6px;border-radius:999px;background:rgba(15,23,42,0.7);overflow:hidden;">
-        <div style="width:${(ratio * 100).toFixed(1)}%;height:100%;background:${barColor};"></div>
-      </div>
-      <div style="margin-top:3px;font-size:9.5px;color:#cbd5e1;">${snap.phase === 'READY' ? 'READY 정지' : snap.phase === 'ENDED' ? '라운드 종료' : '진행 중 (첫 배식 전 감소)'}</div>
-    `;
+    this.timerValEl.textContent = snap.formattedTime;
+    this.timerFillEl.style.width = `${(ratio * 100).toFixed(1)}%`;
+    this.timerFillEl.style.background = barColor;
+    this.timerPhaseEl.textContent =
+      snap.phase === 'READY'
+        ? 'READY 정지'
+        : snap.phase === 'ENDED'
+          ? '라운드 종료'
+          : '진행 중 (첫 배식 전 감소)';
 
-    // Highlight active stage button
-    for (const btn of this.controlPanelEl.querySelectorAll<HTMLButtonElement>('button[data-stage-btn]')) {
-      const active = btn.dataset.stageBtn === snap.stage;
-      btn.style.background = active ? '#2563eb' : '#1e293b';
-      btn.style.borderColor = active ? '#93c5fd' : 'rgba(148,163,184,0.45)';
+    for (const btn of this.stageButtons) {
+      btn.dataset.active = String(btn.dataset.stageBtn === snap.stage);
     }
 
-    const washBtn = document.getElementById('btn-story16-toggle-wash');
-    if (washBtn) {
-      washBtn.textContent = snap.plateReturnMode === 'dirty' ? '설거지 모드: ON' : '설거지 모드: OFF';
-      washBtn.style.background = snap.plateReturnMode === 'dirty' ? '#0284c7' : '#1e293b';
-    }
+    const isDirtyMode = snap.plateReturnMode === 'dirty';
+    this.washBtn.textContent = isDirtyMode ? '설거지 모드: ON' : '설거지 모드: OFF';
+    this.washBtn.dataset.active = String(isDirtyMode);
 
     const heldText = !snap.heldItem
       ? '없음'
@@ -359,16 +400,37 @@ export class Story16HudOverlay {
 
     const otherChefs = Object.entries(snap.heldItemsByActor)
       .filter(([id]) => id !== snap.activeActorId)
-      .map(([id, item]) => `${id} ${item ? (item.kind === 'plate' ? '접시' : item.kind === 'dirty_plate' ? '더러운 접시' : item.ingredient) : '빈손'}`)
+      .map(
+        ([id, item]) =>
+          `${id} ${item ? (item.kind === 'plate' ? '접시' : item.kind === 'dirty_plate' ? '더러운 접시' : item.ingredient) : '빈손'}`
+      )
       .join(' · ');
-    this.statusLineEl.innerHTML = [
-      `단계: <b>${snap.stage}</b> · 공존(샐러드+초밥): <b>${snap.hasUnfinishedSaladAndSushiCoexistence ? 'YES' : 'NO'}</b>`,
-      `셰프: <b>${snap.activeActorId}</b> 조작 중 (V 교대)${otherChefs ? ` · 대기 ${otherChefs}` : ''}`,
-      `손: ${heldText} · 규칙: ${snap.ruleModuleId} (콤보 ${snap.comboStreak} · 만료 ${snap.expiredOrderCount})`,
-      `근접 작업대: ${nearestStation ? `${nearestStation.labelKo} (${nearestStation.stationId})` : '없음'}`,
-      `안내: ${snap.lastActionMessage}`,
-      `<span style="color:#94a3b8;">UNMEASURED: 추락시점·주문주기RNG·생선초밥·팁/배수/벌점</span>`
-    ].join('<br>');
+
+    this.statusLineEl.replaceChildren();
+    appendBoldLine(this.statusLineEl, [
+      '단계: ',
+      { bold: snap.stage },
+      ' · 공존(샐러드+초밥): ',
+      { bold: snap.hasUnfinishedSaladAndSushiCoexistence ? 'YES' : 'NO' }
+    ]);
+    appendBoldLine(this.statusLineEl, [
+      '셰프: ',
+      { bold: snap.activeActorId },
+      ' 조작 중 (V 교대)',
+      otherChefs ? ` · 대기 ${otherChefs}` : ''
+    ]);
+    appendBoldLine(this.statusLineEl, [
+      `손: ${heldText} · 규칙: ${snap.ruleModuleId} (콤보 ${snap.comboStreak} · 만료 ${snap.expiredOrderCount})`
+    ]);
+    appendBoldLine(this.statusLineEl, [
+      `근접 작업대: ${nearestStation ? `${nearestStation.labelKo} (${nearestStation.stationId})` : '없음'}`
+    ]);
+    appendBoldLine(this.statusLineEl, [`안내: ${snap.lastActionMessage}`]);
+
+    const unmeasuredLine = document.createElement('div');
+    unmeasuredLine.style.color = '#94a3b8';
+    unmeasuredLine.textContent = 'UNMEASURED: 추락시점·주문주기RNG·생선초밥·팁/배수/벌점';
+    this.statusLineEl.append(unmeasuredLine);
   }
 
   public setTouchSafeBottomMargin(bottomPx: number): void {
@@ -378,16 +440,12 @@ export class Story16HudOverlay {
   }
 
   public syncDeviceControls(touchForceVisible: boolean, qualityTier: 'high' | 'low'): void {
-    const touchBtn = document.getElementById('btn-story16-toggle-touch');
-    if (touchBtn) {
-      touchBtn.textContent = touchForceVisible ? '터치패드: ON' : '터치패드: AUTO';
-      touchBtn.style.background = touchForceVisible ? '#0284c7' : '#1e293b';
-    }
-    const qualBtn = document.getElementById('btn-story16-toggle-quality');
-    if (qualBtn) {
-      qualBtn.textContent = qualityTier === 'low' ? '화질: LOW' : '화질: HIGH';
-      qualBtn.style.background = qualityTier === 'low' ? '#b45309' : '#1e293b';
-    }
+    this.touchBtn.textContent = touchForceVisible ? '터치패드: ON' : '터치패드: AUTO';
+    this.touchBtn.dataset.active = String(touchForceVisible);
+
+    const isLowQuality = qualityTier === 'low';
+    this.qualityBtn.textContent = isLowQuality ? '화질: LOW' : '화질: HIGH';
+    this.qualityBtn.dataset.active = String(isLowQuality);
   }
 
   public dispose(): void {

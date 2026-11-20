@@ -1,18 +1,22 @@
-// 캠페인 주방 라운드 HUD. 기존 Story16HudOverlay의 반투명 남색/밝은글자/rounded 스타일 재사용.
+// 캠페인 주방 라운드 HUD. Story 1-6 HUD와 같은 반입 에셋 v1 투명 PNG(주문 티켓, 점수판·동전, 타이머판·모래시계,
+// READY 판, UI 탭 버튼, 레시피 칠판)를 가시 사각형 기준 CSS로 씌운다. 레이아웃은 kitchen-campaign-hud.css.
+import './kitchen-campaign-hud.css';
 import type { KitchenCampaignRoundSnapshot } from './KitchenCampaignRound';
 import type { Order } from '../kitchen/kitchen-core';
 import { getKitchenRecipeTicketGuide, type RecipeTicketGuide } from './KitchenRecipeTicketGuide';
 
-const FONT_FAMILY = '"Segoe UI", system-ui, -apple-system, sans-serif';
-const NAVY = 'rgba(30, 58, 95, 0.92)';
-const TEXT_DIM = '#94a3b8';
+const FONT_FAMILY = '"Pretendard", "Malgun Gothic", "Segoe UI", system-ui, -apple-system, sans-serif';
 
 interface OrderCardElements {
   readonly root: HTMLDivElement;
+  /** Content safe rect of the ticket paper; its top border shows the order's urgency. */
+  readonly safe: HTMLDivElement;
   readonly head: HTMLDivElement;
   readonly title: HTMLDivElement;
   readonly ingredientsEl: HTMLDivElement;
   readonly guideButton: HTMLButtonElement;
+  /** Chalkboard frame around the guide panel; shown and hidden together with it. */
+  readonly guideFrame: HTMLDivElement;
   readonly guidePanel: HTMLDivElement;
   readonly orderId: string;
   readonly timeFill: HTMLDivElement;
@@ -21,12 +25,20 @@ interface OrderCardElements {
   urgencyColor: string;
 }
 
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = className;
+  return node;
+}
+
 export class KitchenCampaignHud {
   private readonly root: HTMLDivElement;
   private readonly titleEl: HTMLDivElement;
   private readonly badgeEl: HTMLDivElement;
   private readonly orderContainer: HTMLDivElement;
   private readonly scoreEl: HTMLDivElement;
+  private readonly scoreValueEl: HTMLSpanElement;
+  private readonly scoreMetaEl: HTMLDivElement;
   private readonly timerEl: HTMLDivElement;
   private readonly timerTextEl: HTMLSpanElement;
   private readonly prepTextEl: HTMLDivElement;
@@ -51,107 +63,109 @@ export class KitchenCampaignHud {
   constructor(container: HTMLElement, callbacks: { onStart: () => void; onPause: () => void }) {
     this.root = document.createElement('div');
     this.root.dataset.hud = 'kitchenCampaignHud';
+    // Kept inline so the overlay never blocks the canvas even before the stylesheet applies.
     this.root.style.cssText =
       'position: fixed; inset: 0; pointer-events: none; z-index: 40; font-family: ' +
       FONT_FAMILY + ';';
 
     // Top-center title
-    this.titleEl = document.createElement('div');
+    this.titleEl = el('div', 'kch-title');
     this.titleEl.id = 'kitchen-campaign-title';
-    this.titleEl.style.cssText =
-      'position: fixed; top: 10px; left: 50%; transform: translateX(-50%); pointer-events: none; font-size: 13px; font-weight: 700; color: #ffffff; text-shadow: 0 2px 8px rgba(0,0,0,0.55); white-space: nowrap;';
     this.root.appendChild(this.titleEl);
 
     // Badge (development timing source)
-    this.badgeEl = document.createElement('div');
+    this.badgeEl = el('div', 'kch-badge');
     this.badgeEl.id = 'kitchen-campaign-badge';
-    this.badgeEl.style.cssText =
-      'position: fixed; top: 10px; left: 12px; pointer-events: none; font-size: 10px; font-weight: 700; color: #facc15;';
     this.root.appendChild(this.badgeEl);
 
-    // Order container (top-left, horizontal scroll)
-    this.orderContainer = document.createElement('div');
+    // Order tickets (top-left)
+    this.orderContainer = el('div', 'kch-orders');
     this.orderContainer.id = 'kitchen-campaign-orders';
-    this.orderContainer.style.cssText =
-      'position: fixed; top: 46px; left: 12px; right: 12px; pointer-events: none; display: flex; gap: 8px; flex-wrap: wrap; max-height: 120px; overflow-y: auto; overflow-x: auto;';
     this.root.appendChild(this.orderContainer);
 
-    this.emptyOrdersEl = document.createElement('div');
+    this.emptyOrdersEl = el('div', 'kch-orders-chip');
     this.emptyOrdersEl.textContent = '주문 대기';
-    this.emptyOrdersEl.style.cssText = 'color: ' + TEXT_DIM + '; font-size: 10px;';
 
-    this.extraCountEl = document.createElement('div');
-    this.extraCountEl.style.cssText = 'font-size: 10px; color: #475569; font-weight: 700;';
+    this.extraCountEl = el('div', 'kch-orders-chip');
 
-    // Ready card (center)
-    this.readyCard = document.createElement('div');
+    // Ready card (center): READY plaque with the round title, then the note and start button.
+    this.readyCard = el('div', 'kch-ready');
     this.readyCard.id = 'kitchen-campaign-ready';
-    this.readyCard.style.cssText =
-      'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: auto; display: none; flex-direction: column; align-items: center; gap: 10px; padding: 20px 30px; border-radius: 16px; background: rgba(15, 23, 42, 0.9); border: 3px solid #f97316; color: #ffffff; box-shadow: 0 18px 40px rgba(0,0,0,0.55); text-align: center;';
+    this.readyCard.style.display = 'none';
     this.root.appendChild(this.readyCard);
 
-    this.readyTitleEl = document.createElement('div');
-    this.readyTitleEl.style.cssText = 'font-size: 28px; font-weight: 900; letter-spacing: 2px;';
-    this.readyCard.appendChild(this.readyTitleEl);
+    const readyPlaque = el('div', 'kch-ready-plaque');
+    const readySafe = el('div', 'kch-ready-plaque__safe');
+    this.readyTitleEl = el('div', 'kch-ready-title');
+    readySafe.appendChild(this.readyTitleEl);
+    readyPlaque.appendChild(readySafe);
+    this.readyCard.appendChild(readyPlaque);
 
-    this.readyNoteEl = document.createElement('div');
-    this.readyNoteEl.style.cssText = 'font-size: 12px; color: #cbd5e1;';
+    const readySub = el('div', 'kch-ready-sub');
+    this.readyNoteEl = el('div', 'kch-ready-note');
     this.readyNoteEl.textContent = 'Enter / Start 또는 시작 버튼';
-    this.readyCard.appendChild(this.readyNoteEl);
+    readySub.appendChild(this.readyNoteEl);
 
     // The start action belongs to the ready card and is hidden outside READY.
-    this.startBtn = document.createElement('button');
+    this.startBtn = el('button', 'kch-ui-tab kch-start');
     this.startBtn.id = 'kitchen-campaign-start';
     this.startBtn.type = 'button';
-    this.startBtn.style.cssText =
-      'padding: 10px 20px; border-radius: 8px; border: 2px solid #facc15; background: #facc15; color: #713f12; font-size: 13px; font-weight: 800; cursor: pointer; pointer-events: auto; box-shadow: 0 4px 12px rgba(250, 204, 21, 0.4);';
     this.startBtn.textContent = '시작';
     this.startBtn.addEventListener('click', callbacks.onStart);
-    this.readyCard.appendChild(this.startBtn);
+    readySub.appendChild(this.startBtn);
+    this.readyCard.appendChild(readySub);
 
-    // Pause button
-    this.pauseBtn = document.createElement('button');
+    // Pause button (top-right)
+    this.pauseBtn = el('button', 'kch-ui-tab kch-pause');
     this.pauseBtn.id = 'kitchen-campaign-pause';
     this.pauseBtn.type = 'button';
-    this.pauseBtn.style.cssText =
-      'position: fixed; top: 10px; right: 12px; padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.45); background: rgba(30, 58, 95, 0.8); color: #f8fafc; font-size: 11px; cursor: pointer; pointer-events: auto;';
     this.pauseBtn.textContent = '일시정지';
     this.pauseBtn.addEventListener('click', callbacks.onPause);
     this.root.appendChild(this.pauseBtn);
 
-    // Score card (bottom-left)
-    this.scoreEl = document.createElement('div');
+    // Score card (bottom-left): coin over the panel's left edge, number in the safe rect.
+    this.scoreEl = el('div', 'kch-score-card');
     this.scoreEl.id = 'kitchen-campaign-score';
-    this.scoreEl.style.cssText =
-      'position: fixed; bottom: 14px; left: 12px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 10px; background: ' + NAVY + '; border: 2px solid #93c5fd; color: #ffffff; box-shadow: 0 6px 18px rgba(0,0,0,0.4); font-size: 12px; pointer-events: none;';
+    this.scoreEl.setAttribute('aria-label', '점수');
+    this.scoreMetaEl = el('div', 'kch-meta');
+    this.scoreMetaEl.textContent = '개발 점수';
+    this.scoreMetaEl.style.display = 'none';
+    const scorePlaque = el('div', 'kch-score-plaque');
+    const scoreCoin = el('div', 'kch-score-coin');
+    scoreCoin.setAttribute('aria-hidden', 'true');
+    const scoreSafe = el('div', 'kch-score-safe');
+    this.scoreValueEl = el('span', 'kch-score-value');
+    scoreSafe.appendChild(this.scoreValueEl);
+    scorePlaque.append(scoreCoin, scoreSafe);
+    this.scoreEl.append(this.scoreMetaEl, scorePlaque);
     this.root.appendChild(this.scoreEl);
 
-    // Timer card (bottom-right)
-    this.timerEl = document.createElement('div');
+    // Timer card (bottom-right): hourglass over the panel's right edge, time + real progress inside.
+    this.timerEl = el('div', 'kch-timer-card');
     this.timerEl.id = 'kitchen-campaign-timer';
-    this.timerEl.style.cssText =
-      'position: fixed; bottom: 14px; right: 12px; min-width: 150px; padding: 8px 16px; border-radius: 10px; background: ' + NAVY + '; border: 2px solid #93c5fd; color: #ffffff; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,0.4); font-size: 12px; pointer-events: none;';
+    this.timerEl.setAttribute('aria-label', '남은 시간');
+    this.prepTextEl = el('div', 'kch-meta');
+    this.prepTextEl.textContent = '첫 배식까지 준비 시간';
+    this.prepTextEl.style.display = 'none';
+    const timerPlaque = el('div', 'kch-timer-plaque');
+    const hourglass = el('div', 'kch-timer-hourglass');
+    hourglass.setAttribute('aria-hidden', 'true');
+    const timerSafe = el('div', 'kch-timer-safe');
+    this.timerTextEl = el('span', 'kch-timer-value');
+    // Progress bar: filled from remaining / duration only; hidden until that ratio exists.
+    const progressTrack = el('div', 'kch-timer-track');
+    progressTrack.setAttribute('aria-hidden', 'true');
+    this.progressBarEl = el('div', 'kch-timer-fill');
+    this.progressBarEl.style.width = '0%';
+    progressTrack.appendChild(this.progressBarEl);
+    timerSafe.append(this.timerTextEl, progressTrack);
+    timerPlaque.append(timerSafe, hourglass);
+    this.timerEl.append(this.prepTextEl, timerPlaque);
     this.root.appendChild(this.timerEl);
 
-    this.timerTextEl = document.createElement('span');
-    this.timerEl.appendChild(this.timerTextEl);
-
-    this.prepTextEl = document.createElement('div');
-    this.prepTextEl.textContent = '첫 배식까지 준비 시간';
-    this.prepTextEl.style.cssText = 'display: none; margin-top: 2px; color: ' + TEXT_DIM + '; font-size: 10px;';
-    this.timerEl.appendChild(this.prepTextEl);
-
-    // Progress bar
-    this.progressBarEl = document.createElement('div');
-    this.progressBarEl.style.cssText =
-      'margin-top: 5px; height: 6px; border-radius: 999px; background: rgba(15, 23, 42, 0.7);';
-    this.timerEl.appendChild(this.progressBarEl);
-
-    // Status bar
-    this.statusEl = document.createElement('div');
+    // Status line
+    this.statusEl = el('div', 'kch-status');
     this.statusEl.id = 'kitchen-campaign-status';
-    this.statusEl.style.cssText =
-      'position: fixed; bottom: 60px; left: 12px; right: 12px; pointer-events: none; background: rgba(30, 58, 95, 0.85); border-radius: 8px; padding: 8px 12px; color: ' + TEXT_DIM + '; font-size: 11px; line-height: 1.4;';
     this.root.appendChild(this.statusEl);
 
     container.appendChild(this.root);
@@ -174,8 +188,9 @@ export class KitchenCampaignHud {
     }
 
     this.root.style.display = 'block';
-    this.scoreEl.style.display = 'block';
-    this.timerEl.style.display = 'block';
+    // '' falls back to the stylesheet's flex column layout.
+    this.scoreEl.style.display = '';
+    this.timerEl.style.display = '';
     this.statusEl.style.display = 'block';
 
     if (this.titleEl.textContent !== round.title) {
@@ -200,9 +215,17 @@ export class KitchenCampaignHud {
 
     this.updateOrders(orders);
 
-    const scoreText = `${round.score}${round.isTestScore ? ' 개발 점수' : ''}`;
-    if (this.scoreEl.textContent !== scoreText) {
-      this.scoreEl.textContent = scoreText;
+    const scoreText = String(round.score);
+    if (this.scoreValueEl.textContent !== scoreText) {
+      this.scoreValueEl.textContent = scoreText;
+    }
+    const scoreMetaDisplay = round.isTestScore ? 'block' : 'none';
+    if (this.scoreMetaEl.style.display !== scoreMetaDisplay) {
+      this.scoreMetaEl.style.display = scoreMetaDisplay;
+    }
+    const scoreLabel = `점수 ${round.score}${round.isTestScore ? ' (개발 점수)' : ''}`;
+    if (this.scoreEl.getAttribute('aria-label') !== scoreLabel) {
+      this.scoreEl.setAttribute('aria-label', scoreLabel);
     }
 
     if (this.timerTextEl.textContent !== round.formattedTime) {
@@ -239,8 +262,8 @@ export class KitchenCampaignHud {
     }
 
     this.readyCard.style.display = isReady ? 'flex' : 'none';
-    this.startBtn.style.display = isReady ? 'block' : 'none';
-    this.pauseBtn.style.display = round.phase === 'PLAYING' ? 'block' : 'none';
+    this.startBtn.style.display = isReady ? 'inline-flex' : 'none';
+    this.pauseBtn.style.display = round.phase === 'PLAYING' ? 'inline-flex' : 'none';
   }
 
   private updateOrders(orders: readonly Order[]): void {
@@ -297,25 +320,20 @@ export class KitchenCampaignHud {
   }
 
   private createOrderCard(orderId: string): OrderCardElements {
-    const root = document.createElement('div');
+    const root = el('div', 'kch-ticket');
     root.setAttribute('role', 'group');
-    root.style.cssText =
-      'width: 118px; background: rgba(248, 250, 252, 0.96); border: 2px solid #cbd5e1; border-top: 6px solid #22c55e; border-radius: 8px; padding: 6px; color: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 4px; pointer-events: none;';
-    const head = document.createElement('div');
-    head.style.cssText =
-      'font-size: 10px; color: #475569; font-weight: 700; display: flex; justify-content: space-between;';
-    const title = document.createElement('div');
-    title.style.cssText = 'font-size: 11px; font-weight: 800; line-height: 1.2; min-height: 26px;';
-    const ingredientsEl = document.createElement('div');
-    ingredientsEl.style.cssText = 'display: flex; flex-wrap: wrap; gap: 3px;';
-    const guideButton = document.createElement('button');
+    const safe = el('div', 'kch-ticket__safe');
+    const head = el('div', 'kch-ticket__head');
+    const title = el('div', 'kch-ticket__title');
+    const ingredientsEl = el('div', 'kch-ticket__ingredients');
+    const guideButton = el('button', 'kch-ticket__guide-btn');
     guideButton.type = 'button';
     guideButton.textContent = '조리법';
-    guideButton.style.cssText =
-      'display: none; align-self: flex-start; padding: 2px 6px; border: 1px solid #94a3b8; border-radius: 5px; background: #e2e8f0; color: #0f172a; font-size: 9px; font-weight: 700; cursor: pointer; pointer-events: auto;';
-    const guidePanel = document.createElement('div');
-    guidePanel.style.cssText =
-      'display: none; max-height: 72px; overflow-y: auto; padding: 4px; border-radius: 5px; background: #f1f5f9; color: #334155; font-size: 9px; line-height: 1.35;';
+    guideButton.style.display = 'none';
+    const guideFrame = el('div', 'kch-guide-frame');
+    guideFrame.style.display = 'none';
+    const guidePanel = el('div', 'kch-guide-panel');
+    guidePanel.style.display = 'none';
     guidePanel.setAttribute('role', 'region');
     guidePanel.setAttribute('aria-hidden', 'true');
     guidePanel.tabIndex = 0;
@@ -335,19 +353,22 @@ export class KitchenCampaignHud {
       event.stopPropagation();
       this.toggleRecipeGuide(orderId);
     });
-    const timeTrack = document.createElement('div');
+    const timeTrack = el('div', 'kch-ticket__time-track');
     timeTrack.setAttribute('aria-hidden', 'true');
-    timeTrack.style.cssText = 'height: 6px; border-radius: 999px; overflow: hidden; background: rgba(15, 23, 42, 0.18);';
-    const timeFill = document.createElement('div');
-    timeFill.style.cssText = 'height: 100%; width: 100%; border-radius: inherit; background: #22c55e;';
+    const timeFill = el('div', 'kch-ticket__time-fill');
     timeTrack.appendChild(timeFill);
-    root.append(head, title, ingredientsEl, guideButton, guidePanel, timeTrack);
+    safe.append(head, title, ingredientsEl, guideButton, timeTrack);
+    guideFrame.appendChild(guidePanel);
+    // The chalkboard popover sits outside the clipped safe rect, under the ticket.
+    root.append(safe, guideFrame);
     return {
       root,
+      safe,
       head,
       title,
       ingredientsEl,
       guideButton,
+      guideFrame,
       guidePanel,
       orderId,
       timeFill,
@@ -389,7 +410,7 @@ export class KitchenCampaignHud {
     }
     if (elements.urgencyColor !== urgencyColor) {
       elements.timeFill.style.background = urgencyColor;
-      elements.root.style.borderTopColor = urgencyColor;
+      elements.safe.style.borderTopColor = urgencyColor;
       elements.urgencyColor = urgencyColor;
     }
   }
@@ -408,21 +429,17 @@ export class KitchenCampaignHud {
 
     if (guide) {
       for (const ingredient of guide.ingredients) {
-        const chip = document.createElement('span');
+        const chip = el('span', 'kch-ticket__chip');
         chip.textContent = ingredient.count > 1
           ? `${ingredient.labelKo} ×${ingredient.count}`
           : ingredient.labelKo;
-        chip.style.cssText =
-          'padding: 1px 4px; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: 8px; line-height: 1.35;';
         elements.ingredientsEl.appendChild(chip);
       }
 
-      const note = document.createElement('div');
+      const note = el('div', 'kch-guide-note');
       note.textContent = '참고 순서 · 현재 진행도 아님';
-      note.style.cssText = 'color: #64748b; font-weight: 700; margin-bottom: 3px;';
-      const vessel = document.createElement('div');
+      const vessel = el('div', 'kch-guide-vessel');
       vessel.textContent = `담을 용기: ${guide.vesselName}`;
-      vessel.style.cssText = 'margin-bottom: 3px;';
       elements.guidePanel.append(note, vessel);
       guide.steps.forEach((step, index) => {
         const stepEl = document.createElement('div');
@@ -467,6 +484,12 @@ export class KitchenCampaignHud {
       const panelDisplay = expanded ? 'block' : 'none';
       if (elements.guidePanel.style.display !== panelDisplay) {
         elements.guidePanel.style.display = panelDisplay;
+      }
+      if (elements.guideFrame.style.display !== panelDisplay) {
+        elements.guideFrame.style.display = panelDisplay;
+        // Each ticket is its own stacking context (drop-shadow filter): lift the open one so a
+        // wrapped second row of tickets cannot paint over its chalkboard.
+        elements.root.style.zIndex = expanded ? '3' : '';
       }
       const hiddenValue = expanded ? 'false' : 'true';
       if (elements.guidePanel.getAttribute('aria-hidden') !== hiddenValue) {

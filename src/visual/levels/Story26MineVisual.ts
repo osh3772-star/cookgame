@@ -25,6 +25,12 @@
 
 import * as THREE from 'three';
 import { STORY26_TURNTABLE_RADIUS_DEV, STORY26_SOUTH_TRACK_NOTCH_DEV } from './Story26KitchenLayout';
+import {
+  getStory26MineFloorLoadError,
+  getStory26MineFloorLoadStatus,
+  loadStory26MineFloorAsset,
+  type LoadedStory26MineFloorAsset,
+} from './Story26FloorAssetLoader';
 
 // DEV draft dimensions not yet in the shared Layout; authored per copilot-story26-course-data.md
 export const STORY26_CART_BODY_LEN_DEV = 4.9;
@@ -35,6 +41,12 @@ export const STORY26_TURNTABLE_RAIL_RADIUS_MIN_DEV = 2.2;
 export const STORY26_TURNTABLE_RAIL_RADIUS_MAX_DEV = 2.6;
 export const STORY26_TURNTABLE_CART_W_DEV = 4.9;
 export const STORY26_FLOOR_MARGIN_DEV = 1.0;
+/**
+ * Fixed floor surface height. The turntable disc top is Y0, so the floor sits 2cm lower to keep the
+ * disc proud and avoid coplanar z-fighting. The GLB floor (authored with its top at Y0) uses the same
+ * offset, which is a height placement only - no rotation or scale change.
+ */
+export const STORY26_FLOOR_SURFACE_Y_DEV = -0.02;
 
 export class Story26MineVisual {
   public readonly root: THREE.Group;
@@ -48,6 +60,11 @@ export class Story26MineVisual {
 
   // Own geometries (dispose only own geometries on dispose)
   private ownedGeometries: THREE.BufferGeometry[] = [];
+
+  // Story 2-6 mine floor GLB (optional). The procedural floor stays until the real floor is attached.
+  private mineFloor: LoadedStory26MineFloorAsset | null = null;
+  private mineFloorLoad: Promise<void> | null = null;
+  private floorFallbackGroup: THREE.Group | null = null;
 
   private turntableMesh?: THREE.Mesh;
   private railRingMesh?: THREE.Mesh;
@@ -72,6 +89,9 @@ export class Story26MineVisual {
 
     this.root.add(this.fixedKitchenGroup);
     this.root.add(this.turntableGroup);
+
+    // Optional GLB floor: never blocks the scene; the procedural floor stays on any failure.
+    this._startMineFloorLoad();
   }
 
   public setTurntableAngle(yawRadians: number): void {
@@ -84,6 +104,43 @@ export class Story26MineVisual {
     // API 유지용 빈 메서드: _atmosphereMat이 어떤 메시에도 붙지 않아 무동작이었음(뮤즈 0455 판단 3g). 호출부 변경 없음.
   }
 
+  /** Reports whether the Story 2-6 mine floor GLB finished loading (shared loader status). */
+  public getGlbLoadStatus(): boolean {
+    return getStory26MineFloorLoadStatus();
+  }
+
+  /** Reports the last Story 2-6 mine floor load error, or null. */
+  public getGlbLoadError(): string | null {
+    return getStory26MineFloorLoadError();
+  }
+
+  private _startMineFloorLoad(): void {
+    if (this.disposed || this.mineFloorLoad) return;
+    const loadPromise = loadStory26MineFloorAsset()
+      .then((asset) => {
+        if (this.disposed) {
+          // Late-arriving floor after dispose: release it and do not attach.
+          asset.dispose();
+          return;
+        }
+        this.mineFloor = asset;
+        // Authored in level X/Z with its top at Y0; only the fixed floor surface height is applied.
+        asset.floor.position.y = STORY26_FLOOR_SURFACE_Y_DEV;
+        this.fixedKitchenGroup.add(asset.floor);
+        // Hide only the procedural floor slab/vein; rails, turntable and station groups stay untouched.
+        if (this.floorFallbackGroup) {
+          this.floorFallbackGroup.visible = false;
+        }
+      })
+      .catch(() => {
+        // GLB missing or failed: keep the procedural floor so play is never blocked.
+      })
+      .finally(() => {
+        this.mineFloorLoad = null;
+      });
+    this.mineFloorLoad = loadPromise;
+  }
+
   private _trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
     this.ownedGeometries.push(geo);
     return geo;
@@ -92,6 +149,13 @@ export class Story26MineVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+
+    // Release the attached floor GLB once; a late-arriving load releases itself in its own callback.
+    if (this.mineFloor) {
+      this.mineFloor.dispose();
+      this.mineFloor = null;
+    }
+    this.mineFloorLoad = null;
 
     // Dispose own materials only
     for (const mat of this.materials.values()) {
@@ -111,6 +175,7 @@ export class Story26MineVisual {
     this.root.clear();
 
     this.root.removeFromParent();
+    this.floorFallbackGroup = null;
   }
 
   private _createMaterials(): void {
@@ -154,6 +219,12 @@ export class Story26MineVisual {
   }
 
   private _createFloor(): void {
+    // Procedural floor fallback (ocher slab + gold vein). Hidden only after the GLB floor is attached;
+    // the dark chasm ring below stays visible as the outer edge.
+    const floorFallbackGroup = new THREE.Group();
+    floorFallbackGroup.name = 'Story26FloorFallback';
+    this.floorFallbackGroup = floorFallbackGroup;
+
     // Central ocher mine floor (outdoor disc area) — not the turntable disc area
     const floorGeo = this._trackGeo(
       new THREE.PlaneGeometry(
@@ -163,8 +234,8 @@ export class Story26MineVisual {
     );
     const floorMesh = new THREE.Mesh(floorGeo, this.materials.get('floor')!);
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.set(0, -0.02, 0);
-    this.fixedKitchenGroup.add(floorMesh);
+    floorMesh.position.set(0, STORY26_FLOOR_SURFACE_Y_DEV, 0);
+    floorFallbackGroup.add(floorMesh);
 
     // Deep black gap outer ring (decorative, below floor Y)
     const gapGeo = this._trackGeo(
@@ -199,7 +270,9 @@ export class Story26MineVisual {
     const veinMesh = new THREE.Mesh(veinGeo, veinMat);
     veinMesh.rotation.x = -Math.PI / 2;
     veinMesh.position.set(0, -0.005, 0);
-    this.fixedKitchenGroup.add(veinMesh);
+    floorFallbackGroup.add(veinMesh);
+
+    this.fixedKitchenGroup.add(floorFallbackGroup);
   }
 
   private _createTurntable(): void {

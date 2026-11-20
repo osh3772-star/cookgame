@@ -3,6 +3,38 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 const ROOT_DIR = fileURLToPath(new URL('.', import.meta.url));
+const VISUAL_DIR = resolve(ROOT_DIR, 'src/visual').replace(/\\/g, '/') + '/';
+const kitchenRuntimeModules = new Set([
+  'Kitchen34InteractiveScene.ts',
+  'Kitchen34PlayController.ts',
+  'FubukiVerificationPanel.ts'
+]);
+
+function manualChunks(id: string): string | undefined {
+  if (id.startsWith('\0')) return undefined;
+  const modulePath = id.replace(/\\/g, '/');
+  if (modulePath.includes('/node_modules/three/examples/')) return 'three-addons';
+  if (modulePath.includes('/node_modules/three/')) return 'three-core';
+  if (!modulePath.startsWith(VISUAL_DIR)) return undefined;
+
+  const visualPath = modulePath.slice(VISUAL_DIR.length);
+  if (visualPath.startsWith('kitchen/')) {
+    // The scene, controller and their panel consume levels. Some levels use the
+    // engine directly, so those consumers must be outside the engine chunk.
+    return kitchenRuntimeModules.has(visualPath.slice('kitchen/'.length))
+      ? 'kitchen-runtime'
+      : 'kitchen-engine';
+  }
+  if (visualPath.startsWith('levels/')) {
+    const levelModule = visualPath.slice('levels/'.length);
+    if (/^Story[12]\d/.test(levelModule)) return 'levels-world12';
+    if (/^Story3\d/.test(levelModule)) return 'levels-world3';
+    if (/^Story4\d/.test(levelModule)) return 'levels-world4';
+    if (/^(Story[5-9]\d|HangryHorde|SurfStory)/.test(levelModule)) return 'levels-world5-dlc';
+    return 'levels-shared';
+  }
+  return undefined;
+}
 
 export default defineConfig({
   assetsInclude: ['**/*.glb', '**/*.gltf'],
@@ -20,6 +52,11 @@ export default defineConfig({
         main: resolve(ROOT_DIR, 'index.html'),
         story16: resolve(ROOT_DIR, 'fixtures/web/story-1-6/index.html'),
         campaign: resolve(ROOT_DIR, 'fixtures/web/campaign/index.html')
+      },
+      output: {
+        // Shared dependencies stay with Rollup's normal chunk assignment.
+        onlyExplicitManualChunks: true,
+        manualChunks
       }
     }
   }

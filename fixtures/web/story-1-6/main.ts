@@ -25,15 +25,24 @@ declare global {
   }
 }
 
-function setBootStatus(message: string | null): void {
+function setBootStatus(message: string | null, progressRatio = 0): void {
   const overlay = document.getElementById('story16-boot-status');
   const text = document.getElementById('story16-boot-status-text');
+  const track = document.getElementById('story16-boot-progress-track');
+  const fill = document.getElementById('story16-boot-progress-fill');
   if (!overlay) return;
   if (message === null) {
     overlay.style.display = 'none';
     return;
   }
+  const clamped = Math.max(0, Math.min(1, progressRatio));
   if (text) text.textContent = message;
+  if (track) track.setAttribute('aria-valuenow', clamped.toFixed(2));
+  if (fill) {
+    const rightInsetPct = ((1 - clamped) * 100).toFixed(1);
+    fill.style.clipPath = `inset(0 ${rightInsetPct}% 0 0)`;
+    fill.style.visibility = clamped <= 0 ? 'hidden' : 'visible';
+  }
   overlay.style.display = 'flex';
 }
 
@@ -63,7 +72,8 @@ async function bootstrapStory16(): Promise<void> {
   const params = new URLSearchParams(window.location.search);
   const isKitchen34Mode = params.get('mode') === 'kitchen34';
   setBootStatus(
-    isKitchen34Mode ? '선택한 주방 코스를 불러오는 중...' : '스토리 1-6 로컬 플레이를 불러오는 중...'
+    isKitchen34Mode ? '선택한 주방 코스를 불러오는 중...' : '스토리 1-6 로컬 플레이를 불러오는 중...',
+    0.15
   );
 
   const app = new Story16PlayableApp(stageEl);
@@ -93,7 +103,7 @@ async function bootstrapStory16(): Promise<void> {
 
   const skipPack = params.get('pack') === '0' || isKitchen34Mode;
   if (!skipPack) {
-    setBootStatus('스토리 1-6 무대 에셋을 불러오는 중...');
+    setBootStatus('스토리 1-6 무대 에셋을 불러오는 중...', 0.55);
     let pendingPack: Story16StagePack | null = null;
     try {
       pendingPack = await loadStory16StagePack();
@@ -110,6 +120,11 @@ async function bootstrapStory16(): Promise<void> {
         packError
       );
     }
+  } else {
+    setBootStatus(
+      isKitchen34Mode ? '선택한 주방 코스를 준비하는 중...' : '플레이 장면을 준비하는 중...',
+      0.6
+    );
   }
 
   const presetParam = params.get('preset');
@@ -179,11 +194,13 @@ async function bootstrapStory16(): Promise<void> {
 
   const courseParam = params.get('course') as Kitchen34CoursePresetId | null;
   if (isKitchen34Mode) {
+    setBootStatus('주방 코스 화면을 연결하는 중...', 0.85);
     await app.setKitchen34InteractiveMode(true, courseParam ?? undefined);
     if (disposed) return;
     window.__KITCHEN34_INTERACTIVE__ = app.getKitchen34Controller() ?? undefined;
     app.setFubukiPanelExpanded(true);
   } else {
+    setBootStatus('플레이 준비 마무리 중...', 0.9);
     if (params.get('autostart') === '1') {
       app.startCountdown('url_autostart');
     }
@@ -193,6 +210,7 @@ async function bootstrapStory16(): Promise<void> {
   }
 
   if (disposed) return;
+  setBootStatus('준비 완료', 1);
   setBootStatus(null);
   stageEl.focus({ preventScroll: true });
   window.focus();

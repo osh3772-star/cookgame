@@ -1,5 +1,5 @@
 /**
- * Local single-play pause screen (Story 1-6 and kitchen34). DOM overlay in the existing HUD style.
+ * Local single-play pause screen (Story 1-6 and kitchen34). DOM overlay in the imported wood/parchment HUD style.
  * Keyboard reachable: Tab between buttons, Enter/Space activate, P or Escape resume. Key and pointer
  * events are stopped at the backdrop so they never reach the game's window-level input.
  */
@@ -7,6 +7,126 @@ export interface Story16PauseCallbacks {
   readonly onResume: () => void;
   readonly onRetry: () => void;
   readonly onCampaignSelect: () => void;
+}
+
+/**
+ * Scoped styles for the pause card.
+ *
+ * Tab buttons reuse the 4.8:1 `ui-tab-*` source rectangles from the import guide, so the
+ * background percentages must stay paired with that aspect ratio.
+ */
+function buildScopedCss(): string {
+  return `
+    #story16-pause-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 36%, rgba(70, 38, 14, 0.55), rgba(12, 7, 3, 0.8) 72%);
+      overflow-y: auto;
+      font-family: "Pretendard", "Segoe UI", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #story16-pause-overlay *,
+    #story16-pause-overlay *::before,
+    #story16-pause-overlay *::after {
+      box-sizing: border-box;
+    }
+    #story16-pause-overlay .s16p-card {
+      width: min(100%, 340px);
+      max-height: calc(100dvh - 32px);
+      margin: auto;
+      padding: 10px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #8b5628 0%, #6d3f1c 46%, #512e13 100%);
+      border: 2px solid #3a1f0e;
+      box-shadow:
+        0 18px 38px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 214, 160, 0.3),
+        inset 0 -2px 0 rgba(28, 13, 4, 0.55);
+      overflow-y: auto;
+    }
+    #story16-pause-overlay .s16p-panel {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.4vh, 12px);
+      padding: clamp(14px, 3vh, 20px) clamp(12px, 3vw, 16px);
+      border-radius: 11px;
+      background: linear-gradient(180deg, #fffaf0 0%, #f6e8cd 62%, #eeddba 100%);
+      border: 1px solid rgba(120, 82, 42, 0.42);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -8px 18px rgba(168, 130, 78, 0.14);
+      color: #3b2414;
+      text-align: center;
+    }
+    #story16-pause-overlay .s16p-title {
+      font-size: clamp(19px, 3.2vw, 24px);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      line-height: 1.2;
+      color: #4a2a10;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+    #story16-pause-overlay .s16p-subtitle {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #7c5a33;
+    }
+    #story16-pause-overlay .s16p-status {
+      min-height: 14px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: #a3341c;
+    }
+    #story16-pause-overlay .s16p-btn {
+      width: 100%;
+      aspect-ratio: 4.8 / 1;
+      padding: 0;
+      border: 0;
+      background-color: transparent;
+      background-repeat: no-repeat;
+      background-image: url('/assets/frontend/ui-tab-default.png');
+      background-size: 105.3857% 189.0339%;
+      background-position: 50.4505% 49.8534%;
+      color: #fff8e6;
+      font: inherit;
+      font-size: clamp(13px, 2.3vw, 17px);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      line-height: 1;
+      text-shadow: 0 2px 0 rgba(22, 58, 81, 0.85), 0 3px 8px rgba(0, 0, 0, 0.35);
+      filter: drop-shadow(0 6px 12px rgba(30, 16, 6, 0.35));
+      cursor: pointer;
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+    #story16-pause-overlay .s16p-btn:hover,
+    #story16-pause-overlay .s16p-btn:focus-visible {
+      background-image: url('/assets/frontend/ui-tab-focused.png');
+      background-size: 105.7964% 167.9814%;
+      background-position: 50.4202% 49.8294%;
+      filter: drop-shadow(0 8px 16px rgba(116, 56, 18, 0.4));
+    }
+    #story16-pause-overlay .s16p-btn:focus-visible {
+      outline: 3px solid #ffe6a0;
+      outline-offset: 3px;
+      border-radius: 10px;
+    }
+    #story16-pause-overlay .s16p-btn:active {
+      background-image: url('/assets/frontend/ui-tab-pressed.png');
+      background-size: 105.5394% 167.5926%;
+      background-position: 50.8772% 50%;
+      transform: translateY(2px) scale(0.99);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #story16-pause-overlay .s16p-btn {
+        transition: none;
+      }
+    }
+  `;
 }
 
 export class Story16PauseOverlay {
@@ -77,61 +197,50 @@ export class Story16PauseOverlay {
     this.backdropEl.setAttribute('role', 'dialog');
     this.backdropEl.setAttribute('aria-modal', 'true');
     this.backdropEl.setAttribute('aria-labelledby', 'story16-pause-title');
-    this.backdropEl.style.cssText = `
-      position: fixed; inset: 0; z-index: 60; display: none;
-      align-items: center; justify-content: center;
-      background: rgba(2, 6, 23, 0.55);
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    `;
+    this.backdropEl.style.display = 'none';
+
+    const scopedStyleEl = document.createElement('style');
+    scopedStyleEl.textContent = buildScopedCss();
 
     const card = document.createElement('div');
-    card.style.cssText = `
-      min-width: 260px; padding: 18px 20px; border-radius: 12px;
-      border: 1px solid rgba(148,163,184,0.45); background: rgba(15,23,42,0.95);
-      color: #f8fafc; display: flex; flex-direction: column; gap: 10px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-    `;
+    card.className = 's16p-card';
+
+    const panel = document.createElement('div');
+    panel.className = 's16p-panel';
+
     const title = document.createElement('div');
     title.id = 'story16-pause-title';
+    title.className = 's16p-title';
     title.textContent = '일시정지';
-    title.style.cssText = 'font-size: 20px; font-weight: 900; text-align: center;';
-    this.subtitleEl = document.createElement('div');
-    this.subtitleEl.style.cssText = 'font-size: 11px; color: #94a3b8; text-align: center;';
-    this.statusEl = document.createElement('div');
-    this.statusEl.setAttribute('role', 'status');
-    this.statusEl.style.cssText = 'min-height: 14px; font-size: 11px; color: #fca5a5; text-align: center;';
 
-    const makeBtn = (text: string, onClick: () => void, bg: string): HTMLButtonElement => {
+    this.subtitleEl = document.createElement('div');
+    this.subtitleEl.className = 's16p-subtitle';
+
+    this.statusEl = document.createElement('div');
+    this.statusEl.className = 's16p-status';
+    this.statusEl.setAttribute('role', 'status');
+
+    const makeBtn = (text: string, onClick: () => void): HTMLButtonElement => {
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.className = 's16p-btn';
       btn.textContent = text;
-      btn.style.cssText = `
-        padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.45);
-        background: ${bg}; color: #f8fafc; font-size: 13px; font-weight: 700; cursor: pointer;
-        outline: 2px solid transparent; outline-offset: 2px;
-      `;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (this.visible) onClick();
       });
-      btn.addEventListener('focus', () => {
-        btn.style.outlineColor = '#facc15';
-      });
-      btn.addEventListener('blur', () => {
-        btn.style.outlineColor = 'transparent';
-      });
       return btn;
     };
-    this.resumeBtn = makeBtn('계속하기 (P)', () => this.cb.onResume(), '#16a34a');
-    const retryBtn = makeBtn('다시 하기', () => this.cb.onRetry(), '#1e293b');
-    const campaignBtn = makeBtn('캠페인 선택', () => this.cb.onCampaignSelect(), '#1e293b');
+    this.resumeBtn = makeBtn('계속하기 (P)', () => this.cb.onResume());
+    const retryBtn = makeBtn('다시 하기', () => this.cb.onRetry());
+    const campaignBtn = makeBtn('맵 선택', () => this.cb.onCampaignSelect());
 
     const buttons = [this.resumeBtn, retryBtn, campaignBtn];
     const supportsFullscreen =
       typeof document.documentElement.requestFullscreen === 'function' &&
       typeof document.exitFullscreen === 'function';
     if (supportsFullscreen) {
-      const fullscreenButton = makeBtn('전체 화면', () => this.toggleFullscreen(), '#1e293b');
+      const fullscreenButton = makeBtn('전체 화면', () => this.toggleFullscreen());
       fullscreenButton.setAttribute('aria-pressed', 'false');
       this.fullscreenBtn = fullscreenButton;
       buttons.push(fullscreenButton);
@@ -145,8 +254,9 @@ export class Story16PauseOverlay {
       });
     });
 
-    card.append(title, this.subtitleEl, this.statusEl, ...this.buttons);
-    this.backdropEl.appendChild(card);
+    panel.append(title, this.subtitleEl, this.statusEl, ...this.buttons);
+    card.appendChild(panel);
+    this.backdropEl.append(scopedStyleEl, card);
     for (const type of ['keyup', 'keypress', 'click', 'pointerdown', 'mousedown', 'touchstart'] as const) {
       this.backdropEl.addEventListener(type, this.stopBubble);
     }

@@ -11,6 +11,13 @@ import type {
 
 type MeshLookup = (propName: string) => THREE.Object3D | null;
 
+/**
+ * Marks nodes whose geometry/materials are shared with a loaded asset set (AssetStore prop
+ * clones share props.glb resources). Only the asset set may release those; clearing a held item
+ * or a station surface must never dispose them.
+ */
+const SHARED_ASSET_RESOURCES_FLAG = 'story16SharedAssetResources';
+
 function cloneExternalTemplate(source: THREE.Object3D): THREE.Object3D {
   const cloned = source.clone(true);
   cloned.traverse((obj) => {
@@ -299,7 +306,12 @@ export class Story16StageSceneBuilder {
     if (ext) {
       return cloneExternalTemplate(ext);
     }
-    return this.lookupAssetMesh?.(propName) ?? null;
+    const shared = this.lookupAssetMesh?.(propName) ?? null;
+    // AssetStore clones keep the template's geometry/materials (released by AssetStore.dispose()).
+    shared?.traverse((node) => {
+      node.userData[SHARED_ASSET_RESOURCES_FLAG] = true;
+    });
+    return shared;
   };
 
   constructor(private readonly lookupAssetMesh?: MeshLookup) {
@@ -872,6 +884,9 @@ export class Story16StageSceneBuilder {
       const child = grp.children[0];
       grp.remove(child);
       child.traverse((n) => {
+        // Shared asset-set resources (e.g. the props.glb plate/tomato carried by any chef) stay
+        // alive for the other chefs, stations and the next pickup.
+        if (n.userData[SHARED_ASSET_RESOURCES_FLAG] === true) return;
         if ((n as THREE.Mesh).isMesh) {
           const m = n as THREE.Mesh;
           m.geometry?.dispose();

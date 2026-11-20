@@ -3,11 +3,17 @@
 .oc2-title {
   position: relative;
   width: 100%;
+  box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
   background-color: #4c291d;
   background-image:
     radial-gradient(circle at 50% 42%, rgba(255, 224, 150, 0.14), rgba(34, 17, 11, 0.62) 78%),
@@ -34,6 +40,7 @@
   z-index: 2;
   width: 100%;
   max-width: 960px;
+  min-width: 0;
   margin: 0 auto;
   padding: clamp(28px, 6vh, 64px) clamp(20px, 4vw, 48px) clamp(16px, 3vh, 32px);
   display: flex;
@@ -128,10 +135,6 @@
   aspect-ratio: 4.8 / 1;
   color: #fff8e6;
   font: inherit;
-  font-size: clamp(1.02rem, 1.45vw, 1.24rem);
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1;
   text-shadow: 0 2px 0 rgba(22, 58, 81, 0.85), 0 3px 8px rgba(0, 0, 0, 0.35);
   filter: drop-shadow(0 10px 18px rgba(18, 10, 6, 0.42));
   transition: transform 120ms ease, filter 120ms ease;
@@ -190,6 +193,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: clamp(1.02rem, 1.45vw, 1.24rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -243,6 +250,26 @@
 }
 
 @media (max-width: 640px) {
+  .oc2-title-center {
+    padding-inline: clamp(12px, 4vw, 20px);
+  }
+
+  .oc2-title-wordmark-wrap {
+    gap: clamp(6px, 2vw, 10px);
+  }
+
+  .oc2-title-wordmark {
+    font-size: clamp(1.45rem, 8.1vw, 3.2rem);
+  }
+
+  .oc2-title-numeral {
+    min-width: clamp(36px, 12vw, 58px);
+    height: clamp(36px, 12vw, 58px);
+    padding-inline: 7px;
+    border-width: 3px;
+    font-size: clamp(1.55rem, 6.2vw, 2.3rem);
+  }
+
   .oc2-title-actions {
     width: min(100%, 248px);
   }
@@ -250,6 +277,51 @@
   .oc2-title-footer {
     display: flex;
     justify-content: center;
+  }
+}
+
+@media (max-height: 480px) {
+  .oc2-title-center {
+    padding-block: clamp(12px, 4dvh, 20px) clamp(8px, 2.5dvh, 16px);
+    gap: clamp(12px, 4dvh, 20px);
+  }
+
+  .oc2-title-emblem {
+    gap: 6px;
+  }
+
+  .oc2-title-wordmark {
+    font-size: clamp(1.45rem, min(8.1vw, 10dvh), 3rem);
+  }
+
+  .oc2-title-numeral {
+    min-width: clamp(36px, 12dvh, 56px);
+    height: clamp(36px, 12dvh, 56px);
+    padding-inline: 7px;
+    border-width: 3px;
+    font-size: clamp(1.55rem, 7dvh, 2.35rem);
+  }
+
+  .oc2-title-subtitle {
+    font-size: 0.95rem;
+  }
+
+  .oc2-title-actions {
+    width: min(100%, 216px);
+  }
+
+  .oc2-title-footer {
+    padding-bottom: clamp(8px, 2.6dvh, 12px);
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .oc2-title {
+    grid-template-rows: minmax(min-content, 1fr);
+  }
+
+  .oc2-title-footer {
+    display: none;
   }
 }
 
