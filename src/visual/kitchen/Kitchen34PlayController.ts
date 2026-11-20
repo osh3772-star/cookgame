@@ -159,6 +159,164 @@ import {
   SURF_KEVIN1_THROW_BOUNDS_DEV,
   SURF_KEVIN1_VIEW_BOUNDS_DEV
 } from '../levels/SurfKevin1KitchenCourse';
+import type { TableCourseVisualKey } from './Kitchen34InteractiveScene';
+import {
+  getStory53CourseSpawnPose,
+  isStory53CourseWalkable,
+  STORY53_COLLISION_BOXES_DEV,
+  STORY53_COURSE_ID,
+  STORY53_COURSE_TITLE_KO,
+  STORY53_CRATE_INGREDIENTS,
+  STORY53_MOVEMENT_BOUNDS_DEV,
+  STORY53_RECIPE_IDS,
+  STORY53_STATIONS_DEV,
+  STORY53_THROW_BOUNDS_DEV,
+  STORY53_VIEW_BOUNDS_DEV
+} from '../levels/Story53KitchenCourse';
+import {
+  getStory54CourseSpawnPose,
+  isStory54CourseWalkable,
+  STORY54_COLLISION_BOXES_DEV,
+  STORY54_COURSE_ID,
+  STORY54_COURSE_TITLE_KO,
+  STORY54_CRATE_INGREDIENTS,
+  STORY54_MOVEMENT_BOUNDS_DEV,
+  STORY54_RECIPE_IDS,
+  STORY54_STATIONS_DEV,
+  STORY54_THROW_BOUNDS_DEV,
+  STORY54_VIEW_BOUNDS_DEV
+} from '../levels/Story54KitchenCourse';
+import {
+  getStory55CourseSpawnPose,
+  isStory55CourseWalkable,
+  STORY55_COLLISION_BOXES_DEV,
+  STORY55_COURSE_ID,
+  STORY55_COURSE_TITLE_KO,
+  STORY55_CRATE_INGREDIENTS,
+  STORY55_MOVEMENT_BOUNDS_DEV,
+  STORY55_OFF_FLOOR_HAZARD,
+  STORY55_RECIPE_IDS,
+  STORY55_STATIONS_DEV,
+  STORY55_THROW_BOUNDS_DEV,
+  STORY55_VIEW_BOUNDS_DEV
+} from '../levels/Story55KitchenCourse';
+import {
+  getStory56CourseSpawnPose,
+  isStory56CourseWalkable,
+  STORY56_COLLISION_BOXES_DEV,
+  STORY56_COURSE_ID,
+  STORY56_COURSE_TITLE_KO,
+  STORY56_CRATE_INGREDIENTS,
+  STORY56_MOVEMENT_BOUNDS_DEV,
+  STORY56_RECIPE_IDS,
+  STORY56_STATIONS_DEV,
+  STORY56_THROW_BOUNDS_DEV,
+  STORY56_VIEW_BOUNDS_DEV
+} from '../levels/Story56KitchenCourse';
+import {
+  getStory61CourseSpawnPose,
+  isStory61CourseWalkable,
+  STORY61_COLLISION_BOXES_DEV,
+  STORY61_COURSE_ID,
+  STORY61_COURSE_TITLE_KO,
+  STORY61_CRATE_INGREDIENTS,
+  STORY61_MOVEMENT_BOUNDS_DEV,
+  STORY61_RECIPE_IDS,
+  STORY61_STATIONS_DEV,
+  STORY61_THROW_BOUNDS_DEV,
+  STORY61_VIEW_BOUNDS_DEV
+} from '../levels/Story61KitchenCourse';
+import {
+  getStory62CourseSpawnPose,
+  isStory62CourseWalkable,
+  STORY62_COLLISION_BOXES_DEV,
+  STORY62_COURSE_ID,
+  STORY62_COURSE_TITLE_KO,
+  STORY62_CRATE_INGREDIENTS,
+  STORY62_MOVEMENT_BOUNDS_DEV,
+  STORY62_RECIPE_IDS,
+  STORY62_STATIONS_DEV,
+  STORY62_THROW_BOUNDS_DEV,
+  STORY62_VIEW_BOUNDS_DEV
+} from '../levels/Story62KitchenCourse';
+import {
+  getStory63CourseSpawnPose,
+  isStory63CourseWalkable,
+  STORY63_COLLISION_BOXES_DEV,
+  STORY63_COURSE_ID,
+  STORY63_COURSE_TITLE_KO,
+  STORY63_CRATE_INGREDIENTS,
+  STORY63_MOVEMENT_BOUNDS_DEV,
+  STORY63_RECIPE_IDS,
+  STORY63_STATIONS_DEV,
+  STORY63_THROW_BOUNDS_DEV,
+  STORY63_VIEW_BOUNDS_DEV
+} from '../levels/Story63KitchenCourse';
+import {
+  getStory64CourseSpawnPose,
+  isStory64CourseWalkable,
+  STORY64_COLLISION_BOXES_DEV,
+  STORY64_COURSE_ID,
+  STORY64_COURSE_TITLE_KO,
+  STORY64_CRATE_INGREDIENTS,
+  STORY64_MOVEMENT_BOUNDS_DEV,
+  STORY64_RECIPE_IDS,
+  STORY64_STATIONS_DEV,
+  STORY64_THROW_BOUNDS_DEV,
+  STORY64_VIEW_BOUNDS_DEV
+} from '../levels/Story64KitchenCourse';
+import {
+  getStory65CourseSpawnPose,
+  isStory65CourseWalkable,
+  STORY65_COLLISION_BOXES_DEV,
+  STORY65_COURSE_ID,
+  STORY65_COURSE_TITLE_KO,
+  STORY65_CRATE_INGREDIENTS,
+  STORY65_MOVEMENT_BOUNDS_DEV,
+  STORY65_RECIPE_IDS,
+  STORY65_STATIONS_DEV,
+  STORY65_THROW_BOUNDS_DEV,
+  STORY65_VIEW_BOUNDS_DEV
+} from '../levels/Story65KitchenCourse';
+import {
+  getStory66CourseSpawnPose,
+  isStory66CourseWalkable,
+  STORY66_COLLISION_BOXES_DEV,
+  STORY66_COURSE_ID,
+  STORY66_COURSE_TITLE_KO,
+  STORY66_CRATE_INGREDIENTS,
+  STORY66_MOVEMENT_BOUNDS_DEV,
+  STORY66_RECIPE_IDS,
+  STORY66_STATIONS_DEV,
+  STORY66_THROW_BOUNDS_DEV,
+  STORY66_VIEW_BOUNDS_DEV
+} from '../levels/Story66KitchenCourse';
+import {
+  getKevin5SpawnPose,
+  isKevin5CourseWalkable,
+  KEVIN5_COURSE_ID,
+  KEVIN5_COURSE_TITLE_KO,
+  KEVIN5_CRATE_INGREDIENTS,
+  KEVIN5_MOVEMENT_BOUNDS_DEV,
+  KEVIN5_RECIPE_IDS,
+  KEVIN5_STATIC_COLLIDERS_DEV,
+  KEVIN5_STATIONS_DEV,
+  KEVIN5_THROW_BOUNDS_DEV,
+  KEVIN5_VIEW_BOUNDS_DEV
+} from '../levels/Kevin5KitchenCourse';
+import {
+  getTutorialCourseSpawnPose,
+  isTutorialCourseWalkable,
+  TUTORIAL_COLLISION_BOXES_DEV,
+  TUTORIAL_COURSE_ID,
+  TUTORIAL_COURSE_TITLE_KO,
+  TUTORIAL_CRATE_INGREDIENTS,
+  TUTORIAL_MOVEMENT_BOUNDS_DEV,
+  TUTORIAL_RECIPE_IDS,
+  TUTORIAL_STATIONS_DEV,
+  TUTORIAL_THROW_BOUNDS_DEV,
+  TUTORIAL_VIEW_BOUNDS_DEV
+} from '../levels/TutorialKitchenCourse';
 import {
   STORY51_COLLISION_BOXES_DEV,
   STORY51_COURSE_ID,
@@ -802,6 +960,18 @@ export type Kitchen34CoursePresetId =
   | typeof STORY52_COURSE_ID
   | typeof HANGRY_HORDE12_COURSE_ID
   | typeof SURF_KEVIN1_COURSE_ID
+  | typeof TUTORIAL_COURSE_ID
+  | typeof STORY53_COURSE_ID
+  | typeof STORY54_COURSE_ID
+  | typeof STORY55_COURSE_ID
+  | typeof STORY56_COURSE_ID
+  | typeof STORY61_COURSE_ID
+  | typeof STORY62_COURSE_ID
+  | typeof STORY63_COURSE_ID
+  | typeof STORY64_COURSE_ID
+  | typeof STORY65_COURSE_ID
+  | typeof STORY66_COURSE_ID
+  | typeof KEVIN5_COURSE_ID
   | 'course_story_1_5_pasta'
   | 'course_story_1_1_sashimi'
   | 'course_story_1_2_sushi'
@@ -901,7 +1071,32 @@ export type World4CourseKey =
   /** Night of the Hangry Horde 1-2 roast kitchen (fixed outer ring + inner prep/wash core). */
   | 'horde12'
   /** Surf 'n' Turf Kevin 1 pool kitchen (decks + moored central platform + dock bridges). */
-  | 'surfKevin1';
+  | 'surfKevin1'
+  | TableCourseVisualKey;
+
+const TABLE_COURSE_VISUAL_KEYS: ReadonlySet<World4CourseKey> = new Set<TableCourseVisualKey>([
+  'tutorial',
+  'story53',
+  'story54',
+  'story55',
+  'story56',
+  'story61',
+  'story62',
+  'story63',
+  'story64',
+  'story65',
+  'story66',
+  'kevin5'
+]);
+
+function isTableCourseVisualKey(key: World4CourseKey | null): key is TableCourseVisualKey {
+  return key !== null && TABLE_COURSE_VISUAL_KEYS.has(key);
+}
+
+function getKevin5PlanarSpawnPose(actorId: string): IslandPlanarPose {
+  const pose = getKevin5SpawnPose(actorId);
+  return { x: pose.x, z: pose.z, yaw: pose.yaw };
+}
 
 /**
  * Story 5-2 order cycle: the shared arrival state seeds `initialCount` (2) ids from the front, so the
@@ -1072,6 +1267,186 @@ const WORLD4_COURSE_SPECS: Readonly<Record<World4CourseKey, World4CourseSpec>> =
     offFloorHazard: 'water',
     doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
     summaryKo: '북쪽 갑판: 찜기 2·배식·접시·반환·밀가루 · 남쪽 갑판: 믹서 2·폐기·당근/소고기/생선 · 수영장 가운데 발판(서 싱크·중앙 전달대 2·동 도마 2)은 고정 정박 + 넓은 부두 다리 4개 · 만두 2종 + 생선찜 · 발판 이동 미측정 · 치수 _DEV'
+  },
+  tutorial: {
+    key: 'tutorial',
+    courseId: TUTORIAL_COURSE_ID,
+    titleKo: TUTORIAL_COURSE_TITLE_KO,
+    stations: TUTORIAL_STATIONS_DEV,
+    colliders: TUTORIAL_COLLISION_BOXES_DEV,
+    isPointOnFloor: isTutorialCourseWalkable,
+    spawnPose: getTutorialCourseSpawnPose,
+    movementBounds: TUTORIAL_MOVEMENT_BOUNDS_DEV,
+    throwBounds: TUTORIAL_THROW_BOUNDS_DEV,
+    viewBounds: TUTORIAL_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '양파 왕의 성 튜토리얼 주방 · 양상추/토마토 샐러드 · 썰기→접시 조합→배식→설거지 입문 · 치수 _DEV'
+  },
+  story53: {
+    key: 'story53',
+    courseId: STORY53_COURSE_ID,
+    titleKo: STORY53_COURSE_TITLE_KO,
+    stations: STORY53_STATIONS_DEV,
+    colliders: STORY53_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory53CourseWalkable,
+    spawnPose: getStory53CourseSpawnPose,
+    movementBounds: STORY53_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY53_THROW_BOUNDS_DEV,
+    viewBounds: STORY53_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '증기 만두 주방 · 서쪽 반죽·손질 + 동쪽 대나무 찜기·배식 · 목재 통로 2개 연결 · 만두 3종 + 생선찜 · 치수 _DEV'
+  },
+  story54: {
+    key: 'story54',
+    courseId: STORY54_COURSE_ID,
+    titleKo: STORY54_COURSE_TITLE_KO,
+    stations: STORY54_STATIONS_DEV,
+    colliders: STORY54_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory54CourseWalkable,
+    spawnPose: getStory54CourseSpawnPose,
+    movementBounds: STORY54_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY54_THROW_BOUNDS_DEV,
+    viewBounds: STORY54_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '팬케이크 주방 · 북쪽 반죽·초콜릿 손질 + 남쪽 프라이팬 화구 3·배식 · 기본/초콜릿 팬케이크 · 치수 _DEV'
+  },
+  story55: {
+    key: 'story55',
+    courseId: STORY55_COURSE_ID,
+    titleKo: STORY55_COURSE_TITLE_KO,
+    stations: STORY55_STATIONS_DEV,
+    colliders: STORY55_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory55CourseWalkable,
+    spawnPose: getStory55CourseSpawnPose,
+    movementBounds: STORY55_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY55_THROW_BOUNDS_DEV,
+    viewBounds: STORY55_VIEW_BOUNDS_DEV,
+    offFloorHazard: STORY55_OFF_FLOOR_HAZARD,
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '파스타 & 초밥 늪지 주방 · 서쪽 냄비·손질 + 동쪽 프라이팬·배식 · 다리 2개 연결 · 파스타 3종 + 초밥 2종 · 치수 _DEV'
+  },
+  story56: {
+    key: 'story56',
+    courseId: STORY56_COURSE_ID,
+    titleKo: STORY56_COURSE_TITLE_KO,
+    stations: STORY56_STATIONS_DEV,
+    colliders: STORY56_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory56CourseWalkable,
+    spawnPose: getStory56CourseSpawnPose,
+    movementBounds: STORY56_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY56_THROW_BOUNDS_DEV,
+    viewBounds: STORY56_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '월드 5 종합 주방 · 서쪽 피자 오븐 2 + 동쪽 부리토 냄비·팬 · 피자 3종 + 부리토 2종 · 치수 _DEV'
+  },
+  story61: {
+    key: 'story61',
+    courseId: STORY61_COURSE_ID,
+    titleKo: STORY61_COURSE_TITLE_KO,
+    stations: STORY61_STATIONS_DEV,
+    colliders: STORY61_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory61CourseWalkable,
+    spawnPose: getStory61CourseSpawnPose,
+    movementBounds: STORY61_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY61_THROW_BOUNDS_DEV,
+    viewBounds: STORY61_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '케이크 베이커리 · 하단 반죽·손질 + 상단 오븐 2 · 꿀/초콜릿/당근 케이크 3종 · 치수 _DEV'
+  },
+  story62: {
+    key: 'story62',
+    courseId: STORY62_COURSE_ID,
+    titleKo: STORY62_COURSE_TITLE_KO,
+    stations: STORY62_STATIONS_DEV,
+    colliders: STORY62_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory62CourseWalkable,
+    spawnPose: getStory62CourseSpawnPose,
+    movementBounds: STORY62_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY62_THROW_BOUNDS_DEV,
+    viewBounds: STORY62_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '케이크 & 팬케이크 주방 · 믹서 2 + 오븐 2 + 팬 화구 2 · 케이크 2종 + 팬케이크 2종 · 치수 _DEV'
+  },
+  story63: {
+    key: 'story63',
+    courseId: STORY63_COURSE_ID,
+    titleKo: STORY63_COURSE_TITLE_KO,
+    stations: STORY63_STATIONS_DEV,
+    colliders: STORY63_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory63CourseWalkable,
+    spawnPose: getStory63CourseSpawnPose,
+    movementBounds: STORY63_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY63_THROW_BOUNDS_DEV,
+    viewBounds: STORY63_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '마법성 버거 & 파스타 주방 · 냄비 2 + 팬 2 + 중앙 손질 섬 · 버거 2종 + 파스타 2종 · 치수 _DEV'
+  },
+  story64: {
+    key: 'story64',
+    courseId: STORY64_COURSE_ID,
+    titleKo: STORY64_COURSE_TITLE_KO,
+    stations: STORY64_STATIONS_DEV,
+    colliders: STORY64_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory64CourseWalkable,
+    spawnPose: getStory64CourseSpawnPose,
+    movementBounds: STORY64_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY64_THROW_BOUNDS_DEV,
+    viewBounds: STORY64_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '만두 & 피자 마법 주방 · 두 플랫폼 + 돌다리 2개 · 찜기 2 + 오븐 2 · 만두 2종 + 피자 2종 · 치수 _DEV'
+  },
+  story65: {
+    key: 'story65',
+    courseId: STORY65_COURSE_ID,
+    titleKo: STORY65_COURSE_TITLE_KO,
+    stations: STORY65_STATIONS_DEV,
+    colliders: STORY65_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory65CourseWalkable,
+    spawnPose: getStory65CourseSpawnPose,
+    movementBounds: STORY65_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY65_THROW_BOUNDS_DEV,
+    viewBounds: STORY65_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '부리토 & 케이크 마법 회랑 · 냄비 1 + 팬 2 + 믹서 2 + 오븐 2 · 부리토 2종 + 케이크 2종 · 치수 _DEV'
+  },
+  story66: {
+    key: 'story66',
+    courseId: STORY66_COURSE_ID,
+    titleKo: STORY66_COURSE_TITLE_KO,
+    stations: STORY66_STATIONS_DEV,
+    colliders: STORY66_COLLISION_BOXES_DEV,
+    isPointOnFloor: isStory66CourseWalkable,
+    spawnPose: getStory66CourseSpawnPose,
+    movementBounds: STORY66_MOVEMENT_BOUNDS_DEV,
+    throwBounds: STORY66_THROW_BOUNDS_DEV,
+    viewBounds: STORY66_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '언브레드 최종 결전 주방 · 버거/피자/파스타/팬케이크/케이크 5종 종합 코스 · 치수 _DEV'
+  },
+  kevin5: {
+    key: 'kevin5',
+    courseId: KEVIN5_COURSE_ID,
+    titleKo: KEVIN5_COURSE_TITLE_KO,
+    stations: KEVIN5_STATIONS_DEV,
+    colliders: KEVIN5_STATIC_COLLIDERS_DEV,
+    isPointOnFloor: isKevin5CourseWalkable,
+    spawnPose: getKevin5PlanarSpawnPose,
+    movementBounds: KEVIN5_MOVEMENT_BOUNDS_DEV,
+    throwBounds: KEVIN5_THROW_BOUNDS_DEV,
+    viewBounds: KEVIN5_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: 'Kevin 5 도로주방 · 중앙 횡단보도 + 좌/우 식당 · 믹서 2 + 찜기 2 · 만두 3종 + 생선찜 · 치수 _DEV'
   }
 };
 
@@ -1108,6 +1483,8 @@ interface World4ScenePort {
   setHangryHorde12AtmosphereTime?: (simulationSeconds: number) => void;
   setSurfKevin1CourseActive?: (active: boolean) => void;
   setSurfKevin1AtmosphereTime?: (simulationSeconds: number) => void;
+  setTableCourseActive?: (activeKey: TableCourseVisualKey | null) => void;
+  setTableCourseAtmosphereTime?: (key: TableCourseVisualKey, simulationSeconds: number) => void;
   setStory52FireSnapshot?: (snapshot: Story52FireSnapshot, dtSec?: number) => void;
   /** True while the scene actually draws floor fire; false (or missing) → floor fire never blocks. */
   isStory52FireVisible?: () => boolean;
@@ -1499,6 +1876,90 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     // Crates carry their own default ingredient; this list is only the generic fallback.
     crateIngredients: [...SURF_KEVIN1_CRATE_INGREDIENTS],
     world4Course: 'surfKevin1'
+  },
+  [TUTORIAL_COURSE_ID]: {
+    id: TUTORIAL_COURSE_ID,
+    labelKo: TUTORIAL_COURSE_TITLE_KO,
+    recipeIds: [...TUTORIAL_RECIPE_IDS],
+    crateIngredients: [...TUTORIAL_CRATE_INGREDIENTS],
+    world4Course: 'tutorial'
+  },
+  [STORY53_COURSE_ID]: {
+    id: STORY53_COURSE_ID,
+    labelKo: STORY53_COURSE_TITLE_KO,
+    recipeIds: [...STORY53_RECIPE_IDS],
+    crateIngredients: [...STORY53_CRATE_INGREDIENTS],
+    world4Course: 'story53'
+  },
+  [STORY54_COURSE_ID]: {
+    id: STORY54_COURSE_ID,
+    labelKo: STORY54_COURSE_TITLE_KO,
+    recipeIds: [...STORY54_RECIPE_IDS],
+    crateIngredients: [...STORY54_CRATE_INGREDIENTS],
+    world4Course: 'story54'
+  },
+  [STORY55_COURSE_ID]: {
+    id: STORY55_COURSE_ID,
+    labelKo: STORY55_COURSE_TITLE_KO,
+    recipeIds: [...STORY55_RECIPE_IDS],
+    crateIngredients: [...STORY55_CRATE_INGREDIENTS],
+    world4Course: 'story55'
+  },
+  [STORY56_COURSE_ID]: {
+    id: STORY56_COURSE_ID,
+    labelKo: STORY56_COURSE_TITLE_KO,
+    recipeIds: [...STORY56_RECIPE_IDS],
+    crateIngredients: [...STORY56_CRATE_INGREDIENTS],
+    world4Course: 'story56'
+  },
+  [STORY61_COURSE_ID]: {
+    id: STORY61_COURSE_ID,
+    labelKo: STORY61_COURSE_TITLE_KO,
+    recipeIds: [...STORY61_RECIPE_IDS],
+    crateIngredients: [...STORY61_CRATE_INGREDIENTS],
+    world4Course: 'story61'
+  },
+  [STORY62_COURSE_ID]: {
+    id: STORY62_COURSE_ID,
+    labelKo: STORY62_COURSE_TITLE_KO,
+    recipeIds: [...STORY62_RECIPE_IDS],
+    crateIngredients: [...STORY62_CRATE_INGREDIENTS],
+    world4Course: 'story62'
+  },
+  [STORY63_COURSE_ID]: {
+    id: STORY63_COURSE_ID,
+    labelKo: STORY63_COURSE_TITLE_KO,
+    recipeIds: [...STORY63_RECIPE_IDS],
+    crateIngredients: [...STORY63_CRATE_INGREDIENTS],
+    world4Course: 'story63'
+  },
+  [STORY64_COURSE_ID]: {
+    id: STORY64_COURSE_ID,
+    labelKo: STORY64_COURSE_TITLE_KO,
+    recipeIds: [...STORY64_RECIPE_IDS],
+    crateIngredients: [...STORY64_CRATE_INGREDIENTS],
+    world4Course: 'story64'
+  },
+  [STORY65_COURSE_ID]: {
+    id: STORY65_COURSE_ID,
+    labelKo: STORY65_COURSE_TITLE_KO,
+    recipeIds: [...STORY65_RECIPE_IDS],
+    crateIngredients: [...STORY65_CRATE_INGREDIENTS],
+    world4Course: 'story65'
+  },
+  [STORY66_COURSE_ID]: {
+    id: STORY66_COURSE_ID,
+    labelKo: STORY66_COURSE_TITLE_KO,
+    recipeIds: [...STORY66_RECIPE_IDS],
+    crateIngredients: [...STORY66_CRATE_INGREDIENTS],
+    world4Course: 'story66'
+  },
+  [KEVIN5_COURSE_ID]: {
+    id: KEVIN5_COURSE_ID,
+    labelKo: KEVIN5_COURSE_TITLE_KO,
+    recipeIds: [...KEVIN5_RECIPE_IDS],
+    crateIngredients: [...KEVIN5_CRATE_INGREDIENTS],
+    world4Course: 'kevin5'
   }
 };
 
@@ -7771,8 +8232,10 @@ export class Kitchen34PlayController {
     port.setStory52CourseActive?.(key === 'story52');
     port.setHangryHorde12CourseActive?.(key === 'horde12');
     port.setSurfKevin1CourseActive?.(key === 'surfKevin1');
+    port.setTableCourseActive?.(isTableCourseVisualKey(key) ? key : null);
     if (key === 'horde12') port.setHangryHorde12AtmosphereTime?.(0);
     if (key === 'surfKevin1') port.setSurfKevin1AtmosphereTime?.(0);
+    if (isTableCourseVisualKey(key)) port.setTableCourseAtmosphereTime?.(key, 0);
     if (this.story52Fire) port.setStory52FireSnapshot?.(this.story52Fire.getSnapshot());
     if (this.story51Raft) port.setStory51RaftSnapshot?.(this.story51Raft.getSnapshot());
     if (this.story43Conveyor) port.setStory43BeltTravel?.(this.story43Conveyor.getTravelRecord());
@@ -7895,6 +8358,7 @@ export class Kitchen34PlayController {
     if (spec.key === 'story46') port.setStory46AtmosphereTime?.(this.world4SimSec);
     if (spec.key === 'horde12') port.setHangryHorde12AtmosphereTime?.(this.world4SimSec);
     if (spec.key === 'surfKevin1') port.setSurfKevin1AtmosphereTime?.(this.world4SimSec);
+    if (isTableCourseVisualKey(spec.key)) port.setTableCourseAtmosphereTime?.(spec.key, this.world4SimSec);
     this.pendingRiderPoses = moved;
   }
 

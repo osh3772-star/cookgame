@@ -1,0 +1,117 @@
+/**
+ * Story 5-4 pancake kitchen — course surfaces and warm lighting.
+ *
+ * Deliberately minimal (AGENTS.md: no invented procedural prop models): the north (batter) and
+ * south (pan / service) island floors, a darker seam under the central pass-through counter row,
+ * and warm point lights over the three pan hobs. All station equipment is mounted by the central
+ * scene from the shared equipment library at the course placements, so no surface here overlaps a
+ * station footprint (floors lie at y ≤ 0.002 under everything; lights carry no geometry).
+ *
+ * Headless-safe: no DOM / canvas / texture creation. No animation loop: the hob glow is driven by
+ * `update(simulationSeconds)` from the controller's course tick.
+ */
+import * as THREE from 'three';
+import {
+  STORY54_FLOOR_RECTS_DEV,
+  STORY54_STATIONS_DEV,
+  STORY54_STATION_IDS,
+  type Story54RectDev
+} from './Story54KitchenCourse';
+
+const NORTH_ISLAND_COLOR = '#d9b98a';
+const SOUTH_ISLAND_COLOR = '#e3c497';
+const PASS_SEAM_COLOR = '#8c6a46';
+const HOB_GLOW_COLOR = '#ffb36b';
+const HOB_GLOW_INTENSITY = 0.45;
+
+export interface Story54VisualSummary {
+  readonly surfaceCount: number;
+  readonly glowLightCount: number;
+  readonly disposed: boolean;
+}
+
+function stationXZ(stationId: string): readonly [number, number] | null {
+  const s = STORY54_STATIONS_DEV.find((candidate) => candidate.stationId === stationId);
+  return s ? [s.position[0], s.position[2]] : null;
+}
+
+export class Story54KitchenVisual {
+  public readonly root: THREE.Group;
+  private readonly geometries: THREE.BufferGeometry[] = [];
+  private readonly materials: THREE.Material[] = [];
+  private readonly glowLights: { readonly light: THREE.PointLight; readonly phase: number }[] = [];
+  private surfaceCount = 0;
+  private disposed = false;
+
+  constructor() {
+    this.root = new THREE.Group();
+    this.root.name = 'Story54KitchenVisual';
+
+    const rects = STORY54_FLOOR_RECTS_DEV;
+    this.addSurface(rects.northIsland, this.material(NORTH_ISLAND_COLOR, 0.88), 0);
+    this.addSurface(rects.southIsland, this.material(SOUTH_ISLAND_COLOR, 0.88), 0);
+    this.addSurface(rects.passSeam, this.material(PASS_SEAM_COLOR, 0.92), 0.002);
+
+    this.addGlow(STORY54_STATION_IDS.panHob1, 0);
+    this.addGlow(STORY54_STATION_IDS.panHob2, 1.3);
+    this.addGlow(STORY54_STATION_IDS.panHob3, 2.6);
+    this.update(0);
+  }
+
+  private material(color: string, roughness: number): THREE.MeshStandardMaterial {
+    const material = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
+    this.materials.push(material);
+    return material;
+  }
+
+  private addSurface(r: Story54RectDev, material: THREE.Material, y: number): THREE.Mesh {
+    const geometry = new THREE.PlaneGeometry(r.maxX - r.minX, r.maxZ - r.minZ);
+    this.geometries.push(geometry);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = `Story54Surface_${r.id}`;
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set((r.minX + r.maxX) / 2, y, (r.minZ + r.maxZ) / 2);
+    mesh.receiveShadow = true;
+    this.root.add(mesh);
+    this.surfaceCount += 1;
+    return mesh;
+  }
+
+  /** Warm light in front of a south-wall pan hob (toward the room). */
+  private addGlow(stationId: string, phase: number): void {
+    const xz = stationXZ(stationId);
+    if (!xz) return;
+    const light = new THREE.PointLight(HOB_GLOW_COLOR, HOB_GLOW_INTENSITY, 2.6, 2);
+    light.name = `Story54HobGlow_${stationId}`;
+    light.position.set(xz[0], 1.1, xz[1] - 0.5);
+    light.castShadow = false;
+    this.root.add(light);
+    this.glowLights.push({ light, phase });
+  }
+
+  /** Deterministic hob glow from simulation time (no wall-clock, no own loop). */
+  public update(simulationSeconds: number): void {
+    if (this.disposed) return;
+    const t = Number.isFinite(simulationSeconds) ? simulationSeconds : 0;
+    for (const glow of this.glowLights) {
+      glow.light.intensity = HOB_GLOW_INTENSITY * (0.9 + 0.1 * Math.sin(t * 3.1 + glow.phase));
+    }
+  }
+
+  public getSummary(): Story54VisualSummary {
+    return { surfaceCount: this.surfaceCount, glowLightCount: this.glowLights.length, disposed: this.disposed };
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    for (const glow of this.glowLights) glow.light.dispose();
+    this.glowLights.length = 0;
+    for (const geometry of this.geometries) geometry.dispose();
+    for (const material of this.materials) material.dispose();
+    this.geometries.length = 0;
+    this.materials.length = 0;
+    this.root.clear();
+    this.root.removeFromParent();
+  }
+}

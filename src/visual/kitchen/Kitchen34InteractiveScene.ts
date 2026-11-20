@@ -229,6 +229,60 @@ import {
 import { HangryHorde12KitchenVisual } from '../levels/HangryHorde12KitchenVisual';
 import { SURF_KEVIN1_GRID_STEP_DEV, SURF_KEVIN1_STATIONS_DEV } from '../levels/SurfKevin1KitchenCourse';
 import { SurfKevin1KitchenVisual } from '../levels/SurfKevin1KitchenVisual';
+import { STORY53_GRID_STEP_DEV, STORY53_STATIONS_DEV } from '../levels/Story53KitchenCourse';
+import { Story53KitchenVisual } from '../levels/Story53KitchenVisual';
+import { STORY54_GRID_STEP_DEV, STORY54_STATIONS_DEV } from '../levels/Story54KitchenCourse';
+import { Story54KitchenVisual } from '../levels/Story54KitchenVisual';
+import { STORY55_GRID_STEP_DEV, STORY55_STATIONS_DEV } from '../levels/Story55KitchenCourse';
+import { Story55KitchenVisual } from '../levels/Story55KitchenVisual';
+import { STORY56_GRID_STEP_DEV, STORY56_STATIONS_DEV } from '../levels/Story56KitchenCourse';
+import { Story56KitchenVisual } from '../levels/Story56KitchenVisual';
+import { STORY61_GRID_STEP_DEV, STORY61_STATIONS_DEV } from '../levels/Story61KitchenCourse';
+import { Story61KitchenVisual } from '../levels/Story61KitchenVisual';
+import { STORY62_GRID_STEP_DEV, STORY62_STATIONS_DEV } from '../levels/Story62KitchenCourse';
+import { Story62KitchenVisual } from '../levels/Story62KitchenVisual';
+import { STORY63_GRID_STEP_DEV, STORY63_STATIONS_DEV } from '../levels/Story63KitchenCourse';
+import { Story63KitchenVisual } from '../levels/Story63KitchenVisual';
+import { STORY64_GRID_STEP_DEV, STORY64_STATIONS_DEV } from '../levels/Story64KitchenCourse';
+import { Story64KitchenVisual } from '../levels/Story64KitchenVisual';
+import { STORY65_GRID_STEP_DEV, STORY65_STATIONS_DEV } from '../levels/Story65KitchenCourse';
+import { Story65KitchenVisual } from '../levels/Story65KitchenVisual';
+import { STORY66_GRID_STEP_DEV, STORY66_STATIONS_DEV } from '../levels/Story66KitchenCourse';
+import { Story66KitchenVisual } from '../levels/Story66KitchenVisual';
+import { KEVIN5_GRID_STEP_DEV, KEVIN5_STATIONS_DEV } from '../levels/Kevin5KitchenCourse';
+import { Kevin5KitchenVisual } from '../levels/Kevin5KitchenVisual';
+import { TUTORIAL_GRID_STEP_DEV, TUTORIAL_STATIONS_DEV } from '../levels/TutorialKitchenCourse';
+import { TutorialKitchenVisual } from '../levels/TutorialKitchenVisual';
+
+export type TableCourseVisualKey =
+  | 'tutorial'
+  | 'story53'
+  | 'story54'
+  | 'story55'
+  | 'story56'
+  | 'story61'
+  | 'story62'
+  | 'story63'
+  | 'story64'
+  | 'story65'
+  | 'story66'
+  | 'kevin5';
+
+interface TableCourseVisualHandle {
+  readonly root: THREE.Group;
+  update(simulationSeconds: number): void;
+  dispose(): void;
+}
+
+interface TableCourseSlot {
+  readonly group: THREE.Group;
+  readonly stations: readonly Kitchen34StationPlacement[];
+  readonly gridStep: number;
+  readonly createVisual: () => TableCourseVisualHandle;
+  active: boolean;
+  visual: TableCourseVisualHandle | null;
+  elapsedSeconds: number;
+}
 import {
   STORY51_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
   STORY51_EXTINGUISHER_STAND_ID,
@@ -1202,6 +1256,9 @@ export class Kitchen34InteractiveScene {
   private surfKevin1CourseActive = false;
   private surfKevin1Visual: SurfKevin1KitchenVisual | null = null;
   private surfKevin1ElapsedSeconds = 0;
+  /** Data-driven table courses (Tutorial, World 5-3..5-6, World 6-1..6-6, Kevin 5). */
+  private readonly tableCoursesRootGroup = new THREE.Group();
+  private readonly tableCourses: Readonly<Record<TableCourseVisualKey, TableCourseSlot>>;
   /** Story 5-1: fixed banks (stations on the course group) + one steered canal raft (adapter). */
   private readonly story51CourseGroup = new THREE.Group();
   private story51CourseActive = false;
@@ -1290,6 +1347,33 @@ export class Kitchen34InteractiveScene {
     this.surfKevin1CourseGroup.name = 'Kitchen34SurfKevin1PoolPlatformCourse';
     this.horde12CourseGroup.visible = false;
     this.surfKevin1CourseGroup.visible = false;
+    this.tableCoursesRootGroup.name = 'Kitchen34TableCourses';
+    const makeTableSlot = (
+      name: string,
+      stations: readonly Kitchen34StationPlacement[],
+      gridStep: number,
+      createVisual: () => TableCourseVisualHandle
+    ): TableCourseSlot => {
+      const group = new THREE.Group();
+      group.name = name;
+      group.visible = false;
+      this.tableCoursesRootGroup.add(group);
+      return { group, stations, gridStep, createVisual, active: false, visual: null, elapsedSeconds: 0 };
+    };
+    this.tableCourses = {
+      tutorial: makeTableSlot('Kitchen34TutorialCourse', TUTORIAL_STATIONS_DEV, TUTORIAL_GRID_STEP_DEV, () => new TutorialKitchenVisual()),
+      story53: makeTableSlot('Kitchen34Story53Course', STORY53_STATIONS_DEV, STORY53_GRID_STEP_DEV, () => new Story53KitchenVisual()),
+      story54: makeTableSlot('Kitchen34Story54Course', STORY54_STATIONS_DEV, STORY54_GRID_STEP_DEV, () => new Story54KitchenVisual()),
+      story55: makeTableSlot('Kitchen34Story55Course', STORY55_STATIONS_DEV, STORY55_GRID_STEP_DEV, () => new Story55KitchenVisual()),
+      story56: makeTableSlot('Kitchen34Story56Course', STORY56_STATIONS_DEV, STORY56_GRID_STEP_DEV, () => new Story56KitchenVisual()),
+      story61: makeTableSlot('Kitchen34Story61Course', STORY61_STATIONS_DEV, STORY61_GRID_STEP_DEV, () => new Story61KitchenVisual()),
+      story62: makeTableSlot('Kitchen34Story62Course', STORY62_STATIONS_DEV, STORY62_GRID_STEP_DEV, () => new Story62KitchenVisual()),
+      story63: makeTableSlot('Kitchen34Story63Course', STORY63_STATIONS_DEV, STORY63_GRID_STEP_DEV, () => new Story63KitchenVisual()),
+      story64: makeTableSlot('Kitchen34Story64Course', STORY64_STATIONS_DEV, STORY64_GRID_STEP_DEV, () => new Story64KitchenVisual()),
+      story65: makeTableSlot('Kitchen34Story65Course', STORY65_STATIONS_DEV, STORY65_GRID_STEP_DEV, () => new Story65KitchenVisual()),
+      story66: makeTableSlot('Kitchen34Story66Course', STORY66_STATIONS_DEV, STORY66_GRID_STEP_DEV, () => new Story66KitchenVisual()),
+      kevin5: makeTableSlot('Kitchen34Kevin5Course', KEVIN5_STATIONS_DEV, KEVIN5_GRID_STEP_DEV, () => new Kevin5KitchenVisual())
+    };
     this.story51CourseGroup.name = 'Kitchen34Story51CanalRaftCourse';
     this.story52CourseGroup.name = 'Kitchen34Story52BalloonBurgerCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
@@ -1342,6 +1426,7 @@ export class Kitchen34InteractiveScene {
       this.story52CourseGroup,
       this.horde12CourseGroup,
       this.surfKevin1CourseGroup,
+      this.tableCoursesRootGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1860,6 +1945,9 @@ export class Kitchen34InteractiveScene {
     if (this.story46CourseActive) this.buildStory46Layout();
     if (this.horde12CourseActive) this.buildHangryHorde12Layout();
     if (this.surfKevin1CourseActive) this.buildSurfKevin1Layout();
+    for (const slot of Object.values(this.tableCourses)) {
+      if (slot.active) this.buildTableCourseSlot(slot);
+    }
     if (this.story51CourseActive) this.buildStory51Layout();
     if (this.story52CourseActive) this.buildStory52Layout();
   }
@@ -1954,7 +2042,8 @@ export class Kitchen34InteractiveScene {
       this.story51CourseActive ||
       this.story52CourseActive ||
       this.horde12CourseActive ||
-      this.surfKevin1CourseActive;
+      this.surfKevin1CourseActive ||
+      this.hasActiveTableCourse();
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1983,7 +2072,8 @@ export class Kitchen34InteractiveScene {
       !this.story45CourseActive &&
       !this.story46CourseActive &&
       !this.horde12CourseActive &&
-      !this.surfKevin1CourseActive;
+      !this.surfKevin1CourseActive &&
+      !this.hasActiveTableCourse();
     // 4-3 belt tiles, 4-4 bridges, the 5-1 raft deck and the 5-2 course floor sit at Y=0 over the
     // generic kitchen floor: sink that floor a little and hide its grid so the surfaces never
     // z-fight and the grid lines never show through the deck. Other courses keep it unchanged.
@@ -4062,6 +4152,58 @@ export class Kitchen34InteractiveScene {
     this.unmountStaticCourseStations(this.surfKevin1CourseGroup, SURF_KEVIN1_STATIONS_DEV);
   }
 
+  private hasActiveTableCourse(): boolean {
+    for (const slot of Object.values(this.tableCourses)) {
+      if (slot.active) return true;
+    }
+    return false;
+  }
+
+  public setTableCourseActive(activeKey: TableCourseVisualKey | null): void {
+    for (const [key, slot] of Object.entries(this.tableCourses) as [TableCourseVisualKey, TableCourseSlot][]) {
+      const active = key === activeKey;
+      if (active === slot.active && (!active || slot.visual)) {
+        slot.group.visible = active;
+        continue;
+      }
+      slot.active = active;
+      slot.group.visible = active;
+      if (active) {
+        this.buildTableCourseSlot(slot);
+      } else {
+        slot.elapsedSeconds = 0;
+        this.teardownTableCourseSlot(slot);
+      }
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  public setTableCourseAtmosphereTime(key: TableCourseVisualKey, simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    const slot = this.tableCourses[key];
+    slot.elapsedSeconds = simulationSeconds;
+    slot.visual?.update(simulationSeconds);
+  }
+
+  private buildTableCourseSlot(slot: TableCourseSlot): void {
+    this.teardownTableCourseSlot(slot);
+    const visual = slot.createVisual();
+    slot.group.add(visual.root);
+    slot.visual = visual;
+    this.mountStaticCourseStations(slot.group, slot.stations, slot.gridStep);
+    visual.update(slot.elapsedSeconds);
+    slot.group.updateMatrixWorld(true);
+  }
+
+  private teardownTableCourseSlot(slot: TableCourseSlot): void {
+    if (slot.visual) {
+      slot.visual.dispose();
+      slot.visual.root.removeFromParent();
+      slot.visual = null;
+    }
+    this.unmountStaticCourseStations(slot.group, slot.stations);
+  }
+
   /**
    * Story 5-1 canal raft course. Fixed bank stations mount on the course group; raft stations mount
    * raft-local into the adapter's `stationRoot`, so `setStory51RaftSnapshot` moves them with the
@@ -5998,6 +6140,12 @@ export class Kitchen34InteractiveScene {
     this.surfKevin1CourseActive = false;
     this.surfKevin1CourseGroup.visible = false;
     this.surfKevin1ElapsedSeconds = 0;
+    for (const slot of Object.values(this.tableCourses)) {
+      this.teardownTableCourseSlot(slot);
+      slot.active = false;
+      slot.group.visible = false;
+      slot.elapsedSeconds = 0;
+    }
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();
