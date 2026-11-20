@@ -21,6 +21,16 @@ export class Story46MineKitchenVisual {
   private readonly ownedGeometries = new Set<THREE.BufferGeometry>();
   private readonly ownedMaterials = new Set<THREE.Material>();
   private readonly stationAnchors = new Map<string, THREE.Group>();
+  private stationPlinthGeo: THREE.BufferGeometry | null = null;
+  private stationTopGeo: THREE.BufferGeometry | null = null;
+  private stationPlinthMat: THREE.MeshStandardMaterial | null = null;
+  private stationTopMats: {
+    readonly serving: THREE.MeshStandardMaterial;
+    readonly board: THREE.MeshStandardMaterial;
+    readonly sink: THREE.MeshStandardMaterial;
+    readonly crate: THREE.MeshStandardMaterial;
+    readonly standard: THREE.MeshStandardMaterial;
+  } | null = null;
   private lampMaterial: THREE.MeshStandardMaterial | null = null;
   private lampLight: THREE.PointLight | null = null;
   private courseActive = false;
@@ -85,46 +95,55 @@ export class Story46MineKitchenVisual {
     }
     this.stationAnchors.clear();
 
-    const plinthGeo = this.geometry(new THREE.BoxGeometry(0.66, 0.78, 0.66));
-    const plinthMat = this.material(
-      new THREE.MeshStandardMaterial({
-        color: 0x513820,
-        roughness: 0.82
-      })
-    );
-    const topGeo = this.geometry(new THREE.BoxGeometry(0.68, 0.04, 0.68));
+    if (!this.stationPlinthGeo) {
+      this.stationPlinthGeo = this.geometry(new THREE.BoxGeometry(0.66, 0.78, 0.66));
+      this.stationPlinthMat = this.material(
+        new THREE.MeshStandardMaterial({
+          color: 0x452a15,
+          roughness: 0.82
+        })
+      );
+      this.stationTopGeo = this.geometry(new THREE.BoxGeometry(0.68, 0.04, 0.68));
+      this.stationTopMats = {
+        serving: this.material(
+          new THREE.MeshStandardMaterial({
+            color: 0xf8fafc,
+            roughness: 0.3,
+            metalness: 0.1
+          })
+        ),
+        board: this.material(
+          new THREE.MeshStandardMaterial({
+            color: 0xfef3c7,
+            roughness: 0.45
+          })
+        ),
+        sink: this.material(
+          new THREE.MeshStandardMaterial({
+            color: 0x7dd3fc,
+            roughness: 0.25
+          })
+        ),
+        crate: this.material(
+          new THREE.MeshStandardMaterial({
+            color: 0xd97706,
+            roughness: 0.55
+          })
+        ),
+        standard: this.material(
+          new THREE.MeshStandardMaterial({
+            color: 0xf5efe6,
+            roughness: 0.35
+          })
+        )
+      };
+    }
 
-    const servingTopMat = this.material(
-      new THREE.MeshStandardMaterial({
-        color: 0xf8fafc,
-        roughness: 0.3,
-        metalness: 0.1
-      })
-    );
-    const boardTopMat = this.material(
-      new THREE.MeshStandardMaterial({
-        color: 0xfef3c7,
-        roughness: 0.45
-      })
-    );
-    const sinkTopMat = this.material(
-      new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        roughness: 0.25
-      })
-    );
-    const crateTopMat = this.material(
-      new THREE.MeshStandardMaterial({
-        color: 0x78350f,
-        roughness: 0.65
-      })
-    );
-    const standardTopMat = this.material(
-      new THREE.MeshStandardMaterial({
-        color: 0xf5efe6,
-        roughness: 0.35
-      })
-    );
+    // Station geometry and materials are built once in build() before this runs.
+    const plinthGeo = this.stationPlinthGeo!;
+    const plinthMat = this.stationPlinthMat!;
+    const topGeo = this.stationTopGeo!;
+    const topMats = this.stationTopMats!;
 
     for (const station of stations) {
       const anchor = new THREE.Group();
@@ -146,14 +165,14 @@ export class Story46MineKitchenVisual {
       const isCrate = station.equipmentKey === 'crate' || station.simKind === 'ingredient_crate';
 
       const topMat = isServing
-        ? servingTopMat
+        ? topMats.serving
         : isBoard
-        ? boardTopMat
+        ? topMats.board
         : isSink
-        ? sinkTopMat
+        ? topMats.sink
         : isCrate
-        ? crateTopMat
-        : standardTopMat;
+        ? topMats.crate
+        : topMats.standard;
 
       const top = new THREE.Mesh(topGeo, topMat);
       top.position.y = 0.79;
@@ -198,6 +217,11 @@ export class Story46MineKitchenVisual {
     this.stationAnchorRoot.clear();
     this.root.removeFromParent();
     this.root.clear();
+
+    this.stationPlinthGeo = null;
+    this.stationTopGeo = null;
+    this.stationPlinthMat = null;
+    this.stationTopMats = null;
 
     for (const material of this.ownedMaterials) material.dispose();
     for (const geometry of this.ownedGeometries) geometry.dispose();

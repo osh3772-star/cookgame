@@ -1307,7 +1307,8 @@ export class Story36RiverMineVisual {
       this.waterfallCurtainMats[0].opacity = waterfallIntensity * 0.62;
       this.waterfallCurtainMats[1].opacity = waterfallIntensity * 0.44;
       this.waterfallStreakMat.opacity = waterfallIntensity * 0.82;
-      this.waterfallMistMat.opacity = waterfallIntensity * 0.72;
+      // Cap mist opacity at <= 0.28 so overlapping particles never obstruct ingredient icons on counters
+      this.waterfallMistMat.opacity = waterfallIntensity * 0.28;
 
       const fallHeight = 4.6;
       const baseTopY = 4.35;
