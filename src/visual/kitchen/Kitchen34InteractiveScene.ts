@@ -2432,6 +2432,9 @@ export class Kitchen34InteractiveScene {
       includeFallbackExtinguisher: false
     });
     this.story13CourseGroup.add(visual.root);
+    // Night-market scene: dim the shared ambient light so the red accent reads; the visual restores
+    // the original intensity in dispose().
+    visual.tuneAmbientLight(this.story13CourseGroup);
     this.story13Visual = visual;
     this.mountStaticCourseStations(
       this.story13CourseGroup,
