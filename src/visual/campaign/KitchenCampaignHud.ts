@@ -4,6 +4,14 @@ import './kitchen-campaign-hud.css';
 import type { KitchenCampaignRoundSnapshot } from './KitchenCampaignRound';
 import type { Order } from '../kitchen/kitchen-core';
 import { getKitchenRecipeTicketGuide, type RecipeTicketGuide } from './KitchenRecipeTicketGuide';
+import { createIngredientIconElement } from '../frontend/ingredient-icon-atlas';
+
+/** Transparent Overcooked! 2 sprite sizes (CSS scales them down on narrow screens). */
+const TICKET_SPRITE_PX = 26;
+const TICKET_TOOL_SPRITE_PX = 18;
+const RECIPE_SPRITE_PX = 28;
+/** Station sprites shown in a ticket head (more would crowd the 112 px ticket). */
+const TICKET_MAX_TOOLS = 3;
 
 const FONT_FAMILY = '"Pretendard", "Malgun Gothic", "Segoe UI", system-ui, -apple-system, sans-serif';
 
@@ -12,6 +20,10 @@ interface OrderCardElements {
   /** Content safe rect of the ticket paper; its top border shows the order's urgency. */
   readonly safe: HTMLDivElement;
   readonly head: HTMLDivElement;
+  /** Order number text inside the head (the head also holds the station sprites). */
+  readonly headNumber: HTMLSpanElement;
+  /** Station sprites the recipe needs (board / pot / pan / steamer / mixer / oven). */
+  readonly toolsEl: HTMLSpanElement;
   readonly title: HTMLDivElement;
   readonly ingredientsEl: HTMLDivElement;
   readonly guideButton: HTMLButtonElement;
@@ -324,6 +336,10 @@ export class KitchenCampaignHud {
     root.setAttribute('role', 'group');
     const safe = el('div', 'kch-ticket__safe');
     const head = el('div', 'kch-ticket__head');
+    const headNumber = el('span', 'kch-ticket__number');
+    const toolsEl = el('span', 'kch-ticket__tools');
+    toolsEl.setAttribute('aria-hidden', 'true');
+    head.append(headNumber, toolsEl);
     const title = el('div', 'kch-ticket__title');
     const ingredientsEl = el('div', 'kch-ticket__ingredients');
     const guideButton = el('button', 'kch-ticket__guide-btn');
@@ -365,6 +381,8 @@ export class KitchenCampaignHud {
       root,
       safe,
       head,
+      headNumber,
+      toolsEl,
       title,
       ingredientsEl,
       guideButton,
@@ -389,8 +407,8 @@ export class KitchenCampaignHud {
     if (elements.root.getAttribute('aria-label') !== accessibleLabel) {
       elements.root.setAttribute('aria-label', accessibleLabel);
     }
-    if (elements.head.textContent !== orderNumber) {
-      elements.head.textContent = orderNumber;
+    if (elements.headNumber.textContent !== orderNumber) {
+      elements.headNumber.textContent = orderNumber;
     }
     if (elements.title.textContent !== recipeName) {
       elements.title.textContent = recipeName;
@@ -425,15 +443,39 @@ export class KitchenCampaignHud {
     }
     elements.recipeId = recipeId;
     elements.ingredientsEl.replaceChildren();
+    elements.toolsEl.replaceChildren();
     elements.guidePanel.replaceChildren();
 
     if (guide) {
       for (const ingredient of guide.ingredients) {
-        const chip = el('span', 'kch-ticket__chip');
-        chip.textContent = ingredient.count > 1
-          ? `${ingredient.labelKo} ×${ingredient.count}`
-          : ingredient.labelKo;
-        elements.ingredientsEl.appendChild(chip);
+        const label = ingredient.count > 1 ? `${ingredient.labelKo} ×${ingredient.count}` : ingredient.labelKo;
+        const sprite = createIngredientIconElement(ingredient.iconToken, TICKET_SPRITE_PX, 'oc2-ticket-ing-sprite');
+        if (sprite) {
+          // Real transparent sprite; the Korean name stays as tooltip + screen-reader text.
+          const chip = el('span', 'kch-ticket__chip kch-ticket__chip--sprite');
+          chip.title = label;
+          sprite.setAttribute('aria-hidden', 'true');
+          const srLabel = el('span', 'kch-sr-only');
+          srLabel.textContent = label;
+          chip.append(sprite, srLabel);
+          if (ingredient.count > 1) {
+            const countEl = el('span', 'kch-ticket__chip-count');
+            countEl.textContent = `×${ingredient.count}`;
+            countEl.setAttribute('aria-hidden', 'true');
+            chip.appendChild(countEl);
+          }
+          elements.ingredientsEl.appendChild(chip);
+        } else {
+          // Not in the atlas (e.g. exotic DLC ingredient): the existing text chip.
+          const chip = el('span', 'kch-ticket__chip');
+          chip.textContent = label;
+          elements.ingredientsEl.appendChild(chip);
+        }
+      }
+
+      for (const tool of guide.toolTokens.slice(0, TICKET_MAX_TOOLS)) {
+        const sprite = createIngredientIconElement(tool, TICKET_TOOL_SPRITE_PX, 'oc2-ticket-ing-sprite');
+        if (sprite) elements.toolsEl.appendChild(sprite);
       }
 
       const note = el('div', 'kch-guide-note');
@@ -441,9 +483,35 @@ export class KitchenCampaignHud {
       const vessel = el('div', 'kch-guide-vessel');
       vessel.textContent = `담을 용기: ${guide.vesselName}`;
       elements.guidePanel.append(note, vessel);
+
+      // Chalkboard ingredient row: sprites with their Korean names underneath.
+      const ingredientRow = el('div', 'kch-guide-ingredients');
+      for (const ingredient of guide.ingredients) {
+        const item = el('span', 'kch-guide-ingredient');
+        const sprite = createIngredientIconElement(ingredient.iconToken, RECIPE_SPRITE_PX, 'oc2-recipe-ing-sprite');
+        if (sprite) {
+          sprite.setAttribute('aria-hidden', 'true');
+          item.appendChild(sprite);
+        }
+        const name = el('span', 'kch-guide-ingredient__name');
+        name.textContent = ingredient.count > 1 ? `${ingredient.labelKo} ×${ingredient.count}` : ingredient.labelKo;
+        item.appendChild(name);
+        ingredientRow.appendChild(item);
+      }
+      elements.guidePanel.appendChild(ingredientRow);
+
       guide.steps.forEach((step, index) => {
-        const stepEl = document.createElement('div');
-        stepEl.textContent = `${index + 1}. ${step}`;
+        const stepEl = el('div', 'kch-guide-step');
+        const icons = el('span', 'kch-guide-step__icons');
+        icons.setAttribute('aria-hidden', 'true');
+        for (const token of guide.stepIcons[index] ?? []) {
+          const sprite = createIngredientIconElement(token, RECIPE_SPRITE_PX, 'oc2-recipe-ing-sprite');
+          if (sprite) icons.appendChild(sprite);
+        }
+        const text = el('span', 'kch-guide-step__text');
+        text.textContent = `${index + 1}. ${step}`;
+        if (icons.childElementCount > 0) stepEl.appendChild(icons);
+        stepEl.appendChild(text);
         elements.guidePanel.appendChild(stepEl);
       });
 

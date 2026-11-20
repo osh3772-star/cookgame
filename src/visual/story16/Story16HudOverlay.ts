@@ -1,4 +1,5 @@
 import './story16-hud.css';
+import { createIngredientIconElement } from '../frontend/ingredient-icon-atlas';
 import type {
   Story16PreparedIngredientId,
   Story16StageId,
@@ -24,14 +25,35 @@ export interface Story16HudCallbacks {
 }
 
 const INGREDIENT_BADGE: Readonly<
-  Record<Story16PreparedIngredientId, { readonly shortKo: string; readonly bg: string; readonly fg: string }>
+  Record<
+    Story16PreparedIngredientId | 'fish' | 'shrimp' | 'rice',
+    { readonly shortKo: string; readonly bg: string; readonly fg: string }
+  >
 > = {
   lettuce: { shortKo: '양상추', bg: '#16a34a', fg: '#ffffff' },
   tomato: { shortKo: '토마토', bg: '#dc2626', fg: '#ffffff' },
   cucumber: { shortKo: '오이', bg: '#059669', fg: '#ffffff' },
   nori: { shortKo: '김', bg: '#1e293b', fg: '#e2e8f0' },
-  cooked_rice: { shortKo: '익힌밥🍲', bg: '#f8fafc', fg: '#0f172a' }
+  rice: { shortKo: '쌀', bg: '#f8fafc', fg: '#0f172a' },
+  cooked_rice: { shortKo: '익힌밥🍲', bg: '#f8fafc', fg: '#0f172a' },
+  fish: { shortKo: '생선', bg: '#0369a1', fg: '#ffffff' },
+  shrimp: { shortKo: '새우', bg: '#be185d', fg: '#ffffff' }
 };
+
+const CHOPPED_ORDER_INGREDIENTS = new Set<string>(['lettuce', 'tomato', 'cucumber', 'fish', 'shrimp']);
+
+function addTicketIcon(slot: HTMLElement, token: string, label: string, size: number, className: string): boolean {
+  const icon = createIngredientIconElement(token, size, className)
+    ?? (token === 'cooked_rice' ? createIngredientIconElement('rice', size, className) : null);
+  if (!icon) return false;
+
+  icon.setAttribute('aria-hidden', 'true');
+  slot.setAttribute('role', 'img');
+  slot.setAttribute('aria-label', label);
+  slot.title = label;
+  slot.append(icon);
+  return true;
+}
 
 function hasFubukiQueryFlag(): boolean {
   if (typeof window === 'undefined') return false;
@@ -346,13 +368,36 @@ export class Story16HudOverlay {
           const badge = INGREDIENT_BADGE[ing];
           const pill = document.createElement('span');
           pill.className = 'story16-order-ticket__pill';
-          pill.textContent = badge.shortKo;
-          pill.style.background = badge.bg;
-          pill.style.color = badge.fg;
+          if (addTicketIcon(pill, ing, badge.shortKo, 26, 's16-ing-sprite')) {
+            pill.classList.add('story16-order-ticket__pill--sprite');
+          } else {
+            pill.textContent = badge.shortKo;
+            pill.style.background = badge.bg;
+            pill.style.color = badge.fg;
+          }
           ingRow.appendChild(pill);
         }
 
-        safe.append(head, title, ingRow);
+        const prepRow = document.createElement('div');
+        prepRow.className = 'story16-order-ticket__prep';
+        const tools: [string, string][] = [];
+        if (card.requiredIngredients.some((id) => CHOPPED_ORDER_INGREDIENTS.has(id))) {
+          tools.push(['knife', '썰기']);
+        }
+        if (card.requiredIngredients.some((id: string) => id === 'cooked_rice' || id === 'rice')) {
+          tools.push(['pot', '밥 짓기']);
+        }
+        tools.push(['plate', '접시에 담기']);
+        for (const [token, label] of tools) {
+          const cue = document.createElement('span');
+          cue.className = 'story16-order-ticket__cue';
+          if (!addTicketIcon(cue, token, label, 16, 's16-prep-sprite')) {
+            cue.textContent = label;
+          }
+          prepRow.append(cue);
+        }
+
+        safe.append(head, title, ingRow, prepRow);
         ticket.appendChild(safe);
         this.ordersBarEl.appendChild(ticket);
       }

@@ -1,3 +1,5 @@
+import { createIngredientIconElement } from '../frontend/ingredient-icon-atlas';
+
 export interface KitchenThrowTutorialCallbacks {
   readonly onStart: () => void;
   readonly onCancel: () => void;
@@ -104,6 +106,16 @@ const tutorialStyles = `
   #kitchen-throw-tutorial .throw-warning {
     color: #ffdaa0;
     font-weight: 700;
+  }
+
+  #kitchen-throw-tutorial .throw-sprite {
+    filter: drop-shadow(0 1px 1px rgba(12, 8, 5, 0.68));
+  }
+
+  #kitchen-throw-tutorial .throw-warning .throw-sprite {
+    display: inline-block;
+    margin-inline-end: 5px;
+    vertical-align: middle;
   }
 
   #kitchen-throw-tutorial .throw-controls {
@@ -256,6 +268,11 @@ export class KitchenThrowTutorialOverlay {
     const warning = document.createElement('div');
     warning.textContent = '접시와 냄비는 던질 수 없어요.';
     warning.className = 'throw-warning';
+    const plateIcon = createIngredientIconElement('plate', 20, 'throw-sprite');
+    if (plateIcon) {
+      plateIcon.setAttribute('aria-hidden', 'true');
+      warning.prepend(plateIcon);
+    }
     description.append(instruction, warning);
 
     const controls = document.createElement('p');
@@ -391,7 +408,31 @@ export class KitchenThrowTutorialOverlay {
       return element;
     };
 
+    const sprite = (token: string, x: number, y: number, size: number): SVGForeignObjectElement | null => {
+      const icon = createIngredientIconElement(token, size, 'throw-sprite');
+      if (!icon) return null;
+
+      // Leave room for the icon's shadow within the SVG viewport.
+      const tile = document.createElementNS(namespace, 'foreignObject');
+      tile.setAttribute('x', String(x));
+      tile.setAttribute('y', String(y));
+      tile.setAttribute('width', String(size + 3));
+      tile.setAttribute('height', String(size + 3));
+      tile.setAttribute('aria-hidden', 'true');
+      tile.append(icon);
+      return tile;
+    };
+
     svg.append(raft('20'), raft('224'), water, arc, ingredient, chef('58'), chef('262'));
+    const airborne = sprite('lettuce_whole', 146, 10, 28);
+    if (airborne) {
+      ingredient.setAttribute('display', 'none');
+      svg.append(airborne);
+    }
+    const tomato = sprite('tomato_whole', 68, 51, 23);
+    const board = sprite('board', 229, 50, 25);
+    if (tomato) svg.append(tomato);
+    if (board) svg.append(board);
     return svg;
   }
 

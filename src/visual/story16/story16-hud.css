@@ -31,6 +31,7 @@
 /* Visible rect: [67, 140, 988, 1138] of 1122x1402 */
 .story16-order-ticket {
   position: relative;
+  display: grid;
   width: 112px;
   aspect-ratio: 988 / 1138;
   background-image: url('/assets/frontend/hud-order-ticket-paper.png');
@@ -43,17 +44,13 @@
 
 /* Content safe rect: [145, 206, 830, 999] relative to [67, 140, 988, 1138] */
 .story16-order-ticket__safe {
-  position: absolute;
-  top: 5.8%;
-  right: 8.1%;
-  bottom: 6.41%;
-  left: 7.89%;
+  min-width: 0;
+  margin: 6.68% 8.1% 7.38% 7.89%;
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding-top: 4px;
   border-top: 4px solid #22c55e;
-  overflow: hidden;
 }
 
 .story16-order-ticket__head {
@@ -78,6 +75,7 @@
 .story16-order-ticket__ingredients {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 3px;
   margin-top: auto;
 }
@@ -88,6 +86,46 @@
   padding: 2px 4px;
   border-radius: 4px;
   line-height: 1.1;
+}
+
+.story16-order-ticket__pill--sprite {
+  --s16-icon-scale: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+}
+
+.story16-order-ticket__pill--sprite .s16-ing-sprite {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--s16-icon-scale));
+}
+
+.s16-ing-sprite,
+.s16-prep-sprite {
+  filter: drop-shadow(0 1px 1px rgb(81 46 24 / 45%));
+}
+
+.story16-order-ticket__prep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 16px;
+  gap: 4px;
+}
+
+.story16-order-ticket__cue {
+  display: inline-flex;
+  align-items: center;
+  color: #63472a;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.15;
 }
 
 .story16-orders-empty {
@@ -520,6 +558,17 @@
   .story16-order-ticket__pill {
     font-size: 8px;
     padding: 1px 3px;
+  }
+
+  .story16-order-ticket__pill--sprite {
+    --s16-icon-scale: 0.846;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+  }
+
+  .story16-order-ticket__safe {
+    gap: 3px;
   }
 
   #story16-control-panel {

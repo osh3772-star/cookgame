@@ -684,3 +684,149 @@
     font-size: 12px;
   }
 }
+
+/* ---- Transparent Overcooked! 2 ingredient / station sprites (ingredient-icon-atlas) ---- */
+
+[data-hud='kitchenCampaignHud'] .oc2-ticket-ing-sprite,
+[data-hud='kitchenCampaignHud'] .oc2-recipe-ing-sprite {
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+}
+
+/* Ticket ingredient chip carrying a sprite: no dark pill, the sprite is the chip. */
+[data-hud='kitchenCampaignHud'] .kch-ticket__chip--sprite {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  line-height: 1;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-ticket__chip--sprite .oc2-ticket-ing-sprite {
+  width: 26px;
+  height: 26px;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-ticket__chip-count {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: #1e3a5f;
+  color: #ffffff;
+  font-size: 7.5px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+/* Station sprites (board / pot / pan …) beside the order number. */
+[data-hud='kitchenCampaignHud'] .kch-ticket__number {
+  white-space: nowrap;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-ticket__tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin-top: -3px;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-ticket__tools .oc2-ticket-ing-sprite {
+  width: 18px;
+  height: 18px;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Chalkboard recipe card: ingredient sprites row + per-step station/ingredient sprites. */
+[data-hud='kitchenCampaignHud'] .kch-guide-ingredients {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 2px 0 5px;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-guide-ingredient {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-width: 54px;
+  text-align: center;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-guide-ingredient__name {
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  word-break: keep-all;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-guide-step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-guide-step__icons {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 1px;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-guide-ingredient .oc2-recipe-ing-sprite,
+[data-hud='kitchenCampaignHud'] .kch-guide-step__icons .oc2-recipe-ing-sprite {
+  width: 28px;
+  height: 28px;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-guide-step__text {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  [data-hud='kitchenCampaignHud'] .kch-ticket__chip--sprite .oc2-ticket-ing-sprite {
+    transform: scale(0.78);
+    transform-origin: center;
+    margin: -2px;
+  }
+
+  [data-hud='kitchenCampaignHud'] .kch-ticket__tools .oc2-ticket-ing-sprite {
+    transform: scale(0.78);
+    transform-origin: center;
+    margin: -1.5px;
+  }
+
+  [data-hud='kitchenCampaignHud'] .kch-ticket__chip-count {
+    font-size: 7px;
+  }
+
+  [data-hud='kitchenCampaignHud'] .kch-guide-ingredient .oc2-recipe-ing-sprite,
+  [data-hud='kitchenCampaignHud'] .kch-guide-step__icons .oc2-recipe-ing-sprite {
+    transform: scale(0.8);
+    transform-origin: center;
+    margin: -2px;
+  }
+
+  [data-hud='kitchenCampaignHud'] .kch-guide-ingredient__name {
+    font-size: 7.5px;
+  }
+}

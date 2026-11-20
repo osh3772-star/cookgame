@@ -3,10 +3,41 @@
  * Keyboard reachable: Tab between buttons, Enter/Space activate, P or Escape resume. Key and pointer
  * events are stopped at the backdrop so they never reach the game's window-level input.
  */
+import { createIngredientIconElement } from '../frontend/ingredient-icon-atlas';
+
 export interface Story16PauseCallbacks {
   readonly onResume: () => void;
   readonly onRetry: () => void;
   readonly onCampaignSelect: () => void;
+}
+
+const QUICK_MENU_PHASES = [
+  { label: '열기구 샐러드', tokens: ['lettuce', 'tomato', 'cucumber', 'knife', 'plate'] },
+  { label: '추락 후 초밥', tokens: ['fish', 'shrimp', 'rice', 'nori', 'cucumber', 'pot'] }
+] as const;
+
+function buildQuickMenu(): HTMLElement {
+  const menu = document.createElement('section');
+  menu.className = 's16p-quick-menu';
+  menu.setAttribute('aria-label', '1-6 요리 빠른 안내');
+
+  for (const { label, tokens } of QUICK_MENU_PHASES) {
+    const phase = document.createElement('div');
+    phase.className = 's16p-menu-phase';
+    const title = document.createElement('span');
+    title.className = 's16p-menu-phase-title';
+    title.textContent = label;
+    const icons = document.createElement('div');
+    icons.className = 's16p-menu-icons';
+    for (const token of tokens) {
+      const icon = createIngredientIconElement(token, 20, 's16p-menu-sprite');
+      if (icon) icons.append(icon);
+    }
+    phase.append(title, icons);
+    menu.append(phase);
+  }
+
+  return menu;
 }
 
 /**
@@ -25,6 +56,11 @@ function buildScopedCss(): string {
       align-items: center;
       justify-content: center;
       padding: 16px;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
       background: radial-gradient(circle at 50% 36%, rgba(70, 38, 14, 0.55), rgba(12, 7, 3, 0.8) 72%);
       overflow-y: auto;
       font-family: "Pretendard", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -38,6 +74,8 @@ function buildScopedCss(): string {
     #story16-pause-overlay .s16p-card {
       width: min(100%, 340px);
       max-height: calc(100dvh - 32px);
+      max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+      flex: none;
       margin: auto;
       padding: 10px;
       border-radius: 18px;
@@ -48,6 +86,7 @@ function buildScopedCss(): string {
         inset 0 1px 0 rgba(255, 214, 160, 0.3),
         inset 0 -2px 0 rgba(28, 13, 4, 0.55);
       overflow-y: auto;
+      overscroll-behavior: contain;
     }
     #story16-pause-overlay .s16p-panel {
       display: flex;
@@ -81,6 +120,46 @@ function buildScopedCss(): string {
       font-weight: 800;
       line-height: 1.3;
       color: #a3341c;
+    }
+    #story16-pause-overlay .s16p-status:empty {
+      display: none;
+    }
+    #story16-pause-overlay .s16p-quick-menu:not([hidden]) {
+      display: grid;
+      gap: 5px;
+      padding: 10px 9%;
+      border-radius: 7px;
+      background-color: #23392d;
+      background-image: url('/assets/frontend/recipe-chalkboard.png');
+      background-repeat: no-repeat;
+      background-size: 108.3663% 122.8792%;
+      background-position: 50.3937% 49.4382%;
+      color: #fff7e2;
+    }
+    #story16-pause-overlay .s16p-menu-phase {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px 7px;
+      min-height: 20px;
+      text-align: left;
+    }
+    #story16-pause-overlay .s16p-menu-phase-title {
+      width: 74px;
+      flex: none;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    #story16-pause-overlay .s16p-menu-icons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+    }
+    #story16-pause-overlay .s16p-menu-sprite {
+      flex: none;
+      filter: drop-shadow(0 1px 1px rgba(9, 10, 5, 0.72));
     }
     #story16-pause-overlay .s16p-btn {
       width: 100%;
@@ -121,6 +200,11 @@ function buildScopedCss(): string {
       background-position: 50.8772% 50%;
       transform: translateY(2px) scale(0.99);
     }
+    @media (max-height: 480px) and (orientation: landscape) {
+      #story16-pause-overlay .s16p-card {
+        width: min(100%, 300px);
+      }
+    }
     @media (prefers-reduced-motion: reduce) {
       #story16-pause-overlay .s16p-btn {
         transition: none;
@@ -131,6 +215,8 @@ function buildScopedCss(): string {
 
 export class Story16PauseOverlay {
   private readonly backdropEl: HTMLDivElement;
+  private readonly cardEl: HTMLDivElement;
+  private readonly quickMenuEl: HTMLElement;
   private readonly resumeBtn: HTMLButtonElement;
   private readonly subtitleEl: HTMLDivElement;
   private readonly statusEl: HTMLDivElement;
@@ -202,8 +288,9 @@ export class Story16PauseOverlay {
     const scopedStyleEl = document.createElement('style');
     scopedStyleEl.textContent = buildScopedCss();
 
-    const card = document.createElement('div');
-    card.className = 's16p-card';
+    this.cardEl = document.createElement('div');
+    this.cardEl.className = 's16p-card';
+    this.quickMenuEl = buildQuickMenu();
 
     const panel = document.createElement('div');
     panel.className = 's16p-panel';
@@ -254,9 +341,9 @@ export class Story16PauseOverlay {
       });
     });
 
-    panel.append(title, this.subtitleEl, this.statusEl, ...this.buttons);
-    card.appendChild(panel);
-    this.backdropEl.append(scopedStyleEl, card);
+    panel.append(title, this.subtitleEl, this.statusEl, ...this.buttons, this.quickMenuEl);
+    this.cardEl.appendChild(panel);
+    this.backdropEl.append(scopedStyleEl, this.cardEl);
     for (const type of ['keyup', 'keypress', 'click', 'pointerdown', 'mousedown', 'touchstart'] as const) {
       this.backdropEl.addEventListener(type, this.stopBubble);
     }
@@ -277,7 +364,11 @@ export class Story16PauseOverlay {
     }
     this.subtitleEl.textContent = reason;
     this.statusEl.textContent = '';
+    // The shared pause overlay also opens during kitchen34; that mode hides the Story 1-6 order bar.
+    const ordersBar = this.backdropEl.ownerDocument.getElementById('story16-orders-bar');
+    this.quickMenuEl.hidden = ordersBar?.style.display === 'none';
     this.backdropEl.style.display = 'flex';
+    if (!this.visible) this.cardEl.scrollTop = 0;
     this.visible = true;
     this.selectButton(0);
   }

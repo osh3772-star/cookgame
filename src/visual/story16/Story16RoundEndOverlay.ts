@@ -20,9 +20,8 @@ function formatSafeNumber(value: number): string {
 /**
  * Scoped styles for the round-end paper.
  *
- * Asset crops are fixed by each README's visible rectangle, so the percentages below
- * only work while every box keeps its source aspect ratio (paper 1469:803, ribbon
- * 2097:180, star 790:745, tab 4.8:1).
+ * Keep the ribbon, portraits, stars and tabs at their artwork ratios. The paper has a
+ * preferred ratio and can grow vertically when its contents need more room.
  */
 function buildScopedCss(scope: string): string {
   return `
@@ -34,9 +33,15 @@ function buildScopedCss(scope: string): string {
       align-items: center;
       justify-content: center;
       padding: 16px;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
       background: radial-gradient(circle at 50% 38%, rgba(72, 38, 14, 0.52), rgba(16, 9, 4, 0.78) 72%);
       pointer-events: auto;
       overflow-y: auto;
+      overscroll-behavior: contain;
       font-family: "Pretendard", "Segoe UI", system-ui, -apple-system, sans-serif;
       color: #3b2414;
       -webkit-font-smoothing: antialiased;
@@ -49,6 +54,7 @@ function buildScopedCss(scope: string): string {
     ${scope} .s16re-shell {
       position: relative;
       width: min(100%, 640px);
+      flex: none;
       margin: auto;
       padding-top: clamp(16px, 3.2vw, 26px);
       display: flex;
@@ -60,6 +66,10 @@ function buildScopedCss(scope: string): string {
       position: relative;
       width: 100%;
       aspect-ratio: 1469 / 803;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1.8vw, 14px);
+      padding: clamp(20px, 5.5vw, 42px) 8% clamp(10px, 2.5vw, 24px);
       background-color: #f4ead6;
       background-image: url('/assets/frontend/results-paper.png');
       background-repeat: no-repeat;
@@ -99,36 +109,65 @@ function buildScopedCss(scope: string): string {
       white-space: nowrap;
     }
     ${scope} .s16re-body {
-      position: absolute;
-      left: 7.49%;
-      top: 10.83%;
-      width: 83.73%;
-      height: 67.25%;
+      flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: clamp(6px, 1.6vh, 14px);
     }
+    ${scope} .s16re-rating {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(4px, 2vw, 14px);
+      width: 100%;
+    }
+    ${scope} .s16re-portrait {
+      flex: none;
+      width: clamp(28px, 10vw, 64px);
+      background-repeat: no-repeat;
+      filter: drop-shadow(0 2px 3px rgba(59, 33, 9, 0.32));
+    }
+    ${scope} .s16re-portrait--blue {
+      aspect-ratio: 1201 / 1182;
+      background-image: url('/assets/frontend/results-portrait-blue.png');
+      background-size: 104.413% 106.091%;
+      background-position: 39.623% 54.167%;
+    }
+    ${scope} .s16re-portrait--red {
+      aspect-ratio: 1200 / 1183;
+      background-image: url('/assets/frontend/results-portrait-red.png');
+      background-size: 104.5% 106.002%;
+      background-position: 40.741% 53.521%;
+    }
     ${scope} .s16re-stars {
       display: none;
+      flex-wrap: wrap;
+      min-width: 0;
       align-items: center;
       justify-content: center;
       gap: clamp(4px, 1.2vw, 10px);
       line-height: 0;
     }
     ${scope} .s16re-star {
-      width: clamp(30px, 7.6vw, 54px);
-      height: clamp(30px, 7.6vw, 54px);
+      flex: none;
+      width: clamp(22px, 7.6vw, 54px);
       background-repeat: no-repeat;
-      background-size: 162.7848% 164.1611%;
-      background-position: 49.7984% 49.3724%;
     }
     ${scope} .s16re-star--earned {
+      aspect-ratio: 786 / 743;
       background-image: url('/assets/frontend/stage-rank-star.png');
+      background-size: 163.6132% 164.603%;
+      background-position: 50% 49.375%;
+      filter: drop-shadow(0 2px 3px rgba(122, 62, 10, 0.4));
     }
     ${scope} .s16re-star--unearned {
+      aspect-ratio: 792 / 747;
       background-image: url('/assets/frontend/results-star-unearned.png');
+      background-size: 162.3737% 163.7216%;
+      background-position: 49.7976% 49.3697%;
     }
     ${scope} .s16re-stats {
       display: grid;
@@ -166,11 +205,6 @@ function buildScopedCss(scope: string): string {
       text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
     }
     ${scope} .s16re-sum {
-      position: absolute;
-      left: 7.49%;
-      top: 86.43%;
-      width: 83.73%;
-      height: 9.09%;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -199,6 +233,7 @@ function buildScopedCss(scope: string): string {
     ${scope} .s16re-btn {
       flex: 1 1 0;
       min-width: 0;
+      min-height: 44px;
       aspect-ratio: 4.8 / 1;
       padding: 0;
       border: 0;
@@ -242,6 +277,17 @@ function buildScopedCss(scope: string): string {
       }
       ${scope} .s16re-ribbon {
         width: 82%;
+      }
+    }
+    @media (max-height: 480px) and (min-width: 481px) {
+      ${scope} .s16re-shell {
+        width: min(100%, 480px);
+      }
+      ${scope} .s16re-portrait {
+        width: 40px;
+      }
+      ${scope} .s16re-star {
+        width: 34px;
       }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -355,6 +401,7 @@ export class Story16RoundEndOverlay {
 
     this.starsRowEl = document.createElement('div');
     this.starsRowEl.className = 's16re-stars';
+    this.starsRowEl.setAttribute('role', 'img');
     this.starsRowEl.hidden = true;
     this.starsRowEl.style.display = 'none';
 
@@ -369,9 +416,19 @@ export class Story16RoundEndOverlay {
     this.expiredValueEl = expiredStat.valueEl;
     statsGridEl.append(scoreStat.box, deliveredStat.box, expiredStat.box);
 
+    const ratingEl = document.createElement('div');
+    ratingEl.className = 's16re-rating';
+    const bluePortrait = document.createElement('span');
+    bluePortrait.className = 's16re-portrait s16re-portrait--blue';
+    bluePortrait.setAttribute('aria-hidden', 'true');
+    const redPortrait = document.createElement('span');
+    redPortrait.className = 's16re-portrait s16re-portrait--red';
+    redPortrait.setAttribute('aria-hidden', 'true');
+    ratingEl.append(bluePortrait, this.starsRowEl, redPortrait);
+
     const bodyEl = document.createElement('div');
     bodyEl.className = 's16re-body';
-    bodyEl.append(this.starsRowEl, statsGridEl);
+    bodyEl.append(ratingEl, statsGridEl);
 
     paperEl.append(ribbonEl, bodyEl, sumEl);
 

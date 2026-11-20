@@ -4,6 +4,8 @@ import {
   type CampaignLevelEntry,
 } from './CampaignLevelCatalog';
 import { CampaignProgressStore } from './CampaignProgressStore';
+import { getKitchenRecipeTicketGuide } from './KitchenRecipeTicketGuide';
+import { createIngredientIconElement } from '../frontend/ingredient-icon-atlas';
 import type { CampaignLevelProgress, CampaignStorage } from './campaign-progress-types';
 import {
   readCampaignLaunchOptions,
@@ -41,6 +43,44 @@ interface CampaignGroupOpenSnapshot {
   readonly key: string;
   readonly open: boolean;
 }
+
+// Representative recipes from the playable course presets. The catalog stores
+// stage IDs and launch paths, and the recipe guide supplies the ingredients and tools.
+const STAGE_PREVIEW_RECIPES = new Map<string, readonly string[]>([
+  ['story-1-1', ['base.sashimi.fish', 'base.sashimi.shrimp']],
+  ['story-1-2', ['base.sushi.fish']],
+  ['story-1-3', ['base.sashimi.shrimp', 'base.sushi.cucumber']],
+  ['story-1-4', ['base.sushi.fish', 'base.sushi.cucumber']],
+  ['story-1-5', ['base.pasta.tomato']],
+  ['story-1-6', ['base.salad.cucumber', 'base.sushi.cucumber']],
+  ['story-2-1', ['base.fried.combo']],
+  ['story-2-2', ['base.pasta.beef', 'base.pasta.seafood']],
+  ['story-2-3', ['base.pasta.mushroom', 'base.pasta.beef']],
+  ['story-2-4', ['base.burrito.beef', 'base.burrito.mushroom']],
+  ['story-2-5', ['base.burrito.beef', 'base.burrito.chicken']],
+  ['story-2-6', ['base.burger.cheese']],
+  ['story-3-1', ['base.pizza.cheese']],
+  ['story-3-2', ['base.burger.cheese_lettuce']],
+  ['story-3-3', ['base.pizza.cheese', 'base.pizza.pepperoni']],
+  ['story-3-4', ['base.burger.cheese', 'base.burger.lettuce_tomato']],
+  ['story-3-5', ['base.fried.combo']],
+  ['story-3-6', ['base.burrito.beef', 'base.burrito.chicken']],
+  ['story-4-1', ['base.sushi.mixed', 'base.sashimi.shrimp']],
+  ['story-4-2', ['base.salad.tomato', 'base.fried.combo']],
+  ['story-4-3', ['base.burger.cheese_lettuce']],
+  ['story-4-4', ['base.fried.combo']],
+  ['story-4-5', ['base.sushi.mixed']],
+  ['story-4-6', ['base.burger.cheese', 'base.burger.lettuce_tomato']],
+  ['story-5-1', ['base.sushi.mixed', 'base.burger.basic']],
+  ['story-5-2', ['base.burger.cheese', 'base.burger.lettuce_tomato']],
+]);
+
+// The base recipe guide has no DLC entries. Use the shipped sprites for
+// vegetables and equipment in the Surf 3-4 skewer/smoothie and Horde 1-1 soup.
+const DLC_STAGE_PREVIEW_TOKENS = new Map<string, readonly string[]>([
+  ['surf-3-4', ['tomato', 'chicken', 'mixer']],
+  ['horde-1-1', ['carrot', 'board', 'pot']],
+]);
 
 let nextCampaignRootId = 1;
 
@@ -111,6 +151,41 @@ function createEl<K extends keyof HTMLElementTagNameMap>(
     el.textContent = text;
   }
   return el;
+}
+
+function buildStagePreview(entry: CampaignLevelEntry): HTMLElement | null {
+  const ingredients = new Map<string, string>();
+  const tools = new Set<string>();
+  for (const recipeId of STAGE_PREVIEW_RECIPES.get(entry.id) ?? []) {
+    const guide = getKitchenRecipeTicketGuide(recipeId);
+    if (!guide) continue;
+    for (const { ingredientId, iconToken } of guide.ingredients) {
+      const token = iconToken === 'rice:cooked' ? 'cooked_rice' : iconToken;
+      ingredients.set(ingredientId, token);
+    }
+    for (const token of guide.toolTokens) tools.add(token);
+  }
+  if (ingredients.size > 0) tools.add('plate');
+
+  const row = createEl('div', 'campaign-card-ingredients');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', '이 스테이지의 주요 재료와 도구');
+
+  const addIcons = (tokens: Iterable<string>, limit: number): void => {
+    let added = 0;
+    for (const token of tokens) {
+      const icon = createIngredientIconElement(token, 22, 'campaign-card-ing-sprite');
+      if (!icon) continue;
+      row.append(icon);
+      added += 1;
+      if (added >= limit) break;
+    }
+  };
+
+  addIcons(ingredients.values(), 5);
+  addIcons(tools, 2);
+  addIcons(DLC_STAGE_PREVIEW_TOKENS.get(entry.id) ?? [], 7);
+  return row.childElementCount > 0 ? row : null;
 }
 
 function groupCampaignLevels(entries: readonly CampaignLevelEntry[]): readonly CatalogGroupSpec[] {
@@ -443,6 +518,24 @@ const CAMPAIGN_STYLES = `
     color: #5a4636;
     font-size: 0.94rem;
   }
+  .campaign-card-ingredients {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-self: flex-start;
+    gap: 4px 6px;
+    max-width: 100%;
+    padding: 3px 7px;
+    border-radius: 7px;
+    background-color: rgba(231, 209, 172, 0.36);
+  }
+  .campaign-level-item .campaign-card-ingredients {
+    margin: 5px 0;
+  }
+  .campaign-card-ing-sprite {
+    flex: none;
+    filter: drop-shadow(0 1px 1px rgba(70, 42, 20, 0.36));
+  }
   .campaign-record-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
@@ -579,10 +672,10 @@ const CAMPAIGN_STYLES = `
     background-position: 50% 49.375%;
   }
   .campaign-star--unearned {
-    /* results-star-unearned.png: 1286x1223, alpha box [246, 235, 1037, 981] */
-    background-image: url('/assets/frontend/results-star-unearned.png');
-    background-size: 162.3737% 163.7216%;
-    background-position: 49.7976% 49.3697%;
+    aspect-ratio: 800 / 749;
+    background-image: url('/assets/frontend/stage-rank-star-unearned.png');
+    background-size: 160.75% 163.2844%;
+    background-position: 49.5885% 52.5316%;
   }
   .campaign-record-val .campaign-star {
     width: 22px;
@@ -1423,6 +1516,8 @@ export class CampaignSelectApp {
     );
 
     card.append(badges, title, desc);
+    const preview = buildStagePreview(primaryEntry);
+    if (preview) card.append(preview);
     card.appendChild(this.buildProgressSummaryBlock(this.store.getLevel(primaryEntry.id)));
 
     const footer = createEl('div', 'campaign-card-footer');
@@ -1590,7 +1685,10 @@ export class CampaignSelectApp {
         this.createStarRow(progress.bestStars),
       );
     }
-    top.append(badges, title, progressLine);
+    top.append(badges, title);
+    const preview = buildStagePreview(entry);
+    if (preview) top.append(preview);
+    top.append(progressLine);
 
     const actions = createEl('div');
     if (canLaunch && entry.launchPath) {

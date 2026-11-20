@@ -372,6 +372,15 @@
   flex-wrap: wrap;
 }
 
+.oc2-lobby__seat-portrait-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}
+
 .oc2-lobby__seat-tag {
   font-size: 0.76rem;
   font-weight: 900;
@@ -540,6 +549,59 @@
   line-height: 1.5;
   color: #fff4df;
   word-break: keep-all;
+}
+
+/* Story 1-6 compact menu preview strip */
+.oc2-lobby__menu-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(12, 15, 19, 0.56);
+  border: 1px dashed rgba(255, 226, 152, 0.28);
+}
+
+.oc2-lobby__menu-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.oc2-lobby__menu-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #f4dfaa;
+  white-space: nowrap;
+}
+
+.oc2-lobby__menu-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.online-lobby-ing-sprite {
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+
+@media (max-width: 720px) {
+  .oc2-lobby__menu-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .oc2-lobby__menu-group {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
 }
 
 /* 390x844 Narrow portrait */

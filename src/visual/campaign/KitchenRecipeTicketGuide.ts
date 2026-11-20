@@ -6,11 +6,32 @@ import {
 } from '../kitchen/kitchen-core';
 import { INGREDIENT_CATALOG_BY_ID } from '../kitchen/kitchen-catalog-data';
 
+export interface RecipeTicketIngredient {
+  readonly labelKo: string;
+  readonly count: number;
+  /** Catalog ingredient id (e.g. `fish`, `burger_bun`). */
+  readonly ingredientId: string;
+  /**
+   * Icon atlas token for the state the recipe needs: `<id>:cooked` when it goes through a cooking
+   * operation, `<id>:chopped` when it is prepared, otherwise `<id>`.
+   */
+  readonly iconToken: string;
+}
+
 export interface RecipeTicketGuide {
   readonly recipeName: string;
   readonly vesselName: string;
-  readonly ingredients: readonly { readonly labelKo: string; readonly count: number }[];
+  readonly ingredients: readonly RecipeTicketIngredient[];
   readonly steps: readonly string[];
+  /** Icon atlas tokens per step, aligned with `steps` (station first, then ingredients). */
+  readonly stepIcons: readonly (readonly string[])[];
+  /** Distinct work stations the recipe needs, in recipe order (`board`, `pot`, `pan`, …). */
+  readonly toolTokens: readonly string[];
+}
+
+interface GuideStep {
+  readonly text: string;
+  readonly icons: readonly string[];
 }
 
 const VESSEL_LABELS: Readonly<Record<VesselKind, string>> = {
@@ -31,6 +52,23 @@ const OPERATION_LABELS: Readonly<Record<Operation, string>> = {
   blend: '갈기'
 };
 
+/**
+ * Station sprite per cooking operation (icon atlas tokens). Operations without a matching station
+ * sprite (deep fry, grill) carry no station icon rather than a misleading one.
+ */
+const OPERATION_TOOL_ICONS: Readonly<Record<Operation, string | null>> = {
+  boil: 'pot',
+  pan: 'pan',
+  deep_fry: null,
+  mix: 'mixer',
+  bake: 'oven',
+  steam: 'steamer',
+  grill: null,
+  blend: 'mixer'
+};
+
+const STATION_TOOL_TOKENS: ReadonlySet<string> = new Set(['board', 'pot', 'pan', 'steamer', 'mixer', 'oven']);
+
 function ingredientName(ingredientId: string): string {
   return INGREDIENT_CATALOG_BY_ID.get(ingredientId)?.labelKo ?? '알 수 없는 재료';
 }
@@ -48,29 +86,70 @@ function summarizeFood(node: FoodNode): string {
   }
 }
 
+/** Ingredient ids under `node` (through processes and groups), in order. */
+function foodIngredientIds(node: FoodNode): string[] {
+  switch (node.kind) {
+    case 'ingredient':
+      return [node.ingredientId];
+    case 'process':
+      return foodIngredientIds(node.input);
+    case 'group':
+      return node.children.flatMap(foodIngredientIds);
+    default:
+      return [];
+  }
+}
+
 function describeFood(
   node: FoodNode,
   vesselName: string,
+  vessel: VesselKind,
   omitReadyIngredients = false,
   suppressMixtureAction = false
-): string[] {
+): GuideStep[] {
   switch (node.kind) {
     case 'ingredient':
-      if (node.prep === 'prepared') return [`${ingredientName(node.ingredientId)} 썰기`];
-      return omitReadyIngredients ? [] : [`${ingredientName(node.ingredientId)} 그대로 사용`];
+      if (node.prep === 'prepared') {
+        return [
+          {
+            text: `${ingredientName(node.ingredientId)} 썰기`,
+            icons: ['board', `${node.ingredientId}:chopped`]
+          }
+        ];
+      }
+      return omitReadyIngredients
+        ? []
+        : [{ text: `${ingredientName(node.ingredientId)} 그대로 사용`, icons: [node.ingredientId] }];
     case 'process': {
       const inputIsMixture = node.input.kind === 'group' && node.input.groupKind === 'mixture';
-      const steps = describeFood(node.input, vesselName, true, node.operation === 'mix' && inputIsMixture);
-      return [...steps, `${summarizeFood(node.input)} ${OPERATION_LABELS[node.operation]}`];
+      const steps = describeFood(
+        node.input,
+        vesselName,
+        vessel,
+        true,
+        node.operation === 'mix' && inputIsMixture
+      );
+      const tool = OPERATION_TOOL_ICONS[node.operation];
+      const inputs = foodIngredientIds(node.input).map((id) => `${id}:cooked`);
+      return [
+        ...steps,
+        {
+          text: `${summarizeFood(node.input)} ${OPERATION_LABELS[node.operation]}`,
+          icons: tool ? [tool, ...inputs] : inputs
+        }
+      ];
     }
     case 'group': {
       const steps = node.children.flatMap((child) =>
-        describeFood(child, vesselName, omitReadyIngredients)
+        describeFood(child, vesselName, vessel, omitReadyIngredients)
       );
       if (node.groupKind === 'assembly') {
-        steps.push(`${vesselName} 조합: ${summarizeFood(node)}`);
+        steps.push({
+          text: `${vesselName} 조합: ${summarizeFood(node)}`,
+          icons: vessel === 'plate' || vessel === 'tray' ? ['plate'] : []
+        });
       } else if (!suppressMixtureAction) {
-        steps.push(`${summarizeFood(node)} 혼합하기`);
+        steps.push({ text: `${summarizeFood(node)} 혼합하기`, icons: ['mixer'] });
       }
       return steps;
     }
@@ -79,35 +158,60 @@ function describeFood(
   }
 }
 
-function collectIngredients(food: FoodNode): readonly { readonly labelKo: string; readonly count: number }[] {
+function collectIngredients(food: FoodNode): readonly RecipeTicketIngredient[] {
   const counts = new Map<string, number>();
-  const visit = (node: FoodNode): void => {
+  /** Most processed state seen per ingredient: cooked > chopped > whole. */
+  const states = new Map<string, 'whole' | 'chopped' | 'cooked'>();
+  const rank = { whole: 0, chopped: 1, cooked: 2 } as const;
+  const visit = (node: FoodNode, cooked: boolean): void => {
     switch (node.kind) {
-      case 'ingredient':
+      case 'ingredient': {
         counts.set(node.ingredientId, (counts.get(node.ingredientId) ?? 0) + 1);
+        const state = cooked ? 'cooked' : node.prep === 'prepared' ? 'chopped' : 'whole';
+        const previous = states.get(node.ingredientId) ?? 'whole';
+        if (rank[state] >= rank[previous]) states.set(node.ingredientId, state);
         break;
+      }
       case 'process':
-        visit(node.input);
+        visit(node.input, true);
         break;
       case 'group':
-        node.children.forEach(visit);
+        node.children.forEach((child) => visit(child, cooked));
         break;
     }
   };
-  visit(food);
-  return Array.from(counts, ([ingredientId, count]) => ({
-    labelKo: ingredientName(ingredientId),
-    count
-  }));
+  visit(food, false);
+  return Array.from(counts, ([ingredientId, count]) => {
+    const state = states.get(ingredientId) ?? 'whole';
+    return {
+      labelKo: ingredientName(ingredientId),
+      count,
+      ingredientId,
+      iconToken: state === 'whole' ? ingredientId : `${ingredientId}:${state}`
+    };
+  });
+}
+
+/** Distinct station tokens in recipe order (cutting board first when something is chopped). */
+function collectToolTokens(steps: readonly GuideStep[]): readonly string[] {
+  const tools: string[] = [];
+  for (const step of steps) {
+    const tool = step.icons[0];
+    if (tool && STATION_TOOL_TOKENS.has(tool) && !tools.includes(tool)) tools.push(tool);
+  }
+  return tools;
 }
 
 function createGuide(recipe: ReturnType<typeof buildBaseCatalog>[number]): RecipeTicketGuide {
   const vesselName = VESSEL_LABELS[recipe.vessel];
+  const steps = describeFood(recipe.food, vesselName, recipe.vessel);
   return {
     recipeName: recipe.labelKo,
     vesselName,
     ingredients: collectIngredients(recipe.food),
-    steps: describeFood(recipe.food, vesselName)
+    steps: steps.map((step) => step.text),
+    stepIcons: steps.map((step) => step.icons),
+    toolTokens: collectToolTokens(steps)
   };
 }
 

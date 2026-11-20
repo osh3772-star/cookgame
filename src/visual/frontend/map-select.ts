@@ -1,10 +1,67 @@
 ﻿import './map-select.css';
 import { getAllCampaignLevels, type CampaignLevelEntry } from '../campaign/CampaignLevelCatalog';
 import { CampaignProgressStore, type CampaignStorage } from '../campaign/CampaignProgressStore';
+import { createIngredientIconElement, resolveIngredientIcon } from './ingredient-icon-atlas';
 
 const ASSETS_FRONTEND = '/assets/frontend/';
 const CHEF_SEAT_KEYS = ['chef2', 'chef3', 'chef4'] as const;
 const ONLINE_STORY16_PATH = '/fixtures/web/online-1-6/';
+
+/** Max sprites in the selected stage's menu preview strip. */
+const STAGE_MENU_MAX_SPRITES = 5;
+const STAGE_MENU_SPRITE_PX = 26;
+
+/**
+ * Signature ingredients / stations per stage, taken from each course's recipe ids and crate
+ * ingredients (Kitchen34 course presets). Listed in priority order with spares: tokens the icon
+ * atlas does not have (potato, pasta, mushroom …) drop out and the next one fills the slot.
+ */
+const STAGE_MENU_TOKENS: Readonly<Record<string, readonly string[]>> = {
+  'story-1-1': ['fish', 'shrimp', 'knife', 'board', 'plate'],
+  'story-1-2': ['fish', 'rice', 'nori', 'pot', 'board', 'plate'],
+  'story-1-3': ['shrimp', 'rice', 'nori', 'cucumber', 'sink', 'pot'],
+  'story-1-4': ['fish', 'rice', 'nori', 'cucumber', 'pot', 'plate'],
+  'story-1-5': ['pasta', 'tomato', 'pot', 'board', 'plate'],
+  'story-1-6': ['lettuce', 'tomato', 'cucumber', 'fish', 'rice', 'nori'],
+  'story-2-1': ['chicken', 'potato', 'knife', 'board', 'plate'],
+  'story-2-2': ['pasta', 'beef', 'shrimp', 'fish', 'tomato', 'pot'],
+  'story-2-3': ['pasta', 'mushroom', 'beef', 'tomato', 'pot', 'plate'],
+  'story-2-4': ['tortilla', 'beef', 'chicken', 'rice', 'pan', 'pot'],
+  'story-2-5': ['tortilla', 'beef', 'chicken', 'rice', 'pan', 'pot'],
+  'story-2-6': ['bun', 'beef_patty', 'cheese', 'pan', 'board'],
+  'story-3-1': ['dough', 'tomato', 'cheese', 'oven', 'board'],
+  'story-3-2': ['bun', 'beef_patty', 'lettuce', 'cheese', 'pan'],
+  'story-3-3': ['dough', 'tomato', 'cheese', 'pepperoni', 'oven', 'board'],
+  'story-3-4': ['bun', 'beef_patty', 'cheese', 'lettuce', 'tomato', 'pan'],
+  'story-3-5': ['chicken', 'potato', 'knife', 'board', 'plate'],
+  'story-3-6': ['tortilla', 'rice', 'beef', 'chicken', 'pot', 'pan'],
+  'story-4-1': ['fish', 'shrimp', 'rice', 'nori', 'cucumber'],
+  'story-4-2': ['lettuce', 'tomato', 'chicken', 'potato', 'knife', 'plate'],
+  'story-4-3': ['bun', 'beef_patty', 'cheese', 'lettuce', 'pan'],
+  'story-4-4': ['chicken', 'potato', 'knife', 'board', 'plate'],
+  'story-4-5': ['fish', 'shrimp', 'rice', 'nori', 'cucumber'],
+  'story-4-6': ['bun', 'beef_patty', 'cheese', 'lettuce', 'tomato'],
+  'story-5-1': ['bun', 'beef_patty', 'fish', 'rice', 'nori', 'cucumber'],
+  'story-5-2': ['bun', 'beef_patty', 'cheese', 'tomato', 'lettuce', 'pan'],
+  'surf-3-4': ['chicken', 'tomato', 'pineapple', 'banana', 'strawberry', 'pan', 'plate'],
+  'horde-1-1': ['pot', 'carrot', 'potato', 'onion', 'leek', 'tomato'],
+};
+
+/** Keyword fallback for stages without an explicit list (matched on title + id). */
+const STAGE_MENU_KEYWORDS: readonly { readonly pattern: RegExp; readonly tokens: readonly string[] }[] = [
+  { pattern: /사시미|초밥|스시|sushi|sashimi/i, tokens: ['fish', 'shrimp', 'rice', 'nori', 'cucumber'] },
+  { pattern: /샐러드|salad/i, tokens: ['lettuce', 'tomato', 'cucumber', 'plate'] },
+  { pattern: /버거|burger/i, tokens: ['bun', 'beef_patty', 'cheese', 'lettuce', 'tomato'] },
+  { pattern: /피자|pizza/i, tokens: ['dough', 'tomato', 'cheese', 'oven'] },
+  { pattern: /부리토|랩|burrito|wrap/i, tokens: ['tortilla', 'chicken', 'beef', 'rice'] },
+  { pattern: /만두|딤섬|dim ?sum|dumpling|steam/i, tokens: ['steamer', 'fish', 'shrimp', 'carrot', 'flour'] },
+  {
+    pattern: /케이크|팬케이크|cake|pancake|bak/i,
+    tokens: ['flour', 'egg', 'honey', 'chocolate', 'mixer', 'oven'],
+  },
+  { pattern: /파스타|수프|pasta|soup/i, tokens: ['pot', 'tomato', 'beef', 'carrot'] },
+  { pattern: /튀김|그릴|fish ?& ?chips|fry|grill/i, tokens: ['fish', 'pan', 'knife', 'plate'] },
+];
 
 export interface MapSelectOptions {
   readonly onOpenMenu?: () => void;
@@ -137,6 +194,42 @@ function createStarRow(earnedStars: number | null, totalSlots = 3): HTMLElement 
   return row;
 }
 
+function stageMenuTokens(entry: CampaignLevelEntry): readonly string[] {
+  const explicit = STAGE_MENU_TOKENS[entry.id];
+  if (explicit) return explicit;
+  const haystack = `${entry.title} ${entry.id}`;
+  return STAGE_MENU_KEYWORDS.find((rule) => rule.pattern.test(haystack))?.tokens ?? [];
+}
+
+/**
+ * Selected stage's menu preview: up to 5 transparent ingredient / station sprites. Returns null when
+ * none resolve in the icon atlas so the card carries no empty strip.
+ */
+function createStageMenuStrip(entry: CampaignLevelEntry): HTMLElement | null {
+  const icons = createEl('div', 'stage-map__menu-icons');
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const token of stageMenuTokens(entry)) {
+    if (labels.length >= STAGE_MENU_MAX_SPRITES) break;
+    const rect = resolveIngredientIcon(token);
+    if (!rect || seen.has(rect.id)) continue;
+    const sprite = createIngredientIconElement(token, STAGE_MENU_SPRITE_PX, 'map-stage-menu-sprite');
+    if (!sprite) continue;
+    seen.add(rect.id);
+    labels.push(rect.labelKo);
+    const item = createEl('span', 'stage-map__menu-item');
+    item.append(sprite);
+    icons.append(item);
+  }
+  if (labels.length === 0) return null;
+
+  const strip = createEl('div', 'stage-map__menu-strip');
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', `대표 재료: ${labels.join(', ')}`);
+  strip.append(createEl('span', 'stage-map__menu-label', '대표 재료'), icons);
+  return strip;
+}
+
 function createUiTabLink(
   href: string,
   label: string,
@@ -177,10 +270,10 @@ export function renderMapSelect(
 
   const compass = createEl('span', 'stage-map__compass');
   compass.setAttribute('aria-hidden', 'true');
-  compass.append(
-    createImg('map-compass-base.png', 'stage-map__compass-base'),
-    createImg('map-compass-needle.png', 'stage-map__compass-needle')
-  );
+  const compassNeedle = createImg('map-compass-needle.png', 'stage-map__compass-needle');
+  compass.append(createImg('map-compass-base.png', 'stage-map__compass-base'), compassNeedle);
+  /** Accumulated needle heading (deg, 0 = up); unwrapped so the CSS transition takes the short way. */
+  let needleAngle = 0;
 
   const quickNav = createEl('nav', 'stage-map__quick-nav');
   quickNav.setAttribute('aria-label', '메뉴 이동');
@@ -315,7 +408,41 @@ export function renderMapSelect(
       actions.append(locked);
     }
 
-    detailCard.replaceChildren(header, scoreboard, actions);
+    const menuStrip = createStageMenuStrip(selected);
+    if (menuStrip) {
+      detailCard.replaceChildren(header, menuStrip, scoreboard, actions);
+    } else {
+      detailCard.replaceChildren(header, scoreboard, actions);
+    }
+  }
+
+  /**
+   * Turns the HUD compass needle toward the selected stage node, measured from the centre of the
+   * stage map. Event-driven only (selection / tab change / resize); the motion is a CSS transition.
+   */
+  function pointCompassAtSelected(): void {
+    const nodes = [...grid.querySelectorAll<HTMLButtonElement>('.stage-map__node')];
+    const index = nodes.findIndex((node) => node.dataset.level === selected.id);
+    if (index < 0) return;
+    const mapRect = grid.getBoundingClientRect();
+    const nodeRect = nodes[index].getBoundingClientRect();
+    let target: number;
+    if (mapRect.width > 0 && nodeRect.width > 0) {
+      const dx = nodeRect.left + nodeRect.width / 2 - (mapRect.left + mapRect.width / 2);
+      const dy = nodeRect.top + nodeRect.height / 2 - (mapRect.top + mapRect.height / 2);
+      if (Math.hypot(dx, dy) < 4) {
+        target = 0;
+      } else {
+        target = (Math.atan2(dx, -dy) * 180) / Math.PI;
+      }
+    } else {
+      // Not laid out (hidden / detached): spread the stages around the dial by order.
+      target = nodes.length > 1 ? (index / nodes.length) * 360 : 0;
+    }
+    const current = ((needleAngle % 360) + 360) % 360;
+    const delta = ((((target - current) % 360) + 540) % 360) - 180;
+    needleAngle += delta;
+    compassNeedle.style.setProperty('--stage-map-needle-angle', `${needleAngle.toFixed(1)}deg`);
   }
 
   function drawStageNodes(): void {
@@ -363,13 +490,18 @@ export function renderMapSelect(
           other.setAttribute('aria-pressed', String(other === node));
         }
         drawDetailCard();
+        pointCompassAtSelected();
       });
 
       grid.append(node);
     }
 
     drawDetailCard();
+    pointCompassAtSelected();
   }
+
+  const onWindowResize = (): void => pointCompassAtSelected();
+  window.addEventListener('resize', onWindowResize);
 
   const onMenuClick = (): void => openMenu();
   const onChefClick = (): void => openChef();
@@ -444,5 +576,6 @@ export function renderMapSelect(
     worldBar.removeEventListener('keydown', onWorldBarKeyDown);
     grid.removeEventListener('keydown', onGridKeyDown);
     screen.removeEventListener('keydown', onScreenKeyDown);
+    window.removeEventListener('resize', onWindowResize);
   };
 }

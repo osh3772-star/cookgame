@@ -1,6 +1,21 @@
 import './online-lobby.css';
+import { createIngredientIconElement } from '../visual/frontend/ingredient-icon-atlas';
 
 const FRONTEND_ASSETS = '/assets/frontend/';
+
+const STORY16_MENU_PREVIEW_PHASES: ReadonlyArray<{
+  readonly label: string;
+  readonly tokens: readonly string[];
+}> = [
+  {
+    label: 'Phase 1 열기구 샐러드',
+    tokens: ['lettuce', 'tomato', 'cucumber', 'plate'],
+  },
+  {
+    label: 'Phase 2 추락 초밥',
+    tokens: ['fish', 'shrimp', 'rice', 'nori', 'pot'],
+  },
+];
 
 export type OnlineLobbyMode = 'idle' | 'lobby' | 'reconnecting' | 'error';
 
@@ -432,6 +447,7 @@ export class OnlineLobbyOverlay {
       items.push(footerActions);
     }
 
+    items.push(this.buildMenuPreviewStrip());
     return items;
   }
 
@@ -517,7 +533,7 @@ export class OnlineLobbyOverlay {
     leaveBtn.addEventListener('click', () => this.callbacks.onLeaveRoom?.());
     actions.append(leaveBtn);
 
-    items.push(actions);
+    items.push(actions, this.buildMenuPreviewStrip());
     return items;
   }
 
@@ -607,12 +623,16 @@ export class OnlineLobbyOverlay {
 
     const info = createEl('div', 'oc2-lobby__slot-info');
     const head = createEl('div', 'oc2-lobby__slot-head');
+    const seatPortraitFile =
+      seatVm.seat === 1 ? 'results-portrait-blue.png' : 'results-portrait-red.png';
+    const seatPortrait = createImg(seatPortraitFile, 'oc2-lobby__seat-portrait-icon');
+    seatPortrait.setAttribute('aria-hidden', 'true');
     const tag = createEl(
       'span',
       `oc2-lobby__seat-tag ${seatVm.seat === 1 ? 'oc2-lobby__seat-tag--p1' : 'oc2-lobby__seat-tag--p2'}`,
       seatVm.seat === 1 ? 'P1 · 방장' : 'P2 · 게스트'
     );
-    head.append(tag);
+    head.append(seatPortrait, tag);
     if (isLocal) {
       head.append(createEl('span', 'oc2-lobby__seat-tag', '나'));
     }
@@ -640,6 +660,28 @@ export class OnlineLobbyOverlay {
     info.append(head, nameEl, badge);
     card.append(art, info);
     return card;
+  }
+
+  private buildMenuPreviewStrip(): HTMLElement {
+    const strip = createEl('aside', 'oc2-lobby__menu-strip');
+    strip.setAttribute('aria-label', '스토리 1-6 주요 메뉴 미리보기');
+
+    for (const phase of STORY16_MENU_PREVIEW_PHASES) {
+      const group = createEl('div', 'oc2-lobby__menu-group');
+      group.append(createEl('span', 'oc2-lobby__menu-label', phase.label));
+
+      const icons = createEl('div', 'oc2-lobby__menu-icons');
+      for (const token of phase.tokens) {
+        const iconEl = createIngredientIconElement(token, 22, 'online-lobby-ing-sprite');
+        if (iconEl) {
+          icons.append(iconEl);
+        }
+      }
+      group.append(icons);
+      strip.append(group);
+    }
+
+    return strip;
   }
 
   private normalizeSeats(): [OnlineLobbySeatViewModel, OnlineLobbySeatViewModel] {
