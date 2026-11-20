@@ -15,6 +15,7 @@ import {
   type Story32BridgeRectDev,
   type Story32FloorRectDev
 } from './Story32KitchenLayout';
+import { Story32PortalVisual } from './Story32PortalVisual';
 
 /**
  * Contract for Hermes's reserved `Story32PortalVisual` component (`src/visual/levels/Story32PortalVisual.ts`).
@@ -112,6 +113,7 @@ export class Story32CastleVisual {
     this.createBridgeBanks();
     this.createCastleWallsAndDecor();
     this.createPlaceholderPortals();
+    this.attachPortalVisuals(new Story32PortalVisual(), new Story32PortalVisual());
     this.applyBridgeSnapshot(getStory32BridgeSnapshot(0, STORY32_BRIDGE_MOTION_CONFIG_DEV));
 
     this.assetLoader = new Story32CastleAssetLoader({
@@ -277,9 +279,9 @@ export class Story32CastleVisual {
 
     const glowMat = this.ownMat(
       new THREE.MeshBasicMaterial({
-        color: 0x2dd4bf,
+        color: 0x14b8a6,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.52,
         depthWrite: false
       })
     );
@@ -296,32 +298,32 @@ export class Story32CastleVisual {
   private createFixedIslands(): void {
     const groutMat = this.ownMat(
       new THREE.MeshStandardMaterial({
-        color: 0x9b9d96,
-        roughness: 0.94
+        color: 0x28303d,
+        roughness: 0.95
       })
     );
     const tileMatA = this.ownMat(
       new THREE.MeshStandardMaterial({
-        color: 0x828791,
-        roughness: 0.9
+        color: 0x4a5568,
+        roughness: 0.88
       })
     );
     const tileMatB = this.ownMat(
       new THREE.MeshStandardMaterial({
-        color: 0x777c86,
-        roughness: 0.92
+        color: 0x3d4757,
+        roughness: 0.9
       })
     );
     const stonePlinthMat = this.ownMat(
       new THREE.MeshStandardMaterial({
-        color: 0x4b5362,
+        color: 0x1f2633,
         roughness: 0.95
       })
     );
     const trimCurbMat = this.ownMat(
       new THREE.MeshStandardMaterial({
-        color: 0x677082,
-        roughness: 0.88
+        color: 0x222a36,
+        roughness: 0.85
       })
     );
 
@@ -380,9 +382,9 @@ export class Story32CastleVisual {
   private createBridgeBanks(): void {
     const stoneMat = this.ownMat(
       new THREE.MeshStandardMaterial({
-        color: 0x7a96be,
-        roughness: 0.78,
-        metalness: 0.06
+        color: 0x486581,
+        roughness: 0.72,
+        metalness: 0.12
       })
     );
     const bridgeConfigs: readonly Story32BridgeRectDev[] = [
