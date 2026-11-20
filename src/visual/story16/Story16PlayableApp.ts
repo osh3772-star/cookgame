@@ -2349,6 +2349,9 @@ export class Story16PlayableApp {
       return;
     }
     this.handledKitchenCampaignRoundEndSequence = summary.roundEndSequence;
+    // kitchen34 round end cue: once per PLAYING -> ENDED (KitchenCampaignRound.roundEndSequence +1),
+    // kitchen34 mode only — the Story 1-6 engine emits its own round_end from endRound() in story mode.
+    this.playSoundCue('round_end');
     this.clearAllInput();
     this.chefTransform.speedUnitsPerSec = 0;
     this.chefTransform.isMoving = false;
