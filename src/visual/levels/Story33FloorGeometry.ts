@@ -20,6 +20,31 @@ import {
   STORY33_MAIN_FLOOR_DEV,
   type Story33FloorRectDev
 } from './Story33KitchenLayout';
+import {
+  STORY33_FLOOR_SEAM_AABB,
+  STORY33_FLOOR_SEAM_GLB_URL,
+  STORY33_FLOOR_SEAM_ROOT_NAME,
+  STORY33_FLOOR_SEAM_TILE_OFFSETS,
+  Story33FloorSeamTileManager
+} from './Story33FloorSeamAssetLoader';
+
+export {
+  STORY33_FLOOR_SEAM_AABB,
+  STORY33_FLOOR_SEAM_GLB_URL,
+  STORY33_FLOOR_SEAM_ROOT_NAME,
+  STORY33_FLOOR_SEAM_TILE_OFFSETS,
+  Story33FloorSeamTileManager
+};
+
+/** Returns the precomputed 2x2 grid tile offsets for Story 3-3 floor seams. */
+export function getStory33FloorSeamPlacements(): readonly (readonly [number, number, number])[] {
+  return STORY33_FLOOR_SEAM_TILE_OFFSETS;
+}
+
+/** Instantiates a Story33FloorSeamTileManager attached to an optional Three.js parent group. */
+export function createStory33FloorSeamManager(parent?: import('three').Group): Story33FloorSeamTileManager {
+  return new Story33FloorSeamTileManager(parent);
+}
 
 export interface Story33PlanarPose {
   readonly x: number;
