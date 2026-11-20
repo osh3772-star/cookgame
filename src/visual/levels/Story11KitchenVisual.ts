@@ -106,7 +106,8 @@ export class Story11KitchenVisual {
 
   private buildTileFloor(): void {
     const geo = this.trackGeo(new THREE.BoxGeometry(7.8, 0.08, 7.0));
-    const mat = this.makeMaterial(0xafa18b, 0.85);
+    // Warm traditional Japanese restaurant ceramic tile floor
+    const mat = this.makeMaterial(0x8c7e6c, 0.88);
     this.fallbackFloor = this.makeMesh(geo, mat, [0, -0.04, 0], undefined, true);
     this.fallbackFloor.name = 'Story11FallbackFloor';
     this.root.add(this.fallbackFloor);
@@ -119,9 +120,9 @@ export class Story11KitchenVisual {
   }
 
   private buildCornerCounters(): void {
-    const bodyMat = this.makeMaterial(0x8f6543, 0.7);
-    const topMat = this.makeMaterial(0xd2a878, 0.55);
-    const trimMat = this.makeMaterial(0x5c3c22, 0.78);
+    const bodyMat = this.makeMaterial(0x513820, 0.85);
+    const topMat = this.makeMaterial(0xf8fafc, 0.35, 0.08);
+    const trimMat = this.makeMaterial(0x382312, 0.9);
     const bodyGeo = this.trackGeo(new THREE.BoxGeometry(0.68, 0.74, 0.68));
     const topGeo = this.trackGeo(new THREE.BoxGeometry(0.7, 0.06, 0.7));
     const trimGeo = this.trackGeo(new THREE.BoxGeometry(0.72, 0.1, 0.72));
