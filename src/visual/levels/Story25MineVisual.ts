@@ -412,7 +412,7 @@ export class Story25MineVisual {
     );
     const bridgeDeck = new THREE.Mesh(bridgeDeckGeo, palette.plankWoodMat);
     bridgeDeck.name = 'Story25CenterPlankDeck';
-    bridgeDeck.position.set(0, -0.06, 0);
+    bridgeDeck.position.set(0, -0.062, 0);
     bridgeDeck.receiveShadow = true;
     this.bridgeGroup.add(bridgeDeck);
     this.ownedBridgeMeshes.push(bridgeDeck);

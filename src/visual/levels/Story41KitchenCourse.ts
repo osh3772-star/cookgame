@@ -399,10 +399,33 @@ export const STORY41_EXTINGUISHER_COLLISION_BOX_DEV: StaticBoxXZ = {
   maxZ: STORY41_EXTINGUISHER_STAND_DEV.position[2] + STORY41_EXTINGUISHER_STAND_DEV.halfExtentsXZ[1]
 };
 
+export interface Story41TrafficLightPositionDev {
+  readonly id: string;
+  readonly position: Vec3Tuple;
+  readonly heightDev: number;
+}
+
+export const STORY41_TRAFFIC_LIGHT_POSITIONS_DEV: readonly Story41TrafficLightPositionDev[] = [
+  { id: 's41_traffic_light_west', position: [-2.4, 0, -1.4], heightDev: 1.7 },
+  { id: 's41_traffic_light_east', position: [2.4, 0, -1.4], heightDev: 1.7 }
+];
+
+export const STORY41_TRAFFIC_LIGHT_COLLISION_HALF_EXTENTS_DEV = 0.1;
+
+export const STORY41_TRAFFIC_LIGHT_COLLISION_BOXES_DEV: readonly StaticBoxXZ[] =
+  STORY41_TRAFFIC_LIGHT_POSITIONS_DEV.map((light) => ({
+    id: light.id,
+    minX: light.position[0] - STORY41_TRAFFIC_LIGHT_COLLISION_HALF_EXTENTS_DEV,
+    maxX: light.position[0] + STORY41_TRAFFIC_LIGHT_COLLISION_HALF_EXTENTS_DEV,
+    minZ: light.position[2] - STORY41_TRAFFIC_LIGHT_COLLISION_HALF_EXTENTS_DEV,
+    maxZ: light.position[2] + STORY41_TRAFFIC_LIGHT_COLLISION_HALF_EXTENTS_DEV
+  }));
+
 export const STORY41_COLLISION_BOXES_DEV: readonly StaticBoxXZ[] = [
   ...STORY41_STATION_COLLISION_BOXES_DEV,
   ...STORY41_BELT_COLLISION_BOXES_DEV,
-  STORY41_EXTINGUISHER_COLLISION_BOX_DEV
+  STORY41_EXTINGUISHER_COLLISION_BOX_DEV,
+  ...STORY41_TRAFFIC_LIGHT_COLLISION_BOXES_DEV
 ];
 
 export interface Story41SpawnPoseDev {
@@ -472,17 +495,6 @@ export const STORY41_TRAFFIC_LANES_DEV: readonly KitchenTrafficLane[] = [
   }
 ] as const;
 
-export interface Story41TrafficLightPositionDev {
-  readonly id: string;
-  readonly position: Vec3Tuple;
-  readonly heightDev: number;
-}
-
-export const STORY41_TRAFFIC_LIGHT_POSITIONS_DEV: readonly Story41TrafficLightPositionDev[] = [
-  { id: 's41_traffic_light_west', position: [-2.4, 0, -1.4], heightDev: 1.7 },
-  { id: 's41_traffic_light_east', position: [2.4, 0, -1.4], heightDev: 1.7 }
-];
-
 export const STORY41_ROUND_DURATION_POLICY_SECONDS = STORY41_ROUND_DURATION_SECONDS_OBSERVED;
 export const STORY41_DISPOSAL_TARGET_STATUS =
   'standalone trash/bin count and belt-mouth disposal role unresolved; no trash station authored' as const;
@@ -517,6 +529,7 @@ export const STORY41_COURSE_METADATA = {
   trafficLightPositionsDev: STORY41_TRAFFIC_LIGHT_POSITIONS_DEV,
   extinguisherStandDev: STORY41_EXTINGUISHER_STAND_DEV,
   extinguisherCollisionBoxDev: STORY41_EXTINGUISHER_COLLISION_BOX_DEV,
+  trafficLightCollisionBoxesDev: STORY41_TRAFFIC_LIGHT_COLLISION_BOXES_DEV,
   collisionBoxesDev: STORY41_COLLISION_BOXES_DEV,
   disposalTargetStatus: STORY41_DISPOSAL_TARGET_STATUS,
   source: STORY41_SOURCE_METADATA

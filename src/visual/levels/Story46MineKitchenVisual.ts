@@ -85,12 +85,81 @@ export class Story46MineKitchenVisual {
     }
     this.stationAnchors.clear();
 
+    const plinthGeo = this.geometry(new THREE.BoxGeometry(0.66, 0.78, 0.66));
+    const plinthMat = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0x513820,
+        roughness: 0.82
+      })
+    );
+    const topGeo = this.geometry(new THREE.BoxGeometry(0.68, 0.04, 0.68));
+
+    const servingTopMat = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0xf8fafc,
+        roughness: 0.3,
+        metalness: 0.1
+      })
+    );
+    const boardTopMat = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0xfef3c7,
+        roughness: 0.45
+      })
+    );
+    const sinkTopMat = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        roughness: 0.25
+      })
+    );
+    const crateTopMat = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0x78350f,
+        roughness: 0.65
+      })
+    );
+    const standardTopMat = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0xf5efe6,
+        roughness: 0.35
+      })
+    );
+
     for (const station of stations) {
       const anchor = new THREE.Group();
       anchor.name = station.stationId;
       anchor.userData.stationId = station.stationId;
       anchor.userData.workPoint = [...station.workPoint];
-      anchor.position.set(station.workPoint[0], station.workPoint[1], station.workPoint[2]);
+      anchor.position.set(station.position[0], 0, station.position[2]);
+
+      // Base cabinet plinth
+      const plinth = new THREE.Mesh(plinthGeo, plinthMat);
+      plinth.position.y = 0.39;
+      plinth.receiveShadow = true;
+      anchor.add(plinth);
+
+      // High-contrast countertop slab
+      const isServing = station.equipmentKey === 'serving' || station.simKind === 'serving_station';
+      const isBoard = station.equipmentKey === 'chopping_board' || station.simKind === 'chopping_board';
+      const isSink = station.equipmentKey === 'sink' || station.simKind === 'sink';
+      const isCrate = station.equipmentKey === 'crate' || station.simKind === 'ingredient_crate';
+
+      const topMat = isServing
+        ? servingTopMat
+        : isBoard
+        ? boardTopMat
+        : isSink
+        ? sinkTopMat
+        : isCrate
+        ? crateTopMat
+        : standardTopMat;
+
+      const top = new THREE.Mesh(topGeo, topMat);
+      top.position.y = 0.79;
+      top.receiveShadow = true;
+      anchor.add(top);
+
       this.stationAnchors.set(station.stationId, anchor);
       this.stationAnchorRoot.add(anchor);
     }
@@ -153,21 +222,21 @@ export class Story46MineKitchenVisual {
 
     const deckMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0xb07a3f,
-        roughness: 0.9,
+        color: 0x946435,
+        roughness: 0.88,
         metalness: 0
       })
     );
     const edgeMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0x6d5032,
+        color: 0x513820,
         roughness: 0.92
       })
     );
     const rockMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0x5f6067,
-        roughness: 0.96,
+        color: 0x424348,
+        roughness: 0.95,
         metalness: 0.05
       })
     );
@@ -203,8 +272,8 @@ export class Story46MineKitchenVisual {
 
     const channelMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0x101722,
-        emissive: 0x071422,
+        color: 0x0c121b,
+        emissive: 0x050c15,
         emissiveIntensity: 0.22,
         roughness: 0.78,
         metalness: 0.12
@@ -236,10 +305,10 @@ export class Story46MineKitchenVisual {
 
     const rockGeometry = this.geometry(new THREE.CylinderGeometry(0.18, 0.28, 0.36, 6));
     for (const [x, z] of [
-      [-5.25, -2.65],
-      [5.25, -2.65],
-      [-5.25, 2.65],
-      [5.25, 2.65]
+      [-5.9, -3.1],
+      [5.9, -3.1],
+      [-5.9, 3.1],
+      [5.9, 3.1]
     ] as const) {
       const rock = new THREE.Mesh(rockGeometry, rockMaterial);
       rock.position.set(x, 0.18, z);
@@ -274,15 +343,15 @@ export class Story46MineKitchenVisual {
   private createSpans(): void {
     const spanMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0x777b82,
-        roughness: 0.88,
-        metalness: 0.12
+        color: 0x585c64,
+        roughness: 0.82,
+        metalness: 0.15
       })
     );
     const insetMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0x34373d,
-        roughness: 0.9
+        color: 0x2c2e33,
+        roughness: 0.88
       })
     );
     const spanRects = STORY46_FLOOR_RECTS_DEV.filter(

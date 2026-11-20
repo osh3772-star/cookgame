@@ -206,7 +206,7 @@ export class Story41StreetVisual {
         this.root,
         this.trackGeometry(new THREE.BoxGeometry(rect.width, 0.12, rect.depth)),
         material,
-        [rect.x, rect.topY - 0.06, rect.z]
+        [rect.x, rect.topY - 0.06 - (id === 'southAccess' ? 0.002 : 0), rect.z]
       );
       mesh.name = `${rect.id}_visual`;
     }
@@ -219,7 +219,7 @@ export class Story41StreetVisual {
       new THREE.BoxGeometry(0.055, 0.018, STORY41_ROAD_MARKINGS_DEV.centerlineDashLength)
     );
     let dashZ = road.minZ + STORY41_ROAD_MARKINGS_DEV.centerlineDashLength / 2;
-    while (dashZ < road.maxZ) {
+    while (dashZ + STORY41_ROAD_MARKINGS_DEV.centerlineDashLength / 2 <= road.maxZ) {
       this.addMesh(
         this.root,
         dashGeometry,

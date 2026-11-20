@@ -42,6 +42,7 @@ import {
   type Story44KitchenSide,
   type Story44SlidingBankId
 } from './Story44KitchenCourse';
+import { STORY44_MOVEMENT_BOUNDS_DEV } from './Story44KitchenLayout';
 
 export const STORY44_SLIDING_COUNTER_TIMING_STATUS =
   'unmeasured_DEV_periodic_axis_motion' as const;
@@ -92,7 +93,7 @@ export const STORY44_INITIAL_PARKED_ITEMS_BY_STATION_DEV: Readonly<Record<string
 
 const BANK_ORDER: readonly Story44SlidingBankId[] = ['leftBank', 'rightBank'];
 const DEFAULT_ACTOR_ID = 'chef_1';
-const DEFAULT_CHEF_RADIUS_DEV = 0.28;
+const DEFAULT_CHEF_RADIUS_DEV = 0.3;
 const PUSH_MARGIN_DEV = 0.02;
 
 function round4(n: number): number {
@@ -270,9 +271,10 @@ export function story44PushFromSlidingBanks(
       return { x: round4(cx), z: round4(cz) };
     }
 
+    // Fallback intentionally returns an unverified position: last-resort escape so a chef never stays trapped inside a moving bank.
     return {
       x: round4(inboardX),
-      z: round4(Math.max(-2.45, Math.min(2.45, z)))
+      z: round4(Math.max(STORY44_MOVEMENT_BOUNDS_DEV.minZ, Math.min(STORY44_MOVEMENT_BOUNDS_DEV.maxZ, z)))
     };
   }
 
