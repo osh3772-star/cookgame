@@ -4,11 +4,11 @@ glTF JSON 청크를 실제 파싱해 수집한 값이다. 단위는 미터(m). �
 
 ## w12-salad-equipment-v0.1 (Set A)
 
-| 파일 | (a) 크기(bytes) | (b) 루트 노드 | (d) 노드 수 | (e) 메시/프리미티브 수 | (e) 루트 바운딩 박스(size) |
-|---|---|---|---|---|---|
-| appliances.glb | 1,010,612 | anchor_station_blender, anchor_station_drink_dispenser, anchor_station_grill, anchor_station_sauce_dispenser, anchor_station_trash_bin, bellows, blender_pitcher, coal_bucket, fire_extinguisher, fuel_bucket, wood_log | 56 | 11 / 68 | [-0.540, 0.000, -0.380] |
-| equipment.glb | 912,788 | anchor_station_chopping_board, anchor_station_counter, anchor_station_crate, anchor_station_deep_fryer, anchor_station_hob, anchor_station_oven, anchor_station_pan_hob, anchor_station_return, anchor_station_serving, anchor_station_sink, anchor_station_stand_mixer, anchor_station_steamer, bamboo_steamer, bowl, combo_tray, cup, fry_basket, mixing_bowl, mug, pan, plate, platter, pot | 46 | 23 / 98 | [-0.480, 0.000, -0.452] |
-| w12_salad_props.glb | 1,369,600 | lettuce_whole, lettuce_chopped, tomato_whole, tomato_chopped, cucumber_whole, cucumber_chopped, chopping_board_surface, knife, plate | 9 | 9 / 9 | [-0.220, -0.005, -0.108] |
+| 파일 | (a) 크기(bytes) | (b) 루트 노드 | (c) 노드 수 | (d) 메시/프리미프라이빗数 | (e) min(x,y,z) | (f) size(dx,dy,dz) |
+
+| appliances.glb | 1,010,612 | anchor_station_blender, anchor_station_drink_dispenser, anchor_station_grill, anchor_station_sauce_dispenser, anchor_station_trash_bin, bellows, blender_pitcher, coal_bucket, fire_extinguisher, fuel_bucket, wood_log | 56 | 11 / 68 | [-0.540, 0.000, -0.380] | [1.080, 1.261, 0.787] |
+| equipment.glb | 912,788 | anchor_station_chopping_board, anchor_station_counter, anchor_station_crate, anchor_station_deep_fryer, anchor_station_hob, anchor_station_oven, anchor_station_pan_hob, anchor_station_return, anchor_station_serving, anchor_station_sink, anchor_station_stand_mixer, anchor_station_steamer, bamboo_steamer, bowl, combo_tray, cup, fry_basket, mixing_bowl, mug, pan, plate, platter, pot | 46 | 23 / 98 | [-0.480, 0.000, -0.452] | [0.960, 1.081, 0.928] |
+| w12_salad_props.glb | 1,369,600 | lettuce_whole, lettuce_chopped, tomato_whole, tomato_chopped, cucumber_whole, cucumber_chopped, chopping_board_surface, knife, plate | 9 | 9 / 9 | [-0.220, -0.005, -0.108] | [0.440, 0.202, 0.217] |
 
 ### 노드 트리 (상위 3단계, Set A)
 
@@ -188,15 +188,16 @@ plate
 
 ## map-tools-v0.1 (Set B)
 
-| 파일 | (a) 크기(bytes) | (b) 루트 노드 | (d) 노드 수 | (e) 메시/프리미티브 수 | (e) 루트 바운딩 박스(size) |
+| 파일 | (a) 크기(bytes) | (b) 루트 노드 | (c) 노드 수 | (d) 메시/프리미프라이빗数 | (e) min(x,y,z) | (f) size(dx,dy,dz) |
+||---|---|---|---|||
 |---|---|---|---|---|---|
-| story23-shuttle-basket.glb | 274,236 | S23_ShuttleBasket_Skin | 6 | 5 / 5 | [-2.047, -0.206, -1.341] |
-| story33-floor-seam.glb | 229,704 | S33_StoneFloor_Swatch_8x4 | 55 | 54 / 54 | [-1.400, -0.090, -1.400] |
-| story41-traffic-signal.glb | 126,608 | S41_TrafficSignal | 19 | 18 / 18 | [-0.152, -0.620, -0.102] |
-| story43-belt-tile.glb | 50,412 | S43_BeltTile | 9 | 8 / 8 | [-0.347, -0.060, -0.347] |
-| story44-rope-bridge.glb | 187,556 | S44_RopeBridge | 17 | 16 / 28 | [-1.394, -0.694, -0.665] |
-| story45-sushi-neon.glb | 170,084 | S45_NejiSushi_Neon | 13 | 12 / 12 | [-1.175, -0.193, -0.068] |
-| w12-waterside-lantern.glb | 138,736 | S12_WatersideLantern | 20 | 19 / 19 | [-0.106, -0.147, -0.106] |
+| story23-shuttle-basket.glb | 274,236 | S23_ShuttleBasket_Skin | 6 | 5 / 5 | [-2.047, -0.206, -1.341] | [-2.047, -0.206, -1.341] | [-4.095, 0.485, 2.683] |
+| story33-floor-seam.glb | 229,704 | S33_StoneFloor_Swatch_8x4 | 55 | 54 / 54 | [-1.400, -0.090, -1.400] | [-1.400, -0.090, -1.400] | [-2.800, 0.090, 2.800] |
+| story41-traffic-signal.glb | 126,608 | S41_TrafficSignal | 19 | 18 / 18 | [-0.152, -0.620, -0.102] | [-0.152, -0.620, -0.102] | [0.305, 2.454, 0.315] |
+| story43-belt-tile.glb | 50,412 | S43_BeltTile | 9 | 8 / 8 | [-0.347, -0.060, -0.347] | [-0.347, -0.060, -0.347] | [0.694, 0.120, 0.694] |
+| story44-rope-bridge.glb | 187,556 | S44_RopeBridge | 17 | 16 / 28 | [-1.394, -0.694, -0.665] | [-1.394, -0.694, -0.665] | [2.789, 1.388, 1.331] |
+| story45-sushi-neon.glb | 170,084 | S45_NejiSushi_Neon | 13 | 12 / 12 | [-1.175, -0.193, -0.068] | [-1.175, -0.193, -0.068] | [2.350, 0.501, 0.244] |
+| w12-waterside-lantern.glb | 138,736 | S12_WatersideLantern | 20 | 19 / 19 | [-0.106, -0.147, -0.106] | [-0.106, -0.147, -0.106] | [0.213, 0.040, 0.213] |
 
 ### 노드 트리 (상위 3단계, Set B)
 

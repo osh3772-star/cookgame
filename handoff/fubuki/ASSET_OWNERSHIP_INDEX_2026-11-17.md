@@ -17,3 +17,4 @@
 |- B세트 신규 등록 (담당: 너=상혁): w12-salad-equipment-v0.1 — w12_salad_props.glb, equipment.glb, appliances.glb → public/assets/sets/w12-salad-equipment-v0.1/ (소스: handoff/fubuki) | 생성일: 2026-11-20 | 검증: 해시 일치
 |- B세트 반입·검증 절차: 카피 후 해시·glTF 헤더 재파싱 → asset-set.json 등록 → 통합(예정) | 담당: 너=상혁 | 생성일: 2026-11-20 | 검증: 해시 일치
 |- C세트 신규 등록 (담당: 너=상혁): map-tools-v0.1 — w12-waterside-lantern.glb, story41-traffic-signal.glb, story43-belt-tile.glb, story44-rope-bridge.glb, story45-sushi-neon.glb, story23-shuttle-basket.glb, story33-floor-seam.glb → public/assets/sets/map-tools-v0.1/ (소스: handoff/fubuki) | 생성일: 2026-11-20 | 검증: 해시 일치
+- D세트 신규 등록 (담당: 너=상혁): story-replacements-v0.1 — story33-floor-swatch.glb, story44-rope-bridge.glb, story45-sushi-neon-v01.glb → public/assets/sets/story-replacements-v0.1/ (소스: handoff/fubuki) | 생성일: 2026-11-20 | 검증: sha256 3/3一致, glTFヘッダーOK
