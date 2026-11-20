@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { AssetStore } from '../assets/AssetStore';
-import { KitchenAudioBus } from '../audio/KitchenAudioBus';
+import { KitchenAudioBus, type KitchenAudioCue } from '../audio/KitchenAudioBus';
 import type { ClonedChefInstance } from '../assets/chef-instancing';
 import { KitchenCameraRig, type CameraWorldBounds } from '../camera/KitchenCameraRig';
 import { ChefVisual } from '../chef/ChefVisual';
@@ -2057,20 +2057,23 @@ export class Story16PlayableApp {
   }
 
   /**
-   * Sound cues: the engine reports pickup / chop / serve / reject / round_end; they play only in the
-   * Story 1-6 round (kitchen34 mode is not wired yet). Mute state comes back from storage.
+   * Sound cues: the Story 1-6 engine and the kitchen34 controller (wired when it is created) both
+   * report pickup / chop / serve / reject (+ round_end from the engine) into the one page bus. Each
+   * only emits while its own mode is the one being simulated. Mute state comes back from storage.
    */
   private setupStory16Audio(): void {
     this.audioMuted = readStory16AudioMuted();
     this.audioBus.setMuted(this.audioMuted);
-    this.engine.setCueListener((cue) => {
-      if (this.disposed || this.kitchen34ModeActive) return;
-      this.audioBus.play(cue);
-    });
+    this.engine.setCueListener((cue) => this.playSoundCue(cue));
     if (typeof window === 'undefined' || this.audioUnlockArmed) return;
     this.audioUnlockArmed = true;
     window.addEventListener('keydown', this.onFirstGestureUnlockAudio, true);
     window.addEventListener('pointerdown', this.onFirstGestureUnlockAudio, true);
+  }
+
+  private playSoundCue(cue: KitchenAudioCue): void {
+    if (this.disposed) return;
+    this.audioBus.play(cue);
   }
 
   private disarmAudioUnlock(): void {
@@ -2092,6 +2095,7 @@ export class Story16PlayableApp {
   /** Leaving for course select: release the sound bus before the page navigates away. */
   private leaveToCampaignSelect(): void {
     this.engine.setCueListener(null);
+    this.kitchen34Controller?.setCueListener(null);
     this.audioBus.dispose();
     window.location.href = withPreservedPlayQuery(CAMPAIGN_SELECT_URL);
   }
@@ -2633,6 +2637,8 @@ export class Story16PlayableApp {
           initialCourseId: courseId ?? 'course_sashimi_sushi_steam'
         });
         this.kitchen34Controller.setHandSocket(this.chefVisual?.getSocket('hand_r_socket'));
+        // Same page sound bus / mute state as Story 1-6 (course switches reuse this controller).
+        this.kitchen34Controller.setCueListener((cue) => this.playSoundCue(cue));
         this.scene.add(this.kitchen34Controller.sceneView.rootGroup);
       } else {
         if (!this.kitchen34Controller.sceneView.getDlcMountSummary().dlcLibraryAttached) {
@@ -4340,6 +4346,7 @@ export class Story16PlayableApp {
     this.mixStirWorkAction?.stop();
     this.plateStackWorkAction?.stop();
     // Controller (and its scene clones) first, then the shared GLB libraries they borrowed.
+    this.kitchen34Controller?.setCueListener(null);
     this.kitchen34Controller?.dispose();
     this.kitchen34Controller = null;
     this.kitchenDlcVesselLibrary?.dispose();

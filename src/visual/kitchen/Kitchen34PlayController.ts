@@ -1,3 +1,4 @@
+import type { KitchenAudioCue } from '../audio/KitchenAudioBus';
 import * as THREE from 'three';
 import type { CookingAppliance } from '../../../contracts/kitchen-contract';
 import clipContract from '../../../contracts/clip-contract.json';
@@ -2386,6 +2387,27 @@ export class Kitchen34PlayController {
     return summary;
   }
 
+  private cueListener: ((cue: KitchenAudioCue) => void) | null = null;
+
+  /**
+   * Optional sound-cue hook (same shape as Story16StateEngine): pickup into a hand, board chop
+   * completion, successful serve and rejected serve. `null` removes it; without a listener nothing
+   * happens. Listener errors never affect play.
+   */
+  public setCueListener(listener: ((cue: KitchenAudioCue) => void) | null): void {
+    this.cueListener = listener;
+  }
+
+  private emitCue(cue: KitchenAudioCue): void {
+    const listener = this.cueListener;
+    if (!listener) return;
+    try {
+      listener(cue);
+    } catch {
+      // Sound is feedback only; never let it break the controller.
+    }
+  }
+
   public getSimulation(): KitchenSimulation {
     return this.simulation;
   }
@@ -3540,6 +3562,7 @@ export class Kitchen34PlayController {
     this.ingredientFlight.removeFloorItem(floorHit.item.entityId);
     this.syncWorldEntityPositions();
     this.lastActionMessage = `바닥에서 ${ingredientLabel(res.ingredientId)} 집음`;
+    this.emitCue('pickup');
     return { ok: true, action: 'pickup_floor', message: this.lastActionMessage };
   }
 
@@ -3762,6 +3785,7 @@ export class Kitchen34PlayController {
       this.story35ExtinguisherFloorPose = null;
       this.story36ExtinguisherFloorPose = null;
       this.lastActionMessage = '소화기 집음 (불붙은 화구 앞 C로 분사 · Space로 내려놓기)';
+      this.emitCue('pickup');
       return { ok: true, action: 'extinguisher_pick_up', message: this.lastActionMessage };
     }
 
@@ -3774,6 +3798,7 @@ export class Kitchen34PlayController {
       this.story35ExtinguisherFloorPose = null;
       this.story36ExtinguisherFloorPose = null;
       this.lastActionMessage = '소화기 집음 (불붙은 화구 앞 C로 분사 · Space로 내려놓기)';
+      this.emitCue('pickup');
       return { ok: true, action: 'extinguisher_pick_up', message: this.lastActionMessage };
     }
 
@@ -3819,6 +3844,7 @@ export class Kitchen34PlayController {
         this.story35ExtinguisherFloorPose = null;
         this.story36ExtinguisherFloorPose = null;
         this.lastActionMessage = '바닥에서 소화기 집음 (화구 앞 C로 분사 · Space로 내려놓기)';
+        this.emitCue('pickup');
         return { ok: true, action: 'extinguisher_pick_up', message: this.lastActionMessage };
       }
     }
@@ -3934,6 +3960,7 @@ export class Kitchen34PlayController {
       }
       this.woodSupply.pickLog();
       this.lastActionMessage = '통나무 집음 → 손질대에서 C로 손질';
+      this.emitCue('pickup');
       return { ok: true, action: 'wood_pick', message: this.lastActionMessage };
     }
     if (target.simKind === 'campfire' && wood && this.campfireFuel) {
@@ -3975,6 +4002,7 @@ export class Kitchen34PlayController {
       }
       this.bellowsHolderActorId = this.actorId;
       this.lastActionMessage = '풀무 집음 (그릴을 보고 C로 바람 넣기)';
+      this.emitCue('pickup');
       return { ok: true, action: 'bellows_pick_up', message: this.lastActionMessage };
     }
     if (holdingBellows) {
@@ -4040,6 +4068,7 @@ export class Kitchen34PlayController {
         const spawned = this.simulation.pickupFromCrate(this.actorId, target.stationId);
         const ko = ingredientLabel(spawned.ingredientId);
         this.lastActionMessage = `${ko} 집음`;
+        this.emitCue('pickup');
         return { ok: true, action: 'pickup_crate', message: this.lastActionMessage };
       }
 
@@ -4067,6 +4096,7 @@ export class Kitchen34PlayController {
           });
           if (!decision.allowed) {
             this.lastActionMessage = decision.messageKo;
+            this.emitCue('reject');
             return { ok: false, action: 'serve_rejected', message: this.lastActionMessage };
           }
           tipValue = decision.tipValue;
@@ -4076,9 +4106,11 @@ export class Kitchen34PlayController {
         if (out.kind === 'served') {
           this.sceneView.emitApplianceBurst(target.stationId, 'ServeSuccessSparkle');
           this.lastActionMessage = `배식 성공! (+${out.scoreDelta} TEST 점수)`;
+          this.emitCue('serve');
           return { ok: true, action: 'served', message: this.lastActionMessage };
         }
         this.lastActionMessage = `배식 거부 (${out.reason})`;
+        this.emitCue('reject');
         return { ok: false, action: 'serve_rejected', message: this.lastActionMessage };
       }
 
@@ -4183,6 +4215,7 @@ export class Kitchen34PlayController {
       if (!heldIng && !heldCont && stationSlotId) {
         this.simulation.pickupEntity(this.actorId, target.stationId);
         this.lastActionMessage = `${target.labelKo}에서 집음`;
+        this.emitCue('pickup');
         return { ok: true, action: 'pickup_station', message: this.lastActionMessage };
       }
     } catch (err) {
@@ -4435,6 +4468,7 @@ export class Kitchen34PlayController {
           : done
             ? '도마 썰기 완료!'
             : '도마 썰기 진행 중...';
+        if (done) this.emitCue('chop');
         return {
           ok: true,
           actionKind: 'chop',
@@ -4587,6 +4621,7 @@ export class Kitchen34PlayController {
       lane.takeExit();
       this.shuttleBeltSlotByEntity.delete(picked);
       this.lastActionMessage = `${beltSpec.labelKo} 출구에서 집었습니다.`;
+      this.emitCue('pickup');
       return { ok: true, action: 'conveyor_take', message: this.lastActionMessage };
     } catch (err) {
       this.lastActionMessage = `벨트 집기 불가: ${err instanceof Error ? err.message : String(err)}`;
@@ -5967,6 +6002,7 @@ export class Kitchen34PlayController {
     }
     this.syncSceneStory41State();
     this.lastActionMessage = `벨트에서 ${ingredientLabel(candidate.ingredientId)} 집음`;
+    this.emitCue('pickup');
     return { ok: true, action: 'pickup_mobile_supply', message: this.lastActionMessage };
   }
 
@@ -8854,6 +8890,7 @@ export class Kitchen34PlayController {
     }
     const left = this.backpack.getSnapshot().stock;
     this.lastActionMessage = `${pack.ownerActorId} 배낭에서 ${ingredientLabel(ingredientId)} 꺼냄 (남은 ${left ?? '∞'})`;
+    this.emitCue('pickup');
     return { ok: true, action: 'backpack_take', message: this.lastActionMessage };
   }
 
