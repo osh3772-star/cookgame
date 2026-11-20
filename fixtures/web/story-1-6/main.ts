@@ -22,7 +22,10 @@ declare global {
   }
 }
 
-function setBootStatus(message: string | null): void {
+/** Total boot stages shown in the loading card (1-based). */
+const BOOT_STAGE_COUNT = 3;
+
+function setBootStatus(message: string | null, stage?: number): void {
   const overlay = document.getElementById('story16-boot-status');
   const text = document.getElementById('story16-boot-status-text');
   if (!overlay) return;
@@ -31,6 +34,13 @@ function setBootStatus(message: string | null): void {
     return;
   }
   if (text) text.textContent = message;
+  if (stage !== undefined) {
+    const clamped = Math.min(BOOT_STAGE_COUNT, Math.max(1, Math.round(stage)));
+    const fill = document.getElementById('story16-boot-progress-fill');
+    const step = document.getElementById('story16-boot-step');
+    if (fill) fill.style.width = `${Math.round((clamped / BOOT_STAGE_COUNT) * 100)}%`;
+    if (step) step.textContent = `${clamped} / ${BOOT_STAGE_COUNT}`;
+  }
   overlay.style.display = 'flex';
 }
 
@@ -60,7 +70,8 @@ async function bootstrapStory16(): Promise<void> {
   const params = new URLSearchParams(window.location.search);
   const isKitchen34Mode = params.get('mode') === 'kitchen34';
   setBootStatus(
-    isKitchen34Mode ? '선택한 주방 코스를 불러오는 중...' : '스토리 1-6 로컬 플레이를 불러오는 중...'
+    isKitchen34Mode ? '선택한 주방 코스를 불러오는 중...' : '스토리 1-6 로컬 플레이를 불러오는 중...',
+    1
   );
 
   const app = new Story16PlayableApp(stageEl);
@@ -87,7 +98,7 @@ async function bootstrapStory16(): Promise<void> {
 
   const skipPack = params.get('pack') === '0' || isKitchen34Mode;
   if (!skipPack) {
-    setBootStatus('스토리 1-6 무대 에셋을 불러오는 중...');
+    setBootStatus('스토리 1-6 무대 에셋을 불러오는 중...', 2);
     let pendingPack: Story16StagePack | null = null;
     try {
       pendingPack = await loadStory16StagePack();
@@ -171,6 +182,7 @@ async function bootstrapStory16(): Promise<void> {
     app.setTouchPadForceVisible(true);
   }
 
+  setBootStatus('플레이 화면을 준비하는 중...', 3);
   const courseParam = params.get('course') as Kitchen34CoursePresetId | null;
   if (isKitchen34Mode) {
     await app.setKitchen34InteractiveMode(true, courseParam ?? undefined);
