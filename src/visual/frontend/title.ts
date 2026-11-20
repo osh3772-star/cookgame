@@ -2,7 +2,8 @@ import './title.css';
 
 /**
  * Renders the Overcooked! 2 title screen into `root`.
- * Uses W26 `/assets/frontend/main/truck-background.svg` and `/assets/frontend/*.png` UI assets.
+ * Uses the original capture background `/assets/frontend/main/original-capture-road-kitchen.jpg`
+ * and `/assets/frontend/*.png` UI assets.
  * Primary action "게임 시작" invokes `next()`.
  */
 export function renderTitle(root: HTMLElement, next: () => void): void {

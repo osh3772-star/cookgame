@@ -1,4 +1,4 @@
-/* Overcooked! 2 Frontend Title Screen (uses /assets/frontend/*.png & /assets/frontend/main/*.svg) */
+/* Overcooked! 2 Frontend Title Screen (uses /assets/frontend/*.png & /assets/frontend/main/*.jpg) */
 
 .oc2-title {
   position: relative;
@@ -10,8 +10,8 @@
   grid-template-rows: 1fr auto;
   background-color: #4c291d;
   background-image:
-    radial-gradient(circle at 50% 42%, rgba(255, 224, 150, 0.14), rgba(34, 17, 11, 0.46) 78%),
-    url('/assets/frontend/main/truck-background.svg');
+    radial-gradient(circle at 50% 42%, rgba(255, 224, 150, 0.14), rgba(34, 17, 11, 0.62) 78%),
+    url('/assets/frontend/main/original-capture-road-kitchen.jpg');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
