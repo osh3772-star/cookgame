@@ -187,6 +187,34 @@ const HUD_STYLE = `
   #story16-hud-root .s16-timer { min-width: 110px; padding: 5px 10px; }
   #story16-hud-root .s16-dev { max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); }
 }
+/* Nearest-station context prompt (bottom centre, above the score / timer cards). */
+#story16-hud-root .s16-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: rgba(30, 58, 95, 0.92);
+  border: 2px solid #93c5fd;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+  pointer-events: none;
+}
+#story16-hud-root .s16-prompt[hidden] { display: none; }
+#story16-hud-root .s16-prompt__key { color: #fde68a; }
+@media (max-width: 600px) {
+  #story16-hud-root .s16-prompt { font-size: 12.5px; padding: 5px 10px; }
+}
 /* First-run controls guide (READY, shown once). */
 #story16-hud-root .s16-guide {
   position: fixed;
@@ -250,6 +278,96 @@ const HUD_STYLE = `
   #story16-hud-root .s16-guide__keys { min-width: 0; }
 }
 `;
+
+/**
+ * Key labels for the context prompt. Story 1-6 keyboard bindings: interact = Space (or E),
+ * chop / wash = C (or F) — `src/visual/input/KeyboardInput.ts` (`case 'Space'` / `case 'KeyC'`).
+ */
+const PROMPT_KEY_INTERACT = 'Space';
+const PROMPT_KEY_CHOP = 'C';
+
+interface StationPromptAction {
+  readonly label: string;
+  readonly key: string | null;
+}
+
+/** Raw ingredients the board can chop (engine `rawAfterChop`). */
+const CHOPPABLE_RAW = new Set(['lettuce_whole', 'tomato_whole', 'cucumber_whole']);
+
+/**
+ * Up to two actions the player can take at `station` right now, derived from the same branches the
+ * engine runs on interact (Space) / chop (C). Empty when nothing applies (prompt hidden).
+ */
+function stationPromptActions(snap: Story16StateSnapshot, station: Story16StationSpec): StationPromptAction[] {
+  const held = snap.heldItem;
+  const state = snap.stations.find((s) => s.stationId === station.stationId) ?? null;
+  const surface = state?.itemOnSurface ?? null;
+  const cooking = state?.cookingState ?? null;
+  const out: StationPromptAction[] = [];
+  const interact = (label: string): void => {
+    out.push({ label, key: PROMPT_KEY_INTERACT });
+  };
+  const chop = (label: string): void => {
+    out.push({ label, key: PROMPT_KEY_CHOP });
+  };
+
+  switch (station.kind) {
+    case 'trash':
+      if (held) interact(held.kind === 'plate' ? '접시 비우기' : '버리기');
+      break;
+    case 'service_pass':
+      if (held?.kind === 'plate' && held.ingredients.length > 0) interact('서빙');
+      break;
+    case 'crate':
+      if (!held && station.crateIngredient) interact('재료 꺼내기');
+      break;
+    case 'stove_pot':
+      if (held?.kind === 'raw' && held.ingredient === 'rice_raw' && !cooking) interact('밥 조리 시작');
+      else if (cooking?.ready && (!held || (held.kind === 'plate' && !held.ingredients.includes('cooked_rice')))) {
+        interact('밥 담기');
+      }
+      break;
+    case 'chopping_board':
+      if (!surface && held?.kind === 'raw' && CHOPPABLE_RAW.has(held.ingredient)) {
+        interact('도마에 올리기');
+      } else if (surface?.kind === 'raw') {
+        chop('썰기');
+        if (!held && surface.chopCount === 0) interact('집기');
+      } else if (surface?.kind === 'prepared') {
+        if (!held) interact('집기');
+        else if (held.kind === 'plate' && !held.ingredients.includes(surface.ingredient)) interact('접시에 담기');
+      }
+      break;
+    case 'counter':
+    case 'plate_spawn':
+    case 'plate_return':
+    case 'sink':
+      if (station.kind === 'sink' && surface?.kind === 'dirty_plate') {
+        chop('설거지');
+      }
+      if (station.kind === 'sink' && held?.kind === 'dirty_plate' && !surface) {
+        interact('싱크대에 넣기');
+      } else if (held?.kind === 'prepared' && surface?.kind === 'plate' && !surface.ingredients.includes(held.ingredient)) {
+        interact('접시에 담기');
+      } else if (held?.kind === 'plate' && surface?.kind === 'prepared' && !held.ingredients.includes(surface.ingredient)) {
+        interact('접시에 담기');
+      } else if (!held && surface) {
+        if (surface.kind === 'dirty_plate') {
+          if (surface.washCount === 0) interact('접시 집기');
+        } else if (surface.kind === 'plate') {
+          interact('접시 집기');
+        } else if (surface.kind === 'prepared') {
+          interact('집기');
+        }
+      } else if (held && !surface && held.kind !== 'raw') {
+        interact('내려놓기');
+      }
+      break;
+    default:
+      break;
+  }
+  return out.slice(0, 2);
+}
 
 /** One row of the first-run controls guide. */
 const FIRST_RUN_GUIDE_ROWS: readonly { readonly keys: string; readonly desc: string }[] = [
@@ -453,6 +571,10 @@ export class Story16HudOverlay {
   private readonly controlPanelEl: HTMLDetailsElement;
   private readonly statusLineEl: HTMLDivElement;
   private readonly liveRegionEl: HTMLDivElement;
+  /** Nearest-station context prompt (aria-hidden: announcements stay with the live region). */
+  private readonly promptEl: HTMLDivElement;
+  private lastPromptHtml = '';
+  private touchSafeBottomPx = 14;
 
   /** Live ticket nodes by orderId (reused across frames; rebuilt only when the recipe changes). */
   private readonly tickets = new Map<string, TicketView>();
@@ -626,9 +748,15 @@ export class Story16HudOverlay {
 
     this.buildStaticReadouts();
 
+    this.promptEl = document.createElement('div');
+    this.promptEl.className = 's16-prompt';
+    this.promptEl.setAttribute('aria-hidden', 'true');
+    this.promptEl.hidden = true;
+
     this.root.append(
       style,
       this.liveRegionEl,
+      this.promptEl,
       this.ordersBarEl,
       this.scoreCardEl,
       this.timerCardEl,
@@ -806,7 +934,25 @@ export class Story16HudOverlay {
     }
   }
 
+  /** Context prompt: 1–2 possible actions at the nearest station; hidden when none (memoized write). */
+  private renderStationPrompt(snap: Story16StateSnapshot, nearestStation: Story16StationSpec | null): void {
+    const actions = nearestStation && snap.phase !== 'ENDED' ? stationPromptActions(snap, nearestStation) : [];
+    const html = actions
+      .map((a) => (a.key ? `${a.label} <span class="s16-prompt__key">(${a.key})</span>` : a.label))
+      .join(' · ');
+    if (html === this.lastPromptHtml) return;
+    this.lastPromptHtml = html;
+    if (html === '') {
+      this.promptEl.hidden = true;
+      this.promptEl.textContent = '';
+    } else {
+      this.promptEl.innerHTML = html;
+      this.promptEl.hidden = false;
+    }
+  }
+
   public render(snap: Story16StateSnapshot, nearestStation: Story16StationSpec | null): void {
+    this.renderStationPrompt(snap, nearestStation);
     const readyDisplay = snap.phase === 'READY' ? 'flex' : 'none';
     if (readyDisplay !== this.lastReadyDisplay) {
       this.readyOverlayEl.style.display = readyDisplay;
@@ -881,9 +1027,12 @@ export class Story16HudOverlay {
   }
 
   public setTouchSafeBottomMargin(bottomPx: number): void {
-    const px = `calc(${Math.max(14, Math.round(bottomPx))}px + env(safe-area-inset-bottom, 0px))`;
+    this.touchSafeBottomPx = Math.max(14, Math.round(bottomPx));
+    const px = `calc(${this.touchSafeBottomPx}px + env(safe-area-inset-bottom, 0px))`;
     this.scoreCardEl.style.bottom = px;
     this.timerCardEl.style.bottom = px;
+    // Context prompt sits one card-height above the same safe margin (never under the touch pad).
+    this.promptEl.style.bottom = `calc(${this.touchSafeBottomPx + 64}px + env(safe-area-inset-bottom, 0px))`;
   }
 
   public syncDeviceControls(touchForceVisible: boolean, qualityTier: 'high' | 'low'): void {
@@ -1003,6 +1152,8 @@ export class Story16HudOverlay {
   public dispose(): void {
     this.guideOnStart = null;
     this.guideOnDismiss = null;
+    this.promptEl.remove();
+    this.lastPromptHtml = '';
     this.root.remove();
   }
 }
