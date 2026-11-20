@@ -2387,6 +2387,9 @@ export class Kitchen34InteractiveScene {
       includeFallbackExtinguisher: false
     });
     this.story12CourseGroup.add(visual.root);
+    // Waterside lantern GLBs read as washed-out without this; the visual restores the original
+    // ambient intensity in dispose().
+    visual.tuneAmbientLight(this.story12CourseGroup);
     this.story12Visual = visual;
     this.mountStaticCourseStations(this.story12CourseGroup, STORY12_INTERACTIVE_STATIONS);
     this.mountCourseExtinguisher(this.story12CourseGroup, STORY12_EXTINGUISHER_STAND_XZ_DEV);

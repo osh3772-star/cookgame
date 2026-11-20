@@ -47,6 +47,8 @@ export class Story12KitchenVisual {
   private readonly lanternUrl: string;
   private lanternAsset: Story12WatersideLanternAsset | null = null;
   private lanternLoadStatus: 'loading' | 'loaded' | 'failed' | 'disposed' = 'loading';
+  private managedAmbientLight: THREE.AmbientLight | null = null;
+  private originalAmbientIntensity: number | null = null;
   private disposed = false;
 
   constructor(options?: Story12KitchenVisualOptions) {
@@ -62,6 +64,28 @@ export class Story12KitchenVisual {
     this.buildCenterIslandPlinth();
     this.buildWatersideSurround();
     void this.loadWatersideLanternsAsync();
+  }
+
+  /**
+   * Gently harmonizes ambient lighting for the waterside scene to keep GLB lanterns
+   * radiating warmly without blowing out into a washed background.
+   */
+  public tuneAmbientLight(parent?: THREE.Object3D): void {
+    let curr: THREE.Object3D | null = parent ?? this.root.parent;
+    while (curr) {
+      for (const child of curr.children) {
+        if ((child as THREE.AmbientLight).isAmbientLight) {
+          const ambient = child as THREE.AmbientLight;
+          if (this.managedAmbientLight !== ambient) {
+            this.managedAmbientLight = ambient;
+            this.originalAmbientIntensity = ambient.intensity;
+            ambient.intensity = Math.max(0.6, Math.min(0.78, ambient.intensity * 0.82));
+          }
+          return;
+        }
+      }
+      curr = curr.parent;
+    }
   }
 
   /** GLB 랜턴 로드 상태 조회. 게임 UI에 기술 상태 노출 없음(내부용). */
@@ -123,12 +147,19 @@ export class Story12KitchenVisual {
   }
 
   private buildWaterAndLilies(): void {
-    const waterMat = this.makeMaterial(0x166d91, 0.25, 0.12);
+    const waterMat = this.makeMaterial(0x0f5270, 0.18, 0.08);
     const padMat = this.makeMaterial(0x4f9d3a, 0.72);
     const flowerMat = this.makeMaterial(0xa855f7, 0.55);
 
     const waterGeo = this.trackGeo(new THREE.PlaneGeometry(20, 16));
     this.root.add(this.makeMesh(waterGeo, waterMat, [0, -0.26, 0], [-Math.PI / 2, 0, 0], true));
+
+    // Waterline foam rim hugging the stone pier perimeter at Y = -0.25 (clear, readable shoreline definition)
+    const foamMat = this.makeMaterial(0xbfe5f2, 0.35, 0.05);
+    foamMat.transparent = true;
+    foamMat.opacity = 0.75;
+    const foamGeo = this.trackGeo(new THREE.BoxGeometry(7.94, 0.02, 7.14));
+    this.root.add(this.makeMesh(foamGeo, foamMat, [0, -0.25, 0], undefined, true));
 
     const padGeo = this.trackGeo(new THREE.CircleGeometry(0.26, 14));
     const flowerGeo = this.trackGeo(new THREE.ConeGeometry(0.11, 0.12, 7));
@@ -149,9 +180,9 @@ export class Story12KitchenVisual {
   }
 
   private buildDeckAndTileFloor(): void {
-    const skirtMat = this.makeMaterial(0x69727e, 0.88);
-    const floorLightMat = this.makeMaterial(0xe9e0cf, 0.82);
-    const floorDarkMat = this.makeMaterial(0xd4c8b4, 0.85);
+    const skirtMat = this.makeMaterial(0x3a424d, 0.88);
+    const floorLightMat = this.makeMaterial(0xb8aba0, 0.8);
+    const floorDarkMat = this.makeMaterial(0x9e9084, 0.82);
 
     const skirtGeo = this.trackGeo(new THREE.BoxGeometry(7.72, 0.34, 6.92));
     this.root.add(this.makeMesh(skirtGeo, skirtMat, [0, -0.17, 0], undefined, true));
@@ -229,7 +260,7 @@ export class Story12KitchenVisual {
   }
 
   private buildCenterIslandPlinth(): void {
-    const plinthMat = this.makeMaterial(0x785233, 0.78);
+    const plinthMat = this.makeMaterial(0x4e321a, 0.78);
     const matGeo = this.trackGeo(new THREE.BoxGeometry(2.1, 0.04, 0.72));
     this.root.add(this.makeMesh(matGeo, plinthMat, [0, 0.02, 0]));
   }
@@ -374,6 +405,12 @@ export class Story12KitchenVisual {
     }
     this.disposed = true;
     this.lanternLoadStatus = 'disposed';
+
+    if (this.managedAmbientLight && this.originalAmbientIntensity !== null) {
+      this.managedAmbientLight.intensity = this.originalAmbientIntensity;
+      this.managedAmbientLight = null;
+      this.originalAmbientIntensity = null;
+    }
 
     // Detach GLB lantern instances before releasing resources.
     for (const instance of this.lanternInstances) {
