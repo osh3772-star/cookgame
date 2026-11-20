@@ -129,9 +129,11 @@ function prepareRoot(root: THREE.Object3D, worldMatrix: THREE.Matrix4): number {
  * `S45_NejiSushi_Neon` contract root without adding scene cameras/lights or applying extra axis
  * rotations. Authored root transform and children are preserved.
  */
-export async function loadStory45NeonSignAsset(): Promise<Story45NeonSignAsset> {
+export async function loadStory45NeonSignAsset(
+  url: string = STORY45_NEON_SIGN_GLB_URL
+): Promise<Story45NeonSignAsset> {
   const loader = new GLTFLoader();
-  const gltf = await loader.loadAsync(STORY45_NEON_SIGN_GLB_URL);
+  const gltf = await loader.loadAsync(url);
 
   gltf.scene.updateMatrixWorld(true);
 

@@ -1,10 +1,15 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   STORY41_BELT_REGIONS_DEV,
   STORY41_FLOOR_RECTS_DEV,
   STORY41_ROAD_MARKINGS_DEV,
   STORY41_TRAFFIC_LIGHT_POSITIONS_DEV
 } from './Story41KitchenCourse';
+import {
+  STORY41_TRAFFIC_LIGHT_GLB_URL,
+  STORY41_TRAFFIC_LIGHT_LENS_NODES
+} from './Story41TrafficLights';
 import type { KitchenTrafficVehiclePose } from './KitchenTrafficMotion';
 
 export type Story41TrafficLightAspect = 'red' | 'amber' | 'green';
@@ -31,6 +36,10 @@ export class Story41StreetVisual {
   private readonly carBodies = new Map<string, THREE.Mesh>();
   private readonly beltChevrons: BeltChevron[] = [];
   private readonly trafficLights: TrafficLightMeshes[] = [];
+  private readonly proceduralLightGroups: THREE.Group[] = [];
+  private readonly glbLightRoots: THREE.Group[] = [];
+  private loadedGltfScene: THREE.Group | null = null;
+  private currentAspects: readonly [Story41TrafficLightAspect, Story41TrafficLightAspect] = ['green', 'red'];
   private readonly vehicleBodyGeometry: THREE.BoxGeometry;
   private readonly vehicleCabinGeometry: THREE.BoxGeometry;
   private readonly vehicleWheelGeometry: THREE.CylinderGeometry;
@@ -105,9 +114,14 @@ export class Story41StreetVisual {
 
   public setTrafficLightAspects(aspects: readonly [Story41TrafficLightAspect, Story41TrafficLightAspect]): void {
     if (this.disposed) return;
+    this.currentAspects = aspects;
     for (const [index, light] of this.trafficLights.entries()) {
+      if (!light?.lamps) continue;
       for (const aspect of ['red', 'amber', 'green'] as const) {
-        light.lamps[aspect].emissiveIntensity = aspects[index] === aspect ? 0.9 : 0.02;
+        const lamp = light.lamps[aspect];
+        if (lamp) {
+          lamp.emissiveIntensity = aspects[index] === aspect ? 0.95 : 0.02;
+        }
       }
     }
   }
@@ -120,10 +134,34 @@ export class Story41StreetVisual {
     this.carBodies.clear();
     this.beltChevrons.length = 0;
     this.trafficLights.length = 0;
+    for (const group of this.proceduralLightGroups) {
+      group.removeFromParent();
+    }
+    this.proceduralLightGroups.length = 0;
+    for (const glbRoot of this.glbLightRoots) {
+      glbRoot.removeFromParent();
+      this.disposeObjectTree(glbRoot);
+    }
+    this.glbLightRoots.length = 0;
+    if (this.loadedGltfScene) {
+      this.disposeObjectTree(this.loadedGltfScene);
+      this.loadedGltfScene = null;
+    }
     for (const material of this.ownedMaterials) material.dispose();
     for (const geometry of this.ownedGeometries) geometry.dispose();
     this.ownedMaterials.clear();
     this.ownedGeometries.clear();
+  }
+
+  private disposeObjectTree(root: THREE.Object3D): void {
+    root.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (mesh.isMesh) {
+        if (mesh.geometry) mesh.geometry.dispose();
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const m of mats) m?.dispose();
+      }
+    });
   }
 
   private trackGeometry<T extends THREE.BufferGeometry>(geometry: T): T {
@@ -276,10 +314,12 @@ export class Story41StreetVisual {
     };
 
     for (const [lightIndex, spec] of STORY41_TRAFFIC_LIGHT_POSITIONS_DEV.entries()) {
+      const group = new THREE.Group();
+      group.name = `${spec.id}_procedural_group`;
       const [x, , z] = spec.position;
-      const pole = this.addMesh(this.root, poleGeometry, poleMaterial, [x, spec.heightDev / 2, z], true);
+      const pole = this.addMesh(group, poleGeometry, poleMaterial, [x, spec.heightDev / 2, z], true);
       pole.name = `${spec.id}_pole`;
-      this.addMesh(this.root, housingGeometry, housingMaterial, [x, spec.heightDev - 0.18, z]);
+      this.addMesh(group, housingGeometry, housingMaterial, [x, spec.heightDev - 0.18, z]);
       const lamps = {} as Record<Story41TrafficLightAspect, THREE.MeshStandardMaterial>;
       for (const [lampIndex, aspect] of (['red', 'amber', 'green'] as const).entries()) {
         const color = lampColors[aspect];
@@ -293,13 +333,106 @@ export class Story41StreetVisual {
         );
         lamps[aspect] = material;
         this.addMesh(
-          this.root,
+          group,
           lampGeometry,
           material,
           [x, spec.heightDev + 0.11 - lampIndex * 0.22, z + 0.12]
         );
       }
+      this.root.add(group);
+      this.proceduralLightGroups.push(group);
       this.trafficLights[lightIndex] = { lamps };
+    }
+
+    // Attempt to load GLB traffic signal model asynchronously; fallback remains active on failure.
+    void this.loadTrafficSignalGlbAsync();
+  }
+
+  private async loadTrafficSignalGlbAsync(): Promise<void> {
+    try {
+      const loader = new GLTFLoader();
+      const gltf = await loader.loadAsync(STORY41_TRAFFIC_LIGHT_GLB_URL);
+      if (this.disposed) {
+        this.disposeObjectTree(gltf.scene);
+        return;
+      }
+
+      // Check if root scene or expected lenses are present in the loaded GLB
+      let hasLenses = false;
+      gltf.scene.traverse((node) => {
+        if (
+          node.name === STORY41_TRAFFIC_LIGHT_LENS_NODES.red ||
+          node.name === STORY41_TRAFFIC_LIGHT_LENS_NODES.green
+        ) {
+          hasLenses = true;
+        }
+      });
+      if (!hasLenses) {
+        console.warn('[Story41StreetVisual] Traffic signal GLB missing lens nodes; keeping procedural fallback.');
+        return;
+      }
+
+      // Hide / detach procedural fallback meshes
+      for (const group of this.proceduralLightGroups) {
+        group.removeFromParent();
+      }
+
+      // Clear procedural lamp references
+      this.trafficLights.length = 0;
+
+      const lampColors: Readonly<Record<Story41TrafficLightAspect, number>> = {
+        red: 0xef453c,
+        amber: 0xf0b63b,
+        green: 0x48bf62
+      };
+
+      for (const [lightIndex, spec] of STORY41_TRAFFIC_LIGHT_POSITIONS_DEV.entries()) {
+        const instance = gltf.scene.clone(true);
+        instance.name = `${spec.id}_glb`;
+        const [x, , z] = spec.position;
+        // Mount at spec.position (±2.4, 0, -1.4)
+        instance.position.set(x, 0, z);
+
+        const lamps = {} as Record<Story41TrafficLightAspect, THREE.MeshStandardMaterial>;
+
+        instance.traverse((node) => {
+          const mesh = node as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          if (mesh.name === STORY41_TRAFFIC_LIGHT_LENS_NODES.red) {
+            const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+            mat.emissive = new THREE.Color(lampColors.red);
+            mat.emissiveIntensity = 0.02;
+            mesh.material = mat;
+            this.ownedMaterials.add(mat);
+            lamps.red = mat;
+          } else if (mesh.name === STORY41_TRAFFIC_LIGHT_LENS_NODES.amber) {
+            const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+            mat.emissive = new THREE.Color(lampColors.amber);
+            mat.emissiveIntensity = 0.02;
+            mesh.material = mat;
+            this.ownedMaterials.add(mat);
+            lamps.amber = mat;
+          } else if (mesh.name === STORY41_TRAFFIC_LIGHT_LENS_NODES.green) {
+            const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+            mat.emissive = new THREE.Color(lampColors.green);
+            mat.emissiveIntensity = 0.02;
+            mesh.material = mat;
+            this.ownedMaterials.add(mat);
+            lamps.green = mat;
+          }
+        });
+
+        this.glbLightRoots.push(instance);
+        this.root.add(instance);
+        this.trafficLights[lightIndex] = { lamps };
+      }
+
+      this.loadedGltfScene = gltf.scene;
+
+      // Immediately apply current aspects to the newly mounted GLB lights
+      this.setTrafficLightAspects(this.currentAspects);
+    } catch (error) {
+      console.warn('[Story41StreetVisual] Traffic signal GLB load failed; retaining procedural fallback.', error);
     }
   }
 
