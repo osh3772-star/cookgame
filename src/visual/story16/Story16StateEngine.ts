@@ -671,7 +671,8 @@ export class Story16StateEngine {
           const ageSec = card.createdAtRemainingSec - this.remainingSeconds;
           if (ageSec >= tipCfg.orderLifetimeSeconds) {
             expiredNow += 1;
-            return { ...card, createdAtRemainingSec: this.remainingSeconds };
+            // Lifetime restarts (existing retention rule); the lifecycle stays `expired` for good.
+            return { ...card, createdAtRemainingSec: this.remainingSeconds, lifecycle: 'expired' as const };
           }
           return card;
         });
@@ -1377,7 +1378,46 @@ export class Story16StateEngine {
     }
   }
 
+  /**
+   * One-way order lifecycle upkeep: cards without a state become `waiting`; a `waiting` card becomes
+   * `ready` once a plate matching it (same rule as serving) sits in any chef's hand or on any
+   * station; `expired` is set by the expiry rule in tick() and never changes. `ready` never goes
+   * back to `waiting`, even if that plate is later changed or dropped.
+   */
+  private refreshOrderLifecycles(): void {
+    const plates: (readonly Story16PreparedIngredientId[])[] = [];
+    for (const item of this.heldItems.values()) {
+      if (item && item.kind === 'plate') plates.push(item.ingredients);
+    }
+    for (const state of this.stationStates.values()) {
+      const surface = state.itemOnSurface;
+      if (surface && surface.kind === 'plate') plates.push(surface.ingredients);
+    }
+    let changed = false;
+    const next = this.orderQueue.map((card) => {
+      const current = card.lifecycle ?? 'waiting';
+      let target = current;
+      if (current === 'waiting' && plates.some((plate) => this.plateMatchesOrder(card, plate))) {
+        target = 'ready';
+      }
+      if (card.lifecycle === target) return card;
+      changed = true;
+      return { ...card, lifecycle: target };
+    });
+    if (changed) this.orderQueue = next;
+  }
+
+  /** Same match rule as serving (ingredient multiset, or canonical food key). */
+  private plateMatchesOrder(card: Story16OrderCard, ingredients: readonly Story16PreparedIngredientId[]): boolean {
+    if (ingredients.length === 0) return false;
+    if (sameIngredientSet(card.requiredIngredients, ingredients)) return true;
+    const platedFoodKey = platedIngredientsToFoodKey(ingredients);
+    const canonical = CANONICAL_FOOD_KEY_BY_RECIPE[card.recipeKind];
+    return Boolean(canonical) && platedFoodKey !== null && canonical === platedFoodKey;
+  }
+
   public getSnapshot(): Story16StateSnapshot {
+    this.refreshOrderLifecycles();
     const layout = this.getActiveLayout();
     const stations: Story16StationRuntimeState[] = layout.stations.map((spec) => {
       const st = this.stationStates.get(spec.stationId);

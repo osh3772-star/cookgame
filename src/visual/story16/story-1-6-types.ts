@@ -50,6 +50,13 @@ export type Story16StationKind =
   | 'trash'
   | 'hazard_fire';
 
+/**
+ * Order lifecycle (engine-owned, one-way): `waiting` on creation → `ready` once a plate that
+ * matches the order exists anywhere (a chef's hand or a counter) → `expired` when its lifetime runs
+ * out. `waiting` may also go straight to `expired`; nothing ever goes back.
+ */
+export type Story16OrderLifecycle = 'waiting' | 'ready' | 'expired';
+
 export interface Story16OrderCard {
   readonly orderId: string;
   readonly recipeKind: Story16RecipeKind;
@@ -58,6 +65,8 @@ export interface Story16OrderCard {
   readonly createdAtRemainingSec: number;
   readonly sourceFrameRef: string;
   readonly isTestInput: true;
+  /** Engine lifecycle state; absent on cards built outside the engine (treated as `waiting`). */
+  readonly lifecycle?: Story16OrderLifecycle;
 }
 
 export interface Story16StationSpec {

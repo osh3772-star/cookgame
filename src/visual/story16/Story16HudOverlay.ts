@@ -37,12 +37,14 @@ const INGREDIENT_BADGE: Readonly<
 /** Remaining-time thresholds (seconds) for the timer warning states. */
 export const STORY16_TIMER_WARN_SECONDS = 30;
 export const STORY16_TIMER_CRITICAL_SECONDS = 10;
-/** How long (in round seconds) an expired order ticket stays in the failed state. */
-const FAILED_TICKET_HOLD_SECONDS = 3;
 /** Wide screens open the developer panel by default; phones keep it collapsed. */
 const DEV_PANEL_OPEN_MIN_WIDTH = 900;
 
-/** Order ticket display state, derived from the snapshot (no engine field exists for it). */
+/**
+ * Order ticket display state: `ready` / `failed` come straight from the engine's
+ * `Story16OrderCard.lifecycle` (`ready` / `expired`); `progress` is the HUD's shade for a waiting
+ * order whose plate is partly filled.
+ */
 export type Story16TicketState = 'waiting' | 'progress' | 'ready' | 'failed';
 
 const HUD_STYLE = `
@@ -480,12 +482,8 @@ export class Story16HudOverlay {
   private timerValueEl!: HTMLDivElement;
   private timerBarEl!: HTMLDivElement;
   private timerLabelEl!: HTMLDivElement;
-  private lastExpiredCount = 0;
-  /** orderId → createdAtRemainingSec seen last frame (expiry resets it). */
-  private readonly orderCreatedAt = new Map<string, number>();
-  /** orderId → remainingSeconds value until which the ticket shows the failed state. */
-  private readonly failedUntil = new Map<string, number>();
   private readonly announcedReady = new Set<string>();
+  private readonly announcedExpired = new Set<string>();
 
   constructor(
     container: HTMLElement,
@@ -685,33 +683,6 @@ export class Story16HudOverlay {
     this.liveRegionEl.textContent = message;
   }
 
-  /** Expired orders are reset in place by the engine (same orderId, new createdAtRemainingSec). */
-  private trackExpiredOrders(snap: Story16StateSnapshot): void {
-    const expiredRose = snap.expiredOrderCount > this.lastExpiredCount;
-    const liveIds = new Set<string>();
-    for (const card of snap.orderQueue) {
-      liveIds.add(card.orderId);
-      const previous = this.orderCreatedAt.get(card.orderId);
-      if (expiredRose && previous !== undefined && previous !== card.createdAtRemainingSec) {
-        this.failedUntil.set(card.orderId, snap.remainingSeconds - FAILED_TICKET_HOLD_SECONDS);
-        this.announcedReady.delete(card.orderId);
-        this.announce(`주문 실패: ${card.labelKo} 시간 초과`);
-      }
-      this.orderCreatedAt.set(card.orderId, card.createdAtRemainingSec);
-    }
-    for (const id of [...this.orderCreatedAt.keys()]) {
-      if (!liveIds.has(id)) {
-        this.orderCreatedAt.delete(id);
-        this.failedUntil.delete(id);
-        this.announcedReady.delete(id);
-      }
-    }
-    for (const [id, until] of this.failedUntil) {
-      if (snap.remainingSeconds <= until || snap.phase !== 'PLAYING') this.failedUntil.delete(id);
-    }
-    this.lastExpiredCount = snap.expiredOrderCount;
-  }
-
   private renderOrders(snap: Story16StateSnapshot): void {
     const plates = collectPlates(snap);
     const ordered: HTMLDivElement[] = [];
@@ -721,20 +692,28 @@ export class Story16HudOverlay {
       liveIds.add(card.orderId);
       const progress = orderProgress(card, plates);
       const filledCount = progress.filled.filter(Boolean).length;
-      const state: Story16TicketState = this.failedUntil.has(card.orderId)
-        ? 'failed'
-        : progress.complete
-          ? 'ready'
-          : filledCount > 0
-            ? 'progress'
-            : 'waiting';
+      // Engine lifecycle is the source of truth (absent on old snapshots → `waiting`). The HUD only
+      // adds the visual "in progress" shade for a waiting order whose plate is partly filled.
+      const lifecycle = card.lifecycle ?? 'waiting';
+      const state: Story16TicketState =
+        lifecycle === 'expired'
+          ? 'failed'
+          : lifecycle === 'ready'
+            ? 'ready'
+            : filledCount > 0
+              ? 'progress'
+              : 'waiting';
 
-      // Announce state changes (once per entry into "ready").
+      // Announce lifecycle changes once per entry (ready → "서빙 가능", expired → "주문 실패").
       if (state === 'ready' && !this.announcedReady.has(card.orderId)) {
         this.announcedReady.add(card.orderId);
         this.announce(`서빙 가능: ${card.labelKo}`);
       } else if (state !== 'ready') {
         this.announcedReady.delete(card.orderId);
+      }
+      if (state === 'failed' && !this.announcedExpired.has(card.orderId)) {
+        this.announcedExpired.add(card.orderId);
+        this.announce(`주문 실패: ${card.labelKo} 시간 초과`);
       }
 
       const recipeKey = `${card.recipeKind}|${card.labelKo}|${card.requiredIngredients.join(',')}`;
@@ -750,6 +729,8 @@ export class Story16HudOverlay {
     for (const id of [...this.tickets.keys()]) {
       if (!liveIds.has(id)) this.tickets.delete(id);
     }
+    for (const id of [...this.announcedReady]) if (!liveIds.has(id)) this.announcedReady.delete(id);
+    for (const id of [...this.announcedExpired]) if (!liveIds.has(id)) this.announcedExpired.delete(id);
 
     let desired: HTMLElement[] = ordered;
     if (ordered.length === 0) {
@@ -832,7 +813,6 @@ export class Story16HudOverlay {
       this.lastReadyDisplay = readyDisplay;
     }
 
-    this.trackExpiredOrders(snap);
     this.renderOrders(snap);
 
     // Score card (`TEST` warning always visible)
