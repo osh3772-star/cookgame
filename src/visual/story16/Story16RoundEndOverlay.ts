@@ -4,6 +4,13 @@ export interface Story16RoundEndView {
   readonly expiredOrderCount: number;
   readonly isTestScore: boolean;
   readonly stars: number | null;
+  /**
+   * Best score stored before this round (null / omitted = no record yet → no badge).
+   * With `isNewRecord` the badge reads "신기록", otherwise "최고 기록 N점".
+   */
+  readonly bestScore?: number | null;
+  /** True only when this round's score is strictly above the stored best (ties are not records). */
+  readonly isNewRecord?: boolean;
 }
 
 export interface Story16RoundEndCallbacks {
@@ -81,6 +88,8 @@ export class Story16RoundEndOverlay {
   private readonly backdropEl: HTMLDivElement;
   private readonly dialogEl: HTMLDivElement;
   private readonly testScoreBadgeEl: HTMLDivElement;
+  /** "신기록" / "최고 기록 N점" badge; hidden when there is no stored best. */
+  private readonly recordBadgeEl: HTMLDivElement;
   private readonly starsRowEl: HTMLDivElement;
   private readonly scoreValueEl: HTMLDivElement;
   private readonly deliveredValueEl: HTMLDivElement;
@@ -221,7 +230,18 @@ export class Story16RoundEndOverlay {
       font-weight: 800;
     `;
 
-    headerEl.append(titleEl, this.testScoreBadgeEl);
+    this.recordBadgeEl = document.createElement('div');
+    this.recordBadgeEl.className = 's16-result__record';
+    this.recordBadgeEl.hidden = true;
+    this.recordBadgeEl.style.cssText = `
+      display: none;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+    `;
+
+    headerEl.append(titleEl, this.testScoreBadgeEl, this.recordBadgeEl);
 
     // Stars 0~3, always shown (empty slots when the star thresholds are not available).
     this.starsRowEl = document.createElement('div');
@@ -404,9 +424,36 @@ export class Story16RoundEndOverlay {
     this.starsRowEl.setAttribute('aria-label', starsLabel);
     this.starsRowEl.hidden = false;
     this.starsRowEl.style.display = 'block';
+    // Record badge: "신기록" (strictly above the stored best) or "최고 기록 N점"; hidden without a
+    // stored best (never shows a 0-point record).
+    const storedBest =
+      typeof view.bestScore === 'number' && Number.isFinite(view.bestScore) && view.bestScore > 0
+        ? Math.round(view.bestScore)
+        : null;
+    let recordText = '';
+    if (view.isNewRecord === true) {
+      recordText = storedBest !== null ? `★ 신기록! (이전 최고 ${storedBest}점)` : '★ 신기록!';
+      this.recordBadgeEl.dataset.record = 'new';
+      this.recordBadgeEl.style.background = '#facc15';
+      this.recordBadgeEl.style.color = '#713f12';
+      this.recordBadgeEl.style.border = '2px solid #ffffff';
+    } else if (storedBest !== null) {
+      recordText = `최고 기록 ${storedBest}점`;
+      this.recordBadgeEl.dataset.record = 'best';
+      this.recordBadgeEl.style.background = 'rgba(147, 197, 253, 0.16)';
+      this.recordBadgeEl.style.color = '#bfdbfe';
+      this.recordBadgeEl.style.border = '1px solid rgba(147, 197, 253, 0.5)';
+    } else {
+      delete this.recordBadgeEl.dataset.record;
+    }
+    this.recordBadgeEl.textContent = recordText;
+    this.recordBadgeEl.hidden = recordText === '';
+    this.recordBadgeEl.style.display = recordText === '' ? 'none' : 'inline-block';
+
     this.summaryLiveEl.textContent =
       `라운드 결과: 점수 ${formatSafeNumber(view.score)}, ${starsLabel}, ` +
-      `주문 성공 ${formatSafeNumber(view.deliveredCount)}건, 주문 실패 ${formatSafeNumber(view.expiredOrderCount)}건`;
+      `주문 성공 ${formatSafeNumber(view.deliveredCount)}건, 주문 실패 ${formatSafeNumber(view.expiredOrderCount)}건` +
+      (recordText ? `, ${recordText.replace('★ ', '')}` : '');
 
     this.visible = true;
     this.backdropEl.hidden = false;

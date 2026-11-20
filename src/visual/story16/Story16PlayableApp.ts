@@ -470,6 +470,8 @@ export class Story16PlayableApp {
   /** Set once a result-screen action ran; cleared when the next result screen is shown. */
   private roundEndActionTaken = false;
   private campaignStore: CampaignProgressStore | null = null;
+  /** Best-score comparison of the last Story round end (badge on the result screen). */
+  private storyRoundEndRecord: { readonly bestScore: number | null; readonly isNewRecord: boolean } | null = null;
   private kitchenCampaignHud: KitchenCampaignHud | null = null;
   private kitchenCampaignRound: KitchenCampaignRound | null = null;
   private handledKitchenCampaignRoundEndSequence = 0;
@@ -2130,19 +2132,41 @@ export class Story16PlayableApp {
     this.clearAllInput();
     // Every chef stops where the clock hit 0: no knife/wash/stir clip keeps looping under the results.
     this.settleStoryChefs(false);
-    try {
-      // Played-round record; `completed` stays false until win/star rules are measured.
-      this.campaignStore?.recordResult({
-        levelId: STORY16_CAMPAIGN_LEVEL_ID,
-        score: summary.score,
-        stars: null,
-        completed: false,
-        playedAt: new Date().toISOString()
-      });
-    } catch {
-      // Progress storage must never stop play.
-    }
+    this.storyRoundEndRecord = this.compareAndSaveStoryBest(summary.score);
     this.showStoryRoundEnd();
+  }
+
+  /**
+   * Best-score check for the Story 1-6 result screen. A round is a new record only when its score is
+   * strictly above the stored best (ties are not; with no stored best, any score above 0 is). Only a
+   * new record is written to the campaign store. Storage that is missing / blocked / throwing is
+   * ignored: the result screen still shows, just without a badge when nothing could be read.
+   */
+  private compareAndSaveStoryBest(score: number): { readonly bestScore: number | null; readonly isNewRecord: boolean } {
+    let previousBest: number | null = null;
+    try {
+      const stored = this.campaignStore?.getLevel(STORY16_CAMPAIGN_LEVEL_ID) ?? null;
+      if (stored && Number.isFinite(stored.bestScore) && stored.bestScore > 0) previousBest = stored.bestScore;
+    } catch {
+      previousBest = null;
+    }
+    const safeScore = Number.isFinite(score) ? score : 0;
+    const isNewRecord = safeScore > (previousBest ?? 0);
+    if (isNewRecord) {
+      try {
+        // `completed` stays false until win/star rules are measured.
+        this.campaignStore?.recordResult({
+          levelId: STORY16_CAMPAIGN_LEVEL_ID,
+          score: safeScore,
+          stars: null,
+          completed: false,
+          playedAt: new Date().toISOString()
+        });
+      } catch {
+        // Progress storage must never stop play (the badge still reports the new record).
+      }
+    }
+    return { bestScore: previousBest, isNewRecord };
   }
 
   private handleKitchenCampaignRoundEnd(): void {
@@ -2186,12 +2210,16 @@ export class Story16PlayableApp {
   private showStoryRoundEnd(): void {
     if (this.kitchen34ModeActive || this.engine.getPhase() !== 'ENDED') return;
     const summary = this.engine.getRoundSummary();
+    // Compared once per round end (handleStoryRoundEnd); a re-show reuses it instead of re-comparing.
+    const record = this.storyRoundEndRecord;
     this.showRoundEndOverlay({
       score: summary.score,
       deliveredCount: summary.deliveredCount,
       expiredOrderCount: summary.expiredOrderCount,
       isTestScore: summary.isTestScore,
-      stars: null
+      stars: null,
+      bestScore: record?.bestScore ?? null,
+      isNewRecord: record?.isNewRecord ?? false
     });
   }
 
