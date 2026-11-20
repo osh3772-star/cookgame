@@ -1,0 +1,42 @@
+[
+  {
+    "file": "snt-2-1-layout.png",
+    "size": [
+      1672,
+      941
+    ],
+    "mode": "RGB",
+    "alpha": null,
+    "sha256": "a3f4d0eebb9fb8339c12851910530e96bbd66eef3240dcbeb695870432133ac8",
+    "prompt": "16:9 clean top-down three-quarter orthographic beach barbecue kitchen environment concept for Blender. Gameplay frame guides broad layout: wood deck forming a U around sandy central square, cooking and prep benches around edges, beach props outside the playable board. Clear center and simple production-friendly composition. No chefs, HUD, text, labels. Not exact layout or collision data."
+  },
+  {
+    "file": "snt-kebab-set.png",
+    "size": [
+      1774,
+      887
+    ],
+    "mode": "RGBA",
+    "alpha": [
+      0,
+      255
+    ],
+    "sha256": "5fe15adbc914a7713a8180e5bb8aa2d4d8d8efa73c0c64dd329e0fcc8b13db50",
+    "prompt": "Transparent isolated 2D game asset contact sheet, one raw shish kebab on the left and one cooked shish kebab on the right, each on a short wooden skewer. Each one a single tight connected silhouette, chunky red beef cubes vs roasted warm brown, simple pineapple cubes and mushroom pieces. Soft stylized isometric 3D icon aesthetic, simple smooth gradients. Absolutely no particles, crumbs, scattering, texture outside silhouette, confetti, shine stars, glow, cast shadow, smoke, text, labels, or props. Unbroken clean real alpha background. Two equal horizontal cells with at least 15% margin throughout. Crisp isolated object silhouettes for 64px game icons.",
+    "notes": "isolated regenerated candidate; actual recipe and quantity unverified"
+  },
+  {
+    "file": "snt-bbq-station.png",
+    "size": [
+      1774,
+      887
+    ],
+    "mode": "RGBA",
+    "alpha": [
+      0,
+      255
+    ],
+    "sha256": "b41b4a3899a36f150ac8c02a9e4f553dfda9114b6521ed8dda05f4d7c17311d5",
+    "prompt": "Two widely separated chunky stylized 3D props: an open charcoal barbecue grate on a low sturdy brick-orange base, and a small separate wooden-handled leather bellows. Original frame is beach-barbecue context only. Three-quarter orthographic, soft studio light, real transparency, no ground shadows, text or extra props. Not exact original geometry."
+  }
+]

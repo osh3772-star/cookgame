@@ -1,0 +1,5 @@
+# Story 4-1 | 후부키 신호등 Blender/GLB 후보 v0.1
+- 기존 자료 먼저: [Drive 5차 원고](https://drive.google.com/file/d/1qYpVwi7_rWT5_JAJoAtirgzOWAiPAPUe/view)의 `png/01-story-4-1-road.png`, `png/07-story-4-1-car-active.png`를 실제로 열어, 검은 세로 하우징·빨강/초록 상태·좌우 배치를 대조했다. 시안 자체는 원작 캡처가 아니며 모델 텍스처로 사용하지 않았다. PC의 기록 경로에 저장된 기존 4-1 원작 캡처는 열리지 않아 그 부족분만 [원작 PS4 02:53](https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20200622/20200622193707.png)·[02:08](https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20200622/20200622193713.png)에서 보완했다. 케빈5 배치나 모델을 섞지 않았다. 기존 배포 소스에는 절차 신호등이 있고, 전용 GLB는 확인되지 않았다.
+- Blender 4.3.2에서 신규 제작한 시각 후보: 받침·기둥·청회색 하우징·3색 별도 렌즈와 차광 후드. GLB Y-up, 앞면 +Z, 원점은 받침 바닥 중앙, 하우징 상단 Y 약 1.8825u, 받침 0.19×0.19u DEV. 한 모델을 게임의 기존 두 위치에 재사용할 후보로, 신호 색·충돌·차량 로직은 변경하지 않는다.
+- `S41_TrafficSignal` 루트, `S41_Lens_red`, `S41_Lens_amber`, `S41_Lens_green`의 발광 재질은 분리. 각 신호등 인스턴스에서 이 세 재질을 별도로 복제한 뒤 기존 상태 컨트롤에 연결해야 한다(재질을 공유하면 두 신호가 함께 바뀜).
+- GLB 126,608B, 규격 오류/경고/정보 0/0/15, Blender 재가져오기 18개 메시. 컴포넌트 렌더 확인. 게임 장착·실화면·양쪽 상태 독립·야간 색 대비·폴백을 테스트하지 않았다. `main`·PC 작업본은 변경하지 않았다.

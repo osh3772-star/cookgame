@@ -1,0 +1,20 @@
+{
+  "fixtureId": "web-loader-smoke-v1",
+  "card": "T05",
+  "verificationRefs": ["V01", "V12"],
+  "validManifestUrl": "/assets/sets/proxy-v0.1/asset-set.json",
+  "invalidManifestUrl": "/assets/sets/non-existent-set/asset-set.json",
+  "expectedClips": [
+    "idle",
+    "walk",
+    "carry_idle",
+    "carry_walk",
+    "pickup",
+    "putdown",
+    "chop",
+    "throw"
+  ],
+  "expectedSockets": ["hand_r_socket", "carry_socket", "hat_pivot"],
+  "requireUnitScale": true,
+  "rebuildCycles": 3
+}

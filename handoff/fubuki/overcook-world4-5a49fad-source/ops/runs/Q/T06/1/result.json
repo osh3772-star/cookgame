@@ -1,0 +1,66 @@
+{
+  "task_id": "T06",
+  "domain": "Q",
+  "run_epoch": 1,
+  "spec_rev": "T03-v0.1",
+  "accepted_at": "2026-11-17T12:38:22+09:00",
+  "status": "ACCEPTED",
+  "acceptance_scope": "integration",
+  "formal_verdict": "PASS",
+  "technical_result": "PASS_WITH_OBSERVATIONS",
+  "accepted_for": "V01 minimal Blender-to-web GLB round trip on the pinned T04/T05 candidate",
+  "technical_evidence": {
+    "path": "evidence/T06-06603f8351fa/G1/result.json",
+    "sha256": "315e533dca3d26657b6782c535af19be04a6d8c6df9db514039f4c9afd753316"
+  },
+  "candidate": {
+    "source_sha256": "06603f8351faeea451bd5f2e5eb8f767bf169790e00ae27feeded2e2cb19b562",
+    "source_files": 38,
+    "stage2_files": 5,
+    "stage2_sha256": "a10d525c7c5015552c404b638185d9f51887fbdc9d16f752bed059abfe2132ed",
+    "fixture_sha256": {
+      "art/fixtures/roundtrip.blend": "42f78c13dd92203738882b6e17c5583faa90b336b39cc97ec408d965e69288b7",
+      "fixtures/assets/roundtrip/roundtrip.glb": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+      "fixtures/assets/roundtrip/walk-fixture.json": "08c055ff380a42580bbf6593bfc81b7263bf79119dac3ebf1b615e63c63e10fa"
+    },
+    "git_commit": null
+  },
+  "prerequisites": {
+    "T04": {
+      "path": "ops/runs/C/T04/1/result.json",
+      "record_sha256": "450da0a2bbcbb249aa6c4dea4183767df3fb9f9a7abf9b7cc353366703a9f241",
+      "status": "ACCEPTED",
+      "acceptance_scope": "component"
+    },
+    "T05": {
+      "path": "ops/runs/W/T05/1/result.json",
+      "record_sha256": "613dec308264e7c93db000fa3f5eb7f25837f5be0c65361e4631e2a3807f98ec",
+      "status": "ACCEPTED",
+      "acceptance_scope": "component"
+    }
+  },
+  "acceptance_verifier": {
+    "command": "node fixtures/scenarios/t04/verify-candidate.mjs --require-acceptance",
+    "exit_code": 0,
+    "component_prerequisites_met": true
+  },
+  "checks": {
+    "oneUnitVerticalMarker": true,
+    "forwardArrowPositiveZ": true,
+    "originAndSolesAtRest": true,
+    "walkDuration": true,
+    "fixedMotionRoot": true,
+    "deformedSkin": true,
+    "loopCloses": true,
+    "attachedPropTracksRightHand": true
+  },
+  "web_frames": 19,
+  "observations": [
+    "Animated sole minimum -0.0108597 units (~1.09 cm below floor) is shared by source, reimport, and browser; parity does not establish production floor contact.",
+    "Six distinct source viewport colors map to one GLB PBR base color; production material separation is not established."
+  ],
+  "export_settings_proposal": {
+    "path": "ops/proposals/T06-export-settings.json",
+    "sha256": "18241479be842c035dae9c2bd9c723b83d93e0200307e93e56de31b42a3377de"
+  }
+}

@@ -1,0 +1,323 @@
+{
+  "inputGLBsha256": "bc9af58949807536e8a71feda77680a8071c48bb06be28c354dd2986804085d4",
+  "deck": "S36_SupplyRaft_BambooDeck",
+  "roots": [
+    "S36_SupplyRaft"
+  ],
+  "meshCount": 5,
+  "reference": "e29097b published asset preview and DEV course anchors, not original scale",
+  "results": {
+    "Tortilla": {
+      "centerXZ": [
+        0.35,
+        -1.05
+      ],
+      "samplesByHalfSpan": {
+        "0.025": {
+          "hits": 289,
+          "total": 289,
+          "quadrants": [
+            72,
+            81,
+            72,
+            64
+          ],
+          "heightRange": [
+            -0.02167,
+            -0.00502
+          ]
+        },
+        "0.05": {
+          "hits": 289,
+          "total": 289,
+          "quadrants": [
+            72,
+            81,
+            72,
+            64
+          ],
+          "heightRange": [
+            -0.04667,
+            -0.00182
+          ]
+        },
+        "0.1": {
+          "hits": 272,
+          "total": 289,
+          "quadrants": [
+            72,
+            72,
+            64,
+            64
+          ],
+          "heightRange": [
+            -0.09177,
+            -0.00251
+          ]
+        },
+        "0.2": {
+          "hits": 272,
+          "total": 289,
+          "quadrants": [
+            63,
+            81,
+            72,
+            56
+          ],
+          "heightRange": [
+            -0.09177,
+            -0.00251
+          ]
+        },
+        "0.35": {
+          "hits": 224,
+          "total": 289,
+          "quadrants": [
+            63,
+            63,
+            49,
+            49
+          ],
+          "heightRange": [
+            -0.04496,
+            0.0
+          ]
+        }
+      }
+    },
+    "Rice": {
+      "centerXZ": [
+        1.05,
+        -1.05
+      ],
+      "samplesByHalfSpan": {
+        "0.025": {
+          "hits": 255,
+          "total": 289,
+          "quadrants": [
+            63,
+            72,
+            64,
+            56
+          ],
+          "heightRange": [
+            -0.12676,
+            -0.05917
+          ]
+        },
+        "0.05": {
+          "hits": 272,
+          "total": 289,
+          "quadrants": [
+            72,
+            72,
+            64,
+            64
+          ],
+          "heightRange": [
+            -0.1151,
+            -0.03417
+          ]
+        },
+        "0.1": {
+          "hits": 272,
+          "total": 289,
+          "quadrants": [
+            72,
+            72,
+            64,
+            64
+          ],
+          "heightRange": [
+            -0.09177,
+            -0.00837
+          ]
+        },
+        "0.2": {
+          "hits": 272,
+          "total": 289,
+          "quadrants": [
+            72,
+            72,
+            64,
+            64
+          ],
+          "heightRange": [
+            -0.05917,
+            -0.00167
+          ]
+        },
+        "0.35": {
+          "hits": 224,
+          "total": 289,
+          "quadrants": [
+            63,
+            63,
+            49,
+            49
+          ],
+          "heightRange": [
+            -0.04496,
+            0.0
+          ]
+        }
+      }
+    },
+    "Beef": {
+      "centerXZ": [
+        -1.05,
+        1.05
+      ],
+      "samplesByHalfSpan": {
+        "0.025": {
+          "hits": 238,
+          "total": 289,
+          "quadrants": [
+            56,
+            56,
+            63,
+            63
+          ],
+          "heightRange": [
+            -0.1151,
+            -0.05917
+          ]
+        },
+        "0.05": {
+          "hits": 272,
+          "total": 289,
+          "quadrants": [
+            64,
+            64,
+            72,
+            72
+          ],
+          "heightRange": [
+            -0.1151,
+            -0.03417
+          ]
+        },
+        "0.1": {
+          "hits": 272,
+          "total": 289,
+          "quadrants": [
+            64,
+            64,
+            72,
+            72
+          ],
+          "heightRange": [
+            -0.09177,
+            -0.00837
+          ]
+        },
+        "0.2": {
+          "hits": 272,
+          "total": 289,
+          "quadrants": [
+            64,
+            64,
+            72,
+            72
+          ],
+          "heightRange": [
+            -0.05917,
+            -0.00251
+          ]
+        },
+        "0.35": {
+          "hits": 224,
+          "total": 289,
+          "quadrants": [
+            49,
+            49,
+            63,
+            63
+          ],
+          "heightRange": [
+            -0.04496,
+            -0.00182
+          ]
+        }
+      }
+    },
+    "Chicken": {
+      "centerXZ": [
+        -0.35,
+        1.05
+      ],
+      "samplesByHalfSpan": {
+        "0.025": {
+          "hits": 289,
+          "total": 289,
+          "quadrants": [
+            72,
+            64,
+            72,
+            81
+          ],
+          "heightRange": [
+            -0.02167,
+            -0.00502
+          ]
+        },
+        "0.05": {
+          "hits": 289,
+          "total": 289,
+          "quadrants": [
+            72,
+            64,
+            72,
+            81
+          ],
+          "heightRange": [
+            -0.04667,
+            -0.00182
+          ]
+        },
+        "0.1": {
+          "hits": 272,
+          "total": 289,
+          "quadrants": [
+            64,
+            64,
+            72,
+            72
+          ],
+          "heightRange": [
+            -0.09177,
+            -0.00251
+          ]
+        },
+        "0.2": {
+          "hits": 272,
+          "total": 289,
+          "quadrants": [
+            72,
+            56,
+            63,
+            81
+          ],
+          "heightRange": [
+            -0.09177,
+            -0.00251
+          ]
+        },
+        "0.35": {
+          "hits": 224,
+          "total": 289,
+          "quadrants": [
+            49,
+            49,
+            63,
+            63
+          ],
+          "heightRange": [
+            -0.04496,
+            0.0
+          ]
+        }
+      }
+    }
+  }
+}

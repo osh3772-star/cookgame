@@ -1,0 +1,24 @@
+{
+  "bytes": 126608,
+  "errors": 0,
+  "warnings": 0,
+  "infos": 15,
+  "lenses": [
+    {
+      "name": "S41_Lens_amber",
+      "material": 3
+    },
+    {
+      "name": "S41_Lens_green",
+      "material": 4
+    },
+    {
+      "name": "S41_Lens_red",
+      "material": 5
+    }
+  ],
+  "root": [
+    "S41_TrafficSignal"
+  ],
+  "cameras": 0
+}

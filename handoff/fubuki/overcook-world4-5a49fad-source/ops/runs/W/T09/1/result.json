@@ -1,0 +1,34 @@
+{
+  "task_id": "T09",
+  "domain": "W",
+  "run_epoch": 1,
+  "spec_rev": "T03-v0.1",
+  "status": "IMPLEMENTED_PROXY",
+  "provisional_status": "PROXY_VERIFIED",
+  "acceptance_scope": "component",
+  "owner": "Gemini (Lead W)",
+  "recorded_at": "2026-11-17T10:00:00+09:00",
+  "waiting_on": [
+    "T06 (Q formal G1 verdict)"
+  ],
+  "verified_with_proxy_assets": {
+    "vitest_v05_v09": "PASS (10 chop cycles -> exact 10 impact events at 60fps, 4fps, and multi-cycle spikes; cancelled pickup runId emits 0 stale grip events; MAX_LIVE_DT_SEC=0.10s clamp & pause verified)"
+  },
+  "outputs": [
+    {
+      "path": "src/visual/timeline/TimelineClock.ts",
+      "bytes": 1656,
+      "sha256": "45f00c9f7bc479cbccadd0fc9a55c1b7387afb0880dfcf90438c2bd506d31cd7"
+    },
+    {
+      "path": "src/visual/timeline/ActionEventDispatcher.ts",
+      "bytes": 3583,
+      "sha256": "d56c63df0bd9df8107995a9ebd929ae2494129b09e8e68d9bf710b098449af62"
+    },
+    {
+      "path": "fixtures/events/ten-cycle-chop.json",
+      "bytes": 650,
+      "sha256": "ed3c17dbe9c0db9acecee59474b62bb5fada8361036f469a11ef3ca02dd45bc1"
+    }
+  ]
+}

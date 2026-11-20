@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 810" role="img" aria-label="Stylized yellow food-truck interior">
+<defs>
+ <linearGradient id="wall" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#a55324"/><stop offset=".43" stop-color="#e99841"/><stop offset="1" stop-color="#ffca60"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#7eb7d3"/><stop offset="1" stop-color="#e9d69c"/></linearGradient>
+ <linearGradient id="steel" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#bcc6b8"/><stop offset="1" stop-color="#526965"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#77422a"/><stop offset="1" stop-color="#392c2a"/></linearGradient>
+ <pattern id="tiles" width="72" height="54" patternUnits="userSpaceOnUse"><path d="M0 0h72v54H0z" fill="#efb95f"/><path d="M72 0H0v54" fill="none" stroke="#d49448" stroke-width="3"/></pattern>
+</defs>
+<path fill="#562d21" d="M0 0h1440v810H0z"/>
+<path fill="url(#wall)" d="M0 90l315 95h810l315-95v600H0z"/>
+<path fill="#6f3a27" d="M0 0h1440v86l-315 99H315L0 86z"/>
+<path fill="#ba703a" d="M187 82h1066l-128 86H315z"/>
+<path fill="#4c3025" d="M316 185h809v456H316z"/>
+<path fill="url(#tiles)" d="M332 198h777v442H332z"/>
+<path fill="url(#floor)" d="M0 673l335-90h770l335 90v137H0z"/>
+<path d="M604 582L357 810m372-228v228m121-228 239 228M0 706h1440M0 762h1440" stroke="#bb8b61" stroke-width="3" opacity=".28" fill="none"/>
+<rect x="420" y="230" width="597" height="247" rx="46" fill="#653923" stroke="#ffdc90" stroke-width="14"/>
+<rect x="438" y="249" width="562" height="207" rx="32" fill="url(#glass)"/>
+<path d="M446 415q95-100 206-28 87-86 152-32 95-30 197 53v33a15 15 0 0 1-15 15H455z" fill="#7b9b73"/>
+<path d="M448 438q103-50 219-4 110-45 333-15v36H448z" fill="#567461"/>
+<path d="M718 252v204" stroke="#653923" stroke-width="16"/>
+<path d="M459 270h88m216 0h106" stroke="#f4f1d4" stroke-opacity=".54" stroke-width="7" stroke-linecap="round"/>
+<path fill="#c97e38" d="M0 159l286 94v286L0 655zM1440 159l-286 94v286l286 116z"/>
+<path d="M27 257l216 56v100L27 398zm1386 0-216 56v100l216-15z" fill="#f9cf78" opacity=".63" stroke="#874222" stroke-width="8"/>
+<path d="M27 419l216 21m1170-21-216 21" stroke="#6e3d29" stroke-width="15"/>
+<g fill="#5f5040" stroke="#f2d6a5" stroke-width="4"><path d="M1250 418v40a14 14 0 0 0 28 0v-12h-8v-28z"/><path d="M1320 414v23l-13 16q-9 23 18 34 27-5 19-27l-13-23v-23z"/><ellipse cx="1375" cy="461" rx="18" ry="23"/><path d="M1372 438v-25h7v25z"/></g>
+<path d="M0 536l352-43h737l351 43v42l-337-49H337L0 580z" fill="url(#steel)" stroke="#354842" stroke-width="7"/>
+<path d="M0 580l337-51h766l337 49v76l-351-63H352L0 658z" fill="#80472f" stroke="#5c3324" stroke-width="8"/>
+<path d="M67 582l192-30v47l-192 42zm1302 0-192-30v47l192 42z" fill="#a96843" stroke="#6b3f2c" stroke-width="4"/>
+<ellipse cx="721" cy="590" rx="234" ry="28" fill="#432e28" opacity=".38"/>
+<path d="M-10 810v-91l240-13 151 104zm1460 0v-91l-240-13-151 104z" fill="#352925"/>
+<path d="M531 173h378" stroke="#f7bc65" stroke-width="10" stroke-linecap="round"/>
+</svg>

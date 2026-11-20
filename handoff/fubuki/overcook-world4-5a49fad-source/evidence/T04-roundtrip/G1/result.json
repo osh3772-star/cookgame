@@ -1,0 +1,61 @@
+{
+  "task_id": "T06",
+  "owner": "Q",
+  "recorded_at": "2026-11-17T09:14:36+09:00",
+  "scope": "technical preflight from the supplied C fixture against W single-clip browser entry point",
+  "status": "PROVISIONAL",
+  "gate": "G1",
+  "gate_status": "NOT_EVALUATED",
+  "spec_rev": "T03-v0.1",
+  "input_sha256": {
+    "art/fixtures/roundtrip.blend": "42f78c13dd92203738882b6e17c5583faa90b336b39cc97ec408d965e69288b7",
+    "fixtures/assets/roundtrip/roundtrip.glb": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+    "fixtures/assets/roundtrip/walk-fixture.json": "08c055ff380a42580bbf6593bfc81b7263bf79119dac3ebf1b615e63c63e10fa"
+  },
+  "web_candidate": {
+    "commit": null,
+    "source_sha256": "86c93b82075334e062be36808b6bffbcada22e9106a42f567b03d76eaf009005",
+    "inventory": "source-files.json",
+    "hash_basis": "UTF-8 concat of SHA-256, two spaces, POSIX relative path and LF, in inventory order"
+  },
+  "prerequisites": {
+    "T04": "PENDING_C_COMPONENT_ACCEPTANCE",
+    "T05": "PENDING_W_COMPONENT_ACCEPTANCE"
+  },
+  "observations": {
+    "technical_blender": "PASS",
+    "web_loader": "PASS",
+    "web_checks": {
+      "oneUnitVerticalMarker": true,
+      "forwardArrowPositiveZ": true,
+      "originAndSolesAtRest": true,
+      "walkDuration": true,
+      "fixedMotionRoot": true,
+      "deformedSkin": true,
+      "loopCloses": true,
+      "attachedPropTracksRightHand": true
+    },
+    "frames": 19,
+    "min_animated_skin_y": -0.0108597,
+    "rest_sole_y": 0,
+    "loop_end_vertex_error_u": 0,
+    "max_socket_travel": 0.1244506,
+    "reference_timing": "UNMEASURED",
+    "material_fidelity": "SIX_VIEWPORT_COLORS_TO_ONE_GLB_PBR_BASE_COLOR"
+  },
+  "evidence": {
+    "blender/measurements.json": "bcd8cb5ec19efec72da356eb6cd949496f1f4f11778a42562ca78c8d836d3008",
+    "blender/README.md": "8acc8e80f6c8c0b80a80c2319f6b6a883d1000b66794cdc374def0353d705ff4",
+    "blender/reimport-front.png": "6391582dac3586046ea70a0b3e4e88a1f89275369d4f8968b3c3f1125ebc4f8f",
+    "blender/reimport-side.png": "3acd22258b1e94b238a4fbcaa7034a88402a4c4faf703ffb53966123c0c0b929",
+    "blender/source-front.png": "ab30d6dd0af00db416bf6b94beccf27873d609a028201b48bd4aba49ebc95e10",
+    "blender/source-side.png": "02ecc43626cae8457cda329c4dc041b7242a269a3bbab2608b435aa648cb28b4",
+    "README.md": "481594ff6cb100bd95b960929ed5ba9e4c725bc89751554d2ef1bb2264e28a13",
+    "source-files.json": "52c9cc7319b88c650a44500f772e188490f948f3a54ac0d5d9a97db95c97f5ce",
+    "w-loader.json": "1920fc0ed01abbf36c07d191cdd69febe390126593422ffcc3bf25f54486923f",
+    "w-loader.png": "1d9ddfc24ce809f37ffc291188c87eb1d67d0c6a541da4b03a9ed40d01560566",
+    "web-review.json": "ca0f8e2d30c752c222b4e8b95bb68ce065ab1118381cd00daf2838b1d245e299",
+    "web-review.png": "02fe9944572807f41732b9462bb9a228e6ef04fe34530d118502cbbf86bd56f7"
+  },
+  "reproduce": "README.md"
+}

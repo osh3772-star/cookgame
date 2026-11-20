@@ -1,0 +1,1433 @@
+[
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\balloon-CZg74uaC.glb",
+  "src": "handoff",
+  "bytes": 1677968,
+  "hash": "8047aa4bc3cde248f2f7f26064b3b38ddee647e62f0267877ada53981719d75a",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 43,
+  "n_meshes": 26,
+  "n_primitives": 26,
+  "root_names": [
+   "balloon_chop_bottom",
+   "balloon_chop_top",
+   "balloon_crate_cucumber",
+   "balloon_crate_lettuce",
+   "balloon_crate_tomato",
+   "balloon_plate_mid_left",
+   "balloon_plate_return",
+   "balloon_plate_south_1",
+   "balloon_plate_south_2",
+   "balloon_scenery",
+   "balloon_service_pass",
+   "balloon_sink",
+   "balloon_trash",
+   "fx_balloon_burner_fire",
+   "fx_descent_envelope_fire",
+   "fx_storm_corner_fire_ne",
+   "fx_storm_corner_fire_nw"
+  ],
+  "root_box": [
+   -3.723,
+   -0.62,
+   -3.93
+  ],
+  "root_box_size": [
+   7.445,
+   4.023,
+   7.467
+  ],
+  "cat": "T08 소품",
+  "diff": "하"
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\ingredients-BOhwhoAn.glb",
+  "src": "handoff",
+  "bytes": 2160092,
+  "hash": "d9bbe664d0fc82121686dc008628240520dd0cf7d9c5bb612e5c7c982ef7ff1b",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 220,
+  "n_meshes": 110,
+  "n_primitives": 201,
+  "root_names": [
+   "beef_cooking",
+   "beef_prepared",
+   "beef_ruined",
+   "beef_warning",
+   "beef_whole",
+   "burger_bun_cooking",
+   "burger_bun_prepared",
+   "burger_bun_ruined",
+   "burger_bun_warning",
+   "burger_bun_whole",
+   "carrot_cooking",
+   "carrot_prepared",
+   "carrot_ruined",
+   "carrot_warning",
+   "carrot_whole",
+   "cheese_cooking",
+   "cheese_prepared",
+   "cheese_ruined",
+   "cheese_warning",
+   "cheese_whole",
+   "chicken_cooking",
+   "chicken_prepared",
+   "chicken_ruined",
+   "chicken_warning",
+   "chicken_whole",
+   "chocolate_cooking",
+   "chocolate_prepared",
+   "chocolate_ruined",
+   "chocolate_warning",
+   "chocolate_whole",
+   "cucumber_cooking",
+   "cucumber_prepared",
+   "cucumber_ruined",
+   "cucumber_warning",
+   "cucumber_whole",
+   "egg_cooking",
+   "egg_prepared",
+   "egg_ruined",
+   "egg_warning",
+   "egg_whole",
+   "fish_cooking",
+   "fish_prepared",
+   "fish_ruined",
+   "fish_warning",
+   "fish_whole",
+   "flour_cooking",
+   "flour_prepared",
+   "flour_ruined",
+   "flour_warning",
+   "flour_whole",
+   "honey_cooking",
+   "honey_prepared",
+   "honey_ruined",
+   "honey_warning",
+   "honey_whole",
+   "lettuce_cooking",
+   "lettuce_prepared",
+   "lettuce_ruined",
+   "lettuce_warning",
+   "lettuce_whole",
+   "mushroom_cooking",
+   "mushroom_prepared",
+   "mushroom_ruined",
+   "mushroom_warning",
+   "mushroom_whole",
+   "nori_cooking",
+   "nori_prepared",
+   "nori_ruined",
+   "nori_warning",
+   "nori_whole",
+   "pasta_cooking",
+   "pasta_prepared",
+   "pasta_ruined",
+   "pasta_warning",
+   "pasta_whole",
+   "pepperoni_cooking",
+   "pepperoni_prepared",
+   "pepperoni_ruined",
+   "pepperoni_warning",
+   "pepperoni_whole",
+   "pizza_dough_cooking",
+   "pizza_dough_prepared",
+   "pizza_dough_ruined",
+   "pizza_dough_warning",
+   "pizza_dough_whole",
+   "potato_cooking",
+   "potato_prepared",
+   "potato_ruined",
+   "potato_warning",
+   "potato_whole",
+   "rice_cooking",
+   "rice_prepared",
+   "rice_ruined",
+   "rice_warning",
+   "rice_whole",
+   "shrimp_cooking",
+   "shrimp_prepared",
+   "shrimp_ruined",
+   "shrimp_warning",
+   "shrimp_whole",
+   "tomato_cooking",
+   "tomato_prepared",
+   "tomato_ruined",
+   "tomato_warning",
+   "tomato_whole",
+   "tortilla_cooking",
+   "tortilla_prepared",
+   "tortilla_ruined",
+   "tortilla_warning",
+   "tortilla_whole"
+  ],
+  "root_box": [
+   -0.262,
+   0.0,
+   -0.179
+  ],
+  "root_box_size": [
+   0.505,
+   0.267,
+   0.358
+  ],
+  "cat": "기구/재료 소모품",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\props-Cf1_2sxH.glb",
+  "src": "handoff",
+  "bytes": 359076,
+  "hash": "ad62568784017adfa154af137b37505f33d779e9f847b67e234b0896968ca4ab",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 14,
+  "n_meshes": 7,
+  "n_primitives": 7,
+  "root_names": [
+   "cooked_rice",
+   "cucumber_chopped",
+   "cucumber_whole",
+   "dirty_plate",
+   "nori",
+   "rice_raw",
+   "sushi_cucumber"
+  ],
+  "root_box": [
+   -0.245,
+   -0.001,
+   -0.245
+  ],
+  "root_box_size": [
+   0.49,
+   0.232,
+   0.49
+  ],
+  "cat": "기구/재료 소모품",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\restaurant-VmKaRpYb.glb",
+  "src": "handoff",
+  "bytes": 2435708,
+  "hash": "f4e346abada728217001f81bca68b5f26da0b7e9e21ea6bf5856aff9a1241cf0",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 55,
+  "n_meshes": 35,
+  "n_primitives": 35,
+  "root_names": [
+   "fx_restaurant_crash_fire",
+   "fx_stove_pot_steam_1",
+   "fx_stove_pot_steam_2",
+   "restaurant_chop_center",
+   "restaurant_chop_south_1",
+   "restaurant_chop_south_2",
+   "restaurant_crate_cucumber",
+   "restaurant_crate_lettuce",
+   "restaurant_crate_nori",
+   "restaurant_crate_rice",
+   "restaurant_crate_tomato",
+   "restaurant_plate_north",
+   "restaurant_plate_return",
+   "restaurant_plate_south",
+   "restaurant_scenery",
+   "restaurant_service_pass",
+   "restaurant_sink",
+   "restaurant_stove_pot_1",
+   "restaurant_stove_pot_2",
+   "restaurant_trash"
+  ],
+  "root_box": [
+   -4.43,
+   -0.305,
+   -4.145
+  ],
+  "root_box_size": [
+   8.86,
+   2.285,
+   7.85
+  ],
+  "cat": "T08 소품",
+  "diff": "하"
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\kitchen34\\1\\ingredients.glb",
+  "src": "handoff",
+  "bytes": 2160092,
+  "hash": "d9bbe664d0fc82121686dc008628240520dd0cf7d9c5bb612e5c7c982ef7ff1b",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 220,
+  "n_meshes": 110,
+  "n_primitives": 201,
+  "root_names": [
+   "beef_cooking",
+   "beef_prepared",
+   "beef_ruined",
+   "beef_warning",
+   "beef_whole",
+   "burger_bun_cooking",
+   "burger_bun_prepared",
+   "burger_bun_ruined",
+   "burger_bun_warning",
+   "burger_bun_whole",
+   "carrot_cooking",
+   "carrot_prepared",
+   "carrot_ruined",
+   "carrot_warning",
+   "carrot_whole",
+   "cheese_cooking",
+   "cheese_prepared",
+   "cheese_ruined",
+   "cheese_warning",
+   "cheese_whole",
+   "chicken_cooking",
+   "chicken_prepared",
+   "chicken_ruined",
+   "chicken_warning",
+   "chicken_whole",
+   "chocolate_cooking",
+   "chocolate_prepared",
+   "chocolate_ruined",
+   "chocolate_warning",
+   "chocolate_whole",
+   "cucumber_cooking",
+   "cucumber_prepared",
+   "cucumber_ruined",
+   "cucumber_warning",
+   "cucumber_whole",
+   "egg_cooking",
+   "egg_prepared",
+   "egg_ruined",
+   "egg_warning",
+   "egg_whole",
+   "fish_cooking",
+   "fish_prepared",
+   "fish_ruined",
+   "fish_warning",
+   "fish_whole",
+   "flour_cooking",
+   "flour_prepared",
+   "flour_ruined",
+   "flour_warning",
+   "flour_whole",
+   "honey_cooking",
+   "honey_prepared",
+   "honey_ruined",
+   "honey_warning",
+   "honey_whole",
+   "lettuce_cooking",
+   "lettuce_prepared",
+   "lettuce_ruined",
+   "lettuce_warning",
+   "lettuce_whole",
+   "mushroom_cooking",
+   "mushroom_prepared",
+   "mushroom_ruined",
+   "mushroom_warning",
+   "mushroom_whole",
+   "nori_cooking",
+   "nori_prepared",
+   "nori_ruined",
+   "nori_warning",
+   "nori_whole",
+   "pasta_cooking",
+   "pasta_prepared",
+   "pasta_ruined",
+   "pasta_warning",
+   "pasta_whole",
+   "pepperoni_cooking",
+   "pepperoni_prepared",
+   "pepperoni_ruined",
+   "pepperoni_warning",
+   "pepperoni_whole",
+   "pizza_dough_cooking",
+   "pizza_dough_prepared",
+   "pizza_dough_ruined",
+   "pizza_dough_warning",
+   "pizza_dough_whole",
+   "potato_cooking",
+   "potato_prepared",
+   "potato_ruined",
+   "potato_warning",
+   "potato_whole",
+   "rice_cooking",
+   "rice_prepared",
+   "rice_ruined",
+   "rice_warning",
+   "rice_whole",
+   "shrimp_cooking",
+   "shrimp_prepared",
+   "shrimp_ruined",
+   "shrimp_warning",
+   "shrimp_whole",
+   "tomato_cooking",
+   "tomato_prepared",
+   "tomato_ruined",
+   "tomato_warning",
+   "tomato_whole",
+   "tortilla_cooking",
+   "tortilla_prepared",
+   "tortilla_ruined",
+   "tortilla_warning",
+   "tortilla_whole"
+  ],
+  "root_box": [
+   -0.262,
+   0.0,
+   -0.179
+  ],
+  "root_box_size": [
+   0.505,
+   0.267,
+   0.358
+  ],
+  "cat": "주방 환경",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\story-1-6\\1\\balloon.glb",
+  "src": "handoff",
+  "bytes": 1677968,
+  "hash": "8047aa4bc3cde248f2f7f26064b3b38ddee647e62f0267877ada53981719d75a",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 43,
+  "n_meshes": 26,
+  "n_primitives": 26,
+  "root_names": [
+   "balloon_chop_bottom",
+   "balloon_chop_top",
+   "balloon_crate_cucumber",
+   "balloon_crate_lettuce",
+   "balloon_crate_tomato",
+   "balloon_plate_mid_left",
+   "balloon_plate_return",
+   "balloon_plate_south_1",
+   "balloon_plate_south_2",
+   "balloon_scenery",
+   "balloon_service_pass",
+   "balloon_sink",
+   "balloon_trash",
+   "fx_balloon_burner_fire",
+   "fx_descent_envelope_fire",
+   "fx_storm_corner_fire_ne",
+   "fx_storm_corner_fire_nw"
+  ],
+  "root_box": [
+   -3.723,
+   -0.62,
+   -3.93
+  ],
+  "root_box_size": [
+   7.445,
+   4.023,
+   7.467
+  ],
+  "cat": "T08 소품",
+  "diff": "하"
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\story-1-6\\1\\props.glb",
+  "src": "handoff",
+  "bytes": 359076,
+  "hash": "ad62568784017adfa154af137b37505f33d779e9f847b67e234b0896968ca4ab",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 14,
+  "n_meshes": 7,
+  "n_primitives": 7,
+  "root_names": [
+   "cooked_rice",
+   "cucumber_chopped",
+   "cucumber_whole",
+   "dirty_plate",
+   "nori",
+   "rice_raw",
+   "sushi_cucumber"
+  ],
+  "root_box": [
+   -0.245,
+   -0.001,
+   -0.245
+  ],
+  "root_box_size": [
+   0.49,
+   0.232,
+   0.49
+  ],
+  "cat": "기구/재료 소모품",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\story-1-6\\1\\restaurant.glb",
+  "src": "handoff",
+  "bytes": 2435708,
+  "hash": "f4e346abada728217001f81bca68b5f26da0b7e9e21ea6bf5856aff9a1241cf0",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 55,
+  "n_meshes": 35,
+  "n_primitives": 35,
+  "root_names": [
+   "fx_restaurant_crash_fire",
+   "fx_stove_pot_steam_1",
+   "fx_stove_pot_steam_2",
+   "restaurant_chop_center",
+   "restaurant_chop_south_1",
+   "restaurant_chop_south_2",
+   "restaurant_crate_cucumber",
+   "restaurant_crate_lettuce",
+   "restaurant_crate_nori",
+   "restaurant_crate_rice",
+   "restaurant_crate_tomato",
+   "restaurant_plate_north",
+   "restaurant_plate_return",
+   "restaurant_plate_south",
+   "restaurant_scenery",
+   "restaurant_service_pass",
+   "restaurant_sink",
+   "restaurant_stove_pot_1",
+   "restaurant_stove_pot_2",
+   "restaurant_trash"
+  ],
+  "root_box": [
+   -4.43,
+   -0.305,
+   -4.145
+  ],
+  "root_box_size": [
+   8.86,
+   2.285,
+   7.85
+  ],
+  "cat": "T08 소품",
+  "diff": "하"
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\evidence\\chef-scale\\input\\glasses.glb",
+  "src": "handoff",
+  "bytes": 845264,
+  "hash": "6187a996b4450806231f1426e25a05fb9369f356922a0c739b9cf77f678b9f21",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 57,
+  "n_meshes": 56,
+  "n_primitives": 56,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "상"
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\fixtures\\assets\\roundtrip\\roundtrip.glb",
+  "src": "handoff",
+  "bytes": 152484,
+  "hash": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 18,
+  "n_meshes": 5,
+  "n_primitives": 8,
+  "root_names": [
+   "ChefRig",
+   "forward_arrow_shaft",
+   "forward_arrow_tip",
+   "unit_marker_1u"
+  ],
+  "root_box": [
+   -0.393,
+   -0.06,
+   -0.165
+  ],
+  "root_box_size": [
+   0.786,
+   1.36,
+   0.403
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\Overcooked2_T04_Roundtrip_Fixture_v0.1\\roundtrip.glb",
+  "src": "handoff",
+  "bytes": 152484,
+  "hash": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 18,
+  "n_meshes": 5,
+  "n_primitives": 8,
+  "root_names": [
+   "ChefRig",
+   "forward_arrow_shaft",
+   "forward_arrow_tip",
+   "unit_marker_1u"
+  ],
+  "root_box": [
+   -0.393,
+   -0.06,
+   -0.165
+  ],
+  "root_box_size": [
+   0.786,
+   1.36,
+   0.403
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\Story23_Shuttle_Basket_Blender_v01\\story23-shuttle-basket-skin-v01.glb",
+  "src": "handoff",
+  "bytes": 274112,
+  "hash": "58338d36e0fc2d3b944ab0a6bc43b677a3b9f1f3f5a3350d8502dea55fe9e18b",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 6,
+  "n_meshes": 5,
+  "n_primitives": 5,
+  "root_names": [
+   "S23_ShuttleBasket_Skin"
+  ],
+  "root_box": [
+   -2.047,
+   -0.206,
+   -1.341
+  ],
+  "root_box_size": [
+   4.095,
+   0.485,
+   2.683
+  ],
+  "cat": "셔틀바스켓/바구니",
+  "diff": "상"
+ },
+ {
+  "rel": "handoff\\fubuki\\Story26_MineFloor_Blender_v01\\story26-mine-floor-v01.glb",
+  "src": "handoff",
+  "bytes": 4300,
+  "hash": "b66662c92e6675ce62df85e778a06cd6cec8900bb0173f98893f82aa9ee4e332",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 1,
+  "n_meshes": 1,
+  "n_primitives": 2,
+  "root_names": [
+   "S26_MineFloorVisual_Only"
+  ],
+  "root_box": [
+   -5.6,
+   0.0,
+   -2.8
+  ],
+  "root_box_size": [
+   11.2,
+   0.0,
+   5.95
+  ],
+  "cat": "광산 바닥",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\Story26_MineFloor_Blender_v02\\story26-mine-floor-v02.glb",
+  "src": "handoff",
+  "bytes": 60824,
+  "hash": "6507813d668cd031a1f8b78358c70ff94b60af8383f8959d5b55b01b06b8f8b0",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 1,
+  "n_meshes": 1,
+  "n_primitives": 2,
+  "root_names": [
+   "S26_MineFloorVisual_Only"
+  ],
+  "root_box": [
+   -5.6,
+   0.0,
+   -2.8
+  ],
+  "root_box_size": [
+   11.2,
+   0.0,
+   5.95
+  ],
+  "cat": "광산 바닥",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\Story33_StoneFloorSwatch_v01\\story33-floor-swatch.glb",
+  "src": "handoff",
+  "bytes": 111244,
+  "hash": "496ae65d5b0109137fa31c0a31225ade8a050b831b4374d85984a1e0e060e3ad",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 27,
+  "n_meshes": 26,
+  "n_primitives": 26,
+  "root_names": [
+   "S33_StoneFloorSwatch"
+  ],
+  "root_box": [
+   -1.4,
+   -0.09,
+   -1.4
+  ],
+  "root_box_size": [
+   2.8,
+   0.09,
+   2.8
+  ],
+  "cat": "바닥재",
+  "diff": "하"
+ },
+ {
+  "rel": "handoff\\fubuki\\Story44_RopeBridge_Blender_v01\\story44-rope-bridge.glb",
+  "src": "handoff",
+  "bytes": 187536,
+  "hash": "bde9ec8017a6fb086e47436e90926f6ca9f593c192d5d6844374d1e98836f545",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 17,
+  "n_meshes": 16,
+  "n_primitives": 28,
+  "root_names": [
+   "S44_RopeBridge"
+  ],
+  "root_box": [
+   -1.394,
+   -0.694,
+   -0.666
+  ],
+  "root_box_size": [
+   2.789,
+   1.388,
+   1.331
+  ],
+  "cat": "밧줄 다리",
+  "diff": "상"
+ },
+ {
+  "rel": "handoff\\fubuki\\Story45_Neon_Placement_QA_v01\\story45-sushi-neon-v01.glb",
+  "src": "handoff",
+  "bytes": 223408,
+  "hash": "184c3100b211bead3afc9ff2c5c8598d4e1a9f2e83d42823f1a870a983610c69",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 13,
+  "n_meshes": 12,
+  "n_primitives": 12,
+  "root_names": [
+   "S45_NejiSushi_Neon"
+  ],
+  "root_box": [
+   -1.175,
+   -0.192,
+   -0.068
+  ],
+  "root_box_size": [
+   2.35,
+   0.501,
+   0.244
+  ],
+  "cat": "네온 사시/간판",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\oc2-chopping-board-knife-v01.glb",
+  "src": "handoff",
+  "bytes": 53428,
+  "hash": "f4d23a3f8362ec567937a962691d35009c7433997f16d2828c26449b80b7ceca",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 5,
+  "n_meshes": 3,
+  "n_primitives": 9,
+  "root_names": [
+   "anchor_station_chopping_board"
+  ],
+  "root_box": [
+   -0.425,
+   0.005,
+   -0.423
+  ],
+  "root_box_size": [
+   0.85,
+   0.835,
+   0.846
+  ],
+  "cat": "T08 소품",
+  "diff": "하"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\oc2-story11-counter-plate-v01.glb",
+  "src": "handoff",
+  "bytes": 27500,
+  "hash": "72778d1072cf39d45fabc7a3b4d926576ebd6bd117cfff691bd605e0416f1412",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 4,
+  "n_meshes": 2,
+  "n_primitives": 6,
+  "root_names": [
+   "anchor_station_counter"
+  ],
+  "root_box": [
+   -0.48,
+   0.651,
+   -0.45
+  ],
+  "root_box_size": [
+   0.96,
+   0.148,
+   0.926
+  ],
+  "cat": "T08 소품",
+  "diff": "하"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\oc2-story11-seafood-crate-shell-v01.glb",
+  "src": "handoff",
+  "bytes": 51256,
+  "hash": "cbe1942b35cc121e464934cb6310a6793acde398d17d0fa3917f9dac25c88505",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 2,
+  "n_meshes": 1,
+  "n_primitives": 8,
+  "root_names": [
+   "anchor_station_crate"
+  ],
+  "root_box": [
+   -0.403,
+   0.11,
+   -0.423
+  ],
+  "root_box_size": [
+   0.805,
+   0.6,
+   0.846
+  ],
+  "cat": "T08 소품",
+  "diff": "하"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\오버쿡2_안경셰프_경량후보_v0.2.glb",
+  "src": "handoff",
+  "bytes": 845264,
+  "hash": "6187a996b4450806231f1426e25a05fb9369f356922a0c739b9cf77f678b9f21",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 57,
+  "n_meshes": 56,
+  "n_primitives": 56,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "상"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Overcooked2_T04_Roundtrip_Fixture_v0.1\\roundtrip.glb",
+  "src": "handoff",
+  "bytes": 152484,
+  "hash": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 18,
+  "n_meshes": 5,
+  "n_primitives": 8,
+  "root_names": [
+   "ChefRig",
+   "forward_arrow_shaft",
+   "forward_arrow_tip",
+   "unit_marker_1u"
+  ],
+  "root_box": [
+   -0.393,
+   -0.06,
+   -0.165
+  ],
+  "root_box_size": [
+   0.786,
+   1.36,
+   0.403
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story26_MineFloor_Blender_v02\\story26-mine-floor-v02.glb",
+  "src": "handoff",
+  "bytes": 60824,
+  "hash": "6507813d668cd031a1f8b78358c70ff94b60af8383f8959d5b55b01b06b8f8b0",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 1,
+  "n_meshes": 1,
+  "n_primitives": 2,
+  "root_names": [
+   "S26_MineFloorVisual_Only"
+  ],
+  "root_box": [
+   -5.6,
+   0.0,
+   -2.8
+  ],
+  "root_box_size": [
+   11.2,
+   0.0,
+   5.95
+  ],
+  "cat": "광산 바닥",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\02_빨강다람쥐_Blender초벌_v0.1\\chef.glb",
+  "src": "handoff",
+  "bytes": 1362840,
+  "hash": "603fe3ba9e09fcc46bc2971e0f153024284ffa4b9bcaa1e0ce0cd190d7fd8f9a",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 66,
+  "n_meshes": 65,
+  "n_primitives": 65,
+  "root_names": [
+   "Squirrel | root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.636,
+   2.0
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "상"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\03_초록검은머리인간_Blender초벌_v0.1\\chef.glb",
+  "src": "handoff",
+  "bytes": 1410492,
+  "hash": "fc7b73af8414a95c033ab0ddc1815f9cdeb382ea4b8caa6528a34ea1f2ed6fc6",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 58,
+  "n_meshes": 57,
+  "n_primitives": 57,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "상"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\04_노랑외계인_Blender초벌_v0.1\\chef.glb",
+  "src": "handoff",
+  "bytes": 1273568,
+  "hash": "275516cfd4dc6edad1316c345121ed4891a2457dbdc23b7e6f7cd2abcfe37fa0",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 47,
+  "n_meshes": 46,
+  "n_primitives": 48,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\05_노랑판다_Blender초벌_v0.1\\chef.glb",
+  "src": "handoff",
+  "bytes": 1274368,
+  "hash": "1ec3e582f69a641070778d813dc3f8c9bc15fba7d18e3dc9ce4cbc3e3c7519a2",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 40,
+  "n_meshes": 39,
+  "n_primitives": 39,
+  "root_names": [
+   "PandaChef"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   3.0,
+   2.0
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\06_도로빨강_갈색고양이_Blender초벌_v0.1\\chef.glb",
+  "src": "handoff",
+  "bytes": 1009928,
+  "hash": "c7f9852a7b4088f935848386b0ca6ec8e957c53a063c713c084e0ae48bd97b06",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 87,
+  "n_meshes": 86,
+  "n_primitives": 86,
+  "root_names": [
+   "Road_Brown_Cat_Chef"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "상"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\07_도로초록_할머니_Blender초벌_v0.1\\chef.glb",
+  "src": "handoff",
+  "bytes": 4706556,
+  "hash": "35d82ebcf3fe0af810a8b4c91970b9cba715cb65d73099520bb063474d339a6d",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 99,
+  "n_meshes": 98,
+  "n_primitives": 98,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.67,
+   2.0
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "상"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\오버쿡2_안경셰프_블렌더초벌_v0.2\\chef-concept.glb",
+  "src": "handoff",
+  "bytes": 1333464,
+  "hash": "108ade58ce2eb723a91b39cd5e8228dc3c20ccf28ab73864150e828355b0a3d8",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 57,
+  "n_meshes": 56,
+  "n_primitives": 56,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "상"
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\오버쿡2_C-T08_정식제출용_패키지\\C-T08_SUBMIT\\base\\chef-base.glb",
+  "src": "handoff",
+  "bytes": 221416,
+  "hash": "650788628f1c0a6731e71736cd6407310a4137ebf5648ba2d045cc9994b82e8d",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 25,
+  "n_meshes": 1,
+  "n_primitives": 14,
+  "root_names": [
+   "ChefRig"
+  ],
+  "root_box": [
+   -0.426,
+   0,
+   -0.177
+  ],
+  "root_box_size": [
+   0.853,
+   0.972,
+   0.425
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "중"
+ },
+ {
+  "rel": "handoff\\fubuki\\오버쿡2_C-T08_정식제출용_패키지\\C-T08_SUBMIT\\base\\chef-base.glb",
+  "src": "handoff",
+  "bytes": 221416,
+  "hash": "650788628f1c0a6731e71736cd6407310a4137ebf5648ba2d045cc9994b82e8d",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 25,
+  "n_meshes": 1,
+  "n_primitives": 14,
+  "root_names": [
+   "ChefRig"
+  ],
+  "root_box": [
+   -0.426,
+   0,
+   -0.177
+  ],
+  "root_box_size": [
+   0.853,
+   0.972,
+   0.425
+  ],
+  "cat": "셰프 캐릭터",
+  "diff": "중"
+ },
+ {
+  "rel": "build\\submissions\\kitchen34\\1\\ingredients.glb",
+  "src": "build/submissions",
+  "bytes": 2160092,
+  "hash": "d9bbe664d0fc82121686dc008628240520dd0cf7d9c5bb612e5c7c982ef7ff1b",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 220,
+  "n_meshes": 110,
+  "n_primitives": 201,
+  "root_names": [
+   "beef_cooking",
+   "beef_prepared",
+   "beef_ruined",
+   "beef_warning",
+   "beef_whole",
+   "burger_bun_cooking",
+   "burger_bun_prepared",
+   "burger_bun_ruined",
+   "burger_bun_warning",
+   "burger_bun_whole",
+   "carrot_cooking",
+   "carrot_prepared",
+   "carrot_ruined",
+   "carrot_warning",
+   "carrot_whole",
+   "cheese_cooking",
+   "cheese_prepared",
+   "cheese_ruined",
+   "cheese_warning",
+   "cheese_whole",
+   "chicken_cooking",
+   "chicken_prepared",
+   "chicken_ruined",
+   "chicken_warning",
+   "chicken_whole",
+   "chocolate_cooking",
+   "chocolate_prepared",
+   "chocolate_ruined",
+   "chocolate_warning",
+   "chocolate_whole",
+   "cucumber_cooking",
+   "cucumber_prepared",
+   "cucumber_ruined",
+   "cucumber_warning",
+   "cucumber_whole",
+   "egg_cooking",
+   "egg_prepared",
+   "egg_ruined",
+   "egg_warning",
+   "egg_whole",
+   "fish_cooking",
+   "fish_prepared",
+   "fish_ruined",
+   "fish_warning",
+   "fish_whole",
+   "flour_cooking",
+   "flour_prepared",
+   "flour_ruined",
+   "flour_warning",
+   "flour_whole",
+   "honey_cooking",
+   "honey_prepared",
+   "honey_ruined",
+   "honey_warning",
+   "honey_whole",
+   "lettuce_cooking",
+   "lettuce_prepared",
+   "lettuce_ruined",
+   "lettuce_warning",
+   "lettuce_whole",
+   "mushroom_cooking",
+   "mushroom_prepared",
+   "mushroom_ruined",
+   "mushroom_warning",
+   "mushroom_whole",
+   "nori_cooking",
+   "nori_prepared",
+   "nori_ruined",
+   "nori_warning",
+   "nori_whole",
+   "pasta_cooking",
+   "pasta_prepared",
+   "pasta_ruined",
+   "pasta_warning",
+   "pasta_whole",
+   "pepperoni_cooking",
+   "pepperoni_prepared",
+   "pepperoni_ruined",
+   "pepperoni_warning",
+   "pepperoni_whole",
+   "pizza_dough_cooking",
+   "pizza_dough_prepared",
+   "pizza_dough_ruined",
+   "pizza_dough_warning",
+   "pizza_dough_whole",
+   "potato_cooking",
+   "potato_prepared",
+   "potato_ruined",
+   "potato_warning",
+   "potato_whole",
+   "rice_cooking",
+   "rice_prepared",
+   "rice_ruined",
+   "rice_warning",
+   "rice_whole",
+   "shrimp_cooking",
+   "shrimp_prepared",
+   "shrimp_ruined",
+   "shrimp_warning",
+   "shrimp_whole",
+   "tomato_cooking",
+   "tomato_prepared",
+   "tomato_ruined",
+   "tomato_warning",
+   "tomato_whole",
+   "tortilla_cooking",
+   "tortilla_prepared",
+   "tortilla_ruined",
+   "tortilla_warning",
+   "tortilla_whole"
+  ],
+  "root_box": [
+   -0.262,
+   0.0,
+   -0.179
+  ],
+  "root_box_size": [
+   0.505,
+   0.267,
+   0.358
+  ],
+  "cat": "주방 환경",
+  "diff": "중"
+ },
+ {
+  "rel": "build\\submissions\\story-1-6\\1\\balloon.glb",
+  "src": "build/submissions",
+  "bytes": 1677968,
+  "hash": "8047aa4bc3cde248f2f7f26064b3b38ddee647e62f0267877ada53981719d75a",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 43,
+  "n_meshes": 26,
+  "n_primitives": 26,
+  "root_names": [
+   "balloon_chop_bottom",
+   "balloon_chop_top",
+   "balloon_crate_cucumber",
+   "balloon_crate_lettuce",
+   "balloon_crate_tomato",
+   "balloon_plate_mid_left",
+   "balloon_plate_return",
+   "balloon_plate_south_1",
+   "balloon_plate_south_2",
+   "balloon_scenery",
+   "balloon_service_pass",
+   "balloon_sink",
+   "balloon_trash",
+   "fx_balloon_burner_fire",
+   "fx_descent_envelope_fire",
+   "fx_storm_corner_fire_ne",
+   "fx_storm_corner_fire_nw"
+  ],
+  "root_box": [
+   -3.723,
+   -0.62,
+   -3.93
+  ],
+  "root_box_size": [
+   7.445,
+   4.023,
+   7.467
+  ],
+  "cat": "T08 소품",
+  "diff": "하"
+ },
+ {
+  "rel": "build\\submissions\\story-1-6\\1\\props.glb",
+  "src": "build/submissions",
+  "bytes": 359076,
+  "hash": "ad62568784017adfa154af137b37505f33d779e9f847b67e234b0896968ca4ab",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 14,
+  "n_meshes": 7,
+  "n_primitives": 7,
+  "root_names": [
+   "cooked_rice",
+   "cucumber_chopped",
+   "cucumber_whole",
+   "dirty_plate",
+   "nori",
+   "rice_raw",
+   "sushi_cucumber"
+  ],
+  "root_box": [
+   -0.245,
+   -0.001,
+   -0.245
+  ],
+  "root_box_size": [
+   0.49,
+   0.232,
+   0.49
+  ],
+  "cat": "기구/재료 소모품",
+  "diff": "중"
+ },
+ {
+  "rel": "build\\submissions\\story-1-6\\1\\restaurant.glb",
+  "src": "build/submissions",
+  "bytes": 2435708,
+  "hash": "f4e346abada728217001f81bca68b5f26da0b7e9e21ea6bf5856aff9a1241cf0",
+  "in_public_by_name": false,
+  "hash_duplicates": false,
+  "public_dup_of": null,
+  "n_nodes": 55,
+  "n_meshes": 35,
+  "n_primitives": 35,
+  "root_names": [
+   "fx_restaurant_crash_fire",
+   "fx_stove_pot_steam_1",
+   "fx_stove_pot_steam_2",
+   "restaurant_chop_center",
+   "restaurant_chop_south_1",
+   "restaurant_chop_south_2",
+   "restaurant_crate_cucumber",
+   "restaurant_crate_lettuce",
+   "restaurant_crate_nori",
+   "restaurant_crate_rice",
+   "restaurant_crate_tomato",
+   "restaurant_plate_north",
+   "restaurant_plate_return",
+   "restaurant_plate_south",
+   "restaurant_scenery",
+   "restaurant_service_pass",
+   "restaurant_sink",
+   "restaurant_stove_pot_1",
+   "restaurant_stove_pot_2",
+   "restaurant_trash"
+  ],
+  "root_box": [
+   -4.43,
+   -0.305,
+   -4.145
+  ],
+  "root_box_size": [
+   8.86,
+   2.285,
+   7.85
+  ],
+  "cat": "T08 소품",
+  "diff": "하"
+ }
+]

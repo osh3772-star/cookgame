@@ -1,0 +1,360 @@
+{
+  "scope": "W12 visual-only candidate for Task2; source references reused, not original game mesh",
+  "glb": "w12_salad_props.glb",
+  "glb_sha256": "416126304f5b49e97182a57b38595821a968f83691b51cfe7f196561c88b828c",
+  "glb_bytes": 1369600,
+  "root_count": 9,
+  "mesh_count": 9,
+  "triangle_count": 18,
+  "source_file_manifest_sha256": "621e7b5b6ac9613d9046b9d084207743fe597d2924c1d442d4d2c58af903aaa1",
+  "source_visual_map_sha256": "fd39f40ffce009e6b31dce1409e6338ed94356bb8daa32a3e844baf408944cf2",
+  "source_readme_sha256": "734c1a7f3fef91aa373e168d263561ed3164483355261fdbbbd6a8f1c9112dff",
+  "provisional_tilt_deg": 43,
+  "items": [
+    {
+      "root_id": "lettuce_whole",
+      "source_png": "salad-produce-atlas.png",
+      "source_png_sha256": "63f5ad7baf4d55254bd91973d33fe61a3af7dc65c47033cc447aa640735cc23d",
+      "atlas_engine_id": "lettuce_whole",
+      "atlas_rect_px": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "crop_rect_xyxy_px_in_source_or_cell": [
+        63,
+        95,
+        477,
+        459
+      ],
+      "output_texture_size_px": [
+        384,
+        338
+      ],
+      "embedded_png_sha256": "85f26073932743731e684c9c8ef247027199b747e9ccc68922b0dde8180a3ca8",
+      "nominal_card_width_u": 0.24,
+      "card_local_bounding_box": [
+        [
+          -0.12,
+          -0.003562223577112157,
+          -0.07724923473352487
+        ],
+        [
+          0.12,
+          0.1405099299860906,
+          0.07724923473352487
+        ]
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "root_id": "lettuce_chopped",
+      "source_png": "salad-produce-atlas.png",
+      "source_png_sha256": "63f5ad7baf4d55254bd91973d33fe61a3af7dc65c47033cc447aa640735cc23d",
+      "atlas_engine_id": "lettuce",
+      "atlas_rect_px": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "crop_rect_xyxy_px_in_source_or_cell": [
+        58,
+        43,
+        489,
+        382
+      ],
+      "output_texture_size_px": [
+        384,
+        302
+      ],
+      "embedded_png_sha256": "117148f4b6e13f5043a6c2e404cde8b34c57b1514eac0b0325144af91b9d85ac",
+      "nominal_card_width_u": 0.24,
+      "card_local_bounding_box": [
+        [
+          -0.12,
+          -0.003037809804408179,
+          -0.06902150559030922
+        ],
+        [
+          0.12,
+          0.1256893806573884,
+          0.06902150559030922
+        ]
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "root_id": "tomato_whole",
+      "source_png": "salad-produce-atlas.png",
+      "source_png_sha256": "63f5ad7baf4d55254bd91973d33fe61a3af7dc65c47033cc447aa640735cc23d",
+      "atlas_engine_id": "tomato_whole",
+      "atlas_rect_px": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "crop_rect_xyxy_px_in_source_or_cell": [
+        75,
+        120,
+        423,
+        462
+      ],
+      "output_texture_size_px": [
+        348,
+        342
+      ],
+      "embedded_png_sha256": "ab7eb5f1e4c76a09db1299caf8facf028fc72e16b43b0f52702981e43cabe6ed",
+      "nominal_card_width_u": 0.23,
+      "card_local_bounding_box": [
+        [
+          -0.115,
+          -0.003605968340560336,
+          -0.0826555778295459
+        ],
+        [
+          0.115,
+          0.15054917821839403,
+          0.0826555778295459
+        ]
+      ],
+      "alpha_extrema": [
+        0,
+        254
+      ]
+    },
+    {
+      "root_id": "tomato_chopped",
+      "source_png": "salad-produce-atlas.png",
+      "source_png_sha256": "63f5ad7baf4d55254bd91973d33fe61a3af7dc65c47033cc447aa640735cc23d",
+      "atlas_engine_id": "tomato",
+      "atlas_rect_px": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "crop_rect_xyxy_px_in_source_or_cell": [
+        42,
+        59,
+        451,
+        382
+      ],
+      "output_texture_size_px": [
+        384,
+        303
+      ],
+      "embedded_png_sha256": "4c48e95b1b6720b35113dc0ca781d5eed075f394c3daa2135bfe2ff3c5010294",
+      "nominal_card_width_u": 0.24,
+      "card_local_bounding_box": [
+        [
+          -0.12,
+          -0.0031988467971971676,
+          -0.0692500536220652
+        ],
+        [
+          0.12,
+          0.12595459263963846,
+          0.0692500536220652
+        ]
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "root_id": "cucumber_whole",
+      "source_png": "salad-produce-atlas.png",
+      "source_png_sha256": "63f5ad7baf4d55254bd91973d33fe61a3af7dc65c47033cc447aa640735cc23d",
+      "atlas_engine_id": "cucumber_whole",
+      "atlas_rect_px": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "crop_rect_xyxy_px_in_source_or_cell": [
+        45,
+        125,
+        447,
+        452
+      ],
+      "output_texture_size_px": [
+        384,
+        312
+      ],
+      "embedded_png_sha256": "a9b0ce69ba0b833cc1853802a90ed20e2ff1a37e4cb85473c1c4843388ff5016",
+      "nominal_card_width_u": 0.28,
+      "card_local_bounding_box": [
+        [
+          -0.14,
+          -0.003795831851112377,
+          -0.08319148355918066
+        ],
+        [
+          0.14,
+          0.15135879506310607,
+          0.08319148355918066
+        ]
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "root_id": "cucumber_chopped",
+      "source_png": "salad-produce-atlas.png",
+      "source_png_sha256": "63f5ad7baf4d55254bd91973d33fe61a3af7dc65c47033cc447aa640735cc23d",
+      "atlas_engine_id": "cucumber",
+      "atlas_rect_px": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "crop_rect_xyxy_px_in_source_or_cell": [
+        32,
+        62,
+        450,
+        389
+      ],
+      "output_texture_size_px": [
+        384,
+        300
+      ],
+      "embedded_png_sha256": "a2b49d6a487bb17eb689c088b9b3a6aca23ead0346129f3f71d89175f223ada1",
+      "nominal_card_width_u": 0.25,
+      "card_local_bounding_box": [
+        [
+          -0.125,
+          -0.0032587842128368617,
+          -0.07142125992374712
+        ],
+        [
+          0.125,
+          0.12994402048686987,
+          0.07142125992374712
+        ]
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "root_id": "chopping_board_surface",
+      "source_png": "board-empty.png",
+      "source_png_sha256": "8e5c02cf1c2d9a61ece21eda0b4782c870140db201fc1ca521f0be149bcafcba",
+      "atlas_engine_id": null,
+      "atlas_rect_px": null,
+      "crop_rect_xyxy_px_in_source_or_cell": [
+        223,
+        171,
+        1246,
+        861
+      ],
+      "output_texture_size_px": [
+        512,
+        345
+      ],
+      "embedded_png_sha256": "f09c96cb59c27a7933ff156bcc38caa0ccd8a64c1342b5cb2bc835b5a5277d12",
+      "nominal_card_width_u": 0.44,
+      "card_local_bounding_box": [
+        [
+          -0.22,
+          -0.004688738725429678,
+          -0.10841747256424814
+        ],
+        [
+          0.22,
+          0.19751311880872516,
+          0.10841747256424814
+        ]
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "root_id": "knife",
+      "source_png": "knife-chop.png",
+      "source_png_sha256": "d774d13fd425d0185e7c34ce55e717157e27e4ebc9b804410e9a736bba5d39fe",
+      "atlas_engine_id": null,
+      "atlas_rect_px": null,
+      "crop_rect_xyxy_px_in_source_or_cell": [
+        224,
+        184,
+        1234,
+        850
+      ],
+      "output_texture_size_px": [
+        512,
+        338
+      ],
+      "embedded_png_sha256": "c23641be1d2a6727eaef8b1c47555707fed769150efc65f645c7ac1a1b888edc",
+      "nominal_card_width_u": 0.32,
+      "card_local_bounding_box": [
+        [
+          -0.16,
+          -0.0034611928783952624,
+          -0.07724923473352488
+        ],
+        [
+          0.16,
+          0.14061096068480752,
+          0.07724923473352488
+        ]
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    },
+    {
+      "root_id": "plate",
+      "source_png": "plate-clean.png",
+      "source_png_sha256": "55ee24a48efe35e77bbace804af6f223233c629c993d2f3fc7442d5818b1b317",
+      "atlas_engine_id": null,
+      "atlas_rect_px": null,
+      "crop_rect_xyxy_px_in_source_or_cell": [
+        212,
+        65,
+        1293,
+        956
+      ],
+      "output_texture_size_px": [
+        512,
+        422
+      ],
+      "embedded_png_sha256": "fafd4edfdee260ec4f542117cd408f6384e2c97f209bb231e094a3900dfa5c10",
+      "nominal_card_width_u": 0.36,
+      "card_local_bounding_box": [
+        [
+          -0.18,
+          -0.004769467697974953,
+          -0.10850317807615661
+        ],
+        [
+          0.18,
+          0.1975922332018195,
+          0.10850317807615661
+        ]
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "status": "PROVISIONAL_HANDOFF_CANDIDATE",
+  "source_kind": "Steam published video-only copies (not original production files)",
+  "sources": [
+    {
+      "source_file": "launch-reference-mute.mp4",
+      "sha256": "b1a7a2a0c93247c095c23a7bd205e9cc8a4ae592bd46066321821edf71319691",
+      "ffprobe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "60/1",
+            "avg_frame_rate": "60/1",
+            "start_time": "0.000000",
+            "duration": "68.033333",
+            "nb_frames": "4082"
+          }
+        ],
+        "format": {
+          "duration": "68.033333"
+        }
+      }
+    },
+    {
+      "source_file": "sobo-reference-mute.mp4",
+      "sha256": "49ecf5fda9cffc770613eb74df86703652317255d1c27a93ba6fb5394cd01147",
+      "ffprobe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "60/1",
+            "avg_frame_rate": "60/1",
+            "start_time": "0.000000",
+            "duration": "70.033333",
+            "nb_frames": "4202"
+          }
+        ],
+        "format": {
+          "duration": "70.033333"
+        }
+      }
+    }
+  ],
+  "clips": [
+    {
+      "source": "launch-reference-mute.mp4",
+      "zero_based_full_source_frame": 2619,
+      "time_s": 43.65,
+      "local_clip_frame": 96,
+      "file": "frames/steam-launch_f096_43.650000.jpg",
+      "jpeg_sha256": "a88233f3f91862ca05f86986be9a9d8ff0ef9425e48c686ca92a081618fd6844"
+    },
+    {
+      "source": "launch-reference-mute.mp4",
+      "zero_based_full_source_frame": 2627,
+      "time_s": 43.783333,
+      "local_clip_frame": 104,
+      "file": "frames/steam-launch_f104_43.783333.jpg",
+      "jpeg_sha256": "1426452c98aac37500edb4c62a26b9bc42207be4ff6bb8508021611f958e0a8e"
+    },
+    {
+      "source": "launch-reference-mute.mp4",
+      "zero_based_full_source_frame": 2635,
+      "time_s": 43.916667,
+      "local_clip_frame": 112,
+      "file": "frames/steam-launch_f112_43.916667.jpg",
+      "jpeg_sha256": "23a8bc4ad91ecf2ee71de81a924e0abd10373857690ff20240a6d19d40bcc752"
+    }
+  ]
+}

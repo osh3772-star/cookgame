@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W26 · 셰프 선택 DEV</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="state.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<main class="shell">
+<header>
+  <img src="assets/placeholder-portrait.svg" alt="" width="54" height="50">
+  <div><p class="eyebrow">KITCHEN CREW / LOCAL PARTY</p><h1>셰프 선택</h1></div>
+  <span class="study">W26 · DEV ONLY</span>
+</header>
+<section class="layout" aria-label="셰프 선택 화면">
+  <section class="panel roster-panel" aria-labelledby="roster-title">
+    <div class="heading"><h2 id="roster-title">셰프 목록</h2><span>선택 가능 8 / 12</span></div>
+    <p class="muted" id="roster-help">방향키로 이동, Enter로 선택. 터치하거나 클릭해도 됩니다.</p>
+    <div id="roster" class="roster" role="group" aria-labelledby="roster-title" aria-describedby="roster-help"></div>
+  </section>
+  <section class="panel" aria-labelledby="party-title">
+    <div class="heading"><h2 id="party-title">파티</h2><span id="party-count"></span></div>
+    <div id="hero" class="hero"></div>
+    <div id="party" class="party"></div>
+    <div class="actions">
+      <button id="toggle" type="button">이 플레이어 준비</button>
+      <button id="save" type="button" class="accent">파티 확정</button>
+    </div>
+    <p class="muted" id="save-help">모든 참가자가 준비되면 확정할 수 있습니다.</p>
+  </section>
+</section>
+<footer>
+  <div><button id="cancel" type="button">취소</button> <button id="reset" type="button">초기화</button></div>
+  <p role="status" id="status" aria-live="polite">셰프를 고르거나 플레이어를 추가하세요.</p>
+</footer>
+</main>
+</body>
+</html>

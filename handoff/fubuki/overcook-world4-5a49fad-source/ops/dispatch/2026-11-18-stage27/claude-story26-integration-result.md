@@ -1,0 +1,6 @@
+# Claude Opus — Story 2-6 회전 광산 버거 주방 중앙 연결 (구현 완료 / 검증 대기)
+- 새 `Story26FloorGeometry.ts`: 바닥 union(주 바닥+우하 배식 ledge, 남쪽 철로 띠 제외)을 셰프 보행·WORLD 착지가 공유한다. 회전 막대(화구3·접시4)는 Gemini `story26WorldToLocalXZ`로 pivot-local에서 원형 footprint와 판정하므로 대각선에서도 월드 AABB로 과하게 막지 않는다. 회전판 탑승 판정과 회전 station world pose 변환 포함.
+- `Story26KitchenLayout.ts`: `STORY26_SOUTH_TRACK_NOTCH_DEV` 추가(세로 막대 끝 0.35 틈 우회 방지). Astra를 통해 OMH 시각 반영을 요청했다. Course 데이터는 그대로 사용한다.
+- `Kitchen34PlayController.ts`: `course_story_2_6_mine_burger` 프리셋(기본·치즈버거, 상자별 기본 재료), 세척 반환·반환대, 소화기. 회전은 코스 sim 시계로 `getStory26TurntableSnapshot`(22초 정지/8초 +90°, DEV)을 따르며 코스 시작·재시도 때 0으로 초기화되고 pause 중에는 멈춘다. yaw가 바뀌면 원판 위 셰프(1~4인 전원)를 `IslandRiderTransport`로 이동시키고, 원판 밖 셰프는 운반하지 않는다. 막대 station 작업점·대상·방향은 매 tick 갱신(불·프롬프트·착지·투척 충돌이 현재 pose 사용), 바닥 물건은 flight platform `story26_turntable`로 함께 회전. 고정 충돌·보행·스폰·경계·`getStory26Snapshot` 연결, 단일 tick 유지.
+- `Kitchen34InteractiveScene.ts`: OMH `Story26MineVisual` 연결. 고정 station은 `fixedKitchenGroup`, 회전 station은 `turntableGroup` 아래 우리 하위 그룹에 장착하고, 소화기 거치대도 붙였다. `setTurntableAngle`과 sim 시간 atmosphere를 쓴다. 코스 전환·dispose 때 우리 station을 먼저 해제한 뒤 visual을 dispose한다. 앱은 수정하지 않았다.
+- 후부키 실기: 회전 중 집기·놓기·썰기·팬 조리·배식·세척·소화기, 원판 위 셰프·바닥 물건 회전 추종, 대각선 막대 앞 이동, 남쪽 띠 통행 차단, 1~4인 스폰·pause·retry·dispose, 배경 표시. 테스트·타입 검사·빌드·브라우저는 실행하지 않았다.

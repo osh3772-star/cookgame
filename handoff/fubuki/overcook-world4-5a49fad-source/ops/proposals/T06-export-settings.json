@@ -1,0 +1,31 @@
+{
+  "task_id": "T06",
+  "status": "PROVISIONAL",
+  "basis": "Observed candidate-specific settings, pending T04/T05 component acceptance and formal G1 decision.",
+  "spec_rev": "T03-v0.1",
+  "fixture_sha256": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+  "source": "build_t04.py in C intake ZIP",
+  "source_sha256": "2e42b3608f5ca8e70ecf17e12a0376cff79d7abc0f8eaab293052cfbe92b47e1",
+  "authoring_blender": "5.2.3 LTS",
+  "authoring_exporter": "Khronos glTF Blender I/O v5.2.41",
+  "independent_reimport_blender": "5.3.0",
+  "observed_export_kwargs": {
+    "export_format": "GLB",
+    "export_yup": true,
+    "export_animations": true,
+    "export_animation_mode": "ACTIONS",
+    "export_frame_range": true,
+    "export_force_sampling": true,
+    "export_def_bones": false
+  },
+  "frame_range": [
+    0,
+    18
+  ],
+  "fixture_fps": 30,
+  "observable_limits": [
+    "Recheck sole depth in the authored animation before using for final ground contact.",
+    "Use exported Principled BSDF Base Color and verify the GLB color readback if color fidelity is required."
+  ],
+  "evidence": "evidence/T04-roundtrip/G1/result.json"
+}

@@ -1,0 +1,173 @@
+{
+  "maintainer": "O / PC Codex",
+  "spec_rev": "T03-v0.1",
+  "production_spec_rev": "T03-v0.1",
+  "phase": "G1_PASSED",
+  "updated_date_kst": "2026-11-17",
+  "assignments": {
+    "O": "PC Codex",
+    "R": "후부키(닷츠AI)",
+    "C": "후부키(닷츠AI) / Blender A",
+    "D": "Gemini",
+    "W": "Gemini",
+    "E": "PC Codex / Blender B",
+    "M": "PC Codex",
+    "Q": "Independent reviewer assigned within the PC Codex team"
+  },
+  "orchestrator_tasks": {
+    "T01": {
+      "status": "ACCEPTED",
+      "acceptance_scope": "component",
+      "run_epoch": 1,
+      "accepted_by": "O",
+      "accepted_for": "실행 도구 장부 및 Blender B 정적 표식 왕복",
+      "unverified": [
+        "external Blender A",
+        "A/B concurrent isolation",
+        "web skin/clip/socket roundtrip"
+      ],
+      "result": "ops/runs/O/T01/1/result.json"
+    },
+    "T03": {
+      "status": "ACCEPTED",
+      "run_epoch": 2,
+      "depends_on": [
+        "T01",
+        "T02"
+      ],
+      "candidate": "ops/proposals/T03-v0.1/",
+      "issued_contracts": [
+        "contracts/clip-contract.json",
+        "contracts/rig-contract.json",
+        "contracts/runtime-contract.ts",
+        "contracts/socket-contract.json",
+        "contracts/visual-contract.json",
+        "contracts/toolchain-manifest.json"
+      ],
+      "review": "ops/runs/O/T03/1/result.json",
+      "acceptance_scope": "component",
+      "accepted_by": "O",
+      "accepted_at": "2026-11-17T00:06:41+09:00",
+      "issued_spec_rev": "T03-v0.1",
+      "result": "ops/runs/O/T03/2/result.json"
+    }
+  },
+  "received_releases": {
+    "T05-run1": {
+      "owner": "Gemini / W",
+      "status": "ACCEPTED",
+      "acceptance_scope": "component",
+      "record": "ops/runs/W/T05/1/result.json",
+      "source_sha256": "06603f8351faeea451bd5f2e5eb8f767bf169790e00ae27feeded2e2cb19b562"
+    },
+    "T04-v0.1": {
+      "owner": "후부키 / C",
+      "spec_rev": "T03-v0.1",
+      "intake_status": "MATERIALIZED_VERIFIED",
+      "receipt": "ops/runs/O/T04-intake/1/result.json",
+      "producer_record": "ops/runs/C/T04/1/result.json",
+      "zip_sha256": "cab5372349ec3aceea5572c002f25a7c262cc4ef63f9a873436ab1b63f3c5aaf",
+      "glb_sha256": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+      "component_acceptance": "ACCEPTED",
+      "producer_status": "ACCEPTED",
+      "technical_review": "evidence/T06-06603f8351fa/G1/result.json",
+      "acceptance_scope": "component",
+      "accepted_at": "2026-11-17T10:57:22.3075564+09:00",
+      "producer_record_sha256": "450da0a2bbcbb249aa6c4dea4183767df3fb9f9a7abf9b7cc353366703a9f241"
+    },
+    "T02-v0.2": {
+      "owner": "후부키(닷츠AI) / R",
+      "intake_status": "RECEIVED_VERIFIED",
+      "component_acceptance": "ACCEPTED",
+      "zip_sha256": "3731c96b9aed7ebe01b1fcf5fc67da812c7383a3ea9eb734ca460bb49a933b7d",
+      "receipt": "ops/runs/O/T03/1/input-review.json",
+      "initial_producer_label": "PROVISIONAL_HANDOFF_CANDIDATE",
+      "status": "ACCEPTED",
+      "acceptance_scope": "component",
+      "accepted_for": "initial reference package only",
+      "accepted_by": "후부키",
+      "accepted_at": "2026-11-16T14:55:08.3479799+00:00",
+      "acceptance_record": {
+        "path": "ops/runs/R/T02/1/result.json",
+        "sha256": "e057ae9bd843a8204432ded0121e920448b1a5c2223b8155c794170e5bc9596f"
+      },
+      "clip_status": {
+        "idle": "UNMEASURED",
+        "walk": "PARTIAL_VISUAL_CANDIDATE",
+        "carry_idle": "UNMEASURED",
+        "carry_walk": "PARTIAL_VISUAL_CANDIDATE",
+        "pickup": "UNMEASURED",
+        "putdown": "UNMEASURED",
+        "chop": "UNMEASURED",
+        "throw": "UNMEASURED"
+      },
+      "original_duration_all_8": "UNMEASURED",
+      "exact_contact_and_event_times_all_8": "UNMEASURED"
+    },
+    "T06-run1": {
+      "owner": "Q",
+      "status": "ACCEPTED",
+      "acceptance_scope": "integration",
+      "record": "ops/runs/Q/T06/1/result.json",
+      "record_sha256": "2c1dbde9163843bcae5d798eeb9945ae738d3ad0816744c095626f55586d6d19"
+    }
+  },
+  "gates": {
+    "G0": {
+      "status": "PASSED",
+      "requires": "T03 ACCEPTED",
+      "releases": [
+        "T04 (후부키 C)",
+        "T05 (Gemini W)"
+      ],
+      "passed_at": "2026-11-17T00:06:41+09:00",
+      "spec_rev": "T03-v0.1",
+      "evidence": "ops/runs/O/T03/2/result.json"
+    },
+    "G1": {
+      "status": "PASSED",
+      "requires": "T04 C component acceptance, T05 W component acceptance and formal T06 integration verdict",
+      "preliminary_evidence": "evidence/T06-06603f8351fa/G1/result.json",
+      "passed_at": "2026-11-17T12:38:22+09:00",
+      "spec_rev": "T03-v0.1",
+      "evidence": "ops/runs/Q/T06/1/result.json",
+      "evidence_sha256": "2c1dbde9163843bcae5d798eeb9945ae738d3ad0816744c095626f55586d6d19",
+      "export_settings": {
+        "path": "contracts/export-settings.json",
+        "sha256": "b0d65d4d7c4a2a5dc325c2a901317f7da7cda37900a2841537bde697745d06a9"
+      },
+      "releases": [
+        "D/T07 (Gemini)"
+      ]
+    },
+    "G2": {
+      "status": "NOT_EVALUATED",
+      "requires": "T18 integration verdict"
+    },
+    "G3": {
+      "status": "NOT_EVALUATED",
+      "requires": "T25 final candidate integration verdict"
+    },
+    "G4": {
+      "status": "NOT_EVALUATED",
+      "requires": "T33 verdict for current candidate"
+    }
+  },
+  "resources": "ops/resource-locks.json",
+  "implementation_pilot": {
+    "asset_set_id": "E-M-pilot-b3015da978af",
+    "status": "PROVISIONAL",
+    "scope": [
+      "T13",
+      "T14",
+      "T22",
+      "T23",
+      "T27 preparation"
+    ],
+    "result": "evidence/E-M-pilot-b3015da978af/result.json",
+    "run_guide": "docs/qa-scenarios.md"
+  },
+  "decisions": "ops/decisions.md",
+  "issued_spec_rev": "T03-v0.1",
+  "production_freeze": "FROZEN_AT_G1"
+}

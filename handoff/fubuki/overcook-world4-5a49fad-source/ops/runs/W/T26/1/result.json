@@ -1,0 +1,43 @@
+{
+  "task_id": "T26",
+  "domain": "W",
+  "run_epoch": 1,
+  "spec_rev": "T03-v0.1",
+  "status": "IMPLEMENTED_PROXY",
+  "provisional_status": "PROXY_AND_RESPONSIVE_UI_VERIFIED",
+  "acceptance_scope": "component",
+  "owner": "Gemini (Lead W)",
+  "recorded_at": "2026-11-17T10:25:00+09:00",
+  "waiting_on": [
+    "T07 ACCEPTED",
+    "T09 formal acceptance",
+    "T10 formal acceptance",
+    "T32 real physical tablet check by Q (physical_tablet: NOT_RUN)"
+  ],
+  "browser_responsive_ui_verified": {
+    "pc_1280x720": "PASS (collapsed DevPanel default display=none, open DevPanel + Stage 2 buttons '세트전환 (Pilot↔Proxy)', 'G2 연속접촉 검증', 'G3 통합후보 검증', 0 console errors/exceptions)",
+    "portrait_768x1024": "PASS (controls-hint collapsed, hudBottom=54px, top-74% kitchen / bottom-26% TouchPadOverlay separation, 0 overlap)"
+  },
+  "outputs": [
+    {
+      "path": "src/visual/input/KeyboardInput.ts",
+      "bytes": 3209,
+      "sha256": "ea6407f1da5d377125e6bd16481f1e53777045b2bfc25b864e01a2ce6f2d3d44"
+    },
+    {
+      "path": "src/visual/input/TouchPadOverlay.ts",
+      "bytes": 7730,
+      "sha256": "40212ffda9feb2791e95d7f5da032e8d9206974a03b61b05975c5d4292138683"
+    },
+    {
+      "path": "src/visual/dev-panel/DevPanel.ts",
+      "bytes": 13241,
+      "sha256": "5f7f6d7d6aceab894f1eed0de0bd4cbab461e616954d195d94a6219519860b04"
+    },
+    {
+      "path": "src/visual/viewport/ViewportLayout.ts",
+      "bytes": 1519,
+      "sha256": "fa589f6b1570b4d05475173d4c78399e9f704e1abf22dbd4fe8b9051f0f028f3"
+    }
+  ]
+}

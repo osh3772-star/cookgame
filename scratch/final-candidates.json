@@ -1,0 +1,4810 @@
+[
+ {
+  "rel": "handoff\\fubuki\\astra-story15-gondola-v1-r3\\story15-gondola.glb",
+  "bytes": 2002036,
+  "h": "5952126eafae46be979e9f25a4da4ed901e9f97785f5897164f3c2d0a7efc0ae",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\astra-story15-gondola-v1-r3\\story15-gondola.glb",
+  "size": 2002036,
+  "version": 2,
+  "n_nodes": 25,
+  "n_meshes": 19,
+  "n_primitives": 19,
+  "root_names": [
+   "CAM_delivery",
+   "LGT_fill",
+   "LGT_key",
+   "S15_MainDeck",
+   "S15_PrepBench",
+   "S15_ServingDeck"
+  ],
+  "root_box": [
+   -4.817,
+   -2.974,
+   -6.836
+  ],
+  "root_box_size": [
+   9.75,
+   4.669,
+   13.506
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\astra-story22-sky-gondolas-v1-r2\\sky-gondolas.glb",
+  "bytes": 1307240,
+  "h": "cca7ac54bf5669abeb5980c357b3c4a8fd2838112b627573546c984be397e848",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\astra-story22-sky-gondolas-v1-r2\\sky-gondolas.glb",
+  "size": 1307240,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 22,
+  "n_primitives": 38,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Sky",
+   "S22_CookDeck",
+   "S22_PrepDeck",
+   "S22_ServeDeck"
+  ],
+  "root_box": [
+   -8.0,
+   -2.49,
+   -6.0
+  ],
+  "root_box_size": [
+   16.0,
+   5.011,
+   12.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\astra-story24-mine-shell-v1-r2\\mine-shell.glb",
+  "bytes": 322740,
+  "h": "7f22584815eff9f101f319d16ccfaaebfb628bd1849f06492bbf903184476129",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\astra-story24-mine-shell-v1-r2\\mine-shell.glb",
+  "size": 322740,
+  "version": 2,
+  "n_nodes": 33,
+  "n_meshes": 25,
+  "n_primitives": 41,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "LGT_practical_0",
+   "LGT_practical_1",
+   "LGT_practical_2",
+   "LGT_practical_3",
+   "S24_MineEnvironment"
+  ],
+  "root_box": [
+   -6.5,
+   -4.248,
+   -26.893
+  ],
+  "root_box_size": [
+   53.524,
+   7.021,
+   33.09
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Astra_Story31_Castle_Backdrop_v1_r2\\castle-backdrop.glb",
+  "bytes": 658308,
+  "h": "e78fe158a89ab3e043b6bc462bcbb258911cbbac9488e42da102e9b1b512fa86",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\Astra_Story31_Castle_Backdrop_v1_r2\\castle-backdrop.glb",
+  "size": 658308,
+  "version": 2,
+  "n_nodes": 18,
+  "n_meshes": 14,
+  "n_primitives": 14,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "REF_PlayArea_EXCLUDE",
+   "S31_CastleBackdrop"
+  ],
+  "root_box": [
+   -6.26,
+   -0.025,
+   -4.61
+  ],
+  "root_box_size": [
+   12.52,
+   3.9,
+   9.16
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Astra_Story32_Castle_Library_v1_r2\\castle-library.glb",
+  "bytes": 1545228,
+  "h": "45a1d41e5c646c3aae552ab149ee7b23bb67fccc5ee8ceba81d95328fb0ac279",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\Astra_Story32_Castle_Library_v1_r2\\castle-library.glb",
+  "size": 1545228,
+  "version": 2,
+  "n_nodes": 24,
+  "n_meshes": 17,
+  "n_primitives": 17,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_gallery",
+   "LGT_key",
+   "LGT_portal_preview_1",
+   "LGT_portal_preview_-1",
+   "REF_Center_Floor_EXCLUDE",
+   "REF_Left_Floor_EXCLUDE",
+   "REF_Right_Floor_EXCLUDE",
+   "S32_CastleLibraryBackdrop"
+  ],
+  "root_box": [
+   -8.217,
+   -4.945,
+   -5.3
+  ],
+  "root_box_size": [
+   15.652,
+   9.868,
+   10.428
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\pilot-e-m-v0.1\\chef.glb",
+  "bytes": 953936,
+  "h": "4bff807e95218de85d782bc1de804afabe15134d1d0bf289c80193a50ecbe87a",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\pilot-e-m-v0.1\\chef.glb",
+  "size": 953936,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 3,
+  "n_primitives": 3,
+  "root_names": [
+   "ChefRig"
+  ],
+  "root_box": [
+   -0.408,
+   -0.055,
+   -0.248
+  ],
+  "root_box_size": [
+   0.816,
+   1.415,
+   0.718
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\pilot-e-m-v0.1\\kitchen.glb",
+  "bytes": 666476,
+  "h": "43e29f4eb784a88ba610d07d4db38dd2800ddbab339d9dd727a81ec4e663b8f4",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 666476,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 18,
+  "n_primitives": 18,
+  "root_names": [
+   "batch_brass",
+   "batch_charcoal",
+   "batch_counter_side_wood",
+   "batch_counter_top_wood",
+   "batch_crate_wood",
+   "batch_cutting_board_wood",
+   "batch_floor_tile_dark",
+   "batch_floor_tile_light",
+   "batch_grout",
+   "batch_leaf",
+   "batch_lettuce_chopped_inner",
+   "batch_lettuce_whole",
+   "batch_mushroom_cap",
+   "batch_mushroom_stem_slice",
+   "batch_perimeter_curb",
+   "batch_stainless_metal",
+   "batch_tomato_whole",
+   "batch_wall_plaster_warm",
+   "CL1_counter_staging",
+   "CL2_chop_station",
+   "CR1_counter_empty_target",
+   "CR2_counter_plates",
+   "N0_corner_NW",
+   "N1_counter_aux_L",
+   "N2_stove_pot",
+   "N3_counter_prep",
+   "N4_N5_sink_double",
+   "N6_crate_tomato",
+   "N7_crate_lettuce",
+   "N8_crate_mushroom",
+   "N9_corner_NE"
+  ],
+  "root_box": [
+   -5.2,
+   -0.55,
+   -8.3
+  ],
+  "root_box_size": [
+   14.697,
+   1.28,
+   16.4
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\pilot-e-m-v0.1\\props.glb",
+  "bytes": 65628,
+  "h": "d52723f588f2d6f4fc80a01c89ec9045a428164c08371c60128ecc786e4294be",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 65628,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 15,
+  "n_primitives": 15,
+  "root_names": [
+   "knife",
+   "lettuce_chopped",
+   "lettuce_whole",
+   "mushroom_chopped",
+   "mushroom_whole",
+   "plate",
+   "pot",
+   "tomato_chopped",
+   "tomato_whole"
+  ],
+  "root_box": [
+   -0.24,
+   -0.105,
+   -0.24
+  ],
+  "root_box_size": [
+   0.48,
+   0.385,
+   0.48
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\appliances-Bq-61kHh.glb",
+  "bytes": 1010612,
+  "h": "207374dbcd19ba27bbd71c591f962000bdaeadf193e22b7d9e22911a22744fa9",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\appliances-Bq-61kHh.glb",
+  "size": 1010612,
+  "version": 2,
+  "n_nodes": 56,
+  "n_meshes": 11,
+  "n_primitives": 68,
+  "root_names": [
+   "anchor_station_blender",
+   "anchor_station_drink_dispenser",
+   "anchor_station_grill",
+   "anchor_station_sauce_dispenser",
+   "anchor_station_trash_bin",
+   "bellows",
+   "blender_pitcher",
+   "coal_bucket",
+   "fire_extinguisher",
+   "fuel_bucket",
+   "wood_log"
+  ],
+  "root_box": [
+   -0.54,
+   0.0,
+   -0.38
+  ],
+  "root_box_size": [
+   1.08,
+   1.261,
+   0.787
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\balloon-CZg74uaC.glb",
+  "bytes": 1677968,
+  "h": "8047aa4bc3cde248f2f7f26064b3b38ddee647e62f0267877ada53981719d75a",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 1677968,
+  "version": 2,
+  "n_nodes": 43,
+  "n_meshes": 26,
+  "n_primitives": 26,
+  "root_names": [
+   "balloon_chop_bottom",
+   "balloon_chop_top",
+   "balloon_crate_cucumber",
+   "balloon_crate_lettuce",
+   "balloon_crate_tomato",
+   "balloon_plate_mid_left",
+   "balloon_plate_return",
+   "balloon_plate_south_1",
+   "balloon_plate_south_2",
+   "balloon_scenery",
+   "balloon_service_pass",
+   "balloon_sink",
+   "balloon_trash",
+   "fx_balloon_burner_fire",
+   "fx_descent_envelope_fire",
+   "fx_storm_corner_fire_ne",
+   "fx_storm_corner_fire_nw"
+  ],
+  "root_box": [
+   -3.723,
+   -0.62,
+   -3.93
+  ],
+  "root_box_size": [
+   7.445,
+   4.023,
+   7.467
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\equipment-BOFfehbA.glb",
+  "bytes": 912788,
+  "h": "1195ba320f7a094add80af04f95370c51c9dc2a6fb273ff173aaa4b572471189",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\equipment-BOFfehbA.glb",
+  "size": 912788,
+  "version": 2,
+  "n_nodes": 46,
+  "n_meshes": 23,
+  "n_primitives": 98,
+  "root_names": [
+   "anchor_station_chopping_board",
+   "anchor_station_counter",
+   "anchor_station_crate",
+   "anchor_station_deep_fryer",
+   "anchor_station_hob",
+   "anchor_station_oven",
+   "anchor_station_pan_hob",
+   "anchor_station_return",
+   "anchor_station_serving",
+   "anchor_station_sink",
+   "anchor_station_stand_mixer",
+   "anchor_station_steamer",
+   "bamboo_steamer",
+   "bowl",
+   "combo_tray",
+   "cup",
+   "fry_basket",
+   "mixing_bowl",
+   "mug",
+   "pan",
+   "plate",
+   "platter",
+   "pot"
+  ],
+  "root_box": [
+   -0.48,
+   0.0,
+   -0.452
+  ],
+  "root_box_size": [
+   0.96,
+   1.081,
+   0.928
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\ingredients-BOhwhoAn.glb",
+  "bytes": 2160092,
+  "h": "d9bbe664d0fc82121686dc008628240520dd0cf7d9c5bb612e5c7c982ef7ff1b",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 2160092,
+  "version": 2,
+  "n_nodes": 220,
+  "n_meshes": 110,
+  "n_primitives": 201,
+  "root_names": [
+   "beef_cooking",
+   "beef_prepared",
+   "beef_ruined",
+   "beef_warning",
+   "beef_whole",
+   "burger_bun_cooking",
+   "burger_bun_prepared",
+   "burger_bun_ruined",
+   "burger_bun_warning",
+   "burger_bun_whole",
+   "carrot_cooking",
+   "carrot_prepared",
+   "carrot_ruined",
+   "carrot_warning",
+   "carrot_whole",
+   "cheese_cooking",
+   "cheese_prepared",
+   "cheese_ruined",
+   "cheese_warning",
+   "cheese_whole",
+   "chicken_cooking",
+   "chicken_prepared",
+   "chicken_ruined",
+   "chicken_warning",
+   "chicken_whole",
+   "chocolate_cooking",
+   "chocolate_prepared",
+   "chocolate_ruined",
+   "chocolate_warning",
+   "chocolate_whole",
+   "cucumber_cooking",
+   "cucumber_prepared",
+   "cucumber_ruined",
+   "cucumber_warning",
+   "cucumber_whole",
+   "egg_cooking",
+   "egg_prepared",
+   "egg_ruined",
+   "egg_warning",
+   "egg_whole",
+   "fish_cooking",
+   "fish_prepared",
+   "fish_ruined",
+   "fish_warning",
+   "fish_whole",
+   "flour_cooking",
+   "flour_prepared",
+   "flour_ruined",
+   "flour_warning",
+   "flour_whole",
+   "honey_cooking",
+   "honey_prepared",
+   "honey_ruined",
+   "honey_warning",
+   "honey_whole",
+   "lettuce_cooking",
+   "lettuce_prepared",
+   "lettuce_ruined",
+   "lettuce_warning",
+   "lettuce_whole",
+   "mushroom_cooking",
+   "mushroom_prepared",
+   "mushroom_ruined",
+   "mushroom_warning",
+   "mushroom_whole",
+   "nori_cooking",
+   "nori_prepared",
+   "nori_ruined",
+   "nori_warning",
+   "nori_whole",
+   "pasta_cooking",
+   "pasta_prepared",
+   "pasta_ruined",
+   "pasta_warning",
+   "pasta_whole",
+   "pepperoni_cooking",
+   "pepperoni_prepared",
+   "pepperoni_ruined",
+   "pepperoni_warning",
+   "pepperoni_whole",
+   "pizza_dough_cooking",
+   "pizza_dough_prepared",
+   "pizza_dough_ruined",
+   "pizza_dough_warning",
+   "pizza_dough_whole",
+   "potato_cooking",
+   "potato_prepared",
+   "potato_ruined",
+   "potato_warning",
+   "potato_whole",
+   "rice_cooking",
+   "rice_prepared",
+   "rice_ruined",
+   "rice_warning",
+   "rice_whole",
+   "shrimp_cooking",
+   "shrimp_prepared",
+   "shrimp_ruined",
+   "shrimp_warning",
+   "shrimp_whole",
+   "tomato_cooking",
+   "tomato_prepared",
+   "tomato_ruined",
+   "tomato_warning",
+   "tomato_whole",
+   "tortilla_cooking",
+   "tortilla_prepared",
+   "tortilla_ruined",
+   "tortilla_warning",
+   "tortilla_whole"
+  ],
+  "root_box": [
+   -0.262,
+   0.0,
+   -0.179
+  ],
+  "root_box_size": [
+   0.505,
+   0.267,
+   0.358
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\props-Cf1_2sxH.glb",
+  "bytes": 359076,
+  "h": "ad62568784017adfa154af137b37505f33d779e9f847b67e234b0896968ca4ab",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 359076,
+  "version": 2,
+  "n_nodes": 14,
+  "n_meshes": 7,
+  "n_primitives": 7,
+  "root_names": [
+   "cooked_rice",
+   "cucumber_chopped",
+   "cucumber_whole",
+   "dirty_plate",
+   "nori",
+   "rice_raw",
+   "sushi_cucumber"
+  ],
+  "root_box": [
+   -0.245,
+   -0.001,
+   -0.245
+  ],
+  "root_box_size": [
+   0.49,
+   0.232,
+   0.49
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\restaurant-VmKaRpYb.glb",
+  "bytes": 2435708,
+  "h": "f4e346abada728217001f81bca68b5f26da0b7e9e21ea6bf5856aff9a1241cf0",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 2435708,
+  "version": 2,
+  "n_nodes": 55,
+  "n_meshes": 35,
+  "n_primitives": 35,
+  "root_names": [
+   "fx_restaurant_crash_fire",
+   "fx_stove_pot_steam_1",
+   "fx_stove_pot_steam_2",
+   "restaurant_chop_center",
+   "restaurant_chop_south_1",
+   "restaurant_chop_south_2",
+   "restaurant_crate_cucumber",
+   "restaurant_crate_lettuce",
+   "restaurant_crate_nori",
+   "restaurant_crate_rice",
+   "restaurant_crate_tomato",
+   "restaurant_plate_north",
+   "restaurant_plate_return",
+   "restaurant_plate_south",
+   "restaurant_scenery",
+   "restaurant_service_pass",
+   "restaurant_sink",
+   "restaurant_stove_pot_1",
+   "restaurant_stove_pot_2",
+   "restaurant_trash"
+  ],
+  "root_box": [
+   -4.43,
+   -0.305,
+   -4.145
+  ],
+  "root_box_size": [
+   8.86,
+   2.285,
+   7.85
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\sets\\pilot-e-m-v0.1\\chef.glb",
+  "bytes": 953936,
+  "h": "4bff807e95218de85d782bc1de804afabe15134d1d0bf289c80193a50ecbe87a",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\sets\\pilot-e-m-v0.1\\chef.glb",
+  "size": 953936,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 3,
+  "n_primitives": 3,
+  "root_names": [
+   "ChefRig"
+  ],
+  "root_box": [
+   -0.408,
+   -0.055,
+   -0.248
+  ],
+  "root_box_size": [
+   0.816,
+   1.415,
+   0.718
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\sets\\pilot-e-m-v0.1\\kitchen.glb",
+  "bytes": 666476,
+  "h": "43e29f4eb784a88ba610d07d4db38dd2800ddbab339d9dd727a81ec4e663b8f4",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 666476,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 18,
+  "n_primitives": 18,
+  "root_names": [
+   "batch_brass",
+   "batch_charcoal",
+   "batch_counter_side_wood",
+   "batch_counter_top_wood",
+   "batch_crate_wood",
+   "batch_cutting_board_wood",
+   "batch_floor_tile_dark",
+   "batch_floor_tile_light",
+   "batch_grout",
+   "batch_leaf",
+   "batch_lettuce_chopped_inner",
+   "batch_lettuce_whole",
+   "batch_mushroom_cap",
+   "batch_mushroom_stem_slice",
+   "batch_perimeter_curb",
+   "batch_stainless_metal",
+   "batch_tomato_whole",
+   "batch_wall_plaster_warm",
+   "CL1_counter_staging",
+   "CL2_chop_station",
+   "CR1_counter_empty_target",
+   "CR2_counter_plates",
+   "N0_corner_NW",
+   "N1_counter_aux_L",
+   "N2_stove_pot",
+   "N3_counter_prep",
+   "N4_N5_sink_double",
+   "N6_crate_tomato",
+   "N7_crate_lettuce",
+   "N8_crate_mushroom",
+   "N9_corner_NE"
+  ],
+  "root_box": [
+   -5.2,
+   -0.55,
+   -8.3
+  ],
+  "root_box_size": [
+   14.697,
+   1.28,
+   16.4
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\sets\\pilot-e-m-v0.1\\props.glb",
+  "bytes": 65628,
+  "h": "d52723f588f2d6f4fc80a01c89ec9045a428164c08371c60128ecc786e4294be",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 65628,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 15,
+  "n_primitives": 15,
+  "root_names": [
+   "knife",
+   "lettuce_chopped",
+   "lettuce_whole",
+   "mushroom_chopped",
+   "mushroom_whole",
+   "plate",
+   "pot",
+   "tomato_chopped",
+   "tomato_whole"
+  ],
+  "root_box": [
+   -0.24,
+   -0.105,
+   -0.24
+  ],
+  "root_box_size": [
+   0.48,
+   0.385,
+   0.48
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\sets\\proxy-v0.1\\chef.glb",
+  "bytes": 953936,
+  "h": "4bff807e95218de85d782bc1de804afabe15134d1d0bf289c80193a50ecbe87a",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\sets\\proxy-v0.1\\chef.glb",
+  "size": 953936,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 3,
+  "n_primitives": 3,
+  "root_names": [
+   "ChefRig"
+  ],
+  "root_box": [
+   -0.408,
+   -0.055,
+   -0.248
+  ],
+  "root_box_size": [
+   0.816,
+   1.415,
+   0.718
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\sets\\proxy-v0.1\\kitchen.glb",
+  "bytes": 230280,
+  "h": "33bec564b2688c76a9453e8d2881d028c1feed3595ae4cc48306d3624fb5cd02",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\sets\\proxy-v0.1\\kitchen.glb",
+  "size": 230280,
+  "version": 2,
+  "n_nodes": 74,
+  "n_meshes": 47,
+  "n_primitives": 47,
+  "root_names": [
+   "KitchenRoot"
+  ],
+  "root_box": [
+   -5.2,
+   -0.55,
+   -4.2
+  ],
+  "root_box_size": [
+   10.4,
+   1.1,
+   8.4
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\sets\\proxy-v0.1\\props.glb",
+  "bytes": 103684,
+  "h": "84b942570fc33a3b3c51fb347d4db08b2cc7afa75f73ca81f5bfb78c6ab8d729",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\assets\\story-1-6\\web\\assets\\sets\\proxy-v0.1\\props.glb",
+  "size": 103684,
+  "version": 2,
+  "n_nodes": 52,
+  "n_meshes": 25,
+  "n_primitives": 25,
+  "root_names": [
+   "knife",
+   "pot",
+   "plate",
+   "tomato_whole",
+   "tomato_chopped",
+   "lettuce_whole",
+   "lettuce_chopped",
+   "mushroom_whole",
+   "mushroom_chopped"
+  ],
+  "root_box": [
+   -0.24,
+   -0.14,
+   -0.24
+  ],
+  "root_box_size": [
+   0.48,
+   0.28,
+   0.48
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-kevin-platform\\v1\\kevin-platform.glb",
+  "bytes": 724336,
+  "h": "bbe79344ca59a41d41850b561bb4fd2a756bb84623045cfd13165f0a90f41c5f",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-kevin-platform\\v1\\kevin-platform.glb",
+  "size": 724336,
+  "version": 2,
+  "n_nodes": 98,
+  "n_meshes": 94,
+  "n_primitives": 94,
+  "root_names": [
+   "CAM_main",
+   "HERO_KevinPlatform",
+   "LGT_fill",
+   "LGT_key"
+  ],
+  "root_box": [
+   -2.2,
+   -0.345,
+   -1.2
+  ],
+  "root_box_size": [
+   4.4,
+   1.77,
+   2.4
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-restaurant-kit\\v1\\restaurant-environment.glb",
+  "bytes": 680168,
+  "h": "2acdaf8ea9fb1a37236d8a29ce0da493b77e508c4563e48db1f3810814da4f2c",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-restaurant-kit\\v1\\restaurant-environment.glb",
+  "size": 680168,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 19,
+  "n_primitives": 19,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Ground",
+   "RST_BambooPot",
+   "RST_DiningSet",
+   "RST_Drain",
+   "RST_FloorPatch",
+   "RST_LowRail",
+   "RST_WallPanel"
+  ],
+  "root_box": [
+   -3.5,
+   -1.14,
+   -2.25
+  ],
+  "root_box_size": [
+   7.0,
+   2.407,
+   4.553
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-river-raft\\v1\\river-rafts.glb",
+  "bytes": 2465552,
+  "h": "bda799e726cc01ff9ade3b3de0b19caeaa52001505a829bc3f12cd0a310d8eb0",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-river-raft\\v1\\river-rafts.glb",
+  "size": 2465552,
+  "version": 2,
+  "n_nodes": 16,
+  "n_meshes": 11,
+  "n_primitives": 17,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Water",
+   "S21_CookRaft",
+   "S21_PrepRaft"
+  ],
+  "root_box": [
+   -5.5,
+   -3.175,
+   -4.75
+  ],
+  "root_box_size": [
+   11.745,
+   6.35,
+   9.5
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story15-gondola\\v1\\story15-gondola.glb",
+  "bytes": 2002036,
+  "h": "5952126eafae46be979e9f25a4da4ed901e9f97785f5897164f3c2d0a7efc0ae",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story15-gondola\\v1\\story15-gondola.glb",
+  "size": 2002036,
+  "version": 2,
+  "n_nodes": 25,
+  "n_meshes": 19,
+  "n_primitives": 19,
+  "root_names": [
+   "CAM_delivery",
+   "LGT_fill",
+   "LGT_key",
+   "S15_MainDeck",
+   "S15_PrepBench",
+   "S15_ServingDeck"
+  ],
+  "root_box": [
+   -4.817,
+   -2.974,
+   -6.836
+  ],
+  "root_box_size": [
+   9.75,
+   4.669,
+   13.506
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story22-gondolas\\v1\\sky-gondolas.glb",
+  "bytes": 1307240,
+  "h": "cca7ac54bf5669abeb5980c357b3c4a8fd2838112b627573546c984be397e848",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story22-gondolas\\v1\\sky-gondolas.glb",
+  "size": 1307240,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 22,
+  "n_primitives": 38,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Sky",
+   "S22_CookDeck",
+   "S22_PrepDeck",
+   "S22_ServeDeck"
+  ],
+  "root_box": [
+   -8.0,
+   -2.49,
+   -6.0
+  ],
+  "root_box_size": [
+   16.0,
+   5.011,
+   12.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story24-mine\\v1\\mine-shell.glb",
+  "bytes": 322740,
+  "h": "7f22584815eff9f101f319d16ccfaaebfb628bd1849f06492bbf903184476129",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story24-mine\\v1\\mine-shell.glb",
+  "size": 322740,
+  "version": 2,
+  "n_nodes": 33,
+  "n_meshes": 25,
+  "n_primitives": 41,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "LGT_practical_0",
+   "LGT_practical_1",
+   "LGT_practical_2",
+   "LGT_practical_3",
+   "S24_MineEnvironment"
+  ],
+  "root_box": [
+   -6.5,
+   -4.248,
+   -26.893
+  ],
+  "root_box_size": [
+   53.524,
+   7.021,
+   33.09
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story31-castle\\v1\\castle-backdrop.glb",
+  "bytes": 658308,
+  "h": "e78fe158a89ab3e043b6bc462bcbb258911cbbac9488e42da102e9b1b512fa86",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story31-castle\\v1\\castle-backdrop.glb",
+  "size": 658308,
+  "version": 2,
+  "n_nodes": 18,
+  "n_meshes": 14,
+  "n_primitives": 14,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "REF_PlayArea_EXCLUDE",
+   "S31_CastleBackdrop"
+  ],
+  "root_box": [
+   -6.26,
+   -0.025,
+   -4.61
+  ],
+  "root_box_size": [
+   12.52,
+   3.9,
+   9.16
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story32-castle\\v1\\castle-library.glb",
+  "bytes": 1545228,
+  "h": "45a1d41e5c646c3aae552ab149ee7b23bb67fccc5ee8ceba81d95328fb0ac279",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story32-castle\\v1\\castle-library.glb",
+  "size": 1545228,
+  "version": 2,
+  "n_nodes": 24,
+  "n_meshes": 17,
+  "n_primitives": 17,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_gallery",
+   "LGT_key",
+   "LGT_portal_preview_1",
+   "LGT_portal_preview_-1",
+   "REF_Center_Floor_EXCLUDE",
+   "REF_Left_Floor_EXCLUDE",
+   "REF_Right_Floor_EXCLUDE",
+   "S32_CastleLibraryBackdrop"
+  ],
+  "root_box": [
+   -8.217,
+   -4.945,
+   -5.3
+  ],
+  "root_box_size": [
+   15.652,
+   9.868,
+   10.428
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story34-castle\\v1\\castle-backdrop.glb",
+  "bytes": 1838548,
+  "h": "bf75d7d5c8ad67930dc749f61b96bf071a191d42f99fbb80b583ea94e2c2ea24",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story34-castle\\v1\\castle-backdrop.glb",
+  "size": 1838548,
+  "version": 2,
+  "n_nodes": 31,
+  "n_meshes": 26,
+  "n_primitives": 26,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "REF_GameplayContext_EXCLUDE",
+   "S34_CastleBackdrop"
+  ],
+  "root_box": [
+   -7.627,
+   -3.545,
+   -5.0
+  ],
+  "root_box_size": [
+   18.867,
+   9.313,
+   11.426
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story35-rafts\\v1\\bamboo-rafts.glb",
+  "bytes": 2367416,
+  "h": "b5f837fd8ce36395b9467baa99688b909d84e52870bbb6a6c0e849333c81788f",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story35-rafts\\v1\\bamboo-rafts.glb",
+  "size": 2367416,
+  "version": 2,
+  "n_nodes": 16,
+  "n_meshes": 11,
+  "n_primitives": 19,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Water_EXCLUDE",
+   "S35_FryerRaft",
+   "S35_PrepRaft"
+  ],
+  "root_box": [
+   -9.0,
+   -3.1,
+   -4.5
+  ],
+  "root_box_size": [
+   18.0,
+   6.2,
+   9.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story36-supply-raft\\v1\\supply-raft.glb",
+  "bytes": 909484,
+  "h": "bc9af58949807536e8a71feda77680a8071c48bb06be28c354dd2986804085d4",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\astra-story36-supply-raft\\v1\\supply-raft.glb",
+  "size": 909484,
+  "version": 2,
+  "n_nodes": 10,
+  "n_meshes": 6,
+  "n_primitives": 10,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Water_EXCLUDE",
+   "S36_SupplyRaft"
+  ],
+  "root_box": [
+   -5.0,
+   -1.372,
+   -4.0
+  ],
+  "root_box_size": [
+   10.0,
+   2.745,
+   8.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\E-layout-pilot\\1\\kitchen.glb",
+  "bytes": 666476,
+  "h": "43e29f4eb784a88ba610d07d4db38dd2800ddbab339d9dd727a81ec4e663b8f4",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 666476,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 18,
+  "n_primitives": 18,
+  "root_names": [
+   "batch_brass",
+   "batch_charcoal",
+   "batch_counter_side_wood",
+   "batch_counter_top_wood",
+   "batch_crate_wood",
+   "batch_cutting_board_wood",
+   "batch_floor_tile_dark",
+   "batch_floor_tile_light",
+   "batch_grout",
+   "batch_leaf",
+   "batch_lettuce_chopped_inner",
+   "batch_lettuce_whole",
+   "batch_mushroom_cap",
+   "batch_mushroom_stem_slice",
+   "batch_perimeter_curb",
+   "batch_stainless_metal",
+   "batch_tomato_whole",
+   "batch_wall_plaster_warm",
+   "CL1_counter_staging",
+   "CL2_chop_station",
+   "CR1_counter_empty_target",
+   "CR2_counter_plates",
+   "N0_corner_NW",
+   "N1_counter_aux_L",
+   "N2_stove_pot",
+   "N3_counter_prep",
+   "N4_N5_sink_double",
+   "N6_crate_tomato",
+   "N7_crate_lettuce",
+   "N8_crate_mushroom",
+   "N9_corner_NE"
+  ],
+  "root_box": [
+   -5.2,
+   -0.55,
+   -8.3
+  ],
+  "root_box_size": [
+   14.697,
+   1.28,
+   16.4
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\E-layout-pilot\\1\\props.glb",
+  "bytes": 65628,
+  "h": "d52723f588f2d6f4fc80a01c89ec9045a428164c08371c60128ecc786e4294be",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 65628,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 15,
+  "n_primitives": 15,
+  "root_names": [
+   "knife",
+   "lettuce_chopped",
+   "lettuce_whole",
+   "mushroom_chopped",
+   "mushroom_whole",
+   "plate",
+   "pot",
+   "tomato_chopped",
+   "tomato_whole"
+  ],
+  "root_box": [
+   -0.24,
+   -0.105,
+   -0.24
+  ],
+  "root_box_size": [
+   0.48,
+   0.385,
+   0.48
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\E-M-pilot\\web\\__review\\chef.glb",
+  "bytes": 953936,
+  "h": "4bff807e95218de85d782bc1de804afabe15134d1d0bf289c80193a50ecbe87a",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\E-M-pilot\\web\\__review\\chef.glb",
+  "size": 953936,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 3,
+  "n_primitives": 3,
+  "root_names": [
+   "ChefRig"
+  ],
+  "root_box": [
+   -0.408,
+   -0.055,
+   -0.248
+  ],
+  "root_box_size": [
+   0.816,
+   1.415,
+   0.718
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\E-M-pilot\\web\\__review\\kitchen.glb",
+  "bytes": 666476,
+  "h": "43e29f4eb784a88ba610d07d4db38dd2800ddbab339d9dd727a81ec4e663b8f4",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 666476,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 18,
+  "n_primitives": 18,
+  "root_names": [
+   "batch_brass",
+   "batch_charcoal",
+   "batch_counter_side_wood",
+   "batch_counter_top_wood",
+   "batch_crate_wood",
+   "batch_cutting_board_wood",
+   "batch_floor_tile_dark",
+   "batch_floor_tile_light",
+   "batch_grout",
+   "batch_leaf",
+   "batch_lettuce_chopped_inner",
+   "batch_lettuce_whole",
+   "batch_mushroom_cap",
+   "batch_mushroom_stem_slice",
+   "batch_perimeter_curb",
+   "batch_stainless_metal",
+   "batch_tomato_whole",
+   "batch_wall_plaster_warm",
+   "CL1_counter_staging",
+   "CL2_chop_station",
+   "CR1_counter_empty_target",
+   "CR2_counter_plates",
+   "N0_corner_NW",
+   "N1_counter_aux_L",
+   "N2_stove_pot",
+   "N3_counter_prep",
+   "N4_N5_sink_double",
+   "N6_crate_tomato",
+   "N7_crate_lettuce",
+   "N8_crate_mushroom",
+   "N9_corner_NE"
+  ],
+  "root_box": [
+   -5.2,
+   -0.55,
+   -8.3
+  ],
+  "root_box_size": [
+   14.697,
+   1.28,
+   16.4
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\E-M-pilot\\web\\__review\\props.glb",
+  "bytes": 65628,
+  "h": "d52723f588f2d6f4fc80a01c89ec9045a428164c08371c60128ecc786e4294be",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 65628,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 15,
+  "n_primitives": 15,
+  "root_names": [
+   "knife",
+   "lettuce_chopped",
+   "lettuce_whole",
+   "mushroom_chopped",
+   "mushroom_whole",
+   "plate",
+   "pot",
+   "tomato_chopped",
+   "tomato_whole"
+  ],
+  "root_box": [
+   -0.24,
+   -0.105,
+   -0.24
+  ],
+  "root_box_size": [
+   0.48,
+   0.385,
+   0.48
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\kitchen-dlc\\1\\appliances.glb",
+  "bytes": 1010612,
+  "h": "207374dbcd19ba27bbd71c591f962000bdaeadf193e22b7d9e22911a22744fa9",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\kitchen-dlc\\1\\appliances.glb",
+  "size": 1010612,
+  "version": 2,
+  "n_nodes": 56,
+  "n_meshes": 11,
+  "n_primitives": 68,
+  "root_names": [
+   "anchor_station_blender",
+   "anchor_station_drink_dispenser",
+   "anchor_station_grill",
+   "anchor_station_sauce_dispenser",
+   "anchor_station_trash_bin",
+   "bellows",
+   "blender_pitcher",
+   "coal_bucket",
+   "fire_extinguisher",
+   "fuel_bucket",
+   "wood_log"
+  ],
+  "root_box": [
+   -0.54,
+   0.0,
+   -0.38
+  ],
+  "root_box_size": [
+   1.08,
+   1.261,
+   0.787
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\kitchen-dlc\\1\\dlc-ingredients.glb",
+  "bytes": 5842012,
+  "h": "b35c293bda6bafe8b556e0180b898408b5d24bfcde263484c5fe32823fc6574f",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\kitchen-dlc\\1\\dlc-ingredients.glb",
+  "size": 5842012,
+  "version": 2,
+  "n_nodes": 310,
+  "n_meshes": 155,
+  "n_primitives": 371,
+  "root_names": [
+   "apple_cooking",
+   "apple_prepared",
+   "apple_ruined",
+   "apple_warning",
+   "apple_whole",
+   "bacon_cooking",
+   "bacon_prepared",
+   "bacon_ruined",
+   "bacon_warning",
+   "bacon_whole",
+   "banana_cooking",
+   "banana_prepared",
+   "banana_ruined",
+   "banana_warning",
+   "banana_whole",
+   "beans_cooking",
+   "beans_prepared",
+   "beans_ruined",
+   "beans_warning",
+   "beans_whole",
+   "blackberry_cooking",
+   "blackberry_prepared",
+   "blackberry_ruined",
+   "blackberry_warning",
+   "blackberry_whole",
+   "blueberry_cooking",
+   "blueberry_prepared",
+   "blueberry_ruined",
+   "blueberry_warning",
+   "blueberry_whole",
+   "bok_choy_cooking",
+   "bok_choy_prepared",
+   "bok_choy_ruined",
+   "bok_choy_warning",
+   "bok_choy_whole",
+   "broccoli_cooking",
+   "broccoli_prepared",
+   "broccoli_ruined",
+   "broccoli_warning",
+   "broccoli_whole",
+   "cherry_cooking",
+   "cherry_prepared",
+   "cherry_ruined",
+   "cherry_warning",
+   "cherry_whole",
+   "corn_cooking",
+   "corn_prepared",
+   "corn_ruined",
+   "corn_warning",
+   "corn_whole",
+   "cream_cooking",
+   "cream_prepared",
+   "cream_ruined",
+   "cream_warning",
+   "cream_whole",
+   "graham_cracker_cooking",
+   "graham_cracker_prepared",
+   "graham_cracker_ruined",
+   "graham_cracker_warning",
+   "graham_cracker_whole",
+   "grape_cooking",
+   "grape_prepared",
+   "grape_ruined",
+   "grape_warning",
+   "grape_whole",
+   "hotdog_bun_cooking",
+   "hotdog_bun_prepared",
+   "hotdog_bun_ruined",
+   "hotdog_bun_warning",
+   "hotdog_bun_whole",
+   "ice_cooking",
+   "ice_prepared",
+   "ice_ruined",
+   "ice_warning",
+   "ice_whole",
+   "leek_cooking",
+   "leek_prepared",
+   "leek_ruined",
+   "leek_warning",
+   "leek_whole",
+   "marshmallow_cooking",
+   "marshmallow_prepared",
+   "marshmallow_ruined",
+   "marshmallow_warning",
+   "marshmallow_whole",
+   "milk_cooking",
+   "milk_prepared",
+   "milk_ruined",
+   "milk_warning",
+   "milk_whole",
+   "mixed_fruit_cooking",
+   "mixed_fruit_prepared",
+   "mixed_fruit_ruined",
+   "mixed_fruit_warning",
+   "mixed_fruit_whole",
+   "noodles_cooking",
+   "noodles_prepared",
+   "noodles_ruined",
+   "noodles_warning",
+   "noodles_whole",
+   "olive_cooking",
+   "olive_prepared",
+   "olive_ruined",
+   "olive_warning",
+   "olive_whole",
+   "onion_cooking",
+   "onion_prepared",
+   "onion_ruined",
+   "onion_warning",
+   "onion_whole",
+   "orange_cooking",
+   "orange_prepared",
+   "orange_ruined",
+   "orange_warning",
+   "orange_whole",
+   "peach_cooking",
+   "peach_prepared",
+   "peach_ruined",
+   "peach_warning",
+   "peach_whole",
+   "pineapple_cooking",
+   "pineapple_prepared",
+   "pineapple_ruined",
+   "pineapple_warning",
+   "pineapple_whole",
+   "pork_cooking",
+   "pork_prepared",
+   "pork_ruined",
+   "pork_warning",
+   "pork_whole",
+   "raspberry_cooking",
+   "raspberry_prepared",
+   "raspberry_ruined",
+   "raspberry_warning",
+   "raspberry_whole",
+   "sausage_cooking",
+   "sausage_prepared",
+   "sausage_ruined",
+   "sausage_warning",
+   "sausage_whole",
+   "strawberry_cooking",
+   "strawberry_prepared",
+   "strawberry_ruined",
+   "strawberry_warning",
+   "strawberry_whole",
+   "vanilla_cooking",
+   "vanilla_prepared",
+   "vanilla_ruined",
+   "vanilla_warning",
+   "vanilla_whole",
+   "watermelon_cooking",
+   "watermelon_prepared",
+   "watermelon_ruined",
+   "watermelon_warning",
+   "watermelon_whole"
+  ],
+  "root_box": [
+   -0.171,
+   0.0,
+   -0.177
+  ],
+  "root_box_size": [
+   0.346,
+   0.248,
+   0.36
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\kitchen-dlc-vessels\\1\\vessels.glb",
+  "bytes": 165356,
+  "h": "40c32d2bff8af1a93e510044898005ea635f42db43043fe369e1c41eac113783",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\kitchen-dlc-vessels\\1\\vessels.glb",
+  "size": 165356,
+  "version": 2,
+  "n_nodes": 13,
+  "n_meshes": 2,
+  "n_primitives": 8,
+  "root_names": [
+   "cup",
+   "grill_rack"
+  ],
+  "root_box": [
+   -0.091,
+   0,
+   -0.091
+  ],
+  "root_box_size": [
+   0.182,
+   0.18,
+   0.182
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\kitchen34\\1\\equipment.glb",
+  "bytes": 912788,
+  "h": "1195ba320f7a094add80af04f95370c51c9dc2a6fb273ff173aaa4b572471189",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\kitchen34\\1\\equipment.glb",
+  "size": 912788,
+  "version": 2,
+  "n_nodes": 46,
+  "n_meshes": 23,
+  "n_primitives": 98,
+  "root_names": [
+   "anchor_station_chopping_board",
+   "anchor_station_counter",
+   "anchor_station_crate",
+   "anchor_station_deep_fryer",
+   "anchor_station_hob",
+   "anchor_station_oven",
+   "anchor_station_pan_hob",
+   "anchor_station_return",
+   "anchor_station_serving",
+   "anchor_station_sink",
+   "anchor_station_stand_mixer",
+   "anchor_station_steamer",
+   "bamboo_steamer",
+   "bowl",
+   "combo_tray",
+   "cup",
+   "fry_basket",
+   "mixing_bowl",
+   "mug",
+   "pan",
+   "plate",
+   "platter",
+   "pot"
+  ],
+  "root_box": [
+   -0.48,
+   0.0,
+   -0.452
+  ],
+  "root_box_size": [
+   0.96,
+   1.081,
+   0.928
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\kitchen34\\1\\ingredients.glb",
+  "bytes": 2160092,
+  "h": "d9bbe664d0fc82121686dc008628240520dd0cf7d9c5bb612e5c7c982ef7ff1b",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 2160092,
+  "version": 2,
+  "n_nodes": 220,
+  "n_meshes": 110,
+  "n_primitives": 201,
+  "root_names": [
+   "beef_cooking",
+   "beef_prepared",
+   "beef_ruined",
+   "beef_warning",
+   "beef_whole",
+   "burger_bun_cooking",
+   "burger_bun_prepared",
+   "burger_bun_ruined",
+   "burger_bun_warning",
+   "burger_bun_whole",
+   "carrot_cooking",
+   "carrot_prepared",
+   "carrot_ruined",
+   "carrot_warning",
+   "carrot_whole",
+   "cheese_cooking",
+   "cheese_prepared",
+   "cheese_ruined",
+   "cheese_warning",
+   "cheese_whole",
+   "chicken_cooking",
+   "chicken_prepared",
+   "chicken_ruined",
+   "chicken_warning",
+   "chicken_whole",
+   "chocolate_cooking",
+   "chocolate_prepared",
+   "chocolate_ruined",
+   "chocolate_warning",
+   "chocolate_whole",
+   "cucumber_cooking",
+   "cucumber_prepared",
+   "cucumber_ruined",
+   "cucumber_warning",
+   "cucumber_whole",
+   "egg_cooking",
+   "egg_prepared",
+   "egg_ruined",
+   "egg_warning",
+   "egg_whole",
+   "fish_cooking",
+   "fish_prepared",
+   "fish_ruined",
+   "fish_warning",
+   "fish_whole",
+   "flour_cooking",
+   "flour_prepared",
+   "flour_ruined",
+   "flour_warning",
+   "flour_whole",
+   "honey_cooking",
+   "honey_prepared",
+   "honey_ruined",
+   "honey_warning",
+   "honey_whole",
+   "lettuce_cooking",
+   "lettuce_prepared",
+   "lettuce_ruined",
+   "lettuce_warning",
+   "lettuce_whole",
+   "mushroom_cooking",
+   "mushroom_prepared",
+   "mushroom_ruined",
+   "mushroom_warning",
+   "mushroom_whole",
+   "nori_cooking",
+   "nori_prepared",
+   "nori_ruined",
+   "nori_warning",
+   "nori_whole",
+   "pasta_cooking",
+   "pasta_prepared",
+   "pasta_ruined",
+   "pasta_warning",
+   "pasta_whole",
+   "pepperoni_cooking",
+   "pepperoni_prepared",
+   "pepperoni_ruined",
+   "pepperoni_warning",
+   "pepperoni_whole",
+   "pizza_dough_cooking",
+   "pizza_dough_prepared",
+   "pizza_dough_ruined",
+   "pizza_dough_warning",
+   "pizza_dough_whole",
+   "potato_cooking",
+   "potato_prepared",
+   "potato_ruined",
+   "potato_warning",
+   "potato_whole",
+   "rice_cooking",
+   "rice_prepared",
+   "rice_ruined",
+   "rice_warning",
+   "rice_whole",
+   "shrimp_cooking",
+   "shrimp_prepared",
+   "shrimp_ruined",
+   "shrimp_warning",
+   "shrimp_whole",
+   "tomato_cooking",
+   "tomato_prepared",
+   "tomato_ruined",
+   "tomato_warning",
+   "tomato_whole",
+   "tortilla_cooking",
+   "tortilla_prepared",
+   "tortilla_ruined",
+   "tortilla_warning",
+   "tortilla_whole"
+  ],
+  "root_box": [
+   -0.262,
+   0.0,
+   -0.179
+  ],
+  "root_box_size": [
+   0.505,
+   0.267,
+   0.358
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\story-1-6\\1\\balloon.glb",
+  "bytes": 1677968,
+  "h": "8047aa4bc3cde248f2f7f26064b3b38ddee647e62f0267877ada53981719d75a",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 1677968,
+  "version": 2,
+  "n_nodes": 43,
+  "n_meshes": 26,
+  "n_primitives": 26,
+  "root_names": [
+   "balloon_chop_bottom",
+   "balloon_chop_top",
+   "balloon_crate_cucumber",
+   "balloon_crate_lettuce",
+   "balloon_crate_tomato",
+   "balloon_plate_mid_left",
+   "balloon_plate_return",
+   "balloon_plate_south_1",
+   "balloon_plate_south_2",
+   "balloon_scenery",
+   "balloon_service_pass",
+   "balloon_sink",
+   "balloon_trash",
+   "fx_balloon_burner_fire",
+   "fx_descent_envelope_fire",
+   "fx_storm_corner_fire_ne",
+   "fx_storm_corner_fire_nw"
+  ],
+  "root_box": [
+   -3.723,
+   -0.62,
+   -3.93
+  ],
+  "root_box_size": [
+   7.445,
+   4.023,
+   7.467
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\story-1-6\\1\\props.glb",
+  "bytes": 359076,
+  "h": "ad62568784017adfa154af137b37505f33d779e9f847b67e234b0896968ca4ab",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 359076,
+  "version": 2,
+  "n_nodes": 14,
+  "n_meshes": 7,
+  "n_primitives": 7,
+  "root_names": [
+   "cooked_rice",
+   "cucumber_chopped",
+   "cucumber_whole",
+   "dirty_plate",
+   "nori",
+   "rice_raw",
+   "sushi_cucumber"
+  ],
+  "root_box": [
+   -0.245,
+   -0.001,
+   -0.245
+  ],
+  "root_box_size": [
+   0.49,
+   0.232,
+   0.49
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\build\\submissions\\story-1-6\\1\\restaurant.glb",
+  "bytes": 2435708,
+  "h": "f4e346abada728217001f81bca68b5f26da0b7e9e21ea6bf5856aff9a1241cf0",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 2435708,
+  "version": 2,
+  "n_nodes": 55,
+  "n_meshes": 35,
+  "n_primitives": 35,
+  "root_names": [
+   "fx_restaurant_crash_fire",
+   "fx_stove_pot_steam_1",
+   "fx_stove_pot_steam_2",
+   "restaurant_chop_center",
+   "restaurant_chop_south_1",
+   "restaurant_chop_south_2",
+   "restaurant_crate_cucumber",
+   "restaurant_crate_lettuce",
+   "restaurant_crate_nori",
+   "restaurant_crate_rice",
+   "restaurant_crate_tomato",
+   "restaurant_plate_north",
+   "restaurant_plate_return",
+   "restaurant_plate_south",
+   "restaurant_scenery",
+   "restaurant_service_pass",
+   "restaurant_sink",
+   "restaurant_stove_pot_1",
+   "restaurant_stove_pot_2",
+   "restaurant_trash"
+  ],
+  "root_box": [
+   -4.43,
+   -0.305,
+   -4.145
+  ],
+  "root_box_size": [
+   8.86,
+   2.285,
+   7.85
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\evidence\\chef-scale\\input\\glasses.glb",
+  "bytes": 845264,
+  "h": "6187a996b4450806231f1426e25a05fb9369f356922a0c739b9cf77f678b9f21",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 845264,
+  "version": 2,
+  "n_nodes": 57,
+  "n_meshes": 56,
+  "n_primitives": 56,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\fixtures\\assets\\roundtrip\\roundtrip.glb",
+  "bytes": 152484,
+  "h": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 152484,
+  "version": 2,
+  "n_nodes": 18,
+  "n_meshes": 5,
+  "n_primitives": 8,
+  "root_names": [
+   "ChefRig",
+   "forward_arrow_shaft",
+   "forward_arrow_tip",
+   "unit_marker_1u"
+  ],
+  "root_box": [
+   -0.393,
+   -0.06,
+   -0.165
+  ],
+  "root_box_size": [
+   0.786,
+   1.36,
+   0.403
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\kevin-platform-v1.glb",
+  "bytes": 724336,
+  "h": "bbe79344ca59a41d41850b561bb4fd2a756bb84623045cfd13165f0a90f41c5f",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\kevin-platform-v1.glb",
+  "size": 724336,
+  "version": 2,
+  "n_nodes": 98,
+  "n_meshes": 94,
+  "n_primitives": 94,
+  "root_names": [
+   "CAM_main",
+   "HERO_KevinPlatform",
+   "LGT_fill",
+   "LGT_key"
+  ],
+  "root_box": [
+   -2.2,
+   -0.345,
+   -1.2
+  ],
+  "root_box_size": [
+   4.4,
+   1.77,
+   2.4
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\restaurant-environment-v1.glb",
+  "bytes": 680168,
+  "h": "2acdaf8ea9fb1a37236d8a29ce0da493b77e508c4563e48db1f3810814da4f2c",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\restaurant-environment-v1.glb",
+  "size": 680168,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 19,
+  "n_primitives": 19,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Ground",
+   "RST_BambooPot",
+   "RST_DiningSet",
+   "RST_Drain",
+   "RST_FloorPatch",
+   "RST_LowRail",
+   "RST_WallPanel"
+  ],
+  "root_box": [
+   -3.5,
+   -1.14,
+   -2.25
+  ],
+  "root_box_size": [
+   7.0,
+   2.407,
+   4.553
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story15-gondola-v1.glb",
+  "bytes": 2002036,
+  "h": "5952126eafae46be979e9f25a4da4ed901e9f97785f5897164f3c2d0a7efc0ae",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story15-gondola-v1.glb",
+  "size": 2002036,
+  "version": 2,
+  "n_nodes": 25,
+  "n_meshes": 19,
+  "n_primitives": 19,
+  "root_names": [
+   "CAM_delivery",
+   "LGT_fill",
+   "LGT_key",
+   "S15_MainDeck",
+   "S15_PrepBench",
+   "S15_ServingDeck"
+  ],
+  "root_box": [
+   -4.817,
+   -2.974,
+   -6.836
+  ],
+  "root_box_size": [
+   9.75,
+   4.669,
+   13.506
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story21-river-rafts-v1.glb",
+  "bytes": 2465552,
+  "h": "bda799e726cc01ff9ade3b3de0b19caeaa52001505a829bc3f12cd0a310d8eb0",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story21-river-rafts-v1.glb",
+  "size": 2465552,
+  "version": 2,
+  "n_nodes": 16,
+  "n_meshes": 11,
+  "n_primitives": 17,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Water",
+   "S21_CookRaft",
+   "S21_PrepRaft"
+  ],
+  "root_box": [
+   -5.5,
+   -3.175,
+   -4.75
+  ],
+  "root_box_size": [
+   11.745,
+   6.35,
+   9.5
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story22-sky-gondolas-v1.glb",
+  "bytes": 1307240,
+  "h": "cca7ac54bf5669abeb5980c357b3c4a8fd2838112b627573546c984be397e848",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story22-sky-gondolas-v1.glb",
+  "size": 1307240,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 22,
+  "n_primitives": 38,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Sky",
+   "S22_CookDeck",
+   "S22_PrepDeck",
+   "S22_ServeDeck"
+  ],
+  "root_box": [
+   -8.0,
+   -2.49,
+   -6.0
+  ],
+  "root_box_size": [
+   16.0,
+   5.011,
+   12.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story24-mine-shell-v1.glb",
+  "bytes": 322740,
+  "h": "7f22584815eff9f101f319d16ccfaaebfb628bd1849f06492bbf903184476129",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story24-mine-shell-v1.glb",
+  "size": 322740,
+  "version": 2,
+  "n_nodes": 33,
+  "n_meshes": 25,
+  "n_primitives": 41,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "LGT_practical_0",
+   "LGT_practical_1",
+   "LGT_practical_2",
+   "LGT_practical_3",
+   "S24_MineEnvironment"
+  ],
+  "root_box": [
+   -6.5,
+   -4.248,
+   -26.893
+  ],
+  "root_box_size": [
+   53.524,
+   7.021,
+   33.09
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story31-castle-backdrop-v1.glb",
+  "bytes": 658308,
+  "h": "e78fe158a89ab3e043b6bc462bcbb258911cbbac9488e42da102e9b1b512fa86",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story31-castle-backdrop-v1.glb",
+  "size": 658308,
+  "version": 2,
+  "n_nodes": 18,
+  "n_meshes": 14,
+  "n_primitives": 14,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "REF_PlayArea_EXCLUDE",
+   "S31_CastleBackdrop"
+  ],
+  "root_box": [
+   -6.26,
+   -0.025,
+   -4.61
+  ],
+  "root_box_size": [
+   12.52,
+   3.9,
+   9.16
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story32-castle-library-v1.glb",
+  "bytes": 1545228,
+  "h": "45a1d41e5c646c3aae552ab149ee7b23bb67fccc5ee8ceba81d95328fb0ac279",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story32-castle-library-v1.glb",
+  "size": 1545228,
+  "version": 2,
+  "n_nodes": 24,
+  "n_meshes": 17,
+  "n_primitives": 17,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_gallery",
+   "LGT_key",
+   "LGT_portal_preview_1",
+   "LGT_portal_preview_-1",
+   "REF_Center_Floor_EXCLUDE",
+   "REF_Left_Floor_EXCLUDE",
+   "REF_Right_Floor_EXCLUDE",
+   "S32_CastleLibraryBackdrop"
+  ],
+  "root_box": [
+   -8.217,
+   -4.945,
+   -5.3
+  ],
+  "root_box_size": [
+   15.652,
+   9.868,
+   10.428
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story34-castle-backdrop-v1.glb",
+  "bytes": 1838548,
+  "h": "bf75d7d5c8ad67930dc749f61b96bf071a191d42f99fbb80b583ea94e2c2ea24",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story34-castle-backdrop-v1.glb",
+  "size": 1838548,
+  "version": 2,
+  "n_nodes": 31,
+  "n_meshes": 26,
+  "n_primitives": 26,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "REF_GameplayContext_EXCLUDE",
+   "S34_CastleBackdrop"
+  ],
+  "root_box": [
+   -7.627,
+   -3.545,
+   -5.0
+  ],
+  "root_box_size": [
+   18.867,
+   9.313,
+   11.426
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story35-bamboo-rafts-v1.glb",
+  "bytes": 2367416,
+  "h": "b5f837fd8ce36395b9467baa99688b909d84e52870bbb6a6c0e849333c81788f",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story35-bamboo-rafts-v1.glb",
+  "size": 2367416,
+  "version": 2,
+  "n_nodes": 16,
+  "n_meshes": 11,
+  "n_primitives": 19,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Water_EXCLUDE",
+   "S35_FryerRaft",
+   "S35_PrepRaft"
+  ],
+  "root_box": [
+   -9.0,
+   -3.1,
+   -4.5
+  ],
+  "root_box_size": [
+   18.0,
+   6.2,
+   9.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story36-supply-raft-v1.glb",
+  "bytes": 909484,
+  "h": "bc9af58949807536e8a71feda77680a8071c48bb06be28c354dd2986804085d4",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\astra\\story36-supply-raft-v1.glb",
+  "size": 909484,
+  "version": 2,
+  "n_nodes": 10,
+  "n_meshes": 6,
+  "n_primitives": 10,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Water_EXCLUDE",
+   "S36_SupplyRaft"
+  ],
+  "root_box": [
+   -5.0,
+   -1.372,
+   -4.0
+  ],
+  "root_box_size": [
+   10.0,
+   2.745,
+   8.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\sets\\pilot-e-m-v0.1\\chef.glb",
+  "bytes": 953936,
+  "h": "4bff807e95218de85d782bc1de804afabe15134d1d0bf289c80193a50ecbe87a",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\sets\\pilot-e-m-v0.1\\chef.glb",
+  "size": 953936,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 3,
+  "n_primitives": 3,
+  "root_names": [
+   "ChefRig"
+  ],
+  "root_box": [
+   -0.408,
+   -0.055,
+   -0.248
+  ],
+  "root_box_size": [
+   0.816,
+   1.415,
+   0.718
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\sets\\pilot-e-m-v0.1\\kitchen.glb",
+  "bytes": 666476,
+  "h": "43e29f4eb784a88ba610d07d4db38dd2800ddbab339d9dd727a81ec4e663b8f4",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 666476,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 18,
+  "n_primitives": 18,
+  "root_names": [
+   "batch_brass",
+   "batch_charcoal",
+   "batch_counter_side_wood",
+   "batch_counter_top_wood",
+   "batch_crate_wood",
+   "batch_cutting_board_wood",
+   "batch_floor_tile_dark",
+   "batch_floor_tile_light",
+   "batch_grout",
+   "batch_leaf",
+   "batch_lettuce_chopped_inner",
+   "batch_lettuce_whole",
+   "batch_mushroom_cap",
+   "batch_mushroom_stem_slice",
+   "batch_perimeter_curb",
+   "batch_stainless_metal",
+   "batch_tomato_whole",
+   "batch_wall_plaster_warm",
+   "CL1_counter_staging",
+   "CL2_chop_station",
+   "CR1_counter_empty_target",
+   "CR2_counter_plates",
+   "N0_corner_NW",
+   "N1_counter_aux_L",
+   "N2_stove_pot",
+   "N3_counter_prep",
+   "N4_N5_sink_double",
+   "N6_crate_tomato",
+   "N7_crate_lettuce",
+   "N8_crate_mushroom",
+   "N9_corner_NE"
+  ],
+  "root_box": [
+   -5.2,
+   -0.55,
+   -8.3
+  ],
+  "root_box_size": [
+   14.697,
+   1.28,
+   16.4
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\sets\\pilot-e-m-v0.1\\props.glb",
+  "bytes": 65628,
+  "h": "d52723f588f2d6f4fc80a01c89ec9045a428164c08371c60128ecc786e4294be",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 65628,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 15,
+  "n_primitives": 15,
+  "root_names": [
+   "knife",
+   "lettuce_chopped",
+   "lettuce_whole",
+   "mushroom_chopped",
+   "mushroom_whole",
+   "plate",
+   "pot",
+   "tomato_chopped",
+   "tomato_whole"
+  ],
+  "root_box": [
+   -0.24,
+   -0.105,
+   -0.24
+  ],
+  "root_box_size": [
+   0.48,
+   0.385,
+   0.48
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\sets\\proxy-v0.1\\chef.glb",
+  "bytes": 953936,
+  "h": "4bff807e95218de85d782bc1de804afabe15134d1d0bf289c80193a50ecbe87a",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\sets\\proxy-v0.1\\chef.glb",
+  "size": 953936,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 3,
+  "n_primitives": 3,
+  "root_names": [
+   "ChefRig"
+  ],
+  "root_box": [
+   -0.408,
+   -0.055,
+   -0.248
+  ],
+  "root_box_size": [
+   0.816,
+   1.415,
+   0.718
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\sets\\proxy-v0.1\\kitchen.glb",
+  "bytes": 230280,
+  "h": "33bec564b2688c76a9453e8d2881d028c1feed3595ae4cc48306d3624fb5cd02",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\sets\\proxy-v0.1\\kitchen.glb",
+  "size": 230280,
+  "version": 2,
+  "n_nodes": 74,
+  "n_meshes": 47,
+  "n_primitives": 47,
+  "root_names": [
+   "KitchenRoot"
+  ],
+  "root_box": [
+   -5.2,
+   -0.55,
+   -4.2
+  ],
+  "root_box_size": [
+   10.4,
+   1.1,
+   8.4
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\sets\\proxy-v0.1\\props.glb",
+  "bytes": 103684,
+  "h": "84b942570fc33a3b3c51fb347d4db08b2cc7afa75f73ca81f5bfb78c6ab8d729",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\sets\\proxy-v0.1\\props.glb",
+  "size": 103684,
+  "version": 2,
+  "n_nodes": 52,
+  "n_meshes": 25,
+  "n_primitives": 25,
+  "root_names": [
+   "knife",
+   "pot",
+   "plate",
+   "tomato_whole",
+   "tomato_chopped",
+   "lettuce_whole",
+   "lettuce_chopped",
+   "mushroom_whole",
+   "mushroom_chopped"
+  ],
+  "root_box": [
+   -0.24,
+   -0.14,
+   -0.24
+  ],
+  "root_box_size": [
+   0.48,
+   0.28,
+   0.48
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\story-1-6\\dlc-ingredients.glb",
+  "bytes": 5842012,
+  "h": "b35c293bda6bafe8b556e0180b898408b5d24bfcde263484c5fe32823fc6574f",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\story-1-6\\dlc-ingredients.glb",
+  "size": 5842012,
+  "version": 2,
+  "n_nodes": 310,
+  "n_meshes": 155,
+  "n_primitives": 371,
+  "root_names": [
+   "apple_cooking",
+   "apple_prepared",
+   "apple_ruined",
+   "apple_warning",
+   "apple_whole",
+   "bacon_cooking",
+   "bacon_prepared",
+   "bacon_ruined",
+   "bacon_warning",
+   "bacon_whole",
+   "banana_cooking",
+   "banana_prepared",
+   "banana_ruined",
+   "banana_warning",
+   "banana_whole",
+   "beans_cooking",
+   "beans_prepared",
+   "beans_ruined",
+   "beans_warning",
+   "beans_whole",
+   "blackberry_cooking",
+   "blackberry_prepared",
+   "blackberry_ruined",
+   "blackberry_warning",
+   "blackberry_whole",
+   "blueberry_cooking",
+   "blueberry_prepared",
+   "blueberry_ruined",
+   "blueberry_warning",
+   "blueberry_whole",
+   "bok_choy_cooking",
+   "bok_choy_prepared",
+   "bok_choy_ruined",
+   "bok_choy_warning",
+   "bok_choy_whole",
+   "broccoli_cooking",
+   "broccoli_prepared",
+   "broccoli_ruined",
+   "broccoli_warning",
+   "broccoli_whole",
+   "cherry_cooking",
+   "cherry_prepared",
+   "cherry_ruined",
+   "cherry_warning",
+   "cherry_whole",
+   "corn_cooking",
+   "corn_prepared",
+   "corn_ruined",
+   "corn_warning",
+   "corn_whole",
+   "cream_cooking",
+   "cream_prepared",
+   "cream_ruined",
+   "cream_warning",
+   "cream_whole",
+   "graham_cracker_cooking",
+   "graham_cracker_prepared",
+   "graham_cracker_ruined",
+   "graham_cracker_warning",
+   "graham_cracker_whole",
+   "grape_cooking",
+   "grape_prepared",
+   "grape_ruined",
+   "grape_warning",
+   "grape_whole",
+   "hotdog_bun_cooking",
+   "hotdog_bun_prepared",
+   "hotdog_bun_ruined",
+   "hotdog_bun_warning",
+   "hotdog_bun_whole",
+   "ice_cooking",
+   "ice_prepared",
+   "ice_ruined",
+   "ice_warning",
+   "ice_whole",
+   "leek_cooking",
+   "leek_prepared",
+   "leek_ruined",
+   "leek_warning",
+   "leek_whole",
+   "marshmallow_cooking",
+   "marshmallow_prepared",
+   "marshmallow_ruined",
+   "marshmallow_warning",
+   "marshmallow_whole",
+   "milk_cooking",
+   "milk_prepared",
+   "milk_ruined",
+   "milk_warning",
+   "milk_whole",
+   "mixed_fruit_cooking",
+   "mixed_fruit_prepared",
+   "mixed_fruit_ruined",
+   "mixed_fruit_warning",
+   "mixed_fruit_whole",
+   "noodles_cooking",
+   "noodles_prepared",
+   "noodles_ruined",
+   "noodles_warning",
+   "noodles_whole",
+   "olive_cooking",
+   "olive_prepared",
+   "olive_ruined",
+   "olive_warning",
+   "olive_whole",
+   "onion_cooking",
+   "onion_prepared",
+   "onion_ruined",
+   "onion_warning",
+   "onion_whole",
+   "orange_cooking",
+   "orange_prepared",
+   "orange_ruined",
+   "orange_warning",
+   "orange_whole",
+   "peach_cooking",
+   "peach_prepared",
+   "peach_ruined",
+   "peach_warning",
+   "peach_whole",
+   "pineapple_cooking",
+   "pineapple_prepared",
+   "pineapple_ruined",
+   "pineapple_warning",
+   "pineapple_whole",
+   "pork_cooking",
+   "pork_prepared",
+   "pork_ruined",
+   "pork_warning",
+   "pork_whole",
+   "raspberry_cooking",
+   "raspberry_prepared",
+   "raspberry_ruined",
+   "raspberry_warning",
+   "raspberry_whole",
+   "sausage_cooking",
+   "sausage_prepared",
+   "sausage_ruined",
+   "sausage_warning",
+   "sausage_whole",
+   "strawberry_cooking",
+   "strawberry_prepared",
+   "strawberry_ruined",
+   "strawberry_warning",
+   "strawberry_whole",
+   "vanilla_cooking",
+   "vanilla_prepared",
+   "vanilla_ruined",
+   "vanilla_warning",
+   "vanilla_whole",
+   "watermelon_cooking",
+   "watermelon_prepared",
+   "watermelon_ruined",
+   "watermelon_warning",
+   "watermelon_whole"
+  ],
+  "root_box": [
+   -0.171,
+   0.0,
+   -0.177
+  ],
+  "root_box_size": [
+   0.346,
+   0.248,
+   0.36
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\story-1-6\\dlc-vessels.glb",
+  "bytes": 165356,
+  "h": "40c32d2bff8af1a93e510044898005ea635f42db43043fe369e1c41eac113783",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\overcook-world4-5a49fad-source\\public\\assets\\story-1-6\\dlc-vessels.glb",
+  "size": 165356,
+  "version": 2,
+  "n_nodes": 13,
+  "n_meshes": 2,
+  "n_primitives": 8,
+  "root_names": [
+   "cup",
+   "grill_rack"
+  ],
+  "root_box": [
+   -0.091,
+   0,
+   -0.091
+  ],
+  "root_box_size": [
+   0.182,
+   0.18,
+   0.182
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Overcooked2_T04_Roundtrip_Fixture_v0.1\\roundtrip.glb",
+  "bytes": 152484,
+  "h": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 152484,
+  "version": 2,
+  "n_nodes": 18,
+  "n_meshes": 5,
+  "n_primitives": 8,
+  "root_names": [
+   "ChefRig",
+   "forward_arrow_shaft",
+   "forward_arrow_tip",
+   "unit_marker_1u"
+  ],
+  "root_box": [
+   -0.393,
+   -0.06,
+   -0.165
+  ],
+  "root_box_size": [
+   0.786,
+   1.36,
+   0.403
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story12_Waterside_Lantern_v01\\story12-waterside-lantern-v01.glb",
+  "bytes": 138736,
+  "h": "6489c3fb28420e347dddaf8866092ade1660bc320ac96893d83f52cea17716fa",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\Story12_Waterside_Lantern_v01\\story12-waterside-lantern-v01.glb",
+  "size": 138736,
+  "version": 2,
+  "n_nodes": 20,
+  "n_meshes": 19,
+  "n_primitives": 19,
+  "root_names": [
+   "S12_WatersideLantern"
+  ],
+  "root_box": [
+   -0.106,
+   -0.147,
+   -0.106
+  ],
+  "root_box_size": [
+   0.213,
+   0.295,
+   0.213
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story23_Shuttle_Basket_Blender_v01\\story23-shuttle-basket-skin-v01.glb",
+  "bytes": 274112,
+  "h": "58338d36e0fc2d3b944ab0a6bc43b677a3b9f1f3f5a3350d8502dea55fe9e18b",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 274112,
+  "version": 2,
+  "n_nodes": 6,
+  "n_meshes": 5,
+  "n_primitives": 5,
+  "root_names": [
+   "S23_ShuttleBasket_Skin"
+  ],
+  "root_box": [
+   -2.047,
+   -0.206,
+   -1.341
+  ],
+  "root_box_size": [
+   4.095,
+   0.485,
+   2.683
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story23_Shuttle_Basket_Blender_v02\\story23-shuttle-basket-skin-v02.glb",
+  "bytes": 274236,
+  "h": "4db5c2786324fb9b7276cc6b879d5f0ba40370fd06bef7eb7b0696e2510fcc11",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\Story23_Shuttle_Basket_Blender_v02\\story23-shuttle-basket-skin-v02.glb",
+  "size": 274236,
+  "version": 2,
+  "n_nodes": 6,
+  "n_meshes": 5,
+  "n_primitives": 5,
+  "root_names": [
+   "S23_ShuttleBasket_Skin"
+  ],
+  "root_box": [
+   -2.047,
+   -0.206,
+   -1.341
+  ],
+  "root_box_size": [
+   4.095,
+   0.485,
+   2.683
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story26_MineFloor_Blender_v01\\story26-mine-floor-v01.glb",
+  "bytes": 4300,
+  "h": "b66662c92e6675ce62df85e778a06cd6cec8900bb0173f98893f82aa9ee4e332",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 4300,
+  "version": 2,
+  "n_nodes": 1,
+  "n_meshes": 1,
+  "n_primitives": 2,
+  "root_names": [
+   "S26_MineFloorVisual_Only"
+  ],
+  "root_box": [
+   -5.6,
+   0.0,
+   -2.8
+  ],
+  "root_box_size": [
+   11.2,
+   0.0,
+   5.95
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story26_MineFloor_Blender_v02\\story26-mine-floor-v02.glb",
+  "bytes": 60824,
+  "h": "6507813d668cd031a1f8b78358c70ff94b60af8383f8959d5b55b01b06b8f8b0",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 60824,
+  "version": 2,
+  "n_nodes": 1,
+  "n_meshes": 1,
+  "n_primitives": 2,
+  "root_names": [
+   "S26_MineFloorVisual_Only"
+  ],
+  "root_box": [
+   -5.6,
+   0.0,
+   -2.8
+  ],
+  "root_box_size": [
+   11.2,
+   0.0,
+   5.95
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story33_StoneFloorSwatch_v01\\story33-floor-swatch.glb",
+  "bytes": 111244,
+  "h": "496ae65d5b0109137fa31c0a31225ade8a050b831b4374d85984a1e0e060e3ad",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 111244,
+  "version": 2,
+  "n_nodes": 27,
+  "n_meshes": 26,
+  "n_primitives": 26,
+  "root_names": [
+   "S33_StoneFloorSwatch"
+  ],
+  "root_box": [
+   -1.4,
+   -0.09,
+   -1.4
+  ],
+  "root_box_size": [
+   2.8,
+   0.09,
+   2.8
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story33_StoneFloor_8x4_Blender\\story33-floor-seam-8x4.glb",
+  "bytes": 229704,
+  "h": "320032046f28b360726df1ba694989a511dfcc8afac81d9941f70b3a13e1d9e8",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\Story33_StoneFloor_8x4_Blender\\story33-floor-seam-8x4.glb",
+  "size": 229704,
+  "version": 2,
+  "n_nodes": 55,
+  "n_meshes": 54,
+  "n_primitives": 54,
+  "root_names": [
+   "S33_StoneFloor_Swatch_8x4"
+  ],
+  "root_box": [
+   -1.4,
+   -0.09,
+   -1.4
+  ],
+  "root_box_size": [
+   2.8,
+   0.09,
+   2.8
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story41_TrafficSignal_Blender_v01\\story41-traffic-signal.glb",
+  "bytes": 126608,
+  "h": "b8263d24950c5fb110b96f7cbc7f3f27be95683504a155287cac915ce5d490d5",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\Story41_TrafficSignal_Blender_v01\\story41-traffic-signal.glb",
+  "size": 126608,
+  "version": 2,
+  "n_nodes": 19,
+  "n_meshes": 18,
+  "n_primitives": 18,
+  "root_names": [
+   "S41_TrafficSignal"
+  ],
+  "root_box": [
+   -0.153,
+   -0.62,
+   -0.102
+  ],
+  "root_box_size": [
+   0.305,
+   2.454,
+   0.315
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story43_ConveyorTile_Blender_v01\\story43-belt-tile.glb",
+  "bytes": 50412,
+  "h": "4bc93daf9e59000ce81fbe5394e9a3fe87e356b004ace5b10b07b6b49903de07",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\Story43_ConveyorTile_Blender_v01\\story43-belt-tile.glb",
+  "size": 50412,
+  "version": 2,
+  "n_nodes": 9,
+  "n_meshes": 8,
+  "n_primitives": 8,
+  "root_names": [
+   "S43_BeltTile"
+  ],
+  "root_box": [
+   -0.347,
+   -0.06,
+   -0.347
+  ],
+  "root_box_size": [
+   0.694,
+   0.12,
+   0.694
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story44_RopeBridge_Blender_v01\\story44-rope-bridge.glb",
+  "bytes": 187536,
+  "h": "bde9ec8017a6fb086e47436e90926f6ca9f593c192d5d6844374d1e98836f545",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 187536,
+  "version": 2,
+  "n_nodes": 17,
+  "n_meshes": 16,
+  "n_primitives": 28,
+  "root_names": [
+   "S44_RopeBridge"
+  ],
+  "root_box": [
+   -1.394,
+   -0.694,
+   -0.666
+  ],
+  "root_box_size": [
+   2.789,
+   1.388,
+   1.331
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story44_RopeBridge_Blender_v02\\story44-rope-bridge-v02.glb",
+  "bytes": 187556,
+  "h": "447a7e1beb946733975e62ec52c8aad228ba0f428cdd88f62208119023169009",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\Story44_RopeBridge_Blender_v02\\story44-rope-bridge-v02.glb",
+  "size": 187556,
+  "version": 2,
+  "n_nodes": 17,
+  "n_meshes": 16,
+  "n_primitives": 28,
+  "root_names": [
+   "S44_RopeBridge"
+  ],
+  "root_box": [
+   -1.394,
+   -0.694,
+   -0.666
+  ],
+  "root_box_size": [
+   2.789,
+   1.388,
+   1.331
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story45_Neon_GLB_v02\\export-qa\\story45-sushi-neon-v02.glb",
+  "bytes": 170084,
+  "h": "12cb6921fd9be6e212f14af6429499d018616bc00efe6c97b33175ab111227ac",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\Story45_Neon_GLB_v02\\export-qa\\story45-sushi-neon-v02.glb",
+  "size": 170084,
+  "version": 2,
+  "n_nodes": 13,
+  "n_meshes": 12,
+  "n_primitives": 12,
+  "root_names": [
+   "S45_NejiSushi_Neon"
+  ],
+  "root_box": [
+   -1.175,
+   -0.192,
+   -0.068
+  ],
+  "root_box_size": [
+   2.35,
+   0.501,
+   0.244
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\Story45_Neon_Placement_QA_v01\\story45-sushi-neon-v01.glb",
+  "bytes": 223408,
+  "h": "184c3100b211bead3afc9ff2c5c8598d4e1a9f2e83d42823f1a870a983610c69",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 223408,
+  "version": 2,
+  "n_nodes": 13,
+  "n_meshes": 12,
+  "n_primitives": 12,
+  "root_names": [
+   "S45_NejiSushi_Neon"
+  ],
+  "root_box": [
+   -1.175,
+   -0.192,
+   -0.068
+  ],
+  "root_box_size": [
+   2.35,
+   0.501,
+   0.244
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\oc2-chopping-board-knife-v01.glb",
+  "bytes": 53428,
+  "h": "f4d23a3f8362ec567937a962691d35009c7433997f16d2828c26449b80b7ceca",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 53428,
+  "version": 2,
+  "n_nodes": 5,
+  "n_meshes": 3,
+  "n_primitives": 9,
+  "root_names": [
+   "anchor_station_chopping_board"
+  ],
+  "root_box": [
+   -0.425,
+   0.005,
+   -0.423
+  ],
+  "root_box_size": [
+   0.85,
+   0.835,
+   0.846
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\oc2-story11-counter-plate-v01.glb",
+  "bytes": 27500,
+  "h": "72778d1072cf39d45fabc7a3b4d926576ebd6bd117cfff691bd605e0416f1412",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 27500,
+  "version": 2,
+  "n_nodes": 4,
+  "n_meshes": 2,
+  "n_primitives": 6,
+  "root_names": [
+   "anchor_station_counter"
+  ],
+  "root_box": [
+   -0.48,
+   0.651,
+   -0.45
+  ],
+  "root_box_size": [
+   0.96,
+   0.148,
+   0.926
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\oc2-story11-seafood-crate-shell-v01.glb",
+  "bytes": 51256,
+  "h": "cbe1942b35cc121e464934cb6310a6793acde398d17d0fa3917f9dac25c88505",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 51256,
+  "version": 2,
+  "n_nodes": 2,
+  "n_meshes": 1,
+  "n_primitives": 8,
+  "root_names": [
+   "anchor_station_crate"
+  ],
+  "root_box": [
+   -0.403,
+   0.11,
+   -0.423
+  ],
+  "root_box_size": [
+   0.805,
+   0.6,
+   0.846
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\오버쿡2_안경셰프_경량후보_v0.2.glb",
+  "bytes": 845264,
+  "h": "6187a996b4450806231f1426e25a05fb9369f356922a0c739b9cf77f678b9f21",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 845264,
+  "version": 2,
+  "n_nodes": 57,
+  "n_meshes": 56,
+  "n_primitives": 56,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Overcooked2_T04_Roundtrip_Fixture_v0.1\\roundtrip.glb",
+  "bytes": 152484,
+  "h": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 152484,
+  "version": 2,
+  "n_nodes": 18,
+  "n_meshes": 5,
+  "n_primitives": 8,
+  "root_names": [
+   "ChefRig",
+   "forward_arrow_shaft",
+   "forward_arrow_tip",
+   "unit_marker_1u"
+  ],
+  "root_box": [
+   -0.393,
+   -0.06,
+   -0.165
+  ],
+  "root_box_size": [
+   0.786,
+   1.36,
+   0.403
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story12_Waterside_Lantern_v01\\story12-waterside-lantern-v01.glb",
+  "bytes": 138736,
+  "h": "6489c3fb28420e347dddaf8866092ade1660bc320ac96893d83f52cea17716fa",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story12_Waterside_Lantern_v01\\story12-waterside-lantern-v01.glb",
+  "size": 138736,
+  "version": 2,
+  "n_nodes": 20,
+  "n_meshes": 19,
+  "n_primitives": 19,
+  "root_names": [
+   "S12_WatersideLantern"
+  ],
+  "root_box": [
+   -0.106,
+   -0.147,
+   -0.106
+  ],
+  "root_box_size": [
+   0.213,
+   0.295,
+   0.213
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story23_Shuttle_Basket_Blender_v02\\story23-shuttle-basket-skin-v02.glb",
+  "bytes": 274236,
+  "h": "4db5c2786324fb9b7276cc6b879d5f0ba40370fd06bef7eb7b0696e2510fcc11",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story23_Shuttle_Basket_Blender_v02\\story23-shuttle-basket-skin-v02.glb",
+  "size": 274236,
+  "version": 2,
+  "n_nodes": 6,
+  "n_meshes": 5,
+  "n_primitives": 5,
+  "root_names": [
+   "S23_ShuttleBasket_Skin"
+  ],
+  "root_box": [
+   -2.047,
+   -0.206,
+   -1.341
+  ],
+  "root_box_size": [
+   4.095,
+   0.485,
+   2.683
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story26_MineFloor_Blender_v02\\story26-mine-floor-v02.glb",
+  "bytes": 60824,
+  "h": "6507813d668cd031a1f8b78358c70ff94b60af8383f8959d5b55b01b06b8f8b0",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 60824,
+  "version": 2,
+  "n_nodes": 1,
+  "n_meshes": 1,
+  "n_primitives": 2,
+  "root_names": [
+   "S26_MineFloorVisual_Only"
+  ],
+  "root_box": [
+   -5.6,
+   0.0,
+   -2.8
+  ],
+  "root_box_size": [
+   11.2,
+   0.0,
+   5.95
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story41_TrafficSignal_Blender_v01\\story41-traffic-signal.glb",
+  "bytes": 126608,
+  "h": "b8263d24950c5fb110b96f7cbc7f3f27be95683504a155287cac915ce5d490d5",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story41_TrafficSignal_Blender_v01\\story41-traffic-signal.glb",
+  "size": 126608,
+  "version": 2,
+  "n_nodes": 19,
+  "n_meshes": 18,
+  "n_primitives": 18,
+  "root_names": [
+   "S41_TrafficSignal"
+  ],
+  "root_box": [
+   -0.153,
+   -0.62,
+   -0.102
+  ],
+  "root_box_size": [
+   0.305,
+   2.454,
+   0.315
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story43_ConveyorTile_Blender_v01\\story43-belt-tile.glb",
+  "bytes": 50412,
+  "h": "4bc93daf9e59000ce81fbe5394e9a3fe87e356b004ace5b10b07b6b49903de07",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story43_ConveyorTile_Blender_v01\\story43-belt-tile.glb",
+  "size": 50412,
+  "version": 2,
+  "n_nodes": 9,
+  "n_meshes": 8,
+  "n_primitives": 8,
+  "root_names": [
+   "S43_BeltTile"
+  ],
+  "root_box": [
+   -0.347,
+   -0.06,
+   -0.347
+  ],
+  "root_box_size": [
+   0.694,
+   0.12,
+   0.694
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story44_RopeBridge_Blender_v02\\story44-rope-bridge-v02.glb",
+  "bytes": 187556,
+  "h": "447a7e1beb946733975e62ec52c8aad228ba0f428cdd88f62208119023169009",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story44_RopeBridge_Blender_v02\\story44-rope-bridge-v02.glb",
+  "size": 187556,
+  "version": 2,
+  "n_nodes": 17,
+  "n_meshes": 16,
+  "n_primitives": 28,
+  "root_names": [
+   "S44_RopeBridge"
+  ],
+  "root_box": [
+   -1.394,
+   -0.694,
+   -0.666
+  ],
+  "root_box_size": [
+   2.789,
+   1.388,
+   1.331
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story45_Neon_GLB_v02\\export-qa\\story45-sushi-neon-v02.glb",
+  "bytes": 170084,
+  "h": "12cb6921fd9be6e212f14af6429499d018616bc00efe6c97b33175ab111227ac",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\Story45_Neon_GLB_v02\\export-qa\\story45-sushi-neon-v02.glb",
+  "size": 170084,
+  "version": 2,
+  "n_nodes": 13,
+  "n_meshes": 12,
+  "n_primitives": 12,
+  "root_names": [
+   "S45_NejiSushi_Neon"
+  ],
+  "root_box": [
+   -1.175,
+   -0.192,
+   -0.068
+  ],
+  "root_box_size": [
+   2.35,
+   0.501,
+   0.244
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\02_빨강다람쥐_Blender초벌_v0.1\\chef.glb",
+  "bytes": 1362840,
+  "h": "603fe3ba9e09fcc46bc2971e0f153024284ffa4b9bcaa1e0ce0cd190d7fd8f9a",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 1362840,
+  "version": 2,
+  "n_nodes": 66,
+  "n_meshes": 65,
+  "n_primitives": 65,
+  "root_names": [
+   "Squirrel | root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.636,
+   2.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\03_초록검은머리인간_Blender초벌_v0.1\\chef.glb",
+  "bytes": 1410492,
+  "h": "fc7b73af8414a95c033ab0ddc1815f9cdeb382ea4b8caa6528a34ea1f2ed6fc6",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 1410492,
+  "version": 2,
+  "n_nodes": 58,
+  "n_meshes": 57,
+  "n_primitives": 57,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\04_노랑외계인_Blender초벌_v0.1\\chef.glb",
+  "bytes": 1273568,
+  "h": "275516cfd4dc6edad1316c345121ed4891a2457dbdc23b7e6f7cd2abcfe37fa0",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 1273568,
+  "version": 2,
+  "n_nodes": 47,
+  "n_meshes": 46,
+  "n_primitives": 48,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\05_노랑판다_Blender초벌_v0.1\\chef.glb",
+  "bytes": 1274368,
+  "h": "1ec3e582f69a641070778d813dc3f8c9bc15fba7d18e3dc9ce4cbc3e3c7519a2",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 1274368,
+  "version": 2,
+  "n_nodes": 40,
+  "n_meshes": 39,
+  "n_primitives": 39,
+  "root_names": [
+   "PandaChef"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   3.0,
+   2.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\06_도로빨강_갈색고양이_Blender초벌_v0.1\\chef.glb",
+  "bytes": 1009928,
+  "h": "c7f9852a7b4088f935848386b0ca6ec8e957c53a063c713c084e0ae48bd97b06",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 1009928,
+  "version": 2,
+  "n_nodes": 87,
+  "n_meshes": 86,
+  "n_primitives": 86,
+  "root_names": [
+   "Road_Brown_Cat_Chef"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\07_도로초록_할머니_Blender초벌_v0.1\\chef.glb",
+  "bytes": 4706556,
+  "h": "35d82ebcf3fe0af810a8b4c91970b9cba715cb65d73099520bb063474d339a6d",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 4706556,
+  "version": 2,
+  "n_nodes": 99,
+  "n_meshes": 98,
+  "n_primitives": 98,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.67,
+   2.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\셰프_7종_정적모델·미리보기\\오버쿡2_안경셰프_블렌더초벌_v0.2\\chef-concept.glb",
+  "bytes": 1333464,
+  "h": "108ade58ce2eb723a91b39cd5e8228dc3c20ccf28ab73864150e828355b0a3d8",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 1333464,
+  "version": 2,
+  "n_nodes": 57,
+  "n_meshes": 56,
+  "n_primitives": 56,
+  "root_names": [
+   "Chef_Concept_Root"
+  ],
+  "root_box": [
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "root_box_size": [
+   2.0,
+   2.629,
+   2.0
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\오버쿡2_12차_샐러드_소품_GLB_v1\\w12_salad_props.glb",
+  "bytes": 1369600,
+  "h": "416126304f5b49e97182a57b38595821a968f83691b51cfe7f196561c88b828c",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\오버쿡2_12차_샐러드_소품_GLB_v1\\w12_salad_props.glb",
+  "size": 1369600,
+  "version": 2,
+  "n_nodes": 9,
+  "n_meshes": 9,
+  "n_primitives": 9,
+  "root_names": [
+   "lettuce_whole",
+   "lettuce_chopped",
+   "tomato_whole",
+   "tomato_chopped",
+   "cucumber_whole",
+   "cucumber_chopped",
+   "chopping_board_surface",
+   "knife",
+   "plate"
+  ],
+  "root_box": [
+   -0.22,
+   -0.005,
+   -0.109
+  ],
+  "root_box_size": [
+   0.44,
+   0.202,
+   0.217
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\게임 반입용 에셋 v1\\02_맵·기구·셰프_GLB_후보\\오버쿡2_C-T08_정식제출용_패키지\\C-T08_SUBMIT\\base\\chef-base.glb",
+  "bytes": 221416,
+  "h": "650788628f1c0a6731e71736cd6407310a4137ebf5648ba2d045cc9994b82e8d",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 221416,
+  "version": 2,
+  "n_nodes": 25,
+  "n_meshes": 1,
+  "n_primitives": 14,
+  "root_names": [
+   "ChefRig"
+  ],
+  "root_box": [
+   -0.426,
+   0,
+   -0.177
+  ],
+  "root_box_size": [
+   0.853,
+   0.972,
+   0.425
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\오버쿡2_12차_샐러드_소품_GLB_v1\\w12_salad_props.glb",
+  "bytes": 1369600,
+  "h": "416126304f5b49e97182a57b38595821a968f83691b51cfe7f196561c88b828c",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "handoff\\fubuki\\오버쿡2_12차_샐러드_소품_GLB_v1\\w12_salad_props.glb",
+  "size": 1369600,
+  "version": 2,
+  "n_nodes": 9,
+  "n_meshes": 9,
+  "n_primitives": 9,
+  "root_names": [
+   "lettuce_whole",
+   "lettuce_chopped",
+   "tomato_whole",
+   "tomato_chopped",
+   "cucumber_whole",
+   "cucumber_chopped",
+   "chopping_board_surface",
+   "knife",
+   "plate"
+  ],
+  "root_box": [
+   -0.22,
+   -0.005,
+   -0.109
+  ],
+  "root_box_size": [
+   0.44,
+   0.202,
+   0.217
+  ]
+ },
+ {
+  "rel": "handoff\\fubuki\\오버쿡2_C-T08_정식제출용_패키지\\C-T08_SUBMIT\\base\\chef-base.glb",
+  "bytes": 221416,
+  "h": "650788628f1c0a6731e71736cd6407310a4137ebf5648ba2d045cc9994b82e8d",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 221416,
+  "version": 2,
+  "n_nodes": 25,
+  "n_meshes": 1,
+  "n_primitives": 14,
+  "root_names": [
+   "ChefRig"
+  ],
+  "root_box": [
+   -0.426,
+   0,
+   -0.177
+  ],
+  "root_box_size": [
+   0.853,
+   0.972,
+   0.425
+  ]
+ },
+ {
+  "rel": "build\\submissions\\astra-kevin-platform\\v1\\kevin-platform.glb",
+  "bytes": 724336,
+  "h": "bbe79344ca59a41d41850b561bb4fd2a756bb84623045cfd13165f0a90f41c5f",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\astra-kevin-platform\\v1\\kevin-platform.glb",
+  "size": 724336,
+  "version": 2,
+  "n_nodes": 98,
+  "n_meshes": 94,
+  "n_primitives": 94,
+  "root_names": [
+   "CAM_main",
+   "HERO_KevinPlatform",
+   "LGT_fill",
+   "LGT_key"
+  ],
+  "root_box": [
+   -2.2,
+   -0.345,
+   -1.2
+  ],
+  "root_box_size": [
+   4.4,
+   1.77,
+   2.4
+  ]
+ },
+ {
+  "rel": "build\\submissions\\astra-restaurant-kit\\v1\\restaurant-environment.glb",
+  "bytes": 680168,
+  "h": "2acdaf8ea9fb1a37236d8a29ce0da493b77e508c4563e48db1f3810814da4f2c",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\astra-restaurant-kit\\v1\\restaurant-environment.glb",
+  "size": 680168,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 19,
+  "n_primitives": 19,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Ground",
+   "RST_BambooPot",
+   "RST_DiningSet",
+   "RST_Drain",
+   "RST_FloorPatch",
+   "RST_LowRail",
+   "RST_WallPanel"
+  ],
+  "root_box": [
+   -3.5,
+   -1.14,
+   -2.25
+  ],
+  "root_box_size": [
+   7.0,
+   2.407,
+   4.553
+  ]
+ },
+ {
+  "rel": "build\\submissions\\astra-river-raft\\v1\\river-rafts.glb",
+  "bytes": 2465552,
+  "h": "bda799e726cc01ff9ade3b3de0b19caeaa52001505a829bc3f12cd0a310d8eb0",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\astra-river-raft\\v1\\river-rafts.glb",
+  "size": 2465552,
+  "version": 2,
+  "n_nodes": 16,
+  "n_meshes": 11,
+  "n_primitives": 17,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Water",
+   "S21_CookRaft",
+   "S21_PrepRaft"
+  ],
+  "root_box": [
+   -5.5,
+   -3.175,
+   -4.75
+  ],
+  "root_box_size": [
+   11.745,
+   6.35,
+   9.5
+  ]
+ },
+ {
+  "rel": "build\\submissions\\astra-story15-gondola\\v1\\story15-gondola.glb",
+  "bytes": 2002036,
+  "h": "5952126eafae46be979e9f25a4da4ed901e9f97785f5897164f3c2d0a7efc0ae",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\astra-story15-gondola\\v1\\story15-gondola.glb",
+  "size": 2002036,
+  "version": 2,
+  "n_nodes": 25,
+  "n_meshes": 19,
+  "n_primitives": 19,
+  "root_names": [
+   "CAM_delivery",
+   "LGT_fill",
+   "LGT_key",
+   "S15_MainDeck",
+   "S15_PrepBench",
+   "S15_ServingDeck"
+  ],
+  "root_box": [
+   -4.817,
+   -2.974,
+   -6.836
+  ],
+  "root_box_size": [
+   9.75,
+   4.669,
+   13.506
+  ]
+ },
+ {
+  "rel": "build\\submissions\\astra-story22-gondolas\\v1\\sky-gondolas.glb",
+  "bytes": 1307240,
+  "h": "cca7ac54bf5669abeb5980c357b3c4a8fd2838112b627573546c984be397e848",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\astra-story22-gondolas\\v1\\sky-gondolas.glb",
+  "size": 1307240,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 22,
+  "n_primitives": 38,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Sky",
+   "S22_CookDeck",
+   "S22_PrepDeck",
+   "S22_ServeDeck"
+  ],
+  "root_box": [
+   -8.0,
+   -2.49,
+   -6.0
+  ],
+  "root_box_size": [
+   16.0,
+   5.011,
+   12.0
+  ]
+ },
+ {
+  "rel": "build\\submissions\\astra-story24-mine\\v1\\mine-shell.glb",
+  "bytes": 322740,
+  "h": "7f22584815eff9f101f319d16ccfaaebfb628bd1849f06492bbf903184476129",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\astra-story24-mine\\v1\\mine-shell.glb",
+  "size": 322740,
+  "version": 2,
+  "n_nodes": 33,
+  "n_meshes": 25,
+  "n_primitives": 41,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "LGT_practical_0",
+   "LGT_practical_1",
+   "LGT_practical_2",
+   "LGT_practical_3",
+   "S24_MineEnvironment"
+  ],
+  "root_box": [
+   -6.5,
+   -4.248,
+   -26.893
+  ],
+  "root_box_size": [
+   53.524,
+   7.021,
+   33.09
+  ]
+ },
+ {
+  "rel": "build\\submissions\\astra-story31-castle\\v1\\castle-backdrop.glb",
+  "bytes": 658308,
+  "h": "e78fe158a89ab3e043b6bc462bcbb258911cbbac9488e42da102e9b1b512fa86",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\astra-story31-castle\\v1\\castle-backdrop.glb",
+  "size": 658308,
+  "version": 2,
+  "n_nodes": 18,
+  "n_meshes": 14,
+  "n_primitives": 14,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "REF_PlayArea_EXCLUDE",
+   "S31_CastleBackdrop"
+  ],
+  "root_box": [
+   -6.26,
+   -0.025,
+   -4.61
+  ],
+  "root_box_size": [
+   12.52,
+   3.9,
+   9.16
+  ]
+ },
+ {
+  "rel": "build\\submissions\\astra-story32-castle\\v1\\castle-library.glb",
+  "bytes": 1545228,
+  "h": "45a1d41e5c646c3aae552ab149ee7b23bb67fccc5ee8ceba81d95328fb0ac279",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\astra-story32-castle\\v1\\castle-library.glb",
+  "size": 1545228,
+  "version": 2,
+  "n_nodes": 24,
+  "n_meshes": 17,
+  "n_primitives": 17,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_gallery",
+   "LGT_key",
+   "LGT_portal_preview_1",
+   "LGT_portal_preview_-1",
+   "REF_Center_Floor_EXCLUDE",
+   "REF_Left_Floor_EXCLUDE",
+   "REF_Right_Floor_EXCLUDE",
+   "S32_CastleLibraryBackdrop"
+  ],
+  "root_box": [
+   -8.217,
+   -4.945,
+   -5.3
+  ],
+  "root_box_size": [
+   15.652,
+   9.868,
+   10.428
+  ]
+ },
+ {
+  "rel": "build\\submissions\\astra-story34-castle\\v1\\castle-backdrop.glb",
+  "bytes": 1838548,
+  "h": "bf75d7d5c8ad67930dc749f61b96bf071a191d42f99fbb80b583ea94e2c2ea24",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\astra-story34-castle\\v1\\castle-backdrop.glb",
+  "size": 1838548,
+  "version": 2,
+  "n_nodes": 31,
+  "n_meshes": 26,
+  "n_primitives": 26,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "REF_GameplayContext_EXCLUDE",
+   "S34_CastleBackdrop"
+  ],
+  "root_box": [
+   -7.627,
+   -3.545,
+   -5.0
+  ],
+  "root_box_size": [
+   18.867,
+   9.313,
+   11.426
+  ]
+ },
+ {
+  "rel": "build\\submissions\\astra-story35-rafts\\v1\\bamboo-rafts.glb",
+  "bytes": 2367416,
+  "h": "b5f837fd8ce36395b9467baa99688b909d84e52870bbb6a6c0e849333c81788f",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\astra-story35-rafts\\v1\\bamboo-rafts.glb",
+  "size": 2367416,
+  "version": 2,
+  "n_nodes": 16,
+  "n_meshes": 11,
+  "n_primitives": 19,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Water_EXCLUDE",
+   "S35_FryerRaft",
+   "S35_PrepRaft"
+  ],
+  "root_box": [
+   -9.0,
+   -3.1,
+   -4.5
+  ],
+  "root_box_size": [
+   18.0,
+   6.2,
+   9.0
+  ]
+ },
+ {
+  "rel": "build\\submissions\\astra-story36-supply-raft\\v1\\supply-raft.glb",
+  "bytes": 909484,
+  "h": "bc9af58949807536e8a71feda77680a8071c48bb06be28c354dd2986804085d4",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\astra-story36-supply-raft\\v1\\supply-raft.glb",
+  "size": 909484,
+  "version": 2,
+  "n_nodes": 10,
+  "n_meshes": 6,
+  "n_primitives": 10,
+  "root_names": [
+   "CAM_main",
+   "LGT_fill",
+   "LGT_key",
+   "PREVIEW_Water_EXCLUDE",
+   "S36_SupplyRaft"
+  ],
+  "root_box": [
+   -5.0,
+   -1.372,
+   -4.0
+  ],
+  "root_box_size": [
+   10.0,
+   2.745,
+   8.0
+  ]
+ },
+ {
+  "rel": "build\\submissions\\E-layout-pilot\\1\\kitchen.glb",
+  "bytes": 666476,
+  "h": "43e29f4eb784a88ba610d07d4db38dd2800ddbab339d9dd727a81ec4e663b8f4",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 666476,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 18,
+  "n_primitives": 18,
+  "root_names": [
+   "batch_brass",
+   "batch_charcoal",
+   "batch_counter_side_wood",
+   "batch_counter_top_wood",
+   "batch_crate_wood",
+   "batch_cutting_board_wood",
+   "batch_floor_tile_dark",
+   "batch_floor_tile_light",
+   "batch_grout",
+   "batch_leaf",
+   "batch_lettuce_chopped_inner",
+   "batch_lettuce_whole",
+   "batch_mushroom_cap",
+   "batch_mushroom_stem_slice",
+   "batch_perimeter_curb",
+   "batch_stainless_metal",
+   "batch_tomato_whole",
+   "batch_wall_plaster_warm",
+   "CL1_counter_staging",
+   "CL2_chop_station",
+   "CR1_counter_empty_target",
+   "CR2_counter_plates",
+   "N0_corner_NW",
+   "N1_counter_aux_L",
+   "N2_stove_pot",
+   "N3_counter_prep",
+   "N4_N5_sink_double",
+   "N6_crate_tomato",
+   "N7_crate_lettuce",
+   "N8_crate_mushroom",
+   "N9_corner_NE"
+  ],
+  "root_box": [
+   -5.2,
+   -0.55,
+   -8.3
+  ],
+  "root_box_size": [
+   14.697,
+   1.28,
+   16.4
+  ]
+ },
+ {
+  "rel": "build\\submissions\\E-layout-pilot\\1\\props.glb",
+  "bytes": 65628,
+  "h": "d52723f588f2d6f4fc80a01c89ec9045a428164c08371c60128ecc786e4294be",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 65628,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 15,
+  "n_primitives": 15,
+  "root_names": [
+   "knife",
+   "lettuce_chopped",
+   "lettuce_whole",
+   "mushroom_chopped",
+   "mushroom_whole",
+   "plate",
+   "pot",
+   "tomato_chopped",
+   "tomato_whole"
+  ],
+  "root_box": [
+   -0.24,
+   -0.105,
+   -0.24
+  ],
+  "root_box_size": [
+   0.48,
+   0.385,
+   0.48
+  ]
+ },
+ {
+  "rel": "build\\submissions\\E-M-pilot\\web\\__review\\chef.glb",
+  "bytes": 953936,
+  "h": "4bff807e95218de85d782bc1de804afabe15134d1d0bf289c80193a50ecbe87a",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\E-M-pilot\\web\\__review\\chef.glb",
+  "size": 953936,
+  "version": 2,
+  "n_nodes": 28,
+  "n_meshes": 3,
+  "n_primitives": 3,
+  "root_names": [
+   "ChefRig"
+  ],
+  "root_box": [
+   -0.408,
+   -0.055,
+   -0.248
+  ],
+  "root_box_size": [
+   0.816,
+   1.415,
+   0.718
+  ]
+ },
+ {
+  "rel": "build\\submissions\\E-M-pilot\\web\\__review\\kitchen.glb",
+  "bytes": 666476,
+  "h": "43e29f4eb784a88ba610d07d4db38dd2800ddbab339d9dd727a81ec4e663b8f4",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 666476,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 18,
+  "n_primitives": 18,
+  "root_names": [
+   "batch_brass",
+   "batch_charcoal",
+   "batch_counter_side_wood",
+   "batch_counter_top_wood",
+   "batch_crate_wood",
+   "batch_cutting_board_wood",
+   "batch_floor_tile_dark",
+   "batch_floor_tile_light",
+   "batch_grout",
+   "batch_leaf",
+   "batch_lettuce_chopped_inner",
+   "batch_lettuce_whole",
+   "batch_mushroom_cap",
+   "batch_mushroom_stem_slice",
+   "batch_perimeter_curb",
+   "batch_stainless_metal",
+   "batch_tomato_whole",
+   "batch_wall_plaster_warm",
+   "CL1_counter_staging",
+   "CL2_chop_station",
+   "CR1_counter_empty_target",
+   "CR2_counter_plates",
+   "N0_corner_NW",
+   "N1_counter_aux_L",
+   "N2_stove_pot",
+   "N3_counter_prep",
+   "N4_N5_sink_double",
+   "N6_crate_tomato",
+   "N7_crate_lettuce",
+   "N8_crate_mushroom",
+   "N9_corner_NE"
+  ],
+  "root_box": [
+   -5.2,
+   -0.55,
+   -8.3
+  ],
+  "root_box_size": [
+   14.697,
+   1.28,
+   16.4
+  ]
+ },
+ {
+  "rel": "build\\submissions\\E-M-pilot\\web\\__review\\props.glb",
+  "bytes": 65628,
+  "h": "d52723f588f2d6f4fc80a01c89ec9045a428164c08371c60128ecc786e4294be",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 65628,
+  "version": 2,
+  "n_nodes": 45,
+  "n_meshes": 15,
+  "n_primitives": 15,
+  "root_names": [
+   "knife",
+   "lettuce_chopped",
+   "lettuce_whole",
+   "mushroom_chopped",
+   "mushroom_whole",
+   "plate",
+   "pot",
+   "tomato_chopped",
+   "tomato_whole"
+  ],
+  "root_box": [
+   -0.24,
+   -0.105,
+   -0.24
+  ],
+  "root_box_size": [
+   0.48,
+   0.385,
+   0.48
+  ]
+ },
+ {
+  "rel": "build\\submissions\\kitchen-dlc\\1\\appliances.glb",
+  "bytes": 1010612,
+  "h": "207374dbcd19ba27bbd71c591f962000bdaeadf193e22b7d9e22911a22744fa9",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\kitchen-dlc\\1\\appliances.glb",
+  "size": 1010612,
+  "version": 2,
+  "n_nodes": 56,
+  "n_meshes": 11,
+  "n_primitives": 68,
+  "root_names": [
+   "anchor_station_blender",
+   "anchor_station_drink_dispenser",
+   "anchor_station_grill",
+   "anchor_station_sauce_dispenser",
+   "anchor_station_trash_bin",
+   "bellows",
+   "blender_pitcher",
+   "coal_bucket",
+   "fire_extinguisher",
+   "fuel_bucket",
+   "wood_log"
+  ],
+  "root_box": [
+   -0.54,
+   0.0,
+   -0.38
+  ],
+  "root_box_size": [
+   1.08,
+   1.261,
+   0.787
+  ]
+ },
+ {
+  "rel": "build\\submissions\\kitchen-dlc\\1\\dlc-ingredients.glb",
+  "bytes": 5842012,
+  "h": "b35c293bda6bafe8b556e0180b898408b5d24bfcde263484c5fe32823fc6574f",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\kitchen-dlc\\1\\dlc-ingredients.glb",
+  "size": 5842012,
+  "version": 2,
+  "n_nodes": 310,
+  "n_meshes": 155,
+  "n_primitives": 371,
+  "root_names": [
+   "apple_cooking",
+   "apple_prepared",
+   "apple_ruined",
+   "apple_warning",
+   "apple_whole",
+   "bacon_cooking",
+   "bacon_prepared",
+   "bacon_ruined",
+   "bacon_warning",
+   "bacon_whole",
+   "banana_cooking",
+   "banana_prepared",
+   "banana_ruined",
+   "banana_warning",
+   "banana_whole",
+   "beans_cooking",
+   "beans_prepared",
+   "beans_ruined",
+   "beans_warning",
+   "beans_whole",
+   "blackberry_cooking",
+   "blackberry_prepared",
+   "blackberry_ruined",
+   "blackberry_warning",
+   "blackberry_whole",
+   "blueberry_cooking",
+   "blueberry_prepared",
+   "blueberry_ruined",
+   "blueberry_warning",
+   "blueberry_whole",
+   "bok_choy_cooking",
+   "bok_choy_prepared",
+   "bok_choy_ruined",
+   "bok_choy_warning",
+   "bok_choy_whole",
+   "broccoli_cooking",
+   "broccoli_prepared",
+   "broccoli_ruined",
+   "broccoli_warning",
+   "broccoli_whole",
+   "cherry_cooking",
+   "cherry_prepared",
+   "cherry_ruined",
+   "cherry_warning",
+   "cherry_whole",
+   "corn_cooking",
+   "corn_prepared",
+   "corn_ruined",
+   "corn_warning",
+   "corn_whole",
+   "cream_cooking",
+   "cream_prepared",
+   "cream_ruined",
+   "cream_warning",
+   "cream_whole",
+   "graham_cracker_cooking",
+   "graham_cracker_prepared",
+   "graham_cracker_ruined",
+   "graham_cracker_warning",
+   "graham_cracker_whole",
+   "grape_cooking",
+   "grape_prepared",
+   "grape_ruined",
+   "grape_warning",
+   "grape_whole",
+   "hotdog_bun_cooking",
+   "hotdog_bun_prepared",
+   "hotdog_bun_ruined",
+   "hotdog_bun_warning",
+   "hotdog_bun_whole",
+   "ice_cooking",
+   "ice_prepared",
+   "ice_ruined",
+   "ice_warning",
+   "ice_whole",
+   "leek_cooking",
+   "leek_prepared",
+   "leek_ruined",
+   "leek_warning",
+   "leek_whole",
+   "marshmallow_cooking",
+   "marshmallow_prepared",
+   "marshmallow_ruined",
+   "marshmallow_warning",
+   "marshmallow_whole",
+   "milk_cooking",
+   "milk_prepared",
+   "milk_ruined",
+   "milk_warning",
+   "milk_whole",
+   "mixed_fruit_cooking",
+   "mixed_fruit_prepared",
+   "mixed_fruit_ruined",
+   "mixed_fruit_warning",
+   "mixed_fruit_whole",
+   "noodles_cooking",
+   "noodles_prepared",
+   "noodles_ruined",
+   "noodles_warning",
+   "noodles_whole",
+   "olive_cooking",
+   "olive_prepared",
+   "olive_ruined",
+   "olive_warning",
+   "olive_whole",
+   "onion_cooking",
+   "onion_prepared",
+   "onion_ruined",
+   "onion_warning",
+   "onion_whole",
+   "orange_cooking",
+   "orange_prepared",
+   "orange_ruined",
+   "orange_warning",
+   "orange_whole",
+   "peach_cooking",
+   "peach_prepared",
+   "peach_ruined",
+   "peach_warning",
+   "peach_whole",
+   "pineapple_cooking",
+   "pineapple_prepared",
+   "pineapple_ruined",
+   "pineapple_warning",
+   "pineapple_whole",
+   "pork_cooking",
+   "pork_prepared",
+   "pork_ruined",
+   "pork_warning",
+   "pork_whole",
+   "raspberry_cooking",
+   "raspberry_prepared",
+   "raspberry_ruined",
+   "raspberry_warning",
+   "raspberry_whole",
+   "sausage_cooking",
+   "sausage_prepared",
+   "sausage_ruined",
+   "sausage_warning",
+   "sausage_whole",
+   "strawberry_cooking",
+   "strawberry_prepared",
+   "strawberry_ruined",
+   "strawberry_warning",
+   "strawberry_whole",
+   "vanilla_cooking",
+   "vanilla_prepared",
+   "vanilla_ruined",
+   "vanilla_warning",
+   "vanilla_whole",
+   "watermelon_cooking",
+   "watermelon_prepared",
+   "watermelon_ruined",
+   "watermelon_warning",
+   "watermelon_whole"
+  ],
+  "root_box": [
+   -0.171,
+   0.0,
+   -0.177
+  ],
+  "root_box_size": [
+   0.346,
+   0.248,
+   0.36
+  ]
+ },
+ {
+  "rel": "build\\submissions\\kitchen-dlc-vessels\\1\\vessels.glb",
+  "bytes": 165356,
+  "h": "40c32d2bff8af1a93e510044898005ea635f42db43043fe369e1c41eac113783",
+  "strict": false,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\kitchen-dlc-vessels\\1\\vessels.glb",
+  "size": 165356,
+  "version": 2,
+  "n_nodes": 13,
+  "n_meshes": 2,
+  "n_primitives": 8,
+  "root_names": [
+   "cup",
+   "grill_rack"
+  ],
+  "root_box": [
+   -0.091,
+   0,
+   -0.091
+  ],
+  "root_box_size": [
+   0.182,
+   0.18,
+   0.182
+  ]
+ },
+ {
+  "rel": "build\\submissions\\kitchen34\\1\\equipment.glb",
+  "bytes": 912788,
+  "h": "1195ba320f7a094add80af04f95370c51c9dc2a6fb273ff173aaa4b572471189",
+  "strict": true,
+  "content_dup": true,
+  "public_ref": "build\\submissions\\kitchen34\\1\\equipment.glb",
+  "size": 912788,
+  "version": 2,
+  "n_nodes": 46,
+  "n_meshes": 23,
+  "n_primitives": 98,
+  "root_names": [
+   "anchor_station_chopping_board",
+   "anchor_station_counter",
+   "anchor_station_crate",
+   "anchor_station_deep_fryer",
+   "anchor_station_hob",
+   "anchor_station_oven",
+   "anchor_station_pan_hob",
+   "anchor_station_return",
+   "anchor_station_serving",
+   "anchor_station_sink",
+   "anchor_station_stand_mixer",
+   "anchor_station_steamer",
+   "bamboo_steamer",
+   "bowl",
+   "combo_tray",
+   "cup",
+   "fry_basket",
+   "mixing_bowl",
+   "mug",
+   "pan",
+   "plate",
+   "platter",
+   "pot"
+  ],
+  "root_box": [
+   -0.48,
+   0.0,
+   -0.452
+  ],
+  "root_box_size": [
+   0.96,
+   1.081,
+   0.928
+  ]
+ },
+ {
+  "rel": "build\\submissions\\kitchen34\\1\\ingredients.glb",
+  "bytes": 2160092,
+  "h": "d9bbe664d0fc82121686dc008628240520dd0cf7d9c5bb612e5c7c982ef7ff1b",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 2160092,
+  "version": 2,
+  "n_nodes": 220,
+  "n_meshes": 110,
+  "n_primitives": 201,
+  "root_names": [
+   "beef_cooking",
+   "beef_prepared",
+   "beef_ruined",
+   "beef_warning",
+   "beef_whole",
+   "burger_bun_cooking",
+   "burger_bun_prepared",
+   "burger_bun_ruined",
+   "burger_bun_warning",
+   "burger_bun_whole",
+   "carrot_cooking",
+   "carrot_prepared",
+   "carrot_ruined",
+   "carrot_warning",
+   "carrot_whole",
+   "cheese_cooking",
+   "cheese_prepared",
+   "cheese_ruined",
+   "cheese_warning",
+   "cheese_whole",
+   "chicken_cooking",
+   "chicken_prepared",
+   "chicken_ruined",
+   "chicken_warning",
+   "chicken_whole",
+   "chocolate_cooking",
+   "chocolate_prepared",
+   "chocolate_ruined",
+   "chocolate_warning",
+   "chocolate_whole",
+   "cucumber_cooking",
+   "cucumber_prepared",
+   "cucumber_ruined",
+   "cucumber_warning",
+   "cucumber_whole",
+   "egg_cooking",
+   "egg_prepared",
+   "egg_ruined",
+   "egg_warning",
+   "egg_whole",
+   "fish_cooking",
+   "fish_prepared",
+   "fish_ruined",
+   "fish_warning",
+   "fish_whole",
+   "flour_cooking",
+   "flour_prepared",
+   "flour_ruined",
+   "flour_warning",
+   "flour_whole",
+   "honey_cooking",
+   "honey_prepared",
+   "honey_ruined",
+   "honey_warning",
+   "honey_whole",
+   "lettuce_cooking",
+   "lettuce_prepared",
+   "lettuce_ruined",
+   "lettuce_warning",
+   "lettuce_whole",
+   "mushroom_cooking",
+   "mushroom_prepared",
+   "mushroom_ruined",
+   "mushroom_warning",
+   "mushroom_whole",
+   "nori_cooking",
+   "nori_prepared",
+   "nori_ruined",
+   "nori_warning",
+   "nori_whole",
+   "pasta_cooking",
+   "pasta_prepared",
+   "pasta_ruined",
+   "pasta_warning",
+   "pasta_whole",
+   "pepperoni_cooking",
+   "pepperoni_prepared",
+   "pepperoni_ruined",
+   "pepperoni_warning",
+   "pepperoni_whole",
+   "pizza_dough_cooking",
+   "pizza_dough_prepared",
+   "pizza_dough_ruined",
+   "pizza_dough_warning",
+   "pizza_dough_whole",
+   "potato_cooking",
+   "potato_prepared",
+   "potato_ruined",
+   "potato_warning",
+   "potato_whole",
+   "rice_cooking",
+   "rice_prepared",
+   "rice_ruined",
+   "rice_warning",
+   "rice_whole",
+   "shrimp_cooking",
+   "shrimp_prepared",
+   "shrimp_ruined",
+   "shrimp_warning",
+   "shrimp_whole",
+   "tomato_cooking",
+   "tomato_prepared",
+   "tomato_ruined",
+   "tomato_warning",
+   "tomato_whole",
+   "tortilla_cooking",
+   "tortilla_prepared",
+   "tortilla_ruined",
+   "tortilla_warning",
+   "tortilla_whole"
+  ],
+  "root_box": [
+   -0.262,
+   0.0,
+   -0.179
+  ],
+  "root_box_size": [
+   0.505,
+   0.267,
+   0.358
+  ]
+ },
+ {
+  "rel": "build\\submissions\\story-1-6\\1\\balloon.glb",
+  "bytes": 1677968,
+  "h": "8047aa4bc3cde248f2f7f26064b3b38ddee647e62f0267877ada53981719d75a",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 1677968,
+  "version": 2,
+  "n_nodes": 43,
+  "n_meshes": 26,
+  "n_primitives": 26,
+  "root_names": [
+   "balloon_chop_bottom",
+   "balloon_chop_top",
+   "balloon_crate_cucumber",
+   "balloon_crate_lettuce",
+   "balloon_crate_tomato",
+   "balloon_plate_mid_left",
+   "balloon_plate_return",
+   "balloon_plate_south_1",
+   "balloon_plate_south_2",
+   "balloon_scenery",
+   "balloon_service_pass",
+   "balloon_sink",
+   "balloon_trash",
+   "fx_balloon_burner_fire",
+   "fx_descent_envelope_fire",
+   "fx_storm_corner_fire_ne",
+   "fx_storm_corner_fire_nw"
+  ],
+  "root_box": [
+   -3.723,
+   -0.62,
+   -3.93
+  ],
+  "root_box_size": [
+   7.445,
+   4.023,
+   7.467
+  ]
+ },
+ {
+  "rel": "build\\submissions\\story-1-6\\1\\props.glb",
+  "bytes": 359076,
+  "h": "ad62568784017adfa154af137b37505f33d779e9f847b67e234b0896968ca4ab",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 359076,
+  "version": 2,
+  "n_nodes": 14,
+  "n_meshes": 7,
+  "n_primitives": 7,
+  "root_names": [
+   "cooked_rice",
+   "cucumber_chopped",
+   "cucumber_whole",
+   "dirty_plate",
+   "nori",
+   "rice_raw",
+   "sushi_cucumber"
+  ],
+  "root_box": [
+   -0.245,
+   -0.001,
+   -0.245
+  ],
+  "root_box_size": [
+   0.49,
+   0.232,
+   0.49
+  ]
+ },
+ {
+  "rel": "build\\submissions\\story-1-6\\1\\restaurant.glb",
+  "bytes": 2435708,
+  "h": "f4e346abada728217001f81bca68b5f26da0b7e9e21ea6bf5856aff9a1241cf0",
+  "strict": false,
+  "content_dup": false,
+  "public_ref": null,
+  "size": 2435708,
+  "version": 2,
+  "n_nodes": 55,
+  "n_meshes": 35,
+  "n_primitives": 35,
+  "root_names": [
+   "fx_restaurant_crash_fire",
+   "fx_stove_pot_steam_1",
+   "fx_stove_pot_steam_2",
+   "restaurant_chop_center",
+   "restaurant_chop_south_1",
+   "restaurant_chop_south_2",
+   "restaurant_crate_cucumber",
+   "restaurant_crate_lettuce",
+   "restaurant_crate_nori",
+   "restaurant_crate_rice",
+   "restaurant_crate_tomato",
+   "restaurant_plate_north",
+   "restaurant_plate_return",
+   "restaurant_plate_south",
+   "restaurant_scenery",
+   "restaurant_service_pass",
+   "restaurant_sink",
+   "restaurant_stove_pot_1",
+   "restaurant_stove_pot_2",
+   "restaurant_trash"
+  ],
+  "root_box": [
+   -4.43,
+   -0.305,
+   -4.145
+  ],
+  "root_box_size": [
+   8.86,
+   2.285,
+   7.85
+  ]
+ }
+]

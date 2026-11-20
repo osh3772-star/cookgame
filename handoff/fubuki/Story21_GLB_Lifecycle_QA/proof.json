@@ -1,0 +1,78 @@
+{
+  "baseline.ts": {
+    "loaded": {
+      "status": "loading",
+      "error": null,
+      "attached": 0,
+      "anchor": true,
+      "prepPose": [
+        4,
+        5
+      ],
+      "hidden": false,
+      "releases": 1
+    },
+    "failed": {
+      "status": "loading",
+      "error": "missing roots",
+      "attached": 0,
+      "anchor": true,
+      "prepPose": [
+        4,
+        5
+      ],
+      "hidden": false,
+      "releases": 0
+    },
+    "late": {
+      "status": "disposed",
+      "error": null,
+      "attached": 0,
+      "anchor": true,
+      "prepPose": [
+        4,
+        5
+      ],
+      "hidden": false,
+      "releases": 0
+    }
+  },
+  "candidate.ts": {
+    "loaded": {
+      "status": "loaded",
+      "error": null,
+      "attached": 2,
+      "anchor": true,
+      "prepPose": [
+        4,
+        5
+      ],
+      "hidden": true,
+      "releases": 1
+    },
+    "failed": {
+      "status": "failed",
+      "error": "missing roots",
+      "attached": 0,
+      "anchor": true,
+      "prepPose": [
+        4,
+        5
+      ],
+      "hidden": false,
+      "releases": 0
+    },
+    "late": {
+      "status": "disposed",
+      "error": null,
+      "attached": 0,
+      "anchor": true,
+      "prepPose": [
+        4,
+        5
+      ],
+      "hidden": false,
+      "releases": 1
+    }
+  }
+}

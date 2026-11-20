@@ -1,0 +1,116 @@
+diff --git a/src/visual/levels/Story21RiverVisual.ts b/src/visual/levels/Story21RiverVisual.ts
+index aeeb109..8cf028b 100644
+--- a/src/visual/levels/Story21RiverVisual.ts
++++ b/src/visual/levels/Story21RiverVisual.ts
+@@ -31,8 +31,8 @@ export class Story21RiverVisual {
+   public prepRaftGroup: THREE.Group;
+   public cookRaftGroup: THREE.Group;
+ 
+-  private fallbackGroup: THREE.Group | null = null;
+-  private rockGroup: THREE.Group | null = null;
++  private readonly fallbackPrep: THREE.Group;
++  private readonly fallbackCook: THREE.Group;
+   private riverEnvironment: RiverEnvironmentVisual | null = null;
+ 
+   private asset: Story21RiverAsset | null = null;
+@@ -51,8 +51,12 @@ export class Story21RiverVisual {
+     this.root.name = 'Story21RiverVisual';
+ 
+     // Create fallback wooden shells immediately
+-    this.prepRaftGroup = this._createFallbackRaft(PREP_W, PREP_D);
+-    this.cookRaftGroup = this._createFallbackRaft(COOK_W, COOK_D);
++    this.prepRaftGroup = new THREE.Group();
++    this.cookRaftGroup = new THREE.Group();
++    this.fallbackPrep = this._createFallbackRaft(PREP_W, PREP_D);
++    this.fallbackCook = this._createFallbackRaft(COOK_W, COOK_D);
++    this.prepRaftGroup.add(this.fallbackPrep);
++    this.cookRaftGroup.add(this.fallbackCook);
+ 
+     // Join fallback groups into root
+     this.root.add(this.prepRaftGroup);
+@@ -89,7 +93,6 @@ export class Story21RiverVisual {
+ 
+   public getGlbLoadStatus(): 'loading' | 'loaded' | 'failed' | 'disposed' {
+     if (this.disposed) return 'disposed';
+-    if (this.loadPromise === null) return 'loading';
+     if (this.asset) return 'loaded';
+     if (this.loadError) return 'failed';
+     return 'loading';
+@@ -113,10 +116,18 @@ export class Story21RiverVisual {
+       this.riverEnvironment = null;
+     }
+ 
+-    // Dispose fallback groups
+-    if (this.fallbackGroup) {
+-      this.fallbackGroup.removeFromParent();
+-      this.fallbackGroup = null;
++    // Detach only owned shell geometry; station children belong to the scene.
++    for (const group of [this.fallbackPrep, this.fallbackCook]) {
++      group.removeFromParent();
++      const materials = new Set<THREE.Material>();
++      group.traverse(obj => {
++        if (!(obj instanceof THREE.Mesh)) return;
++        obj.geometry.dispose();
++        for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
++          materials.add(material);
++        }
++      });
++      for (const material of materials) material.dispose();
+     }
+ 
+     // Dispose asset
+@@ -183,38 +194,26 @@ export class Story21RiverVisual {
+   }
+ 
+   private async _loadGlb(url: string): Promise<void> {
+-    if (this.disposed) {
+-      return;
+-    }
+-
+-    this.loadPromise = this._loadGlbCore(url).finally(() => {
+-      this.loadPromise = null;
+-    });
+-
++    if (this.disposed || this.loadPromise) return;
+     try {
++      this.loadPromise = loadStory21RiverAsset(url);
+       const asset = await this.loadPromise;
++      if (this.disposed) {
++        asset.dispose();
++        return;
++      }
++      this.prepRaftGroup.add(asset.prepRaft);
++      this.cookRaftGroup.add(asset.cookRaft);
++      this.fallbackPrep.visible = false;
++      this.fallbackCook.visible = false;
+       this.asset = asset;
+       this.loadError = null;
+-
+-      // Store references to rafts for later replacement
+-      // The fallback shells are already in the root children
+-      // We'll replace the fallback groups with the GLB instances after load
+     } catch (err) {
+-      this.loadError = err instanceof Error ? err.message : 'Unknown error';
++      if (this.disposed) return;
++      this.loadError = err instanceof Error && err.message ? err.message : 'Unknown error';
+       console.error('[Story21RiverVisual] GLB load failed:', err);
+-      // Keep fallback
++    } finally {
++      this.loadPromise = null;
+     }
+   }
+-
+-  private async _loadGlbCore(url: string): Promise<Story21RiverAsset> {
+-    const asset = await loadStory21RiverAsset(url);
+-
+-    // Both roots available now, we can attach them.
+-    // The fallback shells are already in this.root children; we simply
+-    // replace them by adding the GLB rafts as additional children.
+-
+-    // For simplicity, we don't remove the fallback shells here;
+-    // the caller may remove them or we may replace them in the future.
+-    return asset;
+-  }
+-}
+\ No newline at end of file
++}

@@ -1,0 +1,98 @@
+{
+  "specRev": "T03-v0.1",
+  "contractScope": "G0_BASELINE",
+  "statusAuthority": "ops/project-state.json",
+  "owner": "O",
+  "inputs": [
+    "Overcooked2_Web3D_Visual_Motion_Design_v0.3.md#E7",
+    "ops/proposals/D-W-contracts-proposal.md",
+    "ops/proposals/runtime-contract.proposal.ts",
+    "public/assets/sets/proxy-v0.1/clip-events.json"
+  ],
+  "timingStatus": "PROVISIONAL",
+  "referenceStatus": "UNMEASURED",
+  "referenceScope": {
+    "metric": "Duration, stride, contact, event phase and root-motion values of the original eight clips remain unmeasured.",
+    "handoff": "Fubuki T02 v0.2",
+    "partialVisualCandidates": {
+      "clips": ["walk", "carry_walk"],
+      "status": "PARTIAL_VISUAL_CANDIDATE",
+      "frameIds": ["f096", "f104", "f112"],
+      "sourceFps": 60,
+      "timeSpanSec": [43.65, 43.916667]
+    },
+    "unmeasuredClips": ["idle", "carry_idle", "pickup", "putdown", "chop", "throw"]
+  },
+  "time": {
+    "durationUnit": "seconds",
+    "normalizedTimeRange": [0, 1],
+    "normalizedTime": "(eventFrame - firstFrame) / (lastFrame - firstFrame); record Blender FPS and frame range with each action.",
+    "worldMotion": "All eight clips are in place. ActorRoot has no clip tracks; W controls movement and yaw. Keep unit scale from ActorRoot through each socket."
+  },
+  "clips": {
+    "idle": {"loop":true,"durationSec":1.50,"events":[]},
+    "walk": {
+      "loop": true,
+      "durationSec": 0.60,
+      "events": [
+        {"eventId":"walk_step_l","kind":"footstep","normalizedTime":0.25,"fxKind":"walk_dust"},
+        {"eventId":"walk_step_r","kind":"footstep","normalizedTime":0.75,"fxKind":"walk_dust"}
+      ]
+    },
+    "carry_idle": {"loop":true,"durationSec":1.50,"events":[]},
+    "carry_walk": {
+      "loop": true,
+      "durationSec": 0.64,
+      "events": [
+        {"eventId":"cwalk_step_l","kind":"footstep","normalizedTime":0.25,"fxKind":"walk_dust"},
+        {"eventId":"cwalk_step_r","kind":"footstep","normalizedTime":0.75,"fxKind":"walk_dust"}
+      ]
+    },
+    "pickup": {
+      "loop": false,
+      "durationSec": 0.24,
+      "events": [
+        {"eventId":"pickup_grip","kind":"grip","normalizedTime":0.45,"socketTarget":"carry_socket"},
+        {"eventId":"pickup_finish","kind":"finish","normalizedTime":1}
+      ]
+    },
+    "putdown": {
+      "loop": false,
+      "durationSec": 0.24,
+      "events": [
+        {"eventId":"putdown_release","kind":"release","normalizedTime":0.45},
+        {"eventId":"putdown_finish","kind":"finish","normalizedTime":1}
+      ]
+    },
+    "chop": {
+      "loop": true,
+      "durationSec": 0.32,
+      "events": [
+        {"eventId":"chop_impact","kind":"impact","normalizedTime":0.55,"fxKind":"chop_chips"}
+      ]
+    },
+    "throw": {
+      "loop": false,
+      "durationSec": 0.30,
+      "events": [
+        {"eventId":"throw_release","kind":"release","normalizedTime":0.50,"fxKind":"throw_trail"},
+        {"eventId":"throw_finish","kind":"finish","normalizedTime":1}
+      ]
+    }
+  },
+  "dispatch": {
+    "kindValues": ["grip", "release", "impact", "finish", "footstep"],
+    "footstepMapping": "Left/right steps use separate eventIds and the same kind=footstep. The prototype uses both optional footstep markers for walk_dust.",
+    "dedupeKey": "${actorId}:${runId}:${cycle}:${eventId}",
+    "crossing": "Process every event crossed in chronological order over (previousTime,nextTime], including multiple loop cycles in one tick. Evaluate the relevant socket at the event time and pass remainingFrameSec.",
+    "cancel": "Only the current run emits. Preserve completed grips, releases and active flights. Invalidate all remaining events from a canceled or fading run.",
+    "seek": "Restore baseline and reconstruct state from event history and a fixed seed. A repeated seek to the same time must yield the same pose, attachments, trajectory and effects."
+  },
+  "assetBinding": {
+    "shape": "ClipEventTable in runtime-contract.ts",
+    "schemaVersion": "1.0",
+    "requiredAtPublication": ["assetSetId", "targetChefGlbSha256", "referenceStatus", "clips"],
+    "binding": "Use the actual chef GLB SHA-256 and set ID. Validate them before playing events. The set manifest stores the clip-events file SHA-256.",
+    "review": "For the T04 roundtrip fixture a single walk clip suffices. Full T24-C/T25 chefs carry all eight clips."
+  }
+}

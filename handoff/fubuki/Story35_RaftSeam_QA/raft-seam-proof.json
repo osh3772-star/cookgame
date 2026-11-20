@@ -1,0 +1,176 @@
+{
+  "S35_FryerRaft": {
+    "meshCount": 5,
+    "previewTranslation": [
+      -3.85,
+      0.0,
+      -0.0
+    ],
+    "bounds": [
+      [
+        -3.14726,
+        3.17111
+      ],
+      [
+        -0.405,
+        0.05689
+      ],
+      [
+        -1.76299,
+        1.76283
+      ]
+    ],
+    "deckBounds": [
+      [
+        -3.14726,
+        3.14544
+      ],
+      [
+        -0.26844,
+        0.0
+      ],
+      [
+        -1.7225,
+        1.7225
+      ]
+    ],
+    "sampleDeckRows": [
+      {
+        "fromPhysicsSeam": 0.005,
+        "hitCount": 0,
+        "total": 25,
+        "yMin": null,
+        "yMax": null
+      },
+      {
+        "fromPhysicsSeam": 0.025,
+        "hitCount": 0,
+        "total": 25,
+        "yMin": null,
+        "yMax": null
+      },
+      {
+        "fromPhysicsSeam": 0.05,
+        "hitCount": 25,
+        "total": 25,
+        "yMin": -0.1201,
+        "yMax": -0.00064
+      },
+      {
+        "fromPhysicsSeam": 0.075,
+        "hitCount": 25,
+        "total": 25,
+        "yMin": -0.1201,
+        "yMax": -0.0
+      },
+      {
+        "fromPhysicsSeam": 0.1,
+        "hitCount": 25,
+        "total": 25,
+        "yMin": -0.1201,
+        "yMax": -0.0
+      },
+      {
+        "fromPhysicsSeam": 0.15,
+        "hitCount": 25,
+        "total": 25,
+        "yMin": -0.1201,
+        "yMax": -0.0
+      },
+      {
+        "fromPhysicsSeam": 0.2,
+        "hitCount": 25,
+        "total": 25,
+        "yMin": -0.1201,
+        "yMax": -0.0
+      }
+    ]
+  },
+  "S35_PrepRaft": {
+    "meshCount": 5,
+    "previewTranslation": [
+      3.85,
+      0.0,
+      -0.0
+    ],
+    "bounds": [
+      [
+        -3.14726,
+        3.17111
+      ],
+      [
+        -0.405,
+        0.05689
+      ],
+      [
+        -1.76299,
+        1.76283
+      ]
+    ],
+    "deckBounds": [
+      [
+        -3.14726,
+        3.14544
+      ],
+      [
+        -0.26844,
+        0.0
+      ],
+      [
+        -1.7225,
+        1.7225
+      ]
+    ],
+    "sampleDeckRows": [
+      {
+        "fromPhysicsSeam": 0.005,
+        "hitCount": 0,
+        "total": 25,
+        "yMin": null,
+        "yMax": null
+      },
+      {
+        "fromPhysicsSeam": 0.025,
+        "hitCount": 0,
+        "total": 25,
+        "yMin": null,
+        "yMax": null
+      },
+      {
+        "fromPhysicsSeam": 0.05,
+        "hitCount": 25,
+        "total": 25,
+        "yMin": -0.1201,
+        "yMax": -0.00064
+      },
+      {
+        "fromPhysicsSeam": 0.075,
+        "hitCount": 25,
+        "total": 25,
+        "yMin": -0.1201,
+        "yMax": 0.0
+      },
+      {
+        "fromPhysicsSeam": 0.1,
+        "hitCount": 25,
+        "total": 25,
+        "yMin": -0.1201,
+        "yMax": 0.0
+      },
+      {
+        "fromPhysicsSeam": 0.15,
+        "hitCount": 25,
+        "total": 25,
+        "yMin": -0.1201,
+        "yMax": 0.0
+      },
+      {
+        "fromPhysicsSeam": 0.2,
+        "hitCount": 25,
+        "total": 25,
+        "yMin": -0.1201,
+        "yMax": 0.0
+      }
+    ]
+  }
+}

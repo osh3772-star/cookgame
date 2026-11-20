@@ -1,0 +1,44 @@
+:root{color-scheme:dark;--navy:#13243a;--panel:#253f5a;--ink:#152b42;--cream:#fff4d6;--orange:#ffd27b;--muted:#bedce1;--teal:#a4eced}
+*{box-sizing:border-box}
+body{margin:0;color:var(--cream);font:1rem/1.42 system-ui,sans-serif;background:repeating-conic-gradient(#1e374f 0 25%,#203b55 0 50%) 50%/64px 64px}
+.shell{margin:24px auto;padding:0 18px;max-width:1210px}
+header,footer{background:var(--navy);border-radius:17px;padding:16px 20px;display:flex;align-items:center;gap:13px}
+header img{background:var(--orange);border-radius:12px;padding:5px}
+h1,h2,p{margin:0} h1{font-size:clamp(1.65rem,4vw,2.7rem);line-height:1.1} h2{font-size:1.05rem}
+.eyebrow,.study{font-size:.72rem;letter-spacing:.10em;font-weight:800;color:var(--orange)}
+.study{margin-inline-start:auto;color:var(--muted);border:1px solid #577a94;padding:8px 11px;border-radius:12px;text-align:center}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:18px;margin:18px 0}
+.panel{border:1px solid #567994;border-radius:17px;background:var(--panel);box-shadow:0 5px #13243a;padding:16px;min-width:0}
+.heading{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-bottom:8px}
+.heading span,.muted{color:var(--muted);font-size:.82rem} .muted{margin-bottom:10px}
+.roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+button{min-height:44px;border:1px solid #607f9a;border-radius:9px;background:#1c354d;color:inherit;font:inherit;font-weight:700;padding:6px 10px;cursor:pointer}
+button:not([aria-disabled=true]):not(:disabled):hover{background-color:#335978}
+button:disabled,button[aria-disabled=true]{cursor:not-allowed}
+button:disabled{opacity:.73}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px;z-index:2}
+.tile{position:relative;isolation:isolate;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;min-width:0;aspect-ratio:166/126;min-height:67px;border:none;border-radius:10%;padding:5% 5% 7%;background:transparent url(assets/roster-tile.svg) center/100% 100% no-repeat}
+.tile:not([aria-disabled=true]):not(:disabled):hover{background-color:#18666e}
+.tile .art{display:grid;place-items:center;width:100%;height:100%;border-radius:9px;background:var(--swatch,#f4d6a0)}
+.tile .art img{height:100%;max-height:65px;width:72%;object-fit:contain}
+.tile[data-locked=true] .art{background:#516b84}
+.tile[data-locked=true] .art img{width:32%;min-width:20px}
+.tile .label{font-size:clamp(.54rem,1.5vw,.78rem);line-height:1.2;white-space:nowrap;padding:1px 0;margin-top:2px}
+.tile .badge{position:absolute;top:7%;left:7%;width:min(24%,42px);z-index:1}
+.tile[data-active=true]::after,.tile[data-ready=true]::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(assets/selection-focus.svg) center/100% 100% no-repeat;z-index:1}
+.tile[data-ready=true]::after{background-image:url(assets/selection-ready.svg)}
+.hero{display:flex;align-items:center;gap:12px;min-height:112px;border-radius:12px;padding:12px;background:#efdaae;color:var(--ink);margin:10px 0}
+.hero > img{width:77px;height:74px}.hero p{font-weight:700}.hero strong{font-size:1.3rem}
+.party{display:grid;gap:6px}
+.slot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+.slot button:first-child{display:flex;align-items:center;gap:7px;text-align:left}
+.slot button:last-child:not(:first-child){flex-shrink:0}
+.slot .marker{width:42px;height:23px;flex-shrink:0}
+.slot .join{grid-column:1/-1;border-style:dashed;color:var(--muted)}
+.slot .active{border-color:var(--orange)}
+.slot .slot-state{font-size:.72rem;color:var(--teal);margin-inline-start:auto;white-space:nowrap}
+.actions{display:flex;gap:7px;margin:12px 0 7px;flex-wrap:wrap}
+.actions button{flex:1}.accent{background:var(--orange);color:var(--ink)}
+.actions .accent:not(:disabled):hover{background:#ffb256}
+footer{justify-content:space-between;flex-wrap:wrap} footer p{color:var(--muted)}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.shell{margin:10px auto;padding:0 10px}.panel{padding:11px}.roster{gap:5px}.tile{border-radius:7px}.tile .art img{max-height:55px}.study{padding:4px 6px}}

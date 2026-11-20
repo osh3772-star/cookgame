@@ -1,0 +1,49 @@
+{
+  "task_id": "D03",
+  "domain": "D",
+  "run_epoch": 1,
+  "spec_rev": "T03-v0.1",
+  "status": "ACCEPTED",
+  "acceptance_scope": "component",
+  "accepted_by": "Gemini (Lead D)",
+  "recorded_at": "2026-11-17T09:51:30+09:00",
+  "accepted_for": "테스트 주방 A 10x8 평면도(SVG), 스테이션/표면/작업점 좌표 및 충돌 AABB 배치 기준",
+  "prerequisites": {
+    "D01": {
+      "status": "ACCEPTED",
+      "acceptance_scope": "component",
+      "evidence": {
+        "path": "ops/runs/D/D01/1/result.json",
+        "sha256": "1ee111a1c94587cd20d161b3898f8588775e0bdb1393d93e2f66acb862f9d0bc"
+      }
+    },
+    "T03": {
+      "status": "ACCEPTED",
+      "acceptance_scope": "component",
+      "evidence": {
+        "path": "ops/runs/O/T03/2/result.json",
+        "sha256": "a488c5b0dedc1e605a4e4353e4126838fad82e959c816c278778e8f66070830c"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "path": "design/map/kitchen-plan.svg",
+      "bytes": 10229,
+      "sha256": "f49f65d516cdcf20d2ec5c35cb2de912269d0910c026cb8a8bdd93d58cecbaae"
+    },
+    {
+      "path": "design/map/layout-proposal.json",
+      "bytes": 4903,
+      "sha256": "a9a8dec581e76e527bead15aa0505cd8bf41592b98af677d7f16a60fb8287a95"
+    },
+    {
+      "path": "design/map/map-spec.md",
+      "bytes": 5567,
+      "sha256": "31d04eb1c0d4275b2e5ff693c2b2695f083f9a39b171400908a93c2c4d3a1f48"
+    }
+  ],
+  "limitations": [
+    "T06(G1) 및 T07(회색 주방·카메라 확정) 통과 전까지 카메라·보행 경계 세부 수치는 PROVISIONAL 표시를 유지함."
+  ]
+}

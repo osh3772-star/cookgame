@@ -1,0 +1,71 @@
+{
+  "scope": "actual visual class + stub GLB loader/scene graph, not game render",
+  "file": "candidate-v2.ts",
+  "success": {
+    "pending": {
+      "status": "loading",
+      "assetFloor": 0,
+      "fallbackFloor": 1,
+      "pots": []
+    },
+    "after": {
+      "status": "loaded",
+      "assetFloor": 9,
+      "fallbackFloor": 0,
+      "pots": [
+        [
+          5.4,
+          -3.5
+        ],
+        [
+          -5.4,
+          -3.5
+        ]
+      ]
+    },
+    "unhandled": 0
+  },
+  "failure": {
+    "pending": {
+      "status": "loading",
+      "assetFloor": 0,
+      "fallbackFloor": 1,
+      "pots": []
+    },
+    "after": {
+      "status": "failed",
+      "assetFloor": 0,
+      "fallbackFloor": 1,
+      "pots": []
+    },
+    "unhandled": 0
+  },
+  "lateExit": {
+    "before": "loading",
+    "afterLoad": "disposed",
+    "afterDispose": "disposed",
+    "released": 1,
+    "attachedAtRelease": false,
+    "stillAttached": false,
+    "unhandled": 0
+  },
+  "normalExit": {
+    "before": "loading",
+    "afterLoad": "loaded",
+    "afterDispose": "disposed",
+    "released": 1,
+    "attachedAtRelease": false,
+    "stillAttached": false,
+    "unhandled": 0
+  },
+  "reentryExit": {
+    "before": "loading",
+    "afterLoad": "loaded",
+    "afterDispose": "disposed",
+    "released": 1,
+    "attachedAtRelease": false,
+    "stillAttached": false,
+    "unhandled": 0
+  },
+  "unhandled": []
+}

@@ -1,0 +1,38 @@
+{
+  "success": {
+    "beforeSign": true,
+    "afterSign": true,
+    "floor": 9,
+    "fallback": false,
+    "status": "loaded",
+    "disposed": 1,
+    "attachedAtRelease": false
+  },
+  "failed": {
+    "beforeSign": true,
+    "afterSign": true,
+    "floor": 0,
+    "fallback": true,
+    "status": "failed",
+    "disposed": 0,
+    "attachedAtRelease": false
+  },
+  "missingFloor": {
+    "beforeSign": true,
+    "afterSign": true,
+    "floor": 0,
+    "fallback": true,
+    "status": "failed",
+    "disposed": 1,
+    "attachedAtRelease": false
+  },
+  "late": {
+    "beforeSign": true,
+    "afterSign": false,
+    "floor": 0,
+    "fallback": false,
+    "status": "disposed",
+    "disposed": 1,
+    "attachedAtRelease": false
+  }
+}

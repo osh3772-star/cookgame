@@ -1,0 +1,4 @@
+- 상태: 구현 완료 / 검증 대기
+- 생성 파일: `src/visual/story16/Story16RoundEndOverlay.ts`
+- 공개 API: `Story16RoundEndView`, `Story16RoundEndCallbacks`, `Story16RoundEndOverlay` (`constructor(container, callbacks)`, `show(view)`, `hide()`, `isVisible()`, `dispose()`)
+- 미실행 항목: 타입체크, 빌드, 린트, 테스트, 브라우저/QA 검증 미실행 (후부키 검증 대상)

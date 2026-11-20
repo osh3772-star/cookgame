@@ -1,0 +1,24 @@
+{
+  "fixtureId": "ten-cycle-chop-and-low-fps-v1",
+  "card": "T09",
+  "verificationRefs": ["V05", "V09"],
+  "actorId": "chef_1",
+  "clip": "chop",
+  "durationSec": 0.32,
+  "loopCycles": 10,
+  "totalElapsedSec": 3.2,
+  "expectedEventId": "chop_impact",
+  "expectedEventKind": "impact",
+  "expectedTotalImpacts": 10,
+  "frameStepProfiles": [
+    { "name": "60fps_nominal", "dtSec": 0.0166667 },
+    { "name": "low_fps_spike_4fps", "dtSec": 0.25 },
+    { "name": "super_spike_multi_cycle", "dtSec": 0.8 }
+  ],
+  "staleRunFadeCheck": {
+    "firstClip": "pickup",
+    "interruptAtSec": 0.05,
+    "nextClip": "walk",
+    "expectFirstClipGripCount": 0
+  }
+}

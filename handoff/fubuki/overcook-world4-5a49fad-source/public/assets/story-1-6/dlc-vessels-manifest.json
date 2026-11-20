@@ -1,0 +1,331 @@
+{
+  "release": "kitchen-dlc-vessels-v1",
+  "specVersion": "1.0.0",
+  "glb": "vessels.glb",
+  "measurementBasis": "COMPATIBLE_AUTHORED_VALUES",
+  "measurementNote": "Authored low-poly compatibility values for the 0.80u kitchen counter, drink dispenser, and barbecue grill stations. Not original game measured dimensions.",
+  "coordinates": "glTF +Y up, +Z front; root origin (0,0,0) at base; dimensions and anchors in metres.",
+  "counterReferenceHeight": 0.8,
+  "vessels": {
+    "cup": {
+      "root": "cup",
+      "kind": "vessel",
+      "propId": "cup",
+      "category": "vessel",
+      "vesselType": "drinking_cup",
+      "isMug": false,
+      "measurementBasis": "compatible_authored",
+      "dimensions": {
+        "width": 0.182,
+        "height": 0.18,
+        "depth": 0.182
+      },
+      "counterHeightCompatibility": 0.8,
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0.0,
+          0.09,
+          0.08
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchors": {
+        "carry_socket": {
+          "position": [
+            0.0,
+            0.09,
+            0.08
+          ],
+          "quaternion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "hand_r_socket": {
+          "position": [
+            0.078,
+            0.095,
+            0.0
+          ],
+          "quaternion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "points": {
+        "contents": [
+          0.0,
+          0.11,
+          0.0
+        ],
+        "rim": [
+          0.0,
+          0.18,
+          0.0
+        ]
+      }
+    },
+    "grill_rack": {
+      "root": "grill_rack",
+      "kind": "vessel",
+      "propId": "grill_rack",
+      "category": "vessel",
+      "vesselType": "grill_skewer_rack",
+      "isMug": false,
+      "measurementBasis": "compatible_authored",
+      "dimensions": {
+        "width": 0.44,
+        "height": 0.068,
+        "depth": 0.286
+      },
+      "counterHeightCompatibility": 0.8,
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0.0,
+          0.045,
+          0.15
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchors": {
+        "carry_socket": {
+          "position": [
+            0.0,
+            0.045,
+            0.15
+          ],
+          "quaternion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "hand_r_socket": {
+          "position": [
+            0.205,
+            0.052,
+            0.0
+          ],
+          "quaternion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "points": {
+        "contents": [
+          0.0,
+          0.042,
+          0.0
+        ]
+      }
+    }
+  },
+  "equipment": {
+    "cup": {
+      "root": "cup",
+      "kind": "vessel",
+      "propId": "cup",
+      "category": "vessel",
+      "vesselType": "drinking_cup",
+      "isMug": false,
+      "measurementBasis": "compatible_authored",
+      "dimensions": {
+        "width": 0.182,
+        "height": 0.18,
+        "depth": 0.182
+      },
+      "counterHeightCompatibility": 0.8,
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0.0,
+          0.09,
+          0.08
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchors": {
+        "carry_socket": {
+          "position": [
+            0.0,
+            0.09,
+            0.08
+          ],
+          "quaternion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "hand_r_socket": {
+          "position": [
+            0.078,
+            0.095,
+            0.0
+          ],
+          "quaternion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "points": {
+        "contents": [
+          0.0,
+          0.11,
+          0.0
+        ],
+        "rim": [
+          0.0,
+          0.18,
+          0.0
+        ]
+      }
+    },
+    "grill_rack": {
+      "root": "grill_rack",
+      "kind": "vessel",
+      "propId": "grill_rack",
+      "category": "vessel",
+      "vesselType": "grill_skewer_rack",
+      "isMug": false,
+      "measurementBasis": "compatible_authored",
+      "dimensions": {
+        "width": 0.44,
+        "height": 0.068,
+        "depth": 0.286
+      },
+      "counterHeightCompatibility": 0.8,
+      "defaultSocket": "carry_socket",
+      "restAnchor": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchor": {
+        "position": [
+          0.0,
+          0.045,
+          0.15
+        ],
+        "quaternion": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "gripAnchors": {
+        "carry_socket": {
+          "position": [
+            0.0,
+            0.045,
+            0.15
+          ],
+          "quaternion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "hand_r_socket": {
+          "position": [
+            0.205,
+            0.052,
+            0.0
+          ],
+          "quaternion": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "points": {
+        "contents": [
+          0.0,
+          0.042,
+          0.0
+        ]
+      }
+    }
+  }
+}

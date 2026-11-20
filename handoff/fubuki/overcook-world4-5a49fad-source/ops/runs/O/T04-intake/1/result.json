@@ -1,0 +1,31 @@
+{
+  "task_id": "T04",
+  "owner": "O",
+  "recorded_at": "2026-11-17T09:06:05+09:00",
+  "status": "MATERIALIZED_VERIFIED",
+  "producer_record": "ops/runs/C/T04/1/result.json",
+  "spec_rev": "T03-v0.1",
+  "artifact_rev": "v0.1",
+  "source": "https://drive.google.com/file/d/1qvw_DxgipmIuIgEekSJW-UC3rYU96SZj/view",
+  "zip_sha256": "cab5372349ec3aceea5572c002f25a7c262cc4ef63f9a873436ab1b63f3c5aaf",
+  "zip_bytes": 181302,
+  "files": [
+    {
+      "path": "art/fixtures/roundtrip.blend",
+      "bytes": 144253,
+      "sha256": "42f78c13dd92203738882b6e17c5583faa90b336b39cc97ec408d965e69288b7"
+    },
+    {
+      "path": "fixtures/assets/roundtrip/roundtrip.glb",
+      "bytes": 152484,
+      "sha256": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd"
+    },
+    {
+      "path": "fixtures/assets/roundtrip/walk-fixture.json",
+      "bytes": 246,
+      "sha256": "08c055ff380a42580bbf6593bfc81b7263bf79119dac3ebf1b615e63c63e10fa"
+    }
+  ],
+  "component_acceptance": "PENDING_C",
+  "note": "The three files are byte-identical to the producer package. C owns component acceptance."
+}
