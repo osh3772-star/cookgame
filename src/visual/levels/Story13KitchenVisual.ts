@@ -23,6 +23,7 @@ import {
   STORY13_FLOOR_DRAINS_DEV,
   STORY13_PLANTERS_DEV,
   STORY13_EXTINGUISHER_STAND_XZ_DEV,
+  STORY13_INTERACTIVE_STATIONS,
 } from './Story13KitchenCourse';
 
 export class Story13KitchenVisual {
@@ -79,6 +80,7 @@ export class Story13KitchenVisual {
     if (options?.includeFallbackExtinguisher !== false) {
       this._createFallbackExtinguisher();
     }
+    this._createStationGroundingPlinths();
     this._createNorthBackground();
     this._createLowerCurb();
     this._createLeftRightCorridors();
@@ -185,10 +187,60 @@ export class Story13KitchenVisual {
     this.ownedTextures.length = 0;
   }
 
+  /**
+   * Low grounding pad and high-contrast countertop rims under each interactive station
+   * so chopping boards, sinks, serving counter, and prep stations read clearly above the floor.
+   */
+  private _createStationGroundingPlinths(): void {
+    const plinthMat = this._makeMaterial(0x2c303a, 0.92);
+    const plinthGeo = this.trackGeo(new THREE.BoxGeometry(0.74, 0.03, 0.74));
+    const topGeo = this.trackGeo(new THREE.BoxGeometry(0.68, 0.04, 0.68));
+
+    const servingTopMat = this._makeMaterial(0xf8fafc, 0.3, 0.1);
+    const boardTopMat = this._makeMaterial(0xfef3c7, 0.45);
+    const sinkTopMat = this._makeMaterial(0x7dd3fc, 0.25);
+    const standardTopMat = this._makeMaterial(0xf5efe6, 0.35);
+
+    for (const station of STORY13_INTERACTIVE_STATIONS) {
+      const isServing = station.equipmentKey === 'serving' || station.simKind === 'serving_station';
+      const isBoard = station.equipmentKey === 'chopping_board' || station.simKind === 'chopping_board';
+      const isSink = station.equipmentKey === 'sink' || station.simKind === 'sink';
+
+      const topMat = isServing
+        ? servingTopMat
+        : isBoard
+        ? boardTopMat
+        : isSink
+        ? sinkTopMat
+        : standardTopMat;
+
+      const [sx, sy, sz] = station.position;
+      void sy;
+      const pad = this.makeMesh(
+        plinthGeo,
+        plinthMat,
+        [sx, 0.015, sz],
+        undefined,
+        true
+      );
+      pad.name = `Story13StationPlinth_${station.stationId}`;
+      const topRim = this.makeMesh(
+        topGeo,
+        topMat,
+        [sx, 0.79, sz],
+        undefined,
+        true
+      );
+      topRim.name = `Story13StationTop_${station.stationId}`;
+      this.root.add(pad, topRim);
+    }
+  }
+
   private _createFallbackFloor(): void {
     // Procedural fallback floor 7.8x7.0, height 0.
-    const floorMat = this._makeMaterial(0x888b94, 0.88, 0.1);
-    const tileMat = this._makeMaterial(0xb4b0a4, 0.8, 0.08);
+    // Cool wet slate restaurant tile floor
+    const floorMat = this._makeMaterial(0x475569, 0.88, 0.1);
+    const tileMat = this._makeMaterial(0x334155, 0.8, 0.08);
     const tileGeo = this.trackGeo(new THREE.PlaneGeometry(0.68, 0.68));
     const floorGeo = this.trackGeo(new THREE.PlaneGeometry(7.8, 7.0));
 
