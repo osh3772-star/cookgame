@@ -205,8 +205,8 @@ export class Story14KitchenVisual {
 
   private _createFallbackFloor(): void {
     // Procedural fallback floor 9.6x8.4, height 0.
-    const floorMat = this._makeMaterial(0x7a7a7a, 0.9, 0.2);
-    const tileMat = this._makeMaterial(0x6a6a6a, 0.85, 0.15);
+    const floorMat = this._makeMaterial(0x8a8d96, 0.9, 0.2);
+    const tileMat = this._makeMaterial(0xb2aea2, 0.85, 0.15);
     const tileGeo = this.trackGeo(new THREE.PlaneGeometry(0.66, 0.66));
     const floorGeo = this.trackGeo(new THREE.PlaneGeometry(9.6, 8.4));
 
@@ -226,8 +226,8 @@ export class Story14KitchenVisual {
   }
 
   private _createFallbackDrains(): void {
-    const frameMat = this._makeMaterial(0x525d6b, 0.5, 0.45);
-    const slotMat = this._makeMaterial(0x1e293b, 0.75, 0.15);
+    const frameMat = this._makeMaterial(0x424954, 0.5, 0.45);
+    const slotMat = this._makeMaterial(0x161c26, 0.75, 0.15);
     const frameGeo = this.trackGeo(new THREE.BoxGeometry(0.5, 0.004, 0.5));
     const barGeo = this.trackGeo(new THREE.BoxGeometry(0.4, 0.006, 0.045));
 
@@ -526,7 +526,7 @@ export class Story14KitchenVisual {
     }
 
     // External tables (two side tables): one top + four corner legs each
-    const tableMat = this._makeMaterial(0x5a4a3a, 0.85, 0.15);
+    const tableMat = this._makeMaterial(0x42362a, 0.85, 0.15);
     const tableTopGeo = this.trackGeo(new THREE.BoxGeometry(0.8, 0.06, 0.8));
     const legGeo = this.trackGeo(new THREE.BoxGeometry(0.05, 0.3, 0.05));
 
