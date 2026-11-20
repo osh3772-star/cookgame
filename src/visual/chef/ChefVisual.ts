@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type {
   ClipEventTable,
   ClipName,
@@ -318,4 +319,287 @@ export class ChefVisual {
 
     return this.activeRunId;
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chef appearance (character selection)
+//
+// The selected look is a *skin* over the existing chef rig: the cloned skeleton, its clips, mixer,
+// sockets (`hand_r_socket`, `carry_socket`, `hat_pivot`) and every ChefVisual call stay exactly as
+// they are, so movement, carrying, chopping and work clips are unchanged. A static (unrigged) chef
+// GLB is cut into its named parts and each part rides one rig bone rigidly; only the default
+// skinned body meshes are hidden while the alternative look is attached.
+// ---------------------------------------------------------------------------------------------
+
+/** Query / selection ids shared with the chef-select screen (`chef=default|glasses`). */
+export type ChefAppearanceId = 'default' | 'glasses';
+export const CHEF_APPEARANCE_IDS: readonly ChefAppearanceId[] = ['default', 'glasses'];
+
+export function parseChefAppearanceId(raw: string | null | undefined): ChefAppearanceId | null {
+  return raw === 'default' || raw === 'glasses' ? raw : null;
+}
+
+/**
+ * Fubuki's lightweight glasses-chef candidate v0.2 (static Blender export: 56 named meshes, no
+ * skin, no clips, faces +Z, feet at y=0). Same bytes as the frontend's copy, so it is not imported
+ * twice; the hash pins that exact file.
+ */
+export const GLASSES_CHEF_GLB = {
+  id: 'glasses' as const,
+  url: '/assets/frontend/glasses.glb',
+  sha256: '6187a996b4450806231f1426e25a05fb9369f356922a0c739b9cf77f678b9f21',
+  source: '오버쿡2_안경셰프_경량후보_v0.2.glb'
+};
+
+/** Default chef body height used only if the rig has no measurable skinned body (DEV fallback). */
+const DEFAULT_CHEF_BODY_HEIGHT_DEV = 1.36;
+
+/** Every named node of a freshly cloned (never animated) chef rig, relative to the rig root. */
+export type ChefRigRestPose = ReadonlyMap<string, THREE.Matrix4>;
+
+/** Must run before the rig's mixer is first updated, i.e. right after instancing. */
+export function captureChefRigRestPose(rigRoot: THREE.Object3D): ChefRigRestPose {
+  rigRoot.updateMatrixWorld(true);
+  const toRig = rigRoot.matrixWorld.clone().invert();
+  const out = new Map<string, THREE.Matrix4>();
+  rigRoot.traverse((node) => {
+    if (node === rigRoot || !node.name || out.has(node.name)) return;
+    out.set(node.name, toRig.clone().multiply(node.matrixWorld));
+  });
+  return out;
+}
+
+/**
+ * Rig bone for a static chef part, by the part's node name (spaces or underscores). `L` parts sit
+ * on +X like the rig's `*_L` bones. Unknown names ride the head (the largest rigid mass).
+ */
+export function chefBoneForStaticPart(rawName: string): string {
+  const n = rawName.trim().replace(/\s+/g, '_');
+  const side = /_([LR])\d*$/.exec(n)?.[1] ?? null;
+  const sided = (base: string, fallback: string): string => (side ? `${base}_${side}` : fallback);
+  if (/^(Hand_palm|Rounded_finger|Thumb)_/i.test(n)) return sided('hand', 'chest');
+  if (/^Cobalt_sleeve_/i.test(n)) return sided('upper_arm', 'chest');
+  if (/sleeve_(hem|cuff)_/i.test(n)) return sided('forearm', 'chest');
+  if (/^Trousers_/i.test(n)) return sided('thigh', 'pelvis');
+  if (/^Shoe_/i.test(n)) return sided('foot', 'pelvis');
+  if (/^Toque/i.test(n)) return 'hat_pivot';
+  if (/^Apron_skirt/i.test(n)) return 'pelvis';
+  if (/(tunic|waist_strap)/i.test(n)) return 'spine';
+  if (/(scarf|Apron_bib|apron_button)/i.test(n)) return 'chest';
+  return 'head';
+}
+
+interface StaticChefPart {
+  readonly name: string;
+  readonly bone: string;
+  readonly geometry: THREE.BufferGeometry;
+  readonly material: THREE.Material | THREE.Material[];
+  /** Part matrix in the source model's space. */
+  readonly matrix: THREE.Matrix4;
+}
+
+interface MergedChefPart {
+  readonly bone: string;
+  readonly geometry: THREE.BufferGeometry;
+  readonly material: THREE.Material | THREE.Material[];
+  /** Matrix relative to the bone (identity when the part was merged into bone space). */
+  readonly local: THREE.Matrix4;
+}
+
+export interface StaticChefAppearanceTemplate {
+  readonly id: ChefAppearanceId;
+  readonly partCount: number;
+  readonly sourceHeight: number;
+  readonly bonesUsed: readonly string[];
+  /** Per rig layout (same rest pose + same fit share geometry). */
+  readonly layoutCache: Map<string, readonly MergedChefPart[]>;
+  readonly parts: readonly StaticChefPart[];
+  readonly sourceMinY: number;
+  dispose(): void;
+}
+
+/** Cuts a loaded static chef scene into rigid parts (geometry / materials stay owned by the scene). */
+export function createStaticChefAppearanceTemplate(
+  id: ChefAppearanceId,
+  scene: THREE.Object3D
+): StaticChefAppearanceTemplate {
+  scene.updateMatrixWorld(true);
+  const toSource = scene.matrixWorld.clone().invert();
+  const parts: StaticChefPart[] = [];
+  const bounds = new THREE.Box3();
+  const ownedGeometries = new Set<THREE.BufferGeometry>();
+  const ownedMaterials = new Set<THREE.Material>();
+  scene.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh) return;
+    const name = String(mesh.userData?.name ?? mesh.name ?? '');
+    const matrix = toSource.clone().multiply(mesh.matrixWorld);
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    if (mesh.geometry.boundingBox) bounds.union(mesh.geometry.boundingBox.clone().applyMatrix4(matrix));
+    ownedGeometries.add(mesh.geometry);
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) ownedMaterials.add(m);
+    parts.push({ name, bone: chefBoneForStaticPart(name), geometry: mesh.geometry, material: mesh.material, matrix });
+  });
+  const height = bounds.isEmpty() ? 0 : bounds.max.y - bounds.min.y;
+  if (parts.length === 0 || !(height > 0.05)) {
+    throw new Error(`Chef appearance '${id}': no measurable static meshes in the GLB`);
+  }
+  const layoutCache = new Map<string, readonly MergedChefPart[]>();
+  let disposed = false;
+  return {
+    id,
+    partCount: parts.length,
+    sourceHeight: height,
+    sourceMinY: bounds.min.y,
+    bonesUsed: [...new Set(parts.map((p) => p.bone))],
+    layoutCache,
+    parts,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      for (const layout of layoutCache.values()) {
+        for (const part of layout) if (!ownedGeometries.has(part.geometry)) part.geometry.dispose();
+      }
+      layoutCache.clear();
+      for (const g of ownedGeometries) g.dispose();
+      for (const m of ownedMaterials) m.dispose();
+    }
+  };
+}
+
+export interface ChefAppearanceAttachment {
+  readonly id: ChefAppearanceId;
+  readonly fitScale: number;
+  readonly sourcePartCount: number;
+  readonly meshCount: number;
+  readonly hiddenDefaultMeshCount: number;
+  detach(): void;
+}
+
+function sameMergeLayout(geometries: readonly THREE.BufferGeometry[]): boolean {
+  const first = geometries[0];
+  const keys = Object.keys(first.attributes).sort().join(',');
+  const indexed = first.index !== null;
+  return geometries.every(
+    (g) => (g.index !== null) === indexed && Object.keys(g.attributes).sort().join(',') === keys
+  );
+}
+
+function layoutFor(
+  template: StaticChefAppearanceTemplate,
+  rigRoot: THREE.Object3D,
+  rest: ChefRigRestPose,
+  fit: THREE.Matrix4
+): readonly MergedChefPart[] {
+  const boneOf = (bone: string): string => (rigRoot.getObjectByName(bone) && rest.has(bone) ? bone : '');
+  const key = [
+    fit.elements.map((v) => v.toFixed(5)).join(','),
+    ...template.bonesUsed.map((b) => {
+      const resolved = boneOf(b);
+      return `${b}>${resolved}:${resolved ? rest.get(resolved)!.elements.map((v) => v.toFixed(5)).join(',') : ''}`;
+    })
+  ].join('|');
+  const cached = template.layoutCache.get(key);
+  if (cached) return cached;
+
+  const groups = new Map<string, { bone: string; material: THREE.Material | THREE.Material[]; items: { geometry: THREE.BufferGeometry; local: THREE.Matrix4 }[] }>();
+  for (const part of template.parts) {
+    const bone = boneOf(part.bone);
+    const boneRest = bone ? rest.get(bone)! : new THREE.Matrix4();
+    const local = boneRest.clone().invert().multiply(fit).multiply(part.matrix);
+    const groupKey = Array.isArray(part.material)
+      ? `${bone}|multi|${part.name}|${groups.size}`
+      : `${bone}|${part.material.uuid}`;
+    let group = groups.get(groupKey);
+    if (!group) {
+      group = { bone, material: part.material, items: [] };
+      groups.set(groupKey, group);
+    }
+    group.items.push({ geometry: part.geometry, local });
+  }
+
+  const out: MergedChefPart[] = [];
+  for (const group of groups.values()) {
+    const geometries = group.items.map((item) => item.geometry);
+    if (!Array.isArray(group.material) && group.items.length > 1 && sameMergeLayout(geometries)) {
+      const baked = group.items.map((item) => item.geometry.clone().applyMatrix4(item.local));
+      const merged = mergeGeometries(baked, false);
+      for (const g of baked) g.dispose();
+      if (merged) {
+        merged.computeBoundingBox();
+        merged.computeBoundingSphere();
+        out.push({ bone: group.bone, geometry: merged, material: group.material, local: new THREE.Matrix4() });
+        continue;
+      }
+    }
+    for (const item of group.items) {
+      out.push({ bone: group.bone, geometry: item.geometry, material: group.material, local: item.local });
+    }
+  }
+  template.layoutCache.set(key, out);
+  return out;
+}
+
+/**
+ * Puts a static chef look on an existing chef rig. The default skinned body is hidden (not
+ * removed) and comes back on `detach()`. Fit: the source height is scaled to the default chef's
+ * own bind-pose body height and grounded on its feet; axes already match (+Y up, +Z forward).
+ */
+export function attachStaticChefAppearance(
+  rigRoot: THREE.Object3D,
+  rest: ChefRigRestPose,
+  template: StaticChefAppearanceTemplate
+): ChefAppearanceAttachment {
+  const defaultBody = new THREE.Box3();
+  const hidden: THREE.Object3D[] = [];
+  rigRoot.traverse((node) => {
+    const skinned = node as THREE.SkinnedMesh;
+    if (!skinned.isSkinnedMesh) return;
+    if (!skinned.geometry.boundingBox) skinned.geometry.computeBoundingBox();
+    const meshInRig = rest.get(skinned.name) ?? new THREE.Matrix4();
+    if (skinned.geometry.boundingBox) {
+      defaultBody.union(skinned.geometry.boundingBox.clone().applyMatrix4(meshInRig));
+    }
+    if (skinned.visible) hidden.push(skinned);
+  });
+  const targetHeight = defaultBody.isEmpty()
+    ? DEFAULT_CHEF_BODY_HEIGHT_DEV
+    : defaultBody.max.y - defaultBody.min.y;
+  const groundY = defaultBody.isEmpty() ? 0 : defaultBody.min.y;
+  const fitScale = targetHeight / template.sourceHeight;
+  const fit = new THREE.Matrix4()
+    .makeTranslation(0, groundY - template.sourceMinY * fitScale, 0)
+    .multiply(new THREE.Matrix4().makeScale(fitScale, fitScale, fitScale));
+
+  const layout = layoutFor(template, rigRoot, rest, fit);
+  const meshes: THREE.Mesh[] = [];
+  layout.forEach((part, index) => {
+    const parent = (part.bone && rigRoot.getObjectByName(part.bone)) || rigRoot;
+    const mesh = new THREE.Mesh(part.geometry, part.material);
+    mesh.name = `ChefAppearance_${template.id}_${part.bone || 'rig'}_${index}`;
+    mesh.matrixAutoUpdate = true;
+    part.local.decompose(mesh.position, mesh.quaternion, mesh.scale);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.chefAppearance = template.id;
+    parent.add(mesh);
+    meshes.push(mesh);
+  });
+  for (const node of hidden) node.visible = false;
+
+  let detached = false;
+  return {
+    id: template.id,
+    fitScale,
+    sourcePartCount: template.partCount,
+    meshCount: meshes.length,
+    hiddenDefaultMeshCount: hidden.length,
+    detach() {
+      if (detached) return;
+      detached = true;
+      for (const mesh of meshes) mesh.removeFromParent();
+      meshes.length = 0;
+      for (const node of hidden) node.visible = true;
+    }
+  };
 }

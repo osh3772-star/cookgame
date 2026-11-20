@@ -1,0 +1,260 @@
+/* Overcooked! 2 Frontend Title Screen (uses /assets/frontend/*.png & /assets/frontend/main/*.svg) */
+
+.oc2-title {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  background-color: #4c291d;
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(255, 224, 150, 0.14), rgba(34, 17, 11, 0.46) 78%),
+    url('/assets/frontend/main/truck-background.svg');
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  color: #fff8e6;
+  font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.oc2-title *,
+.oc2-title *::before,
+.oc2-title *::after {
+  box-sizing: border-box;
+}
+
+/* ---- Center Title & Primary Start Action ----------------------------------------------------- */
+
+.oc2-title-center {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: clamp(28px, 6vh, 64px) clamp(20px, 4vw, 48px) clamp(16px, 3vh, 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 4.2vh, 42px);
+  text-align: center;
+}
+
+.oc2-title-emblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.oc2-title-wordmark-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.4vw, 16px);
+  transform: rotate(-2deg);
+}
+
+.oc2-title-wordmark {
+  margin: 0;
+  font-size: clamp(2.4rem, 6.2vw, 4.9rem);
+  font-weight: 900;
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  color: #fff6d1;
+  text-transform: uppercase;
+  -webkit-text-stroke: clamp(3px, 0.45vw, 7px) #5a2712;
+  paint-order: stroke fill;
+  text-shadow:
+    0 6px 0 #5a2712,
+    0 14px 28px rgba(24, 10, 5, 0.56);
+}
+
+.oc2-title-numeral {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: clamp(54px, 6.4vw, 88px);
+  height: clamp(54px, 6.4vw, 88px);
+  padding: 0 10px;
+  border-radius: clamp(14px, 1.8vw, 22px);
+  background: linear-gradient(180deg, #ff7b29 0%, #d9381e 100%);
+  border: 4px solid #fff6d1;
+  color: #fffdf5;
+  font-size: clamp(2.1rem, 4.8vw, 3.8rem);
+  font-weight: 900;
+  line-height: 1;
+  transform: rotate(6deg);
+  box-shadow:
+    0 6px 0 #661c0f,
+    0 14px 26px rgba(24, 10, 5, 0.52);
+  text-shadow: 0 3px 0 #661c0f;
+}
+
+.oc2-title-subtitle {
+  margin: 0;
+  color: #fff4d6;
+  font-size: clamp(1.05rem, 1.6vw, 1.32rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-shadow:
+    0 2px 0 rgba(74, 34, 16, 0.9),
+    0 6px 16px rgba(20, 9, 4, 0.55);
+}
+
+.oc2-title-actions {
+  width: min(100%, 300px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Shared trimmed-frame button matching manifest.json sourceRect alignment (4.8:1 visual box) */
+.oc2-ui-tab {
+  position: relative;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  aspect-ratio: 4.8 / 1;
+  color: #fff8e6;
+  font: inherit;
+  font-size: clamp(1.02rem, 1.45vw, 1.24rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-shadow: 0 2px 0 rgba(22, 58, 81, 0.85), 0 3px 8px rgba(0, 0, 0, 0.35);
+  filter: drop-shadow(0 10px 18px rgba(18, 10, 6, 0.42));
+  transition: transform 120ms ease, filter 120ms ease;
+
+  /* ui-tab-default.png: 2172x724, sourceRect [56, 170, 2061, 383] */
+  background-image: url('/assets/frontend/ui-tab-default.png');
+  background-size: 105.3857% 189.0339%;
+  background-position: 50.4505% 49.8534%;
+}
+
+.oc2-ui-tab:hover:not(:disabled),
+.oc2-ui-tab:focus:not(:disabled),
+.oc2-ui-tab:focus-visible:not(:disabled) {
+  /* ui-tab-focused.png: 2172x724, sourceRect [60, 146, 2053, 431] */
+  background-image: url('/assets/frontend/ui-tab-focused.png');
+  background-size: 105.7964% 167.9814%;
+  background-position: 50.4202% 49.8294%;
+  color: #fffdf6;
+  text-shadow: 0 2px 0 rgba(116, 67, 35, 0.92), 0 3px 8px rgba(0, 0, 0, 0.32);
+  filter: drop-shadow(0 12px 22px rgba(116, 56, 18, 0.48));
+}
+
+.oc2-ui-tab:focus-visible:not(:disabled) {
+  outline: 3px solid #ffe6a0;
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+.oc2-ui-tab:active:not(:disabled) {
+  /* ui-tab-pressed.png: 2172x724, sourceRect [58, 146, 2058, 432] */
+  background-image: url('/assets/frontend/ui-tab-pressed.png');
+  background-size: 105.5394% 167.5926%;
+  background-position: 50.8772% 50%;
+  transform: translateY(2px) scale(0.99);
+}
+
+.oc2-ui-tab:disabled,
+.oc2-ui-tab[aria-disabled='true'] {
+  /* ui-tab-disabled.png: 2170x725, sourceRect [197, 194, 1778, 337] */
+  background-image: url('/assets/frontend/ui-tab-disabled.png');
+  background-size: 122.0472% 215.1335%;
+  background-position: 50.2551% 50%;
+  color: rgba(235, 240, 244, 0.62);
+  text-shadow: 0 1px 0 rgba(25, 32, 38, 0.7);
+  cursor: not-allowed;
+}
+
+/* Normalized label safe area [0.10, 0.23, 0.90, 0.80] resolved against the 4.8:1 visual box */
+.oc2-ui-tab-label {
+  position: absolute;
+  top: 23%;
+  right: 10%;
+  bottom: 20%;
+  left: 10%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- Bottom-Left Single Controls Hint (Asset 18 Ribbon + Keycap) ----------------------------- */
+
+.oc2-title-footer {
+  position: relative;
+  z-index: 2;
+  padding: 0 clamp(16px, 3.2vw, 48px) clamp(16px, 2.6vh, 28px);
+}
+
+.oc2-controls-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 26px 6px 18px;
+  /* main-controls-hint-ribbon.png: 1317x1194, visible (18,569)-(1299,625) */
+  background-image: url('/assets/frontend/main-controls-hint-ribbon.png');
+  background-size: 102.8103% 2132.1429%;
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+  color: #fff8e6;
+  font-size: 0.88rem;
+  font-weight: 800;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  filter: drop-shadow(0 6px 14px rgba(10, 8, 6, 0.4));
+}
+
+/* Keycap normalized to 36x31px display box per Asset 18 README */
+.oc2-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 31px;
+  padding: 0 8px;
+  /* title-shoulder-left-blank.png: 1536x1024, visible (432,302)-(1104,722) */
+  background-image: url('/assets/frontend/title-shoulder-left-blank.png');
+  background-size: 228.5714% 243.8095%;
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+  color: #fffdf6;
+  font-family: ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .oc2-title-actions {
+    width: min(100%, 248px);
+  }
+
+  .oc2-title-footer {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc2-ui-tab {
+    transition: none;
+  }
+}

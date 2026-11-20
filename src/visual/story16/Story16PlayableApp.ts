@@ -3,7 +3,18 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { AssetStore } from '../assets/AssetStore';
 import type { ClonedChefInstance } from '../assets/chef-instancing';
 import { KitchenCameraRig, type CameraWorldBounds } from '../camera/KitchenCameraRig';
-import { ChefVisual } from '../chef/ChefVisual';
+import {
+  attachStaticChefAppearance,
+  captureChefRigRestPose,
+  ChefVisual,
+  createStaticChefAppearanceTemplate,
+  GLASSES_CHEF_GLB,
+  parseChefAppearanceId,
+  type ChefAppearanceAttachment,
+  type ChefAppearanceId,
+  type ChefRigRestPose,
+  type StaticChefAppearanceTemplate
+} from '../chef/ChefVisual';
 import type { DispatchedActionEvent, IFxSystem, QualityTier, Vec3Tuple } from '../contracts-bridge';
 import { Kitchen34AssetLibrary } from '../fx/Kitchen34AssetLibrary';
 import { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
@@ -70,12 +81,44 @@ const EXTRA_COOP_CHEFS: readonly { readonly actorId: string; readonly color: 'ye
   { actorId: 'chef_4', color: 'green' }
 ];
 
-/** Carries the play setup (`players`, `coop`, `quality`) across menu/course navigation. */
+/**
+ * Chef-select contract (query): `chef=<id>` is player 1's chef, `chef2`/`chef3`/`chef4` the other
+ * local seats. Ids: `default` (existing chef) | `glasses` (glasses chef v0.2). Missing or unknown
+ * values keep the default chef.
+ */
+export const STORY16_CHEF_QUERY_KEYS: Readonly<Record<string, string>> = {
+  chef_1: 'chef',
+  chef_2: 'chef2',
+  chef_3: 'chef3',
+  chef_4: 'chef4'
+};
+
+export interface Story16ChefSelection {
+  /** actorId → appearance id; seats not listed use the default chef. */
+  readonly byActor: Readonly<Record<string, ChefAppearanceId>>;
+  /** Query values that were present but are not a known chef id. */
+  readonly rejected: Readonly<Record<string, string>>;
+}
+
+export function parseStory16ChefSelection(params: URLSearchParams): Story16ChefSelection {
+  const byActor: Record<string, ChefAppearanceId> = {};
+  const rejected: Record<string, string> = {};
+  for (const [actorId, key] of Object.entries(STORY16_CHEF_QUERY_KEYS)) {
+    const raw = params.get(key);
+    if (raw === null) continue;
+    const id = parseChefAppearanceId(raw.trim().toLowerCase());
+    if (id) byActor[actorId] = id;
+    else rejected[key] = raw;
+  }
+  return { byActor, rejected };
+}
+
+/** Carries the play setup (`players`, `coop`, `quality`, chef choice) across menu/course navigation. */
 export function withPreservedPlayQuery(url: string): string {
   try {
     const current = new URLSearchParams(window.location.search);
     const target = new URL(url, window.location.origin);
-    for (const key of ['players', 'coop', 'quality']) {
+    for (const key of ['players', 'coop', 'quality', ...Object.values(STORY16_CHEF_QUERY_KEYS)]) {
       const value = current.get(key);
       if (value !== null && !target.searchParams.has(key)) target.searchParams.set(key, value);
     }
@@ -209,6 +252,7 @@ import type {
   Story16RecipeKind,
   Story16StageId,
   Story16StageScheduleEntry,
+  Story16StageLayout,
   Story16StateSnapshot
 } from './story-1-6-types';
 
@@ -500,6 +544,15 @@ export class Story16PlayableApp {
   } | null = null;
   private chefInstance: ClonedChefInstance | null = null;
   private chefVisual: ChefVisual | null = null;
+  /** Selected look per actor (`chef=` query); absent = default chef. */
+  private chefAppearanceSelection: Record<string, ChefAppearanceId> = {};
+  private chefAppearanceRejected: Record<string, string> = {};
+  private readonly chefRigRestPoses = new Map<string, ChefRigRestPose>();
+  private readonly chefAppearanceAttachments = new Map<string, ChefAppearanceAttachment>();
+  private readonly chefAppearanceErrors = new Map<string, string>();
+  private glassesChefTemplate: StaticChefAppearanceTemplate | null = null;
+  private glassesChefTemplateLoad: Promise<StaticChefAppearanceTemplate> | null = null;
+  private glassesChefTemplateError: string | null = null;
   private chefTransform: ActorTransformXZ = {
     x: 0,
     z: 1.1,
@@ -570,6 +623,8 @@ export class Story16PlayableApp {
     const bundle = activeSetPointer.endsWith('asset-set.json')
       ? await this.assetStore.loadSet(activeSetPointer)
       : await this.assetStore.loadActiveSet(activeSetPointer);
+    // Selected chef looks load before the chefs are instanced; a failure keeps the default chef.
+    await this.preloadSelectedChefAppearances();
 
     this.sceneBuilder = new Story16StageSceneBuilder((propName) => {
       try {
@@ -738,7 +793,7 @@ export class Story16PlayableApp {
     });
 
     // Spawn reusable `chef_1` (blue) from existing verified AssetStore
-    this.chefInstance = this.assetStore.instantiateChef('chef_1', 'blue');
+    this.chefInstance = this.instantiateStoryChef('chef_1', 'blue');
     this.scene.add(this.chefInstance.actorRoot);
     this.chefVisual = new ChefVisual(
       'chef_1',
@@ -921,6 +976,7 @@ export class Story16PlayableApp {
       ruleModuleId: snap.ruleModuleId,
       isTestConfigOnly: snap.isTestConfigOnly,
       playScheduleSource: this.playScheduleSource,
+      chefAppearance: this.getChefAppearanceReport(),
       plateReturnMode: snap.plateReturnMode,
       touchPadForceVisible: this.touchPad?.isForceVisible() ?? false,
       isPortraitViewport: this.isPortraitViewport,
@@ -1543,11 +1599,150 @@ export class Story16PlayableApp {
     };
   }
 
+  /** `chef=` selection (see `parseStory16ChefSelection`). Call before `init()`; later: `setChefAppearance`. */
+  public setChefAppearanceSelection(selection: Story16ChefSelection): void {
+    this.chefAppearanceSelection = { ...selection.byActor };
+    this.chefAppearanceRejected = { ...selection.rejected };
+  }
+
+  /** Runtime switch for one seat; rig, clips, sockets and the chef's state are untouched. */
+  public async setChefAppearance(actorId: string, id: ChefAppearanceId) {
+    if (id === 'glasses') {
+      try {
+        await this.loadGlassesChefTemplate();
+      } catch {
+        // Recorded in glassesChefTemplateError; the seat keeps the default chef.
+      }
+    }
+    const next = { ...this.chefAppearanceSelection };
+    if (id === 'default') delete next[actorId];
+    else next[actorId] = id;
+    this.chefAppearanceSelection = next;
+    const slot = this.chefSlots.find((candidate) => candidate.actorId === actorId);
+    if (slot && !this.disposed) this.applyChefAppearanceToRig(actorId, slot.instance, id);
+    return this.getChefAppearanceReport().actors.find((entry) => entry.actorId === actorId) ?? null;
+  }
+
+  /** Requested vs. applied chef look per seat (for the chef-select hand-off and Fubuki checks). */
+  public getChefAppearanceReport() {
+    return {
+      queryKeys: STORY16_CHEF_QUERY_KEYS,
+      rejectedQuery: { ...this.chefAppearanceRejected },
+      glassesAsset: {
+        url: GLASSES_CHEF_GLB.url,
+        sha256: GLASSES_CHEF_GLB.sha256,
+        loaded: this.glassesChefTemplate !== null,
+        sourcePartCount: this.glassesChefTemplate?.partCount ?? null,
+        error: this.glassesChefTemplateError
+      },
+      actors: this.chefSlots.map((slot) => {
+        const attachment = this.chefAppearanceAttachments.get(slot.actorId) ?? null;
+        return {
+          actorId: slot.actorId,
+          requested: this.chefAppearanceSelection[slot.actorId] ?? ('default' as ChefAppearanceId),
+          applied: attachment?.id ?? ('default' as ChefAppearanceId),
+          fitScale: attachment?.fitScale ?? 1,
+          appearanceMeshCount: attachment?.meshCount ?? 0,
+          hiddenDefaultMeshCount: attachment?.hiddenDefaultMeshCount ?? 0,
+          error: this.chefAppearanceErrors.get(slot.actorId) ?? null
+        };
+      })
+    };
+  }
+
+  private async preloadSelectedChefAppearances(): Promise<void> {
+    if (!Object.values(this.chefAppearanceSelection).includes('glasses')) return;
+    try {
+      await this.loadGlassesChefTemplate();
+    } catch (error) {
+      console.warn('[Story16] Glasses chef GLB unavailable; keeping the default chef.', error);
+    }
+  }
+
+  /** Fetches the pinned glasses-chef GLB once, checks its SHA-256 and cuts it into rig parts. */
+  private loadGlassesChefTemplate(): Promise<StaticChefAppearanceTemplate> {
+    if (this.glassesChefTemplate) return Promise.resolve(this.glassesChefTemplate);
+    this.glassesChefTemplateLoad ??= (async () => {
+      const res = await fetch(GLASSES_CHEF_GLB.url);
+      if (!res.ok) {
+        throw new Error(`Chef GLB fetch failed (${res.status} ${res.statusText}): ${GLASSES_CHEF_GLB.url}`);
+      }
+      const buffer = await res.arrayBuffer();
+      const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', buffer));
+      const hex = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+      if (hex !== GLASSES_CHEF_GLB.sha256) {
+        throw new Error(`Chef GLB hash mismatch (${GLASSES_CHEF_GLB.url}): ${hex}`);
+      }
+      const gltf = await this.gltfLoader.parseAsync(buffer, '');
+      const template = createStaticChefAppearanceTemplate('glasses', gltf.scene);
+      if (this.disposed) {
+        template.dispose();
+        throw new Error('Story16PlayableApp disposed while loading the chef GLB');
+      }
+      this.glassesChefTemplate = template;
+      this.glassesChefTemplateError = null;
+      return template;
+    })().catch((error: unknown) => {
+      this.glassesChefTemplateLoad = null;
+      this.glassesChefTemplateError = error instanceof Error ? error.message : String(error);
+      throw error;
+    });
+    return this.glassesChefTemplateLoad;
+  }
+
+  /** Every chef seat is instanced here so its rest pose is captured before any clip plays. */
+  private instantiateStoryChef(
+    actorId: string,
+    color: Parameters<AssetStore['instantiateChef']>[1]
+  ): ClonedChefInstance {
+    this.chefAppearanceAttachments.get(actorId)?.detach();
+    this.chefAppearanceAttachments.delete(actorId);
+    const instance = this.assetStore.instantiateChef(actorId, color);
+    this.chefRigRestPoses.set(actorId, captureChefRigRestPose(instance.rigRoot));
+    this.applyChefAppearanceToRig(actorId, instance, this.chefAppearanceSelection[actorId] ?? 'default');
+    return instance;
+  }
+
+  private applyChefAppearanceToRig(
+    actorId: string,
+    instance: ClonedChefInstance,
+    id: ChefAppearanceId
+  ): boolean {
+    this.chefAppearanceAttachments.get(actorId)?.detach();
+    this.chefAppearanceAttachments.delete(actorId);
+    this.chefAppearanceErrors.delete(actorId);
+    if (id === 'default') return true;
+    const rest = this.chefRigRestPoses.get(actorId);
+    const template = this.glassesChefTemplate;
+    if (!rest || !template) {
+      this.chefAppearanceErrors.set(
+        actorId,
+        !template ? this.glassesChefTemplateError ?? 'glasses chef GLB not loaded' : 'chef rig rest pose missing'
+      );
+      return false;
+    }
+    try {
+      this.chefAppearanceAttachments.set(actorId, attachStaticChefAppearance(instance.rigRoot, rest, template));
+      return true;
+    } catch (error) {
+      this.chefAppearanceErrors.set(actorId, error instanceof Error ? error.message : String(error));
+      return false;
+    }
+  }
+
+  private disposeChefAppearances(): void {
+    for (const attachment of this.chefAppearanceAttachments.values()) attachment.detach();
+    this.chefAppearanceAttachments.clear();
+    this.chefRigRestPoses.clear();
+    this.glassesChefTemplate?.dispose();
+    this.glassesChefTemplate = null;
+  }
+
   /** Kitchen entry: second chef from the same loaded chef template, both at their start poses. */
   /** Second chef from the same loaded chef template (shared by Story 1-6 and the kitchen). */
   private ensureSecondChefSlot(): void {
     if (this.chefSlots.some((slot) => slot.actorId === 'chef_2') || !this.chefBundle) return;
-    const instance = this.assetStore.instantiateChef('chef_2', 'red');
+    const instance = this.instantiateStoryChef('chef_2', 'red');
     this.scene.add(instance.actorRoot);
     const visual = new ChefVisual(
       'chef_2',
@@ -1608,7 +1803,7 @@ export class Story16PlayableApp {
     if (count <= 2 || !this.chefBundle) return;
     for (const extra of EXTRA_COOP_CHEFS.slice(0, count - 2)) {
       if (this.chefSlots.some((slot) => slot.actorId === extra.actorId)) continue;
-      const instance = this.assetStore.instantiateChef(extra.actorId, extra.color);
+      const instance = this.instantiateStoryChef(extra.actorId, extra.color);
       this.scene.add(instance.actorRoot);
       const visual = new ChefVisual(
         extra.actorId,
@@ -2539,7 +2734,16 @@ export class Story16PlayableApp {
   }
 
   private applyActiveStageLayout(resetSpawn: boolean): void {
-    if (!this.kitchen34ModeActive) this.cameraRig?.setWorldBounds(null);
+    // Camera bounds for story-1-6 mode: derived from the active stage layout bounds.
+    // Kitchen34 mode uses its own bounds; story-1-6 mode uses config bounds.
+    if (!this.kitchen34ModeActive) {
+      const layout = this.engine.getActiveLayout();
+      const stageBounds = this.getStory16StageCameraBounds(layout);
+      this.cameraRig?.setWorldBounds(stageBounds);
+    } else {
+      this.cameraRig?.setWorldBounds(null);
+    }
+
     const layout = this.engine.getActiveLayout();
     this.movementController = new MovementController({
       moveSpeedUnitsPerSec: 3.8,
@@ -2584,6 +2788,20 @@ export class Story16PlayableApp {
     if (layout.stage === 'sushi_restaurant_after_crash') {
       this.fxSystem?.emit({ kind: 'landing_impact', worldPosition: [0, 0.05, 0] });
     }
+  }
+
+  /** Convert Story16StageLayout bounds to CameraWorldBounds for the camera rig.
+   *  The layout's minX/minZ are in the plane; Y extends from floor (0) to eye level (~1.6u).
+   */
+  private getStory16StageCameraBounds(layout: Story16StageLayout): CameraWorldBounds {
+    return {
+      minX: layout.boundsMinXZ[0],
+      maxX: layout.boundsMaxXZ[0],
+      minY: 0,
+      maxY: 1.6,
+      minZ: layout.boundsMinXZ[1],
+      maxZ: layout.boundsMaxXZ[1]
+    };
   }
 
   private faceStation(stationPos: readonly [number, number, number]): void {
@@ -3995,6 +4213,7 @@ export class Story16PlayableApp {
       if (slot.visual !== this.chefVisual) slot.visual.dispose();
     }
     this.chefSlots = [];
+    this.disposeChefAppearances();
     this.chefSelectionMarker?.dispose();
     this.chefSelectionMarker = null;
     this.chefRoster = null;

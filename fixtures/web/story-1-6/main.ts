@@ -8,7 +8,10 @@ import type {
   Base34SandboxSuiteReport
 } from '../../../src/visual/kitchen/KitchenFullCatalogSandbox';
 import type { ProfileReadinessReport } from '../../../src/visual/kitchen/KitchenMeasurementLoader';
-import { Story16PlayableApp } from '../../../src/visual/story16/Story16PlayableApp';
+import {
+  parseStory16ChefSelection,
+  Story16PlayableApp
+} from '../../../src/visual/story16/Story16PlayableApp';
 import type { Story16StageId } from '../../../src/visual/story16/story-1-6-types';
 
 declare global {
@@ -65,6 +68,9 @@ async function bootstrapStory16(): Promise<void> {
 
   const app = new Story16PlayableApp(stageEl);
   window.__STORY_1_6__ = app;
+
+  // Chef-select hand-off: `chef=default|glasses` (P1), `chef2..chef4` for other local seats.
+  app.setChefAppearanceSelection(parseStory16ChefSelection(params));
 
   let stagePack: Story16StagePack | null = null;
   let disposed = false;
