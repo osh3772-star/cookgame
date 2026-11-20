@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import {
   STORY61_FLOOR_RECTS_DEV,
   STORY61_FLOOR_TOP_Y_DEV,
+  STORY61_ROOM_BOUNDS_DEV,
   STORY61_STATIONS_DEV,
   STORY61_STATION_IDS,
   type Story61RectDev
 } from './Story61KitchenCourse';
+import { ShippedCastleEnvironment, type ShippedCastleEnvironmentStatus } from './TutorialKitchenVisual';
 
 const IDS = STORY61_STATION_IDS;
 
@@ -20,19 +22,31 @@ export class Story61KitchenVisual {
   public readonly root = new THREE.Group();
   private readonly floors: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>[] = [];
   private readonly glows: { light: THREE.PointLight; base: number; phase: number }[] = [];
+  /** Shipped Blender castle backdrop (north of the room) + stone floor; planar fallback stays on failure. */
+  private readonly environment: ShippedCastleEnvironment;
   private disposed = false;
 
   constructor() {
     this.root.name = 'Story61KitchenVisual';
-    this.addFloor(STORY61_FLOOR_RECTS_DEV.ovenRun, '#a8795f');
-    this.addFloor(STORY61_FLOOR_RECTS_DEV.aisle, '#b69a78');
-    this.addFloor(STORY61_FLOOR_RECTS_DEV.prepRun, '#c1a888');
+    const ovenRunFloor = this.addFloor(STORY61_FLOOR_RECTS_DEV.ovenRun, '#a8795f');
+    const aisleFloor = this.addFloor(STORY61_FLOOR_RECTS_DEV.aisle, '#b69a78');
+    const prepRunFloor = this.addFloor(STORY61_FLOOR_RECTS_DEV.prepRun, '#c1a888');
     this.addGlow(IDS.oven1, '#ff9e4d', 1.15, 0);
     this.addGlow(IDS.oven2, '#ffad61', 1.05, 1.9);
+    this.environment = new ShippedCastleEnvironment({
+      name: 'Story61ShippedCastle',
+      backdrop: 'story32_castle_library',
+      roomBounds: STORY61_ROOM_BOUNDS_DEV,
+      floorTopY: STORY61_FLOOR_TOP_Y_DEV,
+      stoneFloors: [
+        { rect: STORY61_FLOOR_RECTS_DEV.hall, hides: [ovenRunFloor, aisleFloor, prepRunFloor] }
+      ]
+    });
+    this.root.add(this.environment.root);
     this.update(0);
   }
 
-  private addFloor(rect: Story61RectDev, color: string): void {
+  private addFloor(rect: Story61RectDev, color: string): THREE.Mesh {
     const geometry = new THREE.PlaneGeometry(rect.maxX - rect.minX, rect.maxZ - rect.minZ);
     const material = new THREE.MeshStandardMaterial({ color, roughness: 0.94 });
     const floor = new THREE.Mesh(geometry, material);
@@ -42,6 +56,7 @@ export class Story61KitchenVisual {
     floor.receiveShadow = true;
     this.root.add(floor);
     this.floors.push(floor);
+    return floor;
   }
 
   private addGlow(stationId: string, color: string, base: number, phase: number): void {
@@ -65,6 +80,11 @@ export class Story61KitchenVisual {
     }
   }
 
+  /** Shipped castle backdrop / stone floor mount state (separate from the planar summary). */
+  public getEnvironmentStatus(): ShippedCastleEnvironmentStatus {
+    return this.environment.getStatus();
+  }
+
   public getSummary(): Story61VisualSummary {
     return { floorCount: this.floors.length, glowLightCount: this.glows.length, disposed: this.disposed };
   }
@@ -72,6 +92,7 @@ export class Story61KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.environment.dispose();
     this.root.removeFromParent();
     this.root.clear();
     for (const floor of this.floors) {

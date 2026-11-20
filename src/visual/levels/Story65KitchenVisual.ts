@@ -13,6 +13,7 @@ import {
   STORY65_STATION_IDS,
   type Story65RectDev
 } from './Story65KitchenCourse';
+import { ShippedCastleEnvironment, type ShippedCastleEnvironmentStatus } from './TutorialKitchenVisual';
 
 const IDS = STORY65_STATION_IDS;
 
@@ -28,14 +29,16 @@ export class Story65KitchenVisual {
   private readonly materials: THREE.Material[] = [];
   private readonly glows: { light: THREE.PointLight; base: number; phase: number }[] = [];
   private floorCount = 0;
+  /** Shipped Blender castle backdrop (north of the room) + stone floor; planar fallback stays on failure. */
+  private readonly environment: ShippedCastleEnvironment;
   private disposed = false;
 
   constructor() {
     this.root.name = 'Story65KitchenVisual';
 
-    this.addPlane(STORY65_FLOOR_RECTS_DEV.hall, '#453c4f', STORY65_FLOOR_TOP_Y_DEV - 0.004, 'Story65CastleStoneFloor');
-    this.addPlane(STORY65_FLOOR_RECTS_DEV.northCorridor, '#544a60', STORY65_FLOOR_TOP_Y_DEV, 'Story65NorthHall');
-    this.addPlane(STORY65_FLOOR_RECTS_DEV.southCorridor, '#51465c', STORY65_FLOOR_TOP_Y_DEV, 'Story65SouthHall');
+    const hallPlane = this.addPlane(STORY65_FLOOR_RECTS_DEV.hall, '#453c4f', STORY65_FLOOR_TOP_Y_DEV - 0.004, 'Story65CastleStoneFloor');
+    const northPlane = this.addPlane(STORY65_FLOOR_RECTS_DEV.northCorridor, '#544a60', STORY65_FLOOR_TOP_Y_DEV, 'Story65NorthHall');
+    const southPlane = this.addPlane(STORY65_FLOOR_RECTS_DEV.southCorridor, '#51465c', STORY65_FLOOR_TOP_Y_DEV, 'Story65SouthHall');
     this.addPlane(STORY65_FLOOR_RECTS_DEV.runner, '#782b3a', STORY65_FLOOR_TOP_Y_DEV + 0.002, 'Story65ArcaneRunner');
     this.addPlane(
       { id: 's65_runner_trim', minX: -5.45, maxX: 5.45, minZ: -1.45, maxZ: 1.45 },
@@ -50,10 +53,19 @@ export class Story65KitchenVisual {
     this.addOvenGlow(IDS.oven2, '#ffaa5c', 1.15, 1.8);
     this.addPointGlow('s65_torch_west', -6.45, 2.2, 0, '#ffae62', 1.05, 0.9);
     this.addPointGlow('s65_torch_east', 6.45, 2.2, 0, '#ffae62', 1.05, 2.7);
+    // Stone floor over the whole hall (just under y = 0); runner + trim planes stay on top.
+    this.environment = new ShippedCastleEnvironment({
+      name: 'Story65ShippedCastle',
+      backdrop: 'story34_castle_backdrop',
+      roomBounds: STORY65_ROOM_BOUNDS_DEV,
+      floorTopY: STORY65_FLOOR_TOP_Y_DEV,
+      stoneFloors: [{ rect: STORY65_FLOOR_RECTS_DEV.hall, hides: [hallPlane, northPlane, southPlane] }]
+    });
+    this.root.add(this.environment.root);
     this.update(0);
   }
 
-  private addPlane(rect: Story65RectDev, color: string, y: number, name: string): void {
+  private addPlane(rect: Story65RectDev, color: string, y: number, name: string): THREE.Mesh {
     const geometry = new THREE.PlaneGeometry(rect.maxX - rect.minX, rect.maxZ - rect.minZ);
     const material = new THREE.MeshStandardMaterial({ color, roughness: 0.92, flatShading: true });
     this.geometries.push(geometry);
@@ -65,6 +77,7 @@ export class Story65KitchenVisual {
     floor.receiveShadow = true;
     this.root.add(floor);
     this.floorCount += 1;
+    return floor;
   }
 
   private buildOuterPerimeterTrim(): void {
@@ -132,6 +145,11 @@ export class Story65KitchenVisual {
     }
   }
 
+  /** Shipped castle backdrop / stone floor mount state (separate from the planar summary). */
+  public getEnvironmentStatus(): ShippedCastleEnvironmentStatus {
+    return this.environment.getStatus();
+  }
+
   public getSummary(): Story65VisualSummary {
     return { floorCount: this.floorCount, glowLightCount: this.glows.length, disposed: this.disposed };
   }
@@ -139,6 +157,7 @@ export class Story65KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.environment.dispose();
     this.root.removeFromParent();
     this.root.clear();
     for (const geo of this.geometries) geo.dispose();

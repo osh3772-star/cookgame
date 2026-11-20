@@ -3,6 +3,8 @@
  *  and disc-edge collision. No procedural generation: authored static fixtures only, per 03_공전피자_레퍼런스.png.
  */
 
+
+import type { IslandPlanarPose } from './IslandRiderTransport';
 export const STORY28_COURSE_ID = 'course_story_2_8_orbit_pizza';
 export const STORY28_RECIPE_IDS = ['base.pizza.cheese'] as const;
 export const STORY28_GRID_STEP_DEV = 0.7;

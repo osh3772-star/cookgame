@@ -3,6 +3,7 @@
  *  No procedural generation: authored static fixtures only, per 02_지하저장고_레퍼런스.png.
  */
 
+import type { IslandPlanarPose } from './IslandRiderTransport';
 export const STORY27_COURSE_ID = 'course_story_2_7_cellar';
 export const STORY27_RECIPE_IDS = ['base.salad.lettuce', 'base.salad.tomato'] as const;
 export const STORY27_GRID_STEP_DEV = 0.7;
@@ -38,10 +39,12 @@ export const STORY27_PLATE_RETURN_ID = 's27_plate_return';
 export const STORY27_EXTINGUISHER_STAND_ID = 's27_extinguisher_stand';
 export type Story27Zone = 'left' | 'right' | 'center';
 
+
 /**
  * Cellar layout: dark vault with low-level counters, cold-serve sink on west wall,
  * serving hatch on east wall, and a central staircase down from main floor.
  */
+
 export const STORY27_CELLAR_FLOOR_DEV = {
   x: 0,
   y: 0,

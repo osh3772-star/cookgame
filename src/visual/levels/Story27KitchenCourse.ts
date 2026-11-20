@@ -7,7 +7,6 @@
 import type { Vec3Tuple } from '../contracts-bridge';
 import type { Kitchen34StationPlacement } from '../kitchen/Kitchen34InteractiveScene';
 import type { StaticBoxXZ } from '../movement/MovementController';
-import type { IslandPlanarPose } from './IslandRiderTransport';
 import {
   STORY27_COURSE_ID,
   STORY27_EXTINGUISHER_STAND_ID,
@@ -142,9 +141,7 @@ function createStation(
 /** Fixed world-space stations for the cellar vault (all coordinates `_DEV`). */
 export const STORY27_STATIONS: readonly Kitchen34StationPlacement[] = [
   // Cellar stairs down from main floor (west wall, south-to-north).
-  createStation('s27_stairs', '지하실 계단', 'stairs', 'stairs', STORY27_STAIRS_DEV.x, STORY27_STAIRS_DEV.z, 0, {
-    initialContainer: { containerId: 'stairs', kind: 'stairs' }
-  }),
+  createStation('s27_stairs', '지하실 계단', 'counter', 'counter', STORY27_STAIRS_DEV.x, STORY27_STAIRS_DEV.z, 0),
 
   // West wall: cold-serve sink row (facing east).
   createStation('s27_sink_count', '싱크대·건조대', 'sink', 'sink', STORY27_SINK_POS_DEV.x, STORY27_SINK_POS_DEV.z, 0),

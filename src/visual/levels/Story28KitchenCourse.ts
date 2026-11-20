@@ -7,7 +7,6 @@
 import type { Vec3Tuple } from '../contracts-bridge';
 import type { Kitchen34StationPlacement } from '../kitchen/Kitchen34InteractiveScene';
 import type { StaticBoxXZ } from '../movement/MovementController';
-import type { IslandPlanarPose } from './IslandRiderTransport';
 import {
   STORY28_COURSE_ID,
   STORY28_EXTINGUISHER_STAND_ID,
@@ -171,7 +170,7 @@ export const STORY28_STATIONS: readonly Kitchen34StationPlacement[] = [
   createStation('s28_plate_dough_2', '도우 작업대 2', 'counter', 'counter', STORY28_CRATES_XZ_DEV[3].x, STORY28_CRATES_XZ_DEV[3].z),
 
   // Central disc: pivot fixture for rotation.
-  createStation('s28_pizza_disc', '회전 원반', 'disc', 'disc', 0, 0),
+  createStation('s28_pizza_disc', '회전 원반', 'counter', 'counter', 0, 0),
 
   // Plate return station.
   createStation(STORY28_PLATE_RETURN_ID, '더러운 접시 반환대', 'return_station', 'return', STORY28_PLATE_RETURN_XZ_DEV.x, STORY28_PLATE_RETURN_XZ_DEV.z, 0)

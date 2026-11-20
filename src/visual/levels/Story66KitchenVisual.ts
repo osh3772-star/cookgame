@@ -13,6 +13,7 @@ import {
   STORY66_STATION_IDS,
   type Story66RectDev
 } from './Story66KitchenCourse';
+import { ShippedCastleEnvironment, type ShippedCastleEnvironmentStatus } from './TutorialKitchenVisual';
 
 const IDS = STORY66_STATION_IDS;
 
@@ -28,14 +29,16 @@ export class Story66KitchenVisual {
   private readonly materials: THREE.Material[] = [];
   private readonly glows: { light: THREE.PointLight; base: number; phase: number }[] = [];
   private floorCount = 0;
+  /** Shipped Blender castle backdrop (north of the room) + stone floor; planar fallback stays on failure. */
+  private readonly environment: ShippedCastleEnvironment;
   private disposed = false;
 
   constructor() {
     this.root.name = 'Story66KitchenVisual';
 
-    this.addPlane(STORY66_FLOOR_RECTS_DEV.hall, '#4a4352', STORY66_FLOOR_TOP_Y_DEV - 0.004, 'Story66GrandStoneBase');
-    this.addPlane(STORY66_FLOOR_RECTS_DEV.northHall, '#5f5569', STORY66_FLOOR_TOP_Y_DEV, 'Story66NorthHall');
-    this.addPlane(STORY66_FLOOR_RECTS_DEV.southHall, '#594f63', STORY66_FLOOR_TOP_Y_DEV, 'Story66SouthHall');
+    const hallPlane = this.addPlane(STORY66_FLOOR_RECTS_DEV.hall, '#4a4352', STORY66_FLOOR_TOP_Y_DEV - 0.004, 'Story66GrandStoneBase');
+    const northPlane = this.addPlane(STORY66_FLOOR_RECTS_DEV.northHall, '#5f5569', STORY66_FLOOR_TOP_Y_DEV, 'Story66NorthHall');
+    const southPlane = this.addPlane(STORY66_FLOOR_RECTS_DEV.southHall, '#594f63', STORY66_FLOOR_TOP_Y_DEV, 'Story66SouthHall');
     this.addPlane(STORY66_FLOOR_RECTS_DEV.royalRunner, '#6d2341', STORY66_FLOOR_TOP_Y_DEV + 0.002, 'Story66RoyalCarpet');
     this.addPlane(
       { id: 's66_royal_carpet_gold', minX: -6.05, maxX: 6.05, minZ: -1.65, maxZ: 1.65 },
@@ -52,10 +55,19 @@ export class Story66KitchenVisual {
     this.addPointGlow('s66_torch_ne', 7.2, 2.3, -2.1, '#ffb15e', 1.15, 2.2);
     this.addPointGlow('s66_torch_sw', -7.2, 2.3, 2.1, '#ffb15e', 1.15, 3.5);
     this.addPointGlow('s66_torch_se', 7.2, 2.3, 2.1, '#ffb15e', 1.15, 4.9);
+    // Stone floor over the whole hall (just under y = 0); runner + trim planes stay on top.
+    this.environment = new ShippedCastleEnvironment({
+      name: 'Story66ShippedCastle',
+      backdrop: 'story31_castle_backdrop',
+      roomBounds: STORY66_ROOM_BOUNDS_DEV,
+      floorTopY: STORY66_FLOOR_TOP_Y_DEV,
+      stoneFloors: [{ rect: STORY66_FLOOR_RECTS_DEV.hall, hides: [hallPlane, northPlane, southPlane] }]
+    });
+    this.root.add(this.environment.root);
     this.update(0);
   }
 
-  private addPlane(rect: Story66RectDev, color: string, y: number, name: string): void {
+  private addPlane(rect: Story66RectDev, color: string, y: number, name: string): THREE.Mesh {
     const geometry = new THREE.PlaneGeometry(rect.maxX - rect.minX, rect.maxZ - rect.minZ);
     const material = new THREE.MeshStandardMaterial({ color, roughness: 0.91, flatShading: true });
     this.geometries.push(geometry);
@@ -67,6 +79,7 @@ export class Story66KitchenVisual {
     floor.receiveShadow = true;
     this.root.add(floor);
     this.floorCount += 1;
+    return floor;
   }
 
   private buildRoyalStoneTrim(): void {
@@ -148,6 +161,11 @@ export class Story66KitchenVisual {
     }
   }
 
+  /** Shipped castle backdrop / stone floor mount state (separate from the planar summary). */
+  public getEnvironmentStatus(): ShippedCastleEnvironmentStatus {
+    return this.environment.getStatus();
+  }
+
   public getSummary(): Story66VisualSummary {
     return { floorCount: this.floorCount, glowLightCount: this.glows.length, disposed: this.disposed };
   }
@@ -155,6 +173,7 @@ export class Story66KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.environment.dispose();
     this.root.removeFromParent();
     this.root.clear();
     for (const geo of this.geometries) geo.dispose();
