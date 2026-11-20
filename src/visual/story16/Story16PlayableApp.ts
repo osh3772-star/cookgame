@@ -465,6 +465,8 @@ export class Story16PlayableApp {
   private chefSelectionMarker: ChefSelectionMarker | null = null;
   /** Round flow: result screen, campaign progress, and the last round end already handled. */
   private roundEndOverlay: Story16RoundEndOverlay | null = null;
+  /** Set once a result-screen action ran; cleared when the next result screen is shown. */
+  private roundEndActionTaken = false;
   private campaignStore: CampaignProgressStore | null = null;
   private kitchenCampaignHud: KitchenCampaignHud | null = null;
   private kitchenCampaignRound: KitchenCampaignRound | null = null;
@@ -718,6 +720,7 @@ export class Story16PlayableApp {
     // Round flow: result screen (retry / course menu) and campaign progress (best score, plays).
     this.roundEndOverlay = new Story16RoundEndOverlay(document.body, {
       onRetry: () => this.retryCurrentRound(),
+      onNext: () => this.nextRoundFromResult(),
       onMenu: () => {
         window.location.href = withPreservedPlayQuery(CAMPAIGN_SELECT_URL);
       }
@@ -2040,10 +2043,42 @@ export class Story16PlayableApp {
     this.syncHudNow();
   }
 
+  /**
+   * One result-screen action per shown result screen. Buttons, Enter/Space and the gamepad all
+   * funnel into retry/next here, so mashing them never starts a round twice. Re-armed only when the
+   * next result screen is shown (`showRoundEndOverlay`).
+   */
+  private takeRoundEndAction(): boolean {
+    if (this.roundEndActionTaken) return false;
+    this.roundEndActionTaken = true;
+    return true;
+  }
+
+  // 다시 하기 = reset the same round and start its countdown right away (no READY wait).
   private retryCurrentRound(): void {
+    if (!this.takeRoundEndAction()) return;
+    this.resumeGuardFrames = 1;
+    if (this.kitchen34ModeActive) {
+      this.resetKitchenCourseRound(true, true);
+      this.startKitchenCampaignRound();
+      return;
+    }
+    this.retryStoryRound();
+    this.startCountdown('round_end_retry');
+  }
+
+  // 다음 = close the result screen and wait at READY in the same stage (countdown on the player's start signal).
+  private nextRoundFromResult(): void {
+    if (!this.takeRoundEndAction()) return;
     this.resumeGuardFrames = 1;
     if (this.kitchen34ModeActive) this.resetKitchenCourseRound(true, true);
     else this.retryStoryRound();
+  }
+
+  /** Shows the result screen and re-arms the one-action latch (works for 0 points / no stars). */
+  private showRoundEndOverlay(view: Parameters<Story16RoundEndOverlay['show']>[0]): void {
+    this.roundEndActionTaken = false;
+    this.roundEndOverlay?.show(view);
   }
 
   /**
@@ -2102,7 +2137,7 @@ export class Story16PlayableApp {
       console.warn('[KitchenCampaignRound] Unable to save round result.', error);
     }
 
-    this.roundEndOverlay?.show({
+    this.showRoundEndOverlay({
       score: summary.score,
       deliveredCount: summary.deliveredCount,
       expiredOrderCount: summary.expiredOrderCount,
@@ -2114,7 +2149,7 @@ export class Story16PlayableApp {
   private showStoryRoundEnd(): void {
     if (this.kitchen34ModeActive || this.engine.getPhase() !== 'ENDED') return;
     const summary = this.engine.getRoundSummary();
-    this.roundEndOverlay?.show({
+    this.showRoundEndOverlay({
       score: summary.score,
       deliveredCount: summary.deliveredCount,
       expiredOrderCount: summary.expiredOrderCount,
