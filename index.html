@@ -589,6 +589,175 @@
         }
       }
 
+      /* ---- Hit areas (44px minimum on every link / button) ---- */
+      .skip-link,
+      .top-nav-links a,
+      .quality-btn,
+      .launch-link {
+        min-height: 44px;
+      }
+
+      .skip-link,
+      .top-nav-links a {
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .quality-btn {
+        min-width: 44px;
+        padding: 0 12px;
+      }
+
+      /* Toggle groups wrap instead of pushing the page sideways on phones. */
+      .quality-group {
+        flex-wrap: wrap;
+        max-width: 100%;
+        border-radius: 22px;
+      }
+
+      .quality-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      /* Keyboard focus ring everywhere; no ring after a mouse click. */
+      a:focus:not(:focus-visible),
+      button:focus:not(:focus-visible) {
+        outline: none;
+      }
+
+      /* ---- Hero quick start (first screen, also in landscape phones) ---- */
+      .hero-cta {
+        align-self: flex-start;
+        background: var(--accent-fire);
+        padding: 12px 22px;
+      }
+
+      .hero-cta:hover {
+        background: var(--accent-fire-hover);
+      }
+
+      /* ---- Playable vs planned ---- */
+      .group-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.86rem;
+        font-weight: 800;
+      }
+
+      .group-status::before {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: currentColor;
+      }
+
+      .group-status--live {
+        color: var(--accent-green);
+      }
+
+      .group-status--planned {
+        color: var(--ink-muted);
+      }
+
+      .courses-grid--live .course-card {
+        border-left: 5px solid var(--accent-green);
+      }
+
+      .courses-grid--live .course-card.is-featured {
+        border-left-width: 6px;
+        border-left-color: var(--accent-fire);
+      }
+
+      .courses-grid--planned {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .course-card.is-planned {
+        gap: 8px;
+        padding: 16px 18px;
+        border: 1px dashed var(--border-subtle);
+        background: var(--bg-surface-soft);
+        box-shadow: none;
+        color: var(--ink-muted);
+      }
+
+      .course-card.is-planned h3 {
+        font-size: 1.05rem;
+        color: var(--ink-muted);
+      }
+
+      .planned-state {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        min-height: 32px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+        color: var(--ink-muted);
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      /* ---- Phones ---- */
+      @media (max-width: 680px) {
+        .shell-header-inner,
+        .page-frame {
+          padding-left: max(16px, env(safe-area-inset-left));
+          padding-right: max(16px, env(safe-area-inset-right));
+        }
+
+        .page-frame {
+          padding-bottom: max(32px, env(safe-area-inset-bottom));
+        }
+
+        .hero-cta {
+          width: 100%;
+        }
+
+        .course-card {
+          padding: 18px 16px;
+        }
+      }
+
+      /* Landscape phones (e.g. 844x390): the Story 1-6 start button stays on the first screen. */
+      @media (max-height: 500px) and (orientation: landscape) {
+        .shell-header {
+          position: static;
+        }
+
+        .shell-header-inner {
+          padding: 6px max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
+          gap: 6px 12px;
+        }
+
+        .nav-hint,
+        .hero-eyebrow {
+          display: none;
+        }
+
+        .page-frame {
+          padding-top: 12px;
+          gap: 18px;
+        }
+
+        .hero-banner {
+          gap: 8px;
+        }
+
+        .hero-banner h1 {
+          font-size: 1.3rem;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         html {
           scroll-behavior: auto;
@@ -597,6 +766,9 @@
         .top-nav-links a,
         .quality-btn {
           transition: none;
+        }
+        .launch-link:hover {
+          transform: none;
         }
       }
     </style>
@@ -632,14 +804,14 @@
             <button type="button" class="quality-btn" data-player-mode="coop-3" aria-pressed="false">3인 협동</button>
             <button type="button" class="quality-btn" data-player-mode="coop-4" aria-pressed="false">4인 협동</button>
           </div>
-          <span class="quality-label">최대 4명 · 키보드+나머지 인원 게임패드 또는 인원수만큼 게임패드</span>
+          <span class="quality-label nav-hint">최대 4명 · 키보드+나머지 인원 게임패드 또는 인원수만큼 게임패드</span>
           <div class="quality-group" role="group" aria-label="협동 입력 방식 선택" data-input-layout-group>
             <span class="quality-label">입력 방식</span>
             <button type="button" class="quality-btn" data-input-layout="keyboard_pad" aria-pressed="true" disabled>키보드 + 패드</button>
             <button type="button" class="quality-btn" data-input-layout="keyboard_keyboard" aria-pressed="false" disabled>한 키보드 (P1+P2)</button>
             <button type="button" class="quality-btn" data-input-layout="pad_pad" aria-pressed="false" disabled>게임패드만</button>
           </div>
-          <span class="quality-label">협동 전용 · 키보드+패드 · 한 키보드(P1 WASD + P2 방향키, 3~4인은 패드 추가) · 게임패드만</span>
+          <span class="quality-label nav-hint">협동 전용 · 키보드+패드 · 한 키보드(P1 WASD + P2 방향키, 3~4인은 패드 추가) · 게임패드만</span>
         </nav>
       </div>
     </header>
@@ -648,6 +820,9 @@
       <section class="hero-banner" aria-labelledby="hero-heading">
         <span class="hero-eyebrow">본편 스토리 1-6 중심 · PC 키보드 조작 권장</span>
         <h1 id="hero-heading">열기구 → 폭풍 → 낙하 → 스시 식당, 스토리 1-6부터 바로 시작하세요</h1>
+        <a class="launch-link hero-cta" data-course-link="true" href="fixtures/web/story-1-6/?quality=low">
+          스토리 1-6 바로 시작
+        </a>
         <p class="hero-desc">
           본편 대표 스테이지인 <strong>스토리 1-6</strong>(열기구 비행 → 폭풍 조우 → 낙하 → 스시 식당 조리)을 첫 코스로 바로 실행할 수 있으며,
           기본 34종 주방과 추가 모닥불 스모어 코스도 보조 코스로 함께 열 수 있습니다.
@@ -657,11 +832,14 @@
 
       <section id="courses" aria-labelledby="courses-heading">
         <div class="section-head">
-          <h2 id="courses-heading">코스 선택</h2>
-          <p class="section-note">현재 링크 품질: <strong id="quality-status-text">low</strong></p>
+          <h2 id="courses-heading">코스 선택 · 지금 플레이 가능</h2>
+          <p class="section-note">
+            <span class="group-status group-status--live">바로 실행할 수 있는 코스</span>
+            · 현재 링크 품질: <strong id="quality-status-text">low</strong>
+          </p>
         </div>
 
-        <div class="courses-grid">
+        <div class="courses-grid courses-grid--live">
           <article class="course-card is-featured">
             <div class="course-card-head">
               <div class="course-badges">
@@ -1037,6 +1215,39 @@
             </div>
           </article>
         </div>
+      </section>
+
+      <!-- Planned stages (campaign catalog `implementation: 'planned'`): shown as disabled cards, never links. -->
+      <section id="planned" aria-labelledby="planned-heading">
+        <div class="section-head">
+          <h2 id="planned-heading">제작 예정</h2>
+          <p class="section-note">
+            <span class="group-status group-status--planned">아직 실행할 수 없는 코스</span>
+          </p>
+        </div>
+
+        <ul class="courses-grid courses-grid--planned" role="list">
+          <li class="course-card is-planned" aria-disabled="true">
+            <h3>튜토리얼</h3>
+            <p class="course-summary">양파 왕의 성 주방에서 기본 조작을 배우는 입문 코스</p>
+            <span class="planned-state">준비 중 · 아직 플레이할 수 없음</span>
+          </li>
+          <li class="course-card is-planned" aria-disabled="true">
+            <h3>스토리 5-3 ~ 5-6</h3>
+            <p class="course-summary">월드 5 후반 스테이지</p>
+            <span class="planned-state">준비 중 · 아직 플레이할 수 없음</span>
+          </li>
+          <li class="course-card is-planned" aria-disabled="true">
+            <h3>스토리 6-1 ~ 6-6</h3>
+            <p class="course-summary">월드 6 스테이지</p>
+            <span class="planned-state">준비 중 · 아직 플레이할 수 없음</span>
+          </li>
+          <li class="course-card is-planned" aria-disabled="true">
+            <h3>Kevin 1 ~ 8</h3>
+            <p class="course-summary">본편 보너스 Kevin 스테이지</p>
+            <span class="planned-state">준비 중 · 아직 플레이할 수 없음</span>
+          </li>
+        </ul>
       </section>
 
       <section id="campfire-flow" class="panel" aria-labelledby="flow-heading">
