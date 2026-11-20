@@ -37,6 +37,12 @@ const INGREDIENT_BADGE: Readonly<
 /** Remaining-time thresholds (seconds) for the timer warning states. */
 export const STORY16_TIMER_WARN_SECONDS = 30;
 export const STORY16_TIMER_CRITICAL_SECONDS = 10;
+/**
+ * Per-order expiry thresholds (seconds left on the order). Fixed seconds, NOT a ratio of the order
+ * lifetime: a lifetime shorter than CRITICAL simply shows critical from the start.
+ */
+export const STORY16_ORDER_URGENT_SECONDS = 10;
+export const STORY16_ORDER_CRITICAL_SECONDS = 4;
 /** Wide screens open the developer panel by default; phones keep it collapsed. */
 const DEV_PANEL_OPEN_MIN_WIDTH = 900;
 
@@ -102,6 +108,18 @@ const HUD_STYLE = `
 #story16-hud-root .s16-ticket--ready .s16-ticket__status { background: #16a34a; color: #ffffff; }
 #story16-hud-root .s16-ticket--failed { border-color: #dc2626; border-top-color: #dc2626; border-style: dashed; }
 #story16-hud-root .s16-ticket--failed .s16-ticket__status { background: #dc2626; color: #ffffff; }
+/* Expiry urgency: separate axis (data-urgency) on waiting / progress tickets only. Existing tokens,
+   told apart by border weight, background brightness and the seconds text. No animation. */
+#story16-hud-root .s16-ticket__time { margin-left: auto; font-variant-numeric: tabular-nums; }
+#story16-hud-root .s16-ticket__time[hidden] { display: none; }
+#story16-hud-root .s16-ticket[data-urgency="urgent"] {
+  border-width: 3px; border-top-width: 7px; border-top-color: #f59e0b;
+}
+#story16-hud-root .s16-ticket[data-urgency="urgent"] .s16-ticket__time { color: #92400e; }
+#story16-hud-root .s16-ticket[data-urgency="critical"] {
+  border-width: 3px; border-top-width: 8px; border-color: #dc2626; background: #ffffff;
+}
+#story16-hud-root .s16-ticket[data-urgency="critical"] .s16-ticket__time { color: #dc2626; font-size: 11px; }
 #story16-hud-root .s16-orders__empty {
   padding: 8px 14px; border-radius: 8px; background: rgba(22,163,74,0.92);
   color: #fff; font-weight: 700; font-size: 12px;
@@ -446,10 +464,24 @@ interface TicketView {
   readonly pills: readonly HTMLSpanElement[];
   readonly iconEl: HTMLSpanElement;
   readonly textEl: HTMLSpanElement;
+  /** Seconds left on the order (shown only when the rules give orders a lifetime). */
+  readonly timeEl: HTMLSpanElement;
   lastState: Story16TicketState | null;
+  lastUrgency: Story16TicketUrgency;
+  lastTimeText: string;
   lastFilled: readonly boolean[];
   lastStatusText: string;
   lastAriaLabel: string;
+}
+
+/** Expiry urgency axis, independent of the 4 ticket states (ready / failed suppress it). */
+type Story16TicketUrgency = 'none' | 'urgent' | 'critical';
+
+function ticketUrgency(state: Story16TicketState, secondsLeft: number | null): Story16TicketUrgency {
+  if (secondsLeft === null || state === 'ready' || state === 'failed') return 'none';
+  if (secondsLeft <= STORY16_ORDER_CRITICAL_SECONDS) return 'critical';
+  if (secondsLeft <= STORY16_ORDER_URGENT_SECONDS) return 'urgent';
+  return 'none';
 }
 
 function createTicketView(card: Story16OrderCard, recipeKey: string): TicketView {
@@ -490,7 +522,12 @@ function createTicketView(card: Story16OrderCard, recipeKey: string): TicketView
   iconEl.className = 's16-ticket__icon';
   iconEl.setAttribute('aria-hidden', 'true');
   const textEl = document.createElement('span');
-  status.append(iconEl, textEl);
+  // Visual only: the seconds tick every second, so keep them out of the accessible name.
+  const timeEl = document.createElement('span');
+  timeEl.className = 's16-ticket__time';
+  timeEl.setAttribute('aria-hidden', 'true');
+  timeEl.hidden = true;
+  status.append(iconEl, textEl, timeEl);
 
   el.append(head, title, ingRow, status);
   return {
@@ -499,7 +536,10 @@ function createTicketView(card: Story16OrderCard, recipeKey: string): TicketView
     pills,
     iconEl,
     textEl,
+    timeEl,
     lastState: null,
+    lastUrgency: 'none',
+    lastTimeText: '',
     lastFilled: card.requiredIngredients.map(() => false),
     lastStatusText: '',
     lastAriaLabel: ''
@@ -512,7 +552,8 @@ function updateTicketView(
   card: Story16OrderCard,
   filled: readonly boolean[],
   filledCount: number,
-  state: Story16TicketState
+  state: Story16TicketState,
+  secondsLeft: number | null
 ): void {
   if (state !== view.lastState) {
     view.el.className = `s16-ticket s16-ticket--${state}`;
@@ -543,6 +584,19 @@ function updateTicketView(
   if (statusText !== view.lastStatusText) {
     view.textEl.textContent = statusText;
     view.lastStatusText = statusText;
+  }
+  const urgency = ticketUrgency(state, secondsLeft);
+  if (urgency !== view.lastUrgency) {
+    if (urgency === 'none') delete view.el.dataset.urgency;
+    else view.el.dataset.urgency = urgency;
+    view.lastUrgency = urgency;
+  }
+  // Seconds text: hidden without a lifetime and on failed tickets (expiry restarts their clock).
+  const timeText = secondsLeft === null || state === 'failed' ? '' : `${secondsLeft}초`;
+  if (timeText !== view.lastTimeText) {
+    view.timeEl.textContent = timeText;
+    view.timeEl.hidden = timeText === '';
+    view.lastTimeText = timeText;
   }
   const ariaLabel = `${card.labelKo} · ${statusText}`;
   if (ariaLabel !== view.lastAriaLabel) {
@@ -813,6 +867,8 @@ export class Story16HudOverlay {
 
   private renderOrders(snap: Story16StateSnapshot): void {
     const plates = collectPlates(snap);
+    // Older snapshots without the field: no lifetime -> no urgency / seconds.
+    const orderLifetime = snap.orderLifetimeSeconds ?? null;
     const ordered: HTMLDivElement[] = [];
     const liveIds = new Set<string>();
 
@@ -850,7 +906,12 @@ export class Story16HudOverlay {
         view = createTicketView(card, recipeKey);
         this.tickets.set(card.orderId, view);
       }
-      updateTicketView(view, card, progress.filled, filledCount, state);
+      // Seconds left = lifetime − time since creation; whole seconds, never below 0.
+      const secondsLeft =
+        orderLifetime === null
+          ? null
+          : Math.max(0, Math.ceil(orderLifetime - (card.createdAtRemainingSec - snap.remainingSeconds)));
+      updateTicketView(view, card, progress.filled, filledCount, state, secondsLeft);
       ordered.push(view.el);
     }
 

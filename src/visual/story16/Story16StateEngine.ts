@@ -1430,6 +1430,12 @@ export class Story16StateEngine {
 
     const hasSalad = this.orderQueue.some((o) => o.recipeKind !== 'sushi_cucumber');
     const hasSushi = this.orderQueue.some((o) => o.recipeKind === 'sushi_cucumber');
+    // Same validity rule as the tip lifetime in serving (finite and > 0); otherwise no lifetime.
+    const tipCfg = this.ruleModule.tipAndComboScoring;
+    const orderLifetimeSeconds =
+      tipCfg && Number.isFinite(tipCfg.orderLifetimeSeconds) && tipCfg.orderLifetimeSeconds > 0
+        ? tipCfg.orderLifetimeSeconds
+        : null;
 
     return {
       phase: this.phase,
@@ -1443,6 +1449,7 @@ export class Story16StateEngine {
       expiredOrderCount: this.expiredOrderCount,
       ruleModuleId: this.ruleModule.ruleModuleId,
       isTestConfigOnly: this.ruleModule.isTestConfigOnly,
+      orderLifetimeSeconds,
       orderQueue: this.orderQueue,
       deliveredHistory: [...this.deliveredHistory],
       heldItem: this.heldItem,

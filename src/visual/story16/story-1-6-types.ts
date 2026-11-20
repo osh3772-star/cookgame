@@ -219,6 +219,11 @@ export interface Story16StateSnapshot {
   readonly expiredOrderCount: number;
   readonly ruleModuleId: string;
   readonly isTestConfigOnly: boolean;
+  /**
+   * Order lifetime (seconds) from the rule module's `tipAndComboScoring.orderLifetimeSeconds`;
+   * `null` when the module has no valid lifetime (default rules: orders never expire).
+   */
+  readonly orderLifetimeSeconds: number | null;
   readonly orderQueue: readonly Story16OrderCard[];
   readonly deliveredHistory: readonly Story16DeliveryReceipt[];
   /** Active chef's hand (single-chef compatible). */
