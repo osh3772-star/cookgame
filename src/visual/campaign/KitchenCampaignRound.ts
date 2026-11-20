@@ -3,6 +3,18 @@ import { STORY43_ROUND_DURATION_SECONDS_DEV } from '../levels/Story43KitchenLayo
 import { STORY44_ROUND_DURATION_SECONDS_OBSERVED } from '../levels/Story44KitchenLayout';
 import { HANGRY_HORDE11_ROUND_DURATION_SECONDS_DEV } from '../levels/HangryHorde11KitchenLayout';
 import {
+  HANGRY_HORDE12_COURSE_ID,
+  HANGRY_HORDE12_COURSE_TITLE_KO,
+  HANGRY_HORDE12_LEVEL_ID,
+  HANGRY_HORDE12_ROUND_DURATION_SECONDS_DEV
+} from '../levels/HangryHorde12KitchenLayout';
+import {
+  SURF_KEVIN1_COURSE_ID,
+  SURF_KEVIN1_COURSE_TITLE_KO,
+  SURF_KEVIN1_LEVEL_ID,
+  SURF_KEVIN1_ROUND_DURATION_SECONDS_DEV
+} from '../levels/SurfKevin1KitchenLayout';
+import {
   STORY51_COURSE_ID,
   STORY51_COURSE_TITLE_KO,
   STORY51_LEVEL_KEY,
@@ -90,6 +102,10 @@ export const STORY36_DURATION_SECONDS_DEV = 250;
 export const SURF34_DURATION_SECONDS_DEV = 240;
 // Hangry Horde 1-1: normal countdown from round start; length unmeasured (course data DEV value).
 export const HORDE11_DURATION_SECONDS_DEV = HANGRY_HORDE11_ROUND_DURATION_SECONDS_DEV;
+// Hangry Horde 1-2 roast kitchen: normal countdown; length unmeasured (course data DEV value).
+export const HORDE12_DURATION_SECONDS_DEV = HANGRY_HORDE12_ROUND_DURATION_SECONDS_DEV;
+// Surf 'n' Turf Kevin 1 (bonus pool platform): length unmeasured (course data DEV value).
+export const SURF_KEVIN1_DURATION_SECONDS_DEV = SURF_KEVIN1_ROUND_DURATION_SECONDS_DEV;
 // Source fresh run after restart shows 03:00 (180s) normal countdown from round start (DEV duration).
 export const STORY41_DURATION_SECONDS_DEV = 180;
 // Story 4-2: frames show 03:48 and 01:57 remaining; the 04:00 opening was not captured (DEV 240 s).
@@ -224,6 +240,22 @@ export function createKitchenCampaignRound(courseId: string): KitchenCampaignRou
       levelId: 'story-3-5',
       title: '스토리 3-5 · 강 위의 튀김 주방',
       durationSeconds: STORY35_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === HANGRY_HORDE12_COURSE_ID) {
+    return new KitchenCampaignRound({
+      levelId: HANGRY_HORDE12_LEVEL_ID,
+      title: HANGRY_HORDE12_COURSE_TITLE_KO,
+      durationSeconds: HORDE12_DURATION_SECONDS_DEV,
+      timingSource: 'development'
+    });
+  }
+  if (courseId === SURF_KEVIN1_COURSE_ID) {
+    return new KitchenCampaignRound({
+      levelId: SURF_KEVIN1_LEVEL_ID,
+      title: SURF_KEVIN1_COURSE_TITLE_KO,
+      durationSeconds: SURF_KEVIN1_DURATION_SECONDS_DEV,
       timingSource: 'development'
     });
   }

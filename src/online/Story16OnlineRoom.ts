@@ -9,6 +9,7 @@
 // Transport-agnostic and synchronous: an adapter (HTTP/SSE pilot, later WebSocket) authenticates
 // the session, forwards messages here and calls step(dt) on a fixed clock. No timers, no I/O.
 
+import { parseChefAppearanceId, type ChefAppearanceId } from '../visual/chef/ChefVisual';
 import { ChefDashState } from '../visual/movement/ChefDashState';
 import { MovementController, type ActorTransformXZ, type StaticBoxXZ } from '../visual/movement/MovementController';
 import { Story16StateEngine } from '../visual/story16/Story16StateEngine';
@@ -82,6 +83,7 @@ const COMMAND_KINDS: ReadonlySet<OnlineKitchenCommandKind> = new Set<OnlineKitch
   'throw',
   'start',
   'ready',
+  'set_chef',
   'restart',
   'switch_chef'
 ]);
@@ -121,6 +123,8 @@ interface SeatRuntime {
   dashRequested: boolean;
   dashing: boolean;
   ready: boolean;
+  chefId: ChefAppearanceId;
+  lastChefCommandSeq: number;
   graceStartedAt: number | null;
   readonly transform: ActorTransformXZ;
   readonly dash: ChefDashState;
@@ -266,6 +270,8 @@ export class Story16OnlineRoom {
       dashRequested: false,
       dashing: false,
       ready: false,
+      chefId: 'default',
+      lastChefCommandSeq: 0,
       graceStartedAt: null,
       transform: { x: 0, z: 0, yawRad: 0, speedUnitsPerSec: 0, isMoving: false },
       dash: new ChefDashState()
@@ -371,6 +377,7 @@ export class Story16OnlineRoom {
 
     target.sessionId = sessionId;
     target.ready = false;
+    target.chefId = parseChefAppearanceId(request.chefId) ?? 'default';
     const grant = this.openConnection(target, false);
     this.draft('seat_joined', target.actorId, null, { seat: target.seat });
     return { ok: true, grant, snapshot: this.getFullSnapshot() };
@@ -629,6 +636,7 @@ export class Story16OnlineRoom {
     seat.connection = 'connected';
     seat.connectionEpoch = this.nextConnectionEpoch;
     this.nextConnectionEpoch += 1;
+    seat.lastChefCommandSeq = 0;
     // New connection: the move fence restarts (old frames are cut off by connectionEpoch). The
     // stream epoch is kept; a client that moves to a higher one is adopted on its first packet.
     seat.lastMoveSeq = 0;
@@ -694,6 +702,7 @@ export class Story16OnlineRoom {
     seat.sessionId = null;
     seat.connection = 'empty';
     seat.ready = false;
+    seat.chefId = 'default';
     this.neutraliseInput(seat);
   }
 
@@ -949,6 +958,17 @@ export class Story16OnlineRoom {
         this.draft('seat_ready', seat.actorId, null, { seat: seat.seat, ready: seat.ready });
         return;
       }
+      case 'set_chef': {
+        if (this.roomPhase !== 'LOBBY') return reject('INVALID_PHASE', '셰프는 대기실에서만 바꿀 수 있습니다.');
+        // Concurrent HTTP requests can arrive out of order. Keep the latest pick for this seat.
+        if (command.commandSeq <= seat.lastChefCommandSeq) {
+          return reject('STALE_SEQUENCE', '이미 더 최근에 선택한 셰프가 있습니다.');
+        }
+        seat.lastChefCommandSeq = command.commandSeq;
+        seat.chefId = parseChefAppearanceId(command.chefId) ?? 'default';
+        this.settle(seat, command, 'applied', null, this.outcome(seat, command, 'set_chef', null, '셰프 변경', 0, null));
+        return;
+      }
       case 'start': {
         if (seat.seat !== 'P1') return reject('NOT_HOST', 'P1만 시작할 수 있습니다.');
         if (this.roomPhase === 'PLAYING') return reject('ALREADY_STARTED', '이미 시작했습니다.');
@@ -1035,6 +1055,7 @@ export class Story16OnlineRoom {
     for (const id of ONLINE_SEATS) {
       const seat = this.seats[id];
       seat.ready = false;
+      seat.lastChefCommandSeq = 0;
       this.neutraliseInput(seat);
       seat.dash.reset();
       if (seat.connection === 'expired') this.releaseSeat(seat);
@@ -1077,6 +1098,7 @@ export class Story16OnlineRoom {
       return {
         seat: seat.seat,
         actorId: seat.actorId,
+        chefId: seat.chefId,
         occupied: seat.sessionId !== null,
         connection: seat.connection,
         ready: seat.ready,
@@ -1108,7 +1130,7 @@ export class Story16OnlineRoom {
 
   /** Signatures without the per-second grace countdown, so an idle grace does not spam changes. */
   private seatsSignatureOf(seats: readonly OnlineSeatPublicState[]): string {
-    return JSON.stringify(seats.map((s) => [s.seat, s.occupied, s.connection, s.ready]));
+    return JSON.stringify(seats.map((s) => [s.seat, s.occupied, s.connection, s.ready, s.chefId]));
   }
 
   private commitSignatures(): void {

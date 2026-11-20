@@ -4,6 +4,12 @@ import {
   separateStory16BakedItems,
   type MountedStory16Backdrop
 } from './Story16ExternalAdapter';
+import {
+  loadStory16SaladPropsAsset,
+  STORY16_W12_SALAD_PROPS_GLB_URL,
+  type LoadedStory16SaladPropsAsset,
+  type W12SaladPropKey
+} from './Story16SaladPropsAssetLoader';
 import { getStageLayout } from './story-1-6-config';
 import type {
   Story16HeldItem,
@@ -55,12 +61,33 @@ const ASSET_NAME_FOR_KIND: Readonly<Record<Story16RawIngredientId | Story16Prepa
   cooked_rice: 'cooked_rice'
 };
 
+const W12_SALAD_KEY_FOR_KIND: Readonly<
+  Partial<Record<Story16RawIngredientId | Story16PreparedIngredientId, W12SaladPropKey>>
+> = {
+  tomato_whole: 'tomato_whole',
+  tomato: 'tomato_chopped',
+  lettuce_whole: 'lettuce_whole',
+  lettuce: 'lettuce_chopped',
+  cucumber_whole: 'cucumber_whole',
+  cucumber: 'cucumber_chopped'
+};
+
 function buildIngredientPropMesh(
   kind: Story16RawIngredientId | Story16PreparedIngredientId,
-  lookupAssetMesh?: MeshLookup
+  lookupAssetMesh?: MeshLookup,
+  w12Props?: LoadedStory16SaladPropsAsset | null
 ): THREE.Object3D {
   const grp = new THREE.Group();
   grp.name = `story16_item_${kind}`;
+
+  const w12Key = W12_SALAD_KEY_FOR_KIND[kind];
+  if (w12Key && w12Props) {
+    const w12Mesh = w12Props.cloneProp(w12Key, 0.3);
+    if (w12Mesh) {
+      grp.add(w12Mesh);
+      return grp;
+    }
+  }
 
   // Reuse Pilot/Proxy GLB OR registered Astra E Stage 2 external prop meshes first
   const assetName = ASSET_NAME_FOR_KIND[kind];
@@ -192,7 +219,8 @@ function dishSurfaceAt(dish: THREE.Object3D, x: number, z: number): number {
 
 function buildPlateWithToppingsMesh(
   ingredients: readonly Story16PreparedIngredientId[],
-  lookupAssetMesh?: MeshLookup
+  lookupAssetMesh?: MeshLookup,
+  w12Props?: LoadedStory16SaladPropsAsset | null
 ): THREE.Object3D {
   const grp = new THREE.Group();
   grp.name = 'story16_plate';
@@ -257,8 +285,17 @@ function buildPlateWithToppingsMesh(
   };
   const offset = ingredients.length === 1 ? 0 : plateRadius * 0.53;
   const radius = plateRadius * 0.25;
+  const w12Extent = ingredients.length === 1 ? plateRadius * 1.1 : plateRadius * 0.82;
   ingredients.forEach((ingredient, index) => {
     const angle = index / ingredients.length * Math.PI * 2;
+    const w12Key = W12_SALAD_KEY_FOR_KIND[ingredient];
+    if (w12Key && w12Props) {
+      const w12Topping = w12Props.cloneProp(w12Key, w12Extent);
+      if (w12Topping) {
+        placeFood(w12Topping, Math.cos(angle) * offset, Math.sin(angle) * offset);
+        return;
+      }
+    }
     const geometry = ingredient === 'nori'
       ? new THREE.BoxGeometry(radius * 1.6, 0.01, radius * 1.3)
       : new THREE.SphereGeometry(radius, 10, 8);
@@ -308,6 +345,27 @@ function buildDirtyPlateMesh(lookupAssetMesh?: MeshLookup): THREE.Object3D {
   return grp;
 }
 
+export interface Story16StageSceneBuilderOptions {
+  readonly loadW12Props?: boolean;
+  readonly w12PropsUrl?: string | null;
+}
+
+interface CrateTopSlot {
+  readonly station: Story16StationSpec;
+  readonly group: THREE.Group;
+  readonly surfaceY: number;
+  readonly bakedMesh: THREE.Object3D | null;
+  activeIcon: THREE.Object3D;
+}
+
+interface BoardCueSlot {
+  readonly station: Story16StationSpec;
+  readonly group: THREE.Group;
+  readonly external: boolean;
+  readonly fallbackBoard: THREE.Mesh | null;
+  readonly cueMount: THREE.Group;
+}
+
 /**
  * Renders Stage-separated temporary procedural 3D environments & station visuals
  * for `Story 1-6` (`balloon`, `balloon_storm`, `descent`, `sushi_restaurant_after_crash`)
@@ -321,6 +379,8 @@ export class Story16StageSceneBuilder {
   private activeStage: Story16StageId | null = null;
   private readonly stationItemAnchors = new Map<string, THREE.Group>();
   private readonly crateTopIcons = new Map<string, THREE.Object3D>();
+  private readonly crateTopSlots = new Map<string, CrateTopSlot>();
+  private readonly boardCueSlots = new Map<string, BoardCueSlot>();
   private externalBackdrop: MountedStory16Backdrop | null = null;
   private readonly progressBars = new Map<string, THREE.Mesh>();
   private readonly animatedFlames: THREE.Object3D[] = [];
@@ -333,6 +393,9 @@ export class Story16StageSceneBuilder {
   private lastHeldSignature = '';
   private readonly otherHeldVisuals = new Map<string, { root: THREE.Group; sig: string }>();
   private readonly stationStateSignatures = new Map<string, string>();
+  private w12SaladPropsAsset: LoadedStory16SaladPropsAsset | null = null;
+  private knifeUsingW12 = false;
+  private disposed = false;
   private elapsedSec = 0;
 
   private readonly resolveProp = (propName: string): THREE.Object3D | null => {
@@ -348,11 +411,19 @@ export class Story16StageSceneBuilder {
     return shared;
   };
 
-  constructor(private readonly lookupAssetMesh?: MeshLookup) {
+  constructor(
+    private readonly lookupAssetMesh?: MeshLookup,
+    options: Story16StageSceneBuilderOptions = {}
+  ) {
     this.stageGroup.name = 'Story16StageEnvironment';
     this.heldVisualRoot.name = 'Story16ChefHeldVisual';
     this.knifeVisualRoot.name = 'Story16ChefKnifeVisual';
     this.knifeVisualRoot.visible = false;
+
+    const shouldLoadW12 = options.loadW12Props !== false && options.w12PropsUrl !== null;
+    if (shouldLoadW12) {
+      void this.loadW12SaladPropsAsync(options.w12PropsUrl ?? STORY16_W12_SALAD_PROPS_GLB_URL);
+    }
   }
 
   public registerExternalPropRoot(propId: string, templateRoot: THREE.Object3D): void {
@@ -433,12 +504,15 @@ export class Story16StageSceneBuilder {
     }
     if (handRSocket && this.knifeVisualRoot.parent !== handRSocket) {
       if (this.knifeVisualRoot.children.length === 0) {
+        const w12Knife = this.w12SaladPropsAsset?.cloneProp('knife', 0.28) ?? null;
         const knifeMesh =
+          w12Knife ??
           this.resolveProp('knife') ??
           new THREE.Mesh(
             new THREE.BoxGeometry(0.04, 0.04, 0.28),
             new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.85, roughness: 0.25 })
           );
+        this.knifeUsingW12 = w12Knife !== null;
         this.knifeVisualRoot.add(knifeMesh);
       }
       handRSocket.add(this.knifeVisualRoot);
@@ -453,6 +527,8 @@ export class Story16StageSceneBuilder {
     this.stormRainStreaks = null;
     this.stationItemAnchors.clear();
     this.crateTopIcons.clear();
+    this.crateTopSlots.clear();
+    this.boardCueSlots.clear();
     this.progressBars.clear();
     this.animatedFlames.length = 0;
     this.stationStateSignatures.clear();
@@ -702,6 +778,7 @@ export class Story16StageSceneBuilder {
     body.receiveShadow = true;
     grp.add(body);
 
+    let fallbackBoard: THREE.Mesh | null = null;
     if (s.kind === 'service_pass') {
       const arrow = new THREE.Mesh(
         new THREE.ConeGeometry(0.22, 0.35, 3),
@@ -717,6 +794,7 @@ export class Story16StageSceneBuilder {
       );
       board.position.set(0, 0.825, 0);
       grp.add(board);
+      fallbackBoard = board;
 
       const bar = new THREE.Mesh(
         new THREE.BoxGeometry(0.55, 0.05, 0.08),
@@ -753,7 +831,7 @@ export class Story16StageSceneBuilder {
       grp.add(bar);
     }
 
-    this.mountStationItemSurface(s, grp, false);
+    this.mountStationItemSurface(s, grp, false, null, fallbackBoard);
     return grp;
   }
 
@@ -761,7 +839,8 @@ export class Story16StageSceneBuilder {
     station: Story16StationSpec,
     group: THREE.Group,
     external: boolean,
-    bakedCrateContents: THREE.Object3D | null = null
+    bakedCrateContents: THREE.Object3D | null = null,
+    fallbackBoard: THREE.Mesh | null = null
   ): void {
     let surfaceY = station.position[1] + 0.004;
     let surfaceZ = 0;
@@ -779,13 +858,48 @@ export class Story16StageSceneBuilder {
     }
 
     if (station.kind === 'crate' && station.crateIngredient) {
-      const icon = bakedCrateContents ?? buildIngredientPropMesh(station.crateIngredient, this.resolveProp);
-      if (!bakedCrateContents) {
-        icon.scale.setScalar(0.85);
-        restOnSurface(icon, surfaceY);
-        group.add(icon);
+      const w12Key = W12_SALAD_KEY_FOR_KIND[station.crateIngredient];
+      const w12Icon = w12Key ? this.w12SaladPropsAsset?.cloneProp(w12Key, 0.27) ?? null : null;
+      let icon: THREE.Object3D;
+      if (w12Icon) {
+        if (bakedCrateContents) bakedCrateContents.visible = false;
+        restOnSurface(w12Icon, surfaceY);
+        group.add(w12Icon);
+        icon = w12Icon;
+      } else {
+        icon =
+          bakedCrateContents ??
+          buildIngredientPropMesh(station.crateIngredient, this.resolveProp, this.w12SaladPropsAsset);
+        if (!bakedCrateContents) {
+          icon.scale.setScalar(0.85);
+          restOnSurface(icon, surfaceY);
+          group.add(icon);
+        }
       }
       this.crateTopIcons.set(station.stationId, icon);
+      this.crateTopSlots.set(station.stationId, {
+        station,
+        group,
+        surfaceY,
+        bakedMesh: bakedCrateContents,
+        activeIcon: icon
+      });
+    }
+
+    if (station.kind === 'chopping_board') {
+      const cueMount = new THREE.Group();
+      cueMount.name = `board_cue_${station.stationId}`;
+      cueMount.position.set(0, surfaceY + 0.002, surfaceZ);
+      group.add(cueMount);
+      const slot: BoardCueSlot = {
+        station,
+        group,
+        external,
+        fallbackBoard,
+        cueMount
+      };
+      this.boardCueSlots.set(station.stationId, slot);
+      this.applyW12BoardCue(slot);
     }
 
     const anchor = new THREE.Group();
@@ -852,6 +966,8 @@ export class Story16StageSceneBuilder {
       const cook = state?.cookingState ?? null;
       const icon = this.crateTopIcons.get(stationId);
       if (icon) icon.visible = item === null;
+      const boardCue = this.boardCueSlots.get(stationId);
+      if (boardCue) boardCue.cueMount.visible = item === null;
 
       const sig = JSON.stringify({ item, cook: cook?.ready ?? null });
       if (this.stationStateSignatures.get(stationId) !== sig) {
@@ -945,10 +1061,80 @@ export class Story16StageSceneBuilder {
   private createHeldMesh(held: Story16HeldItem | null): THREE.Object3D | null {
     if (!held) return null;
     const mesh = held.kind === 'dirty_plate' ? buildDirtyPlateMesh(this.resolveProp)
-      : held.kind === 'plate' ? buildPlateWithToppingsMesh(held.ingredients, this.resolveProp)
-      : buildIngredientPropMesh(held.ingredient, this.resolveProp);
+      : held.kind === 'plate' ? buildPlateWithToppingsMesh(held.ingredients, this.resolveProp, this.w12SaladPropsAsset)
+      : buildIngredientPropMesh(held.ingredient, this.resolveProp, this.w12SaladPropsAsset);
     restOnSurface(mesh, 0);
     return mesh;
+  }
+
+  private async loadW12SaladPropsAsync(url: string): Promise<void> {
+    try {
+      const asset = await loadStory16SaladPropsAsset(url);
+      if (this.disposed) {
+        asset.dispose();
+        return;
+      }
+      this.w12SaladPropsAsset = asset;
+      this.upgradeMountedVisualsWithW12();
+    } catch {
+      // Non-fatal fallback in headless Node/vitest or offline mode: keep props.glb/procedural meshes.
+    }
+  }
+
+  private upgradeMountedVisualsWithW12(): void {
+    const asset = this.w12SaladPropsAsset;
+    if (!asset || this.disposed) return;
+
+    if (!this.knifeUsingW12 && this.knifeVisualRoot.children.length > 0) {
+      const w12Knife = asset.cloneProp('knife', 0.28);
+      if (w12Knife) {
+        this.clearGroup(this.knifeVisualRoot);
+        this.knifeVisualRoot.add(w12Knife);
+        this.knifeUsingW12 = true;
+      }
+    }
+
+    for (const [stationId, slot] of this.crateTopSlots) {
+      const ingredient = slot.station.crateIngredient;
+      if (!ingredient) continue;
+      const w12Key = W12_SALAD_KEY_FOR_KIND[ingredient];
+      if (!w12Key) continue;
+      const w12Icon = asset.cloneProp(w12Key, 0.27);
+      if (!w12Icon) continue;
+
+      const wasVisible = slot.activeIcon.visible;
+      if (slot.bakedMesh) {
+        slot.bakedMesh.visible = false;
+      } else if (slot.activeIcon.parent === slot.group) {
+        slot.activeIcon.removeFromParent();
+        this.disposeOwnedObjects([slot.activeIcon]);
+      }
+      restOnSurface(w12Icon, slot.surfaceY);
+      w12Icon.visible = wasVisible;
+      slot.group.add(w12Icon);
+      slot.activeIcon = w12Icon;
+      this.crateTopIcons.set(stationId, w12Icon);
+    }
+
+    for (const slot of this.boardCueSlots.values()) {
+      this.applyW12BoardCue(slot);
+    }
+
+    this.stationStateSignatures.clear();
+    this.lastHeldSignature = '';
+    for (const slot of this.otherHeldVisuals.values()) slot.sig = '';
+  }
+
+  private applyW12BoardCue(slot: BoardCueSlot): void {
+    const asset = this.w12SaladPropsAsset;
+    if (!asset || slot.cueMount.children.length > 0) return;
+    const w12Board = asset.cloneProp('chopping_board_surface', slot.external ? 0.36 : 0.44);
+    if (!w12Board) return;
+    if (!slot.external && slot.fallbackBoard) {
+      slot.fallbackBoard.visible = false;
+      slot.cueMount.position.y = slot.station.position[1] + 0.004;
+    }
+    slot.cueMount.add(w12Board);
   }
 
   private clearGroup(group: THREE.Group): void {
@@ -980,12 +1166,17 @@ export class Story16StageSceneBuilder {
   }
 
   public dispose(): void {
+    this.disposed = true;
     this.syncOtherChefHeldVisuals([]);
     this.clearGroup(this.heldVisualRoot);
     this.heldVisualRoot.removeFromParent();
     this.clearGroup(this.knifeVisualRoot);
     this.knifeVisualRoot.removeFromParent();
     this.disposeStageChildren();
+    this.crateTopSlots.clear();
+    this.boardCueSlots.clear();
+    this.w12SaladPropsAsset?.dispose();
+    this.w12SaladPropsAsset = null;
     this.disposeOwnedObjects([...this.externalPropTemplates.values()]);
     this.externalPropTemplates.clear();
     this.externalStageRoots.clear();

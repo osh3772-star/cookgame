@@ -122,6 +122,7 @@ export interface OnlineCommandPayload {
   readonly commandSeq: number;
   readonly kind: string;
   readonly ready?: boolean;
+  readonly chefId?: string;
   readonly moveSeqFence?: number;
 }
 
@@ -130,11 +131,13 @@ export interface OnlineCreateRoomOptions {
   readonly ruleProfileId?: string;
   readonly protocolVersion?: number;
   readonly mapId?: string;
+  readonly chefId?: string;
 }
 
 export interface OnlineJoinRoomOptions {
   readonly playerName?: string;
   readonly sessionId?: string;
+  readonly chefId?: string;
 }
 
 export interface OnlineRoomTicket {

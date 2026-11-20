@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { IFxSystem, Vec3Tuple } from '../contracts-bridge';
 import { buildOrderCard } from './story-1-6-config';
+import {
+  W12_SALAD_PROP_KEYS,
+  type W12SaladPropKey
+} from './Story16SaladPropsAssetLoader';
 import type {
   IStory16RuleModule,
   Story16DeliveryScoreEntry,
@@ -70,6 +74,46 @@ export const STORY_1_6_VISUAL_CANDIDATE_12_SLOTS: Story16VisualCandidate12Manife
   knifeSocketTarget: 'hand_r_socket',
   highContrastPlateRootId: 'plate'
 };
+
+export interface VisualCandidate12PackReport {
+  readonly presentKeys: readonly W12SaladPropKey[];
+  readonly missingKeys: readonly W12SaladPropKey[];
+  readonly complete: boolean;
+}
+
+const CANDIDATE_12_SLOT_MAP: Readonly<Record<string, W12SaladPropKey>> = {
+  lettuce_whole: 'lettuce_whole',
+  lettuce: 'lettuce_chopped',
+  lettuce_chopped: 'lettuce_chopped',
+  tomato_whole: 'tomato_whole',
+  tomato: 'tomato_chopped',
+  tomato_chopped: 'tomato_chopped',
+  cucumber_whole: 'cucumber_whole',
+  cucumber: 'cucumber_chopped',
+  cucumber_chopped: 'cucumber_chopped',
+  chopping_board_surface: 'chopping_board_surface',
+  chopping_board: 'chopping_board_surface',
+  knife: 'knife',
+  plate: 'plate'
+};
+
+export function resolveCandidate12PropKey(token: string): W12SaladPropKey | null {
+  return CANDIDATE_12_SLOT_MAP[token] ?? null;
+}
+
+export function inspectStory16VisualCandidate12Pack(root: THREE.Object3D): VisualCandidate12PackReport {
+  const presentKeys: W12SaladPropKey[] = [];
+  const missingKeys: W12SaladPropKey[] = [];
+  for (const key of W12_SALAD_PROP_KEYS) {
+    if (root.getObjectByName(key)) presentKeys.push(key);
+    else missingKeys.push(key);
+  }
+  return {
+    presentKeys,
+    missingKeys,
+    complete: missingKeys.length === 0
+  };
+}
 
 export interface ResolvedStageFxHook {
   readonly fxHookId: string;

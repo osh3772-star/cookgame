@@ -28,6 +28,7 @@ import {
   ChefVisual,
   createStaticChefAppearanceTemplate,
   isStaticChefAppearanceId,
+  parseChefAppearanceId,
   STATIC_CHEF_GLB_BY_ID,
   type ChefAppearanceAttachment,
   type ChefAppearanceId,
@@ -71,7 +72,8 @@ import {
   OnlineTransportError,
   type OnlineRoomTicket,
   type OnlineTransportConnectionState,
-  type OnlineTransportMessage
+  type OnlineTransportMessage,
+  type OnlineTransportStateDetail
 } from './OnlineTransport';
 import {
   ONLINE_DEFAULT_RULE_PROFILE_ID,
@@ -231,7 +233,7 @@ export class Story16OnlineClientApp {
   private readonly uiContainer: HTMLElement;
   private readonly serverBaseUrl: string;
   private readonly initialRoomCode: string | null;
-  private readonly chefAppearance: ChefAppearanceId;
+  private chefAppearance: ChefAppearanceId;
   private readonly qualityTier: QualityTier;
   private readonly menuUrl: string;
   private readonly activeSetUrl: string;
@@ -261,9 +263,12 @@ export class Story16OnlineClientApp {
   private banner: OnlineHudStatusBanner | null = null;
   private noticeEl: HTMLDivElement | null = null;
   private readonly chefs = new Map<ActorId, ChefSlot>();
-  /** Loaded static chef looks by appearance id (only the local seat's look is requested today). */
+  /** Loaded static chef looks by appearance id (shared by both local and remote seats). */
   private readonly staticTemplates = new Map<StaticChefAppearanceId, StaticChefAppearanceTemplate>();
-  private appearanceAttachment: { actorId: ActorId; attachment: ChefAppearanceAttachment } | null = null;
+  private readonly staticTemplateLoads = new Map<StaticChefAppearanceId, Promise<StaticChefAppearanceTemplate | null>>();
+  private readonly staticTemplateAbort = new AbortController();
+  private readonly appearanceAttachments = new Map<ActorId, ChefAppearanceAttachment>();
+  private readonly desiredAppearanceByActor = new Map<ActorId, ChefAppearanceId>();
   private readonly restPoses = new Map<ActorId, ReturnType<typeof captureChefRigRestPose>>();
   private externalFxHookHandler: unknown = null;
 
@@ -275,6 +280,7 @@ export class Story16OnlineClientApp {
   private lastMoveSentAtMs = -Infinity;
   private lastMoveSig = '';
   private pendingReadyValue = true;
+  private pendingChefSelection: { id: ChefAppearanceId; commandSeq: number } | null = null;
   private restartPending = false;
 
   private readonly model: ConfirmedModel = {
@@ -317,7 +323,8 @@ export class Story16OnlineClientApp {
     this.uiContainer = options.uiContainer;
     this.serverBaseUrl = (options.serverBaseUrl ?? defaultStory16OnlineServerUrl()).replace(/\/+$/, '');
     this.initialRoomCode = options.initialRoomCode ? options.initialRoomCode.trim().toUpperCase() : null;
-    this.chefAppearance = options.chefAppearance ?? 'default';
+    const queryChef = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('chef');
+    this.chefAppearance = parseChefAppearanceId(options.chefAppearance ?? queryChef) ?? 'default';
     this.qualityTier = options.qualityTier ?? 'high';
     this.menuUrl = options.menuUrl ?? '/#map';
     this.activeSetUrl = options.activeSetUrl ?? '/assets/active-set.json';
@@ -345,7 +352,7 @@ export class Story16OnlineClientApp {
     report('init', 0, '온라인 주방을 준비하는 중…');
     this.unsubscribers.push(
       this.transport.onMessage((message) => this.handleServerMessage(message)),
-      this.transport.onStateChange((state) => this.handleTransportState(state))
+      this.transport.onStateChange((state, detail) => this.handleTransportState(state, detail))
     );
     report('init', 1, '셰프와 주방 에셋을 불러오는 중…');
 
@@ -362,8 +369,7 @@ export class Story16OnlineClientApp {
       return;
     }
     this.stagePack = pack;
-    if (isStaticChefAppearanceId(this.chefAppearance)) await this.loadStaticTemplate(this.chefAppearance);
-    if (this.disposed) return;
+    if (isStaticChefAppearanceId(this.chefAppearance)) void this.loadStaticTemplate(this.chefAppearance);
     report('assets', 2, '3D 주방을 준비하는 중…');
 
     this.buildScene(bundle);
@@ -396,37 +402,64 @@ export class Story16OnlineClientApp {
       pendingEvents: this.sync.getPendingEventCount(),
       rttMs: this.rttMs,
       chefAppearanceRequested: this.chefAppearance,
-      chefAppearance: this.appearanceAttachment?.attachment.id ?? 'default',
+      chefAppearance:
+        (this.model.actorId ? this.appearanceAttachments.get(this.model.actorId)?.id : undefined) ?? 'default',
+      seatChefAppearances: {
+        chef_1: this.appearanceAttachments.get('chef_1')?.id ?? 'default',
+        chef_2: this.appearanceAttachments.get('chef_2')?.id ?? 'default'
+      },
       stagePackMounted: this.stagePack !== null && this.externalFxHookHandler !== null
     };
   }
 
-  /**
-   * Fetches a pinned static chef GLB once per id, checks its SHA-256 and cuts it into rig parts.
-   * Any failure (HTTP, hash, parse, no measurable meshes) leaves the default chef.
-   */
-  private async loadStaticTemplate(id: StaticChefAppearanceId): Promise<StaticChefAppearanceTemplate | null> {
-    const cached = this.staticTemplates.get(id);
-    if (cached) return cached;
+  /** One load per look even when both seats want it or snapshots arrive during the fetch. */
+  private loadStaticTemplate(id: StaticChefAppearanceId): Promise<StaticChefAppearanceTemplate | null> {
+    const pending = this.staticTemplateLoads.get(id);
+    if (pending) return pending;
+    const load = this.fetchStaticTemplate(id);
+    this.staticTemplateLoads.set(id, load);
+    return load;
+  }
+
+  private async fetchStaticTemplate(id: StaticChefAppearanceId): Promise<StaticChefAppearanceTemplate | null> {
     const spec = STATIC_CHEF_GLB_BY_ID[id];
+    let source: THREE.Object3D | null = null;
     try {
-      const res = await fetch(spec.url);
+      const res = await fetch(spec.url, { signal: this.staticTemplateAbort.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status} ${spec.url}`);
       const buffer = await res.arrayBuffer();
       const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', buffer));
       const hex = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
       if (hex !== spec.sha256) throw new Error(`hash mismatch ${spec.url}: ${hex}`);
+      if (this.disposed) return null;
       const gltf = await new GLTFLoader().parseAsync(buffer, '');
-      const template = createStaticChefAppearanceTemplate(id, gltf.scene);
-      const raced = this.staticTemplates.get(id);
-      if (this.disposed || raced) {
+      source = gltf.scene;
+      const template = createStaticChefAppearanceTemplate(id, source);
+      // The template now owns the GLB's materials and geometry.
+      source = null;
+      if (this.disposed) {
         template.dispose();
-        return raced ?? null;
+        return null;
       }
       this.staticTemplates.set(id, template);
       return template;
     } catch (error) {
-      console.warn(`[Online16] Chef '${id}' (${spec.labelKo}) unavailable; using the default chef.`, error);
+      if (source) {
+        const geometries = new Set<THREE.BufferGeometry>();
+        const materials = new Set<THREE.Material>();
+        source.traverse((node) => {
+          if (!(node instanceof THREE.Mesh)) return;
+          geometries.add(node.geometry);
+          for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+            materials.add(material);
+          }
+        });
+        for (const geometry of geometries) geometry.dispose();
+        for (const material of materials) material.dispose();
+      }
+      if (!this.disposed) {
+        console.warn(`[Online16] Chef '${id}' (${spec.labelKo}) unavailable; using the default chef.`, error);
+      }
       return null;
     }
   }
@@ -554,6 +587,7 @@ export class Story16OnlineClientApp {
       onCreateRoom: () => void this.createRoom(),
       onJoinRoom: (code) => void this.joinOrResume(code),
       onToggleReady: () => this.toggleReady(),
+      onSelectChef: (chefId) => this.selectChef(chefId),
       onStartMatch: () => this.requestStart(),
       onLeaveRoom: () => this.leaveRoom(),
       onCopyCode: (code) => this.copyRoomCode(code)
@@ -583,7 +617,8 @@ export class Story16OnlineClientApp {
       const ticket = await this.transport.createRoom({
         protocolVersion: ONLINE_PROTOCOL_VERSION,
         mapId: ONLINE_MAP_ID,
-        ruleProfileId: ONLINE_DEFAULT_RULE_PROFILE_ID
+        ruleProfileId: ONLINE_DEFAULT_RULE_PROFILE_ID,
+        chefId: this.chefAppearance
       });
       this.applyTicket(ticket);
     } catch (error) {
@@ -606,7 +641,7 @@ export class Story16OnlineClientApp {
           this.clearStoredSession();
         }
       }
-      this.applyTicket(await this.transport.joinRoom(roomCode, {}));
+      this.applyTicket(await this.transport.joinRoom(roomCode, { chefId: this.chefAppearance }));
     } catch (error) {
       this.failRoomRequest(error);
     }
@@ -645,7 +680,7 @@ export class Story16OnlineClientApp {
     this.model.actorId = actorId;
     this.writeStoredSession(ticket.roomCode, ticket.sessionId);
     this.bindAdapter(matchEpoch, ticket.connectionEpoch, ticket.inputStreamEpoch, actorId);
-    this.applyLocalAppearance(actorId);
+    this.pendingChefSelection = null;
 
     this.lobbyBusy = false;
     this.lobbyError = null;
@@ -691,6 +726,7 @@ export class Story16OnlineClientApp {
     this.model.actorId = null;
     this.model.roomPhase = null;
     this.model.seats = [];
+    this.pendingChefSelection = null;
     this.model.actors = [];
     this.model.engine = null;
     this.model.version = -1;
@@ -699,6 +735,7 @@ export class Story16OnlineClientApp {
     this.lobbyBusy = false;
     this.lobbyError = null;
     this.roundEnd?.hide();
+    this.detachAllAppearances();
     for (const chef of this.chefs.values()) {
       chef.instance.actorRoot.visible = false;
       chef.placed = false;
@@ -746,6 +783,23 @@ export class Story16OnlineClientApp {
     const local = this.localSeatState();
     this.pendingReadyValue = !(local?.ready ?? false);
     this.sendCommandKinds(['ready']);
+  }
+
+  private selectChef(chefId: ChefAppearanceId): void {
+    const adapter = this.adapter;
+    if (!adapter || this.disposed || this.model.roomPhase !== 'LOBBY' || this.connectionMode !== 'connected') return;
+    this.lastWireCommandSeq += 1;
+    this.pendingChefSelection = { id: chefId, commandSeq: this.lastWireCommandSeq };
+    this.transport.sendCommand({
+      matchEpoch: adapter.matchEpoch,
+      connectionEpoch: adapter.connectionEpoch,
+      inputStreamEpoch: adapter.inputStreamEpoch,
+      actorId: adapter.actorId,
+      commandSeq: this.lastWireCommandSeq,
+      kind: 'set_chef',
+      chefId
+    });
+    this.renderLobby(false);
   }
 
   private requestStart(): void {
@@ -944,6 +998,11 @@ export class Story16OnlineClientApp {
         this.wireToAdapterSeq.delete(ack.commandSeq);
       }
     }
+    if (ack.kind === 'set_chef' && ack.matchEpoch === this.model.matchEpoch &&
+      ack.commandSeq === this.pendingChefSelection?.commandSeq) {
+      this.pendingChefSelection = null;
+      this.renderLobby(false);
+    }
     if (ack.kind === 'restart' && ack.status === 'rejected') this.restartPending = false;
     if (ack.status === 'rejected' && ack.reason && REJECT_NOTICE[ack.reason]) {
       this.showNotice(REJECT_NOTICE[ack.reason]);
@@ -969,6 +1028,8 @@ export class Story16OnlineClientApp {
     if (this.hudLayer) {
       this.hudLayer.hidden = !(this.model.roomPhase === 'PLAYING' || this.model.roomPhase === 'ENDED');
     }
+    this.syncSeatAppearances();
+    if (this.model.roomPhase !== 'LOBBY') this.pendingChefSelection = null;
     this.renderLobby(false);
   }
 
@@ -992,8 +1053,12 @@ export class Story16OnlineClientApp {
   // Connection
   // -------------------------------------------------------------------------------------------
 
-  private handleTransportState(state: OnlineTransportConnectionState): void {
+  private handleTransportState(state: OnlineTransportConnectionState, detail: OnlineTransportStateDetail): void {
     if (this.disposed || this.intentionalLeave || !this.model.roomCode) return;
+    if (detail.reason === 'error' && this.pendingChefSelection) {
+      this.pendingChefSelection = null;
+      this.renderLobby(false);
+    }
     if (state === 'connected') {
       if (this.connectionMode === 'reconnecting' && !this.reconnectTimer) this.connectionMode = 'connected';
       return;
@@ -1135,29 +1200,48 @@ export class Story16OnlineClientApp {
     }
   }
 
-  private applyLocalAppearance(actorId: ActorId): void {
-    const template = isStaticChefAppearanceId(this.chefAppearance)
-      ? this.staticTemplates.get(this.chefAppearance) ?? null
-      : null;
-    if (!template) return;
-    if (
-      this.appearanceAttachment?.actorId === actorId &&
-      this.appearanceAttachment.attachment.id === template.id
-    ) {
-      return;
+  private detachActorAppearance(actorId: ActorId): void {
+    const existing = this.appearanceAttachments.get(actorId);
+    if (!existing) return;
+    existing.detach();
+    this.appearanceAttachments.delete(actorId);
+  }
+
+  private detachAllAppearances(): void {
+    for (const attachment of this.appearanceAttachments.values()) {
+      attachment.detach();
     }
-    this.appearanceAttachment?.attachment.detach();
-    this.appearanceAttachment = null;
+    this.appearanceAttachments.clear();
+    this.desiredAppearanceByActor.clear();
+  }
+
+  private syncSeatAppearances(): void {
+    for (const actorId of ACTOR_IDS) {
+      const seat = this.model.seats.find((entry) => entry.actorId === actorId);
+      const desired = seat?.occupied ? parseChefAppearanceId(seat.chefId) ?? 'default' : 'default';
+      if (seat?.occupied && seat.seat === this.model.seat && seat.chefId !== undefined) {
+        this.chefAppearance = desired;
+      }
+      if (this.desiredAppearanceByActor.get(actorId) === desired) continue;
+
+      this.desiredAppearanceByActor.set(actorId, desired);
+      this.detachActorAppearance(actorId);
+      if (isStaticChefAppearanceId(desired)) void this.attachActorAppearance(actorId, desired);
+    }
+  }
+
+  private async attachActorAppearance(actorId: ActorId, desired: StaticChefAppearanceId): Promise<void> {
+    const template = await this.loadStaticTemplate(desired);
+    if (!template || this.disposed || this.desiredAppearanceByActor.get(actorId) !== desired) return;
+    if (this.appearanceAttachments.get(actorId)?.id === desired) return;
+
     const chef = this.chefs.get(actorId);
     const rest = this.restPoses.get(actorId);
     if (!chef || !rest) return;
     try {
-      this.appearanceAttachment = {
-        actorId,
-        attachment: attachStaticChefAppearance(chef.instance.rigRoot, rest, template)
-      };
+      this.appearanceAttachments.set(actorId, attachStaticChefAppearance(chef.instance.rigRoot, rest, template));
     } catch (error) {
-      console.warn(`[Online16] Chef '${template.id}' attach failed; default chef stays.`, error);
+      console.warn(`[Online16] Chef '${template.id}' attach failed for ${actorId}; default chef stays.`, error);
     }
   }
 
@@ -1202,7 +1286,7 @@ export class Story16OnlineClientApp {
         seat: s.seat === 'P2' ? 2 : 1,
         occupied: s.occupied,
         isLocal: s.seat === this.model.seat,
-        chefId: s.seat === this.model.seat ? this.chefAppearance : 'default',
+        chefId: parseChefAppearanceId(s.chefId) ?? 'default',
         ready: s.ready,
         connected: s.connection === 'connected'
       }));
@@ -1215,6 +1299,7 @@ export class Story16OnlineClientApp {
         seats,
         isHost: this.model.seat === 'P1',
         localReady: this.localSeatState()?.ready ?? false,
+        pendingChefId: this.pendingChefSelection?.id,
         canStartMatch: this.model.seat === 'P1' && everyoneReady,
         copiedFeedback: this.lobbyCopied,
         busy: this.lobbyBusy
@@ -1426,6 +1511,7 @@ export class Story16OnlineClientApp {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.staticTemplateAbort.abort();
     this.ready = false;
     this.clearReconnectTimer();
     this.stopRttProbe();
@@ -1464,8 +1550,7 @@ export class Story16OnlineClientApp {
     this.noticeEl?.remove();
     this.noticeEl = null;
 
-    this.appearanceAttachment?.attachment.detach();
-    this.appearanceAttachment = null;
+    this.detachAllAppearances();
     for (const chef of this.chefs.values()) {
       chef.visual.dispose();
       chef.instance.disposeInstanceOnly();
@@ -1474,6 +1559,7 @@ export class Story16OnlineClientApp {
     this.restPoses.clear();
     for (const template of this.staticTemplates.values()) template.dispose();
     this.staticTemplates.clear();
+    this.staticTemplateLoads.clear();
     this.sceneBuilder?.dispose();
     this.sceneBuilder = null;
     // The stage pack's templates are held by the builder: dispose it after the builder.

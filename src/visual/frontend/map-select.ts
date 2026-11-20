@@ -45,7 +45,9 @@ const STAGE_MENU_TOKENS: Readonly<Record<string, readonly string[]>> = {
   'story-5-1': ['bun', 'beef_patty', 'fish', 'rice', 'nori', 'cucumber'],
   'story-5-2': ['bun', 'beef_patty', 'cheese', 'tomato', 'lettuce', 'pan'],
   'surf-3-4': ['chicken', 'tomato', 'pineapple', 'banana', 'strawberry', 'pan', 'plate'],
+  'surf-kevin-1': ['steamer', 'mixer', 'flour', 'beef', 'carrot', 'fish'],
   'horde-1-1': ['pot', 'carrot', 'potato', 'onion', 'leek', 'tomato'],
+  'horde-1-2': ['oven', 'chicken', 'beef', 'carrot', 'board', 'plate'],
 };
 
 /** Keyword fallback for stages without an explicit list (matched on title + id). */
@@ -100,7 +102,7 @@ function areaName(entry: CampaignLevelEntry): string {
 
 function stageCode(entry: CampaignLevelEntry): string {
   if (entry.kind === 'tutorial') return '튜토리얼';
-  if (entry.kind === 'kevin') return 'Kevin ' + entry.number;
+  if (entry.kind === 'kevin' || entry.world === null) return 'Kevin ' + entry.number;
   return entry.world + '-' + entry.number;
 }
 

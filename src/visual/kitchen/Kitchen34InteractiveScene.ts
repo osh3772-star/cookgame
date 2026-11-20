@@ -223,6 +223,13 @@ import {
 } from '../levels/Story46KitchenCourse';
 import { Story46MineKitchenVisual } from '../levels/Story46MineKitchenVisual';
 import {
+  HANGRY_HORDE12_GRID_STEP_DEV,
+  HANGRY_HORDE12_STATIONS_DEV
+} from '../levels/HangryHorde12KitchenCourse';
+import { HangryHorde12KitchenVisual } from '../levels/HangryHorde12KitchenVisual';
+import { SURF_KEVIN1_GRID_STEP_DEV, SURF_KEVIN1_STATIONS_DEV } from '../levels/SurfKevin1KitchenCourse';
+import { SurfKevin1KitchenVisual } from '../levels/SurfKevin1KitchenVisual';
+import {
   STORY51_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
   STORY51_EXTINGUISHER_STAND_ID,
   STORY51_FIXED_STATIONS_DEV,
@@ -1185,6 +1192,16 @@ export class Kitchen34InteractiveScene {
   private story46CourseActive = false;
   private story46Visual: Story46MineKitchenVisual | null = null;
   private story46ElapsedSeconds = 0;
+  /** Hangry Horde 1-2 roast kitchen: course floors/glow + stations mounted on the course group. */
+  private readonly horde12CourseGroup = new THREE.Group();
+  private horde12CourseActive = false;
+  private horde12Visual: HangryHorde12KitchenVisual | null = null;
+  private horde12ElapsedSeconds = 0;
+  /** Surf 'n' Turf Kevin 1 pool kitchen: decks/platform/bridges/pool + stations on the course group. */
+  private readonly surfKevin1CourseGroup = new THREE.Group();
+  private surfKevin1CourseActive = false;
+  private surfKevin1Visual: SurfKevin1KitchenVisual | null = null;
+  private surfKevin1ElapsedSeconds = 0;
   /** Story 5-1: fixed banks (stations on the course group) + one steered canal raft (adapter). */
   private readonly story51CourseGroup = new THREE.Group();
   private story51CourseActive = false;
@@ -1269,6 +1286,10 @@ export class Kitchen34InteractiveScene {
     this.story44CourseGroup.name = 'Kitchen34Story44SlidingSwampFryCourse';
     this.story45CourseGroup.name = 'Kitchen34Story45SushiCourse';
     this.story46CourseGroup.name = 'Kitchen34Story46MineBurgerCourse';
+    this.horde12CourseGroup.name = 'Kitchen34HangryHorde12RoastCourse';
+    this.surfKevin1CourseGroup.name = 'Kitchen34SurfKevin1PoolPlatformCourse';
+    this.horde12CourseGroup.visible = false;
+    this.surfKevin1CourseGroup.visible = false;
     this.story51CourseGroup.name = 'Kitchen34Story51CanalRaftCourse';
     this.story52CourseGroup.name = 'Kitchen34Story52BalloonBurgerCourse';
     this.entitiesGroup.name = 'Kitchen34DynamicEntities';
@@ -1319,6 +1340,8 @@ export class Kitchen34InteractiveScene {
       this.story46CourseGroup,
       this.story51CourseGroup,
       this.story52CourseGroup,
+      this.horde12CourseGroup,
+      this.surfKevin1CourseGroup,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -1835,6 +1858,8 @@ export class Kitchen34InteractiveScene {
     if (this.story44CourseActive) this.buildStory44Layout();
     if (this.story45CourseActive) this.buildStory45Layout();
     if (this.story46CourseActive) this.buildStory46Layout();
+    if (this.horde12CourseActive) this.buildHangryHorde12Layout();
+    if (this.surfKevin1CourseActive) this.buildSurfKevin1Layout();
     if (this.story51CourseActive) this.buildStory51Layout();
     if (this.story52CourseActive) this.buildStory52Layout();
   }
@@ -1927,7 +1952,9 @@ export class Kitchen34InteractiveScene {
       this.story45CourseActive ||
       this.story46CourseActive ||
       this.story51CourseActive ||
-      this.story52CourseActive;
+      this.story52CourseActive ||
+      this.horde12CourseActive ||
+      this.surfKevin1CourseActive;
     this.stationsGroup.visible = !exclusiveCourseLayout;
     this.dlcDisplayGroup.visible = !exclusiveCourseLayout;
     this.floorGroup.visible =
@@ -1954,7 +1981,9 @@ export class Kitchen34InteractiveScene {
       !this.story41CourseActive &&
       !this.story42CourseActive &&
       !this.story45CourseActive &&
-      !this.story46CourseActive;
+      !this.story46CourseActive &&
+      !this.horde12CourseActive &&
+      !this.surfKevin1CourseActive;
     // 4-3 belt tiles, 4-4 bridges, the 5-1 raft deck and the 5-2 course floor sit at Y=0 over the
     // generic kitchen floor: sink that floor a little and hide its grid so the surfaces never
     // z-fight and the grid lines never show through the deck. Other courses keep it unchanged.
@@ -3939,6 +3968,100 @@ export class Kitchen34InteractiveScene {
     this.unmountStaticCourseStations(this.story46CourseGroup, STORY46_STATIONS_DEV);
   }
 
+  /** Hangry Horde 1-2 roast kitchen (fixed stations; floors + oven/hearth glow from the visual). */
+  public setHangryHorde12CourseActive(active: boolean): void {
+    if (active === this.horde12CourseActive && (!active || this.horde12Visual)) {
+      this.horde12CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.horde12CourseActive = active;
+    this.horde12CourseGroup.visible = active;
+    if (active) {
+      this.buildHangryHorde12Layout();
+    } else {
+      this.horde12ElapsedSeconds = 0;
+      this.teardownHangryHorde12Layout();
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  public setHangryHorde12AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.horde12ElapsedSeconds = simulationSeconds;
+    this.horde12Visual?.update(simulationSeconds);
+  }
+
+  private buildHangryHorde12Layout(): void {
+    this.teardownHangryHorde12Layout();
+    const visual = new HangryHorde12KitchenVisual();
+    this.horde12CourseGroup.add(visual.root);
+    this.horde12Visual = visual;
+    this.mountStaticCourseStations(
+      this.horde12CourseGroup,
+      HANGRY_HORDE12_STATIONS_DEV,
+      HANGRY_HORDE12_GRID_STEP_DEV
+    );
+    visual.update(this.horde12ElapsedSeconds);
+    this.horde12CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownHangryHorde12Layout(): void {
+    if (this.horde12Visual) {
+      this.horde12Visual.dispose();
+      this.horde12Visual.root.removeFromParent();
+      this.horde12Visual = null;
+    }
+    this.unmountStaticCourseStations(this.horde12CourseGroup, HANGRY_HORDE12_STATIONS_DEV);
+  }
+
+  /** Surf 'n' Turf Kevin 1 pool kitchen (moored platform + dock bridges; water shimmer from the visual). */
+  public setSurfKevin1CourseActive(active: boolean): void {
+    if (active === this.surfKevin1CourseActive && (!active || this.surfKevin1Visual)) {
+      this.surfKevin1CourseGroup.visible = active;
+      this.syncCourseGroupVisibility();
+      return;
+    }
+    this.surfKevin1CourseActive = active;
+    this.surfKevin1CourseGroup.visible = active;
+    if (active) {
+      this.buildSurfKevin1Layout();
+    } else {
+      this.surfKevin1ElapsedSeconds = 0;
+      this.teardownSurfKevin1Layout();
+    }
+    this.syncCourseGroupVisibility();
+  }
+
+  public setSurfKevin1AtmosphereTime(simulationSeconds: number): void {
+    if (!Number.isFinite(simulationSeconds)) return;
+    this.surfKevin1ElapsedSeconds = simulationSeconds;
+    this.surfKevin1Visual?.update(simulationSeconds);
+  }
+
+  private buildSurfKevin1Layout(): void {
+    this.teardownSurfKevin1Layout();
+    const visual = new SurfKevin1KitchenVisual();
+    this.surfKevin1CourseGroup.add(visual.root);
+    this.surfKevin1Visual = visual;
+    this.mountStaticCourseStations(
+      this.surfKevin1CourseGroup,
+      SURF_KEVIN1_STATIONS_DEV,
+      SURF_KEVIN1_GRID_STEP_DEV
+    );
+    visual.update(this.surfKevin1ElapsedSeconds);
+    this.surfKevin1CourseGroup.updateMatrixWorld(true);
+  }
+
+  private teardownSurfKevin1Layout(): void {
+    if (this.surfKevin1Visual) {
+      this.surfKevin1Visual.dispose();
+      this.surfKevin1Visual.root.removeFromParent();
+      this.surfKevin1Visual = null;
+    }
+    this.unmountStaticCourseStations(this.surfKevin1CourseGroup, SURF_KEVIN1_STATIONS_DEV);
+  }
+
   /**
    * Story 5-1 canal raft course. Fixed bank stations mount on the course group; raft stations mount
    * raft-local into the adapter's `stationRoot`, so `setStory51RaftSnapshot` moves them with the
@@ -5867,6 +5990,14 @@ export class Kitchen34InteractiveScene {
     this.story46CourseActive = false;
     this.story46CourseGroup.visible = false;
     this.story46ElapsedSeconds = 0;
+    this.teardownHangryHorde12Layout();
+    this.horde12CourseActive = false;
+    this.horde12CourseGroup.visible = false;
+    this.horde12ElapsedSeconds = 0;
+    this.teardownSurfKevin1Layout();
+    this.surfKevin1CourseActive = false;
+    this.surfKevin1CourseGroup.visible = false;
+    this.surfKevin1ElapsedSeconds = 0;
     this.disposeObject(this.rootGroup);
     this.stationAnchors.clear();
     this.stationObjects.clear();

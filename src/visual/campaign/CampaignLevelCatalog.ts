@@ -252,6 +252,17 @@ const SURF_CAMPAIGN_LEVELS: readonly CampaignLevelEntry[] = [
     implementation: 'candidate',
     launchPath: '/fixtures/web/story-1-6/?mode=kitchen34&course=course_surf_3_4_wave_beach&quality=low',
   },
+  {
+    // Hidden bonus level, separate from the 12 Surf stories and from base Kevin 1.
+    id: 'surf-kevin-1',
+    campaign: 'surf_n_turf',
+    kind: 'surf_story',
+    world: null,
+    number: 1,
+    title: "Surf 'n' Turf Kevin 1 · 수영장 가운데 발판 주방",
+    implementation: 'candidate',
+    launchPath: '/fixtures/web/story-1-6/?mode=kitchen34&course=course_surf_kevin_1_pool_platform&quality=low',
+  },
 ];
 
 /** Night of the Hangry Horde DLC levels with a playable candidate (own select-screen group). */
@@ -265,6 +276,16 @@ const HORDE_CAMPAIGN_LEVELS: readonly CampaignLevelEntry[] = [
     title: '배고픈 무리의 밤 1-1 · 수프 주방',
     implementation: 'candidate',
     launchPath: '/fixtures/web/story-1-6/?mode=kitchen34&course=course_dlc_hangry_horde_1_1_soup&quality=low',
+  },
+  {
+    id: 'horde-1-2',
+    campaign: 'hangry_horde',
+    kind: 'horde_story',
+    world: 1,
+    number: 2,
+    title: '배고픈 무리의 밤 1-2 · 로스트 주방',
+    implementation: 'candidate',
+    launchPath: '/fixtures/web/story-1-6/?mode=kitchen34&course=course_dlc_hangry_horde_1_2_roast&quality=low',
   },
 ];
 

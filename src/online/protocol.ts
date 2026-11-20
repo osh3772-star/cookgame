@@ -7,6 +7,7 @@
 // The server room is the only authority for time, score, items, orders and positions; clients
 // never send coordinates/score/item state as truth (`clientPos` is diagnostic only).
 
+import type { ChefAppearanceId } from '../visual/chef/ChefVisual';
 import type { Story16HeldItem, Story16StateSnapshot } from '../visual/story16/story-1-6-types';
 
 // ---------------------------------------------------------------------------------------------
@@ -98,11 +99,14 @@ export interface OnlineJoinRequest {
   readonly protocolVersion: number;
   readonly mapId: string;
   readonly ruleProfileId: string;
+  readonly chefId?: ChefAppearanceId;
 }
 
 export interface OnlineSeatPublicState {
   readonly seat: OnlineSeat;
   readonly actorId: OnlineChefId;
+  /** Cosmetic appearance. The fixed actorId remains the input identity. */
+  readonly chefId?: ChefAppearanceId;
   readonly occupied: boolean;
   readonly connection: OnlineSeatConnection;
   readonly ready: boolean;
@@ -154,6 +158,7 @@ export type OnlineKitchenCommandKind =
   | 'throw'
   | 'start'
   | 'ready'
+  | 'set_chef'
   | 'restart'
   /** Solo chef swap (V). Always refused online: SOLO_SWITCH_FORBIDDEN. */
   | 'switch_chef';
@@ -171,6 +176,8 @@ export interface OnlineKitchenCommand {
   readonly kind: OnlineKitchenCommandKind;
   /** 'ready' only: true = ready (default), false = not ready. */
   readonly ready?: boolean;
+  /** 'set_chef' only. Missing or unrecognised values resolve to the default appearance. */
+  readonly chefId?: ChefAppearanceId;
   /**
    * Last moveSeq the client sent before this command. The server waits briefly (a few ticks)
    * for that movement frame so the command runs from the position the player saw.

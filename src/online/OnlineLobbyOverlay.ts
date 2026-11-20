@@ -1,7 +1,19 @@
 import './online-lobby.css';
 import { createIngredientIconElement } from '../visual/frontend/ingredient-icon-atlas';
+import {
+  CHEF_APPEARANCE_IDS,
+  STATIC_CHEF_GLB_BY_ID,
+  parseChefAppearanceId,
+  type ChefAppearanceId
+} from '../visual/chef/ChefVisual';
 
 const FRONTEND_ASSETS = '/assets/frontend/';
+
+function chefLabelKo(chefId: string | undefined): string {
+  const parsed = parseChefAppearanceId(chefId);
+  if (!parsed || parsed === 'default') return '블루 셰프';
+  return STATIC_CHEF_GLB_BY_ID[parsed].labelKo;
+}
 
 const STORY16_MENU_PREVIEW_PHASES: ReadonlyArray<{
   readonly label: string;
@@ -34,7 +46,7 @@ export interface OnlineLobbySeatViewModel {
   occupied: boolean;
   isLocal?: boolean;
   displayName?: string;
-  chefId?: 'default' | 'glasses' | string;
+  chefId?: string;
   ready?: boolean;
   connected?: boolean;
 }
@@ -47,6 +59,7 @@ export interface OnlineLobbyViewModel {
   seats?: readonly OnlineLobbySeatViewModel[];
   isHost?: boolean;
   localReady?: boolean;
+  pendingChefId?: ChefAppearanceId;
   canStartMatch?: boolean;
   copiedFeedback?: boolean;
   busy?: boolean;
@@ -60,6 +73,7 @@ export interface OnlineLobbyCallbacks {
   onCreateRoom?: () => void;
   onJoinRoom?: (code: string) => void;
   onToggleReady?: () => void;
+  onSelectChef?: (chefId: ChefAppearanceId) => void;
   onStartMatch?: () => void;
   onLeaveRoom?: () => void;
   onCopyCode?: (code: string) => void;
@@ -225,6 +239,7 @@ export class OnlineLobbyOverlay {
     this.root.hidden = !this.visible;
     this.root.setAttribute('aria-hidden', String(!this.visible));
 
+    const focusedStep = this.root.querySelector<HTMLButtonElement>('.oc2-lobby__chef-step:focus')?.dataset.chefStep;
     const previousInput = this.activeCodeInput;
     const preserveInputFocus =
       previousInput !== null &&
@@ -257,6 +272,10 @@ export class OnlineLobbyOverlay {
     }
 
     this.root.replaceChildren(board);
+    if (focusedStep) {
+      board.querySelector<HTMLButtonElement>(`[data-chef-step="${focusedStep}"]:not(:disabled)`)
+        ?.focus({ preventScroll: true });
+    }
 
     const inputEl = this.activeCodeInput as HTMLInputElement | null;
     if (preserveInputFocus && inputEl) {
@@ -490,8 +509,13 @@ export class OnlineLobbyOverlay {
 
     const localSeat = this.resolveLocalSeat(seats);
     const localSeatVm = seats.find((s) => s.seat === localSeat);
+    if (localSeatVm?.occupied && this.callbacks.onSelectChef) {
+      const choice = this.state.pendingChefId ?? parseChefAppearanceId(localSeatVm.chefId) ?? 'default';
+      items.push(this.buildChefPicker(choice, busy || localSeatVm.connected === false));
+    }
     const localReady = Boolean(this.state.localReady ?? localSeatVm?.ready);
     const isHost = Boolean(this.state.isHost ?? localSeat === 1);
+    const choosingChef = this.state.pendingChefId !== undefined;
     const bothReady =
       this.state.canStartMatch ??
       seats.every((s) => s.occupied && Boolean(s.ready) && s.connected !== false);
@@ -509,7 +533,7 @@ export class OnlineLobbyOverlay {
 
     const actions = createEl('div', 'oc2-lobby__actions');
     const readyBtn = createTabButton(localReady ? '준비 취소' : '준비 완료', {
-      disabled: busy,
+      disabled: busy || choosingChef,
     });
     readyBtn.setAttribute('aria-pressed', String(localReady));
     readyBtn.addEventListener('click', () => this.callbacks.onToggleReady?.());
@@ -517,10 +541,10 @@ export class OnlineLobbyOverlay {
 
     if (isHost) {
       const startBtn = createTabButton('요리 시작', {
-        disabled: busy || !bothReady,
+        disabled: busy || choosingChef || !bothReady,
       });
       startBtn.addEventListener('click', () => {
-        if (!bothReady || busy) return;
+        if (!bothReady || busy || choosingChef) return;
         this.callbacks.onStartMatch?.();
       });
       actions.append(startBtn);
@@ -657,9 +681,42 @@ export class OnlineLobbyOverlay {
       badge.textContent = '대기 중';
     }
 
+    if (seatVm.occupied) {
+      const selectedChef = parseChefAppearanceId(seatVm.chefId) ?? 'default';
+      const chefName = createEl('span', 'oc2-lobby__chef-name oc2-lobby__chef-name--readonly', chefLabelKo(selectedChef));
+      chefName.dataset.chefId = selectedChef;
+      head.append(chefName);
+    }
+
     info.append(head, nameEl, badge);
     card.append(art, info);
     return card;
+  }
+
+  private buildChefPicker(choice: ChefAppearanceId, disabled: boolean): HTMLElement {
+    const picker = createEl('div', 'oc2-lobby__chef-picker');
+    picker.setAttribute('role', 'group');
+    picker.setAttribute('aria-label', '내 셰프 선택');
+    const buildStep = (offset: -1 | 1): HTMLButtonElement => {
+      const previous = offset < 0;
+      const button = createEl('button', 'oc2-lobby__chef-step', previous ? '◀' : '▶');
+      button.type = 'button';
+      button.disabled = disabled;
+      button.dataset.chefStep = previous ? 'prev' : 'next';
+      button.setAttribute('aria-label', previous ? '이전 셰프 선택' : '다음 셰프 선택');
+      button.addEventListener('click', () => {
+        const count = CHEF_APPEARANCE_IDS.length;
+        const index = (CHEF_APPEARANCE_IDS.indexOf(choice) + count + offset) % count;
+        this.callbacks.onSelectChef?.(CHEF_APPEARANCE_IDS[index]);
+      });
+      return button;
+    };
+
+    const name = createEl('span', 'oc2-lobby__chef-name', chefLabelKo(choice));
+    name.dataset.chefId = choice;
+    name.setAttribute('aria-live', 'polite');
+    picker.append(buildStep(-1), name, buildStep(1));
+    return picker;
   }
 
   private buildMenuPreviewStrip(): HTMLElement {

@@ -23,7 +23,8 @@ import {
   type Combo,
   type FoodNode,
   type Operation,
-  type Order
+  type Order,
+  type Recipe
 } from './kitchen-core';
 import {
   KITCHEN_HAZARD_RECOVERY_DELAY_TICKS_DEV,
@@ -131,6 +132,33 @@ import {
   getStory46CourseSpawnPose,
   isStory46CourseWalkable
 } from '../levels/Story46KitchenCourse';
+import {
+  getHangryHorde12CourseSpawnPose,
+  HANGRY_HORDE12_COLLISION_BOXES_DEV,
+  HANGRY_HORDE12_COURSE_ID,
+  HANGRY_HORDE12_COURSE_TITLE_KO,
+  HANGRY_HORDE12_CRATE_INGREDIENTS,
+  HANGRY_HORDE12_MOVEMENT_BOUNDS_DEV,
+  HANGRY_HORDE12_RECIPE_CANDIDATES,
+  HANGRY_HORDE12_RECIPE_IDS,
+  HANGRY_HORDE12_STATIONS_DEV,
+  HANGRY_HORDE12_THROW_BOUNDS_DEV,
+  HANGRY_HORDE12_VIEW_BOUNDS_DEV,
+  isHangryHorde12CourseWalkable
+} from '../levels/HangryHorde12KitchenCourse';
+import {
+  getSurfKevin1CourseSpawnPose,
+  isSurfKevin1CourseWalkable,
+  SURF_KEVIN1_COLLISION_BOXES_DEV,
+  SURF_KEVIN1_COURSE_ID,
+  SURF_KEVIN1_COURSE_TITLE_KO,
+  SURF_KEVIN1_CRATE_INGREDIENTS,
+  SURF_KEVIN1_MOVEMENT_BOUNDS_DEV,
+  SURF_KEVIN1_RECIPE_IDS,
+  SURF_KEVIN1_STATIONS_DEV,
+  SURF_KEVIN1_THROW_BOUNDS_DEV,
+  SURF_KEVIN1_VIEW_BOUNDS_DEV
+} from '../levels/SurfKevin1KitchenCourse';
 import {
   STORY51_COLLISION_BOXES_DEV,
   STORY51_COURSE_ID,
@@ -772,6 +800,8 @@ export type Kitchen34CoursePresetId =
   | 'course_story_4_6_mine_burger'
   | typeof STORY51_COURSE_ID
   | typeof STORY52_COURSE_ID
+  | typeof HANGRY_HORDE12_COURSE_ID
+  | typeof SURF_KEVIN1_COURSE_ID
   | 'course_story_1_5_pasta'
   | 'course_story_1_1_sashimi'
   | 'course_story_1_2_sushi'
@@ -844,6 +874,11 @@ export interface Kitchen34CoursePreset {
   readonly surf34Course?: boolean;
   /** Night of the Hangry Horde 1-1: soup kitchen with the button prep device (DEV layout/timing). */
   readonly hangryHorde11Course?: boolean;
+  /**
+   * Course-local recipes registered with the simulation (`extraRecipes`), e.g. the Hangry Horde 1-2
+   * roasts. Validated by the simulation; never added to the global catalogs.
+   */
+  readonly extraRecipes?: readonly Recipe[];
   /** Story 4-2 development recreation candidate: two swamp rafts drifting apart/docked, rim belts into trash. */
   readonly story42Course?: boolean;
   /** Story 4-1 development recreation candidate: fixed street-edge sushi kitchens, two-lane traffic, raised supply belts. */
@@ -856,7 +891,17 @@ export interface Kitchen34CoursePreset {
  * Story 4-3..4-6 (+ 5-1, which reuses the same table with its raft runtime): one course table
  * instead of per-course flag chains. Every value is course-data DEV.
  */
-export type World4CourseKey = 'story43' | 'story44' | 'story45' | 'story46' | 'story51' | 'story52';
+export type World4CourseKey =
+  | 'story43'
+  | 'story44'
+  | 'story45'
+  | 'story46'
+  | 'story51'
+  | 'story52'
+  /** Night of the Hangry Horde 1-2 roast kitchen (fixed outer ring + inner prep/wash core). */
+  | 'horde12'
+  /** Surf 'n' Turf Kevin 1 pool kitchen (decks + moored central platform + dock bridges). */
+  | 'surfKevin1';
 
 /**
  * Story 5-2 order cycle: the shared arrival state seeds `initialCount` (2) ids from the front, so the
@@ -997,6 +1042,36 @@ const WORLD4_COURSE_SPECS: Readonly<Record<World4CourseKey, World4CourseSpec>> =
     offFloorHazard: 'abyss',
     doubleSpanHalfXZ: STORY52_DOUBLE_SPAN_STATION_HALF_XZ_DEV,
     summaryKo: '열기구 바구니 주방 · 중앙 5재료 상자 + 버너 구덩이(통과 불가) · 팬 화구 3 · 소고기 팬 조리 버거 4종(첫 주문 치즈·양상추토마토) · 서쪽 2칸 배식 해치 → 동쪽 반환 → 중앙 싱크 세척 + 소화기 · 화염 런타임은 별도 워커(미연결) · 치수 _DEV'
+  },
+  horde12: {
+    key: 'horde12',
+    courseId: HANGRY_HORDE12_COURSE_ID,
+    titleKo: HANGRY_HORDE12_COURSE_TITLE_KO,
+    stations: HANGRY_HORDE12_STATIONS_DEV,
+    colliders: HANGRY_HORDE12_COLLISION_BOXES_DEV,
+    isPointOnFloor: isHangryHorde12CourseWalkable,
+    spawnPose: getHangryHorde12CourseSpawnPose,
+    movementBounds: HANGRY_HORDE12_MOVEMENT_BOUNDS_DEV,
+    throwBounds: HANGRY_HORDE12_THROW_BOUNDS_DEV,
+    viewBounds: HANGRY_HORDE12_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'abyss',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '바깥 고리: 닭고기·감자(서)/고기·당근(동) 상자 + 북쪽 오븐 2 + 남쪽 접시·배식·반환 + 폐기 · 안쪽 핵: 도마 2·싱크·석탄 화덕 작업대 + 양 끝이 열린 전달대 2열 · 로스트 2종(썰기→접시 조합→오븐 굽기) · 석탄 운반 미구현 · 치수 _DEV'
+  },
+  surfKevin1: {
+    key: 'surfKevin1',
+    courseId: SURF_KEVIN1_COURSE_ID,
+    titleKo: SURF_KEVIN1_COURSE_TITLE_KO,
+    stations: SURF_KEVIN1_STATIONS_DEV,
+    colliders: SURF_KEVIN1_COLLISION_BOXES_DEV,
+    isPointOnFloor: isSurfKevin1CourseWalkable,
+    spawnPose: getSurfKevin1CourseSpawnPose,
+    movementBounds: SURF_KEVIN1_MOVEMENT_BOUNDS_DEV,
+    throwBounds: SURF_KEVIN1_THROW_BOUNDS_DEV,
+    viewBounds: SURF_KEVIN1_VIEW_BOUNDS_DEV,
+    offFloorHazard: 'water',
+    doubleSpanHalfXZ: WORLD4_NO_DOUBLE_SPAN,
+    summaryKo: '북쪽 갑판: 찜기 2·배식·접시·반환·밀가루 · 남쪽 갑판: 믹서 2·폐기·당근/소고기/생선 · 수영장 가운데 발판(서 싱크·중앙 전달대 2·동 도마 2)은 고정 정박 + 넓은 부두 다리 4개 · 만두 2종 + 생선찜 · 발판 이동 미측정 · 치수 _DEV'
   }
 };
 
@@ -1029,6 +1104,10 @@ interface World4ScenePort {
   setStory51CourseActive?: (active: boolean) => void;
   setStory51RaftSnapshot?: (snapshot: Story51RaftSnapshot) => void;
   setStory52CourseActive?: (active: boolean) => void;
+  setHangryHorde12CourseActive?: (active: boolean) => void;
+  setHangryHorde12AtmosphereTime?: (simulationSeconds: number) => void;
+  setSurfKevin1CourseActive?: (active: boolean) => void;
+  setSurfKevin1AtmosphereTime?: (simulationSeconds: number) => void;
   setStory52FireSnapshot?: (snapshot: Story52FireSnapshot, dtSec?: number) => void;
   /** True while the scene actually draws floor fire; false (or missing) → floor fire never blocks. */
   isStory52FireVisible?: () => boolean;
@@ -1403,6 +1482,23 @@ export const KITCHEN34_COURSE_PRESETS: Readonly<Record<Kitchen34CoursePresetId, 
     // Crates carry their own default ingredient; this list is only the generic fallback.
     crateIngredients: [...STORY52_CRATE_INGREDIENTS],
     world4Course: 'story52'
+  },
+  [HANGRY_HORDE12_COURSE_ID]: {
+    id: HANGRY_HORDE12_COURSE_ID,
+    labelKo: HANGRY_HORDE12_COURSE_TITLE_KO,
+    recipeIds: [...HANGRY_HORDE12_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: [...HANGRY_HORDE12_CRATE_INGREDIENTS],
+    extraRecipes: HANGRY_HORDE12_RECIPE_CANDIDATES,
+    world4Course: 'horde12'
+  },
+  [SURF_KEVIN1_COURSE_ID]: {
+    id: SURF_KEVIN1_COURSE_ID,
+    labelKo: SURF_KEVIN1_COURSE_TITLE_KO,
+    recipeIds: [...SURF_KEVIN1_RECIPE_IDS],
+    // Crates carry their own default ingredient; this list is only the generic fallback.
+    crateIngredients: [...SURF_KEVIN1_CRATE_INGREDIENTS],
+    world4Course: 'surfKevin1'
   }
 };
 
@@ -2486,7 +2582,9 @@ export class Kitchen34PlayController {
             extraRecipes: HANGRY_HORDE11_RECIPE_CANDIDATES,
             containerCapacity: HANGRY_HORDE11_SOUP_POLICY_PATCH_DEV.containerCapacity
           }
-        : {}),
+        : preset.extraRecipes && preset.extraRecipes.length > 0
+          ? { extraRecipes: preset.extraRecipes }
+          : {}),
       requiresWashOnReturn:
         preset.story11Course ||
         preset.story12Course ||
@@ -7671,6 +7769,10 @@ export class Kitchen34PlayController {
     port.setStory46CourseActive?.(key === 'story46');
     port.setStory51CourseActive?.(key === 'story51');
     port.setStory52CourseActive?.(key === 'story52');
+    port.setHangryHorde12CourseActive?.(key === 'horde12');
+    port.setSurfKevin1CourseActive?.(key === 'surfKevin1');
+    if (key === 'horde12') port.setHangryHorde12AtmosphereTime?.(0);
+    if (key === 'surfKevin1') port.setSurfKevin1AtmosphereTime?.(0);
     if (this.story52Fire) port.setStory52FireSnapshot?.(this.story52Fire.getSnapshot());
     if (this.story51Raft) port.setStory51RaftSnapshot?.(this.story51Raft.getSnapshot());
     if (this.story43Conveyor) port.setStory43BeltTravel?.(this.story43Conveyor.getTravelRecord());
@@ -7791,6 +7893,8 @@ export class Kitchen34PlayController {
     }
 
     if (spec.key === 'story46') port.setStory46AtmosphereTime?.(this.world4SimSec);
+    if (spec.key === 'horde12') port.setHangryHorde12AtmosphereTime?.(this.world4SimSec);
+    if (spec.key === 'surfKevin1') port.setSurfKevin1AtmosphereTime?.(this.world4SimSec);
     this.pendingRiderPoses = moved;
   }
 

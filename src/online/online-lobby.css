@@ -551,6 +551,73 @@
   word-break: keep-all;
 }
 
+/* Story 1-6 waiting room 8-chef switcher */
+.oc2-lobby__chef-picker {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.oc2-lobby__chef-step {
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid rgba(255, 214, 92, 0.55);
+  border-radius: 6px;
+  background: rgba(25, 32, 42, 0.86);
+  color: #ffd65c;
+  font-size: 0.72rem;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 110ms ease, background-color 110ms ease;
+}
+
+.oc2-lobby__chef-step:hover:not(:disabled) {
+  background: rgba(45, 58, 76, 0.96);
+}
+
+.oc2-lobby__chef-step:focus-visible {
+  outline: 2px solid #fff3c7;
+  outline-offset: 2px;
+}
+
+.oc2-lobby__chef-step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.oc2-lobby__chef-name {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 214, 92, 0.14);
+  border: 1px solid rgba(255, 214, 92, 0.34);
+  color: #fff3c7;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.oc2-lobby__chef-picker .oc2-lobby__chef-name {
+  width: min(28vw, 112px);
+  min-width: 0;
+  padding: 5px 8px;
+}
+
+.oc2-lobby__chef-name--readonly {
+  background: rgba(148, 163, 184, 0.14);
+  border-color: rgba(148, 163, 184, 0.34);
+  color: #e2e8f0;
+}
+
 /* Story 1-6 compact menu preview strip */
 .oc2-lobby__menu-strip {
   display: flex;

@@ -25,6 +25,7 @@
 
 import * as http from 'node:http';
 import * as nodeCrypto from 'node:crypto';
+import { parseChefAppearanceId } from '../visual/chef/ChefVisual';
 import {
   ONLINE_DEFAULT_RULE_PROFILE_ID,
   ONLINE_MAP_ID,
@@ -197,7 +198,8 @@ function joinRequestFrom(body: Record<string, unknown>): OnlineJoinRequest {
   return {
     protocolVersion: typeof body.protocolVersion === 'number' ? body.protocolVersion : ONLINE_PROTOCOL_VERSION,
     mapId: readString(body.mapId) ?? ONLINE_MAP_ID,
-    ruleProfileId: readString(body.ruleProfileId) ?? ONLINE_DEFAULT_RULE_PROFILE_ID
+    ruleProfileId: readString(body.ruleProfileId) ?? ONLINE_DEFAULT_RULE_PROFILE_ID,
+    chefId: parseChefAppearanceId(readString(body.chefId)) ?? 'default'
   };
 }
 
