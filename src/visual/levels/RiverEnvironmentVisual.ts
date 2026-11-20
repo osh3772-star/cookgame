@@ -173,22 +173,27 @@ export class RiverEnvironmentVisual {
   }
 
   private _initWater(halfX: number, halfZ: number, waterY: number): void {
-    // Create water texture (simple wave pattern)
-    const canvas = document.createElement('canvas');
-    canvas.width = 128;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d')!;
-    const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gradient.addColorStop(0, 'rgba(60, 180, 200, 0.3)');
-    gradient.addColorStop(0.5, 'rgba(30, 100, 150, 0.2)');
-    gradient.addColorStop(1, 'rgba(0, 60, 90, 0.1)');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 128, 128);
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    this.ownedTextures.push(tex);
+    // Create water texture (simple wave pattern). Headless test runs have no `document`; the water
+    // then renders with the material's plain colour and no scrolling texture.
+    let tex: THREE.CanvasTexture | null = null;
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        gradient.addColorStop(0, 'rgba(60, 180, 200, 0.3)');
+        gradient.addColorStop(0.5, 'rgba(30, 100, 150, 0.2)');
+        gradient.addColorStop(1, 'rgba(0, 60, 90, 0.1)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 128, 128);
+        tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        this.ownedTextures.push(tex);
+      }
+    }
 
     const mat = new THREE.MeshStandardMaterial({
       map: tex,

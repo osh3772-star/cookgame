@@ -387,30 +387,36 @@ export class Story14KitchenVisual {
     // Create belt texture (repeating black/dark pattern).
     // Each belt gets its own clone so north/south can scroll independently
     // in opposite directions; RepeatWrapping keeps offset scrolling seamless.
-    const canvas = document.createElement('canvas');
-    canvas.width = 32;
-    canvas.height = 32;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = '#1a1a1a';
-      ctx.fillRect(0, 0, 32, 32);
-      ctx.fillStyle = '#2a2a2a';
-      ctx.fillRect(0, 0, 16, 16);
-      ctx.fillRect(16, 16, 16, 16);
+    // Headless test runs have no `document`; the belts then render untextured.
+    let baseTex: THREE.CanvasTexture | null = null;
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 32;
+      canvas.height = 32;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#1a1a1a';
+        ctx.fillRect(0, 0, 32, 32);
+        ctx.fillStyle = '#2a2a2a';
+        ctx.fillRect(0, 0, 16, 16);
+        ctx.fillRect(16, 16, 16, 16);
+      }
+      baseTex = new THREE.CanvasTexture(canvas);
+      this.ownedTextures.push(baseTex);
     }
-    const baseTex = new THREE.CanvasTexture(canvas);
-    this.ownedTextures.push(baseTex);
 
     for (const belt of STORY14_FLOOR_BELTS_DEV) {
       const width = belt.maxX - belt.minX;
       const depth = belt.maxZ - belt.minZ;
       const beltGeo = this.trackGeo(new THREE.BoxGeometry(width, 0.015, depth));
-      const tex = baseTex.clone();
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.needsUpdate = true;
-      this.ownedTextures.push(tex);
-      this.beltTextures.set(belt.id, tex);
+      const tex = baseTex ? baseTex.clone() : null;
+      if (tex) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.needsUpdate = true;
+        this.ownedTextures.push(tex);
+        this.beltTextures.set(belt.id, tex);
+      }
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
         roughness: 0.9,
@@ -448,6 +454,8 @@ export class Story14KitchenVisual {
   // ---------- Night signage (cyan/red) ----------
 
   private _createNightSignage(): void {
+    // Headless test runs have no `document`; the sign is then left out entirely.
+    if (typeof document === 'undefined') return;
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 256;
