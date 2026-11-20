@@ -249,6 +249,118 @@ function orderProgress(
   return { filled: best, complete };
 }
 
+/** Reused DOM of one order ticket plus the last values written into it. */
+interface TicketView {
+  readonly el: HTMLDivElement;
+  readonly recipeKey: string;
+  readonly pills: readonly HTMLSpanElement[];
+  readonly iconEl: HTMLSpanElement;
+  readonly textEl: HTMLSpanElement;
+  lastState: Story16TicketState | null;
+  lastFilled: readonly boolean[];
+  lastStatusText: string;
+  lastAriaLabel: string;
+}
+
+function createTicketView(card: Story16OrderCard, recipeKey: string): TicketView {
+  const el = document.createElement('div');
+  el.className = 's16-ticket';
+  el.dataset.orderId = card.orderId;
+  el.dataset.recipeKind = card.recipeKind;
+  el.setAttribute('role', 'group');
+
+  const head = document.createElement('div');
+  head.className = 's16-ticket__head';
+  const idEl = document.createElement('span');
+  idEl.textContent = card.orderId;
+  const testEl = document.createElement('span');
+  testEl.textContent = 'TEST';
+  head.append(idEl, testEl);
+
+  const title = document.createElement('div');
+  title.className = 's16-ticket__title';
+  title.textContent = card.labelKo;
+
+  const ingRow = document.createElement('div');
+  ingRow.className = 's16-ticket__ings';
+  const pills = card.requiredIngredients.map((ing) => {
+    const b = INGREDIENT_BADGE[ing];
+    const pill = document.createElement('span');
+    pill.className = 's16-ing';
+    pill.textContent = b.shortKo;
+    pill.style.background = b.bg;
+    pill.style.color = b.fg;
+    ingRow.appendChild(pill);
+    return pill;
+  });
+
+  const status = document.createElement('div');
+  status.className = 's16-ticket__status';
+  const iconEl = document.createElement('span');
+  iconEl.className = 's16-ticket__icon';
+  iconEl.setAttribute('aria-hidden', 'true');
+  const textEl = document.createElement('span');
+  status.append(iconEl, textEl);
+
+  el.append(head, title, ingRow, status);
+  return {
+    el,
+    recipeKey,
+    pills,
+    iconEl,
+    textEl,
+    lastState: null,
+    lastFilled: card.requiredIngredients.map(() => false),
+    lastStatusText: '',
+    lastAriaLabel: ''
+  };
+}
+
+/** Writes only what changed: state class + data-ticket-state, filled pills, status text, aria-label. */
+function updateTicketView(
+  view: TicketView,
+  card: Story16OrderCard,
+  filled: readonly boolean[],
+  filledCount: number,
+  state: Story16TicketState
+): void {
+  if (state !== view.lastState) {
+    view.el.className = `s16-ticket s16-ticket--${state}`;
+    view.el.dataset.ticketState = state;
+    const icon = state === 'ready' ? '✓' : state === 'failed' ? '✕' : state === 'progress' ? '◐' : '○';
+    view.iconEl.textContent = icon;
+    view.lastState = state;
+  }
+  card.requiredIngredients.forEach((ing, index) => {
+    const done = filled[index] === true;
+    if (done === view.lastFilled[index]) return;
+    const pill = view.pills[index];
+    if (!pill) return;
+    const shortKo = INGREDIENT_BADGE[ing].shortKo;
+    pill.className = done ? 's16-ing s16-ing--done' : 's16-ing';
+    pill.textContent = done ? `✓${shortKo}` : shortKo;
+  });
+  view.lastFilled = filled.slice();
+  const total = card.requiredIngredients.length;
+  const statusText =
+    state === 'ready'
+      ? '서빙 가능'
+      : state === 'failed'
+        ? '실패 · 시간 초과'
+        : state === 'progress'
+          ? `담는 중 ${filledCount}/${total}`
+          : `대기 0/${total}`;
+  if (statusText !== view.lastStatusText) {
+    view.textEl.textContent = statusText;
+    view.lastStatusText = statusText;
+  }
+  const ariaLabel = `${card.labelKo} · ${statusText}`;
+  if (ariaLabel !== view.lastAriaLabel) {
+    view.el.setAttribute('aria-label', ariaLabel);
+    view.lastAriaLabel = ariaLabel;
+  }
+}
+
 /**
  * Story 1-6 Gameplay HUD matching PS4 & Solo reference frames:
  * - Top-Left: Active order tickets (salads + cucumber sushi coexistence) with state —
@@ -270,8 +382,29 @@ export class Story16HudOverlay {
   private readonly statusLineEl: HTMLDivElement;
   private readonly liveRegionEl: HTMLDivElement;
 
-  private lastOrderSig = '';
+  /** Live ticket nodes by orderId (reused across frames; rebuilt only when the recipe changes). */
+  private readonly tickets = new Map<string, TicketView>();
+  private emptyOrdersEl: HTMLDivElement | null = null;
   private lastTimerState: 'normal' | 'warn' | 'critical' = 'normal';
+  /** Last values written to the DOM; a write happens only when the new value differs. */
+  private lastReadyDisplay = '';
+  private lastScoreText = '';
+  private lastScoreNote = '';
+  private lastTimerText = '';
+  private lastTimerBarWidth = '';
+  private lastTimerBarColor = '';
+  private lastTimerLabel = '';
+  private lastTimerDataState = '';
+  private lastStage = '';
+  private lastWashOn: boolean | null = null;
+  private lastStatusHtml = '';
+  private lastTouchForceVisible: boolean | null = null;
+  private lastQualityTier: 'high' | 'low' | null = null;
+  private scoreValueEl!: HTMLDivElement;
+  private scoreNoteEl!: HTMLDivElement;
+  private timerValueEl!: HTMLDivElement;
+  private timerBarEl!: HTMLDivElement;
+  private timerLabelEl!: HTMLDivElement;
   private lastExpiredCount = 0;
   /** orderId → createdAtRemainingSec seen last frame (expiry resets it). */
   private readonly orderCreatedAt = new Map<string, number>();
@@ -418,6 +551,8 @@ export class Story16HudOverlay {
     keyHint.style.cssText = 'color:#94a3b8;font-size:10.5px;';
     panelBody.appendChild(keyHint);
 
+    this.buildStaticReadouts();
+
     this.root.append(
       style,
       this.liveRegionEl,
@@ -438,6 +573,35 @@ export class Story16HudOverlay {
     btn.style.background = bg;
     btn.addEventListener('click', onClick);
     return btn;
+  }
+
+  /** Score and timer nodes are created once; render() only updates their text / width. */
+  private buildStaticReadouts(): void {
+    const coin = document.createElement('span');
+    coin.setAttribute('aria-hidden', 'true');
+    coin.textContent = '◎';
+    coin.style.cssText =
+      'display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:#facc15;color:#713f12;font-weight:900;';
+    const scoreTexts = document.createElement('div');
+    this.scoreValueEl = document.createElement('div');
+    this.scoreValueEl.id = 'story16-score-val';
+    this.scoreValueEl.style.cssText = 'font-size:24px;font-weight:900;line-height:1;';
+    this.scoreNoteEl = document.createElement('div');
+    this.scoreNoteEl.style.cssText = 'font-size:9.5px;color:#fde047;';
+    scoreTexts.append(this.scoreValueEl, this.scoreNoteEl);
+    this.scoreCardEl.append(coin, scoreTexts);
+
+    this.timerValueEl = document.createElement('div');
+    this.timerValueEl.id = 'story16-timer-val';
+    this.timerValueEl.style.cssText = 'font-size:26px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;';
+    const track = document.createElement('div');
+    track.style.cssText = 'margin-top:5px;height:6px;border-radius:999px;background:rgba(15,23,42,0.7);overflow:hidden;';
+    this.timerBarEl = document.createElement('div');
+    this.timerBarEl.style.cssText = 'width:100%;height:100%;';
+    track.appendChild(this.timerBarEl);
+    this.timerLabelEl = document.createElement('div');
+    this.timerLabelEl.className = 's16-timer__label';
+    this.timerCardEl.append(this.timerValueEl, track, this.timerLabelEl);
   }
 
   private announce(message: string): void {
@@ -475,7 +639,11 @@ export class Story16HudOverlay {
 
   private renderOrders(snap: Story16StateSnapshot): void {
     const plates = collectPlates(snap);
-    const views = snap.orderQueue.map((card) => {
+    const ordered: HTMLDivElement[] = [];
+    const liveIds = new Set<string>();
+
+    for (const card of snap.orderQueue) {
+      liveIds.add(card.orderId);
       const progress = orderProgress(card, plates);
       const filledCount = progress.filled.filter(Boolean).length;
       const state: Story16TicketState = this.failedUntil.has(card.orderId)
@@ -485,91 +653,43 @@ export class Story16HudOverlay {
           : filledCount > 0
             ? 'progress'
             : 'waiting';
-      return { card, filled: progress.filled, filledCount, state };
-    });
 
-    const orderSig = JSON.stringify(
-      views.map((v) => [v.card.orderId, v.card.recipeKind, v.card.requiredIngredients, v.filled, v.state])
-    );
-    if (this.lastOrderSig === orderSig) return;
-    this.lastOrderSig = orderSig;
-
-    for (const view of views) {
-      if (view.state === 'ready' && !this.announcedReady.has(view.card.orderId)) {
-        this.announcedReady.add(view.card.orderId);
-        this.announce(`서빙 가능: ${view.card.labelKo}`);
-      } else if (view.state !== 'ready') {
-        this.announcedReady.delete(view.card.orderId);
+      // Announce state changes (once per entry into "ready").
+      if (state === 'ready' && !this.announcedReady.has(card.orderId)) {
+        this.announcedReady.add(card.orderId);
+        this.announce(`서빙 가능: ${card.labelKo}`);
+      } else if (state !== 'ready') {
+        this.announcedReady.delete(card.orderId);
       }
-    }
 
-    this.ordersBarEl.replaceChildren();
-    for (const view of views) {
-      const { card, filled, filledCount, state } = view;
-      const total = card.requiredIngredients.length;
-      const el = document.createElement('div');
-      el.className = `s16-ticket s16-ticket--${state}`;
-      el.dataset.orderId = card.orderId;
-      el.dataset.recipeKind = card.recipeKind;
-      el.dataset.ticketState = state;
-
-      const head = document.createElement('div');
-      head.className = 's16-ticket__head';
-      const idEl = document.createElement('span');
-      idEl.textContent = card.orderId;
-      const testEl = document.createElement('span');
-      testEl.textContent = 'TEST';
-      head.append(idEl, testEl);
-
-      const title = document.createElement('div');
-      title.className = 's16-ticket__title';
-      title.textContent = card.labelKo;
-
-      const ingRow = document.createElement('div');
-      ingRow.className = 's16-ticket__ings';
-      card.requiredIngredients.forEach((ing, index) => {
-        const b = INGREDIENT_BADGE[ing];
-        const pill = document.createElement('span');
-        const done = filled[index] === true;
-        pill.className = done ? 's16-ing s16-ing--done' : 's16-ing';
-        pill.textContent = done ? `✓${b.shortKo}` : b.shortKo;
-        pill.style.background = b.bg;
-        pill.style.color = b.fg;
-        ingRow.appendChild(pill);
-      });
-
-      const status = document.createElement('div');
-      status.className = 's16-ticket__status';
-      const icon = document.createElement('span');
-      icon.className = 's16-ticket__icon';
-      icon.setAttribute('aria-hidden', 'true');
-      const text = document.createElement('span');
-      if (state === 'ready') {
-        icon.textContent = '✓';
-        text.textContent = '서빙 가능';
-      } else if (state === 'failed') {
-        icon.textContent = '✕';
-        text.textContent = '실패 · 시간 초과';
-      } else if (state === 'progress') {
-        icon.textContent = '◐';
-        text.textContent = `담는 중 ${filledCount}/${total}`;
-      } else {
-        icon.textContent = '○';
-        text.textContent = `대기 0/${total}`;
+      const recipeKey = `${card.recipeKind}|${card.labelKo}|${card.requiredIngredients.join(',')}`;
+      let view = this.tickets.get(card.orderId);
+      if (!view || view.recipeKey !== recipeKey) {
+        view = createTicketView(card, recipeKey);
+        this.tickets.set(card.orderId, view);
       }
-      status.append(icon, text);
+      updateTicketView(view, card, progress.filled, filledCount, state);
+      ordered.push(view.el);
+    }
 
-      el.setAttribute('role', 'group');
-      el.setAttribute('aria-label', `${card.labelKo} · ${text.textContent}`);
-      el.append(head, title, ingRow, status);
-      this.ordersBarEl.appendChild(el);
+    for (const id of [...this.tickets.keys()]) {
+      if (!liveIds.has(id)) this.tickets.delete(id);
     }
-    if (snap.orderQueue.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 's16-orders__empty';
-      empty.textContent = '모든 테스트 주문 완료!';
-      this.ordersBarEl.appendChild(empty);
+
+    let desired: HTMLElement[] = ordered;
+    if (ordered.length === 0) {
+      if (!this.emptyOrdersEl) {
+        this.emptyOrdersEl = document.createElement('div');
+        this.emptyOrdersEl.className = 's16-orders__empty';
+        this.emptyOrdersEl.textContent = '모든 테스트 주문 완료!';
+      }
+      desired = [this.emptyOrdersEl];
     }
+    // Re-order / add / drop nodes only when the visible sequence actually changed.
+    const current = this.ordersBarEl.children;
+    let same = current.length === desired.length;
+    for (let i = 0; same && i < desired.length; i += 1) same = current[i] === desired[i];
+    if (!same) this.ordersBarEl.replaceChildren(...desired);
   }
 
   private renderTimer(snap: Story16StateSnapshot): void {
@@ -581,18 +701,39 @@ export class Story16HudOverlay {
         : snap.remainingSeconds <= STORY16_TIMER_WARN_SECONDS
           ? 'warn'
           : 'normal';
-    this.timerCardEl.classList.toggle('s16-timer--warn', timerState === 'warn');
-    this.timerCardEl.classList.toggle('s16-timer--critical', timerState === 'critical');
-    this.timerCardEl.dataset.timerState = timerState;
+    if (timerState !== this.lastTimerDataState) {
+      this.timerCardEl.classList.toggle('s16-timer--warn', timerState === 'warn');
+      this.timerCardEl.classList.toggle('s16-timer--critical', timerState === 'critical');
+      this.timerCardEl.dataset.timerState = timerState;
+      this.lastTimerDataState = timerState;
+    }
     if (timerState !== this.lastTimerState) {
       if (timerState === 'warn') this.announce(`남은 시간 ${STORY16_TIMER_WARN_SECONDS}초 이하`);
       else if (timerState === 'critical') this.announce(`남은 시간 ${STORY16_TIMER_CRITICAL_SECONDS}초 이하`);
       this.lastTimerState = timerState;
     }
 
-    const ratio = Math.max(0, Math.min(1, snap.remainingSeconds / 250));
-    const barColor = ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#eab308' : '#ef4444';
     const warnIcon = timerState === 'critical' ? '⚠ ' : timerState === 'warn' ? '⏳ ' : '';
+    const timerText = `${warnIcon}${snap.formattedTime}`;
+    if (timerText !== this.lastTimerText) {
+      this.timerValueEl.textContent = timerText;
+      this.lastTimerText = timerText;
+    }
+
+    // Bar width follows the whole second shown on the clock (throttled to display units).
+    const shownSeconds = Math.max(0, Math.ceil(snap.remainingSeconds));
+    const ratio = Math.max(0, Math.min(1, shownSeconds / 250));
+    const barWidth = `${(ratio * 100).toFixed(1)}%`;
+    if (barWidth !== this.lastTimerBarWidth) {
+      this.timerBarEl.style.width = barWidth;
+      this.lastTimerBarWidth = barWidth;
+    }
+    const barColor = ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#eab308' : '#ef4444';
+    if (barColor !== this.lastTimerBarColor) {
+      this.timerBarEl.style.background = barColor;
+      this.lastTimerBarColor = barColor;
+    }
+
     const label =
       snap.phase === 'READY'
         ? 'READY 정지'
@@ -603,48 +744,58 @@ export class Story16HudOverlay {
             : timerState === 'warn'
               ? '시간이 얼마 남지 않음'
               : '진행 중 (첫 배식 전 감소)';
-    this.timerCardEl.innerHTML = `
-      <div id="story16-timer-val" style="font-size:26px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;">${warnIcon}${snap.formattedTime}</div>
-      <div style="margin-top:5px;height:6px;border-radius:999px;background:rgba(15,23,42,0.7);overflow:hidden;">
-        <div style="width:${(ratio * 100).toFixed(1)}%;height:100%;background:${barColor};"></div>
-      </div>
-      <div class="s16-timer__label">${label}</div>
-    `;
+    if (label !== this.lastTimerLabel) {
+      this.timerLabelEl.textContent = label;
+      this.lastTimerLabel = label;
+    }
   }
 
   public render(snap: Story16StateSnapshot, nearestStation: Story16StationSpec | null): void {
-    this.readyOverlayEl.style.display = snap.phase === 'READY' ? 'flex' : 'none';
+    const readyDisplay = snap.phase === 'READY' ? 'flex' : 'none';
+    if (readyDisplay !== this.lastReadyDisplay) {
+      this.readyOverlayEl.style.display = readyDisplay;
+      this.lastReadyDisplay = readyDisplay;
+    }
 
     this.trackExpiredOrders(snap);
     this.renderOrders(snap);
 
     // Score card (`TEST` warning always visible)
-    this.scoreCardEl.innerHTML = `
-      <span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:#facc15;color:#713f12;font-weight:900;">◎</span>
-      <div>
-        <div id="story16-score-val" style="font-size:24px;font-weight:900;line-height:1;">${snap.score}</div>
-        <div style="font-size:9.5px;color:#fde047;">${snap.isTestConfigOnly ? 'TEST 점수(산식 UNMEASURED)' : '외부 규칙 점수'}${snap.comboStreak > 1 ? ` · ${snap.comboStreak}x` : ''}</div>
-      </div>
-    `;
+    const scoreText = String(snap.score);
+    if (scoreText !== this.lastScoreText) {
+      this.scoreValueEl.textContent = scoreText;
+      this.lastScoreText = scoreText;
+    }
+    const scoreNote = `${snap.isTestConfigOnly ? 'TEST 점수(산식 UNMEASURED)' : '외부 규칙 점수'}${snap.comboStreak > 1 ? ` · ${snap.comboStreak}x` : ''}`;
+    if (scoreNote !== this.lastScoreNote) {
+      this.scoreNoteEl.textContent = scoreNote;
+      this.lastScoreNote = scoreNote;
+    }
 
     this.renderTimer(snap);
 
-    // Highlight active stage button
-    for (const btn of this.controlPanelEl.querySelectorAll<HTMLButtonElement>('button[data-stage-btn]')) {
-      const active = btn.dataset.stageBtn === snap.stage;
-      btn.style.background = active ? '#2563eb' : '#1e293b';
-      btn.style.borderColor = active ? '#93c5fd' : 'rgba(148,163,184,0.45)';
-      // Current stage is a selection, not a toggle: expose it with aria-current.
-      if (active) btn.setAttribute('aria-current', 'step');
-      else btn.removeAttribute('aria-current');
+    // Highlight active stage button (only when the stage changes)
+    if (snap.stage !== this.lastStage) {
+      this.lastStage = snap.stage;
+      for (const btn of this.controlPanelEl.querySelectorAll<HTMLButtonElement>('button[data-stage-btn]')) {
+        const active = btn.dataset.stageBtn === snap.stage;
+        btn.style.background = active ? '#2563eb' : '#1e293b';
+        btn.style.borderColor = active ? '#93c5fd' : 'rgba(148,163,184,0.45)';
+        // Current stage is a selection, not a toggle: expose it with aria-current.
+        if (active) btn.setAttribute('aria-current', 'step');
+        else btn.removeAttribute('aria-current');
+      }
     }
 
-    const washBtn = document.getElementById('btn-story16-toggle-wash');
-    if (washBtn) {
-      const washOn = snap.plateReturnMode === 'dirty';
-      washBtn.textContent = washOn ? '설거지 모드: ON' : '설거지 모드: OFF';
-      washBtn.style.background = washOn ? '#0284c7' : '#1e293b';
-      washBtn.setAttribute('aria-pressed', washOn ? 'true' : 'false');
+    const washOn = snap.plateReturnMode === 'dirty';
+    if (washOn !== this.lastWashOn) {
+      const washBtn = document.getElementById('btn-story16-toggle-wash');
+      if (washBtn) {
+        washBtn.textContent = washOn ? '설거지 모드: ON' : '설거지 모드: OFF';
+        washBtn.style.background = washOn ? '#0284c7' : '#1e293b';
+        washBtn.setAttribute('aria-pressed', washOn ? 'true' : 'false');
+        this.lastWashOn = washOn;
+      }
     }
 
     const heldText = !snap.heldItem
@@ -659,7 +810,7 @@ export class Story16HudOverlay {
       .filter(([id]) => id !== snap.activeActorId)
       .map(([id, item]) => `${id} ${item ? (item.kind === 'plate' ? '접시' : item.kind === 'dirty_plate' ? '더러운 접시' : item.ingredient) : '빈손'}`)
       .join(' · ');
-    this.statusLineEl.innerHTML = [
+    const statusHtml = [
       `단계: <b>${snap.stage}</b> · 공존(샐러드+초밥): <b>${snap.hasUnfinishedSaladAndSushiCoexistence ? 'YES' : 'NO'}</b>`,
       `셰프: <b>${snap.activeActorId}</b> 조작 중 (V 교대)${otherChefs ? ` · 대기 ${otherChefs}` : ''}`,
       `손: ${heldText} · 규칙: ${snap.ruleModuleId} (콤보 ${snap.comboStreak} · 만료 ${snap.expiredOrderCount})`,
@@ -667,6 +818,11 @@ export class Story16HudOverlay {
       `안내: ${snap.lastActionMessage}`,
       `<span style="color:#94a3b8;">UNMEASURED: 추락시점·주문주기RNG·생선초밥·팁/배수/벌점</span>`
     ].join('<br>');
+    // The dev readout only re-parses when its text actually changed (and never while collapsed-and-unchanged).
+    if (statusHtml !== this.lastStatusHtml) {
+      this.statusLineEl.innerHTML = statusHtml;
+      this.lastStatusHtml = statusHtml;
+    }
   }
 
   public setTouchSafeBottomMargin(bottomPx: number): void {
@@ -676,14 +832,18 @@ export class Story16HudOverlay {
   }
 
   public syncDeviceControls(touchForceVisible: boolean, qualityTier: 'high' | 'low'): void {
-    const touchBtn = document.getElementById('btn-story16-toggle-touch');
+    const touchBtn =
+      touchForceVisible !== this.lastTouchForceVisible ? document.getElementById('btn-story16-toggle-touch') : null;
     if (touchBtn) {
+      this.lastTouchForceVisible = touchForceVisible;
       touchBtn.textContent = touchForceVisible ? '터치패드: ON' : '터치패드: AUTO';
       touchBtn.style.background = touchForceVisible ? '#0284c7' : '#1e293b';
       touchBtn.setAttribute('aria-pressed', touchForceVisible ? 'true' : 'false');
     }
-    const qualBtn = document.getElementById('btn-story16-toggle-quality');
+    const qualBtn =
+      qualityTier !== this.lastQualityTier ? document.getElementById('btn-story16-toggle-quality') : null;
     if (qualBtn) {
+      this.lastQualityTier = qualityTier;
       qualBtn.textContent = qualityTier === 'low' ? '화질: LOW' : '화질: HIGH';
       qualBtn.style.background = qualityTier === 'low' ? '#b45309' : '#1e293b';
       qualBtn.setAttribute('aria-pressed', qualityTier === 'low' ? 'true' : 'false');
