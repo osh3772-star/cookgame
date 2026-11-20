@@ -7,6 +7,7 @@ import {
 import {
   STORY11_CORNER_COUNTERS_DEV,
   STORY11_FLOOR_DRAINS_DEV,
+  STORY11_INTERACTIVE_STATIONS,
   STORY11_PLATE_RETURN_SPOT_XZ_DEV,
 } from './Story11KitchenCourse';
 
@@ -33,6 +34,7 @@ export class Story11KitchenVisual {
     this.buildTileFloor();
     this.buildFloorDrains();
     this.buildCornerCounters();
+    this.buildStationGroundingPlinths();
     this.buildPlateReturnIndicator();
     this.buildRestaurantSurround();
   }
@@ -130,6 +132,26 @@ export class Story11KitchenVisual {
         this.makeMesh(bodyGeo, bodyMat, [c.x, 0.41, c.z]),
         this.makeMesh(topGeo, topMat, [c.x, 0.77, c.z])
       );
+    }
+  }
+
+  /**
+   * Low grounding pad under each interactive station so the counters read as sitting on the tiled
+   * floor instead of floating above it. One shared geometry and material keeps this cheap.
+   */
+  private buildStationGroundingPlinths(): void {
+    const plinthMat = this.makeMaterial(0x3f4a55, 0.92);
+    const plinthGeo = this.trackGeo(new THREE.BoxGeometry(0.74, 0.03, 0.74));
+    for (const station of STORY11_INTERACTIVE_STATIONS) {
+      const pad = this.makeMesh(
+        plinthGeo,
+        plinthMat,
+        [station.position[0], 0.015, station.position[2]],
+        undefined,
+        true
+      );
+      pad.name = `Story11StationPlinth_${station.stationId}`;
+      this.root.add(pad);
     }
   }
 
