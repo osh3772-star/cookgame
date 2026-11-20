@@ -238,9 +238,9 @@ export class Story13KitchenVisual {
 
   private _createFallbackFloor(): void {
     // Procedural fallback floor 7.8x7.0, height 0.
-    // Cool wet slate restaurant tile floor
-    const floorMat = this._makeMaterial(0x475569, 0.88, 0.1);
-    const tileMat = this._makeMaterial(0x334155, 0.8, 0.08);
+    // Bright stone restaurant tile floor with clearly visible grout seams (0xb4 - 0x88 = 0x2c > 0x12)
+    const floorMat = this._makeMaterial(0x888b94, 0.88, 0.1);
+    const tileMat = this._makeMaterial(0xb4b0a4, 0.8, 0.08);
     const tileGeo = this.trackGeo(new THREE.PlaneGeometry(0.68, 0.68));
     const floorGeo = this.trackGeo(new THREE.PlaneGeometry(7.8, 7.0));
 

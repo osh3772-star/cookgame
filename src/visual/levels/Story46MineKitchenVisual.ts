@@ -139,7 +139,7 @@ export class Story46MineKitchenVisual {
       };
     }
 
-    // Station geometry and materials are built once in build() before this runs.
+    // Station geometry and materials are lazily created in mountStations() on first use.
     const plinthGeo = this.stationPlinthGeo!;
     const plinthMat = this.stationPlinthMat!;
     const topGeo = this.stationTopGeo!;
