@@ -2,14 +2,15 @@
 
 ## 조사 방법
 
-# 1. `handoff/` 아래 GLB 102개와 `build/submissions/` 아래 GLB 24개, 총 126개를 수집.
-# 2. `public/assets/`에 **이름+해시(sha256)가 완전히 일치**하는 파일은 후보에서 제외(엄격 중복 54건).
-#    이어서, 공개 자산과 **콘텐츠(sha)가 동일**한 이름 다른 파일도 중복으로 보고 후보에서 제외(36건).
-#    최종적으로 36건이 후보.
-# 3. 각 후보를 glTF JSON 청크에서 파싱하여 (a) 파일 크기 (b) 노드 수 (c) 메시/프리미티브 수
-#    (d) 루트 바운딩 박스 (e) 루트 노드 이름을 **실측** - 추정값 없음.
-# 4. 추정 용도·대상 씬은 파일명·노드 이름만으로 판단(예: `story23_`, `Story26_MineFloor`, `S33_StoneFloorSwatch`, `ChefRig`).
-# > 금지: GLB 복사·이동·삭제 금지. tsc/vitest/vite build 금지. git commit 금지. src/** 수정 금지.
+1. `handoff/` 아래 GLB 102개와 `build/submissions/` 아래 GLB 24개, 총 126개를 수집.
+2. `public/assets/`에 **이름+해시(sha256)가 완전히 일치**하는 파일은 후보에서 제외(엄격 중복 54건).
+   이어서, 공개 자산과 **콘텐츠(sha)가 동일**한 이름 다른 파일도 중복으로 보고 후보에서 제외(36건).
+   최종적으로 36건이 후보.
+3. 각 후보를 glTF JSON 청크에서 파싱하여 (a) 파일 크기 (b) 노드 수 (c) 메시/프리미티브 수
+   (d) 루트 바운딩 박스 (e) 루트 노드 이름을 **실측** - 추정값 없음.
+4. 추정 용도·대상 씬은 파일명·노드 이름만으로 판단(예: `story23_`, `Story26_MineFloor`, `S33_StoneFloorSwatch`, `ChefRig`).
+
+> 금지: GLB 복사·이동·삭제 금지. tsc/vitest/vite build 금지. git commit 금지. src/** 수정 금지.
 
 ## 표 1 - 후보 목록 (실측값)
 
