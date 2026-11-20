@@ -185,7 +185,77 @@ const HUD_STYLE = `
   #story16-hud-root .s16-timer { min-width: 110px; padding: 5px 10px; }
   #story16-hud-root .s16-dev { max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); }
 }
+/* First-run controls guide (READY, shown once). */
+#story16-hud-root .s16-guide {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(2, 6, 23, 0.6);
+  pointer-events: auto;
+  z-index: 2;
+}
+#story16-hud-root .s16-guide__card {
+  box-sizing: border-box;
+  width: min(420px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 3px solid #f97316;
+  color: #f8fafc;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+#story16-hud-root .s16-guide__title { margin: 0; font-size: 22px; font-weight: 900; text-align: center; }
+#story16-hud-root .s16-guide__list {
+  margin: 0; padding: 0; list-style: none;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
+}
+#story16-hud-root .s16-guide__item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 10px; background: rgba(30, 58, 95, 0.6);
+}
+#story16-hud-root .s16-guide__keys {
+  flex: 0 0 auto; min-width: 92px; font-weight: 900; font-size: 13px; color: #fde68a;
+}
+#story16-hud-root .s16-guide__desc { font-size: 14px; font-weight: 700; }
+#story16-hud-root .s16-guide__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+#story16-hud-root .s16-guide__btn {
+  flex: 1 1 120px; min-height: 44px; min-width: 44px; padding: 8px 14px;
+  border-radius: 10px; border: 2px solid #86efac; background: #16a34a;
+  color: #ffffff; font-size: 15px; font-weight: 900; cursor: pointer;
+}
+#story16-hud-root .s16-guide__btn--secondary { border-color: #93c5fd; background: #1e293b; font-size: 14px; }
+#story16-hud-root .s16-guide__btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+#story16-hud-root .s16-guide__btn:focus:not(:focus-visible) { outline: none; }
+@media (max-height: 460px) {
+  #story16-hud-root .s16-guide__card { padding: 12px 16px; gap: 8px; }
+  #story16-hud-root .s16-guide__title { font-size: 18px; }
+  #story16-hud-root .s16-guide__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #story16-hud-root .s16-guide__item { padding: 6px 8px; }
+  #story16-hud-root .s16-guide__keys { min-width: 0; }
+}
 `;
+
+/** One row of the first-run controls guide. */
+const FIRST_RUN_GUIDE_ROWS: readonly { readonly keys: string; readonly desc: string }[] = [
+  { keys: 'WASD · 방향키', desc: '이동' },
+  { keys: 'Space', desc: '집기 · 놓기 (재료 · 접시)' },
+  { keys: 'C (도마 앞)', desc: '썰기 — 3번 누르면 손질 끝' },
+  { keys: 'Space (배식대)', desc: '완성 접시 서빙' }
+];
 
 function multisetCount(items: readonly string[]): Map<string, number> {
   const counts = new Map<string, number>();
@@ -400,6 +470,11 @@ export class Story16HudOverlay {
   private lastStatusHtml = '';
   private lastTouchForceVisible: boolean | null = null;
   private lastQualityTier: 'high' | 'low' | null = null;
+  /** First-run controls guide (built on first show). */
+  private guideEl: HTMLDivElement | null = null;
+  private guideStartBtn: HTMLButtonElement | null = null;
+  private guideOnStart: (() => void) | null = null;
+  private guideOnDismiss: (() => void) | null = null;
   private scoreValueEl!: HTMLDivElement;
   private scoreNoteEl!: HTMLDivElement;
   private timerValueEl!: HTMLDivElement;
@@ -850,7 +925,104 @@ export class Story16HudOverlay {
     }
   }
 
+  /**
+   * First-run controls guide (move / pick up · put down / chop / serve) as a modal dialog over the
+   * READY banner. `onStart` runs for the "시작" button, `onDismiss` for "안내 닫기"; the host decides
+   * what they do (record "seen", start the countdown). Opening focuses "시작".
+   */
+  public showFirstRunGuide(onStart: () => void, onDismiss: () => void): void {
+    this.guideOnStart = onStart;
+    this.guideOnDismiss = onDismiss;
+    if (!this.guideEl) this.buildFirstRunGuide();
+    if (!this.guideEl) return;
+    this.guideEl.hidden = false;
+    this.guideEl.style.display = 'flex';
+    this.guideStartBtn?.focus({ preventScroll: true });
+  }
+
+  /** Hides the guide and hands focus back to the game canvas (`#canvas-stage`). */
+  public hideFirstRunGuide(): void {
+    if (!this.guideEl || this.guideEl.hidden) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && this.guideEl.contains(active)) active.blur();
+    this.guideEl.hidden = true;
+    this.guideEl.style.display = 'none';
+    const stage = document.getElementById('canvas-stage');
+    if (stage instanceof HTMLElement) stage.focus({ preventScroll: true });
+  }
+
+  public isFirstRunGuideVisible(): boolean {
+    return this.guideEl !== null && !this.guideEl.hidden;
+  }
+
+  private buildFirstRunGuide(): void {
+    const backdrop = document.createElement('div');
+    backdrop.className = 's16-guide';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-labelledby', 'story16-guide-title');
+    backdrop.hidden = true;
+    backdrop.style.display = 'none';
+
+    const card = document.createElement('div');
+    card.className = 's16-guide__card';
+    const title = document.createElement('h2');
+    title.id = 'story16-guide-title';
+    title.className = 's16-guide__title';
+    title.textContent = '조작 안내';
+
+    const list = document.createElement('ul');
+    list.className = 's16-guide__list';
+    list.setAttribute('role', 'list');
+    for (const row of FIRST_RUN_GUIDE_ROWS) {
+      const item = document.createElement('li');
+      item.className = 's16-guide__item';
+      const keys = document.createElement('span');
+      keys.className = 's16-guide__keys';
+      keys.textContent = row.keys;
+      const desc = document.createElement('span');
+      desc.className = 's16-guide__desc';
+      desc.textContent = row.desc;
+      item.append(keys, desc);
+      list.appendChild(item);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 's16-guide__actions';
+    actions.setAttribute('role', 'group');
+    actions.setAttribute('aria-label', '조작 안내 버튼');
+    const startBtn = document.createElement('button');
+    startBtn.type = 'button';
+    startBtn.className = 's16-guide__btn';
+    startBtn.textContent = '시작 (Enter)';
+    startBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.guideOnStart?.();
+    });
+    const dismissBtn = document.createElement('button');
+    dismissBtn.type = 'button';
+    dismissBtn.className = 's16-guide__btn s16-guide__btn--secondary';
+    dismissBtn.textContent = '안내 닫기 (Esc)';
+    dismissBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.guideOnDismiss?.();
+    });
+    actions.append(startBtn, dismissBtn);
+
+    card.append(title, list, actions);
+    backdrop.appendChild(card);
+    // Pointer events on the guide never reach the canvas underneath.
+    for (const type of ['pointerdown', 'mousedown', 'touchstart', 'click'] as const) {
+      backdrop.addEventListener(type, (e) => e.stopPropagation());
+    }
+    this.root.appendChild(backdrop);
+    this.guideEl = backdrop;
+    this.guideStartBtn = startBtn;
+  }
+
   public dispose(): void {
+    this.guideOnStart = null;
+    this.guideOnDismiss = null;
     this.root.remove();
   }
 }

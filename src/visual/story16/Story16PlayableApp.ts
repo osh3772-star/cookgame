@@ -94,6 +94,24 @@ export const PROTOTYPE_MENU_URL = '/prototype.html';
 const KITCHEN_THROW_TUTORIAL_COURSE_ID = 'course_story_2_1_river_fry';
 /** Longest frame step (s) the simulation accepts; bigger rAF gaps are cut (≈ 4 fps worst case). */
 const STORY16_MAX_FRAME_DT_SEC = 0.25;
+/** localStorage flag: the first-run controls guide was closed once (shown again only if unreadable). */
+const STORY16_FIRST_RUN_GUIDE_KEY = 'overcook.story16.firstRunGuideSeen.v1';
+
+function readFirstRunGuideSeen(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage?.getItem(STORY16_FIRST_RUN_GUIDE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeFirstRunGuideSeen(): void {
+  try {
+    window.localStorage?.setItem(STORY16_FIRST_RUN_GUIDE_KEY, '1');
+  } catch {
+    // Private mode / blocked storage: the guide simply may show again next visit.
+  }
+}
 
 /** localStorage when the browser allows it; null (in-memory progress only) otherwise. */
 function resolveCampaignStorage(): { getItem(key: string): string | null; setItem(key: string, value: string): void } | null {
@@ -553,6 +571,17 @@ export class Story16PlayableApp {
 
   private readonly onWindowKeyDown = (e: KeyboardEvent): void => {
     if (e.repeat || this.paused) return;
+    // First-run guide open: Enter/Space start, Escape closes; no other key reaches the game.
+    if (this.hudOverlay?.isFirstRunGuideVisible()) {
+      if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+        e.preventDefault();
+        this.startFromFirstRunGuide(e.code === 'Space' ? 'guide_keyboard_space' : 'guide_keyboard_enter');
+      } else if (e.code === 'Escape') {
+        e.preventDefault();
+        this.dismissFirstRunGuide();
+      }
+      return;
+    }
     const isEnter = e.code === 'Enter' || e.code === 'NumpadEnter';
     const isSpace = e.code === 'Space';
     if (isEnter || isSpace) {
@@ -845,7 +874,35 @@ export class Story16PlayableApp {
     this.ready = true;
     this.syncHudDeviceState();
     this.syncHudNow();
+    this.maybeShowFirstRunGuide();
     this.host.start();
+  }
+
+  /** Story READY on a first visit: show the 4-line controls guide once (see STORY16_FIRST_RUN_GUIDE_KEY). */
+  private maybeShowFirstRunGuide(): void {
+    if (this.kitchen34ModeActive || this.engine.getPhase() !== 'READY' || readFirstRunGuideSeen()) return;
+    this.clearAllInput();
+    this.hudOverlay?.showFirstRunGuide(
+      () => this.startFromFirstRunGuide('guide_start_button'),
+      () => this.dismissFirstRunGuide()
+    );
+  }
+
+  /** Close the guide for good (recorded; storage failures are ignored) and drop any latched input. */
+  private dismissFirstRunGuide(): void {
+    if (!this.hudOverlay?.isFirstRunGuideVisible()) return;
+    writeFirstRunGuideSeen();
+    this.hudOverlay.hideFirstRunGuide();
+    this.clearAllInput();
+    this.resumeGuardFrames = Math.max(this.resumeGuardFrames, 1);
+    this.syncHudNow();
+  }
+
+  /** "시작" from the guide: close it, then the existing countdown start path. */
+  private startFromFirstRunGuide(triggerSource: string): void {
+    if (!this.hudOverlay?.isFirstRunGuideVisible()) return;
+    this.dismissFirstRunGuide();
+    this.startCountdown(triggerSource);
   }
 
   public isReady(): boolean {
@@ -2641,6 +2698,8 @@ export class Story16PlayableApp {
 
   public startCountdown(triggerSource = 'api_call'): boolean {
     if (this.kitchen34ModeActive) return this.startKitchenCampaignRound();
+    // Any start route (HUD READY button, gamepad, external event) also closes the first-run guide.
+    if (this.hudOverlay?.isFirstRunGuideVisible()) this.dismissFirstRunGuide();
     const started = this.engine.startCountdown(triggerSource);
     this.syncHudNow();
     return started;
@@ -2952,6 +3011,28 @@ export class Story16PlayableApp {
     // SceneHost hands over the raw rAF gap. A throttled / backgrounded tab, a rotation relayout or
     // a long stall must never jump the round clock or teleport chefs: cap every simulated step.
     rawDtSec = Number.isFinite(rawDtSec) ? Math.min(Math.max(0, rawDtSec), STORY16_MAX_FRAME_DT_SEC) : 0;
+    if (this.hudOverlay?.isFirstRunGuideVisible()) {
+      if (this.kitchen34ModeActive) {
+        // The guide belongs to the Story READY screen only.
+        this.hudOverlay.hideFirstRunGuide();
+      } else if (!this.paused) {
+        // Guide open: nothing simulates and no input leaks into play (keys / stick / touch dropped
+        // every frame); a gamepad confirm starts like the "시작" button.
+        this.keyboard?.drainCommands();
+        this.touchPad?.drainCommands();
+        this.gamepad?.poll();
+        const guidePadCmds = this.gamepad?.drainCommands() ?? [];
+        this.clearAllInput();
+        if (guidePadCmds.includes('interact_pickup_putdown') || guidePadCmds.includes('toggle_pause')) {
+          this.startFromFirstRunGuide('guide_gamepad');
+        } else if (guidePadCmds.includes('cancel_action')) {
+          this.dismissFirstRunGuide();
+        }
+        this.cameraRig.update();
+        this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+        return;
+      }
+    }
     const coopRouter = this.localCoopRouter;
     if (coopRouter && !this.kitchen34ModeActive) {
       this.tickCoopStoryFrame(rawDtSec, coopRouter);
