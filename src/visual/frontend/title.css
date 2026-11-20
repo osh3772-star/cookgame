@@ -33,91 +33,191 @@
   box-sizing: border-box;
 }
 
-/* ---- Center Title & Primary Start Action ----------------------------------------------------- */
+/* ---- Truck Window: orange frame + corrugated roller shutter ---------------------------------- */
 
-.oc2-title-center {
+.oc2-title-stage {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding:
+    clamp(16px, 3.6vh, 40px)
+    clamp(14px, 4vw, 48px)
+    clamp(26px, 4.6vh, 52px);
+}
+
+/* Orange food-truck window frame from the original title capture. */
+.oc2-truck-frame {
+  position: relative;
+  width: min(100%, 1120px);
+  padding: clamp(9px, 1.5vw, 18px);
+  border-radius: clamp(24px, 3.2vw, 44px);
+  background: linear-gradient(180deg, #ffd34d 0%, #f7a91b 30%, #e2860c 62%, #b45f07 100%);
+  box-shadow:
+    0 0 0 clamp(2px, 0.35vw, 4px) rgba(94, 44, 6, 0.85),
+    inset 0 3px 0 rgba(255, 246, 205, 0.9),
+    inset 0 -7px 0 rgba(120, 57, 5, 0.45),
+    0 22px 48px rgba(20, 9, 4, 0.55);
+}
+
+.oc2-truck-window {
+  position: relative;
+  overflow: hidden;
+  height: clamp(210px, 50dvh, 500px);
+  border-radius: clamp(16px, 2.2vw, 30px);
+  background: #6d675f;
+  box-shadow:
+    inset 0 0 0 clamp(3px, 0.4vw, 5px) rgba(56, 44, 34, 0.55),
+    inset 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+/* Silver corrugated shutter: horizontal slats, side sheen, rivet columns. */
+.oc2-shutter {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 3vh, 34px) clamp(14px, 3.4vw, 46px);
+  background-color: #b7b4ae;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(28, 22, 16, 0.3),
+      rgba(255, 255, 255, 0.18) 12%,
+      rgba(255, 255, 255, 0.04) 50%,
+      rgba(255, 255, 255, 0.18) 88%,
+      rgba(28, 22, 16, 0.3)
+    ),
+    repeating-linear-gradient(
+      180deg,
+      #dcd9d3 0 3px,
+      #c2bfb9 3px 24px,
+      #9c9992 24px 28px,
+      #d5d2cc 28px 31px
+    );
+  box-shadow:
+    inset 0 16px 30px rgba(0, 0, 0, 0.26),
+    inset 0 -20px 34px rgba(0, 0, 0, 0.22);
+  transition: transform 260ms cubic-bezier(0.2, 0.85, 0.25, 1);
+  will-change: transform;
+}
+
+.oc2-shutter::before,
+.oc2-shutter::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  width: 12px;
+  background-image: radial-gradient(
+    circle at 50% 6px,
+    #f6f3ec 0 2.2px,
+    #6a635a 2.4px 3.4px,
+    rgba(0, 0, 0, 0) 3.6px
+  );
+  background-size: 100% 26px;
+  background-repeat: repeat-y;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.oc2-shutter::before {
+  left: 8px;
+}
+
+.oc2-shutter::after {
+  right: 8px;
+}
+
+/* Shutter rolls up on start (260ms, instant under prefers-reduced-motion). */
+.oc2-title--opening .oc2-shutter {
+  transform: translateY(-104%);
+}
+
+.oc2-shutter-inner {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 960px;
-  min-width: 0;
-  margin: 0 auto;
-  padding: clamp(28px, 6vh, 64px) clamp(20px, 4vw, 48px) clamp(16px, 3vh, 32px);
+  max-width: 860px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(24px, 4.2vh, 42px);
+  gap: clamp(10px, 2.2vh, 24px);
   text-align: center;
 }
+
+/* ---- Wordmark & Primary Start Action ---------------------------------------------------------- */
 
 .oc2-title-emblem {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: clamp(4px, 1vh, 12px);
 }
 
 .oc2-title-wordmark-wrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(10px, 1.4vw, 16px);
+  gap: clamp(8px, 1.2vw, 14px);
   transform: rotate(-2deg);
 }
 
 .oc2-title-wordmark {
   margin: 0;
-  font-size: clamp(2.4rem, 6.2vw, 4.9rem);
+  font-size: clamp(1.9rem, 6.4vw, 4.8rem);
   font-weight: 900;
-  line-height: 0.96;
-  letter-spacing: -0.02em;
-  color: #fff6d1;
+  line-height: 0.94;
+  letter-spacing: -0.015em;
+  color: #fffaf0;
   text-transform: uppercase;
-  -webkit-text-stroke: clamp(3px, 0.45vw, 7px) #5a2712;
+  -webkit-text-stroke: clamp(2px, 0.34vw, 5px) #b3281a;
   paint-order: stroke fill;
   text-shadow:
-    0 6px 0 #5a2712,
-    0 14px 28px rgba(24, 10, 5, 0.56);
+    0 5px 0 #7d1a10,
+    0 12px 22px rgba(24, 10, 5, 0.5);
 }
 
 .oc2-title-numeral {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: clamp(54px, 6.4vw, 88px);
-  height: clamp(54px, 6.4vw, 88px);
-  padding: 0 10px;
-  border-radius: clamp(14px, 1.8vw, 22px);
-  background: linear-gradient(180deg, #ff7b29 0%, #d9381e 100%);
-  border: 4px solid #fff6d1;
+  min-width: clamp(46px, 5.6vw, 82px);
+  height: clamp(46px, 5.6vw, 82px);
+  padding: 0 8px;
+  border-radius: clamp(12px, 1.6vw, 20px);
+  background: linear-gradient(180deg, #ffe07a 0%, #ffc22e 46%, #ee9a08 100%);
+  border: clamp(3px, 0.4vw, 5px) solid #b3281a;
   color: #fffdf5;
-  font-size: clamp(2.1rem, 4.8vw, 3.8rem);
+  font-size: clamp(1.7rem, 4.4vw, 3.6rem);
   font-weight: 900;
   line-height: 1;
   transform: rotate(6deg);
   box-shadow:
-    0 6px 0 #661c0f,
-    0 14px 26px rgba(24, 10, 5, 0.52);
-  text-shadow: 0 3px 0 #661c0f;
+    0 5px 0 #8c3a05,
+    0 12px 22px rgba(24, 10, 5, 0.5);
+  text-shadow:
+    0 2px 0 #8c3a05,
+    0 0 6px rgba(120, 52, 6, 0.5);
 }
 
 .oc2-title-subtitle {
   margin: 0;
-  color: #fff4d6;
-  font-size: clamp(1.05rem, 1.6vw, 1.32rem);
+  color: #4a3a2c;
+  font-size: clamp(0.86rem, 1.4vw, 1.16rem);
   font-weight: 900;
-  letter-spacing: 0.06em;
-  text-shadow:
-    0 2px 0 rgba(74, 34, 16, 0.9),
-    0 6px 16px rgba(20, 9, 4, 0.55);
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .oc2-title-actions {
-  width: min(100%, 300px);
+  width: min(100%, 330px);
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: center;
 }
 
 /* Shared trimmed-frame button matching manifest.json sourceRect alignment (4.8:1 visual box) */
@@ -202,7 +302,93 @@
   text-overflow: ellipsis;
 }
 
-/* ---- Bottom-Left Single Controls Hint (Asset 18 Ribbon + Keycap) ----------------------------- */
+/* ---- Desktop Shoulder Keycap Hints ----------------------------------------------------------- */
+
+.oc2-title-keyhints {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #4b3b2d;
+  font-size: clamp(0.72rem, 1vw, 0.86rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.oc2-title-keycap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 2px 3px rgba(30, 22, 14, 0.35));
+}
+
+.oc2-title-keycap b {
+  font-size: clamp(0.62rem, 0.9vw, 0.78rem);
+  font-weight: 900;
+  color: #3c3228;
+}
+
+.oc2-title-keyhints-text {
+  font-size: clamp(0.72rem, 1vw, 0.86rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* title-shoulder-left-blank.png: 1536x1024, visible (431,301)-(1103,721) */
+.oc2-title-keycap--left {
+  width: clamp(38px, 4.6vw, 52px);
+  aspect-ratio: 673 / 421;
+  background-image: url('/assets/frontend/title-shoulder-left-blank.png');
+  background-size: 228.2318% 243.2304%;
+  background-position: 49.9421% 49.9171%;
+}
+
+/* title-shoulder-right-blank.png: 1536x1024, visible (466,348)-(1069,673) */
+.oc2-title-keycap--right {
+  width: clamp(38px, 4.6vw, 52px);
+  aspect-ratio: 604 / 326;
+  background-image: url('/assets/frontend/title-shoulder-right-blank.png');
+  background-size: 254.3046% 314.1104%;
+  background-position: 50% 49.8567%;
+}
+
+/* ---- Bunting Rope along the Frame Bottom ------------------------------------------------------ */
+
+.oc2-bunting {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  bottom: clamp(-16px, -1.4vw, -8px);
+  height: clamp(26px, 4.4vw, 44px);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.oc2-bunting::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 5px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(90deg, #efd7a6 0 5px, #c8a468 5px 10px);
+  box-shadow: 0 2px 4px rgba(60, 30, 10, 0.4);
+}
+
+.oc2-bunting-flag {
+  position: absolute;
+  top: 5px;
+  width: clamp(15px, 2.2vw, 24px);
+  height: calc(100% - 5px);
+  background: var(--flag, #2fa8d8);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 3px 4px rgba(50, 24, 8, 0.3));
+}
+
+/* ---- Bottom-Left Single Controls Hint (Asset 18 Ribbon + Keycap) ------------------------------ */
 
 .oc2-title-footer {
   position: relative;
@@ -249,29 +435,47 @@
   line-height: 1;
 }
 
+/* ---- Responsive ------------------------------------------------------------------------------ */
+
 @media (max-width: 640px) {
-  .oc2-title-center {
-    padding-inline: clamp(12px, 4vw, 20px);
+  .oc2-title-stage {
+    padding-inline: clamp(10px, 3vw, 18px);
+    padding-bottom: clamp(28px, 5vh, 44px);
   }
 
-  .oc2-title-wordmark-wrap {
-    gap: clamp(6px, 2vw, 10px);
+  .oc2-truck-frame {
+    padding: 8px;
+    border-radius: 24px;
+  }
+
+  .oc2-truck-window {
+    height: clamp(240px, 54dvh, 430px);
+    border-radius: 18px;
+  }
+
+  .oc2-shutter {
+    padding: 14px 12px 18px;
+  }
+
+  .oc2-shutter::before,
+  .oc2-shutter::after {
+    display: none;
   }
 
   .oc2-title-wordmark {
-    font-size: clamp(1.45rem, 8.1vw, 3.2rem);
+    font-size: clamp(1.5rem, 8.6vw, 2.6rem);
   }
 
   .oc2-title-numeral {
-    min-width: clamp(36px, 12vw, 58px);
-    height: clamp(36px, 12vw, 58px);
-    padding-inline: 7px;
+    min-width: clamp(34px, 11vw, 52px);
+    height: clamp(34px, 11vw, 52px);
+    padding-inline: 6px;
     border-width: 3px;
-    font-size: clamp(1.55rem, 6.2vw, 2.3rem);
+    font-size: clamp(1.4rem, 5.6vw, 2rem);
   }
 
   .oc2-title-actions {
-    width: min(100%, 248px);
+    width: min(100%, 260px);
   }
 
   .oc2-title-footer {
@@ -281,37 +485,59 @@
 }
 
 @media (max-height: 480px) {
-  .oc2-title-center {
-    padding-block: clamp(12px, 4dvh, 20px) clamp(8px, 2.5dvh, 16px);
-    gap: clamp(12px, 4dvh, 20px);
+  .oc2-title-stage {
+    padding-block: clamp(8px, 2.4dvh, 14px) clamp(16px, 3.4dvh, 24px);
   }
 
-  .oc2-title-emblem {
+  .oc2-truck-frame {
+    padding: 7px;
+    border-radius: 20px;
+  }
+
+  .oc2-truck-window {
+    height: clamp(180px, 56dvh, 240px);
+    border-radius: 14px;
+  }
+
+  .oc2-shutter {
+    padding: 10px 16px 12px;
+  }
+
+  .oc2-shutter-inner {
     gap: 6px;
   }
 
   .oc2-title-wordmark {
-    font-size: clamp(1.45rem, min(8.1vw, 10dvh), 3rem);
+    font-size: clamp(1.5rem, min(6.4vw, 12dvh), 2.8rem);
   }
 
   .oc2-title-numeral {
-    min-width: clamp(36px, 12dvh, 56px);
-    height: clamp(36px, 12dvh, 56px);
-    padding-inline: 7px;
+    min-width: clamp(34px, 8dvh, 46px);
+    height: clamp(34px, 8dvh, 46px);
+    padding-inline: 6px;
     border-width: 3px;
-    font-size: clamp(1.55rem, 7dvh, 2.35rem);
+    font-size: clamp(1.3rem, 6dvh, 1.9rem);
   }
 
   .oc2-title-subtitle {
-    font-size: 0.95rem;
+    display: none;
   }
 
   .oc2-title-actions {
-    width: min(100%, 216px);
+    width: min(100%, 230px);
+  }
+
+  .oc2-title-keyhints {
+    display: none;
+  }
+
+  .oc2-bunting {
+    height: 22px;
+    bottom: -8px;
   }
 
   .oc2-title-footer {
-    padding-bottom: clamp(8px, 2.6dvh, 12px);
+    padding-bottom: clamp(6px, 2dvh, 10px);
   }
 }
 
@@ -323,10 +549,18 @@
   .oc2-title-footer {
     display: none;
   }
+
+  .oc2-title-keyhints {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .oc2-ui-tab {
+    transition: none;
+  }
+
+  .oc2-shutter {
     transition: none;
   }
 }

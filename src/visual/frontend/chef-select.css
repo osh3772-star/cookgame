@@ -1,5 +1,7 @@
 .cs-screen,
-.cs-screen * {
+.cs-screen *,
+.cs-screen *::before,
+.cs-screen *::after {
   box-sizing: border-box;
 }
 
@@ -8,334 +10,130 @@
 }
 
 .cs-screen {
-  --cs-navy: #13243a;
-  --cs-panel: #253f5a;
-  --cs-ink: #152b42;
-  --cs-cream: #fff4d6;
-  --cs-orange: #ffd27b;
-  --cs-muted: #bedce1;
+  --cs-cream: #fff4dc;
+  --cs-ink: #172b2a;
+  --cs-frame: #213e3b;
+  --cs-gold: #efd28b;
+  --cs-window-height: clamp(210px, 39vh, 345px);
   width: 100%;
   height: 100vh;
   height: 100dvh;
+  margin: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 0;
-  padding: 16px 18px 20px;
+  padding:
+    max(12px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
   color: var(--cs-cream);
-  font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', system-ui, sans-serif;
-  line-height: 1.42;
-  background: repeating-conic-gradient(#1e374f 0 25%, #203b55 0 50%) 50% / 64px 64px;
+  background: radial-gradient(ellipse at 50% 32%, #39564b, #182d2b 72%);
+  font-family: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
+  line-height: 1.35;
 }
 
 .cs-shell {
-  width: 100%;
-  max-width: 1120px;
-  margin: auto;
   flex: none;
+  width: min(100%, 1050px);
+  margin: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 12px;
 }
 
 .cs-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  border-radius: 17px;
-  border: 1px solid #4a728c;
-  background: var(--cs-navy);
-  box-shadow: 0 5px 0 #0c192a;
-}
-
-.cs-header-portrait {
-  width: 52px;
-  height: 48px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--cs-orange);
-  object-fit: contain;
-  flex-shrink: 0;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-width: 0;
 }
 
 .cs-title {
   margin: 0;
-  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
-  line-height: 1.12;
-  color: var(--cs-cream);
+  font-size: clamp(1.5rem, 3.8vw, 2.45rem);
+  font-weight: 900;
+  line-height: 1.1;
 }
 
-.cs-p1-badge {
-  width: 42px;
-  height: 23px;
-  display: block;
-  flex-shrink: 0;
+.cs-count,
+.cs-models {
+  display: grid;
+  gap: 4px;
+}
+
+.cs-count {
+  width: min(100%, 266px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cs-models {
+  margin-top: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:is(#game-menu, .cs-screen) :is(.cs-count-button, .cs-model, .cs-arrow-btn, .cs-seat-pick, .cs-reset-view, .cs-btn) {
+  appearance: none;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0 8px;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+:is(#game-menu, .cs-screen) :is(.cs-count-button, .cs-model, .cs-btn) {
+  background: #2d4d47;
+  border-color: #677d67;
+}
+
+:is(#game-menu, .cs-screen) :is(.cs-count-button[aria-pressed='true'], .cs-model[aria-checked='true']) {
+  background: var(--cs-cream);
+  color: var(--cs-ink);
+  border-color: var(--cs-cream);
 }
 
 .cs-layout {
   display: grid;
-  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.35fr);
-  gap: 18px;
-  align-items: stretch;
-}
-
-.cs-panel {
-  position: relative;
-  min-width: 0;
-  padding: 18px;
-  border-radius: 20px;
-  border: 1px solid #4a728c;
-  background: var(--cs-panel);
-  box-shadow: 0 6px 0 #102238;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.cs-roster-panel {
-  background-color: var(--cs-panel);
-  background-image: url('/assets/frontend/chef/roster-panel.svg');
-  background-position: center;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-}
-
-.cs-roster-title {
-  margin: 0;
-  font-size: 1.08rem;
-  color: var(--cs-cream);
-}
-
-.cs-roster {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin: auto 0;
-  padding: 6px 0;
-}
-
-.cs-tile {
-  position: relative;
-  isolation: isolate;
-  appearance: none;
-  display: grid;
-  grid-template-rows: minmax(120px, 1fr) auto;
-  justify-items: center;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  width: 100%;
-  min-height: 188px;
-  padding: 14px 12px 16px;
-  border: none;
-  border-radius: 18px;
-  color: var(--cs-cream);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  background: transparent url('/assets/frontend/chef/roster-tile.svg') center / 100% 100% no-repeat;
-  transition: transform 0.14s ease, filter 0.14s ease;
 }
 
-.cs-tile:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.06);
-}
-
-.cs-tile:focus-visible {
-  outline: 3px solid #ffffff;
-  outline-offset: 2px;
-  z-index: 2;
-}
-
-.cs-tile::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-position: center;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  z-index: 2;
-}
-
-.cs-tile[data-focused='true']:not([data-selected='true'])::after {
-  background-image: url('/assets/frontend/chef/selection-focus.svg');
-}
-
-.cs-tile[data-selected='true']::after {
-  background-image: url('/assets/frontend/chef/selection-ready.svg');
-}
-
-.cs-tile[data-selected='true'][data-focused='true'] {
-  filter: drop-shadow(0 0 8px rgba(255, 210, 123, 0.35));
-}
-
-.cs-tile-badge {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  width: 42px;
-  height: 23px;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.cs-tile-art {
-  width: 100%;
-  height: 126px;
-  border-radius: 12px;
-  background: var(--cs-swatch, #ffe4a3);
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: center;
-  overflow: hidden;
-  padding: 6px;
-}
-
-.cs-tile[data-chef='default'] {
-  --cs-swatch: #cbe7f7;
-}
-
-.cs-tile[data-chef='glasses'] {
-  --cs-swatch: #ffe4a3;
-}
-
-.cs-tile-img {
-  max-width: 100%;
-  max-height: 112px;
-  width: auto;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-.cs-tile-name {
-  font-size: 1rem;
-  font-weight: 800;
-  color: var(--cs-cream);
-}
-
-.cs-rail {
-  position: relative;
-  min-height: 54px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
-  border-radius: 14px;
-  isolation: isolate;
-}
-
-.cs-rail-bg {
-  position: absolute;
-  inset: 0;
-  border-radius: 14px;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: -1;
-}
-
-/* Source manifest (07/chef-player-rail.png): 2172x724, sourceRect [23, 260, 2126, 203] */
-.cs-rail-bg img {
-  position: absolute;
-  max-width: none;
-  width: 102.1637%;
-  height: 356.6502%;
-  left: -1.0818%;
-  top: -128.0788%;
-}
-
-:is(#game-menu, .cs-screen) .cs-arrow-btn {
-  appearance: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid rgba(21, 43, 66, 0.35);
-  border-radius: 10px;
-  background: rgba(19, 36, 58, 0.28);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: background-color 0.12s ease;
-}
-
-:is(#game-menu, .cs-screen) .cs-arrow-btn:hover {
-  background: rgba(19, 36, 58, 0.5);
-}
-
-.cs-arrow-btn:focus-visible {
-  outline: 3px solid #ffffff;
-  outline-offset: 2px;
-}
-
-/* Keep the artwork at 24x28 inside the 44x44 button. */
-.cs-arrow-crop {
-  position: relative;
-  width: 24px;
-  height: 28px;
-  overflow: hidden;
-  display: block;
-}
-
-/* Source manifest (06/chef-arrow-prev.png): 1448x1086, sourceRect [405, 182, 640, 727] */
-.cs-arrow-crop--prev img {
-  position: absolute;
-  max-width: none;
-  width: 226.25%;
-  height: 149.381%;
-  left: -63.2813%;
-  top: -25.0344%;
-}
-
-/* Source manifest (06/chef-arrow-next.png): 1448x1086, sourceRect [396, 181, 627, 731] */
-.cs-arrow-crop--next img {
-  position: absolute;
-  max-width: none;
-  width: 230.941%;
-  height: 148.5636%;
-  left: -63.1579%;
-  top: -24.7606%;
-}
-
-.cs-rail-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+.cs-preview {
   min-width: 0;
-  color: var(--cs-ink);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-
-.cs-rail-name {
-  font-size: 1.12rem;
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 8px;
+  border-radius: 18px;
+  border: 2px solid #6f816a;
+  background: var(--cs-frame);
+  box-shadow: inset 0 2px 0 #acc1a83d, 0 5px 0 #0d2422;
 }
 
 .cs-stage {
   position: relative;
-  min-height: 210px;
-  height: clamp(220px, 35vh, 300px);
-  border-radius: 15px;
-  border: 2px solid #172b42;
-  background: radial-gradient(circle at 50% 42%, #f8ebd0 0%, #ead19f 68%, #d7b87e 100%);
-  overflow: hidden;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: var(--cs-window-height);
+  overflow: hidden;
+  border-radius: 12px;
+  border: 3px solid #101f21;
+  background:
+    radial-gradient(ellipse at 50% 49%, #fff0ca90, transparent 64%),
+    linear-gradient(150deg, #d7e5d2, #f6e1b4 59%, #a2c0ad);
 }
 
 .cs-canvas {
-  min-width: 0;
-  min-height: 0;
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
+  min-width: 0;
+  min-height: 0;
   cursor: grab;
   touch-action: pan-y;
 }
@@ -345,44 +143,32 @@
 }
 
 .cs-canvas:focus-visible {
-  outline: 3px solid #13243a;
-  outline-offset: -3px;
+  outline: 3px solid #1a4544;
+  outline-offset: -4px;
 }
 
 .cs-stage-fallback {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
+  top: 50%;
+  left: 50%;
+  width: min(30%, 100px);
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
-.cs-stage-fallback[hidden] {
-  display: none;
-}
-
-.cs-stage-fallback img {
-  width: 112px;
-  height: 104px;
-  object-fit: contain;
-}
-
-.cs-stage-overlay {
+.cs-stage-controls {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
+  inset: auto 8px 8px;
   display: flex;
-  align-items: center;
+  align-items: end;
   gap: 8px;
   pointer-events: none;
 }
 
 .cs-stage-status {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(19, 36, 58, 0.84);
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #1c332e;
   color: var(--cs-cream);
   font-size: 0.78rem;
   font-weight: 700;
@@ -393,269 +179,331 @@
 }
 
 :is(#game-menu, .cs-screen) .cs-reset-view {
-  appearance: none;
   pointer-events: auto;
-  min-height: 44px;
   margin-inline-start: auto;
   flex-shrink: 0;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid #577a94;
-  background: rgba(19, 36, 58, 0.9);
+  padding-inline: 10px;
+  background: #1b302bea;
   color: var(--cs-cream);
-  font: inherit;
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
+  font-size: 0.78rem;
 }
 
-:is(#game-menu, .cs-screen) .cs-reset-view:hover {
-  background: #284664;
+.cs-badge {
+  width: 38px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid #fff4db80;
+  background: var(--cs-seat-color);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 900;
+  text-shadow: 0 1px 2px #142321b0;
 }
 
-.cs-reset-view:focus-visible {
-  outline: 3px solid #ffffff;
-  outline-offset: 2px;
+.cs-badge[data-variant='blue'] {
+  background-image: url('/assets/frontend/results-portrait-blue.png');
 }
 
-.cs-chef-description {
-  margin: 0;
-  color: var(--cs-muted);
-  font-size: 0.9rem;
+.cs-badge[data-variant='red'] {
+  background-image: url('/assets/frontend/results-portrait-red.png');
+}
+
+.cs-badge[data-variant='blue'],
+.cs-badge[data-variant='red'] {
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.cs-badge[data-variant='yellow'] {
+  color: #2e2918;
+  text-shadow: none;
+}
+
+.cs-preview-seat {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  pointer-events: none;
+}
+
+.cs-rail {
+  position: relative;
+  min-width: 0;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(var(--cs-seat-count, 1), minmax(0, 1fr));
+  gap: 8px;
+  isolation: isolate;
+  border: 1px solid #bd8946;
+  border-radius: 13px;
+  background: linear-gradient(#fae4a4, #d7a44f 77%, #b67933);
+}
+
+/* Use the visible player-rail crop as the sill, keeping it independent of the number of rows. */
+.cs-rail::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(42px, 100%);
+  border-radius: 13px 13px 0 0;
+  z-index: -1;
+  background: url('/assets/frontend/chef-player-rail.png') no-repeat;
+  background-size: 102.1637% 356.6502%;
+  background-position: 50% 49.904%;
+}
+
+.cs-seat {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 2px;
+  align-items: center;
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid #342d23b3;
+  background: #302f2a;
+}
+
+.cs-seat[data-active='true'] {
+  outline: 2px solid #fff3cc;
+  outline-offset: -2px;
+  background: #3b3b31;
+}
+
+:is(#game-menu, .cs-screen) .cs-seat-pick {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  background: transparent;
   text-align: center;
+}
+
+.cs-seat-name {
+  font-size: 0.88rem;
+  word-break: keep-all;
+}
+
+:is(#game-menu, .cs-screen) .cs-arrow-btn {
+  grid-row: 1;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #242a25;
+  border-color: #a68951;
+}
+
+.cs-arrow-btn:nth-child(2) {
+  grid-column: 1;
+}
+
+.cs-arrow-btn:nth-child(3) {
+  grid-column: 3;
+}
+
+:is(#game-menu, .cs-screen) .cs-arrow-btn:hover {
+  background: #514636;
+}
+
+.cs-arrow-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+}
+
+.cs-arrow-crop {
+  position: relative;
+  overflow: hidden;
+}
+
+.cs-arrow-image {
+  position: absolute;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+}
+
+.cs-arrow-mark {
+  width: 18px;
+  height: 22px;
+  background: var(--cs-seat-color);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.cs-arrow-mark--prev {
+  transform: scaleX(-1);
 }
 
 .cs-footer {
   position: relative;
-  min-height: 66px;
-  padding: 10px 18px;
-  border-radius: 15px;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  isolation: isolate;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background-color: #28443e;
 }
 
-.cs-footer-bg {
+.cs-footer::before {
+  content: '';
   position: absolute;
-  inset: 0;
-  border-radius: 15px;
-  overflow: hidden;
-  pointer-events: none;
   z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: url('/assets/frontend/chef-action-strip.png') no-repeat;
+  background-size: 100.9763% 420.9302%;
+  background-position: 52.381% 49.819%;
 }
 
-/* Source manifest (07/chef-action-strip.png): 2172x724, sourceRect [11, 275, 2151, 172] */
-.cs-footer-bg img {
-  position: absolute;
-  max-width: none;
-  width: 100.9763%;
-  height: 420.9302%;
-  left: -0.5114%;
-  top: -159.8837%;
+.cs-hints {
+  margin: 0;
+  padding: 4px 12px;
+  background: url('/assets/frontend/main-controls-hint-ribbon.png') no-repeat;
+  background-size: 102.8103% 2132.1429%;
+  background-position: 50% 50%;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-shadow: 0 1px 3px #102522;
+}
+
+.cs-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 :is(#game-menu, .cs-screen) .cs-btn {
-  appearance: none;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 8px 18px;
-  border-radius: 10px;
-  border: 2px solid #163a51;
-  background: #1c354d;
-  color: var(--cs-cream);
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.12s ease;
-}
-
-:is(#game-menu, .cs-screen) .cs-btn:not(.cs-btn--confirm):hover {
-  background: #2f5476;
-  transform: translateY(-1px);
-}
-
-.cs-btn:focus-visible {
-  outline: 3px solid #ffffff;
-  outline-offset: 2px;
+  padding-inline: 12px;
 }
 
 :is(#game-menu, .cs-screen) .cs-btn--confirm {
   display: grid;
   place-items: center;
   width: 216px;
-  min-width: 0;
+  min-width: 44px;
   padding: 0;
   border: 0;
-  background: transparent;
   color: #fff8e6;
+  background: transparent;
   text-shadow: 0 2px 2px #163a51;
 }
 
-.cs-btn--confirm > span,
+.cs-confirm-label,
 .cs-btn--confirm::before {
   grid-area: 1 / 1;
 }
 
-.cs-btn--confirm > span {
+.cs-confirm-label {
   position: relative;
-  max-width: 90%;
+  max-width: 86%;
+  line-height: 1.2;
+  word-break: keep-all;
 }
 
-/* Crop into the visual frame independently of the button's hit area. */
 .cs-btn--confirm::before {
   content: '';
   width: 100%;
   aspect-ratio: 4.8 / 1;
   background-repeat: no-repeat;
-
-  /* ui-tab-default.png: 2172x724, sourceRect [56, 170, 2061, 383] */
+  /* 2172x724, sourceRect [56, 170, 2061, 383]. */
   background-image: url('/assets/frontend/ui-tab-default.png');
   background-size: 105.3857% 189.0339%;
   background-position: 50.4505% 49.8534%;
 }
 
 .cs-btn--confirm:is(:hover, :focus-visible):not(:disabled)::before {
-  /* ui-tab-focused.png: 2172x724, sourceRect [60, 146, 2053, 431] */
+  /* sourceRect [60, 146, 2053, 431]. */
   background-image: url('/assets/frontend/ui-tab-focused.png');
   background-size: 105.7964% 167.9814%;
   background-position: 50.4202% 49.8294%;
 }
 
 .cs-btn--confirm:active:not(:disabled)::before {
-  /* ui-tab-pressed.png: 2172x724, sourceRect [58, 146, 2058, 432] */
+  /* sourceRect [58, 146, 2058, 432]. */
   background-image: url('/assets/frontend/ui-tab-pressed.png');
   background-size: 105.5394% 167.5926%;
   background-position: 50.8772% 50%;
 }
 
-.cs-btn--confirm:disabled {
-  cursor: not-allowed;
-}
-
 .cs-btn--confirm:disabled::before {
-  /* ui-tab-disabled.png: 2170x725, sourceRect [197, 194, 1778, 337] */
   background-image: url('/assets/frontend/ui-tab-disabled.png');
   background-size: 122.0472% 215.1335%;
   background-position: 50.2551% 50%;
 }
 
-.cs-hints {
-  margin: 0;
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--cs-cream);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+:is(#game-menu, .cs-screen) button:focus-visible {
+  outline: 2px solid #fff7e4;
+  outline-offset: 2px;
+  z-index: 1;
 }
 
-.cs-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-@media (max-width: 768px) {
-  #game-menu:has(> .cs-screen) {
-    padding: 0;
+@media (max-width: 720px) {
+  .cs-rail:not([data-count='1']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .cs-screen {
-    padding:
-      max(10px, env(safe-area-inset-top))
-      max(10px, env(safe-area-inset-right))
-      max(14px, env(safe-area-inset-bottom))
-      max(10px, env(safe-area-inset-left));
-  }
-
-  .cs-shell,
-  .cs-layout {
-    gap: 10px;
-  }
-
-  .cs-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .cs-header {
-    gap: 10px;
-    padding: 8px 12px;
-  }
-
-  .cs-header-portrait {
-    width: 40px;
-    height: 36px;
-  }
-
-  .cs-panel {
-    gap: 8px;
-    padding: 10px;
-  }
-
-  .cs-roster {
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-  }
-
-  .cs-tile {
-    min-height: 0;
-    min-width: 0;
-    grid-template-rows: auto auto;
-    gap: 4px;
-    padding: 8px;
-  }
-
-  .cs-tile-art {
-    min-width: 0;
-    height: 64px;
-    padding: 3px;
-  }
-
-  .cs-tile-badge {
-    top: 6px;
-    left: 8px;
-    width: 34px;
-    height: 19px;
-  }
-
-  .cs-rail {
-    min-height: 52px;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 6px;
-    padding: 4px 6px;
-  }
-
-  .cs-rail-center {
-    gap: 6px;
-  }
-
-  .cs-rail-name {
-    font-size: 1rem;
-  }
-
-  .cs-stage {
-    min-height: 0;
-    height: clamp(176px, 36vh, 280px);
-    height: clamp(176px, 36dvh, 280px);
+  .cs-seat {
+    gap: 0;
   }
 
   .cs-footer {
-    justify-content: center;
-    padding: 8px 10px;
+    justify-content: flex-end;
   }
 
   .cs-hints {
     display: none;
   }
+}
+
+@media (max-width: 460px) {
+  .cs-screen {
+    --cs-window-height: clamp(180px, 31vh, 245px);
+    --cs-window-height: clamp(180px, 31dvh, 245px);
+  }
+
+  .cs-shell {
+    gap: 9px;
+  }
+
+  .cs-count {
+    width: 100%;
+  }
+
+  .cs-seat {
+    grid-template-rows: auto 44px;
+    padding: 4px 2px;
+  }
+
+  :is(#game-menu, .cs-screen) .cs-seat-pick {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-auto-flow: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+  }
+
+  :is(#game-menu, .cs-screen) .cs-arrow-btn {
+    grid-row: 2;
+  }
 
   .cs-actions {
-    display: grid;
     width: 100%;
-    max-width: 324px;
-    grid-template-columns: minmax(44px, 1fr) minmax(0, 2fr);
-    gap: 8px;
+    display: grid;
+    grid-template-columns: minmax(44px, 1fr) minmax(0, 2.25fr);
   }
 
   :is(#game-menu, .cs-screen) .cs-btn--confirm {
@@ -663,10 +511,36 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cs-tile,
-  .cs-arrow-btn,
-  .cs-btn {
-    transition: none;
+@media (min-width: 600px) and (max-height: 480px) and (orientation: landscape) {
+  .cs-screen {
+    --cs-window-height: clamp(145px, 47vh, 218px);
+    --cs-window-height: clamp(145px, 47dvh, 218px);
+  }
+
+  .cs-shell {
+    gap: 8px;
+  }
+
+  .cs-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    align-items: stretch;
+  }
+
+  .cs-rail:not([data-count='1']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cs-rail {
+    align-content: center;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .cs-hints {
+    display: none;
+  }
+
+  .cs-footer {
+    justify-content: flex-end;
   }
 }

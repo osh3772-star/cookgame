@@ -1,11 +1,21 @@
 ﻿import './map-select.css';
 import { getAllCampaignLevels, type CampaignLevelEntry } from '../campaign/CampaignLevelCatalog';
-import { CampaignProgressStore } from '../campaign/CampaignProgressStore';
+import { CampaignProgressStore, type CampaignStorage } from '../campaign/CampaignProgressStore';
 
-const assets = '/assets/frontend/';
+const ASSETS_FRONTEND = '/assets/frontend/';
+const CHEF_SEAT_KEYS = ['chef2', 'chef3', 'chef4'] as const;
+const ONLINE_STORY16_PATH = '/fixtures/web/online-1-6/';
 
-function create<K extends keyof HTMLElementTagNameMap>(
-  tag: K, className: string, text?: string
+export interface MapSelectOptions {
+  readonly onOpenMenu?: () => void;
+  readonly onOpenChef?: () => void;
+  readonly slotStorageKey?: string;
+}
+
+function createEl<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  text?: string
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   node.className = className;
@@ -13,10 +23,11 @@ function create<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function icon(name: string): HTMLImageElement {
+function createImg(name: string, className: string): HTMLImageElement {
   const img = new Image();
   img.alt = '';
-  img.src = assets + name;
+  img.src = ASSETS_FRONTEND + name;
+  img.className = className;
   img.draggable = false;
   return img;
 }
@@ -42,7 +53,11 @@ function stageName(entry: CampaignLevelEntry): string {
   return entry.title;
 }
 
-const CHEF_SEAT_KEYS = ['chef2', 'chef3', 'chef4'] as const;
+function statusLabel(entry: CampaignLevelEntry): string {
+  if (entry.implementation === 'available') return '플레이 가능';
+  if (entry.implementation === 'candidate') return '미리 플레이';
+  return '준비 중';
+}
 
 function normalizeChefQueryId(raw: string | null): 'default' | 'glasses' | null {
   if (raw === null) return null;
@@ -66,6 +81,33 @@ function gameUrl(entry: CampaignLevelEntry, chef: string): string | null {
   return url.href;
 }
 
+function onlineCoopUrl(chef: string): string {
+  const url = new URL(ONLINE_STORY16_PATH, window.location.origin);
+  const options = new URLSearchParams(window.location.search);
+  url.searchParams.set('chef', normalizeChefQueryId(chef) ?? 'default');
+  const quality = options.get('quality');
+  if (quality === 'low' || quality === 'high') {
+    url.searchParams.set('quality', quality);
+  }
+  return url.href;
+}
+
+function resolveBrowserStorage(): CampaignStorage | null {
+  try {
+    if (typeof window === 'undefined' || !('localStorage' in window)) return null;
+    const local = window.localStorage;
+    if (!local || typeof local.getItem !== 'function' || typeof local.setItem !== 'function') {
+      return null;
+    }
+    return {
+      getItem: (key: string) => local.getItem(key),
+      setItem: (key: string, value: string) => local.setItem(key, value),
+    };
+  } catch {
+    return null;
+  }
+}
+
 function readTotalEarnedStars(progress: CampaignProgressStore): number | null {
   const status = progress.getLoadStatus();
   if (status !== 'loaded' && status !== 'empty') return null;
@@ -78,151 +120,329 @@ function readTotalEarnedStars(progress: CampaignProgressStore): number | null {
   return total >= 0 ? total : null;
 }
 
-export function renderMapSelect(root: HTMLElement, chef: string, back: () => void): void {
-  let storage: Storage | null = null;
-  try { storage = window.localStorage; } catch { /* Storage can be unavailable in private sessions. */ }
-  const progress = new CampaignProgressStore(storage);
-  const levels = getAllCampaignLevels();
-  const areas = [...new Set([...levels.filter(e => e.kind === 'story'), ...levels].map(areaName))];
-  let selected = levels.find(e => e.id === 'story-1-6') ?? levels[0];
+function createStarRow(earnedStars: number | null, totalSlots = 3): HTMLElement {
+  const safeEarned = earnedStars === null ? 0 : Math.max(0, earnedStars);
+  const count = Math.max(totalSlots, safeEarned);
+  const row = createEl('div', 'stage-map__stars');
+  row.setAttribute('role', 'img');
+  row.setAttribute('aria-label', `별 ${safeEarned}개 / ${count}개`);
+  for (let i = 0; i < count; i += 1) {
+    const star = createEl(
+      'span',
+      i < safeEarned ? 'stage-map__star stage-map__star--earned' : 'stage-map__star stage-map__star--unearned'
+    );
+    star.setAttribute('aria-hidden', 'true');
+    row.append(star);
+  }
+  return row;
+}
 
-  const screen = create('section', 'stage-map');
-  const head = create('header', 'stage-map__head');
-  const heading = create('h1', 'stage-map__heading', '맵 선택');
-  const headActions = create('div', 'stage-map__head-actions');
+function createUiTabLink(
+  href: string,
+  label: string,
+  variant: 'primary' | 'secondary'
+): HTMLAnchorElement {
+  const link = createEl(
+    'a',
+    `stage-map__play ${variant === 'secondary' ? 'stage-map__play--online' : ''}`.trim()
+  );
+  link.href = href;
+  link.append(createEl('span', 'stage-map__play-label', label));
+  return link;
+}
+
+export function renderMapSelect(
+  root: HTMLElement,
+  chef: string,
+  back: () => void,
+  options?: MapSelectOptions
+): () => void {
+  const progress = new CampaignProgressStore(resolveBrowserStorage(), options?.slotStorageKey);
+  const loadStatus = progress.getLoadStatus();
+  const canReadProgress = loadStatus === 'loaded' || loadStatus === 'empty';
+
+  const levels = getAllCampaignLevels();
+  const areas = [...new Set([...levels.filter((e) => e.kind === 'story'), ...levels].map(areaName))];
+  let selected = levels.find((e) => e.id === 'story-1-6') ?? levels[0];
+  let activeArea = areaName(selected);
+
+  const openMenu = options?.onOpenMenu ?? back;
+  const openChef = options?.onOpenChef ?? back;
+
+  const screen = createEl('section', 'stage-map');
+
+  // --- Top HUD (Left: Compass + Quick Nav | Right: Story Ribbon + Total Stars) ---
+  const hud = createEl('header', 'stage-map__hud');
+  const hudLeft = createEl('div', 'stage-map__hud-left');
+
+  const compass = createEl('span', 'stage-map__compass');
+  compass.setAttribute('aria-hidden', 'true');
+  compass.append(
+    createImg('map-compass-base.png', 'stage-map__compass-base'),
+    createImg('map-compass-needle.png', 'stage-map__compass-needle')
+  );
+
+  const quickNav = createEl('nav', 'stage-map__quick-nav');
+  quickNav.setAttribute('aria-label', '메뉴 이동');
+  const menuBtn = createEl('button', 'stage-map__nav-btn', '메인 메뉴');
+  menuBtn.type = 'button';
+  const chefBtn = createEl('button', 'stage-map__nav-btn', '셰프 변경');
+  chefBtn.type = 'button';
+  quickNav.append(menuBtn, chefBtn);
+  hudLeft.append(compass, quickNav);
+
+  const hudRight = createEl('div', 'stage-map__hud-right');
+  const storyRibbon = createEl('div', 'stage-map__story-ribbon');
+  storyRibbon.append(createEl('h1', 'stage-map__story-title', '스토리'));
+  hudRight.append(storyRibbon);
+
   const totalStars = readTotalEarnedStars(progress);
   if (totalStars !== null) {
-    const starBadge = create('div', 'stage-map__total-stars');
+    const starBadge = createEl('div', 'stage-map__total-stars');
     starBadge.setAttribute('aria-label', `누적 획득 별 ${totalStars}개`);
-    const starIcon = icon('stage-rank-star.png');
-    starIcon.className = 'stage-map__total-stars-icon';
-    const starCount = create('span', 'stage-map__total-stars-count', String(totalStars));
+    const starIcon = createEl('span', 'stage-map__total-stars-icon');
+    starIcon.setAttribute('aria-hidden', 'true');
+    const starCount = createEl(
+      'span',
+      'stage-map__total-stars-count',
+      String(totalStars).padStart(3, '0')
+    );
     starBadge.append(starIcon, starCount);
-    headActions.append(starBadge);
+    hudRight.append(starBadge);
   }
-  const backButton = create('button', 'stage-map__back', '‹  셰프 선택');
-  backButton.type = 'button';
-  backButton.addEventListener('click', back);
-  headActions.append(backButton);
-  head.append(heading, headActions);
 
-  const body = create('div', 'stage-map__body');
-  const chart = create('section', 'stage-map__chart');
-  const worldLabel = create('label', 'stage-map__area-label', '지역');
-  const world = create('select', 'stage-map__area');
-  worldLabel.append(world);
-  for (const area of areas) world.add(new Option(area, area));
-  world.value = areaName(selected);
-  const compass = create('span', 'stage-map__compass');
-  compass.setAttribute('aria-hidden', 'true');
-  const compassBase = icon('map-compass-base.png');
-  compassBase.className = 'stage-map__compass-base';
-  const compassNeedle = icon('map-compass-needle.png');
-  compassNeedle.className = 'stage-map__compass-needle';
-  compass.append(compassBase, compassNeedle);
-  const chartHead = create('div', 'stage-map__chart-head');
-  chartHead.append(worldLabel, compass);
-  const grid = create('div', 'stage-map__grid');
+  hud.append(hudLeft, hudRight);
+
+  // --- World Filter Tabs ---
+  const worldBar = createEl('div', 'stage-map__world-tabs');
+  worldBar.setAttribute('role', 'tablist');
+  worldBar.setAttribute('aria-label', '월드 및 캠페인 선택');
+
+  // --- Overland Map + Selected Stage Card ---
+  const body = createEl('div', 'stage-map__body');
+  const board = createEl('section', 'stage-map__board');
+  const boardHead = createEl('div', 'stage-map__board-head');
+  const boardTitle = createEl('h2', 'stage-map__board-title', activeArea);
+  const boardCount = createEl('span', 'stage-map__board-count');
+  boardHead.append(boardTitle, boardCount);
+
+  const grid = createEl('div', 'stage-map__grid');
   grid.setAttribute('role', 'group');
-  chart.append(chartHead, grid);
+  board.append(boardHead, grid);
 
-  const info = create('section', 'stage-map__detail');
-  info.setAttribute('aria-live', 'polite');
-  body.append(chart, info);
-  screen.append(head, body);
+  const detailCard = createEl('aside', 'stage-map__detail-card');
+  detailCard.setAttribute('aria-live', 'polite');
+
+  body.append(board, detailCard);
+  screen.append(hud, worldBar, body);
   root.append(screen);
 
-  function drawDetails(): void {
+  const tabButtons: HTMLButtonElement[] = [];
+
+  function drawWorldTabs(): void {
+    worldBar.replaceChildren();
+    tabButtons.length = 0;
+    for (const area of areas) {
+      const tab = createEl('button', 'stage-map__world-tab', area);
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(area === activeArea));
+      tab.dataset.active = String(area === activeArea);
+      tab.addEventListener('click', () => {
+        if (activeArea === area) return;
+        activeArea = area;
+        const firstInArea = levels.find((entry) => areaName(entry) === area);
+        if (firstInArea) selected = firstInArea;
+        drawWorldTabs();
+        drawStageNodes();
+      });
+      worldBar.append(tab);
+      tabButtons.push(tab);
+    }
+  }
+
+  function drawDetailCard(): void {
     const record = progress.getLevel(selected.id);
-    const code = create('strong', 'stage-map__number', stageCode(selected));
-    const name = create('h2', 'stage-map__name', stageName(selected));
-    const heading = create('div', 'stage-map__detail-head');
-    heading.append(code, name);
-    const recordLine = create('div', 'stage-map__record');
+    const header = createEl('div', 'stage-map__detail-head');
+    const codeBadge = createEl('div', 'stage-map__badge');
+    codeBadge.append(createEl('span', 'stage-map__badge-text', stageCode(selected)));
+    const titleWrap = createEl('div', 'stage-map__detail-titles');
+    const areaTag = createEl(
+      'span',
+      'stage-map__detail-meta',
+      `${areaName(selected)} · ${statusLabel(selected)}`
+    );
+    const nameEl = createEl('h2', 'stage-map__detail-name', stageName(selected));
+    titleWrap.append(areaTag, nameEl);
+    header.append(codeBadge, titleWrap);
+
+    const scoreboard = createEl('div', 'stage-map__scoreboard');
+    if (canReadProgress) {
+      scoreboard.append(createStarRow(record?.bestStars ?? 0));
+    }
+
+    const scoreRow = createEl('div', 'stage-map__score-row');
     if (record) {
-      recordLine.append(create('span', '', '최고 점수 ' + Math.round(record.bestScore) + '점'));
-      if (record.bestStars !== null) {
-        const stars = create('span', 'stage-map__stars');
-        stars.setAttribute('role', 'img');
-        stars.setAttribute('aria-label', '별 ' + record.bestStars + '개');
-        for (let n = 0; n < Math.max(3, record.bestStars); n++) {
-          stars.append(icon(n < record.bestStars ? 'stage-rank-star.png' : 'stage-rank-star-unearned.png'));
-        }
-        recordLine.append(stars);
+      scoreRow.append(
+        createEl('span', 'stage-map__score-label', '최고 점수'),
+        createEl('strong', 'stage-map__score-value', `${Math.round(record.bestScore)}점`)
+      );
+    } else if (!canReadProgress) {
+      scoreRow.append(
+        createEl('span', 'stage-map__score-label', '플레이 기록'),
+        createEl('strong', 'stage-map__score-value', '기록 불가')
+      );
+    } else {
+      scoreRow.append(
+        createEl('span', 'stage-map__score-label', '최고 점수'),
+        createEl('strong', 'stage-map__score-value', '기록 없음')
+      );
+    }
+    scoreboard.append(scoreRow);
+
+    const actions = createEl('div', 'stage-map__detail-actions');
+    const address = gameUrl(selected, chef);
+    if (address) {
+      actions.append(createUiTabLink(address, '요리 시작', 'primary'));
+      if (selected.id === 'story-1-6') {
+        actions.append(createUiTabLink(onlineCoopUrl(chef), '온라인 2인', 'secondary'));
       }
     } else {
-      const load = progress.getLoadStatus();
-      recordLine.textContent = load === 'invalid' || load === 'unavailable'
-        ? '플레이 기록을 불러올 수 없습니다' : '첫 도전';
-    }
-    const address = gameUrl(selected, chef);
-    info.replaceChildren(heading, recordLine);
-    if (address) {
-      const link = create('a', 'stage-map__play');
-      link.href = address;
-      const playLabel = create(
-        'span',
-        'stage-map__play-label',
-        selected.implementation === 'available' ? '플레이 시작' : '미리 플레이'
-      );
-      link.append(playLabel);
-      info.append(link);
-    } else {
-      const locked = create('button', 'stage-map__play');
+      const locked = createEl('button', 'stage-map__play');
       locked.type = 'button';
       locked.disabled = true;
-      const lockedLabel = create('span', 'stage-map__play-label', '준비 중');
-      locked.append(lockedLabel);
-      info.append(locked);
+      locked.append(createEl('span', 'stage-map__play-label', '준비 중'));
+      actions.append(locked);
     }
+
+    detailCard.replaceChildren(header, scoreboard, actions);
   }
 
-  function drawStages(): void {
-    const entries = levels.filter(e => areaName(e) === world.value);
+  function drawStageNodes(): void {
+    const entries = levels.filter((entry) => areaName(entry) === activeArea);
+    boardTitle.textContent = activeArea;
+    const playableCount = entries.filter((entry) => entry.implementation !== 'planned').length;
+    boardCount.textContent = `${entries.length}개 스테이지 · ${playableCount}개 플레이 가능`;
+
     grid.replaceChildren();
-    grid.setAttribute('aria-label', world.value + ' 스테이지');
+    grid.setAttribute('aria-label', `${activeArea} 스테이지 목록`);
+
     for (const entry of entries) {
-      const btn = create('button', 'stage-map__tile');
-      btn.type = 'button';
-      btn.dataset.level = entry.id;
-      btn.dataset.state = entry.implementation;
-      btn.setAttribute('aria-pressed', String(entry.id === selected.id));
-      btn.setAttribute('aria-label', stageCode(entry) + ' ' + stageName(entry) +
-        (entry.implementation === 'planned' ? ' 준비 중' : ''));
-      btn.append(create('strong', 'stage-map__tile-number', stageCode(entry)));
-      const status = entry.implementation === 'planned' ? '준비 중'
-        : entry.implementation === 'candidate' ? '미리 플레이' : '플레이';
-      btn.append(create('span', 'stage-map__tile-status', status));
-      btn.addEventListener('click', () => {
+      const isSelected = entry.id === selected.id;
+      const record = progress.getLevel(entry.id);
+
+      const node = createEl('button', 'stage-map__node');
+      node.type = 'button';
+      node.dataset.level = entry.id;
+      node.dataset.state = entry.implementation;
+      node.setAttribute('aria-pressed', String(isSelected));
+      node.setAttribute(
+        'aria-label',
+        `${stageCode(entry)} ${stageName(entry)} (${statusLabel(entry)})`
+      );
+
+      const flagRow = createEl('div', 'stage-map__node-top');
+      const flag = createEl('span', 'stage-map__flag');
+      flag.setAttribute('aria-hidden', 'true');
+      const badge = createEl('span', 'stage-map__node-badge');
+      badge.append(createEl('span', 'stage-map__node-code', stageCode(entry)));
+      flagRow.append(flag, badge);
+
+      const title = createEl('span', 'stage-map__node-name', stageName(entry));
+
+      node.append(flagRow, title);
+      if (canReadProgress) {
+        node.append(createStarRow(record?.bestStars ?? 0));
+      } else {
+        node.append(createEl('span', 'stage-map__node-status', statusLabel(entry)));
+      }
+
+      node.addEventListener('click', () => {
         selected = entry;
-        for (const other of grid.querySelectorAll('button')) {
-          other.setAttribute('aria-pressed', String(other === btn));
+        for (const other of grid.querySelectorAll<HTMLButtonElement>('.stage-map__node')) {
+          other.setAttribute('aria-pressed', String(other === node));
         }
-        drawDetails();
+        drawDetailCard();
       });
-      grid.append(btn);
+
+      grid.append(node);
     }
-    drawDetails();
+
+    drawDetailCard();
   }
 
-  world.addEventListener('change', () => {
-    const first = levels.find(entry => areaName(entry) === world.value);
-    if (first) { selected = first; drawStages(); }
-  });
-  grid.addEventListener('keydown', event => {
-    const buttons = [...grid.querySelectorAll('button')];
-    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+  const onMenuClick = (): void => openMenu();
+  const onChefClick = (): void => openChef();
+  menuBtn.addEventListener('click', onMenuClick);
+  chefBtn.addEventListener('click', onChefClick);
+
+  const onGridKeyDown = (event: KeyboardEvent): void => {
+    const buttons = [...grid.querySelectorAll<HTMLButtonElement>('.stage-map__node')];
+    const active = document.activeElement as HTMLButtonElement | null;
+    const index = active ? buttons.indexOf(active) : -1;
     if (index < 0) return;
-    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+
+    if (event.key === 'Enter') {
+      if (active?.getAttribute('aria-pressed') === 'true') {
+        const primaryLaunch = detailCard.querySelector<HTMLAnchorElement>(
+          '.stage-map__play[href]:not(.stage-map__play--online)'
+        );
+        if (primaryLaunch) {
+          event.preventDefault();
+          primaryLaunch.click();
+        }
+      }
+      return;
+    }
+
+    const templateCols = getComputedStyle(grid).gridTemplateColumns.trim();
+    const columns = templateCols ? templateCols.split(/\s+/).length : 1;
     const offsets: Record<string, number> = {
-      ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -columns,
+      ArrowDown: columns,
     };
     const offset = offsets[event.key];
     if (offset === undefined) return;
     event.preventDefault();
     const target = buttons[Math.min(buttons.length - 1, Math.max(0, index + offset))];
-    target.focus();
-    target.click();
-  });
-  drawStages();
+    if (target) {
+      target.focus();
+      target.click();
+    }
+  };
+  grid.addEventListener('keydown', onGridKeyDown);
+
+  const onWorldBarKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const active = document.activeElement as HTMLButtonElement | null;
+    const index = active ? tabButtons.indexOf(active) : -1;
+    if (index < 0 || tabButtons.length === 0) return;
+    event.preventDefault();
+    const delta = event.key === 'ArrowRight' ? 1 : -1;
+    const nextIdx = (index + delta + tabButtons.length) % tabButtons.length;
+    const nextTab = tabButtons[nextIdx];
+    nextTab.click();
+    tabButtons[nextIdx]?.focus();
+  };
+  worldBar.addEventListener('keydown', onWorldBarKeyDown);
+
+  const onScreenKeyDown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.repeat || event.key !== 'Escape') return;
+    event.preventDefault();
+    openChef();
+  };
+  screen.addEventListener('keydown', onScreenKeyDown);
+
+  drawWorldTabs();
+  drawStageNodes();
+
+  return () => {
+    menuBtn.removeEventListener('click', onMenuClick);
+    chefBtn.removeEventListener('click', onChefClick);
+    worldBar.removeEventListener('keydown', onWorldBarKeyDown);
+    grid.removeEventListener('keydown', onGridKeyDown);
+    screen.removeEventListener('keydown', onScreenKeyDown);
+  };
 }

@@ -1,3 +1,9 @@
+import {
+  getAllCampaignLevels,
+  type CampaignLevelEntry
+} from '../../../src/visual/campaign/CampaignLevelCatalog';
+import { CampaignProgressStore } from '../../../src/visual/campaign/CampaignProgressStore';
+import type { CampaignStorage } from '../../../src/visual/campaign/campaign-progress-types';
 import { loadStory16StagePack, type Story16StagePack } from '../../../src/visual/fx/Story16StagePack';
 import type {
   Kitchen34CoursePresetId,
@@ -22,6 +28,166 @@ declare global {
     };
     __MEASUREMENT_READINESS__?: ProfileReadinessReport;
     __KITCHEN34_INTERACTIVE__?: Kitchen34PlayController;
+  }
+}
+
+const PREFS_STORAGE_KEY = 'overcook.frontend.prefs.v1';
+
+function resolveBrowserStorage(): CampaignStorage | null {
+  try {
+    if (typeof window === 'undefined' || !('localStorage' in window)) return null;
+    const local = window.localStorage;
+    if (!local || typeof local.getItem !== 'function' || typeof local.setItem !== 'function') {
+      return null;
+    }
+    return {
+      getItem: (key: string) => local.getItem(key),
+      setItem: (key: string, value: string) => local.setItem(key, value)
+    };
+  } catch {
+    return null;
+  }
+}
+
+function resolveSlotStorageKey(params: URLSearchParams, storage: CampaignStorage | null): string {
+  const slotParam = params.get('slot');
+  let slot: number | null =
+    slotParam === '1' || slotParam === '2' || slotParam === '3' ? Number(slotParam) : null;
+
+  if (slot === null && storage) {
+    try {
+      const rawPrefs = storage.getItem(PREFS_STORAGE_KEY);
+      if (rawPrefs) {
+        const parsed = JSON.parse(rawPrefs) as { activeSlot?: unknown };
+        if (parsed.activeSlot === 1 || parsed.activeSlot === 2 || parsed.activeSlot === 3) {
+          slot = parsed.activeSlot;
+        }
+      }
+    } catch {
+      // Fall back to default slot 1 when prefs JSON is absent or malformed.
+    }
+  }
+
+  if (slot === 2) return 'oc2.campaign.progress.v1.slot2';
+  if (slot === 3) return 'oc2.campaign.progress.v1.slot3';
+  return 'oc2.campaign.progress.v1';
+}
+
+function resolveStageMeta(params: URLSearchParams): {
+  readonly entry: CampaignLevelEntry | null;
+  readonly code: string;
+  readonly name: string;
+  readonly ribbonTitle: string;
+} {
+  const levels = getAllCampaignLevels();
+  const isKitchen34Mode = params.get('mode') === 'kitchen34';
+  const courseParam = params.get('course')?.trim() ?? '';
+
+  let entry: CampaignLevelEntry | null = null;
+  if (isKitchen34Mode && courseParam) {
+    entry =
+      levels.find((item) => {
+        if (!item.launchPath) return false;
+        try {
+          return (
+            new URL(item.launchPath, 'https://local.invalid').searchParams.get('course') ===
+            courseParam
+          );
+        } catch {
+          return false;
+        }
+      }) ?? null;
+  } else if (!isKitchen34Mode) {
+    entry = levels.find((item) => item.id === 'story-1-6') ?? null;
+  }
+
+  if (entry) {
+    const code =
+      entry.kind === 'tutorial'
+        ? '튜토리얼'
+        : entry.kind === 'kevin'
+          ? `Kevin ${entry.number}`
+          : `${entry.world}-${entry.number}`;
+    const [, parsedName] = entry.title.split(' · ');
+    const name = parsedName ?? (entry.id === 'story-1-6' ? '열기구 주방' : entry.title);
+    const ribbonTitle =
+      parsedName !== undefined
+        ? entry.title
+        : entry.id === 'story-1-6'
+          ? '스토리 1-6 · 열기구 주방'
+          : entry.title;
+    return { entry, code, name, ribbonTitle };
+  }
+
+  const fallbackName = courseParam || '열기구 주방';
+  return {
+    entry: null,
+    code: isKitchen34Mode ? '코스' : '1-6',
+    name: fallbackName,
+    ribbonTitle: fallbackName
+  };
+}
+
+function populateBootCardMetadata(params: URLSearchParams): void {
+  const storage = resolveBrowserStorage();
+  const slotKey = resolveSlotStorageKey(params, storage);
+  const meta = resolveStageMeta(params);
+
+  const ribbonTitleEl = document.getElementById('story16-boot-ribbon-title');
+  const stageCodeEl = document.getElementById('story16-boot-stage-code');
+  const stageNameEl = document.getElementById('story16-boot-stage-name');
+  const starsEl = document.getElementById('story16-boot-stars');
+  const bestScoreEl = document.getElementById('story16-boot-best-score');
+  const controlsHintEl = document.getElementById('story16-boot-controls-hint');
+
+  if (ribbonTitleEl) ribbonTitleEl.textContent = meta.ribbonTitle;
+  if (stageCodeEl) stageCodeEl.textContent = meta.code;
+  if (stageNameEl) stageNameEl.textContent = meta.name;
+
+  if (controlsHintEl) {
+    const isTouchDevice =
+      params.get('touch') === '1' ||
+      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+      Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+    controlsHintEl.textContent = isTouchDevice
+      ? '왼쪽 터치 패드 이동 · 오른쪽 잡기(집기/놓기) · 썰기 · 대시 버튼 조작'
+      : 'WASD/방향키 이동 · Space 집기/놓기 · C 썰기 · Shift 대시 · V 셰프 교대';
+  }
+
+  const progress = new CampaignProgressStore(storage, slotKey);
+  const status = progress.getLoadStatus();
+  const canRead = status === 'loaded' || status === 'empty';
+  const record = canRead && meta.entry ? progress.getLevel(meta.entry.id) : null;
+
+  if (starsEl) {
+    starsEl.replaceChildren();
+    if (!canRead) {
+      starsEl.hidden = true;
+    } else {
+      const earned = Math.max(0, record?.bestStars ?? 0);
+      const count = Math.max(3, earned);
+      starsEl.setAttribute('aria-label', `획득 별 ${earned}개 / ${count}개`);
+      for (let i = 0; i < count; i += 1) {
+        const star = document.createElement('span');
+        star.className =
+          i < earned
+            ? 'story16-boot-star story16-boot-star--earned'
+            : 'story16-boot-star story16-boot-star--unearned';
+        star.setAttribute('aria-hidden', 'true');
+        starsEl.append(star);
+      }
+      starsEl.hidden = false;
+    }
+  }
+
+  if (bestScoreEl) {
+    if (record) {
+      bestScoreEl.textContent = `최고 점수 ${Math.round(record.bestScore)}점`;
+      bestScoreEl.hidden = false;
+    } else {
+      bestScoreEl.textContent = '';
+      bestScoreEl.hidden = true;
+    }
   }
 }
 
@@ -71,6 +237,7 @@ async function bootstrapStory16(): Promise<void> {
 
   const params = new URLSearchParams(window.location.search);
   const isKitchen34Mode = params.get('mode') === 'kitchen34';
+  populateBootCardMetadata(params);
   setBootStatus(
     isKitchen34Mode ? '선택한 주방 코스를 불러오는 중...' : '스토리 1-6 로컬 플레이를 불러오는 중...',
     0.15
