@@ -13,9 +13,10 @@ import {
   type FrontendPrefs,
   type FrontendSaveSlotId
 } from './frontend-prefs';
+import { parseChefAppearanceId, type ChefAppearanceId } from '../chef/ChefVisual';
 
 type Screen = 'title' | 'menu' | 'slots' | 'chef' | 'map';
-type Chef = 'default' | 'glasses';
+type Chef = ChefAppearanceId;
 type ScreenCleanup = void | (() => void);
 
 const menu = document.querySelector<HTMLElement>('#game-menu')!;
@@ -47,15 +48,15 @@ let settingsHandle: { close: () => void } | null = null;
 let settingsClosedAtMs = -Infinity;
 
 function isChef(value: string | null): value is Chef {
-  return value === 'default' || value === 'glasses';
+  return parseChefAppearanceId(value) !== null;
 }
 
 function selectedChef(url: URL): Chef {
-  const requested = url.searchParams.get('chef');
-  if (isChef(requested)) return requested;
+  const requested = parseChefAppearanceId(url.searchParams.get('chef'));
+  if (requested) return requested;
   try {
-    const saved = sessionStorage.getItem(selectedChefKey);
-    if (isChef(saved)) return saved;
+    const saved = parseChefAppearanceId(sessionStorage.getItem(selectedChefKey));
+    if (saved) return saved;
   } catch {
     // The URL carries the selection when browser storage is unavailable.
   }

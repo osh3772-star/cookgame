@@ -5,6 +5,7 @@ import {
   type FoodTruckSeat
 } from './food-truck-backdrop';
 import type { FrontendPrefs } from './frontend-prefs';
+import { parseChefAppearanceId, type ChefAppearanceId } from '../chef/ChefVisual';
 
 /**
  * Overcooked! 2 style main menu (reference: originals/main-menu.jpg).
@@ -72,8 +73,8 @@ function clampPlayers(value: number): MainMenuPlayers {
   return (Math.max(1, Math.min(4, Math.round(value))) as MainMenuPlayers);
 }
 
-function parseSeatChefAppearance(raw: string | null): 'default' | 'glasses' {
-  return raw?.trim().toLowerCase() === 'glasses' ? 'glasses' : 'default';
+function parseSeatChefAppearance(raw: string | null): ChefAppearanceId {
+  return parseChefAppearanceId(raw) ?? 'default';
 }
 
 function buildFoodTruckSeats(playerCount: MainMenuPlayers): FoodTruckSeat[] {

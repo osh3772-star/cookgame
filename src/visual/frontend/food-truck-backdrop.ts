@@ -1,7 +1,12 @@
 import * as THREE from 'three';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CHEF_VARIANT_HEX } from '../assets/chef-instancing';
+import {
+  CHEF_APPEARANCE_IDS,
+  STATIC_CHEF_GLB_BY_ID,
+  type ChefAppearanceId
+} from '../chef/ChefVisual';
 import { KitchenLighting } from '../lighting/KitchenLighting';
 
 /**
@@ -9,7 +14,7 @@ import { KitchenLighting } from '../lighting/KitchenLighting';
  *
  * The camera looks through the food-truck window into a warm, stylized kitchen: cream walls, a
  * window with sky and grass, a stainless counter with a stove and hood, and the project's real chef
- * GLBs (`chef.glb` / `glasses.glb`) standing behind the counter with a seat-tinted coat and a
+ * GLBs standing behind the counter with a seat-tinted coat and a
  * breathing idle sway. No capture image is used anywhere — when WebGL or motion is unavailable the
  * CSS layer under the canvas (`.oc2-truck-scene__fallback`) shows a painted kitchen instead.
  *
@@ -19,7 +24,7 @@ import { KitchenLighting } from '../lighting/KitchenLighting';
 
 export interface FoodTruckSeat {
   readonly seatIndex: 0 | 1 | 2 | 3;
-  readonly chef: 'default' | 'glasses';
+  readonly chef: ChefAppearanceId;
 }
 
 export interface FoodTruckBackdropHandle {
@@ -30,66 +35,67 @@ export interface FoodTruckBackdropHandle {
 type ChefId = FoodTruckSeat['chef'];
 type SeatVariant = 'blue' | 'red' | 'yellow' | 'green';
 
-interface ChefSource {
-  readonly url: string;
-  /** Material names that carry the coat colour; cloned per seat so tints never bleed. */
-  readonly coatMaterials: readonly string[];
-}
-
 interface SeatInstance {
   readonly seatIndex: number;
   readonly chef: ChefId;
+  readonly displayedChef: ChefId;
   readonly root: THREE.Group;
+  readonly model: THREE.Group;
   readonly mixer: THREE.AnimationMixer | null;
   readonly tintMaterials: THREE.MeshStandardMaterial[];
-  phase: number;
+  readonly phase: number;
 }
 
-const CHEF_SOURCES: Readonly<Record<ChefId, ChefSource>> = {
-  default: {
-    url: '/assets/sets/pilot-e-m-v0.1/chef.glb',
-    coatMaterials: ['mat_chef_cloth_tint']
-  },
-  glasses: {
-    url: '/assets/frontend/glasses.glb',
-    coatMaterials: ['Chef coat | cobalt']
-  }
+const CHEF_COAT_MATERIALS: Readonly<Record<ChefId, string>> = {
+  default: 'mat_chef_cloth_tint',
+  glasses: 'Chef coat | cobalt',
+  squirrel: 'Coat • scarlet',
+  human_green: 'Chef coat | lime',
+  alien: 'Uniform | lemon yellow',
+  panda: 'Coat | sunflower yellow',
+  cat: 'Chef coat | red',
+  grandma: 'Tunic | leaf green'
 };
+
+export function frontendChefGlbUrl(chef: ChefAppearanceId): string {
+  return chef === 'default'
+    ? '/assets/sets/pilot-e-m-v0.1/chef.glb'
+    : STATIC_CHEF_GLB_BY_ID[chef].url;
+}
 
 const PROPS_URL = '/assets/sets/pilot-e-m-v0.1/props.glb';
 const SEAT_VARIANTS: readonly SeatVariant[] = ['blue', 'red', 'yellow', 'green'];
 
 const SEAT_SPACING_U = 1.28;
-const SEAT_Z_U = -1.35;
-const CHEF_HEIGHT_U = 1.5;
+// The counter back starts at z=-1.145. Leave space for the squirrel's deeper tail silhouette.
+const SEAT_Z_U = -1.9;
+const CHEF_HEIGHT_U = 1.36;
 const CAMERA_FOV = 32;
 const CAMERA_Y_U = 1.55;
 const CAMERA_TARGET_Y_U = 1.02;
 const CAMERA_MARGIN_U = 1.55;
 const CAMERA_FIT_HEIGHT_U = 3.6;
 
-function seatVariant(seatIndex: number): SeatVariant {
-  return SEAT_VARIANTS[Math.min(SEAT_VARIANTS.length - 1, Math.max(0, seatIndex))];
-}
-
 function prefersReducedMotion(): boolean {
   if (typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function disposeObject(root: THREE.Object3D): void {
+export function disposeFrontendModelResources(...roots: THREE.Object3D[]): void {
   const skeletons = new Set<THREE.Skeleton>();
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
-  root.traverse((node) => {
-    if (!(node instanceof THREE.Mesh)) return;
-    if (node instanceof THREE.SkinnedMesh) skeletons.add(node.skeleton);
-    geometries.add(node.geometry);
-    for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
-      materials.add(material);
-    }
-  });
+  for (const root of roots) {
+    root.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      if (node instanceof THREE.SkinnedMesh) skeletons.add(node.skeleton);
+      geometries.add(node.geometry);
+      for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+        materials.add(material);
+      }
+    });
+  }
   for (const material of materials) {
     for (const value of Object.values(material)) {
       if (value instanceof THREE.Texture) textures.add(value);
@@ -101,57 +107,74 @@ function disposeObject(root: THREE.Object3D): void {
   for (const texture of textures) texture.dispose();
 }
 
-/** Scales a chef GLB so it stands `CHEF_HEIGHT_U` tall with its feet on y=0, centred on x/z. */
-function normalizeChefRig(rig: THREE.Object3D): void {
+/** Fits visible model geometry to the common floor and height, preserving the GLB's own rig transform. */
+export function fitFrontendChefModel(rig: THREE.Group): THREE.Group {
+  const arrow = rig.getObjectByName('forward_arrow_gizmo');
+  if (arrow) arrow.visible = false;
   rig.updateMatrixWorld(true);
+
   const bounds = new THREE.Box3();
   const vertex = new THREE.Vector3();
   rig.traverseVisible((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     const position = node.geometry.getAttribute('position');
-    if (!position || position.count === 0) return;
-    const step = position.count > 12000 ? Math.ceil(position.count / 12000) : 1;
-    for (let index = 0; index < position.count; index += step) {
+    if (!position) return;
+    for (let index = 0; index < position.count; index += 1) {
       node.getVertexPosition(index, vertex).applyMatrix4(node.matrixWorld);
       bounds.expandByPoint(vertex);
     }
   });
-  if (bounds.isEmpty()) return;
+
   const size = bounds.getSize(new THREE.Vector3());
+  if (bounds.isEmpty() || !Number.isFinite(size.y) || size.y <= 1e-4) {
+    throw new Error('Chef model has no usable bounds');
+  }
   const center = bounds.getCenter(new THREE.Vector3());
-  const scale = size.y > 1e-4 ? CHEF_HEIGHT_U / size.y : 1;
-  rig.scale.multiplyScalar(scale);
-  rig.position.x -= center.x * scale;
-  rig.position.z -= center.z * scale;
-  rig.position.y -= bounds.min.y * scale;
+  const scale = CHEF_HEIGHT_U / size.y;
+  const fitted = new THREE.Group();
+  fitted.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+  fitted.scale.setScalar(scale);
+  fitted.add(rig);
+  return fitted;
 }
 
-/** Clones only the coat material so each seat keeps its own colour. */
+export function isFrontendChefCoat(material: THREE.Material, chef: ChefAppearanceId): material is THREE.MeshStandardMaterial {
+  return material instanceof THREE.MeshStandardMaterial && material.name === CHEF_COAT_MATERIALS[chef];
+}
+
+export function tintFrontendChefCoat(target: THREE.Color, base: THREE.Color, chef: ChefAppearanceId, seat: SeatVariant): void {
+  const seatColor = new THREE.Color(CHEF_VARIANT_HEX[seat]);
+  if (chef === 'default' || chef === 'glasses') {
+    target.copy(seatColor);
+  } else {
+    target.copy(base).lerp(seatColor, 0.35);
+  }
+}
+
+/** Clones only coat materials so each seat keeps its own tint and all other resources can be shared. */
 function tintChefRig(
   rig: THREE.Object3D,
-  coatMaterials: readonly string[],
-  hex: string
+  chef: ChefAppearanceId,
+  seat: SeatVariant
 ): THREE.MeshStandardMaterial[] {
-  const tinted: THREE.MeshStandardMaterial[] = [];
+  const tinted = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
   rig.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     node.castShadow = true;
     node.receiveShadow = true;
     const materials = Array.isArray(node.material) ? node.material : [node.material];
-    let replaced = false;
     const next = materials.map((material) => {
-      if (!(material instanceof THREE.MeshStandardMaterial)) return material;
-      if (!coatMaterials.includes(material.name)) return material;
+      if (!isFrontendChefCoat(material, chef)) return material;
+      const previous = tinted.get(material);
+      if (previous) return previous;
       const clone = material.clone();
-      clone.color.set(hex);
-      tinted.push(clone);
-      replaced = true;
+      tintFrontendChefCoat(clone.color, material.color, chef, seat);
+      tinted.set(material, clone);
       return clone;
     });
-    if (!replaced) return;
     node.material = Array.isArray(node.material) ? next : next[0];
   });
-  return tinted;
+  return [...tinted.values()];
 }
 
 function addBox(
@@ -319,8 +342,9 @@ export function mountFoodTruckBackdrop(
   scene.add(stage);
 
   const instances = new Map<number, SeatInstance>();
-  const templates = new Map<ChefId, THREE.Group>();
-  const animationsByChef = new Map<ChefId, readonly THREE.AnimationClip[]>();
+  const templates = new Map<ChefId, { root: THREE.Group; clips: readonly THREE.AnimationClip[] }>();
+  const requestedTemplates = new Set<ChefId>();
+  const loader = new GLTFLoader();
 
   const shadowGeometry = new THREE.CircleGeometry(0.34, 24);
   const shadowMaterial = new THREE.MeshBasicMaterial({
@@ -328,6 +352,10 @@ export function mountFoodTruckBackdrop(
     transparent: true,
     opacity: 0.28
   });
+  const ringGeometry = new THREE.RingGeometry(0.26, 0.32, 28);
+  const ringMaterials = SEAT_VARIANTS.map((variant) => new THREE.MeshBasicMaterial({
+    color: CHEF_VARIANT_HEX[variant]
+  }));
 
   const handle: FoodTruckBackdropHandle = {
     updateSeats(next: readonly FoodTruckSeat[]): void {
@@ -400,56 +428,73 @@ export function mountFoodTruckBackdrop(
   }
 
   function removeInstance(instance: SeatInstance): void {
-    instance.mixer?.stopAllAction();
+    const mixer = instance.mixer;
+    mixer?.stopAllAction();
+    if (mixer) mixer.uncacheRoot(mixer.getRoot());
     instance.root.removeFromParent();
+    const skeletons = new Set<THREE.Skeleton>();
+    instance.model.traverse((node) => {
+      if (node instanceof THREE.SkinnedMesh) skeletons.add(node.skeleton);
+    });
+    for (const skeleton of skeletons) skeleton.dispose();
     for (const material of instance.tintMaterials) material.dispose();
   }
 
-  function createInstance(seat: FoodTruckSeat): SeatInstance | null {
-    const template = templates.get(seat.chef) ?? templates.get('default');
+  function createInstance(seat: FoodTruckSeat, displayedChef: ChefId): SeatInstance | null {
+    const template = templates.get(displayedChef);
     if (!template) return null;
 
     const root = new THREE.Group();
     root.name = `FoodTruckSeat_${seat.seatIndex}_${seat.chef}`;
-    const rig = SkeletonUtils.clone(template);
-    const tintMaterials = tintChefRig(
-      rig,
-      CHEF_SOURCES[seat.chef].coatMaterials,
-      CHEF_VARIANT_HEX[seatVariant(seat.seatIndex)]
-    );
-    root.add(rig);
+    const fit = SkeletonUtils.clone(template.root);
+    const model = new THREE.Group();
+    model.add(fit);
+    root.add(model);
+    const tintMaterials = tintChefRig(fit, displayedChef, SEAT_VARIANTS[seat.seatIndex]);
 
     const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.012;
     root.add(shadow);
+    const ring = new THREE.Mesh(ringGeometry, ringMaterials[seat.seatIndex]);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.014;
+    root.add(ring);
 
-    const clips = animationsByChef.get(seat.chef) ?? [];
     let mixer: THREE.AnimationMixer | null = null;
-    if (clips.length > 0) {
-      mixer = new THREE.AnimationMixer(rig);
-      const clip = THREE.AnimationClip.findByName([...clips], 'idle') ?? clips[0];
+    if (template.clips.length > 0) {
+      mixer = new THREE.AnimationMixer(fit.children[0]);
+      const clip = THREE.AnimationClip.findByName([...template.clips], 'idle') ?? template.clips[0];
       mixer.clipAction(clip).play();
       mixer.update(0.01);
     }
 
     stage.add(root);
-    return { seatIndex: seat.seatIndex, chef: seat.chef, root, mixer, tintMaterials, phase: 0 };
+    return {
+      seatIndex: seat.seatIndex,
+      chef: seat.chef,
+      displayedChef,
+      root,
+      model,
+      mixer,
+      tintMaterials,
+      phase: seat.seatIndex * 1.7
+    };
   }
 
   function rebuildSeats(): void {
     if (disposed) return;
     const wanted = new Map<number, FoodTruckSeat>();
     for (const seat of seats) {
-      if (!seat) continue;
-      if (seat.seatIndex < 0 || seat.seatIndex > 3) continue;
-      if (seat.chef !== 'default' && seat.chef !== 'glasses') continue;
+      if (!seat || !Number.isInteger(seat.seatIndex) || seat.seatIndex < 0 || seat.seatIndex > 3) continue;
+      if (!CHEF_APPEARANCE_IDS.includes(seat.chef)) continue;
       wanted.set(seat.seatIndex, seat);
+      void loadChef(seat.chef);
     }
 
-    for (const [seatIndex, instance] of [...instances]) {
+    for (const [seatIndex, instance] of instances) {
       const seat = wanted.get(seatIndex);
-      if (!seat || seat.chef !== instance.chef) {
+      if (!seat || seat.chef !== instance.chef || displayedChefFor(seat) !== instance.displayedChef) {
         removeInstance(instance);
         instances.delete(seatIndex);
       }
@@ -457,27 +502,24 @@ export function mountFoodTruckBackdrop(
 
     for (const seat of wanted.values()) {
       if (instances.has(seat.seatIndex)) continue;
-      const instance = createInstance(seat);
+      const instance = createInstance(seat, displayedChefFor(seat));
       if (instance) instances.set(seat.seatIndex, instance);
     }
 
-    layoutSeats();
+    const ordered = [...instances.values()].sort((a, b) => a.seatIndex - b.seatIndex);
+    const span = Math.max(0, ordered.length - 1) * SEAT_SPACING_U;
+    ordered.forEach((instance, order) => {
+      instance.root.position.set(order * SEAT_SPACING_U - span / 2, 0, SEAT_Z_U);
+    });
+
     if (renderer) {
       resizeIfNeeded();
       fitCamera();
     }
   }
 
-  function layoutSeats(): void {
-    const ordered = [...instances.values()].sort((a, b) => a.seatIndex - b.seatIndex);
-    const count = ordered.length;
-    const span = (count - 1) * SEAT_SPACING_U;
-    ordered.forEach((instance, order) => {
-      const x = count <= 1 ? 0 : order * SEAT_SPACING_U - span / 2;
-      instance.root.position.set(x, 0, SEAT_Z_U);
-      instance.root.rotation.set(0, 0, 0);
-      instance.phase = instance.seatIndex * 1.7;
-    });
+  function displayedChefFor(seat: FoodTruckSeat): ChefId {
+    return templates.has(seat.chef) ? seat.chef : 'default';
   }
 
   function tick(nowMs: number): void {
@@ -496,9 +538,8 @@ export function mountFoodTruckBackdrop(
     for (const instance of instances.values()) {
       instance.mixer?.update(dtSec);
       const sway = Math.sin(tSec * 1.4 + instance.phase);
-      instance.root.position.y = sway * 0.012;
-      instance.root.rotation.z = sway * 0.014;
-      instance.root.rotation.y = Math.sin(tSec * 0.6 + instance.phase) * 0.05;
+      if (!instance.mixer) instance.model.scale.y = 1 + sway * 0.008;
+      instance.model.rotation.y = Math.sin(tSec * 0.6 + instance.phase) * 0.05;
     }
 
     renderer?.render(scene, camera);
@@ -506,41 +547,43 @@ export function mountFoodTruckBackdrop(
     rafId = requestAnimationFrame(tick);
   }
 
-  async function loadTemplates(): Promise<void> {
-    const loader = new GLTFLoader();
-    const results = await Promise.allSettled([
-      loader.loadAsync(CHEF_SOURCES.default.url),
-      loader.loadAsync(CHEF_SOURCES.glasses.url),
-      loader.loadAsync(PROPS_URL)
-    ]);
-    if (disposed) {
-      for (const result of results) {
-        if (result.status === 'fulfilled') disposeObject(result.value.scene);
-      }
+  async function loadChef(chef: ChefId): Promise<void> {
+    if (requestedTemplates.has(chef)) return;
+    requestedTemplates.add(chef);
+    let gltf;
+    try {
+      gltf = await loader.loadAsync(frontendChefGlbUrl(chef));
+    } catch {
       return;
     }
-
-    const chefIds: readonly ChefId[] = ['default', 'glasses'];
-    for (let index = 0; index < chefIds.length; index++) {
-      const result = results[index];
-      if (result.status !== 'fulfilled') continue;
-      const gltf: GLTF = result.value;
-      const arrow = gltf.scene.getObjectByName('forward_arrow_gizmo');
-      if (arrow) arrow.visible = false;
-      normalizeChefRig(gltf.scene);
-      templates.set(chefIds[index], gltf.scene);
-      animationsByChef.set(chefIds[index], gltf.animations);
+    if (disposed) {
+      disposeFrontendModelResources(gltf.scene);
+      return;
     }
-
-    const propsResult = results[2];
-    if (propsResult.status === 'fulfilled') {
-      placeProps(stage, propsResult.value.scene);
-      // The source scene is only used as a clone template; keep it for disposal.
-      propsTemplate = propsResult.value.scene;
+    let fitted: THREE.Group;
+    try {
+      fitted = fitFrontendChefModel(gltf.scene);
+    } catch {
+      disposeFrontendModelResources(gltf.scene);
+      return;
     }
-
+    templates.set(chef, { root: fitted, clips: gltf.animations });
     rebuildSeats();
-    if (renderer && typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(tick);
+  }
+
+  async function loadProps(): Promise<void> {
+    try {
+      const gltf = await loader.loadAsync(PROPS_URL);
+      if (disposed) {
+        disposeFrontendModelResources(gltf.scene);
+        return;
+      }
+      // The scene and its clones share geometry and materials.
+      propsTemplate = gltf.scene;
+      placeProps(stage, propsTemplate);
+    } catch {
+      // The kitchen shell remains available when optional props fail to load.
+    }
   }
 
   function dispose(): void {
@@ -554,19 +597,18 @@ export function mountFoodTruckBackdrop(
     for (const instance of instances.values()) removeInstance(instance);
     instances.clear();
 
-    for (const template of templates.values()) disposeObject(template);
+    for (const { root } of templates.values()) disposeFrontendModelResources(root);
     templates.clear();
-    animationsByChef.clear();
+    requestedTemplates.clear();
 
-    if (propsTemplate) {
-      disposeObject(propsTemplate);
-      propsTemplate = null;
-    }
-
-    disposeObject(stage);
+    disposeFrontendModelResources(stage, ...(propsTemplate ? [propsTemplate] : []));
+    stage.clear();
+    propsTemplate = null;
     scene.clear();
     shadowGeometry.dispose();
     shadowMaterial.dispose();
+    ringGeometry.dispose();
+    for (const material of ringMaterials) material.dispose();
     lighting?.dispose();
     lighting = null;
     renderer?.dispose();
@@ -583,6 +625,9 @@ export function mountFoodTruckBackdrop(
     resizeObserver.observe(container);
   }
 
-  void loadTemplates();
+  void loadChef('default');
+  void loadProps();
+  rebuildSeats();
+  if (typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(tick);
   return handle;
 }

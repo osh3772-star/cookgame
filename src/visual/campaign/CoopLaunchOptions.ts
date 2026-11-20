@@ -1,8 +1,10 @@
+import { parseChefAppearanceId, type ChefAppearanceId } from '../chef/ChefVisual';
+
 export type CampaignPlayerMode = 'solo' | 'coop' | 'coop-3' | 'coop-4';
 export type CampaignInputLayout = 'keyboard_pad' | 'pad_pad' | 'keyboard_keyboard';
 
-/** Chef ids accepted by the frontend chef selection (`#chef`). */
-export type CampaignChefId = 'default' | 'glasses';
+/** Chef ids accepted by the frontend chef selection (`#chef`): every chef appearance id. */
+export type CampaignChefId = ChefAppearanceId;
 
 /** Query keys that carry the chef chosen for each local player seat. */
 export const CAMPAIGN_CHEF_QUERY_KEYS = ['chef', 'chef2', 'chef3', 'chef4'] as const;
@@ -23,9 +25,7 @@ export interface CampaignLaunchOptions {
 }
 
 function normalizeChefId(raw: string | null): CampaignChefId | null {
-  if (raw === null) return null;
-  const normalized = raw.trim().toLowerCase();
-  return normalized === 'default' || normalized === 'glasses' ? normalized : null;
+  return parseChefAppearanceId(raw);
 }
 
 function readChefSelection(params: URLSearchParams): CampaignChefSelection | undefined {

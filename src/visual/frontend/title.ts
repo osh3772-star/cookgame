@@ -4,6 +4,7 @@ import {
   type FoodTruckBackdropHandle,
   type FoodTruckSeat
 } from './food-truck-backdrop';
+import { parseChefAppearanceId } from '../chef/ChefVisual';
 
 const SHUTTER_OPEN_MS = 260;
 const SEAT_INDEXES = [0, 1, 2, 3] as const;
@@ -57,7 +58,7 @@ function readSeats(): readonly FoodTruckSeat[] {
   for (let index = 0; index < count; index += 1) {
     seats.push({
       seatIndex: SEAT_INDEXES[index],
-      chef: params.get(SEAT_QUERY_KEYS[index]) === 'glasses' ? 'glasses' : 'default'
+      chef: parseChefAppearanceId(params.get(SEAT_QUERY_KEYS[index])) ?? 'default'
     });
   }
   return seats;

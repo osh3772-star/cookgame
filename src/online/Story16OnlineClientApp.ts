@@ -27,9 +27,11 @@ import {
   captureChefRigRestPose,
   ChefVisual,
   createStaticChefAppearanceTemplate,
-  GLASSES_CHEF_GLB,
+  isStaticChefAppearanceId,
+  STATIC_CHEF_GLB_BY_ID,
   type ChefAppearanceAttachment,
   type ChefAppearanceId,
+  type StaticChefAppearanceId,
   type StaticChefAppearanceTemplate
 } from '../visual/chef/ChefVisual';
 import type { QualityTier } from '../visual/contracts-bridge';
@@ -259,7 +261,8 @@ export class Story16OnlineClientApp {
   private banner: OnlineHudStatusBanner | null = null;
   private noticeEl: HTMLDivElement | null = null;
   private readonly chefs = new Map<ActorId, ChefSlot>();
-  private glassesTemplate: StaticChefAppearanceTemplate | null = null;
+  /** Loaded static chef looks by appearance id (only the local seat's look is requested today). */
+  private readonly staticTemplates = new Map<StaticChefAppearanceId, StaticChefAppearanceTemplate>();
   private appearanceAttachment: { actorId: ActorId; attachment: ChefAppearanceAttachment } | null = null;
   private readonly restPoses = new Map<ActorId, ReturnType<typeof captureChefRigRestPose>>();
   private externalFxHookHandler: unknown = null;
@@ -359,7 +362,7 @@ export class Story16OnlineClientApp {
       return;
     }
     this.stagePack = pack;
-    if (this.chefAppearance === 'glasses') await this.loadGlassesTemplate();
+    if (isStaticChefAppearanceId(this.chefAppearance)) await this.loadStaticTemplate(this.chefAppearance);
     if (this.disposed) return;
     report('assets', 2, '3D 주방을 준비하는 중…');
 
@@ -392,28 +395,39 @@ export class Story16OnlineClientApp {
       roomPhase: this.model.roomPhase,
       pendingEvents: this.sync.getPendingEventCount(),
       rttMs: this.rttMs,
-      chefAppearance: this.appearanceAttachment ? 'glasses' : 'default',
+      chefAppearanceRequested: this.chefAppearance,
+      chefAppearance: this.appearanceAttachment?.attachment.id ?? 'default',
       stagePackMounted: this.stagePack !== null && this.externalFxHookHandler !== null
     };
   }
 
-  private async loadGlassesTemplate(): Promise<void> {
+  /**
+   * Fetches a pinned static chef GLB once per id, checks its SHA-256 and cuts it into rig parts.
+   * Any failure (HTTP, hash, parse, no measurable meshes) leaves the default chef.
+   */
+  private async loadStaticTemplate(id: StaticChefAppearanceId): Promise<StaticChefAppearanceTemplate | null> {
+    const cached = this.staticTemplates.get(id);
+    if (cached) return cached;
+    const spec = STATIC_CHEF_GLB_BY_ID[id];
     try {
-      const res = await fetch(GLASSES_CHEF_GLB.url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const res = await fetch(spec.url);
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${spec.url}`);
       const buffer = await res.arrayBuffer();
       const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', buffer));
       const hex = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
-      if (hex !== GLASSES_CHEF_GLB.sha256) throw new Error(`hash mismatch ${hex}`);
+      if (hex !== spec.sha256) throw new Error(`hash mismatch ${spec.url}: ${hex}`);
       const gltf = await new GLTFLoader().parseAsync(buffer, '');
-      const template = createStaticChefAppearanceTemplate('glasses', gltf.scene);
-      if (this.disposed) {
+      const template = createStaticChefAppearanceTemplate(id, gltf.scene);
+      const raced = this.staticTemplates.get(id);
+      if (this.disposed || raced) {
         template.dispose();
-        return;
+        return raced ?? null;
       }
-      this.glassesTemplate = template;
+      this.staticTemplates.set(id, template);
+      return template;
     } catch (error) {
-      console.warn('[Online16] Glasses chef unavailable; using the default chef.', error);
+      console.warn(`[Online16] Chef '${id}' (${spec.labelKo}) unavailable; using the default chef.`, error);
+      return null;
     }
   }
 
@@ -1122,8 +1136,16 @@ export class Story16OnlineClientApp {
   }
 
   private applyLocalAppearance(actorId: ActorId): void {
-    if (!this.glassesTemplate) return;
-    if (this.appearanceAttachment?.actorId === actorId) return;
+    const template = isStaticChefAppearanceId(this.chefAppearance)
+      ? this.staticTemplates.get(this.chefAppearance) ?? null
+      : null;
+    if (!template) return;
+    if (
+      this.appearanceAttachment?.actorId === actorId &&
+      this.appearanceAttachment.attachment.id === template.id
+    ) {
+      return;
+    }
     this.appearanceAttachment?.attachment.detach();
     this.appearanceAttachment = null;
     const chef = this.chefs.get(actorId);
@@ -1132,10 +1154,10 @@ export class Story16OnlineClientApp {
     try {
       this.appearanceAttachment = {
         actorId,
-        attachment: attachStaticChefAppearance(chef.instance.rigRoot, rest, this.glassesTemplate)
+        attachment: attachStaticChefAppearance(chef.instance.rigRoot, rest, template)
       };
     } catch (error) {
-      console.warn('[Online16] Glasses chef attach failed; default chef stays.', error);
+      console.warn(`[Online16] Chef '${template.id}' attach failed; default chef stays.`, error);
     }
   }
 
@@ -1450,8 +1472,8 @@ export class Story16OnlineClientApp {
     }
     this.chefs.clear();
     this.restPoses.clear();
-    this.glassesTemplate?.dispose();
-    this.glassesTemplate = null;
+    for (const template of this.staticTemplates.values()) template.dispose();
+    this.staticTemplates.clear();
     this.sceneBuilder?.dispose();
     this.sceneBuilder = null;
     // The stage pack's templates are held by the builder: dispose it after the builder.

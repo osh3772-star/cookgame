@@ -9,10 +9,13 @@ import {
   ChefVisual,
   createStaticChefAppearanceTemplate,
   GLASSES_CHEF_GLB,
+  isStaticChefAppearanceId,
   parseChefAppearanceId,
+  STATIC_CHEF_GLB_BY_ID,
   type ChefAppearanceAttachment,
   type ChefAppearanceId,
   type ChefRigRestPose,
+  type StaticChefAppearanceId,
   type StaticChefAppearanceTemplate
 } from '../chef/ChefVisual';
 import type { DispatchedActionEvent, IFxSystem, QualityTier, Vec3Tuple } from '../contracts-bridge';
@@ -108,7 +111,7 @@ export function parseStory16ChefSelection(params: URLSearchParams): Story16ChefS
   for (const [actorId, key] of Object.entries(STORY16_CHEF_QUERY_KEYS)) {
     const raw = params.get(key);
     if (raw === null) continue;
-    const id = parseChefAppearanceId(raw.trim().toLowerCase());
+    const id = parseChefAppearanceId(raw);
     if (id) byActor[actorId] = id;
     else rejected[key] = raw;
   }
@@ -552,9 +555,10 @@ export class Story16PlayableApp {
   private readonly chefRigRestPoses = new Map<string, ChefRigRestPose>();
   private readonly chefAppearanceAttachments = new Map<string, ChefAppearanceAttachment>();
   private readonly chefAppearanceErrors = new Map<string, string>();
-  private glassesChefTemplate: StaticChefAppearanceTemplate | null = null;
-  private glassesChefTemplateLoad: Promise<StaticChefAppearanceTemplate> | null = null;
-  private glassesChefTemplateError: string | null = null;
+  /** Loaded static chef looks, one per appearance id, shared by every seat wearing it. */
+  private readonly staticChefTemplates = new Map<StaticChefAppearanceId, StaticChefAppearanceTemplate>();
+  private readonly staticChefTemplateLoads = new Map<StaticChefAppearanceId, Promise<StaticChefAppearanceTemplate>>();
+  private readonly staticChefTemplateErrors = new Map<StaticChefAppearanceId, string>();
   private readonly chefAppearanceRequestSeq = new Map<string, number>();
   private chefTransform: ActorTransformXZ = {
     x: 0,
@@ -1622,11 +1626,11 @@ export class Story16PlayableApp {
     // Last request wins: a slower GLB load must not overwrite a later switch for the same seat.
     const token = (this.chefAppearanceRequestSeq.get(actorId) ?? 0) + 1;
     this.chefAppearanceRequestSeq.set(actorId, token);
-    if (id === 'glasses') {
+    if (isStaticChefAppearanceId(id)) {
       try {
-        await this.loadGlassesChefTemplate();
+        await this.loadStaticChefTemplate(id);
       } catch {
-        // Recorded in glassesChefTemplateError; the seat keeps the default chef.
+        // Recorded in staticChefTemplateErrors; the seat keeps the default chef.
       }
     }
     if (this.chefAppearanceRequestSeq.get(actorId) !== token) {
@@ -1649,10 +1653,12 @@ export class Story16PlayableApp {
       glassesAsset: {
         url: GLASSES_CHEF_GLB.url,
         sha256: GLASSES_CHEF_GLB.sha256,
-        loaded: this.glassesChefTemplate !== null,
-        sourcePartCount: this.glassesChefTemplate?.partCount ?? null,
-        error: this.glassesChefTemplateError
+        loaded: this.staticChefTemplates.has('glasses'),
+        sourcePartCount: this.staticChefTemplates.get('glasses')?.partCount ?? null,
+        error: this.staticChefTemplateErrors.get('glasses') ?? null
       },
+      /** Every static look that was requested in this session (loaded or failed). */
+      staticAssets: this.reportStaticChefAssets(),
       actors: this.chefSlots.map((slot) => {
         const attachment = this.chefAppearanceAttachments.get(slot.actorId) ?? null;
         return {
@@ -1668,44 +1674,88 @@ export class Story16PlayableApp {
     };
   }
 
-  private async preloadSelectedChefAppearances(): Promise<void> {
-    if (!Object.values(this.chefAppearanceSelection).includes('glasses')) return;
-    try {
-      await this.loadGlassesChefTemplate();
-    } catch (error) {
-      console.warn('[Story16] Glasses chef GLB unavailable; keeping the default chef.', error);
+  private reportStaticChefAssets() {
+    const ids = new Set<StaticChefAppearanceId>([
+      ...this.staticChefTemplates.keys(),
+      ...this.staticChefTemplateErrors.keys()
+    ]);
+    for (const id of Object.values(this.chefAppearanceSelection)) {
+      if (isStaticChefAppearanceId(id)) ids.add(id);
     }
+    return [...ids].map((id) => {
+      const spec = STATIC_CHEF_GLB_BY_ID[id];
+      const template = this.staticChefTemplates.get(id) ?? null;
+      return {
+        id,
+        labelKo: spec.labelKo,
+        url: spec.url,
+        sha256: spec.sha256,
+        loaded: template !== null,
+        sourcePartCount: template?.partCount ?? null,
+        sourceHeight: template?.sourceHeight ?? null,
+        bonesUsed: template ? [...template.bonesUsed] : [],
+        error: this.staticChefTemplateErrors.get(id) ?? null
+      };
+    });
   }
 
-  /** Fetches the pinned glasses-chef GLB once, checks its SHA-256 and cuts it into rig parts. */
-  private loadGlassesChefTemplate(): Promise<StaticChefAppearanceTemplate> {
-    if (this.glassesChefTemplate) return Promise.resolve(this.glassesChefTemplate);
-    this.glassesChefTemplateLoad ??= (async () => {
-      const res = await fetch(GLASSES_CHEF_GLB.url);
+  /** Loads every static look the seats asked for (in parallel); a failed one leaves its seats default. */
+  private async preloadSelectedChefAppearances(): Promise<void> {
+    const ids = new Set<StaticChefAppearanceId>();
+    for (const id of Object.values(this.chefAppearanceSelection)) {
+      if (isStaticChefAppearanceId(id)) ids.add(id);
+    }
+    if (ids.size === 0) return;
+    await Promise.all(
+      [...ids].map(async (id) => {
+        try {
+          await this.loadStaticChefTemplate(id);
+        } catch (error) {
+          console.warn(
+            `[Story16] Chef GLB '${id}' (${STATIC_CHEF_GLB_BY_ID[id].labelKo}) unavailable; keeping the default chef.`,
+            error
+          );
+        }
+      })
+    );
+  }
+
+  /** Fetches a pinned static chef GLB once per id, checks its SHA-256 and cuts it into rig parts. */
+  private loadStaticChefTemplate(id: StaticChefAppearanceId): Promise<StaticChefAppearanceTemplate> {
+    const loaded = this.staticChefTemplates.get(id);
+    if (loaded) return Promise.resolve(loaded);
+    const pending = this.staticChefTemplateLoads.get(id);
+    if (pending) return pending;
+    const spec = STATIC_CHEF_GLB_BY_ID[id];
+    let load!: Promise<StaticChefAppearanceTemplate>;
+    load = (async () => {
+      const res = await fetch(spec.url);
       if (!res.ok) {
-        throw new Error(`Chef GLB fetch failed (${res.status} ${res.statusText}): ${GLASSES_CHEF_GLB.url}`);
+        throw new Error(`Chef GLB fetch failed (${res.status} ${res.statusText}): ${spec.url}`);
       }
       const buffer = await res.arrayBuffer();
       const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', buffer));
       const hex = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
-      if (hex !== GLASSES_CHEF_GLB.sha256) {
-        throw new Error(`Chef GLB hash mismatch (${GLASSES_CHEF_GLB.url}): ${hex}`);
+      if (hex !== spec.sha256) {
+        throw new Error(`Chef GLB hash mismatch (${spec.url}): ${hex}`);
       }
       const gltf = await this.gltfLoader.parseAsync(buffer, '');
-      const template = createStaticChefAppearanceTemplate('glasses', gltf.scene);
-      if (this.disposed) {
+      const template = createStaticChefAppearanceTemplate(id, gltf.scene);
+      if (this.disposed || this.staticChefTemplateLoads.get(id) !== load) {
         template.dispose();
         throw new Error('Story16PlayableApp disposed while loading the chef GLB');
       }
-      this.glassesChefTemplate = template;
-      this.glassesChefTemplateError = null;
+      this.staticChefTemplates.set(id, template);
+      this.staticChefTemplateErrors.delete(id);
+      this.staticChefTemplateLoads.delete(id);
       return template;
     })().catch((error: unknown) => {
-      this.glassesChefTemplateLoad = null;
-      this.glassesChefTemplateError = error instanceof Error ? error.message : String(error);
+      if (this.staticChefTemplateLoads.get(id) === load) this.staticChefTemplateLoads.delete(id);
+      this.staticChefTemplateErrors.set(id, error instanceof Error ? error.message : String(error));
       throw error;
     });
-    return this.glassesChefTemplateLoad;
+    this.staticChefTemplateLoads.set(id, load);
+    return load;
   }
 
   /** Every chef seat is instanced here so its rest pose is captured before any clip plays. */
@@ -1729,13 +1779,15 @@ export class Story16PlayableApp {
     this.chefAppearanceAttachments.get(actorId)?.detach();
     this.chefAppearanceAttachments.delete(actorId);
     this.chefAppearanceErrors.delete(actorId);
-    if (id === 'default') return true;
+    if (!isStaticChefAppearanceId(id)) return true;
     const rest = this.chefRigRestPoses.get(actorId);
-    const template = this.glassesChefTemplate;
+    const template = this.staticChefTemplates.get(id) ?? null;
     if (!rest || !template) {
       this.chefAppearanceErrors.set(
         actorId,
-        !template ? this.glassesChefTemplateError ?? 'glasses chef GLB not loaded' : 'chef rig rest pose missing'
+        !template
+          ? this.staticChefTemplateErrors.get(id) ?? `${id} chef GLB not loaded`
+          : 'chef rig rest pose missing'
       );
       return false;
     }
@@ -1752,10 +1804,10 @@ export class Story16PlayableApp {
     for (const attachment of this.chefAppearanceAttachments.values()) attachment.detach();
     this.chefAppearanceAttachments.clear();
     this.chefRigRestPoses.clear();
-    this.glassesChefTemplate?.dispose();
-    this.glassesChefTemplate = null;
-    // The settled load promise still holds the disposed template; never hand it out again.
-    this.glassesChefTemplateLoad = null;
+    for (const template of this.staticChefTemplates.values()) template.dispose();
+    this.staticChefTemplates.clear();
+    // In-flight loads see they are no longer current and dispose what they parse.
+    this.staticChefTemplateLoads.clear();
   }
 
   /** Kitchen entry: second chef from the same loaded chef template, both at their start poses. */

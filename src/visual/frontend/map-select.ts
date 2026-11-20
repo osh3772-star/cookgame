@@ -1,6 +1,7 @@
 ﻿import './map-select.css';
 import { getAllCampaignLevels, type CampaignLevelEntry } from '../campaign/CampaignLevelCatalog';
 import { CampaignProgressStore, type CampaignStorage } from '../campaign/CampaignProgressStore';
+import { parseChefAppearanceId, type ChefAppearanceId } from '../chef/ChefVisual';
 import { createIngredientIconElement, resolveIngredientIcon } from './ingredient-icon-atlas';
 
 const ASSETS_FRONTEND = '/assets/frontend/';
@@ -116,10 +117,8 @@ function statusLabel(entry: CampaignLevelEntry): string {
   return '준비 중';
 }
 
-function normalizeChefQueryId(raw: string | null): 'default' | 'glasses' | null {
-  if (raw === null) return null;
-  const normalized = raw.trim().toLowerCase();
-  return normalized === 'default' || normalized === 'glasses' ? normalized : null;
+function normalizeChefQueryId(raw: string | null): ChefAppearanceId | null {
+  return parseChefAppearanceId(raw);
 }
 
 function gameUrl(entry: CampaignLevelEntry, chef: string): string | null {

@@ -15,6 +15,19 @@ import {
   STORY33_OVEN_ALCOVES_DEV,
   type Story33FloorRectDev
 } from './Story33KitchenLayout';
+import {
+  loadStory33StoneFloorAsset,
+  STORY33_STONE_FLOOR_GLB_URL,
+  type LoadedStory33StoneFloorAsset
+} from './Story33StoneFloorAssetLoader';
+
+export type Story33FloorGlbStatus = 'loading' | 'loaded' | 'failed' | 'disabled' | 'disposed';
+
+export interface Story33CastleVisualOptions {
+  readonly loadFloorGlb?: boolean;
+  readonly floorGlbUrl?: string | null;
+  readonly onFloorGlbStatusChange?: (status: Story33FloorGlbStatus) => void;
+}
 
 const FLOOR_TILE_THICKNESS = 0.09;
 const FLOOR_GROUT_GAP = 0.03;
@@ -37,6 +50,9 @@ export class Story33CastleVisual {
   public readonly orbitFxGroup = new THREE.Group();
   public readonly architectureGroup = new THREE.Group();
 
+  private readonly substructureGroup = new THREE.Group();
+  private readonly proceduralFloorTilesGroup = new THREE.Group();
+  private readonly glbFloorGroup = new THREE.Group();
   private readonly ownedGeometries = new Set<THREE.BufferGeometry>();
   private readonly ownedMaterials = new Set<THREE.Material>();
   private readonly innerRingMaterials: THREE.MeshBasicMaterial[] = [];
@@ -47,14 +63,23 @@ export class Story33CastleVisual {
   >();
   private readonly torchFlameMaterials: THREE.MeshStandardMaterial[] = [];
   private readonly torchLights: THREE.PointLight[] = [];
+  private floorGlbStatus: Story33FloorGlbStatus = 'disabled';
+  private floorGlbError: string | null = null;
+  private stoneFloorAsset: LoadedStory33StoneFloorAsset | null = null;
+  private onFloorGlbStatusChange?: (status: Story33FloorGlbStatus) => void;
   private disposed = false;
 
-  constructor() {
+  constructor(options: Story33CastleVisualOptions = {}) {
     this.root.name = 'Story33CastleVisual';
     this.floorGroup.name = 'Story33CastleFloor';
+    this.substructureGroup.name = 'Story33FloorSubstructure';
+    this.proceduralFloorTilesGroup.name = 'Story33ProceduralFloorTiles';
+    this.glbFloorGroup.name = 'Story33GlbStoneFloor';
+    this.glbFloorGroup.visible = false;
     this.orbitFxGroup.name = 'Story33OrbitMagicFx';
     this.architectureGroup.name = 'Story33CastleArchitecture';
 
+    this.floorGroup.add(this.substructureGroup, this.proceduralFloorTilesGroup, this.glbFloorGroup);
     this.root.add(this.floorGroup);
     this.root.add(this.orbitFxGroup);
     this.root.add(this.architectureGroup);
@@ -64,6 +89,23 @@ export class Story33CastleVisual {
     this.createMagicOrbitRingsAndPads();
     this.createCastleArchitecture();
     this.applyOrbitSnapshot(getStory33OrbitSnapshot(0));
+
+    this.onFloorGlbStatusChange = options.onFloorGlbStatusChange;
+    const shouldLoadGlb = options.loadFloorGlb !== false && options.floorGlbUrl !== null;
+    if (shouldLoadGlb) {
+      this.floorGlbStatus = 'loading';
+      void this.loadStoneFloorGlbAsync(options.floorGlbUrl ?? STORY33_STONE_FLOOR_GLB_URL);
+    } else {
+      this.floorGlbStatus = 'disabled';
+    }
+  }
+
+  public getFloorGlbStatus(): Story33FloorGlbStatus {
+    return this.floorGlbStatus;
+  }
+
+  public getFloorGlbError(): string | null {
+    return this.floorGlbError;
   }
 
   public applyOrbitSnapshot(snapshot: Story33OrbitSnapshot): void {
@@ -106,6 +148,13 @@ export class Story33CastleVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.floorGlbStatus = 'disposed';
+    this.onFloorGlbStatusChange = undefined;
+    if (this.stoneFloorAsset) {
+      this.stoneFloorAsset.dispose();
+      this.stoneFloorAsset = null;
+    }
+    this.glbFloorGroup.clear();
     this.root.removeFromParent();
     for (const geo of this.ownedGeometries) geo.dispose();
     this.ownedGeometries.clear();
@@ -116,6 +165,36 @@ export class Story33CastleVisual {
     this.crateCarrierPads.clear();
     this.torchFlameMaterials.length = 0;
     this.torchLights.length = 0;
+  }
+
+  private async loadStoneFloorGlbAsync(url: string): Promise<void> {
+    try {
+      const asset = await loadStory33StoneFloorAsset(url);
+      if (this.disposed) {
+        asset.dispose();
+        return;
+      }
+      const fittedFloor = asset.createFittedFloor();
+      if (this.disposed) {
+        asset.dispose();
+        return;
+      }
+      this.stoneFloorAsset = asset;
+      this.glbFloorGroup.clear();
+      this.glbFloorGroup.add(fittedFloor);
+      this.glbFloorGroup.visible = true;
+      this.proceduralFloorTilesGroup.visible = false;
+      this.floorGlbStatus = 'loaded';
+      this.floorGlbError = null;
+      this.onFloorGlbStatusChange?.('loaded');
+    } catch (error) {
+      if (this.disposed) return;
+      this.glbFloorGroup.visible = false;
+      this.proceduralFloorTilesGroup.visible = true;
+      this.floorGlbStatus = 'failed';
+      this.floorGlbError = error instanceof Error ? error.message : String(error);
+      this.onFloorGlbStatusChange?.('failed');
+    }
   }
 
   private ownGeo<T extends THREE.BufferGeometry>(geo: T): T {
@@ -200,7 +279,7 @@ export class Story33CastleVisual {
       const groutCenterX = (groutMinX + groutMaxX) * 0.5;
 
       this.addBox(
-        this.floorGroup,
+        this.proceduralFloorTilesGroup,
         [groutWidth, 0.1, region.depth],
         groutMat,
         [groutCenterX, region.y - 0.055, region.z],
@@ -218,7 +297,7 @@ export class Story33CastleVisual {
           ? region.maxX - 0.04
           : STORY33_MAIN_FLOOR_DEV.minX + 0.04;
       this.addBox(
-        this.floorGroup,
+        this.substructureGroup,
         [plinthMaxX - plinthMinX, plinthH, region.depth - 0.08],
         plinthMat,
         [(plinthMinX + plinthMaxX) * 0.5, region.y - 0.09 - plinthH * 0.5, region.z]
@@ -243,7 +322,7 @@ export class Story33CastleVisual {
           tile.position.set(x, region.y - FLOOR_TILE_THICKNESS * 0.5, z);
           tile.castShadow = false;
           tile.receiveShadow = true;
-          this.floorGroup.add(tile);
+          this.proceduralFloorTilesGroup.add(tile);
         }
       }
     }

@@ -2,38 +2,52 @@ import './chef-select.css';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CHEF_VARIANT_HEX } from '../assets/chef-instancing';
+import {
+  CHEF_APPEARANCE_IDS,
+  STATIC_CHEF_GLB_BY_ID,
+  parseChefAppearanceId,
+  type ChefAppearanceId
+} from '../chef/ChefVisual';
+import {
+  disposeFrontendModelResources,
+  fitFrontendChefModel,
+  frontendChefGlbUrl,
+  isFrontendChefCoat,
+  tintFrontendChefCoat
+} from './food-truck-backdrop';
 import { KitchenLighting } from '../lighting/KitchenLighting';
 import { loadFrontendPrefs, saveFrontendPrefs, type FrontendPrefs } from './frontend-prefs';
 
-export type ChefId = 'default' | 'glasses';
+export type ChefId = ChefAppearanceId;
 
 interface ChefOption {
   readonly id: ChefId;
   readonly label: string;
-  readonly glbUrl: string;
-  readonly coatMaterial: string;
+  readonly caption: string;
 }
 
 interface PreparedChefModel {
   readonly root: THREE.Group;
   readonly mixer: THREE.AnimationMixer | null;
-  readonly coatMaterials: ReadonlySet<THREE.MeshStandardMaterial>;
+  readonly coatMaterials: ReadonlyMap<THREE.MeshStandardMaterial, THREE.Color>;
 }
 
-const CHEF_OPTIONS: readonly ChefOption[] = [
-  {
-    id: 'default',
-    label: '기본 셰프',
-    glbUrl: '/assets/sets/pilot-e-m-v0.1/chef.glb',
-    coatMaterial: 'mat_chef_cloth_tint'
-  },
-  {
-    id: 'glasses',
-    label: '안경 셰프',
-    glbUrl: '/assets/frontend/glasses.glb',
-    coatMaterial: 'Chef coat | cobalt'
-  }
-];
+const CHEF_CAPTIONS: Readonly<Record<ChefId, string>> = {
+  default: '파란 조리복과 하얀 셰프 모자',
+  glasses: '동그란 안경과 주황빛 앞머리',
+  squirrel: '동글게 말린 꼬리와 빨간 스카프',
+  human_green: '라임색 조리복과 짙은 곱슬머리',
+  alien: '뾰족한 귀와 두 개의 더듬이',
+  panda: '둥근 귀와 해바라기색 조리복',
+  cat: '짧은 수염과 줄무늬 이마',
+  grandma: '동그란 안경과 돌돌 말린 흰 머리'
+};
+
+const CHEF_OPTIONS: readonly ChefOption[] = CHEF_APPEARANCE_IDS.map((id) => ({
+  id,
+  label: id === 'default' ? '블루 셰프' : STATIC_CHEF_GLB_BY_ID[id].labelKo,
+  caption: CHEF_CAPTIONS[id]
+}));
 
 const SEATS = [
   { number: 1, queryKey: 'chef', variant: 'blue' },
@@ -56,12 +70,11 @@ const ARROW_SPRITES = {
   }
 } as const;
 
-const PREVIEW_TARGET_HEIGHT_U = 1.36;
 const DEFAULT_PREVIEW_YAW_RAD = 0.28;
 const activeCleanups = new WeakMap<HTMLElement, () => void>();
 
 function normalizeChefId(raw: string | null): ChefId {
-  return raw?.trim().toLowerCase() === 'glasses' ? 'glasses' : 'default';
+  return parseChefAppearanceId(raw) ?? 'default';
 }
 
 function getChefOption(id: ChefId): ChefOption {
@@ -85,53 +98,22 @@ function makeButton(className: string, label?: string): HTMLButtonElement {
   return button;
 }
 
-function computeVisibleBounds(root: THREE.Object3D): THREE.Box3 {
-  const bounds = new THREE.Box3();
-  const vertexPos = new THREE.Vector3();
-  root.updateMatrixWorld(true);
-  root.traverseVisible((node) => {
-    if (!(node instanceof THREE.Mesh)) return;
-    const position = node.geometry.getAttribute('position');
-    if (!position || position.count === 0) return;
-    const step = position.count > 12000 ? Math.ceil(position.count / 12000) : 1;
-    for (let i = 0; i < position.count; i += step) {
-      node.getVertexPosition(i, vertexPos).applyMatrix4(node.matrixWorld);
-      bounds.expandByPoint(vertexPos);
-    }
-  });
-  return bounds;
-}
-
-function prepareLoadedChefModel(option: ChefOption, gltf: GLTF): PreparedChefModel {
+function prepareLoadedChefModel(chef: ChefId, gltf: GLTF): PreparedChefModel {
   const container = new THREE.Group();
-  container.name = `FrontendChefPreview_${option.id}`;
-  const coatMaterials = new Set<THREE.MeshStandardMaterial>();
-  const arrow = gltf.scene.getObjectByName('forward_arrow_gizmo');
-  if (arrow) arrow.visible = false;
+  container.name = `FrontendChefPreview_${chef}`;
+  container.add(fitFrontendChefModel(gltf.scene));
 
+  const coatMaterials = new Map<THREE.MeshStandardMaterial, THREE.Color>();
   gltf.scene.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     node.castShadow = true;
     node.receiveShadow = true;
-    const materials = Array.isArray(node.material) ? node.material : [node.material];
-    for (const material of materials) {
-      if (material instanceof THREE.MeshStandardMaterial && material.name === option.coatMaterial) {
-        coatMaterials.add(material);
+    for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+      if (isFrontendChefCoat(material, chef) && !coatMaterials.has(material)) {
+        coatMaterials.set(material, material.color.clone());
       }
     }
   });
-
-  container.add(gltf.scene);
-  const bounds = computeVisibleBounds(gltf.scene);
-  if (!bounds.isEmpty()) {
-    const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
-    const scale = size.y > 1e-4 ? PREVIEW_TARGET_HEIGHT_U / size.y : 1;
-    gltf.scene.scale.multiplyScalar(scale);
-    gltf.scene.position.x -= center.x * scale;
-    gltf.scene.position.z -= center.z * scale;
-    gltf.scene.position.y -= bounds.min.y * scale;
-  }
 
   let mixer: THREE.AnimationMixer | null = null;
   if (gltf.animations.length > 0) {
@@ -142,30 +124,6 @@ function prepareLoadedChefModel(option: ChefOption, gltf: GLTF): PreparedChefMod
   }
 
   return { root: container, mixer, coatMaterials };
-}
-
-function disposeObjectResources(root: THREE.Object3D): void {
-  const skeletons = new Set<THREE.Skeleton>();
-  const geometries = new Set<THREE.BufferGeometry>();
-  const materials = new Set<THREE.Material>();
-  const textures = new Set<THREE.Texture>();
-  root.traverse((node) => {
-    if (!(node instanceof THREE.Mesh)) return;
-    if (node instanceof THREE.SkinnedMesh) skeletons.add(node.skeleton);
-    geometries.add(node.geometry);
-    for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
-      materials.add(material);
-    }
-  });
-  for (const material of materials) {
-    for (const value of Object.values(material)) {
-      if (value instanceof THREE.Texture) textures.add(value);
-    }
-    material.dispose();
-  }
-  for (const skeleton of skeletons) skeleton.dispose();
-  for (const geometry of geometries) geometry.dispose();
-  for (const texture of textures) texture.dispose();
 }
 
 function buildArrowButton(direction: ArrowDirection, seat: number, variant: SeatVariant): HTMLButtonElement {
@@ -247,9 +205,17 @@ export function renderChefSelect(
   stageControls.append(stageStatus, resetView);
   stage.append(canvas, stageFallback, previewSeat, stageControls);
 
+  const modelInfo = makeElement('div', 'cs-model-info');
+  modelInfo.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:0.82rem;';
+  const modelCaption = makeElement('span', 'cs-model-caption');
+  const modelIndex = makeElement('span', 'cs-model-index');
+  modelIndex.style.cssText = 'flex:none;color:var(--cs-gold);font-variant-numeric:tabular-nums;';
+  modelInfo.append(modelCaption, modelIndex);
+
   const modelControls = makeElement('div', 'cs-models');
+  modelControls.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
   modelControls.setAttribute('role', 'radiogroup');
-  preview.append(stage, modelControls);
+  preview.append(stage, modelInfo, modelControls);
 
   const rail = makeElement('div', 'cs-rail');
   rail.setAttribute('role', 'group');
@@ -278,6 +244,7 @@ export function renderChefSelect(
 
   const modelButtons = CHEF_OPTIONS.map(({ id, label }) => {
     const button = makeButton('cs-model', label);
+    button.style.cssText = 'padding-inline:4px;font-size:clamp(0.72rem, 1.6vw, 1rem);';
     button.dataset.chef = id;
     button.setAttribute('role', 'radio');
     button.addEventListener('click', () => selectChef(id), listenerOptions);
@@ -322,6 +289,7 @@ export function renderChefSelect(
   const gltfLoader = new GLTFLoader();
   const preparedModels = new Map<ChefId, PreparedChefModel>();
   const failedModels = new Set<ChefId>();
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   let shownModel: PreparedChefModel | undefined;
   let rafId: number | null = null;
   let lastFrameMs: number | null = null;
@@ -359,11 +327,11 @@ export function renderChefSelect(
 
   function syncPreview(): void {
     const requested = choices[activeSeat];
-    const shownId: ChefId = requested === 'glasses' && failedModels.has(requested) ? 'default' : requested;
+    const shownId: ChefId = failedModels.has(requested) ? 'default' : requested;
     shownModel = preparedModels.get(shownId);
     for (const [id, model] of preparedModels) model.root.visible = id === shownId;
-    for (const material of shownModel?.coatMaterials ?? []) {
-      material.color.set(CHEF_VARIANT_HEX[SEATS[activeSeat].variant]);
+    for (const [material, base] of shownModel?.coatMaterials ?? []) {
+      tintFrontendChefCoat(material.color, base, shownId, SEATS[activeSeat].variant);
     }
 
     stageFallback.hidden = Boolean(shownModel);
@@ -377,21 +345,21 @@ export function renderChefSelect(
     }
   }
 
-  async function loadModel(option: ChefOption): Promise<void> {
+  async function loadModel(chef: ChefId): Promise<void> {
     let gltf: GLTF | undefined;
     try {
-      gltf = await gltfLoader.loadAsync(option.glbUrl);
+      gltf = await gltfLoader.loadAsync(frontendChefGlbUrl(chef));
       if (disposed) {
-        disposeObjectResources(gltf.scene);
+        disposeFrontendModelResources(gltf.scene);
         return;
       }
-      const model = prepareLoadedChefModel(option, gltf);
-      preparedModels.set(option.id, model);
+      const model = prepareLoadedChefModel(chef, gltf);
+      preparedModels.set(chef, model);
       pivotGroup.add(model.root);
     } catch {
       if (disposed) return;
-      if (gltf) disposeObjectResources(gltf.scene);
-      failedModels.add(option.id);
+      if (gltf) disposeFrontendModelResources(gltf.scene);
+      failedModels.add(chef);
     }
     syncPreview();
   }
@@ -413,6 +381,8 @@ export function renderChefSelect(
     previewSeat.textContent = seatLabel;
     previewSeat.dataset.variant = SEATS[activeSeat].variant;
     previewSeat.style.setProperty('--cs-seat-color', CHEF_VARIANT_HEX[SEATS[activeSeat].variant]);
+    modelCaption.textContent = getChefOption(choices[activeSeat]).caption;
+    modelIndex.textContent = `${CHEF_APPEARANCE_IDS.indexOf(choices[activeSeat]) + 1} / ${CHEF_OPTIONS.length}`;
     modelControls.setAttribute('aria-label', `${seatLabel} 셰프`);
     canvas.setAttribute('aria-label', `${seatLabel} ${getChefOption(choices[activeSeat]).label}. 좌우로 드래그해 돌려보세요.`);
     for (const [index, button] of modelButtons.entries()) {
@@ -469,7 +439,15 @@ export function renderChefSelect(
     }
     const dtSec = lastFrameMs === null ? 1 / 60 : Math.min(0.1, Math.max(0, (nowMs - lastFrameMs) / 1000));
     lastFrameMs = nowMs;
-    shownModel?.mixer?.update(dtSec);
+    if (!reducedMotion && shownModel) {
+      if (shownModel.mixer) {
+        shownModel.mixer.update(dtSec);
+      } else {
+        const seconds = nowMs / 1000;
+        shownModel.root.scale.y = 1 + Math.sin(seconds * 1.4) * 0.008;
+        shownModel.root.rotation.y = pointerId === null ? Math.sin(seconds * 0.7) * 0.14 : 0;
+      }
+    }
     renderer?.render(previewScene, camera);
     rafId = requestAnimationFrame(renderLoop);
   }
@@ -535,8 +513,11 @@ export function renderChefSelect(
     const nextChef = ['ArrowRight', 'ArrowDown'].includes(event.key) || ['KeyD', 'KeyS'].includes(event.code);
     if (previousChef || nextChef || event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
-      if (event.key === 'Home' || event.key === 'End') selectChef(event.key === 'Home' ? 'default' : 'glasses');
-      else stepChef(previousChef ? -1 : 1);
+      if (event.key === 'Home' || event.key === 'End') {
+        selectChef(CHEF_OPTIONS[event.key === 'Home' ? 0 : CHEF_OPTIONS.length - 1].id);
+      } else {
+        stepChef(previousChef ? -1 : 1);
+      }
       if (target?.closest('.cs-models')) {
         modelButtons.find((button) => button.dataset.chef === choices[activeSeat])?.focus({ preventScroll: true });
       }
@@ -568,7 +549,8 @@ export function renderChefSelect(
 
     for (const model of preparedModels.values()) {
       model.mixer?.stopAllAction();
-      disposeObjectResources(model.root);
+      if (model.mixer) model.mixer.uncacheRoot(model.mixer.getRoot());
+      disposeFrontendModelResources(model.root);
     }
     preparedModels.clear();
     shownModel = undefined;
@@ -584,7 +566,14 @@ export function renderChefSelect(
   activeCleanups.set(root, dispose);
   updateSelection();
   if (renderer) {
-    for (const option of CHEF_OPTIONS) void loadModel(option);
+    // Start the current squad and its fallback first, then preload the rest of the carousel.
+    const preloadOrder = new Set<ChefId>([
+      choices[activeSeat],
+      'default',
+      ...choices.slice(0, playerCount),
+      ...CHEF_APPEARANCE_IDS
+    ]);
+    for (const chef of preloadOrder) void loadModel(chef);
     if (typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(renderLoop);
   }
   return dispose;

@@ -334,12 +334,53 @@ export class ChefVisual {
 // skinned body meshes are hidden while the alternative look is attached.
 // ---------------------------------------------------------------------------------------------
 
-/** Query / selection ids shared with the chef-select screen (`chef=default|glasses`). */
-export type ChefAppearanceId = 'default' | 'glasses';
-export const CHEF_APPEARANCE_IDS: readonly ChefAppearanceId[] = ['default', 'glasses'];
+/**
+ * Query / selection ids shared with the chef-select screen and seat queries
+ * (`chef=…`, `chef2..chef4=…`, online `chefId`).
+ */
+export type ChefAppearanceId =
+  | 'default'
+  | 'glasses'
+  | 'squirrel'
+  | 'human_green'
+  | 'alien'
+  | 'panda'
+  | 'cat'
+  | 'grandma';
 
+/** Every look except the rigged default: a static (unskinned) chef GLB worn over the rig. */
+export type StaticChefAppearanceId = Exclude<ChefAppearanceId, 'default'>;
+
+export interface StaticChefGlbSpec {
+  readonly id: StaticChefAppearanceId;
+  readonly url: string;
+  readonly sha256: string;
+  readonly labelKo: string;
+  readonly source: string;
+}
+
+export const CHEF_APPEARANCE_IDS: readonly ChefAppearanceId[] = [
+  'default',
+  'glasses',
+  'squirrel',
+  'human_green',
+  'alien',
+  'panda',
+  'cat',
+  'grandma',
+];
+
+const CHEF_APPEARANCE_ID_SET: ReadonlySet<string> = new Set(CHEF_APPEARANCE_IDS);
+
+/** Trims and lower-cases; anything outside {@link CHEF_APPEARANCE_IDS} is `null`. */
 export function parseChefAppearanceId(raw: string | null | undefined): ChefAppearanceId | null {
-  return raw === 'default' || raw === 'glasses' ? raw : null;
+  if (typeof raw !== 'string') return null;
+  const normalized = raw.trim().toLowerCase();
+  return CHEF_APPEARANCE_ID_SET.has(normalized) ? (normalized as ChefAppearanceId) : null;
+}
+
+export function isStaticChefAppearanceId(id: ChefAppearanceId): id is StaticChefAppearanceId {
+  return id !== 'default';
 }
 
 /**
@@ -352,6 +393,57 @@ export const GLASSES_CHEF_GLB = {
   url: '/assets/frontend/glasses.glb',
   sha256: '6187a996b4450806231f1426e25a05fb9369f356922a0c739b9cf77f678b9f21',
   source: '오버쿡2_안경셰프_경량후보_v0.2.glb'
+};
+
+/**
+ * All static chef looks (staged under `public/assets/`; hashes pin the exact bytes). Each is an
+ * unskinned Blender export with named parts, +Y up, facing +Z, feet at y≈0, ~2 units tall; the
+ * template fit scales and grounds it on the rig, so the absolute size does not matter.
+ */
+export const STATIC_CHEF_GLB_BY_ID: Readonly<Record<StaticChefAppearanceId, StaticChefGlbSpec>> = {
+  glasses: { ...GLASSES_CHEF_GLB, labelKo: '안경 셰프' },
+  squirrel: {
+    id: 'squirrel',
+    url: '/assets/chefs/chef-squirrel.glb',
+    sha256: '603fe3ba9e09fcc46bc2971e0f153024284ffa4b9bcaa1e0ce0cd190d7fd8f9a',
+    labelKo: '빨강 다람쥐',
+    source: 'chef-squirrel.glb'
+  },
+  human_green: {
+    id: 'human_green',
+    url: '/assets/chefs/chef-human-green.glb',
+    sha256: 'fc7b73af8414a95c033ab0ddc1815f9cdeb382ea4b8caa6528a34ea1f2ed6fc6',
+    labelKo: '초록 셰프',
+    source: 'chef-human-green.glb'
+  },
+  alien: {
+    id: 'alien',
+    url: '/assets/chefs/chef-alien.glb',
+    sha256: '275516cfd4dc6edad1316c345121ed4891a2457dbdc23b7e6f7cd2abcfe37fa0',
+    labelKo: '노랑 외계인',
+    source: 'chef-alien.glb'
+  },
+  panda: {
+    id: 'panda',
+    url: '/assets/chefs/chef-panda.glb',
+    sha256: '1ec3e582f69a641070778d813dc3f8c9bc15fba7d18e3dc9ce4cbc3e3c7519a2',
+    labelKo: '노랑 판다',
+    source: 'chef-panda.glb'
+  },
+  cat: {
+    id: 'cat',
+    url: '/assets/chefs/chef-cat.glb',
+    sha256: 'c7f9852a7b4088f935848386b0ca6ec8e957c53a063c713c084e0ae48bd97b06',
+    labelKo: '갈색 고양이',
+    source: 'chef-cat.glb'
+  },
+  grandma: {
+    id: 'grandma',
+    url: '/assets/chefs/chef-grandma.glb',
+    sha256: '35d82ebcf3fe0af810a8b4c91970b9cba715cb65d73099520bb063474d339a6d',
+    labelKo: '할머니 셰프',
+    source: 'chef-grandma.glb'
+  }
 };
 
 /** Default chef body height used only if the rig has no measurable skinned body (DEV fallback). */
@@ -372,23 +464,82 @@ export function captureChefRigRestPose(rigRoot: THREE.Object3D): ChefRigRestPose
   return out;
 }
 
+/** Hat parts (checked first: "Toque central forehead puff", "Thin dark inner hat rim"). */
+const STATIC_PART_HAT_WORDS: ReadonlySet<string> = new Set(['toque', 'hat', 'chef_hat']);
 /**
- * Rig bone for a static chef part, by the part's node name (spaces or underscores). `L` parts sit
- * on +X like the rig's `*_L` bones. Unknown names ride the head (the largest rigid mass).
+ * Face / hair / ear / antenna / spectacle words: these parts ride the head even when the name also
+ * has a body word ("Front ivory curl 0 body", "Warm apricot button nose", "Fitted dark eye patch").
+ */
+const STATIC_PART_HEAD_WORDS: ReadonlySet<string> = new Set([
+  'head', 'face', 'hair', 'curl', 'roll', 'bun', 'nape', 'fringe', 'forelock', 'temples',
+  'ear', 'earpiece', 'antenna', 'eye', 'eyebrow', 'brow', 'eyelid', 'pupil', 'iris', 'glint',
+  'glasses', 'spectacle', 'spectacles', 'bridge', 'muzzle', 'snout', 'nose', 'noseless',
+  'cheek', 'whisker', 'chin', 'jaw', 'mouth', 'smile', 'tooth', 'bucktooth', 'tuft', 'forehead'
+]);
+/** Neck wear and the apron front (bib, its buttons and front straps). */
+const STATIC_PART_CHEST_WORDS: ReadonlySet<string> = new Set([
+  'scarf', 'neckerchief', 'collar', 'neck', 'knot', 'bib', 'button'
+]);
+const STATIC_PART_HAND_WORDS: ReadonlySet<string> = new Set([
+  'hand', 'palm', 'finger', 'thumb', 'mitten', 'paw'
+]);
+/**
+ * Lower sleeve end (cuff band / the arm extension below it) rides the forearm; a `hem` only with
+ * `sleeve` ("Lemon sleeve hem L" — not "Sunflower yellow double hem tunic").
+ */
+const STATIC_PART_FOREARM_WORDS: ReadonlySet<string> = new Set(['cuff', 'extension', 'forearm']);
+const STATIC_PART_UPPER_ARM_WORDS: ReadonlySet<string> = new Set(['sleeve', 'arm']);
+const STATIC_PART_SHIN_WORDS: ReadonlySet<string> = new Set(['shin', 'calf']);
+const STATIC_PART_LEG_WORDS: ReadonlySet<string> = new Set([
+  'trouser', 'trousers', 'shorts', 'leg', 'pant', 'pants'
+]);
+const STATIC_PART_FOOT_WORDS: ReadonlySet<string> = new Set([
+  'shoe', 'boot', 'boots', 'foot', 'sole', 'outsole'
+]);
+const STATIC_PART_SKIRT_WORDS: ReadonlySet<string> = new Set(['skirt', 'apron_skirt', 'tail']);
+const STATIC_PART_TORSO_WORDS: ReadonlySet<string> = new Set([
+  'tunic', 'waist', 'belt', 'sash', 'strap', 'torso', 'coat', 'uniform', 'body'
+]);
+
+/**
+ * Rig bone for a static chef part, by the part's node name (spaces, underscores or GLTFLoader's
+ * sanitised form). `L` parts sit on +X like the rig's `*_L` bones (checked across all 7 static
+ * chefs: their `L` hands / shoes are at +X). Unknown names ride the head (the largest rigid mass).
+ *
+ * Bones of the shared chef rig: head, neck, chest, spine, pelvis, hat_pivot,
+ * upper_arm/forearm/hand_{L,R}, thigh/shin/foot_{L,R}.
  */
 export function chefBoneForStaticPart(rawName: string): string {
   const n = rawName.trim().replace(/\s+/g, '_');
-  const side = /_([LR])\d*$/.exec(n)?.[1] ?? null;
+  const side = /_([LR])\d*(?:\.\d+)?$/.exec(n)?.[1] ?? null;
   const sided = (base: string, fallback: string): string => (side ? `${base}_${side}` : fallback);
-  if (/^(Hand_palm|Rounded_finger|Thumb)_/i.test(n)) return sided('hand', 'chest');
-  if (/^Cobalt_sleeve_/i.test(n)) return sided('upper_arm', 'chest');
-  if (/sleeve_(hem|cuff)_/i.test(n)) return sided('forearm', 'chest');
-  if (/^Trousers_/i.test(n)) return sided('thigh', 'pelvis');
-  if (/^Shoe_/i.test(n)) return sided('foot', 'pelvis');
-  if (/^Toque/i.test(n)) return 'hat_pivot';
-  if (/^Apron_skirt/i.test(n)) return 'pelvis';
-  if (/(tunic|waist_strap)/i.test(n)) return 'spine';
-  if (/(scarf|Apron_bib|apron_button)/i.test(n)) return 'chest';
+  const words = n
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 0);
+  const has = (set: ReadonlySet<string>): boolean => words.some((word) => set.has(word));
+  const joined = words.join('_');
+
+  if (has(STATIC_PART_HAT_WORDS) || joined.includes('chef_hat')) return 'hat_pivot';
+  // A tail ("Tail • main rounded curl") hangs from the hips even with a hair word in its name;
+  // neck-wear tails ("Scarf tail L") fall through to the chest below.
+  if (words.includes('tail') && !has(STATIC_PART_CHEST_WORDS)) return 'pelvis';
+  if (has(STATIC_PART_HEAD_WORDS)) return 'head';
+  // "Scarf tail L" / "Neckerchief tail" are neck wear, not a tail.
+  if (has(STATIC_PART_CHEST_WORDS)) return 'chest';
+  // Apron front straps ("Visible apron strap front 1") sit on the chest like the bib.
+  if (words.includes('apron') && words.includes('strap') && !words.includes('waist')) return 'chest';
+  if (has(STATIC_PART_HAND_WORDS)) return sided('hand', 'chest');
+  if (has(STATIC_PART_FOREARM_WORDS) || (words.includes('hem') && words.includes('sleeve'))) {
+    return sided('forearm', 'chest');
+  }
+  if (has(STATIC_PART_UPPER_ARM_WORDS)) return sided('upper_arm', 'chest');
+  if (has(STATIC_PART_SHIN_WORDS)) return sided('shin', 'pelvis');
+  if (has(STATIC_PART_LEG_WORDS)) return sided('thigh', 'pelvis');
+  if (has(STATIC_PART_FOOT_WORDS)) return sided('foot', 'pelvis');
+  // Apron skirt and tails hang from the hips ("Tail • body attachment" included).
+  if (has(STATIC_PART_SKIRT_WORDS) || joined.includes('apron_skirt')) return 'pelvis';
+  if (has(STATIC_PART_TORSO_WORDS)) return 'spine';
   return 'head';
 }
 
@@ -486,8 +637,24 @@ const liveAppearanceByRig = new WeakMap<THREE.Object3D, ChefAppearanceAttachment
 
 /** Name of the per-chef seat colour material cloned by chef-instancing (`setColorVariant`). */
 const SEAT_TINT_MATERIAL_NAME = 'mat_chef_cloth_tint';
-/** Coat material of the static look; only this one is recoloured per seat. */
-const STATIC_LOOK_COAT_MATERIAL = /chef[\s_]*coat/i;
+/**
+ * Coat material of each static look (coat body + sleeves share it); only this one is recoloured
+ * per seat. Material names as authored in each GLB.
+ */
+const STATIC_LOOK_COAT_MATERIAL_BY_ID: Readonly<Record<StaticChefAppearanceId, RegExp>> = {
+  glasses: /chef[\s_]*coat/i, // 'Chef coat | cobalt'
+  squirrel: /^coat\b/i, // 'Coat • scarlet'
+  human_green: /chef[\s_]*coat/i, // 'Chef coat | lime'
+  alien: /^uniform\b/i, // 'Uniform | lemon yellow'
+  panda: /^coat\b/i, // 'Coat | sunflower yellow'
+  cat: /chef[\s_]*coat/i, // 'Chef coat | red'
+  grandma: /^tunic\b/i // 'Tunic | leaf green'
+};
+const STATIC_LOOK_COAT_MATERIAL_FALLBACK = /chef[\s_]*coat/i;
+
+function staticLookCoatPattern(id: ChefAppearanceId): RegExp {
+  return isStaticChefAppearanceId(id) ? STATIC_LOOK_COAT_MATERIAL_BY_ID[id] : STATIC_LOOK_COAT_MATERIAL_FALLBACK;
+}
 /** Seat 1 (blue) keeps the look's own authored coat colour instead of the jacket blue. */
 const DEFAULT_SEAT_TINT_HEX = new THREE.Color(CHEF_VARIANT_HEX.blue).getHex();
 
@@ -508,10 +675,13 @@ function findSeatTintMaterial(rigRoot: THREE.Object3D): THREE.MeshStandardMateri
   return found;
 }
 
-function isStaticLookCoat(material: THREE.Material | THREE.Material[]): material is THREE.MeshStandardMaterial {
+function isStaticLookCoat(
+  material: THREE.Material | THREE.Material[],
+  coatPattern: RegExp
+): material is THREE.MeshStandardMaterial {
   return (
     !Array.isArray(material) &&
-    STATIC_LOOK_COAT_MATERIAL.test(material.name ?? '') &&
+    coatPattern.test((material.name ?? '').trim()) &&
     (material as THREE.MeshStandardMaterial).color instanceof THREE.Color
   );
 }
@@ -634,11 +804,12 @@ export function attachStaticChefAppearance(
   };
 
   const meshes: THREE.Mesh[] = [];
+  const coatPattern = staticLookCoatPattern(template.id);
   layout.forEach((part, index) => {
     const parent = (part.bone && rigRoot.getObjectByName(part.bone)) || rigRoot;
     let material: THREE.Material | THREE.Material[] = part.material;
     let seatCoated = false;
-    if (seatTint && isStaticLookCoat(material)) {
+    if (seatTint && isStaticLookCoat(material, coatPattern)) {
       if (!seat.coat) {
         seat.authoredColor = material.color.clone();
         const clone = material.clone();
