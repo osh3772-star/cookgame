@@ -207,6 +207,9 @@ const HUD_STYLE = `
   #story16-hud-root .s16-ticket { width: 96px; padding: 4px; }
   #story16-hud-root .s16-ticket__title { min-height: 0; }
   #story16-hud-root .s16-orders { max-width: calc(60vw - 20px); }
+  /* Landscape phones: a 5th ticket (dev fill cap 5) narrows all five to stay on one row
+     (5 × 90 + 4 × 8 = 482px ≤ 60vw − 20 at 844px); 4 or fewer keep the 96px layout. */
+  #story16-hud-root .s16-orders:has(> .s16-ticket:nth-child(5)) .s16-ticket { width: 90px; }
   #story16-hud-root .s16-timer { min-width: 110px; padding: 5px 10px; }
   #story16-hud-root .s16-dev { max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); }
 }

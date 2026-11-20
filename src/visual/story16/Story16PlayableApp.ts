@@ -261,6 +261,11 @@ const STORY16_DEV_STAGE_SCHEDULE: readonly Story16StageScheduleEntry[] = [
  * Balloon stages only stock salad ingredients; the restaurant adds nori/rice for cucumber sushi.
  */
 const STORY16_DEV_ORDER_INTERVAL_SEC = 20;
+/**
+ * Dev order fill cap: 5 tickets at once (original captures 163254 / 163303 show 5 concurrent
+ * tickets). The 20 s interval above is UNMEASURED, development only.
+ */
+const STORY16_DEV_ORDER_MAX_QUEUE = 5;
 const STORY16_DEV_BALLOON_POOL: readonly Story16RecipeKind[] = [
   'salad_lettuce_tomato',
   'salad_lettuce',
@@ -284,7 +289,8 @@ function createStory16DevOrderSpawn(module: IStory16RuleModule): Story16Periodic
   }
   const config: Story16PeriodicOrderSpawnConfig = {
     intervalSeconds: STORY16_DEV_ORDER_INTERVAL_SEC,
-    maxQueueSize: Math.max(1, openingCards),
+    // Never below the opening hand (a module that opens with more cards keeps its own size).
+    maxQueueSize: Math.max(STORY16_DEV_ORDER_MAX_QUEUE, openingCards),
     balloonPool: STORY16_DEV_BALLOON_POOL,
     restaurantPool: STORY16_DEV_RESTAURANT_POOL
   };
