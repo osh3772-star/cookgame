@@ -1,0 +1,22 @@
+{
+  "assetSetId": "story-replacements-v0.1",
+  "schemaVersion": "1.0",
+  "isProxy": true,
+  "files": [
+    {
+      "path": "/assets/sets/story-replacements-v0.1/story33-floor-swatch.glb",
+      "sha256": "496ae65d5b0109137fa31c0a31225ade8a050b831b4374d85984a1e0e060e3ad",
+      "role": "map_tool_glb"
+    },
+    {
+      "path": "/assets/sets/story-replacements-v0.1/story44-rope-bridge.glb",
+      "sha256": "bde9ec8017a6fb086e47436e90926f6ca9f593c192d5d6844374d1e98836f545",
+      "role": "map_tool_glb"
+    },
+    {
+      "path": "/assets/sets/story-replacements-v0.1/story45-sushi-neon-v01.glb",
+      "sha256": "184c3100b211bead3afc9ff2c5c8598d4e1a9f2e83d42823f1a870a983610c69",
+      "role": "map_tool_glb"
+    }
+  ]
+}
