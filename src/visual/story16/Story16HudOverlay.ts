@@ -347,6 +347,16 @@ interface StationPromptAction {
   readonly key: string | null;
 }
 
+/**
+ * "밥 조리 중… NN%": NN = floor(elapsedSec / durationSec × 100) clamped to 0..100. Without a usable
+ * duration (≤ 0 / non-finite) or elapsed time, the percent is left out ("밥 조리 중…").
+ */
+function cookingProgressLabel(elapsedSec: number, durationSec: number): string {
+  if (!Number.isFinite(durationSec) || durationSec <= 0 || !Number.isFinite(elapsedSec)) return '밥 조리 중…';
+  const percent = Math.max(0, Math.min(100, Math.floor((elapsedSec / durationSec) * 100)));
+  return `밥 조리 중… ${percent}%`;
+}
+
 /** Raw ingredients the board can chop (engine `rawAfterChop`). */
 const CHOPPABLE_RAW = new Set(['lettuce_whole', 'tomato_whole', 'cucumber_whole']);
 
@@ -378,6 +388,10 @@ function stationPromptActions(snap: Story16StateSnapshot, station: Story16Statio
       if (!held && station.crateIngredient) interact('재료 꺼내기');
       break;
     case 'stove_pot':
+      // Cooking in progress: the only line (nothing else can be done at the pot until it is ready).
+      if (cooking && !cooking.ready) {
+        return [{ label: cookingProgressLabel(cooking.elapsedSec, cooking.durationSec), key: null }];
+      }
       if (held?.kind === 'raw' && held.ingredient === 'rice_raw' && !cooking) interact('밥 조리 시작');
       else if (cooking?.ready && (!held || (held.kind === 'plate' && !held.ingredients.includes('cooked_rice')))) {
         interact('밥 담기');
