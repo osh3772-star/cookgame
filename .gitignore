@@ -2,3 +2,7 @@ node_modules/
 dist/
 *.local
 .vite/
+
+# Worker edit backups (StoryXX*.ts.bak-YYYYMMDD, *.ts.bak-*-metaN)
+*.bak-*
+*.tsbuildinfo
