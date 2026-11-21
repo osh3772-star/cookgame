@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Kitchen34StationPlacement } from '../kitchen/Kitchen34InteractiveScene';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 import {
   STORY46_CENTRAL_CHANNEL_BOUNDS_DEV,
   STORY46_FLOOR_RECTS_DEV,
@@ -46,6 +47,11 @@ export class Story46MineKitchenVisual {
   } | null = null;
   private lampMaterial: THREE.MeshStandardMaterial | null = null;
   private lampLight: THREE.PointLight | null = null;
+  private chasmRopeAsset: LoadedOc2Glb25Asset | null = null;
+  private blueCrystalAsset: LoadedOc2Glb25Asset | null = null;
+  private greenCrystalAsset: LoadedOc2Glb25Asset | null = null;
+  private readonly chasmRopeInstances: THREE.Group[] = [];
+  private readonly chasmCrystalInstances: THREE.Group[] = [];
   private courseActive = false;
   private disposed = false;
 
@@ -78,6 +84,7 @@ export class Story46MineKitchenVisual {
       this.southSpanGroup,
       this.stationAnchorRoot
     );
+    void this.loadChasmRopesAsync();
   }
 
   public mount(parent: THREE.Object3D): void {
@@ -226,6 +233,16 @@ export class Story46MineKitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const rope of this.chasmRopeInstances) rope.removeFromParent();
+    this.chasmRopeInstances.length = 0;
+    for (const crystal of this.chasmCrystalInstances) crystal.removeFromParent();
+    this.chasmCrystalInstances.length = 0;
+    this.chasmRopeAsset?.dispose();
+    this.chasmRopeAsset = null;
+    this.blueCrystalAsset?.dispose();
+    this.blueCrystalAsset = null;
+    this.greenCrystalAsset?.dispose();
+    this.greenCrystalAsset = null;
     this.stationAnchors.clear();
     this.stationAnchorRoot.clear();
     this.root.removeFromParent();
@@ -421,5 +438,51 @@ export class Story46MineKitchenVisual {
 
     // Explicit fixed observed poses: no motion is implemented for the spans.
     this.update(0);
+  }
+
+  private async loadChasmRopesAsync(): Promise<void> {
+    const [ropeAsset, blueAsset, greenAsset] = await Promise.all([
+      loadOc2Glb25Asset('s46-chasm-rope-v01.glb'),
+      loadOc2Glb25Asset('s25-crystal-cluster-blue-v01.glb'),
+      loadOc2Glb25Asset('s25-crystal-cluster-green-v01.glb')
+    ]);
+    if (this.disposed) {
+      ropeAsset?.dispose();
+      blueAsset?.dispose();
+      greenAsset?.dispose();
+      return;
+    }
+    this.chasmRopeAsset = ropeAsset;
+    this.blueCrystalAsset = blueAsset;
+    this.greenCrystalAsset = greenAsset;
+    const zPositions = [-2.2, -0.7, 0.7, 2.2] as const;
+    for (let i = 0; i < zPositions.length; i += 1) {
+      const zPos = zPositions[i];
+      if (ropeAsset) {
+        const rope = ropeAsset.create();
+        if (rope) {
+          rope.name = `s46_chasm_rope_${zPos}`;
+          rope.position.set(0, -0.02, zPos);
+          this.channelGroup.add(rope);
+          this.chasmRopeInstances.push(rope);
+        }
+      }
+      const leftCrystal = (i % 2 === 0 ? blueAsset : greenAsset)?.create();
+      if (leftCrystal) {
+        leftCrystal.name = `s46_chasm_crystal_l_${i}`;
+        leftCrystal.position.set(-0.56, -0.28, zPos);
+        leftCrystal.scale.setScalar(0.45);
+        this.channelGroup.add(leftCrystal);
+        this.chasmCrystalInstances.push(leftCrystal);
+      }
+      const rightCrystal = (i % 2 === 0 ? greenAsset : blueAsset)?.create();
+      if (rightCrystal) {
+        rightCrystal.name = `s46_chasm_crystal_r_${i}`;
+        rightCrystal.position.set(0.56, -0.28, zPos);
+        rightCrystal.scale.setScalar(0.45);
+        this.channelGroup.add(rightCrystal);
+        this.chasmCrystalInstances.push(rightCrystal);
+      }
+    }
   }
 }

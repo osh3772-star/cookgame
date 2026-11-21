@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-export const STORY35_RAFT_GLB_URL = '/assets/astra/story35-bamboo-rafts-v1.glb';
+export const STORY35_RAFT_GLB_URL = '/assets/astra/s35-raft-deck-seam-v01.glb';
+export const STORY35_RAFT_FALLBACK_GLB_URL = '/assets/astra/story35-bamboo-rafts-v1.glb';
 
 export const STORY35_RAFT_NODE_NAMES = {
   prepRaft: 'S35_PrepRaft',
@@ -115,7 +116,13 @@ export async function loadStory35RaftAsset(
   url = STORY35_RAFT_GLB_URL
 ): Promise<Story35RaftAsset> {
   const loader = new GLTFLoader();
-  const gltf = await loader.loadAsync(url);
+  let gltf;
+  try {
+    gltf = await loader.loadAsync(url);
+  } catch (primaryErr) {
+    if (url !== STORY35_RAFT_GLB_URL) throw primaryErr;
+    gltf = await loader.loadAsync(STORY35_RAFT_FALLBACK_GLB_URL);
+  }
 
   gltf.scene.updateMatrixWorld(true);
 

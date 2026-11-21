@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Story34CastleAssetLoader } from './Story34CastleAssetLoader';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 import {
   STORY34_CENTER_FLOOR_Y_DEV,
   STORY34_CENTER_WALLS_DEV,
@@ -68,6 +69,9 @@ export class Story34CastleVisual {
   }>();
   private boxParent: THREE.Group = this.architectureGroup;
   private readonly portals = new Map<Story34PortalId, PortalVisual>();
+  private readonly proceduralPortalFrameMeshes: THREE.Mesh[] = [];
+  private portalFrameAsset: LoadedOc2Glb25Asset | null = null;
+  private readonly portalFrameInstances: THREE.Group[] = [];
   private readonly glowMaterials: THREE.MeshBasicMaterial[] = [];
   private readonly flameMaterials: THREE.MeshStandardMaterial[] = [];
   private lastSimulationTime = 0;
@@ -95,6 +99,7 @@ export class Story34CastleVisual {
     });
     this.backdropGroup.add(this.assetLoader.root);
     void this.assetLoader.load();
+    void this.loadPortalFrameGlbs();
   }
 
   public setSimulationTime(seconds: number): void {
@@ -132,6 +137,11 @@ export class Story34CastleVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const inst of this.portalFrameInstances) inst.removeFromParent();
+    this.portalFrameInstances.length = 0;
+    this.portalFrameAsset?.dispose();
+    this.portalFrameAsset = null;
+    this.proceduralPortalFrameMeshes.length = 0;
     this.assetLoader.dispose();
     this.root.removeFromParent();
     for (const batch of this.batches) batch.dispose();
@@ -398,10 +408,12 @@ export class Story34CastleVisual {
       const frame = new THREE.Mesh(frameGeometry, gold);
       frame.position.y = 0.6;
       frame.scale.set(0.72, 1.06, 1);
+      this.proceduralPortalFrameMeshes.push(frame);
       anchor.add(frame);
       for (const x of [-0.15, 0, 0.15]) {
         const crown = new THREE.Mesh(crownGeometry, gold);
         crown.position.set(x, 1.16 + (x === 0 ? 0.055 : 0), 0);
+        this.proceduralPortalFrameMeshes.push(crown);
         anchor.add(crown);
       }
       const surfaceMaterial = this.ownMaterial(new THREE.ShaderMaterial({
@@ -420,6 +432,28 @@ export class Story34CastleVisual {
       anchor.add(surface);
       this.portalsGroup.add(anchor);
       this.portals.set(spec.id, { anchor, surface: surfaceMaterial, flashStarted: -Infinity });
+    }
+  }
+
+  private async loadPortalFrameGlbs(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s34-portal-brass-frame-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.portalFrameAsset = asset;
+    for (const portal of this.portals.values()) {
+      const frame = asset.create();
+      if (!frame) continue;
+      frame.name = `${portal.anchor.name}_BrassFrameGlb`;
+      portal.anchor.add(frame);
+      this.portalFrameInstances.push(frame);
+    }
+    if (this.portalFrameInstances.length > 0) {
+      for (const mesh of this.proceduralPortalFrameMeshes) {
+        mesh.visible = false;
+      }
     }
   }
 }

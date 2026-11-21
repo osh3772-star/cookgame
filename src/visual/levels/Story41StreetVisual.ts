@@ -10,6 +10,11 @@ import {
   loadStory41TrafficSignalAsset,
   type Story41TrafficSignalAsset
 } from './Story41TrafficSignalAssetLoader';
+import {
+  loadOc2Glb25Asset,
+  OC2_GLB25_DECISIONS,
+  type LoadedOc2Glb25Asset
+} from './Oc2Glb25AssetLoader';
 
 export type Story41TrafficLightAspect = 'red' | 'amber' | 'green';
 
@@ -48,6 +53,8 @@ export class Story41StreetVisual {
   private trafficLightAspects: readonly [Story41TrafficLightAspect, Story41TrafficLightAspect] = ['green', 'red'];
   private trafficSignalAsset: Story41TrafficSignalAsset | null = null;
   private readonly trafficSignalRoots: THREE.Group[] = [];
+  private streetEdgeAsset: LoadedOc2Glb25Asset | null = null;
+  private readonly streetEdgeGroup = new THREE.Group();
   /** 'glb' once the traffic signal GLB replaced both procedural signals. */
   private trafficSignalSource: 'procedural' | 'glb' = 'procedural';
   private disposed = false;
@@ -75,6 +82,7 @@ export class Story41StreetVisual {
     this.buildStreetscape();
     this.setTrafficLightAspects(['green', 'red']);
     void this.mountTrafficSignalAsset();
+    void this.mountStreetEdgeGlb();
   }
 
   public getTrafficSignalSource(): 'procedural' | 'glb' {
@@ -147,6 +155,10 @@ export class Story41StreetVisual {
     // Shared GLB geometry/materials; the per-signal lens clones are in ownedMaterials.
     this.trafficSignalAsset?.dispose();
     this.trafficSignalAsset = null;
+    this.streetEdgeGroup.removeFromParent();
+    this.streetEdgeGroup.clear();
+    this.streetEdgeAsset?.dispose();
+    this.streetEdgeAsset = null;
     for (const material of this.ownedMaterials) material.dispose();
     for (const geometry of this.ownedGeometries) geometry.dispose();
     this.ownedMaterials.clear();
@@ -378,6 +390,31 @@ export class Story41StreetVisual {
     }
     this.trafficSignalSource = 'glb';
     this.setTrafficLightAspects(this.trafficLightAspects);
+  }
+
+  private async mountStreetEdgeGlb(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s41-street-edge-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.streetEdgeAsset = asset;
+    this.streetEdgeGroup.name = 'Story41StreetEdgeGlb';
+    const xBound = OC2_GLB25_DECISIONS.story41CurbRoadBoundaryX;
+    for (const zPos of OC2_GLB25_DECISIONS.story41CurbZPositions) {
+      for (const [sideX, rotY] of [
+        [-xBound, Math.PI / 2],
+        [xBound, -Math.PI / 2]
+      ] as const) {
+        const segment = asset.create();
+        if (!segment) continue;
+        segment.position.set(sideX, 0, zPos);
+        segment.rotation.y = rotY;
+        this.streetEdgeGroup.add(segment);
+      }
+    }
+    this.root.add(this.streetEdgeGroup);
   }
 
   private buildStreetscape(): void {

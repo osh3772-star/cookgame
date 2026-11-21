@@ -21,6 +21,11 @@
 import * as THREE from 'three';
 import { loadStory35RaftAsset, type Story35RaftAsset } from './Story35RaftAsset';
 import {
+  loadOc2Glb25Asset,
+  OC2_GLB25_DECISIONS,
+  type LoadedOc2Glb25Asset
+} from './Oc2Glb25AssetLoader';
+import {
   STORY51_RAFT_DECK_TOP_Y_DEV,
   STORY51_RAFT_LOCAL_OVERALL_BOUNDS_DEV,
   STORY51_RAFT_TRAVEL_BOUNDS_X_DEV
@@ -46,6 +51,7 @@ export class Story51RaftSceneAdapter {
   private readonly ownedMaterials: THREE.Material[] = [];
 
   private asset: Story35RaftAsset | null = null;
+  private plankLanesAsset: LoadedOc2Glb25Asset | null = null;
   private shellStatus: Story51RaftShellStatus;
   private disposed = false;
 
@@ -127,10 +133,33 @@ export class Story51RaftSceneAdapter {
     this.shellRoot.clear();
     this.asset?.dispose();
     this.asset = null;
+    this.plankLanesAsset?.dispose();
+    this.plankLanesAsset = null;
   }
 
   private async loadShellAsync(): Promise<void> {
     try {
+      const plankAsset = await loadOc2Glb25Asset('s51-plank-lanes-v01.glb');
+      if (this.disposed) {
+        plankAsset?.dispose();
+        return;
+      }
+      const plankShell = plankAsset?.create() ?? null;
+      if (plankAsset && plankShell) {
+        this.plankLanesAsset = plankAsset;
+        plankShell.scale.setScalar(OC2_GLB25_DECISIONS.story51PlankLanesScale);
+        plankShell.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(plankShell);
+        const center = box.getCenter(new THREE.Vector3());
+        const target = STORY51_RAFT_LOCAL_OVERALL_BOUNDS_DEV;
+        plankShell.position.set(target.x - center.x, -box.max.y, target.z - center.z);
+        this.shellRoot.add(plankShell);
+        this.raftGroup.updateMatrixWorld(true);
+        this.shellStatus = 'loaded';
+        return;
+      }
+      plankAsset?.dispose();
+
       const asset = await loadStory35RaftAsset();
       if (this.disposed) {
         asset.dispose();

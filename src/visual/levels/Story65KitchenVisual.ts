@@ -14,6 +14,7 @@ import {
   type Story65RectDev
 } from './Story65KitchenCourse';
 import { ShippedCastleEnvironment, type ShippedCastleEnvironmentStatus } from './TutorialKitchenVisual';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 
 const IDS = STORY65_STATION_IDS;
 
@@ -31,6 +32,10 @@ export class Story65KitchenVisual {
   private floorCount = 0;
   /** Shipped Blender castle backdrop (north of the room) + stone floor; planar fallback stays on failure. */
   private readonly environment: ShippedCastleEnvironment;
+  private readonly runnerPlane: THREE.Mesh;
+  private readonly runnerTrimPlane: THREE.Mesh;
+  private runnerGlbAsset: LoadedOc2Glb25Asset | null = null;
+  private runnerGlbGroup: THREE.Group | null = null;
   private disposed = false;
 
   constructor() {
@@ -39,8 +44,8 @@ export class Story65KitchenVisual {
     const hallPlane = this.addPlane(STORY65_FLOOR_RECTS_DEV.hall, '#453c4f', STORY65_FLOOR_TOP_Y_DEV - 0.004, 'Story65CastleStoneFloor');
     const northPlane = this.addPlane(STORY65_FLOOR_RECTS_DEV.northCorridor, '#544a60', STORY65_FLOOR_TOP_Y_DEV, 'Story65NorthHall');
     const southPlane = this.addPlane(STORY65_FLOOR_RECTS_DEV.southCorridor, '#51465c', STORY65_FLOOR_TOP_Y_DEV, 'Story65SouthHall');
-    this.addPlane(STORY65_FLOOR_RECTS_DEV.runner, '#782b3a', STORY65_FLOOR_TOP_Y_DEV + 0.002, 'Story65ArcaneRunner');
-    this.addPlane(
+    this.runnerPlane = this.addPlane(STORY65_FLOOR_RECTS_DEV.runner, '#782b3a', STORY65_FLOOR_TOP_Y_DEV + 0.002, 'Story65ArcaneRunner');
+    this.runnerTrimPlane = this.addPlane(
       { id: 's65_runner_trim', minX: -5.45, maxX: 5.45, minZ: -1.45, maxZ: 1.45 },
       '#c29548',
       STORY65_FLOOR_TOP_Y_DEV + 0.001,
@@ -63,6 +68,7 @@ export class Story65KitchenVisual {
     });
     this.root.add(this.environment.root);
     this.update(0);
+    void this.loadSharedRunnerGlb();
   }
 
   private addPlane(rect: Story65RectDev, color: string, y: number, name: string): THREE.Mesh {
@@ -154,9 +160,50 @@ export class Story65KitchenVisual {
     return { floorCount: this.floorCount, glowLightCount: this.glows.length, disposed: this.disposed };
   }
 
+  private async loadSharedRunnerGlb(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s65-shared-hall-runner-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.runnerGlbAsset = asset;
+    const rect = STORY65_FLOOR_RECTS_DEV.runner;
+    const width = rect.maxX - rect.minX;
+    const depth = rect.maxZ - rect.minZ;
+    const cols = 11;
+    const rows = 3;
+    const stepX = width / cols;
+    const stepZ = depth / rows;
+    const group = new THREE.Group();
+    group.name = 'Story65HallRunnerGlb';
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        const tile = asset.create();
+        if (!tile) continue;
+        tile.scale.set(stepX, 1, stepZ);
+        tile.position.set(
+          rect.minX + (c + 0.5) * stepX,
+          STORY65_FLOOR_TOP_Y_DEV + 0.002,
+          rect.minZ + (r + 0.5) * stepZ
+        );
+        group.add(tile);
+      }
+    }
+    this.runnerGlbGroup = group;
+    this.root.add(group);
+    this.runnerPlane.visible = false;
+    this.runnerTrimPlane.visible = false;
+  }
+
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.runnerGlbGroup?.removeFromParent();
+    this.runnerGlbGroup?.clear();
+    this.runnerGlbGroup = null;
+    this.runnerGlbAsset?.dispose();
+    this.runnerGlbAsset = null;
     this.environment.dispose();
     this.root.removeFromParent();
     this.root.clear();

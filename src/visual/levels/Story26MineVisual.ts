@@ -31,6 +31,11 @@ import {
   loadStory26MineFloorAsset,
   type LoadedStory26MineFloorAsset,
 } from './Story26FloorAssetLoader';
+import {
+  loadOc2Glb25Asset,
+  OC2_GLB25_DECISIONS,
+  type LoadedOc2Glb25Asset,
+} from './Oc2Glb25AssetLoader';
 
 // DEV draft dimensions not yet in the shared Layout; authored per copilot-story26-course-data.md
 export const STORY26_CART_BODY_LEN_DEV = 4.9;
@@ -68,6 +73,9 @@ export class Story26MineVisual {
 
   private turntableMesh?: THREE.Mesh;
   private railRingMesh?: THREE.Mesh;
+  private plankMesh?: THREE.Mesh;
+  private turntableTrimAsset: LoadedOc2Glb25Asset | null = null;
+  private turntableTrimInstance: THREE.Group | null = null;
   private centralRailMesh?: THREE.Mesh;
   private cartBodyMesh?: THREE.Mesh;
   private cartWheels?: THREE.Mesh[];
@@ -92,6 +100,7 @@ export class Story26MineVisual {
 
     // Optional GLB floor: never blocks the scene; the procedural floor stays on any failure.
     this._startMineFloorLoad();
+    void this._startTurntableTrimLoad();
   }
 
   public setTurntableAngle(yawRadians: number): void {
@@ -156,6 +165,15 @@ export class Story26MineVisual {
       this.mineFloor = null;
     }
     this.mineFloorLoad = null;
+
+    if (this.turntableTrimInstance) {
+      this.turntableTrimInstance.removeFromParent();
+      this.turntableTrimInstance = null;
+    }
+    if (this.turntableTrimAsset) {
+      this.turntableTrimAsset.dispose();
+      this.turntableTrimAsset = null;
+    }
 
     // Dispose own materials only
     for (const mat of this.materials.values()) {
@@ -304,6 +322,7 @@ export class Story26MineVisual {
     const plankMesh = new THREE.Mesh(plankGeo, plankMat);
     plankMesh.rotation.x = -Math.PI / 2;
     plankMesh.position.set(0, -0.005, 0);
+    this.plankMesh = plankMesh;
     this.turntableGroup.add(plankMesh);
 
     // Central horizontal crossing rail recessed under disc top
@@ -362,6 +381,28 @@ export class Story26MineVisual {
     const pointLight = new THREE.PointLight(0xFF8C00, 0.15, 3, 2);
     pointLight.position.set(0, 0.4, 0.1);
     this.turntableGroup.add(pointLight);
+  }
+
+  private async _startTurntableTrimLoad(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s26-turntable-rail-trim-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    const trim = asset.create();
+    if (!trim) {
+      asset.dispose();
+      return;
+    }
+    trim.name = 'Story26TurntableRailTrimGlb';
+    trim.position.set(0, 0, 0);
+    trim.scale.setScalar(OC2_GLB25_DECISIONS.story26TurntableScale);
+    this.turntableGroup.add(trim);
+    this.turntableTrimAsset = asset;
+    this.turntableTrimInstance = trim;
+    if (this.railRingMesh) this.railRingMesh.visible = false;
+    if (this.plankMesh) this.plankMesh.visible = false;
   }
 
   private _createSouthTrackNotch(): void {

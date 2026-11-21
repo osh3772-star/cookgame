@@ -11,12 +11,35 @@ import type { Story16PlayableApp } from '../story16/Story16PlayableApp';
 import type { Story16StageId, Story16StageLayout } from '../story16/story-1-6-types';
 import { disposeStory16Objects, Story16StageFx } from './Story16StageFx';
 
+export const STORY16_AIRBORNE_STUDY_V02_GLB_URL = '/assets/astra/s16-airborne-study-v02.glb';
+
 export const story16AssetUrls = {
   balloon: new URL('../../../build/submissions/story-1-6/1/balloon.glb', import.meta.url).href,
   restaurant: new URL('../../../build/submissions/story-1-6/1/restaurant.glb', import.meta.url).href,
   props: new URL('../../../build/submissions/story-1-6/1/props.glb', import.meta.url).href
 };
 type AssetUrls = typeof story16AssetUrls;
+
+/**
+ * Promotes children of a single wrapper group (such as `S16_AirborneStudy` in
+ * `s16-airborne-study-v02.glb`) to top-level scene children so `adaptExternalStageScene` and
+ * `<group>_scenery` lookups see all 17 contract nodes at root level while preserving world transforms.
+ */
+export function flattenWrappedStageRoot(scene: THREE.Group, wrapperName = 'S16_AirborneStudy'): THREE.Group {
+  if (scene.children.length !== 1) return scene;
+  const wrapper = scene.children[0];
+  if (wrapper.name !== wrapperName || wrapper.children.length === 0) return scene;
+  scene.updateMatrixWorld(true);
+  for (const child of [...wrapper.children]) {
+    const worldMatrix = child.matrixWorld.clone();
+    wrapper.remove(child);
+    worldMatrix.decompose(child.position, child.quaternion, child.scale);
+    child.updateMatrix();
+    scene.add(child);
+  }
+  wrapper.removeFromParent();
+  return scene;
+}
 
 type StageGroup = 'balloon' | 'restaurant';
 type PlayableHost = Pick<Story16PlayableApp, 'engine' | 'clock' | 'registerExternalPropPack' |
@@ -34,7 +57,9 @@ export class Story16StagePack {
   private disposed = false;
 
   constructor(private readonly balloon: THREE.Group, private readonly restaurant: THREE.Group,
-              private readonly props: THREE.Group) {}
+              private readonly props: THREE.Group) {
+    flattenWrappedStageRoot(this.balloon);
+  }
 
   private attachBackdrop(
     stageGroup: THREE.Object3D,

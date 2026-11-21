@@ -30,6 +30,7 @@ import {
   loadStory12WatersideLanternAsset,
   type Story12WatersideLanternAsset
 } from './Story12WatersideLanternAssetLoader';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 
 export interface HangryHorde11KitchenVisualOptions {
   /**
@@ -60,6 +61,8 @@ export class HangryHorde11KitchenVisual {
   private _lights: THREE.PointLight[] = [];
   private _lanternAsset: Story12WatersideLanternAsset | null = null;
   private _lanternInstances: THREE.Group[] = [];
+  private _mossCobblesAsset: LoadedOc2Glb25Asset | null = null;
+  private _mossCobblesInstances: THREE.Group[] = [];
   // One material per hob pot: syncPotVisual recolors per station, and the shared
   // 'pot' material would recolor every hob at once.
   private _potMaterials = new Set<THREE.Material>();
@@ -84,6 +87,7 @@ export class HangryHorde11KitchenVisual {
     this._placeStations();
     this._placePrepStation();
     void this._mountCornerLanterns();
+    void this._mountMossCobbles();
   }
 
   /**
@@ -140,6 +144,7 @@ export class HangryHorde11KitchenVisual {
     this._placeStations();
     this._placePrepStation();
     for (const inst of this._lanternInstances) this.root.add(inst);
+    for (const inst of this._mossCobblesInstances) this.root.add(inst);
   }
 
   /** Get a stable anchor group for a station by stationId. */
@@ -360,6 +365,35 @@ export class HangryHorde11KitchenVisual {
     }
   }
 
+  private async _mountMossCobbles(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('horde11-moss-cobbles-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this._mossCobblesAsset = asset;
+    // Patch size is 2.1 x 1.4m; 6 cols x 5 rows covers the 12.6 x 7.0m courtyard seamlessly.
+    const cols = 6;
+    const rows = 5;
+    const tileW = 2.1;
+    const tileD = 1.4;
+    const startX = -((cols - 1) * tileW) / 2;
+    const startZ = -((rows - 1) * tileD) / 2;
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        const x = startX + c * tileW;
+        const z = startZ + r * tileD;
+        const patch = asset.create();
+        if (!patch) continue;
+        patch.name = `horde11_moss_cobbles_${r}_${c}`;
+        patch.position.set(x, 0.002, z);
+        this.root.add(patch);
+        this._mossCobblesInstances.push(patch);
+      }
+    }
+  }
+
   private _placeStations(): void {
     for (const spec of HANGRY_HORDE11_STATIONS) {
       const anchor = new THREE.Group();
@@ -493,6 +527,12 @@ export class HangryHorde11KitchenVisual {
     if (this._lanternAsset) {
       this._lanternAsset.dispose();
       this._lanternAsset = null;
+    }
+    for (const inst of this._mossCobblesInstances) inst.removeFromParent();
+    this._mossCobblesInstances.length = 0;
+    if (this._mossCobblesAsset) {
+      this._mossCobblesAsset.dispose();
+      this._mossCobblesAsset = null;
     }
     for (const light of this._lights) {
       light.removeFromParent();

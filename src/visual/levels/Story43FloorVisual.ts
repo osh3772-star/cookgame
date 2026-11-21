@@ -15,6 +15,11 @@ import {
   STORY43_FLOOR_RECTS_DEV,
   type Story43FloorRectDev
 } from './Story43KitchenLayout';
+import {
+  loadOc2Glb25Asset,
+  OC2_GLB25_DECISIONS,
+  type LoadedOc2Glb25Asset
+} from './Oc2Glb25AssetLoader';
 
 const STONE_TOP_COLOR = '#7d8658';
 const STONE_SIDE_COLOR = '#4b5340';
@@ -32,6 +37,8 @@ export class Story43FloorVisual {
   public readonly root: THREE.Group;
   private readonly geometries: THREE.BufferGeometry[] = [];
   private readonly materials: THREE.Material[] = [];
+  private readonly mossWallGroup = new THREE.Group();
+  private mossWallAsset: LoadedOc2Glb25Asset | null = null;
   private disposed = false;
 
   constructor() {
@@ -86,6 +93,10 @@ export class Story43FloorVisual {
     chasmMesh.position.set(chasmCenterX, SWAMP_CHASM_Y, chasmCenterZ);
     chasmMesh.receiveShadow = true;
     this.root.add(chasmMesh);
+
+    this.mossWallGroup.name = OC2_GLB25_DECISIONS.story43MossWallParentGroup;
+    this.root.add(this.mossWallGroup);
+    void this.loadMossWallsGlb();
   }
 
   private addFloorSlab(
@@ -115,9 +126,29 @@ export class Story43FloorVisual {
     return mat;
   }
 
+  private async loadMossWallsGlb(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s43-moss-wall-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.mossWallAsset = asset;
+    for (const [x, y, z] of OC2_GLB25_DECISIONS.story43MossWallPositions) {
+      const wall = asset.create();
+      if (!wall) continue;
+      wall.position.set(x, y, z);
+      this.mossWallGroup.add(wall);
+    }
+  }
+
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.mossWallGroup.removeFromParent();
+    this.mossWallGroup.clear();
+    this.mossWallAsset?.dispose();
+    this.mossWallAsset = null;
     for (const geo of this.geometries) geo.dispose();
     this.geometries.length = 0;
     for (const mat of this.materials) mat.dispose();

@@ -18,6 +18,11 @@ import {
   HANGRY_HORDE12_STATION_IDS,
   type HangryHorde12RectDev
 } from './HangryHorde12KitchenCourse';
+import {
+  loadOc2Glb25Asset,
+  OC2_GLB25_DECISIONS,
+  type LoadedOc2Glb25Asset
+} from './Oc2Glb25AssetLoader';
 
 const HALL_FLOOR_COLOR = '#5d4f72';
 const CORE_FLOOR_COLOR = '#7a5f63';
@@ -42,6 +47,8 @@ export class HangryHorde12KitchenVisual {
   private readonly geometries: THREE.BufferGeometry[] = [];
   private readonly materials: THREE.Material[] = [];
   private readonly glowLights: { readonly light: THREE.PointLight; readonly base: number; readonly phase: number }[] = [];
+  private ovenCabinetAsset: LoadedOc2Glb25Asset | null = null;
+  private readonly ovenCabinetInstances: THREE.Group[] = [];
   private floorCount = 0;
   private disposed = false;
 
@@ -54,6 +61,7 @@ export class HangryHorde12KitchenVisual {
     this.addGlow(HANGRY_HORDE12_STATION_IDS.oven2, OVEN_GLOW_COLOR, OVEN_GLOW_INTENSITY, 0.55, 1.7);
     this.addGlow(HANGRY_HORDE12_STATION_IDS.hearth, HEARTH_GLOW_COLOR, HEARTH_GLOW_INTENSITY, 0, 3.1);
     this.update(0);
+    void this.mountOvenCabinets();
   }
 
   private addFloor(r: HangryHorde12RectDev, color: string, y: number): void {
@@ -98,9 +106,43 @@ export class HangryHorde12KitchenVisual {
     return { floorCount: this.floorCount, glowLightCount: this.glowLights.length, disposed: this.disposed };
   }
 
+  private async mountOvenCabinets(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('horde12-oven-cabinet-visual-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.ovenCabinetAsset = asset;
+    const targetIds: readonly string[] = [
+      HANGRY_HORDE12_STATION_IDS.oven1,
+      HANGRY_HORDE12_STATION_IDS.oven2,
+      HANGRY_HORDE12_STATION_IDS.hearth
+    ];
+    for (const stationId of targetIds) {
+      const spec = HANGRY_HORDE12_STATIONS_DEV.find((s) => s.stationId === stationId);
+      if (!spec) continue;
+      const inst = asset.create();
+      if (!inst) continue;
+      inst.name = `HangryHorde12CabinetGlb_${stationId}`;
+      inst.position.set(spec.position[0], spec.position[1], spec.position[2]);
+      inst.rotation.y = spec.rotationY ?? 0;
+      inst.scale.setScalar(OC2_GLB25_DECISIONS.horde12OvenScale);
+      this.root.add(inst);
+      this.ovenCabinetInstances.push(inst);
+      const existingStation = this.root.parent?.getObjectByName(stationId);
+      const existingModel = existingStation?.getObjectByName(`${stationId}_model`);
+      if (existingModel) existingModel.visible = false;
+    }
+  }
+
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const inst of this.ovenCabinetInstances) inst.removeFromParent();
+    this.ovenCabinetInstances.length = 0;
+    this.ovenCabinetAsset?.dispose();
+    this.ovenCabinetAsset = null;
     for (const glow of this.glowLights) glow.light.dispose();
     this.glowLights.length = 0;
     for (const geometry of this.geometries) geometry.dispose();

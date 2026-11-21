@@ -20,6 +20,7 @@ import {
   loadStory45NeonSignAsset,
   type Story45NeonSignAsset
 } from './Story45NeonSignAssetLoader';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 
 export type Story45EnvLoadStatus = 'loading' | 'loaded' | 'failed' | 'disposed' | 'disabled';
 export type Story45NeonSignLoadStatus = Story45EnvLoadStatus;
@@ -98,6 +99,9 @@ export class Story45KitchenVisual {
   private readonly wallMarkers = new Map<string, THREE.Group>();
 
   private restaurantAsset: RestaurantEnvironmentAsset | null = null;
+  private mosaicFloorAsset: LoadedOc2Glb25Asset | null = null;
+  private readonly mosaicFloorPatches: THREE.Object3D[] = [];
+  private readonly fallbackFloorPatches: THREE.Object3D[] = [];
   private envLoadStatus: Story45EnvLoadStatus;
   private neonSignAsset: Story45NeonSignAsset | null = null;
   private readonly neonSignInstances: THREE.Object3D[] = [];
@@ -149,6 +153,7 @@ export class Story45KitchenVisual {
     } else {
       this.envLoadStatus = 'loading';
       void this.loadRestaurantEnvironmentAsync();
+      void this.loadMosaicFloorAsync();
     }
 
     if (options.loadNeonSignGlb === false) {
@@ -339,6 +344,12 @@ export class Story45KitchenVisual {
       this.restaurantAsset.dispose();
       this.restaurantAsset = null;
     }
+    this.mosaicFloorPatches.length = 0;
+    this.fallbackFloorPatches.length = 0;
+    if (this.mosaicFloorAsset) {
+      this.mosaicFloorAsset.dispose();
+      this.mosaicFloorAsset = null;
+    }
   }
 
   private buildSpawnAnchors(): void {
@@ -425,6 +436,30 @@ export class Story45KitchenVisual {
     }
   }
 
+  private async loadMosaicFloorAsync(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s45-lavender-mosaic-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.mosaicFloorAsset = asset;
+    // Two recessed lavender mosaic courts inside the stone hall matching reference 4-5 layout.
+    const mosaicZones = [
+      { id: 'north_court', x: -1.05, z: -1.75, scaleX: 1.82, scaleZ: 1.25 },
+      { id: 'south_court', x: 1.05, z: 1.75, scaleX: 1.82, scaleZ: 1.25 }
+    ] as const;
+    for (const zone of mosaicZones) {
+      const tile = asset.create();
+      if (!tile) continue;
+      tile.name = `s45_lavender_mosaic_${zone.id}`;
+      tile.scale.set(zone.scaleX, 1, zone.scaleZ);
+      tile.position.set(zone.x, STORY45_FLOOR_RECTS_DEV.mainKitchen.topY + 0.005, zone.z);
+      this.mosaicFloorPatches.push(tile);
+      this.environmentGroup.add(tile);
+    }
+  }
+
   private async loadNeonSignsAsync(): Promise<void> {
     try {
       const asset = await loadStory45NeonSignAsset(this.neonSignUrl);
@@ -484,6 +519,7 @@ export class Story45KitchenVisual {
           floor.topY,
           floor.minZ + (r + 0.5) * (floor.depth / rows)
         );
+        this.fallbackFloorPatches.push(patch);
         this.environmentGroup.add(patch);
       }
     }

@@ -11,6 +11,11 @@ import {
   type Surf34BeltSpec,
   type Surf34WaveSnapshot
 } from './SurfStory34WaveKitchen';
+import {
+  loadOc2Glb25Asset,
+  OC2_GLB25_DECISIONS,
+  type LoadedOc2Glb25Asset
+} from './Oc2Glb25AssetLoader';
 
 interface BeltMarker {
   readonly root: THREE.Group;
@@ -39,6 +44,9 @@ export class SurfStory34WaveVisual {
   private readonly waveCrest: THREE.Group;
   private readonly waveWashMaterial: THREE.MeshStandardMaterial;
   private readonly foamMaterial: THREE.MeshStandardMaterial;
+  private boardwalkAsset: LoadedOc2Glb25Asset | null = null;
+  private readonly boardwalkGroup = new THREE.Group();
+  private readonly northFenceMeshes: THREE.Mesh[] = [];
   private disposed = false;
 
   constructor() {
@@ -83,6 +91,9 @@ export class SurfStory34WaveVisual {
     );
     this.waveCrest = this.buildWaveCrest();
     this.root.add(this.waveCrest);
+    this.boardwalkGroup.name = OC2_GLB25_DECISIONS.surf34BoardwalkParentGroup;
+    this.root.add(this.boardwalkGroup);
+    void this.loadBoardwalkTrimGlb();
     this.setSimulationTime(0);
   }
 
@@ -106,6 +117,10 @@ export class SurfStory34WaveVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.boardwalkGroup.removeFromParent();
+    this.boardwalkGroup.clear();
+    this.boardwalkAsset?.dispose();
+    this.boardwalkAsset = null;
     this.root.removeFromParent();
     for (const material of this.ownedMaterials) material.dispose();
     for (const geometry of this.ownedGeometries) geometry.dispose();
@@ -208,7 +223,8 @@ export class SurfStory34WaveVisual {
         this.addMesh(this.root, postGeometry, woodMaterial, [side * postX, 0.36, z], true);
       }
       for (let x = -postX; x <= postX + 0.001; x += postSpacing) {
-        this.addMesh(this.root, postGeometry, woodMaterial, [x, 0.36, side * postZ], true);
+        const post = this.addMesh(this.root, postGeometry, woodMaterial, [x, 0.36, side * postZ], true);
+        if (side < 0) this.northFenceMeshes.push(post);
       }
     }
     const railY = 0.4;
@@ -218,7 +234,8 @@ export class SurfStory34WaveVisual {
     }
     const endRailGeometry = this.trackGeometry(new THREE.BoxGeometry(postX * 2, 0.09, 0.09));
     for (const side of [-1, 1] as const) {
-      this.addMesh(this.root, endRailGeometry, woodMaterial, [0, railY, side * postZ]);
+      const endRail = this.addMesh(this.root, endRailGeometry, woodMaterial, [0, railY, side * postZ]);
+      if (side < 0) this.northFenceMeshes.push(endRail);
     }
 
     const rockGeometry = this.trackGeometry(new THREE.DodecahedronGeometry(0.42, 0));
@@ -465,5 +482,25 @@ export class SurfStory34WaveVisual {
     this.waveCrest.visible = true;
     this.waveWash.visible = true;
     this.waveWashMaterial.opacity = 0.08 + Math.sin(Math.PI * progress) * 0.18;
+  }
+
+  private async loadBoardwalkTrimGlb(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('surf34-boardwalk-trim-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.boardwalkAsset = asset;
+    const northEdgeZ = -(SURF34_ROOM_BOUNDS_DEV.maxZ + 0.16);
+    for (const xPos of OC2_GLB25_DECISIONS.surf34BoardwalkXPositions) {
+      const trim = asset.create();
+      if (!trim) continue;
+      trim.position.set(xPos, 0, northEdgeZ);
+      this.boardwalkGroup.add(trim);
+    }
+    for (const mesh of this.northFenceMeshes) {
+      mesh.visible = false;
+    }
   }
 }

@@ -11,6 +11,7 @@ import {
   STORY11_PLATE_RETURN_SPOT_XZ_DEV,
   STORY11_ROOM_BOUNDS_DEV,
 } from './Story11KitchenCourse';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 
 export interface Story11KitchenVisualOptions {
   /**
@@ -41,6 +42,8 @@ export class Story11KitchenVisual {
   private environmentGroup: THREE.Group | null = null;
   private fallbackFloor: THREE.Mesh | null = null;
   private loadPromise: Promise<RestaurantEnvironmentAsset> | null = null;
+  private crateDisplayAssets: LoadedOc2Glb25Asset[] = [];
+  private crateDisplayGroup: THREE.Group | null = null;
 
   private readonly createCornerCounter: (() => THREE.Object3D | null) | null;
 
@@ -54,6 +57,7 @@ export class Story11KitchenVisual {
     this.buildStationGroundingPlinths();
     this.buildPlateReturnIndicator();
     this.buildRestaurantSurround();
+    void this.loadCrateDisplaysAsync();
   }
 
   private trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
@@ -327,11 +331,72 @@ export class Story11KitchenVisual {
     this.loadStatus = 'loaded';
   }
 
+  private async loadCrateDisplaysAsync(): Promise<void> {
+    const specs = [
+      {
+        glbName: 's11-crate-fish-display-v01.glb',
+        stationId: 's11_crate_fish',
+        position: [-3.4, 0, 0] as const,
+        rotY: Math.PI / 2,
+      },
+      {
+        glbName: 's11-crate-shrimp-display-v01.glb',
+        stationId: 's11_crate_shrimp',
+        position: [3.4, 0, 0] as const,
+        rotY: -Math.PI / 2,
+      },
+    ];
+    const loaded = await Promise.all(specs.map((spec) => loadOc2Glb25Asset(spec.glbName)));
+    if (this.disposed) {
+      for (const asset of loaded) asset?.dispose();
+      return;
+    }
+    const group = new THREE.Group();
+    group.name = 'Story11CrateDisplayOverlays';
+    for (let i = 0; i < specs.length; i += 1) {
+      const asset = loaded[i];
+      if (!asset) continue;
+      this.crateDisplayAssets.push(asset);
+      const spec = specs[i];
+      const inst = asset.create();
+      if (!inst) continue;
+      inst.name = `Story11CrateDisplay_${spec.stationId}`;
+      inst.position.set(spec.position[0], spec.position[1], spec.position[2]);
+      inst.rotation.y = spec.rotY;
+      // Fit 0.865 x 0.957 x 0.903m GLB into the 0.68 x 0.80 x 0.68m Story 1-1 grid slot.
+      inst.scale.set(0.78, 0.83, 0.75);
+      group.add(inst);
+      this.hideExistingStationVisual(spec.stationId);
+    }
+    if (group.children.length > 0) {
+      this.crateDisplayGroup = group;
+      this.root.add(group);
+    }
+  }
+
+  private hideExistingStationVisual(stationId: string): void {
+    const existingStation = this.root.parent?.getObjectByName(stationId);
+    if (!existingStation) return;
+    const existingModel = existingStation.getObjectByName(`${stationId}_model`);
+    if (existingModel) existingModel.visible = false;
+    existingStation.traverse((node) => {
+      if (node.name.startsWith('crate_badge_')) node.visible = false;
+    });
+  }
+
   public dispose(): void {
     if (this.disposed) {
       return;
     }
     this.disposed = true;
+
+    this.crateDisplayGroup?.removeFromParent();
+    this.crateDisplayGroup?.clear();
+    this.crateDisplayGroup = null;
+    for (const asset of this.crateDisplayAssets) {
+      asset.dispose();
+    }
+    this.crateDisplayAssets.length = 0;
 
     this.environmentGroup?.removeFromParent();
     this.environmentGroup = null;

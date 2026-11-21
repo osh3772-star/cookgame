@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 import {
   STORY42_COUNTER_BELTS_DEV,
   STORY42_GRID_STEP_DEV,
@@ -75,6 +76,9 @@ export class Story42SwampRaftVisual {
   private readonly beltGroups: Record<Story42RaftId, THREE.Group>;
   private readonly waterGroup: THREE.Group;
   private readonly swampBankGroup: THREE.Group;
+  private readonly proceduralBankMounds: THREE.Mesh[] = [];
+  private swampBankAsset: LoadedOc2Glb25Asset | null = null;
+  private swampBankGlbGroup: THREE.Group | null = null;
 
   private readonly streakMaterial: THREE.MeshStandardMaterial;
   private readonly foamMaterial: THREE.MeshStandardMaterial;
@@ -146,6 +150,7 @@ export class Story42SwampRaftVisual {
     this.swampBankGroup = this.buildSwampBanksAndTrees();
     this.root.add(this.swampBankGroup);
 
+    void this.loadSwampBankGlb();
     this.setSimulationTime(0);
   }
 
@@ -208,6 +213,12 @@ export class Story42SwampRaftVisual {
     this.waterGroup.clear();
     this.swampBankGroup.removeFromParent();
     this.swampBankGroup.clear();
+    this.swampBankGlbGroup?.removeFromParent();
+    this.swampBankGlbGroup?.clear();
+    this.swampBankGlbGroup = null;
+    this.swampBankAsset?.dispose();
+    this.swampBankAsset = null;
+    this.proceduralBankMounds.length = 0;
 
     for (const raftId of RAFT_ORDER) {
       this.deckGroups[raftId].removeFromParent();
@@ -657,6 +668,7 @@ export class Story42SwampRaftVisual {
       mound.position.set(x, -0.18 + (i % 3) * 0.08, northBankZ - (i % 2) * 0.45);
       mound.scale.set(1.25 + (i % 2) * 0.3, 0.55 + (i % 3) * 0.12, 0.95);
       mound.receiveShadow = true;
+      this.proceduralBankMounds.push(mound);
       group.add(mound);
     }
 
@@ -701,6 +713,30 @@ export class Story42SwampRaftVisual {
     }
 
     return group;
+  }
+
+  private async loadSwampBankGlb(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s42-swamp-bank-stakes-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.swampBankAsset = asset;
+    const glbGroup = new THREE.Group();
+    glbGroup.name = 'Story42SwampBankStakesGlb';
+    const northBankZ = -5.1;
+    for (const bx of [-5.5, 0, 5.5]) {
+      const bank = asset.create();
+      if (!bank) continue;
+      bank.position.set(bx, -0.04, northBankZ);
+      glbGroup.add(bank);
+    }
+    this.swampBankGlbGroup = glbGroup;
+    this.swampBankGroup.add(glbGroup);
+    for (const mound of this.proceduralBankMounds) {
+      mound.visible = false;
+    }
   }
 
   private updateWaterAndFoam(seconds: number): void {

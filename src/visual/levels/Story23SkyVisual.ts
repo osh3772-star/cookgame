@@ -33,6 +33,7 @@ import {
   loadStory23ShuttleBasketAsset,
   type LoadedStory23ShuttleBasketAsset,
 } from './Story23BasketAssetLoader';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 
 export class Story23SkyVisual {
   public readonly root: THREE.Group;
@@ -61,6 +62,9 @@ export class Story23SkyVisual {
   private basketSkinLoad: Promise<void> | null = null;
   private basketSkinFailed = false;
   private basketShellFallbackGroup: THREE.Group | null = null;
+  private readonly proceduralDiningTableMeshes: THREE.Mesh[] = [];
+  private diningCheckeredAsset: LoadedOc2Glb25Asset | null = null;
+  private diningCheckeredInstance: THREE.Group | null = null;
   // cloudsGroup에 옮긴 구름의 기준 x (setSkyTravel 순수 함수용)
   private cloudBaseX: number[] = [];
 
@@ -90,6 +94,7 @@ export class Story23SkyVisual {
 
     // Optional GLB skin: never blocks the scene; the procedural shell stays on any failure.
     this._startBasketSkinLoad();
+    void this._loadDiningCheckeredGlb();
   }
 
   public setShuttleX(x: number): void {
@@ -176,6 +181,11 @@ export class Story23SkyVisual {
       this.basketSkin = null;
     }
     this.basketSkinLoad = null;
+    this.diningCheckeredInstance?.removeFromParent();
+    this.diningCheckeredInstance = null;
+    this.diningCheckeredAsset?.dispose();
+    this.diningCheckeredAsset = null;
+    this.proceduralDiningTableMeshes.length = 0;
 
     for (const geo of this.ownedGeometries) geo.dispose();
     this.ownedGeometries.length = 0;
@@ -492,6 +502,7 @@ export class Story23SkyVisual {
     const tableTopGeo = this._trackGeo(new THREE.BoxGeometry(0.9, 0.04, 0.5));
     const tableTop = new THREE.Mesh(tableTopGeo, tableMat);
     tableTop.position.set(-0.35, 0.08, -3.65);
+    this.proceduralDiningTableMeshes.push(tableTop);
     this.decorationsGroup.add(tableTop);
     const tableLegGeo = this._trackGeo(new THREE.BoxGeometry(0.04, 0.06, 0.04));
     const tableLegPositions: [number, number][] = [
@@ -503,6 +514,7 @@ export class Story23SkyVisual {
     for (const [lx, lz] of tableLegPositions) {
       const tableLeg = new THREE.Mesh(tableLegGeo, tableMat);
       tableLeg.position.set(-0.35 + lx, 0.03, -3.65 + lz);
+      this.proceduralDiningTableMeshes.push(tableLeg);
       this.decorationsGroup.add(tableLeg);
     }
 
@@ -595,6 +607,29 @@ export class Story23SkyVisual {
       const baseX = this.cloudBaseX[i] ?? 0;
       const raw = baseX - distance * 0.3;
       cloud.position.x = -10 + ((((raw + 10) % 20) + 20) % 20);
+    }
+  }
+
+  private async _loadDiningCheckeredGlb(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s23-dining-checkered-v01.glb');
+    if (!asset) return;
+    if (this.disposed || !this.decorationsGroup) {
+      asset.dispose();
+      return;
+    }
+    const table = asset.create();
+    if (!table) {
+      asset.dispose();
+      return;
+    }
+    table.name = 'Story23DiningCheckeredGlb';
+    table.position.set(-0.35, 0, -3.65);
+    table.scale.setScalar(0.56);
+    this.decorationsGroup.add(table);
+    this.diningCheckeredAsset = asset;
+    this.diningCheckeredInstance = table;
+    for (const mesh of this.proceduralDiningTableMeshes) {
+      mesh.visible = false;
     }
   }
 }

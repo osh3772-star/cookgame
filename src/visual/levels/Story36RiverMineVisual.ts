@@ -12,6 +12,7 @@ import {
   loadStory36SupplyRaftAsset,
   type Story36SupplyRaftAsset,
 } from './Story36SupplyRaftAsset';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 
 export type Story36EnvironmentPhase = 'mine' | 'waterfall' | 'river';
 export type Story36GlbLoadStatus = 'loading' | 'loaded' | 'failed' | 'disposed' | 'disabled';
@@ -138,6 +139,17 @@ export class Story36RiverMineVisual {
   private readonly mineEastSection: THREE.Group;
   private readonly mineSouthWall: THREE.Group;
   private readonly mineFadeMaterials: THREE.MeshStandardMaterial[] = [];
+  private readonly proceduralTimberMeshes: THREE.Mesh[] = [];
+  private readonly timberFramePlacements: Array<{
+    readonly parent: THREE.Group;
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly height: number;
+    readonly spanX: number;
+  }> = [];
+  private timberLatticeAsset: LoadedOc2Glb25Asset | null = null;
+  private readonly timberLatticeInstances: THREE.Group[] = [];
 
   private readonly waterfallGroup: THREE.Group;
   private readonly waterfallCurtainMats: THREE.MeshStandardMaterial[] = [];
@@ -250,6 +262,7 @@ export class Story36RiverMineVisual {
       this.startSupplyGlbLoad(options?.supplyRaftGlbUrl);
     }
 
+    void this.loadTimberLatticeGlbs();
     this.updateVisualState();
   }
 
@@ -319,6 +332,12 @@ export class Story36RiverMineVisual {
       this.supplyGlbAsset.dispose();
       this.supplyGlbAsset = null;
     }
+    for (const inst of this.timberLatticeInstances) inst.removeFromParent();
+    this.timberLatticeInstances.length = 0;
+    this.timberLatticeAsset?.dispose();
+    this.timberLatticeAsset = null;
+    this.proceduralTimberMeshes.length = 0;
+    this.timberFramePlacements.length = 0;
 
     for (const groupId of STORY36_GROUP_ORDER) {
       this.fallbackGroups[groupId].removeFromParent();
@@ -397,6 +416,30 @@ export class Story36RiverMineVisual {
     );
     this.outdoorFadeMaterials.push(mat);
     return mat;
+  }
+
+  private async loadTimberLatticeGlbs(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s36-timber-lattice-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.timberLatticeAsset = asset;
+    // GLB world bounds are 2.56m wide (X) by 3.38m tall (Y) with base at y=0.
+    for (const placement of this.timberFramePlacements) {
+      const inst = asset.create();
+      if (!inst) continue;
+      inst.position.set(placement.x, placement.y, placement.z);
+      inst.scale.set(placement.spanX / 2.56, placement.height / 3.38, 1);
+      placement.parent.add(inst);
+      this.timberLatticeInstances.push(inst);
+    }
+    if (this.timberLatticeInstances.length > 0) {
+      for (const mesh of this.proceduralTimberMeshes) {
+        mesh.visible = false;
+      }
+    }
   }
 
   private startGlbLoad(raftGlbUrl?: string): void {
@@ -853,11 +896,13 @@ export class Story36RiverMineVisual {
       height: number,
       spanX: number
     ): void => {
+      this.timberFramePlacements.push({ parent, x, y, z, height, spanX });
       for (const dx of [-spanX / 2, spanX / 2]) {
         const post = new THREE.Mesh(beamGeo, timberMat);
         post.position.set(x + dx, y + height / 2, z);
         post.scale.set(1, height, 1);
         post.castShadow = true;
+        this.proceduralTimberMeshes.push(post);
         parent.add(post);
       }
       const header = new THREE.Mesh(beamGeo, timberMat);
@@ -865,6 +910,7 @@ export class Story36RiverMineVisual {
       header.rotation.z = Math.PI / 2;
       header.scale.set(1, spanX + 0.5, 1);
       header.castShadow = true;
+      this.proceduralTimberMeshes.push(header);
       parent.add(header);
 
       const braceLen = Math.hypot(spanX * 0.48, height * 0.45);
@@ -874,6 +920,7 @@ export class Story36RiverMineVisual {
         brace.position.set(x + sign * (spanX * 0.25), y + height * 0.72, z);
         brace.rotation.z = sign * (Math.PI / 2 - diagAngle);
         brace.scale.set(0.55, braceLen, 0.55);
+        this.proceduralTimberMeshes.push(brace);
         parent.add(brace);
       }
     };

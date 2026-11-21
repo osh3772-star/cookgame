@@ -12,6 +12,7 @@
  * mounted onto public groups are never hidden, mutated, or disposed by this class.
  */
 import * as THREE from 'three';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 
 /** Fixed left/right mine ledge transforms matching `Story25KitchenLayout.ts` (`_DEV`). */
 export const STORY25_VISUAL_LEFT_LEDGE_DEV = { x: -3.15, z: 0, width: 4.9, depth: 5.6 } as const;
@@ -56,6 +57,10 @@ export class Story25MineVisual {
   private lanternGlassMat: THREE.MeshStandardMaterial | null = null;
   private blueCrystalMat: THREE.MeshStandardMaterial | null = null;
   private greenCrystalMat: THREE.MeshStandardMaterial | null = null;
+  private readonly proceduralCrystalMeshes: THREE.Mesh[] = [];
+  private readonly crystalGlbGroup = new THREE.Group();
+  private blueCrystalAsset: LoadedOc2Glb25Asset | null = null;
+  private greenCrystalAsset: LoadedOc2Glb25Asset | null = null;
   private readonly warmLights: THREE.PointLight[] = [];
   private disposed = false;
 
@@ -117,6 +122,10 @@ export class Story25MineVisual {
 
     this.syncCartBayOcclusion(this.leftCartGroup.position.x, this.leftCartBays);
     this.syncCartBayOcclusion(this.rightCartGroup.position.x, this.rightCartBays);
+
+    this.crystalGlbGroup.name = 'Story25CrystalClustersGlb';
+    this.root.add(this.crystalGlbGroup);
+    void this.loadCrystalClustersAsync();
   }
 
   public setCartRowsX(leftCenterX: number, rightCenterX: number): void {
@@ -187,6 +196,13 @@ export class Story25MineVisual {
     }
 
     this.warmLights.length = 0;
+    this.proceduralCrystalMeshes.length = 0;
+    this.crystalGlbGroup.clear();
+    this.crystalGlbGroup.removeFromParent();
+    this.blueCrystalAsset?.dispose();
+    this.blueCrystalAsset = null;
+    this.greenCrystalAsset?.dispose();
+    this.greenCrystalAsset = null;
     this.lanternGlassMat = null;
     this.blueCrystalMat = null;
     this.greenCrystalMat = null;
@@ -578,6 +594,7 @@ export class Story25MineVisual {
       crystal.position.set(cx, cy, cz);
       crystal.scale.set(s * 0.75, s * 1.45, s * 0.75);
       crystal.rotation.set(0.3, cx, -0.25);
+      this.proceduralCrystalMeshes.push(crystal);
       this.root.add(crystal);
     }
 
@@ -593,7 +610,63 @@ export class Story25MineVisual {
       crystal.position.set(gx, gy, gz);
       crystal.scale.set(s * 0.75, s * 1.45, s * 0.75);
       crystal.rotation.set(-0.25, gz, 0.3);
+      this.proceduralCrystalMeshes.push(crystal);
       this.root.add(crystal);
+    }
+  }
+
+  private async loadCrystalClustersAsync(): Promise<void> {
+    const [blueAsset, greenAsset] = await Promise.all([
+      loadOc2Glb25Asset('s25-crystal-cluster-blue-v01.glb'),
+      loadOc2Glb25Asset('s25-crystal-cluster-green-v01.glb')
+    ]);
+    if (this.disposed) {
+      blueAsset?.dispose();
+      greenAsset?.dispose();
+      return;
+    }
+    if (!blueAsset && !greenAsset) return;
+    this.blueCrystalAsset = blueAsset;
+    this.greenCrystalAsset = greenAsset;
+
+    const blueShards: ReadonlyArray<readonly [number, number, number, number]> = [
+      [-6.3, 0.65, -2.1, 1.35],
+      [-6.3, 0.35, 0.85, 0.95],
+      [0.05, -0.75, 0.8, 1.15],
+      [-0.1, -0.85, 2.0, 1.25],
+      [0.35, -0.85, 3.1, 1.05]
+    ];
+    const greenShards: ReadonlyArray<readonly [number, number, number, number]> = [
+      [-0.08, -0.55, -2.55, 1.0],
+      [0.12, -0.7, -1.45, 1.1],
+      [0.2, -0.8, -0.95, 0.95],
+      [3.95, 0.25, -3.55, 1.15],
+      [6.3, 0.5, -0.1, 1.2]
+    ];
+    if (blueAsset) {
+      for (const [cx, cy, cz, s] of blueShards) {
+        const cluster = blueAsset.create();
+        if (!cluster) continue;
+        cluster.position.set(cx, cy - 0.25, cz);
+        cluster.scale.setScalar(s);
+        cluster.rotation.y = cx;
+        this.crystalGlbGroup.add(cluster);
+      }
+    }
+    if (greenAsset) {
+      for (const [gx, gy, gz, s] of greenShards) {
+        const cluster = greenAsset.create();
+        if (!cluster) continue;
+        cluster.position.set(gx, gy - 0.25, gz);
+        cluster.scale.setScalar(s);
+        cluster.rotation.y = gz;
+        this.crystalGlbGroup.add(cluster);
+      }
+    }
+    if (blueAsset && greenAsset) {
+      for (const mesh of this.proceduralCrystalMeshes) {
+        mesh.visible = false;
+      }
     }
   }
 

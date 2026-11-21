@@ -21,6 +21,7 @@
 
 import * as THREE from 'three';
 import { loadStory22SkyAsset, LoadedStory22SkyAsset } from './Story22SkyAsset';
+import { loadOc2Glb25Asset, OC2_GLB25_DECISIONS, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 import {
   STORY22_COOK_DECK_DEV,
   STORY22_PREP_DECK_DEV,
@@ -42,6 +43,8 @@ export class Story22SkyVisual {
 
   private readonly fallbackShells: THREE.Group[] = [];
   private asset: LoadedStory22SkyAsset | null = null;
+  private roofVentAsset: LoadedOc2Glb25Asset | null = null;
+  private roofVentInstance: THREE.Group | null = null;
   private loadError: string | null = null;
 
   // Own geometry/material tracking (dispose releases each once)
@@ -93,6 +96,7 @@ export class Story22SkyVisual {
     if (options?.glbUrl) {
       void this._loadGlb(options.glbUrl);
     }
+    void this._loadRoofVentGlb();
   }
 
   public setDeckPoses(poses: Story22DeckPoses): void {
@@ -139,6 +143,14 @@ export class Story22SkyVisual {
     if (this.asset) {
       this.asset.dispose();
       this.asset = null;
+    }
+    if (this.roofVentInstance) {
+      this.roofVentInstance.removeFromParent();
+      this.roofVentInstance = null;
+    }
+    if (this.roofVentAsset) {
+      this.roofVentAsset.dispose();
+      this.roofVentAsset = null;
     }
 
     // Release own geometries/materials/textures (each once; shared ones tracked once)
@@ -481,6 +493,26 @@ export class Story22SkyVisual {
         cloud.position.x = x;
       }
     }
+  }
+
+  private async _loadRoofVentGlb(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s22-roof-steam-vent-v01.glb');
+    if (!asset) return;
+    if (this.disposed || !this.externalBackgroundGroup) {
+      asset.dispose();
+      return;
+    }
+    const inst = asset.create();
+    if (!inst) {
+      asset.dispose();
+      return;
+    }
+    const [rx, ry, rz] = OC2_GLB25_DECISIONS.story22RoofVentPosition;
+    inst.name = 'Story22RoofSteamVentGlb';
+    inst.position.set(rx, ry, rz);
+    this.externalBackgroundGroup.add(inst);
+    this.roofVentAsset = asset;
+    this.roofVentInstance = inst;
   }
 
   private async _loadGlb(url: string): Promise<void> {

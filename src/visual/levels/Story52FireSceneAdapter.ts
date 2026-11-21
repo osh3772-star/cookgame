@@ -11,6 +11,11 @@
 import * as THREE from 'three';
 import { KitchenApplianceFx } from '../fx/KitchenApplianceFx';
 import {
+  loadOc2Glb25Asset,
+  OC2_GLB25_DECISIONS,
+  type LoadedOc2Glb25Asset
+} from './Oc2Glb25AssetLoader';
+import {
   STORY52_CENTRAL_BURNER_HAZARD_DEV,
   STORY52_FIRE_HAZARD_CELLS_DEV,
   STORY52_FLOOR_TOP_Y_DEV,
@@ -101,6 +106,8 @@ export class Story52FireSceneAdapter {
   private readonly cellAnchors = new Map<string, CellAnchorHandle>();
   private readonly ownedGeometries: THREE.BufferGeometry[] = [];
   private readonly ownedMaterials: THREE.Material[] = [];
+  private burnerHousingAsset: LoadedOc2Glb25Asset | null = null;
+  private readonly burnerHousingInstances: THREE.Group[] = [];
   private managedAmbientLight: THREE.AmbientLight | null = null;
   private originalAmbientIntensity: number | null = null;
 
@@ -125,6 +132,7 @@ export class Story52FireSceneAdapter {
 
     this.buildAnchors();
     this.ensureCentralLoops(true);
+    void this.loadBurnerHousingGlb();
     this.status = 'loaded';
   }
 
@@ -266,6 +274,10 @@ export class Story52FireSceneAdapter {
     this.ownedMaterials.length = 0;
 
     this.applianceFx.dispose();
+    for (const inst of this.burnerHousingInstances) inst.removeFromParent();
+    this.burnerHousingInstances.length = 0;
+    this.burnerHousingAsset?.dispose();
+    this.burnerHousingAsset = null;
     this.centralAnchors.length = 0;
     this.cellAnchors.clear();
     this.root.removeFromParent();
@@ -385,6 +397,26 @@ export class Story52FireSceneAdapter {
       for (const anchor of this.centralAnchors) {
         this.applianceFx.stopLoop(anchor, 'StationFireLoop');
       }
+    }
+  }
+
+  private async loadBurnerHousingGlb(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s52-burner-housing-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.burnerHousingAsset = asset;
+    const pit = STORY52_CENTRAL_BURNER_HAZARD_DEV;
+    for (const row of [4, 5] as const) {
+      const housing = asset.create();
+      if (!housing) continue;
+      housing.name = `Story52CentralBurnerHousingGlb_${row}`;
+      housing.position.set(pit.x, STORY52_FLOOR_TOP_Y_DEV, story52RowZ(row));
+      housing.scale.setScalar(OC2_GLB25_DECISIONS.story52BurnerHousingScale);
+      this.root.add(housing);
+      this.burnerHousingInstances.push(housing);
     }
   }
 }

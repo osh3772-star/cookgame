@@ -23,6 +23,7 @@ import {
   loadStory12WatersideLanternAsset,
   type Story12WatersideLanternAsset
 } from './Story12WatersideLanternAssetLoader';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 
 const WEST_FLOOR_COLOR = '#8f7a63';
 const EAST_FLOOR_COLOR = '#9a836a';
@@ -56,6 +57,9 @@ export class Story53KitchenVisual {
   private disposed = false;
   private lanternAsset: Story12WatersideLanternAsset | null = null;
   private readonly lanternInstances: THREE.Group[] = [];
+  private crossingDeckAsset: LoadedOc2Glb25Asset | null = null;
+  private readonly crossingDeckInstances: THREE.Group[] = [];
+  private readonly proceduralWalkwayMeshes: THREE.Mesh[] = [];
 
   constructor() {
     this.root = new THREE.Group();
@@ -65,8 +69,10 @@ export class Story53KitchenVisual {
     this.addSurface(rects.westZone, this.material(WEST_FLOOR_COLOR, 0.9), 0);
     this.addSurface(rects.eastZone, this.material(EAST_FLOOR_COLOR, 0.9), 0);
     const walkway = this.material(WALKWAY_COLOR, 0.85);
-    this.addSurface(rects.northWalkway, walkway, 0.002);
-    this.addSurface(rects.southWalkway, walkway, 0.002);
+    this.proceduralWalkwayMeshes.push(
+      this.addSurface(rects.northWalkway, walkway, 0.002),
+      this.addSurface(rects.southWalkway, walkway, 0.002)
+    );
     this.addSurface(STORY53_DROP_RECT_DEV, this.material(DROP_FLOOR_COLOR, 1), DROP_FLOOR_Y);
 
     this.hazeMaterial = new THREE.MeshStandardMaterial({
@@ -87,6 +93,7 @@ export class Story53KitchenVisual {
     this.addGlow(STORY53_STATION_IDS.steamer2, 1.9);
     this.update(0);
     void this.mountOuterLanterns();
+    void this.mountCrossingDecks();
   }
 
   private async mountOuterLanterns(): Promise<void> {
@@ -113,6 +120,30 @@ export class Story53KitchenVisual {
       }
     } catch {
       // Headless Node/Vitest or missing GLB: keep procedural surfaces and lights only.
+    }
+  }
+
+  private async mountCrossingDecks(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s53-mine-crossing-deck-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.crossingDeckAsset = asset;
+    const rects = STORY53_FLOOR_RECTS_DEV;
+    for (const r of [rects.northWalkway, rects.southWalkway] as const) {
+      const deck = asset.create();
+      if (!deck) continue;
+      deck.name = `Story53CrossingDeckGlb_${r.id}`;
+      deck.position.set((r.minX + r.maxX) / 2, 0.002, (r.minZ + r.maxZ) / 2);
+      this.root.add(deck);
+      this.crossingDeckInstances.push(deck);
+    }
+    if (this.crossingDeckInstances.length > 0) {
+      for (const mesh of this.proceduralWalkwayMeshes) {
+        mesh.visible = false;
+      }
     }
   }
 
@@ -170,6 +201,11 @@ export class Story53KitchenVisual {
     this.lanternInstances.length = 0;
     this.lanternAsset?.dispose();
     this.lanternAsset = null;
+    for (const deck of this.crossingDeckInstances) deck.removeFromParent();
+    this.crossingDeckInstances.length = 0;
+    this.crossingDeckAsset?.dispose();
+    this.crossingDeckAsset = null;
+    this.proceduralWalkwayMeshes.length = 0;
     for (const glow of this.glowLights) glow.light.dispose();
     this.glowLights.length = 0;
     for (const geometry of this.geometries) geometry.dispose();

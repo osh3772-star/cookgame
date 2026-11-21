@@ -23,6 +23,7 @@
 import * as THREE from 'three';
 import { loadStory21RiverAsset, Story21RiverAsset } from './Story21RiverAsset';
 import { RiverEnvironmentVisual } from './RiverEnvironmentVisual';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 
 const PREP_W = 5.6;
 const PREP_D = 2.1;
@@ -36,6 +37,8 @@ export class Story21RiverVisual {
 
   private riverEnvironment: RiverEnvironmentVisual | null = null;
   private riverbankGroup: THREE.Group | null = null;
+  private riverbankGlbAsset: LoadedOc2Glb25Asset | null = null;
+  private riverbankGlbGroup: THREE.Group | null = null;
   private readonly ownedGeometries: THREE.BufferGeometry[] = [];
   private readonly ownedMaterials: THREE.Material[] = [];
 
@@ -79,6 +82,7 @@ export class Story21RiverVisual {
     // Enhance river water contrast and build distinct riverbank shorelines
     this._enhanceWaterContrast();
     this._createRiverbanks();
+    void this._loadRiverbankGlb();
 
     // Load GLB if provided
     if (options?.glbUrl) {
@@ -125,6 +129,15 @@ export class Story21RiverVisual {
     }
 
     // Dispose riverbank decorations and owned geometry/materials
+    if (this.riverbankGlbGroup) {
+      this.riverbankGlbGroup.removeFromParent();
+      this.riverbankGlbGroup.clear();
+      this.riverbankGlbGroup = null;
+    }
+    if (this.riverbankGlbAsset) {
+      this.riverbankGlbAsset.dispose();
+      this.riverbankGlbAsset = null;
+    }
     if (this.riverbankGroup) {
       this.riverbankGroup.removeFromParent();
       this.riverbankGroup = null;
@@ -161,10 +174,10 @@ export class Story21RiverVisual {
       if (mesh.isMesh && mesh.geometry?.type === 'PlaneGeometry') {
         const mat = mesh.material as THREE.MeshStandardMaterial;
         if (mat && mat.isMeshStandardMaterial) {
-          // Tune water: deeper saturated blue (0x1a6b9e), glossy reflectance (roughness 0.18)
-          mat.color.setHex(0x1a6b9e);
-          mat.roughness = 0.18;
-          mat.metalness = 0.08;
+          // Tune water to bright turquoise matching the original 2-1 river still (0x1698ba).
+          mat.color.setHex(0x1698ba);
+          mat.roughness = 0.2;
+          mat.metalness = 0.06;
         }
       }
     });
@@ -222,6 +235,46 @@ export class Story21RiverVisual {
     const rightFoam = new THREE.Mesh(foamGeo, foamMat);
     rightFoam.position.set(5.9, -0.23, 0.8);
     this.riverbankGroup.add(rightBank, rightGrass, rightFoam);
+  }
+
+  private async _loadRiverbankGlb(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s21-river-bank-layered-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    this.riverbankGlbAsset = asset;
+    const glbGroup = new THREE.Group();
+    glbGroup.name = 'Story21RiverbanksGlb';
+    // Module length is 2.632m along X; tile 6 segments along Z (total ~14.2m centered at z = 0.8).
+    const tileCount = 6;
+    const stepZ = 14.2 / tileCount;
+    const startZ = 0.8 - 14.2 / 2 + stepZ / 2;
+    for (const [sideX, yaw] of [
+      [-7.2, Math.PI / 2],
+      [7.2, -Math.PI / 2],
+    ] as const) {
+      for (let i = 0; i < tileCount; i += 1) {
+        const inst = asset.create();
+        if (!inst) continue;
+        inst.position.set(sideX, -0.3, startZ + i * stepZ);
+        inst.rotation.y = yaw;
+        glbGroup.add(inst);
+      }
+    }
+    // North shoreline embankment observed in compare-2-1 reference still.
+    for (const bx of [-5.2, -2.6, 0, 2.6, 5.2] as const) {
+      const inst = asset.create();
+      if (!inst) continue;
+      inst.position.set(bx, -0.22, -5.2);
+      glbGroup.add(inst);
+    }
+    this.riverbankGlbGroup = glbGroup;
+    this.root.add(glbGroup);
+    if (this.riverbankGroup) {
+      this.riverbankGroup.visible = false;
+    }
   }
 
   private _trackGeo<T extends THREE.BufferGeometry>(geo: T): T {

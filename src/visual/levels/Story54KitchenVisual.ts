@@ -22,6 +22,7 @@ import {
   RestaurantEnvironmentPart,
   type RestaurantEnvironmentAsset
 } from './RestaurantEnvironmentAsset';
+import { loadOc2Glb25Asset, type LoadedOc2Glb25Asset } from './Oc2Glb25AssetLoader';
 
 const NORTH_ISLAND_COLOR = '#d9b98a';
 const SOUTH_ISLAND_COLOR = '#e3c497';
@@ -49,6 +50,9 @@ export class Story54KitchenVisual {
   private disposed = false;
   private restaurantAsset: RestaurantEnvironmentAsset | null = null;
   private readonly envInstances: THREE.Group[] = [];
+  private joinSeamAsset: LoadedOc2Glb25Asset | null = null;
+  private joinSeamInstance: THREE.Group | null = null;
+  private readonly passSeamMesh: THREE.Mesh;
 
   constructor() {
     this.root = new THREE.Group();
@@ -57,13 +61,14 @@ export class Story54KitchenVisual {
     const rects = STORY54_FLOOR_RECTS_DEV;
     this.addSurface(rects.northIsland, this.material(NORTH_ISLAND_COLOR, 0.88), 0);
     this.addSurface(rects.southIsland, this.material(SOUTH_ISLAND_COLOR, 0.88), 0);
-    this.addSurface(rects.passSeam, this.material(PASS_SEAM_COLOR, 0.92), 0.002);
+    this.passSeamMesh = this.addSurface(rects.passSeam, this.material(PASS_SEAM_COLOR, 0.92), 0.002);
 
     this.addGlow(STORY54_STATION_IDS.panHob1, 0);
     this.addGlow(STORY54_STATION_IDS.panHob2, 1.3);
     this.addGlow(STORY54_STATION_IDS.panHob3, 2.6);
     this.update(0);
     void this.mountOuterRestaurantBackdrop();
+    void this.mountJoinSeamSwatch();
   }
 
   private async mountOuterRestaurantBackdrop(): Promise<void> {
@@ -110,6 +115,27 @@ export class Story54KitchenVisual {
     } catch {
       // Headless Node/Vitest or missing GLB: keep procedural surfaces and lights only.
     }
+  }
+
+  private async mountJoinSeamSwatch(): Promise<void> {
+    const asset = await loadOc2Glb25Asset('s54-join-seam-swatch-v01.glb');
+    if (!asset) return;
+    if (this.disposed) {
+      asset.dispose();
+      return;
+    }
+    const seam = asset.create();
+    if (!seam) {
+      asset.dispose();
+      return;
+    }
+    const r = STORY54_FLOOR_RECTS_DEV.passSeam;
+    seam.name = 'Story54JoinSeamSwatchGlb';
+    seam.position.set((r.minX + r.maxX) / 2, 0.002, (r.minZ + r.maxZ) / 2);
+    this.root.add(seam);
+    this.joinSeamAsset = asset;
+    this.joinSeamInstance = seam;
+    this.passSeamMesh.visible = false;
   }
 
   private material(color: string, roughness: number): THREE.MeshStandardMaterial {
@@ -163,6 +189,10 @@ export class Story54KitchenVisual {
     this.envInstances.length = 0;
     this.restaurantAsset?.dispose();
     this.restaurantAsset = null;
+    this.joinSeamInstance?.removeFromParent();
+    this.joinSeamInstance = null;
+    this.joinSeamAsset?.dispose();
+    this.joinSeamAsset = null;
     for (const glow of this.glowLights) glow.light.dispose();
     this.glowLights.length = 0;
     for (const geometry of this.geometries) geometry.dispose();
