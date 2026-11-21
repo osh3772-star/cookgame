@@ -49,6 +49,9 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: false,
+    watch: {
+      ignored: ['**/handoff/**', '**/overcook-public-dist/**']
+    },
     proxy: {
       // Forward response streams and their headers directly to EventSource.
       '/api/online': {

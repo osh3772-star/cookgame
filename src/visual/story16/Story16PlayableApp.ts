@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { AssetStore } from '../assets/AssetStore';
+import {
+  appearanceIdForChefRig,
+  ChefRigLibrary,
+  chefRigIdForAppearance,
+  parseChefRigId,
+  type ChefRigId
+} from '../assets/ChefRigLibrary';
 import { KitchenAudioBus, type KitchenAudioCue } from '../audio/KitchenAudioBus';
 import type { ClonedChefInstance } from '../assets/chef-instancing';
 import { KitchenCameraRig, type CameraWorldBounds } from '../camera/KitchenCameraRig';
@@ -112,7 +119,9 @@ export function parseStory16ChefSelection(params: URLSearchParams): Story16ChefS
   for (const [actorId, key] of Object.entries(STORY16_CHEF_QUERY_KEYS)) {
     const raw = params.get(key);
     if (raw === null) continue;
-    const id = parseChefAppearanceId(raw);
+    const direct = parseChefAppearanceId(raw);
+    const rigId = direct ? null : parseChefRigId(raw);
+    const id = direct ?? (rigId ? parseChefAppearanceId(appearanceIdForChefRig(rigId)) : null);
     if (id) byActor[actorId] = id;
     else rejected[key] = raw;
   }
@@ -488,10 +497,10 @@ interface Kitchen34ChefWorkActions {
 
 interface Kitchen34ChefSlot {
   readonly actorId: string;
-  readonly instance: ClonedChefInstance;
-  readonly visual: ChefVisual;
+  instance: ClonedChefInstance;
+  visual: ChefVisual;
   readonly transform: ActorTransformXZ;
-  readonly actions: Kitchen34ChefWorkActions;
+  actions: Kitchen34ChefWorkActions;
 }
 
 interface Kitchen34ThrowPort {
@@ -713,6 +722,12 @@ export class Story16PlayableApp {
   /** Selected look per actor (`chef=` query); absent = default chef. */
   private chefAppearanceSelection: Record<string, ChefAppearanceId> = {};
   private chefAppearanceRejected: Record<string, string> = {};
+  private readonly chefRigLibrary = new ChefRigLibrary();
+  private readonly chefRigInstances = new Map<
+    string,
+    { readonly id: StaticChefAppearanceId; readonly rigId: ChefRigId; readonly instance: ClonedChefInstance }
+  >();
+  private readonly chefRigErrors = new Map<StaticChefAppearanceId, string>();
   private readonly chefRigRestPoses = new Map<string, ChefRigRestPose>();
   private readonly chefAppearanceAttachments = new Map<string, ChefAppearanceAttachment>();
   private readonly chefAppearanceErrors = new Map<string, string>();
@@ -1950,17 +1965,13 @@ export class Story16PlayableApp {
     this.chefAppearanceRejected = { ...selection.rejected };
   }
 
-  /** Runtime switch for one seat; rig, clips, sockets and the chef's state are untouched. */
+  /** Runtime switch for one seat; prefers FK-rig GLB with static GLB and default fallbacks. */
   public async setChefAppearance(actorId: string, id: ChefAppearanceId) {
     // Last request wins: a slower GLB load must not overwrite a later switch for the same seat.
     const token = (this.chefAppearanceRequestSeq.get(actorId) ?? 0) + 1;
     this.chefAppearanceRequestSeq.set(actorId, token);
     if (isStaticChefAppearanceId(id)) {
-      try {
-        await this.loadStaticChefTemplate(id);
-      } catch {
-        // Recorded in staticChefTemplateErrors; the seat keeps the default chef.
-      }
+      await this.preloadChefLook(id);
     }
     if (this.chefAppearanceRequestSeq.get(actorId) !== token) {
       return this.getChefAppearanceReport().actors.find((entry) => entry.actorId === actorId) ?? null;
@@ -1970,7 +1981,16 @@ export class Story16PlayableApp {
     else next[actorId] = id;
     this.chefAppearanceSelection = next;
     const slot = this.chefSlots.find((candidate) => candidate.actorId === actorId);
-    if (slot && !this.disposed) this.applyChefAppearanceToRig(actorId, slot.instance, id);
+    if (slot && !this.disposed) {
+      const targetRigId = isStaticChefAppearanceId(id) ? chefRigIdForAppearance(id) : null;
+      const useFkRig = targetRigId !== null && this.chefRigLibrary.isPreloaded(targetRigId);
+      const currentlyFkRig = this.chefRigInstances.has(actorId);
+      if (useFkRig || currentlyFkRig) {
+        this.rebuildChefSlotAppearance(slot);
+      } else {
+        this.applyChefAppearanceToRig(actorId, slot.instance, id);
+      }
+    }
     return this.getChefAppearanceReport().actors.find((entry) => entry.actorId === actorId) ?? null;
   }
 
@@ -1982,19 +2002,24 @@ export class Story16PlayableApp {
       glassesAsset: {
         url: GLASSES_CHEF_GLB.url,
         sha256: GLASSES_CHEF_GLB.sha256,
-        loaded: this.staticChefTemplates.has('glasses'),
+        loaded: this.staticChefTemplates.has('glasses') || this.chefRigLibrary.isPreloaded('glasses'),
         sourcePartCount: this.staticChefTemplates.get('glasses')?.partCount ?? null,
-        error: this.staticChefTemplateErrors.get('glasses') ?? null
+        error: this.staticChefTemplateErrors.get('glasses') ?? this.chefRigErrors.get('glasses') ?? null
       },
       /** Every static look that was requested in this session (loaded or failed). */
       staticAssets: this.reportStaticChefAssets(),
       actors: this.chefSlots.map((slot) => {
+        const fkRig = this.chefRigInstances.get(slot.actorId) ?? null;
         const attachment = this.chefAppearanceAttachments.get(slot.actorId) ?? null;
         return {
           actorId: slot.actorId,
           requested: this.chefAppearanceSelection[slot.actorId] ?? ('default' as ChefAppearanceId),
-          applied: attachment?.id ?? ('default' as ChefAppearanceId),
-          fitScale: attachment?.fitScale ?? 1,
+          applied: fkRig?.id ?? attachment?.id ?? ('default' as ChefAppearanceId),
+          source: fkRig ? ('fk_rig' as const) : attachment ? ('static_glb' as const) : ('default' as const),
+          rigId: fkRig?.rigId ?? null,
+          fitScale: fkRig
+            ? (this.chefRigLibrary.getUniformScaleTo136U(fkRig.rigId) ?? 1)
+            : (attachment?.fitScale ?? 1),
           appearanceMeshCount: attachment?.meshCount ?? 0,
           hiddenDefaultMeshCount: attachment?.hiddenDefaultMeshCount ?? 0,
           error: this.chefAppearanceErrors.get(slot.actorId) ?? null
@@ -2006,7 +2031,8 @@ export class Story16PlayableApp {
   private reportStaticChefAssets() {
     const ids = new Set<StaticChefAppearanceId>([
       ...this.staticChefTemplates.keys(),
-      ...this.staticChefTemplateErrors.keys()
+      ...this.staticChefTemplateErrors.keys(),
+      ...this.chefRigErrors.keys()
     ]);
     for (const id of Object.values(this.chefAppearanceSelection)) {
       if (isStaticChefAppearanceId(id)) ids.add(id);
@@ -2014,39 +2040,57 @@ export class Story16PlayableApp {
     return [...ids].map((id) => {
       const spec = STATIC_CHEF_GLB_BY_ID[id];
       const template = this.staticChefTemplates.get(id) ?? null;
+      const rigId = chefRigIdForAppearance(id);
+      const fkLoaded = rigId !== null && this.chefRigLibrary.isPreloaded(rigId);
       return {
         id,
         labelKo: spec.labelKo,
         url: spec.url,
         sha256: spec.sha256,
-        loaded: template !== null,
+        loaded: fkLoaded || template !== null,
+        fkRigLoaded: fkLoaded,
         sourcePartCount: template?.partCount ?? null,
-        sourceHeight: template?.sourceHeight ?? null,
+        sourceHeight: template?.sourceHeight ?? (rigId ? (this.chefRigLibrary.getRestHeight(rigId) ?? null) : null),
         bonesUsed: template ? [...template.bonesUsed] : [],
-        error: this.staticChefTemplateErrors.get(id) ?? null
+        error: fkLoaded ? null : (this.staticChefTemplateErrors.get(id) ?? this.chefRigErrors.get(id) ?? null)
       };
     });
   }
 
-  /** Loads every static look the seats asked for (in parallel); a failed one leaves its seats default. */
+  /** Preloads the verified FK-rig GLB first; falls back to the static GLB if unavailable. */
+  private async preloadChefLook(id: StaticChefAppearanceId): Promise<void> {
+    const rigId = chefRigIdForAppearance(id);
+    if (rigId) {
+      try {
+        await this.chefRigLibrary.preload(rigId);
+        this.chefRigErrors.delete(id);
+        return;
+      } catch (error) {
+        this.chefRigErrors.set(id, error instanceof Error ? error.message : String(error));
+        console.warn(
+          `[Story16] FK-rig chef '${rigId}' unavailable; falling back to static chef GLB.`,
+          error
+        );
+      }
+    }
+    try {
+      await this.loadStaticChefTemplate(id);
+    } catch (error) {
+      console.warn(
+        `[Story16] Chef GLB '${id}' (${STATIC_CHEF_GLB_BY_ID[id].labelKo}) unavailable; keeping the default chef.`,
+        error
+      );
+    }
+  }
+
+  /** Loads every look the seats asked for (in parallel); a failed one leaves its seats default. */
   private async preloadSelectedChefAppearances(): Promise<void> {
     const ids = new Set<StaticChefAppearanceId>();
     for (const id of Object.values(this.chefAppearanceSelection)) {
       if (isStaticChefAppearanceId(id)) ids.add(id);
     }
     if (ids.size === 0) return;
-    await Promise.all(
-      [...ids].map(async (id) => {
-        try {
-          await this.loadStaticChefTemplate(id);
-        } catch (error) {
-          console.warn(
-            `[Story16] Chef GLB '${id}' (${STATIC_CHEF_GLB_BY_ID[id].labelKo}) unavailable; keeping the default chef.`,
-            error
-          );
-        }
-      })
-    );
+    await Promise.all([...ids].map((id) => this.preloadChefLook(id)));
   }
 
   /** Fetches a pinned static chef GLB once per id, checks its SHA-256 and cuts it into rig parts. */
@@ -2087,17 +2131,102 @@ export class Story16PlayableApp {
     return load;
   }
 
-  /** Every chef seat is instanced here so its rest pose is captured before any clip plays. */
+  /** Every chef seat is instanced here; prefers a preloaded FK-rig GLB with static/default fallback. */
   private instantiateStoryChef(
     actorId: string,
     color: Parameters<AssetStore['instantiateChef']>[1]
   ): ClonedChefInstance {
     this.chefAppearanceAttachments.get(actorId)?.detach();
     this.chefAppearanceAttachments.delete(actorId);
+    this.chefRigInstances.get(actorId)?.instance.disposeInstanceOnly();
+    this.chefRigInstances.delete(actorId);
+    this.chefAppearanceErrors.delete(actorId);
+
+    const selected = this.chefAppearanceSelection[actorId] ?? 'default';
+    if (isStaticChefAppearanceId(selected)) {
+      const rigId = chefRigIdForAppearance(selected);
+      if (rigId && this.chefRigLibrary.isPreloaded(rigId)) {
+        const instance = this.chefRigLibrary.instantiate(rigId, actorId, color);
+        this.chefRigInstances.set(actorId, { id: selected, rigId, instance });
+        this.chefRigRestPoses.delete(actorId);
+        return instance;
+      }
+    }
+
     const instance = this.assetStore.instantiateChef(actorId, color);
     this.chefRigRestPoses.set(actorId, captureChefRigRestPose(instance.rigRoot));
-    this.applyChefAppearanceToRig(actorId, instance, this.chefAppearanceSelection[actorId] ?? 'default');
+    this.applyChefAppearanceToRig(actorId, instance, selected);
     return instance;
+  }
+
+  /** Swaps a seated chef's underlying ClonedChefInstance when switching to or from an FK rig. */
+  private rebuildChefSlotAppearance(slot: Kitchen34ChefSlot): void {
+    if (!this.chefBundle) return;
+    const wasActive = this.chefVisual === slot.visual;
+    const oldInstance = slot.instance;
+    const oldPos = oldInstance.actorRoot.position.clone();
+    const oldRot = oldInstance.actorRoot.rotation.clone();
+    const oldVisible = oldInstance.actorRoot.visible;
+    const variant = oldInstance.variant;
+
+    const badge = this.coopPlayerBadges.get(slot.actorId) ?? null;
+    if (badge) badge.root.removeFromParent();
+
+    if (this.chefRigInstances.has(slot.actorId)) {
+      this.chefRigInstances.get(slot.actorId)!.instance.disposeInstanceOnly();
+      this.chefRigInstances.delete(slot.actorId);
+    } else {
+      oldInstance.disposeInstanceOnly();
+    }
+
+    const instance = this.instantiateStoryChef(slot.actorId, variant);
+    instance.actorRoot.position.copy(oldPos);
+    instance.actorRoot.rotation.copy(oldRot);
+    instance.actorRoot.visible = oldVisible;
+    if (badge) instance.actorRoot.add(badge.root);
+    this.scene.add(instance.actorRoot);
+
+    const visual = new ChefVisual(
+      slot.actorId,
+      instance.actorRoot,
+      instance.rigRoot,
+      this.chefBundle.chefAnimations,
+      this.chefBundle.clipEvents,
+      this.dispatcher
+    );
+    const actions = this.createChefWorkActions(instance, visual);
+    slot.instance = instance;
+    slot.visual = visual;
+    slot.actions = actions;
+
+    if (this.kitchen34ModeActive) {
+      this.kitchen34Controller?.registerChefSockets(slot.actorId, {
+        carry: visual.getSocket('carry_socket'),
+        hand: visual.getSocket('hand_r_socket'),
+        root: instance.actorRoot
+      });
+    }
+
+    if (wasActive) {
+      this.chefInstance = instance;
+      this.chefVisual = visual;
+      this.knifeWorkAction = actions.knife;
+      this.washWorkAction = actions.wash;
+      this.extinguishWorkAction = actions.extinguish;
+      this.mixStirWorkAction = actions.mixStir;
+      this.plateStackWorkAction = actions.plateStack;
+      this.chefSelectionMarker?.setTarget(instance.actorRoot);
+      if (this.kitchen34ModeActive) {
+        this.kitchen34Controller?.setHandSocket(visual.getSocket('hand_r_socket'));
+      } else {
+        this.sceneBuilder?.syncLayout(
+          this.engine.getActiveLayout(),
+          this.scene,
+          visual.getSocket('carry_socket'),
+          visual.getSocket('hand_r_socket')
+        );
+      }
+    }
   }
 
   private applyChefAppearanceToRig(
@@ -2132,6 +2261,10 @@ export class Story16PlayableApp {
   private disposeChefAppearances(): void {
     for (const attachment of this.chefAppearanceAttachments.values()) attachment.detach();
     this.chefAppearanceAttachments.clear();
+    for (const entry of this.chefRigInstances.values()) entry.instance.disposeInstanceOnly();
+    this.chefRigInstances.clear();
+    this.chefRigErrors.clear();
+    this.chefRigLibrary.dispose();
     this.chefRigRestPoses.clear();
     for (const template of this.staticChefTemplates.values()) template.dispose();
     this.staticChefTemplates.clear();

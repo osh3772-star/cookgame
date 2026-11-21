@@ -22,9 +22,29 @@ import {
   HANGRY_HORDE11_FLOOR_RECTS_DEV,
   HANGRY_HORDE11_PREP_STATION_ID,
   HANGRY_HORDE11_PREP_STATION_PLACEMENT_DEV,
-  HANGRY_HORDE11_STATIONS
+  HANGRY_HORDE11_STATIONS,
+  HANGRY_HORDE11_STATION_IDS
 } from './HangryHorde11KitchenCourse';
 import { HangryHorde11PrepStation, type Story11PrepStatus } from './HangryHorde11PrepStation';
+import {
+  loadStory12WatersideLanternAsset,
+  type Story12WatersideLanternAsset
+} from './Story12WatersideLanternAssetLoader';
+
+export interface HangryHorde11KitchenVisualOptions {
+  /**
+   * When true, the central scene mounts GLB station models via `Kitchen34AssetLibrary`, so this
+   * visual skips its procedural 8cm station stubs (keeping only the courtyard floor, lighting,
+   * corner lanterns, and the unique `HangryHorde11PrepStation`). Defaults to false (fallback).
+   */
+  readonly useExternalStations?: boolean;
+}
+
+const COURTYARD_FLOOR_COLOR = 0x6a5f7a;
+const COURTYARD_SIDE_COLOR = 0x453c56;
+const COURTYARD_APRON_COLOR = 0x2f283d;
+const HOB_GLOW_COLOR = 0xff9a3c;
+const LANTERN_GLOW_COLOR = 0xffb35c;
 
 export class HangryHorde11KitchenVisual {
   public readonly root: THREE.Group;
@@ -32,10 +52,14 @@ export class HangryHorde11KitchenVisual {
   // Rendered sub-groups (for central-scene rebind).
   public readonly prepStationGroup: THREE.Group;
 
+  private readonly useExternalStations: boolean;
   private disposed = false;
   private _materials = new Map<string, THREE.MeshStandardMaterial>();
   private _geometries = new Map<string, THREE.BufferGeometry>();
   private _prepStation: HangryHorde11PrepStation | null = null;
+  private _lights: THREE.PointLight[] = [];
+  private _lanternAsset: Story12WatersideLanternAsset | null = null;
+  private _lanternInstances: THREE.Group[] = [];
   // One material per hob pot: syncPotVisual recolors per station, and the shared
   // 'pot' material would recolor every hob at once.
   private _potMaterials = new Set<THREE.Material>();
@@ -43,7 +67,8 @@ export class HangryHorde11KitchenVisual {
   /** Internal station anchors (for central-scene placement). */
   private _stationAnchors = new Map<string, THREE.Group>();
 
-  constructor() {
+  constructor(options: HangryHorde11KitchenVisualOptions = {}) {
+    this.useExternalStations = options.useExternalStations === true;
     this.root = new THREE.Group();
     this.root.name = 'HangryHorde11KitchenVisual';
     this.prepStationGroup = new THREE.Group();
@@ -51,12 +76,14 @@ export class HangryHorde11KitchenVisual {
 
     this._createMaterials();
     this._buildFloor();
+    this._buildLighting();
     // Stations must exist right after construction: the central scene
     // (Kitchen34InteractiveScene.buildHangryHorde11Layout) reads anchors via
     // getStationAnchor() immediately after `new` + update() (which is a no-op),
     // and throws when any anchor is missing. Only reset() placed them before.
     this._placeStations();
     this._placePrepStation();
+    void this._mountCornerLanterns();
   }
 
   /**
@@ -109,8 +136,10 @@ export class HangryHorde11KitchenVisual {
     this._prepStation = null;
 
     this._buildFloor();
+    this._buildLighting();
     this._placeStations();
     this._placePrepStation();
+    for (const inst of this._lanternInstances) this.root.add(inst);
   }
 
   /** Get a stable anchor group for a station by stationId. */
@@ -172,14 +201,24 @@ export class HangryHorde11KitchenVisual {
 
   private _createMaterials(): void {
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x8B7350,
-      roughness: 0.85,
-      metalness: 0,
+      color: COURTYARD_FLOOR_COLOR,
+      roughness: 0.9,
+      metalness: 0.04,
       // The courtyard plane is the only surface at Y=0 for this course; bias it toward the camera
       // so a station/prop base coplanar at the same height can never z-fight it.
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
+    });
+    const floorSideMat = new THREE.MeshStandardMaterial({
+      color: COURTYARD_SIDE_COLOR,
+      roughness: 0.94,
+      metalness: 0.05,
+    });
+    const apronMat = new THREE.MeshStandardMaterial({
+      color: COURTYARD_APRON_COLOR,
+      roughness: 0.96,
+      metalness: 0.02,
     });
     const crateMat = new THREE.MeshStandardMaterial({
       color: 0x9E9E9E,
@@ -218,6 +257,8 @@ export class HangryHorde11KitchenVisual {
     });
 
     this._materials.set('floor', floorMat);
+    this._materials.set('floor_side', floorSideMat);
+    this._materials.set('apron', apronMat);
     this._materials.set('crate', crateMat);
     this._materials.set('box', boxMat);
     this._materials.set('pot', potMat);
@@ -228,19 +269,95 @@ export class HangryHorde11KitchenVisual {
   }
 
   private _buildFloor(): void {
-    // reset() rebuilds the floor; release the previous geometry first.
+    // reset() rebuilds the floor; release the previous geometries first.
     this._geometries.get('floor')?.dispose();
-    // Build from the authored courtyard rect (12.6 x 7 at 0,0). The previous hardcoded 14 x 8
-    // plane overhung the walkable floor by 0.7u in X and 0.5u in Z on every side.
+    this._geometries.get('apron')?.dispose();
     const rect = HANGRY_HORDE11_FLOOR_RECTS_DEV.courtyard;
-    const geo = new THREE.PlaneGeometry(rect.width, rect.depth);
+    const slabHeight = 0.28;
+    const geo = new THREE.BoxGeometry(rect.width, slabHeight, rect.depth);
     this._geometries.set('floor', geo);
-    const mesh = new THREE.Mesh(geo, this._materials.get('floor')!);
+    const sideMat = this._materials.get('floor_side')!;
+    const topMat = this._materials.get('floor')!;
+    const mesh = new THREE.Mesh(geo, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
     mesh.name = 'horde11_courtyard_floor_visual';
-    mesh.position.set(rect.x, rect.topY, rect.z);
-    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(rect.x, rect.topY - slabHeight / 2, rect.z);
     mesh.receiveShadow = true;
     this.root.add(mesh);
+
+    const apronGeo = new THREE.PlaneGeometry(rect.width + 10, rect.depth + 8);
+    this._geometries.set('apron', apronGeo);
+    const apron = new THREE.Mesh(apronGeo, this._materials.get('apron')!);
+    apron.name = 'horde11_courtyard_outer_apron';
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.set(rect.x, rect.topY - slabHeight - 0.02, rect.z);
+    apron.receiveShadow = true;
+    this.root.add(apron);
+  }
+
+  private _buildLighting(): void {
+    for (const light of this._lights) {
+      light.removeFromParent();
+      light.dispose();
+    }
+    this._lights.length = 0;
+
+    // Warm firelight above the two soup hobs (matches HangryHorde12KitchenVisual pattern).
+    for (const hobId of [HANGRY_HORDE11_STATION_IDS.soupHob1, HANGRY_HORDE11_STATION_IDS.soupHob2]) {
+      const spec = HANGRY_HORDE11_STATIONS.find((s) => s.stationId === hobId);
+      if (!spec) continue;
+      const light = new THREE.PointLight(HOB_GLOW_COLOR, 1.15, 3.6, 2);
+      light.name = `horde11_hob_glow_${hobId}`;
+      light.position.set(spec.position[0], 1.25, spec.position[2] + 0.35);
+      light.castShadow = false;
+      this.root.add(light);
+      this._lights.push(light);
+    }
+
+    const rect = HANGRY_HORDE11_FLOOR_RECTS_DEV.courtyard;
+    const cornerOffsets: readonly (readonly [number, number])[] = [
+      [rect.minX + 0.4, rect.minZ + 0.4],
+      [rect.maxX - 0.4, rect.minZ + 0.4],
+      [rect.minX + 0.4, rect.maxZ - 0.4],
+      [rect.maxX - 0.4, rect.maxZ - 0.4]
+    ];
+    cornerOffsets.forEach(([x, z], index) => {
+      const light = new THREE.PointLight(LANTERN_GLOW_COLOR, 0.75, 4.4, 2);
+      light.name = `horde11_corner_glow_${index}`;
+      light.position.set(x, 1.35, z);
+      light.castShadow = false;
+      this.root.add(light);
+      this._lights.push(light);
+    });
+  }
+
+  private async _mountCornerLanterns(): Promise<void> {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    try {
+      const asset = await loadStory12WatersideLanternAsset();
+      if (this.disposed) {
+        asset.dispose();
+        return;
+      }
+      this._lanternAsset = asset;
+      const rect = HANGRY_HORDE11_FLOOR_RECTS_DEV.courtyard;
+      const corners: readonly (readonly [number, number, number])[] = [
+        [rect.minX - 0.45, rect.minZ - 0.45, Math.PI / 4],
+        [rect.maxX + 0.45, rect.minZ - 0.45, -Math.PI / 4],
+        [rect.minX - 0.45, rect.maxZ + 0.45, (3 * Math.PI) / 4],
+        [rect.maxX + 0.45, rect.maxZ + 0.45, (-3 * Math.PI) / 4]
+      ];
+      corners.forEach(([x, z, yaw], i) => {
+        const inst = asset.create();
+        if (!inst) return;
+        inst.name = `horde11_corner_lantern_${i}`;
+        inst.position.set(x, 0, z);
+        inst.rotation.y = yaw;
+        this.root.add(inst);
+        this._lanternInstances.push(inst);
+      });
+    } catch {
+      // Optional castle lantern GLB unavailable; floor and warm lights stay intact.
+    }
   }
 
   private _placeStations(): void {
@@ -249,8 +366,10 @@ export class HangryHorde11KitchenVisual {
       anchor.name = `${spec.stationId}_visual`;
       anchor.position.set(spec.position[0], 0, spec.position[2]);
 
-      const model = this._createStationModel(spec);
-      anchor.add(model);
+      if (!this.useExternalStations) {
+        const model = this._createStationModel(spec);
+        anchor.add(model);
+      }
 
       this.root.add(anchor);
       this._stationAnchors.set(spec.stationId, anchor);
@@ -369,6 +488,17 @@ export class HangryHorde11KitchenVisual {
   private _disposeAll(): void {
     this._prepStation?.dispose();
     this._prepStation = null;
+    for (const inst of this._lanternInstances) inst.removeFromParent();
+    this._lanternInstances.length = 0;
+    if (this._lanternAsset) {
+      this._lanternAsset.dispose();
+      this._lanternAsset = null;
+    }
+    for (const light of this._lights) {
+      light.removeFromParent();
+      light.dispose();
+    }
+    this._lights.length = 0;
     // Inline geometries from _createStationModel are not in _geometries;
     // sweep the tree so they are released too. Re-disposing an already
     // disposed geometry is harmless.

@@ -194,6 +194,8 @@ import {
   type Story43BeltTileAsset,
   type Story43BeltTileField
 } from '../levels/Story43BeltTileAssetLoader';
+import { Story43FloorVisual } from '../levels/Story43FloorVisual';
+import { Story44FloorVisual } from '../levels/Story44FloorVisual';
 import {
   loadStory44RopeBridgeAsset,
   type Story44RopeBridgeAsset
@@ -322,8 +324,10 @@ import {
   STORY52_STATION_MODEL_TARGET_XZ_DEV
 } from '../levels/Story52KitchenCourse';
 import {
+  HANGRY_HORDE11_PREP_STATION_ID,
   HANGRY_HORDE11_STATIONS,
-  HANGRY_HORDE11_STATION_IDS
+  HANGRY_HORDE11_STATION_IDS,
+  HANGRY_HORDE11_STATION_MODEL_TARGET_XZ_DEV
 } from '../levels/HangryHorde11KitchenCourse';
 import { HangryHorde11KitchenVisual } from '../levels/HangryHorde11KitchenVisual';
 import {
@@ -1279,6 +1283,7 @@ export class Kitchen34InteractiveScene {
   private surf34ElapsedSeconds = 0;
   private readonly horde11CourseGroup = new THREE.Group();
   private horde11CourseActive = false;
+  private horde11UsingExternalStations = false;
   private horde11Visual: HangryHorde11KitchenVisual | null = null;
   private readonly horde11StationSelectionAnchors = new Map<string, THREE.Group>();
   private readonly story41CourseGroup = new THREE.Group();
@@ -1299,11 +1304,13 @@ export class Kitchen34InteractiveScene {
   private story42AtmosphereSeconds = 0;
   private readonly story43CourseGroup = new THREE.Group();
   private story43CourseActive = false;
+  private story43FloorVisual: Story43FloorVisual | null = null;
   private story43BeltTravel: Readonly<Record<string, number>> = {};
   private readonly story44CourseGroup = new THREE.Group();
   private readonly story44LeftBankGroup = new THREE.Group();
   private readonly story44RightBankGroup = new THREE.Group();
   private story44CourseActive = false;
+  private story44FloorVisual: Story44FloorVisual | null = null;
   private readonly story44BridgeGroup = new THREE.Group();
   private story44BridgeAsset: Story44RopeBridgeAsset | null = null;
   private story44BridgeLoadGen = 0;
@@ -2232,16 +2239,17 @@ export class Kitchen34InteractiveScene {
       !this.horde11CourseActive &&
       !this.story41CourseActive &&
       !this.story42CourseActive &&
+      !this.story43CourseActive &&
+      !this.story44CourseActive &&
       !this.story45CourseActive &&
       !this.story46CourseActive &&
       !this.horde12CourseActive &&
       !this.surfKevin1CourseActive &&
       !this.hasActiveTableCourse();
-    // 4-3 belt tiles, 4-4 bridges, the 5-1 raft deck and the 5-2 course floor sit at Y=0 over the
-    // generic kitchen floor: sink that floor a little and hide its grid so the surfaces never
-    // z-fight and the grid lines never show through the deck. Other courses keep it unchanged.
-    const ownSurfaceOverFloor =
-      this.story43CourseActive || this.story44CourseActive || this.story51CourseActive || this.story52CourseActive;
+    // The 5-1 raft deck and the 5-2 course floor sit at Y=0 over the generic kitchen floor:
+    // sink that floor a little and hide its grid so the surfaces never z-fight and the grid
+    // lines never show through the deck. Story 4-3 and 4-4 render their own temple floor slabs.
+    const ownSurfaceOverFloor = this.story51CourseActive || this.story52CourseActive;
     this.floorGroup.position.y = ownSurfaceOverFloor ? GENERIC_FLOOR_SINK_UNDER_COURSE_SURFACE : 0;
     for (const child of this.floorGroup.children) {
       if ((child as THREE.GridHelper).type === 'GridHelper') child.visible = !ownSurfaceOverFloor;
@@ -2420,7 +2428,9 @@ export class Kitchen34InteractiveScene {
 
   private buildHangryHorde11Layout(): void {
     this.teardownHangryHorde11Layout();
-    const visual = new HangryHorde11KitchenVisual();
+    const useExternalStations = this.library !== null;
+    this.horde11UsingExternalStations = useExternalStations;
+    const visual = new HangryHorde11KitchenVisual({ useExternalStations });
     visual.update({ stations: HANGRY_HORDE11_STATIONS });
     const anchors = new Map<string, THREE.Object3D>();
     const missingStationIds: string[] = [];
@@ -2431,11 +2441,33 @@ export class Kitchen34InteractiveScene {
     }
     if (missingStationIds.length > 0) {
       visual.dispose();
+      this.horde11UsingExternalStations = false;
       throw new Error(`Hangry Horde 1-1 visual is missing station anchors: ${missingStationIds.join(', ')}`);
     }
     this.horde11Visual = visual;
     this.horde11CourseGroup.add(visual.root);
+    const boundsBox = useExternalStations ? new THREE.Box3() : null;
+    const boundsSize = useExternalStations ? new THREE.Vector3() : null;
     for (const station of HANGRY_HORDE11_STATIONS) {
+      if (useExternalStations && station.stationId !== HANGRY_HORDE11_PREP_STATION_ID) {
+        const fitTargetXZ =
+          station.simKind === 'ingredient_crate' || station.simKind === 'hob'
+            ? 0.96
+            : HANGRY_HORDE11_STATION_MODEL_TARGET_XZ_DEV;
+        this.mountCourseStationHolder(
+          this.horde11CourseGroup,
+          station.stationId,
+          station.simKind,
+          station.equipmentKey,
+          station.position,
+          station.workPoint[1] - station.position[1],
+          station.rotationY ?? 0,
+          fitTargetXZ,
+          boundsBox,
+          boundsSize
+        );
+        continue;
+      }
       const anchor = anchors.get(station.stationId);
       if (!anchor) throw new Error(`Hangry Horde 1-1 anchor lookup failed: ${station.stationId}`);
       this.stationAnchors.set(station.stationId, anchor);
@@ -2450,19 +2482,14 @@ export class Kitchen34InteractiveScene {
   }
 
   private teardownHangryHorde11Layout(): void {
-    for (const station of HANGRY_HORDE11_STATIONS) {
-      this.stationAnchors.delete(station.stationId);
-      this.stationObjects.delete(station.stationId);
-    }
+    this.horde11UsingExternalStations = false;
     for (const anchor of this.horde11StationSelectionAnchors.values()) anchor.removeFromParent();
     this.horde11StationSelectionAnchors.clear();
     if (this.horde11Visual) {
       this.horde11Visual.dispose();
       this.horde11Visual = null;
     }
-    while (this.horde11CourseGroup.children.length > 0) {
-      this.horde11CourseGroup.remove(this.horde11CourseGroup.children[0]);
-    }
+    this.unmountStaticCourseStations(this.horde11CourseGroup, HANGRY_HORDE11_STATIONS);
   }
 
   private syncHangryHorde11VisualState(snapshot: KitchenVisualSceneSnapshot): void {
@@ -3923,6 +3950,9 @@ export class Kitchen34InteractiveScene {
 
   private buildStory43Layout(): void {
     this.teardownStory43Layout();
+    const floorVisual = new Story43FloorVisual();
+    this.story43FloorVisual = floorVisual;
+    this.story43CourseGroup.add(floorVisual.root);
     const boundsBox = new THREE.Box3();
     const boundsSize = new THREE.Vector3();
     for (const spec of STORY43_STATIONS) {
@@ -3957,6 +3987,10 @@ export class Kitchen34InteractiveScene {
       this.releaseExtinguisherVisual();
     }
     this.unmountStory43BeltTiles();
+    if (this.story43FloorVisual) {
+      this.story43FloorVisual.dispose();
+      this.story43FloorVisual = null;
+    }
     this.unmountStaticCourseStations(this.story43CourseGroup, STORY43_STATIONS);
   }
 
@@ -4030,6 +4064,9 @@ export class Kitchen34InteractiveScene {
 
   private buildStory44Layout(): void {
     this.teardownStory44Layout();
+    const floorVisual = new Story44FloorVisual();
+    this.story44FloorVisual = floorVisual;
+    this.story44CourseGroup.add(floorVisual.root);
     this.story44LeftBankGroup.name = 'Kitchen34Story44LeftSlidingBank';
     this.story44RightBankGroup.name = 'Kitchen34Story44RightSlidingBank';
     this.story44LeftBankGroup.position.set(0, 0, this.story44BankOffsetsZ.leftBank);
@@ -4084,6 +4121,10 @@ export class Kitchen34InteractiveScene {
 
   private teardownStory44Layout(): void {
     this.unmountStory44RopeBridges();
+    if (this.story44FloorVisual) {
+      this.story44FloorVisual.dispose();
+      this.story44FloorVisual = null;
+    }
     for (const group of [this.story44LeftBankGroup, this.story44RightBankGroup]) {
       while (group.children.length > 0) {
         const child = group.children[0];
@@ -4101,7 +4142,7 @@ export class Kitchen34InteractiveScene {
    * The logic-side Story44SlidingCounters loads the same asset for clearance checks, but
    * its root is never attached to the rendered scene, so the bridges stayed invisible in
    * play (reference-diff: 4-4 rope bridges missing). Placements mirror the logic side:
-   * STORY44_AREA_OFFSETS_DEV centres, tread top 0.05u below floor level.
+   * STORY44_AREA_OFFSETS_DEV centres, tread top at y = 0.02 over the swamp river channel.
    */
   private mountStory44RopeBridges(): void {
     this.story44BridgeGroup.name = 'Kitchen34Story44RopeBridges';
@@ -6081,17 +6122,19 @@ export class Kitchen34InteractiveScene {
     }
 
     const activeIds = new Set<string>();
-    const hordePotContainerIds = this.horde11CourseActive
+    const hordeUsesProceduralPots = this.horde11CourseActive && !this.horde11UsingExternalStations;
+    const hordePotContainerIds = hordeUsesProceduralPots
       ? new Set(
           snapshot.entities
             .filter((entity) => entity.kind === 'container' && entity.itemKey === 'pot')
             .map((entity) => entity.entityId)
         )
       : new Set<string>();
-    // Parked hob pots use the course visual; held or loose pots remain in the shared entity layer.
+    // Parked hob pots use the course visual only on the procedural fallback; with external GLB
+    // hobs, parked pots and their ingredients render through the shared entity layer.
     const toRender = snapshot.entities.filter((entity) => {
       if (
-        this.horde11CourseActive &&
+        hordeUsesProceduralPots &&
         entity.kind === 'ingredient' &&
         entity.ownerType === 'CONTAINER_CONTENT' &&
         entity.ownerId !== null &&
@@ -6100,7 +6143,7 @@ export class Kitchen34InteractiveScene {
         return false;
       }
       return !(
-        this.horde11CourseActive &&
+        hordeUsesProceduralPots &&
         entity.kind === 'container' &&
         entity.itemKey === 'pot' &&
         entity.ownerType === 'STATION_SLOT' &&

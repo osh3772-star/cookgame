@@ -249,10 +249,10 @@ export class Story23SkyVisual {
   }
 
   private _createLeftKitchen(): void {
-    // Floating left kitchen group: fixed center, raised above the floor
+    // Floating left kitchen group: fixed center, floor surface flush at Y0 so chefs/items align.
     this.leftKitchenGroup.position.set(
       STORY23_LEFT_KITCHEN_DEV.x,
-      2.5,
+      0,
       STORY23_LEFT_KITCHEN_DEV.z
     );
 
@@ -327,10 +327,10 @@ export class Story23SkyVisual {
   }
 
   private _createRightKitchen(): void {
-    // Floating right kitchen group: fixed center, raised above the floor
+    // Floating right kitchen group: fixed center, floor surface flush at Y0 so chefs/items align.
     this.rightKitchenGroup.position.set(
       STORY23_RIGHT_KITCHEN_DEV.x,
-      2.5,
+      0,
       STORY23_RIGHT_KITCHEN_DEV.z
     );
 
