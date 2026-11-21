@@ -172,6 +172,14 @@ const HUD_STYLE = `
   left: calc(14px + env(safe-area-inset-left, 0px));
   display: flex; align-items: center; gap: 10px;
 }
+/* Score value + tip multiplier badge on one line (badge hidden at x1; no animation). */
+#story16-hud-root .s16-score__row { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+#story16-hud-root .s16-score__tip {
+  flex: 0 1 auto; min-width: 0;
+  font-size: 12px; font-weight: 800; color: #fde68a;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#story16-hud-root .s16-score__tip[hidden] { display: none; }
 #story16-hud-root .s16-timer {
   right: calc(14px + env(safe-area-inset-right, 0px));
   min-width: 150px; text-align: center;
@@ -758,6 +766,10 @@ export class Story16HudOverlay {
   private guideOnDismiss: (() => void) | null = null;
   private scoreValueEl!: HTMLDivElement;
   private scoreNoteEl!: HTMLDivElement;
+  private tipEl!: HTMLSpanElement;
+  private lastTipText = '';
+  /** Last multiplier announced (>= 2), so the live region speaks once per change. */
+  private lastAnnouncedTip = 1;
   private timerValueEl!: HTMLDivElement;
   private timerBarEl!: HTMLDivElement;
   private timerLabelEl!: HTMLDivElement;
@@ -954,7 +966,15 @@ export class Story16HudOverlay {
     this.scoreValueEl.style.cssText = 'font-size:24px;font-weight:900;line-height:1;';
     this.scoreNoteEl = document.createElement('div');
     this.scoreNoteEl.style.cssText = 'font-size:9.5px;color:#fde047;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-    scoreTexts.append(this.scoreValueEl, this.scoreNoteEl);
+    // Tip multiplier ("팁 ×N") next to the score value; shown only from x2.
+    const scoreRow = document.createElement('div');
+    scoreRow.className = 's16-score__row';
+    this.tipEl = document.createElement('span');
+    this.tipEl.id = 'story16-score-tip';
+    this.tipEl.className = 's16-score__tip';
+    this.tipEl.hidden = true;
+    scoreRow.append(this.scoreValueEl, this.tipEl);
+    scoreTexts.append(scoreRow, this.scoreNoteEl);
     this.scoreCardEl.append(coin, scoreTexts);
 
     this.timerValueEl = document.createElement('div');
@@ -1209,7 +1229,19 @@ export class Story16HudOverlay {
       this.scoreValueEl.textContent = scoreText;
       this.lastScoreText = scoreText;
     }
-    const scoreNote = `${snap.isTestConfigOnly ? 'TEST 점수(산식 UNMEASURED)' : '외부 규칙 점수'}${snap.comboStreak > 1 ? ` · ${snap.comboStreak}x` : ''}`;
+    const tipMultiplier = Number.isFinite(snap.tipMultiplier) ? Math.max(1, Math.floor(snap.tipMultiplier)) : 1;
+    const tipText = tipMultiplier > 1 ? `팁 ×${tipMultiplier}` : '';
+    if (tipText !== this.lastTipText) {
+      this.tipEl.textContent = tipText;
+      this.tipEl.hidden = tipText === '';
+      this.lastTipText = tipText;
+    }
+    if (tipMultiplier !== this.lastAnnouncedTip) {
+      if (tipMultiplier > 1) this.announce(`팁 ${tipMultiplier}배`);
+      this.lastAnnouncedTip = tipMultiplier;
+    }
+    // The combo count is already shown as the `팁 ×N` badge, so the note stays a single label.
+    const scoreNote = snap.isTestConfigOnly ? 'TEST 점수(산식 UNMEASURED)' : '외부 규칙 점수';
     if (scoreNote !== this.lastScoreNote) {
       this.scoreNoteEl.textContent = scoreNote;
       this.lastScoreNote = scoreNote;

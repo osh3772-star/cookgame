@@ -1476,6 +1476,15 @@ export class Story16StateEngine {
     return Boolean(canonical) && platedFoodKey !== null && canonical === platedFoodKey;
   }
 
+  /** Same multiplier rule as serving (comboMult); integer >= 1, 1 without tip/combo scoring. */
+  private currentTipMultiplier(): number {
+    const tipCfg = this.ruleModule.tipAndComboScoring;
+    if (!tipCfg) return 1;
+    const maxCombo = Number.isFinite(tipCfg.maxComboMultiplier) ? tipCfg.maxComboMultiplier : 1;
+    const mult = Math.min(maxCombo, Math.max(1, this.comboStreak));
+    return Number.isFinite(mult) ? Math.max(1, Math.floor(mult)) : 1;
+  }
+
   public getSnapshot(): Story16StateSnapshot {
     this.refreshOrderLifecycles();
     const layout = this.getActiveLayout();
@@ -1506,6 +1515,7 @@ export class Story16StateEngine {
       formattedTime: formatRemainingClock(this.remainingSeconds),
       score: this.score,
       comboStreak: this.comboStreak,
+      tipMultiplier: this.currentTipMultiplier(),
       expiredOrderCount: this.expiredOrderCount,
       ruleModuleId: this.ruleModule.ruleModuleId,
       isTestConfigOnly: this.ruleModule.isTestConfigOnly,

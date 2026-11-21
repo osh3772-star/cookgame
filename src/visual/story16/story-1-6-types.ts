@@ -216,6 +216,11 @@ export interface Story16StateSnapshot {
   readonly formattedTime: string;
   readonly score: number;
   readonly comboStreak: number;
+  /**
+   * Tip multiplier the next serve would get: min(maxComboMultiplier, max(1, comboStreak)), same as
+   * serving; always an integer >= 1 (1 when the rule module has no tipAndComboScoring).
+   */
+  readonly tipMultiplier: number;
   readonly expiredOrderCount: number;
   readonly ruleModuleId: string;
   readonly isTestConfigOnly: boolean;
