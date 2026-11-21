@@ -276,6 +276,7 @@ import {
 } from './Story16ExternalAdapter';
 import { Story16HudOverlay } from './Story16HudOverlay';
 import { Story16StageSceneBuilder } from './Story16StageSceneBuilder';
+import { Story16StationGlbLibrary } from './Story16StationGlbLibrary';
 import { Story16StateEngine } from './Story16StateEngine';
 import type {
   IStory16RuleModule,
@@ -513,6 +514,8 @@ export class Story16PlayableApp {
   private presentationSeq = 0;
   private movementController!: MovementController;
   private sceneBuilder!: Story16StageSceneBuilder;
+  /** v1 counter / crate / board GLBs (+ equipment fallbacks) behind `sceneBuilder`'s stations. */
+  private stationGlbLibrary: Story16StationGlbLibrary | null = null;
   private hudOverlay: Story16HudOverlay | null = null;
   private fubukiPanel: FubukiVerificationPanel | null = null;
   private kitchen34Library: Kitchen34AssetLibrary | null = null;
@@ -687,6 +690,15 @@ export class Story16PlayableApp {
         return null;
       }
     });
+
+    // The three small v1 station GLBs (counter / crate / chopping board) load before the first
+    // stage build so the very first frame already shows them. Never blocks on failure: the library
+    // reports errors in its status and the builder keeps its stage-pack / box stations.
+    this.stationGlbLibrary = await Story16StationGlbLibrary.load({ bundles: ['v1'] });
+    if (this.stationGlbLibrary.getStatus().errors.length > 0) {
+      console.warn('[Story16] Station GLB load issues:', this.stationGlbLibrary.getStatus().errors);
+    }
+    this.sceneBuilder.registerStationGlbSource(this.stationGlbLibrary);
 
     this.lighting = new KitchenLighting();
     this.scene.add(this.lighting.group);
@@ -993,6 +1005,20 @@ export class Story16PlayableApp {
     );
     this.syncHudNow();
     return adaptExternalStageScene(externalRoot, targetLayout);
+  }
+
+  /**
+   * Loads the equipment / appliances station GLBs (sink, hob + pot, serving, return, trash) that
+   * replace the procedural boxes when no stage pack supplies those stations (`?pack=0`, failed pack
+   * load). Not needed while the pack is mounted (its station nodes win for those kinds). Never throws.
+   */
+  public async loadStationGlbFallbackBundles(): Promise<void> {
+    const library = this.stationGlbLibrary;
+    if (!library || this.disposed) return;
+    const added = await library.loadBundles(['equipment', 'appliances']);
+    if (!added || this.disposed || this.stationGlbLibrary !== library) return;
+    this.sceneBuilder.registerStationGlbSource(library, this.engine.getActiveLayout(), this.scene);
+    this.syncHudNow();
   }
 
   public registerExternalPropRoot(propId: string, templateRoot: THREE.Object3D): void {
@@ -4373,6 +4399,8 @@ export class Story16PlayableApp {
     this.kitchen34Library?.dispose();
     this.kitchen34Library = null;
     this.sceneBuilder?.dispose();
+    this.stationGlbLibrary?.dispose();
+    this.stationGlbLibrary = null;
     this.disposeCoopPlayerBadges();
     // Every chef slot owns its ChefVisual; chef_1's is also `chefVisual` while active.
     for (const slot of this.chefSlots) {

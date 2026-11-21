@@ -411,6 +411,15 @@ export class Story22SkyVisual {
         return;
       }
 
+      // The GLB roots carry their authored world poses (the deck world poses). The deck groups
+      // already sit at those poses via setDeckPoses, so zero the root translation (as Story 2-1 does).
+      asset.serveDeck.position.set(0, 0, 0);
+      asset.prepDeck.position.set(0, 0, 0);
+      asset.cookDeck.position.set(0, 0, 0);
+      asset.serveDeck.updateMatrix();
+      asset.prepDeck.updateMatrix();
+      asset.cookDeck.updateMatrix();
+
       // The loader supplies all three roots. Mount them under the moving decks
       // before releasing the fallback shells, preserving the station holders.
       this.serveDeckGroup.add(asset.serveDeck);

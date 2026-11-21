@@ -87,6 +87,7 @@ import {
   STORY22_STATION_MODEL_TARGET_XZ_DEV,
   type Story22DeckPoses
 } from '../levels/Story22KitchenCourse';
+import { STORY22_SKY_GLB_URL } from '../levels/Story22SkyAsset';
 import { Story22SkyVisual } from '../levels/Story22SkyVisual';
 import {
   STORY23_EXTINGUISHER_STAND_XZ_DEV,
@@ -649,6 +650,19 @@ const UNIQUE_STATION_TYPES: readonly BaseEquipmentKey[] = [
   'return',
   'sink'
 ];
+
+/**
+ * Centre height of the ingredient badge on a crate. The v1 crate shell (tagged
+ * `userData.k34StationOverride` by `Kitchen34AssetLibrary`, no baked lettuce) has its floor top at
+ * 0.85 and rim at 0.962, so the badge rests on that floor; `equipment.glb` crates keep 0.86.
+ */
+function crateBadgeCenterY(model: THREE.Object3D | null): number {
+  let v1Crate = false;
+  model?.traverse((node) => {
+    if (node.userData.k34StationOverride === 'anchor_station_crate') v1Crate = true;
+  });
+  return v1Crate ? 0.91 : 0.86;
+}
 
 /** Ch. D-Stage 3: 18-station perimeter layout leaving center `[-2.3..2.3, -2.0..2.0]` clear for movement. */
 export const KITCHEN34_INTERACTIVE_STATIONS: readonly Kitchen34StationPlacement[] = [
@@ -1749,7 +1763,7 @@ export class Kitchen34InteractiveScene {
         const badgeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.5 });
         const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), badgeMat);
         badge.userData.proceduralOwned = true;
-        badge.position.set(0, 0.86, 0);
+        badge.position.set(0, crateBadgeCenterY(mounted), 0);
         badgeMat.userData.crateBadgeMesh = badge;
         this.registerCrateDisplay(container, badge, badgeMat);
         container.add(badge);
@@ -2891,7 +2905,7 @@ export class Kitchen34InteractiveScene {
       prep: { x: STORY22_PREP_DECK_DEV.x, z: STORY22_PREP_Z_MOTION_DEV.from },
       cook: { x: STORY22_COOK_DECK_DEV.x, z: STORY22_COOK_DECK_DEV.z }
     };
-    const visual = new Story22SkyVisual(initialPoses);
+    const visual = new Story22SkyVisual(initialPoses, { glbUrl: STORY22_SKY_GLB_URL });
     this.story22CourseGroup.add(visual.root);
     this.story22Visual = visual;
     this.attachStory21RaftStations(
@@ -4821,7 +4835,7 @@ export class Kitchen34InteractiveScene {
     const badgeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.5 });
     const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), badgeMat);
     badge.userData.proceduralOwned = true;
-    badge.position.set(0, 0.86, 0);
+    badge.position.set(0, crateBadgeCenterY(holder), 0);
     badgeMat.userData.crateBadgeMesh = badge;
     this.registerCrateDisplay(holder, badge, badgeMat);
     holder.add(badge);
