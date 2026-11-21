@@ -742,7 +742,11 @@ export class Story16StateEngine {
         this.spawnAccumulatorSec += dtSec;
         while (this.spawnAccumulatorSec >= spawnCfg.intervalSeconds) {
           this.spawnAccumulatorSec -= spawnCfg.intervalSeconds;
-          if (this.orderQueue.length < spawnCfg.maxQueueSize) {
+          // Spawn room counts live tickets only: expired tickets stay on the board (retention rule,
+          // still servable) but no longer block new orders, so the board never freezes on failures.
+          // Cards without a lifecycle (initial cards / older snapshots) count as live.
+          const liveTickets = this.orderQueue.filter((c) => c.lifecycle !== 'expired').length;
+          if (liveTickets < spawnCfg.maxQueueSize) {
             const pool =
               this.stage === 'sushi_restaurant_after_crash'
                 ? spawnCfg.restaurantPool
