@@ -124,7 +124,8 @@ export function withPreservedPlayQuery(url: string): string {
   try {
     const current = new URLSearchParams(window.location.search);
     const target = new URL(url, window.location.origin);
-    for (const key of ['players', 'coop', 'quality', ...Object.values(STORY16_CHEF_QUERY_KEYS)]) {
+    // `panel`/`fubuki` ride along so the QA panel stays on its dedicated review URL across navigation.
+    for (const key of ['players', 'coop', 'quality', 'panel', 'fubuki', ...Object.values(STORY16_CHEF_QUERY_KEYS)]) {
       const value = current.get(key);
       if (value !== null && !target.searchParams.has(key)) target.searchParams.set(key, value);
     }
@@ -133,6 +134,17 @@ export function withPreservedPlayQuery(url: string): string {
     return url;
   }
 }
+
+/** The Fubuki QA panel is a developer tool with its own home: the dedicated review URL (`?panel=1` / `?fubuki=1`). */
+export function isFubukiPanelRequested(): boolean {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('panel') === '1' || params.get('fubuki') === '1';
+  } catch {
+    return false;
+  }
+}
+
 import { CampaignProgressStore } from '../campaign/CampaignProgressStore';
 import { KitchenCampaignHud } from '../campaign/KitchenCampaignHud';
 import { createKitchenCampaignRound, KitchenCampaignRound } from '../campaign/KitchenCampaignRound';
@@ -1020,31 +1032,35 @@ export class Story16PlayableApp {
       this.campaignStore = null;
     }
 
-    this.fubukiPanel = new FubukiVerificationPanel(document.body, {
-      onToggleKitchen34Mode: async (enabled) => {
-        await this.setKitchen34InteractiveMode(enabled);
-      },
-      onSelectCourse: (courseId) => {
-        if (this.kitchen34Controller) {
-          this.kitchen34Controller.selectCoursePreset(courseId);
-          this.syncThrowTutorialCourseSession(this.kitchen34Controller.getActiveCourseId());
-          this.resetKitchenCourseRound(false);
-        }
-      },
-      onSelectCrate1Ingredient: (ingredientId) => {
-        if (this.kitchen34Controller) {
-          this.kitchen34Controller.setCrateIngredient('k34_crate_1', ingredientId);
-          this.syncHudNow();
-        }
-      },
-      onChangeCarrySocketOffset: (offsetY) => {
-        if (this.kitchen34Controller) {
-          this.kitchen34Controller.setCarrySocketOffsetY(offsetY);
-          this.syncHudNow();
-        }
-      },
-      onRunFullQaReport: async () => this.runFubukiFullQaSuite()
-    });
+    // Developer-only QA overlay: it lives on its dedicated review URL
+    // (`?panel=1` / `?fubuki=1`) and is never mounted on normal game screens.
+    if (isFubukiPanelRequested()) {
+      this.fubukiPanel = new FubukiVerificationPanel(document.body, {
+        onToggleKitchen34Mode: async (enabled) => {
+          await this.setKitchen34InteractiveMode(enabled);
+        },
+        onSelectCourse: (courseId) => {
+          if (this.kitchen34Controller) {
+            this.kitchen34Controller.selectCoursePreset(courseId);
+            this.syncThrowTutorialCourseSession(this.kitchen34Controller.getActiveCourseId());
+            this.resetKitchenCourseRound(false);
+          }
+        },
+        onSelectCrate1Ingredient: (ingredientId) => {
+          if (this.kitchen34Controller) {
+            this.kitchen34Controller.setCrateIngredient('k34_crate_1', ingredientId);
+            this.syncHudNow();
+          }
+        },
+        onChangeCarrySocketOffset: (offsetY) => {
+          if (this.kitchen34Controller) {
+            this.kitchen34Controller.setCarrySocketOffsetY(offsetY);
+            this.syncHudNow();
+          }
+        },
+        onRunFullQaReport: async () => this.runFubukiFullQaSuite()
+      });
+    }
 
     // Spawn reusable `chef_1` (blue) from existing verified AssetStore
     this.chefInstance = this.instantiateStoryChef('chef_1', 'blue');
