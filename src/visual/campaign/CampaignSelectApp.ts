@@ -1275,6 +1275,9 @@ export class CampaignSelectApp {
 
     card.append(badges, title, desc);
     card.appendChild(this.buildProgressSummaryBlock(this.store.getLevel(primaryEntry.id)));
+    if (primaryEntry.starScoreThresholds) {
+      card.appendChild(this.buildStarBandBlock(primaryEntry));
+    }
 
     const footer = createEl('div', 'campaign-card-footer');
     const savedTotal = this.store.getAll().length;
@@ -1324,6 +1327,19 @@ export class CampaignSelectApp {
     }
 
     return grid;
+  }
+
+  /**
+   * Original star bands measured from the reference level card (Story 1-6 card, PS4
+   * capture 163226.png). Reference data only; the player's own record is the summary above.
+   */
+  private buildStarBandBlock(entry: CampaignLevelEntry): HTMLElement {
+    const thresholds = entry.starScoreThresholds ?? [];
+    const parts = thresholds.map((score) => '★ ' + score);
+    if (entry.fourthStarScoreThreshold !== undefined) {
+      parts.push('☆ ' + entry.fourthStarScoreThreshold + ' (4번째 별)');
+    }
+    return createEl('p', 'campaign-section-note', '원작 별 구간 (실측): ' + parts.join(' · '));
   }
 
   private createRecordCell(label: string, value: string): HTMLElement {
