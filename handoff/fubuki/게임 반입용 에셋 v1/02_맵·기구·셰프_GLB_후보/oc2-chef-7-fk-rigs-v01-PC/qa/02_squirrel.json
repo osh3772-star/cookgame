@@ -1,0 +1,19 @@
+{
+  "source": "squirrel0926",
+  "source_sha256": "603fe3ba9e09fcc46bc2971e0f153024284ffa4b9bcaa1e0ce0cd190d7fd8f9a",
+  "mesh_objects": 65,
+  "vertices": 34248,
+  "bone_count": 33,
+  "weighted_bones": 27,
+  "rest_max_error": 1.4466410755327046e-07,
+  "carry_hand_displacement": {
+    "L": 0.390372,
+    "R": 0.390372
+  },
+  "carry_right_socket_displacement": 0.29884408965817477,
+  "actions": [
+    "QA_Walk_InPlace",
+    "QA_Carry_Pose"
+  ],
+  "glb_animation": false
+}
