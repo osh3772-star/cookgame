@@ -188,7 +188,12 @@ async function bootstrapStory16(): Promise<void> {
     await app.setKitchen34InteractiveMode(true, courseParam ?? undefined);
     if (disposed) return;
     window.__KITCHEN34_INTERACTIVE__ = app.getKitchen34Controller() ?? undefined;
-    app.setFubukiPanelExpanded(true);
+    // Keep the QA panel collapsed by default: auto-expanding it covered ~25% of every
+    // kitchen34 capture (reference-diff, panel overlap item). Open it with ?panel=1 or
+    // ?fubuki=1, or with the panel toggle button.
+    if (params.get('panel') === '1' || params.get('fubuki') === '1') {
+      app.setFubukiPanelExpanded(true);
+    }
   } else {
     if (params.get('autostart') === '1') {
       app.startCountdown('url_autostart');
