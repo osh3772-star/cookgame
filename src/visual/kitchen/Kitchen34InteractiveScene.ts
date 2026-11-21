@@ -3702,7 +3702,7 @@ export class Kitchen34InteractiveScene {
         inst.name = 's44_rope_bridge_' + id;
         inst.userData.story44RopeBridge = id;
         inst.userData.placementStatus = 'story44_rope_bridge_glb_mounted';
-        inst.position.set(offset.x, -0.05, offset.z);
+        inst.position.set(offset.x, 0.02, offset.z);
         this.story44BridgeGroup.add(inst);
       }
       this.story44CourseGroup.updateMatrixWorld(true);
