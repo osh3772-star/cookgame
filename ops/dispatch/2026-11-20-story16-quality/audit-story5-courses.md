@@ -12,7 +12,7 @@
 | 코스 ID | 작업대 목록 상수(파일:줄) | 작업대 수 | stationId 중복 | workPoint 범위(x/z) | 코스 바운드 상수(파일:줄) | 범위 안 여부 |
 |---|---|---|---|---|---|---|
 | course_story_5_1_kitchen | STORY51_STATIONS_DEV (`Story51KitchenCourse.ts:228`)<br>- 고정: STORY51_FIXED_STATION_SLOTS_DEV (`Story51KitchenLayout.ts:490`)<br>- 이동(뗏목): STORY51_RAFT_SPINE_SLOTS_DEV (`Story51KitchenLayout.ts:931`) | 총 41개<br>- 고정: 34개 (객체 리터럴 생성 후 `fixedStation`)<br>- 이동: 7개 (객체 리터럴 생성 후 `raftStation`) | 0건 (중복 없음) | x: [-5.95, 5.95]<br>z: [-1.75, 2.45] | STORY51_MOVEMENT_BOUNDS_DEV (`Story51KitchenLayout.ts:352`)<br>STORY51_ROOM_BOUNDS_DEV (`Story51KitchenLayout.ts:131`) | 범위 안 (정상, 이탈 0건) |
-| course_story_5_2_kitchen | STORY52_STATIONS_DEV (`Story52KitchenCourse.ts:379`)<br>- 슬롯: STORY52_STATION_SLOTS_DEV (`Story52KitchenLayout.ts:416`) | 총 44개<br>- 고정: 44개 (`slot(...)` 생성 후 `story52StationPlacement`)<br>- 이동/회전: 없음 | 0건 (중복 없음) | x: [-3.5, 2.8]<br>z: [-2.1, 2.1] | STORY52_MOVEMENT_BOUNDS_DEV (`Story52KitchenLayout.ts:339`)<br>STORY52_ROOM_BOUNDS_DEV (`Story52KitchenLayout.ts:318`) | 범위 안 (정상, 이탈 0건) |
+| course_story_5_2_kitchen | STORY52_STATIONS_DEV (`Story52KitchenCourse.ts:379`)<br>- 슬롯: STORY52_STATION_SLOTS_DEV (`Story52KitchenLayout.ts:410`) | 총 44개<br>- 고정: 44개 (`slot(...)` 생성 후 `story52StationPlacement`)<br>- 이동/회전: 없음 | 0건 (중복 없음) | x: [-3.5, 2.8]<br>z: [-2.1, 2.1] | STORY52_MOVEMENT_BOUNDS_DEV (`Story52KitchenLayout.ts:186`)<br>STORY52_ROOM_BOUNDS_DEV (`Story52KitchenLayout.ts:179`) | 범위 안 (정상, 이탈 0건) |
 
 ---
 
@@ -36,14 +36,14 @@
 ### 2) Story 5-2 (스토리 5-2 · 화염 분출 주방)
 - **코스 식별자:** `STORY52_COURSE_ID` 상수에 정의된 실제 값은 `'course_story_5_2_kitchen'`입니다(`Story52KitchenLayout.ts:8`).
 - **작업대 목록 및 생성 방식:**
-  - 44개의 작업대 슬롯이 `STORY52_STATION_SLOTS_DEV`(`Story52KitchenLayout.ts:416`)에 도우미 생성자 `slot(...)` 호출 형태로 작성되어 있습니다.
+  - 44개의 작업대 슬롯이 `STORY52_STATION_SLOTS_DEV`(`Story52KitchenLayout.ts:410`)에 도우미 생성자 `slot(...)` 호출 형태로 작성되어 있습니다.
   - `Story52KitchenCourse.ts:379`에서 `STORY52_STATION_SLOTS_DEV.map(story52StationPlacement)`를 통해 `STORY52_STATIONS_DEV`로 최종 구체화됩니다.
   - 이동 또는 회전 작업대는 존재하지 않으며, 전 구역 44개 고정 작업대로 구성됩니다.
 - **좌표 범위 및 바운드 검증:**
   - 작업대 중심 위치(position): $x \in [-4.2, 3.5]$, $z \in [-2.8, 2.8]$
   - 셰프 작업 상호작용 지점(workPoint): $x \in [-3.5, 2.8]$, $z \in [-2.1, 2.1]$
-  - 보행 한계 바운드 `STORY52_MOVEMENT_BOUNDS_DEV`(`Story52KitchenLayout.ts:339`): $x \in [-3.85, 3.85]$, $z \in [-3.15, 3.15]$
-  - 룸 전체 바운드 `STORY52_ROOM_BOUNDS_DEV`(`Story52KitchenLayout.ts:318`): $x \in [-4.55, 4.2]$, $z \in [-3.5, 3.5]$
+  - 보행 한계 바운드 `STORY52_MOVEMENT_BOUNDS_DEV`(`Story52KitchenLayout.ts:186`): $x \in [-3.85, 3.85]$, $z \in [-3.15, 3.15]$
+  - 룸 전체 바운드 `STORY52_ROOM_BOUNDS_DEV`(`Story52KitchenLayout.ts:179`): $x \in [-4.55, 4.2]$, $z \in [-3.5, 3.5]$
   - 모든 작업대의 `workPoint`는 이동 한계선($[-3.85, 3.85] \times [-3.15, 3.15]$) 안쪽에 배치되어 이탈이 없습니다.
 - **런타임 동작 및 폴백 상태:**
   - 화염 분출 게이트 스케줄(`Story52FireRuntime`)과 씬 화염 앵커(`Story52FireSceneAdapter`)가 정상 연동되며, 전용 레벨 GLB가 없더라도 기본 주방 바닥 텍스처와 코스 스테이션 모델을 활용한 폴백 구동이 완결되어 있습니다.
