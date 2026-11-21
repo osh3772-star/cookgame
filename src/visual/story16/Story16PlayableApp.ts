@@ -140,6 +140,32 @@ import { createKitchenCampaignRound, KitchenCampaignRound } from '../campaign/Ki
 export const STORY16_CAMPAIGN_LEVEL_ID = 'story-1-6';
 export const PROTOTYPE_MENU_URL = '/prototype.html';
 const KITCHEN_THROW_TUTORIAL_COURSE_ID = 'course_story_2_1_river_fry';
+/** Fullscreen preference ('1' = enabled). Default: off. */
+const STORY16_FULLSCREEN_KEY = 'overcook.s16.fullscreen';
+
+function readStory16FullscreenEnabled(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage?.getItem(STORY16_FULLSCREEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeStory16FullscreenEnabled(enabled: boolean): void {
+  try {
+    window.localStorage?.setItem(STORY16_FULLSCREEN_KEY, enabled ? '1' : '0');
+  } catch {
+    // Private mode / blocked storage: the choice lasts for this page only.
+  }
+}
+
+function story16FullscreenSupported(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    typeof document.documentElement.requestFullscreen === 'function' &&
+    typeof document.exitFullscreen === 'function'
+  );
+}
 
 /** localStorage when the browser allows it; null (in-memory progress only) otherwise. */
 function resolveCampaignStorage(): { getItem(key: string): string | null; setItem(key: string, value: string): void } | null {
@@ -571,6 +597,24 @@ export class Story16PlayableApp {
   private activeLayoutStage: Story16StageId | null = null;
   private ready = false;
   private disposed = false;
+  private fullscreenEnabled = false;
+  private fullscreenAutoApplyArmed = false;
+  /**
+   * First user gesture applies the saved fullscreen preference once. Browsers reject
+   * requestFullscreen() without a user gesture (NotAllowedError), so a saved preference
+   * can never take effect on page load — it has to ride the first click / tap / keypress.
+   */
+  private readonly onFirstGestureApplyFullscreen = (): void => {
+    this.disarmFullscreenAutoApply();
+    this.requestFullscreenIfEnabled();
+  };
+
+  /** The pause overlay owns the fullscreen button; this keeps the saved preference in step with it. */
+  private readonly onFullscreenChangePersistPreference = (): void => {
+    const enabled = typeof document !== 'undefined' && document.fullscreenElement !== null;
+    this.fullscreenEnabled = enabled;
+    writeStory16FullscreenEnabled(enabled);
+  };
 
   private readonly onWindowKeyDown = (e: KeyboardEvent): void => {
     if (e.repeat || this.paused) return;
@@ -692,6 +736,7 @@ export class Story16PlayableApp {
     }
     window.addEventListener('keydown', this.onWindowKeyDown);
     window.addEventListener('oc2:story16:command', this.onExternalCommand);
+    this.setupStory16Fullscreen();
 
     // Every HUD button gives keyboard focus back after its click: a focused button would otherwise
     // be re-pressed by the next Space (interact) / Enter, e.g. reloading a test order queue mid-round.
@@ -2126,6 +2171,37 @@ export class Story16PlayableApp {
     this.resumeGuardFrames = 1;
   }
 
+  private setupStory16Fullscreen(): void {
+    this.fullscreenEnabled = readStory16FullscreenEnabled();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('fullscreenchange', this.onFullscreenChangePersistPreference);
+    }
+    if (!this.fullscreenEnabled || this.fullscreenAutoApplyArmed) return;
+    if (!story16FullscreenSupported() || typeof window === 'undefined') return;
+    this.fullscreenAutoApplyArmed = true;
+    window.addEventListener('keydown', this.onFirstGestureApplyFullscreen, true);
+    window.addEventListener('pointerdown', this.onFirstGestureApplyFullscreen, true);
+  }
+
+  private disarmFullscreenAutoApply(): void {
+    if (!this.fullscreenAutoApplyArmed || typeof window === 'undefined') return;
+    this.fullscreenAutoApplyArmed = false;
+    window.removeEventListener('keydown', this.onFirstGestureApplyFullscreen, true);
+    window.removeEventListener('pointerdown', this.onFirstGestureApplyFullscreen, true);
+  }
+
+  /** Requests fullscreen when the saved preference is on; rejections stay silent (gesture rules). */
+  private requestFullscreenIfEnabled(): void {
+    if (this.disposed || !this.fullscreenEnabled) return;
+    if (!story16FullscreenSupported() || document.fullscreenElement) return;
+    try {
+      void document.documentElement.requestFullscreen().catch(() => {
+        // Rejected (e.g. the gesture was already consumed): the next visit retries.
+      });
+    } catch {
+      // Same silent fallback as above.
+    }
+  }
   private clearAllInput(): void {
     this.resetPauseMenuDirectionLatch();
     this.resetRoundEndDirectionLatch();
@@ -3565,7 +3641,20 @@ export class Story16PlayableApp {
 
   private syncHudDeviceState(): void {
     const forceTouch = this.touchPad?.isForceVisible() ?? false;
-    this.hudOverlay?.setTouchSafeBottomMargin(forceTouch || this.isPortraitViewport ? 185 : 14);
+    // Lift the HUD score/timer cards above the touch pad whenever the pad is shown (coarse-pointer
+    // phones in landscape too), using its measured height (safe-area included); 185 is the fallback
+    // before layout.
+    const padShown = this.touchPad?.isShown() ?? false;
+    const padReserved = padShown ? this.touchPad?.getReservedBottomPx() ?? 0 : 0;
+    const touchSafeBottom =
+      padShown || forceTouch || this.isPortraitViewport ? Math.max(14, padReserved > 0 ? padReserved : 185) : 14;
+    this.hudOverlay?.setTouchSafeBottomMargin(touchSafeBottom);
+    // The kitchen34 campaign HUD needs the same lift; it previously kept its cards at
+    // bottom:14px under the pad, which is the overlap players hit in kitchen courses.
+    this.kitchenCampaignHud?.setTouchSafeBottomMargin(touchSafeBottom);
+    // Portrait camera framing reserves the pad's measured height, not the fixed 26%
+    // guess (too small on shorter phones, so the pad band hid the kitchen's bottom rows).
+    this.cameraRig?.setPortraitReservedBottomPx(padShown ? padReserved : 0);
     this.hudOverlay?.syncDeviceControls(forceTouch, this.qualityManager.getTier());
   }
 
@@ -4296,6 +4385,10 @@ export class Story16PlayableApp {
     if (this.disposed) return;
     this.disposed = true;
     this.clearAllInput();
+    this.disarmFullscreenAutoApply();
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('fullscreenchange', this.onFullscreenChangePersistPreference);
+    }
     this.chefDashStates.clear();
     this.disposeKitchenThrowTutorial();
     window.removeEventListener('keydown', this.onWindowKeyDown);
