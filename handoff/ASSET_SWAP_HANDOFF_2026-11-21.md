@@ -6,9 +6,9 @@
 
 | 항목 | 상태 |
 | --- | --- |
-| 원격 `origin/main` | `14f3d16` (fast-forward 푸시 완료, 강제 푸시 아님) |
-| `osh3772-star/consolidated-1121` | `14f3d16` = origin/main 과 동일 |
-| 폴리시 4건(앵커·칼·dispose 가드·1-1 코너 카운터) | consolidated-1121-wt 작업트리에 **미커밋**으로 적용됨 |
+| 원격 `origin/main` | `ca01f14` (fast-forward 푸시, 강제 푸시 아님) |
+| `osh3772-star/consolidated-1121` | `ca01f14` = origin/main 과 동일 |
+| 폴리시 4건(앵커·칼·dispose 가드·1-1 코너 카운터) | consolidated-1121 에 커밋됨 (`ca01f14`, 이 md 포함) |
 | 로컬 `main` (OneDrive 체크아웃) | **아직 `6c007a3`** — fast-forward 미완 (6절 참고) |
 | 검증 (폴리시 포함 작업트리) | tsc 0건 · vitest 41파일/282테스트 통과 · `npm run build` 성공 |
 | 브라우저 실렌더 확인 | **안 함** (스테이션 교체 초기 단계에서만 임시 서버로 확인) |
@@ -75,7 +75,7 @@ fast-forward 푸시라서 `fce7e5c` 는 새 main 의 조상이라 히스토리�
 - 결정 필요: ① 사용자가 직접 해당 폴더를 정리한 뒤 `git merge --ff-only osh3772-star/consolidated-1121`, ② 이 체크아웃은 그대로 두고 다른 워크트리에서 main 을 맞춤, ③ 안전하게 확인 후 계속. **임의로 더 지우지 말 것.**
 - 보관 파일 `*.local-before-ff` 는 확인 후 필요 없으면 사용자가 정리.
 
-## 7. 폴리시 4건 (미커밋, consolidated-1121-wt)
+## 7. 폴리시 4건 (`ca01f14` 커밋·푸시 완료)
 
 변경 파일: `Story16StationGlbLibrary.ts`, `Story16StageSceneBuilder.ts`, `Story16PlayableApp.ts`, `Story11KitchenVisual.ts`, `Kitchen34InteractiveScene.ts`, `station-glb-replacement.test.ts`, 신규 `story11-corner-counter.test.ts`.
 
@@ -85,7 +85,7 @@ fast-forward 푸시라서 `fce7e5c` 는 새 main 의 조상이라 히스토리�
 4. Story 1-1 코너 카운터: `Story11KitchenVisual` 에 옵션 `{createCornerCounter}` 추가, `Kitchen34InteractiveScene` 이 `createEquipment('counter')`(v1 오버라이드일 때만)를 넘김. null/예외면 박스 폴백.
    - 검증 한계: 축별 비균등 스케일로 맞추며 테스트는 합성 박스(0.9×0.8×0.9)라 **실제 GLB 비율에서 늘어나는지 미확인.** Kitchen34 레벨 팩토리 통합 테스트 없음(tsc 로만 확인).
 
-이 변경을 커밋·푸시할지는 사용자 결정. (이 md 도 같은 작업트리의 미커밋 파일이다.)
+(커밋·푸시 완료. `14f3d16` 이 병합 커밋, `ca01f14` 가 폴리시+md.)
 
 ## 8. 검증 결과
 
@@ -114,7 +114,7 @@ fast-forward 푸시라서 `fce7e5c` 는 새 main 의 조상이라 히스토리�
 ## 11. 다음 작업자 체크리스트
 
 - [ ] 로컬 main 이동 방식 결정 후 실행(6절). 파일을 더 지우기 전에 사용자 확인.
-- [ ] 폴리시 4건 + 이 md 커밋 여부 결정, 푸시는 위 인증 방식으로.
+- [x] 폴리시 4건 + 이 md 커밋·푸시 완료.
 - [ ] 브라우저로 1-1, 1-6, 2-2, 4-1, 4-4, 결과/일시정지 화면을 직접 보고 8절 미확인 항목 확인.
 - [ ] 화구 냄비 앵커(쌀 높이) equipment.glb 로 확인.
 - [ ] (후속) 셰프 GLB, UI PNG, 4-3/4-4 바닥, Horde 1-1 환경.
