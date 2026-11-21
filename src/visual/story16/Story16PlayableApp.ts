@@ -481,6 +481,9 @@ export class Story16PlayableApp {
   /** `coop=keys` only: the second keyboard instance owns P2 (arrows + Enter/Period). */
   private secondKeyboard: KeyboardInput | null = null;
   private touchPad: TouchPadOverlay | null = null;
+  /** Last throw availability pushed to the touch pad; a flip changes the pad cluster's
+   * height, so the HUD bottom margins must be re-measured (see the frame loop). */
+  private lastPadThrowEnabled: boolean | null = null;
   private readonly workHoldInputMux = new WorkHoldInputMux();
   /**
    * Local 2-player co-op (`?players=2`, `&coop=pads` for two pads). Null = solo (unchanged path).
@@ -3219,6 +3222,12 @@ export class Story16PlayableApp {
     const touchPadThrowPort = this.touchPad as (TouchPadOverlay & TouchPadThrowAvailabilityPort) | null;
     if (touchPadThrowPort && typeof touchPadThrowPort.setThrowAvailability === 'function') {
       touchPadThrowPort.setThrowAvailability(throwEnabled, false);
+    }
+    if (this.lastPadThrowEnabled !== throwEnabled) {
+      this.lastPadThrowEnabled = throwEnabled;
+      // Showing/hiding the throw button changes the touch cluster's height; without a
+      // re-measure the HUD score/timer cards keep the stale lift and overlap the pad.
+      this.syncHudDeviceState();
     }
 
     if (this.throwTutorialOverlay?.isVisible()) {

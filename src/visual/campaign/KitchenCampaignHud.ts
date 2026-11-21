@@ -196,7 +196,10 @@ export class KitchenCampaignHud {
     const px = `calc(${this.touchSafeBottomPx}px + env(safe-area-inset-bottom, 0px))`;
     this.scoreEl.style.bottom = px;
     this.timerEl.style.bottom = px;
-    this.statusEl.style.bottom = `calc(${this.touchSafeBottomPx + 46}px + env(safe-area-inset-bottom, 0px))`;
+    // Touch mode: the timer card grows to ~64px when its prep line shows, so the status
+    // bar needs a 72px gap to clear the bottom cards; the desktop 46px gap stays.
+    const statusGapPx = this.touchSafeBottomPx > 14 ? 72 : 46;
+    this.statusEl.style.bottom = `calc(${this.touchSafeBottomPx + statusGapPx}px + env(safe-area-inset-bottom, 0px))`;
   }
 
   public render(round: KitchenCampaignRoundSnapshot | null, orders: readonly Order[], actionMessage: string): void {
