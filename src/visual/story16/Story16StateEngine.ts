@@ -639,6 +639,7 @@ export class Story16StateEngine {
     const prevStage = this.stage;
     this.stage = nextStage;
     this.triggeredAutoStages.add(nextStage);
+    this.syncStationStatesToLayout();
 
     if (options.autoInjectSushiCard !== false) {
       this.orderQueue = this.ruleModule.onStageTransitionOrders(
@@ -651,6 +652,30 @@ export class Story16StateEngine {
 
     const src = options.eventSource ? ` [${options.eventSource}]` : '';
     this.lastActionMessage = `스테이지 전환${src}: ${prevStage} → ${nextStage} (시간·점수·기존 주문ID 유지)`;
+  }
+
+  /**
+   * Keeps `stationStates` to the stations of the current stage layout. States of stations that are
+   * not in the new layout are dropped: whatever sat on them (plates, ingredients) and any pot that
+   * was cooking there are lost with the station, since that station no longer exists on this stage
+   * (otherwise those invisible items still count for order readiness). Stations kept by the new
+   * layout (balloon -> storm -> descent share the `balloon_*` ids) keep their state as-is. Stations
+   * of the new layout without a state (e.g. the restaurant after the balloon stages pruned it) get
+   * the same fresh state as round start (a clean plate on each plate spawn). Chef hands are untouched.
+   */
+  private syncStationStatesToLayout(): void {
+    const stations = getStageLayout(this.stage).stations;
+    const keep = new Set(stations.map((s) => s.stationId));
+    for (const id of [...this.stationStates.keys()]) {
+      if (!keep.has(id)) this.stationStates.delete(id);
+    }
+    for (const s of stations) {
+      if (this.stationStates.has(s.stationId)) continue;
+      this.stationStates.set(s.stationId, {
+        itemOnSurface: s.kind === 'plate_spawn' ? { kind: 'plate', ingredients: [] } : null,
+        cookingState: null
+      });
+    }
   }
 
   /**
