@@ -81,7 +81,7 @@
 
 .cs-models {
   margin-top: 8px;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
   padding-bottom: 3px;
 }
@@ -163,6 +163,9 @@
 .cs-model[data-chef='panda'] { --cs-chef-accent: #f3c450; }
 .cs-model[data-chef='cat'] { --cs-chef-accent: #d3a584; }
 .cs-model[data-chef='grandma'] { --cs-chef-accent: #e4cde7; }
+.cs-model[data-chef='monkey'] { --cs-chef-accent: #c5482e; }
+.cs-model[data-chef='walrus'] { --cs-chef-accent: #70a2bc; }
+.cs-model[data-chef='unicorn'] { --cs-chef-accent: #ed55c7; }
 
 .cs-model-label {
   min-width: 0;

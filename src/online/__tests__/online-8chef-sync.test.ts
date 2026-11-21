@@ -216,7 +216,7 @@ describe('Wave 9-D: Online 2-player 8-chef sync & lobby picker tests', () => {
     );
     expect(prevBtn).not.toBeNull();
     prevBtn!.click();
-    expect(onSelectChef).toHaveBeenCalledWith('grandma');
+    expect(onSelectChef).toHaveBeenCalledWith('unicorn');
 
     overlay.dispose();
     container.remove();

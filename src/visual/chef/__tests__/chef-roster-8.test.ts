@@ -22,8 +22,8 @@ import {
 // Test 1 — All 8 chef IDs registered & parseable
 // ---------------------------------------------------------------------------
 describe('chef-roster-8: chef registration & parsing', () => {
-  it('CHEF_APPEARANCE_IDS has length 8 and contains all expected IDs', () => {
-    expect(CHEF_APPEARANCE_IDS.length).toBe(8);
+  it('CHEF_APPEARANCE_IDS has length 11 and contains all expected IDs', () => {
+    expect(CHEF_APPEARANCE_IDS.length).toBe(11);
     expect(CHEF_APPEARANCE_IDS).toContain('default');
     expect(CHEF_APPEARANCE_IDS).toContain('glasses');
     expect(CHEF_APPEARANCE_IDS).toContain('squirrel');
@@ -32,14 +32,20 @@ describe('chef-roster-8: chef registration & parsing', () => {
     expect(CHEF_APPEARANCE_IDS).toContain('panda');
     expect(CHEF_APPEARANCE_IDS).toContain('cat');
     expect(CHEF_APPEARANCE_IDS).toContain('grandma');
+    expect(CHEF_APPEARANCE_IDS).toContain('monkey');
+    expect(CHEF_APPEARANCE_IDS).toContain('walrus');
+    expect(CHEF_APPEARANCE_IDS).toContain('unicorn');
   });
 
-  it('parseChefAppearanceId resolves all 8 including mixed-case/whitespace', () => {
+  it('parseChefAppearanceId resolves all 11 including mixed-case/whitespace', () => {
     expect(parseChefAppearanceId('default')).toBe('default');
     expect(parseChefAppearanceId('SQUIRREL')).toBe('squirrel');
     expect(parseChefAppearanceId('  grandma  ')).toBe('grandma');
     expect(parseChefAppearanceId('  CAT  ')).toBe('cat');
     expect(parseChefAppearanceId('human_green')).toBe('human_green');
+    expect(parseChefAppearanceId('  MONKEY ')).toBe('monkey');
+    expect(parseChefAppearanceId('Walrus')).toBe('walrus');
+    expect(parseChefAppearanceId('unicorn')).toBe('unicorn');
   });
 
   it('parseChefAppearanceId returns null for empty/invalid inputs', () => {

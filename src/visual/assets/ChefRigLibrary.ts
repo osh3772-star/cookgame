@@ -26,7 +26,10 @@ export const CHEF_RIG_IDS = [
   'yellow_alien',
   'yellow_panda',
   'brown_cat',
-  'green_grandma'
+  'green_grandma',
+  'monkey',
+  'walrus',
+  'unicorn'
 ] as const;
 
 export type ChefRigId = (typeof CHEF_RIG_IDS)[number];
@@ -46,10 +49,13 @@ export const CHEF_RIG_CATALOG: readonly ChefRigCatalogEntry[] = [
   { id: 'yellow_alien', fileName: '04_yellow_alien.glb', label: 'Yellow alien chef' },
   { id: 'yellow_panda', fileName: '05_yellow_panda.glb', label: 'Yellow panda chef' },
   { id: 'brown_cat', fileName: '06_brown_cat.glb', label: 'Brown cat chef' },
-  { id: 'green_grandma', fileName: '07_green_grandma.glb', label: 'Green grandma chef' }
+  { id: 'green_grandma', fileName: '07_green_grandma.glb', label: 'Green grandma chef' },
+  { id: 'monkey', fileName: '08_monkey.glb', label: 'Monkey chef' },
+  { id: 'walrus', fileName: '09_walrus.glb', label: 'Walrus chef' },
+  { id: 'unicorn', fileName: '10_unicorn.glb', label: 'Unicorn chef' }
 ];
 
-/** Roster appearance id (`ChefVisual` / frontend) -> FK-rig id (`oc2-chef-7-fk-rigs-v01`). */
+/** Roster appearance id (`ChefVisual` / frontend) -> FK-rig id (`oc2-chef-7-fk-rigs-v01` + 3 new). */
 export const CHEF_RIG_ID_BY_APPEARANCE: Readonly<Record<string, ChefRigId>> = {
   glasses: 'glasses',
   squirrel: 'squirrel',
@@ -57,7 +63,10 @@ export const CHEF_RIG_ID_BY_APPEARANCE: Readonly<Record<string, ChefRigId>> = {
   alien: 'yellow_alien',
   panda: 'yellow_panda',
   cat: 'brown_cat',
-  grandma: 'green_grandma'
+  grandma: 'green_grandma',
+  monkey: 'monkey',
+  walrus: 'walrus',
+  unicorn: 'unicorn'
 };
 
 const APPEARANCE_ID_BY_CHEF_RIG: Readonly<Record<ChefRigId, string>> = {
@@ -67,7 +76,10 @@ const APPEARANCE_ID_BY_CHEF_RIG: Readonly<Record<ChefRigId, string>> = {
   yellow_alien: 'alien',
   yellow_panda: 'panda',
   brown_cat: 'cat',
-  green_grandma: 'grandma'
+  green_grandma: 'grandma',
+  monkey: 'monkey',
+  walrus: 'walrus',
+  unicorn: 'unicorn'
 };
 
 export function chefRigIdForAppearance(appearanceId: string | null | undefined): ChefRigId | null {

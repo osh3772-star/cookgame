@@ -40,7 +40,10 @@ const CHEF_CAPTIONS: Readonly<Record<ChefId, string>> = {
   alien: '뾰족한 귀와 두 개의 더듬이',
   panda: '둥근 귀와 해바라기색 조리복',
   cat: '짧은 수염과 줄무늬 이마',
-  grandma: '동그란 안경과 돌돌 말린 흰 머리'
+  grandma: '동그란 안경과 돌돌 말린 흰 머리',
+  monkey: '갈색 털·꼬리와 빨간 셰프복',
+  walrus: '왼눈 단안경과 두 개의 송곳니',
+  unicorn: '무지개 갈기·나선 뿔과 선글라스'
 };
 
 const CHEF_OPTIONS: readonly ChefOption[] = CHEF_APPEARANCE_IDS.map((id) => ({

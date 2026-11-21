@@ -346,7 +346,10 @@ export type ChefAppearanceId =
   | 'alien'
   | 'panda'
   | 'cat'
-  | 'grandma';
+  | 'grandma'
+  | 'monkey'
+  | 'walrus'
+  | 'unicorn';
 
 /** Every look except the rigged default: a static (unskinned) chef GLB worn over the rig. */
 export type StaticChefAppearanceId = Exclude<ChefAppearanceId, 'default'>;
@@ -368,6 +371,9 @@ export const CHEF_APPEARANCE_IDS: readonly ChefAppearanceId[] = [
   'panda',
   'cat',
   'grandma',
+  'monkey',
+  'walrus',
+  'unicorn',
 ];
 
 const CHEF_APPEARANCE_ID_SET: ReadonlySet<string> = new Set(CHEF_APPEARANCE_IDS);
@@ -443,6 +449,27 @@ export const STATIC_CHEF_GLB_BY_ID: Readonly<Record<StaticChefAppearanceId, Stat
     sha256: '35d82ebcf3fe0af810a8b4c91970b9cba715cb65d73099520bb063474d339a6d',
     labelKo: '할머니 셰프',
     source: 'chef-grandma.glb'
+  },
+  monkey: {
+    id: 'monkey',
+    url: '/assets/chefs-fk-v0.1/08_monkey.glb',
+    sha256: '98d9340d562d0ebf0344b299934ab29a23c225d6660d60d68c0cd7ff9455469a',
+    labelKo: '원숭이 셰프',
+    source: '08_monkey.glb'
+  },
+  walrus: {
+    id: 'walrus',
+    url: '/assets/chefs-fk-v0.1/09_walrus.glb',
+    sha256: 'f0f760bcbbd9769ca3b9289a200ce60153b85861d8a10ae62edae6801b6ad1f8',
+    labelKo: '바다코끼리 셰프',
+    source: '09_walrus.glb'
+  },
+  unicorn: {
+    id: 'unicorn',
+    url: '/assets/chefs-fk-v0.1/10_unicorn.glb',
+    sha256: 'c493208015c7c3d44030221c906b773bba54d0d50426f202da11cf2694fb1fba',
+    labelKo: '유니콘 셰프',
+    source: '10_unicorn.glb'
   }
 };
 
@@ -583,17 +610,24 @@ export function createStaticChefAppearanceTemplate(
   const bounds = new THREE.Box3();
   const ownedGeometries = new Set<THREE.BufferGeometry>();
   const ownedMaterials = new Set<THREE.Material>();
-  scene.traverse((node) => {
-    const mesh = node as THREE.Mesh;
-    if (!mesh.isMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh) return;
-    const name = String(mesh.userData?.name ?? mesh.name ?? '');
-    const matrix = toSource.clone().multiply(mesh.matrixWorld);
-    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-    if (mesh.geometry.boundingBox) bounds.union(mesh.geometry.boundingBox.clone().applyMatrix4(matrix));
-    ownedGeometries.add(mesh.geometry);
-    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) ownedMaterials.add(m);
-    parts.push({ name, bone: chefBoneForStaticPart(name), geometry: mesh.geometry, material: mesh.material, matrix });
-  });
+  const collectParts = (allowSkinned: boolean): void => {
+    scene.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      if (!allowSkinned && (mesh as THREE.SkinnedMesh).isSkinnedMesh) return;
+      const name = String(mesh.userData?.name ?? mesh.name ?? '');
+      const matrix = toSource.clone().multiply(mesh.matrixWorld);
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      if (mesh.geometry.boundingBox) bounds.union(mesh.geometry.boundingBox.clone().applyMatrix4(matrix));
+      ownedGeometries.add(mesh.geometry);
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) ownedMaterials.add(m);
+      parts.push({ name, bone: chefBoneForStaticPart(name), geometry: mesh.geometry, material: mesh.material, matrix });
+    });
+  };
+  collectParts(false);
+  // FK-rig-only chefs (e.g. monkey / walrus / unicorn) ship skinned meshes without separate
+  // unskinned exports; fall back to their bind-pose meshes so static-attachment callers still work.
+  if (parts.length === 0) collectParts(true);
   const height = bounds.isEmpty() ? 0 : bounds.max.y - bounds.min.y;
   if (parts.length === 0 || !(height > 0.05)) {
     throw new Error(`Chef appearance '${id}': no measurable static meshes in the GLB`);
@@ -648,7 +682,10 @@ const STATIC_LOOK_COAT_MATERIAL_BY_ID: Readonly<Record<StaticChefAppearanceId, R
   alien: /^uniform\b/i, // 'Uniform | lemon yellow'
   panda: /^coat\b/i, // 'Coat | sunflower yellow'
   cat: /chef[\s_]*coat/i, // 'Chef coat | red'
-  grandma: /^tunic\b/i // 'Tunic | leaf green'
+  grandma: /^tunic\b/i, // 'Tunic | leaf green'
+  monkey: /player[\s_]*red[\s_]*cotton/i, // 'Player Red cotton'
+  walrus: /^red$/i, // 'red'
+  unicorn: /glacier[\s_]*coat[\s_]*cloth/i // 'Glacier Coat Cloth'
 };
 const STATIC_LOOK_COAT_MATERIAL_FALLBACK = /chef[\s_]*coat/i;
 

@@ -24,27 +24,33 @@ const BUNDLE_SHA256: Readonly<Record<string, string>> = {
   '04_yellow_alien.glb': 'd97c42c4df127c5377009f76b0f6d0bd67c2d4acb4f9b64db0f594e95fed7ee3',
   '05_yellow_panda.glb': 'dc0c1f95ae2286c4d16f6c55dcf68b299f01a3ec77efb2d2179eabdf823cacf8',
   '06_brown_cat.glb': '980aa36f00ee13e914170b7a46beb14bab38f4b81bf98fb9c77289d5b315ffcc',
-  '07_green_grandma.glb': '52b94dc5cd9e5c70764eb88de4d30a530cd782fa6b1f971c35832098b35c4fd7'
+  '07_green_grandma.glb': '52b94dc5cd9e5c70764eb88de4d30a530cd782fa6b1f971c35832098b35c4fd7',
+  '08_monkey.glb': '98d9340d562d0ebf0344b299934ab29a23c225d6660d60d68c0cd7ff9455469a',
+  '09_walrus.glb': 'f0f760bcbbd9769ca3b9289a200ce60153b85861d8a10ae62edae6801b6ad1f8',
+  '10_unicorn.glb': 'c493208015c7c3d44030221c906b773bba54d0d50426f202da11cf2694fb1fba'
 };
 
-describe('ChefRigLibrary catalog (oc2-chef-7-fk-rigs-v01)', () => {
-  it('lists exactly the seven rigs with unique ids and file names', () => {
-    expect(CHEF_RIG_CATALOG).toHaveLength(7);
-    expect(new Set(CHEF_RIG_CATALOG.map((c) => c.id)).size).toBe(7);
-    expect(new Set(CHEF_RIG_CATALOG.map((c) => c.fileName)).size).toBe(7);
+describe('ChefRigLibrary catalog (oc2-chef-7-fk-rigs-v01 + Overcook_Chef3_FK_Rigs_v01)', () => {
+  it('lists all ten rigs with unique ids and file names', () => {
+    expect(CHEF_RIG_CATALOG).toHaveLength(10);
+    expect(new Set(CHEF_RIG_CATALOG.map((c) => c.id)).size).toBe(10);
+    expect(new Set(CHEF_RIG_CATALOG.map((c) => c.fileName)).size).toBe(10);
     expect([...CHEF_RIG_IDS].sort()).toEqual(CHEF_RIG_CATALOG.map((c) => c.id).sort());
   });
 
   it('parses only known rig ids from the ?chef= query value', () => {
     expect(parseChefRigId('glasses')).toBe('glasses');
     expect(parseChefRigId(' Green_Grandma ')).toBe('green_grandma');
+    expect(parseChefRigId('monkey')).toBe('monkey');
+    expect(parseChefRigId(' WALRUS ')).toBe('walrus');
+    expect(parseChefRigId('unicorn')).toBe('unicorn');
     expect(parseChefRigId('unknown')).toBeNull();
     expect(parseChefRigId('')).toBeNull();
     expect(parseChefRigId(null)).toBeNull();
     expect(parseChefRigId(undefined)).toBeNull();
   });
 
-  it('ships GLBs byte-identical to the verified handoff bundle', () => {
+  it('ships GLBs byte-identical to the verified handoff bundles', () => {
     for (const entry of CHEF_RIG_CATALOG) {
       const filePath = path.resolve(
         process.cwd(),
@@ -57,7 +63,7 @@ describe('ChefRigLibrary catalog (oc2-chef-7-fk-rigs-v01)', () => {
     }
   });
 
-  it('maps every 7-chef roster appearance id cleanly to and from its FK rig id', () => {
+  it('maps every 10-chef roster appearance id cleanly to and from its FK rig id', () => {
     const pairs = [
       ['glasses', 'glasses'],
       ['squirrel', 'squirrel'],
@@ -65,7 +71,10 @@ describe('ChefRigLibrary catalog (oc2-chef-7-fk-rigs-v01)', () => {
       ['alien', 'yellow_alien'],
       ['panda', 'yellow_panda'],
       ['cat', 'brown_cat'],
-      ['grandma', 'green_grandma']
+      ['grandma', 'green_grandma'],
+      ['monkey', 'monkey'],
+      ['walrus', 'walrus'],
+      ['unicorn', 'unicorn']
     ] as const;
     for (const [appearanceId, rigId] of pairs) {
       expect(chefRigIdForAppearance(appearanceId)).toBe(rigId);
@@ -75,7 +84,7 @@ describe('ChefRigLibrary catalog (oc2-chef-7-fk-rigs-v01)', () => {
     expect(chefRigIdForAppearance('default')).toBeNull();
   });
 
-  it('validates and instantiates all 7 FK-rig GLBs scaled to pilot height ~1.36u', async () => {
+  it('validates and instantiates all 10 FK-rig GLBs scaled to pilot height ~1.36u', async () => {
     const library = new ChefRigLibrary();
     for (const entry of CHEF_RIG_CATALOG) {
       const filePath = path.resolve(

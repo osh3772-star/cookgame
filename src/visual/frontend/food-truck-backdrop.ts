@@ -54,7 +54,10 @@ const CHEF_COAT_MATERIALS: Readonly<Record<ChefId, string>> = {
   alien: 'Uniform | lemon yellow',
   panda: 'Coat | sunflower yellow',
   cat: 'Chef coat | red',
-  grandma: 'Tunic | leaf green'
+  grandma: 'Tunic | leaf green',
+  monkey: 'Player Red cotton',
+  walrus: 'red',
+  unicorn: 'Glacier Coat Cloth'
 };
 
 export function frontendChefGlbUrl(chef: ChefAppearanceId): string {
