@@ -129,6 +129,36 @@ const HUD_STYLE = `
   padding: 8px 14px; border-radius: 8px; background: rgba(22,163,74,0.92);
   color: #fff; font-weight: 700; font-size: 12px;
 }
+#story16-hud-root .s16-order-failed-banner {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.92);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(220, 38, 38, 0.55);
+  animation: s16-order-failed-pop 0.18s ease-out both;
+}
+@keyframes s16-order-failed-pop {
+  0% { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #story16-hud-root .s16-order-failed-banner { animation: none; }
+}
 #story16-hud-root .s16-score, #story16-hud-root .s16-timer {
   position: fixed;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
@@ -730,7 +760,12 @@ export class Story16HudOverlay {
   private timerBarEl!: HTMLDivElement;
   private timerLabelEl!: HTMLDivElement;
   private readonly announcedReady = new Set<string>();
-  private readonly announcedExpired = new Set<string>();
+  /** Failed-order banner state: orderIds already shown (no duplicate display) + timer/node cleanup on dispose. */
+  private readonly failedShownOrderIds = new Set<string>();
+  private failedBannerEl: HTMLDivElement | null = null;
+  private failedBannerTimer: number | null = null;
+  /** Per-order `lifecycle` captured during the previous render frame (`card.lifecycle ?? 'waiting'`). */
+  private lastTicketLifecycle = new Map<string, string>();
 
   constructor(
     container: HTMLElement,
@@ -953,6 +988,7 @@ export class Story16HudOverlay {
       // Engine lifecycle is the source of truth (absent on old snapshots → `waiting`). The HUD only
       // adds the visual "in progress" shade for a waiting order whose plate is partly filled.
       const lifecycle = card.lifecycle ?? 'waiting';
+      const prevLifecycle = this.lastTicketLifecycle.get(card.orderId) ?? 'waiting';
       const state: Story16TicketState =
         lifecycle === 'expired'
           ? 'failed'
@@ -969,10 +1005,12 @@ export class Story16HudOverlay {
       } else if (state !== 'ready') {
         this.announcedReady.delete(card.orderId);
       }
-      if (state === 'failed' && !this.announcedExpired.has(card.orderId)) {
-        this.announcedExpired.add(card.orderId);
-        this.announce(`주문 실패: ${card.labelKo} 시간 초과`);
+      if (lifecycle === 'expired' && prevLifecycle !== 'expired') {
+        // New failure: show center-top banner (1400ms auto-hide; refires restart the timer).
+        this.showFailedBanner(card.orderId, card.labelKo);
+        this.announce(`주문 실패 — ${card.labelKo}`);
       }
+      this.lastTicketLifecycle.set(card.orderId, lifecycle);
 
       const recipeKey = `${card.recipeKind}|${card.labelKo}|${card.requiredIngredients.join(',')}`;
       let view = this.tickets.get(card.orderId);
@@ -993,7 +1031,9 @@ export class Story16HudOverlay {
       if (!liveIds.has(id)) this.tickets.delete(id);
     }
     for (const id of [...this.announcedReady]) if (!liveIds.has(id)) this.announcedReady.delete(id);
-    for (const id of [...this.announcedExpired]) if (!liveIds.has(id)) this.announcedExpired.delete(id);
+    for (const id of [...this.lastTicketLifecycle.keys()]) {
+      if (!liveIds.has(id)) this.lastTicketLifecycle.delete(id);
+    }
 
     let desired: HTMLElement[] = ordered;
     if (ordered.length === 0) {
@@ -1121,6 +1161,32 @@ export class Story16HudOverlay {
       return;
     }
     if (this.scorePopupEl && now - this.scorePopupShownAtMs >= SCORE_POPUP_MS) this.removeScorePopup();
+  }
+
+  /**
+   * Order-failed banner (center top, 1400ms auto-hide; a same-orderId refire just refreshes the
+   * text and restarts the timer). Only entered from `renderOrders` on a `lifecycle` transition
+   * into `expired` — old snapshots without `lifecycle` are treated as `waiting` and never throw.
+   */
+  private showFailedBanner(orderId: string, labelKo: string): void {
+    if (this.failedShownOrderIds.has(orderId)) return;
+    const text = `주문 실패 — ${labelKo}`;
+    if (!this.failedBannerEl) {
+      this.failedBannerEl = document.createElement('div');
+      this.failedBannerEl.className = 's16-order-failed-banner';
+      this.root.appendChild(this.failedBannerEl);
+    }
+    this.failedBannerEl.textContent = text;
+    // Track displayed orderIds so the same orderId is not displayed twice in parallel.
+    this.failedShownOrderIds.add(orderId);
+    if (this.failedBannerTimer !== null) {
+      window.clearTimeout(this.failedBannerTimer);
+    }
+    this.failedBannerTimer = window.setTimeout(() => {
+      this.failedBannerTimer = null;
+      this.failedBannerEl?.remove();
+      this.failedBannerEl = null;
+    }, 1400);
   }
 
   public render(snap: Story16StateSnapshot, nearestStation: Story16StationSpec | null): void {
@@ -1329,6 +1395,15 @@ export class Story16HudOverlay {
     this.promptEl.remove();
     this.lastPromptHtml = '';
     this.removeScorePopup();
+    if (this.failedBannerTimer !== null) {
+      window.clearTimeout(this.failedBannerTimer);
+      this.failedBannerTimer = null;
+    }
+    this.failedShownOrderIds.clear();
+    if (this.failedBannerEl) {
+      this.failedBannerEl.remove();
+      this.failedBannerEl = null;
+    }
     this.prevRenderedScore = null;
     this.root.remove();
   }
