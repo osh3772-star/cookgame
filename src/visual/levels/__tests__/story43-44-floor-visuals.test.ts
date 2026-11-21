@@ -60,6 +60,14 @@ describe('Story 4-3 and 4-4 floor visuals (Bug D5)', () => {
     const riverBox = new THREE.Box3().setFromObject(river!);
     expect(riverBox.max.y).toBeLessThan(-0.4);
 
+    for (const curbName of ['s44_left_outer_rail_curb', 's44_right_outer_rail_curb'] as const) {
+      const curb = visual.root.getObjectByName(curbName);
+      expect(curb, curbName).toBeTruthy();
+      const curbBox = new THREE.Box3().setFromObject(curb!);
+      expect(curbBox.max.y).toBeLessThan(0);
+      expect(curbBox.max.y).toBeGreaterThan(-0.02);
+    }
+
     visual.dispose();
     expect(visual.root.children).toHaveLength(0);
   });

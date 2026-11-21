@@ -16,10 +16,13 @@ import {
 
 const STONE_TOP_COLOR = '#7c7e56';
 const STONE_SIDE_COLOR = '#4c5243';
+const RAIL_CURB_COLOR = '#585b48';
 const SWAMP_BASIN_COLOR = '#3b5a22';
 const SWAMP_RIVER_COLOR = '#5d872c';
 
 const ISLAND_SLAB_HEIGHT = 0.56;
+const RAIL_CURB_WIDTH = 0.45;
+const RAIL_CURB_TOP_Y = -0.003;
 const SWAMP_BASIN_Y = -0.56;
 const SWAMP_RIVER_Y = -0.54;
 
@@ -50,6 +53,34 @@ export class Story44FloorVisual {
 
     this.addIslandSlab(STORY44_FLOOR_RECTS_DEV.leftKitchen, islandMaterials);
     this.addIslandSlab(STORY44_FLOOR_RECTS_DEV.rightKitchen, islandMaterials);
+
+    // Outer temple stone rail curbs flush along the far-west / far-east edges so the sliding
+    // counter banks and perimeter stations sit fully supported instead of overhanging the swamp.
+    const curbTopMat = this.trackMaterial(
+      new THREE.MeshStandardMaterial({ color: RAIL_CURB_COLOR, roughness: 0.94, metalness: 0.05 })
+    );
+    const curbMaterials: THREE.Material[] = [
+      sideMat,
+      sideMat,
+      curbTopMat,
+      sideMat,
+      sideMat,
+      sideMat
+    ];
+    this.addOuterRailCurb(
+      's44_left_outer_rail_curb',
+      STORY44_FLOOR_RECTS_DEV.leftKitchen.minX - RAIL_CURB_WIDTH / 2,
+      STORY44_FLOOR_RECTS_DEV.leftKitchen.z,
+      STORY44_FLOOR_RECTS_DEV.leftKitchen.depth,
+      curbMaterials
+    );
+    this.addOuterRailCurb(
+      's44_right_outer_rail_curb',
+      STORY44_FLOOR_RECTS_DEV.rightKitchen.maxX + RAIL_CURB_WIDTH / 2,
+      STORY44_FLOOR_RECTS_DEV.rightKitchen.z,
+      STORY44_FLOOR_RECTS_DEV.rightKitchen.depth,
+      curbMaterials
+    );
 
     const basinGeo = this.trackGeometry(new THREE.PlaneGeometry(24, 18));
     const basinMat = this.trackMaterial(
@@ -82,6 +113,22 @@ export class Story44FloorVisual {
     const mesh = new THREE.Mesh(geo, materials);
     mesh.name = rect.id;
     mesh.position.set(rect.x, rect.topY - ISLAND_SLAB_HEIGHT / 2, rect.z);
+    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    this.root.add(mesh);
+  }
+
+  private addOuterRailCurb(
+    name: string,
+    x: number,
+    z: number,
+    depth: number,
+    materials: THREE.Material[]
+  ): void {
+    const geo = this.trackGeometry(new THREE.BoxGeometry(RAIL_CURB_WIDTH, ISLAND_SLAB_HEIGHT, depth));
+    const mesh = new THREE.Mesh(geo, materials);
+    mesh.name = name;
+    mesh.position.set(x, RAIL_CURB_TOP_Y - ISLAND_SLAB_HEIGHT / 2, z);
     mesh.receiveShadow = true;
     mesh.castShadow = false;
     this.root.add(mesh);

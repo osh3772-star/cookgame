@@ -49,7 +49,7 @@ const SCORE_POPUP_MS = 900;
 /** Popup sits this far above the score card's bottom safe margin (plaque + meta line ≈ 76px + gap). */
 const SCORE_POPUP_OFFSET_PX = 96;
 /** The context prompt sits this far above the same safe margin (never under the touch pad). */
-const PROMPT_OFFSET_PX = 84;
+const PROMPT_TOUCH_OFFSET_PX = 128;
 
 /** Order bar shows at most this many tickets at once (live first, then failed); the rest become "+N". */
 const STORY16_MAX_VISIBLE_TICKETS = 5;
@@ -255,10 +255,13 @@ const HUD_EXTRA_STYLE = `
 @media (pointer: coarse) {
   #story16-hud-root .story16-ctrl-btn { min-height: 44px; }
 }
+@media (max-width: 960px) {
+  #story16-hud-root .story16-prompt { bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
+}
 @media (max-width: 640px) {
   #story16-hud-root .story16-order-ticket__status { font-size: 8.5px; padding: 1px 4px; }
   #story16-hud-root .story16-orders__more { min-width: 30px; padding: 4px 6px; font-size: 11px; }
-  #story16-hud-root .story16-prompt { font-size: 12.5px; padding: 5px 10px; }
+  #story16-hud-root .story16-prompt { font-size: 12.5px; padding: 5px 10px; bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
   #story16-hud-root .story16-score-pop { left: 22px; font-size: 16px; padding: 3px 9px; }
 }
 /* Phones in landscape (844x390): a 5th ticket (dev fill cap 5) narrows all five to stay on one row. */
@@ -1426,8 +1429,12 @@ export class Story16HudOverlay {
     const px = `calc(${this.touchSafeBottomPx}px + env(safe-area-inset-bottom, 0px))`;
     this.scoreCardEl.style.bottom = px;
     this.timerCardEl.style.bottom = px;
-    // Context prompt sits above the cards on the same safe margin (never under the touch pad).
-    this.promptEl.style.bottom = `calc(${this.touchSafeBottomPx + PROMPT_OFFSET_PX}px + env(safe-area-inset-bottom, 0px))`;
+    // Context prompt sits above the cards (and above the campaign status bar on touch/narrow layouts).
+    if (this.touchSafeBottomPx > 14) {
+      this.promptEl.style.bottom = `calc(${this.touchSafeBottomPx + PROMPT_TOUCH_OFFSET_PX}px + env(safe-area-inset-bottom, 0px))`;
+    } else {
+      this.promptEl.style.bottom = '';
+    }
   }
 
   public syncDeviceControls(touchForceVisible: boolean, qualityTier: 'high' | 'low'): void {

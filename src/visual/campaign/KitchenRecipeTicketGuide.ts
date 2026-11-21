@@ -5,6 +5,8 @@ import {
   type VesselKind
 } from '../kitchen/kitchen-core';
 import { INGREDIENT_CATALOG_BY_ID } from '../kitchen/kitchen-catalog-data';
+import { HANGRY_HORDE11_RECIPE_CANDIDATES } from '../levels/HangryHorde11KitchenLayout';
+import { HORDE11_SOUP_RECIPES_DEV } from '../levels/HangryHorde11SoupKitchen';
 import { HANGRY_HORDE12_RECIPE_CANDIDATES } from '../levels/HangryHorde12KitchenLayout';
 
 export interface RecipeTicketIngredient {
@@ -217,9 +219,12 @@ function createGuide(recipe: ReturnType<typeof buildBaseCatalog>[number]): Recip
 }
 
 const RECIPE_TICKET_GUIDES = new Map<string, RecipeTicketGuide>(
-  [...buildBaseCatalog(), ...HANGRY_HORDE12_RECIPE_CANDIDATES].map(
-    (recipe) => [recipe.id, createGuide(recipe)] as const
-  )
+  [
+    ...buildBaseCatalog(),
+    ...HANGRY_HORDE11_RECIPE_CANDIDATES,
+    ...HORDE11_SOUP_RECIPES_DEV,
+    ...HANGRY_HORDE12_RECIPE_CANDIDATES
+  ].map((recipe) => [recipe.id, createGuide(recipe)] as const)
 );
 
 export function getKitchenRecipeTicketGuide(recipeId: string): RecipeTicketGuide | null {

@@ -574,7 +574,7 @@
     width: auto;
     max-width: none;
     transform: none;
-    bottom: 104px;
+    bottom: 78px;
   }
 
   [data-hud='kitchenCampaignHud'] .kch-title {
@@ -674,7 +674,7 @@
   }
 
   [data-hud='kitchenCampaignHud'] .kch-status {
-    bottom: 86px;
+    bottom: 68px;
     font-size: 10px;
   }
 
