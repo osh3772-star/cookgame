@@ -1394,7 +1394,9 @@ export class Story16StateEngine {
         : 1;
       const lifeRatio = Math.max(0, Math.min(1, 1 - elapsedSec / lifetime));
       const maxTip = Number.isFinite(tipCfg.tipPerOrderMax) ? tipCfg.tipPerOrderMax : 0;
-      const baseTip = Math.round(maxTip * lifeRatio);
+      // An expired ticket earns no tip: its clock was restarted at expiry (retention rule), so the
+      // life ratio would otherwise read as fresh and pay a full tip. Base score is still paid.
+      const baseTip = matchedCard.lifecycle === 'expired' ? 0 : Math.round(maxTip * lifeRatio);
       const maxCombo = Number.isFinite(tipCfg.maxComboMultiplier) ? tipCfg.maxComboMultiplier : 1;
       const comboMult = Math.min(maxCombo, Math.max(1, this.comboStreak));
       const bonus = baseTip * comboMult;
