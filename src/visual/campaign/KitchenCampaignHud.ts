@@ -41,6 +41,8 @@ export class KitchenCampaignHud {
   private readonly orderCards = new Map<string, OrderCardElements>();
   private readonly emptyOrdersEl: HTMLDivElement;
   private readonly extraCountEl: HTMLDivElement;
+  /** Bottom margin (CSS px) lifting the bottom cards above the touch pad; 14 = desktop. */
+  private touchSafeBottomPx = 14;
   private currentOrderLevelId: string | null = null;
   private openGuideOrderId: string | null = null;
   private nextRecipeGuidePanelId = 0;
@@ -155,6 +157,20 @@ export class KitchenCampaignHud {
     this.root.appendChild(this.statusEl);
 
     container.appendChild(this.root);
+  }
+
+  /**
+   * Lifts the bottom-anchored cards (score / timer / status) above the touch pad, mirroring
+   * Story16HudOverlay.setTouchSafeBottomMargin. The host passes the pad's measured height.
+   * Without this the campaign HUD cards stayed at bottom:14px underneath the pad band,
+   * so on mobile they overlapped the touch controls (2026-11-21 fix).
+   */
+  public setTouchSafeBottomMargin(bottomPx: number): void {
+    this.touchSafeBottomPx = Math.max(14, Math.round(bottomPx));
+    const px = `calc(${this.touchSafeBottomPx}px + env(safe-area-inset-bottom, 0px))`;
+    this.scoreEl.style.bottom = px;
+    this.timerEl.style.bottom = px;
+    this.statusEl.style.bottom = `calc(${this.touchSafeBottomPx + 46}px + env(safe-area-inset-bottom, 0px))`;
   }
 
   public render(round: KitchenCampaignRoundSnapshot | null, orders: readonly Order[], actionMessage: string): void {

@@ -9310,11 +9310,18 @@ export class Kitchen34PlayController {
     return out;
   }
 
-  /** Cup / grill_rack contents as display tokens (leaf ids; blended drinks as `blend:<first>`). */
+  /**
+   * Vessel contents as display tokens (leaf ids; blended drinks as `blend:<first>`).
+   * Cups and grill racks draw into their GLB contents frame; plates draw onto the plate
+   * object itself (see Kitchen34InteractiveScene.syncVesselContents). Plates were missing
+   * here until 2026-11-21: plated food existed in the simulation but was never handed to
+   * the scene, so it looked as if prepped food vanished from the plate (display loss,
+   * not data loss — reproduced in __tests__/phase2-repro.test.ts).
+   */
   private buildVesselContentsTokens(): Map<string, readonly string[]> {
     const out = new Map<string, readonly string[]>();
     for (const c of this.simulation.getRuntimeEntitiesSnapshot().containers) {
-      if (c.kind !== 'cup' && c.kind !== 'grill_rack') continue;
+      if (c.kind !== 'cup' && c.kind !== 'grill_rack' && c.kind !== 'plate') continue;
       out.set(c.containerId, vesselContentTokens(c.rawItems));
     }
     return out;

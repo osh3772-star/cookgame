@@ -44,6 +44,13 @@ export class KitchenCameraRig {
   private lastWidth = 1280;
   private lastHeight = 720;
 
+  /**
+   * Portrait framing: share of the viewport height reserved at the bottom for the touch
+   * pad. 0.26 is the built-in guess; the host overrides it with the pad's measured
+   * height via setPortraitReservedBottomPx so the kitchen is never hidden behind the pad.
+   */
+  private portraitReservedBottomRatio = 0.26;
+
   constructor(domElement?: HTMLElement) {
     this.orthoCamera = new THREE.OrthographicCamera(-8, 8, 5, -5, 0.5, 50);
     this.perspCamera = new THREE.PerspectiveCamera(28, 16 / 9, 1.0, 65);
@@ -111,6 +118,20 @@ export class KitchenCameraRig {
     }
     this.boundsMin.set(minX, minY, minZ);
     this.boundsMax.set(maxX, maxY, maxZ);
+    this.resize(this.lastWidth, this.lastHeight);
+  }
+
+  /**
+   * Overrides the portrait bottom reservation with the touch pad's measured height
+   * (CSS px, same space as the resize viewport). 0 / invalid restores the 26% default.
+   */
+  public setPortraitReservedBottomPx(px: number): void {
+    const ratio =
+      Number.isFinite(px) && px > 0 && this.lastHeight > 0
+        ? THREE.MathUtils.clamp(px / this.lastHeight, 0.1, 0.5)
+        : 0.26;
+    if (Math.abs(ratio - this.portraitReservedBottomRatio) < 0.005) return;
+    this.portraitReservedBottomRatio = ratio;
     this.resize(this.lastWidth, this.lastHeight);
   }
 
@@ -219,8 +240,9 @@ export class KitchenCameraRig {
       this.perspCamera.clearViewOffset();
       this.perspCamera.updateProjectionMatrix();
     } else {
-      // Portrait mode: reserve bottom 26% for touch controls so the 10x8 kitchen sits cleanly in top 74%!
-      const usableRatio = 0.74;
+      // Portrait mode: reserve the bottom share for touch controls so the 10x8 kitchen
+      // sits cleanly in the usable band above the pad (default 26% / top 74%).
+      const usableRatio = 1 - this.portraitReservedBottomRatio;
       const usableAspect = w / (h * usableRatio);
       let usableHalfH = spanY * 0.5;
       let halfW = usableHalfH * usableAspect;
@@ -242,7 +264,7 @@ export class KitchenCameraRig {
       this.orthoCamera.updateProjectionMatrix();
 
       this.perspCamera.aspect = aspect;
-      const offsetRatio = 0.13;
+      const offsetRatio = this.portraitReservedBottomRatio / 2;
       const offsetPxY = Math.round(h * offsetRatio);
       const ndcShift = 2 * (offsetPxY / h);
       const tanHalfFov = Math.max(

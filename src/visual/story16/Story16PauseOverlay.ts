@@ -16,6 +16,12 @@ export interface Story16PauseCallbacks {
    * The host owns the state and reports it back through `setSoundMuted`.
    */
   readonly onToggleSound?: () => void;
+  /**
+   * Optional fullscreen preference toggle. Without it (or where the Fullscreen API is
+   * unavailable) the button is not created. The host owns the persisted preference and
+   * reports it back through `setFullscreenEnabled`.
+   */
+  readonly onToggleFullscreen?: () => void;
 }
 
 const PAUSE_STYLE = `
@@ -49,6 +55,7 @@ const PAUSE_STYLE = `
 #story16-pause-overlay .s16-pause__btn--retry { background: #1e293b; }
 #story16-pause-overlay .s16-pause__btn--guide { background: #1e293b; }
 #story16-pause-overlay .s16-pause__btn--sound { background: #1e293b; }
+#story16-pause-overlay .s16-pause__btn--fullscreen { background: #1e293b; }
 #story16-pause-overlay .s16-pause__btn--exit { background: #3f1d1d; border-color: rgba(252,165,165,0.5); }
 #story16-pause-overlay .s16-pause__btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
 #story16-pause-overlay .s16-pause__btn:focus:not(:focus-visible) { outline: none; }
@@ -68,6 +75,9 @@ export class Story16PauseOverlay {
   /** Sound toggle (null without `onToggleSound`); `aria-pressed="true"` = muted. */
   private readonly soundBtn: HTMLButtonElement | null;
   private lastSoundMuted: boolean | null = null;
+  /** Fullscreen toggle (null without `onToggleFullscreen` / API); `aria-pressed="true"` = preference on. */
+  private readonly fullscreenBtn: HTMLButtonElement | null;
+  private lastFullscreenEnabled: boolean | null = null;
   private visible = false;
   private disposed = false;
   private selectedIndex = 0;
@@ -163,7 +173,19 @@ export class Story16PauseOverlay {
     const onToggleSound = this.cb.onToggleSound;
     this.soundBtn = onToggleSound ? makeBtn('', 'sound', () => onToggleSound()) : null;
     this.setSoundMuted(false);
-    this.buttons = [this.resumeBtn, guideBtn, this.soundBtn, retryBtn, exitBtn].filter(
+    // Fullscreen toggle (only with onToggleFullscreen and where the Fullscreen API exists):
+    // after the sound toggle, before 재시작. The button flips the host's saved preference;
+    // the click itself is the user gesture fullscreen requests require.
+    const onToggleFullscreen = this.cb.onToggleFullscreen;
+    const supportsFullscreen =
+      typeof document.documentElement.requestFullscreen === 'function' &&
+      typeof document.exitFullscreen === 'function';
+    this.fullscreenBtn =
+      onToggleFullscreen && supportsFullscreen
+        ? makeBtn('', 'fullscreen', () => onToggleFullscreen())
+        : null;
+    this.setFullscreenEnabled(false);
+    this.buttons = [this.resumeBtn, guideBtn, this.soundBtn, this.fullscreenBtn, retryBtn, exitBtn].filter(
       (b): b is HTMLButtonElement => b !== null
     );
     this.buttons.forEach((button, index) => {
@@ -218,6 +240,15 @@ export class Story16PauseOverlay {
   public activateSelection(): void {
     if (!this.visible || this.disposed || this.buttons.length === 0) return;
     this.buttons[this.selectedIndex]?.click();
+  }
+
+  /** Reflects the host's saved fullscreen preference on the toggle (writes only when it changes). */
+  public setFullscreenEnabled(enabled: boolean): void {
+    const btn = this.fullscreenBtn;
+    if (!btn || this.disposed || this.lastFullscreenEnabled === enabled) return;
+    this.lastFullscreenEnabled = enabled;
+    btn.textContent = enabled ? '전체 화면 끄기' : '전체 화면 켜기';
+    btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
   }
 
   /** Reflects the host's sound state on the toggle (writes only when it changes). */

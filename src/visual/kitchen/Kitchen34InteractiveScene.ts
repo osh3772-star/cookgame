@@ -425,8 +425,12 @@ interface EntityVisualEntry {
   obj: THREE.Object3D;
   proceduralDlcIngredient: boolean;
   vessel: VesselVisual | null;
+  /** Entity item key (e.g. 'plate'), so contents sync can pick a draw target. */
+  itemKey: string;
   /** Finished s'more shown on a plate (self-owned visual; disposed with the entry). */
   smore?: { visual: KitchenSmoreVisual; variant: SmoreVariant } | null;
+  /** Plated-food items riding on the plate object (plates have no GLB contents frame). */
+  plateContents?: { group: THREE.Group; sig: string } | null;
 }
 
 /** Outlet/anchor binding for the four W-Stage 5 DLC appliance stations. */
@@ -4893,6 +4897,12 @@ export class Kitchen34InteractiveScene {
       entry.smore.visual.dispose();
       entry.smore = null;
     }
+    if (entry.plateContents) {
+      this.disposeObject(entry.plateContents.group);
+      entry.plateContents.group.clear();
+      entry.plateContents.group.removeFromParent();
+      entry.plateContents = null;
+    }
     if (entry.vessel) {
       this.disposeObject(entry.vessel.contentsGroup);
       entry.vessel.contentsGroup.clear();
@@ -4973,9 +4983,13 @@ export class Kitchen34InteractiveScene {
   /** Draws vessel contents at the `<id>_contents` anchor from controller-provided tokens. */
   public syncVesselContents(contents: VesselContentsTokens): void {
     for (const [entityId, entry] of this.entityMeshes.entries()) {
-      const v = entry.vessel;
-      if (!v) continue;
       const tokens = contents.get(entityId) ?? [];
+      const v = entry.vessel;
+      if (!v) {
+        // Plates have no GLB contents frame: their food rides on the plate object itself.
+        if (entry.itemKey === 'plate') this.syncPlateContents(entry, tokens);
+        continue;
+      }
       const look: ContractIngredientLook =
         v.visualState === 'ruined'
           ? 'ruined'
@@ -4995,14 +5009,66 @@ export class Kitchen34InteractiveScene {
         if (v.id === 'grill_rack') {
           item.position.x += (index - (count - 1) / 2) * 0.1;
         } else {
-          item.position.y += index * 0.02;
+          this.applyContentsSpread(item, index, count);
         }
         v.contentsGroup.add(item);
       });
     }
   }
 
-  private createContentItem(token: string, look: ContractIngredientLook, vesselId: DlcVesselId): THREE.Object3D {
+  /**
+   * Spread for items sharing one vessel surface (cup interior / plate top). A single item
+   * stays centred; several items fan out on a ring (further items stack on a slightly
+   * raised second ring) instead of piling at Y +0.02 per item, which buried same-size
+   * models inside each other so two foods looked like one overlapped blob.
+   */
+  private applyContentsSpread(item: THREE.Object3D, index: number, count: number): void {
+    if (count <= 1) return;
+    const perRing = 6;
+    const layer = Math.floor(index / perRing);
+    const inRing = index % perRing;
+    const ringCount = Math.min(perRing, count - layer * perRing);
+    const radius = ringCount <= 2 ? 0.05 : ringCount <= 4 ? 0.07 : 0.085;
+    const angle = (inRing / ringCount) * Math.PI * 2 + layer * 0.5;
+    item.position.x += Math.cos(angle) * radius;
+    item.position.z += Math.sin(angle) * radius;
+    item.position.y += layer * 0.035;
+  }
+
+  /**
+   * Plated food drawn on the plate object (same attach pattern as syncSmoreVisuals:
+   * a group at y=0.03 riding entry.obj, so it follows pick-up, put-down and serve).
+   * Until 2026-11-21 plates received no contents tokens at all, so food placed on a
+   * plate was invisible even though the simulation held it.
+   */
+  private syncPlateContents(entry: EntityVisualEntry, tokens: readonly string[]): void {
+    const sig = tokens.join(',');
+    const current = entry.plateContents ?? null;
+    if (current && current.sig === sig) return;
+    if (!current && tokens.length === 0) return;
+    const group = current?.group ?? new THREE.Group();
+    if (!current) {
+      group.name = 'plate_contents_display';
+      group.position.y = 0.03;
+      entry.obj.add(group);
+      entry.plateContents = { group, sig };
+    } else {
+      current.sig = sig;
+      this.disposeObject(group);
+      group.clear();
+    }
+    tokens.forEach((token, index) => {
+      const item = this.createContentItem(token, 'prepared', 'plate');
+      this.applyContentsSpread(item, index, tokens.length);
+      group.add(item);
+    });
+  }
+
+  private createContentItem(
+    token: string,
+    look: ContractIngredientLook,
+    vesselId: DlcVesselId | 'plate'
+  ): THREE.Object3D {
     const liquidOf = token.startsWith('blend:') ? token.slice('blend:'.length) : null;
     const modifierColor = MODIFIER_CONTENT_COLORS[token];
     if (liquidOf !== null || modifierColor) {
@@ -5223,7 +5289,8 @@ export class Kitchen34InteractiveScene {
           obj,
           proceduralDlcIngredient:
             built.procedural && ent.kind === 'ingredient' && DLC_31_ID_SET.has(ent.itemKey),
-          vessel: built.vessel ?? null
+          vessel: built.vessel ?? null,
+          itemKey: ent.itemKey
         };
         this.entityMeshes.set(ent.entityId, entry);
       }
