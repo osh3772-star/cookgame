@@ -39,6 +39,9 @@ const SCORE_POPUP_MS = 900;
 /** Popup sits this far above the score card's bottom safe margin (card ≈ 56px tall + gap; above the context prompt). */
 const SCORE_POPUP_OFFSET_PX = 100;
 
+/** Order bar shows at most this many tickets at once (live first, then failed); the rest become "+N". */
+const STORY16_MAX_VISIBLE_TICKETS = 5;
+
 /** Remaining-time thresholds (seconds) for the timer warning states. */
 export const STORY16_TIMER_WARN_SECONDS = 30;
 export const STORY16_TIMER_CRITICAL_SECONDS = 10;
@@ -136,6 +139,15 @@ const HUD_STYLE = `
 #story16-hud-root .s16-ticket[data-urgency="critical"] .s16-ticket__bar-fill { background: #dc2626; }
 @media (prefers-reduced-motion: reduce) {
   #story16-hud-root .s16-ticket__bar-fill { transition: none; }
+}
+/* "+N" chip after the visible tickets (tickets not drawn: the bar shows at most 5). */
+#story16-hud-root .s16-orders__more {
+  align-self: flex-start; box-sizing: border-box;
+  min-width: 34px; padding: 6px 8px; border-radius: 8px;
+  background: rgba(30, 58, 95, 0.92); border: 2px solid #93c5fd; color: #ffffff;
+  font-size: 12px; font-weight: 800; line-height: 1.2; text-align: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+  pointer-events: none;
 }
 #story16-hud-root .s16-orders__empty {
   padding: 8px 14px; border-radius: 8px; background: rgba(22,163,74,0.92);
@@ -250,6 +262,7 @@ const HUD_STYLE = `
   #story16-hud-root .s16-orders { gap: 5px; }
   #story16-hud-root .s16-ticket { width: 92px; padding: 4px; }
   #story16-hud-root .s16-ticket__title { font-size: 10.5px; min-height: 0; }
+  #story16-hud-root .s16-orders__more { min-width: 30px; padding: 4px 6px; font-size: 11px; }
   #story16-hud-root .s16-timer { min-width: 112px; padding: 6px 10px; }
   #story16-hud-root .s16-score { padding: 6px 10px; }
   /* Narrow screens: the score card (coin + value + TEST note) and the timer card are both
@@ -806,6 +819,9 @@ export class Story16HudOverlay {
   private failedBannerTimer: number | null = null;
   /** Per-order `lifecycle` captured during the previous render frame (`card.lifecycle ?? 'waiting'`). */
   private lastTicketLifecycle = new Map<string, string>();
+  /** "+N" chip for tickets not drawn (created on first overflow); text written only on change. */
+  private ordersMoreEl: HTMLDivElement | null = null;
+  private lastOrdersMoreText = '';
 
   constructor(
     container: HTMLElement,
@@ -1028,7 +1044,15 @@ export class Story16HudOverlay {
     const orderLifetime = snap.orderLifetimeSeconds ?? null;
     const ordered: HTMLDivElement[] = [];
     const liveIds = new Set<string>();
+    const entries: {
+      readonly card: Story16OrderCard;
+      readonly state: Story16TicketState;
+      readonly progress: ReturnType<typeof orderProgress>;
+      readonly filledCount: number;
+    }[] = [];
 
+    // Pass 1 — whole queue (drawn or not): ticket state, ready/failed announcements, failed banner,
+    // lifecycle memory. A failed ticket that is not drawn still gets its banner exactly once.
     for (const card of snap.orderQueue) {
       liveIds.add(card.orderId);
       const progress = orderProgress(card, plates);
@@ -1063,7 +1087,18 @@ export class Story16HudOverlay {
         this.failedShownOrderIds.delete(card.orderId);
       }
       this.lastTicketLifecycle.set(card.orderId, lifecycle);
+      entries.push({ card, state, progress, filledCount });
+    }
 
+    // Pass 2 — draw at most STORY16_MAX_VISIBLE_TICKETS: live tickets (waiting / progress / ready)
+    // in queue order first, then failed ones in queue order. Hidden tickets keep their cached view
+    // (and their lifecycle / banner memory) but their nodes leave the bar.
+    const visible = [
+      ...entries.filter((e) => e.state !== 'failed'),
+      ...entries.filter((e) => e.state === 'failed')
+    ].slice(0, STORY16_MAX_VISIBLE_TICKETS);
+    const hiddenCount = entries.length - visible.length;
+    for (const { card, state, progress, filledCount } of visible) {
       const recipeKey = `${card.recipeKind}|${card.labelKo}|${card.requiredIngredients.join(',')}`;
       let view = this.tickets.get(card.orderId);
       if (!view || view.recipeKey !== recipeKey) {
@@ -1092,6 +1127,19 @@ export class Story16HudOverlay {
     }
 
     let desired: HTMLElement[] = ordered;
+    if (hiddenCount > 0) {
+      if (!this.ordersMoreEl) {
+        this.ordersMoreEl = document.createElement('div');
+        this.ordersMoreEl.className = 's16-orders__more';
+        this.ordersMoreEl.setAttribute('aria-hidden', 'true');
+      }
+      const moreText = `+${hiddenCount}`;
+      if (moreText !== this.lastOrdersMoreText) {
+        this.ordersMoreEl.textContent = moreText;
+        this.lastOrdersMoreText = moreText;
+      }
+      desired = [...ordered, this.ordersMoreEl];
+    }
     if (ordered.length === 0) {
       if (!this.emptyOrdersEl) {
         this.emptyOrdersEl = document.createElement('div');
