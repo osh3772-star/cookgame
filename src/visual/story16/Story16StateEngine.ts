@@ -690,10 +690,13 @@ export class Story16StateEngine {
       if (tipCfg && tipCfg.orderLifetimeSeconds > 0 && this.orderQueue.length > 0) {
         let expiredNow = 0;
         const updatedQueue = this.orderQueue.map((card) => {
+          // A ticket expires exactly once: an already-expired card is never counted, penalised or
+          // re-timed again (it stays on the board, servable, with lifecycle `expired` for good).
+          if (card.lifecycle === 'expired') return card;
           const ageSec = card.createdAtRemainingSec - this.remainingSeconds;
           if (ageSec >= tipCfg.orderLifetimeSeconds) {
             expiredNow += 1;
-            // Lifetime restarts (existing retention rule); the lifecycle stays `expired` for good.
+            // Retention rule (Ch. 15.3): the card stays and its clock restarts once, at expiry.
             return { ...card, createdAtRemainingSec: this.remainingSeconds, lifecycle: 'expired' as const };
           }
           return card;

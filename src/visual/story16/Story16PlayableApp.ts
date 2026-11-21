@@ -273,6 +273,7 @@ import { Story16StateEngine } from './Story16StateEngine';
 import type {
   IStory16RuleModule,
   Story16PeriodicOrderSpawnConfig,
+  Story16TipAndComboScoringConfig,
   Story16RecipeKind,
   Story16StageId,
   Story16StageScheduleEntry,
@@ -327,6 +328,26 @@ const STORY16_DEV_RESTAURANT_POOL: readonly Story16RecipeKind[] = [
 /** Spawn configs created as the DEV fill (to report the source; rule-pack configs are never here). */
 const STORY16_DEV_ORDER_SPAWNS = new WeakSet<Story16PeriodicOrderSpawnConfig>();
 
+/**
+ * DEV order lifetime / tip / combo scoring for a rule module that defines none (UNMEASURED · 개발용):
+ * without it orders never expire, the HUD urgency states never show and no tip/combo applies.
+ * Original lifetime, penalty, tip and combo values are not measured.
+ */
+const STORY16_DEV_TIP_AND_COMBO_DEFAULTS: Story16TipAndComboScoringConfig = {
+  orderLifetimeSeconds: 30,
+  expiredPenaltyPoints: 15,
+  tipPerOrderMax: 8,
+  maxComboMultiplier: 3
+};
+/** Tip/combo configs created as the DEV fill (to report the source; rule-pack configs are never here). */
+const STORY16_DEV_TIP_AND_COMBO = new WeakSet<Story16TipAndComboScoringConfig>();
+
+function createStory16DevTipAndCombo(): Story16TipAndComboScoringConfig {
+  const config: Story16TipAndComboScoringConfig = { ...STORY16_DEV_TIP_AND_COMBO_DEFAULTS };
+  STORY16_DEV_TIP_AND_COMBO.add(config);
+  return config;
+}
+
 function createStory16DevOrderSpawn(module: IStory16RuleModule): Story16PeriodicOrderSpawnConfig {
   let openingCards = 0;
   try {
@@ -345,26 +366,36 @@ function createStory16DevOrderSpawn(module: IStory16RuleModule): Story16Periodic
   return config;
 }
 
-/** Fills only the round-flow fields a rule module leaves empty; anything it defines is kept. */
-function withStory16DevPlaySchedule(module: IStory16RuleModule): IStory16RuleModule {
+/**
+ * Fills only the round-flow fields a rule module leaves empty (stage schedule, order arrival,
+ * order lifetime / tip / combo); anything it defines is kept as-is.
+ */
+export function withStory16DevPlaySchedule(module: IStory16RuleModule): IStory16RuleModule {
   const needsStages = !module.automaticStageSchedule || module.automaticStageSchedule.length === 0;
   const needsOrders = !module.periodicOrderSpawn;
-  if (!needsStages && !needsOrders) return module;
+  const needsTip = !module.tipAndComboScoring;
+  if (!needsStages && !needsOrders && !needsTip) return module;
   return {
     ...module,
     automaticStageSchedule: needsStages ? STORY16_DEV_STAGE_SCHEDULE : module.automaticStageSchedule,
-    periodicOrderSpawn: needsOrders ? createStory16DevOrderSpawn(module) : module.periodicOrderSpawn
+    periodicOrderSpawn: needsOrders ? createStory16DevOrderSpawn(module) : module.periodicOrderSpawn,
+    tipAndComboScoring: needsTip ? createStory16DevTipAndCombo() : module.tipAndComboScoring
   };
 }
 
-function describeStory16PlaySchedule(module: IStory16RuleModule): {
+export function describeStory16PlaySchedule(module: IStory16RuleModule): {
   readonly stages: 'rule_module' | 'dev_fill';
   readonly orders: 'rule_module' | 'dev_fill';
+  readonly tip: 'rule_module' | 'dev_fill';
 } {
   return {
     stages: module.automaticStageSchedule === STORY16_DEV_STAGE_SCHEDULE ? 'dev_fill' : 'rule_module',
     orders:
       module.periodicOrderSpawn && STORY16_DEV_ORDER_SPAWNS.has(module.periodicOrderSpawn)
+        ? 'dev_fill'
+        : 'rule_module',
+    tip:
+      module.tipAndComboScoring && STORY16_DEV_TIP_AND_COMBO.has(module.tipAndComboScoring)
         ? 'dev_fill'
         : 'rule_module'
   };
@@ -457,10 +488,11 @@ export class Story16PlayableApp {
   public readonly engine = new Story16StateEngine(
     withStory16DevPlaySchedule(createDefaultStory16TestRuleModule())
   );
-  /** The default module defines neither field, so both start as the DEV fill. */
+  /** The default module defines none of these fields, so all start as the DEV fill. */
   private playScheduleSource: ReturnType<typeof describeStory16PlaySchedule> = {
     stages: 'dev_fill',
-    orders: 'dev_fill'
+    orders: 'dev_fill',
+    tip: 'dev_fill'
   };
   public readonly assetStore = new AssetStore();
   public readonly clock = new TimelineClock();
