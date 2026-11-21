@@ -270,6 +270,7 @@ import {
 import { Story16HudOverlay } from './Story16HudOverlay';
 import { Story16StageSceneBuilder } from './Story16StageSceneBuilder';
 import { Story16StateEngine } from './Story16StateEngine';
+import { computeStory16DevStars } from './story-1-6-stars';
 import type {
   IStory16RuleModule,
   Story16PeriodicOrderSpawnConfig,
@@ -2500,7 +2501,9 @@ export class Story16PlayableApp {
       deliveredCount: summary.deliveredCount,
       expiredOrderCount: summary.expiredOrderCount,
       isTestScore: summary.isTestScore,
-      stars: null
+      // Result screen only: DEV star rule (UNMEASURED). recordResult above keeps stars null /
+      // completed false so saved progress never stores placeholder stars as real results.
+      stars: computeStory16DevStars(summary.deliveredCount, summary.expiredOrderCount)
     });
   }
 
@@ -2514,7 +2517,9 @@ export class Story16PlayableApp {
       deliveredCount: summary.deliveredCount,
       expiredOrderCount: summary.expiredOrderCount,
       isTestScore: summary.isTestScore,
-      stars: null,
+      // Result screen only: DEV star rule (UNMEASURED). The saved record keeps stars null /
+      // completed false so placeholder stars never become stored campaign results.
+      stars: computeStory16DevStars(summary.deliveredCount, summary.expiredOrderCount),
       bestScore: record?.bestScore ?? null,
       isNewRecord: record?.isNewRecord ?? false
     });
