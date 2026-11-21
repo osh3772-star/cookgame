@@ -298,12 +298,27 @@ export class AssetStore {
     if (!template) {
       throw new Error(`AssetStore: prop mesh '${propMeshId}' not found in props.glb`);
     }
+    // Object3D.clone() shares geometry/material with props.glb; callers dispose what they get
+    // (Story16StageSceneBuilder.clearGroup on every held-item change / stage switch), so each
+    // instance gets its own geometry + material copies and the template is never touched
+    // (same approach as Story16StageSceneBuilder.cloneExternalTemplate). Material.clone() keeps
+    // texture references: textures stay owned by the template and are not copied.
+    // SkinnedMesh is also `isMesh`, so its geometry (incl. skin index/weight attributes) and
+    // materials are copied too. Its `skeleton` stays shared with the template's bones: props are
+    // never animated, and nothing disposes skeletons (clearGroup only disposes geometry/material),
+    // so sharing is safe; a posed/animated skinned prop would need SkeletonUtils.clone instead.
     const clone = template.clone(true);
     clone.traverse((n) => {
-      if ((n as THREE.Mesh).isMesh) {
-        (n as THREE.Mesh).castShadow = true;
-        (n as THREE.Mesh).receiveShadow = true;
+      const mesh = n as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      if (mesh.geometry) mesh.geometry = mesh.geometry.clone();
+      if (Array.isArray(mesh.material)) {
+        mesh.material = mesh.material.map((mat) => mat.clone());
+      } else if (mesh.material) {
+        mesh.material = mesh.material.clone();
       }
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
     });
     return clone;
   }
