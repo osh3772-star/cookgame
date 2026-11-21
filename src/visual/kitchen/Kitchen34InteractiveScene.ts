@@ -2520,7 +2520,21 @@ export class Kitchen34InteractiveScene {
 
   private buildStory11Layout(): void {
     this.teardownStory11Layout();
-    const visual = new Story11KitchenVisual();
+    const visual = new Story11KitchenVisual({
+      // Decorative corner counters use the v1 GLB counter when the library serves it; otherwise
+      // (headless, load failure, equipment.glb counter) the visual keeps its box counters.
+      createCornerCounter: () => {
+        try {
+          if (!this.library) return null;
+          const counter = this.library.createEquipment('counter');
+          if (counter.userData.k34StationOverride === 'anchor_station_counter') return counter;
+          counter.removeFromParent();
+          return null;
+        } catch {
+          return null;
+        }
+      }
+    });
     this.story11CourseGroup.add(visual.root);
     this.story11Visual = visual;
     this.mountStaticCourseStations(this.story11CourseGroup, STORY11_INTERACTIVE_STATIONS);

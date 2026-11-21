@@ -1136,9 +1136,11 @@ export class Story16StageSceneBuilder {
 
     const stationStates = new Map(snapshot.stations.map((station) => [station.stationId, station] as const));
 
-    // The chef's own knife shows while chopping: hide the knife lying on that board meanwhile.
+    // The chef's own knife shows while chopping: hide the knife lying on that board meanwhile, and
+    // also whenever the board holds an item (the knife would clip through the ingredient).
     for (const [stationId, rest] of this.knifeRests) {
-      rest.visible = !(isChopping && nearestStation?.stationId === stationId);
+      const occupied = (stationStates.get(stationId)?.itemOnSurface ?? null) !== null;
+      rest.visible = !((isChopping && nearestStation?.stationId === stationId) || occupied);
     }
 
     // Visible station contents come from this snapshot, including cleared surfaces.

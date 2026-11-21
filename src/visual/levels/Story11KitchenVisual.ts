@@ -12,6 +12,19 @@ import {
   STORY11_ROOM_BOUNDS_DEV,
 } from './Story11KitchenCourse';
 
+export interface Story11KitchenVisualOptions {
+  /**
+   * Optional factory for a decorative corner counter model (floor-level origin). Returning null (or
+   * throwing) keeps the procedural box counter. The model is fitted to the box footprint; the
+   * factory owns its geometry / materials (they are not disposed by this visual).
+   */
+  readonly createCornerCounter?: () => THREE.Object3D | null;
+}
+
+/** Footprint / height of the procedural corner counter (trim 0.72 wide, top slab ends at 0.80). */
+const CORNER_COUNTER_FOOTPRINT = 0.72;
+const CORNER_COUNTER_HEIGHT = 0.8;
+
 /**
  * Stylized procedural Three.js room decor for Story 1-1 ("스토리 1-1 · 사시미 주방").
  * Builds checkered kitchen tiles, flat floor drains, corner timber counters, purple clean-plate
@@ -29,7 +42,10 @@ export class Story11KitchenVisual {
   private fallbackFloor: THREE.Mesh | null = null;
   private loadPromise: Promise<RestaurantEnvironmentAsset> | null = null;
 
-  constructor() {
+  private readonly createCornerCounter: (() => THREE.Object3D | null) | null;
+
+  constructor(options: Story11KitchenVisualOptions = {}) {
+    this.createCornerCounter = options.createCornerCounter ?? null;
     this.root = new THREE.Group();
     this.root.name = 'Story11KitchenVisual';
     this.buildTileFloor();
@@ -129,11 +145,55 @@ export class Story11KitchenVisual {
     const trimGeo = this.trackGeo(new THREE.BoxGeometry(0.72, 0.1, 0.72));
 
     for (const c of STORY11_CORNER_COUNTERS_DEV) {
+      const model = this.tryCreateCornerCounterModel(c.id, c.x, c.z);
+      if (model) {
+        this.root.add(model);
+        continue;
+      }
       this.root.add(
         this.makeMesh(trimGeo, trimMat, [c.x, 0.05, c.z]),
         this.makeMesh(bodyGeo, bodyMat, [c.x, 0.41, c.z]),
         this.makeMesh(topGeo, topMat, [c.x, 0.77, c.z])
       );
+    }
+  }
+
+  /** Wraps the injected counter model, fitted to the box footprint at the corner; null = box fallback. */
+  private tryCreateCornerCounterModel(id: string, x: number, z: number): THREE.Object3D | null {
+    if (!this.createCornerCounter) return null;
+    let model: THREE.Object3D | null = null;
+    try {
+      model = this.createCornerCounter();
+      if (!model) return null;
+      model.position.set(0, 0, 0);
+      model.scale.set(1, 1, 1);
+      model.rotation.set(0, 0, 0);
+      model.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      if (box.isEmpty() || size.x < 1e-4 || size.y < 1e-4 || size.z < 1e-4) return null;
+      const center = box.getCenter(new THREE.Vector3());
+      const sx = CORNER_COUNTER_FOOTPRINT / size.x;
+      const sy = CORNER_COUNTER_HEIGHT / size.y;
+      const sz = CORNER_COUNTER_FOOTPRINT / size.z;
+      const wrapper = new THREE.Group();
+      wrapper.name = `Story11CornerCounter_${id}`;
+      wrapper.userData.proceduralOwned = false;
+      wrapper.position.set(x, 0, z);
+      wrapper.scale.set(sx, sy, sz);
+      // Centre the model's footprint on the corner and rest its base on the floor.
+      model.position.set(-center.x, -box.min.y, -center.z);
+      wrapper.add(model);
+      wrapper.traverse((node) => {
+        const mesh = node as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      });
+      return wrapper;
+    } catch {
+      model?.removeFromParent();
+      return null;
     }
   }
 

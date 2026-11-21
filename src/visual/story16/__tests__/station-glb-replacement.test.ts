@@ -13,7 +13,12 @@ import {
   type Story16StationGlbSource
 } from '../Story16StationGlbLibrary';
 import { getStageLayout } from '../story-1-6-config';
-import type { Story16StationKind, Story16StationSpec } from '../story-1-6-types';
+import type {
+  Story16StateSnapshot,
+  Story16StationKind,
+  Story16StationRuntimeState,
+  Story16StationSpec
+} from '../story-1-6-types';
 
 const ROOT = process.cwd();
 
@@ -104,8 +109,8 @@ describe('station GLB replacement (v1 counter / crate / board + equipment fallba
         expect(size.z, `${kind} depth`).toBeLessThan(1.0);
         expect(Math.abs((box.min.x + box.max.x) / 2), `${kind} centre x`).toBeLessThan(0.06);
         expect(Math.abs((box.min.z + box.max.z) / 2), `${kind} centre z`).toBeLessThan(0.06);
-        // Item surface is at the model top (counter slab 0.80 keeps the old 0.84 anchor: a few cm
-        // of float, never buried and never floating high).
+        // Item surface is at the model top (counter slab 0.80 -> anchor 0.805, crate floor 0.85 ->
+        // anchor 0.86: never buried and never floating high).
         expect(model.itemAnchor[1], `${kind} item anchor`).toBeGreaterThan(0.7);
         expect(model.itemAnchor[1], `${kind} item anchor`).toBeLessThanOrEqual(model.topY + 0.05);
         expect(model.topY).toBeCloseTo(box.max.y, 5);
@@ -313,9 +318,9 @@ describe('station GLB replacement (v1 counter / crate / board + equipment fallba
       const scene = new THREE.Scene();
       builder.syncLayout(getStageLayout('balloon'), scene);
 
-      // Counter family: item at 0.84, no baked plate, yaw towards the stand point (chef north of it).
+      // Counter family: item at 0.805 (slab top 0.80), no baked plate, yaw towards the stand point (chef north of it).
       const plate = scene.getObjectByName('balloon_plate_south_1')!;
-      expect(plate.getObjectByName('anchor_balloon_plate_south_1')!.position.toArray()).toEqual([0, 0.84, 0]);
+      expect(plate.getObjectByName('anchor_balloon_plate_south_1')!.position.toArray()).toEqual([0, 0.805, 0]);
       expect(plate.getObjectByName('PlateRest')).toBeUndefined();
       expect(plate.getObjectByName('balloon_plate_south_1_model')!.rotation.y).toBeCloseTo(Math.PI);
 
@@ -361,6 +366,31 @@ describe('station GLB replacement (v1 counter / crate / board + equipment fallba
       builder.syncDynamicState(snapshot, board, 0.016, true);
       expect(knife.visible).toBe(false);
       builder.syncDynamicState(snapshot, null, 0.016, true);
+      expect(knife.visible).toBe(true);
+      builder.dispose();
+    });
+
+    it('also hides the board knife whenever the board holds an item', async () => {
+      const library = await makeLibrary(['v1']);
+      const builder = new Story16StageSceneBuilder();
+      builder.registerStationGlbSource(library);
+      const scene = new THREE.Scene();
+      builder.syncLayout(getStageLayout('balloon'), scene);
+      const snapshot = new Story16StateEngine().getSnapshot();
+
+      const board = stationOfKind('balloon', 'chopping_board');
+      const knife = scene.getObjectByName(board.stationId)!.getObjectByName('KnifeRest')!;
+      const withItem = (item: Story16StationRuntimeState['itemOnSurface']): Story16StateSnapshot => ({
+        ...snapshot,
+        stations: snapshot.stations.map((s) =>
+          s.stationId === board.stationId ? { ...s, itemOnSurface: item } : s
+        )
+      });
+
+      expect(snapshot.stations.some((s) => s.stationId === board.stationId)).toBe(true);
+      builder.syncDynamicState(withItem({ kind: 'raw', ingredient: 'tomato_whole', chopCount: 0 }), null, 0.016, false);
+      expect(knife.visible).toBe(false);
+      builder.syncDynamicState(withItem(null), null, 0.016, false);
       expect(knife.visible).toBe(true);
       builder.dispose();
     });

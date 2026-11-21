@@ -92,7 +92,8 @@ const STATION_SPECS: Readonly<Partial<Record<Story16StationKind, StationGlbSpec>
     root: 'anchor_station_counter',
     overridesPack: true,
     detach: COUNTER_DETACH,
-    itemAnchor: [0, 0.84, 0],
+    // v1 counter slab top is 0.800: items rest 5 mm above it.
+    itemAnchor: [0, 0.805, 0],
     progressBarY: 1.15,
     topIconY: 0.86
   },
@@ -101,7 +102,7 @@ const STATION_SPECS: Readonly<Partial<Record<Story16StationKind, StationGlbSpec>
     root: 'anchor_station_counter',
     overridesPack: true,
     detach: COUNTER_DETACH,
-    itemAnchor: [0, 0.84, 0],
+    itemAnchor: [0, 0.805, 0],
     progressBarY: 1.15,
     topIconY: 0.86
   },
@@ -109,7 +110,8 @@ const STATION_SPECS: Readonly<Partial<Record<Story16StationKind, StationGlbSpec>
     bundle: 'v1',
     root: 'anchor_station_crate',
     overridesPack: true,
-    itemAnchor: [0, 0.84, 0],
+    // Same height as the ingredient icon (topIconY): lettuce / items sit on the crate floor (0.85).
+    itemAnchor: [0, 0.86, 0],
     progressBarY: 1.15,
     // Crate floor top is 0.85 (rim 0.962): the ingredient icon sits on the floor, heaped over the rim.
     topIconY: 0.86

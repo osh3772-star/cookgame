@@ -869,11 +869,17 @@ export class Story16PlayableApp {
     // The three small v1 station GLBs (counter / crate / chopping board) load before the first
     // stage build so the very first frame already shows them. Never blocks on failure: the library
     // reports errors in its status and the builder keeps its stage-pack / box stations.
-    this.stationGlbLibrary = await Story16StationGlbLibrary.load({ bundles: ['v1'] });
-    if (this.stationGlbLibrary.getStatus().errors.length > 0) {
-      console.warn('[Story16] Station GLB load issues:', this.stationGlbLibrary.getStatus().errors);
+    const stationGlbLibrary = await Story16StationGlbLibrary.load({ bundles: ['v1'] });
+    if (this.disposed) {
+      // The app was disposed while the GLBs were loading: release them, assign nothing.
+      stationGlbLibrary.dispose();
+      return;
     }
-    this.sceneBuilder.registerStationGlbSource(this.stationGlbLibrary);
+    this.stationGlbLibrary = stationGlbLibrary;
+    if (stationGlbLibrary.getStatus().errors.length > 0) {
+      console.warn('[Story16] Station GLB load issues:', stationGlbLibrary.getStatus().errors);
+    }
+    this.sceneBuilder.registerStationGlbSource(stationGlbLibrary);
 
     this.lighting = new KitchenLighting();
     this.scene.add(this.lighting.group);
