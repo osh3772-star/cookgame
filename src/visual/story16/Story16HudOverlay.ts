@@ -200,6 +200,17 @@ const HUD_STYLE = `
   #story16-hud-root .s16-ticket__title { font-size: 10.5px; min-height: 0; }
   #story16-hud-root .s16-timer { min-width: 112px; padding: 6px 10px; }
   #story16-hud-root .s16-score { padding: 6px 10px; }
+  /* Narrow screens: the score card (coin + value + TEST note) and the timer card are both
+     bottom-anchored and content-sized, so on <=600px widths they grow into each other
+     (score ~224px + timer ~154px + margins exceed the viewport). Cap both so they can
+     never meet: the timer keeps <=150px (its label ellipsizes) and the score card gets
+     the remaining width (its note ellipsizes; the TEST warning leads the note, so it
+     stays visible). */
+  #story16-hud-root .s16-timer { max-width: 150px; }
+  #story16-hud-root .s16-timer__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #story16-hud-root .s16-score {
+    max-width: calc(100vw - 192px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  }
   #story16-hud-root .s16-dev { top: auto; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
 /* Phones in landscape (844x390): keep the HUD in thin bands at the edges. */
@@ -896,13 +907,16 @@ export class Story16HudOverlay {
     coin.setAttribute('aria-hidden', 'true');
     coin.textContent = '◎';
     coin.style.cssText =
-      'display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;background:#facc15;color:#713f12;font-weight:900;';
+      'display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex:0 0 auto;border-radius:999px;background:#facc15;color:#713f12;font-weight:900;';
     const scoreTexts = document.createElement('div');
+    // min-width:0 lets the flex item shrink under the narrow-screen max-width cap so the
+    // note ellipsizes instead of pushing the card into the timer card.
+    scoreTexts.style.cssText = 'min-width:0;';
     this.scoreValueEl = document.createElement('div');
     this.scoreValueEl.id = 'story16-score-val';
     this.scoreValueEl.style.cssText = 'font-size:24px;font-weight:900;line-height:1;';
     this.scoreNoteEl = document.createElement('div');
-    this.scoreNoteEl.style.cssText = 'font-size:9.5px;color:#fde047;';
+    this.scoreNoteEl.style.cssText = 'font-size:9.5px;color:#fde047;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
     scoreTexts.append(this.scoreValueEl, this.scoreNoteEl);
     this.scoreCardEl.append(coin, scoreTexts);
 

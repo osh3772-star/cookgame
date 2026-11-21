@@ -1,6 +1,11 @@
 // 태블릿/터치 오버레이. 왼쪽 가상 썸스틱 + 오른쪽 액션 버튼 (Card T26, B10.3).
 // 포트레이트 모드에서 하단 전용 띠에 도킹, `blur`/`pointercancel` 시 활성 포인터 상태 플러시 (`V11`).
 //
+// 플로팅 스틱 (2026-11-21): 스틱은 고정 원 안에서만 시작하지 않는다. 왼쪽 히트 영역 어디를
+// 터치해도 그 지점에 스틱 베이스가 나타나고(베이스가 슬롯에서 분리돼 화면 좌표로 이동),
+// 드래그로 이동, 손을 떼면 베이스가 슬롯으로 돌아가며 입력이 리셋된다. 포트레이트 도킹
+// 모드에서는 베이스가 도킹 띠(왼쪽 히트 영역) 안에서만 플로팅한다.
+//
 // 손가락 조작 품질 (Story 1-6):
 // - 모든 터치 버튼 히트 영역 최소 48x48 CSS px (스틱 132px, 가로 화면 112px).
 // - 버튼 사이 12px, 스틱과 액션 묶음 사이 최소 16px 간격 (오터치 방지).
@@ -48,11 +53,15 @@ const TOUCH_PAD_STYLE = `
   background: rgba(15, 23, 42, 0.82);
   border-top: 1px solid rgba(255, 255, 255, 0.16);
 }
-#touch-controls-root .tp-stick {
+#touch-controls-root .tp-stick-slot {
   position: relative;
   flex: 0 0 auto;
   width: 132px;
   height: 132px;
+}
+#touch-controls-root .tp-stick {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
   background: rgba(15, 23, 42, 0.52);
   border: 2px solid rgba(255, 255, 255, 0.28);
@@ -61,6 +70,14 @@ const TOUCH_PAD_STYLE = `
   display: flex;
   align-items: center;
   justify-content: center;
+}
+#touch-controls-root .tp-stick--floating {
+  position: fixed;
+  inset: auto;
+  right: auto;
+  bottom: auto;
+  z-index: 30;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
 }
 #touch-controls-root .tp-stick--active { border-color: rgba(250, 204, 21, 0.8); }
 #touch-controls-root .tp-knob {
@@ -71,6 +88,27 @@ const TOUCH_PAD_STYLE = `
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   pointer-events: none;
   transform: translate(0px, 0px);
+}
+/* Floating-stick catch area: any touch starting here summons the stick base to the
+   touch point. It sits behind the stick and the action cluster (later siblings win),
+   and only exists while the pad itself is displayed. */
+#touch-controls-root .tp-stick-hit {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+#touch-controls-root.tp-root--landscape .tp-stick-hit {
+  left: calc(-12px - env(safe-area-inset-left, 0px));
+  bottom: calc(-12px - env(safe-area-inset-bottom, 0px));
+  width: 48%;
+  height: 56vh;
+  height: 56dvh;
+}
+#touch-controls-root.tp-root--portrait .tp-stick-hit {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 52%;
 }
 #touch-controls-root .tp-cluster {
   flex: 0 1 auto;
@@ -101,12 +139,12 @@ const TOUCH_PAD_STYLE = `
 #touch-controls-root .tp-btn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
 /* Narrow portrait phones (390 wide): keep the cluster inside the screen. */
 @media (max-width: 420px) {
-  #touch-controls-root .tp-stick { width: 120px; height: 120px; }
+  #touch-controls-root .tp-stick-slot { width: 120px; height: 120px; }
   #touch-controls-root .tp-btn { font-size: 12px; padding: 4px 6px; }
 }
 /* Landscape phones (e.g. 844x390): stay in the bottom third — smaller stick, 3-column cluster. */
 @media (max-height: 460px) {
-  #touch-controls-root .tp-stick { width: 112px; height: 112px; }
+  #touch-controls-root .tp-stick-slot { width: 112px; height: 112px; }
   #touch-controls-root .tp-knob { width: 46px; height: 46px; }
   #touch-controls-root.tp-root--landscape .tp-cluster {
     grid-template-columns: repeat(3, minmax(${TOUCH_PAD_MIN_BUTTON_PX + 16}px, auto));
@@ -120,6 +158,8 @@ const TOUCH_PAD_STYLE = `
 export class TouchPadOverlay {
   public readonly rootEl: HTMLDivElement;
 
+  private readonly stickSlot: HTMLDivElement;
+  private readonly stickHitArea: HTMLDivElement;
   private readonly stickZone: HTMLDivElement;
   private readonly stickKnob: HTMLDivElement;
   private readonly targetBtn: HTMLButtonElement;
@@ -129,6 +169,8 @@ export class TouchPadOverlay {
 
   /** The one pointer driving the stick; other fingers on the stick are ignored. */
   private activePointerId: number | null = null;
+  /** True while the stick base is detached from its slot at a touch point (floating). */
+  private stickFloating = false;
   /** pointerId → pressed action button (each finger tracked on its own). */
   private readonly pressedButtons = new Map<number, HTMLButtonElement>();
   private stickOriginX = 0;
@@ -164,7 +206,17 @@ export class TouchPadOverlay {
     this.rootEl.appendChild(style);
     this.applyContainerStyle();
 
-    // Left virtual joystick
+    // Floating-stick catch area (left region). Appended first so the stick and the
+    // action cluster stay on top of it wherever they overlap.
+    this.stickHitArea = document.createElement('div');
+    this.stickHitArea.className = 'tp-stick-hit';
+    this.stickHitArea.setAttribute('aria-hidden', 'true');
+
+    // Left virtual joystick. The slot keeps the flex layout (and the pad's measured
+    // height) stable while the stick itself floats to a touch point.
+    this.stickSlot = document.createElement('div');
+    this.stickSlot.className = 'tp-stick-slot';
+
     this.stickZone = document.createElement('div');
     this.stickZone.className = 'tp-stick';
     this.stickZone.setAttribute('role', 'application');
@@ -173,6 +225,7 @@ export class TouchPadOverlay {
     this.stickKnob = document.createElement('div');
     this.stickKnob.className = 'tp-knob';
     this.stickZone.appendChild(this.stickKnob);
+    this.stickSlot.appendChild(this.stickZone);
 
     // Right action cluster
     const btnGrid = document.createElement('div');
@@ -219,7 +272,7 @@ export class TouchPadOverlay {
 
     // Order: pickup, chop, throw, cancel, target (span 2), dash, switch_chef
     btnGrid.append(btnPickup, btnChop, this.btnThrow, btnCancel, this.targetBtn, this.btnDash, this.btnSwitchChef);
-    this.rootEl.append(this.stickZone, btnGrid);
+    this.rootEl.append(this.stickHitArea, this.stickSlot, btnGrid);
     container.appendChild(this.rootEl);
 
     this.bindStickEvents();
@@ -285,6 +338,11 @@ export class TouchPadOverlay {
     return !this.disposed && this.rootEl.style.display !== 'none';
   }
 
+  /** True while the stick base is floating at a touch point (not parked in its slot). */
+  public isStickFloating(): boolean {
+    return this.stickFloating;
+  }
+
   /**
    * CSS px the pad occupies from the bottom of its container (plus an 8px breathing gap), so other
    * HUD elements can sit above it. 0 while hidden or before layout.
@@ -318,6 +376,7 @@ export class TouchPadOverlay {
     this.activePointerId = null;
     this.moveX = 0;
     this.moveY = 0;
+    this.unfloatStick();
     this.stickKnob.style.transform = 'translate(0px, 0px)';
     this.stickZone.classList.remove('tp-stick--active');
   }
@@ -390,6 +449,91 @@ export class TouchPadOverlay {
     this.stickZone.addEventListener('pointerup', endHandler);
     this.stickZone.addEventListener('pointercancel', endHandler);
     this.stickZone.addEventListener('lostpointercapture', endHandler);
+
+    // Floating stick: a touch anywhere in the left catch area summons the base there.
+    this.stickHitArea.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (this.disposed) return;
+      // The stick is single-pointer: a second finger never steals or re-bases it.
+      if (this.activePointerId !== null) return;
+      this.activePointerId = e.pointerId;
+      try {
+        this.stickHitArea.setPointerCapture(e.pointerId);
+      } catch {
+        // Capture can fail for synthetic / already-released pointers; tracking still works.
+      }
+      this.floatStickTo(e.clientX, e.clientY);
+      this.stickZone.classList.add('tp-stick--active');
+      this.updateStickFromPointer(e.clientX, e.clientY);
+    });
+
+    this.stickHitArea.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this.activePointerId || !this.stickFloating) return;
+      e.preventDefault();
+      this.updateStickFromPointer(e.clientX, e.clientY);
+    });
+
+    const endFloating = (e: PointerEvent) => {
+      if (e.pointerId !== this.activePointerId || !this.stickFloating) return;
+      this.resetStick();
+    };
+
+    this.stickHitArea.addEventListener('pointerup', endFloating);
+    this.stickHitArea.addEventListener('pointercancel', endFloating);
+    this.stickHitArea.addEventListener('lostpointercapture', endFloating);
+  }
+
+  /**
+   * Detaches the stick base from its slot and parks it centred on the touch point.
+   * Landscape: the centre is clamped to the viewport so the base never leaves the
+   * screen. Portrait: the base floats only inside the dock band's left catch area.
+   * Only the visual base is clamped; the input origin stays at the raw touch point,
+   * so the stick starts neutral and tracks the finger's delta from where it landed.
+   */
+  private floatStickTo(clientX: number, clientY: number): void {
+    const slotRect = this.stickSlot.getBoundingClientRect();
+    const size = slotRect.width > 0 ? slotRect.width : 132;
+    const radius = size / 2;
+    let cx = clientX;
+    let cy = clientY;
+    if (this.isPortraitMode) {
+      const band = this.rootEl.getBoundingClientRect();
+      const hit = this.stickHitArea.getBoundingClientRect();
+      if (band.width > 0 && band.height > 0) {
+        const minX = band.left + radius;
+        const maxX = Math.max(minX, hit.right - radius);
+        const minY = band.top + radius;
+        const maxY = Math.max(minY, band.bottom - radius);
+        cx = Math.min(Math.max(cx, minX), maxX);
+        cy = Math.min(Math.max(cy, minY), maxY);
+      }
+    } else {
+      const vw = window.innerWidth || 0;
+      const vh = window.innerHeight || 0;
+      if (vw > 0) cx = Math.min(Math.max(cx, radius), Math.max(radius, vw - radius));
+      if (vh > 0) cy = Math.min(Math.max(cy, radius), Math.max(radius, vh - radius));
+    }
+    this.stickFloating = true;
+    this.stickZone.classList.add('tp-stick--floating');
+    this.stickZone.style.width = `${Math.round(size)}px`;
+    this.stickZone.style.height = `${Math.round(size)}px`;
+    this.stickZone.style.left = `${Math.round(cx - radius)}px`;
+    this.stickZone.style.top = `${Math.round(cy - radius)}px`;
+    this.stickOriginX = clientX;
+    this.stickOriginY = clientY;
+    // Knob travel scales with the (responsive) stick size.
+    this.stickMaxRadius = Math.max(24, radius - 22);
+  }
+
+  /** Returns a floating stick base to its slot and clears the inline float geometry. */
+  private unfloatStick(): void {
+    if (!this.stickFloating) return;
+    this.stickFloating = false;
+    this.stickZone.classList.remove('tp-stick--floating');
+    this.stickZone.style.width = '';
+    this.stickZone.style.height = '';
+    this.stickZone.style.left = '';
+    this.stickZone.style.top = '';
   }
 
   private updateStickFromPointer(clientX: number, clientY: number): void {
