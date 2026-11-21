@@ -75,7 +75,24 @@ export interface CampaignLevelEntry {
   readonly title: string;
   readonly implementation: 'available' | 'candidate' | 'planned';
   readonly launchPath: string | null;
+  /**
+   * Original star score bands measured from a reference level card, when one exists.
+   * Only courses with a measured card carry these; the rest leave both fields unset.
+   */
+  readonly starScoreThresholds?: readonly [number, number, number];
+  /** 4th (hidden) star band from the same measured card, when the card shows a 4th slot. */
+  readonly fourthStarScoreThreshold?: number;
 }
+
+/**
+ * Story 1-6 star bands measured from the original level card (Story 1-6 verification
+ * pack, PS4 capture 163226.png): star 1 = 200, star 2 = 240, star 3 = 340, plus the
+ * greyed 4th slot at 1050. Other courses have no measured card yet, so they carry none.
+ */
+const STORY16_MEASURED_STAR_BANDS = {
+  starScoreThresholds: [200, 240, 340] as const,
+  fourthStarScoreThreshold: 1050
+} as const;
 
 function storyEntry(world: number, number: number): CampaignLevelEntry {
   const id = `story-${world}-${number}`;
@@ -121,6 +138,7 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
   const isStory52 = world === 5 && number === 2;
   const story52Launchable = isStory52 && STORY52_LAUNCHABLE;
   return {
+    ...(isStory16 ? STORY16_MEASURED_STAR_BANDS : {}),
     id,
     campaign: 'base',
     kind: 'story',
