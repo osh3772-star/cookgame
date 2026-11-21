@@ -114,17 +114,29 @@ const HUD_STYLE = `
 #story16-hud-root .s16-ticket--failed { border-color: #dc2626; border-top-color: #dc2626; border-style: dashed; }
 #story16-hud-root .s16-ticket--failed .s16-ticket__status { background: #dc2626; color: #ffffff; }
 /* Expiry urgency: separate axis (data-urgency) on waiting / progress tickets only. Existing tokens,
-   told apart by border weight, background brightness and the seconds text. No animation. */
-#story16-hud-root .s16-ticket__time { margin-left: auto; font-variant-numeric: tabular-nums; }
-#story16-hud-root .s16-ticket__time[hidden] { display: none; }
+   told apart by border weight, background brightness and the remaining-time bar colour. */
+/* Remaining order lifetime: a thin bar under the ticket (no seconds text, as in the original). */
+#story16-hud-root .s16-ticket__bar {
+  height: 3px; border-radius: 2px; overflow: hidden;
+  background: #e2e8f0;
+}
+#story16-hud-root .s16-ticket__bar[hidden] { display: none; }
+#story16-hud-root .s16-ticket__bar-fill {
+  height: 100%; width: 100%; border-radius: 2px;
+  background: #94a3b8;
+  transition: width 0.3s linear;
+}
 #story16-hud-root .s16-ticket[data-urgency="urgent"] {
   border-width: 3px; border-top-width: 7px; border-top-color: #f59e0b;
 }
-#story16-hud-root .s16-ticket[data-urgency="urgent"] .s16-ticket__time { color: #92400e; }
+#story16-hud-root .s16-ticket[data-urgency="urgent"] .s16-ticket__bar-fill { background: #f59e0b; }
 #story16-hud-root .s16-ticket[data-urgency="critical"] {
   border-width: 3px; border-top-width: 8px; border-color: #dc2626; background: #ffffff;
 }
-#story16-hud-root .s16-ticket[data-urgency="critical"] .s16-ticket__time { color: #dc2626; font-size: 11px; }
+#story16-hud-root .s16-ticket[data-urgency="critical"] .s16-ticket__bar-fill { background: #dc2626; }
+@media (prefers-reduced-motion: reduce) {
+  #story16-hud-root .s16-ticket__bar-fill { transition: none; }
+}
 #story16-hud-root .s16-orders__empty {
   padding: 8px 14px; border-radius: 8px; background: rgba(22,163,74,0.92);
   color: #fff; font-weight: 700; font-size: 12px;
@@ -570,11 +582,13 @@ interface TicketView {
   readonly pills: readonly HTMLSpanElement[];
   readonly iconEl: HTMLSpanElement;
   readonly textEl: HTMLSpanElement;
-  /** Seconds left on the order (shown only when the rules give orders a lifetime). */
-  readonly timeEl: HTMLSpanElement;
+  /** Remaining-lifetime bar (track) under the ticket; shown only when the rules give orders a lifetime. */
+  readonly barEl: HTMLDivElement;
+  readonly barFillEl: HTMLDivElement;
   lastState: Story16TicketState | null;
   lastUrgency: Story16TicketUrgency;
-  lastTimeText: string;
+  /** Last written fill width in whole percent (-1 = hidden), so the bar is written only on change. */
+  lastBarPercent: number;
   lastFilled: readonly boolean[];
   lastStatusText: string;
   lastAriaLabel: string;
@@ -628,24 +642,29 @@ function createTicketView(card: Story16OrderCard, recipeKey: string): TicketView
   iconEl.className = 's16-ticket__icon';
   iconEl.setAttribute('aria-hidden', 'true');
   const textEl = document.createElement('span');
-  // Visual only: the seconds tick every second, so keep them out of the accessible name.
-  const timeEl = document.createElement('span');
-  timeEl.className = 's16-ticket__time';
-  timeEl.setAttribute('aria-hidden', 'true');
-  timeEl.hidden = true;
-  status.append(iconEl, textEl, timeEl);
+  status.append(iconEl, textEl);
 
-  el.append(head, title, ingRow, status);
+  // Visual only (the accessible name stays "title · status"): thin remaining-lifetime bar.
+  const barEl = document.createElement('div');
+  barEl.className = 's16-ticket__bar';
+  barEl.setAttribute('aria-hidden', 'true');
+  barEl.hidden = true;
+  const barFillEl = document.createElement('div');
+  barFillEl.className = 's16-ticket__bar-fill';
+  barEl.appendChild(barFillEl);
+
+  el.append(head, title, ingRow, status, barEl);
   return {
     el,
     recipeKey,
     pills,
     iconEl,
     textEl,
-    timeEl,
+    barEl,
+    barFillEl,
     lastState: null,
     lastUrgency: 'none',
-    lastTimeText: '',
+    lastBarPercent: -1,
     lastFilled: card.requiredIngredients.map(() => false),
     lastStatusText: '',
     lastAriaLabel: ''
@@ -659,7 +678,8 @@ function updateTicketView(
   filled: readonly boolean[],
   filledCount: number,
   state: Story16TicketState,
-  secondsLeft: number | null
+  secondsLeft: number | null,
+  remainingRatio: number | null
 ): void {
   if (state !== view.lastState) {
     view.el.className = `s16-ticket s16-ticket--${state}`;
@@ -697,12 +717,18 @@ function updateTicketView(
     else view.el.dataset.urgency = urgency;
     view.lastUrgency = urgency;
   }
-  // Seconds text: hidden without a lifetime and on failed tickets (expiry restarts their clock).
-  const timeText = secondsLeft === null || state === 'failed' ? '' : `${secondsLeft}초`;
-  if (timeText !== view.lastTimeText) {
-    view.timeEl.textContent = timeText;
-    view.timeEl.hidden = timeText === '';
-    view.lastTimeText = timeText;
+  // Lifetime bar: hidden without a lifetime and on failed tickets (expiry restarts their clock).
+  // Width is quantised to whole percent so it is written only when it visibly changes.
+  const barPercent =
+    remainingRatio === null || state === 'failed' ? -1 : Math.round(Math.max(0, Math.min(1, remainingRatio)) * 100);
+  if (barPercent !== view.lastBarPercent) {
+    if (barPercent < 0) {
+      view.barEl.hidden = true;
+    } else {
+      view.barFillEl.style.width = `${barPercent}%`;
+      view.barEl.hidden = false;
+    }
+    view.lastBarPercent = barPercent;
   }
   const ariaLabel = `${card.labelKo} · ${statusText}`;
   if (ariaLabel !== view.lastAriaLabel) {
@@ -1031,6 +1057,10 @@ export class Story16HudOverlay {
         // New failure: show center-top banner (1400ms auto-hide; refires restart the timer).
         this.showFailedBanner(card.orderId, card.labelKo);
         this.announce(`주문 실패 — ${card.labelKo}`);
+      } else if (lifecycle !== 'expired') {
+        // A restarted round reuses the opening order ids; forget the old failure so the banner
+        // can show again for the same id.
+        this.failedShownOrderIds.delete(card.orderId);
       }
       this.lastTicketLifecycle.set(card.orderId, lifecycle);
 
@@ -1040,12 +1070,16 @@ export class Story16HudOverlay {
         view = createTicketView(card, recipeKey);
         this.tickets.set(card.orderId, view);
       }
-      // Seconds left = lifetime − time since creation; whole seconds, never below 0.
+      // Seconds left = lifetime − time since creation; whole seconds, never below 0 (urgency axis).
+      // Remaining ratio = 1 − elapsed / lifetime, clamped to 0..1 (lifetime bar).
+      const elapsedSec = card.createdAtRemainingSec - snap.remainingSeconds;
       const secondsLeft =
-        orderLifetime === null
+        orderLifetime === null ? null : Math.max(0, Math.ceil(orderLifetime - elapsedSec));
+      const remainingRatio =
+        orderLifetime === null || orderLifetime <= 0
           ? null
-          : Math.max(0, Math.ceil(orderLifetime - (card.createdAtRemainingSec - snap.remainingSeconds)));
-      updateTicketView(view, card, progress.filled, filledCount, state, secondsLeft);
+          : Math.max(0, Math.min(1, 1 - elapsedSec / orderLifetime));
+      updateTicketView(view, card, progress.filled, filledCount, state, secondsLeft, remainingRatio);
       ordered.push(view.el);
     }
 
