@@ -195,6 +195,11 @@ import {
   STORY44_STATION_MODEL_TARGET_XZ_DEV,
   type Story44SlidingBankId
 } from '../levels/Story44KitchenCourse';
+import { STORY44_AREA_OFFSETS_DEV } from '../levels/Story44KitchenLayout';
+import {
+  loadStory44RopeBridgeAsset,
+  type Story44RopeBridgeAsset
+} from '../levels/Story44RopeBridgeAssetLoader';
 import {
   STORY45_GRID_STEP_DEV,
   STORY45_STATIONS_DEV
@@ -1014,6 +1019,9 @@ export class Kitchen34InteractiveScene {
   private readonly story44LeftBankGroup = new THREE.Group();
   private readonly story44RightBankGroup = new THREE.Group();
   private story44CourseActive = false;
+  private readonly story44BridgeGroup = new THREE.Group();
+  private story44BridgeAsset: Story44RopeBridgeAsset | null = null;
+  private story44BridgeLoadGen = 0;
   private story44BankOffsetsZ: Readonly<Record<Story44SlidingBankId, number>> =
     STORY44_SLIDING_BANK_INITIAL_OFFSETS_DEV;
   private readonly story45CourseGroup = new THREE.Group();
@@ -3603,6 +3611,7 @@ export class Kitchen34InteractiveScene {
     this.story44LeftBankGroup.position.set(0, 0, this.story44BankOffsetsZ.leftBank);
     this.story44RightBankGroup.position.set(0, 0, this.story44BankOffsetsZ.rightBank);
     this.story44CourseGroup.add(this.story44LeftBankGroup, this.story44RightBankGroup);
+    this.mountStory44RopeBridges();
 
     const boundsBox = new THREE.Box3();
     const boundsSize = new THREE.Vector3();
@@ -3650,6 +3659,7 @@ export class Kitchen34InteractiveScene {
   }
 
   private teardownStory44Layout(): void {
+    this.unmountStory44RopeBridges();
     for (const group of [this.story44LeftBankGroup, this.story44RightBankGroup]) {
       while (group.children.length > 0) {
         const child = group.children[0];
@@ -3660,6 +3670,53 @@ export class Kitchen34InteractiveScene {
       group.position.set(0, 0, 0);
     }
     this.unmountStaticCourseStations(this.story44CourseGroup, STORY44_STATIONS_DEV);
+  }
+
+  /**
+   * Mounts the Story 4-4 rope bridges (delivered GLB) over the two bridge floor areas.
+   * The logic-side Story44SlidingCounters loads the same asset for clearance checks, but
+   * its root is never attached to the rendered scene, so the bridges stayed invisible in
+   * play (reference-diff: 4-4 rope bridges missing). Placements mirror the logic side:
+   * STORY44_AREA_OFFSETS_DEV centres, tread top 0.05u below floor level.
+   */
+  private mountStory44RopeBridges(): void {
+    this.story44BridgeGroup.name = 'Kitchen34Story44RopeBridges';
+    this.story44CourseGroup.add(this.story44BridgeGroup);
+    const gen = ++this.story44BridgeLoadGen;
+    void (async () => {
+      let asset: Story44RopeBridgeAsset | null = null;
+      try {
+        asset = await loadStory44RopeBridgeAsset();
+      } catch {
+        return; // GLB unavailable: bridges stay absent, the course remains playable.
+      }
+      if (gen !== this.story44BridgeLoadGen || !this.story44CourseActive) {
+        asset.dispose();
+        return;
+      }
+      this.story44BridgeAsset = asset;
+      for (const id of ['northBridge', 'southBridge'] as const) {
+        const inst = asset.create();
+        if (!inst) continue;
+        const offset = STORY44_AREA_OFFSETS_DEV[id];
+        inst.name = 's44_rope_bridge_' + id;
+        inst.userData.story44RopeBridge = id;
+        inst.userData.placementStatus = 'story44_rope_bridge_glb_mounted';
+        inst.position.set(offset.x, -0.05, offset.z);
+        this.story44BridgeGroup.add(inst);
+      }
+      this.story44CourseGroup.updateMatrixWorld(true);
+    })();
+  }
+
+  private unmountStory44RopeBridges(): void {
+    this.story44BridgeLoadGen += 1;
+    this.story44BridgeGroup.removeFromParent();
+    this.story44BridgeGroup.clear();
+    if (this.story44BridgeAsset) {
+      this.story44BridgeAsset.dispose();
+      this.story44BridgeAsset = null;
+    }
   }
 
   public setStory45CourseActive(active: boolean): void {
