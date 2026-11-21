@@ -743,20 +743,14 @@
         }
       }
 
-      /* ---- Narrow phones (<= 600px): single-column chapters, safe text wrap, 44px tap targets ---- */
+      /* ---- Narrow phones (<= 600px): long card titles, badges and summaries wrap instead of
+         pushing the card wider than the column. The 1-column grid and 44px tap targets are already
+         covered by the 680px grid rule and the global hit-area rule above. ---- */
       @media (max-width: 600px) {
-        .courses-grid {
-          grid-template-columns: 1fr;
-        }
-
         .course-card h4,
         .badge,
         .course-summary {
           overflow-wrap: anywhere;
-        }
-
-        .launch-link {
-          min-height: 44px;
         }
       }
 
