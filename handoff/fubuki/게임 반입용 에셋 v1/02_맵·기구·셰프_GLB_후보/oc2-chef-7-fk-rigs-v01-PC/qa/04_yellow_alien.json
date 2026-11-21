@@ -1,0 +1,19 @@
+{
+  "source": "alien0946",
+  "source_sha256": "275516cfd4dc6edad1316c345121ed4891a2457dbdc23b7e6f7cd2abcfe37fa0",
+  "mesh_objects": 46,
+  "vertices": 31149,
+  "bone_count": 31,
+  "weighted_bones": 25,
+  "rest_max_error": 1.411806386831194e-07,
+  "carry_hand_displacement": {
+    "L": 0.389055,
+    "R": 0.389055
+  },
+  "carry_right_socket_displacement": 0.31200821632783504,
+  "actions": [
+    "QA_Walk_InPlace",
+    "QA_Carry_Pose"
+  ],
+  "glb_animation": false
+}

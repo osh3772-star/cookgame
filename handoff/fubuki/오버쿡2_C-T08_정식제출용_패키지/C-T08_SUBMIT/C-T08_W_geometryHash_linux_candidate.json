@@ -1,0 +1,27 @@
+{
+  "scope": "Official W computeGeometryHash executed on frozen GLB using Linux Three GLTFLoader; pending Windows W importer parity check",
+  "glb_sha256": "650788628f1c0a6731e71736cd6407310a4137ebf5648ba2d045cc9994b82e8d",
+  "authoritative_ts_sha256": "077c72828775d0d98a1157defdc81bfd9b9b4eba25763546824120ff455edd46",
+  "loader_sha256": "458b025b12213713958b07012b48aa5e84aebb562c92cfe53ea82d41bda2fd42",
+  "three_module_sha256": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb",
+  "geometryHash": "3df110afb88c32414ec7fad21215e0ba4aa588fa967d7bd88cbfe02e29afbc95",
+  "meshCount": 14,
+  "triangleCount": 4976,
+  "vertexCount": 3273,
+  "meshNames": [
+    "Sphere020",
+    "Sphere020_1",
+    "Sphere020_2",
+    "Sphere020_3",
+    "Sphere020_4",
+    "Sphere020_5",
+    "Sphere020_6",
+    "Sphere020_7",
+    "Sphere020_8",
+    "Sphere020_9",
+    "Sphere020_10",
+    "Sphere020_11",
+    "Sphere020_12",
+    "Sphere020_13"
+  ]
+}

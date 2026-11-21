@@ -1,0 +1,6 @@
+# Claude Opus — Story 2-4 광산 부리토 중앙 연결 (구현 완료 / 검증 대기)
+- `Kitchen34PlayController.ts`: 프리셋 `course_story_2_4_mine_burrito`(제목·`base.burrito.beef/mushroom`·상자별 기본 재료). Gemini `STORY24_STATIONS`로 sim station/냄비2·팬2·초기 접시4(좌3/우1) 생성. 세척 반환(requiresWashOnReturn) 기본 정책, `STORY24_PLATE_RETURN_ID` 반환대, `STORY24_EXTINGUISHER_STAND_ID` 소화기 활성화. 최근접 station 후보·충돌(`STORY24_COLLISION_BOXES`)·보행(`isStory24PositionWalkable`, 기본 radius, union 기준으로 다리 접합부 가짜 막힘 없음)·스폰(`getStory24CourseSpawnPose`: chef_1/2 왼쪽, chef_3/4 오른쪽 DEV)·이동/시야 경계·`getStory24Snapshot`(제목/레시피/반환대/스탠드/경계)을 연결.
+- WORLD 재료 착지와 투척은 ledge+bridge union만 바닥이고, 가운데 틈은 기존 abyss 처리를 따른다(room clamp 없음). 낙하·리스폰·다리 붕괴는 추가하지 않았다. 4인 roster는 코스 sim 재생성에도 유지된다.
+- `Kitchen34InteractiveScene.ts`: `setStory24CourseActive`·`setStory24AtmosphereTime`. OMH `Story24MineVisual` 배경과 world 좌표 station 모델·소화기를 붙이고, 코스 전환·scene dispose 때 visual dispose 후 station을 해제한다. 기본 주방·바닥은 숨긴다. atmosphere는 controller tick의 sim runtime으로만 갱신하며 새 RAF/timer/audio는 없다.
+- 앱은 수정하지 않았다. 기존 course query·custom layout·spawn·walkable·bounds 경로를 그대로 사용하며 재시도·4인 추가 셰프 배치도 같은 경로를 쓴다. 캠페인 진입·240초 라운드는 Copilot 파일을 소비한다.
+- 미검증(후부키): 버섯 썰기(오른쪽 도마)→팬, 쌀→왼쪽 냄비, 또르띠야 조립·배식, 더러운 접시 반환→싱크 세척→재사용, 냄비/팬 화재와 소화기, 다리 통행과 틈 앞 정지, 틈으로 투척, 1~4인 스폰·재시도, 배경 표시와 해제. 테스트·타입 검사·빌드·브라우저는 실행하지 않았다.

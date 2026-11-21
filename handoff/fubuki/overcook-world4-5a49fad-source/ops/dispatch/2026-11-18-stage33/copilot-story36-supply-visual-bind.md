@@ -1,0 +1,9 @@
+# Copilot — bind Story36 supply GLB to the completed river visual
+
+Your small-raft asset loader is complete. Own ONLY src/visual/levels/Story36RiverMineVisual.ts (Gemini has finished this file and moved to controller/campaign/app) and ops/dispatch/2026-11-18-stage33/copilot-story36-supply-visual-bind-result.md under20 lines. No tests/typecheck/lint/build/browser QA/hash checks, no commit/push. Do not edit central scene/controller, shared layout/course/motion/floor, or existing Story35 files.
+
+Add optional async loadStory36SupplyRaftAsset() integration to the current Story36RiverMineVisual. Astra is finishing its Blender asset at /assets/astra/story36-supply-raft-v1.glb, root S36_SupplyRaft,4.2x2.8 DEV,decktopY0. Do not wait for the binary or attempt runtime loads/QA. Keep the current procedural supply fallback until success. Parent returned supplyRaft to raftRoots.supplyPlatform; loader alreadyzeroes translation, preserve rotation/scale. Hide ONLY fallbackGroups.supplyPlatform on success. Keep host-mounted crates, water/foam and raft root visible. Do not change existing two-large-raft Story35 loader, source geometry, external animation APIs or clocks.
+
+Track supply load independently from large-deck load; add optional getSupplyGlbLoadStatus/getSupplyGlbLoadError without changing existing getGlbLoadStatus semantics. Failure retains fallback and reports error, no retryloop. Dispose after pending load must release late asset immediately; loaded asset disposed exactly once on visual dispose. Never dispose host-mounted equipment. If optional constructor settings already control GLBs, preserve existing behavior and add a clearly named supply option consistent with the same fallback policy.
+
+Report actual implementation complete / verification pending; Astra integrates the finished binary before staging this binding.

@@ -50,6 +50,13 @@ export type Story16StationKind =
   | 'trash'
   | 'hazard_fire';
 
+/**
+ * Order lifecycle (engine-owned, one-way): `waiting` on creation → `ready` once a plate that
+ * matches the order exists anywhere (a chef's hand or a counter) → `expired` when its lifetime runs
+ * out. `waiting` may also go straight to `expired`; nothing ever goes back.
+ */
+export type Story16OrderLifecycle = 'waiting' | 'ready' | 'expired';
+
 export interface Story16OrderCard {
   readonly orderId: string;
   readonly recipeKind: Story16RecipeKind;
@@ -58,6 +65,8 @@ export interface Story16OrderCard {
   readonly createdAtRemainingSec: number;
   readonly sourceFrameRef: string;
   readonly isTestInput: true;
+  /** Engine lifecycle state; absent on cards built outside the engine (treated as `waiting`). */
+  readonly lifecycle?: Story16OrderLifecycle;
 }
 
 export interface Story16StationSpec {
@@ -207,9 +216,19 @@ export interface Story16StateSnapshot {
   readonly formattedTime: string;
   readonly score: number;
   readonly comboStreak: number;
+  /**
+   * Tip multiplier the next serve would get: min(maxComboMultiplier, max(1, comboStreak)), same as
+   * serving; always an integer >= 1 (1 when the rule module has no tipAndComboScoring).
+   */
+  readonly tipMultiplier: number;
   readonly expiredOrderCount: number;
   readonly ruleModuleId: string;
   readonly isTestConfigOnly: boolean;
+  /**
+   * Order lifetime (seconds) from the rule module's `tipAndComboScoring.orderLifetimeSeconds`;
+   * `null` when the module has no valid lifetime (default rules: orders never expire).
+   */
+  readonly orderLifetimeSeconds: number | null;
   readonly orderQueue: readonly Story16OrderCard[];
   readonly deliveredHistory: readonly Story16DeliveryReceipt[];
   /** Active chef's hand (single-chef compatible). */

@@ -1,0 +1,6 @@
+- 상태: 로더 구현 완료 / 검증 대기 (Astra `/assets/astra/story15-gondola-v1.glb` 미도착 상태 · 런타임 loaded/실기 QA 미검증)
+- 소유 파일: `src/visual/levels/Story15GondolaAsset.ts`, `src/visual/levels/Story15GondolaVisual.ts`, `src/visual/kitchen/Kitchen34InteractiveScene.ts`, `ops/dispatch/2026-11-17-stage15/gemini-story15-glb-result.md` (controller·앱·원본·public asset 미수정)
+- 3-Root GLB 계약 로더: `loadStory15GondolaAsset`에서 `GLTFLoader`로 `/assets/astra/story15-gondola-v1.glb` 비동기 로드 후 `updateMatrixWorld(true)` 반영·카메라/조명 제외·`S15_MainDeck`/`S15_ServingDeck`/`S15_PrepBench` 3종 검증(추가 90도 회전 없음, 누락·빈 메쉬·비분리 시 전체 fallback 유지 및 불완전 자원 즉시 해제)
+- Atomic Fallback 교체: `Story15GondolaVisual`에 fallback 전용 subgroup(`Story15FallbackMainDeck`/`ServingDeck`/`PrepBench`) 분리, 3 root 모두 로드 완료 시에만 `mainDeckGroup`/`servingDeckGroup`/`prepBenchGroup` 부착 후 fallback 숨김; `sky/clouds`·`brazier`·동적 `station anchors`/장비 모델은 유지
+- 수명·상태 API: `getGlbLoadStatus(): 'loading'|'loaded'|'failed'|'disposed'`·`getGlbLoadError()` 및 `Kitchen34InteractiveScene.getStory15GlbLoadStatus()` 제공, `dispose()` 이후 늦은 도착 미부착 즉시 해제, GLB/self-owned 자원만 중복 제거 해제해 공유 라이브러리 재료 보호(무한 재시도·타이머 없음)
+- 남은 사항·미실행: Astra의 GLB 제작·public 복사 후 실제 로드/`S15_PrepBench` `carrier top y.72` 상단 장비 접촉 및 후부키 QA 검수가 남아 있으며, 지침상 타입체크·린트·빌드·테스트·브라우저 QA 미실행

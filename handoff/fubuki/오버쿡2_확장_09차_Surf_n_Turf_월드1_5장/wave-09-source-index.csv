@@ -1,0 +1,6 @@
+file_prefix,scope,source_kind,url,visible_reference,limits
+01,Surf n Turf 1-1,firsthand PS4,https://coublood.hatenablog.com/entry/2020/12/01/180000,125929 fixed beach boardwalk and two prep zones,people and collision timings not reproduced
+02,Surf n Turf 1-2,firsthand PS4,https://coublood.hatenablog.com/entry/2020/12/02/180000,130128 central dock and separate yellow floating modules,one representative layout not a measured route
+03,Surf n Turf 1-3,firsthand PS4,https://coublood.hatenablog.com/entry/2020/12/03/180000,130142 separate wooden burger stations and center strip,exact recipe and collision not confirmed
+04,Surf n Turf 1-4,firsthand PS4,https://coublood.hatenablog.com/entry/2020/12/04/180000,130150 twin pools and ingredient side strips,exact swap paths and timing not measured
+05,Surf n Turf smoothie prep,firsthand PS4 tutorial and gameplay,https://coublood.hatenablog.com/entry/2020/12/01/180000,125919 visible workflow plus same-fruit banana and strawberry orders in 125929,modeling concepts not extracted meshes; no unverified recipe variants

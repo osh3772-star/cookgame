@@ -1,0 +1,252 @@
+diff --git a/src/visual/story16/Story16HudOverlay.ts b/src/visual/story16/Story16HudOverlay.ts
+index 802d054..ce18bdd 100644
+--- a/src/visual/story16/Story16HudOverlay.ts
++++ b/src/visual/story16/Story16HudOverlay.ts
+@@ -20,6 +20,8 @@ export interface Story16HudCallbacks {
+   readonly onRunAutoVerify: () => void;
+   /** Local single-play pause (P). Optional so older hosts keep working. */
+   readonly onTogglePause?: () => void;
++  /** Development sound effects on/off. Optional so older hosts keep working. */
++  readonly onToggleMute?: () => void;
+ }
+ 
+ const INGREDIENT_BADGE: Readonly<
+@@ -48,6 +50,7 @@ export class Story16HudOverlay {
+   private readonly readyOverlayEl: HTMLDivElement;
+   private readonly controlPanelEl: HTMLDivElement;
+   private readonly statusLineEl: HTMLDivElement;
++  private readonly muteBtn: HTMLButtonElement;
+ 
+   private lastOrderSig = '';
+ 
+@@ -208,8 +211,11 @@ export class Story16HudOverlay {
+     btnVerify.id = 'btn-story16-auto-verify';
+     const btnPause = this.makeBtn('일시정지 (P)', () => this.cb.onTogglePause?.(), '#7c2d12');
+     btnPause.id = 'btn-story16-pause';
++    this.muteBtn = this.makeBtn('소리: 켜짐', () => this.cb.onToggleMute?.());
++    this.muteBtn.id = 'btn-story16-toggle-mute';
+     actionGrid.append(
+       btnPause,
++      this.muteBtn,
+       btnSalads,
+       btnSushiCoexist,
+       btnInteract,
+@@ -371,6 +377,13 @@ export class Story16HudOverlay {
+     ].join('<br>');
+   }
+ 
++  /** Reflects the user's sound choice (not the temporary pause/blur mute). */
++  public setSoundEnabled(enabled: boolean, available = true): void {
++    this.muteBtn.textContent = !available ? '소리: 지원 안 됨' : enabled ? '소리: 켜짐' : '소리: 꺼짐';
++    this.muteBtn.style.background = enabled && available ? '#1e293b' : '#475569';
++    this.muteBtn.disabled = !available;
++  }
++
+   public setTouchSafeBottomMargin(bottomPx: number): void {
+     const px = `${Math.max(14, Math.round(bottomPx))}px`;
+     this.scoreCardEl.style.bottom = px;
+diff --git a/src/visual/story16/Story16PlayableApp.ts b/src/visual/story16/Story16PlayableApp.ts
+index 37cb7cc..63e963e 100644
+--- a/src/visual/story16/Story16PlayableApp.ts
++++ b/src/visual/story16/Story16PlayableApp.ts
+@@ -13,8 +13,19 @@ import { KitchenChefRoster } from '../kitchen/KitchenChefRoster';
+ import { ChefSelectionMarker } from '../fx/ChefSelectionMarker';
+ import { Story16RoundEndOverlay } from './Story16RoundEndOverlay';
+ import { Story16PauseOverlay } from './Story16PauseOverlay';
++import { KitchenAudioBus, type KitchenAudioCue } from '../audio/KitchenAudioBus';
+ 
+ export const CAMPAIGN_SELECT_URL = '/fixtures/web/campaign/';
++/** Development synthesized effects (not original game audio). Quiet default. */
++export const DEFAULT_SFX_VOLUME = 0.25;
++/** Kitchen interaction results that are explicit refusals (one reject cue per press). */
++const KITCHEN_REJECT_ACTIONS: ReadonlySet<string> = new Set([
++  'rejected',
++  'serve_rejected',
++  'dispense_rejected',
++  'fuel_rejected',
++  'backpack_rejected'
++]);
+ import { CampaignProgressStore } from '../campaign/CampaignProgressStore';
+ 
+ /** Campaign progress level id for this map (round results only; completion rules unmeasured). */
+@@ -247,13 +258,37 @@ export class Story16PlayableApp {
+   private pauseOverlay: Story16PauseOverlay | null = null;
+   /** Frames after resume that run with dt 0 so no wall-clock gap is applied. */
+   private resumeGuardFrames = 0;
++  /** One app-owned sound bus for both modes; null when audio is unavailable. */
++  private audioBus: KitchenAudioBus | null = null;
++  /** The user's sound choice; pause/blur/hidden mute temporarily without changing it. */
++  private soundEnabled = true;
++
++  private readonly onFirstGestureUnlockAudio = (): void => {
++    window.removeEventListener('keydown', this.onFirstGestureUnlockAudio, true);
++    window.removeEventListener('pointerdown', this.onFirstGestureUnlockAudio, true);
++    this.audioBus?.unlock().catch(() => {
++      // Audio refused/unsupported: play continues silently.
++    });
++  };
+ 
+   private readonly onWindowBlurPause = (): void => {
+     this.pauseGame('창 포커스를 잃어 일시정지했습니다.');
++    // Sound stops on blur even when no pause screen can open (e.g. result screen is up).
++    try {
++      this.audioBus?.setMuted(true);
++    } catch {
++      // ignore
++    }
++  };
++
++  private readonly onWindowFocusAudio = (): void => {
++    // Restores the user's choice unless still paused/hidden (pause itself never auto-resumes).
++    this.applyAudioMute();
+   };
+ 
+   private readonly onVisibilityPause = (): void => {
+     if (document.hidden) this.pauseGame('탭이 숨겨져 일시정지했습니다.');
++    this.applyAudioMute();
+   };
+   private chefRoster: KitchenChefRoster | null = null;
+   private chefBundle: {
+@@ -393,6 +428,7 @@ export class Story16PlayableApp {
+         this.setQualityTier(next);
+       },
+       onTogglePause: () => this.togglePause(),
++      onToggleMute: () => this.toggleSound(),
+       onRunAutoVerify: () => {
+         const report = this.runHeadlessSelfVerification();
+         this.syncHudNow();
+@@ -411,6 +447,18 @@ export class Story16PlayableApp {
+     window.addEventListener('blur', this.onWindowBlurPause);
+     document.addEventListener('visibilitychange', this.onVisibilityPause);
+ 
++    // Development sound effects: one bus, quiet default, unlocked on the first key/pointer gesture.
++    try {
++      this.audioBus = new KitchenAudioBus();
++      this.audioBus.setVolume(DEFAULT_SFX_VOLUME);
++    } catch {
++      this.audioBus = null;
++    }
++    this.applyAudioMute();
++    window.addEventListener('keydown', this.onFirstGestureUnlockAudio, true);
++    window.addEventListener('pointerdown', this.onFirstGestureUnlockAudio, true);
++    window.addEventListener('focus', this.onWindowFocusAudio);
++
+     // Round flow: result screen (retry / course menu) and campaign progress (best score, plays).
+     this.roundEndOverlay = new Story16RoundEndOverlay(document.body, {
+       onRetry: () => this.retryStoryRound(),
+@@ -978,6 +1026,32 @@ export class Story16PlayableApp {
+     return this.paused;
+   }
+ 
++  /** Plays one development cue; failures (locked/unsupported audio) never affect play. */
++  private playCue(cue: KitchenAudioCue): void {
++    try {
++      this.audioBus?.play(cue);
++    } catch {
++      // ignore
++    }
++  }
++
++  /** Effective mute = user choice off, or paused, or tab hidden. Restores the choice otherwise. */
++  private applyAudioMute(): void {
++    const hidden = typeof document !== 'undefined' && document.hidden;
++    try {
++      this.audioBus?.setMuted(!this.soundEnabled || this.paused || hidden);
++    } catch {
++      // ignore
++    }
++    this.hudOverlay?.setSoundEnabled(this.soundEnabled, this.audioBus !== null);
++  }
++
++  public toggleSound(): boolean {
++    this.soundEnabled = !this.soundEnabled;
++    this.applyAudioMute();
++    return this.soundEnabled;
++  }
++
+   public togglePause(): void {
+     if (this.paused) this.resumeGame();
+     else this.pauseGame('일시정지했습니다.');
+@@ -995,6 +1069,7 @@ export class Story16PlayableApp {
+     this.touchPad?.resetStick();
+     this.chefTransform.speedUnitsPerSec = 0;
+     this.chefTransform.isMoving = false;
++    this.applyAudioMute();
+     this.pauseOverlay?.show(reason);
+   }
+ 
+@@ -1006,6 +1081,7 @@ export class Story16PlayableApp {
+     this.keyboard?.clearAllInput();
+     this.touchPad?.resetStick();
+     this.resumeGuardFrames = 1;
++    this.applyAudioMute();
+   }
+ 
+   /** Pause → retry through the current mode's existing reset path. */
+@@ -1047,6 +1123,7 @@ export class Story16PlayableApp {
+     } catch {
+       // Progress storage must never stop play.
+     }
++    this.playCue('round_end');
+     this.showStoryRoundEnd();
+   }
+ 
+@@ -1527,6 +1604,10 @@ export class Story16PlayableApp {
+           this.mixStirWorkAction?.reset().setEffectiveWeight(1).play();
+         }
+       }
++      // One cue per committed result: serve, explicit rejection, or any successful handling.
++      if (kRes.action === 'served') this.playCue('serve');
++      else if (kRes.ok) this.playCue('pickup');
++      else if (KITCHEN_REJECT_ACTIONS.has(kRes.action)) this.playCue('reject');
+       this.syncHudNow();
+       return {
+         ok: kRes.ok,
+@@ -1585,6 +1666,11 @@ export class Story16PlayableApp {
+       this.plateStackWorkAction?.reset().setEffectiveWeight(1).play();
+     }
+ 
++    // One cue per Space press: serve, any committed action, or a refused attempt at a station.
++    if (res.action === 'served_order') this.playCue('serve');
++    else if (res.ok) this.playCue('pickup');
++    else if (res.stationId !== null) this.playCue('reject');
++
+     this.syncHudNow();
+     return res;
+   }
+@@ -1620,6 +1706,11 @@ export class Story16PlayableApp {
+         }
+         this.chefVisual?.playAction('chop', 0.05);
+       }
++      if (kWork.ok) {
++        this.playCue(kWork.actionKind === 'chop' || kWork.actionKind === 'wash' ? 'chop' : 'pickup');
++      } else if (kWork.stationId !== null && kWork.message.startsWith('작업 불가')) {
++        this.playCue('reject');
++      }
+       this.syncHudNow();
+       return {
+         chopped: kWork.ok,
+@@ -1661,6 +1752,7 @@ export class Story16PlayableApp {
+         worldPosition: [res.workPoint[0], res.workPoint[1] + 0.06, res.workPoint[2]]
+       });
+     }
++    if (res.chopped) this.playCue('chop');
+     this.syncHudNow();
+     return res;
+   }
+@@ -1954,6 +2046,15 @@ export class Story16PlayableApp {
+     document.removeEventListener('visibilitychange', this.onVisibilityPause);
+     this.pauseOverlay?.dispose();
+     this.pauseOverlay = null;
++    window.removeEventListener('keydown', this.onFirstGestureUnlockAudio, true);
++    window.removeEventListener('pointerdown', this.onFirstGestureUnlockAudio, true);
++    window.removeEventListener('focus', this.onWindowFocusAudio);
++    try {
++      this.audioBus?.dispose();
++    } catch {
++      // ignore
++    }
++    this.audioBus = null;
+     window.removeEventListener('oc2:story16:command', this.onExternalCommand);
+     this.viewportLayout?.dispose();
+     this.keyboard?.dispose();

@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "status": "PROVISIONAL",
+  "owner": "D — Visual Design Lead (Gemini)",
+  "color_space": "sRGB",
+  "environment": {
+    "floor_tile_light": "#C8BFB2",
+    "floor_tile_dark": "#B9B0A2",
+    "perimeter_curb": "#7A7267",
+    "wall_plaster_warm": "#E5DFD3",
+    "counter_top_wood": "#D7B38C",
+    "counter_side_wood": "#8F6543",
+    "cutting_board_wood": "#C69363",
+    "crate_wood": "#9E6B40",
+    "stainless_metal": "#C4CBD0",
+    "ceramic_plate": "#F5F4F0"
+  },
+  "ingredients": {
+    "tomato_whole": "#E03C31",
+    "tomato_chopped_flesh": "#F26457",
+    "lettuce_whole": "#5BB344",
+    "lettuce_chopped_inner": "#9BE077",
+    "mushroom_cap": "#B88B66",
+    "mushroom_stem_slice": "#EDE4D8"
+  },
+  "chefs": {
+    "blue": { "jacket": "#2B6CB0", "trim": "#1A4971", "relative_luminance_note": "mid-dark cool" },
+    "red": { "jacket": "#E53E3E", "trim": "#9B2C2C", "relative_luminance_note": "mid-bright warm" },
+    "yellow": { "jacket": "#ECC94B", "trim": "#B7791F", "relative_luminance_note": "high-value bright" },
+    "green": { "jacket": "#38A169", "trim": "#22543D", "relative_luminance_note": "mid-value balanced" }
+  },
+  "fx": {
+    "pot_steam": "#FFFFFF",
+    "walk_dust": "#E2DBD0",
+    "landing_impact_ring": "#FFF8E7"
+  }
+}

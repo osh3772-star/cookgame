@@ -1,0 +1,134 @@
+[
+  {
+    "time": 0.8,
+    "chefPos": [
+      6,
+      -2.5,
+      0.44
+    ],
+    "clip": "carry_walk",
+    "carryWorld": [
+      -2.3695,
+      0.5888,
+      0.7358
+    ],
+    "tomatoState": "held",
+    "tomatoChopped": false,
+    "tomatoWorld": [
+      -2.371,
+      0.4888,
+      0.7326
+    ],
+    "fxCount": 4
+  },
+  {
+    "time": 2,
+    "chefPos": [
+      6,
+      -1.5,
+      -1.42
+    ],
+    "clip": "chop",
+    "carryWorld": [
+      -1.4777,
+      0.6,
+      -1.1008
+    ],
+    "tomatoState": "world",
+    "tomatoChopped": false,
+    "tomatoWorld": [
+      -1.5,
+      0.84,
+      -0.42
+    ],
+    "fxCount": 5
+  },
+  {
+    "time": 3,
+    "chefPos": [
+      6,
+      -1.5,
+      -1.42
+    ],
+    "clip": "chop",
+    "carryWorld": [
+      -1.5028,
+      0.6196,
+      -1.1068
+    ],
+    "tomatoState": "world",
+    "tomatoChopped": true,
+    "tomatoWorld": [
+      -1.5,
+      0.84,
+      -0.42
+    ],
+    "fxCount": 10
+  },
+  {
+    "time": 3.56,
+    "chefPos": [
+      6,
+      -1.485,
+      -1.4108
+    ],
+    "clip": "carry_walk",
+    "carryWorld": [
+      -1.172,
+      0.5902,
+      -1.3298
+    ],
+    "tomatoState": "held",
+    "tomatoChopped": true,
+    "tomatoWorld": [
+      -1.1754,
+      0.4902,
+      -1.3306
+    ],
+    "fxCount": 5
+  },
+  {
+    "time": 4.8,
+    "chefPos": [
+      6,
+      0,
+      -0.5
+    ],
+    "clip": "throw",
+    "carryWorld": [
+      0.3299,
+      0.5849,
+      -0.5
+    ],
+    "tomatoState": "trajectory",
+    "tomatoChopped": true,
+    "tomatoWorld": [
+      0.6694,
+      1.4226,
+      -0.5
+    ],
+    "fxCount": 8
+  },
+  {
+    "time": 5.4,
+    "chefPos": [
+      6,
+      1.4474,
+      -1.6868
+    ],
+    "clip": "walk",
+    "carryWorld": [
+      1.6933,
+      0.568,
+      -1.466
+    ],
+    "tomatoState": "world",
+    "tomatoChopped": true,
+    "tomatoWorld": [
+      1.5,
+      0.8,
+      -0.5
+    ],
+    "fxCount": 5
+  }
+]

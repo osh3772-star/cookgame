@@ -2,6 +2,7 @@
 // Loads `/assets/astra/story44-rope-bridge-v02.glb` (187556 bytes,
 // sha256 447a7e1beb946733975e62ec52c8aad228ba0f428cdd88f62208119023169009) and extracts the
 // contract root `S44_RopeBridge` (16 meshes: 12 logs, 2 hemp spines, 2 hemp lashings; no textures).
+// The same bytes are also published at `/assets/sets/map-tools-v0.1/story44-rope-bridge.glb`.
 //
 // Authored frame: walking surface at Y=0 (logs hang below), span along X (±1.394u) and width
 // along Z (±0.694u) — the 2.8 × 1.4 bridge floor rects of the course. The same root is reused
@@ -17,7 +18,16 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const STORY44_ROPE_BRIDGE_GLB_URL = '/assets/astra/story44-rope-bridge-v02.glb';
 export const STORY44_ROPE_BRIDGE_ROOT_NAME = 'S44_RopeBridge';
+
+/** Mesh count of delivered S44_RopeBridge (4 hemp lashings/spines + 12 log treads). */
 export const STORY44_ROPE_BRIDGE_EXPECTED_MESH_COUNT = 16;
+
+/** Measured bounding box of S44_RopeBridge in object coordinates. */
+export const STORY44_ROPE_BRIDGE_MEASURED_BOUNDS = {
+  min: [-1.394, -0.232, -0.694] as const,
+  max: [1.394, 0.0, 0.694] as const,
+  size: [2.788, 0.232, 1.388] as const
+} as const;
 
 /**
  * DEV lift above the course floor (top Y=0) so the log tops do not z-fight the kitchen floor plane
@@ -56,6 +66,7 @@ function collectSubtreeResources(roots: readonly THREE.Object3D[]): SubtreeResou
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
+
   for (const root of roots) {
     root.traverse((node) => {
       const mesh = node as THREE.Mesh;
@@ -95,10 +106,15 @@ function stripCamerasAndLights(root: THREE.Object3D): void {
   for (const node of toRemove) node.removeFromParent();
 }
 
-/** Loads and validates the `S44_RopeBridge` root. Authored transforms are preserved. */
-export async function loadStory44RopeBridgeAsset(): Promise<Story44RopeBridgeAsset> {
-  const loader = new GLTFLoader();
-  const gltf = await loader.loadAsync(STORY44_ROPE_BRIDGE_GLB_URL);
+/**
+ * Loads and validates the `S44_RopeBridge` root. Authored transforms are preserved.
+ * `url`/`loader` are optional overrides (default: the v1 GLB URL and a fresh GLTFLoader).
+ */
+export async function loadStory44RopeBridgeAsset(
+  url: string = STORY44_ROPE_BRIDGE_GLB_URL,
+  loader: GLTFLoader = new GLTFLoader()
+): Promise<Story44RopeBridgeAsset> {
+  const gltf = await loader.loadAsync(url);
   gltf.scene.updateMatrixWorld(true);
 
   const authoredRoot = gltf.scene.getObjectByName(STORY44_ROPE_BRIDGE_ROOT_NAME);
@@ -106,7 +122,7 @@ export async function loadStory44RopeBridgeAsset(): Promise<Story44RopeBridgeAss
     disposeSubtreeResources([gltf.scene]);
     gltf.scene.clear();
     throw new Error(
-      `Incomplete Story 4-4 rope bridge (${STORY44_ROPE_BRIDGE_GLB_URL}): missing ${STORY44_ROPE_BRIDGE_ROOT_NAME}`
+      `Incomplete Story 4-4 rope bridge (${url}): missing ${STORY44_ROPE_BRIDGE_ROOT_NAME}`
     );
   }
 
@@ -127,7 +143,7 @@ export async function loadStory44RopeBridgeAsset(): Promise<Story44RopeBridgeAss
     disposeSubtreeResources([gltf.scene, authoredRoot]);
     gltf.scene.clear();
     throw new Error(
-      `Invalid Story 4-4 rope bridge (${STORY44_ROPE_BRIDGE_GLB_URL}): empty ${STORY44_ROPE_BRIDGE_ROOT_NAME}`
+      `Invalid Story 4-4 rope bridge (${url}): empty ${STORY44_ROPE_BRIDGE_ROOT_NAME}`
     );
   }
   if (meshCount !== STORY44_ROPE_BRIDGE_EXPECTED_MESH_COUNT) {

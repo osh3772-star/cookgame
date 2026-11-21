@@ -1,0 +1,38 @@
+{
+  "incoming_packs_verified": true,
+  "astra_em_story16": {
+    "balloonSha256": "8047aa4bc3cde248f2f7f26064b3b38ddee647e62f0267877ada53981719d75a",
+    "restaurantSha256": "f4e346abada728217001f81bca68b5f26da0b7e9e21ea6bf5856aff9a1241cf0",
+    "propsSha256": "ad62568784017adfa154af137b37505f33d779e9f847b67e234b0896968ca4ab",
+    "missingBalloonStations": [],
+    "missingRestaurantStations": [],
+    "missingPropRoots": [],
+    "allStory16NodesPresent": true
+  },
+  "chef_glb_check": {
+    "path": "chef-base.glb",
+    "sha256": "650788628f1c0a6731e71736cd6407310a4137ebf5648ba2d045cc9994b82e8d",
+    "byteLength": 221416,
+    "nodeCount": 25,
+    "meshCount": 1,
+    "materialCount": 14,
+    "triangles": 4976,
+    "within6000TriBudget": true,
+    "missingSockets": [],
+    "carrySocketWorldY": 0.52,
+    "suggestedCarryGripOffsetY": -0.28
+  },
+  "measurement_pack_check": {
+    "path": "kitchen-measurement-register-40.v4-candidate.json",
+    "packId": "Standalone OC2 direct PS4 stills and public original gameplay storyboard crops; original Story 1-6 observations plus one source-limited Story 1-2 bound and 6-5 warning observation; plus native continuous source for a standalone Story 1-5 pasta/overheat sample; includes native Story 1-5 first service-to-return and one-plate wash samples",
+    "entryCount": 40,
+    "measuredCount": 0,
+    "partialObservationCount": 11,
+    "notRunCount": 29,
+    "errors": [],
+    "valid": true
+  },
+  "optional_base34_expansion_check": null,
+  "optional_12th_candidate_props_check": null,
+  "errors": []
+}

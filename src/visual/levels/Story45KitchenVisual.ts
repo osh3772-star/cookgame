@@ -26,8 +26,9 @@ export type Story45NeonSignLoadStatus = Story45EnvLoadStatus;
 
 export interface Story45KitchenVisualOptions {
   readonly loadEnvironmentGlb?: boolean;
-  /** Load Fubuki's `story45-sushi-neon-v02.glb` and place it on the north and east walls. */
+  /** Load `story45-sushi-neon.glb` and place it on the north and east walls. */
   readonly loadNeonSignGlb?: boolean;
+  readonly neonSignUrl?: string;
   readonly stationLibrary?: Kitchen34AssetLibrary | null;
 }
 
@@ -100,6 +101,8 @@ export class Story45KitchenVisual {
   private envLoadStatus: Story45EnvLoadStatus;
   private neonSignAsset: Story45NeonSignAsset | null = null;
   private readonly neonSignInstances: THREE.Object3D[] = [];
+  private readonly proceduralNeonInstances: THREE.Object3D[] = [];
+  private readonly neonSignUrl: string;
   private neonSignLoadStatus: Story45NeonSignLoadStatus;
   private stationLibrary: Kitchen34AssetLibrary | null;
   private currentStations: readonly Kitchen34StationPlacement[] = STORY45_STATIONS_DEV;
@@ -126,9 +129,11 @@ export class Story45KitchenVisual {
     this.neonSignRoot.name = 'Story45NeonSigns';
 
     this.stationLibrary = options.stationLibrary ?? null;
+    this.neonSignUrl = options.neonSignUrl ?? '/assets/sets/map-tools-v0.1/story45-sushi-neon.glb';
 
     this.buildSpawnAnchors();
     this.buildWallMarkers();
+    this.buildProceduralNeonSigns();
     this.mountStations(STORY45_STATIONS_DEV);
 
     this.root.add(
@@ -181,9 +186,13 @@ export class Story45KitchenVisual {
     return this.neonSignLoadStatus;
   }
 
-  /** Placed sign instance (`north` / `east`) once the GLB has loaded, else null. */
+  /** Placed sign instance (`north` / `east`) once the GLB has loaded, else procedural fallback sign. */
   public getNeonSign(id: Story45NeonSignPlacementDev['id']): THREE.Object3D | null {
-    return this.neonSignRoot.getObjectByName(`s45_neon_sign_${id}`) ?? null;
+    return (
+      this.neonSignRoot.getObjectByName(`s45_neon_sign_${id}`) ??
+      this.neonSignRoot.getObjectByName(`s45_neon_sign_fallback_${id}`) ??
+      null
+    );
   }
 
   /** Attaches or clears an externally owned shared `Kitchen34AssetLibrary`. */
@@ -297,6 +306,20 @@ export class Story45KitchenVisual {
       this.neonSignAsset.dispose();
       this.neonSignAsset = null;
     }
+
+    // Clean up procedural fallback neon instances
+    for (const inst of this.proceduralNeonInstances) {
+      inst.removeFromParent();
+      inst.traverse((n) => {
+        if ((n as THREE.Mesh).isMesh) {
+          const m = n as THREE.Mesh;
+          m.geometry?.dispose();
+          const mats = Array.isArray(m.material) ? m.material : [m.material];
+          for (const mat of mats) mat?.dispose();
+        }
+      });
+    }
+    this.proceduralNeonInstances.length = 0;
     this.neonSignRoot.clear();
 
     this.stationAnchors.clear();
@@ -348,6 +371,44 @@ export class Story45KitchenVisual {
     }
   }
 
+  private buildProceduralNeonSigns(): void {
+    for (const placement of STORY45_NEON_SIGN_PLACEMENTS_DEV) {
+      const signGroup = new THREE.Group();
+      signGroup.name = `s45_neon_sign_fallback_${placement.id}`;
+      signGroup.userData.story45NeonSign = placement.id;
+      signGroup.userData.isProceduralFallback = true;
+      signGroup.position.set(placement.position[0], placement.position[1], placement.position[2]);
+      signGroup.rotation.y = placement.rotationYRad;
+
+      const housing = new THREE.Mesh(
+        new THREE.BoxGeometry(2.35, 0.385, 0.14),
+        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.65 })
+      );
+      housing.position.set(0, 0.1925, 0.07);
+
+      const neonFace = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 0.26, 0.04),
+        new THREE.MeshStandardMaterial({
+          color: '#38bdf8',
+          emissive: '#06b6d4',
+          emissiveIntensity: 1.4,
+          roughness: 0.2
+        })
+      );
+      neonFace.position.set(0, 0.1925, 0.15);
+
+      signGroup.add(housing, neonFace);
+      this.proceduralNeonInstances.push(signGroup);
+      this.neonSignRoot.add(signGroup);
+    }
+  }
+
+  private setProceduralNeonVisible(visible: boolean): void {
+    for (const inst of this.proceduralNeonInstances) {
+      inst.visible = visible;
+    }
+  }
+
   private async loadRestaurantEnvironmentAsync(): Promise<void> {
     try {
       const asset = await loadRestaurantEnvironmentAsset();
@@ -366,7 +427,7 @@ export class Story45KitchenVisual {
 
   private async loadNeonSignsAsync(): Promise<void> {
     try {
-      const asset = await loadStory45NeonSignAsset();
+      const asset = await loadStory45NeonSignAsset(this.neonSignUrl);
       if (this.disposed) {
         // Course left before the load finished: release the asset once, attach nothing.
         asset.dispose();
@@ -378,26 +439,29 @@ export class Story45KitchenVisual {
         if (!sign) continue;
         sign.name = `s45_neon_sign_${placement.id}`;
         sign.userData.story45NeonSign = placement.id;
-        sign.userData.placementStatus = 'dev_fubuki_blender_candidate';
+        sign.userData.placementStatus = 'story45_sushi_neon_glb_mounted';
         sign.position.set(placement.position[0], placement.position[1], placement.position[2]);
         sign.rotation.y = placement.rotationYRad;
         this.neonSignInstances.push(sign);
       }
       if (this.neonSignInstances.length === 0) {
         asset.dispose();
-        throw new Error('Story 4-5 neon sign asset produced no instances');
+        this.setProceduralNeonVisible(true);
+        this.neonSignLoadStatus = 'failed';
+        return;
       }
 
+      this.setProceduralNeonVisible(false);
       for (const sign of this.neonSignInstances) {
         this.neonSignRoot.add(sign);
       }
       this.neonSignAsset = asset;
       this.neonSignLoadStatus = 'loaded';
-    } catch (error) {
+    } catch {
       if (this.disposed) return;
       this.neonSignInstances.length = 0;
+      this.setProceduralNeonVisible(true);
       this.neonSignLoadStatus = 'failed';
-      console.error('[Story45KitchenVisual] Neon sign load failed:', error);
     }
   }
 

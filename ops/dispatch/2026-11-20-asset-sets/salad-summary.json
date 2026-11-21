@@ -1,0 +1,1163 @@
+[
+ {
+  "file": "appliances.glb",
+  "bytes": 1010612,
+  "version": 2,
+  "root_names": [
+   "anchor_station_blender",
+   "anchor_station_drink_dispenser",
+   "anchor_station_grill",
+   "anchor_station_sauce_dispenser",
+   "anchor_station_trash_bin",
+   "bellows",
+   "blender_pitcher",
+   "coal_bucket",
+   "fire_extinguisher",
+   "fuel_bucket",
+   "wood_log"
+  ],
+  "n_nodes": 56,
+  "n_meshes": 11,
+  "n_primitives": 68,
+  "root_box": [
+   -0.54,
+   0.0,
+   -0.38
+  ],
+  "root_box_size": [
+   1.08,
+   1.261,
+   0.7875
+  ],
+  "tree": [
+   [
+    0,
+    "anchor_station_blender"
+   ],
+   [
+    1,
+    "anchor_station_blender > anchor_station_blender_surface"
+   ],
+   [
+    1,
+    "anchor_station_blender > blender_pitcher_dock"
+   ],
+   [
+    1,
+    "anchor_station_blender > blender_restAnchor"
+   ],
+   [
+    1,
+    "anchor_station_blender > blender_workPoint"
+   ],
+   [
+    0,
+    "anchor_station_drink_dispenser"
+   ],
+   [
+    1,
+    "anchor_station_drink_dispenser > anchor_station_drink_dispenser_surface"
+   ],
+   [
+    1,
+    "anchor_station_drink_dispenser > drink_dispenser_restAnchor"
+   ],
+   [
+    1,
+    "anchor_station_drink_dispenser > drink_dispenser_soda_cherry"
+   ],
+   [
+    1,
+    "anchor_station_drink_dispenser > drink_dispenser_soda_green"
+   ],
+   [
+    1,
+    "anchor_station_drink_dispenser > drink_dispenser_soda_orange"
+   ],
+   [
+    1,
+    "anchor_station_drink_dispenser > drink_dispenser_soda_red"
+   ],
+   [
+    1,
+    "anchor_station_drink_dispenser > drink_dispenser_soda_yellow"
+   ],
+   [
+    1,
+    "anchor_station_drink_dispenser > drink_dispenser_workPoint"
+   ],
+   [
+    0,
+    "anchor_station_grill"
+   ],
+   [
+    1,
+    "anchor_station_grill > anchor_station_grill_surface"
+   ],
+   [
+    1,
+    "anchor_station_grill > grill_fuel_bed"
+   ],
+   [
+    1,
+    "anchor_station_grill > grill_restAnchor"
+   ],
+   [
+    1,
+    "anchor_station_grill > grill_workPoint"
+   ],
+   [
+    0,
+    "anchor_station_sauce_dispenser"
+   ],
+   [
+    1,
+    "anchor_station_sauce_dispenser > anchor_station_sauce_dispenser_surface"
+   ],
+   [
+    1,
+    "anchor_station_sauce_dispenser > sauce_dispenser_ketchup"
+   ],
+   [
+    1,
+    "anchor_station_sauce_dispenser > sauce_dispenser_mustard"
+   ],
+   [
+    1,
+    "anchor_station_sauce_dispenser > sauce_dispenser_restAnchor"
+   ],
+   [
+    1,
+    "anchor_station_sauce_dispenser > sauce_dispenser_workPoint"
+   ],
+   [
+    0,
+    "anchor_station_trash_bin"
+   ],
+   [
+    1,
+    "anchor_station_trash_bin > anchor_station_trash_bin_surface"
+   ],
+   [
+    1,
+    "anchor_station_trash_bin > trash_bin_restAnchor"
+   ],
+   [
+    1,
+    "anchor_station_trash_bin > trash_bin_workPoint"
+   ],
+   [
+    0,
+    "bellows"
+   ],
+   [
+    1,
+    "bellows > bellows_grip_hand_r_socket"
+   ],
+   [
+    1,
+    "bellows > bellows_nozzle"
+   ],
+   [
+    1,
+    "bellows > bellows_restAnchor"
+   ],
+   [
+    1,
+    "bellows > bellows_surface"
+   ],
+   [
+    0,
+    "blender_pitcher"
+   ],
+   [
+    1,
+    "blender_pitcher > blender_pitcher_grip_carry_socket"
+   ],
+   [
+    1,
+    "blender_pitcher > blender_pitcher_restAnchor"
+   ],
+   [
+    1,
+    "blender_pitcher > blender_pitcher_surface"
+   ],
+   [
+    0,
+    "coal_bucket"
+   ],
+   [
+    1,
+    "coal_bucket > coal_bucket_grip_carry_socket"
+   ],
+   [
+    1,
+    "coal_bucket > coal_bucket_restAnchor"
+   ],
+   [
+    1,
+    "coal_bucket > coal_bucket_surface"
+   ],
+   [
+    0,
+    "fire_extinguisher"
+   ],
+   [
+    1,
+    "fire_extinguisher > fire_extinguisher_grip_carry_socket"
+   ],
+   [
+    1,
+    "fire_extinguisher > fire_extinguisher_grip_hand_r_socket"
+   ],
+   [
+    1,
+    "fire_extinguisher > fire_extinguisher_nozzle"
+   ],
+   [
+    1,
+    "fire_extinguisher > fire_extinguisher_restAnchor"
+   ],
+   [
+    1,
+    "fire_extinguisher > fire_extinguisher_surface"
+   ],
+   [
+    0,
+    "fuel_bucket"
+   ],
+   [
+    1,
+    "fuel_bucket > fuel_bucket_grip_carry_socket"
+   ],
+   [
+    1,
+    "fuel_bucket > fuel_bucket_restAnchor"
+   ],
+   [
+    1,
+    "fuel_bucket > fuel_bucket_surface"
+   ],
+   [
+    0,
+    "wood_log"
+   ],
+   [
+    1,
+    "wood_log > wood_log_grip_carry_socket"
+   ],
+   [
+    1,
+    "wood_log > wood_log_restAnchor"
+   ],
+   [
+    1,
+    "wood_log > wood_log_surface"
+   ]
+  ],
+  "mesh_nodes": [
+   {
+    "node": 0,
+    "name": "anchor_station_blender_surface",
+    "box": [
+     -0.335,
+     0.0,
+     -0.32
+    ],
+    "size": [
+     0.67,
+     0.9625,
+     0.7275
+    ]
+   },
+   {
+    "node": 5,
+    "name": "anchor_station_drink_dispenser_surface",
+    "box": [
+     -0.405,
+     0.632,
+     -0.38
+    ],
+    "size": [
+     0.81,
+     0.3415,
+     0.76
+    ]
+   },
+   {
+    "node": 14,
+    "name": "anchor_station_grill_surface",
+    "box": [
+     -0.385,
+     0.075,
+     -0.36
+    ],
+    "size": [
+     0.77,
+     0.56,
+     0.72
+    ]
+   },
+   {
+    "node": 19,
+    "name": "anchor_station_sauce_dispenser_surface",
+    "box": [
+     -0.335,
+     0.16,
+     0.356
+    ],
+    "size": [
+     0.67,
+     0.4,
+     0.018
+    ]
+   },
+   {
+    "node": 25,
+    "name": "anchor_station_trash_bin_surface",
+    "box": [
+     -0.212,
+     0.724,
+     -0.212
+    ],
+    "size": [
+     0.424,
+     0.21,
+     0.424
+    ]
+   },
+   {
+    "node": 32,
+    "name": "bellows_surface",
+    "box": [
+     -0.0855,
+     0.789,
+     0.177
+    ],
+    "size": [
+     0.107,
+     0.032,
+     0.014
+    ]
+   },
+   {
+    "node": 36,
+    "name": "blender_pitcher_surface",
+    "box": [
+     0.0425,
+     0.789,
+     0.177
+    ],
+    "size": [
+     0.043,
+     0.032,
+     0.014
+    ]
+   },
+   {
+    "node": 40,
+    "name": "coal_bucket_surface",
+    "box": [
+     -0.53,
+     0.075,
+     -0.36
+    ],
+    "size": [
+     1.06,
+     1.186,
+     0.72
+    ]
+   },
+   {
+    "node": 46,
+    "name": "fire_extinguisher_surface",
+    "box": [
+     -0.492,
+     0.0,
+     -0.32
+    ],
+    "size": [
+     0.984,
+     1.1955,
+     0.7275
+    ]
+   },
+   {
+    "node": 50,
+    "name": "fuel_bucket_surface",
+    "box": [
+     -0.54,
+     0.632,
+     -0.38
+    ],
+    "size": [
+     1.08,
+     0.4125,
+     0.76
+    ]
+   },
+   {
+    "node": 54,
+    "name": "wood_log_surface",
+    "box": [
+     -0.455,
+     0.8755,
+     0.0795
+    ],
+    "size": [
+     0.15,
+     0.336,
+     0.1885
+    ]
+   }
+  ]
+ },
+ {
+  "file": "equipment.glb",
+  "bytes": 912788,
+  "version": 2,
+  "root_names": [
+   "anchor_station_chopping_board",
+   "anchor_station_counter",
+   "anchor_station_crate",
+   "anchor_station_deep_fryer",
+   "anchor_station_hob",
+   "anchor_station_oven",
+   "anchor_station_pan_hob",
+   "anchor_station_return",
+   "anchor_station_serving",
+   "anchor_station_sink",
+   "anchor_station_stand_mixer",
+   "anchor_station_steamer",
+   "bamboo_steamer",
+   "bowl",
+   "combo_tray",
+   "cup",
+   "fry_basket",
+   "mixing_bowl",
+   "mug",
+   "pan",
+   "plate",
+   "platter",
+   "pot"
+  ],
+  "n_nodes": 46,
+  "n_meshes": 23,
+  "n_primitives": 98,
+  "root_box": [
+   -0.48,
+   0.0,
+   -0.4515
+  ],
+  "root_box_size": [
+   0.96,
+   1.081,
+   0.928
+  ],
+  "tree": [
+   [
+    0,
+    "anchor_station_chopping_board"
+   ],
+   [
+    1,
+    "anchor_station_chopping_board > anchor_station_chopping_board_surface"
+   ],
+   [
+    0,
+    "anchor_station_counter"
+   ],
+   [
+    1,
+    "anchor_station_counter > anchor_station_counter_surface"
+   ],
+   [
+    0,
+    "anchor_station_crate"
+   ],
+   [
+    1,
+    "anchor_station_crate > anchor_station_crate_surface"
+   ],
+   [
+    0,
+    "anchor_station_deep_fryer"
+   ],
+   [
+    1,
+    "anchor_station_deep_fryer > anchor_station_deep_fryer_surface"
+   ],
+   [
+    0,
+    "anchor_station_hob"
+   ],
+   [
+    1,
+    "anchor_station_hob > anchor_station_hob_surface"
+   ],
+   [
+    0,
+    "anchor_station_oven"
+   ],
+   [
+    1,
+    "anchor_station_oven > anchor_station_oven_surface"
+   ],
+   [
+    0,
+    "anchor_station_pan_hob"
+   ],
+   [
+    1,
+    "anchor_station_pan_hob > anchor_station_pan_hob_surface"
+   ],
+   [
+    0,
+    "anchor_station_return"
+   ],
+   [
+    1,
+    "anchor_station_return > anchor_station_return_surface"
+   ],
+   [
+    0,
+    "anchor_station_serving"
+   ],
+   [
+    1,
+    "anchor_station_serving > anchor_station_serving_surface"
+   ],
+   [
+    0,
+    "anchor_station_sink"
+   ],
+   [
+    1,
+    "anchor_station_sink > anchor_station_sink_surface"
+   ],
+   [
+    0,
+    "anchor_station_stand_mixer"
+   ],
+   [
+    1,
+    "anchor_station_stand_mixer > anchor_station_stand_mixer_surface"
+   ],
+   [
+    0,
+    "anchor_station_steamer"
+   ],
+   [
+    1,
+    "anchor_station_steamer > anchor_station_steamer_surface"
+   ],
+   [
+    0,
+    "bamboo_steamer"
+   ],
+   [
+    1,
+    "bamboo_steamer > bamboo_steamer_surface"
+   ],
+   [
+    0,
+    "bowl"
+   ],
+   [
+    1,
+    "bowl > bowl_surface"
+   ],
+   [
+    0,
+    "combo_tray"
+   ],
+   [
+    1,
+    "combo_tray > combo_tray_surface"
+   ],
+   [
+    0,
+    "cup"
+   ],
+   [
+    1,
+    "cup > cup_surface"
+   ],
+   [
+    0,
+    "fry_basket"
+   ],
+   [
+    1,
+    "fry_basket > fry_basket_surface"
+   ],
+   [
+    0,
+    "mixing_bowl"
+   ],
+   [
+    1,
+    "mixing_bowl > mixing_bowl_surface"
+   ],
+   [
+    0,
+    "mug"
+   ],
+   [
+    1,
+    "mug > mug_surface"
+   ],
+   [
+    0,
+    "pan"
+   ],
+   [
+    1,
+    "pan > pan_surface"
+   ],
+   [
+    0,
+    "plate"
+   ],
+   [
+    1,
+    "plate > plate_surface"
+   ],
+   [
+    0,
+    "platter"
+   ],
+   [
+    1,
+    "platter > platter_surface"
+   ],
+   [
+    0,
+    "pot"
+   ],
+   [
+    1,
+    "pot > pot_surface"
+   ]
+  ],
+  "mesh_nodes": [
+   {
+    "node": 0,
+    "name": "anchor_station_chopping_board_surface",
+    "box": [
+     -0.261,
+     0.836,
+     -0.25
+    ],
+    "size": [
+     0.522,
+     0.004,
+     0.5
+    ]
+   },
+   {
+    "node": 2,
+    "name": "anchor_station_counter_surface",
+    "box": [
+     -0.4025,
+     0.11,
+     -0.423
+    ],
+    "size": [
+     0.805,
+     0.6,
+     0.846
+    ]
+   },
+   {
+    "node": 4,
+    "name": "anchor_station_crate_surface",
+    "box": [
+     -0.425,
+     0.005,
+     -0.415
+    ],
+    "size": [
+     0.85,
+     0.779,
+     0.83
+    ]
+   },
+   {
+    "node": 6,
+    "name": "anchor_station_deep_fryer_surface",
+    "box": [
+     -0.4325,
+     0.73,
+     -0.425
+    ],
+    "size": [
+     0.865,
+     0.07,
+     0.85
+    ]
+   },
+   {
+    "node": 8,
+    "name": "anchor_station_hob_surface",
+    "box": [
+     -0.105,
+     0.524,
+     -0.4515
+    ],
+    "size": [
+     0.21,
+     0.026,
+     0.903
+    ]
+   },
+   {
+    "node": 10,
+    "name": "anchor_station_oven_surface",
+    "box": [
+     -0.34,
+     0.8,
+     -0.265
+    ],
+    "size": [
+     0.68,
+     0.036,
+     0.53
+    ]
+   },
+   {
+    "node": 12,
+    "name": "anchor_station_pan_hob_surface",
+    "box": [
+     -0.36,
+     0.16,
+     -0.4105
+    ],
+    "size": [
+     0.72,
+     0.42,
+     0.821
+    ]
+   },
+   {
+    "node": 14,
+    "name": "anchor_station_return_surface",
+    "box": [
+     -0.48,
+     0.74,
+     -0.45
+    ],
+    "size": [
+     0.96,
+     0.06,
+     0.9
+    ]
+   },
+   {
+    "node": 16,
+    "name": "anchor_station_serving_surface",
+    "box": [
+     -0.324,
+     0.6515,
+     0.4415
+    ],
+    "size": [
+     0.648,
+     0.067,
+     0.035
+    ]
+   },
+   {
+    "node": 18,
+    "name": "anchor_station_sink_surface",
+    "box": [
+     -0.45,
+     0.08,
+     -0.42
+    ],
+    "size": [
+     0.9,
+     0.68,
+     0.84
+    ]
+   },
+   {
+    "node": 20,
+    "name": "anchor_station_stand_mixer_surface",
+    "box": [
+     -0.375,
+     0.634,
+     0.415
+    ],
+    "size": [
+     0.75,
+     0.1,
+     0.032
+    ]
+   },
+   {
+    "node": 22,
+    "name": "anchor_station_steamer_surface",
+    "box": [
+     -0.41,
+     0.0,
+     -0.38
+    ],
+    "size": [
+     0.82,
+     0.092,
+     0.76
+    ]
+   },
+   {
+    "node": 24,
+    "name": "bamboo_steamer_surface",
+    "box": [
+     -0.4025,
+     0.11,
+     -0.423
+    ],
+    "size": [
+     0.805,
+     0.6,
+     0.846
+    ]
+   },
+   {
+    "node": 26,
+    "name": "bowl_surface",
+    "box": [
+     -0.425,
+     0.005,
+     -0.415
+    ],
+    "size": [
+     0.85,
+     0.779,
+     0.83
+    ]
+   },
+   {
+    "node": 28,
+    "name": "combo_tray_surface",
+    "box": [
+     -0.4325,
+     0.73,
+     -0.425
+    ],
+    "size": [
+     0.865,
+     0.07,
+     0.85
+    ]
+   },
+   {
+    "node": 30,
+    "name": "cup_surface",
+    "box": [
+     -0.37,
+     0.812,
+     -0.3585
+    ],
+    "size": [
+     0.74,
+     0.15,
+     0.717
+    ]
+   },
+   {
+    "node": 32,
+    "name": "fry_basket_surface",
+    "box": [
+     -0.368,
+     0.841,
+     -0.335
+    ],
+    "size": [
+     0.736,
+     0.108,
+     0.67
+    ]
+   },
+   {
+    "node": 34,
+    "name": "mixing_bowl_surface",
+    "box": [
+     -0.105,
+     0.524,
+     -0.4515
+    ],
+    "size": [
+     0.21,
+     0.026,
+     0.903
+    ]
+   },
+   {
+    "node": 36,
+    "name": "mug_surface",
+    "box": [
+     -0.36,
+     0.16,
+     -0.4105
+    ],
+    "size": [
+     0.72,
+     0.42,
+     0.821
+    ]
+   },
+   {
+    "node": 38,
+    "name": "pan_surface",
+    "box": [
+     -0.28,
+     0.857,
+     -0.24
+    ],
+    "size": [
+     0.56,
+     0.224,
+     0.465
+    ]
+   },
+   {
+    "node": 40,
+    "name": "plate_surface",
+    "box": [
+     -0.308,
+     0.852,
+     -0.2762
+    ],
+    "size": [
+     0.628,
+     0.204,
+     0.5375
+    ]
+   },
+   {
+    "node": 42,
+    "name": "platter_surface",
+    "box": [
+     -0.33,
+     0.8,
+     -0.345
+    ],
+    "size": [
+     0.66,
+     0.05,
+     0.69
+    ]
+   },
+   {
+    "node": 44,
+    "name": "pot_surface",
+    "box": [
+     -0.27,
+     0.8135,
+     -0.285
+    ],
+    "size": [
+     0.54,
+     0.011,
+     0.49
+    ]
+   }
+  ]
+ },
+ {
+  "file": "w12_salad_props.glb",
+  "bytes": 1369600,
+  "version": 2,
+  "root_names": [
+   "lettuce_whole",
+   "lettuce_chopped",
+   "tomato_whole",
+   "tomato_chopped",
+   "cucumber_whole",
+   "cucumber_chopped",
+   "chopping_board_surface",
+   "knife",
+   "plate"
+  ],
+  "n_nodes": 9,
+  "n_meshes": 9,
+  "n_primitives": 9,
+  "root_box": [
+   -0.22,
+   -0.0048,
+   -0.1085
+  ],
+  "root_box_size": [
+   0.44,
+   0.2024,
+   0.217
+  ],
+  "tree": [
+   [
+    0,
+    "lettuce_whole"
+   ],
+   [
+    0,
+    "lettuce_chopped"
+   ],
+   [
+    0,
+    "tomato_whole"
+   ],
+   [
+    0,
+    "tomato_chopped"
+   ],
+   [
+    0,
+    "cucumber_whole"
+   ],
+   [
+    0,
+    "cucumber_chopped"
+   ],
+   [
+    0,
+    "chopping_board_surface"
+   ],
+   [
+    0,
+    "knife"
+   ],
+   [
+    0,
+    "plate"
+   ]
+  ],
+  "mesh_nodes": [
+   {
+    "node": 0,
+    "name": "lettuce_whole",
+    "box": [
+     -0.12,
+     -0.0036,
+     -0.0772
+    ],
+    "size": [
+     0.24,
+     0.1441,
+     0.1545
+    ]
+   },
+   {
+    "node": 1,
+    "name": "lettuce_chopped",
+    "box": [
+     -0.12,
+     -0.003,
+     -0.069
+    ],
+    "size": [
+     0.24,
+     0.1287,
+     0.138
+    ]
+   },
+   {
+    "node": 2,
+    "name": "tomato_whole",
+    "box": [
+     -0.115,
+     -0.0036,
+     -0.0827
+    ],
+    "size": [
+     0.23,
+     0.1542,
+     0.1653
+    ]
+   },
+   {
+    "node": 3,
+    "name": "tomato_chopped",
+    "box": [
+     -0.12,
+     -0.0032,
+     -0.0693
+    ],
+    "size": [
+     0.24,
+     0.1292,
+     0.1385
+    ]
+   },
+   {
+    "node": 4,
+    "name": "cucumber_whole",
+    "box": [
+     -0.14,
+     -0.0038,
+     -0.0832
+    ],
+    "size": [
+     0.28,
+     0.1552,
+     0.1664
+    ]
+   },
+   {
+    "node": 5,
+    "name": "cucumber_chopped",
+    "box": [
+     -0.125,
+     -0.0033,
+     -0.0714
+    ],
+    "size": [
+     0.25,
+     0.1332,
+     0.1428
+    ]
+   },
+   {
+    "node": 6,
+    "name": "chopping_board_surface",
+    "box": [
+     -0.22,
+     -0.0047,
+     -0.1084
+    ],
+    "size": [
+     0.44,
+     0.2022,
+     0.2168
+    ]
+   },
+   {
+    "node": 7,
+    "name": "knife",
+    "box": [
+     -0.16,
+     -0.0035,
+     -0.0772
+    ],
+    "size": [
+     0.32,
+     0.1441,
+     0.1545
+    ]
+   },
+   {
+    "node": 8,
+    "name": "plate",
+    "box": [
+     -0.18,
+     -0.0048,
+     -0.1085
+    ],
+    "size": [
+     0.36,
+     0.2024,
+     0.217
+    ]
+   }
+  ]
+ }
+]

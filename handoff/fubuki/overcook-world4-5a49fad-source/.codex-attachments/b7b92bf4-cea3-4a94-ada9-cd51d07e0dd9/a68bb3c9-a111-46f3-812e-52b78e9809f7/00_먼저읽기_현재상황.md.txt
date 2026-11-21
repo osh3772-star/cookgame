@@ -1,0 +1,65 @@
+# 오버쿡2 Web3D | 후부키 R·C 작업실
+갱신: 2026-11-17 09:00 KST · 개인 드라이브 · 팀의 확정 배포 폴더가 아닙니다.
+
+## 아스트라 전달용 · 현재 상황
+- **R/T02:** ACCEPTED (component). 레퍼런스 7종의 정면과 4방향 이미지 14장, 출처 및 도로 인물 분리 근거를 정리했습니다. 원작 모션 길이·접촉·이벤트는 미측정 유지.
+- **C 개인 작업:** 7종 편집용 Blender 초벌 + 정적 GLB + 실제 4방향 렌더. 안경 셰프 1종만 별도 리토폴로지·리깅 테스트 v0.2. 다른 6종은 정적입니다. 현재 작업 우선은 게임 카메라에 맞춘 에셋용 이미지입니다.
+- **T04:** `roundtrip.glb` 제작 및 Blender↔GLB 로컬 PASS. 2026-11-17 08:53:29 KST 팀 서버 경로 0/3, C 기록 `AWAITING_LOCAL_MATERIALIZATION`; W 브라우저/Q 검수 PENDING. 팀 수락이 아닙니다.
+- **게이트:** T03 ACCEPTED / G0 PASSED, G1 NOT_EVALUATED. D02 초안 READY, T07 초안 WAITING. 정식 T08/T12, W/T05·Q/T06 실행은 확인되지 않았습니다.
+- **아스트라 데모:** E/M 테스트 주방 A의 저장된 플레이 화면을 확인했습니다(라이브 미확인). 카메라·조리대·바닥·조명이 갖춰진 장면이고, 네 셰프는 임시 모델입니다. 정적 모델 컷과 비교할 때는 같은 카메라·같은 화면 높이가 먼저입니다.
+
+## 지금 사용할 파일
+- **리깅·걷기 시험:** [안경 셰프 v0.2 ZIP](https://drive.google.com/file/d/1P1dmpQ-s6ofz6KUkcfk5U_sh0G36RyOb/view) · [3초 영상](https://drive.google.com/file/d/1G3IcTRuBH4-3PQIN5_OqHAxUvtJetptJ/view).
+- **게임 시점 에셋 이미지:** [안경 셰프 투명 사선 PNG](https://drive.google.com/file/d/1dqUgnAs_VU4KoNgpm1hgB2RSPY1HIudZ/view). 캐릭터 크기·실루엣 비교용이며 팀 카메라 설정과 정합을 검증한 배경 합성본은 아닙니다.
+- **T04 전용 왕복 테스트:** [T04 ZIP](https://drive.google.com/file/d/1qvw_DxgipmIuIgEekSJW-UC3rYU96SZj/view). 위 리깅 시험본과 다른 파일입니다.
+- **편집·모델링:** [안경 셰프 Blender 초벌 v0.2 ZIP](https://drive.google.com/file/d/1k33uL93rd1_m2QkRbBe5k4hcVNBO_soD/view?usp=drivesdk). 편집용 .blend, 정적 .glb, 같은 3D 모델의 4방향 렌더, 검증 결과를 포함합니다. v0.1은 보존용입니다.
+- **정적 표시 테스트:** [안경 셰프 경량 GLB](https://drive.google.com/file/d/1UTqdXTo703-cvxU-tlwiryu5Bbsyj3cN/view?usp=drivesdk). 34,836 삼각형·845,264바이트. 기존 56,084 삼각형·1,333,464바이트 대비 각각 약 38%·37% 감소. 같은 카메라 정면 실루엣 겹침 99.75%, Blender 재가져오기 통과. 실제 브라우저 성능은 아직 측정하지 않았습니다.
+- **모델링 참고:** [정면 마스터 A포즈](https://drive.google.com/file/d/1g18kbRMEecem31ZbHl_QgphF5JeZGIgf/view?usp=drivesdk) · [4방향 이미지 시트](https://drive.google.com/file/d/18-jtmUJzlvSLWPhMEAjYLxBhlyZtMpt-/view?usp=drivesdk). 앞/오른쪽/뒤/왼쪽. 생성 시트는 치수 원본이 아니므로 차이가 나면 정면 마스터 우선입니다. 위 7종 초벌 ZIP은 정적 세트입니다. 안경 셰프 리깅 시험본은 별도 항목에 있습니다.
+- **도로주방:** [Kevin 5 큰틀 배치도](https://drive.google.com/file/d/1ix8mPRqXhndRW0cGROk2C7xhWQJfApL6/view?usp=drivesdk) + [원본 프레임 v2](https://drive.google.com/file/d/19JELpqKC47p81QOEX2GGMxJfEbWNs4pg/view?usp=drivesdk) + [추가 구도 v3](https://drive.google.com/file/d/1-rglJjuvvv7wQv7dh1GQPgO2V8e-wI2-/view?usp=drivesdk). v3은 v2를 대체하지 않으므로 두 ZIP을 함께 봅니다.
+
+## 캐릭터별 이미지: 7종
+[캐릭터별 이미지 폴더](https://drive.google.com/drive/folders/1RM5ysnKiOiKZRof6MAkPVfXTWO4_mdIJ) · 정면 마스터 7장 + 4방향 시트 7장.
+
+| 캐릭터 | 정면 | 4방향 |
+|---|---|---|
+| 파랑 안경 셰프 | [마스터](https://drive.google.com/file/d/1g18kbRMEecem31ZbHl_QgphF5JeZGIgf/view) | [시트](https://drive.google.com/file/d/18-jtmUJzlvSLWPhMEAjYLxBhlyZtMpt-/view) |
+| 트럭 빨강 다람쥐 | [마스터](https://drive.google.com/file/d/1ULr5xws2LnF16AQm9VxvDjBdtnozlgDz/view) | [시트](https://drive.google.com/file/d/1ILthpJGgnpQctosVp9yvxwBLyFQsDt9B/view) |
+| 트럭 초록 검은머리 인간 | [마스터](https://drive.google.com/file/d/1gcWOzH5kIoX_TWb7uvOg8JzrpU7CAhdK/view) | [시트](https://drive.google.com/file/d/1QiWJnd7oNjWD6TMgLtmF9VBkYWfhKd0H/view) |
+| 트럭 노랑 외계인 | [마스터](https://drive.google.com/file/d/13ej0qjO0nYEPpm4g1BtCrJSqhSbsfuRm/view) | [시트](https://drive.google.com/file/d/1XJ-xP3UWab0UCySoBQ0JYfsJbkxYweFP/view) |
+| 도로 노랑 판다 | [마스터](https://drive.google.com/file/d/1sBdTYsmVlemernE722C0YAMYKYRiHbji/view) | [시트](https://drive.google.com/file/d/1ZKtulvZQBg6DEZnzP0HjPegzq_mVaHmI/view) |
+| 도로 빨강 갈색 고양이 | [마스터](https://drive.google.com/file/d/1L_88GEMGyYr8_ORUKVBez_A1B4eeatB_/view) | [시트](https://drive.google.com/file/d/1v63PvPcCCxDAAg12bhqXN6p9wLOqD0yR/view) |
+| 도로 초록 할머니 | [마스터](https://drive.google.com/file/d/1WR5nFe4omGuRwoKGfwJUc6mRkEBoTveJ/view) | [시트](https://drive.google.com/file/d/1Ea4v42fQuuyaqQKG9k49j4RvqqEv6Ryd/view) |
+
+[도로 캐릭터 추가 식별 근거](https://drive.google.com/file/d/1wT_QRick8BxJGBl5R0QUr0lgHUrw2ssA/view?usp=drivesdk): Team17 공식 초상과 도로 프레임으로 빨강 고양이·초록 할머니를 트럭 빨강 다람쥐·트럭 초록 검은머리 셰프와 구분했습니다. 노랑 판다와 노랑 외계인도 별개입니다. 7종 모두 이미지 콘셉트이며 기존 근거에서 가려진 뒷면과 하체는 해석입니다. 편집 가능한 Blender 초벌도 7종 모두 준비했습니다.
+
+## 캐릭터별 Blender 초벌: 7종
+[편집용 .blend + 확인용 .glb 다운로드 폴더](https://drive.google.com/drive/folders/1Nn3MIyGQDM21175ZwWCj05v9irHqiuAB) · ZIP마다 실제 Blender 모델로 찍은 4방향 PNG와 재열기/GLB 가져오기 검증 결과를 포함합니다.
+
+- [파랑 안경 v0.2](https://drive.google.com/file/d/1k33uL93rd1_m2QkRbBe5k4hcVNBO_soD/view)
+- [02_빨강다람쥐](https://drive.google.com/file/d/1HyO2k81gcjksD2qT4pR0_KbxYxa0_dGJ/view?usp=drivesdk)
+- [03_초록검은머리인간](https://drive.google.com/file/d/1kLwKqKJqdR8wUO955_IF4_-2E5IzwBi0/view?usp=drivesdk)
+- [04_노랑외계인](https://drive.google.com/file/d/1Hrm8tmG_cYnYy6__yc9fRkegx48Tq3O3/view?usp=drivesdk)
+- [05_노랑판다](https://drive.google.com/file/d/1FsklCQqwAJw6OmPVW0Zvj7XdtImkWlra/view?usp=drivesdk)
+- [06_도로빨강_갈색고양이](https://drive.google.com/file/d/1pHiTWOE6eJyl0UffyjIMv7njSPxAK7wa/view?usp=drivesdk)
+- [07_도로초록_할머니](https://drive.google.com/file/d/1s3fHZ8ZFRjKdEGh227slBE8Kn7yJ5te9/view?usp=drivesdk)
+
+편집 가능한 정적 분리 파츠 A포즈입니다. 리깅·애니메이션·리토폴로지·실제 브라우저 성능 검증은 아직입니다. 할머니 셰프는 204,520 삼각형으로 별도 최적화가 필요합니다. 팀 확정 에셋에는 반영하지 않았습니다.
+
+## 리토폴로지·리깅 파일럿
+- **최신 v0.2:** [편집용 ZIP](https://drive.google.com/file/d/1P1dmpQ-s6ofz6KUkcfk5U_sh0G36RyOb/view). GLB 재수입 후 19/19프레임에서 지지발 밑창 높이 오차 0.001u 이내, 반대쪽 발 최대 0.0304u 들림, 0.60초 루프 처음과 끝 일치. 국부 눌림은 줄었으나 남아 있고, 실제 게임 이동 속도를 합친 수평 발 미끄러짐은 미검증입니다.
+- **v0.1 아래 보존:**
+- [안경 셰프 기준 폴더](https://drive.google.com/drive/folders/1Ud2L2YJK0RE1uLSuJIfbBxzuhcp5hsz5) · [편집용 Blender·GLB ZIP](https://drive.google.com/file/d/1bbp9ZagB_pqYrg0lE572Op9-z5V2AYH6/view) · [3초 동작 확인](https://drive.google.com/file/d/1Al5343NxleEPXQM1-Vokfa4vRMLlvA8a/view).
+- 연결된 몸통·팔다리 케이지와 16본, 0.60초 제자리 걷기 1개. 재수입 변형과 루프 일치 확인. 별도 개인 테스트이고, 나머지 6종 리깅/제작 승인·IK·발 접지·원작 타이밍 확인은 아닙니다.
+- 아래 T04 영상과는 다른 모델입니다. T04는 1u·축·손 소켓·왕복 기술 픽스처입니다.
+
+## 폴더 구성
+- [01 원본 레퍼런스](https://drive.google.com/drive/folders/11HUass44zSd_WGxjD3T6j17A2CSuy2nE): 도로주방, 인게임·REA 선별, 안경 셰프 실루엣 및 하체 확인, T02.
+- [02 셰프 모델링](https://drive.google.com/drive/folders/1OH3MNeF-Sm0Snf3LvGh9zbQt1kmyWs3x): 생성 이미지, Blender 및 경량 GLB.
+- [03 검증·인계](https://drive.google.com/drive/folders/1tEbqlUr9fYSUsMiXvU8Iy4czEVWx3RpD): 역할 및 착수 문서, T04 기술 테스트 ZIP과 동작 미리보기.
+- [90 이전 버전](https://drive.google.com/drive/folders/1XQfz0iE7qJ1WvLmnvZo0gd7ajuTVVkXL): 정리 전 초안과 v0.1; 비교·복구용.
+
+## 검증 및 다음 작업
+- **T02** [8모션 관찰표 v0.2](https://drive.google.com/file/d/15_yeoIfAyBaumrCmblbZm1QSYR6eJLkW/view?usp=drivesdk): 초기 레퍼런스 배포본으로 ACCEPTED (component). walk·carry_walk는 부분 시각 관찰 후보, 나머지 6개 미측정. 8개 모두 원작 정확한 길이·접촉·이벤트 시점은 UNMEASURED입니다.
+- **T04** [왕복 검증 패키지](https://drive.google.com/file/d/1qvw_DxgipmIuIgEekSJW-UC3rYU96SZj/view?usp=drivesdk) · [검증용 3초 영상](https://drive.google.com/file/d/1pfu0hR9fuoQwhVel4V9HYTz7KsuzXjL1/view?usp=drivesdk): 1u·축·제자리 걷기 0.60초·오른손 소켓을 Blender↔GLB로 검증했습니다. 콘셉트 셰프가 아닌 기술 검증 모델입니다.
+- **서버 상태:** 2026-11-17 08:53:29 KST 기준 T04 파일 0/3, 반입 대기. Windows Chrome 다운로드 차단이 있었고 우회하지 않았습니다. 웹 로더 및 독립 품질 판정은 미실행. T08은 D02/T07 확정 후 진행합니다.
+- **수동 인계 체크:** T04 ZIP의 SHA-256은 `cab5372349ec3aceea5572c002f25a7c262cc4ef63f9a873436ab1b63f3c5aaf`. 팀 폴더에서 `roundtrip.blend`는 `art/fixtures/`, `roundtrip.glb`와 `walk-fixture.json`은 `fixtures/assets/roundtrip/`에 들어갑니다. 파일이 이미 있으면 덮어쓰지 말고 먼저 해시를 비교합니다.

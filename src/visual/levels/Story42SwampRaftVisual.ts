@@ -100,19 +100,19 @@ export class Story42SwampRaftVisual {
 
     this.streakMaterial = this.trackMaterial(
       new THREE.MeshStandardMaterial({
-        color: 0x7cb342,
-        roughness: 0.45,
+        color: 0x6e9c42,
+        roughness: 0.38,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.32,
         depthWrite: false
       })
     );
     this.foamMaterial = this.trackMaterial(
       new THREE.MeshStandardMaterial({
-        color: 0xb7d98b,
+        color: 0xa8cca0,
         roughness: 0.78,
         transparent: true,
-        opacity: 0.44,
+        opacity: 0.42,
         depthWrite: false
       })
     );
@@ -162,8 +162,26 @@ export class Story42SwampRaftVisual {
     }
   }
 
+  private sceneFogApplied = false;
+
   public setSimulationTime(seconds: number): void {
     if (this.disposed || !Number.isFinite(seconds)) return;
+
+    if (!this.sceneFogApplied) {
+      let curr: THREE.Object3D | null = this.root;
+      while (curr) {
+        if (curr.type === 'Scene') {
+          const scene = curr as THREE.Scene;
+          // 습지 안개 밀도 설정: 카메라 거리가 8~14m 내외이므로 밀도를 0.032로 제한.
+          // 0.032 (FogExp2) 기준 14m 거리에서 시정 80% 이상을 유지해 스테이션/식재료의 채도/명도가 묻히지 않음.
+          scene.fog = new THREE.FogExp2(0x283818, 0.032);
+          this.sceneFogApplied = true;
+          break;
+        }
+        curr = curr.parent;
+      }
+    }
+
     this.updateWaterAndFoam(seconds);
     this.updateBeltChevrons(seconds);
     this.updateLanternGlow(seconds);
@@ -172,6 +190,18 @@ export class Story42SwampRaftVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+
+    // Clear scene fog if we applied it
+    if (this.sceneFogApplied) {
+      let curr: THREE.Object3D | null = this.root;
+      while (curr) {
+        if (curr.type === 'Scene') {
+          (curr as THREE.Scene).fog = null;
+          break;
+        }
+        curr = curr.parent;
+      }
+    }
 
     this.root.removeFromParent();
     this.waterGroup.removeFromParent();
@@ -248,16 +278,16 @@ export class Story42SwampRaftVisual {
     deck.name = `story42_bamboo_deck_${raftId}`;
 
     const logMatA = this.trackMaterial(
-      new THREE.MeshStandardMaterial({ color: 0x4b5a31, roughness: 0.86, metalness: 0.02 })
+      new THREE.MeshStandardMaterial({ color: 0xc8a466, roughness: 0.72, metalness: 0.02 })
     );
     const logMatB = this.trackMaterial(
-      new THREE.MeshStandardMaterial({ color: 0x414f2a, roughness: 0.88, metalness: 0.02 })
+      new THREE.MeshStandardMaterial({ color: 0xb89254, roughness: 0.75, metalness: 0.02 })
     );
     const rimMat = this.trackMaterial(
-      new THREE.MeshStandardMaterial({ color: 0x56643a, roughness: 0.85, metalness: 0.02 })
+      new THREE.MeshStandardMaterial({ color: 0x8a6438, roughness: 0.78, metalness: 0.02 })
     );
     const tieMat = this.trackMaterial(
-      new THREE.MeshStandardMaterial({ color: 0xb9aa78, roughness: 0.94 })
+      new THREE.MeshStandardMaterial({ color: 0x4a3728, roughness: 0.94 })
     );
 
     const logRadius = 0.095;
@@ -538,7 +568,7 @@ export class Story42SwampRaftVisual {
 
     const bed = new THREE.Mesh(
       this.trackGeometry(new THREE.PlaneGeometry(spanX, spanZ)),
-      this.trackMaterial(new THREE.MeshStandardMaterial({ color: 0x1b330d, roughness: 0.98 }))
+      this.trackMaterial(new THREE.MeshStandardMaterial({ color: 0x0e170a, roughness: 0.98 }))
     );
     bed.rotation.x = -Math.PI / 2;
     bed.position.set(0, -1.45, 0);
@@ -548,13 +578,13 @@ export class Story42SwampRaftVisual {
       this.trackGeometry(new THREE.PlaneGeometry(spanX, spanZ)),
       this.trackMaterial(
         new THREE.MeshStandardMaterial({
-          color: 0x3b711d,
-          emissive: 0x1a380c,
-          emissiveIntensity: 0.25,
-          roughness: 0.36,
-          metalness: 0.04,
+          color: 0x182c16,
+          emissive: 0x091408,
+          emissiveIntensity: 0.15,
+          roughness: 0.22,
+          metalness: 0.08,
           transparent: true,
-          opacity: 0.94
+          opacity: 0.96
         })
       )
     );

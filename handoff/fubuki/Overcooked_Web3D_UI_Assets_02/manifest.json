@@ -1,0 +1,50 @@
+{
+  "ui-tab-pressed": {
+    "path": "production/ui-tab-pressed.png",
+    "imageSizePx": [
+      2172,
+      724
+    ],
+    "sourceRectPx": [
+      58,
+      146,
+      2058,
+      432
+    ],
+    "sha256": "e78672f750ccf37542b1fbb077a56aa0ba0b969f6e97ef0ceab1741410fdeb1a",
+    "centerAnchor": [
+      0.5,
+      0.5
+    ],
+    "safeAreaNormalizedInsideSourceRect": [
+      0.1,
+      0.23,
+      0.9,
+      0.8
+    ]
+  },
+  "ui-tab-disabled": {
+    "path": "production/ui-tab-disabled.png",
+    "imageSizePx": [
+      2170,
+      725
+    ],
+    "sourceRectPx": [
+      197,
+      194,
+      1778,
+      337
+    ],
+    "sha256": "0737cf3d41ac2d6e219a433b95208b5c24160b227762560517bcb1e9d2169994",
+    "centerAnchor": [
+      0.5,
+      0.5
+    ],
+    "safeAreaNormalizedInsideSourceRect": [
+      0.1,
+      0.23,
+      0.9,
+      0.8
+    ]
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "sha256": "416126304f5b49e97182a57b38595821a968f83691b51cfe7f196561c88b828c",
+  "status": "PASS glTF native import geometry + alpha surfaces; no runtime stage/integration validation",
+  "blender": "5.2.3 LTS",
+  "roots": {
+    "lettuce_whole": {
+      "triangle_count": 2,
+      "parent": null,
+      "texture_dimensions": [
+        384,
+        338
+      ],
+      "decoded_alpha_extrema": [
+        0.0,
+        1.0
+      ],
+      "uv_layers": 1
+    },
+    "lettuce_chopped": {
+      "triangle_count": 2,
+      "parent": null,
+      "texture_dimensions": [
+        384,
+        302
+      ],
+      "decoded_alpha_extrema": [
+        0.0,
+        1.0
+      ],
+      "uv_layers": 1
+    },
+    "tomato_whole": {
+      "triangle_count": 2,
+      "parent": null,
+      "texture_dimensions": [
+        348,
+        342
+      ],
+      "decoded_alpha_extrema": [
+        0.0,
+        0.9960784912109375
+      ],
+      "uv_layers": 1
+    },
+    "tomato_chopped": {
+      "triangle_count": 2,
+      "parent": null,
+      "texture_dimensions": [
+        384,
+        303
+      ],
+      "decoded_alpha_extrema": [
+        0.0,
+        1.0
+      ],
+      "uv_layers": 1
+    },
+    "cucumber_whole": {
+      "triangle_count": 2,
+      "parent": null,
+      "texture_dimensions": [
+        384,
+        312
+      ],
+      "decoded_alpha_extrema": [
+        0.0,
+        1.0
+      ],
+      "uv_layers": 1
+    },
+    "cucumber_chopped": {
+      "triangle_count": 2,
+      "parent": null,
+      "texture_dimensions": [
+        384,
+        300
+      ],
+      "decoded_alpha_extrema": [
+        0.0,
+        1.0
+      ],
+      "uv_layers": 1
+    },
+    "chopping_board_surface": {
+      "triangle_count": 2,
+      "parent": null,
+      "texture_dimensions": [
+        512,
+        345
+      ],
+      "decoded_alpha_extrema": [
+        0.0,
+        1.0
+      ],
+      "uv_layers": 1
+    },
+    "knife": {
+      "triangle_count": 2,
+      "parent": null,
+      "texture_dimensions": [
+        512,
+        338
+      ],
+      "decoded_alpha_extrema": [
+        0.0,
+        1.0
+      ],
+      "uv_layers": 1
+    },
+    "plate": {
+      "triangle_count": 2,
+      "parent": null,
+      "texture_dimensions": [
+        512,
+        422
+      ],
+      "decoded_alpha_extrema": [
+        0.0,
+        1.0
+      ],
+      "uv_layers": 1
+    }
+  }
+}

@@ -24,6 +24,7 @@ import {
   STORY13_PLANTERS_DEV,
   STORY13_ROOM_BOUNDS_DEV,
   STORY13_EXTINGUISHER_STAND_XZ_DEV,
+  STORY13_INTERACTIVE_STATIONS,
 } from './Story13KitchenCourse';
 
 export class Story13KitchenVisual {
@@ -48,6 +49,8 @@ export class Story13KitchenVisual {
   private lowerCurbGroup: THREE.Group | null = null;
   private leftRightCorridorsGroup: THREE.Group | null = null;
   private externalTablesGroup: THREE.Group | null = null;
+  private managedAmbientLight: THREE.AmbientLight | null = null;
+  private originalAmbientIntensity: number | null = null;
 
   constructor(options?: { includeFallbackExtinguisher?: boolean }) {
     this.root = new THREE.Group();
@@ -78,6 +81,7 @@ export class Story13KitchenVisual {
     if (options?.includeFallbackExtinguisher !== false) {
       this._createFallbackExtinguisher();
     }
+    this._createStationGroundingPlinths();
     this._createNorthBackground();
     this._createLowerCurb();
     this._createLeftRightCorridors();
@@ -93,6 +97,29 @@ export class Story13KitchenVisual {
     void this._loadRestaurantEnvironmentAsync();
   }
 
+  /**
+   * Lowers the scene's existing ambient light so the night-market red accent and lanterns read
+   * without washing the dark backdrop out. Adds no light of its own; `dispose()` restores the
+   * original intensity. Call after this visual's root is attached to the scene graph.
+   */
+  public tuneAmbientLight(parent?: THREE.Object3D): void {
+    let curr: THREE.Object3D | null = parent ?? this.root.parent;
+    while (curr) {
+      for (const child of curr.children) {
+        if ((child as THREE.AmbientLight).isAmbientLight) {
+          const ambient = child as THREE.AmbientLight;
+          if (this.managedAmbientLight !== ambient) {
+            this.managedAmbientLight = ambient;
+            this.originalAmbientIntensity = ambient.intensity;
+            ambient.intensity = Math.max(0.55, Math.min(0.76, ambient.intensity * 0.82));
+          }
+          return;
+        }
+      }
+      curr = curr.parent;
+    }
+  }
+
   public getEnvironmentLoadStatus(): 'loading' | 'loaded' | 'failed' | 'disposed' {
     if (this.disposed) return 'disposed';
     if (this.loadSuccess) return 'loaded';
@@ -103,6 +130,12 @@ export class Story13KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+
+    if (this.managedAmbientLight && this.originalAmbientIntensity !== null) {
+      this.managedAmbientLight.intensity = this.originalAmbientIntensity;
+      this.managedAmbientLight = null;
+      this.originalAmbientIntensity = null;
+    }
 
     this.environmentGroup?.removeFromParent();
     this.environmentGroup = null;
@@ -155,10 +188,61 @@ export class Story13KitchenVisual {
     this.ownedTextures.length = 0;
   }
 
+  /**
+   * Low grounding pad and high-contrast countertop rims under each interactive station
+   * so chopping boards, sinks, serving counter, and prep stations read clearly above the floor.
+   */
+  private _createStationGroundingPlinths(): void {
+    const plinthMat = this._makeMaterial(0x2c303a, 0.92);
+    const plinthGeo = this.trackGeo(new THREE.BoxGeometry(0.74, 0.03, 0.74));
+    const topGeo = this.trackGeo(new THREE.BoxGeometry(0.68, 0.04, 0.68));
+
+    const servingTopMat = this._makeMaterial(0xf8fafc, 0.3, 0.1);
+    const boardTopMat = this._makeMaterial(0xfef3c7, 0.45);
+    const sinkTopMat = this._makeMaterial(0x7dd3fc, 0.25);
+    const standardTopMat = this._makeMaterial(0xf5efe6, 0.35);
+
+    for (const station of STORY13_INTERACTIVE_STATIONS) {
+      const isServing = station.equipmentKey === 'serving' || station.simKind === 'serving_station';
+      const isBoard = station.equipmentKey === 'chopping_board' || station.simKind === 'chopping_board';
+      const isSink = station.equipmentKey === 'sink' || station.simKind === 'sink';
+
+      const topMat = isServing
+        ? servingTopMat
+        : isBoard
+        ? boardTopMat
+        : isSink
+        ? sinkTopMat
+        : standardTopMat;
+
+      const [sx, sy, sz] = station.position;
+      void sy;
+      const pad = this.makeMesh(
+        plinthGeo,
+        plinthMat,
+        [sx, 0.015, sz],
+        undefined,
+        true
+      );
+      pad.name = `Story13StationPlinth_${station.stationId}`;
+      const topRim = this.makeMesh(
+        topGeo,
+        topMat,
+        [sx, 0.79, sz],
+        undefined,
+        true
+      );
+      topRim.name = `Story13StationTop_${station.stationId}`;
+      this.root.add(pad, topRim);
+    }
+  }
+
   private _createFallbackFloor(): void {
     // Procedural fallback floor 7.8x7.0, height 0.
-    const floorMat = this._makeMaterial(0x7a7a7a, 0.9, 0.2);
-    const tileMat = this._makeMaterial(0x6a6a6a, 0.85, 0.15);
+    // Bright stone restaurant tile floor with clearly visible grout seams (0xb4 - 0x88 = 0x2c > 0x12)
+    const floorMat = this._makeMaterial(0x888b94, 0.88, 0.1);
+    const tileMat = this._makeMaterial(0xb4b0a4, 0.8, 0.08);
+    // Tile meshes are placed unrotated, so the geometry itself lies flat (rotateX).
     const tileGeo = this.trackGeo(new THREE.PlaneGeometry(0.68, 0.68).rotateX(-Math.PI / 2));
     const floorGeo = this.trackGeo(new THREE.PlaneGeometry(7.8, 7.0));
 
@@ -179,8 +263,8 @@ export class Story13KitchenVisual {
   }
 
   private _createFallbackDrains(): void {
-    const frameMat = this._makeMaterial(0x525d6b, 0.5, 0.45);
-    const slotMat = this._makeMaterial(0x1e293b, 0.75, 0.15);
+    const frameMat = this._makeMaterial(0x424954, 0.55, 0.4);
+    const slotMat = this._makeMaterial(0x161c26, 0.8, 0.1);
     const frameGeo = this.trackGeo(new THREE.BoxGeometry(0.5, 0.004, 0.5));
     const barGeo = this.trackGeo(new THREE.BoxGeometry(0.4, 0.006, 0.045));
 
@@ -265,8 +349,8 @@ export class Story13KitchenVisual {
 
   private _createNorthBackground(): void {
     // Dark stone wall / black awning backdrop (north of play bounds)
-    const wallMat = this._makeMaterial(0x2a2a3a, 0.7, 0.4, 0x000000, 0.1);
-    const awningMat = this._makeMaterial(0x111111, 0.5, 0.3);
+    const wallMat = this._makeMaterial(0x181824, 0.85, 0.2, 0x000000, 0.0);
+    const awningMat = this._makeMaterial(0x0b0d12, 0.65, 0.15);
     const wallGeo = this.trackGeo(new THREE.BoxGeometry(7.8, 1.8, 1.2));
     const awningGeo = this.trackGeo(new THREE.BoxGeometry(7.84, 0.3, 1.28));
     const wallMesh = this.makeMesh(wallGeo, wallMat, [0, 0.9, 4.6]);
@@ -275,7 +359,7 @@ export class Story13KitchenVisual {
     this.northBackGroup!.add(awningMesh);
 
     // Small red lighting accent (static, no new lights)
-    const redLightMat = this._makeMaterial(0xcc2222, 0.3, 0.1, 0x660000, 0.15);
+    const redLightMat = this._makeMaterial(0xcc1f1a, 0.35, 0.05, 0xff281e, 0.95);
     const redLightGeo = this.trackGeo(new THREE.BoxGeometry(0.6, 0.6, 0.6));
     const redLightMesh = this.makeMesh(redLightGeo, redLightMat, [0, 1.2, 4.24]);
     this.northBackGroup!.add(redLightMesh);
@@ -283,7 +367,7 @@ export class Story13KitchenVisual {
 
   private _createLowerCurb(): void {
     // Thin low curb along the bottom edge (lower foreground only)
-    const curbMat = this._makeMaterial(0x3a3a3a, 0.7, 0.3);
+    const curbMat = this._makeMaterial(0x22242a, 0.8, 0.15);
     const curbGeo = this.trackGeo(new THREE.BoxGeometry(7.8, 0.08, 0.2));
     const curbMesh = this.makeMesh(curbGeo, curbMat, [0, 0.04, -4.0]);
     this.lowerCurbGroup!.add(curbMesh);
@@ -291,7 +375,7 @@ export class Story13KitchenVisual {
 
   private _createLeftRightCorridors(): void {
     // Left/right restaurant corridors outside play bounds (play: x in [-3.9, 3.9], z in [-3.5, 3.5])
-    const corridorMat = this._makeMaterial(0x2a2a3a, 0.6, 0.3, 0x000000, 0.05);
+    const corridorMat = this._makeMaterial(0x1c1e28, 0.75, 0.15, 0x000000, 0.0);
     const corridorGeo = this.trackGeo(new THREE.BoxGeometry(0.6, 0.1, 2.0));
     const leftX = -4.7;
     const rightX = 4.7;
@@ -306,7 +390,7 @@ export class Story13KitchenVisual {
 
   private _createExternalTablesAndPlants(): void {
     // Left/right external tables and plants outside cooking space
-    const tableMat = this._makeMaterial(0x5a4a3a, 0.85, 0.15);
+    const tableMat = this._makeMaterial(0x42362a, 0.88, 0.1);
     const tableTopGeo = this.trackGeo(new THREE.BoxGeometry(0.8, 0.06, 0.8));
     const legGeo = this.trackGeo(new THREE.BoxGeometry(0.05, 0.3, 0.05));
     const leafGeo = this.trackGeo(new THREE.SphereGeometry(0.1, 6, 6));
@@ -326,8 +410,8 @@ export class Story13KitchenVisual {
 
     // Bamboo plants on sides (outside cooking space)
     const potGeo = this.trackGeo(new THREE.CylinderGeometry(0.15, 0.18, 0.25, 6));
-    const bambooPotMat = this._makeMaterial(0x6a9a3a, 0.6, 0.1);
-    const leafMat = this._makeMaterial(0x4a7a2a, 0.5, 0.1);
+    const bambooPotMat = this._makeMaterial(0x567e2e, 0.65, 0.1);
+    const leafMat = this._makeMaterial(0x3c6422, 0.55, 0.1);
     for (const x of [-4.7, 4.7]) {
       for (const z of [-3.0, 0, 3.0]) {
         // The corridor platform top is at Y0.1.

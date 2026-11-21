@@ -16,6 +16,11 @@
 import type { Vec3Tuple } from '../contracts-bridge';
 import type { Kitchen34StationPlacement } from '../kitchen/Kitchen34InteractiveScene';
 import type { StaticBoxXZ } from '../movement/MovementController';
+import * as THREE from 'three';
+import {
+  loadStory44RopeBridgeAsset,
+  type Story44RopeBridgeAsset
+} from './Story44RopeBridgeAssetLoader';
 import {
   PeriodicAxisMotion,
   type PeriodicAxisMotionConfig,
@@ -37,6 +42,7 @@ import {
   type Story44KitchenSide,
   type Story44SlidingBankId
 } from './Story44KitchenCourse';
+import { STORY44_MOVEMENT_BOUNDS_DEV } from './Story44KitchenLayout';
 
 export const STORY44_SLIDING_COUNTER_TIMING_STATUS =
   'unmeasured_DEV_periodic_axis_motion' as const;
@@ -87,7 +93,7 @@ export const STORY44_INITIAL_PARKED_ITEMS_BY_STATION_DEV: Readonly<Record<string
 
 const BANK_ORDER: readonly Story44SlidingBankId[] = ['leftBank', 'rightBank'];
 const DEFAULT_ACTOR_ID = 'chef_1';
-const DEFAULT_CHEF_RADIUS_DEV = 0.28;
+const DEFAULT_CHEF_RADIUS_DEV = 0.3;
 const PUSH_MARGIN_DEV = 0.02;
 
 function round4(n: number): number {
@@ -265,21 +271,38 @@ export function story44PushFromSlidingBanks(
       return { x: round4(cx), z: round4(cz) };
     }
 
+    // Fallback intentionally returns an unverified position: last-resort escape so a chef never stays trapped inside a moving bank.
     return {
       x: round4(inboardX),
-      z: round4(Math.max(-2.45, Math.min(2.45, z)))
+      z: round4(Math.max(STORY44_MOVEMENT_BOUNDS_DEV.minZ, Math.min(STORY44_MOVEMENT_BOUNDS_DEV.maxZ, z)))
     };
   }
 
   return null;
 }
 
+export type Story44RopeBridgeLoadStatus =
+  | 'loading'
+  | 'loaded'
+  | 'failed'
+  | 'disposed'
+  | 'disabled';
+
+export interface Story44SlidingCountersOptions {
+  readonly configs?: Partial<Readonly<Record<Story44SlidingBankId, PeriodicAxisMotionConfig>>>;
+  readonly loadRopeBridgeGlb?: boolean;
+  readonly ropeBridgeUrl?: string;
+}
+
 /**
- * Pure runtime controller for Story 4-4's opposing outer-wall sliding 2-counter banks.
+ * Pure runtime controller for Story 4-4's opposing outer-wall sliding 2-counter banks
+ * and rope bridge visual mounting.
  * Preserves stable station IDs and held/parked item identities while keeping anchors,
  * work coordinates, and collision boxes synchronized across `update`, `pause`/`resume`, and `reset`.
  */
 export class Story44SlidingCounters {
+  public readonly ropeBridgeRoot: THREE.Group;
+
   private readonly configs: Readonly<Record<Story44SlidingBankId, PeriodicAxisMotionConfig>>;
   private readonly motions: Readonly<Record<Story44SlidingBankId, PeriodicAxisMotion>>;
   private readonly baseMovingById: ReadonlyMap<string, Kitchen34StationPlacement>;
@@ -298,9 +321,33 @@ export class Story44SlidingCounters {
   };
   private snapshot: Story44SlidingCountersSnapshot;
 
+  private ropeBridgeAsset: Story44RopeBridgeAsset | null = null;
+  private readonly ropeBridgeInstances: THREE.Object3D[] = [];
+  private ropeBridgeLoadStatus: Story44RopeBridgeLoadStatus = 'loading';
+  private disposed = false;
+
   public constructor(
-    configs: Partial<Readonly<Record<Story44SlidingBankId, PeriodicAxisMotionConfig>>> = {}
+    optionsOrConfigs:
+      | Story44SlidingCountersOptions
+      | Partial<Readonly<Record<Story44SlidingBankId, PeriodicAxisMotionConfig>>> = {}
   ) {
+    const isOptions =
+      'configs' in optionsOrConfigs ||
+      'loadRopeBridgeGlb' in optionsOrConfigs ||
+      'ropeBridgeUrl' in optionsOrConfigs;
+    const configs =
+      (isOptions
+        ? (optionsOrConfigs as Story44SlidingCountersOptions).configs
+        : (optionsOrConfigs as Partial<
+            Readonly<Record<Story44SlidingBankId, PeriodicAxisMotionConfig>>
+          >)) ?? {};
+    const loadGlb = isOptions
+      ? (optionsOrConfigs as Story44SlidingCountersOptions).loadRopeBridgeGlb !== false
+      : true;
+    const bridgeUrl = isOptions
+      ? (optionsOrConfigs as Story44SlidingCountersOptions).ropeBridgeUrl
+      : undefined;
+
     this.configs = {
       leftBank: configs.leftBank ?? STORY44_SLIDING_BANK_MOTION_CONFIGS_DEV.leftBank,
       rightBank: configs.rightBank ?? STORY44_SLIDING_BANK_MOTION_CONFIGS_DEV.rightBank
@@ -318,6 +365,16 @@ export class Story44SlidingCounters {
     this.baseColliderById = new Map(homeMovingColliders.map((box) => [box.id, box] as const));
     this.restoreInitialItems();
     this.snapshot = this.buildSnapshot();
+
+    this.ropeBridgeRoot = new THREE.Group();
+    this.ropeBridgeRoot.name = 'Story44RopeBridgeRoot';
+
+    if (!loadGlb) {
+      this.ropeBridgeLoadStatus = 'disabled';
+    } else {
+      this.ropeBridgeLoadStatus = 'loading';
+      void this.loadRopeBridgeAsync(bridgeUrl);
+    }
   }
 
   private restoreInitialItems(): void {
@@ -546,6 +603,76 @@ export class Story44SlidingCounters {
 
   public getHeldItems(): Readonly<Record<string, string | null>> {
     return this.snapshot.heldItems;
+  }
+
+  public mount(parent: THREE.Object3D): void {
+    if (this.disposed) return;
+    parent.add(this.ropeBridgeRoot);
+  }
+
+  public getMountedProps(): readonly THREE.Object3D[] {
+    return this.ropeBridgeInstances;
+  }
+
+  public getRopeBridgeLoadStatus(): Story44RopeBridgeLoadStatus {
+    return this.ropeBridgeLoadStatus;
+  }
+
+  /**
+   * Minimum clearance between S44_RopeBridge bounding box (|X| <= 1.394) and any sliding counter
+   * station footprint (|X| >= 5.25): 5.25 - 1.394 = 3.856u.
+   */
+  public getRopeBridgeMinClearanceToSlidingBanks(): number {
+    return 3.856;
+  }
+
+  public getRopeBridge(id: 'northBridge' | 'southBridge'): THREE.Object3D | null {
+    return this.ropeBridgeRoot.getObjectByName(`s44_rope_bridge_${id}`) ?? null;
+  }
+
+  private async loadRopeBridgeAsync(url?: string): Promise<void> {
+    try {
+      const asset = await loadStory44RopeBridgeAsset(url);
+      if (this.disposed) {
+        asset.dispose();
+        return;
+      }
+      for (const [id, pos] of [
+        ['northBridge', [0, -0.05, -1.05]],
+        ['southBridge', [0, -0.05, 1.4]]
+      ] as const) {
+        const inst = asset.create();
+        if (!inst) continue;
+        inst.name = `s44_rope_bridge_${id}`;
+        inst.userData.story44RopeBridge = id;
+        inst.userData.placementStatus = 'story44_rope_bridge_glb_mounted';
+        inst.position.set(pos[0], pos[1], pos[2]);
+        this.ropeBridgeInstances.push(inst);
+        this.ropeBridgeRoot.add(inst);
+      }
+      this.ropeBridgeAsset = asset;
+      this.ropeBridgeLoadStatus = 'loaded';
+    } catch {
+      if (this.disposed) return;
+      this.ropeBridgeInstances.length = 0;
+      this.ropeBridgeLoadStatus = 'failed';
+    }
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.ropeBridgeLoadStatus = 'disposed';
+    for (const inst of this.ropeBridgeInstances) {
+      inst.removeFromParent();
+    }
+    this.ropeBridgeInstances.length = 0;
+    if (this.ropeBridgeAsset) {
+      this.ropeBridgeAsset.dispose();
+      this.ropeBridgeAsset = null;
+    }
+    this.ropeBridgeRoot.removeFromParent();
+    this.ropeBridgeRoot.clear();
   }
 
   private buildSnapshot(): Story44SlidingCountersSnapshot {

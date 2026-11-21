@@ -1,0 +1,41 @@
+{
+  "assetSetId": "proxy-v0.1",
+  "schemaVersion": "1.0",
+  "isProxy": true,
+  "rigSignature": "d84e3d3ad6721b5058fd18816bdb46a141b1c55456ff3fe9ebe500a1781acf5b",
+  "geometryHash": "bc9125d38f3a4648152816354e7ece591eec81029f46d46f89271b207cfddbc8",
+  "socketSignature": "aeb70cf9c7187ce1589b8cc2401ef6d5712541f7ae86c97a0f184105295f3720",
+  "environmentSpecRev": "v0.3-provisional-1",
+  "files": [
+    {
+      "path": "/assets/sets/proxy-v0.1/chef.glb",
+      "sha256": "4bff807e95218de85d782bc1de804afabe15134d1d0bf289c80193a50ecbe87a",
+      "role": "chef_glb"
+    },
+    {
+      "path": "/assets/sets/proxy-v0.1/kitchen.glb",
+      "sha256": "33bec564b2688c76a9453e8d2881d028c1feed3595ae4cc48306d3624fb5cd02",
+      "role": "kitchen_glb"
+    },
+    {
+      "path": "/assets/sets/proxy-v0.1/props.glb",
+      "sha256": "84b942570fc33a3b3c51fb347d4db08b2cc7afa75f73ca81f5bfb78c6ab8d729",
+      "role": "props_glb"
+    },
+    {
+      "path": "/assets/sets/proxy-v0.1/clip-events.json",
+      "sha256": "725c33fe571aa15f05509d8447f7139c89f0034012bd597db4f908b9f489e084",
+      "role": "clip_events"
+    },
+    {
+      "path": "/assets/sets/proxy-v0.1/environment-manifest.json",
+      "sha256": "a9a8dec581e76e527bead15aa0505cd8bf41592b98af677d7f16a60fb8287a95",
+      "role": "environment_manifest"
+    },
+    {
+      "path": "/assets/sets/proxy-v0.1/prop-manifest.json",
+      "sha256": "8bedeb5bcd62fe4e6fb40be73eb667a87ae4a564b83bb38e94eb715bb9c82ccb",
+      "role": "prop_manifest"
+    }
+  ]
+}

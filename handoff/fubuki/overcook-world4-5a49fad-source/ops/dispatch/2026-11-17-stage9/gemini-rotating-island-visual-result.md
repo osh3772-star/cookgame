@@ -1,0 +1,6 @@
+- 상태: 구현 완료 / 검증 대기 (단일 회전섬 참고 시안 기반 씬 부품이며 전체 Surf 3-3 완성 아님)
+- 생성 파일: `src/visual/levels/RotatingIslandVisual.ts`
+- 공개 API: `IslandStationSlot` (`'ingredient' | 'plates' | 'serve' | 'pan'`), `RotatingIslandVisual` (`root`, `rotatingRoot`, `fixedButtonAnchor`, `getStationAnchor(slot)`, `setAngle(angleRadians)`, `setButtonPressed(pressed)`, `dispose()`)
+- 설계 치수(개발값 · 원작 실측 아님): `root` 바닥 `y = 0`, 원형 목재 데크 반지름 `2.2u`·부유 잎 테두리, `rotatingRoot` 내 4분면 앵커(`(±0.85, 0.8, ±0.85)`, 북 `-Z`), 고정 남쪽 발판·노란 버튼(`fixedButtonAnchor` `(0, 0.8, 3.1)`)
+- 동작·한계: `setAngle()`은 finite 값일 때 `rotatingRoot.rotation.y`만 갱신하고 `setButtonPressed()`는 자체 버튼 높이·색만 변경, `dispose()`는 자체 지오메트리·재질만 1회 해제하며 외부 앵커 자식·물·조명·물리·전체 Surf 3-3 배치는 미포함
+- 미실행 항목: 타입체크, 빌드, 린트, 코드 리뷰, 테스트, 브라우저/렌더 QA 미실행 (후부키 검증 대상)

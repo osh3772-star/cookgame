@@ -1,0 +1,5 @@
+file,width,height,mode,alpha_min,alpha_max,sha256
+01-pizza-prep.png,1312,1199,RGBA,0,255,30bc980d3a74c002794f9101df5090ab80ad9f57ce23233e33265c0404ccee7a
+02-cake-pantry.png,1448,1086,RGBA,0,255,62c2f06b2995ac761a81cae88645e3f9ec5d5ac3394f2c2397f215e2f581c84d
+03-baking-appliances.png,1774,887,RGBA,0,255,47b2818cdaf6aca3ea4fed0deb5e90b349e192d8c2d44563607def375559ab32
+04-raw-chicken-and-wrap.png,2172,724,RGBA,0,255,f5e097168e028ecfafd76ff4cdef13a2acba1cfbbe21b762f35af686e8c8f7fb

@@ -153,6 +153,7 @@ export class Story36RiverMineVisual {
 
   private readonly ownedGeometries: THREE.BufferGeometry[] = [];
   private readonly ownedMaterials: THREE.Material[] = [];
+  private readonly ownedInstancedMeshes: THREE.InstancedMesh[] = [];
 
   private readonly scratchDummy = new THREE.Object3D();
   private readonly scratchColorA = new THREE.Color();
@@ -346,6 +347,11 @@ export class Story36RiverMineVisual {
       geo.dispose();
     }
     this.ownedGeometries.length = 0;
+
+    for (const mesh of this.ownedInstancedMeshes) {
+      mesh.dispose();
+    }
+    this.ownedInstancedMeshes.length = 0;
   }
 
   private trackGeometry<T extends THREE.BufferGeometry>(geo: T): T {
@@ -356,6 +362,11 @@ export class Story36RiverMineVisual {
   private trackMaterial<T extends THREE.Material>(mat: T): T {
     this.ownedMaterials.push(mat);
     return mat;
+  }
+
+  private trackInstancedMesh<T extends THREE.InstancedMesh>(mesh: T): T {
+    this.ownedInstancedMeshes.push(mesh);
+    return mesh;
   }
 
   private trackMineMaterial(
@@ -475,28 +486,28 @@ export class Story36RiverMineVisual {
 
     const logMatA = this.trackMaterial(
       new THREE.MeshStandardMaterial({
-        color: 0xd97724,
-        roughness: 0.72,
+        color: 0x9e5f2a,
+        roughness: 0.76,
         metalness: 0.04,
       })
     );
     const logMatB = this.trackMaterial(
       new THREE.MeshStandardMaterial({
-        color: 0xc6651b,
-        roughness: 0.74,
+        color: 0x8c5020,
+        roughness: 0.78,
         metalness: 0.04,
       })
     );
     const crossTieMat = this.trackMaterial(
       new THREE.MeshStandardMaterial({
-        color: 0x7c3f18,
-        roughness: 0.85,
+        color: 0x582e14,
+        roughness: 0.88,
         metalness: 0.02,
       })
     );
     const ropeMat = this.trackMaterial(
       new THREE.MeshStandardMaterial({
-        color: 0xcfa773,
+        color: 0xbfa070,
         roughness: 0.9,
         metalness: 0.0,
       })
@@ -517,8 +528,8 @@ export class Story36RiverMineVisual {
     const countA = Math.ceil(count / 2);
     const countB = count - countA;
 
-    const meshA = new THREE.InstancedMesh(logGeo, logMatA, countA);
-    const meshB = new THREE.InstancedMesh(logGeo, logMatB, countB);
+    const meshA = this.trackInstancedMesh(new THREE.InstancedMesh(logGeo, logMatA, countA));
+    const meshB = this.trackInstancedMesh(new THREE.InstancedMesh(logGeo, logMatB, countB));
     meshA.castShadow = true;
     meshA.receiveShadow = true;
     meshB.castShadow = true;
@@ -672,7 +683,7 @@ export class Story36RiverMineVisual {
     const streakGeo = this.trackGeometry(new THREE.PlaneGeometry(1, 1));
     streakGeo.rotateX(-Math.PI / 2);
 
-    const streakMesh = new THREE.InstancedMesh(streakGeo, streakMat, CURRENT_STREAK_COUNT);
+    const streakMesh = this.trackInstancedMesh(new THREE.InstancedMesh(streakGeo, streakMat, CURRENT_STREAK_COUNT));
     streakMesh.name = 'story36_water_current_streaks';
     streakMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     streakMesh.renderOrder = 1;
@@ -704,32 +715,32 @@ export class Story36RiverMineVisual {
     group.name = 'story36_mine_scenery_group';
 
     const amberCliffA = this.trackMineMaterial({
-      color: 0x8b5a2b,
+      color: 0x6e4420,
       roughness: 0.92,
       metalness: 0.03,
     });
     const amberCliffB = this.trackMineMaterial({
-      color: 0x6f431f,
+      color: 0x583416,
       roughness: 0.94,
       metalness: 0.03,
     });
     const stoneWallMat = this.trackMineMaterial({
-      color: 0x4b4540,
+      color: 0x3a3532,
       roughness: 0.9,
       metalness: 0.04,
     });
     const stoneTrimMat = this.trackMineMaterial({
-      color: 0x5c554f,
+      color: 0x4a443e,
       roughness: 0.88,
       metalness: 0.04,
     });
     const timberMat = this.trackMineMaterial({
-      color: 0x6e3e1b,
+      color: 0x522e14,
       roughness: 0.86,
       metalness: 0.02,
     });
     const ropeMat = this.trackMineMaterial({
-      color: 0xc79d65,
+      color: 0xa88452,
       roughness: 0.92,
       metalness: 0.0,
     });
@@ -1006,7 +1017,7 @@ export class Story36RiverMineVisual {
       })
     );
     const streakGeo = this.trackGeometry(new THREE.PlaneGeometry(1, 1));
-    const streakMesh = new THREE.InstancedMesh(streakGeo, streakMat, WATERFALL_STREAK_COUNT);
+    const streakMesh = this.trackInstancedMesh(new THREE.InstancedMesh(streakGeo, streakMat, WATERFALL_STREAK_COUNT));
     streakMesh.name = 'story36_waterfall_streaks';
     streakMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     streakMesh.renderOrder = 4;
@@ -1037,7 +1048,7 @@ export class Story36RiverMineVisual {
       })
     );
     const mistGeo = this.trackGeometry(new THREE.DodecahedronGeometry(1, 0));
-    const mistMesh = new THREE.InstancedMesh(mistGeo, mistMat, WATERFALL_MIST_COUNT);
+    const mistMesh = this.trackInstancedMesh(new THREE.InstancedMesh(mistGeo, mistMat, WATERFALL_MIST_COUNT));
     mistMesh.name = 'story36_waterfall_splash_mist';
     mistMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mistMesh.renderOrder = 5;
@@ -1169,8 +1180,8 @@ export class Story36RiverMineVisual {
     ];
     const bladesPerCluster = 6;
     const totalBlades = frondCenters.length * bladesPerCluster;
-    const bladesA = new THREE.InstancedMesh(leafGeo, leafMatA, Math.ceil(totalBlades / 2));
-    const bladesB = new THREE.InstancedMesh(leafGeo, leafMatB, Math.floor(totalBlades / 2));
+    const bladesA = this.trackInstancedMesh(new THREE.InstancedMesh(leafGeo, leafMatA, Math.ceil(totalBlades / 2)));
+    const bladesB = this.trackInstancedMesh(new THREE.InstancedMesh(leafGeo, leafMatB, Math.floor(totalBlades / 2)));
 
     let bladeIdxA = 0;
     let bladeIdxB = 0;
@@ -1316,7 +1327,8 @@ export class Story36RiverMineVisual {
       this.waterfallCurtainMats[0].opacity = waterfallIntensity * 0.62;
       this.waterfallCurtainMats[1].opacity = waterfallIntensity * 0.44;
       this.waterfallStreakMat.opacity = waterfallIntensity * 0.82;
-      this.waterfallMistMat.opacity = waterfallIntensity * 0.72;
+      // Cap mist opacity at <= 0.28 so overlapping particles never obstruct ingredient icons on counters
+      this.waterfallMistMat.opacity = waterfallIntensity * 0.28;
 
       const fallHeight = 4.6;
       const baseTopY = 4.35;

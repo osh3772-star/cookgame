@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>테스트 주방 A · 셰프 크기 비교</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header><div><h1>셰프 크기 비교</h1><p>테스트 주방 A · 직교 카메라 · 1280 × 720</p></div>
+      <fieldset disabled><legend>비교 방식</legend>
+        <label><input type="radio" name="size" value="matched" checked>화면 높이 맞춤</label>
+        <label><input type="radio" name="size" value="native">원본 크기</label>
+      </fieldset>
+    </header>
+    <div id="status" role="status">주방과 셰프 모델을 불러오는 중입니다.</div>
+    <div class="pair" hidden>
+      <section id="proxy"><h2>기존 파랑 셰프</h2>
+        <canvas class="wide" width="1280" height="720" aria-label="주방에 선 기존 셰프"></canvas>
+        <div class="inspection"><figure><canvas class="detail" width="152" height="144" aria-label="기존 셰프 확대"></canvas><figcaption>같은 영역 확대</figcaption></figure><dl></dl></div>
+      </section>
+      <section id="glasses"><h2>후부키 안경 셰프</h2>
+        <canvas class="wide" width="1280" height="720" aria-label="주방에 선 안경 셰프"></canvas>
+        <div class="inspection"><figure><canvas class="detail" width="152" height="144" aria-label="안경 셰프 확대"></canvas><figcaption>같은 영역 확대</figcaption></figure><dl></dl></div>
+      </section>
+    </div>
+    <footer>양쪽 모두 발바닥을 같은 바닥점에 놓고 +Z를 향하게 했습니다. 두 모델은 각자 저장된 기본 자세로 표시합니다. 화면 높이는 그림자와 디버그 도형을 제외한 메시의 투영 높이입니다.</footer>
+  </main>
+  <script type="application/json" id="measurements"></script>
+  <script type="module" src="./viewer.ts"></script>
+</body>
+</html>

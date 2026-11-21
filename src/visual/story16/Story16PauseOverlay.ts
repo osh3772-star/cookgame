@@ -1,7 +1,9 @@
 /**
  * Local single-play pause screen (Story 1-6 and kitchen34). DOM overlay in the imported wood/parchment HUD style.
- * Keyboard reachable: Tab between buttons, Enter/Space activate, P or Escape resume. Key and pointer
- * events are stopped at the backdrop so they never reach the game's window-level input.
+ * Actions: 계속하기 / 조작 안내 (optional `onShowGuide`) / 소리 (optional `onToggleSound`) / 전체 화면 /
+ * 재시작 / 나가기. Opening focuses 계속하기 only (no focus trap: Tab moves natively); Arrow / Home / End move
+ * between the buttons, Enter/Space activate, P or Escape resume. Key and pointer events are stopped at the
+ * backdrop so they never reach the game's window-level input. Styles are scoped under `#story16-pause-overlay`.
  */
 import { createIngredientIconElement } from '../frontend/ingredient-icon-atlas';
 
@@ -9,6 +11,19 @@ export interface Story16PauseCallbacks {
   readonly onResume: () => void;
   readonly onRetry: () => void;
   readonly onCampaignSelect: () => void;
+  /** Optional "조작 안내" (controls guide again). Without it the button is not created. */
+  readonly onShowGuide?: () => void;
+  /**
+   * Optional sound on/off toggle (Story 1-6 sound cues). Without it the button is not created.
+   * The host owns the state and reports it back through `setSoundMuted`.
+   */
+  readonly onToggleSound?: () => void;
+  /**
+   * Optional fullscreen preference toggle. Without it (or where the Fullscreen API is
+   * unavailable) the button is not created. The host owns the persisted preference and
+   * reports it back through `setFullscreenEnabled`.
+   */
+  readonly onToggleFullscreen?: () => void;
 }
 
 const QUICK_MENU_PHASES = [
@@ -113,6 +128,11 @@ function buildScopedCss(): string {
       font-weight: 700;
       line-height: 1.35;
       color: #7c5a33;
+    }
+    #story16-pause-overlay .s16p-actions {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.4vh, 12px);
     }
     #story16-pause-overlay .s16p-status {
       min-height: 14px;
@@ -221,7 +241,12 @@ export class Story16PauseOverlay {
   private readonly subtitleEl: HTMLDivElement;
   private readonly statusEl: HTMLDivElement;
   private readonly buttons: readonly HTMLButtonElement[];
+  /** Sound toggle (null without `onToggleSound`); `aria-pressed="true"` = muted. */
+  private readonly soundBtn: HTMLButtonElement | null;
+  private lastSoundMuted: boolean | null = null;
+  /** Fullscreen toggle (null without `onToggleFullscreen` / API); `aria-pressed="true"` = preference on. */
   private readonly fullscreenBtn: HTMLButtonElement | null;
+  private lastFullscreenEnabled: boolean | null = null;
   private visible = false;
   private disposed = false;
   private selectedIndex = 0;
@@ -236,10 +261,12 @@ export class Story16PauseOverlay {
     if (!this.visible || this.disposed) return;
     switch (e.code) {
       case 'ArrowDown':
+      case 'ArrowRight':
         e.preventDefault();
         if (!e.repeat) this.moveSelection(1);
         return;
       case 'ArrowUp':
+      case 'ArrowLeft':
         e.preventDefault();
         if (!e.repeat) this.moveSelection(-1);
         return;
@@ -251,11 +278,8 @@ export class Story16PauseOverlay {
         e.preventDefault();
         if (!e.repeat) this.selectButton(this.buttons.length - 1);
         return;
-      case 'Tab':
-        e.preventDefault();
-        if (!e.repeat) this.moveSelection(e.shiftKey ? -1 : 1);
-        return;
       case 'Enter':
+      case 'NumpadEnter':
       case 'Space':
         e.preventDefault();
         if (!e.repeat) this.activateSelection();
@@ -266,10 +290,13 @@ export class Story16PauseOverlay {
         e.preventDefault();
         this.cb.onResume();
         return;
+      // Tab is left to the browser (initial focus only, no trap).
     }
   };
 
+  /** Self-managed fullscreen mode (no `onToggleFullscreen`): keep the label in step with the document. */
   private readonly onFullscreenChange = (): void => {
+    if (this.cb.onToggleFullscreen) return;
     this.updateFullscreenButton();
     this.statusEl.textContent = '';
   };
@@ -283,6 +310,7 @@ export class Story16PauseOverlay {
     this.backdropEl.setAttribute('role', 'dialog');
     this.backdropEl.setAttribute('aria-modal', 'true');
     this.backdropEl.setAttribute('aria-labelledby', 'story16-pause-title');
+    this.backdropEl.setAttribute('aria-describedby', 'story16-pause-reason');
     this.backdropEl.style.display = 'none';
 
     const scopedStyleEl = document.createElement('style');
@@ -301,16 +329,18 @@ export class Story16PauseOverlay {
     title.textContent = '일시정지';
 
     this.subtitleEl = document.createElement('div');
+    this.subtitleEl.id = 'story16-pause-reason';
     this.subtitleEl.className = 's16p-subtitle';
+    this.subtitleEl.setAttribute('aria-live', 'polite');
 
     this.statusEl = document.createElement('div');
     this.statusEl.className = 's16p-status';
     this.statusEl.setAttribute('role', 'status');
 
-    const makeBtn = (text: string, onClick: () => void): HTMLButtonElement => {
+    const makeBtn = (text: string, variant: string, onClick: () => void): HTMLButtonElement => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 's16p-btn';
+      btn.className = `s16p-btn s16p-btn--${variant}`;
       btn.textContent = text;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -318,30 +348,48 @@ export class Story16PauseOverlay {
       });
       return btn;
     };
-    this.resumeBtn = makeBtn('계속하기 (P)', () => this.cb.onResume());
-    const retryBtn = makeBtn('다시 하기', () => this.cb.onRetry());
-    const campaignBtn = makeBtn('맵 선택', () => this.cb.onCampaignSelect());
+    this.resumeBtn = makeBtn('계속하기 (P)', 'resume', () => this.cb.onResume());
+    const retryBtn = makeBtn('재시작', 'retry', () => this.cb.onRetry());
+    const exitBtn = makeBtn('나가기', 'exit', () => this.cb.onCampaignSelect());
+    exitBtn.setAttribute('aria-label', '나가기 (코스 선택으로)');
 
-    const buttons = [this.resumeBtn, retryBtn, campaignBtn];
+    // Order: 계속하기 → 조작 안내 (only with onShowGuide) → 재시작 → 나가기.
+    const onShowGuide = this.cb.onShowGuide;
+    const guideBtn = onShowGuide ? makeBtn('조작 안내', 'guide', () => onShowGuide()) : null;
+    // Sound toggle (only with onToggleSound): after the guide, before 재시작.
+    const onToggleSound = this.cb.onToggleSound;
+    this.soundBtn = onToggleSound ? makeBtn('', 'sound', () => onToggleSound()) : null;
+    this.setSoundMuted(false);
+    // Fullscreen toggle (only with onToggleFullscreen and where the Fullscreen API exists):
+    // after the sound toggle, before 재시작. The button flips the host's saved preference;
+    // the click itself is the user gesture fullscreen requests require.
+    const onToggleFullscreen = this.cb.onToggleFullscreen;
     const supportsFullscreen =
       typeof document.documentElement.requestFullscreen === 'function' &&
       typeof document.exitFullscreen === 'function';
-    if (supportsFullscreen) {
-      const fullscreenButton = makeBtn('전체 화면', () => this.toggleFullscreen());
-      fullscreenButton.setAttribute('aria-pressed', 'false');
-      this.fullscreenBtn = fullscreenButton;
-      buttons.push(fullscreenButton);
-    } else {
-      this.fullscreenBtn = null;
-    }
-    this.buttons = buttons;
+    // Host-managed (onToggleFullscreen) shows the saved preference via setFullscreenEnabled; otherwise
+    // the button toggles document fullscreen itself and follows `fullscreenchange`.
+    this.fullscreenBtn = supportsFullscreen
+      ? makeBtn('', 'fullscreen', () => (onToggleFullscreen ? onToggleFullscreen() : this.toggleFullscreen()))
+      : null;
+    if (onToggleFullscreen) this.setFullscreenEnabled(false);
+    else this.updateFullscreenButton();
+    this.buttons = [this.resumeBtn, guideBtn, this.soundBtn, this.fullscreenBtn, retryBtn, exitBtn].filter(
+      (b): b is HTMLButtonElement => b !== null
+    );
     this.buttons.forEach((button, index) => {
       button.addEventListener('focus', () => {
         this.selectedIndex = index;
       });
     });
 
-    panel.append(title, this.subtitleEl, this.statusEl, ...this.buttons, this.quickMenuEl);
+    const actions = document.createElement('div');
+    actions.className = 's16p-actions';
+    actions.setAttribute('role', 'group');
+    actions.setAttribute('aria-label', '일시정지 메뉴');
+    actions.append(...this.buttons);
+
+    panel.append(title, this.subtitleEl, this.statusEl, actions, this.quickMenuEl);
     this.cardEl.appendChild(panel);
     this.backdropEl.append(scopedStyleEl, this.cardEl);
     for (const type of ['keyup', 'keypress', 'click', 'pointerdown', 'mousedown', 'touchstart'] as const) {
@@ -349,9 +397,8 @@ export class Story16PauseOverlay {
     }
     this.backdropEl.addEventListener('keydown', this.onKeyDown);
     container.appendChild(this.backdropEl);
-    if (this.fullscreenBtn) {
+    if (this.fullscreenBtn && !onToggleFullscreen) {
       document.addEventListener('fullscreenchange', this.onFullscreenChange);
-      this.updateFullscreenButton();
     }
   }
 
@@ -393,6 +440,24 @@ export class Story16PauseOverlay {
     this.buttons[this.selectedIndex]?.click();
   }
 
+  /** Reflects the host's saved fullscreen preference on the toggle (writes only when it changes). */
+  public setFullscreenEnabled(enabled: boolean): void {
+    const btn = this.fullscreenBtn;
+    if (!btn || this.disposed || !this.cb.onToggleFullscreen || this.lastFullscreenEnabled === enabled) return;
+    this.lastFullscreenEnabled = enabled;
+    btn.textContent = enabled ? '전체 화면 끄기' : '전체 화면 켜기';
+    btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+  }
+
+  /** Reflects the host's sound state on the toggle (writes only when it changes). */
+  public setSoundMuted(muted: boolean): void {
+    const btn = this.soundBtn;
+    if (!btn || this.disposed || this.lastSoundMuted === muted) return;
+    this.lastSoundMuted = muted;
+    btn.textContent = muted ? '소리 켜기' : '소리 끄기';
+    btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+
   public isVisible(): boolean {
     return this.visible;
   }
@@ -407,9 +472,7 @@ export class Story16PauseOverlay {
       this.backdropEl.removeEventListener(type, this.stopBubble);
     }
     this.backdropEl.removeEventListener('keydown', this.onKeyDown);
-    if (this.fullscreenBtn) {
-      document.removeEventListener('fullscreenchange', this.onFullscreenChange);
-    }
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
     this.backdropEl.remove();
   }
 
@@ -423,12 +486,16 @@ export class Story16PauseOverlay {
     this.buttons[this.selectedIndex]?.focus({ preventScroll: true });
   }
 
+  /** Closing hands focus back to the game canvas (`#canvas-stage`), else the element focused before. */
   private restoreFocus(): void {
     const active = document.activeElement;
     if (active instanceof HTMLElement && this.backdropEl.contains(active)) {
       active.blur();
     }
-    if (this.previousFocus && document.contains(this.previousFocus)) {
+    const stage = document.getElementById('canvas-stage');
+    if (stage instanceof HTMLElement && stage.isConnected) {
+      stage.focus({ preventScroll: true });
+    } else if (this.previousFocus && document.contains(this.previousFocus)) {
       this.previousFocus.focus({ preventScroll: true });
     }
     this.previousFocus = null;

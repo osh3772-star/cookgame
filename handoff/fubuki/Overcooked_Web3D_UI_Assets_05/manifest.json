@@ -1,0 +1,70 @@
+{
+  "campaign-card-default": {
+    "path": "production/campaign-card-default.png",
+    "imageSizePx": [
+      1448,
+      1086
+    ],
+    "sourceRectPx": [
+      148,
+      143,
+      1152,
+      800
+    ],
+    "contentSafeRectPx": [
+      230,
+      221,
+      988,
+      644
+    ],
+    "nineSliceInsetsPx": [
+      48,
+      48,
+      48,
+      48
+    ],
+    "centerAnchor": [
+      0.5,
+      0.5
+    ],
+    "safeAreaAlphaRange": [
+      252,
+      254
+    ],
+    "sha256": "6c77c109880548ae7e65739f73a074ed74d92dbd20cb61f2d7b498f88b05772a"
+  },
+  "stage-number-badge": {
+    "path": "production/stage-number-badge.png",
+    "imageSizePx": [
+      2022,
+      778
+    ],
+    "sourceRectPx": [
+      82,
+      86,
+      1858,
+      605
+    ],
+    "contentSafeRectPx": [
+      307,
+      206,
+      1408,
+      365
+    ],
+    "nineSliceInsetsPx": [
+      30,
+      30,
+      30,
+      30
+    ],
+    "centerAnchor": [
+      0.5,
+      0.5
+    ],
+    "safeAreaAlphaRange": [
+      252,
+      254
+    ],
+    "sha256": "d6406df68d11e1e5e33b5ceb35addacccec462ee04ba9b9adcb150480e7e397a"
+  }
+}

@@ -7,6 +7,7 @@ import {
 import {
   STORY11_CORNER_COUNTERS_DEV,
   STORY11_FLOOR_DRAINS_DEV,
+  STORY11_INTERACTIVE_STATIONS,
   STORY11_PLATE_RETURN_SPOT_XZ_DEV,
   STORY11_ROOM_BOUNDS_DEV,
 } from './Story11KitchenCourse';
@@ -34,6 +35,7 @@ export class Story11KitchenVisual {
     this.buildTileFloor();
     this.buildFloorDrains();
     this.buildCornerCounters();
+    this.buildStationGroundingPlinths();
     this.buildPlateReturnIndicator();
     this.buildRestaurantSurround();
   }
@@ -105,7 +107,8 @@ export class Story11KitchenVisual {
 
   private buildTileFloor(): void {
     const geo = this.trackGeo(new THREE.BoxGeometry(7.8, 0.08, 7.0));
-    const mat = this.makeMaterial(0xafa18b, 0.85);
+    // Warm traditional Japanese restaurant ceramic tile floor
+    const mat = this.makeMaterial(0x8c7e6c, 0.88);
     this.fallbackFloor = this.makeMesh(geo, mat, [0, -0.04, 0], undefined, true);
     this.fallbackFloor.name = 'Story11FallbackFloor';
     this.root.add(this.fallbackFloor);
@@ -118,9 +121,9 @@ export class Story11KitchenVisual {
   }
 
   private buildCornerCounters(): void {
-    const bodyMat = this.makeMaterial(0x8f6543, 0.7);
-    const topMat = this.makeMaterial(0xd2a878, 0.55);
-    const trimMat = this.makeMaterial(0x5c3c22, 0.78);
+    const bodyMat = this.makeMaterial(0x513820, 0.85);
+    const topMat = this.makeMaterial(0xf8fafc, 0.35, 0.08);
+    const trimMat = this.makeMaterial(0x382312, 0.9);
     const bodyGeo = this.trackGeo(new THREE.BoxGeometry(0.68, 0.74, 0.68));
     const topGeo = this.trackGeo(new THREE.BoxGeometry(0.7, 0.06, 0.7));
     const trimGeo = this.trackGeo(new THREE.BoxGeometry(0.72, 0.1, 0.72));
@@ -131,6 +134,26 @@ export class Story11KitchenVisual {
         this.makeMesh(bodyGeo, bodyMat, [c.x, 0.41, c.z]),
         this.makeMesh(topGeo, topMat, [c.x, 0.77, c.z])
       );
+    }
+  }
+
+  /**
+   * Low grounding pad under each interactive station so the counters read as sitting on the tiled
+   * floor instead of floating above it. One shared geometry and material keeps this cheap.
+   */
+  private buildStationGroundingPlinths(): void {
+    const plinthMat = this.makeMaterial(0x3f4a55, 0.92);
+    const plinthGeo = this.trackGeo(new THREE.BoxGeometry(0.74, 0.03, 0.74));
+    for (const station of STORY11_INTERACTIVE_STATIONS) {
+      const pad = this.makeMesh(
+        plinthGeo,
+        plinthMat,
+        [station.position[0], 0.015, station.position[2]],
+        undefined,
+        true
+      );
+      pad.name = `Story11StationPlinth_${station.stationId}`;
+      this.root.add(pad);
     }
   }
 

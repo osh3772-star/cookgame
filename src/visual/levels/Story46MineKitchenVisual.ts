@@ -34,6 +34,16 @@ export class Story46MineKitchenVisual {
   private readonly ownedGeometries = new Set<THREE.BufferGeometry>();
   private readonly ownedMaterials = new Set<THREE.Material>();
   private readonly stationAnchors = new Map<string, THREE.Group>();
+  private stationPlinthGeo: THREE.BufferGeometry | null = null;
+  private stationTopGeo: THREE.BufferGeometry | null = null;
+  private stationPlinthMat: THREE.MeshStandardMaterial | null = null;
+  private stationTopMats: {
+    readonly serving: THREE.MeshStandardMaterial;
+    readonly board: THREE.MeshStandardMaterial;
+    readonly sink: THREE.MeshStandardMaterial;
+    readonly crate: THREE.MeshStandardMaterial;
+    readonly standard: THREE.MeshStandardMaterial;
+  } | null = null;
   private lampMaterial: THREE.MeshStandardMaterial | null = null;
   private lampLight: THREE.PointLight | null = null;
   private courseActive = false;
@@ -98,12 +108,90 @@ export class Story46MineKitchenVisual {
     }
     this.stationAnchors.clear();
 
+    if (!this.stationPlinthGeo) {
+      this.stationPlinthGeo = this.geometry(new THREE.BoxGeometry(0.66, 0.78, 0.66));
+      this.stationPlinthMat = this.material(
+        new THREE.MeshStandardMaterial({
+          color: 0x452a15,
+          roughness: 0.82
+        })
+      );
+      this.stationTopGeo = this.geometry(new THREE.BoxGeometry(0.68, 0.04, 0.68));
+      this.stationTopMats = {
+        serving: this.material(
+          new THREE.MeshStandardMaterial({
+            color: 0xf8fafc,
+            roughness: 0.3,
+            metalness: 0.1
+          })
+        ),
+        board: this.material(
+          new THREE.MeshStandardMaterial({
+            color: 0xfef3c7,
+            roughness: 0.45
+          })
+        ),
+        sink: this.material(
+          new THREE.MeshStandardMaterial({
+            color: 0x7dd3fc,
+            roughness: 0.25
+          })
+        ),
+        crate: this.material(
+          new THREE.MeshStandardMaterial({
+            color: 0xd97706,
+            roughness: 0.55
+          })
+        ),
+        standard: this.material(
+          new THREE.MeshStandardMaterial({
+            color: 0xf5efe6,
+            roughness: 0.35
+          })
+        )
+      };
+    }
+
+    // Station geometry and materials are lazily created in mountStations() on first use.
+    const plinthGeo = this.stationPlinthGeo!;
+    const plinthMat = this.stationPlinthMat!;
+    const topGeo = this.stationTopGeo!;
+    const topMats = this.stationTopMats!;
+
     for (const station of stations) {
       const anchor = new THREE.Group();
       anchor.name = station.stationId;
       anchor.userData.stationId = station.stationId;
       anchor.userData.workPoint = [...station.workPoint];
-      anchor.position.set(station.workPoint[0], station.workPoint[1], station.workPoint[2]);
+      anchor.position.set(station.position[0], 0, station.position[2]);
+
+      // Base cabinet plinth
+      const plinth = new THREE.Mesh(plinthGeo, plinthMat);
+      plinth.position.y = 0.39;
+      plinth.receiveShadow = true;
+      anchor.add(plinth);
+
+      // High-contrast countertop slab
+      const isServing = station.equipmentKey === 'serving' || station.simKind === 'serving_station';
+      const isBoard = station.equipmentKey === 'chopping_board' || station.simKind === 'chopping_board';
+      const isSink = station.equipmentKey === 'sink' || station.simKind === 'sink';
+      const isCrate = station.equipmentKey === 'crate' || station.simKind === 'ingredient_crate';
+
+      const topMat = isServing
+        ? topMats.serving
+        : isBoard
+        ? topMats.board
+        : isSink
+        ? topMats.sink
+        : isCrate
+        ? topMats.crate
+        : topMats.standard;
+
+      const top = new THREE.Mesh(topGeo, topMat);
+      top.position.y = 0.79;
+      top.receiveShadow = true;
+      anchor.add(top);
+
       this.stationAnchors.set(station.stationId, anchor);
       this.stationAnchorRoot.add(anchor);
     }
@@ -143,6 +231,11 @@ export class Story46MineKitchenVisual {
     this.root.removeFromParent();
     this.root.clear();
 
+    this.stationPlinthGeo = null;
+    this.stationTopGeo = null;
+    this.stationPlinthMat = null;
+    this.stationTopMats = null;
+
     for (const material of this.ownedMaterials) material.dispose();
     for (const geometry of this.ownedGeometries) geometry.dispose();
     this.ownedMaterials.clear();
@@ -166,21 +259,21 @@ export class Story46MineKitchenVisual {
 
     const deckMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0xb07a3f,
-        roughness: 0.9,
+        color: 0x946435,
+        roughness: 0.88,
         metalness: 0
       })
     );
     const edgeMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0x6d5032,
+        color: 0x513820,
         roughness: 0.92
       })
     );
     const rockMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0x5f6067,
-        roughness: 0.96,
+        color: 0x424348,
+        roughness: 0.95,
         metalness: 0.05
       })
     );
@@ -215,8 +308,8 @@ export class Story46MineKitchenVisual {
 
     const channelMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0x101722,
-        emissive: 0x071422,
+        color: 0x0c121b,
+        emissive: 0x050c15,
         emissiveIntensity: 0.22,
         roughness: 0.78,
         metalness: 0.12
@@ -286,15 +379,15 @@ export class Story46MineKitchenVisual {
   private createSpans(): void {
     const spanMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0x777b82,
-        roughness: 0.88,
-        metalness: 0.12
+        color: 0x585c64,
+        roughness: 0.82,
+        metalness: 0.15
       })
     );
     const insetMaterial = this.material(
       new THREE.MeshStandardMaterial({
-        color: 0x34373d,
-        roughness: 0.9
+        color: 0x2c2e33,
+        roughness: 0.88
       })
     );
     const spanRects = STORY46_FLOOR_RECTS_DEV.filter(

@@ -120,12 +120,12 @@ export class Story31CastleVisual {
 
   private createFloors(): void {
     const grout = this.ownMaterial(new THREE.MeshStandardMaterial({
-      color: 0xaaa79d,
-      roughness: 0.94
+      color: 0x383c46,
+      roughness: 0.95
     }));
     const stone = this.ownMaterial(new THREE.MeshStandardMaterial({
-      color: 0x83877f,
-      roughness: 0.9
+      color: 0x525866,
+      roughness: 0.88
     }));
 
     this.createTiledFloor(this.mainKitchenGroup, STORY31_MAIN_FLOOR_DEV, grout, stone);
@@ -164,8 +164,8 @@ export class Story31CastleVisual {
 
   private createStairs(): void {
     const stone = this.ownMaterial(new THREE.MeshStandardMaterial({
-      color: 0x898b85,
-      roughness: 0.92
+      color: 0x5d6370,
+      roughness: 0.86
     }));
     const treadDepth = STORY31_STAIRS_DEV.depth / STAIR_TREAD_COUNT;
     const treadRise = (STORY31_STAIRS_DEV.northY - STORY31_STAIRS_DEV.southY) / STAIR_TREAD_COUNT;
@@ -189,9 +189,9 @@ export class Story31CastleVisual {
 
   private createBoardBank(): void {
     const bodyMaterial = this.ownMaterial(new THREE.MeshStandardMaterial({
-      color: 0x4c5363,
-      roughness: 0.72,
-      metalness: 0.08
+      color: 0x2e3544,
+      roughness: 0.68,
+      metalness: 0.12
     }));
     const bodyHeight = 0.7;
     this.addMesh(
@@ -206,9 +206,9 @@ export class Story31CastleVisual {
     );
 
     this.glowMaterial = this.ownMaterial(new THREE.MeshBasicMaterial({
-      color: 0x83aaff,
+      color: 0x60a5fa,
       transparent: true,
-      opacity: 0.13,
+      opacity: 0.22,
       depthWrite: false,
       side: THREE.DoubleSide
     }));
@@ -226,7 +226,7 @@ export class Story31CastleVisual {
 
   private createFallbackBackdrop(): void {
     const castleStone = this.ownMaterial(new THREE.MeshStandardMaterial({
-      color: 0x555d70,
+      color: 0x484f60,
       roughness: 0.94
     }));
     const trim = this.ownMaterial(new THREE.MeshStandardMaterial({

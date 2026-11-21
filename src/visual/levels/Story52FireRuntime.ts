@@ -1075,9 +1075,9 @@ export class Story52FireRuntime {
     const dtToNext = this.secondsUntilNextTrigger();
     const flareWarning = !this.schedulePaused && dtToNext !== null && dtToNext <= this.preIgnitionWarningSec;
     const flareIntensity = flareWarning && dtToNext !== null
-      ? Number((1.25 + 0.35 * clamp01(1 - dtToNext / this.preIgnitionWarningSec)).toFixed(4))
+      ? Number((1.05 + 0.15 * clamp01(1 - dtToNext / this.preIgnitionWarningSec)).toFixed(4))
       : burningCellIds.length > 0
-        ? 1.15
+        ? 1.10
         : 1.0;
 
     return {
@@ -1261,8 +1261,8 @@ export class Story52FireRuntime {
     if (cell.phase === 'idle') return 0;
     if (cell.phase === 'warning') {
       const ratio = clamp01(cell.warningElapsedSec / this.preIgnitionWarningSec);
-      return Number((0.15 + 0.2 * ratio).toFixed(4));
+      return Number((0.20 + 0.20 * ratio).toFixed(4));
     }
-    return Number(Math.max(0.25, 1 - 0.75 * suppressionRatio).toFixed(4));
+    return Number(Math.max(0.35, Math.min(1.0, 1 - 0.65 * suppressionRatio)).toFixed(4));
   }
 }

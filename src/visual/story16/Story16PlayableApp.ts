@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { AssetStore } from '../assets/AssetStore';
+import { KitchenAudioBus, type KitchenAudioCue } from '../audio/KitchenAudioBus';
 import type { ClonedChefInstance } from '../assets/chef-instancing';
 import { KitchenCameraRig, type CameraWorldBounds } from '../camera/KitchenCameraRig';
 import {
@@ -140,6 +141,30 @@ import { createKitchenCampaignRound, KitchenCampaignRound } from '../campaign/Ki
 export const STORY16_CAMPAIGN_LEVEL_ID = 'story-1-6';
 export const PROTOTYPE_MENU_URL = '/prototype.html';
 const KITCHEN_THROW_TUTORIAL_COURSE_ID = 'course_story_2_1_river_fry';
+/** Longest frame step (s) the simulation accepts; bigger rAF gaps are cut (≈ 4 fps worst case). */
+const STORY16_MAX_FRAME_DT_SEC = 0.25;
+/** localStorage flag: the first-run controls guide was closed once (shown again only if unreadable). */
+const STORY16_FIRST_RUN_GUIDE_KEY = 'overcook.story16.firstRunGuideSeen.v1';
+
+/** Story 1-6 sound mute flag ('1' = muted). Default: sound on. */
+const STORY16_AUDIO_MUTED_KEY = 'overcook.s16.audioMuted';
+
+function readStory16AudioMuted(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage?.getItem(STORY16_AUDIO_MUTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeStory16AudioMuted(muted: boolean): void {
+  try {
+    window.localStorage?.setItem(STORY16_AUDIO_MUTED_KEY, muted ? '1' : '0');
+  } catch {
+    // Private mode / blocked storage: the choice lasts for this page only.
+  }
+}
+
 /** Fullscreen preference ('1' = enabled). Default: off. */
 const STORY16_FULLSCREEN_KEY = 'overcook.s16.fullscreen';
 
@@ -165,6 +190,22 @@ function story16FullscreenSupported(): boolean {
     typeof document.documentElement.requestFullscreen === 'function' &&
     typeof document.exitFullscreen === 'function'
   );
+}
+
+function readFirstRunGuideSeen(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage?.getItem(STORY16_FIRST_RUN_GUIDE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeFirstRunGuideSeen(): void {
+  try {
+    window.localStorage?.setItem(STORY16_FIRST_RUN_GUIDE_KEY, '1');
+  } catch {
+    // Private mode / blocked storage: the guide simply may show again next visit.
+  }
 }
 
 /** localStorage when the browser allows it; null (in-memory progress only) otherwise. */
@@ -278,9 +319,11 @@ import { Story16HudOverlay } from './Story16HudOverlay';
 import { Story16StageSceneBuilder } from './Story16StageSceneBuilder';
 import { Story16StationGlbLibrary } from './Story16StationGlbLibrary';
 import { Story16StateEngine } from './Story16StateEngine';
+import { computeStory16DevStars } from './story-1-6-stars';
 import type {
   IStory16RuleModule,
   Story16PeriodicOrderSpawnConfig,
+  Story16TipAndComboScoringConfig,
   Story16RecipeKind,
   Story16StageId,
   Story16StageScheduleEntry,
@@ -317,6 +360,11 @@ const STORY16_DEV_STAGE_SCHEDULE: readonly Story16StageScheduleEntry[] = [
  * Balloon stages only stock salad ingredients; the restaurant adds nori/rice for cucumber sushi.
  */
 const STORY16_DEV_ORDER_INTERVAL_SEC = 20;
+/**
+ * Dev order fill cap: 5 tickets at once (original captures 163254 / 163303 show 5 concurrent
+ * tickets). The 20 s interval above is UNMEASURED, development only.
+ */
+const STORY16_DEV_ORDER_MAX_QUEUE = 5;
 const STORY16_DEV_BALLOON_POOL: readonly Story16RecipeKind[] = [
   'salad_lettuce_tomato',
   'salad_lettuce',
@@ -331,6 +379,26 @@ const STORY16_DEV_RESTAURANT_POOL: readonly Story16RecipeKind[] = [
 /** Spawn configs created as the DEV fill (to report the source; rule-pack configs are never here). */
 const STORY16_DEV_ORDER_SPAWNS = new WeakSet<Story16PeriodicOrderSpawnConfig>();
 
+/**
+ * DEV order lifetime / tip / combo scoring for a rule module that defines none (UNMEASURED · 개발용):
+ * without it orders never expire, the HUD urgency states never show and no tip/combo applies.
+ * Original lifetime, penalty, tip and combo values are not measured.
+ */
+const STORY16_DEV_TIP_AND_COMBO_DEFAULTS: Story16TipAndComboScoringConfig = {
+  orderLifetimeSeconds: 30,
+  expiredPenaltyPoints: 15,
+  tipPerOrderMax: 8,
+  maxComboMultiplier: 3
+};
+/** Tip/combo configs created as the DEV fill (to report the source; rule-pack configs are never here). */
+const STORY16_DEV_TIP_AND_COMBO = new WeakSet<Story16TipAndComboScoringConfig>();
+
+function createStory16DevTipAndCombo(): Story16TipAndComboScoringConfig {
+  const config: Story16TipAndComboScoringConfig = { ...STORY16_DEV_TIP_AND_COMBO_DEFAULTS };
+  STORY16_DEV_TIP_AND_COMBO.add(config);
+  return config;
+}
+
 function createStory16DevOrderSpawn(module: IStory16RuleModule): Story16PeriodicOrderSpawnConfig {
   let openingCards = 0;
   try {
@@ -340,7 +408,8 @@ function createStory16DevOrderSpawn(module: IStory16RuleModule): Story16Periodic
   }
   const config: Story16PeriodicOrderSpawnConfig = {
     intervalSeconds: STORY16_DEV_ORDER_INTERVAL_SEC,
-    maxQueueSize: Math.max(1, openingCards),
+    // Never below the opening hand (a module that opens with more cards keeps its own size).
+    maxQueueSize: Math.max(STORY16_DEV_ORDER_MAX_QUEUE, openingCards),
     balloonPool: STORY16_DEV_BALLOON_POOL,
     restaurantPool: STORY16_DEV_RESTAURANT_POOL
   };
@@ -348,26 +417,36 @@ function createStory16DevOrderSpawn(module: IStory16RuleModule): Story16Periodic
   return config;
 }
 
-/** Fills only the round-flow fields a rule module leaves empty; anything it defines is kept. */
-function withStory16DevPlaySchedule(module: IStory16RuleModule): IStory16RuleModule {
+/**
+ * Fills only the round-flow fields a rule module leaves empty (stage schedule, order arrival,
+ * order lifetime / tip / combo); anything it defines is kept as-is.
+ */
+export function withStory16DevPlaySchedule(module: IStory16RuleModule): IStory16RuleModule {
   const needsStages = !module.automaticStageSchedule || module.automaticStageSchedule.length === 0;
   const needsOrders = !module.periodicOrderSpawn;
-  if (!needsStages && !needsOrders) return module;
+  const needsTip = !module.tipAndComboScoring;
+  if (!needsStages && !needsOrders && !needsTip) return module;
   return {
     ...module,
     automaticStageSchedule: needsStages ? STORY16_DEV_STAGE_SCHEDULE : module.automaticStageSchedule,
-    periodicOrderSpawn: needsOrders ? createStory16DevOrderSpawn(module) : module.periodicOrderSpawn
+    periodicOrderSpawn: needsOrders ? createStory16DevOrderSpawn(module) : module.periodicOrderSpawn,
+    tipAndComboScoring: needsTip ? createStory16DevTipAndCombo() : module.tipAndComboScoring
   };
 }
 
-function describeStory16PlaySchedule(module: IStory16RuleModule): {
+export function describeStory16PlaySchedule(module: IStory16RuleModule): {
   readonly stages: 'rule_module' | 'dev_fill';
   readonly orders: 'rule_module' | 'dev_fill';
+  readonly tip: 'rule_module' | 'dev_fill';
 } {
   return {
     stages: module.automaticStageSchedule === STORY16_DEV_STAGE_SCHEDULE ? 'dev_fill' : 'rule_module',
     orders:
       module.periodicOrderSpawn && STORY16_DEV_ORDER_SPAWNS.has(module.periodicOrderSpawn)
+        ? 'dev_fill'
+        : 'rule_module',
+    tip:
+      module.tipAndComboScoring && STORY16_DEV_TIP_AND_COMBO.has(module.tipAndComboScoring)
         ? 'dev_fill'
         : 'rule_module'
   };
@@ -460,10 +539,11 @@ export class Story16PlayableApp {
   public readonly engine = new Story16StateEngine(
     withStory16DevPlaySchedule(createDefaultStory16TestRuleModule())
   );
-  /** The default module defines neither field, so both start as the DEV fill. */
+  /** The default module defines none of these fields, so all start as the DEV fill. */
   private playScheduleSource: ReturnType<typeof describeStory16PlaySchedule> = {
     stages: 'dev_fill',
-    orders: 'dev_fill'
+    orders: 'dev_fill',
+    tip: 'dev_fill'
   };
   public readonly assetStore = new AssetStore();
   public readonly clock = new TimelineClock();
@@ -546,7 +626,11 @@ export class Story16PlayableApp {
   private chefSelectionMarker: ChefSelectionMarker | null = null;
   /** Round flow: result screen, campaign progress, and the last round end already handled. */
   private roundEndOverlay: Story16RoundEndOverlay | null = null;
+  /** Set once a result-screen action ran; cleared when the next result screen is shown. */
+  private roundEndActionTaken = false;
   private campaignStore: CampaignProgressStore | null = null;
+  /** Best-score comparison of the last Story round end (badge on the result screen). */
+  private storyRoundEndRecord: { readonly bestScore: number | null; readonly isNewRecord: boolean } | null = null;
   private kitchenCampaignHud: KitchenCampaignHud | null = null;
   private kitchenCampaignRound: KitchenCampaignRound | null = null;
   private handledKitchenCampaignRoundEndSequence = 0;
@@ -568,12 +652,45 @@ export class Story16PlayableApp {
   private resumeGuardFrames = 0;
 
   private readonly onWindowBlurPause = (): void => {
-    this.pauseGame('창 포커스를 잃어 일시정지했습니다.');
+    this.handleFocusLoss('창 포커스를 잃어 일시정지했습니다.');
   };
 
   private readonly onVisibilityPause = (): void => {
-    if (document.hidden) this.pauseGame('탭이 숨겨져 일시정지했습니다.');
+    if (document.hidden) this.handleFocusLoss('탭이 숨겨져 일시정지했습니다.');
+    else this.handleFocusReturn();
   };
+
+  private readonly onWindowFocusReturn = (): void => {
+    this.handleFocusReturn();
+  };
+
+  /** Mobile browsers may hide the page (app switch, bfcache) without a blur. */
+  private readonly onPageHidePause = (): void => {
+    this.handleFocusLoss('페이지가 숨겨져 일시정지했습니다.');
+  };
+
+  /**
+   * blur / visibilitychange(hidden) / pagehide all land here. Held keys and touches never get their
+   * keyup / pointerup while away, so input is flushed even when the pause itself is refused (result
+   * screen, throw tutorial, still loading). `pauseGame` is idempotent, so back-to-back events pause
+   * once and never stack the overlay.
+   */
+  private handleFocusLoss(reason: string): void {
+    if (this.disposed) return;
+    this.clearAllInput();
+    this.pauseGame(reason);
+  }
+
+  /**
+   * focus / visibilitychange(visible): flush anything latched while away and run the next frame
+   * with dt 0 — the first rAF after a hidden tab carries the whole gap. A pause stays until the
+   * player resumes (no auto-resume).
+   */
+  private handleFocusReturn(): void {
+    if (this.disposed) return;
+    this.clearAllInput();
+    this.resumeGuardFrames = Math.max(this.resumeGuardFrames, 1);
+  }
   private chefRoster: KitchenChefRoster | null = null;
   private chefBundle: {
     readonly chefAnimations: ConstructorParameters<typeof ChefVisual>[3];
@@ -603,6 +720,18 @@ export class Story16PlayableApp {
   private activeLayoutStage: Story16StageId | null = null;
   private ready = false;
   private disposed = false;
+  /**
+   * Story 1-6 sound cues (synthesized, no files). One bus for the page: retries keep it (browsers
+   * cap AudioContexts); only teardown / leaving the page disposes it. No AudioContext until unlock.
+   */
+  private readonly audioBus = new KitchenAudioBus();
+  private audioMuted = false;
+  private audioUnlockArmed = false;
+  /** First user gesture (key or pointer, incl. the Enter start) unlocks WebAudio once. */
+  private readonly onFirstGestureUnlockAudio = (): void => {
+    this.disarmAudioUnlock();
+    void this.audioBus.unlock();
+  };
   private fullscreenEnabled = false;
   private fullscreenAutoApplyArmed = false;
   /**
@@ -622,29 +751,75 @@ export class Story16PlayableApp {
     writeStory16FullscreenEnabled(enabled);
   };
 
+  /** Controls guide re-opened from the pause menu: the round stays paused until it closes. */
+  private guideReplayFromPause = false;
+
   private readonly onWindowKeyDown = (e: KeyboardEvent): void => {
-    if (e.repeat || this.paused) return;
-    if (e.code === 'Enter') {
-      if (this.kitchen34ModeActive) {
+    // Guide re-opened from pause: Enter / Space / Escape close it and resume play (no other key acts).
+    if (this.paused && this.guideReplayFromPause) {
+      if (
+        !e.repeat &&
+        (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || e.code === 'Escape')
+      ) {
         e.preventDefault();
-        const phase = this.kitchenCampaignRound?.getSnapshot().phase;
-        if (phase === 'READY') this.startKitchenCampaignRound();
-        else if (phase === 'ENDED') this.resetKitchenCourseRound(true);
+        this.resumeGame();
+      }
+      return;
+    }
+    if (e.repeat || this.paused) return;
+    // First-run guide open: Enter/Space start, Escape closes; no other key reaches the game.
+    if (this.hudOverlay?.isFirstRunGuideVisible()) {
+      if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+        e.preventDefault();
+        this.startFromFirstRunGuide(e.code === 'Space' ? 'guide_keyboard_space' : 'guide_keyboard_enter');
+      } else if (e.code === 'Escape') {
+        e.preventDefault();
+        this.dismissFirstRunGuide();
+      }
+      return;
+    }
+    const isEnter = e.code === 'Enter' || e.code === 'NumpadEnter';
+    const isSpace = e.code === 'Space';
+    if (isEnter || isSpace) {
+      if (this.kitchen34ModeActive) {
+        if (isEnter) {
+          e.preventDefault();
+          const phase = this.kitchenCampaignRound?.getSnapshot().phase;
+          if (phase === 'READY') this.startKitchenCampaignRound();
+          else if (phase === 'ENDED') this.resetKitchenCourseRound(true);
+        }
         return;
       }
       const storyPhase = this.engine.getPhase();
       if (storyPhase === 'READY') {
         e.preventDefault();
-        this.startCountdown('keyboard_enter');
+        this.startCountdown(isEnter ? 'keyboard_enter' : 'keyboard_space');
+        return;
       } else if (storyPhase === 'ENDED' && this.roundEndOverlay?.isVisible()) {
-        // Result screen without keyboard focus (e.g. after a click elsewhere): Enter takes the
-        // selected action (retry by default), like the kitchen rounds. A focused overlay handles
-        // Enter itself and stops it before it reaches the window.
         e.preventDefault();
         this.resumeGuardFrames = 1;
         this.roundEndOverlay.activateSelection();
+        return;
       }
-    } else if (e.code === 'Digit1') {
+    }
+    const storyPhase = this.kitchen34ModeActive ? null : this.engine.getPhase();
+    if (storyPhase === 'ENDED' && this.roundEndOverlay?.isVisible()) {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        this.roundEndOverlay.moveSelection(-1);
+        return;
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        this.roundEndOverlay.moveSelection(1);
+        return;
+      } else if (e.code === 'Escape' || e.code === 'KeyX') {
+        e.preventDefault();
+        this.resumeGuardFrames = 1;
+        this.roundEndOverlay.activateMenu();
+        return;
+      }
+    }
+    if (e.code === 'Digit1') {
       this.transitionStage('balloon', 'keyboard_1');
     } else if (e.code === 'Digit2') {
       this.transitionStage('balloon_storm', 'keyboard_2');
@@ -751,6 +926,7 @@ export class Story16PlayableApp {
     }
     window.addEventListener('keydown', this.onWindowKeyDown);
     window.addEventListener('oc2:story16:command', this.onExternalCommand);
+    this.setupStory16Audio();
     this.setupStory16Fullscreen();
 
     // Every HUD button gives keyboard focus back after its click: a focused button would otherwise
@@ -809,19 +985,24 @@ export class Story16PlayableApp {
     this.pauseOverlay = new Story16PauseOverlay(document.body, {
       onResume: () => this.resumeGame(),
       onRetry: () => this.retryFromPause(),
-      onCampaignSelect: () => {
-        window.location.href = withPreservedPlayQuery(FRONTEND_MAP_SELECT_URL);
-      }
+      onCampaignSelect: () => this.leaveToCampaignSelect(),
+      onShowGuide: () => this.showGuideFromPause(),
+      onToggleSound: () => this.toggleStory16Sound()
+      // Fullscreen: the pause overlay owns its button (consolidated); the app persists the preference
+      // via the `fullscreenchange` listener, so main's `onToggleFullscreen` callback is not wired.
     });
+    this.pauseOverlay.setSoundMuted(this.audioMuted);
+    this.pauseOverlay.setFullscreenEnabled(this.fullscreenEnabled);
     window.addEventListener('blur', this.onWindowBlurPause);
+    window.addEventListener('focus', this.onWindowFocusReturn);
+    window.addEventListener('pagehide', this.onPageHidePause);
     document.addEventListener('visibilitychange', this.onVisibilityPause);
 
     // Round flow: result screen (retry / course menu) and campaign progress (best score, plays).
     this.roundEndOverlay = new Story16RoundEndOverlay(document.body, {
       onRetry: () => this.retryCurrentRound(),
-      onMenu: () => {
-        window.location.href = withPreservedPlayQuery(FRONTEND_MAP_SELECT_URL);
-      }
+      onNext: () => this.nextRoundFromResult(),
+      onMenu: () => this.leaveToCampaignSelect()
     });
     this.kitchenCampaignHud = new KitchenCampaignHud(document.body, {
       onStart: () => this.startKitchenCampaignRound(),
@@ -904,7 +1085,35 @@ export class Story16PlayableApp {
     this.ready = true;
     this.syncHudDeviceState();
     this.syncHudNow();
+    this.maybeShowFirstRunGuide();
     this.host.start();
+  }
+
+  /** Story READY on a first visit: show the 4-line controls guide once (see STORY16_FIRST_RUN_GUIDE_KEY). */
+  private maybeShowFirstRunGuide(): void {
+    if (this.kitchen34ModeActive || this.engine.getPhase() !== 'READY' || readFirstRunGuideSeen()) return;
+    this.clearAllInput();
+    this.hudOverlay?.showFirstRunGuide(
+      () => this.startFromFirstRunGuide('guide_start_button'),
+      () => this.dismissFirstRunGuide()
+    );
+  }
+
+  /** Close the guide for good (recorded; storage failures are ignored) and drop any latched input. */
+  private dismissFirstRunGuide(): void {
+    if (!this.hudOverlay?.isFirstRunGuideVisible()) return;
+    writeFirstRunGuideSeen();
+    this.hudOverlay.hideFirstRunGuide();
+    this.clearAllInput();
+    this.resumeGuardFrames = Math.max(this.resumeGuardFrames, 1);
+    this.syncHudNow();
+  }
+
+  /** "시작" from the guide: close it, then the existing countdown start path. */
+  private startFromFirstRunGuide(triggerSource: string): void {
+    if (!this.hudOverlay?.isFirstRunGuideVisible()) return;
+    this.dismissFirstRunGuide();
+    this.startCountdown(triggerSource);
   }
 
   public isReady(): boolean {
@@ -1410,7 +1619,31 @@ export class Story16PlayableApp {
   }
 
   private isKitchenThrowEnabled(): boolean {
-    return this.getKitchenThrowPort() !== null;
+    if (this.kitchen34ModeActive) {
+      return this.getKitchenThrowPort() !== null;
+    }
+    const held = this.engine.getHeldItem();
+    return held !== null && held.kind !== 'plate' && held.kind !== 'dirty_plate';
+  }
+
+  private executeStoryThrow(): void {
+    const res = this.engine.throwHeldItem(
+      this.chefTransform.x,
+      this.chefTransform.z,
+      this.chefTransform.yawRad
+    );
+    if (res.ok) {
+      this.chefVisual?.playAction('throw', 0.06);
+    }
+    this.syncHudNow();
+  }
+
+  private executeAnyThrow(): void {
+    if (this.kitchen34ModeActive) {
+      this.executeKitchenThrow();
+    } else {
+      this.executeStoryThrow();
+    }
   }
 
   private executeKitchenThrow(): void {
@@ -2194,10 +2427,57 @@ export class Story16PlayableApp {
   /** Resume with flushed input and a zero-dt first frame; the round state is untouched. */
   public resumeGame(): void {
     if (!this.paused) return;
+    if (this.guideReplayFromPause) {
+      // Closing the re-opened guide goes straight back to play (not to the pause menu).
+      this.guideReplayFromPause = false;
+      this.hudOverlay?.hideFirstRunGuide();
+    }
     this.paused = false;
     this.pauseOverlay?.hide();
     this.clearAllInput();
     this.resumeGuardFrames = 1;
+  }
+
+  /**
+   * Pause menu "조작 안내": close the menu and show the controls guide again while the round stays
+   * paused. Both guide buttons resume play; the first-run "seen" flag in storage is not touched.
+   */
+  private showGuideFromPause(): void {
+    if (this.disposed || !this.paused || !this.hudOverlay || this.guideReplayFromPause) return;
+    this.guideReplayFromPause = true;
+    this.pauseOverlay?.hide();
+    this.clearAllInput();
+    this.hudOverlay.showFirstRunGuide(
+      () => this.resumeGame(),
+      () => this.resumeGame()
+    );
+  }
+
+  /**
+   * Sound cues: the Story 1-6 engine and the kitchen34 controller (wired when it is created) both
+   * report pickup / chop / serve / reject (+ round_end from the engine) into the one page bus. Each
+   * only emits while its own mode is the one being simulated. Mute state comes back from storage.
+   */
+  private setupStory16Audio(): void {
+    this.audioMuted = readStory16AudioMuted();
+    this.audioBus.setMuted(this.audioMuted);
+    this.engine.setCueListener((cue) => this.playSoundCue(cue));
+    if (typeof window === 'undefined' || this.audioUnlockArmed) return;
+    this.audioUnlockArmed = true;
+    window.addEventListener('keydown', this.onFirstGestureUnlockAudio, true);
+    window.addEventListener('pointerdown', this.onFirstGestureUnlockAudio, true);
+  }
+
+  private playSoundCue(cue: KitchenAudioCue): void {
+    if (this.disposed) return;
+    this.audioBus.play(cue);
+  }
+
+  private disarmAudioUnlock(): void {
+    if (!this.audioUnlockArmed || typeof window === 'undefined') return;
+    this.audioUnlockArmed = false;
+    window.removeEventListener('keydown', this.onFirstGestureUnlockAudio, true);
+    window.removeEventListener('pointerdown', this.onFirstGestureUnlockAudio, true);
   }
 
   private setupStory16Fullscreen(): void {
@@ -2231,6 +2511,25 @@ export class Story16PlayableApp {
       // Same silent fallback as above.
     }
   }
+
+  /** Pause menu "소리 끄기 / 켜기": flips, applies, remembers (storage failures ignored). */
+  private toggleStory16Sound(): void {
+    if (this.disposed) return;
+    this.audioMuted = !this.audioMuted;
+    this.audioBus.setMuted(this.audioMuted);
+    writeStory16AudioMuted(this.audioMuted);
+    this.pauseOverlay?.setSoundMuted(this.audioMuted);
+  }
+
+  /** Leaving for course select: release the sound bus before the page navigates away. */
+  private leaveToCampaignSelect(): void {
+    this.engine.setCueListener(null);
+    this.kitchen34Controller?.setCueListener(null);
+    this.audioBus.dispose();
+    // Consolidated destination: the frontend map-select (title → chef → map), not the old campaign page.
+    window.location.href = withPreservedPlayQuery(FRONTEND_MAP_SELECT_URL);
+  }
+
   private clearAllInput(): void {
     this.resetPauseMenuDirectionLatch();
     this.resetRoundEndDirectionLatch();
@@ -2385,10 +2684,42 @@ export class Story16PlayableApp {
     this.syncHudNow();
   }
 
+  /**
+   * One result-screen action per shown result screen. Buttons, Enter/Space and the gamepad all
+   * funnel into retry/next here, so mashing them never starts a round twice. Re-armed only when the
+   * next result screen is shown (`showRoundEndOverlay`).
+   */
+  private takeRoundEndAction(): boolean {
+    if (this.roundEndActionTaken) return false;
+    this.roundEndActionTaken = true;
+    return true;
+  }
+
+  // 다시 하기 = reset the same round and start its countdown right away (no READY wait).
   private retryCurrentRound(): void {
+    if (!this.takeRoundEndAction()) return;
+    this.resumeGuardFrames = 1;
+    if (this.kitchen34ModeActive) {
+      this.resetKitchenCourseRound(true, true);
+      this.startKitchenCampaignRound();
+      return;
+    }
+    this.retryStoryRound();
+    this.startCountdown('round_end_retry');
+  }
+
+  // 다음 = close the result screen and wait at READY in the same stage (countdown on the player's start signal).
+  private nextRoundFromResult(): void {
+    if (!this.takeRoundEndAction()) return;
     this.resumeGuardFrames = 1;
     if (this.kitchen34ModeActive) this.resetKitchenCourseRound(true, true);
     else this.retryStoryRound();
+  }
+
+  /** Shows the result screen and re-arms the one-action latch (works for 0 points / no stars). */
+  private showRoundEndOverlay(view: Parameters<Story16RoundEndOverlay['show']>[0]): void {
+    this.roundEndActionTaken = false;
+    this.roundEndOverlay?.show(view);
   }
 
   /**
@@ -2403,19 +2734,41 @@ export class Story16PlayableApp {
     this.clearAllInput();
     // Every chef stops where the clock hit 0: no knife/wash/stir clip keeps looping under the results.
     this.settleStoryChefs(false);
-    try {
-      // Played-round record; `completed` stays false until win/star rules are measured.
-      this.campaignStore?.recordResult({
-        levelId: STORY16_CAMPAIGN_LEVEL_ID,
-        score: summary.score,
-        stars: null,
-        completed: false,
-        playedAt: new Date().toISOString()
-      });
-    } catch {
-      // Progress storage must never stop play.
-    }
+    this.storyRoundEndRecord = this.compareAndSaveStoryBest(summary.score);
     this.showStoryRoundEnd();
+  }
+
+  /**
+   * Best-score check for the Story 1-6 result screen. A round is a new record only when its score is
+   * strictly above the stored best (ties are not; with no stored best, any score above 0 is). Only a
+   * new record is written to the campaign store. Storage that is missing / blocked / throwing is
+   * ignored: the result screen still shows, just without a badge when nothing could be read.
+   */
+  private compareAndSaveStoryBest(score: number): { readonly bestScore: number | null; readonly isNewRecord: boolean } {
+    let previousBest: number | null = null;
+    try {
+      const stored = this.campaignStore?.getLevel(STORY16_CAMPAIGN_LEVEL_ID) ?? null;
+      if (stored && Number.isFinite(stored.bestScore) && stored.bestScore > 0) previousBest = stored.bestScore;
+    } catch {
+      previousBest = null;
+    }
+    const safeScore = Number.isFinite(score) ? score : 0;
+    const isNewRecord = safeScore > (previousBest ?? 0);
+    if (isNewRecord) {
+      try {
+        // `completed` stays false until win/star rules are measured.
+        this.campaignStore?.recordResult({
+          levelId: STORY16_CAMPAIGN_LEVEL_ID,
+          score: safeScore,
+          stars: null,
+          completed: false,
+          playedAt: new Date().toISOString()
+        });
+      } catch {
+        // Progress storage must never stop play (the badge still reports the new record).
+      }
+    }
+    return { bestScore: previousBest, isNewRecord };
   }
 
   private handleKitchenCampaignRoundEnd(): void {
@@ -2426,6 +2779,9 @@ export class Story16PlayableApp {
       return;
     }
     this.handledKitchenCampaignRoundEndSequence = summary.roundEndSequence;
+    // kitchen34 round end cue: once per PLAYING -> ENDED (KitchenCampaignRound.roundEndSequence +1),
+    // kitchen34 mode only — the Story 1-6 engine emits its own round_end from endRound() in story mode.
+    this.playSoundCue('round_end');
     this.clearAllInput();
     this.chefTransform.speedUnitsPerSec = 0;
     this.chefTransform.isMoving = false;
@@ -2447,30 +2803,39 @@ export class Story16PlayableApp {
       console.warn('[KitchenCampaignRound] Unable to save round result.', error);
     }
 
-    this.roundEndOverlay?.show({
+    this.showRoundEndOverlay({
       score: summary.score,
       deliveredCount: summary.deliveredCount,
       expiredOrderCount: summary.expiredOrderCount,
       isTestScore: summary.isTestScore,
-      stars: null
+      // Result screen only: DEV star rule (UNMEASURED). recordResult above keeps stars null /
+      // completed false so saved progress never stores placeholder stars as real results.
+      stars: computeStory16DevStars(summary.deliveredCount, summary.expiredOrderCount)
     });
   }
 
   private showStoryRoundEnd(): void {
     if (this.kitchen34ModeActive || this.engine.getPhase() !== 'ENDED') return;
     const summary = this.engine.getRoundSummary();
-    this.roundEndOverlay?.show({
+    // Compared once per round end (handleStoryRoundEnd); a re-show reuses it instead of re-comparing.
+    const record = this.storyRoundEndRecord;
+    this.showRoundEndOverlay({
       score: summary.score,
       deliveredCount: summary.deliveredCount,
       expiredOrderCount: summary.expiredOrderCount,
       isTestScore: summary.isTestScore,
-      stars: null
+      // Result screen only: DEV star rule (UNMEASURED). The saved record keeps stars null /
+      // completed false so placeholder stars never become stored campaign results.
+      stars: computeStory16DevStars(summary.deliveredCount, summary.expiredOrderCount),
+      bestScore: record?.bestScore ?? null,
+      isNewRecord: record?.isNewRecord ?? false
     });
   }
 
   /** Retry: current rule module's initial setup, balloon READY, chef_1 selected, empty hands. */
   public retryStoryRound(): void {
     this.roundEndOverlay?.hide();
+    this.handledRoundEndSeq = 0;
     this.engine.restartRound();
     this.clearAllInput();
     this.resetChefDashes();
@@ -2483,6 +2848,7 @@ export class Story16PlayableApp {
       this.activeLayoutStage = null;
       this.applyActiveStageLayout(true);
       this.settleStoryChefs(true);
+      this.sceneBuilder.syncOtherChefHeldVisuals([]);
     }
     this.syncHudNow();
   }
@@ -2708,6 +3074,8 @@ export class Story16PlayableApp {
           initialCourseId: courseId ?? 'course_sashimi_sushi_steam'
         });
         this.kitchen34Controller.setHandSocket(this.chefVisual?.getSocket('hand_r_socket'));
+        // Same page sound bus / mute state as Story 1-6 (course switches reuse this controller).
+        this.kitchen34Controller.setCueListener((cue) => this.playSoundCue(cue));
         this.scene.add(this.kitchen34Controller.sceneView.rootGroup);
       } else {
         if (!this.kitchen34Controller.sceneView.getDlcMountSummary().dlcLibraryAttached) {
@@ -2884,6 +3252,8 @@ export class Story16PlayableApp {
 
   public startCountdown(triggerSource = 'api_call'): boolean {
     if (this.kitchen34ModeActive) return this.startKitchenCampaignRound();
+    // Any start route (HUD READY button, gamepad, external event) also closes the first-run guide.
+    if (this.hudOverlay?.isFirstRunGuideVisible()) this.dismissFirstRunGuide();
     const started = this.engine.startCountdown(triggerSource);
     this.syncHudNow();
     return started;
@@ -3220,6 +3590,51 @@ export class Story16PlayableApp {
 
   private tickFrame(rawDtSec: number): void {
     if (this.disposed || !this.ready) return;
+    // SceneHost hands over the raw rAF gap. A throttled / backgrounded tab, a rotation relayout or
+    // a long stall must never jump the round clock or teleport chefs: cap every simulated step.
+    rawDtSec = Number.isFinite(rawDtSec) ? Math.min(Math.max(0, rawDtSec), STORY16_MAX_FRAME_DT_SEC) : 0;
+    if (this.paused && this.guideReplayFromPause) {
+      // Guide re-opened from pause: still paused (nothing simulates). P / Esc / gamepad confirm,
+      // cancel or start close it and resume play; every other input is dropped.
+      const replayKeyCmds = this.keyboard?.drainCommands() ?? [];
+      const replayTouchCmds = this.touchPad?.drainCommands() ?? [];
+      this.gamepad?.poll();
+      const replayPadCmds = this.gamepad?.drainCommands() ?? [];
+      this.clearAllInput();
+      const replayCmds = [...replayKeyCmds, ...replayTouchCmds, ...replayPadCmds];
+      if (
+        replayCmds.includes('toggle_pause') ||
+        replayCmds.includes('cancel_action') ||
+        replayPadCmds.includes('interact_pickup_putdown')
+      ) {
+        this.resumeGame();
+      }
+      this.cameraRig.update();
+      this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+      return;
+    }
+    if (this.hudOverlay?.isFirstRunGuideVisible()) {
+      if (this.kitchen34ModeActive) {
+        // The guide belongs to the Story READY screen only.
+        this.hudOverlay.hideFirstRunGuide();
+      } else if (!this.paused) {
+        // Guide open: nothing simulates and no input leaks into play (keys / stick / touch dropped
+        // every frame); a gamepad confirm starts like the "시작" button.
+        this.keyboard?.drainCommands();
+        this.touchPad?.drainCommands();
+        this.gamepad?.poll();
+        const guidePadCmds = this.gamepad?.drainCommands() ?? [];
+        this.clearAllInput();
+        if (guidePadCmds.includes('interact_pickup_putdown') || guidePadCmds.includes('toggle_pause')) {
+          this.startFromFirstRunGuide('guide_gamepad');
+        } else if (guidePadCmds.includes('cancel_action')) {
+          this.dismissFirstRunGuide();
+        }
+        this.cameraRig.update();
+        this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
+        return;
+      }
+    }
     const coopRouter = this.localCoopRouter;
     if (coopRouter && !this.kitchen34ModeActive) {
       this.tickCoopStoryFrame(rawDtSec, coopRouter);
@@ -3351,6 +3766,11 @@ export class Story16PlayableApp {
       storyPhaseAtFrameStart === 'READY' &&
       gamepadCmds.includes('toggle_pause');
     if (gamepadStartStartsStory) this.startCountdown('gamepad_start');
+    const keyboardStartStartsStory =
+      !this.kitchen34ModeActive &&
+      storyPhaseAtFrameStart === 'READY' &&
+      keyboardCmds.includes('interact_pickup_putdown');
+    if (keyboardStartStartsStory) this.startCountdown('keyboard_space_start');
     if (campaignPhaseAtFrameStart === 'READY' || campaignPhaseAtFrameStart === 'ENDED') {
       this.kitchenCampaignRound?.advance(scaledDt);
       if (gamepadStartsKitchenCampaign) this.startKitchenCampaignRound();
@@ -3401,7 +3821,7 @@ export class Story16PlayableApp {
       } else if (cmd === 'dash') {
         dashRequested = true;
       } else if (cmd === 'throw' && throwEnabled) {
-        if (cmdCanInteract) this.executeKitchenThrow();
+        if (cmdCanInteract) this.executeAnyThrow();
       }
     }
     // P during play (the result screen ignores it via pauseGame's guard).
@@ -3418,7 +3838,14 @@ export class Story16PlayableApp {
     const activeCanInteract =
       !this.kitchen34ModeActive || !postCmdActorId || this.canKitchenChefInteract(postCmdActorId);
     if (cancelWorkInput || !activeCanMove) {
-      if (cancelWorkInput) this.cancelChefDashes();
+      if (cancelWorkInput) {
+        this.cancelChefDashes();
+        this.knifeWorkAction?.stop();
+        this.washWorkAction?.stop();
+        this.extinguishWorkAction?.stop();
+        this.mixStirWorkAction?.stop();
+        this.plateStackWorkAction?.stop();
+      }
       else if (postCmdActorId) this.getChefDashState(postCmdActorId).cancel();
       dashRequested = false;
     }
@@ -3555,7 +3982,7 @@ export class Story16PlayableApp {
             this.chefTransform.x - previousX,
             this.chefTransform.z - previousZ
           );
-          this.chefTransform.speedUnitsPerSec = movedDistance / simulationDt;
+          this.chefTransform.speedUnitsPerSec = simulationDt > 0 ? movedDistance / simulationDt : 0;
           this.chefTransform.isMoving = movedDistance > 1e-4;
         }
         const soloFloorY = courseLayoutController?.hasCourseElevation()
@@ -3563,7 +3990,10 @@ export class Story16PlayableApp {
           : 0;
         this.chefInstance.actorRoot.position.set(this.chefTransform.x, soloFloorY, this.chefTransform.z);
         this.chefInstance.actorRoot.rotation.set(0, this.chefTransform.yawRad, 0);
-        const speedRatio = this.chefTransform.speedUnitsPerSec / (isCarrying ? 3.3 : 3.8);
+        const baseSpeed = isCarrying ? 3.3 : 3.8;
+        const speedRatio = Number.isFinite(this.chefTransform.speedUnitsPerSec)
+          ? this.chefTransform.speedUnitsPerSec / baseSpeed
+          : 0;
         this.chefVisual.setLocomotion(this.chefTransform.isMoving, isCarrying, speedRatio);
       } else {
         this.chefTransform.speedUnitsPerSec = 0;
@@ -3849,7 +4279,7 @@ export class Story16PlayableApp {
       }
       if (dashMoving) {
         const moved = Math.hypot(this.chefTransform.x - previousX, this.chefTransform.z - previousZ);
-        this.chefTransform.speedUnitsPerSec = moved / simulationDt;
+        this.chefTransform.speedUnitsPerSec = simulationDt > 0 ? moved / simulationDt : 0;
         this.chefTransform.isMoving = moved > 1e-4;
       }
       const coopFloorY =
@@ -3858,7 +4288,10 @@ export class Story16PlayableApp {
           : 0;
       instance.actorRoot.position.set(this.chefTransform.x, coopFloorY, this.chefTransform.z);
       instance.actorRoot.rotation.set(0, this.chefTransform.yawRad, 0);
-      const speedRatio = this.chefTransform.speedUnitsPerSec / (isCarrying ? 3.3 : 3.8);
+      const baseSpeed = isCarrying ? 3.3 : 3.8;
+      const speedRatio = Number.isFinite(this.chefTransform.speedUnitsPerSec)
+        ? this.chefTransform.speedUnitsPerSec / baseSpeed
+        : 0;
       visual.setLocomotion(this.chefTransform.isMoving, isCarrying, speedRatio);
     } else {
       this.chefTransform.speedUnitsPerSec = 0;
@@ -4388,6 +4821,7 @@ export class Story16PlayableApp {
     this.mixStirWorkAction?.stop();
     this.plateStackWorkAction?.stop();
     // Controller (and its scene clones) first, then the shared GLB libraries they borrowed.
+    this.kitchen34Controller?.setCueListener(null);
     this.kitchen34Controller?.dispose();
     this.kitchen34Controller = null;
     this.kitchenDlcVesselLibrary?.dispose();
@@ -4422,14 +4856,20 @@ export class Story16PlayableApp {
     if (this.disposed) return;
     this.disposed = true;
     this.clearAllInput();
+    this.guideReplayFromPause = false;
+    this.engine.setCueListener(null);
+    this.disarmAudioUnlock();
     this.disarmFullscreenAutoApply();
     if (typeof document !== 'undefined') {
       document.removeEventListener('fullscreenchange', this.onFullscreenChangePersistPreference);
     }
+    this.audioBus.dispose();
     this.chefDashStates.clear();
     this.disposeKitchenThrowTutorial();
     window.removeEventListener('keydown', this.onWindowKeyDown);
     window.removeEventListener('blur', this.onWindowBlurPause);
+    window.removeEventListener('focus', this.onWindowFocusReturn);
+    window.removeEventListener('pagehide', this.onPageHidePause);
     document.removeEventListener('visibilitychange', this.onVisibilityPause);
     this.pauseOverlay?.dispose();
     this.pauseOverlay = null;

@@ -1,0 +1,20 @@
+{
+  "boundsXYZ": [
+    [
+      -2.0473,
+      2.0473
+    ],
+    [
+      -0.308,
+      0.279
+    ],
+    [
+      -1.3413,
+      1.3413
+    ]
+  ],
+  "meshes": 5,
+  "walkabilityChanged": false,
+  "deckIncluded": false,
+  "keepClear": "-Z approach; nominal central aperture between returns 2.92u"
+}

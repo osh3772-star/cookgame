@@ -1,0 +1,28 @@
+{
+  "name": "overcooked2-web3d-visual-demo",
+  "version": "0.3.0-provisional",
+  "private": true,
+  "type": "module",
+  "description": "Overcooked 2 inspired Web 3D Visual & Motion Demo (Domains D & W by Gemini)",
+  "scripts": {
+    "generate:proxy": "node scripts/build-proxy-glb-set.mjs",
+    "verify:assets": "node build/assets/publish-asset-set.mjs --verify public/assets/sets/proxy-v0.1",
+    "publish:assets": "node build/assets/publish-asset-set.mjs",
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/three": "^0.170.0",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.1",
+    "vitest": "^2.1.5"
+  }
+}

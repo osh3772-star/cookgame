@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0",
+  "packId": "fubuki-r-measurement-template-v1",
+  "author": "후부키 (R) 납품용 템플릿 (Gemini W-Next 3 생성)",
+  "description": "Ch.22.2 MEASUREMENT_REGISTER_40 실측 결과 주입 템플릿. status를 MEASURED로 바꿀 때는 evidenceRef(videoId, frameRange)가 필수이며, 해당 스테이지 필수 항목이 모두 MEASURED가 되어야 reference-strict 프로필로 승격됩니다.",
+  "entries": [
+    {
+      "measurementId": "M-PREP-01",
+      "status": "NOT_RUN",
+      "value": null,
+      "evidenceRef": {
+        "videoId": "PENDING_R_CAPTURE",
+        "frameRange": [0, 0],
+        "note": "예: 도마 썰기 프레임/틱 수 실측 후 status를 MEASURED로 변경"
+      }
+    },
+    {
+      "measurementId": "M-COOK-01",
+      "status": "NOT_RUN",
+      "value": null,
+      "evidenceRef": {
+        "videoId": "PENDING_R_CAPTURE",
+        "frameRange": [0, 0],
+        "note": "쌀·면·고기 공정별 조리 시간(ticks/sec) 실측"
+      }
+    },
+    {
+      "measurementId": "M-SCORE-01",
+      "status": "NOT_RUN",
+      "value": null,
+      "evidenceRef": {
+        "videoId": "PENDING_R_CAPTURE",
+        "frameRange": [0, 0],
+        "note": "본편 34개 레시피 실측 기본점수 테이블"
+      }
+    }
+  ]
+}

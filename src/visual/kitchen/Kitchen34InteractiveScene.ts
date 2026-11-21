@@ -196,7 +196,6 @@ import {
 } from '../levels/Story43BeltTileAssetLoader';
 import {
   loadStory44RopeBridgeAsset,
-  STORY44_ROPE_BRIDGE_SURFACE_LIFT_DEV,
   type Story44RopeBridgeAsset
 } from '../levels/Story44RopeBridgeAssetLoader';
 import {
@@ -209,7 +208,7 @@ import {
   STORY44_STATION_MODEL_TARGET_XZ_DEV,
   type Story44SlidingBankId
 } from '../levels/Story44KitchenCourse';
-import { STORY44_BRIDGE_RECTS_DEV } from '../levels/Story44KitchenLayout';
+import { STORY44_AREA_OFFSETS_DEV } from '../levels/Story44KitchenLayout';
 import {
   STORY45_GRID_STEP_DEV,
   STORY45_STATIONS_DEV
@@ -342,6 +341,10 @@ import {
 } from '../levels/Story25RailCart';
 import type { WoodCarryItem } from './KitchenWoodSupply';
 import type { KitchenDlcAssetLibrary } from '../fx/KitchenDlcAssetLibrary';
+import {
+  Kitchen34EquipmentAssetLoader,
+  type Kitchen34EquipmentLoaderStatus
+} from './Kitchen34EquipmentAssetLoader';
 import type { KitchenExtinguisherSnapshot } from './KitchenExtinguisherState';
 import type {
   DlcIngredientId,
@@ -523,7 +526,7 @@ interface EntityVisualEntry {
   /** Entity kind / item key (container kind for containers). */
   kind?: 'ingredient' | 'container';
   itemKey?: string;
-  /** Contents drawn inside a plain (non-GLB-vessel) container; rides on `obj`. */
+  /** Contents drawn inside a plain (non-GLB-vessel) container; rides on `obj` (plates included). */
   dish?: { group: THREE.Group; sig: string; itemCount: number } | null;
 }
 
@@ -665,6 +668,42 @@ function crateBadgeCenterY(model: THREE.Object3D | null): number {
 }
 
 /** Ch. D-Stage 3: 18-station perimeter layout leaving center `[-2.3..2.3, -2.0..2.0]` clear for movement. */
+/**
+ * Station kind → `anchor_station_*` root of the registered `w12-salad-equipment-v0.1` GLBs
+ * (`equipment.glb` / `appliances.glb`). Simulation kinds win where one equipment key covers several
+ * appliances (trash bin rides `counter`, DLC appliances ride `dlc_appliance`). Kinds missing here
+ * keep their procedural mesh.
+ */
+export const KITCHEN34_EQUIPMENT_ANCHOR_BY_EQUIPMENT_KEY: Readonly<Partial<Record<string, string>>> = {
+  chopping_board: 'anchor_station_chopping_board',
+  counter: 'anchor_station_counter',
+  crate: 'anchor_station_crate',
+  deep_fryer: 'anchor_station_deep_fryer',
+  hob: 'anchor_station_hob',
+  pan_hob: 'anchor_station_pan_hob',
+  oven: 'anchor_station_oven',
+  return: 'anchor_station_return',
+  serving: 'anchor_station_serving',
+  sink: 'anchor_station_sink',
+  stand_mixer: 'anchor_station_stand_mixer',
+  steamer: 'anchor_station_steamer'
+};
+export const KITCHEN34_EQUIPMENT_ANCHOR_BY_SIM_KIND: Readonly<Partial<Record<string, string>>> = {
+  trash_bin: 'anchor_station_trash_bin',
+  blender: 'anchor_station_blender',
+  grill: 'anchor_station_grill',
+  sauce_dispenser: 'anchor_station_sauce_dispenser',
+  drink_dispenser: 'anchor_station_drink_dispenser'
+};
+
+export function kitchen34EquipmentAnchorFor(simKind: string, equipmentKey: string): string | null {
+  return (
+    KITCHEN34_EQUIPMENT_ANCHOR_BY_SIM_KIND[simKind] ??
+    KITCHEN34_EQUIPMENT_ANCHOR_BY_EQUIPMENT_KEY[equipmentKey] ??
+    null
+  );
+}
+
 export const KITCHEN34_INTERACTIVE_STATIONS: readonly Kitchen34StationPlacement[] = [
   // North wall (service pass, plates, return, sink)
   {
@@ -1139,6 +1178,11 @@ export class Kitchen34InteractiveScene {
   private readonly crateBadgeMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private library: Kitchen34AssetLibrary | null = null;
   private dlcLibrary: KitchenDlcAssetLibrary | null = null;
+  /** Registered station GLBs (w12-salad-equipment-v0.1) for the base kitchen's procedural stations. */
+  private readonly equipmentLoader = new Kitchen34EquipmentAssetLoader();
+  private equipmentGlbDisposed = false;
+  private equipmentGlbStationCount = 0;
+  private equipmentGlbMeshCount = 0;
   private dlcIngredientLibrary: KitchenDlcIngredientLibrary | null = null;
   private dlcIngredientProbe: Omit<DlcIngredientMountSummary, 'liveProceduralDlcEntities'> | null = null;
   private mountedStationTypes = 0;
@@ -1260,6 +1304,9 @@ export class Kitchen34InteractiveScene {
   private readonly story44LeftBankGroup = new THREE.Group();
   private readonly story44RightBankGroup = new THREE.Group();
   private story44CourseActive = false;
+  private readonly story44BridgeGroup = new THREE.Group();
+  private story44BridgeAsset: Story44RopeBridgeAsset | null = null;
+  private story44BridgeLoadGen = 0;
   private story44BankOffsetsZ: Readonly<Record<Story44SlidingBankId, number>> =
     STORY44_SLIDING_BANK_INITIAL_OFFSETS_DEV;
   // World 4 GLB skins (visual only). Assets are cached across course activations and released
@@ -1268,10 +1315,6 @@ export class Kitchen34InteractiveScene {
   private story43BeltTileLoad: Promise<Story43BeltTileAsset | null> | null = null;
   private story43BeltTileField: Story43BeltTileField | null = null;
   private story43BeltTileMountSeq = 0;
-  private story44RopeBridgeAsset: Story44RopeBridgeAsset | null = null;
-  private story44RopeBridgeLoad: Promise<Story44RopeBridgeAsset | null> | null = null;
-  private readonly story44RopeBridgeRoots: THREE.Group[] = [];
-  private story44RopeBridgeMountSeq = 0;
   private world4GlbAssetsDisposed = false;
   private readonly story45CourseGroup = new THREE.Group();
   private story45CourseActive = false;
@@ -1474,6 +1517,74 @@ export class Kitchen34InteractiveScene {
     );
     this.buildFloor();
     this.rebuildStations();
+    this.startEquipmentGlbLoad();
+  }
+
+  /**
+   * Loads the registered station GLBs once (browser only; headless Node skips it) and swaps the
+   * base kitchen's procedural station bodies when they arrive. Failures keep the procedural meshes.
+   */
+  private startEquipmentGlbLoad(): void {
+    void this.equipmentLoader
+      .load()
+      .then((loaded) => {
+        if (this.equipmentGlbDisposed || !loaded) return;
+        this.applyEquipmentGlbs(this.stationsGroup);
+      })
+      .catch(() => {
+        // Loader reports failures through its status; procedural stations stay visible.
+      });
+  }
+
+  /**
+   * Visual-only swap: every procedural body tagged `k34EquipmentRoot` under `scope` gets one GLB
+   * clone added beside it (same parent → same station position / rotation, scale 1, base on the
+   * station floor) and is hidden only once the clone exists. Colliders, anchors and station logic
+   * are untouched. Clones share geometry / materials with the loader (Object3D copies only).
+   */
+  private applyEquipmentGlbs(scope: THREE.Object3D): void {
+    if (this.equipmentGlbDisposed || !this.equipmentLoader.isLoaded()) return;
+    const byParent = new Map<THREE.Object3D, THREE.Object3D[]>();
+    scope.traverse((node) => {
+      const root = node.userData.k34EquipmentRoot;
+      if (typeof root !== 'string' || node.userData.k34EquipmentSwapped === true || !node.parent) return;
+      const list = byParent.get(node.parent) ?? [];
+      list.push(node);
+      byParent.set(node.parent, list);
+    });
+    for (const [parent, procedural] of byParent) {
+      const rootName = procedural[0].userData.k34EquipmentRoot as string;
+      const clone = this.equipmentLoader.createStation(rootName);
+      if (!clone) continue;
+      parent.add(clone);
+      for (const node of procedural) {
+        node.visible = false;
+        node.userData.k34EquipmentSwapped = true;
+      }
+      // Crate ingredient badge stays readable on top of the taller GLB crate.
+      const height = this.equipmentLoader.getStationHeight(rootName);
+      if (height !== null) {
+        for (const sibling of parent.children) {
+          if (sibling.userData.k34CrateBadge === true) sibling.position.y = Math.max(sibling.position.y, height + 0.06);
+        }
+      }
+      this.equipmentGlbStationCount += 1;
+      clone.traverse((node) => {
+        if ((node as THREE.Mesh).isMesh) this.equipmentGlbMeshCount += 1;
+      });
+    }
+  }
+
+  /** Registered station GLB mount state (loader + live clone counts) for checks / HUD. */
+  public getEquipmentGlbStatus(): Kitchen34EquipmentLoaderStatus & {
+    readonly mountedStationCount: number;
+    readonly mountedMeshCount: number;
+  } {
+    return {
+      ...this.equipmentLoader.getStatus(),
+      mountedStationCount: this.equipmentGlbStationCount,
+      mountedMeshCount: this.equipmentGlbMeshCount
+    };
   }
 
   private buildFloor(): void {
@@ -1669,6 +1780,8 @@ export class Kitchen34InteractiveScene {
   }
 
   private rebuildStations(): void {
+    this.equipmentGlbStationCount = 0;
+    this.equipmentGlbMeshCount = 0;
     this.applianceFx.dispose();
     this.bellowsFx?.dispose();
     this.bellowsFx = null;
@@ -1745,6 +1858,9 @@ export class Kitchen34InteractiveScene {
         );
         box.userData.proceduralOwned = true;
         box.position.y = 0.4;
+        // Swapped for the registered station GLB once it loads (see applyEquipmentGlbs).
+        const equipmentRoot = kitchen34EquipmentAnchorFor(s.simKind, s.equipmentKey);
+        if (equipmentRoot) box.userData.k34EquipmentRoot = equipmentRoot;
         mounted = box;
       }
       container.add(mounted);
@@ -1756,6 +1872,8 @@ export class Kitchen34InteractiveScene {
         );
         rim.userData.proceduralOwned = true;
         rim.position.y = 0.87;
+        // Part of the procedural trash body: hidden together with it when the GLB body mounts.
+        if (mounted.userData.k34EquipmentRoot) rim.userData.k34EquipmentRoot = mounted.userData.k34EquipmentRoot;
         container.add(rim);
       }
 
@@ -1763,6 +1881,7 @@ export class Kitchen34InteractiveScene {
         const badgeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.5 });
         const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), badgeMat);
         badge.userData.proceduralOwned = true;
+        badge.userData.k34CrateBadge = true;
         badge.position.set(0, crateBadgeCenterY(mounted), 0);
         badgeMat.userData.crateBadgeMesh = badge;
         this.registerCrateDisplay(container, badge, badgeMat);
@@ -1952,6 +2071,8 @@ export class Kitchen34InteractiveScene {
       }
     }
 
+    // Base kitchen procedural station bodies → registered station GLBs (when already loaded).
+    this.applyEquipmentGlbs(this.stationsGroup);
     this.mountedStationTypes = matchedStationSet.size;
     this.matchedVesselTypes = matchedVesselSet.size;
     this.matchedDlcStationTypes = matchedDlcStationSet.size;
@@ -2646,6 +2767,9 @@ export class Kitchen34InteractiveScene {
       includeFallbackExtinguisher: false
     });
     this.story12CourseGroup.add(visual.root);
+    // Waterside lantern GLBs read as washed-out without this; the visual restores the original
+    // ambient intensity in dispose().
+    visual.tuneAmbientLight(this.story12CourseGroup);
     this.story12Visual = visual;
     this.mountStaticCourseStations(this.story12CourseGroup, STORY12_INTERACTIVE_STATIONS);
     this.mountCourseExtinguisher(this.story12CourseGroup, STORY12_EXTINGUISHER_STAND_XZ_DEV);
@@ -2688,6 +2812,9 @@ export class Kitchen34InteractiveScene {
       includeFallbackExtinguisher: false
     });
     this.story13CourseGroup.add(visual.root);
+    // Night-market scene: dim the shared ambient light so the red accent reads; the visual restores
+    // the original intensity in dispose().
+    visual.tuneAmbientLight(this.story13CourseGroup);
     this.story13Visual = visual;
     this.mountStaticCourseStations(
       this.story13CourseGroup,
@@ -3894,6 +4021,7 @@ export class Kitchen34InteractiveScene {
     this.story44LeftBankGroup.position.set(0, 0, this.story44BankOffsetsZ.leftBank);
     this.story44RightBankGroup.position.set(0, 0, this.story44BankOffsetsZ.rightBank);
     this.story44CourseGroup.add(this.story44LeftBankGroup, this.story44RightBankGroup);
+    this.mountStory44RopeBridges();
 
     const boundsBox = new THREE.Box3();
     const boundsSize = new THREE.Vector3();
@@ -3938,52 +4066,6 @@ export class Kitchen34InteractiveScene {
       );
     }
     this.story44CourseGroup.updateMatrixWorld(true);
-    void this.mountStory44RopeBridges();
-  }
-
-  /**
-   * Places `story44-rope-bridge-v02.glb` on both fixed bridge rects (north/south, 2.8 x 1.4u).
-   * The course draws no procedural bridge to hide; if the GLB fails nothing changes. Floor rects,
-   * river hazards and the sliding banks are untouched.
-   */
-  private async mountStory44RopeBridges(): Promise<void> {
-    const seq = ++this.story44RopeBridgeMountSeq;
-    this.story44RopeBridgeLoad ??= loadStory44RopeBridgeAsset().then(
-      (asset) => {
-        if (this.world4GlbAssetsDisposed) {
-          asset.dispose();
-          return null;
-        }
-        this.story44RopeBridgeAsset = asset;
-        return asset;
-      },
-      (error: unknown) => {
-        console.warn('[Kitchen34InteractiveScene] Story 4-4 rope bridge GLB unavailable; bridges stay unskinned.', error);
-        return null;
-      }
-    );
-    const asset = await this.story44RopeBridgeLoad;
-    if (!asset || asset.disposed || seq !== this.story44RopeBridgeMountSeq || !this.story44CourseActive) return;
-    this.unmountStory44RopeBridges(false);
-    const bridges = Object.entries(STORY44_BRIDGE_RECTS_DEV);
-    const roots = bridges.map(() => asset.create());
-    if (roots.some((root) => root === null)) return;
-    bridges.forEach(([bridgeId, rect], index) => {
-      const root = roots[index]!;
-      root.name = `Kitchen34Story44RopeBridge_${bridgeId}`;
-      root.position.set(rect.x, rect.topY + STORY44_ROPE_BRIDGE_SURFACE_LIFT_DEV, rect.z);
-      this.story44CourseGroup.add(root);
-      this.story44RopeBridgeRoots.push(root);
-    });
-    this.story44CourseGroup.userData.bridgeSource = 'glb';
-  }
-
-  /** Clones share the cached asset's geometry/material: only detach them here. */
-  private unmountStory44RopeBridges(cancelPending = true): void {
-    if (cancelPending) this.story44RopeBridgeMountSeq += 1;
-    for (const root of this.story44RopeBridgeRoots) root.removeFromParent();
-    this.story44RopeBridgeRoots.length = 0;
-    delete this.story44CourseGroup.userData.bridgeSource;
   }
 
   private teardownStory44Layout(): void {
@@ -3998,6 +4080,53 @@ export class Kitchen34InteractiveScene {
       group.position.set(0, 0, 0);
     }
     this.unmountStaticCourseStations(this.story44CourseGroup, STORY44_STATIONS_DEV);
+  }
+
+  /**
+   * Mounts the Story 4-4 rope bridges (delivered GLB) over the two bridge floor areas.
+   * The logic-side Story44SlidingCounters loads the same asset for clearance checks, but
+   * its root is never attached to the rendered scene, so the bridges stayed invisible in
+   * play (reference-diff: 4-4 rope bridges missing). Placements mirror the logic side:
+   * STORY44_AREA_OFFSETS_DEV centres, tread top 0.05u below floor level.
+   */
+  private mountStory44RopeBridges(): void {
+    this.story44BridgeGroup.name = 'Kitchen34Story44RopeBridges';
+    this.story44CourseGroup.add(this.story44BridgeGroup);
+    const gen = ++this.story44BridgeLoadGen;
+    void (async () => {
+      let asset: Story44RopeBridgeAsset | null = null;
+      try {
+        asset = await loadStory44RopeBridgeAsset();
+      } catch {
+        return; // GLB unavailable: bridges stay absent, the course remains playable.
+      }
+      if (gen !== this.story44BridgeLoadGen || !this.story44CourseActive) {
+        asset.dispose();
+        return;
+      }
+      this.story44BridgeAsset = asset;
+      for (const id of ['northBridge', 'southBridge'] as const) {
+        const inst = asset.create();
+        if (!inst) continue;
+        const offset = STORY44_AREA_OFFSETS_DEV[id];
+        inst.name = 's44_rope_bridge_' + id;
+        inst.userData.story44RopeBridge = id;
+        inst.userData.placementStatus = 'story44_rope_bridge_glb_mounted';
+        inst.position.set(offset.x, 0.02, offset.z);
+        this.story44BridgeGroup.add(inst);
+      }
+      this.story44CourseGroup.updateMatrixWorld(true);
+    })();
+  }
+
+  private unmountStory44RopeBridges(): void {
+    this.story44BridgeLoadGen += 1;
+    this.story44BridgeGroup.removeFromParent();
+    this.story44BridgeGroup.clear();
+    if (this.story44BridgeAsset) {
+      this.story44BridgeAsset.dispose();
+      this.story44BridgeAsset = null;
+    }
   }
 
   public setStory45CourseActive(active: boolean): void {
@@ -5571,6 +5700,8 @@ export class Kitchen34InteractiveScene {
       const v = entry.vessel;
       if (!v) {
         // Plates, pots, pans, bowls, trays, … (and cups / grill racks without the GLB vessel).
+        // Plated food (main's 2026-11-21 plate-contents fix) is drawn here too: the controller's
+        // buildVesselContentsTokens hands every container's tokens, plates included, to the scene.
         if (entry.kind === 'container') this.syncDishContents(entry, contents.get(entityId) ?? []);
         continue;
       }
@@ -6164,8 +6295,6 @@ export class Kitchen34InteractiveScene {
     this.world4GlbAssetsDisposed = true;
     this.story43BeltTileAsset?.dispose();
     this.story43BeltTileAsset = null;
-    this.story44RopeBridgeAsset?.dispose();
-    this.story44RopeBridgeAsset = null;
     this.teardownStory45Layout();
     this.story45CourseActive = false;
     this.story45CourseGroup.visible = false;
@@ -6189,6 +6318,10 @@ export class Kitchen34InteractiveScene {
       slot.elapsedSeconds = 0;
     }
     this.disposeObject(this.rootGroup);
+    // Station GLB clones share the loader's geometry/materials: release the originals once, after
+    // the scene graph is torn down; late loads see the flag and do nothing.
+    this.equipmentGlbDisposed = true;
+    this.equipmentLoader.dispose();
     this.stationAnchors.clear();
     this.stationObjects.clear();
     this.crateBadgeMaterials.clear();

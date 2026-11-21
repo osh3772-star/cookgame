@@ -4,12 +4,24 @@ export interface Story16RoundEndView {
   readonly expiredOrderCount: number;
   readonly isTestScore: boolean;
   readonly stars: number | null;
+  /**
+   * Best score stored before this round (null / omitted = no record yet → no badge).
+   * With `isNewRecord` the badge reads "신기록", otherwise "최고 기록 N점".
+   */
+  readonly bestScore?: number | null;
+  /** True only when this round's score is strictly above the stored best (ties are not records). */
+  readonly isNewRecord?: boolean;
 }
 
 export interface Story16RoundEndCallbacks {
   readonly onRetry: () => void;
   readonly onMenu: () => void;
+  /** Optional "다음" (next course) action; the button is shown only when this is provided. */
+  readonly onNext?: () => void;
 }
+
+/** Star slots on the result screen (Overcooked 0~3 stars). */
+const STORY16_RESULT_STAR_SLOTS = 3;
 
 let nextOverlayInstanceId = 1;
 
@@ -206,8 +218,55 @@ function buildScopedCss(scope: string): string {
     }
     ${scope} .s16re-sum {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: center;
+      gap: 6px 10px;
+    }
+    ${scope} .s16re-stars-note {
+      flex-basis: 100%;
+      text-align: center;
+      font-size: clamp(10px, 1.9vw, 12px);
+      font-weight: 800;
+      line-height: 1.3;
+      color: #7a4a22;
+    }
+    ${scope} .s16re-stat-value--good {
+      color: #2f6b1f;
+    }
+    ${scope} .s16re-stat-value--bad {
+      color: #a3341c;
+    }
+    ${scope} .s16re-record {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 14px;
+      border-radius: 999px;
+      font-size: clamp(11px, 2vw, 14px);
+      font-weight: 900;
+      line-height: 1.4;
+      white-space: nowrap;
+      background: rgba(122, 82, 42, 0.14);
+      border: 1px solid rgba(122, 82, 42, 0.45);
+      color: #6b3f16;
+    }
+    ${scope} .s16re-record[data-record="new"] {
+      background: #ffd24a;
+      border: 2px solid #ffffff;
+      color: #5a3200;
+      box-shadow: 0 2px 8px rgba(122, 62, 10, 0.35);
+    }
+    ${scope} .s16re-sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
     }
     ${scope} .s16re-test-badge {
       display: none;
@@ -333,21 +392,26 @@ export class Story16RoundEndOverlay {
   private readonly backdropEl: HTMLDivElement;
   private readonly dialogEl: HTMLDivElement;
   private readonly testScoreBadgeEl: HTMLDivElement;
+  /** "신기록" / "최고 기록 N점" badge; hidden when there is no stored best. */
+  private readonly recordBadgeEl: HTMLDivElement;
   private readonly starsRowEl: HTMLDivElement;
   private readonly scoreValueEl: HTMLDivElement;
   private readonly deliveredValueEl: HTMLDivElement;
   private readonly expiredValueEl: HTMLDivElement;
   private readonly retryBtn: HTMLButtonElement;
+  private readonly nextBtn: HTMLButtonElement;
   private readonly menuBtn: HTMLButtonElement;
+  /** Shown actions in order (the next button only when `onNext` is provided). */
   private readonly actionButtons: readonly HTMLButtonElement[];
+  private readonly summaryLiveEl: HTMLDivElement;
 
   private readonly stopBubbleHandler: (event: Event) => void;
   private readonly mouseDownHandler: (event: MouseEvent) => void;
   private readonly keyDownHandler: (event: KeyboardEvent) => void;
   private readonly retryClickHandler: () => void;
+  private readonly nextClickHandler: () => void;
   private readonly menuClickHandler: () => void;
-  private readonly retryFocusHandler: () => void;
-  private readonly menuFocusHandler: () => void;
+  private readonly buttonFocusHandlers: readonly (() => void)[];
 
   private previousFocus: HTMLElement | null = null;
   private selectedIndex = 0;
@@ -399,21 +463,30 @@ export class Story16RoundEndOverlay {
     sumEl.className = 's16re-sum';
     sumEl.append(this.testScoreBadgeEl);
 
+    this.recordBadgeEl = document.createElement('div');
+    this.recordBadgeEl.className = 's16re-record';
+    this.recordBadgeEl.hidden = true;
+    this.recordBadgeEl.style.display = 'none';
+    sumEl.append(this.recordBadgeEl);
+
+    // Stars 0~3, always shown (empty slots when the star thresholds are not available).
     this.starsRowEl = document.createElement('div');
     this.starsRowEl.className = 's16re-stars';
     this.starsRowEl.setAttribute('role', 'img');
-    this.starsRowEl.hidden = true;
-    this.starsRowEl.style.display = 'none';
 
     const statsGridEl = document.createElement('div');
     statsGridEl.className = 's16re-stats';
+    statsGridEl.setAttribute('role', 'group');
+    statsGridEl.setAttribute('aria-label', '라운드 결과');
 
     const scoreStat = createStatBox('점수');
-    const deliveredStat = createStatBox('배달');
-    const expiredStat = createStatBox('만료');
+    const deliveredStat = createStatBox('주문 성공');
+    const expiredStat = createStatBox('주문 실패');
     this.scoreValueEl = scoreStat.valueEl;
     this.deliveredValueEl = deliveredStat.valueEl;
     this.expiredValueEl = expiredStat.valueEl;
+    deliveredStat.valueEl.classList.add('s16re-stat-value--good');
+    expiredStat.valueEl.classList.add('s16re-stat-value--bad');
     statsGridEl.append(scoreStat.box, deliveredStat.box, expiredStat.box);
 
     const ratingEl = document.createElement('div');
@@ -435,12 +508,25 @@ export class Story16RoundEndOverlay {
     const actionsEl = document.createElement('div');
     actionsEl.className = 's16re-actions';
 
-    this.retryBtn = createActionButton('다시 하기');
-    this.menuBtn = createActionButton('맵 선택');
-    this.actionButtons = [this.retryBtn, this.menuBtn];
-    actionsEl.append(this.retryBtn, this.menuBtn);
+    actionsEl.setAttribute('role', 'group');
+    actionsEl.setAttribute('aria-label', '다음 행동');
 
-    this.dialogEl.append(paperEl, actionsEl);
+    this.retryBtn = createActionButton('다시 하기');
+    this.nextBtn = createActionButton('다음');
+    this.menuBtn = createActionButton('코스 선택');
+    const hasNext = typeof this.callbacks.onNext === 'function';
+    this.nextBtn.hidden = !hasNext;
+    this.nextBtn.style.display = hasNext ? '' : 'none';
+    this.actionButtons = hasNext ? [this.retryBtn, this.nextBtn, this.menuBtn] : [this.retryBtn, this.menuBtn];
+    actionsEl.append(this.retryBtn, this.nextBtn, this.menuBtn);
+
+    // Polite announcement of the whole result when the dialog opens.
+    this.summaryLiveEl = document.createElement('div');
+    this.summaryLiveEl.className = 's16re-sr';
+    this.summaryLiveEl.setAttribute('aria-live', 'polite');
+    this.summaryLiveEl.setAttribute('role', 'status');
+
+    this.dialogEl.append(paperEl, actionsEl, this.summaryLiveEl);
     this.backdropEl.append(scopedStyleEl, this.dialogEl);
     this.container.appendChild(this.backdropEl);
 
@@ -455,7 +541,7 @@ export class Story16RoundEndOverlay {
         return;
       }
       event.stopPropagation();
-      if (event.target !== this.retryBtn && event.target !== this.menuBtn) {
+      if (!this.actionButtons.includes(event.target as HTMLButtonElement)) {
         event.preventDefault();
       }
     };
@@ -469,14 +555,13 @@ export class Story16RoundEndOverlay {
       if (event.key === 'Tab') {
         event.preventDefault();
         if (event.repeat) return;
+        // Modal result dialog: Tab cycles through its own action buttons only.
         const active = this.backdropEl.ownerDocument.activeElement;
-        if (event.shiftKey) {
-          const next = active === this.menuBtn ? this.retryBtn : this.menuBtn;
-          next.focus({ preventScroll: true });
-        } else {
-          const next = active === this.retryBtn ? this.menuBtn : this.retryBtn;
-          next.focus({ preventScroll: true });
-        }
+        const count = this.actionButtons.length;
+        const current = this.actionButtons.indexOf(active as HTMLButtonElement);
+        const from = current >= 0 ? current : event.shiftKey ? 0 : count - 1;
+        const nextIndex = (from + (event.shiftKey ? -1 : 1) + count) % count;
+        this.actionButtons[nextIndex].focus({ preventScroll: true });
         return;
       }
 
@@ -507,13 +592,14 @@ export class Story16RoundEndOverlay {
     };
 
     this.retryClickHandler = (): void => invokeOnce(this.callbacks.onRetry);
+    this.nextClickHandler = (): void => {
+      const onNext = this.callbacks.onNext;
+      if (onNext) invokeOnce(onNext);
+    };
     this.menuClickHandler = (): void => invokeOnce(this.callbacks.onMenu);
-    this.retryFocusHandler = (): void => {
-      this.selectedIndex = 0;
-    };
-    this.menuFocusHandler = (): void => {
-      this.selectedIndex = 1;
-    };
+    this.buttonFocusHandlers = this.actionButtons.map((_, index) => (): void => {
+      this.selectedIndex = index;
+    });
 
     this.backdropEl.addEventListener('keydown', this.keyDownHandler);
     this.backdropEl.addEventListener('keyup', this.stopBubbleHandler);
@@ -522,9 +608,11 @@ export class Story16RoundEndOverlay {
     this.backdropEl.addEventListener('pointerdown', this.stopBubbleHandler);
     this.backdropEl.addEventListener('mousedown', this.mouseDownHandler);
     this.retryBtn.addEventListener('click', this.retryClickHandler);
+    this.nextBtn.addEventListener('click', this.nextClickHandler);
     this.menuBtn.addEventListener('click', this.menuClickHandler);
-    this.retryBtn.addEventListener('focus', this.retryFocusHandler);
-    this.menuBtn.addEventListener('focus', this.menuFocusHandler);
+    this.actionButtons.forEach((button, index) => {
+      button.addEventListener('focus', this.buttonFocusHandlers[index]);
+    });
   }
 
   /**
@@ -549,7 +637,31 @@ export class Story16RoundEndOverlay {
     this.testScoreBadgeEl.hidden = !view.isTestScore;
     this.testScoreBadgeEl.style.display = view.isTestScore ? 'inline-flex' : 'none';
 
-    this.renderStars(view.stars);
+    const starsLabel = this.renderStars(view.stars);
+    // Record badge: "신기록" (strictly above the stored best) or "최고 기록 N점"; hidden without a
+    // stored best (never shows a 0-point record).
+    const storedBest =
+      typeof view.bestScore === 'number' && Number.isFinite(view.bestScore) && view.bestScore > 0
+        ? Math.round(view.bestScore)
+        : null;
+    let recordText = '';
+    if (view.isNewRecord === true) {
+      recordText = storedBest !== null ? `★ 신기록! (이전 최고 ${storedBest}점)` : '★ 신기록!';
+      this.recordBadgeEl.dataset.record = 'new';
+    } else if (storedBest !== null) {
+      recordText = `최고 기록 ${storedBest}점`;
+      this.recordBadgeEl.dataset.record = 'best';
+    } else {
+      delete this.recordBadgeEl.dataset.record;
+    }
+    this.recordBadgeEl.textContent = recordText;
+    this.recordBadgeEl.hidden = recordText === '';
+    this.recordBadgeEl.style.display = recordText === '' ? 'none' : 'inline-flex';
+
+    this.summaryLiveEl.textContent =
+      `라운드 결과: 점수 ${formatSafeNumber(view.score)}, ${starsLabel}, ` +
+      `주문 성공 ${formatSafeNumber(view.deliveredCount)}건, 주문 실패 ${formatSafeNumber(view.expiredOrderCount)}건` +
+      (recordText ? `, ${recordText.replace('★ ', '')}` : '');
 
     this.visible = true;
     this.backdropEl.hidden = false;
@@ -559,29 +671,34 @@ export class Story16RoundEndOverlay {
   }
 
   /**
-   * Renders image stars only when the host supplies a real rating; `null` hides the row entirely.
+   * Renders the 0~3 image-star row (empty slots plus a note when the host has no measured star bands).
+   * Returns the spoken label for the summary announcement.
    */
-  private renderStars(stars: number | null): void {
+  private renderStars(stars: number | null): string {
     this.starsRowEl.replaceChildren();
 
-    if (stars === null || !Number.isFinite(stars)) {
-      this.starsRowEl.removeAttribute('aria-label');
-      this.starsRowEl.hidden = true;
-      this.starsRowEl.style.display = 'none';
-      return;
-    }
-
-    const earned = Math.max(0, Math.trunc(stars));
-    const totalSlots = Math.max(3, earned);
-    for (let index = 0; index < totalSlots; index += 1) {
+    const known = stars !== null && Number.isFinite(stars);
+    const earned = known
+      ? Math.max(0, Math.min(STORY16_RESULT_STAR_SLOTS, Math.trunc(stars as number)))
+      : 0;
+    for (let index = 0; index < STORY16_RESULT_STAR_SLOTS; index += 1) {
       const starEl = document.createElement('span');
       starEl.className = index < earned ? 's16re-star s16re-star--earned' : 's16re-star s16re-star--unearned';
       this.starsRowEl.append(starEl);
     }
+    if (!known) {
+      const note = document.createElement('span');
+      note.className = 's16re-stars-note';
+      note.textContent = '별 기준 미측정';
+      note.setAttribute('aria-hidden', 'true');
+      this.starsRowEl.append(note);
+    }
 
-    this.starsRowEl.setAttribute('aria-label', `별 등급 ${earned}개`);
+    const label = known ? `별 ${earned}개 / ${STORY16_RESULT_STAR_SLOTS}개` : '별 등급 기준 미측정';
+    this.starsRowEl.setAttribute('aria-label', label);
     this.starsRowEl.hidden = false;
     this.starsRowEl.style.display = 'flex';
+    return label;
   }
 
   /** Moves focus between retry and map selection while the result paper is visible. */
@@ -619,20 +736,33 @@ export class Story16RoundEndOverlay {
     this.actionInvoked = false;
     this.backdropEl.hidden = true;
     this.backdropEl.style.display = 'none';
+    // Cleared so the next show() announces its summary even if the numbers are identical.
+    this.summaryLiveEl.textContent = '';
 
-    if (wasVisible && this.previousFocus) {
-      const target = this.previousFocus;
+    if (!wasVisible) {
       this.previousFocus = null;
-      if (
-        target.isConnected &&
-        !this.backdropEl.contains(target) &&
-        !target.hasAttribute('disabled') &&
-        !target.hidden
-      ) {
-        target.focus({ preventScroll: true });
-      }
+      return;
+    }
+    // Closing hands focus back to the game canvas (`#canvas-stage`), else the element focused before.
+    const target = this.previousFocus;
+    this.previousFocus = null;
+    const doc = this.backdropEl.ownerDocument;
+    const stage = doc.getElementById('canvas-stage');
+    if (stage instanceof HTMLElement && stage.isConnected) {
+      stage.focus({ preventScroll: true });
+      return;
+    }
+    if (
+      target &&
+      target.isConnected &&
+      !this.backdropEl.contains(target) &&
+      !target.hasAttribute('disabled') &&
+      !target.hidden
+    ) {
+      target.focus({ preventScroll: true });
     } else {
-      this.previousFocus = null;
+      const active = doc.activeElement;
+      if (active instanceof HTMLElement && this.backdropEl.contains(active)) active.blur();
     }
   }
 
@@ -662,9 +792,11 @@ export class Story16RoundEndOverlay {
     this.backdropEl.removeEventListener('pointerdown', this.stopBubbleHandler);
     this.backdropEl.removeEventListener('mousedown', this.mouseDownHandler);
     this.retryBtn.removeEventListener('click', this.retryClickHandler);
+    this.nextBtn.removeEventListener('click', this.nextClickHandler);
     this.menuBtn.removeEventListener('click', this.menuClickHandler);
-    this.retryBtn.removeEventListener('focus', this.retryFocusHandler);
-    this.menuBtn.removeEventListener('focus', this.menuFocusHandler);
+    this.actionButtons.forEach((button, index) => {
+      button.removeEventListener('focus', this.buttonFocusHandlers[index]);
+    });
 
     this.backdropEl.remove();
   }

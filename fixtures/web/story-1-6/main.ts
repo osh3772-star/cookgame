@@ -366,6 +366,7 @@ async function bootstrapStory16(): Promise<void> {
     app.setTouchPadForceVisible(true);
   }
 
+  setBootStatus('플레이 화면을 준비하는 중...', 0.7);
   const courseParam = params.get('course') as Kitchen34CoursePresetId | null;
   if (isKitchen34Mode) {
     setBootStatus('주방 코스 화면을 연결하는 중...', 0.85);

@@ -15,6 +15,29 @@ import {
   STORY41_TRAFFIC_LIGHT_POSITIONS_DEV,
 } from './Story41KitchenCourse';
 
+/** Shipped Story 4-1 traffic signal GLB asset URL. */
+export const STORY41_TRAFFIC_LIGHT_GLB_URL = '/assets/sets/map-tools-v0.1/story41-traffic-signal.glb';
+
+/** Contract root node name in story41-traffic-signal.glb. */
+export const STORY41_TRAFFIC_LIGHT_ROOT_NAME = 'S41_TrafficSignal';
+
+/** Node names for signal lamps in story41-traffic-signal.glb. */
+export const STORY41_TRAFFIC_LIGHT_LENS_NODES = {
+  red: 'S41_Lens_red',
+  amber: 'S41_Lens_amber',
+  green: 'S41_Lens_green',
+} as const;
+
+/** Measured AABB for story41-traffic-signal.glb in authored coordinates. */
+export const STORY41_TRAFFIC_LIGHT_AABB = {
+  min: [-0.1525, 0.0, -0.1085] as const,
+  max: [0.1525, 1.8825, 0.213] as const,
+  dimensions: [0.305, 1.8825, 0.3215] as const,
+} as const;
+
+/** Minimum clearance between traffic light bounding box and vehicle lane boundary (meters). */
+export const STORY41_TRAFFIC_LIGHT_LANE_CLEARANCE_METERS = 1.0675;
+
 export type Story41TrafficLightState = {
   /** Signal display only ('green'/'red'); vehicles ignore the light state and always follow their lane schedule. */
   northbound: 'green' | 'red';

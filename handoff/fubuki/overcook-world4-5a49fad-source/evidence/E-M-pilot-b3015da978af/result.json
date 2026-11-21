@@ -1,0 +1,117 @@
+{
+  "candidate": "E-M-pilot-b3015da978af",
+  "spec_rev": "T03-v0.1",
+  "status": "PROVISIONAL",
+  "scope": "E environment and props, M visual effects, Q pilot scenarios",
+  "authoring_chef_and_clips": "Gemini proxy-v0.1",
+  "source_reference": {
+    "status": "ACCEPTED",
+    "acceptance_scope": "component",
+    "clip_status": {
+      "idle": "UNMEASURED",
+      "walk": "PARTIAL_VISUAL_CANDIDATE",
+      "carry_idle": "UNMEASURED",
+      "carry_walk": "PARTIAL_VISUAL_CANDIDATE",
+      "pickup": "UNMEASURED",
+      "putdown": "UNMEASURED",
+      "chop": "UNMEASURED",
+      "throw": "UNMEASURED"
+    },
+    "original_duration_all_8": "UNMEASURED",
+    "exact_contact_and_event_times_all_8": "UNMEASURED"
+  },
+  "verification": {
+    "blender": {
+      "prop_template_roots": 9,
+      "kitchen_editable_objects": 260,
+      "version": "5.3.0"
+    },
+    "exports": {
+      "prop_rest_planes": 9,
+      "station_markers": 13,
+      "asset_roles_sha256_verified": 7
+    },
+    "fx": {
+      "low_cap": 64,
+      "kinds": 5,
+      "high_cap": 128,
+      "fixed_seed": 20261116
+    },
+    "typecheck": {
+      "project": "PASS",
+      "pilot_and_tests": "PASS"
+    },
+    "static_build": "PASS",
+    "tests": {
+      "open_failure": "src/visual/__tests__/runtime-verification.test.ts:695 expects src/visual/fx not to exist",
+      "added_passed": 5,
+      "suite_total": 14,
+      "suite_passed": 13
+    },
+    "browser": {
+      "contact": "contact.json",
+      "V09": "PASS; tomato held, FX=4 at both 0.8 s samples",
+      "V08": "4 chefs visible",
+      "viewport_px": [
+        1440,
+        900
+      ],
+      "screen": "kitchen.png",
+      "quality": "high"
+    },
+    "patrol60": {
+      "status": "COMPLETED",
+      "evidence": "patrol60.json",
+      "browser": "ego-browser",
+      "viewport": [
+        1920,
+        956
+      ],
+      "renderer": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "wallSec": 600.146,
+      "simSec": 60.06656666666725,
+      "samples": 18,
+      "lastHud": {
+        "tier": "high",
+        "avgFps": 3,
+        "p95FrameMs": 534,
+        "drawCalls": 54,
+        "triangles": 45564,
+        "geometries": 38,
+        "textures": 9,
+        "activeParticles": 16
+      },
+      "pc60fps": "NOT_DEMONSTRATED",
+      "tablet": "NOT_RUN"
+    }
+  },
+  "next": [
+    "T04 (C) and T05 (W) for T06/G1",
+    "T08 (C) for authored chef motion and grip fit",
+    "D03/T07 for environment acceptance",
+    "T09/T20 for FX timing, route acceptance and W default entry integration"
+  ],
+  "reviewed_files_sha256": {
+    "art/kitchen.blend": "3a63571e5ffd8d9eb3e23121c8f052f327170e46774b83d6068fe4640831815b",
+    "art/props.blend": "98dc9b6f1a5f9dec74a3f2a6aa15d9f119090de978f65cba27194496871686fe",
+    "ops/domains/E/build_pilot.py": "6cf99c7e7bbe2b8441033fc686c6b0e376848fe06ef9b26daecc5f192e5df2ba",
+    "design/map/layout-proposal.json": "a9a8dec581e76e527bead15aa0505cd8bf41592b98af677d7f16a60fb8287a95",
+    "design/palette.json": "cdd031501e203c03eb49c59876b7806b20a090929480682b79fe15dd3c6049b7",
+    "art/materials/material-presets.json": "c6c6258625879074242fabb7a78a2d7599c3503f098018a3802c424c58036139",
+    "data/environment-manifest.json": "b6c58691717743346702afc3de9e44fbb535a0284ed61bb07b0dd275d3df9a13",
+    "data/prop-manifest.json": "97a80baf0ec983c110d3ed937d179c55c77e3a3761898cb3f6d829e09bfbc4be",
+    "data/fx-presets.json": "ccd906ca09e887a75bab5f50c75243562571b186eba6ac6f2220d7b53c0c2a64",
+    "src/visual/fx/KitchenFxSystem.ts": "2961ce0dd1fc8681040c5f47cc8eaf5bb65f192e0245bef8410f4a61d94afc8f",
+    "fixtures/scenarios/pilot.ts": "58c559a39fe051d0724a1464bd689d857eb618919578c66c2d17e1d38ac5f689",
+    "fixtures/scenarios/pilot.config.mjs": "3ff778fdcc81cebd0eabbc34ddb1915367bf40e160c4e372e47746be438775a3",
+    "fixtures/scenarios/pilot-route.ts": "8d27c1642925df338a3a66185cf89486116648e5933239aeeb232c449e6c826c",
+    "fixtures/scenarios/pilot.test.ts": "544faea8b2b361f8332d533f49711a25445c9cb75052bf8bef9dec3a345df9f1",
+    "config/camera.json": "bbb33a6cb42f20522b1507626a625d1b286440f0bd6a8591fdba3b758ac1a9ed",
+    "src/visual/integration/KitchenDemoApp.ts": "0a763b535c4a64d477ccfa45970ff1b5f32801baf8b80f68676d5eea23ba6a23",
+    "build/submissions/E-M-pilot/web/__review/manifest.json": "a7cc9f0ff37a6b2f16c23f1acdb1c268a46179d60a904923cee3b61faa88e133",
+    "evidence/E-M-pilot-b3015da978af/kitchen.png": "9c6f34f472d4679c6e2d8d322c100988c68dbcca86b99895f7fa836d98f6045e",
+    "evidence/E-M-pilot-b3015da978af/contact.json": "7e2d71006a4ad6ed7e46da41b9aa908fdd5ca46cc481586e8742da042df2a46c",
+    "evidence/E-M-pilot-b3015da978af/browser.txt": "6af9a73dbbb0d717618f582ebac3d145171db9283ba8fdd612680a512fad4a32",
+    "evidence/E-M-pilot-b3015da978af/patrol60.json": "92b551fdeeadc9dc7d1b2d56b2628910eb2d0e77e2e1d3b49c1aa80d4e9ff271"
+  }
+}

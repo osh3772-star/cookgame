@@ -1,0 +1,170 @@
+[
+  {
+    "stage": "balloon",
+    "mounted": {
+      "externalStationCount": 12,
+      "proceduralFallbackCount": 0,
+      "registeredPropIds": [
+        "cucumber_whole",
+        "cucumber_chopped",
+        "nori",
+        "rice_raw",
+        "cooked_rice",
+        "sushi_cucumber",
+        "dirty_plate"
+      ],
+      "externalStagesMounted": [
+        "balloon",
+        "restaurant"
+      ]
+    },
+    "fx": [
+      {
+        "fxHookId": "fx_balloon_burner_fire",
+        "kind": "burner_flame",
+        "worldPosition": [
+          0,
+          0.8500000238418579,
+          0
+        ],
+        "source": "external_node"
+      }
+    ]
+  },
+  {
+    "stage": "balloon_storm",
+    "mounted": {
+      "externalStationCount": 12,
+      "proceduralFallbackCount": 0,
+      "registeredPropIds": [
+        "cucumber_whole",
+        "cucumber_chopped",
+        "nori",
+        "rice_raw",
+        "cooked_rice",
+        "sushi_cucumber",
+        "dirty_plate"
+      ],
+      "externalStagesMounted": [
+        "balloon",
+        "restaurant"
+      ]
+    },
+    "fx": [
+      {
+        "fxHookId": "fx_balloon_burner_fire",
+        "kind": "burner_flame",
+        "worldPosition": [
+          0,
+          0.8500000238418579,
+          0
+        ],
+        "source": "external_node"
+      },
+      {
+        "fxHookId": "fx_storm_corner_fire_nw",
+        "kind": "storm_fire",
+        "worldPosition": [
+          -3.200000047683716,
+          0.8999999761581421,
+          -3.200000047683716
+        ],
+        "source": "external_node"
+      },
+      {
+        "fxHookId": "fx_storm_corner_fire_ne",
+        "kind": "storm_fire",
+        "worldPosition": [
+          3.200000047683716,
+          0.8999999761581421,
+          -3.200000047683716
+        ],
+        "source": "external_node"
+      }
+    ]
+  },
+  {
+    "stage": "descent",
+    "mounted": {
+      "externalStationCount": 12,
+      "proceduralFallbackCount": 0,
+      "registeredPropIds": [
+        "cucumber_whole",
+        "cucumber_chopped",
+        "nori",
+        "rice_raw",
+        "cooked_rice",
+        "sushi_cucumber",
+        "dirty_plate"
+      ],
+      "externalStagesMounted": [
+        "balloon",
+        "restaurant"
+      ]
+    },
+    "fx": [
+      {
+        "fxHookId": "fx_descent_envelope_fire",
+        "kind": "descent_cloud_and_fire",
+        "worldPosition": [
+          0,
+          1.399999976158142,
+          0
+        ],
+        "source": "external_node"
+      }
+    ]
+  },
+  {
+    "stage": "sushi_restaurant_after_crash",
+    "mounted": {
+      "externalStationCount": 16,
+      "proceduralFallbackCount": 0,
+      "registeredPropIds": [
+        "cucumber_whole",
+        "cucumber_chopped",
+        "nori",
+        "rice_raw",
+        "cooked_rice",
+        "sushi_cucumber",
+        "dirty_plate"
+      ],
+      "externalStagesMounted": [
+        "balloon",
+        "restaurant"
+      ]
+    },
+    "fx": [
+      {
+        "fxHookId": "fx_stove_pot_steam_1",
+        "kind": "pot_steam",
+        "worldPosition": [
+          3.4000000953674316,
+          1.0800000429153442,
+          0.20000000298023224
+        ],
+        "source": "external_node"
+      },
+      {
+        "fxHookId": "fx_stove_pot_steam_2",
+        "kind": "pot_steam",
+        "worldPosition": [
+          3.4000000953674316,
+          1.0800000429153442,
+          1.2999999523162842
+        ],
+        "source": "external_node"
+      },
+      {
+        "fxHookId": "fx_restaurant_crash_fire",
+        "kind": "crash_floor_fire",
+        "worldPosition": [
+          -2.5999999046325684,
+          0.25,
+          0.4000000059604645
+        ],
+        "source": "external_node"
+      }
+    ]
+  }
+]

@@ -22,6 +22,7 @@ import {
   STORY14_ROOM_BOUNDS_DEV,
   STORY14_EXTINGUISHER_STAND_XZ_DEV,
 } from './Story14KitchenLayout';
+import { STORY14_INTERACTIVE_STATIONS } from './Story14KitchenCourse';
 
 export class Story14KitchenVisual {
   public readonly root: THREE.Group;
@@ -83,6 +84,7 @@ export class Story14KitchenVisual {
     if (options?.includeFallbackExtinguisher !== false) {
       this._createFallbackExtinguisher();
     }
+    this._createStationGroundingPlinths();
 
     // Build own decorations: ring decorations, belt strips, night signage, external roads/planters
     this._createRingDecorations();
@@ -182,10 +184,31 @@ export class Story14KitchenVisual {
 
   // ---------- Fallback creation (procedural versions) ----------
 
+  /**
+   * Low grounding pad under each interactive station so the counters read as sitting on the tiled
+   * floor. One shared geometry and material keeps this cheap.
+   */
+  private _createStationGroundingPlinths(): void {
+    const plinthMat = this._makeMaterial(0x3a3f4a, 0.92);
+    const plinthGeo = this.trackGeo(new THREE.BoxGeometry(0.74, 0.03, 0.74));
+    for (const station of STORY14_INTERACTIVE_STATIONS) {
+      const pad = this.makeMesh(
+        plinthGeo,
+        plinthMat,
+        [station.position[0], 0.015, station.position[2]],
+        undefined,
+        true
+      );
+      pad.name = `Story14StationPlinth_${station.stationId}`;
+      this.root.add(pad);
+    }
+  }
+
   private _createFallbackFloor(): void {
     // Procedural fallback floor 9.6x8.4, height 0.
-    const floorMat = this._makeMaterial(0x7a7a7a, 0.9, 0.2);
-    const tileMat = this._makeMaterial(0x6a6a6a, 0.85, 0.15);
+    const floorMat = this._makeMaterial(0x8a8d96, 0.9, 0.2);
+    const tileMat = this._makeMaterial(0xb2aea2, 0.85, 0.15);
+    // Tile meshes are placed unrotated, so the geometry itself lies flat (rotateX).
     const tileGeo = this.trackGeo(new THREE.PlaneGeometry(0.66, 0.66).rotateX(-Math.PI / 2));
     const floorGeo = this.trackGeo(new THREE.PlaneGeometry(9.6, 8.4));
 
@@ -205,8 +228,8 @@ export class Story14KitchenVisual {
   }
 
   private _createFallbackDrains(): void {
-    const frameMat = this._makeMaterial(0x525d6b, 0.5, 0.45);
-    const slotMat = this._makeMaterial(0x1e293b, 0.75, 0.15);
+    const frameMat = this._makeMaterial(0x424954, 0.5, 0.45);
+    const slotMat = this._makeMaterial(0x161c26, 0.75, 0.15);
     const frameGeo = this.trackGeo(new THREE.BoxGeometry(0.5, 0.004, 0.5));
     const barGeo = this.trackGeo(new THREE.BoxGeometry(0.4, 0.006, 0.045));
 
@@ -494,7 +517,7 @@ export class Story14KitchenVisual {
     }
 
     // External tables (two side tables): one top + four corner legs each
-    const tableMat = this._makeMaterial(0x5a4a3a, 0.85, 0.15);
+    const tableMat = this._makeMaterial(0x42362a, 0.85, 0.15);
     const tableTopGeo = this.trackGeo(new THREE.BoxGeometry(0.8, 0.06, 0.8));
     const legGeo = this.trackGeo(new THREE.BoxGeometry(0.05, 0.3, 0.05));
 

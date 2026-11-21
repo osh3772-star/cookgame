@@ -1,0 +1,16 @@
+{
+  "QA_Carry_Pose": [
+    0.29992,
+    0.29985
+  ],
+  "QA_Walk_InPlace": [
+    0.02318,
+    0.06481
+  ],
+  "roundtrip": {
+    "bounds_max_error": 2.384185791015625e-07,
+    "right_palm_delta_after_forearm_rotation": 0.11571142437907586,
+    "mesh_objects": 56,
+    "bones": 31
+  }
+}

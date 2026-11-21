@@ -59,6 +59,7 @@ export class Story23SkyVisual {
   // Story 2-3 basket skin GLB (optional). The procedural shell stays until the real skin is attached.
   private basketSkin: LoadedStory23ShuttleBasketAsset | null = null;
   private basketSkinLoad: Promise<void> | null = null;
+  private basketSkinFailed = false;
   private basketShellFallbackGroup: THREE.Group | null = null;
   // cloudsGroup에 옮긴 구름의 기준 x (setSkyTravel 순수 함수용)
   private cloudBaseX: number[] = [];
@@ -136,11 +137,33 @@ export class Story23SkyVisual {
       })
       .catch(() => {
         // GLB missing or failed: keep the procedural shell so play is never blocked.
+        if (!this.disposed) this.basketSkinFailed = true;
       })
       .finally(() => {
         this.basketSkinLoad = null;
       });
     this.basketSkinLoad = loadPromise;
+  }
+
+  /** Main-lineage status API: loading until the skin attaches or fails; 'disposed' after dispose(). */
+  public getShuttleBasketLoadStatus(): 'loading' | 'loaded' | 'failed' | 'disposed' {
+    if (this.disposed) return 'disposed';
+    if (this.basketSkin) return 'loaded';
+    if (this.basketSkinFailed) return 'failed';
+    return 'loading';
+  }
+
+  /** Main-lineage API: the mounted GLB skin root(s), empty until the skin is attached. */
+  public getMountedProps(): readonly THREE.Object3D[] {
+    return this.basketSkin ? [this.basketSkin.skin] : [];
+  }
+
+  /**
+   * Minimum clearance between the S23_ShuttleBasket_Skin front edge (world Z = 3.5 - 1.341 = 2.159)
+   * and the chef walking deck edge (world Z = 1.40): 2.159 - 1.40 = 0.759u.
+   */
+  public getShuttleBasketMinClearanceToChefDeck(): number {
+    return 0.759;
   }
 
   public dispose(): void {
@@ -387,7 +410,7 @@ export class Story23SkyVisual {
     this.shuttleGroup.position.set(0, 0, STORY23_SERVICE_BASKET_DEV.z);
 
     const group = new THREE.Group();
-    group.name = 'Story23Shuttle';
+    group.name = 'Story23ShuttleProcedural';
 
     // Golden wooden floor (top Y0). The deck stays visible; the GLB skin replaces only the shell.
     const floorMat = this._trackMat(new THREE.MeshStandardMaterial({

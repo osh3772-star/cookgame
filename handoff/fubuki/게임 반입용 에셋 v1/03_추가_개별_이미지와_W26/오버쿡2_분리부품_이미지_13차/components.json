@@ -1,0 +1,185 @@
+[
+  {
+    "file": "burger-components.png",
+    "source": "wave-10/03-burger-pantry.png",
+    "size": [
+      2172,
+      724
+    ],
+    "sha256": "5245d6a189f2a4e9aa66e5220a89f575bb300f4ff77475b36f7a114104ea5e09",
+    "components": [
+      {
+        "id": "bun_top",
+        "crop": [
+          0,
+          0,
+          1104,
+          724
+        ],
+        "visible_bbox_relative": [
+          175,
+          95,
+          977,
+          643
+        ]
+      },
+      {
+        "id": "bun_bottom",
+        "crop": [
+          1104,
+          0,
+          1068,
+          724
+        ],
+        "visible_bbox_relative": [
+          128,
+          137,
+          860,
+          629
+        ]
+      }
+    ],
+    "prompt": "Use case: stylized-concept. Create a new separated component sheet for a cozy 3D cooking game and Blender modeling. Use provided original project concept as style and matching silhouette/material reference, do not reproduce the entire original atlas. TWO parts left-to-right: detached domed golden sesame bun crown; matching bottom half with exposed cream cut surface, same outer diameter. No cheese, patties or filling. Place each part in its own equally wide column, vertically centered, generous clear transparent gap with no touching, no lines. Large legible chunky rounded silhouettes and same 3/4 orthographic camera, consistent soft studio light. No glows, halos, cast shadows, text or background artifacts. Real transparent exterior and all silhouettes entirely in frame."
+  },
+  {
+    "file": "steamer-components.png",
+    "source": "wave-10/05-wash-and-steam.png",
+    "size": [
+      1920,
+      819
+    ],
+    "sha256": "13454cb76a24988edd3c9535515c8087a2a72a49450c2623c2a679a0b99feb0c",
+    "components": [
+      {
+        "id": "steamer_body",
+        "crop": [
+          0,
+          0,
+          952,
+          819
+        ],
+        "visible_bbox_relative": [
+          148,
+          70,
+          804,
+          746
+        ]
+      },
+      {
+        "id": "steamer_lid",
+        "crop": [
+          952,
+          0,
+          968,
+          819
+        ],
+        "visible_bbox_relative": [
+          149,
+          103,
+          784,
+          718
+        ]
+      }
+    ],
+    "prompt": "Use case: stylized-concept. Create a new separated component sheet for a cozy 3D cooking game and Blender modeling. Use provided original project concept as style and matching silhouette/material reference, do not reproduce the entire original atlas. TWO parts left-to-right: round open honey bamboo steamer basket, empty with clearly visible wooden slats; detached matching woven bamboo circular lid with its face pointing upwards. Same diameter, no sink. Place each part in its own equally wide column, vertically centered, generous clear transparent gap with no touching, no lines. Large legible chunky rounded silhouettes and same 3/4 orthographic camera, consistent soft studio light. No glows, halos, cast shadows, text or background artifacts. Real transparent exterior and all silhouettes entirely in frame."
+  },
+  {
+    "file": "mixer-components.png",
+    "source": "wave-11/03-baking-appliances.png",
+    "size": [
+      2172,
+      724
+    ],
+    "sha256": "b51984a775e28ecc598a1593469e3726e2c8dab8a60c2e82a7f618a9c9234567",
+    "components": [
+      {
+        "id": "mixer_body",
+        "crop": [
+          0,
+          0,
+          748,
+          724
+        ],
+        "visible_bbox_relative": [
+          95,
+          23,
+          661,
+          709
+        ]
+      },
+      {
+        "id": "mixer_bowl",
+        "crop": [
+          748,
+          0,
+          746,
+          724
+        ],
+        "visible_bbox_relative": [
+          88,
+          187,
+          610,
+          601
+        ]
+      },
+      {
+        "id": "mixer_whisk",
+        "crop": [
+          1494,
+          0,
+          678,
+          724
+        ],
+        "visible_bbox_relative": [
+          136,
+          167,
+          520,
+          619
+        ]
+      }
+    ],
+    "prompt": "Use case: stylized-concept. Create a new separated component sheet for a cozy 3D cooking game and Blender modeling. Use provided original project concept as style and matching silhouette/material reference, do not reproduce the entire original atlas. THREE parts left-to-right: purple and brushed silver stand mixer housing on purple pedestal with NO bowl and NO whisk installed; detached empty matching brushed silver bowl; detached silver whisk attachment matching mixer. No oven. Place each part in its own equally wide column, vertically centered, generous clear transparent gap with no touching, no lines. Large legible chunky rounded silhouettes and same 3/4 orthographic camera, consistent soft studio light. No glows, halos, cast shadows, text or background artifacts. Real transparent exterior and all silhouettes entirely in frame."
+  },
+  {
+    "file": "oven-components.png",
+    "source": "wave-11/03-baking-appliances.png",
+    "size": [
+      1774,
+      887
+    ],
+    "sha256": "aa386c785d68697991fb615432de34dc0676fba49671858259b06024fb21c1a0",
+    "components": [
+      {
+        "id": "oven_body",
+        "crop": [
+          0,
+          0,
+          930,
+          887
+        ],
+        "visible_bbox_relative": [
+          114,
+          41,
+          848,
+          854
+        ]
+      },
+      {
+        "id": "oven_door",
+        "crop": [
+          930,
+          0,
+          844,
+          887
+        ],
+        "visible_bbox_relative": [
+          81,
+          229,
+          667,
+          818
+        ]
+      }
+    ],
+    "prompt": "Use case: stylized-concept. Create a new separated component sheet for a cozy 3D cooking game and Blender modeling. Use provided original project concept as style and matching silhouette/material reference, do not reproduce the entire original atlas. TWO parts left-to-right: brushed silver rounded cube oven housing with three red knobs and open dark rectangular empty cavity with rack and NO door; detached orange framed dark glass oven door, presented upright in same isometric camera, matching cavity proportions and visible lower hinge points. No mixer. Place each part in its own equally wide column, vertically centered, generous clear transparent gap with no touching, no lines. Large legible chunky rounded silhouettes and same 3/4 orthographic camera, consistent soft studio light. No glows, halos, cast shadows, text or background artifacts. Real transparent exterior and all silhouettes entirely in frame."
+  }
+]

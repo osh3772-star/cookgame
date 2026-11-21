@@ -1,0 +1,88 @@
+{
+  "source_glb_sha256": "650788628f1c0a6731e71736cd6407310a4137ebf5648ba2d045cc9994b82e8d",
+  "status": "ISOLATED PROXY ONLY; NO PRODUCTION PASS/NO T08 ACCEPTANCE",
+  "provisional_contact_reference_tolerance_u": 0.002,
+  "methods": "analytic FK rotational pose; no base bone translation/scale; character may stand in new world positions. Grip marker is a pose-derived reference point, not a skin/socket or collision claim. Target XYZ from T07; board and counter dimensions visually simplified and not part of signed geometry.",
+  "measurements": {
+    "one_hand": {
+      "signed_chop_gltf": [
+        -1.5,
+        0.8399999737739563,
+        -0.41999998688697815
+      ],
+      "tool_mode": "offset-up proxy; not a production knife",
+      "requested_grip_gltf": [
+        -1.5,
+        0.6609999537467957,
+        -0.5239999890327454
+      ],
+      "observed_socket_gltf": [
+        -1.5,
+        0.6610000133514404,
+        -0.5239999890327454
+      ],
+      "actual_socket_to_proxy_grip_u": 6e-08,
+      "proxy_blade_lower_edge_to_board_y_u": 0.0,
+      "native_illustrative_knife_grip_min_fixed_orientation_shortfall_u": 0.1558620951885588,
+      "illustrative_absolute_vertical_shortfall_any_hand_orientation_u": 0.021686020173689813,
+      "pose_solve": {
+        "bones_reach_u": 0.24006842480752927,
+        "distance_to_requested_hand_joint_u": 0.22128258864777267,
+        "hand_joint_residual_u": 6.664001874625056e-08
+      },
+      "sole_floor_u": 0.0
+    },
+    "two_hand": {
+      "L": {
+        "requested_palm_marker_gltf": [
+          1.7300000190734863,
+          0.6450000405311584,
+          -0.5630000233650208
+        ],
+        "pose_derived_palm_marker_gltf": [
+          1.7299998998641968,
+          0.6449999213218689,
+          -0.5630000233650208
+        ],
+        "marker_to_grip_center_u": 1.69e-07,
+        "pose_solve": {
+          "bones_reach_u": 0.24006842480752927,
+          "distance_to_requested_hand_joint_u": 0.19531769432670912,
+          "hand_joint_residual_u": 1.8005141576520461e-07
+        }
+      },
+      "R": {
+        "requested_palm_marker_gltf": [
+          1.2699999809265137,
+          0.6450000405311584,
+          -0.5630000233650208
+        ],
+        "pose_derived_palm_marker_gltf": [
+          1.2700001001358032,
+          0.6449999213218689,
+          -0.5630000233650208
+        ],
+        "marker_to_grip_center_u": 1.69e-07,
+        "pose_solve": {
+          "bones_reach_u": 0.24006842480752927,
+          "distance_to_requested_hand_joint_u": 0.19531769432670912,
+          "hand_joint_residual_u": 1.8005141576520461e-07
+        }
+      },
+      "signed_putdown_gltf": [
+        1.5,
+        0.800000011920929,
+        -0.5
+      ],
+      "deck_bottom_to_counter_y_u": 0.0,
+      "carry_socket_actual_gltf": [
+        1.5,
+        0.5199999809265137,
+        -0.4180000126361847
+      ],
+      "unmodified_carry_socket_to_signed_putdown_u": 0.291760199,
+      "proxy_location_note": "Tray fixed to target independently of carry_socket; gap is a blocker for socket-driven contact, no production tray attachment tested.",
+      "sole_floor_u": 0.0
+    }
+  }
+}

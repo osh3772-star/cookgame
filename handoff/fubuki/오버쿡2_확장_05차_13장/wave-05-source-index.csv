@@ -1,0 +1,14 @@
+file_prefix,scope,source_kind,url,visible_reference,limits
+01,base map 4-1 no car,Team17 screenshot and firsthand PS4,https://coublood.hatenablog.com/entry/2020/07/21/180000,193707 red light and clear road; fixed divided U-shaped counters,traffic interval unknown; not Kevin 5
+02,base map 4-2 initial rafts,Team17 screenshot and firsthand PS4,https://coublood.hatenablog.com/entry/2020/07/22/180000,195002 separated belt-equipped timber rafts in swamp,raft movement and belt timing not measured
+03,base map 4-3,Team17 screenshot and firsthand PS4,https://coublood.hatenablog.com/entry/2020/07/23/180000,193739 swamp stone island with surrounding blue belt,drift direction and speed not measured
+04,base map 4-4,Team17 screenshot and firsthand PS4,https://coublood.hatenablog.com/entry/2020/07/24/180000,193754 twin rope bridges on green split island,wind seen in source but removed from clean plate; no behavior claim
+05,base map 4-5,Team17 screenshot and firsthand PS4,https://coublood.hatenablog.com/entry/2020/07/25/180000,193813 sushi-bar pale floor divided by dark H belt with visible green mark,reversal exact other state not verified
+06,base map 4-6 right/crystal start observation,Team17 screenshot and firsthand PS4,https://coublood.hatenablog.com/entry/2020/07/26/180000,193827 central mine gap and blue-green crystal low right,only pictured position; no duration
+07,base map 4-1 car active,firsthand PS4,https://coublood.hatenablog.com/entry/2020/07/21/180000,193713 green signals and cyan road car; unchanged footprint,route speed and collision unknown
+08,base map 4-2 near-side state,direct gameplay storyboard and PS4 context,https://www.youtube.com/watch?v=IZ2xZaOfH9U&t=100s,near side-by-side placement as observed,small storyboard only for offsets
+09,base map 4-2 diagonal state,direct gameplay storyboard and PS4 context,https://www.youtube.com/watch?v=IZ2xZaOfH9U&t=108s,screen upper-left and lower-right placement,small storyboard only for offsets
+10,base map 4-2 close front/back state,direct gameplay storyboard and PS4 context,https://www.youtube.com/watch?v=IZ2xZaOfH9U&t=126s,near front-to-back alignment,small storyboard only for offsets
+11,base map 4-6 left/crystal alternate,firsthand PS4,https://coublood.hatenablog.com/entry/2020/07/26/180000,193832 mirrored side-rail occupancy with blue-green crystal high left; fixed central hole,cycle and exact world coords unverified
+12,traffic-signal variations,firsthand PS4,https://coublood.hatenablog.com/entry/2020/07/21/180000,193707 plus 193713 red and green,object geometry reconstructed
+13,different conveyor modules,firsthand PS4,https://coublood.hatenablog.com/entry/2020/07/23/180000,193739 blue track and 193813 H sushi belt/switch,illustrative modules and no belt dynamics

@@ -1,0 +1,321 @@
+import * as THREE from 'three';
+import type { Kitchen34StationPlacement } from '../kitchen/Kitchen34InteractiveScene';
+import {
+  STORY46_CENTRAL_CHANNEL_BOUNDS_DEV,
+  STORY46_FLOOR_RECTS_DEV,
+  STORY46_MOVING_SURFACES_DEV,
+  STORY46_SURFACE_IDS,
+  STORY46_STATIONS_DEV,
+  STORY46_WALL_COLLISION_BOXES_DEV
+} from './Story46KitchenCourse';
+
+export interface Story46MineKitchenVisualState {
+  readonly elapsedSeconds: number;
+  readonly courseActive: boolean;
+}
+
+export class Story46MineKitchenVisual {
+  public readonly root: THREE.Group;
+  public readonly westBankGroup: THREE.Group;
+  public readonly eastBankGroup: THREE.Group;
+  public readonly northSpanGroup: THREE.Group;
+  public readonly southSpanGroup: THREE.Group;
+  public readonly channelGroup: THREE.Group;
+  public readonly stationAnchorRoot: THREE.Group;
+
+  private readonly ownedGeometries = new Set<THREE.BufferGeometry>();
+  private readonly ownedMaterials = new Set<THREE.Material>();
+  private readonly stationAnchors = new Map<string, THREE.Group>();
+  private lampMaterial: THREE.MeshStandardMaterial | null = null;
+  private lampLight: THREE.PointLight | null = null;
+  private courseActive = false;
+  private disposed = false;
+
+  constructor() {
+    this.root = new THREE.Group();
+    this.root.name = 'Story46MineKitchenVisual';
+
+    this.westBankGroup = new THREE.Group();
+    this.westBankGroup.name = STORY46_SURFACE_IDS.westBank;
+    this.eastBankGroup = new THREE.Group();
+    this.eastBankGroup.name = STORY46_SURFACE_IDS.eastBank;
+    this.northSpanGroup = new THREE.Group();
+    this.northSpanGroup.name = STORY46_SURFACE_IDS.northCrossing;
+    this.southSpanGroup = new THREE.Group();
+    this.southSpanGroup.name = STORY46_SURFACE_IDS.southCrossing;
+    this.channelGroup = new THREE.Group();
+    this.channelGroup.name = STORY46_SURFACE_IDS.centralChannel;
+    this.stationAnchorRoot = new THREE.Group();
+    this.stationAnchorRoot.name = 'Story46SharedStationAnchors';
+
+    this.createEnvironment();
+    this.createSpans();
+    this.mountStations(STORY46_STATIONS_DEV);
+
+    this.root.add(
+      this.westBankGroup,
+      this.eastBankGroup,
+      this.channelGroup,
+      this.northSpanGroup,
+      this.southSpanGroup,
+      this.stationAnchorRoot
+    );
+  }
+
+  public mount(parent: THREE.Object3D): void {
+    if (this.disposed) return;
+    parent.add(this.root);
+  }
+
+  public activate(active = true): void {
+    if (this.disposed) return;
+    this.courseActive = active;
+    this.root.visible = active;
+  }
+
+  public setStory46CourseActive(active: boolean): void {
+    this.activate(active);
+  }
+
+  public mountStations(
+    stations: readonly Kitchen34StationPlacement[] = STORY46_STATIONS_DEV
+  ): void {
+    if (this.disposed) return;
+    for (const anchor of this.stationAnchors.values()) {
+      anchor.removeFromParent();
+    }
+    this.stationAnchors.clear();
+
+    for (const station of stations) {
+      const anchor = new THREE.Group();
+      anchor.name = station.stationId;
+      anchor.userData.stationId = station.stationId;
+      anchor.userData.workPoint = [...station.workPoint];
+      anchor.position.set(station.workPoint[0], station.workPoint[1], station.workPoint[2]);
+      this.stationAnchors.set(station.stationId, anchor);
+      this.stationAnchorRoot.add(anchor);
+    }
+  }
+
+  public getStationAnchor(stationId: string): THREE.Group | null {
+    return this.stationAnchors.get(stationId) ?? null;
+  }
+
+  public update(elapsedSeconds: number): void {
+    if (this.disposed) return;
+    const safeTime = Number.isFinite(elapsedSeconds) ? Math.max(0, elapsedSeconds) : 0;
+    if (this.lampMaterial) {
+      this.lampMaterial.emissiveIntensity = 0.45 + 0.12 * Math.sin(safeTime * 0.35);
+    }
+    if (this.lampLight) {
+      this.lampLight.intensity = 0.45 + 0.08 * Math.sin(safeTime * 0.35);
+    }
+
+    // The still pack proves only one apparent span position. Keep both spans fixed
+    // at the observed rect poses; do not invent travel, endpoints, or a motion cycle.
+    for (const surface of STORY46_MOVING_SURFACES_DEV) {
+      const pose = surface.observedPoseDev;
+      const target =
+        surface.surfaceId === 's46_north_crossing_span'
+          ? this.northSpanGroup
+          : this.southSpanGroup;
+      target.position.set(pose.x, pose.y, pose.z);
+    }
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.stationAnchors.clear();
+    this.stationAnchorRoot.clear();
+    this.root.removeFromParent();
+    this.root.clear();
+
+    for (const material of this.ownedMaterials) material.dispose();
+    for (const geometry of this.ownedGeometries) geometry.dispose();
+    this.ownedMaterials.clear();
+    this.ownedGeometries.clear();
+  }
+
+  private geometry<T extends THREE.BufferGeometry>(value: T): T {
+    this.ownedGeometries.add(value);
+    return value;
+  }
+
+  private material<T extends THREE.Material>(value: T): T {
+    this.ownedMaterials.add(value);
+    return value;
+  }
+
+  private createEnvironment(): void {
+    const floorRects = STORY46_FLOOR_RECTS_DEV.filter(
+      (rect) => rect.supportStatus === 'observed_floor_candidate'
+    );
+
+    const deckMaterial = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0xb07a3f,
+        roughness: 0.9,
+        metalness: 0
+      })
+    );
+    const edgeMaterial = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0x6d5032,
+        roughness: 0.92
+      })
+    );
+    const rockMaterial = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0x5f6067,
+        roughness: 0.96,
+        metalness: 0.05
+      })
+    );
+
+    for (const rect of floorRects) {
+      const target =
+        rect.surfaceId === 's46_west_bank_floor'
+          ? this.westBankGroup
+          : this.eastBankGroup;
+      const deck = new THREE.Mesh(
+        this.geometry(new THREE.BoxGeometry(rect.width, 0.12, rect.depth)),
+        deckMaterial
+      );
+      deck.position.set(rect.x, -0.06, rect.z);
+      deck.receiveShadow = true;
+      target.add(deck);
+
+      const trimPositions: readonly [number, number, number][] = [
+        [rect.minX + 0.08, 0.02, rect.minZ + 0.08],
+        [rect.maxX - 0.08, 0.02, rect.minZ + 0.08],
+        [rect.minX + 0.08, 0.02, rect.maxZ - 0.08],
+        [rect.maxX - 0.08, 0.02, rect.maxZ - 0.08]
+      ];
+      for (const [x, y, z] of trimPositions) {
+        const trim = new THREE.Mesh(
+          this.geometry(new THREE.BoxGeometry(0.16, 0.12, 0.16)),
+          edgeMaterial
+        );
+        trim.position.set(x - rect.x, y, z - rect.z);
+        target.add(trim);
+      }
+    }
+
+    const channelMaterial = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0x101722,
+        emissive: 0x071422,
+        emissiveIntensity: 0.22,
+        roughness: 0.78,
+        metalness: 0.12
+      })
+    );
+    const channel = new THREE.Mesh(
+      this.geometry(
+        new THREE.BoxGeometry(
+          STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.maxX -
+            STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.minX,
+          0.08,
+          STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.maxZ -
+            STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.minZ
+        )
+      ),
+      channelMaterial
+    );
+    channel.position.set(
+      (STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.minX +
+        STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.maxX) /
+        2,
+      -0.12,
+      (STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.minZ +
+        STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.maxZ) /
+        2
+    );
+    channel.receiveShadow = true;
+    this.channelGroup.add(channel);
+
+    const rockGeometry = this.geometry(new THREE.CylinderGeometry(0.18, 0.28, 0.36, 6));
+    for (const [x, z] of [
+      [-5.25, -2.65],
+      [5.25, -2.65],
+      [-5.25, 2.65],
+      [5.25, 2.65]
+    ] as const) {
+      const rock = new THREE.Mesh(rockGeometry, rockMaterial);
+      rock.position.set(x, 0.18, z);
+      rock.rotation.y = (x + z) * 0.07;
+      this.root.add(rock);
+    }
+
+    const lampMat = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0xff8a32,
+        emissive: 0xff5a1a,
+        emissiveIntensity: 0.45,
+        roughness: 0.72
+      })
+    );
+    this.lampMaterial = lampMat;
+    const lamp = new THREE.Mesh(this.geometry(new THREE.SphereGeometry(0.16, 10, 8)), lampMat);
+    lamp.position.set(0, 1.7, -2.55);
+    this.root.add(lamp);
+    this.lampLight = new THREE.PointLight(0xff7b32, 0.45, 4.5, 2);
+    this.lampLight.position.set(0, 2.0, -2.55);
+    this.root.add(this.lampLight);
+
+    for (const wall of STORY46_WALL_COLLISION_BOXES_DEV) {
+      const marker = new THREE.Group();
+      marker.name = `story46_wall_marker_${wall.id}`;
+      marker.visible = false;
+      this.root.add(marker);
+    }
+  }
+
+  private createSpans(): void {
+    const spanMaterial = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0x777b82,
+        roughness: 0.88,
+        metalness: 0.12
+      })
+    );
+    const insetMaterial = this.material(
+      new THREE.MeshStandardMaterial({
+        color: 0x34373d,
+        roughness: 0.9
+      })
+    );
+    const spanRects = STORY46_FLOOR_RECTS_DEV.filter(
+      (rect) => rect.supportStatus === 'observed_crossing_span'
+    );
+
+    for (const rect of spanRects) {
+      const target =
+        rect.surfaceId === 's46_north_crossing_span'
+          ? this.northSpanGroup
+          : this.southSpanGroup;
+      target.position.set(rect.x, rect.y, rect.z);
+
+      const span = new THREE.Mesh(
+        this.geometry(new THREE.BoxGeometry(rect.width, 0.14, rect.depth)),
+        spanMaterial
+      );
+      span.position.set(0, 0.02, 0);
+      span.receiveShadow = true;
+      target.add(span);
+
+      for (let index = -2; index <= 2; index += 1) {
+        const plate = new THREE.Mesh(
+          this.geometry(new THREE.BoxGeometry(0.74, 0.035, 0.56)),
+          insetMaterial
+        );
+        plate.position.set(index * 0.78, 0.11, 0);
+        target.add(plate);
+      }
+    }
+
+    // Explicit fixed observed poses: no motion is implemented for the spans.
+    this.update(0);
+  }
+}

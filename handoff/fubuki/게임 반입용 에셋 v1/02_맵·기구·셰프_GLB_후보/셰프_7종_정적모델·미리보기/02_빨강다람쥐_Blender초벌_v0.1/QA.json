@@ -1,0 +1,82 @@
+{
+  "static_only": true,
+  "blend": {
+    "mesh_objects": 65,
+    "triangles": 58436,
+    "palette_materials": [
+      "Coat • scarlet",
+      "Eyes and nose • near black",
+      "Fur • pumpkin",
+      "Fur • sienna",
+      "Fur • tail",
+      "Ivory cloth",
+      "Ivory enamel",
+      "Outsole • dark brown",
+      "Scarf • cherry",
+      "Shoes • chocolate",
+      "Shorts • cocoa",
+      "Tail swirl • honey cream",
+      "Toque cuff • soft blue",
+      "Toque • ice blue",
+      "Warm muzzle and ears"
+    ],
+    "bounds_xyz": [
+      [
+        -0.8299998044967651,
+        -0.37700000405311584,
+        0.0
+      ],
+      [
+        0.5768336653709412,
+        0.8245301842689514,
+        2.0
+      ]
+    ],
+    "dimensions_xyz": [
+      1.4068334698677063,
+      1.2015301883220673,
+      2.0
+    ]
+  },
+  "blend_sha256": "d787db3251c60946837056a1a5a1a647e8490ca8d2a226cad76e1260b1a34355",
+  "glb": {
+    "mesh_objects": 65,
+    "triangles": 58436,
+    "palette_materials": [
+      "Coat • scarlet",
+      "Eyes and nose • near black",
+      "Fur • pumpkin",
+      "Fur • sienna",
+      "Fur • tail",
+      "Ivory cloth",
+      "Ivory enamel",
+      "Outsole • dark brown",
+      "Scarf • cherry",
+      "Shoes • chocolate",
+      "Shorts • cocoa",
+      "Tail swirl • honey cream",
+      "Toque cuff • soft blue",
+      "Toque • ice blue",
+      "Warm muzzle and ears"
+    ],
+    "bounds_xyz": [
+      [
+        -0.8299998044967651,
+        -0.37700000405311584,
+        0.0
+      ],
+      [
+        0.5768336653709412,
+        0.8245301842689514,
+        2.0
+      ]
+    ],
+    "dimensions_xyz": [
+      1.4068334698677063,
+      1.2015301883220673,
+      2.0
+    ]
+  },
+  "glb_sha256": "603fe3ba9e09fcc46bc2971e0f153024284ffa4b9bcaa1e0ce0cd190d7fd8f9a",
+  "glb_bytes": 1362840
+}

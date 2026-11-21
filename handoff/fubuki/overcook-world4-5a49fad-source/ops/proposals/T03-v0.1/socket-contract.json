@@ -1,0 +1,40 @@
+{
+  "specRev": "T03-v0.1",
+  "contractScope": "G0_BASELINE",
+  "statusAuthority": "ops/project-state.json",
+  "owner": "O",
+  "inputs": [
+    "ops/proposals/D-W-contracts-proposal.md",
+    "design/character/character-spec.md",
+    "design/map/layout-proposal.json",
+    "ops/proposals/runtime-contract.proposal.ts"
+  ],
+  "frame": "Translation in parent-local glTF units; normalized quaternion [x,y,z,w]; unit scale on socket and its ancestors. Names and parent links fixed; numeric rest offsets provisional until T08/T14.",
+  "offsetStatus": "PROVISIONAL",
+  "sockets": [
+    {"name":"hand_r_socket","parent":"hand_R","position":[0,-0.02,0.06],"quaternion":[0,0,0,1],"scale":[1,1,1],"use":"one-handed tool grip"},
+    {"name":"carry_socket","parent":"chest","position":[0,0.02,0.34],"quaternion":[0,0,0,1],"scale":[1,1,1],"use":"single attachment for carried items; pose hands at either edge"},
+    {"name":"hat_pivot","parent":"head","position":[0,0.40,0],"quaternion":[0,0,0,1],"scale":[1,1,1],"use":"web secondary hat rotation"}
+  ],
+  "surfaces": [
+    {"name":"counter_surface","parent":"station module","position":[0,0.80,0],"quaternion":[0,0,0,1],"scale":[1,1,1],"use":"align prop restAnchor to surface"},
+    {"name":"work_point","parent":"chopping station module","position":[0,0.84,0.08],"quaternion":[0,0,0,1],"scale":[1,1,1],"use":"chop contact and ingredient state swap"}
+  ],
+  "propAnchors": {
+    "source": "data/prop-manifest.json",
+    "type": "PropAnchorSpec in runtime-contract.ts",
+    "space": "prop root local",
+    "poseFields": ["position","quaternion"],
+    "gripAnchor": "Align this frame to hand_r_socket or carry_socket on grip.",
+    "restAnchor": "Align this frame to the destination surface on release.",
+    "alignment": "propWorld = targetWorld * inverse(anchorLocal). Update the prop's actual parent-local transform when reparenting.",
+    "states": ["world","held","trajectory"]
+  },
+  "resolutions": {
+    "hatPivot": "D02 targets world Y=1.06 at head Y=0.66; choose local +0.40 over PROP-DW-001 +0.43 in the reference basis. Inspect transformed world position at T08.",
+    "proxy": "The proxy-v0.1 chef.glb contains hand_r_socket [0,-0.02,0.07] and carry_socket [0,0.10,0.32]. Its generator hashes a different carry_socket [0,0.02,0.34]. Use the T08 GLB-derived socketSignature for production.",
+    "board": "For CL2 at [-1.5,0,-0.5] with identity rotation, work_point world position is [-1.5,0.84,-0.42]."
+  },
+  "socketSignature": null,
+  "signatureScope": "Hash the three exported chef socket rows with their actual parent names using rig-contract.json signatureFormat (rest-trs-v1). E supplies station and prop anchors separately with its environment/prop manifests."
+}

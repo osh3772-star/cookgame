@@ -37,6 +37,7 @@ export class Story22SkyVisual {
   private skyMesh: THREE.Mesh | null = null;
   private cloudsGroup: THREE.Group | null = null;
   private farBalloons: THREE.Mesh[] = [];
+  private decorationsGroup: THREE.Group | null = null;
   private externalBackgroundGroup: THREE.Group | null = null;
 
   private readonly fallbackShells: THREE.Group[] = [];
@@ -46,6 +47,7 @@ export class Story22SkyVisual {
   // Own geometry/material tracking (dispose releases each once)
   private readonly ownedGeometries = new Set<THREE.BufferGeometry>();
   private readonly ownedMaterials = new Set<THREE.Material>();
+  private readonly ownedTextures: THREE.Texture[] = [];
   // Cloud base x positions (setSkyTravel is a pure function of distance)
   private cloudBaseX: number[] = [];
 
@@ -74,9 +76,11 @@ export class Story22SkyVisual {
     this._createFallbackShell(this.cookDeckGroup, STORY22_COOK_DECK_DEV);
 
     this._createSkyBackground();
+    this._createBaseDecorations();
     this._createExternalBackground();
 
     if (this.cloudsGroup) this.root.add(this.cloudsGroup);
+    if (this.decorationsGroup) this.root.add(this.decorationsGroup);
     if (this.externalBackgroundGroup) this.root.add(this.externalBackgroundGroup);
     this.root.add(this.serveDeckGroup);
     this.root.add(this.prepDeckGroup);
@@ -137,7 +141,7 @@ export class Story22SkyVisual {
       this.asset = null;
     }
 
-    // Release own geometries/materials (each once; shared ones tracked once)
+    // Release own geometries/materials/textures (each once; shared ones tracked once)
     for (const geo of this.ownedGeometries) {
       geo.dispose();
     }
@@ -146,11 +150,16 @@ export class Story22SkyVisual {
       mat.dispose();
     }
     this.ownedMaterials.clear();
+    for (const tex of this.ownedTextures) {
+      tex.dispose();
+    }
+    this.ownedTextures.length = 0;
 
     this.skyMesh = null;
     this.cloudsGroup = null;
     this.cloudBaseX = [];
     this.farBalloons = [];
+    this.decorationsGroup = null;
     this.externalBackgroundGroup = null;
   }
 
@@ -168,10 +177,34 @@ export class Story22SkyVisual {
   private _createSkyBackground(): void {
     // Bright sky plane behind the gondola (not a floor): stood upright,
     // behind the baskets (negative z)
+    let skyTexture: THREE.CanvasTexture | undefined = undefined;
+    if (typeof document !== 'undefined') {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 16;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const grad = ctx.createLinearGradient(0, 0, 0, 256);
+          grad.addColorStop(0.0, '#2d7cb8'); // Zenith: deeper sky blue
+          grad.addColorStop(0.35, '#5ea8dc');
+          grad.addColorStop(0.70, '#9ad0f2');
+          grad.addColorStop(1.0, '#e8f5fc'); // Horizon: bright warm haze
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 16, 256);
+          skyTexture = new THREE.CanvasTexture(canvas);
+          this.ownedTextures.push(skyTexture);
+        }
+      } catch {
+        // Fallback for headless environments
+      }
+    }
+
     const skyMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x87ceeb,
-        roughness: 0.9,
+        map: skyTexture ?? undefined,
+        color: skyTexture ? 0xffffff : 0x87ceeb,
+        roughness: 1.0,
         metalness: 0,
       })
     );
@@ -188,7 +221,7 @@ export class Story22SkyVisual {
     const cloudMat = this.trackMat(
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
-        roughness: 1,
+        roughness: 1.0,
         metalness: 0,
       })
     );
@@ -339,13 +372,60 @@ export class Story22SkyVisual {
     }
   }
 
+  private _createBaseDecorations(): void {
+    this.decorationsGroup = new THREE.Group();
+    this.decorationsGroup.name = 'Story22Decorations';
+    this.root.add(this.decorationsGroup);
+
+    // Decorations around the three baskets: low bench under serve dish rack,
+    // low flower box under prep board, small stone platform under cook pot.
+    const benchMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x5a4a3a,
+        roughness: 0.85,
+        metalness: 0.05,
+      })
+    );
+    // Decorations around the three baskets positioned safely outside walking & station footprints:
+    // 1. Low bench south of serve deck (Z = 2.45, 0.15m clearance from serve deck southern rail)
+    const boxGeo = this.trackGeo(new THREE.BoxGeometry(1.2, 0.06, 0.4));
+    const bench = new THREE.Mesh(boxGeo, benchMat);
+    bench.position.set(STORY22_SERVE_DECK_DEV.x, 0.03, STORY22_SERVE_DECK_DEV.z + 1.75);
+    this.decorationsGroup.add(bench);
+
+    // 2. Low flower box north of prep deck (Z = -2.5, 0.25m clearance from prep deck oscillation limit Z = -2.1)
+    const flowerMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xd4a373,
+        roughness: 0.9,
+        metalness: 0,
+      })
+    );
+    const flowerGeo = this.trackGeo(new THREE.BoxGeometry(0.5, 0.08, 0.3));
+    const flower = new THREE.Mesh(flowerGeo, flowerMat);
+    flower.position.set(STORY22_PREP_DECK_DEV.x, 0.04, -2.5);
+    this.decorationsGroup.add(flower);
+
+    // 3. Small stone platform east of cook deck (X = 5.5, 0.1m clearance from cook deck eastern edge X = 4.9)
+    const stoneMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x8a8a8a,
+        roughness: 0.9,
+        metalness: 0,
+      })
+    );
+    const stoneGeo = this.trackGeo(new THREE.BoxGeometry(1.0, 0.08, 1.0));
+    const stone = new THREE.Mesh(stoneGeo, stoneMat);
+    stone.position.set(5.5, 0.04, STORY22_COOK_DECK_DEV.z);
+    this.decorationsGroup.add(stone);
+  }
+
   private _createExternalBackground(): void {
     this.externalBackgroundGroup = new THREE.Group();
     this.externalBackgroundGroup.name = 'Story22ExternalBackground';
     this.root.add(this.externalBackgroundGroup);
 
-    // Light separate background: audience dining area left of serving basket.
-    // No extra floor overlap that would cause floor height/clipping.
+    // Audience dining area safely placed west of serve basket (clears X = -5.6 by 0.40m)
     const wallMat = this.trackMat(
       new THREE.MeshStandardMaterial({
         color: 0x5a4a3a,
@@ -354,9 +434,9 @@ export class Story22SkyVisual {
         side: THREE.DoubleSide,
       })
     );
-    const wallGeo = this.trackGeo(new THREE.PlaneGeometry(3.2, 2.4));
+    const wallGeo = this.trackGeo(new THREE.PlaneGeometry(6, 2.4));
     const wall = new THREE.Mesh(wallGeo, wallMat);
-    wall.position.set(-8.0, 0.05, 1.5);
+    wall.position.set(-9.0, 0.05, 1.5);
     wall.rotation.y = 0;
     this.externalBackgroundGroup.add(wall);
 
@@ -370,16 +450,16 @@ export class Story22SkyVisual {
     );
     const seatGeo = this.trackGeo(new THREE.BoxGeometry(0.6, 0.06, 0.5));
     const seat = new THREE.Mesh(seatGeo, seatMat);
-    seat.position.set(-7, 0.09, 1.0);
+    seat.position.set(-8.0, 0.09, 1.0);
     this.externalBackgroundGroup.add(seat);
 
     // Chair legs at the four seat corners (square cross-section: no rotation.y)
     const legGeo = this.trackGeo(new THREE.BoxGeometry(0.04, 0.06, 0.04));
     const legCorners: [number, number][] = [
-      [-7.25, 0.8],
-      [-6.75, 0.8],
-      [-7.25, 1.2],
-      [-6.75, 1.2],
+      [-8.25, 0.8],
+      [-7.75, 0.8],
+      [-8.25, 1.2],
+      [-7.75, 1.2],
     ];
     for (const [lx, lz] of legCorners) {
       const leg = new THREE.Mesh(legGeo, seatMat);

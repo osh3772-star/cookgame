@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 860" width="1080" height="860" font-family="Segoe UI, Pretendard, sans-serif">
+  <defs>
+    <pattern id="checker" width="160" height="160" patternUnits="userSpaceOnUse" x="100" y="100">
+      <rect x="0" y="0" width="80" height="80" fill="#C8BFB2"/>
+      <rect x="80" y="0" width="80" height="80" fill="#B9B0A2"/>
+      <rect x="0" y="80" width="80" height="80" fill="#B9B0A2"/>
+      <rect x="80" y="80" width="80" height="80" fill="#C8BFB2"/>
+    </pattern>
+    <marker id="arrowCam" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#2B6CB0"/>
+    </marker>
+    <marker id="arrowThrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1080" height="860" fill="#F6F5F0"/>
+
+  <!-- Header -->
+  <text x="100" y="44" font-size="20" font-weight="700" fill="#1E293B">Test Kitchen A — Top-Down Vector Floorplan (D03 PROVISIONAL)</text>
+  <text x="100" y="68" font-size="13" fill="#475569">Grid: 10 x 8 units (X: -5.0..+5.0, Z: -4.0..+4.0) | 1 tile = 1.0u (80px) | World Origin (0,0,0) = (500, 420) | All aisles &gt;= 2.0u</text>
+
+  <!-- Kitchen 10x8 Floor -->
+  <rect x="100" y="100" width="800" height="640" fill="url(#checker)" stroke="#7A7267" stroke-width="2"/>
+
+  <!-- Grid Lines -->
+  <g stroke="#8C8275" stroke-width="0.8" stroke-opacity="0.45">
+    <line x1="180" y1="100" x2="180" y2="740"/><line x1="260" y1="100" x2="260" y2="740"/>
+    <line x1="340" y1="100" x2="340" y2="740"/><line x1="420" y1="100" x2="420" y2="740"/>
+    <line x1="500" y1="100" x2="500" y2="740" stroke="#475569" stroke-opacity="0.7" stroke-dasharray="5,4"/>
+    <line x1="580" y1="100" x2="580" y2="740"/><line x1="660" y1="100" x2="660" y2="740"/>
+    <line x1="740" y1="100" x2="740" y2="740"/><line x1="820" y1="100" x2="820" y2="740"/>
+
+    <line x1="100" y1="180" x2="900" y2="180"/><line x1="100" y1="260" x2="900" y2="260"/>
+    <line x1="100" y1="340" x2="900" y2="340"/>
+    <line x1="100" y1="420" x2="900" y2="420" stroke="#475569" stroke-opacity="0.7" stroke-dasharray="5,4"/>
+    <line x1="100" y1="500" x2="900" y2="500"/><line x1="100" y1="580" x2="900" y2="580"/>
+    <line x1="100" y1="660" x2="900" y2="660"/>
+  </g>
+
+  <!-- Perimeter Walls: North & West Half-Walls (Y=1.10u), South & East Low Curbs (Y=0.15u, non-occluding) -->
+  <rect x="88" y="88" width="812" height="12" fill="#524B42"/>
+  <rect x="88" y="88" width="12" height="652" fill="#524B42"/>
+  <rect x="100" y="740" width="808" height="8" fill="#948C80" stroke="#524B42" stroke-dasharray="6,4"/>
+  <rect x="900" y="100" width="8" height="648" fill="#948C80" stroke="#524B42" stroke-dasharray="6,4"/>
+  <text x="500" y="83" font-size="11" text-anchor="middle" fill="#334155" font-weight="600">NORTH HALF-WALL (Z = -4.0, H = 1.10u)</text>
+  <text x="500" y="766" font-size="11" text-anchor="middle" fill="#475569">SOUTH LOW CURB (Z = +4.0, H = 0.15u — Zero Camera Occlusion)</text>
+
+  <!-- NORTH ROW STATIONS (row 0: Z = -4.0..-3.0, surface Y = 0.80u) -->
+  <!-- N0 Corner NW -->
+  <rect x="102" y="102" width="76" height="76" rx="6" fill="#D7B38C" stroke="#6B4C32" stroke-width="2"/>
+  <text x="140" y="144" font-size="11" text-anchor="middle" fill="#3E2723">Corner NW</text>
+  <!-- N1 Aux -->
+  <rect x="182" y="102" width="76" height="76" rx="6" fill="#D7B38C" stroke="#6B4C32" stroke-width="2"/>
+  <text x="220" y="144" font-size="11" text-anchor="middle" fill="#3E2723">Counter</text>
+  <!-- N2 Stove + Pot + Steam -->
+  <rect x="262" y="102" width="76" height="76" rx="6" fill="#94A3B8" stroke="#334155" stroke-width="2"/>
+  <circle cx="300" cy="140" r="22" fill="#CBD5E1" stroke="#334155" stroke-width="2"/>
+  <circle cx="300" cy="140" r="8" fill="#FFFFFF" fill-opacity="0.85"/>
+  <text x="300" y="172" font-size="10" font-weight="700" text-anchor="middle" fill="#0F172A">Pot + Steam</text>
+  <!-- N3 Prep -->
+  <rect x="342" y="102" width="76" height="76" rx="6" fill="#D7B38C" stroke="#6B4C32" stroke-width="2"/>
+  <text x="380" y="144" font-size="11" text-anchor="middle" fill="#3E2723">Counter</text>
+  <!-- N4-N5 Sink (2 tiles) -->
+  <rect x="422" y="102" width="156" height="76" rx="6" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+  <rect x="442" y="116" width="116" height="44" rx="4" fill="#94A3B8"/>
+  <text x="500" y="143" font-size="11" font-weight="600" text-anchor="middle" fill="#0F172A">Double Sink (Visual)</text>
+  <!-- N6 Tomato Crate -->
+  <rect x="582" y="102" width="76" height="76" rx="6" fill="#9E6B40" stroke="#5C3A1E" stroke-width="2"/>
+  <circle cx="620" cy="134" r="14" fill="#E03C31"/>
+  <text x="620" y="168" font-size="10" font-weight="700" text-anchor="middle" fill="#FFF">Tomato</text>
+  <!-- N7 Lettuce Crate -->
+  <rect x="662" y="102" width="76" height="76" rx="6" fill="#9E6B40" stroke="#5C3A1E" stroke-width="2"/>
+  <circle cx="700" cy="134" r="14" fill="#5BB344"/>
+  <text x="700" y="168" font-size="10" font-weight="700" text-anchor="middle" fill="#FFF">Lettuce</text>
+  <!-- N8 Mushroom Crate -->
+  <rect x="742" y="102" width="76" height="76" rx="6" fill="#9E6B40" stroke="#5C3A1E" stroke-width="2"/>
+  <circle cx="780" cy="134" r="14" fill="#D6B594"/>
+  <text x="780" y="168" font-size="10" font-weight="700" text-anchor="middle" fill="#FFF">Mushroom</text>
+  <!-- N9 Corner NE -->
+  <rect x="822" y="102" width="76" height="76" rx="6" fill="#D7B38C" stroke="#6B4C32" stroke-width="2"/>
+  <text x="860" y="144" font-size="11" text-anchor="middle" fill="#3E2723">Corner NE</text>
+
+  <!-- CENTER-LEFT ISLAND (col 2..3, row 3: X=-3.0..-1.0, Z=-1.0..0.0) -->
+  <rect x="262" y="342" width="76" height="76" rx="8" fill="#D7B38C" stroke="#6B4C32" stroke-width="2.5"/>
+  <text x="300" y="384" font-size="11" text-anchor="middle" fill="#3E2723">Staging</text>
+
+  <rect x="342" y="342" width="76" height="76" rx="8" fill="#D7B38C" stroke="#6B4C32" stroke-width="2.5"/>
+  <rect x="354" y="354" width="52" height="44" rx="4" fill="#C69363" stroke="#5C3A1E" stroke-width="1.5"/>
+  <circle cx="380" cy="386" r="5" fill="#DC2626"/>
+  <text x="380" y="373" font-size="10" font-weight="700" text-anchor="middle" fill="#1E293B">Chop Board</text>
+  <text x="380" y="411" font-size="9" text-anchor="middle" fill="#7F1D1D">work_point Y=0.84</text>
+
+  <!-- CENTER-RIGHT ISLAND (col 6..7, row 3: X=+1.0..+3.0, Z=-1.0..0.0) -->
+  <rect x="582" y="342" width="76" height="76" rx="8" fill="#D7B38C" stroke="#6B4C32" stroke-width="2.5"/>
+  <circle cx="620" cy="380" r="6" fill="none" stroke="#D97706" stroke-width="2"/>
+  <text x="620" y="368" font-size="10" font-weight="700" text-anchor="middle" fill="#3E2723">Empty Target</text>
+  <text x="620" y="404" font-size="9" text-anchor="middle" fill="#92400E">Putdown / Throw</text>
+
+  <rect x="662" y="342" width="76" height="76" rx="8" fill="#D7B38C" stroke="#6B4C32" stroke-width="2.5"/>
+  <circle cx="700" cy="380" r="19" fill="#F5F4F0" stroke="#64748B" stroke-width="2"/>
+  <circle cx="700" cy="380" r="12" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="700" y="384" font-size="10" font-weight="700" text-anchor="middle" fill="#334155">Plates</text>
+
+  <!-- Aisle Width Annotations -->
+  <text x="180" y="385" font-size="12" font-weight="700" text-anchor="middle" fill="#1E40AF">&lt;-- 2.0u --&gt;</text>
+  <text x="500" y="385" font-size="12" font-weight="700" text-anchor="middle" fill="#1E40AF">&lt;-- 2.0u --&gt;</text>
+  <text x="820" y="385" font-size="12" font-weight="700" text-anchor="middle" fill="#1E40AF">&lt;-- 2.0u --&gt;</text>
+  <text x="500" y="264" font-size="12" font-weight="700" text-anchor="middle" fill="#1E40AF">NORTH CORRIDOR (2.0u clear)</text>
+  <text x="500" y="610" font-size="13" font-weight="700" text-anchor="middle" fill="#1E3A8A">SOUTH OPEN ARENA (9.6u x 3.8u — Walk / Turn / Throw / 4-Chef 60s Loop)</text>
+
+  <!-- 4 Chef Spawn Markers (r = 0.32u = 25.6px) -->
+  <!-- Chef 1 Blue (-2.5, +1.5) -> (300, 540) -->
+  <circle cx="300" cy="540" r="25.6" fill="#2B6CB0" fill-opacity="0.88" stroke="#FFF" stroke-width="2"/>
+  <text x="300" y="544" font-size="11" font-weight="700" text-anchor="middle" fill="#FFF">C1</text>
+  <!-- Chef 2 Red (-1.5, -1.42) -> (380, 306.4) -->
+  <circle cx="380" cy="306" r="25.6" fill="#E53E3E" fill-opacity="0.88" stroke="#FFF" stroke-width="2"/>
+  <text x="380" y="310" font-size="11" font-weight="700" text-anchor="middle" fill="#FFF">C2</text>
+  <!-- Chef 3 Yellow (+1.5, +1.5) -> (620, 540) -->
+  <circle cx="620" cy="540" r="25.6" fill="#ECC94B" fill-opacity="0.92" stroke="#1E293B" stroke-width="2"/>
+  <text x="620" y="544" font-size="11" font-weight="700" fill="#1E293B" text-anchor="middle">C3</text>
+  <!-- Chef 4 Green (+3.5, -1.8) -> (780, 276) -->
+  <circle cx="780" cy="276" r="25.6" fill="#38A169" fill-opacity="0.88" stroke="#FFF" stroke-width="2"/>
+  <text x="780" y="280" font-size="11" font-weight="700" text-anchor="middle" fill="#FFF">C4</text>
+
+  <!-- V06 Throw Trajectories (Counter Target & Floor Target) -->
+  <path d="M 326 540 Q 460 510 612 580" fill="none" stroke="#D97706" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#arrowThrow)"/>
+  <circle cx="620" cy="580" r="9" fill="#F59E0B" fill-opacity="0.4" stroke="#B45309" stroke-width="2"/>
+  <text x="620" y="602" font-size="10" font-weight="600" text-anchor="middle" fill="#92400E">V06 Floor Target (+1.5, +2.0)</text>
+
+  <path d="M 620 514 L 620 392" fill="none" stroke="#D97706" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#arrowThrow)"/>
+
+  <!-- World Origin Marker -->
+  <circle cx="500" cy="420" r="5" fill="#0F172A"/>
+  <text x="510" y="436" font-size="11" font-weight="700" fill="#0F172A">(0, 0, 0)</text>
+
+  <!-- Camera Sightline Indicator (SE -> NW, Pitch 50 deg, Yaw 35 deg) -->
+  <line x1="965" y1="790" x2="865" y2="690" stroke="#2B6CB0" stroke-width="3.5" marker-end="url(#arrowCam)"/>
+  <text x="970" y="810" font-size="12" font-weight="700" text-anchor="end" fill="#1E40AF">Camera View (Pitch 50°, Yaw 35°)</text>
+  <text x="970" y="827" font-size="11" text-anchor="end" fill="#475569">Ortho default / Persp 28° candidate</text>
+</svg>

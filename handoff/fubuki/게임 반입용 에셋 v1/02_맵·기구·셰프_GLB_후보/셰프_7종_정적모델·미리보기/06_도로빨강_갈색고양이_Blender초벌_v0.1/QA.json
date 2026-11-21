@@ -1,0 +1,92 @@
+{
+  "static_only": true,
+  "blend": {
+    "mesh_objects": 86,
+    "triangles": 41844,
+    "palette_materials": [
+      "Apron | warm ivory",
+      "Cat nose | dark warm brown",
+      "Chef coat | red",
+      "Cuffs | ivory",
+      "Ear inner | apricot",
+      "Eye glint | ivory",
+      "Eyes",
+      "Forelock | baked russet",
+      "Fur | orange russet",
+      "Glasses | dark navy",
+      "Iris | olive green",
+      "Muzzle dimples",
+      "Muzzle | pale apricot",
+      "Rubber outsole",
+      "Scarf | red",
+      "Shoe vamp | dark brown",
+      "Tabby pattern | dark russet",
+      "Toque band | ice blue",
+      "Toque | ice blue",
+      "Trousers | warm dark brown"
+    ],
+    "bounds_xyz": [
+      [
+        -0.6086850762367249,
+        -0.35499998927116394,
+        0.0
+      ],
+      [
+        0.6086850762367249,
+        0.3009999990463257,
+        2.006999969482422
+      ]
+    ],
+    "dimensions_xyz": [
+      1.2173701524734497,
+      0.6559999883174896,
+      2.006999969482422
+    ]
+  },
+  "blend_sha256": "74af894679e99754854a83da267046c9cf7f1cc5791112918e46d42b271a1eeb",
+  "glb": {
+    "mesh_objects": 86,
+    "triangles": 41844,
+    "palette_materials": [
+      "Apron | warm ivory",
+      "Cat nose | dark warm brown",
+      "Chef coat | red",
+      "Cuffs | ivory",
+      "Ear inner | apricot",
+      "Eye glint | ivory",
+      "Eyes",
+      "Forelock | baked russet",
+      "Fur | orange russet",
+      "Glasses | dark navy",
+      "Iris | olive green",
+      "Muzzle dimples",
+      "Muzzle | pale apricot",
+      "Rubber outsole",
+      "Scarf | red",
+      "Shoe vamp | dark brown",
+      "Tabby pattern | dark russet",
+      "Toque band | ice blue",
+      "Toque | ice blue",
+      "Trousers | warm dark brown"
+    ],
+    "bounds_xyz": [
+      [
+        -0.6086850762367249,
+        -0.35499998927116394,
+        0.0
+      ],
+      [
+        0.6086850762367249,
+        0.3009999990463257,
+        2.006999969482422
+      ]
+    ],
+    "dimensions_xyz": [
+      1.2173701524734497,
+      0.6559999883174896,
+      2.006999969482422
+    ]
+  },
+  "glb_sha256": "c7f9852a7b4088f935848386b0ca6ec8e957c53a063c713c084e0ae48bd97b06",
+  "glb_bytes": 1009928
+}

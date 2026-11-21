@@ -1,0 +1,11 @@
+file_prefix,scope,source_kind,url,shot_or_map,confirmed,limits
+01/02,base-theme,official-launch-gameplay,https://store.steampowered.com/app/728880/Overcooked_2/,shot012 12.1s,split wood decks and ropes over blue sky,Exact level and lower deck/balloon structure unconfirmed
+03/04,base-theme,official-launch-gameplay,https://store.steampowered.com/app/728880/Overcooked_2/,shot026 40.0s and shot030 48.1s,orange raft logs and blue water,Exact map phase and raft motion unconfirmed
+05/06,base-theme,official-launch-gameplay,https://store.steampowered.com/app/728880/Overcooked_2/,shot022 32.0s and shot036 54.5s,blue stone and warm torch contrast,Exact level and gameplay hazards unconfirmed
+07/08,base-theme,official-launch-gameplay,https://store.steampowered.com/app/728880/Overcooked_2/,shot020 30.1s,purple crater rocks and bright terrain,Exact level and far-side layout unconfirmed
+09,base-theme,official-launch-gameplay,https://store.steampowered.com/app/728880/Overcooked_2/,shot039 56.6s,timber kitchen and curved track,Exact level and track function not derived
+10,base-theme,official-launch-gameplay,https://store.steampowered.com/app/728880/Overcooked_2/,shot014 16.0s and shot021 31.0s,warm counters and tile restaurant motif,Composite theme not a map-ID reference
+11,shared-kitchen,official-launch-gameplay,https://store.steampowered.com/app/728880/Overcooked_2/,shots 014/021/022,pot and plate and counter families,Models and scale not measured
+12,early-food-concept,official-launch-and-source-maps,https://www.team17.com/games/overcooked-2/,shots 014/021/031 and 1-1/1-2,early ingredients/food categories,Concept rather than verified raw-to-cooked states
+13/15,base-map,stage-linked-gameplay-screenshot,https://overcooked.greeny.dev/overcooked-2/story/1-1,Story 1-1,perimeter counters/plating islands/drains,One sided view; hidden and off-screen geometry unconfirmed
+14/16,base-map,stage-linked-gameplay-screenshot,https://overcooked.greeny.dev/overcooked-2/story/1-2,Story 1-2,ponds/lilies/bridges/central bins/bottom pot row,One sided view; hidden and off-screen geometry unconfirmed

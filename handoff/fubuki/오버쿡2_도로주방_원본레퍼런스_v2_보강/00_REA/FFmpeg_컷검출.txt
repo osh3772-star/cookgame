@@ -1,0 +1,2 @@
+[Parsed_showinfo_1 @ 0x7f2eb00036c0] n:   0 pts:   6912 pts_time:0.45    duration:    256 duration_time:0.0166667 fmt:yuv420p cl:left sar:1/1 s:1280x720 i:P iskey:0 type:I checksum:0F15F907 plane_checksum:[1BB5820C 57065520 9B3B21DB] mean:[127 112 141] stdev:[36.0 12.7 11.6]
+[Parsed_showinfo_1 @ 0x7f2eb00036c0] n:   1 pts:  37632 pts_time:2.45    duration:    256 duration_time:0.0166667 fmt:yuv420p cl:left sar:1/1 s:1280x720 i:P iskey:0 type:P checksum:E38DD17F plane_checksum:[EDC026D2 3645171E F4D8938F] mean:[143 120 153] stdev:[54.6 8.0 27.5]
