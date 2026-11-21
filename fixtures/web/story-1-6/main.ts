@@ -294,6 +294,13 @@ async function bootstrapStory16(): Promise<void> {
     );
   }
 
+  if (!stagePack && !isKitchen34Mode) {
+    // No stage pack (`?pack=0` or failed load): the built-in stations use the equipment GLBs
+    // (sink, hob + pot, serving, return, trash) instead of boxes. Never throws.
+    await app.loadStationGlbFallbackBundles();
+    if (disposed) return;
+  }
+
   const presetParam = params.get('preset');
   if (
     presetParam === 'salads_3' ||

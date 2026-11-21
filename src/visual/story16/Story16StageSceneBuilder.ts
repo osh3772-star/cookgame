@@ -20,6 +20,11 @@ import type {
   Story16StateSnapshot,
   Story16StationSpec
 } from './story-1-6-types';
+import {
+  story16StationFacingYaw,
+  type Story16StationGlbModel,
+  type Story16StationGlbSource
+} from './Story16StationGlbLibrary';
 
 type MeshLookup = (propName: string) => THREE.Object3D | null;
 
@@ -366,6 +371,14 @@ interface BoardCueSlot {
   readonly cueMount: THREE.Group;
 }
 
+/** Surface heights measured from a station GLB library model (replaces the per-kind box offsets). */
+interface LibraryStationSurface {
+  /** Item anchor in the station group's frame: the model-local item point turned by the station yaw. */
+  readonly anchor: THREE.Vector3;
+  /** y on which a crate ingredient icon rests. */
+  readonly iconY: number;
+}
+
 /**
  * Renders Stage-separated temporary procedural 3D environments & station visuals
  * for `Story 1-6` (`balloon`, `balloon_storm`, `descent`, `sushi_restaurant_after_crash`)
@@ -388,6 +401,11 @@ export class Story16StageSceneBuilder {
   private readonly externalStageRoots = new Map<'balloon' | 'restaurant', THREE.Object3D>();
   private externalStationCount = 0;
   private proceduralFallbackCount = 0;
+  /** Station GLB library (v1 counter / crate / board, equipment sink / hob / ...); null = boxes only. */
+  private stationGlbSource: Story16StationGlbSource | null = null;
+  private libraryStationCount = 0;
+  /** Decorative knife of each library chopping board, hidden while that board is being chopped. */
+  private readonly knifeRests = new Map<string, THREE.Object3D>();
   private stormRainStreaks: THREE.Group | null = null;
   private nearestHighlightRing: THREE.Mesh | null = null;
   private lastHeldSignature = '';
@@ -464,6 +482,22 @@ export class Story16StageSceneBuilder {
     }
   }
 
+  /**
+   * Registers (or clears with null) the station GLB source. When the active layout and scene are
+   * given the environment is rebuilt so already-mounted stations pick the GLBs up; before the first
+   * `syncLayout` no rebuild is needed.
+   */
+  public registerStationGlbSource(
+    source: Story16StationGlbSource | null,
+    activeLayout?: Story16StageLayout,
+    scene?: THREE.Scene
+  ): void {
+    this.stationGlbSource = source;
+    if (activeLayout && scene) {
+      this.rebuildEnvironmentForStage(activeLayout, scene);
+    }
+  }
+
   public getActiveExternalStageRoot(): THREE.Object3D | null {
     if (!this.activeStage) return null;
     const groupKey: 'balloon' | 'restaurant' =
@@ -471,15 +505,21 @@ export class Story16StageSceneBuilder {
     return this.externalStageRoots.get(groupKey) ?? null;
   }
 
+  /**
+   * `externalStationCount` counts every GLB-mounted station (stage pack and station GLB library),
+   * `libraryStationCount` the library subset, `proceduralFallbackCount` the box fallbacks.
+   */
   public getMountedStationStats(): {
     readonly externalStationCount: number;
     readonly proceduralFallbackCount: number;
+    readonly libraryStationCount: number;
     readonly registeredPropIds: readonly string[];
     readonly externalStagesMounted: readonly string[];
   } {
     return {
       externalStationCount: this.externalStationCount,
       proceduralFallbackCount: this.proceduralFallbackCount,
+      libraryStationCount: this.libraryStationCount,
       registeredPropIds: [...this.externalPropTemplates.keys()],
       externalStagesMounted: [...this.externalStageRoots.keys()]
     };
@@ -534,6 +574,8 @@ export class Story16StageSceneBuilder {
     this.stationStateSignatures.clear();
     this.externalStationCount = 0;
     this.proceduralFallbackCount = 0;
+    this.libraryStationCount = 0;
+    this.knifeRests.clear();
 
     // Update sky/background atmosphere per stage (`163232`, `163240`, `163254`, `163303`)
     if (layout.stage === 'balloon') {
@@ -696,7 +738,12 @@ export class Story16StageSceneBuilder {
 
     for (const s of layout.stations) {
       const extNode = extRoot?.getObjectByName(s.stationId);
-      if (extNode) {
+      const libraryStation = this.mountLibraryStation(s, extNode !== undefined);
+      if (libraryStation) {
+        this.stageGroup.add(libraryStation);
+        this.externalStationCount += 1;
+        this.libraryStationCount += 1;
+      } else if (extNode) {
         const extStation = this.mountExternalStationNode(s, extNode);
         this.stageGroup.add(extStation);
         this.externalStationCount += 1;
@@ -720,6 +767,56 @@ export class Story16StageSceneBuilder {
     this.stageGroup.add(this.nearestHighlightRing);
 
     scene.add(this.stageGroup);
+  }
+
+  /**
+   * Mounts the station GLB library model of `s.kind` (null when there is no source, no model for
+   * this kind, the stage pack owns the station and the library does not override it, or the
+   * library throws), so the caller falls through to the pack node / procedural box unchanged.
+   */
+  private mountLibraryStation(s: Story16StationSpec, hasExternalNode: boolean): THREE.Group | null {
+    const source = this.stationGlbSource;
+    if (!source) return null;
+    if (hasExternalNode && !source.overridesExternalStation(s.kind)) return null;
+    let model: Story16StationGlbModel | null = null;
+    try {
+      model = source.createStationModel(s.kind);
+    } catch (error) {
+      console.warn(`[Story16] Station GLB for ${s.stationId} failed; using the fallback.`, error);
+      model = null;
+    }
+    if (!model) return null;
+
+    const grp = new THREE.Group();
+    grp.name = s.stationId;
+    grp.position.set(s.position[0], 0, s.position[2]);
+
+    // The GLB front is +Z: turn it towards the chef's stand point. The item anchor stays unrotated
+    // (items keep their authored orientation), so its model-local offset is rotated by the yaw.
+    const yaw = story16StationFacingYaw(s.position, s.standPointXZ);
+    model.object.name = `${s.stationId}_model`;
+    model.object.rotation.y = yaw;
+    grp.add(model.object);
+
+    if (s.kind === 'chopping_board' || s.kind === 'sink' || s.kind === 'stove_pot') {
+      const color = s.kind === 'sink' ? '#38bdf8' : s.kind === 'stove_pot' ? '#f59e0b' : '#22c55e';
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.05, 0.08),
+        new THREE.MeshBasicMaterial({ color })
+      );
+      bar.position.set(0, model.progressBarY, 0);
+      bar.visible = false;
+      this.progressBars.set(s.stationId, bar);
+      grp.add(bar);
+    }
+
+    if (s.kind === 'chopping_board' && model.knifeRest) {
+      this.knifeRests.set(s.stationId, model.knifeRest);
+    }
+
+    const anchor = new THREE.Vector3(...model.itemAnchor).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    this.mountStationItemSurface(s, grp, true, null, null, { anchor, iconY: model.topIconY });
+    return grp;
   }
 
   private mountExternalStationNode(s: Story16StationSpec, sourceNode: THREE.Object3D): THREE.Group {
@@ -840,11 +937,16 @@ export class Story16StageSceneBuilder {
     group: THREE.Group,
     external: boolean,
     bakedCrateContents: THREE.Object3D | null = null,
-    fallbackBoard: THREE.Mesh | null = null
+    fallbackBoard: THREE.Mesh | null = null,
+    librarySurface: LibraryStationSurface | null = null
   ): void {
     let surfaceY = station.position[1] + 0.004;
     let surfaceZ = 0;
-    if (station.kind === 'chopping_board') {
+    if (librarySurface) {
+      // Station GLB library model: the crate icon rests on the measured crate floor and the item
+      // anchor follows the model, so none of the per-kind box offsets below apply.
+      surfaceY = librarySurface.iconY;
+    } else if (station.kind === 'chopping_board') {
       surfaceY += external ? 0.04 : 0.05;
     } else if (station.kind === 'stove_pot') {
       surfaceY += 0.24;
@@ -886,7 +988,8 @@ export class Story16StageSceneBuilder {
       });
     }
 
-    if (station.kind === 'chopping_board') {
+    // A library chopping board is a complete board model (knife included): no extra board cue on top.
+    if (station.kind === 'chopping_board' && !librarySurface) {
       const cueMount = new THREE.Group();
       cueMount.name = `board_cue_${station.stationId}`;
       cueMount.position.set(0, surfaceY + 0.002, surfaceZ);
@@ -904,7 +1007,8 @@ export class Story16StageSceneBuilder {
 
     const anchor = new THREE.Group();
     anchor.name = `anchor_${station.stationId}`;
-    anchor.position.set(0, surfaceY, surfaceZ);
+    if (librarySurface) anchor.position.copy(librarySurface.anchor);
+    else anchor.position.set(0, surfaceY, surfaceZ);
     this.stationItemAnchors.set(station.stationId, anchor);
     group.add(anchor);
   }
@@ -958,8 +1062,14 @@ export class Story16StageSceneBuilder {
 
     this.externalBackdrop?.syncCooking(snapshot.stations);
 
-    // Visible station contents come from this snapshot, including cleared surfaces.
     const stationStates = new Map(snapshot.stations.map((station) => [station.stationId, station] as const));
+
+    // The chef's own knife shows while chopping: hide the knife lying on that board meanwhile.
+    for (const [stationId, rest] of this.knifeRests) {
+      rest.visible = !(isChopping && nearestStation?.stationId === stationId);
+    }
+
+    // Visible station contents come from this snapshot, including cleared surfaces.
     for (const [stationId, anchor] of this.stationItemAnchors) {
       const state = stationStates.get(stationId);
       const item = state?.itemOnSurface ?? null;
@@ -1180,5 +1290,7 @@ export class Story16StageSceneBuilder {
     this.disposeOwnedObjects([...this.externalPropTemplates.values()]);
     this.externalPropTemplates.clear();
     this.externalStageRoots.clear();
+    this.stationGlbSource = null;
+    this.knifeRests.clear();
   }
 }
