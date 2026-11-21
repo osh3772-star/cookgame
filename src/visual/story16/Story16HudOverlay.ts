@@ -131,7 +131,9 @@ const HUD_STYLE = `
 }
 #story16-hud-root .s16-order-failed-banner {
   position: fixed;
-  top: calc(10px + env(safe-area-inset-top, 0px));
+  /* Centre band: the order tickets own the top edge and the score/timer/prompt own the bottom,
+     so a transient failure toast sits between them instead of covering either. */
+  top: 32vh;
   left: 50%;
   transform: translateX(-50%);
   z-index: 50;
