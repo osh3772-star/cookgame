@@ -733,6 +733,8 @@ export class Story16StateEngine {
           const penalty = Number.isFinite(tipCfg.expiredPenaltyPoints) ? tipCfg.expiredPenaltyPoints : 0;
           this.score = Math.max(0, this.score - penalty * expiredNow);
           this.lastActionMessage = `주문 만료 재설정 (${expiredNow}건) — 콤보 초기화 (-${penalty * expiredNow})`;
+          // One failure sound per tick, however many tickets expired together (reuses 'reject').
+          this.emitCue('reject');
         }
       }
 
