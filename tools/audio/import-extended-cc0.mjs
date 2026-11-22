@@ -128,13 +128,13 @@ const EXTENDED_CUES = [
   ['mechanism.platform_start', 'p1', 'MACHINES', 'ONE_SHOT', 0.22, -13, 'platform_motor', 0],
   ['mechanism.platform_loop', 'p1', 'MACHINES', 'LOOP', 3.0, -16, 'platform_motor', 0],
   ['mechanism.platform_stop', 'p1', 'MACHINES', 'ONE_SHOT', 0.22, -13, 'platform_motor', 1],
-  ['mechanism.conveyor', 'p1', 'MACHINES', 'LOOP', 3.0, -16, 'conveyor_belt', 0],
+  ['mechanism.conveyor', 'p1', 'MACHINES', 'LOOP', 3.0, -16, 'platform_motor', 1],
   ['mechanism.portal_enter', 'p1', 'WORLD', 'ONE_SHOT', 0.32, -11, 'portal_warp', 0],
   ['mechanism.portal_exit', 'p1', 'WORLD', 'ONE_SHOT', 0.30, -11, 'portal_warp', 1],
   ['mechanism.layout_change', 'p1', 'WORLD', 'ONE_SHOT', 0.55, -11, 'layout_rumble', 0],
-  ['ambient.room', 'env', 'AMBIENT', 'LOOP', 4.0, -20, 'ambient_room', 0],
+  ['ambient.room', 'env', 'AMBIENT', 'LOOP', 4.0, -20, 'ambient_room', 1],
   ['ambient.water', 'env', 'AMBIENT', 'LOOP', 4.0, -18, 'ambient_water', 0],
-  ['ambient.wind', 'env', 'AMBIENT', 'LOOP', 4.0, -18, 'ambient_wind', 0],
+  ['ambient.wind', 'env', 'AMBIENT', 'LOOP', 4.0, -18, 'ambient_wind', 1],
   ['ambient.forest', 'env', 'AMBIENT', 'LOOP', 4.0, -18, 'ambient_forest', 0],
   ['ambient.rain', 'env', 'AMBIENT', 'LOOP', 4.0, -18, 'ambient_rain', 0],
   ['ambient.traffic', 'env', 'AMBIENT', 'LOOP', 4.0, -16, 'engine_car', 0],
@@ -142,7 +142,7 @@ const EXTENDED_CUES = [
 
   // 6.1.11 DLC (25)
   ['tool.bellows_compress', 'dlc', 'WORLD', 'ONE_SHOT', 0.24, -12, 'bellows_air', 0],
-  ['tool.bellows_release', 'dlc', 'WORLD', 'ONE_SHOT', 0.22, -13, 'bellows_air', 1],
+  ['tool.bellows_release', 'dlc', 'WORLD', 'ONE_SHOT', 0.22, -13, 'bellows_air', 0],
   ['tool.watergun_start', 'dlc', 'WORLD', 'ONE_SHOT', 0.18, -12, 'watergun_spray', 0],
   ['tool.watergun_loop', 'dlc', 'MACHINES', 'LOOP', 2.0, -14, 'watergun_spray', 0],
   ['tool.watergun_stop', 'dlc', 'WORLD', 'ONE_SHOT', 0.18, -13, 'watergun_spray', 1],
@@ -178,8 +178,8 @@ const EXTENDED_CUES = [
 
 const THEME_BGM_SPECS = [
   { cueId: 'bgm.magic', variantId: 'bgm_magic_01', file: 'bgm_magic_01.wav', catalogKey: 'bgm_magic', pick: 0, durationSec: 14.0, peakDbfs: -7.0 },
-  { cueId: 'bgm.water', variantId: 'bgm_water_01', file: 'bgm_water_01.wav', catalogKey: 'bgm_water', pick: 0, durationSec: 14.0, peakDbfs: -7.0 },
-  { cueId: 'bgm.beach', variantId: 'bgm_beach_01', file: 'bgm_beach_01.wav', catalogKey: 'bgm_beach', pick: 0, durationSec: 14.0, peakDbfs: -7.0 },
+  { cueId: 'bgm.water', variantId: 'bgm_water_01', file: 'bgm_water_01.wav', catalogKey: 'bgm_water', pick: 1, durationSec: 14.0, peakDbfs: -7.0 },
+  { cueId: 'bgm.beach', variantId: 'bgm_beach_01', file: 'bgm_beach_01.wav', catalogKey: 'bgm_beach', pick: 1, durationSec: 14.0, peakDbfs: -7.0 },
   { cueId: 'bgm.camp', variantId: 'bgm_camp_01', file: 'bgm_camp_01.wav', catalogKey: 'bgm_camp', pick: 0, durationSec: 14.0, peakDbfs: -7.0 },
   { cueId: 'bgm.horde', variantId: 'bgm_horde_01', file: 'bgm_horde_01.wav', catalogKey: 'bgm_horde', pick: 0, durationSec: 14.0, peakDbfs: -7.0 },
   { cueId: 'bgm.carnival', variantId: 'bgm_carnival_01', file: 'bgm_carnival_01.wav', catalogKey: 'bgm_carnival', pick: 0, durationSec: 14.0, peakDbfs: -7.0 },

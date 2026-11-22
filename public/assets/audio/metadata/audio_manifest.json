@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-11-22T07:59:23.292Z",
+  "generatedAt": "2026-11-22T08:45:51.771Z",
   "generator": "tools/audio/import-freesound-cc0.mjs",
   "sampleRate": 48000,
   "bitDepth": 16,
@@ -731,7 +731,7 @@
         {
           "variantId": "cook_warning_01",
           "uri": "/assets/audio/runtime/kitchen/cook_warning_01.wav",
-          "sha256": "f2bc611bf6d3b9dbec63699d3dae2327f8b07c9725ffa3884a3d3ae2d646219f",
+          "sha256": "e85fd00556d309dcf20678458c0590e00507bc49809844993edd387f934e44da",
           "durationSec": 0.09,
           "channels": 1,
           "sampleRate": 48000,
@@ -1120,7 +1120,7 @@
         {
           "variantId": "round_time_warning_01",
           "uri": "/assets/audio/runtime/alerts/round_time_warning_01.wav",
-          "sha256": "0c6e2bf15f74cc65a8823d9df72a45699a17d4f3bd35284331c7e45e59ea084b",
+          "sha256": "522434423967ce4ba928382c299514e46829de00ae49a42c6504866355be7222",
           "durationSec": 0.35,
           "channels": 1,
           "sampleRate": 48000,
@@ -1138,7 +1138,7 @@
         {
           "variantId": "round_time_up_01",
           "uri": "/assets/audio/runtime/alerts/round_time_up_01.wav",
-          "sha256": "fdcfb570eaab4f3a58824b66bcfe59daed0cc4a5be1b8e2e50f9a798396877e7",
+          "sha256": "d5f6bf0ad8d84a8359d5d4d0116ff2cf157c48abbe792ef276513051aa285c53",
           "durationSec": 0.7,
           "channels": 1,
           "sampleRate": 48000,
@@ -1192,7 +1192,7 @@
         {
           "variantId": "result_failure_01",
           "uri": "/assets/audio/runtime/alerts/result_failure_01.wav",
-          "sha256": "238bf252092ddfc67dcf5624e74a2cea5d714e047566690c4224d51e00cf80d7",
+          "sha256": "407c21b874773312bfa12af87bdda0e8d297ea1cef552ea4e9fb406dc0fe39a2",
           "durationSec": 1.2,
           "channels": 1,
           "sampleRate": 48000,

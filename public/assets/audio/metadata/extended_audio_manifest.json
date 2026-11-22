@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-11-22T08:30:38.737Z",
+  "generatedAt": "2026-11-22T08:45:56.172Z",
   "generator": "tools/audio/import-extended-cc0.mjs",
   "sampleRate": 48000,
   "bitDepth": 16,
@@ -888,7 +888,7 @@
         {
           "variantId": "mechanism_conveyor_01",
           "uri": "/assets/audio/runtime/extended/p1/mechanism_conveyor_01.wav",
-          "sha256": "f81482aaa039e324b2d7fef937136a045c17f13be1d3c12bb5e3d6bd4f3e2cf0",
+          "sha256": "78c9252c4278586314bd5842b09bc14e3d7068877e115dbf171231f64a607ceb",
           "durationSec": 3,
           "channels": 1,
           "sampleRate": 48000,
@@ -963,7 +963,7 @@
         {
           "variantId": "ambient_room_01",
           "uri": "/assets/audio/runtime/extended/env/ambient_room_01.wav",
-          "sha256": "bdacace63f306c189a5e2eb71b7716ba3dd65f46d0bfaf595d66bf3a3377719b",
+          "sha256": "eb24f1b32c2fb9bd500f0910749f2b5642267e85e7d81e8fa9a7e09f2a7922bf",
           "durationSec": 4,
           "channels": 1,
           "sampleRate": 48000,
@@ -1005,7 +1005,7 @@
         {
           "variantId": "ambient_wind_01",
           "uri": "/assets/audio/runtime/extended/env/ambient_wind_01.wav",
-          "sha256": "568d6c077860f1ad4c375eafd22bab89d4cf1bb3b66db17bf719a1674824f215",
+          "sha256": "7f9823427aad5fe0594d2cd05b3b54d401ef67bffe156d6f8f03f5ac28b68718",
           "durationSec": 4,
           "channels": 1,
           "sampleRate": 48000,
@@ -1125,7 +1125,7 @@
         {
           "variantId": "tool_bellows_release_01",
           "uri": "/assets/audio/runtime/extended/dlc/tool_bellows_release_01.wav",
-          "sha256": "1b5df8945d613343077634d735f9856a1068815f0cf745b39f6e9f9c14174098",
+          "sha256": "2c899f4fefa655a9df34cbf417674f0ac8ebe36e73fb8dc8c67cf5ec2515c9d0",
           "durationSec": 0.22,
           "channels": 1,
           "sampleRate": 48000,

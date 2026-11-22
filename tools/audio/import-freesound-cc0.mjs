@@ -310,6 +310,61 @@ function extractLoop(src, durationSec, targetDbfs, isBgm = false) {
   return normalized;
 }
 
+// Ch. 7.2: short alert beeps & failure stinger may use clean tonal synthesis for unambiguous gameplay readability.
+function synthAlertCue(cueId, durationSec, peakDbfs) {
+  const n = Math.max(1, Math.round(durationSec * SAMPLE_RATE));
+  const out = new Float32Array(n);
+  if (cueId === 'cook.warning') {
+    for (let i = 0; i < n; i++) {
+      const t = i / SAMPLE_RATE;
+      const env = Math.min(1, i / 120) * Math.min(1, (n - 1 - i) / 240);
+      out[i] = (0.75 * Math.sin(2 * Math.PI * 880 * t) + 0.25 * Math.sin(2 * Math.PI * 1760 * t)) * env;
+    }
+  } else if (cueId === 'round.time_warning') {
+    const half = Math.floor(n / 2);
+    for (let i = 0; i < n; i++) {
+      const t = i / SAMPLE_RATE;
+      const inFirst = i < half - 800;
+      const inSecond = i >= half + 400;
+      if (!inFirst && !inSecond) continue;
+      const freq = inFirst ? 660 : 880;
+      const localI = inFirst ? i : i - (half + 400);
+      const localLen = inFirst ? half - 800 : n - (half + 400);
+      const env = Math.min(1, localI / 120) * Math.min(1, (localLen - 1 - localI) / 360);
+      out[i] = (0.75 * Math.sin(2 * Math.PI * freq * t) + 0.25 * Math.sin(2 * Math.PI * freq * 2 * t)) * env;
+    }
+  } else if (cueId === 'round.time_up') {
+    for (let i = 0; i < n; i++) {
+      const t = i / SAMPLE_RATE;
+      const env = Math.min(1, i / 160) * Math.exp(-t * 3.8) * Math.min(1, (n - 1 - i) / 480);
+      out[i] = (
+        0.55 * Math.sin(2 * Math.PI * 220 * t) +
+        0.30 * Math.sin(2 * Math.PI * 330 * t) +
+        0.15 * Math.sin(2 * Math.PI * 440 * t)
+      ) * env;
+    }
+  } else if (cueId === 'result.failure') {
+    // Gentle descending mallet triad G4 -> E4 -> C4 (Ch. 11.5 MUS12)
+    const notes = [
+      { f: 392.0, s: 0.0, d: 0.36 },
+      { f: 329.63, s: 0.34, d: 0.36 },
+      { f: 261.63, s: 0.68, d: 0.50 },
+    ];
+    for (const note of notes) {
+      const s0 = Math.round(note.s * SAMPLE_RATE);
+      const len = Math.round(note.d * SAMPLE_RATE);
+      for (let k = 0; k < len && s0 + k < n; k++) {
+        const t = k / SAMPLE_RATE;
+        const env = Math.min(1, k / 160) * Math.exp(-t * 5.2);
+        out[s0 + k] += (0.72 * Math.sin(2 * Math.PI * note.f * t) + 0.28 * Math.sin(2 * Math.PI * note.f * 2 * t)) * env;
+      }
+    }
+  } else {
+    return null;
+  }
+  return normalizeToPeak(out, peakDbfs);
+}
+
 async function main() {
   fs.mkdirSync(DOWNLOAD_DIR, { recursive: true });
   fs.mkdirSync(MASTERS_DIR, { recursive: true });
@@ -352,9 +407,12 @@ async function main() {
       const srcPcm = decodeToMono48k(dl.localPath);
 
       const isLoop = cue.mode === 'LOOP';
-      const edited = isLoop
-        ? extractLoop(srcPcm, v.durationSec, v.peakDbfs)
-        : extractOneShot(srcPcm, v.durationSec, vIdx, v.peakDbfs);
+      const synthOverride = synthAlertCue(cue.cueId, v.durationSec, v.peakDbfs);
+      const edited = synthOverride
+        ? synthOverride
+        : isLoop
+          ? extractLoop(srcPcm, v.durationSec, v.peakDbfs)
+          : extractOneShot(srcPcm, v.durationSec, vIdx, v.peakDbfs);
 
       const peakMeasured = Number(measurePeakDbfs(edited).toFixed(1));
       const actualDur = Number((edited.length / SAMPLE_RATE).toFixed(4));

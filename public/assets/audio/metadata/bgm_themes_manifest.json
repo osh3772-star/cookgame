@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-11-22T08:30:38.737Z",
+  "generatedAt": "2026-11-22T08:45:56.172Z",
   "generator": "tools/audio/import-extended-cc0.mjs",
   "sampleRate": 48000,
   "bitDepth": 16,
@@ -35,14 +35,14 @@
       "bus": "MUSIC",
       "mode": "LOOP",
       "gainDb": -10,
-      "sourceTitle": "piano_high_resonance_loop.aif",
-      "sourceUrl": "https://freesound.org/people/Adrian_Gomar/sounds/186690/",
+      "sourceTitle": "Death of a Chicken.wav",
+      "sourceUrl": "https://freesound.org/people/ChristmasKrumble666/sounds/792774/",
       "license": "CC0 1.0",
       "variants": [
         {
           "variantId": "bgm_water_01",
           "uri": "/assets/audio/runtime/music_themes/bgm_water_01.wav",
-          "sha256": "6a5cbb76a01d12190de1a10ee0ade1efbe98fc20df593b0bd4e87a89a2edd1cf",
+          "sha256": "e5765849920a649b114ad2d3212077b631e4708c14acfe020d6d6c04233bb2f1",
           "durationSec": 14,
           "channels": 1,
           "sampleRate": 48000,
@@ -59,14 +59,14 @@
       "bus": "MUSIC",
       "mode": "LOOP",
       "gainDb": -10,
-      "sourceTitle": "Tenor solid wood mahogany ukulele slow double strum 3",
-      "sourceUrl": "https://freesound.org/people/FOSSarts/sounds/740515/",
+      "sourceTitle": "GRANULAR UKULELE #6",
+      "sourceUrl": "https://freesound.org/people/Lentikula/sounds/733661/",
       "license": "CC0 1.0",
       "variants": [
         {
           "variantId": "bgm_beach_01",
           "uri": "/assets/audio/runtime/music_themes/bgm_beach_01.wav",
-          "sha256": "962ec6f0e8b95ad8b8a3e84df2c2acde501b1679647fad5efd57f6466a69cb0b",
+          "sha256": "6278915dbaf9fa5eb72c8dca417a5164936322aff0259aad404219a978d642fc",
           "durationSec": 14,
           "channels": 1,
           "sampleRate": 48000,

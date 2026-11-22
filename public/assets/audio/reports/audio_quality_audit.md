@@ -1,5 +1,5 @@
 # Audio Quality Audit Report
-- generatedAt: 2026-11-22T08:33:40.356Z
+- generatedAt: 2026-11-22T08:50:02.740Z
 - generator: tools/audio/audit-audio-quality.mjs
 - total files audited: 174
 - total bytes: 26071656
@@ -68,7 +68,7 @@ No anomalies found.
 | /assets/audio/runtime/kitchen/cook_sizzle_contact_01.wav | cook.sizzle_contact | ONE_SHOT | 48000 | 1 | 16 | 0.45045833333333335 | -11.999946665424783 | -24.38823875425465 | -0.000008667839898003472 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/cook_fry_loop_01.wav | cook.fry | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -14.000100374307355 | -36.063148559817144 | 2.128283182779948e-7 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/cook_ready_01.wav | cook.ready | ONE_SHOT | 48000 | 1 | 16 | 0.3004583333333333 | -11.000260703669156 | -25.251423698344446 | 0.0000013266669379340279 | 0 | - | PASS |
-| /assets/audio/runtime/kitchen/cook_warning_01.wav | cook.warning | ONE_SHOT | 48000 | 1 | 16 | 0.09045833333333334 | -10.000126940172311 | -14.791832836893066 | 0.0008978525797526042 | 0 | - | PASS |
+| /assets/audio/runtime/kitchen/cook_warning_01.wav | cook.warning | ONE_SHOT | 48000 | 1 | 16 | 0.09045833333333334 | -10.000126940172311 | -14.103123536431578 | 2.613774052372685e-7 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/cook_ruined_01.wav | cook.ruined | ONE_SHOT | 48000 | 1 | 16 | 0.3004583333333333 | -11.999946665424783 | -24.03474414524647 | 0.00003559536404079861 | 0 | - | PASS |
 | /assets/audio/runtime/alerts/fire_ignite_01.wav | fire.ignite | ONE_SHOT | 48000 | 1 | 16 | 0.40045833333333336 | -11.999946665424783 | -36.29966151019097 | -0.000001681645711263021 | 0 | - | PASS |
 | /assets/audio/runtime/alerts/fire_loop_01.wav | fire.loop | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -14.000100374307355 | -30.13658924331084 | -0.00006294409434000651 | 0 | - | PASS |
@@ -90,11 +90,11 @@ No anomalies found.
 | /assets/audio/runtime/alerts/deliver_reject_01.wav | order.deliver_reject | ONE_SHOT | 48000 | 1 | 16 | 0.22045833333333334 | -11.000260703669156 | -18.94825866033477 | 0.000018593759247750946 | 0 | - | PASS |
 | /assets/audio/runtime/alerts/round_countdown_01.wav | round.countdown | ONE_SHOT | 48000 | 1 | 16 | 0.10045833333333333 | -11.000260703669156 | -15.75342089007009 | 0.0005015881856282552 | 0 | - | PASS |
 | /assets/audio/runtime/alerts/round_go_01.wav | round.go | ONE_SHOT | 48000 | 1 | 16 | 0.22045833333333334 | -10.000126940172311 | -23.666302617234585 | 0.000001898678866299716 | 0 | - | PASS |
-| /assets/audio/runtime/alerts/round_time_warning_01.wav | round.time_warning | ONE_SHOT | 48000 | 1 | 16 | 0.3504583333333333 | -10.000126940172311 | -19.065103641684665 | 0.0000042561122349330355 | 0 | - | PASS |
-| /assets/audio/runtime/alerts/round_time_up_01.wav | round.time_up | ONE_SHOT | 48000 | 1 | 16 | 0.7004583333333333 | -10.000126940172311 | -36.839667707306106 | -1.1534917922247024e-7 | 0 | - | PASS |
+| /assets/audio/runtime/alerts/round_time_warning_01.wav | round.time_warning | ONE_SHOT | 48000 | 1 | 16 | 0.3504583333333333 | -10.000126940172311 | -14.359592571238817 | -0.000022188822428385416 | 0 | - | PASS |
+| /assets/audio/runtime/alerts/round_time_up_01.wav | round.time_up | ONE_SHOT | 48000 | 1 | 16 | 0.7004583333333333 | -10.000126940172311 | -23.141409974653477 | -0.00003751573108491443 | 0 | - | PASS |
 | /assets/audio/runtime/alerts/result_star_01.wav | result.star | ONE_SHOT | 48000 | 1 | 16 | 0.20045833333333332 | -11.999946665424783 | -21.88168514797973 | 0.0000011730194091796875 | 0 | - | PASS |
 | /assets/audio/runtime/alerts/result_success_01.wav | result.success | ONE_SHOT | 48000 | 1 | 16 | 1.4004583333333334 | -11.000260703669156 | -28.490961807522666 | 1.0989961170014881e-7 | 0 | - | PASS |
-| /assets/audio/runtime/alerts/result_failure_01.wav | result.failure | ONE_SHOT | 48000 | 1 | 16 | 1.2004583333333334 | -11.999946665424783 | -26.229550813450896 | 7.316801283094618e-7 | 0 | - | PASS |
+| /assets/audio/runtime/alerts/result_failure_01.wav | result.failure | ONE_SHOT | 48000 | 1 | 16 | 1.2004583333333334 | -11.999946665424783 | -23.249232169653567 | -0.000002124574449327257 | 0 | - | PASS |
 | /assets/audio/runtime/extended/p1/ui_tab_01.wav | ui.tab | ONE_SHOT | 48000 | 1 | 16 | 0.08045833333333334 | -11.999946665424783 | -26.403491906111363 | -0.0000015338261922200521 | 0 | - | PASS |
 | /assets/audio/runtime/extended/p1/ui_pause_open_01.wav | ui.pause_open | ONE_SHOT | 48000 | 1 | 16 | 0.14045833333333332 | -11.999946665424783 | -31.06959112625786 | -0.000043551127115885414 | 0 | - | PASS |
 | /assets/audio/runtime/extended/p1/ui_pause_close_01.wav | ui.pause_close | ONE_SHOT | 48000 | 1 | 16 | 0.12045833333333333 | -11.999946665424783 | -32.311010691530726 | 0.00009137789408365885 | 0 | - | PASS |
@@ -142,19 +142,19 @@ No anomalies found.
 | /assets/audio/runtime/extended/p1/mechanism_platform_start_01.wav | mechanism.platform_start | ONE_SHOT | 48000 | 1 | 16 | 0.22045833333333334 | -12.999812245955065 | -22.836098955797326 | -0.00027315544359611744 | 0 | - | PASS |
 | /assets/audio/runtime/extended/p1/mechanism_platform_loop_01.wav | mechanism.platform_loop | LOOP | 48000 | 1 | 16 | 3.0004583333333334 | -16.000632247293233 | -27.18480241390403 | 0.000002559661865234375 | 0 | - | PASS |
 | /assets/audio/runtime/extended/p1/mechanism_platform_stop_01.wav | mechanism.platform_stop | ONE_SHOT | 48000 | 1 | 16 | 0.22045833333333334 | -12.999812245955065 | -23.490201543408567 | -0.00015950347438003078 | 0 | - | PASS |
-| /assets/audio/runtime/extended/p1/mechanism_conveyor_01.wav | mechanism.conveyor | LOOP | 48000 | 1 | 16 | 3.0004583333333334 | -16.000632247293233 | -28.153677085287462 | 0.000012437396579318577 | 0 | - | PASS |
+| /assets/audio/runtime/extended/p1/mechanism_conveyor_01.wav | mechanism.conveyor | LOOP | 48000 | 1 | 16 | 3.0004583333333334 | -16.000632247293233 | -29.08983100981211 | -0.00000704193115234375 | 0 | - | PASS |
 | /assets/audio/runtime/extended/p1/mechanism_portal_enter_01.wav | mechanism.portal_enter | ONE_SHOT | 48000 | 1 | 16 | 0.32045833333333335 | -11.000260703669156 | -20.251627277715443 | 0.00005159576733907064 | 0 | - | PASS |
 | /assets/audio/runtime/extended/p1/mechanism_portal_exit_01.wav | mechanism.portal_exit | ONE_SHOT | 48000 | 1 | 16 | 0.3004583333333333 | -11.000260703669156 | -28.506103250900647 | -0.00018965403238932292 | 0 | - | PASS |
 | /assets/audio/runtime/extended/p1/mechanism_layout_change_01.wav | mechanism.layout_change | ONE_SHOT | 48000 | 1 | 16 | 0.5504583333333334 | -11.000260703669156 | -33.39245225146782 | 0.00007673899332682292 | 0 | - | PASS |
-| /assets/audio/runtime/extended/env/ambient_room_01.wav | ambient.room | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -19.999469871546843 | -33.05991635696148 | 0.000008272171020507812 | 0 | - | PASS |
+| /assets/audio/runtime/extended/env/ambient_room_01.wav | ambient.room | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -19.999469871546843 | -33.85287216585971 | -7.306734720865885e-7 | 0 | - | PASS |
 | /assets/audio/runtime/extended/env/ambient_water_01.wav | ambient.water | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -18.00051964147548 | -38.104564210334345 | -0.0000019776026407877603 | 0 | - | PASS |
-| /assets/audio/runtime/extended/env/ambient_wind_01.wav | ambient.wind | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -18.00051964147548 | -30.90418982308222 | -1.4209747314453124e-7 | 0 | - | PASS |
+| /assets/audio/runtime/extended/env/ambient_wind_01.wav | ambient.wind | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -18.00051964147548 | -32.05685575809089 | 0.0000030152002970377604 | 0 | - | PASS |
 | /assets/audio/runtime/extended/env/ambient_forest_01.wav | ambient.forest | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -18.00051964147548 | -38.789758465089655 | 1.4193852742513022e-7 | 0 | - | PASS |
 | /assets/audio/runtime/extended/env/ambient_rain_01.wav | ambient.rain | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -18.00051964147548 | -37.69772652625479 | 0.0000018072128295898438 | 0 | - | PASS |
 | /assets/audio/runtime/extended/env/ambient_traffic_01.wav | ambient.traffic | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -16.000632247293233 | -33.48763999292336 | -0.000006957372029622396 | 0 | - | PASS |
 | /assets/audio/runtime/extended/env/hazard_vehicle_01.wav | hazard.vehicle | ONE_SHOT | 48000 | 1 | 16 | 0.8004583333333334 | -11.000260703669156 | -22.0520015811939 | 0.0000071001052856445315 | 0 | - | PASS |
 | /assets/audio/runtime/extended/dlc/tool_bellows_compress_01.wav | tool.bellows_compress | ONE_SHOT | 48000 | 1 | 16 | 0.24045833333333333 | -11.999946665424783 | -26.465826972157313 | -0.000005719396803114149 | 0 | - | PASS |
-| /assets/audio/runtime/extended/dlc/tool_bellows_release_01.wav | tool.bellows_release | ONE_SHOT | 48000 | 1 | 16 | 0.22045833333333334 | -12.999812245955065 | -26.957269830230647 | -0.000488642490271366 | 0 | - | PASS |
+| /assets/audio/runtime/extended/dlc/tool_bellows_release_01.wav | tool.bellows_release | ONE_SHOT | 48000 | 1 | 16 | 0.22045833333333334 | -12.999812245955065 | -27.088465609357527 | -0.000006086176091974432 | 0 | - | PASS |
 | /assets/audio/runtime/extended/dlc/tool_watergun_start_01.wav | tool.watergun_start | ONE_SHOT | 48000 | 1 | 16 | 0.18045833333333333 | -11.999946665424783 | -36.21848178926216 | -0.000002182854546440972 | 0 | - | PASS |
 | /assets/audio/runtime/extended/dlc/tool_watergun_loop_01.wav | tool.watergun_loop | LOOP | 48000 | 1 | 16 | 2.0004583333333334 | -14.000100374307355 | -27.566030589967625 | -4.0753682454427084e-7 | 0 | - | PASS |
 | /assets/audio/runtime/extended/dlc/tool_watergun_stop_01.wav | tool.watergun_stop | ONE_SHOT | 48000 | 1 | 16 | 0.18045833333333333 | -12.999812245955065 | -24.730593019448918 | -0.000041979330557364005 | 0 | - | PASS |
@@ -189,8 +189,8 @@ No anomalies found.
 | /assets/audio/runtime/music/bgm_kitchen_base_01.wav | bgm.kitchen_base | LOOP | 48000 | 1 | 16 | 16.000458333333334 | -7.0005506829029605 | -21.917970439983172 | 0.000011674563090006511 | 0 | - | PASS |
 | /assets/audio/runtime/music/bgm_kitchen_hurry_01.wav | bgm.kitchen_hurry | LOOP | 48000 | 1 | 16 | 12.000458333333333 | -7.0005506829029605 | -21.981089663393114 | 0.00002270115746392144 | 0 | - | PASS |
 | /assets/audio/runtime/music_themes/bgm_magic_01.wav | bgm.magic | LOOP | 48000 | 1 | 16 | 14.000458333333333 | -7.0005506829029605 | -23.48455251681722 | -0.0000055876232328869046 | 0 | - | PASS |
-| /assets/audio/runtime/music_themes/bgm_water_01.wav | bgm.water | LOOP | 48000 | 1 | 16 | 14.000458333333333 | -7.0005506829029605 | -20.695002643239494 | -0.000009064674377441407 | 0 | - | PASS |
-| /assets/audio/runtime/music_themes/bgm_beach_01.wav | bgm.beach | LOOP | 48000 | 1 | 16 | 14.000458333333333 | -7.0005506829029605 | -25.51749555500717 | 0.000001331556411016555 | 0 | - | PASS |
+| /assets/audio/runtime/music_themes/bgm_water_01.wav | bgm.water | LOOP | 48000 | 1 | 16 | 14.000458333333333 | -7.0005506829029605 | -22.915492480580653 | 0.000004922730582101004 | 0 | - | PASS |
+| /assets/audio/runtime/music_themes/bgm_beach_01.wav | bgm.beach | LOOP | 48000 | 1 | 16 | 14.000458333333333 | -7.0005506829029605 | -21.469936630789785 | -0.0000012059892926897322 | 0 | - | PASS |
 | /assets/audio/runtime/music_themes/bgm_camp_01.wav | bgm.camp | LOOP | 48000 | 1 | 16 | 14.000458333333333 | -7.0005506829029605 | -25.098829154146873 | 0.000002045449756440662 | 0 | - | PASS |
 | /assets/audio/runtime/music_themes/bgm_horde_01.wav | bgm.horde | LOOP | 48000 | 1 | 16 | 14.000458333333333 | -7.0005506829029605 | -22.78143031671309 | -0.000004433223179408482 | 0 | - | PASS |
 | /assets/audio/runtime/music_themes/bgm_carnival_01.wav | bgm.carnival | LOOP | 48000 | 1 | 16 | 14.000458333333333 | -7.0005506829029605 | -22.119858805965038 | 0.0000021155221121651787 | 0 | - | PASS |
