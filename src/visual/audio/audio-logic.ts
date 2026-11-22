@@ -183,3 +183,51 @@ export function isValidManifestShape(value: unknown): value is {
   if (!record.cues || typeof record.cues !== 'object' || Array.isArray(record.cues)) return false;
   return true;
 }
+
+/**
+ * Maps a course preset id (Story 1-6, Kitchen34, or DLC) to its corresponding BGM cue id
+ * per Overcooked2_Audio_Production_Design_KO.md Ch. 11 (MUS03-MUS10).
+ */
+export function resolveThemeBgmForCourse(courseId: string | null | undefined): string {
+  const id = (courseId ?? '').toLowerCase();
+  if (!id) return 'bgm.kitchen_base';
+  if (id.includes('surf') || id.includes('beach') || id.includes('summer') || id.includes('blender')) {
+    return 'bgm.beach';
+  }
+  if (id.includes('camp') || id.includes('grill')) {
+    return 'bgm.camp';
+  }
+  if (id.includes('horde') || id.includes('hangry')) {
+    return 'bgm.horde';
+  }
+  if (id.includes('carnival') || id.includes('hotdog')) {
+    return 'bgm.carnival';
+  }
+  if (id.includes('winter') || id.includes('festive') || id.includes('snow')) {
+    return 'bgm.winter';
+  }
+  if (
+    id.includes('castle') ||
+    id.includes('portal') ||
+    id.includes('magic') ||
+    id.includes('kevin') ||
+    id.includes('temple')
+  ) {
+    return 'bgm.magic';
+  }
+  if (
+    id.includes('raft') ||
+    id.includes('river') ||
+    id.includes('conveyor') ||
+    id.includes('shuttle') ||
+    id.includes('rotating')
+  ) {
+    return 'bgm.water';
+  }
+  return 'bgm.kitchen_base';
+}
+
+/** Deterministic multiplayer dedup eventId per design doc Ch. 18 (matchEpoch + eventSeq). */
+export function multiplayerEventId(matchEpoch: number, eventSeq: number, cueId: string): string {
+  return `mp:${matchEpoch}:${eventSeq}:${cueId}`;
+}

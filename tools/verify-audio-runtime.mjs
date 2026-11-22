@@ -5,10 +5,13 @@
  * Verifies in Story 1-6:
  *  1. Vite dev server serves the Story 1-6 playable route (or reuses `--url <url>`).
  *  2. `typeof window.AudioContext === 'function'`.
- *  3. User gesture unlocks Web Audio and loads `/assets/audio/metadata/audio_manifest.json` (HTTP 200)
- *     plus preloaded/triggered `/assets/audio/` resources.
- *  4. Mute toggle (`overcook.s16.audioMuted`) persists across page reload.
- *  5. Zero audio-related console errors or uncaught page errors.
+ *  3. User gesture unlocks Web Audio and loads all 4 audio manifests with HTTP 200:
+ *     `audio_manifest.json` (55 P0 SFX), `extended_audio_manifest.json` (89 P1/P2/DLC SFX),
+ *     `bgm_manifest.json` (4 P0 BGM) and `bgm_themes_manifest.json` (7 theme BGM).
+ *  4. At least one BGM WAV (`/assets/audio/runtime/music/bgm_kitchen_base_01.wav`) loads with HTTP 200.
+ *  5. Preloaded/triggered `/assets/audio/` resources respond with HTTP 200.
+ *  6. Mute toggle (`overcook.s16.audioMuted`) persists across page reload.
+ *  7. Zero audio-related console errors or uncaught page errors.
  *
  * Usage:
  *   node tools/verify-audio-runtime.mjs
@@ -29,7 +32,16 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 
 const DEFAULT_PORT = 4179;
 const STORY16_ROUTE = '/fixtures/web/story-1-6/index.html';
-const MANIFEST_PATH = '/assets/audio/metadata/audio_manifest.json';
+const MANIFEST_PATHS = [
+  '/assets/audio/metadata/audio_manifest.json',
+  '/assets/audio/metadata/extended_audio_manifest.json',
+  '/assets/audio/metadata/bgm_manifest.json',
+  '/assets/audio/metadata/bgm_themes_manifest.json'
+];
+const MANIFEST_PATH = MANIFEST_PATHS[0];
+const BGM_WAV_PATH = '/assets/audio/runtime/music/bgm_kitchen_base_01.wav';
+const EXPECTED_SFX_CUES = 144;
+const EXPECTED_BGM_TRACKS = 11;
 const MUTE_STORAGE_KEY = 'overcook.s16.audioMuted';
 
 function parseArgs(argv) {
@@ -369,6 +381,92 @@ async function runVerification() {
     }
     const audioResources = [...audioResourceMap.values()].sort((a, b) => a.path.localeCompare(b.path));
 
+    // Explicit page-context HTTP checks for every manifest plus a BGM WAV. This complements the
+    // performance/network observations above and guards against SPA HTML fallbacks being served
+    // with HTTP 200 for a missing manifest path.
+    const fetchChecks = await page.evaluate(async (paths) => {
+      const results = {};
+      await Promise.all(
+        paths.map(async (target) => {
+          try {
+            const response = await fetch(target, { cache: 'no-cache' });
+            const contentType = response.headers.get('content-type');
+            let cueCount = null;
+            if (target.endsWith('.json') && response.ok) {
+              try {
+                const body = await response.json();
+                cueCount =
+                  body && typeof body.cues === 'object' && body.cues !== null
+                    ? Object.keys(body.cues).length
+                    : null;
+              } catch {
+                cueCount = null;
+              }
+            }
+            results[target] = {
+              status: response.status,
+              ok: response.ok,
+              contentType,
+              cueCount
+            };
+          } catch (err) {
+            results[target] = {
+              status: null,
+              ok: false,
+              contentType: null,
+              cueCount: null,
+              error: err instanceof Error ? err.message : String(err)
+            };
+          }
+        })
+      );
+      return results;
+    }, [...MANIFEST_PATHS, BGM_WAV_PATH]);
+
+    const observedStatus = (pathname) => {
+      const netStatus = audioResponses.get(pathname)?.status;
+      if (typeof netStatus === 'number' && netStatus > 0) return netStatus;
+      const perfEntry = perfAudioEntries.find((entry) => entry.path === pathname);
+      if (perfEntry && typeof perfEntry.responseStatus === 'number' && perfEntry.responseStatus > 0) {
+        return perfEntry.responseStatus;
+      }
+      return null;
+    };
+
+    const manifestChecks = MANIFEST_PATHS.map((manifestPath) => {
+      const fetched = fetchChecks[manifestPath] ?? {};
+      const pageStatus = observedStatus(manifestPath);
+      const fetchStatus = typeof fetched.status === 'number' ? fetched.status : null;
+      return {
+        path: manifestPath,
+        pageStatus,
+        fetchStatus,
+        contentType: fetched.contentType ?? null,
+        cueCount: typeof fetched.cueCount === 'number' ? fetched.cueCount : null,
+        ok: pageStatus === 200 || fetchStatus === 200
+      };
+    });
+    const bgmWavCheck = (() => {
+      const fetched = fetchChecks[BGM_WAV_PATH] ?? {};
+      const pageStatus = observedStatus(BGM_WAV_PATH);
+      const fetchStatus = typeof fetched.status === 'number' ? fetched.status : null;
+      return {
+        path: BGM_WAV_PATH,
+        pageStatus,
+        fetchStatus,
+        contentType: fetched.contentType ?? null,
+        ok: pageStatus === 200 || fetchStatus === 200
+      };
+    })();
+    const manifestsOk = manifestChecks.every((check) => check.ok);
+    const bgmWavOk = bgmWavCheck.ok;
+    const sfxCueCount =
+      (manifestChecks[0]?.cueCount ?? 0) + (manifestChecks[1]?.cueCount ?? 0);
+    const bgmTrackCount =
+      (manifestChecks[2]?.cueCount ?? 0) + (manifestChecks[3]?.cueCount ?? 0);
+    const coverageOk =
+      sfxCueCount === EXPECTED_SFX_CUES && bgmTrackCount === EXPECTED_BGM_TRACKS;
+
     // Test mute toggle via Pause UI (`P` / 일시정지 -> 소리 끄기 / 소리 켜기) and reload persistence.
     let muteMethod = 'ui-toggle';
     let muteAfterToggle = null;
@@ -433,12 +531,15 @@ async function runVerification() {
       muteAfterToggle === '1' &&
       muteAfterReload === '1' &&
       (muteMethod !== 'ui-toggle' || pausedLabelAfterReload === '소리 켜기');
+    const audioErrorsOk = audioConsoleErrors.length === 0 && audioPageErrors.length === 0;
 
     const passed =
       initialChecks.hasAudioContext &&
       manifestStatus === 200 &&
-      audioConsoleErrors.length === 0 &&
-      audioPageErrors.length === 0 &&
+      manifestsOk &&
+      coverageOk &&
+      bgmWavOk &&
+      audioErrorsOk &&
       pageErrors.length === 0 &&
       mutePersistenceOk;
 
@@ -450,6 +551,18 @@ async function runVerification() {
       audioContextAvailable: initialChecks.hasAudioContext,
       manifestPath: MANIFEST_PATH,
       manifestStatus,
+      manifestsOk,
+      manifestChecks,
+      manifestCoverage: {
+        expectedSfxCues: EXPECTED_SFX_CUES,
+        expectedBgmTracks: EXPECTED_BGM_TRACKS,
+        sfxCueCount,
+        bgmTrackCount,
+        ok: coverageOk
+      },
+      bgmWavCheck,
+      bgmWavOk,
+      audioErrorsOk,
       audioResourceCount: audioResources.length,
       perfAudioEntryCount: perfAudioEntries.length,
       failedAudioResourceCount: failedAudioResources.length,
@@ -478,6 +591,25 @@ async function runVerification() {
     console.log(`Playwright: ${summary.playwrightSource}`);
     console.log(`AudioContext available: ${summary.audioContextAvailable}`);
     console.log(`Manifest (${MANIFEST_PATH}): HTTP ${summary.manifestStatus ?? 'NOT_REQUESTED'}`);
+    console.log(`Audio manifests (${MANIFEST_PATHS.length} expected):`);
+    for (const check of summary.manifestChecks) {
+      console.log(
+        `  - [${check.ok ? 'OK' : 'FAIL'}] ${check.path} ` +
+          `(pageLoad=${check.pageStatus ?? 'N/A'}, fetch=${check.fetchStatus ?? 'N/A'}, ` +
+          `contentType=${check.contentType ?? 'n/a'}, cues=${check.cueCount ?? 'n/a'})`
+      );
+    }
+    console.log(
+      `Manifest coverage: ${summary.manifestsOk ? '4/4' : `${manifestChecks.filter((c) => c.ok).length}/4`} HTTP 200, ` +
+        `SFX cues=${summary.manifestCoverage.sfxCueCount}/${EXPECTED_SFX_CUES}, ` +
+        `BGM tracks=${summary.manifestCoverage.bgmTrackCount}/${EXPECTED_BGM_TRACKS} ` +
+        `(coverageOk=${summary.manifestCoverage.ok})`
+    );
+    console.log(
+      `BGM WAV (${BGM_WAV_PATH}): HTTP ${summary.bgmWavCheck.fetchStatus ?? summary.bgmWavCheck.pageStatus ?? 'NOT_REQUESTED'} ` +
+        `(pageLoad=${summary.bgmWavCheck.pageStatus ?? 'N/A'}, fetch=${summary.bgmWavCheck.fetchStatus ?? 'N/A'}, ` +
+        `contentType=${summary.bgmWavCheck.contentType ?? 'n/a'}, ok=${summary.bgmWavOk})`
+    );
     console.log(
       `Audio resources (/assets/audio/): ${summary.audioResourceCount} total ` +
         `(${summary.perfAudioEntryCount} in performance.getEntriesByType('resource'), ` +
@@ -501,7 +633,7 @@ async function runVerification() {
     console.log(
       `Errors: console=${summary.consoleErrorCount} (audio=${summary.audioConsoleErrorCount}), ` +
         `pageerror=${summary.pageErrorCount} (audio=${summary.audioPageErrorCount}), ` +
-        `warnings=${summary.consoleWarningCount}`
+        `warnings=${summary.consoleWarningCount} (audioErrorsOk=${summary.audioErrorsOk})`
     );
     if (consoleErrors.length > 0) {
       console.error('Console errors:', consoleErrors);

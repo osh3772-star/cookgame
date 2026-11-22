@@ -1,0 +1,1672 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-11-22T08:30:38.737Z",
+  "generator": "tools/audio/import-extended-cc0.mjs",
+  "sampleRate": 48000,
+  "bitDepth": 16,
+  "channels": 1,
+  "cues": {
+    "ui.tab": {
+      "cueId": "ui.tab",
+      "bus": "UI",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "ui_tab_01",
+          "uri": "/assets/audio/runtime/extended/p1/ui_tab_01.wav",
+          "sha256": "bbc39b2d769672c6c28c3588f911700d4f4e1f469191be9d87a7220e4f4edb1a",
+          "durationSec": 0.08,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "ui.pause_open": {
+      "cueId": "ui.pause_open",
+      "bus": "UI",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "ui_pause_open_01",
+          "uri": "/assets/audio/runtime/extended/p1/ui_pause_open_01.wav",
+          "sha256": "2b3a9c5455b3d33bf05314f7d127a24b9cb872ad04cf606e389d71bf9eb3be86",
+          "durationSec": 0.14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "ui.pause_close": {
+      "cueId": "ui.pause_close",
+      "bus": "UI",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "ui_pause_close_01",
+          "uri": "/assets/audio/runtime/extended/p1/ui_pause_close_01.wav",
+          "sha256": "86acb97bb46e18764214c4e4619650b7dbdead2fe990b5240468ede9ff1c3d7a",
+          "durationSec": 0.12,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "ui.unlock": {
+      "cueId": "ui.unlock",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "ui_unlock_01",
+          "uri": "/assets/audio/runtime/extended/p1/ui_unlock_01.wav",
+          "sha256": "7abd28d6c3d2dc55d84b8886721c07b01a2cfcf563bf4f98b4c397b6f57b5812",
+          "durationSec": 0.55,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -10,
+          "loop": null
+        }
+      ]
+    },
+    "ui.recipe_hint": {
+      "cueId": "ui.recipe_hint",
+      "bus": "UI",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "ui_recipe_hint_01",
+          "uri": "/assets/audio/runtime/extended/p1/ui_recipe_hint_01.wav",
+          "sha256": "2cb27d860ee0d65d3b6e24d4546b4e8cc88c5ab94d6a3139a217135ec712850d",
+          "durationSec": 0.16,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -14,
+          "loop": null
+        }
+      ]
+    },
+    "player.bump_chef": {
+      "cueId": "player.bump_chef",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "player_bump_chef_01",
+          "uri": "/assets/audio/runtime/extended/p1/player_bump_chef_01.wav",
+          "sha256": "d519cbc8108e67c5877eb054b4a8f77c26a3b0ee6537376c97a09161370a2ee1",
+          "durationSec": 0.14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "player.bump_world": {
+      "cueId": "player.bump_world",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "player_bump_world_01",
+          "uri": "/assets/audio/runtime/extended/p1/player_bump_world_01.wav",
+          "sha256": "f50425564c10eb1545f0ae0c83c225a7f1ef684c5c5c408b8ebfe9c735c71b73",
+          "durationSec": 0.12,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "player.slide": {
+      "cueId": "player.slide",
+      "bus": "WORLD",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "player_slide_01",
+          "uri": "/assets/audio/runtime/extended/p1/player_slide_01.wav",
+          "sha256": "4f60b31e8ee2a6fabda10db784c6d66e8f0392c414ec83e5a1f05e9e441197db",
+          "durationSec": 2,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -16,
+          "loop": {
+            "startSec": 0,
+            "endSec": 2
+          }
+        }
+      ]
+    },
+    "player.fall": {
+      "cueId": "player.fall",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "player_fall_01",
+          "uri": "/assets/audio/runtime/extended/p1/player_fall_01.wav",
+          "sha256": "9bae5ca141934648aa0e3786cf113f5d9b26dbec4422ccd44322c4569fc65e92",
+          "durationSec": 0.55,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "player.splash": {
+      "cueId": "player.splash",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "player_splash_01",
+          "uri": "/assets/audio/runtime/extended/p1/player_splash_01.wav",
+          "sha256": "c334a3cb27faeaba1a6f19f90bc8b62bb24e382e399e6ee31bbec7510c797b10",
+          "durationSec": 0.45,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "player.respawn": {
+      "cueId": "player.respawn",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "player_respawn_01",
+          "uri": "/assets/audio/runtime/extended/p1/player_respawn_01.wav",
+          "sha256": "0fbd821b243ce084a6d431e9de8bfc24828117e2cda97799fa6cb8ae83d23ae3",
+          "durationSec": 0.4,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "player.emote": {
+      "cueId": "player.emote",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "player_emote_01",
+          "uri": "/assets/audio/runtime/extended/p1/player_emote_01.wav",
+          "sha256": "7c04f4c9c2cde1bda8989cf07c95d815dfe1ede81d1f25b32435c9b655e23b32",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "player.switch": {
+      "cueId": "player.switch",
+      "bus": "UI",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "player_switch_01",
+          "uri": "/assets/audio/runtime/extended/p1/player_switch_01.wav",
+          "sha256": "9cd96dd04281f06520dfc635761aec8d21356920c08ba020c7b3062c744ee755",
+          "durationSec": 0.12,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "ingredient.impact": {
+      "cueId": "ingredient.impact",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "ingredient_impact_01",
+          "uri": "/assets/audio/runtime/extended/p1/ingredient_impact_01.wav",
+          "sha256": "f50425564c10eb1545f0ae0c83c225a7f1ef684c5c5c408b8ebfe9c735c71b73",
+          "durationSec": 0.12,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "ingredient.splash": {
+      "cueId": "ingredient.splash",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "ingredient_splash_01",
+          "uri": "/assets/audio/runtime/extended/p1/ingredient_splash_01.wav",
+          "sha256": "427b4aef6ddcb0becd0b74f8b4297063eafe8af620fca05eebbd1242a0b316a3",
+          "durationSec": 0.28,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "container.mount": {
+      "cueId": "container.mount",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "container_mount_01",
+          "uri": "/assets/audio/runtime/extended/p1/container_mount_01.wav",
+          "sha256": "c188c8748ab49036ff2e18c1d92d1220e86bc3b4351cea3b496879af8f7ec3f7",
+          "durationSec": 0.16,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "container.unmount": {
+      "cueId": "container.unmount",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "container_unmount_01",
+          "uri": "/assets/audio/runtime/extended/p1/container_unmount_01.wav",
+          "sha256": "16130d0b394e337a448aaa66e389adc24daa7357c10cfbf630bf70f713838b8a",
+          "durationSec": 0.14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "cup.handle": {
+      "cueId": "cup.handle",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "cup_handle_01",
+          "uri": "/assets/audio/runtime/extended/dlc/cup_handle_01.wav",
+          "sha256": "d5fe90e7a302464a110ae7abb7b212d38032b0a2efc034ba06ff5b59701bf84c",
+          "durationSec": 0.14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "tray.handle": {
+      "cueId": "tray.handle",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "tray_handle_01",
+          "uri": "/assets/audio/runtime/extended/dlc/tray_handle_01.wav",
+          "sha256": "69a7fa7405de90abe411c4e5e82a3d4f0c94f4198ede58f244ef3bbfd5173547",
+          "durationSec": 0.18,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "station.mixer_start": {
+      "cueId": "station.mixer_start",
+      "bus": "MACHINES",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_mixer_start_01",
+          "uri": "/assets/audio/runtime/extended/p1/station_mixer_start_01.wav",
+          "sha256": "de4258a278d816812dbc4ffc71362f436d58645342ce06712a056eabfbf17675",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "station.mixer_loop": {
+      "cueId": "station.mixer_loop",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_mixer_loop_01",
+          "uri": "/assets/audio/runtime/extended/p1/station_mixer_loop_01.wav",
+          "sha256": "62ddef56bea9a0ed4bca029fac02675125b4d5ccf4c4c700c9707f6ee3ffee66",
+          "durationSec": 3,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -15,
+          "loop": {
+            "startSec": 0,
+            "endSec": 3
+          }
+        }
+      ]
+    },
+    "station.mixer_stop": {
+      "cueId": "station.mixer_stop",
+      "bus": "MACHINES",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_mixer_stop_01",
+          "uri": "/assets/audio/runtime/extended/p1/station_mixer_stop_01.wav",
+          "sha256": "2f399b50be599b970b9b0482241834706e3f4daa113171bbbc712ed70cb782a9",
+          "durationSec": 0.24,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "station.mix_complete": {
+      "cueId": "station.mix_complete",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_mix_complete_01",
+          "uri": "/assets/audio/runtime/extended/p1/station_mix_complete_01.wav",
+          "sha256": "42e615b8ffd74bce798d48405a20edbf7237c146366dae8d32c2e3475f1e2b82",
+          "durationSec": 0.26,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "station.blender_start": {
+      "cueId": "station.blender_start",
+      "bus": "MACHINES",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_blender_start_01",
+          "uri": "/assets/audio/runtime/extended/dlc/station_blender_start_01.wav",
+          "sha256": "1afe85cc3f08ff9ff58b730904c637605558503acb756bebea0c1e6876edb3f5",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "station.blender_loop": {
+      "cueId": "station.blender_loop",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_blender_loop_01",
+          "uri": "/assets/audio/runtime/extended/dlc/station_blender_loop_01.wav",
+          "sha256": "b785c4783b58e105f5692cd16d3bbeb994bcba41b25c22f1a2a2c75686b02ddb",
+          "durationSec": 3,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -15,
+          "loop": {
+            "startSec": 0,
+            "endSec": 3
+          }
+        }
+      ]
+    },
+    "station.blender_stop": {
+      "cueId": "station.blender_stop",
+      "bus": "MACHINES",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_blender_stop_01",
+          "uri": "/assets/audio/runtime/extended/dlc/station_blender_stop_01.wav",
+          "sha256": "c9516a100457734a2e16cc967f07309077d828a8faae1dd1a3930100afb101cc",
+          "durationSec": 0.24,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "cook.deep_fry": {
+      "cueId": "cook.deep_fry",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "cook_deep_fry_01",
+          "uri": "/assets/audio/runtime/extended/p1/cook_deep_fry_01.wav",
+          "sha256": "8e0e88c5d15b00ee15e0cc2d5969f2fa75b48faf53236bacbc686646930e2265",
+          "durationSec": 3,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -14,
+          "loop": {
+            "startSec": 0,
+            "endSec": 3
+          }
+        }
+      ]
+    },
+    "cook.grill": {
+      "cueId": "cook.grill",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "cook_grill_01",
+          "uri": "/assets/audio/runtime/extended/dlc/cook_grill_01.wav",
+          "sha256": "64043d9dba24c5fc6814d035464f1f3d1bba7aebbd2238377ab167936bc4264c",
+          "durationSec": 3,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -14,
+          "loop": {
+            "startSec": 0,
+            "endSec": 3
+          }
+        }
+      ]
+    },
+    "cook.steam": {
+      "cueId": "cook.steam",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "cook_steam_01",
+          "uri": "/assets/audio/runtime/extended/p1/cook_steam_01.wav",
+          "sha256": "1ca5703f97b4cecbd025cffe10d8489cddc890f6d0733acd97ac22188ae5ee27",
+          "durationSec": 3,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -15,
+          "loop": {
+            "startSec": 0,
+            "endSec": 3
+          }
+        }
+      ]
+    },
+    "oven.open": {
+      "cueId": "oven.open",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "oven_open_01",
+          "uri": "/assets/audio/runtime/extended/p1/oven_open_01.wav",
+          "sha256": "57c7b558d0e0224db5f24ab40f72f26acc5cff6e29b9eef1babc8134da816266",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "oven.close": {
+      "cueId": "oven.close",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "oven_close_01",
+          "uri": "/assets/audio/runtime/extended/p1/oven_close_01.wav",
+          "sha256": "1742c9f65181696aa7e49600abf2d4c3fe5eb74289b8f073a86895b83c21d9cf",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "oven.run": {
+      "cueId": "oven.run",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "oven_run_01",
+          "uri": "/assets/audio/runtime/extended/p1/oven_run_01.wav",
+          "sha256": "4a57167a9f6484d8fefdeda81ca2a47bbe2513b7ca091fccb37d4e23a9fc0338",
+          "durationSec": 3,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -17,
+          "loop": {
+            "startSec": 0,
+            "endSec": 3
+          }
+        }
+      ]
+    },
+    "trash.lid": {
+      "cueId": "trash.lid",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "trash_lid_01",
+          "uri": "/assets/audio/runtime/extended/p1/trash_lid_01.wav",
+          "sha256": "76d4e90f6501ba47e55936a332dcdf75f1207cde5e1ca14a1cf2812e33e3f0b4",
+          "durationSec": 0.18,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "tool.recover": {
+      "cueId": "tool.recover",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "tool_recover_01",
+          "uri": "/assets/audio/runtime/extended/p1/tool_recover_01.wav",
+          "sha256": "b2f9f3b7765e81933584faf3a06b04e64cf28e9a06722977e0f194b6be3aad01",
+          "durationSec": 0.25,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "order.urgent": {
+      "cueId": "order.urgent",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "order_urgent_01",
+          "uri": "/assets/audio/runtime/extended/p1/order_urgent_01.wav",
+          "sha256": "f4d5981d20576c38eb3be7b2c67b0db45fc3c48e7f998f7b17a643e2a5bf460c",
+          "durationSec": 0.14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -10,
+          "loop": null
+        }
+      ]
+    },
+    "order.combo_change": {
+      "cueId": "order.combo_change",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "order_combo_change_01",
+          "uri": "/assets/audio/runtime/extended/p1/order_combo_change_01.wav",
+          "sha256": "ba9bb23ad5a73c0695b2ce534caf00759d4ba494f832c912e914a377ee88a10a",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "score.tip": {
+      "cueId": "score.tip",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "score_tip_01",
+          "uri": "/assets/audio/runtime/extended/p1/score_tip_01.wav",
+          "sha256": "c6aa5e11b38fcb0e1ffecd10a8d60f2a59c4f52d4824a3e6591cf52480052992",
+          "durationSec": 0.2,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "order.combo_break": {
+      "cueId": "order.combo_break",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "order_combo_break_01",
+          "uri": "/assets/audio/runtime/extended/p1/order_combo_break_01.wav",
+          "sha256": "9e68053a633ea23f391d0c3b4542db7d0a0040ae91c7f36834b51809297805a4",
+          "durationSec": 0.24,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "score.count": {
+      "cueId": "score.count",
+      "bus": "UI",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "score_count_01",
+          "uri": "/assets/audio/runtime/extended/p1/score_count_01.wav",
+          "sha256": "6e64e547b0962b99384bf3cd59ef601feec010efe336bfb9283431c60769c918",
+          "durationSec": 0.08,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "score.penalty": {
+      "cueId": "score.penalty",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "score_penalty_01",
+          "uri": "/assets/audio/runtime/extended/p1/score_penalty_01.wav",
+          "sha256": "9e68053a633ea23f391d0c3b4542db7d0a0040ae91c7f36834b51809297805a4",
+          "durationSec": 0.24,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "worldmap.move": {
+      "cueId": "worldmap.move",
+      "bus": "WORLD",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "worldmap_move_01",
+          "uri": "/assets/audio/runtime/extended/p1/worldmap_move_01.wav",
+          "sha256": "6f89438532e5eccb7d1755bc13550c7aebf0ab77fa71204079f3418690a2a4c3",
+          "durationSec": 3,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -16,
+          "loop": {
+            "startSec": 0,
+            "endSec": 3
+          }
+        }
+      ]
+    },
+    "worldmap.select": {
+      "cueId": "worldmap.select",
+      "bus": "UI",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "worldmap_select_01",
+          "uri": "/assets/audio/runtime/extended/p1/worldmap_select_01.wav",
+          "sha256": "9a270fedadce64e9147b5d3d30c02655e2b6ea1f684dbb6b698792eaae6a9679",
+          "durationSec": 0.16,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "worldmap.unlock": {
+      "cueId": "worldmap.unlock",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "worldmap_unlock_01",
+          "uri": "/assets/audio/runtime/extended/p1/worldmap_unlock_01.wav",
+          "sha256": "644d4a3e8c01851b4bca427738a8c63050bf26d70750480580266c380a3b6ef1",
+          "durationSec": 0.65,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -10,
+          "loop": null
+        }
+      ]
+    },
+    "mechanism.button": {
+      "cueId": "mechanism.button",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "mechanism_button_01",
+          "uri": "/assets/audio/runtime/extended/p1/mechanism_button_01.wav",
+          "sha256": "cf7e977b4f12ee85ff49e4ec9ba7e1d405ca2f67b10ff8b0752c68be3eaa2002",
+          "durationSec": 0.12,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "mechanism.platform_start": {
+      "cueId": "mechanism.platform_start",
+      "bus": "MACHINES",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "mechanism_platform_start_01",
+          "uri": "/assets/audio/runtime/extended/p1/mechanism_platform_start_01.wav",
+          "sha256": "d9b8359e4814050b7240e8c9bfc10ab85191ee73277d6e94cc6122b24590f2ea",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "mechanism.platform_loop": {
+      "cueId": "mechanism.platform_loop",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "mechanism_platform_loop_01",
+          "uri": "/assets/audio/runtime/extended/p1/mechanism_platform_loop_01.wav",
+          "sha256": "9f7fda89c7719a583b523cb390e76b1ed599ae2a7f4d640c31cf44c0e09ef09c",
+          "durationSec": 3,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -16,
+          "loop": {
+            "startSec": 0,
+            "endSec": 3
+          }
+        }
+      ]
+    },
+    "mechanism.platform_stop": {
+      "cueId": "mechanism.platform_stop",
+      "bus": "MACHINES",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "mechanism_platform_stop_01",
+          "uri": "/assets/audio/runtime/extended/p1/mechanism_platform_stop_01.wav",
+          "sha256": "fbfd6a731aa73b6c629bddfadcebf9c01b26d460b3356cec78c9eec7b43de167",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "mechanism.conveyor": {
+      "cueId": "mechanism.conveyor",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "mechanism_conveyor_01",
+          "uri": "/assets/audio/runtime/extended/p1/mechanism_conveyor_01.wav",
+          "sha256": "f81482aaa039e324b2d7fef937136a045c17f13be1d3c12bb5e3d6bd4f3e2cf0",
+          "durationSec": 3,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -16,
+          "loop": {
+            "startSec": 0,
+            "endSec": 3
+          }
+        }
+      ]
+    },
+    "mechanism.portal_enter": {
+      "cueId": "mechanism.portal_enter",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "mechanism_portal_enter_01",
+          "uri": "/assets/audio/runtime/extended/p1/mechanism_portal_enter_01.wav",
+          "sha256": "ec02fb027c0a08d5f67574128bcec9cf9ea668085ed287776d1e6fb4fbe063b5",
+          "durationSec": 0.32,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "mechanism.portal_exit": {
+      "cueId": "mechanism.portal_exit",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "mechanism_portal_exit_01",
+          "uri": "/assets/audio/runtime/extended/p1/mechanism_portal_exit_01.wav",
+          "sha256": "01f13137765278c5d7bfd832b0496c6ae865166ac73a7d763bdc08cbb5521c15",
+          "durationSec": 0.3,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "mechanism.layout_change": {
+      "cueId": "mechanism.layout_change",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "mechanism_layout_change_01",
+          "uri": "/assets/audio/runtime/extended/p1/mechanism_layout_change_01.wav",
+          "sha256": "d47819cfb3af09bc945dd296cf5178d49e6c6256f4c3f23235cc2e5c2e207524",
+          "durationSec": 0.55,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "ambient.room": {
+      "cueId": "ambient.room",
+      "bus": "AMBIENT",
+      "mode": "LOOP",
+      "gainDb": -14,
+      "variants": [
+        {
+          "variantId": "ambient_room_01",
+          "uri": "/assets/audio/runtime/extended/env/ambient_room_01.wav",
+          "sha256": "bdacace63f306c189a5e2eb71b7716ba3dd65f46d0bfaf595d66bf3a3377719b",
+          "durationSec": 4,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -20,
+          "loop": {
+            "startSec": 0,
+            "endSec": 4
+          }
+        }
+      ]
+    },
+    "ambient.water": {
+      "cueId": "ambient.water",
+      "bus": "AMBIENT",
+      "mode": "LOOP",
+      "gainDb": -14,
+      "variants": [
+        {
+          "variantId": "ambient_water_01",
+          "uri": "/assets/audio/runtime/extended/env/ambient_water_01.wav",
+          "sha256": "49d8272e7d09ed7948a27f5f9d3def914aa5ae444e781f70b08169b8b37897c3",
+          "durationSec": 4,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -18,
+          "loop": {
+            "startSec": 0,
+            "endSec": 4
+          }
+        }
+      ]
+    },
+    "ambient.wind": {
+      "cueId": "ambient.wind",
+      "bus": "AMBIENT",
+      "mode": "LOOP",
+      "gainDb": -14,
+      "variants": [
+        {
+          "variantId": "ambient_wind_01",
+          "uri": "/assets/audio/runtime/extended/env/ambient_wind_01.wav",
+          "sha256": "568d6c077860f1ad4c375eafd22bab89d4cf1bb3b66db17bf719a1674824f215",
+          "durationSec": 4,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -18,
+          "loop": {
+            "startSec": 0,
+            "endSec": 4
+          }
+        }
+      ]
+    },
+    "ambient.forest": {
+      "cueId": "ambient.forest",
+      "bus": "AMBIENT",
+      "mode": "LOOP",
+      "gainDb": -14,
+      "variants": [
+        {
+          "variantId": "ambient_forest_01",
+          "uri": "/assets/audio/runtime/extended/env/ambient_forest_01.wav",
+          "sha256": "dfaf5a60c2318ded6ea92e1139427144b99be9fb40cebe46c4a70ca5d6a327b2",
+          "durationSec": 4,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -18,
+          "loop": {
+            "startSec": 0,
+            "endSec": 4
+          }
+        }
+      ]
+    },
+    "ambient.rain": {
+      "cueId": "ambient.rain",
+      "bus": "AMBIENT",
+      "mode": "LOOP",
+      "gainDb": -14,
+      "variants": [
+        {
+          "variantId": "ambient_rain_01",
+          "uri": "/assets/audio/runtime/extended/env/ambient_rain_01.wav",
+          "sha256": "174e09f6694f958eeed8b548fe57f25b63f0af065f418d52a5d946e43ec406e5",
+          "durationSec": 4,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -18,
+          "loop": {
+            "startSec": 0,
+            "endSec": 4
+          }
+        }
+      ]
+    },
+    "ambient.traffic": {
+      "cueId": "ambient.traffic",
+      "bus": "AMBIENT",
+      "mode": "LOOP",
+      "gainDb": -14,
+      "variants": [
+        {
+          "variantId": "ambient_traffic_01",
+          "uri": "/assets/audio/runtime/extended/env/ambient_traffic_01.wav",
+          "sha256": "3493cf5b280a3283b3506c21725ac7ea6b25f7561d1c938c9369458d0940d7aa",
+          "durationSec": 4,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -16,
+          "loop": {
+            "startSec": 0,
+            "endSec": 4
+          }
+        }
+      ]
+    },
+    "hazard.vehicle": {
+      "cueId": "hazard.vehicle",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "hazard_vehicle_01",
+          "uri": "/assets/audio/runtime/extended/env/hazard_vehicle_01.wav",
+          "sha256": "6b3682e3f2ea38792ee2b5fb98bf996ef19139e9ff60552162b4071a628b81e8",
+          "durationSec": 0.8,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "tool.bellows_compress": {
+      "cueId": "tool.bellows_compress",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "tool_bellows_compress_01",
+          "uri": "/assets/audio/runtime/extended/dlc/tool_bellows_compress_01.wav",
+          "sha256": "584e1136c4dd90e640632694790e9080ec1051b0092011742fd0c1a96b3ba91c",
+          "durationSec": 0.24,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "tool.bellows_release": {
+      "cueId": "tool.bellows_release",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "tool_bellows_release_01",
+          "uri": "/assets/audio/runtime/extended/dlc/tool_bellows_release_01.wav",
+          "sha256": "1b5df8945d613343077634d735f9856a1068815f0cf745b39f6e9f9c14174098",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "tool.watergun_start": {
+      "cueId": "tool.watergun_start",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "tool_watergun_start_01",
+          "uri": "/assets/audio/runtime/extended/dlc/tool_watergun_start_01.wav",
+          "sha256": "59071db591de619702242fff645a757c5ab0a2b32a9354040fa00aa4a87c23a0",
+          "durationSec": 0.18,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "tool.watergun_loop": {
+      "cueId": "tool.watergun_loop",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "tool_watergun_loop_01",
+          "uri": "/assets/audio/runtime/extended/dlc/tool_watergun_loop_01.wav",
+          "sha256": "6178c85925b87be6aa8e86c528332bc50179073f164d88429c156192b14daa6f",
+          "durationSec": 2,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -14,
+          "loop": {
+            "startSec": 0,
+            "endSec": 2
+          }
+        }
+      ]
+    },
+    "tool.watergun_stop": {
+      "cueId": "tool.watergun_stop",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "tool_watergun_stop_01",
+          "uri": "/assets/audio/runtime/extended/dlc/tool_watergun_stop_01.wav",
+          "sha256": "bf2cd4c8a549d32fd85903cad40039605bfb68004823dce36312f5099ce937ea",
+          "durationSec": 0.18,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -13,
+          "loop": null
+        }
+      ]
+    },
+    "tool.watergun_hit": {
+      "cueId": "tool.watergun_hit",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "tool_watergun_hit_01",
+          "uri": "/assets/audio/runtime/extended/dlc/tool_watergun_hit_01.wav",
+          "sha256": "61124cfa9062af8f44aa82a1c2c0d4adbeb91979c0b07a7636d5b942caedfa02",
+          "durationSec": 0.16,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "backpack.equip": {
+      "cueId": "backpack.equip",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "backpack_equip_01",
+          "uri": "/assets/audio/runtime/extended/dlc/backpack_equip_01.wav",
+          "sha256": "4e39980d65c1504ced60fcf28e359cfee9a69e1f66c3244c32b25628513ae685",
+          "durationSec": 0.24,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "backpack.take": {
+      "cueId": "backpack.take",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "backpack_take_01",
+          "uri": "/assets/audio/runtime/extended/dlc/backpack_take_01.wav",
+          "sha256": "c796f42b26a9b486b5b3586715a143b697b476e32a75a47c0de3313c9b3f44c1",
+          "durationSec": 0.18,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "fuel.wood_chop": {
+      "cueId": "fuel.wood_chop",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "fuel_wood_chop_01",
+          "uri": "/assets/audio/runtime/extended/dlc/fuel_wood_chop_01.wav",
+          "sha256": "49f29221b60c3aa00e08ee1ff47c398ad4773d1ec443e3dc8dca71b8198cf321",
+          "durationSec": 0.2,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "fuel.insert_wood": {
+      "cueId": "fuel.insert_wood",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "fuel_insert_wood_01",
+          "uri": "/assets/audio/runtime/extended/dlc/fuel_insert_wood_01.wav",
+          "sha256": "c6ffdda171d637b696959f0cf319aeb865c41dfd3ce7c29c1616d34e5a88d666",
+          "durationSec": 0.24,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "fuel.insert_coal": {
+      "cueId": "fuel.insert_coal",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "fuel_insert_coal_01",
+          "uri": "/assets/audio/runtime/extended/dlc/fuel_insert_coal_01.wav",
+          "sha256": "79ffa3165aba2e615bc7c40749d7cf7775bef6ba14c04e1ac061878c1116b956",
+          "durationSec": 0.26,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "fuel.fire_change": {
+      "cueId": "fuel.fire_change",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "fuel_fire_change_01",
+          "uri": "/assets/audio/runtime/extended/dlc/fuel_fire_change_01.wav",
+          "sha256": "368ab615f3684cc4560dd370fad38cd2a3f560ec845decf23b0b2b0330209740",
+          "durationSec": 3,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -15,
+          "loop": {
+            "startSec": 0,
+            "endSec": 3
+          }
+        }
+      ]
+    },
+    "station.guillotine": {
+      "cueId": "station.guillotine",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_guillotine_01",
+          "uri": "/assets/audio/runtime/extended/dlc/station_guillotine_01.wav",
+          "sha256": "71b62e8862295c642cf7ebabf517e1f79596d428193727c6259c29d0cf599360",
+          "durationSec": 0.26,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "station.sauce": {
+      "cueId": "station.sauce",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_sauce_01",
+          "uri": "/assets/audio/runtime/extended/dlc/station_sauce_01.wav",
+          "sha256": "a8b6af07e941f5bc358d1d2e9cd7ac8c0959b9cf3a40c13d5bc0ed93426610f6",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "station.drink_fill": {
+      "cueId": "station.drink_fill",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_drink_fill_01",
+          "uri": "/assets/audio/runtime/extended/dlc/station_drink_fill_01.wav",
+          "sha256": "d6ccc8259a8b636b5bdc51ef82fc89b152bc6b3bb3fcc10b88feb6e89dc79d9b",
+          "durationSec": 2,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -14,
+          "loop": {
+            "startSec": 0,
+            "endSec": 2
+          }
+        }
+      ]
+    },
+    "station.drink_finish": {
+      "cueId": "station.drink_finish",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_drink_finish_01",
+          "uri": "/assets/audio/runtime/extended/dlc/station_drink_finish_01.wav",
+          "sha256": "afd84b64b4c6fa23f9e2271b6afd0efeb3bc44ef7234308aa454f62dea45a15e",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "station.tray_add": {
+      "cueId": "station.tray_add",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "station_tray_add_01",
+          "uri": "/assets/audio/runtime/extended/dlc/station_tray_add_01.wav",
+          "sha256": "aea4bdf3b67e49e0798a523927e01acceff3829dd3d2f8692c8336dd178b3ce6",
+          "durationSec": 0.16,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "cannon.enter": {
+      "cueId": "cannon.enter",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "cannon_enter_01",
+          "uri": "/assets/audio/runtime/extended/dlc/cannon_enter_01.wav",
+          "sha256": "f9e0c01b45d2a02ac9e55d9626000e4b4f4cae2893edfd2c073516aab7a15e99",
+          "durationSec": 0.24,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "cannon.aim": {
+      "cueId": "cannon.aim",
+      "bus": "MACHINES",
+      "mode": "LOOP",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "cannon_aim_01",
+          "uri": "/assets/audio/runtime/extended/dlc/cannon_aim_01.wav",
+          "sha256": "e6342902a9c82c03c784602b51759b6af9647f657cf284db0730129d054b0b18",
+          "durationSec": 2,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -14,
+          "loop": {
+            "startSec": 0,
+            "endSec": 2
+          }
+        }
+      ]
+    },
+    "cannon.fire": {
+      "cueId": "cannon.fire",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "cannon_fire_01",
+          "uri": "/assets/audio/runtime/extended/dlc/cannon_fire_01.wav",
+          "sha256": "39895fb6c91381c7976ee9c6253a187163addc4f4fce5722aa1af11482ded587",
+          "durationSec": 0.55,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -10,
+          "loop": null
+        }
+      ]
+    },
+    "cannon.land": {
+      "cueId": "cannon.land",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "cannon_land_01",
+          "uri": "/assets/audio/runtime/extended/dlc/cannon_land_01.wav",
+          "sha256": "5b5dae6e2de07a2db66bb8fcca16e6891a9e3c59174df4adfc673960c5a3f0c2",
+          "durationSec": 0.28,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "horde.approach": {
+      "cueId": "horde.approach",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "horde_approach_01",
+          "uri": "/assets/audio/runtime/extended/dlc/horde_approach_01.wav",
+          "sha256": "848b4693ec847f8797a31935cdda08582473d3d258e36ef26b639b32cfb111eb",
+          "durationSec": 0.45,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "horde.attack": {
+      "cueId": "horde.attack",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "horde_attack_01",
+          "uri": "/assets/audio/runtime/extended/dlc/horde_attack_01.wav",
+          "sha256": "c7d662fbc4841805c781af2b7d62d13d08aae84964b70974cc64a073b4d9ea2e",
+          "durationSec": 0.28,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -10,
+          "loop": null
+        }
+      ]
+    },
+    "horde.repair": {
+      "cueId": "horde.repair",
+      "bus": "WORLD",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "horde_repair_01",
+          "uri": "/assets/audio/runtime/extended/dlc/horde_repair_01.wav",
+          "sha256": "dc339fac21d7ea9e11faa57593bad989a7f058fe5598446f27a971cebd0fe53f",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "horde.wave_clear": {
+      "cueId": "horde.wave_clear",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "horde_wave_clear_01",
+          "uri": "/assets/audio/runtime/extended/dlc/horde_wave_clear_01.wav",
+          "sha256": "241c76974254bbaa3febb295046ad593cbc4c080dda93233e661e4cbe696e2d6",
+          "durationSec": 0.65,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -10,
+          "loop": null
+        }
+      ]
+    },
+    "multiplayer.join": {
+      "cueId": "multiplayer.join",
+      "bus": "UI",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "multiplayer_join_01",
+          "uri": "/assets/audio/runtime/extended/p1/multiplayer_join_01.wav",
+          "sha256": "ba9bb23ad5a73c0695b2ce534caf00759d4ba494f832c912e914a377ee88a10a",
+          "durationSec": 0.22,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "multiplayer.leave": {
+      "cueId": "multiplayer.leave",
+      "bus": "UI",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "multiplayer_leave_01",
+          "uri": "/assets/audio/runtime/extended/p1/multiplayer_leave_01.wav",
+          "sha256": "244fd076dc54940b27247367e8b37c57ae07aad6fbe9c3262cd97955034683e1",
+          "durationSec": 0.2,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "multiplayer.ready": {
+      "cueId": "multiplayer.ready",
+      "bus": "UI",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "multiplayer_ready_01",
+          "uri": "/assets/audio/runtime/extended/p1/multiplayer_ready_01.wav",
+          "sha256": "2f94aa4354cb91b915a05fb73b8efb7d52e60075ea3989b5b2d8d80ef93ca0d1",
+          "durationSec": 0.24,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "multiplayer.reconnecting": {
+      "cueId": "multiplayer.reconnecting",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "multiplayer_reconnecting_01",
+          "uri": "/assets/audio/runtime/extended/p1/multiplayer_reconnecting_01.wav",
+          "sha256": "de5e000479278e2510ef552ccef6a760ca7cbeeeaa63c8301244527fcd9de967",
+          "durationSec": 0.24,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    },
+    "multiplayer.recovered": {
+      "cueId": "multiplayer.recovered",
+      "bus": "ALERT",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "multiplayer_recovered_01",
+          "uri": "/assets/audio/runtime/extended/p1/multiplayer_recovered_01.wav",
+          "sha256": "7e016895ffab08e50f079fa24ee8d9f727b5449725909ea13b0a134b30178e11",
+          "durationSec": 0.28,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -11,
+          "loop": null
+        }
+      ]
+    },
+    "multiplayer.ping": {
+      "cueId": "multiplayer.ping",
+      "bus": "UI",
+      "mode": "ONE_SHOT",
+      "gainDb": -4,
+      "variants": [
+        {
+          "variantId": "multiplayer_ping_01",
+          "uri": "/assets/audio/runtime/extended/p1/multiplayer_ping_01.wav",
+          "sha256": "632aa73bc06e0af178a33e9315dbd5d411ceeb9bcbcb0e7b5fa1af497c1626e3",
+          "durationSec": 0.16,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -12,
+          "loop": null
+        }
+      ]
+    }
+  }
+}

@@ -20,7 +20,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { AssetStore, type LoadedAssetBundle } from '../visual/assets/AssetStore';
 import type { ClonedChefInstance } from '../visual/assets/chef-instancing';
-import { KitchenAudioBus, type KitchenAudioCue } from '../visual/audio/KitchenAudioBus';
+import { KitchenAudioBus } from '../visual/audio/KitchenAudioBus';
+import { multiplayerEventId } from '../visual/audio/audio-logic';
 import { KitchenCameraRig } from '../visual/camera/KitchenCameraRig';
 import {
   attachStaticChefAppearance,
@@ -1060,7 +1061,10 @@ export class Story16OnlineClientApp {
       this.renderLobby(false);
     }
     if (state === 'connected') {
-      if (this.connectionMode === 'reconnecting' && !this.reconnectTimer) this.connectionMode = 'connected';
+      if (this.connectionMode === 'reconnecting' && !this.reconnectTimer) {
+        this.connectionMode = 'connected';
+        this.audio?.playEvent('multiplayer.recovered');
+      }
       return;
     }
     if (state === 'reconnecting' || state === 'disconnected') this.beginAutoReconnect();
@@ -1071,6 +1075,8 @@ export class Story16OnlineClientApp {
     if (this.connectionMode === 'reconnecting' || this.connectionMode === 'error') return;
     this.adapter?.handleDisconnect();
     this.connectionMode = 'reconnecting';
+    this.audio?.stopAllLoops();
+    this.audio?.playEvent('multiplayer.reconnecting');
     this.reconnectDeadlineMs = performance.now() + RECONNECT_WINDOW_MS;
     this.renderLobby(true);
     this.scheduleReconnect(0);
@@ -1166,34 +1172,47 @@ export class Story16OnlineClientApp {
     const chef = actorId ? this.chefs.get(actorId) : undefined;
     const isLocal = actorId !== null && actorId === this.model.actorId;
     const now = this.lastFrameNowMs;
-    const play = (cue: KitchenAudioCue): void => {
-      this.audio?.play(cue);
+    const maybeVersion = (event as unknown as { version?: number }).version;
+    const eventSeq = typeof maybeVersion === 'number' ? maybeVersion : Math.floor(now);
+    const playCue = (cueId: string): void => {
+      this.audio?.playEvent(cueId, {
+        eventId: multiplayerEventId(1, eventSeq, cueId),
+        actorId: actorId ?? undefined
+      });
     };
     switch (event.kind) {
       case 'grip':
         chef?.visual.playAction('pickup');
         if (chef) chef.oneShotUntilMs = now + ONE_SHOT_CLIP_MS;
-        play('pickup');
+        playCue('ingredient.pickup');
         return;
       case 'release':
         chef?.visual.playAction('putdown');
         if (chef) chef.oneShotUntilMs = now + ONE_SHOT_CLIP_MS;
+        playCue('ingredient.place');
         return;
       case 'chop':
+        chef?.visual.playAction('chop');
+        if (chef) chef.oneShotUntilMs = now + ONE_SHOT_CLIP_MS;
+        if (isLocal && this.sceneBuilder) this.sceneBuilder.knifeVisualRoot.visible = true;
+        playCue('station.chop_crisp');
+        return;
       case 'wash':
         chef?.visual.playAction('chop');
         if (chef) chef.oneShotUntilMs = now + ONE_SHOT_CLIP_MS;
-        if (isLocal && this.sceneBuilder) this.sceneBuilder.knifeVisualRoot.visible = event.kind === 'chop';
-        play('chop');
+        if (isLocal && this.sceneBuilder) this.sceneBuilder.knifeVisualRoot.visible = false;
+        playCue('wash.scrub');
         return;
       case 'serve':
-        play('serve');
+        playCue('order.deliver_success');
         return;
       case 'reject':
-        if (isLocal) play('reject');
+        if (isLocal) playCue('order.deliver_reject');
         return;
       case 'round_end':
-        play('round_end');
+        this.audio?.stopAllLoops();
+        this.audio?.setMusic(null, { fadeSec: 0.6 });
+        playCue('round.time_up');
         return;
       default:
         return;

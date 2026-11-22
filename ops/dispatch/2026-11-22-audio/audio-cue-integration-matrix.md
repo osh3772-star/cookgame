@@ -35,17 +35,17 @@
 | `station.chop_soft` | WORLD | ONE_SHOT | `Story16StateEngine.ts:659` | `resolveChopCueId` → soft | WIRED | 버섯/치즈 등 무른 재료 썰기 1타 |
 | `station.chop_complete` | WORLD | ONE_SHOT | `Story16StateEngine.ts:1612` | `emitAudioCue('station.chop_complete')` | WIRED | 손질 게이지 완료 시 방출 (Kitchen34 레거시 chop도 매핑) |
 | `cook.boil` | MACHINES | LOOP | `Story16StateEngine.ts:1161` (시작) / `839, 962, 1182, 1199, 621` (정지) | `emitAudioLoopStart` / `emitAudioLoopStop` | WIRED | 냄비 가열 시 루프 시작, 조리완료/비움/이동/종료 시 정지 |
-| `cook.sizzle_contact` | WORLD | ONE_SHOT | - | - | N/A-ENGINE | Kitchen34 팬 고기 투입 시 치익 접촉음 리스너 미신설 |
-| `cook.fry` | MACHINES | LOOP | - | - | N/A-ENGINE | Kitchen34 프라이팬 가열 루프 시작/정지 리스너 미신설 |
+| `cook.sizzle_contact` | WORLD | ONE_SHOT | `Kitchen34PlayController.ts:3357-3362`; `Story16PlayableApp.ts:3410-3412` | `syncAudioEventsNow` (`ProcessStarted` pan) → `kitchen34Controller.setAudioEventListener` | WIRED | Kitchen34 팬 가열 개시 시 치익 접촉음 방출 |
+| `cook.fry` | MACHINES | LOOP | `Kitchen34PlayController.ts:3377-3400`; `Story16PlayableApp.ts:3410-3412` | `syncAudioEventsNow` (`emitAudioLoopStart` / `emitAudioLoopStop`, `pan:${panId}`) | WIRED | Kitchen34 프라이팬 `processing`/`warning` 중 루프 유지, 완료·제거 시 정지 |
 | `cook.ready` | ALERT | ONE_SHOT | `Story16StateEngine.ts:961` | `emitAudioCue('cook.ready')` | WIRED | 밥/요리 가열 완료 시 방출 |
-| `cook.warning` | ALERT | ONE_SHOT | - | - | N/A-ENGINE | Kitchen34 가열 과열 경고 비프음 리스너 미신설 |
-| `cook.ruined` | ALERT | ONE_SHOT | - | - | N/A-ENGINE | Kitchen34 요리 탄 상태 진입음 리스너 미신설 |
-| `fire.ignite` | WORLD | ONE_SHOT | - | - | N/A-ENGINE | Kitchen34 화재 발화음 리스너 미신설 |
-| `fire.loop` | MACHINES | LOOP | - | - | N/A-ENGINE | Kitchen34 화재 확산 루프 시작/정지 리스너 미신설 |
-| `fire.extinguished` | WORLD | ONE_SHOT | - | - | N/A-ENGINE | Kitchen34 화재 소화 완료음 리스너 미신설 |
-| `tool.extinguisher_start` | WORLD | ONE_SHOT | - | - | N/A-ENGINE | Kitchen34 소화기 분사 시작음 리스너 미신설 |
-| `tool.extinguisher_loop` | MACHINES | LOOP | - | - | N/A-ENGINE | Kitchen34 소화기 분사 루프 시작/정지 리스너 미신설 |
-| `tool.extinguisher_stop` | WORLD | ONE_SHOT | - | - | N/A-ENGINE | Kitchen34 소화기 분사 정지음 리스너 미신설 |
+| `cook.warning` | ALERT | ONE_SHOT | `Kitchen34PlayController.ts:3363-3367`; `Story16PlayableApp.ts:3410-3412` | `syncAudioEventsNow` (`ProcessWarning`) → `kitchen34Controller.setAudioEventListener` | WIRED | Kitchen34 가열 과열 경고 비프음 방출 |
+| `cook.ruined` | ALERT | ONE_SHOT | `Kitchen34PlayController.ts:3368-3373`; `Story16PlayableApp.ts:3410-3412` | `syncAudioEventsNow` (`FoodRuined`) → `kitchen34Controller.setAudioEventListener` | WIRED | Kitchen34 요리 탄 상태 진입음 방출 |
+| `fire.ignite` | WORLD | ONE_SHOT | `Kitchen34PlayController.ts:3403-3407`; `Story16PlayableApp.ts:3410-3412` | `syncAudioEventsNow` (`story52Fire` 연소 셀 증가) → `kitchen34Controller.setAudioEventListener` | WIRED | Kitchen34 화재 발화음 방출 |
+| `fire.loop` | MACHINES | LOOP | `Kitchen34PlayController.ts:3412-3420`; `Story16PlayableApp.ts:3410-3412` | `syncAudioEventsNow` (`emitAudioLoopStart` / `emitAudioLoopStop`, `fire:hazard`) | WIRED | Kitchen34 화재 지속 루프 시작/정지 |
+| `fire.extinguished` | WORLD | ONE_SHOT | `Kitchen34PlayController.ts:3408-3410`; `Story16PlayableApp.ts:3410-3412` | `syncAudioEventsNow` (`story52Fire` 연소 셀 감소) → `kitchen34Controller.setAudioEventListener` | WIRED | Kitchen34 화재 소화 완료음 방출 |
+| `tool.extinguisher_start` | WORLD | ONE_SHOT | `Kitchen34PlayController.ts:3423-3427`; `Story16PlayableApp.ts:3410-3412` | `syncAudioEventsNow` (`extinguisher.isSpraying()` 상승 에지) → `kitchen34Controller.setAudioEventListener` | WIRED | Kitchen34 소화기 분사 시작음 방출 |
+| `tool.extinguisher_loop` | MACHINES | LOOP | `Kitchen34PlayController.ts:3423-3434`; `Story16PlayableApp.ts:3410-3412` | `syncAudioEventsNow` (`emitAudioLoopStart` / `emitAudioLoopStop`, `tool:extinguisher`) | WIRED | Kitchen34 소화기 분사 루프 시작/정지 |
+| `tool.extinguisher_stop` | WORLD | ONE_SHOT | `Kitchen34PlayController.ts:3429-3434`; `Story16PlayableApp.ts:3410-3412` | `syncAudioEventsNow` (`extinguisher.isSpraying()` 하강 에지) → `kitchen34Controller.setAudioEventListener` | WIRED | Kitchen34 소화기 분사 정지음 방출 |
 | `wash.start` | WORLD | ONE_SHOT | `Story16StateEngine.ts:1539` | `emitAudioCue('wash.start')` | WIRED | 싱크대 설거지 개시 시 방출 |
 | `wash.water` | MACHINES | LOOP | `Story16StateEngine.ts:1540` (시작) / `841, 974, 1547, 621` (정지) | `emitAudioLoopStart` / `emitAudioLoopStop` | WIRED | 설거지 중 수돗물 루프 시작, 완료/중단/종료 시 정지 |
 | `wash.scrub` | WORLD | ONE_SHOT | `Story16StateEngine.ts:1542` | `emitAudioCue('wash.scrub')` | WIRED | 설거지 진행 펄스마다 방출 |
@@ -66,7 +66,7 @@
 
 ---
 
-## 2. 표 B — 누락 cue 목록과 필요한 훅 (15개)
+## 2. 표 B — 미연동(MISSING) cue 목록과 필요한 훅 (5개)
 
 | cueId | 필요한 트리거 신호 | 후보 훅 위치(파일:라인) | 난이도 | 비고 |
 | :--- | :--- | :--- | :---: | :--- |
@@ -75,18 +75,8 @@
 | `container.pickup` | 냄비/프라이팬 등 조리용기를 집어 올림 | `Kitchen34` 또는 이동식 용기 도입 시 | 중 | Story16 `stove_pot`은 고정 스테이션이며 `Story16HeldItem`에 조리용기 미존재 (`L1195`는 익힌 밥 꺼내기) |
 | `container.place` | 조리용기를 화구 또는 조리대에 내려놓음 | `Kitchen34` 또는 이동식 용기 도입 시 | 중 | Story16에 이동식 조리용기 배치 메커니즘 미존재 (`L1236`은 도마 위 통재료 배치) |
 | `round.countdown` | 라운드 시작 3초 전 매 초(3, 2, 1) 카운트다운 | `Story16StateEngine.ts:723~733` | 중 | 현재 `READY -> PLAYING` 즉시 전환(`round.go`만 방출); 3초 카운트다운 상태 신설 필요 |
-| `cook.sizzle_contact` | 달궈진 팬 화구에 패티/스테이크 등 생재료 접촉 | `Kitchen34PlayController.ts:4820` | 중 | Kitchen34 팬 재료 투입 시점에 단발 방출 리스너 연동 |
-| `cook.fry` | 팬 화구에서 프라이 요리가 진행 중인 루프 | `Kitchen34PlayController.ts:3230` | 중 | 팬 가열 시작 시 `startLoop`, 완료/제거/화재 시 `stopLoop` 연동 |
-| `cook.warning` | 조리 완료 후 방치되어 과열 한계 진입 경고 비프 | `Kitchen34PlayController.ts:3230` | 중 | `KitchenSimulation`의 warning 상태 진입 콜백 연동 |
-| `cook.ruined` | 조리물이 타서 완전히 망가진 상태 진입 | `Kitchen34PlayController.ts:3230` | 중 | `KitchenSimulation`의 ruined 상태 진입 콜백 연동 |
-| `fire.ignite` | 화구 과열로 불길이 치솟아 화재 발생 | `Kitchen34PlayController.ts:3230` | 중 | `KitchenSimulation`의 hazard fire 생성 콜백 연동 |
-| `fire.loop` | 주방에 화재가 지속 타오르는 불길 루프 | `Kitchen34PlayController.ts:3230` | 중 | 화재 엔티티 생성 시 `startLoop`, 완전 소화 시 `stopLoop` 연동 |
-| `fire.extinguished` | 소화기로 화재 불길을 완전히 진압 | `Kitchen34PlayController.ts:3230` | 중 | 화재 엔티티 제거 시 단발 방출 연동 |
-| `tool.extinguisher_start` | 소화기 손잡이를 쥐어 분사 개시 | `Kitchen34PlayController.ts:4640` | 하 | 소화기 액션 키(Space) 다운 시점에 방출 |
-| `tool.extinguisher_loop` | 소화기 분말 분사 루프 | `Kitchen34PlayController.ts:4640` | 중 | 소화기 홀드 중 `startLoop`, 키 릴리즈/소화기 놓기 시 `stopLoop` 연동 |
-| `tool.extinguisher_stop` | 소화기 분사 릴리즈 및 압력 감쇄 | `Kitchen34PlayController.ts:4640` | 하 | 소화기 액션 키 릴리즈 시점에 방출 |
 
-*(※ Kitchen34 관련 10개 큐는 현재 `Kitchen34PlayController`에 `setCueListener`만 존재하고 세부 이벤트 브로드캐스트가 없으므로 "구조화 오디오 리스너 신설"이 필요합니다.)*
+*(※ 기존 `N/A-ENGINE`이었던 Kitchen34 10개 큐는 `Kitchen34PlayController.ts:3348-3435` (`syncAudioEventsNow`) 및 `Story16PlayableApp.ts:3410-3412` (`kitchen34Controller.setAudioEventListener`) 연동을 통해 모두 `WIRED`로 전환되었습니다.)*
 
 ---
 
@@ -95,34 +85,35 @@
 | loop cue | 시작 조건 | 정지 조건 | 정지 코드 위치 | 누수 위험 |
 | :--- | :--- | :--- | :--- | :--- |
 | `cook.boil` | 냄비 화구에 쌀 투입 시 조리 개시 | 조리 완료(`cook.ready`), 냄비 비움, 냄비 들어올림, 스테이션 리셋, 라운드 종료 | `Story16StateEngine.ts:839, 962, 1182, 1199, 621` | **낮음** (완료/이동/비움 및 라운드 종료 전수 정지 `L621` 완비) |
-| `cook.fry` | 팬 화구에 프라이 재료 투입 시 | 조리 완료, 팬 들어올림, 내용물 비움, 화재 발화, 라운드 종료 | `N/A-ENGINE` (미구현) | **높음** (미구현 상태; 향후 팬 이동 및 라운드 리셋 시 루프 누수 방지 훅 필수) |
-| `fire.loop` | 과열 한계 초과로 화재 발화 시 | 소화기로 화재 완전 진압, 라운드 종료, 씬 전환 | `N/A-ENGINE` (미구현) | **높음** (미구현 상태; 화재 소화 실패 상태로 라운드 종료 시 루프 잔류 방지 처리 필수) |
-| `tool.extinguisher_loop` | 소화기 소지 상태에서 분사 조작키 홀드 | 분사 키 릴리즈, 소화기 내려놓기, 라운드 종료, 플레이어 기절 | `N/A-ENGINE` (미구현) | **높음** (미구현 상태; 키 홀드 해제 및 상태 전환 시 안전 정지 가드 필수) |
+| `cook.fry` | 팬 화구 `processing`/`warning` 진입 시 | 조리 완료/비움/제거 시 `syncAudioEventsNow`, 리스너 해제 시 전체 정지 | `Kitchen34PlayController.ts:3395-3400` (`syncAudioEventsNow`) | **낮음** (팬 컨테이너 스냅샷 기반 자동 시작/정지) |
+| `fire.loop` | `story52Fire` 연소 셀(`burningCellIds.length > 0`) 존재 시 | 모든 화재 소화(`burningCount === 0`) 또는 `story52Fire` 비활성 시 | `Kitchen34PlayController.ts:3414-3420` (`syncAudioEventsNow`) | **낮음** (스냅샷 기반 정지 처리) |
+| `tool.extinguisher_loop` | 소화기 소지 상태에서 분사(`isSpraying()`) 시작 시 | 분사 중단/해제(`!isSpraying()`) 시 즉시 `emitAudioLoopStop` | `Kitchen34PlayController.ts:3429-3434` (`syncAudioEventsNow`) | **낮음** (상승/하강 에지 대칭 정지) |
 | `wash.water` | 싱크대에서 오염 접시 세척 스크러빙 진행 | 세척 완료(`wash.complete`), 세척 작업 중단, 싱크대 상태 변경, 라운드 종료 | `Story16StateEngine.ts:841, 974, 1547, 621` | **낮음** (완료/중단 시 즉시 정지 및 라운드 종료 전수 정지 `L621` 완비) |
 
 ---
 
 ## 4. 요약
 
-1. **상태별 집계:**
-   - **WIRED:** **40개** (72.7%)
+1. **상태별 집계 (P0 55개 SFX):**
+   - **WIRED:** **50개** (90.9%) — Story16 40개 + Kitchen34 10개(`syncAudioEventsNow` + `kitchen34Controller.setAudioEventListener`)
    - **WIRED-INDIRECT:** **0개** (Kitchen34 레거시 pickup/chop/serve/reject/round_end 5개는 Story16 엔진에서 이미 직접 WIRED 됨)
-   - **MISSING:** **5개** (9.1%)
-   - **N/A-ENGINE:** **10개** (18.2%)
+   - **MISSING:** **5개** (9.1% — `ingredient.catch`, `ingredient.insert_wet`, `container.pickup`, `container.place`, `round.countdown`)
+   - **N/A-ENGINE:** **0개** (0.0%)
    - **합계:** **55개** (100.0%)
-2. **코드 수정 없이 즉시 소리 재생 비율:** **72.7%** (40/55)
-3. **우선순위 Top 5 누락 cue 및 사유:**
+2. **코드 수정 없이 즉시 소리 재생 비율:** **90.9%** (50/55 P0 SFX)
+3. **확장 오디오 자산 로드 현황 (`KitchenAudioBus.ts`):**
+   - P0 55개 SFX(`audio_manifest.json`) 외에 **확장 P1/P2/OPT/DLC 89개 SFX**(`extended_audio_manifest.json`, 총 **144/144 SFX**) 및 **11개 BGM 트랙**(`bgm_manifest.json` P0 4종 + `bgm_themes_manifest.json` 테마 7종 MUS04~MUS10)이 `KitchenAudioBus`에 함께 로드·연동되었습니다.
+4. **잔여 미연동(MISSING) 5개 cue 및 사유:**
    1. `round.countdown`: 라운드 시작 전 3-2-1 긴장감 조성 및 GO 신호와의 청각적 연결 완결 (카운트다운 상태 신설 필요)
-   2. `cook.warning`: 음식 타기 전 임계 상태를 알려주는 오버쿡 핵심 알림 (게임플레이 난이도/실패 방어 직결, Kitchen34)
-   3. `ingredient.catch`: 멀리서 던진 재료를 받아냈을 때의 협동 성공 쾌감 피드백 제공 (셰프 캐치 메커니즘 신설 필요)
-   4. `container.pickup`: 냄비/팬 등 조리용기를 집을 때 재료 픽업과 차별화된 묵직한 조리도구 감각 전달 (이동식 용기 메커니즘 필요)
+   2. `ingredient.catch`: 멀리서 던진 재료를 받아냈을 때의 협동 성공 쾌감 피드백 제공 (셰프 캐치 메커니즘 신설 필요)
+   3. `container.pickup`: 냄비/팬 등 조리용기를 집을 때 재료 픽업과 차별화된 묵직한 조리도구 감각 전달 (이동식 용기 메커니즘 필요)
+   4. `container.place`: 이동식 조리용기를 화구 또는 조리대에 내려놓는 메커니즘 필요
    5. `ingredient.insert_wet`: 국물/습식 재료 투입 시 건식(`insert_dry`)과 구분되는 액체 접촉음 제공 (습식 조리 재료 필요)
 
 ---
 
 ## 검증
 
-- 실행 명령: `Select-String -Path "src\visual\story16\Story16StateEngine.ts", "src\visual\story16\Story16PlayableApp.ts", "src\visual\kitchen\Kitchen34PlayController.ts" -Pattern "emitAudioCue", "emitAudioLoop", "playUiCue", "audioBus"`
-- 실행 결과: `Story16StateEngine.ts`에서 32개 큐 방출 및 2개 루프 수명주기 호출부 확인, `Story16PlayableApp.ts`에서 UI 및 이동/결과 관련 6개 큐 호출부 확인.
-- `Kitchen34PlayController.ts`에서 `setCueListener` 및 15개 레거시 `emitCue` 호출부 식별 완료, 신규 가열/화재 리스너 미신설 확인.
-- `ops/dispatch/2026-11-22-audio/p0-sfx-spec.json`의 55개 cueId 전수 1:1 대조 및 마크다운 표 55행 작성 완료.
+- 실행 명령: `Select-String -Path "src\visual\story16\Story16StateEngine.ts", "src\visual\story16\Story16PlayableApp.ts", "src\visual\kitchen\Kitchen34PlayController.ts" -Pattern "emitAudioCue", "emitAudioLoop", "playUiCue", "audioBus", "syncAudioEventsNow", "setAudioEventListener"`
+- 실행 결과: `Story16StateEngine.ts`에서 32개 큐 방출 및 2개 루프 수명주기 호출부, `Story16PlayableApp.ts`에서 UI/이동/결과 6개 큐 및 `kitchen34Controller.setAudioEventListener`(`L3410`), `Kitchen34PlayController.ts`에서 `syncAudioEventsNow`(`L3348-3435`)의 10개 Kitchen34 큐/루프 방출 확인 완료.
+- `ops/dispatch/2026-11-22-audio/p0-sfx-spec.json`의 55개 cueId 전수 1:1 대조 및 마크다운 표 55행 작성 완료 (50/55 P0 WIRED, 90.9%).

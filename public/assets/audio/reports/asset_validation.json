@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "validatedAt": "2026-11-22T07:59:27.780Z",
+  "validatedAt": "2026-11-22T08:33:39.828Z",
   "generator": "tools/audio/validate-audio.mjs",
   "specMatches": {
     "cueCount": 55,

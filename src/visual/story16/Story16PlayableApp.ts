@@ -9,6 +9,7 @@ import {
   type ChefRigId
 } from '../assets/ChefRigLibrary';
 import { KitchenAudioBus, type KitchenAudioCue } from '../audio/KitchenAudioBus';
+import { resolveThemeBgmForCourse } from '../audio/audio-logic';
 import type { Story16AudioEvent } from './story16-audio-events';
 import type { ClonedChefInstance } from '../assets/chef-instancing';
 import { KitchenCameraRig, type CameraWorldBounds } from '../camera/KitchenCameraRig';
@@ -2912,6 +2913,8 @@ export class Story16PlayableApp {
     if (started) {
       this.clearAllInput();
       this.syncHudNow();
+      const themeBgm = resolveThemeBgmForCourse(activeCourseId);
+      this.audioBus.setMusic(themeBgm, { fadeSec: 0.8 });
     }
     return started;
   }

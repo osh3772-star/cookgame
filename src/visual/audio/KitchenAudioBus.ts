@@ -45,7 +45,9 @@ const DEFAULT_VOLUME = 0.7;
 const MAX_SFX_VOICES = 32;
 const MAX_PATTERN_PULSES = 64;
 const MANIFEST_URL = '/assets/audio/metadata/audio_manifest.json';
+const EXTENDED_MANIFEST_URL = '/assets/audio/metadata/extended_audio_manifest.json';
 const BGM_MANIFEST_URL = '/assets/audio/metadata/bgm_manifest.json';
+const BGM_THEMES_MANIFEST_URL = '/assets/audio/metadata/bgm_themes_manifest.json';
 const MUSIC_TRACK_ALIAS: Readonly<Record<string, string>> = {
   'music.kitchen.normal': 'bgm.kitchen_base',
   'music.kitchen.hurry': 'bgm.kitchen_hurry',
@@ -640,6 +642,24 @@ export class KitchenAudioBus {
     for (const key of [...this.patterns.keys()]) this.stopPattern(key);
   }
 
+  /**
+   * Reconciles active loops against a state snapshot (design doc Ch. 18 reconnect / state sync).
+   * Stops loops absent from `desired` and starts any missing loops without duplicating running ones.
+   */
+  public reconcileLoops(
+    desired: ReadonlyMap<string, { readonly cueId: string; readonly entityId?: string }>
+  ): void {
+    if (this.disposed) return;
+    for (const activeKey of [...this.loops.keys()]) {
+      if (!desired.has(activeKey)) this.stopLoop(activeKey);
+    }
+    for (const [key, spec] of desired.entries()) {
+      if (!this.loops.has(key)) {
+        this.startLoop(spec.cueId, key, { entityId: spec.entityId });
+      }
+    }
+  }
+
   /** Crossfades to a music cue. `null` fades the current track out. */
   public setMusic(trackId: string | null, options: AudioPlayOptions & { fadeSec?: number } = {}): boolean {
     if (this.disposed || !this.unlocked) return false;
@@ -870,22 +890,27 @@ export class KitchenAudioBus {
         return;
       }
       this.manifest = raw as unknown as AudioManifest;
-      // Merge optional BGM manifest cues (best-effort; missing BGM manifest never blocks SFX).
-      try {
-        const bgmResponse = await fetch(BGM_MANIFEST_URL, { cache: 'no-cache' });
-        if (bgmResponse.ok) {
-          const bgmRaw: unknown = await bgmResponse.json();
-          if (isValidManifestShape(bgmRaw)) {
-            const bgmManifest = bgmRaw as unknown as AudioManifest;
-            this.manifest = {
-              ...this.manifest,
-              cues: { ...this.manifest.cues, ...bgmManifest.cues }
-            };
-            this.preload(['bgm.kitchen_base', 'bgm.kitchen_hurry']);
+      // Merge optional extended (P1/P2/DLC) + BGM + Theme BGM manifests (best-effort).
+      const optionalUrls = [EXTENDED_MANIFEST_URL, BGM_MANIFEST_URL, BGM_THEMES_MANIFEST_URL];
+      const mergedCues: Record<string, AudioCueDescriptor> = { ...this.manifest.cues };
+      let hasBgm = false;
+      for (const optUrl of optionalUrls) {
+        try {
+          const optRes = await fetch(optUrl, { cache: 'no-cache' });
+          if (!optRes.ok) continue;
+          const optRaw: unknown = await optRes.json();
+          if (isValidManifestShape(optRaw)) {
+            const optManifest = optRaw as unknown as AudioManifest;
+            Object.assign(mergedCues, optManifest.cues);
+            if (optUrl === BGM_MANIFEST_URL) hasBgm = true;
           }
+        } catch {
+          // Optional manifest unavailable (e.g. unit test mock).
         }
-      } catch {
-        // Optional BGM manifest unavailable (e.g. unit test mock).
+      }
+      this.manifest = { ...this.manifest, cues: mergedCues };
+      if (hasBgm) {
+        this.preload(['bgm.kitchen_base', 'bgm.kitchen_hurry']);
       }
       this.manifestState = 'ready';
       this.preload(PRELOAD_CUES);

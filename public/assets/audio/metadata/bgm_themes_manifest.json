@@ -1,0 +1,178 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-11-22T08:30:38.737Z",
+  "generator": "tools/audio/import-extended-cc0.mjs",
+  "sampleRate": 48000,
+  "bitDepth": 16,
+  "channels": 1,
+  "cues": {
+    "bgm.magic": {
+      "cueId": "bgm.magic",
+      "bus": "MUSIC",
+      "mode": "LOOP",
+      "gainDb": -10,
+      "sourceTitle": "Magic Grass- Orchestra Guitar Strings Atmo Atmosphere Ambience Music Surround.wav",
+      "sourceUrl": "https://freesound.org/people/szegvari/sounds/611095/",
+      "license": "CC0 1.0",
+      "variants": [
+        {
+          "variantId": "bgm_magic_01",
+          "uri": "/assets/audio/runtime/music_themes/bgm_magic_01.wav",
+          "sha256": "a956bea10ab0740d8b8598f894737a31e3626dc2b2c1257e2fd6c29ed2b14111",
+          "durationSec": 14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -7,
+          "loop": {
+            "startSec": 0,
+            "endSec": 14
+          }
+        }
+      ]
+    },
+    "bgm.water": {
+      "cueId": "bgm.water",
+      "bus": "MUSIC",
+      "mode": "LOOP",
+      "gainDb": -10,
+      "sourceTitle": "piano_high_resonance_loop.aif",
+      "sourceUrl": "https://freesound.org/people/Adrian_Gomar/sounds/186690/",
+      "license": "CC0 1.0",
+      "variants": [
+        {
+          "variantId": "bgm_water_01",
+          "uri": "/assets/audio/runtime/music_themes/bgm_water_01.wav",
+          "sha256": "6a5cbb76a01d12190de1a10ee0ade1efbe98fc20df593b0bd4e87a89a2edd1cf",
+          "durationSec": 14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -7,
+          "loop": {
+            "startSec": 0,
+            "endSec": 14
+          }
+        }
+      ]
+    },
+    "bgm.beach": {
+      "cueId": "bgm.beach",
+      "bus": "MUSIC",
+      "mode": "LOOP",
+      "gainDb": -10,
+      "sourceTitle": "Tenor solid wood mahogany ukulele slow double strum 3",
+      "sourceUrl": "https://freesound.org/people/FOSSarts/sounds/740515/",
+      "license": "CC0 1.0",
+      "variants": [
+        {
+          "variantId": "bgm_beach_01",
+          "uri": "/assets/audio/runtime/music_themes/bgm_beach_01.wav",
+          "sha256": "962ec6f0e8b95ad8b8a3e84df2c2acde501b1679647fad5efd57f6466a69cb0b",
+          "durationSec": 14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -7,
+          "loop": {
+            "startSec": 0,
+            "endSec": 14
+          }
+        }
+      ]
+    },
+    "bgm.camp": {
+      "cueId": "bgm.camp",
+      "bus": "MUSIC",
+      "mode": "LOOP",
+      "gainDb": -10,
+      "sourceTitle": "Campfire Guitar [rough edit] (loop)",
+      "sourceUrl": "https://freesound.org/people/ImmergoMedia/sounds/670002/",
+      "license": "CC0 1.0",
+      "variants": [
+        {
+          "variantId": "bgm_camp_01",
+          "uri": "/assets/audio/runtime/music_themes/bgm_camp_01.wav",
+          "sha256": "b06a6f78226bcc2aba2320f401993d7f617e88db1291e81627672582bab3130b",
+          "durationSec": 14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -7,
+          "loop": {
+            "startSec": 0,
+            "endSec": 14
+          }
+        }
+      ]
+    },
+    "bgm.horde": {
+      "cueId": "bgm.horde",
+      "bus": "MUSIC",
+      "mode": "LOOP",
+      "gainDb": -10,
+      "sourceTitle": "Spooky Halloween Soundtrack",
+      "sourceUrl": "https://freesound.org/people/MusicByMisterbates/sounds/677436/",
+      "license": "CC0 1.0",
+      "variants": [
+        {
+          "variantId": "bgm_horde_01",
+          "uri": "/assets/audio/runtime/music_themes/bgm_horde_01.wav",
+          "sha256": "09649c70631922b777a22c9bd4b4f3e8a62f667e54ee7bb0b5a512424ceb98d5",
+          "durationSec": 14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -7,
+          "loop": {
+            "startSec": 0,
+            "endSec": 14
+          }
+        }
+      ]
+    },
+    "bgm.carnival": {
+      "cueId": "bgm.carnival",
+      "bus": "MUSIC",
+      "mode": "LOOP",
+      "gainDb": -10,
+      "sourceTitle": "OrganLoop.ogg",
+      "sourceUrl": "https://freesound.org/people/MisterTood/sounds/9320/",
+      "license": "CC0 1.0",
+      "variants": [
+        {
+          "variantId": "bgm_carnival_01",
+          "uri": "/assets/audio/runtime/music_themes/bgm_carnival_01.wav",
+          "sha256": "e01e5e9d8cd9fc08c99656df4a290f6efeaf116b30a840bb276a122905b80dc3",
+          "durationSec": 14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -7,
+          "loop": {
+            "startSec": 0,
+            "endSec": 14
+          }
+        }
+      ]
+    },
+    "bgm.winter": {
+      "cueId": "bgm.winter",
+      "bus": "MUSIC",
+      "mode": "LOOP",
+      "gainDb": -10,
+      "sourceTitle": "Christmas Music",
+      "sourceUrl": "https://freesound.org/people/DavidJohnson2019/sounds/854197/",
+      "license": "CC0 1.0",
+      "variants": [
+        {
+          "variantId": "bgm_winter_01",
+          "uri": "/assets/audio/runtime/music_themes/bgm_winter_01.wav",
+          "sha256": "dac1098ae4cb0cc6710ea038b1121aab4d1f9843b69d476ef33e0cf52fb6ec86",
+          "durationSec": 14,
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -7,
+          "loop": {
+            "startSec": 0,
+            "endSec": 14
+          }
+        }
+      ]
+    }
+  }
+}
