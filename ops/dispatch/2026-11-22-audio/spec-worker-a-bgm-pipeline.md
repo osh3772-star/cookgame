@@ -1,5 +1,8 @@
+> **[폐기됨 / DEPRECATED — 2026-11-22 사용자 지시]**
+> 순수 코드 합성 BGM 제작 방침은 **폐기**되었습니다. 실제 BGM은 외부에서 제작하여 `public/assets/audio/runtime/music/`에 교체 반영합니다. 기존 합성 BGM은 임시 플레이스홀더로만 취급합니다.
+
 /ulw-work
-# Task: Synthesize P0 Loopable BGM Tracks (4 Tracks) + Manifest & Validator
+# [폐기] Task: Synthesize P0 Loopable BGM Tracks (4 Tracks) + Manifest & Validator
 
 ## Context
 P0 74 SFX assets (`tools/audio/build-audio.mjs`, `validate-audio.mjs`) are complete and PASS.

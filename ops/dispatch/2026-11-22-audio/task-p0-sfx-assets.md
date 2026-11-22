@@ -1,6 +1,11 @@
-# 작업서 — P0 효과음 74개 합성 파이프라인 제작
+> **[폐기됨 / DEPRECATED — 2026-11-22 사용자 지시]**
+> 본 작업서의 **"외부 음원·다운로드·모델 금지, 100% Node 순수 코드 합성"** 방침은 **폐기**되었습니다.
+> 실제 음원(SFX·BGM)은 `Overcooked2_Audio_Production_Design_KO.md`(7.2장·8장·12장) 원칙에 따라 **외부에서 제작(직접 녹음·확인된 공개 폴리·생성 모델·DAW)** 하여 `public/assets/audio/`에 교체 반영합니다.
+> 현재 `tools/audio/`로 생성된 합성 WAV는 런타임 연동·검증용 임시 플레이스홀더일 뿐 최종 음원이 아니며, 이후 워커는 본 작업서의 순수 코드 합성 금지/강제 규칙을 따르지 않습니다.
 
-작성: 2026-11-22 / 배정: Omh (/ulw-work) / 총괄: Orca
+# [폐기] 작업서 — P0 효과음 74개 합성 파이프라인 제작
+
+작성: 2026-11-22 / 상태: **폐기 (외부 음원 제작으로 전환)** / 총괄: Orca
 
 ## 0. 한 줄 목표
 
@@ -13,9 +18,9 @@
 2. `ops/dispatch/2026-11-22-audio/p0-sfx-spec.json` — **이 파일이 계약이다.** 큐 ID, 파일명, 길이, seed, peak, 루프 경계가 모두 여기 있다.
 3. `src/visual/audio/KitchenAudioBus.ts` — 기존 5큐 합성 방식 참고(직접 수정 금지).
 
-## 2. 절대 규칙
+## 2. ~~절대 규칙~~ (폐기됨 — 외부 제작으로 전환)
 
-- **새 결제·다운로드·외부 샘플 금지.** Freesound/Pixabay/모델 가중치를 쓰지 않는다. 모든 소리는 `tools/audio/` 안의 코드로 합성한다.
+- ~~**새 결제·다운로드·외부 샘플 금지.** Freesound/Pixabay/모델 가중치를 쓰지 않는다. 모든 소리는 `tools/audio/` 안의 코드로 합성한다.~~ → **폐기 (2026-11-22)**: 실제 음원은 외부에서 제작해 도입한다. `public/assets/audio/metadata/audio_manifest.json` 및 `source_ledger.csv` 계약만 유지한다.
 - `src/**`, `index.html`, `fixtures/**`, `package.json`, `package-lock.json`을 **수정하지 않는다.** 의존성 추가 금지. Node 내장 모듈만 쓴다.
 - 네트워크 접근 금지. `Math.random()` 금지(시드 PRNG만). 실행 시각은 메타데이터에만 기록하고 **오디오 샘플에는 영향이 없어야 한다.**
 - 같은 seed로 두 번 실행하면 WAV 바이트가 같아야 한다(결정적).
