@@ -361,12 +361,14 @@ export class Story11KitchenVisual {
       const inst = asset.create();
       if (!inst) continue;
       inst.name = `Story11CrateDisplay_${spec.stationId}`;
-      inst.position.set(spec.position[0], spec.position[1], spec.position[2]);
+      inst.position.set(spec.position[0], 0.002, spec.position[2]);
       inst.rotation.y = spec.rotY;
-      // Fit 0.865 x 0.957 x 0.903m GLB into the 0.68 x 0.80 x 0.68m Story 1-1 grid slot.
-      inst.scale.set(0.78, 0.83, 0.75);
+      inst.scale.set(1, 1, 1);
       group.add(inst);
       this.hideExistingStationVisual(spec.stationId);
+      queueMicrotask(() => {
+        if (!this.disposed) this.hideExistingStationVisual(spec.stationId);
+      });
     }
     if (group.children.length > 0) {
       this.crateDisplayGroup = group;

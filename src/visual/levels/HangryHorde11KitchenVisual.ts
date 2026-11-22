@@ -387,10 +387,16 @@ export class HangryHorde11KitchenVisual {
         const patch = asset.create();
         if (!patch) continue;
         patch.name = `horde11_moss_cobbles_${r}_${c}`;
-        patch.position.set(x, 0.002, z);
+        // Cobbles span Y[-0.099, 0.0059] locally; raise +0.032 above the Y=0 slab so seams & stones clear it.
+        patch.position.set(x, 0.032, z);
         this.root.add(patch);
         this._mossCobblesInstances.push(patch);
       }
+    }
+    const floorMat = this._materials.get('floor');
+    if (floorMat) {
+      floorMat.polygonOffset = false;
+      floorMat.needsUpdate = true;
     }
   }
 

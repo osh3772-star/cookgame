@@ -348,7 +348,7 @@ export class Story46MineKitchenVisual {
       (STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.minX +
         STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.maxX) /
         2,
-      -0.12,
+      -0.45,
       (STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.minZ +
         STORY46_CENTRAL_CHANNEL_BOUNDS_DEV.maxZ) /
         2
@@ -462,7 +462,8 @@ export class Story46MineKitchenVisual {
         const rope = ropeAsset.create();
         if (rope) {
           rope.name = `s46_chasm_rope_${zPos}`;
-          rope.position.set(0, -0.02, zPos);
+          rope.position.set(0, 0.02, zPos);
+          rope.scale.set(1.0, 1.35, 2.2);
           this.channelGroup.add(rope);
           this.chasmRopeInstances.push(rope);
         }
@@ -470,16 +471,16 @@ export class Story46MineKitchenVisual {
       const leftCrystal = (i % 2 === 0 ? blueAsset : greenAsset)?.create();
       if (leftCrystal) {
         leftCrystal.name = `s46_chasm_crystal_l_${i}`;
-        leftCrystal.position.set(-0.56, -0.28, zPos);
-        leftCrystal.scale.setScalar(0.45);
+        leftCrystal.position.set(-0.52, -0.18, zPos);
+        leftCrystal.scale.setScalar(0.68);
         this.channelGroup.add(leftCrystal);
         this.chasmCrystalInstances.push(leftCrystal);
       }
       const rightCrystal = (i % 2 === 0 ? greenAsset : blueAsset)?.create();
       if (rightCrystal) {
         rightCrystal.name = `s46_chasm_crystal_r_${i}`;
-        rightCrystal.position.set(0.56, -0.28, zPos);
-        rightCrystal.scale.setScalar(0.45);
+        rightCrystal.position.set(0.52, -0.18, zPos);
+        rightCrystal.scale.setScalar(0.68);
         this.channelGroup.add(rightCrystal);
         this.chasmCrystalInstances.push(rightCrystal);
       }

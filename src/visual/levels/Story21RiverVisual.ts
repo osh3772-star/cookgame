@@ -174,10 +174,16 @@ export class Story21RiverVisual {
       if (mesh.isMesh && mesh.geometry?.type === 'PlaneGeometry') {
         const mat = mesh.material as THREE.MeshStandardMaterial;
         if (mat && mat.isMeshStandardMaterial) {
-          // Tune water to bright turquoise matching the original 2-1 river still (0x1698ba).
-          mat.color.setHex(0x1698ba);
-          mat.roughness = 0.2;
-          mat.metalness = 0.06;
+          // Make water opaque bright turquoise matching reference 2-1 instead of letting dark canvas sky bleed through.
+          mat.transparent = false;
+          mat.opacity = 1.0;
+          mat.map = null;
+          mat.color.setHex(0x1da8c8);
+          mat.emissive.setHex(0x0a4f66);
+          mat.emissiveIntensity = 0.35;
+          mat.roughness = 0.22;
+          mat.metalness = 0.05;
+          mat.needsUpdate = true;
         }
       }
     });
