@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-11-22T07:22:17.313Z",
-  "generator": "tools/audio/build-bgm.mjs",
+  "generatedAt": "2026-11-22T07:59:23.292Z",
+  "generator": "tools/audio/import-freesound-cc0.mjs",
   "sampleRate": 48000,
   "bitDepth": 16,
   "channels": 1,
@@ -10,19 +10,22 @@
       "cueId": "bgm.menu",
       "bus": "MUSIC",
       "mode": "LOOP",
-      "gainDb": -8,
+      "gainDb": -10,
+      "sourceTitle": "BirdFish Happy Loop.mp3",
+      "sourceUrl": "https://freesound.org/people/pinkinblue/sounds/425971/",
+      "license": "CC0 1.0",
       "variants": [
         {
           "variantId": "bgm_menu_01",
           "uri": "/assets/audio/runtime/music/bgm_menu_01.wav",
-          "sha256": "7e95f584f6c918257c465a58b3e57986c7cb54fe9646624cf30c0c6f9d31bf60",
-          "durationSec": "14.400",
+          "sha256": "dd051448ce398443fbbd6fa1cf361271850ec4e0f2a58c8478e6df0d39fc9eed",
+          "durationSec": 16,
           "channels": 1,
           "sampleRate": 48000,
           "peakDbfs": -7,
           "loop": {
             "startSec": 0,
-            "endSec": 14.4
+            "endSec": 16
           }
         }
       ]
@@ -31,19 +34,22 @@
       "cueId": "bgm.worldmap",
       "bus": "MUSIC",
       "mode": "LOOP",
-      "gainDb": -8,
+      "gainDb": -10,
+      "sourceTitle": "Acoustic Guitar Fingering in D at 80bpm loopable",
+      "sourceUrl": "https://freesound.org/people/ceottaki/sounds/615550/",
+      "license": "CC0 1.0",
       "variants": [
         {
           "variantId": "bgm_worldmap_01",
           "uri": "/assets/audio/runtime/music/bgm_worldmap_01.wav",
-          "sha256": "d7a979c9e1d2a01b3e369b37b8b831d883276ed098b413bd144e45a70052c60b",
-          "durationSec": "13.334",
+          "sha256": "c481b3955a8b791cdebc3825ff1a6dda7811fd457eb622b16e763a09506dab59",
+          "durationSec": 16,
           "channels": 1,
           "sampleRate": 48000,
           "peakDbfs": -7,
           "loop": {
             "startSec": 0,
-            "endSec": 13.3335
+            "endSec": 16
           }
         }
       ]
@@ -52,19 +58,22 @@
       "cueId": "bgm.kitchen_base",
       "bus": "MUSIC",
       "mode": "LOOP",
-      "gainDb": -8,
+      "gainDb": -10,
+      "sourceTitle": "Upbeat Game Loop - Aurora Ride",
+      "sourceUrl": "https://freesound.org/people/Venus17/sounds/841299/",
+      "license": "CC0 1.0",
       "variants": [
         {
           "variantId": "bgm_kitchen_base_01",
           "uri": "/assets/audio/runtime/music/bgm_kitchen_base_01.wav",
-          "sha256": "dab037b4e8214a4a386bc79da7f6dd26ca563d559d75e3b785d6163c0a8ddd08",
-          "durationSec": "13.549",
+          "sha256": "123119bd0ef381c7f2cc10933ed20310bead277f72b71e6a22a9bd33346fe450",
+          "durationSec": 16,
           "channels": 1,
           "sampleRate": 48000,
           "peakDbfs": -7,
           "loop": {
             "startSec": 0,
-            "endSec": 13.5485
+            "endSec": 16
           }
         }
       ]
@@ -73,19 +82,22 @@
       "cueId": "bgm.kitchen_hurry",
       "bus": "MUSIC",
       "mode": "LOOP",
-      "gainDb": -8,
+      "gainDb": -10,
+      "sourceTitle": "Upbeat loop",
+      "sourceUrl": "https://freesound.org/people/nicorico_120/sounds/808220/",
+      "license": "CC0 1.0",
       "variants": [
         {
           "variantId": "bgm_kitchen_hurry_01",
           "uri": "/assets/audio/runtime/music/bgm_kitchen_hurry_01.wav",
-          "sha256": "2498712ae2fb103661432dd05441b3c9f965260c52680eb5c85d69d9601aae19",
-          "durationSec": "11.200",
+          "sha256": "72d5815b852313e2e40a40940099c1b561c583f1c79968d7ba8d28a03397167a",
+          "durationSec": 12,
           "channels": 1,
           "sampleRate": 48000,
           "peakDbfs": -7,
           "loop": {
             "startSec": 0,
-            "endSec": 11.2
+            "endSec": 12
           }
         }
       ]

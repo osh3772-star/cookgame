@@ -2665,6 +2665,9 @@ export class Story16PlayableApp {
         actorId: event.actorId,
         seed: event.seed
       });
+      if (event.cueId === 'round.time_warning') {
+        this.audioBus.setMusic('music.kitchen.hurry', { fadeSec: 0.6 });
+      }
       return;
     }
     if (event.kind === 'loop_start') {
@@ -2825,6 +2828,7 @@ export class Story16PlayableApp {
     this.engine.setCueListener(null);
     this.engine.setAudioEventListener(null);
     this.kitchen34Controller?.setCueListener(null);
+    this.kitchen34Controller?.setAudioEventListener(null);
     this.audioBus.dispose();
     // Consolidated destination: the frontend map-select (title → chef → map), not the old campaign page.
     window.location.href = withPreservedPlayQuery(FRONTEND_MAP_SELECT_URL);
@@ -3400,6 +3404,9 @@ export class Story16PlayableApp {
         this.kitchen34Controller.setHandSocket(this.chefVisual?.getSocket('hand_r_socket'));
         // Same page sound bus / mute state as Story 1-6 (course switches reuse this controller).
         this.kitchen34Controller.setCueListener((cue) => this.playSoundCue(cue));
+        this.kitchen34Controller.setAudioEventListener((event) =>
+          this.handleStory16AudioEvent(event as Story16AudioEvent)
+        );
         this.scene.add(this.kitchen34Controller.sceneView.rootGroup);
       } else {
         if (!this.kitchen34Controller.sceneView.getDlcMountSummary().dlcLibraryAttached) {
@@ -5172,6 +5179,7 @@ export class Story16PlayableApp {
     this.plateStackWorkAction?.stop();
     // Controller (and its scene clones) first, then the shared GLB libraries they borrowed.
     this.kitchen34Controller?.setCueListener(null);
+    this.kitchen34Controller?.setAudioEventListener(null);
     this.kitchen34Controller?.dispose();
     this.kitchen34Controller = null;
     this.kitchenDlcVesselLibrary?.dispose();

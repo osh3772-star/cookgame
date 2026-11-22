@@ -45,6 +45,13 @@ const DEFAULT_VOLUME = 0.7;
 const MAX_SFX_VOICES = 32;
 const MAX_PATTERN_PULSES = 64;
 const MANIFEST_URL = '/assets/audio/metadata/audio_manifest.json';
+const BGM_MANIFEST_URL = '/assets/audio/metadata/bgm_manifest.json';
+const MUSIC_TRACK_ALIAS: Readonly<Record<string, string>> = {
+  'music.kitchen.normal': 'bgm.kitchen_base',
+  'music.kitchen.hurry': 'bgm.kitchen_hurry',
+  'music.menu': 'bgm.menu',
+  'music.worldmap': 'bgm.worldmap'
+};
 const PRELOAD_CUES = [
   'ui.hover',
   'ui.click',
@@ -324,6 +331,7 @@ export class KitchenAudioBus {
   private readonly dedup = createDedupCache(2500, 512);
   private music: MusicHandle | null = null;
   private musicGeneration = 0;
+  private pendingMusic: { trackId: string; options: AudioPlayOptions & { fadeSec?: number } } | null = null;
 
   private playedCount = 0;
   private skippedCount = 0;
@@ -641,19 +649,26 @@ export class KitchenAudioBus {
     if (!context || !busGains) return false;
 
     if (trackId === null) {
+      this.pendingMusic = null;
       this.fadeOutMusic(options.fadeSec ?? 0.6);
       return true;
     }
-    if (this.music?.trackId === trackId) return true;
+    const resolvedId = MUSIC_TRACK_ALIAS[trackId] ?? trackId;
+    if (this.music?.trackId === resolvedId) return true;
 
-    const cue = this.manifest?.cues[trackId];
-    if (!cue || cue.mode !== 'LOOP' || cue.variants.length === 0) return false;
+    const cue = this.manifest?.cues[resolvedId] ?? this.manifest?.cues[trackId];
+    if (!cue || cue.mode !== 'LOOP' || cue.variants.length === 0) {
+      this.pendingMusic = { trackId: resolvedId, options };
+      return false;
+    }
     const variant = this.pickVariant(cue, options);
     const buffer = this.bufferCache.get(variant.uri);
     if (!buffer) {
+      this.pendingMusic = { trackId: resolvedId, options };
       void this.loadVariant(variant);
       return false;
     }
+    this.pendingMusic = null;
 
     const fade = clamp(options.fadeSec ?? 0.6, 0.05, 3);
     const now = context.currentTime;
@@ -672,7 +687,7 @@ export class KitchenAudioBus {
     gain.connect(busGains.get('MUSIC')!);
 
     const generation = (this.musicGeneration += 1);
-    const handle: MusicHandle = { trackId, source, gain };
+    const handle: MusicHandle = { trackId: resolvedId, source, gain };
     const previous = this.music;
     this.music = handle;
 
@@ -855,8 +870,29 @@ export class KitchenAudioBus {
         return;
       }
       this.manifest = raw as unknown as AudioManifest;
+      // Merge optional BGM manifest cues (best-effort; missing BGM manifest never blocks SFX).
+      try {
+        const bgmResponse = await fetch(BGM_MANIFEST_URL, { cache: 'no-cache' });
+        if (bgmResponse.ok) {
+          const bgmRaw: unknown = await bgmResponse.json();
+          if (isValidManifestShape(bgmRaw)) {
+            const bgmManifest = bgmRaw as unknown as AudioManifest;
+            this.manifest = {
+              ...this.manifest,
+              cues: { ...this.manifest.cues, ...bgmManifest.cues }
+            };
+            this.preload(['bgm.kitchen_base', 'bgm.kitchen_hurry']);
+          }
+        }
+      } catch {
+        // Optional BGM manifest unavailable (e.g. unit test mock).
+      }
       this.manifestState = 'ready';
       this.preload(PRELOAD_CUES);
+      if (this.pendingMusic && !this.disposed && this.unlocked && !this.pausedByGame) {
+        const req = this.pendingMusic;
+        this.setMusic(req.trackId, req.options);
+      }
     } catch (error) {
       this.manifestState = 'missing';
       this.recordFailure('loadManifest', error);
@@ -890,6 +926,10 @@ export class KitchenAudioBus {
         const buffer = await context.decodeAudioData(bytes);
         this.bufferCache.set(variant.uri, buffer);
         this.startPendingLoops(variant.uri);
+        if (this.pendingMusic && !this.disposed && this.unlocked && !this.pausedByGame) {
+          const req = this.pendingMusic;
+          this.setMusic(req.trackId, req.options);
+        }
         return buffer;
       } catch (error) {
         this.failedVariants.add(variant.uri);
