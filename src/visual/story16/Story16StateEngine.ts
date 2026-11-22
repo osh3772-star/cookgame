@@ -1,4 +1,8 @@
 import type { KitchenAudioCue } from '../audio/KitchenAudioBus';
+import type {
+  Story16AudioEventListener,
+  Story16AudioMaterial
+} from './story16-audio-events';
 import {
   assembly,
   buildBaseCatalog,
@@ -157,6 +161,13 @@ export class Story16StateEngine {
   private nextOrderSeq = 10;
   private roundEndSeq = 0;
   private cueListener: ((cue: KitchenAudioCue) => void) | null = null;
+  private audioListener: Story16AudioEventListener | null = null;
+  private audioEventSeq = 0;
+  /** loopKey -> loop cue id, so start/stop are emitted exactly once per state change. */
+  private readonly audioLoops = new Map<string, string>();
+  /** Sink work activity: the water loop stops after a short idle gap, not on every frame. */
+  private readonly washActivity = new Map<string, { idleSec: number; started: boolean }>();
+  private timeWarningEmitted = false;
   /**
    * Served plates still owed back to the kitchen because every return/plate spot was occupied at
    * serve time. They land on the first free spot later (each tick), so no plate leaves the round.
@@ -213,6 +224,7 @@ export class Story16StateEngine {
   }
 
   private initializeAllStations(): void {
+    this.stopAllAudioLoops();
     this.stationStates.clear();
     const seen = new Set<string>();
     for (const s of [...BALLOON_STATIONS, ...RESTAURANT_STATIONS]) {
@@ -312,6 +324,7 @@ export class Story16StateEngine {
     if (actorId !== this.activeActorId) {
       this.activeActorId = actorId;
       this.lastActionMessage = `셰프 교대: ${actorId} 조작 (V)`;
+      this.emitAudioCue('player.switch', { entityId: actorId });
     }
     return true;
   }
@@ -432,6 +445,7 @@ export class Story16StateEngine {
 
     if (targetStation) {
       const st = this.stationStates.get(targetStation.stationId)!;
+      const targetHadPlate = st.itemOnSurface?.kind === 'plate';
       if (targetStation.kind === 'counter' && !st.itemOnSurface) {
         st.itemOnSurface =
           held.kind === 'raw'
@@ -454,6 +468,25 @@ export class Story16StateEngine {
       }
       this.heldItem = null;
       this.lastActionMessage = `${ingredientLabelKo(held.ingredient)} 던져서 ${targetStation.labelKo}에 안착! (T/Q)`;
+      const throwMaterial =
+        held.kind === 'raw' ? Story16StateEngine.audioMaterialForRaw(held.ingredient) : 'soft';
+      this.emitAudioCue('ingredient.throw', { seed: this.audioEventSeq });
+      if (targetStation.kind === 'stove_pot') {
+        this.emitAudioCue('ingredient.insert_dry', {
+          entityId: targetStation.stationId,
+          material: 'dry'
+        });
+      } else if (targetHadPlate) {
+        this.emitAudioCue('ingredient.combine', {
+          entityId: targetStation.stationId,
+          material: throwMaterial
+        });
+      } else {
+        this.emitAudioCue('ingredient.place', {
+          entityId: targetStation.stationId,
+          material: throwMaterial
+        });
+      }
       return { ok: true, message: this.lastActionMessage, targetStationId: targetStation.stationId };
     }
 
@@ -482,6 +515,11 @@ export class Story16StateEngine {
         held.kind === 'raw' ? { kind: 'raw', ingredient: held.ingredient, chopCount: 0 } : held;
       this.heldItem = null;
       this.lastActionMessage = `${ingredientLabelKo(held.ingredient)} 던져서 ${emptyCounter.labelKo}에 놓임 (T/Q)`;
+      this.emitAudioCue('ingredient.throw', { seed: this.audioEventSeq });
+      this.emitAudioCue('ingredient.place', {
+        entityId: emptyCounter.stationId,
+        material: held.kind === 'raw' ? Story16StateEngine.audioMaterialForRaw(held.ingredient) : 'soft'
+      });
       return { ok: true, message: this.lastActionMessage, targetStationId: emptyCounter.stationId };
     }
 
@@ -507,6 +545,121 @@ export class Story16StateEngine {
     }
   }
 
+  /**
+   * Structured audio hook used by the page audio runtime. It reports confirmed state changes only:
+   * no sound is emitted for rejected interactions, previews or re-delivered snapshots.
+   */
+  public setAudioEventListener(listener: Story16AudioEventListener | null): void {
+    this.audioListener = listener;
+  }
+
+  private nextAudioEventId(): string {
+    this.audioEventSeq += 1;
+    return `s16:${this.audioEventSeq}`;
+  }
+
+  private emitAudioCue(
+    cueId: string,
+    detail: {
+      readonly entityId?: string;
+      readonly seed?: number;
+      readonly material?: Story16AudioMaterial;
+    } = {}
+  ): void {
+    const listener = this.audioListener;
+    if (!listener) return;
+    try {
+      listener({
+        kind: 'cue',
+        cueId,
+        eventId: this.nextAudioEventId(),
+        entityId: detail.entityId,
+        actorId: this.activeActorId,
+        seed: detail.seed,
+        material: detail.material
+      });
+    } catch {
+      // Sound is feedback only.
+    }
+  }
+
+  private emitAudioLoopStart(loopCueId: string, loopKey: string, entityId?: string): void {
+    if (this.audioLoops.has(loopKey)) return;
+    this.audioLoops.set(loopKey, loopCueId);
+    const listener = this.audioListener;
+    if (!listener) return;
+    try {
+      listener({
+        kind: 'loop_start',
+        loopCueId,
+        loopKey,
+        eventId: this.nextAudioEventId(),
+        entityId
+      });
+    } catch {
+      // Sound is feedback only.
+    }
+  }
+
+  private emitAudioLoopStop(loopKey: string): void {
+    if (!this.audioLoops.has(loopKey)) return;
+    this.audioLoops.delete(loopKey);
+    const listener = this.audioListener;
+    if (!listener) return;
+    try {
+      listener({
+        kind: 'loop_stop',
+        loopKey,
+        eventId: this.nextAudioEventId()
+      });
+    } catch {
+      // Sound is feedback only.
+    }
+  }
+
+  private stopAllAudioLoops(): void {
+    for (const loopKey of [...this.audioLoops.keys()]) this.emitAudioLoopStop(loopKey);
+    this.washActivity.clear();
+  }
+
+  /** Sound material for a raw ingredient, used to pick a chop/contact variant. */
+  private static audioMaterialForRaw(ingredient: Story16RawIngredientId): Story16AudioMaterial {
+    switch (ingredient) {
+      case 'tomato_whole':
+        return 'wet';
+      case 'lettuce_whole':
+      case 'cucumber_whole':
+        return 'crisp';
+      case 'nori':
+        return 'soft';
+      case 'rice_raw':
+        return 'dry';
+      default:
+        return 'soft';
+    }
+  }
+
+  private static audioMaterialForPrepared(
+    ingredient: Story16PreparedIngredientId
+  ): Story16AudioMaterial {
+    switch (ingredient) {
+      case 'tomato':
+        return 'wet';
+      case 'lettuce':
+      case 'cucumber':
+        return 'crisp';
+      default:
+        return 'soft';
+    }
+  }
+
+  private static chopCueForRaw(ingredient: Story16RawIngredientId): string {
+    const material = Story16StateEngine.audioMaterialForRaw(ingredient);
+    if (material === 'wet') return 'station.chop_wet';
+    if (material === 'soft') return 'station.chop_soft';
+    return 'station.chop_crisp';
+  }
+
   /** Empties every chef's hand and selects the first chef (preset / reset / session restart). */
   public resetChefHands(): void {
     for (const id of this.actorIds) this.heldItems.set(id, null);
@@ -519,6 +672,8 @@ export class Story16StateEngine {
     this.phase = 'ENDED';
     this.roundEndSeq += 1;
     this.emitCue('round_end');
+    this.emitAudioCue('round.time_up', { entityId: `round:${this.roundEndSeq}` });
+    this.stopAllAudioLoops();
     this.lastActionMessage = `라운드 종료 — 점수 ${this.score} · 배식 ${this.deliveredHistory.length} · 만료 ${this.expiredOrderCount}`;
   }
 
@@ -541,6 +696,8 @@ export class Story16StateEngine {
     this.stage = 'balloon';
     this.roundEndSeq = 0;
     this.countdownTriggerSource = null;
+    this.timeWarningEmitted = false;
+    this.stopAllAudioLoops();
     this.spawnAccumulatorSec = 0;
     this.spawnCursor = 0;
     this.triggeredAutoStages.clear();
@@ -569,7 +726,9 @@ export class Story16StateEngine {
     }
     this.phase = 'PLAYING';
     this.countdownTriggerSource = triggerSource;
+    this.timeWarningEmitted = false;
     this.lastActionMessage = `카운트다운 시작 (${triggerSource}) — 첫 배식 전에도 타이머 감소`;
+    this.emitAudioCue('round.go');
     return true;
   }
 
@@ -675,7 +834,12 @@ export class Story16StateEngine {
     const stations = getStageLayout(this.stage).stations;
     const keep = new Set(stations.map((s) => s.stationId));
     for (const id of [...this.stationStates.keys()]) {
-      if (!keep.has(id)) this.stationStates.delete(id);
+      if (keep.has(id)) continue;
+      const removed = this.stationStates.get(id);
+      if (removed?.cookingState) this.emitAudioLoopStop(`pot:${id}`);
+      this.washActivity.delete(id);
+      this.emitAudioLoopStop(`sink:${id}`);
+      this.stationStates.delete(id);
     }
     for (const s of stations) {
       if (this.stationStates.has(s.stationId)) continue;
@@ -699,6 +863,13 @@ export class Story16StateEngine {
       if (this.remainingSeconds <= 0) {
         this.endRound();
         return;
+      }
+
+      // Same 30-second threshold as the HUD urgency effect; it is a project cue, not an original
+      // measured value.
+      if (!this.timeWarningEmitted && this.remainingSeconds <= 30) {
+        this.timeWarningEmitted = true;
+        this.emitAudioCue('round.time_warning', { entityId: 'round' });
       }
 
       // 1. Optional automatic stage transitions supplied by external R rule pack
@@ -743,6 +914,7 @@ export class Story16StateEngine {
           this.lastActionMessage = `주문 만료 재설정 (${expiredNow}건) — 콤보 초기화 (-${penalty * expiredNow})`;
           // One failure sound per tick, however many tickets expired together (reuses 'reject').
           this.emitCue('reject');
+          this.emitAudioCue('order.expired', { entityId: 'orders', seed: expiredNow });
         }
       }
 
@@ -764,10 +936,9 @@ export class Story16StateEngine {
             if (pool.length > 0) {
               const recipe = pool[this.spawnCursor % pool.length];
               this.spawnCursor += 1;
-              this.orderQueue = [
-                ...this.orderQueue,
-                buildOrderCard(this.allocateOrderId(), recipe, this.remainingSeconds)
-              ];
+              const card = buildOrderCard(this.allocateOrderId(), recipe, this.remainingSeconds);
+              this.orderQueue = [...this.orderQueue, card];
+              this.emitAudioCue('order.new', { entityId: card.orderId });
             }
           }
         }
@@ -787,7 +958,23 @@ export class Story16StateEngine {
           st.cookingState.elapsedSec = st.cookingState.durationSec;
           st.cookingState.ready = true;
           this.lastActionMessage = `${spec.labelKo} 밥 짓기 완료! 접시로 옮기세요.`;
+          this.emitAudioCue('cook.ready', { entityId: spec.stationId });
+          this.emitAudioLoopStop(`pot:${spec.stationId}`);
         }
+      }
+    }
+
+    // Wash water is a state loop, but the engine has no "work hold" event. A short idle gap after
+    // the last scrub hit ends it, so a player walking away never leaves water running.
+    if (this.washActivity.size > 0) {
+      for (const [stationId, activity] of [...this.washActivity]) {
+        activity.idleSec += dtSec;
+        if (activity.started && activity.idleSec > 0.45) {
+          activity.started = false;
+          this.emitAudioLoopStop(`sink:${stationId}`);
+          this.emitAudioCue('wash.stop', { entityId: stationId });
+        }
+        if (!activity.started && activity.idleSec > 2) this.washActivity.delete(stationId);
       }
     }
   }
@@ -880,6 +1067,7 @@ export class Story16StateEngine {
         this.heldItem = null;
         this.lastActionMessage = '재료를 폐기했습니다.';
       }
+      this.emitAudioCue('trash.food', { entityId: station.stationId });
       return {
         ok: true,
         action: 'trashed',
@@ -902,6 +1090,7 @@ export class Story16StateEngine {
       if (!res.matched || !res.receipt) {
         this.lastActionMessage = `주문 불일치 (${this.heldItem.ingredients.join('+') || '빈 접시'})`;
         this.emitCue('reject');
+        this.emitAudioCue('order.deliver_reject', { entityId: station.stationId });
         return {
           ok: false,
           action: 'none',
@@ -913,6 +1102,10 @@ export class Story16StateEngine {
       this.spawnCleanPlateOnReturn();
       this.lastActionMessage = `배식 완료: ${res.receipt.labelKo} (+${res.receipt.scoreDelta} TEST 점수)`;
       this.emitCue('serve');
+      this.emitAudioCue('order.deliver_success', {
+        entityId: res.receipt.orderId,
+        seed: this.comboStreak
+      });
       return {
         ok: true,
         action: 'served_order',
@@ -938,6 +1131,10 @@ export class Story16StateEngine {
         : { kind: 'raw', ingredient: station.crateIngredient };
       this.lastActionMessage = `${station.labelKo}에서 ${ingredientLabelKo(station.crateIngredient)} 꺼냄`;
       this.emitCue('pickup');
+      this.emitAudioCue('ingredient.take_source', {
+        entityId: station.stationId,
+        material: Story16StateEngine.audioMaterialForRaw(station.crateIngredient)
+      });
       return {
         ok: true,
         action: 'pickup_ingredient',
@@ -957,6 +1154,11 @@ export class Story16StateEngine {
           ready: false
         };
         this.lastActionMessage = `${station.labelKo}에 생쌀 투입 (가열 시작)`;
+        this.emitAudioCue('ingredient.insert_dry', {
+          entityId: station.stationId,
+          material: 'dry'
+        });
+        this.emitAudioLoopStart('cook.boil', `pot:${station.stationId}`, station.stationId);
         return {
           ok: true,
           action: 'place_in_pot',
@@ -973,6 +1175,11 @@ export class Story16StateEngine {
             };
             st.cookingState = null;
             this.lastActionMessage = '들고 있는 접시에 익힌 밥을 담았습니다.';
+            this.emitAudioCue('ingredient.transfer_portion', {
+              entityId: station.stationId,
+              material: 'soft'
+            });
+            this.emitAudioLoopStop(`pot:${station.stationId}`);
             return {
               ok: true,
               action: 'scoop_cooked_rice',
@@ -985,6 +1192,11 @@ export class Story16StateEngine {
           st.cookingState = null;
           this.lastActionMessage = '익힌 밥을 꺼냈습니다.';
           this.emitCue('pickup');
+          this.emitAudioCue('ingredient.pickup', {
+            entityId: station.stationId,
+            material: 'soft'
+          });
+          this.emitAudioLoopStop(`pot:${station.stationId}`);
           return {
             ok: true,
             action: 'scoop_cooked_rice',
@@ -1021,6 +1233,10 @@ export class Story16StateEngine {
         };
         this.heldItem = null;
         this.lastActionMessage = `${station.labelKo}에 ${ingredientLabelKo(st.itemOnSurface.ingredient)} 올림 (C로 썰기)`;
+        this.emitAudioCue('ingredient.place', {
+          entityId: station.stationId,
+          material: Story16StateEngine.audioMaterialForRaw(st.itemOnSurface.ingredient)
+        });
         return {
           ok: true,
           action: 'place_on_board',
@@ -1036,6 +1252,10 @@ export class Story16StateEngine {
           st.itemOnSurface = null;
           this.lastActionMessage = `${ingredientLabelKo(prep)} 집음`;
           this.emitCue('pickup');
+          this.emitAudioCue('ingredient.pickup', {
+            entityId: station.stationId,
+            material: Story16StateEngine.audioMaterialForPrepared(prep)
+          });
           return {
             ok: true,
             action: 'pickup_ingredient',
@@ -1050,6 +1270,10 @@ export class Story16StateEngine {
           };
           st.itemOnSurface = null;
           this.lastActionMessage = `접시에 ${ingredientLabelKo(prep)} 추가함`;
+          this.emitAudioCue('ingredient.combine', {
+            entityId: station.stationId,
+            material: Story16StateEngine.audioMaterialForPrepared(prep)
+          });
           return {
             ok: true,
             action: 'add_to_plate',
@@ -1064,6 +1288,10 @@ export class Story16StateEngine {
         st.itemOnSurface = null;
         this.lastActionMessage = `${ingredientLabelKo(this.heldItem.ingredient)} 다시 집음`;
         this.emitCue('pickup');
+        this.emitAudioCue('ingredient.pickup', {
+          entityId: station.stationId,
+          material: Story16StateEngine.audioMaterialForRaw(this.heldItem.ingredient)
+        });
         return {
           ok: true,
           action: 'pickup_ingredient',
@@ -1091,6 +1319,7 @@ export class Story16StateEngine {
         st.itemOnSurface = { kind: 'dirty_plate', washCount: 0 };
         this.heldItem = null;
         this.lastActionMessage = `${station.labelKo}에 오염 접시 올림 (C로 2회 설거지)`;
+        this.emitAudioCue('plate.place', { entityId: station.stationId, material: 'ceramic' });
         return {
           ok: true,
           action: 'place_dirty_in_sink',
@@ -1126,6 +1355,10 @@ export class Story16StateEngine {
         };
         this.heldItem = null;
         this.lastActionMessage = `접시에 ${ingredientLabelKo(prep)} 올림 (${st.itemOnSurface.ingredients.length}종)`;
+        this.emitAudioCue('ingredient.combine', {
+          entityId: station.stationId,
+          material: Story16StateEngine.audioMaterialForPrepared(prep)
+        });
         return {
           ok: true,
           action: 'add_to_plate',
@@ -1144,6 +1377,10 @@ export class Story16StateEngine {
           };
           st.itemOnSurface = null;
           this.lastActionMessage = `손에 든 접시에 ${ingredientLabelKo(prep)} 담음`;
+          this.emitAudioCue('ingredient.combine', {
+            entityId: station.stationId,
+            material: Story16StateEngine.audioMaterialForPrepared(prep)
+          });
           return {
             ok: true,
             action: 'add_to_plate',
@@ -1160,6 +1397,7 @@ export class Story16StateEngine {
           st.itemOnSurface = null;
           this.lastActionMessage = '오염 접시 집음 (싱크대로 가져가세요)';
           this.emitCue('pickup');
+          this.emitAudioCue('plate.pickup', { entityId: station.stationId, material: 'ceramic' });
           return {
             ok: true,
             action: 'pickup_dirty_plate',
@@ -1172,6 +1410,7 @@ export class Story16StateEngine {
           st.itemOnSurface = null;
           this.lastActionMessage = `접시 집음 (${this.heldItem.ingredients.length}종 재료)`;
           this.emitCue('pickup');
+          this.emitAudioCue('plate.pickup', { entityId: station.stationId, material: 'ceramic' });
           return {
             ok: true,
             action: 'pickup_plate',
@@ -1184,6 +1423,10 @@ export class Story16StateEngine {
           st.itemOnSurface = null;
           this.lastActionMessage = `${ingredientLabelKo(this.heldItem.ingredient)} 집음`;
           this.emitCue('pickup');
+          this.emitAudioCue('ingredient.pickup', {
+            entityId: station.stationId,
+            material: Story16StateEngine.audioMaterialForPrepared(this.heldItem.ingredient)
+          });
           return {
             ok: true,
             action: 'pickup_ingredient',
@@ -1199,6 +1442,7 @@ export class Story16StateEngine {
           st.itemOnSurface = { kind: 'dirty_plate', washCount: 0 };
           this.heldItem = null;
           this.lastActionMessage = `${station.labelKo}에 오염 접시 내려놓음`;
+          this.emitAudioCue('plate.place', { entityId: station.stationId, material: 'ceramic' });
           return {
             ok: true,
             action: 'place_item_on_station',
@@ -1207,9 +1451,16 @@ export class Story16StateEngine {
           };
         }
         if (this.heldItem.kind === 'plate') {
+          const isCleanPlateStack =
+            this.heldItem.ingredients.length === 0 &&
+            (station.kind === 'plate_spawn' || station.kind === 'plate_return');
           st.itemOnSurface = { kind: 'plate', ingredients: [...this.heldItem.ingredients] };
           this.heldItem = null;
           this.lastActionMessage = `${station.labelKo}에 접시 내려놓음`;
+          this.emitAudioCue(isCleanPlateStack ? 'plate.stack' : 'plate.place', {
+            entityId: station.stationId,
+            material: 'ceramic'
+          });
           return {
             ok: true,
             action: 'place_item_on_station',
@@ -1221,6 +1472,10 @@ export class Story16StateEngine {
           st.itemOnSurface = { kind: 'prepared', ingredient: this.heldItem.ingredient };
           this.heldItem = null;
           this.lastActionMessage = `${station.labelKo}에 ${ingredientLabelKo(st.itemOnSurface.ingredient)} 놓음`;
+          this.emitAudioCue('ingredient.place', {
+            entityId: station.stationId,
+            material: Story16StateEngine.audioMaterialForPrepared(st.itemOnSurface.ingredient)
+          });
           return {
             ok: true,
             action: 'place_item_on_station',
@@ -1276,9 +1531,22 @@ export class Story16StateEngine {
       const stSink = this.stationStates.get(bestSink.stationId)!;
       if (stSink.itemOnSurface?.kind === 'dirty_plate') {
         const nextWash = stSink.itemOnSurface.washCount + 1;
+        const activity = this.washActivity.get(bestSink.stationId) ?? { idleSec: 0, started: false };
+        activity.idleSec = 0;
+        this.washActivity.set(bestSink.stationId, activity);
+        if (!activity.started) {
+          activity.started = true;
+          this.emitAudioCue('wash.start', { entityId: bestSink.stationId });
+          this.emitAudioLoopStart('wash.water', `sink:${bestSink.stationId}`, bestSink.stationId);
+        }
+        this.emitAudioCue('wash.scrub', { entityId: bestSink.stationId, seed: nextWash });
         if (nextWash >= WASH_REQUIRED_STEPS) {
           stSink.itemOnSurface = { kind: 'plate', ingredients: [] };
           this.lastActionMessage = `${bestSink.labelKo} 설거지 완료! 깨끗한 접시 생성`;
+          this.emitAudioCue('wash.complete', { entityId: bestSink.stationId });
+          this.emitAudioLoopStop(`sink:${bestSink.stationId}`);
+          this.emitAudioCue('wash.stop', { entityId: bestSink.stationId });
+          this.washActivity.delete(bestSink.stationId);
           return {
             chopped: true,
             completed: true,
@@ -1327,6 +1595,12 @@ export class Story16StateEngine {
     }
 
     const nextCount = st.itemOnSurface.chopCount + 1;
+    const chopMaterial = Story16StateEngine.audioMaterialForRaw(st.itemOnSurface.ingredient);
+    this.emitAudioCue(Story16StateEngine.chopCueForRaw(st.itemOnSurface.ingredient), {
+      entityId: bestBoard.stationId,
+      seed: nextCount,
+      material: chopMaterial
+    });
     if (nextCount >= CHOP_REQUIRED_STEPS) {
       const done = rawAfterChop(st.itemOnSurface.ingredient);
       if (!done) {
@@ -1335,6 +1609,10 @@ export class Story16StateEngine {
       st.itemOnSurface = { kind: 'prepared', ingredient: done };
       this.lastActionMessage = `${bestBoard.labelKo} 썰기 완료: ${ingredientLabelKo(done)}!`;
       this.emitCue('chop');
+      this.emitAudioCue('station.chop_complete', {
+        entityId: bestBoard.stationId,
+        material: chopMaterial
+      });
       return {
         chopped: true,
         completed: true,
@@ -1450,6 +1728,7 @@ export class Story16StateEngine {
             ? { kind: 'dirty_plate', washCount: 0 }
             : { kind: 'plate', ingredients: [] };
         this.pendingPlateReturns -= 1;
+        this.emitAudioCue('plate.return', { entityId: c.stationId, material: 'ceramic' });
       }
     }
   }

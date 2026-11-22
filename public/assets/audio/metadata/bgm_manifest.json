@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-11-22T07:22:17.313Z",
+  "generator": "tools/audio/build-bgm.mjs",
+  "sampleRate": 48000,
+  "bitDepth": 16,
+  "channels": 1,
+  "cues": {
+    "bgm.menu": {
+      "cueId": "bgm.menu",
+      "bus": "MUSIC",
+      "mode": "LOOP",
+      "gainDb": -8,
+      "variants": [
+        {
+          "variantId": "bgm_menu_01",
+          "uri": "/assets/audio/runtime/music/bgm_menu_01.wav",
+          "sha256": "7e95f584f6c918257c465a58b3e57986c7cb54fe9646624cf30c0c6f9d31bf60",
+          "durationSec": "14.400",
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -7,
+          "loop": {
+            "startSec": 0,
+            "endSec": 14.4
+          }
+        }
+      ]
+    },
+    "bgm.worldmap": {
+      "cueId": "bgm.worldmap",
+      "bus": "MUSIC",
+      "mode": "LOOP",
+      "gainDb": -8,
+      "variants": [
+        {
+          "variantId": "bgm_worldmap_01",
+          "uri": "/assets/audio/runtime/music/bgm_worldmap_01.wav",
+          "sha256": "d7a979c9e1d2a01b3e369b37b8b831d883276ed098b413bd144e45a70052c60b",
+          "durationSec": "13.334",
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -7,
+          "loop": {
+            "startSec": 0,
+            "endSec": 13.3335
+          }
+        }
+      ]
+    },
+    "bgm.kitchen_base": {
+      "cueId": "bgm.kitchen_base",
+      "bus": "MUSIC",
+      "mode": "LOOP",
+      "gainDb": -8,
+      "variants": [
+        {
+          "variantId": "bgm_kitchen_base_01",
+          "uri": "/assets/audio/runtime/music/bgm_kitchen_base_01.wav",
+          "sha256": "dab037b4e8214a4a386bc79da7f6dd26ca563d559d75e3b785d6163c0a8ddd08",
+          "durationSec": "13.549",
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -7,
+          "loop": {
+            "startSec": 0,
+            "endSec": 13.5485
+          }
+        }
+      ]
+    },
+    "bgm.kitchen_hurry": {
+      "cueId": "bgm.kitchen_hurry",
+      "bus": "MUSIC",
+      "mode": "LOOP",
+      "gainDb": -8,
+      "variants": [
+        {
+          "variantId": "bgm_kitchen_hurry_01",
+          "uri": "/assets/audio/runtime/music/bgm_kitchen_hurry_01.wav",
+          "sha256": "2498712ae2fb103661432dd05441b3c9f965260c52680eb5c85d69d9601aae19",
+          "durationSec": "11.200",
+          "channels": 1,
+          "sampleRate": 48000,
+          "peakDbfs": -7,
+          "loop": {
+            "startSec": 0,
+            "endSec": 11.2
+          }
+        }
+      ]
+    }
+  }
+}

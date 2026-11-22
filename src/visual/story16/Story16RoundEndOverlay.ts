@@ -376,11 +376,13 @@ function createStatBox(labelText: string): {
   return { box, valueEl };
 }
 
-function createActionButton(text: string): HTMLButtonElement {
+function createActionButton(text: string, sfx: 'click' | 'confirm' | 'back'): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 's16re-btn';
   button.textContent = text;
+  // The host's delegated UI-cue listener reads this instead of guessing from the label.
+  button.dataset.sfx = sfx;
   return button;
 }
 
@@ -511,9 +513,9 @@ export class Story16RoundEndOverlay {
     actionsEl.setAttribute('role', 'group');
     actionsEl.setAttribute('aria-label', '다음 행동');
 
-    this.retryBtn = createActionButton('다시 하기');
-    this.nextBtn = createActionButton('다음');
-    this.menuBtn = createActionButton('코스 선택');
+    this.retryBtn = createActionButton('다시 하기', 'confirm');
+    this.nextBtn = createActionButton('다음', 'confirm');
+    this.menuBtn = createActionButton('코스 선택', 'back');
     const hasNext = typeof this.callbacks.onNext === 'function';
     this.nextBtn.hidden = !hasNext;
     this.nextBtn.style.display = hasNext ? '' : 'none';

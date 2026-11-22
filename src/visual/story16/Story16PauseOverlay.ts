@@ -24,6 +24,11 @@ export interface Story16PauseCallbacks {
    * reports it back through `setFullscreenEnabled`.
    */
   readonly onToggleFullscreen?: () => void;
+  /**
+   * Optional UI cue sink (`ui.hover` / `ui.click` / `ui.confirm` / `ui.back`). Without it the menu
+   * stays silent; the host owns the page audio bus.
+   */
+  readonly onUiSound?: (cueId: Story16PauseUiCue) => void;
 }
 
 const QUICK_MENU_PHASES = [
@@ -54,6 +59,9 @@ function buildQuickMenu(): HTMLElement {
 
   return menu;
 }
+
+/** Cues this menu reports itself. Pointer clicks are covered by the host's delegated listener. */
+export type Story16PauseUiCue = 'ui.hover' | 'ui.confirm' | 'ui.back';
 
 /**
  * Scoped styles for the pause card.
@@ -288,6 +296,7 @@ export class Story16PauseOverlay {
       case 'Escape':
         if (e.repeat) return;
         e.preventDefault();
+        this.cb.onUiSound?.('ui.back');
         this.cb.onResume();
         return;
       // Tab is left to the browser (initial focus only, no trap).
@@ -342,6 +351,13 @@ export class Story16PauseOverlay {
       btn.type = 'button';
       btn.className = `s16p-btn s16p-btn--${variant}`;
       btn.textContent = text;
+      // The host's delegated UI-cue listener reads this instead of guessing from the label.
+      btn.dataset.sfx =
+        variant === 'exit'
+          ? 'back'
+          : variant === 'resume' || variant === 'retry'
+            ? 'confirm'
+            : 'click';
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (this.visible) onClick();
@@ -433,11 +449,23 @@ export class Story16PauseOverlay {
     if (step === 0) return;
     this.selectedIndex = ((this.selectedIndex + step) % this.buttons.length + this.buttons.length) % this.buttons.length;
     this.focusSelectedButton();
+    this.cb.onUiSound?.('ui.hover');
   }
 
   public activateSelection(): void {
     if (!this.visible || this.disposed || this.buttons.length === 0) return;
-    this.buttons[this.selectedIndex]?.click();
+    const button = this.buttons[this.selectedIndex];
+    if (!button) return;
+    // Enter/Space should read as `ui.confirm`, not the pointer `ui.click`. The host's delegated
+    // listener runs inside `click()`, so the temporary `data-sfx` is what it sees.
+    const declared = button.dataset.sfx;
+    button.dataset.sfx = 'confirm';
+    try {
+      button.click();
+    } finally {
+      if (declared === undefined) delete button.dataset.sfx;
+      else button.dataset.sfx = declared;
+    }
   }
 
   /** Reflects the host's saved fullscreen preference on the toggle (writes only when it changes). */
@@ -478,8 +506,11 @@ export class Story16PauseOverlay {
 
   private selectButton(index: number): void {
     if (!this.visible || this.disposed || this.buttons.length === 0) return;
-    this.selectedIndex = Math.max(0, Math.min(this.buttons.length - 1, index));
+    const next = Math.max(0, Math.min(this.buttons.length - 1, index));
+    const changed = next !== this.selectedIndex;
+    this.selectedIndex = next;
     this.focusSelectedButton();
+    if (changed) this.cb.onUiSound?.('ui.hover');
   }
 
   private focusSelectedButton(): void {

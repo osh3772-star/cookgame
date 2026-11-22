@@ -1,4 +1,5 @@
 import type { KitchenAudioCue } from '../audio/KitchenAudioBus';
+import { AUDIO_LEGACY_CUE_EVENT } from '../audio/audio-types';
 import * as THREE from 'three';
 import type { CookingAppliance } from '../../../contracts/kitchen-contract';
 import clipContract from '../../../contracts/clip-contract.json';
@@ -1027,6 +1028,16 @@ import {
   type Kitchen34MountSummary,
   type Kitchen34StationPlacement
 } from './Kitchen34InteractiveScene';
+import type {
+  Kitchen34AudioEventListener,
+  Kitchen34AudioEvent,
+  Kitchen34AudioMaterial
+} from './kitchen34-audio-events';
+export type {
+  Kitchen34AudioEventListener,
+  Kitchen34AudioEvent,
+  Kitchen34AudioMaterial
+} from './kitchen34-audio-events';
 
 export type Kitchen34CoursePresetId =
   | 'course_sashimi_sushi_steam'
@@ -3232,6 +3243,9 @@ export class Kitchen34PlayController {
   }
 
   private cueListener: ((cue: KitchenAudioCue) => void) | null = null;
+  private audioEventListener: Kitchen34AudioEventListener | null = null;
+  private audioEventSeq = 0;
+  private readonly activeAudioLoops = new Map<string, string>();
 
   /**
    * Optional sound-cue hook (same shape as Story16StateEngine): pickup into a hand, board chop
@@ -3242,13 +3256,196 @@ export class Kitchen34PlayController {
     this.cueListener = listener;
   }
 
+  /**
+   * Structured sound-cue and loop hook (same shape as Story16StateEngine).
+   * Reports discrete cues (e.g. cook.warning, fire.ignite) and persistent loops
+   * (e.g. cook.fry, fire.loop, tool.extinguisher_loop). Listener errors never break play.
+   */
+  public setAudioEventListener(listener: Kitchen34AudioEventListener | null): void {
+    this.audioEventListener = listener;
+  }
+
+  public emitAudioCue(
+    cueId: string,
+    options?: {
+      readonly entityId?: string;
+      readonly actorId?: string;
+      readonly seed?: number;
+      readonly material?: Kitchen34AudioMaterial;
+    }
+  ): void {
+    const listener = this.audioEventListener;
+    if (!listener) return;
+    this.audioEventSeq += 1;
+    const event: Kitchen34AudioEvent = {
+      kind: 'cue',
+      cueId,
+      eventId: `k34_evt_${this.audioEventSeq}`,
+      entityId: options?.entityId,
+      actorId: options?.actorId,
+      seed: options?.seed ?? this.audioEventSeq,
+      material: options?.material
+    };
+    try {
+      listener(event);
+    } catch {
+      // Audio is feedback only; never let listener exceptions break simulation/play.
+    }
+  }
+
+  public emitAudioLoopStart(loopCueId: string, loopKey: string, entityId?: string): void {
+    if (this.activeAudioLoops.has(loopKey)) return;
+    this.activeAudioLoops.set(loopKey, loopCueId);
+    const listener = this.audioEventListener;
+    if (!listener) return;
+    this.audioEventSeq += 1;
+    const event: Kitchen34AudioEvent = {
+      kind: 'loop_start',
+      loopCueId,
+      loopKey,
+      eventId: `k34_evt_${this.audioEventSeq}`,
+      entityId
+    };
+    try {
+      listener(event);
+    } catch {
+      // Audio is feedback only; never let listener exceptions break simulation/play.
+    }
+  }
+
+  public emitAudioLoopStop(loopKey: string, entityId?: string): void {
+    if (!this.activeAudioLoops.has(loopKey)) return;
+    this.activeAudioLoops.delete(loopKey);
+    const listener = this.audioEventListener;
+    if (!listener) return;
+    this.audioEventSeq += 1;
+    const event: Kitchen34AudioEvent = {
+      kind: 'loop_stop',
+      loopKey,
+      eventId: `k34_evt_${this.audioEventSeq}`,
+      entityId
+    };
+    try {
+      listener(event);
+    } catch {
+      // Audio is feedback only; never let listener exceptions break simulation/play.
+    }
+  }
+
+  public stopAllAudioLoops(): void {
+    for (const [loopKey] of [...this.activeAudioLoops.entries()]) {
+      this.emitAudioLoopStop(loopKey);
+    }
+    this.activeFryingPans.clear();
+    this.wasExtinguisherSpraying = false;
+  }
+
+  private lastProcessedSimEventIndex = 0;
+  private wasExtinguisherSpraying = false;
+  private readonly activeFryingPans = new Set<string>();
+  private lastBurningCellCount = 0;
+
+  private syncAudioEventsNow(): void {
+    if (!this.audioEventListener) return;
+
+    // 1. Process discrete simulation domain events (ProcessStarted, ProcessWarning, FoodRuined)
+    const newEvents = this.simulation.getEventsSince(this.lastProcessedSimEventIndex);
+    this.lastProcessedSimEventIndex += newEvents.length;
+    for (const event of newEvents) {
+      if (event.type === 'ProcessStarted') {
+        const payload = event.payload as { operation?: string } | undefined;
+        if (payload?.operation === 'pan') {
+          this.emitAudioCue('cook.sizzle_contact', {
+            entityId: event.entityId ?? undefined,
+            actorId: event.actorId ?? undefined
+          });
+        }
+      } else if (event.type === 'ProcessWarning') {
+        this.emitAudioCue('cook.warning', {
+          entityId: event.entityId ?? undefined,
+          actorId: event.actorId ?? undefined
+        });
+      } else if (event.type === 'FoodRuined') {
+        this.emitAudioCue('cook.ruined', {
+          entityId: event.entityId ?? undefined,
+          actorId: event.actorId ?? undefined
+        });
+      }
+    }
+
+    // 2. Active frying pans loop tracking (cook.fry)
+    const containers = this.simulation.getRuntimeEntitiesSnapshot().containers;
+    const currentFryingPans = new Set<string>();
+    for (const c of containers) {
+      if (
+        c.kind === 'pan' &&
+        c.activeBatch &&
+        (c.activeBatch.heatState.phase === 'processing' ||
+          c.activeBatch.heatState.phase === 'warning')
+      ) {
+        currentFryingPans.add(c.containerId);
+      }
+    }
+    for (const panId of currentFryingPans) {
+      if (!this.activeFryingPans.has(panId)) {
+        this.activeFryingPans.add(panId);
+        this.emitAudioLoopStart('cook.fry', `pan:${panId}`, panId);
+      }
+    }
+    for (const panId of this.activeFryingPans) {
+      if (!currentFryingPans.has(panId)) {
+        this.activeFryingPans.delete(panId);
+        this.emitAudioLoopStop(`pan:${panId}`, panId);
+      }
+    }
+
+    // 3. Fire hazard tracking (fire.ignite, fire.loop, fire.extinguished)
+    if (this.story52Fire) {
+      const fireSnap = this.story52Fire.getSnapshot();
+      const burningCount = fireSnap.burningCellIds.length;
+      if (burningCount > this.lastBurningCellCount) {
+        this.emitAudioCue('fire.ignite', { entityId: 'story52_fire' });
+      } else if (burningCount < this.lastBurningCellCount) {
+        this.emitAudioCue('fire.extinguished', { entityId: 'story52_fire' });
+      }
+      this.lastBurningCellCount = burningCount;
+      if (burningCount > 0) {
+        this.emitAudioLoopStart('fire.loop', 'fire:hazard', 'story52_fire');
+      } else {
+        this.emitAudioLoopStop('fire:hazard', 'story52_fire');
+      }
+    } else if (this.activeAudioLoops.has('fire:hazard')) {
+      this.lastBurningCellCount = 0;
+      this.emitAudioLoopStop('fire:hazard', 'story52_fire');
+    }
+
+    // 4. Extinguisher spray start/loop/stop
+    const isSpraying = this.extinguisher.isActive() && this.extinguisher.isSpraying();
+    if (!this.wasExtinguisherSpraying && isSpraying) {
+      this.wasExtinguisherSpraying = true;
+      const holder = this.extinguisher.getHolderActorId();
+      this.emitAudioCue('tool.extinguisher_start', { actorId: holder ?? undefined });
+      this.emitAudioLoopStart('tool.extinguisher_loop', 'tool:extinguisher', holder ?? undefined);
+    } else if (this.wasExtinguisherSpraying && !isSpraying) {
+      this.wasExtinguisherSpraying = false;
+      const holder = this.extinguisher.getHolderActorId();
+      this.emitAudioLoopStop('tool:extinguisher', holder ?? undefined);
+      this.emitAudioCue('tool.extinguisher_stop', { actorId: holder ?? undefined });
+    }
+  }
+
   private emitCue(cue: KitchenAudioCue): void {
     const listener = this.cueListener;
-    if (!listener) return;
-    try {
-      listener(cue);
-    } catch {
-      // Sound is feedback only; never let it break the controller.
+    if (listener) {
+      try {
+        listener(cue);
+      } catch {
+        // Sound is feedback only; never let it break the controller.
+      }
+    }
+    const mapped = AUDIO_LEGACY_CUE_EVENT[cue];
+    if (mapped) {
+      this.emitAudioCue(mapped);
     }
   }
 
@@ -5548,6 +5745,7 @@ export class Kitchen34PlayController {
     this.presentationFx.update(dtSec);
     this.syncExtinguisherVisualNow(carrySocket);
     this.syncApplianceFxNow(dtSec);
+    this.syncAudioEventsNow();
     const actions = this.bridge.consumeAndDispatchEvents();
     const activePose = this.chefPoses.get(this.actorId);
     this.syncVisualsNow(
@@ -5629,6 +5827,7 @@ export class Kitchen34PlayController {
       this.presentationFx.update(dtSec);
       this.syncExtinguisherVisualNow(carrySocket);
       this.syncApplianceFxNow(dtSec);
+      this.syncAudioEventsNow();
     } else if (
       this.story14CourseActive ||
       this.story21Motion ||

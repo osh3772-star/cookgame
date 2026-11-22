@@ -9,6 +9,7 @@ import {
   type ChefRigId
 } from '../assets/ChefRigLibrary';
 import { KitchenAudioBus, type KitchenAudioCue } from '../audio/KitchenAudioBus';
+import type { Story16AudioEvent } from './story16-audio-events';
 import type { ClonedChefInstance } from '../assets/chef-instancing';
 import { KitchenCameraRig, type CameraWorldBounds } from '../camera/KitchenCameraRig';
 import {
@@ -169,6 +170,21 @@ const STORY16_FIRST_RUN_GUIDE_KEY = 'overcook.story16.firstRunGuideSeen.v1';
 
 /** Story 1-6 sound mute flag ('1' = muted). Default: sound on. */
 const STORY16_AUDIO_MUTED_KEY = 'overcook.s16.audioMuted';
+
+/** Nearest real button for a delegated UI-cue event; ignores canvas clicks and nested markup. */
+function uiButtonFromEvent(target: EventTarget | null): HTMLButtonElement | null {
+  if (!(target instanceof Element)) return null;
+  const button = target.closest('button');
+  return button instanceof HTMLButtonElement ? button : null;
+}
+
+/** `data-sfx` on a button → the cue it plays. Anything unlisted is a plain `ui.click`. */
+const UI_DECLARED_CUES: Record<string, string> = {
+  click: 'ui.click',
+  confirm: 'ui.confirm',
+  back: 'ui.back',
+  invalid: 'ui.invalid'
+};
 
 function readStory16AudioMuted(): boolean {
   try {
@@ -754,6 +770,12 @@ export class Story16PlayableApp {
   private readonly audioBus = new KitchenAudioBus();
   private audioMuted = false;
   private audioUnlockArmed = false;
+  /** Delegated DOM listeners for `ui.*` cues; one pair for the whole page, not per button. */
+  private uiCueDelegationArmed = false;
+  /** Distance accumulated per chef since the last footstep; reset when the chef stops. */
+  private readonly footstepDistanceByActor = new Map<string, number>();
+  private footstepSeq = 0;
+  private resultStarTimer: ReturnType<typeof setTimeout> | null = null;
   /** First user gesture (key or pointer, incl. the Enter start) unlocks WebAudio once. */
   private readonly onFirstGestureUnlockAudio = (): void => {
     this.disarmAudioUnlock();
@@ -1020,7 +1042,8 @@ export class Story16PlayableApp {
       onRetry: () => this.retryFromPause(),
       onCampaignSelect: () => this.leaveToCampaignSelect(),
       onShowGuide: () => this.showGuideFromPause(),
-      onToggleSound: () => this.toggleStory16Sound()
+      onToggleSound: () => this.toggleStory16Sound(),
+      onUiSound: (cueId) => this.playUiCue(cueId)
       // Fullscreen: the pause overlay owns its button (consolidated); the app persists the preference
       // via the `fullscreenchange` listener, so main's `onToggleFullscreen` callback is not wired.
     });
@@ -1763,6 +1786,7 @@ export class Story16PlayableApp {
       yawRad = Math.atan2(worldX, worldZ);
     }
     this.getChefDashState(activeSlot.actorId).start(yawRad);
+    this.audioBus.playEvent('player.dash', { actorId: activeSlot.actorId, entityId: activeSlot.actorId });
   }
 
   /** Kitchen34 movement: base + DLC colliders plus the active course's extra stations (campfire). */
@@ -2569,6 +2593,8 @@ export class Story16PlayableApp {
     if (this.roundEndOverlay?.isVisible()) return;
     if (this.throwTutorialOverlay?.isVisible()) return;
     this.paused = true;
+    // Suspend the whole audio graph so machines/music hold their position instead of restarting.
+    this.audioBus.setPaused(true);
     this.clearAllInput();
     if (this.kitchen34ModeActive && this.kitchen34Controller) {
       this.kitchen34Controller.interruptToolWork('input_cancelled');
@@ -2576,6 +2602,9 @@ export class Story16PlayableApp {
     this.extinguishWorkAction?.stop();
     this.chefTransform.speedUnitsPerSec = 0;
     this.chefTransform.isMoving = false;
+    // Suspend the graph instead of stopping loops, so the boil/fry bed and the music pick up
+    // exactly where they left off. No new cue is accepted while paused.
+    this.audioBus.setPaused(true);
     this.pauseOverlay?.show(reason);
   }
 
@@ -2588,9 +2617,11 @@ export class Story16PlayableApp {
       this.hudOverlay?.hideFirstRunGuide();
     }
     this.paused = false;
+    this.audioBus.setPaused(false);
     this.pauseOverlay?.hide();
     this.clearAllInput();
     this.resumeGuardFrames = 1;
+    this.audioBus.setPaused(false);
   }
 
   /**
@@ -2616,11 +2647,113 @@ export class Story16PlayableApp {
   private setupStory16Audio(): void {
     this.audioMuted = readStory16AudioMuted();
     this.audioBus.setMuted(this.audioMuted);
-    this.engine.setCueListener((cue) => this.playSoundCue(cue));
+    this.engine.setAudioEventListener((event) => this.handleStory16AudioEvent(event));
+    this.armUiCueDelegation();
     if (typeof window === 'undefined' || this.audioUnlockArmed) return;
     this.audioUnlockArmed = true;
     window.addEventListener('keydown', this.onFirstGestureUnlockAudio, true);
     window.addEventListener('pointerdown', this.onFirstGestureUnlockAudio, true);
+  }
+
+  /** Engine intents → one page bus. Loops are keyed by station, so a state patch never stacks. */
+  private handleStory16AudioEvent(event: Story16AudioEvent): void {
+    if (this.disposed) return;
+    if (event.kind === 'cue') {
+      this.audioBus.playEvent(event.cueId, {
+        eventId: event.eventId,
+        entityId: event.entityId,
+        actorId: event.actorId,
+        seed: event.seed
+      });
+      return;
+    }
+    if (event.kind === 'loop_start') {
+      this.audioBus.startLoop(event.loopCueId, event.loopKey, {
+        entityId: event.entityId,
+        seed: event.loopKey.length
+      });
+      return;
+    }
+    this.audioBus.stopLoop(event.loopKey);
+  }
+
+  /**
+   * Footstep cadence from real travelled distance. Animation markers are preferred in the design
+   * doc; the existing Story 1-6 movement has no foot-contact marker, so distance is the fallback.
+   */
+  private updateFootsteps(
+    actorId: string,
+    previousX: number,
+    previousZ: number,
+    x: number,
+    z: number,
+    suppressed: boolean
+  ): void {
+    if (this.disposed || suppressed) return;
+    const moved = Math.hypot(x - previousX, z - previousZ);
+    if (moved <= 1e-4) {
+      this.footstepDistanceByActor.delete(actorId);
+      return;
+    }
+    const accumulated = (this.footstepDistanceByActor.get(actorId) ?? 0) + moved;
+    const stride = this.engine.getHeldItemFor(actorId) ? 1.02 : 0.86;
+    if (accumulated < stride) {
+      this.footstepDistanceByActor.set(actorId, accumulated);
+      return;
+    }
+    this.footstepDistanceByActor.set(actorId, accumulated - stride);
+    this.footstepSeq += 1;
+    this.audioBus.playEvent('player.step', {
+      actorId,
+      entityId: actorId,
+      seed: this.footstepSeq
+    });
+  }
+
+  private playUiCue(cueId: string): void {
+    if (this.disposed) return;
+    this.audioBus.playEvent(cueId);
+  }
+
+  /**
+   * `ui.*` cues come from one delegated pair of listeners rather than a callback threaded through
+   * every overlay. A button opts into a specific cue with `data-sfx`; anything else is a plain
+   * click. A disabled button reads as `ui.invalid`, which is the design doc's reject sound.
+   */
+  private readonly onDelegatedUiClick = (e: MouseEvent): void => {
+    if (this.disposed) return;
+    const button = uiButtonFromEvent(e.target);
+    if (!button) return;
+    const declared = button.dataset.sfx;
+    if (button.disabled) {
+      this.playUiCue('ui.invalid');
+      return;
+    }
+    this.playUiCue(declared && UI_DECLARED_CUES[declared] ? UI_DECLARED_CUES[declared] : 'ui.click');
+  };
+
+  private readonly onDelegatedUiHover = (e: PointerEvent): void => {
+    if (this.disposed) return;
+    const button = uiButtonFromEvent(e.target);
+    if (!button || button.disabled) return;
+    // `pointerover` also fires when moving between the button's own children.
+    const related = e.relatedTarget;
+    if (related instanceof Node && button.contains(related)) return;
+    this.playUiCue('ui.hover');
+  };
+
+  private armUiCueDelegation(): void {
+    if (this.uiCueDelegationArmed || typeof document === 'undefined') return;
+    this.uiCueDelegationArmed = true;
+    document.addEventListener('click', this.onDelegatedUiClick, true);
+    document.addEventListener('pointerover', this.onDelegatedUiHover, true);
+  }
+
+  private disarmUiCueDelegation(): void {
+    if (!this.uiCueDelegationArmed || typeof document === 'undefined') return;
+    this.uiCueDelegationArmed = false;
+    document.removeEventListener('click', this.onDelegatedUiClick, true);
+    document.removeEventListener('pointerover', this.onDelegatedUiHover, true);
   }
 
   private playSoundCue(cue: KitchenAudioCue): void {
@@ -2670,15 +2803,27 @@ export class Story16PlayableApp {
   /** Pause menu "소리 끄기 / 켜기": flips, applies, remembers (storage failures ignored). */
   private toggleStory16Sound(): void {
     if (this.disposed) return;
-    this.audioMuted = !this.audioMuted;
-    this.audioBus.setMuted(this.audioMuted);
-    writeStory16AudioMuted(this.audioMuted);
-    this.pauseOverlay?.setSoundMuted(this.audioMuted);
+    if (this.audioMuted) {
+      this.audioMuted = false;
+      this.audioBus.setMuted(false);
+      writeStory16AudioMuted(false);
+      this.pauseOverlay?.setSoundMuted(false);
+      this.playUiCue('ui.click');
+      return;
+    }
+    this.playUiCue('ui.click');
+    this.audioMuted = true;
+    this.audioBus.setMuted(true);
+    writeStory16AudioMuted(true);
+    this.pauseOverlay?.setSoundMuted(true);
   }
 
   /** Leaving for course select: release the sound bus before the page navigates away. */
   private leaveToCampaignSelect(): void {
+    this.playUiCue('ui.back');
+    this.disarmUiCueDelegation();
     this.engine.setCueListener(null);
+    this.engine.setAudioEventListener(null);
     this.kitchen34Controller?.setCueListener(null);
     this.audioBus.dispose();
     // Consolidated destination: the frontend map-select (title → chef → map), not the old campaign page.
@@ -2891,6 +3036,10 @@ export class Story16PlayableApp {
     this.settleStoryChefs(false);
     this.storyRoundEndRecord = this.compareAndSaveStoryBest(summary.score);
     this.showStoryRoundEnd();
+    this.audioBus.setMusic(null, { fadeSec: 0.8 });
+    this.audioBus.playEvent(summary.score > 0 ? 'result.success' : 'result.failure', {
+      entityId: 'result'
+    });
   }
 
   /**
@@ -2937,6 +3086,12 @@ export class Story16PlayableApp {
     // kitchen34 round end cue: once per PLAYING -> ENDED (KitchenCampaignRound.roundEndSequence +1),
     // kitchen34 mode only — the Story 1-6 engine emits its own round_end from endRound() in story mode.
     this.playSoundCue('round_end');
+    this.audioBus.stopAllLoops();
+    this.audioBus.stopAllPatterns();
+    this.audioBus.setMusic(null, { fadeSec: 0.8 });
+    this.audioBus.playEvent(summary.score > 0 ? 'result.success' : 'result.failure', {
+      entityId: 'result'
+    });
     this.clearAllInput();
     this.chefTransform.speedUnitsPerSec = 0;
     this.chefTransform.isMoving = false;
@@ -2974,6 +3129,7 @@ export class Story16PlayableApp {
     const summary = this.engine.getRoundSummary();
     // Compared once per round end (handleStoryRoundEnd); a re-show reuses it instead of re-comparing.
     const record = this.storyRoundEndRecord;
+    const stars = computeStory16DevStars(summary.deliveredCount, summary.expiredOrderCount);
     this.showRoundEndOverlay({
       score: summary.score,
       deliveredCount: summary.deliveredCount,
@@ -2981,14 +3137,27 @@ export class Story16PlayableApp {
       isTestScore: summary.isTestScore,
       // Result screen only: DEV star rule (UNMEASURED). The saved record keeps stars null /
       // completed false so placeholder stars never become stored campaign results.
-      stars: computeStory16DevStars(summary.deliveredCount, summary.expiredOrderCount),
+      stars,
       bestScore: record?.bestScore ?? null,
       isNewRecord: record?.isNewRecord ?? false
     });
+    if (this.resultStarTimer !== null) clearTimeout(this.resultStarTimer);
+    if (stars > 0) {
+      this.resultStarTimer = setTimeout(() => {
+        this.resultStarTimer = null;
+        if (!this.disposed) this.audioBus.playEvent('result.star', { entityId: 'result' });
+      }, 220);
+    }
   }
 
   /** Retry: current rule module's initial setup, balloon READY, chef_1 selected, empty hands. */
   public retryStoryRound(): void {
+    if (this.resultStarTimer !== null) {
+      clearTimeout(this.resultStarTimer);
+      this.resultStarTimer = null;
+    }
+    this.audioBus.stopAllLoops();
+    this.audioBus.stopAllPatterns();
     this.roundEndOverlay?.hide();
     this.handledRoundEndSeq = 0;
     this.engine.restartRound();
@@ -3411,6 +3580,10 @@ export class Story16PlayableApp {
     if (this.hudOverlay?.isFirstRunGuideVisible()) this.dismissFirstRunGuide();
     const started = this.engine.startCountdown(triggerSource);
     this.syncHudNow();
+    if (started) {
+      this.audioBus.playEvent('order.new', { entityId: 'orders' });
+      this.audioBus.setMusic('music.kitchen.normal', { fadeSec: 0.8 });
+    }
     return started;
   }
 
@@ -4163,9 +4336,18 @@ export class Story16PlayableApp {
           ? this.chefTransform.speedUnitsPerSec / baseSpeed
           : 0;
         this.chefVisual.setLocomotion(this.chefTransform.isMoving, isCarrying, speedRatio);
+        this.updateFootsteps(
+          activeChefId,
+          previousX,
+          previousZ,
+          this.chefTransform.x,
+          this.chefTransform.z,
+          dashMoving
+        );
       } else {
         this.chefTransform.speedUnitsPerSec = 0;
         this.chefTransform.isMoving = false;
+        this.footstepDistanceByActor.delete(activeChefId);
         if (!activeCanMove) this.chefVisual.setLocomotion(false, isCarrying, 1.0);
       }
 
@@ -5026,7 +5208,13 @@ export class Story16PlayableApp {
     this.clearAllInput();
     this.guideReplayFromPause = false;
     this.engine.setCueListener(null);
+    this.engine.setAudioEventListener(null);
+    if (this.resultStarTimer !== null) {
+      clearTimeout(this.resultStarTimer);
+      this.resultStarTimer = null;
+    }
     this.disarmAudioUnlock();
+    this.disarmUiCueDelegation();
     this.disarmFullscreenAutoApply();
     if (typeof document !== 'undefined') {
       document.removeEventListener('fullscreenchange', this.onFullscreenChangePersistPreference);
