@@ -27,7 +27,7 @@ const previousScreen: Record<Exclude<Screen, 'title'>, Screen> = {
   menu: 'title',
   slots: 'menu',
   chef: 'menu',
-  map: 'chef'
+  map: 'menu'
 };
 const screenNames: Record<Screen, string> = {
   title: '오버쿡드 2',
@@ -174,16 +174,23 @@ function outsideUrl(path: string, chef: Chef): string {
 // Navigation & history
 // ---------------------------------------------------------------------------------------------
 
-function screenUrl(source: URL, screen: Screen, chef: Chef): URL {
+function screenUrl(source: URL, screen: Screen, chef: Chef, extraParams?: Record<string, string | null>): URL {
   const url = new URL(source);
   url.hash = screen === 'title' ? '' : screen;
   if (screen !== 'title' || url.searchParams.has('chef')) url.searchParams.set('chef', chef);
+  if (screen !== 'map') url.searchParams.delete('atlas');
+  if (extraParams) {
+    for (const [k, v] of Object.entries(extraParams)) {
+      if (v === null) url.searchParams.delete(k);
+      else url.searchParams.set(k, v);
+    }
+  }
   return url;
 }
 
-function navigate(screen: Screen, chef: Chef, replace = false): void {
+function navigate(screen: Screen, chef: Chef, replace = false, extraParams?: Record<string, string | null>): void {
   const source = new URL(location.href);
-  const url = screenUrl(source, screen, chef);
+  const url = screenUrl(source, screen, chef, extraParams);
   const state = { frontendScreen: screen, previous: replace ? null : currentScreen(source) };
   if (replace) history.replaceState(state, '', url);
   else history.pushState(state, '', url);
@@ -278,8 +285,9 @@ function renderMenuScreen(chef: Chef): ScreenCleanup {
     activeSlot: prefs.activeSlot,
     hasSlotProgress: slotHasProgress(prefs.activeSlot),
     onContinue: () => navigate('map', chef),
-    onNewGame: () => navigate('chef', chef),
+    onNewGame: () => navigate('map', chef),
     onOpenSlots: () => navigate('slots', chef),
+    onOpenExtrasMap: () => navigate('map', chef, false, { atlas: 'dlc' }),
     onOpenStageList: () => {
       window.location.href = outsideUrl(STAGE_LIST_URL, chef);
     },

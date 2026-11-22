@@ -1,22 +1,29 @@
-﻿import './map-select.css';
-import { getAllCampaignLevels, type CampaignLevelEntry } from '../campaign/CampaignLevelCatalog';
+﻿import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import './map-select.css';
+import { type CampaignLevelEntry } from '../campaign/CampaignLevelCatalog';
 import { CampaignProgressStore, type CampaignStorage } from '../campaign/CampaignProgressStore';
 import { parseChefAppearanceId, type ChefAppearanceId } from '../chef/ChefVisual';
 import { createIngredientIconElement, resolveIngredientIcon } from './ingredient-icon-atlas';
+import {
+  clampToAtlasBounds,
+  parseWorldMapAtlasId,
+  resolveCampaignEntryForWorldMapStage,
+  stepDriveControls,
+  updateStageSelection,
+  WORLD_MAP_ATLAS_ORDER,
+  WORLD_MAP_V026_DATA,
+  type WorldMapAtlasId,
+  type WorldMapAtlasSpec,
+  type WorldMapStagePoint
+} from './world-map-drive';
 
 const ASSETS_FRONTEND = '/assets/frontend/';
 const CHEF_SEAT_KEYS = ['chef2', 'chef3', 'chef4'] as const;
 const ONLINE_STORY16_PATH = '/fixtures/web/online-1-6/';
-
-/** Max sprites in the selected stage's menu preview strip. */
 const STAGE_MENU_MAX_SPRITES = 5;
 const STAGE_MENU_SPRITE_PX = 26;
 
-/**
- * Signature ingredients / stations per stage, taken from each course's recipe ids and crate
- * ingredients (Kitchen34 course presets). Listed in priority order with spares: tokens the icon
- * atlas does not have (potato, pasta, mushroom …) drop out and the next one fills the slot.
- */
 const STAGE_MENU_TOKENS: Readonly<Record<string, readonly string[]>> = {
   'story-1-1': ['fish', 'shrimp', 'knife', 'board', 'plate'],
   'story-1-2': ['fish', 'rice', 'nori', 'pot', 'board', 'plate'],
@@ -69,7 +76,6 @@ const STAGE_MENU_TOKENS: Readonly<Record<string, readonly string[]>> = {
   'horde-1-2': ['oven', 'chicken', 'beef', 'carrot', 'board', 'plate'],
 };
 
-/** Keyword fallback for stages without an explicit list (matched on title + id). */
 const STAGE_MENU_KEYWORDS: readonly { readonly pattern: RegExp; readonly tokens: readonly string[] }[] = [
   { pattern: /사시미|초밥|스시|sushi|sashimi/i, tokens: ['fish', 'shrimp', 'rice', 'nori', 'cucumber'] },
   { pattern: /샐러드|salad/i, tokens: ['lettuce', 'tomato', 'cucumber', 'plate'] },
@@ -77,10 +83,7 @@ const STAGE_MENU_KEYWORDS: readonly { readonly pattern: RegExp; readonly tokens:
   { pattern: /피자|pizza/i, tokens: ['dough', 'tomato', 'cheese', 'oven'] },
   { pattern: /부리토|랩|burrito|wrap/i, tokens: ['tortilla', 'chicken', 'beef', 'rice'] },
   { pattern: /만두|딤섬|dim ?sum|dumpling|steam/i, tokens: ['steamer', 'fish', 'shrimp', 'carrot', 'flour'] },
-  {
-    pattern: /케이크|팬케이크|cake|pancake|bak/i,
-    tokens: ['flour', 'egg', 'honey', 'chocolate', 'mixer', 'oven'],
-  },
+  { pattern: /케이크|팬케이크|cake|pancake|bak/i, tokens: ['flour', 'egg', 'honey', 'chocolate', 'mixer', 'oven'] },
   { pattern: /파스타|수프|pasta|soup/i, tokens: ['pot', 'tomato', 'beef', 'carrot'] },
   { pattern: /튀김|그릴|fish ?& ?chips|fry|grill/i, tokens: ['fish', 'pan', 'knife', 'plate'] },
 ];
@@ -109,33 +112,6 @@ function createImg(name: string, className: string): HTMLImageElement {
   img.className = className;
   img.draggable = false;
   return img;
-}
-
-function areaName(entry: CampaignLevelEntry): string {
-  if (entry.kind === 'story') return '월드 ' + entry.world;
-  if (entry.kind === 'kevin') return '케빈';
-  if (entry.kind === 'tutorial') return '튜토리얼';
-  if (entry.campaign === 'surf_n_turf') return '서프 앤 터프';
-  return '배고픈 무리의 밤';
-}
-
-function stageCode(entry: CampaignLevelEntry): string {
-  if (entry.kind === 'tutorial') return '튜토리얼';
-  if (entry.kind === 'kevin' || entry.world === null) return 'Kevin ' + entry.number;
-  return entry.world + '-' + entry.number;
-}
-
-function stageName(entry: CampaignLevelEntry): string {
-  const [, name] = entry.title.split(' · ');
-  if (name) return name;
-  if (entry.id === 'story-1-6') return '열기구 주방';
-  return entry.title;
-}
-
-function statusLabel(entry: CampaignLevelEntry): string {
-  if (entry.implementation === 'available') return '플레이 가능';
-  if (entry.implementation === 'candidate') return '미리 플레이';
-  return '준비 중';
 }
 
 function normalizeChefQueryId(raw: string | null): ChefAppearanceId | null {
@@ -185,20 +161,20 @@ function resolveBrowserStorage(): CampaignStorage | null {
   }
 }
 
-function readTotalEarnedStars(progress: CampaignProgressStore): number | null {
+function readTotalEarnedStars(progress: CampaignProgressStore): number {
   const status = progress.getLoadStatus();
-  if (status !== 'loaded' && status !== 'empty') return null;
+  if (status !== 'loaded' && status !== 'empty') return 0;
   let total = 0;
   for (const entry of progress.getAll()) {
     if (typeof entry.bestStars === 'number' && Number.isInteger(entry.bestStars) && entry.bestStars > 0) {
       total += entry.bestStars;
     }
   }
-  return total >= 0 ? total : null;
+  return total;
 }
 
-function createStarRow(earnedStars: number | null, totalSlots = 3): HTMLElement {
-  const safeEarned = earnedStars === null ? 0 : Math.max(0, earnedStars);
+function createStarRow(earnedStars: number, totalSlots = 3): HTMLElement {
+  const safeEarned = Math.max(0, earnedStars);
   const count = Math.max(totalSlots, safeEarned);
   const row = createEl('div', 'stage-map__stars');
   row.setAttribute('role', 'img');
@@ -214,22 +190,19 @@ function createStarRow(earnedStars: number | null, totalSlots = 3): HTMLElement 
   return row;
 }
 
-function stageMenuTokens(entry: CampaignLevelEntry): readonly string[] {
-  const explicit = STAGE_MENU_TOKENS[entry.id];
+function stageMenuTokens(stage: WorldMapStagePoint, entry: CampaignLevelEntry | null): readonly string[] {
+  const id = entry?.id ?? stage.id;
+  const explicit = STAGE_MENU_TOKENS[id];
   if (explicit) return explicit;
-  const haystack = `${entry.title} ${entry.id}`;
+  const haystack = `${entry?.title ?? ''} ${stage.label} ${id}`;
   return STAGE_MENU_KEYWORDS.find((rule) => rule.pattern.test(haystack))?.tokens ?? [];
 }
 
-/**
- * Selected stage's menu preview: up to 5 transparent ingredient / station sprites. Returns null when
- * none resolve in the icon atlas so the card carries no empty strip.
- */
-function createStageMenuStrip(entry: CampaignLevelEntry): HTMLElement | null {
+function createStageMenuStrip(stage: WorldMapStagePoint, entry: CampaignLevelEntry | null): HTMLElement | null {
   const icons = createEl('div', 'stage-map__menu-icons');
   const seen = new Set<string>();
   const labels: string[] = [];
-  for (const token of stageMenuTokens(entry)) {
+  for (const token of stageMenuTokens(stage, entry)) {
     if (labels.length >= STAGE_MENU_MAX_SPRITES) break;
     const rect = resolveIngredientIcon(token);
     if (!rect || seen.has(rect.id)) continue;
@@ -242,7 +215,6 @@ function createStageMenuStrip(entry: CampaignLevelEntry): HTMLElement | null {
     icons.append(item);
   }
   if (labels.length === 0) return null;
-
   const strip = createEl('div', 'stage-map__menu-strip');
   strip.setAttribute('role', 'group');
   strip.setAttribute('aria-label', `대표 재료: ${labels.join(', ')}`);
@@ -250,18 +222,20 @@ function createStageMenuStrip(entry: CampaignLevelEntry): HTMLElement | null {
   return strip;
 }
 
-function createUiTabLink(
-  href: string,
-  label: string,
-  variant: 'primary' | 'secondary'
-): HTMLAnchorElement {
-  const link = createEl(
-    'a',
-    `stage-map__play ${variant === 'secondary' ? 'stage-map__play--online' : ''}`.trim()
-  );
-  link.href = href;
-  link.append(createEl('span', 'stage-map__play-label', label));
-  return link;
+function disposeObjectSubtree(root: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    if (mesh.geometry) geometries.add(mesh.geometry);
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const m of list) {
+      if (m) materials.add(m);
+    }
+  });
+  for (const m of materials) m.dispose();
+  for (const g of geometries) g.dispose();
 }
 
 export function renderMapSelect(
@@ -270,21 +244,28 @@ export function renderMapSelect(
   back: () => void,
   options?: MapSelectOptions
 ): () => void {
+  let disposed = false;
   const progress = new CampaignProgressStore(resolveBrowserStorage(), options?.slotStorageKey);
-  const loadStatus = progress.getLoadStatus();
-  const canReadProgress = loadStatus === 'loaded' || loadStatus === 'empty';
-
-  const levels = getAllCampaignLevels();
-  const areas = [...new Set([...levels.filter((e) => e.kind === 'story'), ...levels].map(areaName))];
-  let selected = levels.find((e) => e.id === 'story-1-6') ?? levels[0];
-  let activeArea = areaName(selected);
+  const initialAtlas = parseWorldMapAtlasId(new URLSearchParams(window.location.search).get('atlas'));
+  let activeAtlasId: WorldMapAtlasId = initialAtlas;
+  let followCamera = false;
+  let drawerOpen = false;
 
   const openMenu = options?.onOpenMenu ?? back;
   const openChef = options?.onOpenChef ?? back;
 
-  const screen = createEl('section', 'stage-map');
+  const screen = createEl('section', 'stage-map stage-map--drive');
+  screen.setAttribute('aria-label', '월드맵 직접 조종 맵 선택');
 
-  // --- Top HUD (Left: Compass + Quick Nav | Right: Story Ribbon + Total Stars) ---
+  // --- Fullscreen WebGL 3D Direct-Drive Canvas ---
+  const viewport = createEl('div', 'worldmap-viewport');
+  const canvas = createEl('canvas', 'worldmap-canvas');
+  canvas.setAttribute('aria-label', '푸드트럭 월드맵 3D 화면');
+  const fallbackBanner = createEl('div', 'worldmap-fallback-note');
+  fallbackBanner.hidden = true;
+  viewport.append(canvas, fallbackBanner);
+
+  // --- Top HUD (Compass + Nav + Atlas Switcher + Total Stars) ---
   const hud = createEl('header', 'stage-map__hud');
   const hudLeft = createEl('div', 'stage-map__hud-left');
 
@@ -292,8 +273,6 @@ export function renderMapSelect(
   compass.setAttribute('aria-hidden', 'true');
   const compassNeedle = createImg('map-compass-needle.png', 'stage-map__compass-needle');
   compass.append(createImg('map-compass-base.png', 'stage-map__compass-base'), compassNeedle);
-  /** Accumulated needle heading (deg, 0 = up); unwrapped so the CSS transition takes the short way. */
-  let needleAngle = 0;
 
   const quickNav = createEl('nav', 'stage-map__quick-nav');
   quickNav.setAttribute('aria-label', '메뉴 이동');
@@ -301,301 +280,655 @@ export function renderMapSelect(
   menuBtn.type = 'button';
   const chefBtn = createEl('button', 'stage-map__nav-btn', '셰프 변경');
   chefBtn.type = 'button';
-  quickNav.append(menuBtn, chefBtn);
+  const listToggleBtn = createEl('button', 'stage-map__nav-btn', '스테이지 빠른 이동');
+  listToggleBtn.type = 'button';
+  const camBtn = createEl('button', 'stage-map__nav-btn', '카메라: 전체 고정 (C)');
+  camBtn.type = 'button';
+  quickNav.append(menuBtn, chefBtn, listToggleBtn, camBtn);
   hudLeft.append(compass, quickNav);
 
+  const hudCenter = createEl('div', 'worldmap-atlas-tabs');
+  hudCenter.setAttribute('role', 'tablist');
+  hudCenter.setAttribute('aria-label', '아틀라스 전환');
+
   const hudRight = createEl('div', 'stage-map__hud-right');
-  const storyRibbon = createEl('div', 'stage-map__story-ribbon');
-  storyRibbon.append(createEl('h1', 'stage-map__story-title', '스토리'));
-  hudRight.append(storyRibbon);
-
   const totalStars = readTotalEarnedStars(progress);
-  if (totalStars !== null) {
-    const starBadge = createEl('div', 'stage-map__total-stars');
-    starBadge.setAttribute('aria-label', `누적 획득 별 ${totalStars}개`);
-    const starIcon = createEl('span', 'stage-map__total-stars-icon');
-    starIcon.setAttribute('aria-hidden', 'true');
-    const starCount = createEl(
-      'span',
-      'stage-map__total-stars-count',
-      String(totalStars).padStart(3, '0')
-    );
-    starBadge.append(starIcon, starCount);
-    hudRight.append(starBadge);
+  const starBadge = createEl('div', 'stage-map__total-stars');
+  starBadge.setAttribute('aria-label', `누적 획득 별 ${totalStars}개`);
+  const starIcon = createEl('span', 'stage-map__total-stars-icon');
+  starIcon.setAttribute('aria-hidden', 'true');
+  const starCount = createEl('span', 'stage-map__total-stars-count', String(totalStars).padStart(3, '0'));
+  starBadge.append(starIcon, starCount);
+  hudRight.append(starBadge);
+
+  hud.append(hudLeft, hudCenter, hudRight);
+
+  // --- Proximity Stage Detail Card (auto-opens on stage approach, closes on leave) ---
+  const cardWrap = createEl('aside', 'worldmap-proximity-card');
+  cardWrap.setAttribute('aria-live', 'polite');
+  cardWrap.hidden = true;
+
+  // --- Quick-jump / playable stage list drawer ---
+  const drawer = createEl('aside', 'worldmap-drawer');
+  drawer.hidden = true;
+  drawer.setAttribute('aria-label', '빠른 스테이지 목록');
+
+  // --- Bottom Direct-Drive Status & Keycaps Bar (matches v02.6 driving_hud.py) ---
+  const driveBar = createEl('footer', 'worldmap-drive-bar');
+  const driveLed = createEl('span', 'worldmap-drive-bar__led');
+  const driveStatus = createEl('span', 'worldmap-drive-bar__status', 'DIRECT DRIVE · 스테이지에 접근하세요');
+  const driveKeys = createEl('div', 'worldmap-drive-bar__keys');
+  for (const [k, label] of [
+    ['W / S', '주행'],
+    ['A / D', '조향'],
+    ['SPACE', '브레이크'],
+    ['C', '카메라'],
+    ['R', '복귀'],
+    ['ENTER', '입장'],
+    ['ESC', '메뉴'],
+  ] as const) {
+    const item = createEl('span', 'worldmap-drive-bar__key-item');
+    item.append(createEl('kbd', 'worldmap-drive-bar__kbd', k), createEl('span', '', label));
+    driveKeys.append(item);
   }
+  driveBar.append(driveLed, driveStatus, driveKeys);
 
-  hud.append(hudLeft, hudRight);
+  screen.append(viewport, hud, cardWrap, drawer, driveBar);
+  root.replaceChildren(screen);
 
-  // --- World Filter Tabs ---
-  const worldBar = createEl('div', 'stage-map__world-tabs');
-  worldBar.setAttribute('role', 'tablist');
-  worldBar.setAttribute('aria-label', '월드 및 캠페인 선택');
+  // --- Simulation & Selection State ---
+  let atlas: WorldMapAtlasSpec = WORLD_MAP_V026_DATA.atlases[activeAtlasId];
+  let truckX = atlas.spawn.x;
+  let truckZ = atlas.spawn.z;
+  let truckYaw = atlas.spawn.yaw;
+  let truckSpeed = 0;
+  let travelDistance = 0;
+  let activeStage: WorldMapStagePoint | null = null;
+  let activeCampaignEntry: CampaignLevelEntry | null = null;
+  let lastRenderedStageKey = '__init__';
 
-  // --- Overland Map + Selected Stage Card ---
-  const body = createEl('div', 'stage-map__body');
-  const board = createEl('section', 'stage-map__board');
-  const boardHead = createEl('div', 'stage-map__board-head');
-  const boardTitle = createEl('h2', 'stage-map__board-title', activeArea);
-  const boardCount = createEl('span', 'stage-map__board-count');
-  boardHead.append(boardTitle, boardCount);
+  const heldKeys = new Set<string>();
+  const atlasButtons: HTMLButtonElement[] = [];
 
-  const grid = createEl('div', 'stage-map__grid');
-  grid.setAttribute('role', 'group');
-  board.append(boardHead, grid);
+  // --- Three.js Scene State ---
+  let renderer: THREE.WebGLRenderer | null = null;
+  let scene: THREE.Scene | null = null;
+  let camera: THREE.OrthographicCamera | null = null;
+  let mapGroup: THREE.Group | null = null;
+  let truckGroup: THREE.Group | null = null;
+  let wheelMeshes: THREE.Object3D[] = [];
+  let highlightRing: THREE.Mesh | null = null;
+  let rafId = 0;
+  let lastFrameMs = 0;
+  let camFocusX = atlas.camera.lookAt[0];
+  let camFocusZ = atlas.camera.lookAt[2];
 
-  const detailCard = createEl('aside', 'stage-map__detail-card');
-  detailCard.setAttribute('aria-live', 'polite');
+  const gltfLoader = new GLTFLoader();
+  let truckLoadToken = 0;
+  let mapLoadToken = 0;
 
-  body.append(board, detailCard);
-  screen.append(hud, worldBar, body);
-  root.append(screen);
+  function renderProximityCard(): void {
+    const nextKey = activeStage ? `${atlas.id}:${activeStage.id}` : '';
+    if (nextKey === lastRenderedStageKey) return;
+    lastRenderedStageKey = nextKey;
 
-  const tabButtons: HTMLButtonElement[] = [];
-
-  function drawWorldTabs(): void {
-    worldBar.replaceChildren();
-    tabButtons.length = 0;
-    for (const area of areas) {
-      const tab = createEl('button', 'stage-map__world-tab', area);
-      tab.type = 'button';
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-selected', String(area === activeArea));
-      tab.dataset.active = String(area === activeArea);
-      tab.addEventListener('click', () => {
-        if (activeArea === area) return;
-        activeArea = area;
-        const firstInArea = levels.find((entry) => areaName(entry) === area);
-        if (firstInArea) selected = firstInArea;
-        drawWorldTabs();
-        drawStageNodes();
-      });
-      worldBar.append(tab);
-      tabButtons.push(tab);
-    }
-  }
-
-  function drawDetailCard(): void {
-    const record = progress.getLevel(selected.id);
-    const header = createEl('div', 'stage-map__detail-head');
-    const codeBadge = createEl('div', 'stage-map__badge');
-    codeBadge.append(createEl('span', 'stage-map__badge-text', stageCode(selected)));
-    const titleWrap = createEl('div', 'stage-map__detail-titles');
-    const areaTag = createEl(
-      'span',
-      'stage-map__detail-meta',
-      `${areaName(selected)} · ${statusLabel(selected)}`
-    );
-    const nameEl = createEl('h2', 'stage-map__detail-name', stageName(selected));
-    titleWrap.append(areaTag, nameEl);
-    header.append(codeBadge, titleWrap);
-
-    const scoreboard = createEl('div', 'stage-map__scoreboard');
-    if (canReadProgress) {
-      scoreboard.append(createStarRow(record?.bestStars ?? 0));
-    }
-
-    const scoreRow = createEl('div', 'stage-map__score-row');
-    if (record) {
-      scoreRow.append(
-        createEl('span', 'stage-map__score-label', '최고 점수'),
-        createEl('strong', 'stage-map__score-value', `${Math.round(record.bestScore)}점`)
-      );
-    } else if (!canReadProgress) {
-      scoreRow.append(
-        createEl('span', 'stage-map__score-label', '플레이 기록'),
-        createEl('strong', 'stage-map__score-value', '기록 불가')
-      );
-    } else {
-      scoreRow.append(
-        createEl('span', 'stage-map__score-label', '최고 점수'),
-        createEl('strong', 'stage-map__score-value', '기록 없음')
-      );
-    }
-    scoreboard.append(scoreRow);
-
-    const actions = createEl('div', 'stage-map__detail-actions');
-    const address = gameUrl(selected, chef);
-    if (address) {
-      actions.append(createUiTabLink(address, '요리 시작', 'primary'));
-      if (selected.id === 'story-1-6') {
-        actions.append(createUiTabLink(onlineCoopUrl(chef), '온라인 2인', 'secondary'));
-      }
-    } else {
-      const locked = createEl('button', 'stage-map__play');
-      locked.type = 'button';
-      locked.disabled = true;
-      locked.append(createEl('span', 'stage-map__play-label', '준비 중'));
-      actions.append(locked);
-    }
-
-    const menuStrip = createStageMenuStrip(selected);
-    if (menuStrip) {
-      detailCard.replaceChildren(header, menuStrip, scoreboard, actions);
-    } else {
-      detailCard.replaceChildren(header, scoreboard, actions);
-    }
-  }
-
-  /**
-   * Turns the HUD compass needle toward the selected stage node, measured from the centre of the
-   * stage map. Event-driven only (selection / tab change / resize); the motion is a CSS transition.
-   */
-  function pointCompassAtSelected(): void {
-    const nodes = [...grid.querySelectorAll<HTMLButtonElement>('.stage-map__node')];
-    const index = nodes.findIndex((node) => node.dataset.level === selected.id);
-    if (index < 0) return;
-    const mapRect = grid.getBoundingClientRect();
-    const nodeRect = nodes[index].getBoundingClientRect();
-    let target: number;
-    if (mapRect.width > 0 && nodeRect.width > 0) {
-      const dx = nodeRect.left + nodeRect.width / 2 - (mapRect.left + mapRect.width / 2);
-      const dy = nodeRect.top + nodeRect.height / 2 - (mapRect.top + mapRect.height / 2);
-      if (Math.hypot(dx, dy) < 4) {
-        target = 0;
-      } else {
-        target = (Math.atan2(dx, -dy) * 180) / Math.PI;
-      }
-    } else {
-      // Not laid out (hidden / detached): spread the stages around the dial by order.
-      target = nodes.length > 1 ? (index / nodes.length) * 360 : 0;
-    }
-    const current = ((needleAngle % 360) + 360) % 360;
-    const delta = ((((target - current) % 360) + 540) % 360) - 180;
-    needleAngle += delta;
-    compassNeedle.style.setProperty('--stage-map-needle-angle', `${needleAngle.toFixed(1)}deg`);
-  }
-
-  function drawStageNodes(): void {
-    const entries = levels.filter((entry) => areaName(entry) === activeArea);
-    boardTitle.textContent = activeArea;
-    const playableCount = entries.filter((entry) => entry.implementation !== 'planned').length;
-    boardCount.textContent = `${entries.length}개 스테이지 · ${playableCount}개 플레이 가능`;
-
-    grid.replaceChildren();
-    grid.setAttribute('aria-label', `${activeArea} 스테이지 목록`);
-
-    for (const entry of entries) {
-      const isSelected = entry.id === selected.id;
-      const record = progress.getLevel(entry.id);
-
-      const node = createEl('button', 'stage-map__node');
-      node.type = 'button';
-      node.dataset.level = entry.id;
-      node.dataset.state = entry.implementation;
-      node.setAttribute('aria-pressed', String(isSelected));
-      node.setAttribute(
-        'aria-label',
-        `${stageCode(entry)} ${stageName(entry)} (${statusLabel(entry)})`
-      );
-
-      const flagRow = createEl('div', 'stage-map__node-top');
-      const flag = createEl('span', 'stage-map__flag');
-      flag.setAttribute('aria-hidden', 'true');
-      const badge = createEl('span', 'stage-map__node-badge');
-      badge.append(createEl('span', 'stage-map__node-code', stageCode(entry)));
-      flagRow.append(flag, badge);
-
-      const title = createEl('span', 'stage-map__node-name', stageName(entry));
-
-      node.append(flagRow, title);
-      if (canReadProgress) {
-        node.append(createStarRow(record?.bestStars ?? 0));
-      } else {
-        node.append(createEl('span', 'stage-map__node-status', statusLabel(entry)));
-      }
-
-      node.addEventListener('click', () => {
-        selected = entry;
-        for (const other of grid.querySelectorAll<HTMLButtonElement>('.stage-map__node')) {
-          other.setAttribute('aria-pressed', String(other === node));
-        }
-        drawDetailCard();
-        pointCompassAtSelected();
-      });
-
-      grid.append(node);
-    }
-
-    drawDetailCard();
-    pointCompassAtSelected();
-  }
-
-  const onWindowResize = (): void => pointCompassAtSelected();
-  window.addEventListener('resize', onWindowResize);
-
-  const onMenuClick = (): void => openMenu();
-  const onChefClick = (): void => openChef();
-  menuBtn.addEventListener('click', onMenuClick);
-  chefBtn.addEventListener('click', onChefClick);
-
-  const onGridKeyDown = (event: KeyboardEvent): void => {
-    const buttons = [...grid.querySelectorAll<HTMLButtonElement>('.stage-map__node')];
-    const active = document.activeElement as HTMLButtonElement | null;
-    const index = active ? buttons.indexOf(active) : -1;
-    if (index < 0) return;
-
-    if (event.key === 'Enter') {
-      if (active?.getAttribute('aria-pressed') === 'true') {
-        const primaryLaunch = detailCard.querySelector<HTMLAnchorElement>(
-          '.stage-map__play[href]:not(.stage-map__play--online)'
-        );
-        if (primaryLaunch) {
-          event.preventDefault();
-          primaryLaunch.click();
-        }
-      }
+    if (!activeStage) {
+      cardWrap.hidden = true;
+      cardWrap.replaceChildren();
+      driveLed.classList.remove('is-open');
+      driveStatus.textContent = 'DIRECT DRIVE · 스테이지로 주행하세요';
       return;
     }
 
-    const templateCols = getComputedStyle(grid).gridTemplateColumns.trim();
-    const columns = templateCols ? templateCols.split(/\s+/).length : 1;
-    const offsets: Record<string, number> = {
-      ArrowLeft: -1,
-      ArrowRight: 1,
-      ArrowUp: -columns,
-      ArrowDown: columns,
-    };
-    const offset = offsets[event.key];
-    if (offset === undefined) return;
-    event.preventDefault();
-    const target = buttons[Math.min(buttons.length - 1, Math.max(0, index + offset))];
-    if (target) {
-      target.focus();
-      target.click();
+    const entry = resolveCampaignEntryForWorldMapStage(activeStage);
+    activeCampaignEntry = entry;
+    const record = entry ? progress.getLevel(entry.id) : null;
+
+    const card = createEl('div', 'stage-map__detail-card');
+    const header = createEl('div', 'stage-map__detail-head');
+    const badge = createEl('div', 'stage-map__badge');
+    badge.append(createEl('span', 'stage-map__badge-text', activeStage.label));
+    const titles = createEl('div', 'stage-map__detail-titles');
+    const metaText = entry
+      ? `${entry.campaign === 'base' ? '본편' : entry.campaign === 'surf_n_turf' ? 'Surf’n’Turf' : 'Hangry Horde'} · ${entry.implementation === 'planned' ? '준비 중' : '플레이 가능'}`
+      : `${activeStage.world || atlas.title} · 아틀라스 위치`;
+    const titleText = entry
+      ? entry.title.split(' · ')[1] ?? entry.title
+      : `${activeStage.id}`;
+    titles.append(
+      createEl('span', 'stage-map__detail-meta', metaText),
+      createEl('h2', 'stage-map__detail-name', titleText)
+    );
+    header.append(badge, titles);
+
+    const scoreboard = createEl('div', 'stage-map__scoreboard');
+    scoreboard.append(createStarRow(record?.bestStars ?? 0));
+    const scoreRow = createEl('div', 'stage-map__score-row');
+    scoreRow.append(
+      createEl('span', 'stage-map__score-label', '최고 점수'),
+      createEl('strong', 'stage-map__score-value', record ? `${Math.round(record.bestScore)}점` : '기록 없음')
+    );
+    scoreboard.append(scoreRow);
+
+    const actions = createEl('div', 'stage-map__detail-actions');
+    const launchHref = entry ? gameUrl(entry, chef) : null;
+    if (launchHref) {
+      const playLink = createEl('a', 'stage-map__play');
+      playLink.href = launchHref;
+      playLink.append(createEl('span', 'stage-map__play-label', '요리 시작 (Enter)'));
+      actions.append(playLink);
+      if (entry?.id === 'story-1-6') {
+        const onlineLink = createEl('a', 'stage-map__play stage-map__play--online');
+        onlineLink.href = onlineCoopUrl(chef);
+        onlineLink.append(createEl('span', 'stage-map__play-label', '온라인 2인'));
+        actions.append(onlineLink);
+      }
+    } else {
+      const disabledBtn = createEl('button', 'stage-map__play');
+      disabledBtn.type = 'button';
+      disabledBtn.disabled = true;
+      disabledBtn.append(
+        createEl('span', 'stage-map__play-label', entry ? '구현 예정 (직접 조종 전용)' : '맵 아틀라스 노드')
+      );
+      actions.append(disabledBtn);
+    }
+
+    const menuStrip = createStageMenuStrip(activeStage, entry);
+    if (menuStrip) card.append(header, menuStrip, scoreboard, actions);
+    else card.append(header, scoreboard, actions);
+
+    cardWrap.replaceChildren(card);
+    cardWrap.hidden = false;
+    driveLed.classList.add('is-open');
+    driveStatus.textContent = `STAGE CARD OPEN · ${activeStage.label} (${titleText})`;
+  }
+
+  function updateHighlightRing(): void {
+    if (!highlightRing) return;
+    if (!activeStage) {
+      highlightRing.visible = false;
+      return;
+    }
+    highlightRing.visible = true;
+    highlightRing.position.set(activeStage.pos[0], atlas.groundY + 0.04, activeStage.pos[2]);
+    const ringScale = Math.max(0.55, atlas.enterRadius * 0.9);
+    highlightRing.scale.set(ringScale, ringScale, ringScale);
+  }
+
+  function syncCompassHeading(): void {
+    const deg = (-truckYaw * 180) / Math.PI;
+    compassNeedle.style.setProperty('--stage-map-needle-angle', `${deg.toFixed(1)}deg`);
+  }
+
+  function syncCameraProjection(): void {
+    if (!camera) return;
+    const width = Math.max(1, viewport.clientWidth || window.innerWidth);
+    const height = Math.max(1, viewport.clientHeight || window.innerHeight);
+    const aspect = width / height;
+    const fullSpanX = followCamera
+      ? Math.max(7.5, atlas.camera.orthoScale * 0.36)
+      : atlas.camera.orthoScale;
+    const halfW = fullSpanX * 0.5;
+    const halfH = halfW / aspect;
+    camera.left = -halfW;
+    camera.right = halfW;
+    camera.top = halfH;
+    camera.bottom = -halfH;
+    camera.updateProjectionMatrix();
+  }
+
+  function clampFollowFocus(rawX: number, rawZ: number): [number, number] {
+    if (!camera) return [rawX, rawZ];
+    const [minX, maxX, minZ, maxZ] = atlas.boundsXZ;
+    const halfW = Math.abs(camera.right - camera.left) * 0.5;
+    const halfH = Math.abs(camera.top - camera.bottom) * 0.5;
+    const halfZ = halfH / Math.max(0.45, Math.cos(atlas.camera.rotationX));
+    const margin = Math.min(1.5, (maxX - minX) * 0.04);
+    const loX = minX - margin + halfW;
+    const hiX = maxX + margin - halfW;
+    const loZ = minZ - margin + halfZ;
+    const hiZ = maxZ + margin - halfZ;
+    const cx = loX <= hiX ? Math.min(hiX, Math.max(loX, rawX)) : (minX + maxX) * 0.5;
+    const cz = loZ <= hiZ ? Math.min(hiZ, Math.max(loZ, rawZ)) : (minZ + maxZ) * 0.5;
+    return [cx, cz];
+  }
+
+  function applyCameraTransform(): void {
+    if (!camera) return;
+    const baseCam = atlas.camera;
+    const offsetX = baseCam.position[0] - baseCam.lookAt[0];
+    const offsetY = baseCam.position[1] - baseCam.lookAt[1];
+    const offsetZ = baseCam.position[2] - baseCam.lookAt[2];
+    camera.position.set(camFocusX + offsetX, atlas.groundY + offsetY, camFocusZ + offsetZ);
+    camera.lookAt(camFocusX, atlas.groundY, camFocusZ);
+  }
+
+  function syncTruckTransform(): void {
+    if (truckGroup) {
+      truckGroup.position.set(truckX, atlas.groundY, truckZ);
+      truckGroup.rotation.y = truckYaw;
+      truckGroup.scale.setScalar(atlas.truckScale);
+      const wheelAngle = travelDistance / Math.max(0.01, atlas.wheelRadius);
+      for (const w of wheelMeshes) {
+        w.rotation.x = wheelAngle;
+      }
+    }
+    syncCompassHeading();
+  }
+
+  function resetTruckToSpawn(): void {
+    truckX = atlas.spawn.x;
+    truckZ = atlas.spawn.z;
+    truckYaw = atlas.spawn.yaw;
+    truckSpeed = 0;
+    travelDistance = 0;
+    if (followCamera) {
+      const [fx, fz] = clampFollowFocus(truckX, truckZ);
+      camFocusX = fx;
+      camFocusZ = fz;
+    } else {
+      camFocusX = atlas.camera.lookAt[0];
+      camFocusZ = atlas.camera.lookAt[2];
+    }
+    syncTruckTransform();
+    applyCameraTransform();
+    activeStage = updateStageSelection(null, atlas.stages, truckX, truckZ, atlas.enterRadius, atlas.exitRadius);
+    updateHighlightRing();
+    renderProximityCard();
+  }
+
+  function moveTruckToStage(stage: WorldMapStagePoint): void {
+    truckX = stage.pos[0];
+    truckZ = stage.pos[2];
+    truckSpeed = 0;
+    activeStage = stage;
+    if (followCamera) {
+      const [fx, fz] = clampFollowFocus(truckX, truckZ);
+      camFocusX = fx;
+      camFocusZ = fz;
+    }
+    syncTruckTransform();
+    applyCameraTransform();
+    updateHighlightRing();
+    renderProximityCard();
+  }
+
+  function renderDrawer(): void {
+    const head = createEl('div', 'worldmap-drawer__head');
+    head.append(
+      createEl('h3', 'worldmap-drawer__title', `${atlas.title}`),
+      createEl('span', 'worldmap-drawer__hint', '클릭 시 트럭 즉시 이동')
+    );
+    const list = createEl('div', 'worldmap-drawer__list');
+    for (const s of atlas.stages) {
+      const entry = resolveCampaignEntryForWorldMapStage(s);
+      const playable = entry !== null && entry.implementation !== 'planned' && entry.launchPath !== null;
+      const btn = createEl('button', `worldmap-drawer__item${playable ? ' is-playable' : ''}`);
+      btn.type = 'button';
+      btn.dataset.stageId = s.id;
+      const code = createEl('strong', 'worldmap-drawer__code', s.label);
+      const name = createEl(
+        'span',
+        'worldmap-drawer__name',
+        entry ? (entry.title.split(' · ')[1] ?? entry.title) : s.id
+      );
+      const tag = createEl('em', 'worldmap-drawer__tag', playable ? '입장 가능' : '아틀라스');
+      btn.append(code, name, tag);
+      btn.addEventListener('click', () => {
+        moveTruckToStage(s);
+      });
+      list.append(btn);
+    }
+    drawer.replaceChildren(head, list);
+  }
+
+  async function loadAtlasSceneGlb(spec: WorldMapAtlasSpec): Promise<void> {
+    if (!scene || typeof window === 'undefined' || typeof fetch !== 'function') return;
+    const token = ++mapLoadToken;
+    try {
+      const gltf = await gltfLoader.loadAsync(spec.glbUrl);
+      if (disposed || token !== mapLoadToken || !scene) {
+        disposeObjectSubtree(gltf.scene);
+        return;
+      }
+      if (mapGroup) {
+        scene.remove(mapGroup);
+        disposeObjectSubtree(mapGroup);
+      }
+      mapGroup = gltf.scene;
+      mapGroup.name = `WorldMapAtlas_${spec.id}`;
+      mapGroup.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.receiveShadow = true;
+          mesh.castShadow = true;
+        }
+      });
+      scene.add(mapGroup);
+    } catch (err) {
+      if (!disposed) {
+        fallbackBanner.hidden = false;
+        fallbackBanner.textContent = `월드맵 3D 로드 실패 (${err instanceof Error ? err.message : '오류'}) — 우측 빠른 이동을 이용해 주세요.`;
+      }
+    }
+  }
+
+  async function loadTruckGlb(): Promise<void> {
+    if (!scene || typeof window === 'undefined' || typeof fetch !== 'function') return;
+    const token = ++truckLoadToken;
+    try {
+      const gltf = await gltfLoader.loadAsync(WORLD_MAP_V026_DATA.truckGlbUrl);
+      if (disposed || token !== truckLoadToken || !scene) {
+        disposeObjectSubtree(gltf.scene);
+        return;
+      }
+      if (truckGroup) {
+        scene.remove(truckGroup);
+        disposeObjectSubtree(truckGroup);
+      }
+      truckGroup = gltf.scene;
+      truckGroup.name = 'WorldMapPlayerTruck';
+      wheelMeshes = [];
+      truckGroup.traverse((obj) => {
+        if (obj.name.startsWith('Wheel_')) {
+          wheelMeshes.push(obj);
+        }
+        const mesh = obj as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        }
+      });
+      scene.add(truckGroup);
+      syncTruckTransform();
+    } catch {
+      // Non-fatal: placeholder cube created when WebGL initializes
+    }
+  }
+
+  function switchAtlas(nextId: WorldMapAtlasId): void {
+    activeAtlasId = nextId;
+    atlas = WORLD_MAP_V026_DATA.atlases[nextId];
+    for (const btn of atlasButtons) {
+      const isSelected = btn.dataset.atlas === nextId;
+      btn.setAttribute('aria-selected', String(isSelected));
+      btn.classList.toggle('is-active', isSelected);
+    }
+    const url = new URL(location.href);
+    url.searchParams.set('atlas', nextId);
+    history.replaceState(history.state, '', url);
+    resetTruckToSpawn();
+    syncCameraProjection();
+    applyCameraTransform();
+    renderDrawer();
+    void loadAtlasSceneGlb(atlas);
+  }
+
+  for (const id of WORLD_MAP_ATLAS_ORDER) {
+    const spec = WORLD_MAP_V026_DATA.atlases[id];
+    const tab = createEl('button', `worldmap-atlas-tab${id === activeAtlasId ? ' is-active' : ''}`, spec.title);
+    tab.type = 'button';
+    tab.role = 'tab';
+    tab.dataset.atlas = id;
+    tab.setAttribute('aria-selected', String(id === activeAtlasId));
+    tab.addEventListener('click', () => switchAtlas(id));
+    hudCenter.append(tab);
+    atlasButtons.push(tab);
+  }
+
+  // --- Initialize WebGLRenderer & Loop (safe fallback if headless/no-WebGL) ---
+  function initThreeWorld(): void {
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.setSize(
+        Math.max(1, viewport.clientWidth || window.innerWidth),
+        Math.max(1, viewport.clientHeight || window.innerHeight),
+        false
+      );
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#27688c');
+
+      const hemi = new THREE.HemisphereLight('#fff8eb', '#3b5a4a', 1.35);
+      const dir = new THREE.DirectionalLight('#fff5de', 1.25);
+      dir.position.set(16, 36, 18);
+      scene.add(hemi, dir);
+
+      camera = new THREE.OrthographicCamera(-20, 20, 12, -12, 0.1, 220);
+      syncCameraProjection();
+      applyCameraTransform();
+
+      // Ground proximity selection ring around active stage
+      const ringGeo = new THREE.RingGeometry(0.75, 1.0, 32);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: '#ffe074',
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.9,
+      });
+      highlightRing = new THREE.Mesh(ringGeo, ringMat);
+      highlightRing.rotation.x = -Math.PI / 2;
+      highlightRing.visible = false;
+      scene.add(highlightRing);
+
+      void loadTruckGlb();
+      void loadAtlasSceneGlb(atlas);
+
+      lastFrameMs = performance.now();
+      const tick = (nowMs: number): void => {
+        if (disposed) return;
+        const dt = Math.min(0.075, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
+        lastFrameMs = nowMs;
+
+        const throttle =
+          (heldKeys.has('KeyW') || heldKeys.has('ArrowUp') ? 1 : 0) -
+          (heldKeys.has('KeyS') || heldKeys.has('ArrowDown') ? 1 : 0);
+        const steer =
+          (heldKeys.has('KeyA') || heldKeys.has('ArrowLeft') ? 1 : 0) -
+          (heldKeys.has('KeyD') || heldKeys.has('ArrowRight') ? 1 : 0);
+        const brake = heldKeys.has('Space');
+
+        if (throttle !== 0 || steer !== 0 || Math.abs(truckSpeed) > 1e-4) {
+          const step = stepDriveControls(
+            truckSpeed,
+            truckYaw,
+            throttle,
+            steer,
+            brake,
+            dt,
+            atlas.topSpeed
+          );
+          truckSpeed = step.speed;
+          truckYaw = step.yaw;
+          const prevX = truckX;
+          const prevZ = truckZ;
+          const [cx, cz] = clampToAtlasBounds(truckX + step.dx, truckZ + step.dz, atlas.boundsXZ);
+          truckX = cx;
+          truckZ = cz;
+          const moved = Math.hypot(cx - prevX, cz - prevZ);
+          travelDistance += moved * (truckSpeed >= 0 ? 1 : -1);
+
+          activeStage = updateStageSelection(
+            activeStage?.id ?? null,
+            atlas.stages,
+            truckX,
+            truckZ,
+            atlas.enterRadius,
+            atlas.exitRadius
+          );
+          updateHighlightRing();
+          renderProximityCard();
+          syncTruckTransform();
+        }
+
+        const [targetX, targetZ] = followCamera
+          ? clampFollowFocus(truckX, truckZ)
+          : [atlas.camera.lookAt[0], atlas.camera.lookAt[2]];
+        const lerpAlpha = 1 - Math.exp((-Math.LN2 * dt) / 0.22);
+        camFocusX += (targetX - camFocusX) * lerpAlpha;
+        camFocusZ += (targetZ - camFocusZ) * lerpAlpha;
+        applyCameraTransform();
+
+        if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+        }
+        rafId = window.requestAnimationFrame(tick);
+      };
+      rafId = window.requestAnimationFrame(tick);
+    } catch {
+      drawerOpen = true;
+      drawer.hidden = false;
+      fallbackBanner.hidden = false;
+      fallbackBanner.textContent = 'WebGL 3D 가속이 비활성화된 환경입니다 — 스테이지 목록으로 선택할 수 있습니다.';
+    }
+  }
+
+  // Click on 3D canvas to teleport/drive directly to nearest stage under pointer
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -atlas.groundY);
+  const hitPoint = new THREE.Vector3();
+
+  const onCanvasClick = (event: MouseEvent): void => {
+    if (!camera || !renderer) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    groundPlane.constant = -atlas.groundY;
+    if (!raycaster.ray.intersectPlane(groundPlane, hitPoint)) return;
+
+    const [cx, cz] = clampToAtlasBounds(hitPoint.x, hitPoint.z, atlas.boundsXZ);
+    const nearest = updateStageSelection(
+      null,
+      atlas.stages,
+      cx,
+      cz,
+      atlas.enterRadius * 2.4,
+      atlas.exitRadius * 2.5
+    );
+    if (nearest) {
+      moveTruckToStage(nearest);
+    } else {
+      truckX = cx;
+      truckZ = cz;
+      truckSpeed = 0;
+      activeStage = updateStageSelection(
+        null,
+        atlas.stages,
+        truckX,
+        truckZ,
+        atlas.enterRadius,
+        atlas.exitRadius
+      );
+      updateHighlightRing();
+      renderProximityCard();
+      syncTruckTransform();
     }
   };
-  grid.addEventListener('keydown', onGridKeyDown);
+  canvas.addEventListener('click', onCanvasClick);
 
-  const onWorldBarKeyDown = (event: KeyboardEvent): void => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    const active = document.activeElement as HTMLButtonElement | null;
-    const index = active ? tabButtons.indexOf(active) : -1;
-    if (index < 0 || tabButtons.length === 0) return;
-    event.preventDefault();
-    const delta = event.key === 'ArrowRight' ? 1 : -1;
-    const nextIdx = (index + delta + tabButtons.length) % tabButtons.length;
-    const nextTab = tabButtons[nextIdx];
-    nextTab.click();
-    tabButtons[nextIdx]?.focus();
+  const toggleFollowCamera = (): void => {
+    followCamera = !followCamera;
+    camBtn.textContent = followCamera ? '카메라: 트럭 추적 (C)' : '카메라: 전체 고정 (C)';
+    syncCameraProjection();
   };
-  worldBar.addEventListener('keydown', onWorldBarKeyDown);
 
-  const onScreenKeyDown = (event: KeyboardEvent): void => {
-    if (event.defaultPrevented || event.repeat || event.key !== 'Escape') return;
-    event.preventDefault();
-    openChef();
+  const onMenuClick = (): void => openMenu();
+  const onChefClick = (): void => openChef();
+  const onCamClick = (): void => toggleFollowCamera();
+  const onDrawerToggle = (): void => {
+    drawerOpen = !drawerOpen;
+    drawer.hidden = !drawerOpen;
+    listToggleBtn.classList.toggle('is-active', drawerOpen);
   };
-  screen.addEventListener('keydown', onScreenKeyDown);
+  menuBtn.addEventListener('click', onMenuClick);
+  chefBtn.addEventListener('click', onChefClick);
+  camBtn.addEventListener('click', onCamClick);
+  listToggleBtn.addEventListener('click', onDrawerToggle);
 
-  drawWorldTabs();
-  drawStageNodes();
+  const onResize = (): void => {
+    if (!renderer || !camera) return;
+    const w = Math.max(1, viewport.clientWidth || window.innerWidth);
+    const h = Math.max(1, viewport.clientHeight || window.innerHeight);
+    renderer.setSize(w, h, false);
+    syncCameraProjection();
+  };
+  window.addEventListener('resize', onResize);
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented) return;
+    if (event.code === 'KeyW' || event.code === 'KeyS' || event.code === 'KeyA' || event.code === 'KeyD' ||
+        event.code === 'ArrowUp' || event.code === 'ArrowDown' || event.code === 'ArrowLeft' ||
+        event.code === 'ArrowRight' || event.code === 'Space') {
+      heldKeys.add(event.code);
+      if (event.code === 'Space' || event.code.startsWith('Arrow')) {
+        event.preventDefault();
+      }
+      return;
+    }
+    if (!event.repeat && event.code === 'KeyC') {
+      event.preventDefault();
+      toggleFollowCamera();
+      return;
+    }
+    if (!event.repeat && event.code === 'KeyR') {
+      event.preventDefault();
+      resetTruckToSpawn();
+      return;
+    }
+    if (!event.repeat && event.key === 'Enter' && activeCampaignEntry) {
+      const href = gameUrl(activeCampaignEntry, chef);
+      if (href) {
+        event.preventDefault();
+        window.location.href = href;
+      }
+      return;
+    }
+    if (!event.repeat && event.key === 'Escape') {
+      event.preventDefault();
+      openMenu();
+    }
+  };
+  const onKeyUp = (event: KeyboardEvent): void => {
+    heldKeys.delete(event.code);
+  };
+  const onBlur = (): void => heldKeys.clear();
+
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
+
+  resetTruckToSpawn();
+  renderDrawer();
+  initThreeWorld();
 
   return () => {
+    if (disposed) return;
+    disposed = true;
+    if (rafId) window.cancelAnimationFrame(rafId);
+    canvas.removeEventListener('click', onCanvasClick);
     menuBtn.removeEventListener('click', onMenuClick);
     chefBtn.removeEventListener('click', onChefClick);
-    worldBar.removeEventListener('keydown', onWorldBarKeyDown);
-    grid.removeEventListener('keydown', onGridKeyDown);
-    screen.removeEventListener('keydown', onScreenKeyDown);
-    window.removeEventListener('resize', onWindowResize);
+    camBtn.removeEventListener('click', onCamClick);
+    listToggleBtn.removeEventListener('click', onDrawerToggle);
+    window.removeEventListener('resize', onResize);
+    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('blur', onBlur);
+    if (mapGroup) disposeObjectSubtree(mapGroup);
+    if (truckGroup) disposeObjectSubtree(truckGroup);
+    if (highlightRing) {
+      highlightRing.geometry.dispose();
+      (highlightRing.material as THREE.Material).dispose();
+    }
+    renderer?.dispose();
+    renderer = null;
+    scene = null;
+    camera = null;
+    screen.remove();
   };
 }

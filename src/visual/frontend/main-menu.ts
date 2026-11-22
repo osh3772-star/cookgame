@@ -1,62 +1,77 @@
 import './main-menu.css';
-import {
-  mountFoodTruckBackdrop,
-  type FoodTruckBackdropHandle,
-  type FoodTruckSeat
-} from './food-truck-backdrop';
 import type { FrontendPrefs } from './frontend-prefs';
-import { parseChefAppearanceId, type ChefAppearanceId } from '../chef/ChefVisual';
-
-/**
- * Overcooked! 2 style main menu (reference: originals/main-menu.jpg).
- *
- * Stylized food-truck frame hosting a live Three.js 3D kitchen + chef backdrop (`FoodTruckBackdrop`),
- * a 4.8:1 `ui-tab` bar, a blue/orange Story drop-down under its tab, the bunting rope, the bottom-right
- * party chalkboard (`main-invite-*` PNGs) and the bottom-left controls ribbon. Only modes that really
- * work are shown: Story, Online 2P, Chef and Settings — no disabled placeholders for unbuilt modes.
- *
- * Keyboard: ←/→ move between tabs, ↓/↑ move inside the Story menu (↓ on Story opens it),
- * Enter activates, Esc closes the menu (otherwise the caller's Esc handler returns to the title).
- */
 
 export type MainMenuPlayers = 1 | 2 | 3 | 4;
 
 export interface MainMenuOptions {
   readonly prefs: FrontendPrefs;
-  /** True when the active save slot has stored progress ("이어하기" becomes the first entry). */
   readonly hasSlotProgress: boolean;
   readonly activeSlot: 1 | 2 | 3;
   readonly onContinue: () => void;
   readonly onNewGame: () => void;
   readonly onOpenSlots: () => void;
+  readonly onOpenExtrasMap: () => void;
   readonly onOpenStageList: () => void;
   readonly onOpenOnline: () => void;
   readonly onOpenChef: () => void;
   readonly onOpenSettings: () => void;
-  /** Local party size changed from the chalkboard (+ adds the next seat, an active P2–P4 removes one). */
   readonly onPlayersChange: (players: MainMenuPlayers) => void;
 }
 
 export interface MainMenuHandle {
-  /** Re-reads prefs (e.g. after the settings modal) without rebuilding the screen. */
   setPrefs(prefs: FrontendPrefs): void;
-  /** Focuses the first tab again (after a modal closes). */
   focusTabs(): void;
   dispose(): void;
 }
 
-type TabId = 'story' | 'online' | 'chef' | 'settings';
+type TabId = 'story' | 'arcade' | 'versus' | 'chefs' | 'settings';
+type ChefDuoMode = 'cats' | 'panda_croc';
 
-interface StoryItem {
-  readonly id: 'continue' | 'new' | 'slots' | 'stages';
-  readonly label: string;
-  readonly hint: string;
-  readonly run: () => void;
+const MENU_MEDIA = '/assets/frontend/menu-v05/';
+const COARSE_POINTER = '(hover: none) and (pointer: coarse)';
+const SEAT_COLORS = ['blue', 'red', 'yellow', 'green'] as const;
+
+interface LayerDef {
+  readonly file: string;
+  readonly cls: string;
+  readonly z: number;
 }
 
-const SEAT_COLORS = ['blue', 'red', 'yellow', 'green'] as const;
-const SEAT_QUERY_KEYS = ['chef', 'chef2', 'chef3', 'chef4'] as const;
-const COARSE_POINTER = '(hover: none) and (pointer: coarse)';
+/**
+ * Exact Blender VSE composition from Overcooked2_Menu_00-15.blend (1260x710 canvas):
+ * outdoor/road -> truck shell & kitchen interior -> chefs -> serving frame -> foreground props.
+ */
+const WORLD_LAYERS: readonly LayerDef[] = [
+  { file: 'outdoor_background.png', cls: 'oc2-mm-layer', z: 1 },
+  { file: 'road_ground.png', cls: 'oc2-mm-layer', z: 2 },
+  { file: 'tree_left.png', cls: 'oc2-mm-layer oc2-mm-layer--sway-slow', z: 3 },
+  { file: 'tree_right.png', cls: 'oc2-mm-layer oc2-mm-layer--sway-slow', z: 4 },
+  { file: 'truck_shell.png', cls: 'oc2-mm-layer', z: 5 },
+  { file: 'kitchen_header_fill.png', cls: 'oc2-mm-layer', z: 6 },
+  { file: 'kitchen_backdrop.png', cls: 'oc2-mm-layer', z: 7 },
+  { file: 'window_left_inferred.png', cls: 'oc2-mm-layer', z: 8 },
+  { file: 'kitchen_hood.png', cls: 'oc2-mm-layer', z: 9 },
+  { file: 'refrigerator.png', cls: 'oc2-mm-layer', z: 10 },
+  { file: 'refrigerator_notes.png', cls: 'oc2-mm-layer', z: 11 },
+  { file: 'kitchen_window.png', cls: 'oc2-mm-layer', z: 12 },
+  { file: 'stove_under_pot.png', cls: 'oc2-mm-layer', z: 13 },
+  { file: 'pot.png', cls: 'oc2-mm-layer oc2-mm-layer--simmer', z: 14 },
+  { file: 'cooking_device_right.png', cls: 'oc2-mm-layer', z: 15 },
+  { file: 'cooking_device_left.png', cls: 'oc2-mm-layer', z: 16 },
+  { file: 'small_red_kitchen_item.png', cls: 'oc2-mm-layer', z: 17 },
+  { file: 'serving_window_frame.png', cls: 'oc2-mm-layer', z: 24 },
+  { file: 'tomato_sticker.png', cls: 'oc2-mm-layer', z: 25 },
+  { file: 'burger_sticker.png', cls: 'oc2-mm-layer', z: 26 },
+  { file: 'side_mirror.png', cls: 'oc2-mm-layer', z: 27 },
+  { file: 'bunting_complete.png', cls: 'oc2-mm-layer oc2-mm-layer--bunting', z: 28 },
+  { file: 'wooden_foreground.png', cls: 'oc2-mm-layer', z: 29 },
+  { file: 'food_crate_yellow_tubes.png', cls: 'oc2-mm-layer', z: 30 },
+  { file: 'tomatoes_foreground.png', cls: 'oc2-mm-layer', z: 31 },
+  { file: 'pigeon.png', cls: 'oc2-mm-layer oc2-mm-layer--pigeon', z: 32 },
+  { file: 'dog_bowl_food.png', cls: 'oc2-mm-layer', z: 33 },
+  { file: 'dog_back.png', cls: 'oc2-mm-layer oc2-mm-layer--dog', z: 34 },
+  { file: 'plant_leaves.png', cls: 'oc2-mm-layer', z: 35 },
+];
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -69,141 +84,180 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+function imgLayer(file: string, className: string, zIndex: number): HTMLImageElement {
+  const img = new Image();
+  img.src = MENU_MEDIA + file;
+  img.alt = '';
+  img.className = className;
+  img.style.zIndex = String(zIndex);
+  img.draggable = false;
+  img.setAttribute('aria-hidden', 'true');
+  return img;
+}
+
 function clampPlayers(value: number): MainMenuPlayers {
-  return (Math.max(1, Math.min(4, Math.round(value))) as MainMenuPlayers);
-}
-
-function parseSeatChefAppearance(raw: string | null): ChefAppearanceId {
-  return parseChefAppearanceId(raw) ?? 'default';
-}
-
-function buildFoodTruckSeats(playerCount: MainMenuPlayers): FoodTruckSeat[] {
-  let params: URLSearchParams | null = null;
-  try {
-    params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  } catch {
-    params = null;
-  }
-  const seats: FoodTruckSeat[] = [];
-  for (let i = 0; i < playerCount; i += 1) {
-    const seatIndex = i as 0 | 1 | 2 | 3;
-    const chef = parseSeatChefAppearance(params?.get(SEAT_QUERY_KEYS[i]) ?? null);
-    seats.push({ seatIndex, chef });
-  }
-  return seats;
+  return Math.max(1, Math.min(4, Math.round(value))) as MainMenuPlayers;
 }
 
 export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): MainMenuHandle {
   let players: MainMenuPlayers = clampPlayers(options.prefs.players);
   let coop = options.prefs.coop;
   let disposed = false;
-  let storyOpen = false;
-  let backdropHandle: FoodTruckBackdropHandle | null = null;
+  let storyOpen = true;
+  let chefDuo: ChefDuoMode = 'cats';
+  let chefsZoomed = false;
 
   const screen = el('section', 'oc2-mm');
   screen.setAttribute('aria-label', '메인 메뉴');
 
-  // ---- Food truck window + 3D backdrop stage + tab bar --------------------------------------
-  const truck = el('div', 'oc2-mm-truck');
-  const roof = el('div', 'oc2-mm-truck__roof');
-  roof.setAttribute('aria-hidden', 'true');
-  const frame = el('div', 'oc2-mm-truck__frame');
-  const windowEl = el('div', 'oc2-mm-truck__window');
-  const truckStage = el('div', 'oc2-mm-truck__stage');
-  truckStage.setAttribute('aria-hidden', 'true');
+  // Fixed 1260:710 stage matching Overcooked2_Menu_00-15.blend so UI buttons lock cleanly to art rects
+  const stage = el('div', 'oc2-mm-stage');
+  const world = el('div', 'oc2-mm-world');
+
+  const kitchenBackfill = el('div', 'oc2-mm-kitchen-backfill');
+  kitchenBackfill.setAttribute('aria-hidden', 'true');
+
+  for (const def of WORLD_LAYERS) {
+    world.append(imgLayer(def.file, def.cls, def.z));
+    if (def.file === 'tree_right.png') {
+      world.append(kitchenBackfill);
+    }
+  }
+
+  // Chef duos inside the serving window (z 19..23, toggled smoothly when previewing chefs)
+  const catsGroup = el('div', 'oc2-mm-chefs-group oc2-mm-chefs-group--cats');
+  catsGroup.style.zIndex = '20';
+  catsGroup.append(
+    imgLayer('chef_orange_cat.png', 'oc2-mm-layer oc2-mm-layer--chef-l', 20),
+    imgLayer('chef_black_cat.png', 'oc2-mm-layer oc2-mm-layer--chef-r', 21)
+  );
+
+  const pandaGroup = el('div', 'oc2-mm-chefs-group oc2-mm-chefs-group--panda');
+  pandaGroup.style.zIndex = '20';
+  pandaGroup.append(
+    imgLayer('chef_panda_approx.png', 'oc2-mm-layer oc2-mm-layer--chef-l', 20),
+    imgLayer('chef_green_approx.png', 'oc2-mm-layer oc2-mm-layer--chef-r', 21),
+    imgLayer('pan_action_inferred.png', 'oc2-mm-layer oc2-mm-layer--pan', 22)
+  );
+  world.append(catsGroup, pandaGroup);
+
+  const syncChefDuo = (): void => {
+    world.dataset.chefDuo = chefDuo;
+    catsGroup.classList.toggle('is-active', chefDuo === 'cats');
+    pandaGroup.classList.toggle('is-active', chefDuo === 'panda_croc');
+  };
+  syncChefDuo();
+
+  // ---- Interactive Top Bar (5 tabs positioned over the 1260x710 truck serving window) --------
+  const uiLayer = el('div', 'oc2-mm-ui');
 
   const tabBar = el('nav', 'oc2-mm-tabs');
   tabBar.setAttribute('role', 'menubar');
-  tabBar.setAttribute('aria-label', '메인 메뉴');
+  tabBar.setAttribute('aria-label', '메인 메뉴 탭');
 
   const tabDefs: readonly { id: TabId; label: string }[] = [
     { id: 'story', label: '스토리' },
-    { id: 'online', label: '온라인 2인' },
-    { id: 'chef', label: '셰프' },
+    { id: 'arcade', label: '아케이드' },
+    { id: 'versus', label: '대전' },
+    { id: 'chefs', label: '요리사' },
     { id: 'settings', label: '설정' }
   ];
+
   const tabs: HTMLButtonElement[] = [];
   const storyWrap = el('div', 'oc2-mm-tab-wrap oc2-mm-tab-wrap--story');
-  let storyMenu: HTMLDivElement | null = null;
-  let storyButtons: HTMLButtonElement[] = [];
+  const storyButtons: HTMLButtonElement[] = [];
 
   for (const def of tabDefs) {
-    const wrap = def.id === 'story' ? storyWrap : el('div', 'oc2-mm-tab-wrap');
-    const tab = el('button', 'oc2-mm-tab');
+    const wrap = def.id === 'story' ? storyWrap : el('div', `oc2-mm-tab-wrap oc2-mm-tab-wrap--${def.id}`);
+    const tab = el('button', `oc2-mm-tab oc2-mm-tab--${def.id}`);
     tab.type = 'button';
     tab.dataset.tab = def.id;
     tab.setAttribute('role', 'menuitem');
-    tab.tabIndex = tabs.length === 0 ? 0 : -1;
+    tab.tabIndex = def.id === 'story' ? 0 : -1;
     tab.append(el('span', 'oc2-mm-tab__label', def.label));
     if (def.id === 'story') {
       tab.setAttribute('aria-haspopup', 'menu');
-      tab.setAttribute('aria-expanded', 'false');
+      tab.setAttribute('aria-expanded', 'true');
+      tab.setAttribute('aria-controls', 'oc2-mm-story-menu');
     }
     wrap.append(tab);
     tabBar.append(wrap);
     tabs.push(tab);
   }
 
-  const storyItems = (): StoryItem[] => {
-    const items: StoryItem[] = [];
-    if (options.hasSlotProgress) {
-      items.push({ id: 'continue', label: '이어하기', hint: `슬롯 ${options.activeSlot}`, run: options.onContinue });
+  // Story dropdown under the 스토리 tab (matched to ui_story_dropdown.png bbox [391,120..553,275])
+  const storyMenu = el('div', 'oc2-mm-story');
+  storyMenu.id = 'oc2-mm-story-menu';
+  storyMenu.setAttribute('role', 'menu');
+  storyMenu.setAttribute('aria-label', '스토리 메뉴');
+
+  const storyItemDefs = [
+    {
+      id: 'continue',
+      label: options.hasSlotProgress ? '이어하기' : '계속하기',
+      action: () => options.onContinue()
+    },
+    { id: 'new', label: '새 게임', action: () => options.onNewGame() },
+    { id: 'slots', label: '게임 불러오기', action: () => options.onOpenSlots() },
+    { id: 'extras', label: '엑스트라', action: () => options.onOpenExtrasMap() }
+  ] as const;
+
+  storyItemDefs.forEach((item, index) => {
+    const btn = el('button', 'oc2-mm-story__item');
+    btn.type = 'button';
+    btn.setAttribute('role', 'menuitem');
+    btn.dataset.item = item.id;
+    btn.tabIndex = index === 0 ? 0 : -1;
+    btn.append(el('span', 'oc2-mm-story__label', item.label));
+    btn.addEventListener('click', () => item.action());
+    storyMenu.append(btn);
+    storyButtons.push(btn);
+  });
+  const slotBadge = el('div', 'oc2-mm-story__slot', `슬롯 0${options.activeSlot}`);
+  slotBadge.setAttribute('aria-hidden', 'true');
+  storyMenu.append(slotBadge);
+  storyWrap.append(storyMenu);
+
+  const setStoryOpen = (open: boolean, focusFirst = false): void => {
+    storyOpen = open;
+    storyMenu.hidden = !open;
+    tabs[0].setAttribute('aria-expanded', String(open));
+    screen.dataset.storyOpen = String(open);
+    if (open && focusFirst) storyButtons[0]?.focus({ preventScroll: true });
+  };
+
+  // Chef zoom overlay bar shown when "요리사" zooms into the truck window (v05 5s-10s beat)
+  const chefZoomBar = el('div', 'oc2-mm-chef-zoom-bar');
+  chefZoomBar.hidden = true;
+  const swapDuoBtn = el('button', 'oc2-mm-zoom-btn', '셰프 콤비 전환 (고양이 / 판다)');
+  swapDuoBtn.type = 'button';
+  swapDuoBtn.addEventListener('click', () => {
+    chefDuo = chefDuo === 'cats' ? 'panda_croc' : 'cats';
+    syncChefDuo();
+  });
+  const openFullChefBtn = el('button', 'oc2-mm-zoom-btn oc2-mm-zoom-btn--primary', '3D 전체 8셰프 선택 →');
+  openFullChefBtn.type = 'button';
+  openFullChefBtn.addEventListener('click', () => options.onOpenChef());
+  const closeZoomBtn = el('button', 'oc2-mm-zoom-btn', '메뉴 복귀 (Esc)');
+  closeZoomBtn.type = 'button';
+  const setChefsZoomed = (zoomed: boolean): void => {
+    chefsZoomed = zoomed;
+    screen.dataset.view = zoomed ? 'chefs-zoom' : 'wide';
+    chefZoomBar.hidden = !zoomed;
+    tabBar.classList.toggle('is-dimmed', zoomed);
+    if (zoomed) {
+      setStoryOpen(false, false);
+      chefDuo = 'panda_croc';
+      syncChefDuo();
+      openFullChefBtn.focus({ preventScroll: true });
     } else {
-      items.push({ id: 'new', label: '새로 시작', hint: `슬롯 ${options.activeSlot}`, run: options.onNewGame });
+      chefDuo = 'cats';
+      syncChefDuo();
+      setStoryOpen(true, false);
     }
-    items.push({ id: 'slots', label: '세이브 슬롯 선택', hint: '1 · 2 · 3', run: options.onOpenSlots });
-    items.push({ id: 'stages', label: '스테이지 전체 목록', hint: '캠페인', run: options.onOpenStageList });
-    return items;
   };
-
-  const buildStoryMenu = (): HTMLDivElement => {
-    const menu = el('div', 'oc2-mm-story');
-    menu.id = 'oc2-mm-story-menu';
-    menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', '스토리');
-    storyButtons = storyItems().map((item, index) => {
-      const button = el('button', 'oc2-mm-story__item');
-      button.type = 'button';
-      button.setAttribute('role', 'menuitem');
-      button.tabIndex = index === 0 ? 0 : -1;
-      button.dataset.item = item.id;
-      button.append(el('span', 'oc2-mm-story__label', item.label), el('span', 'oc2-mm-story__hint', item.hint));
-      button.addEventListener('click', () => {
-        closeStory(false);
-        item.run();
-      });
-      menu.append(button);
-      return button;
-    });
-    const foot = el('div', 'oc2-mm-story__slot', `0${options.activeSlot}`);
-    foot.setAttribute('aria-hidden', 'true');
-    menu.append(foot);
-    return menu;
-  };
-
-  const openStory = (focusFirst: boolean): void => {
-    if (!storyOpen) {
-      storyOpen = true;
-      storyMenu = buildStoryMenu();
-      storyWrap.append(storyMenu);
-      tabs[0].setAttribute('aria-expanded', 'true');
-      tabs[0].setAttribute('aria-controls', storyMenu.id);
-      screen.dataset.storyOpen = 'true';
-    }
-    if (focusFirst) storyButtons[0]?.focus({ preventScroll: true });
-  };
-
-  const closeStory = (refocus: boolean): void => {
-    if (!storyOpen) return;
-    storyOpen = false;
-    storyMenu?.remove();
-    storyMenu = null;
-    storyButtons = [];
-    tabs[0].setAttribute('aria-expanded', 'false');
-    tabs[0].removeAttribute('aria-controls');
-    delete screen.dataset.storyOpen;
-    if (refocus) tabs[0].focus({ preventScroll: true });
-  };
+  closeZoomBtn.addEventListener('click', () => setChefsZoomed(false));
+  chefZoomBar.append(swapDuoBtn, openFullChefBtn, closeZoomBtn);
 
   const focusTab = (index: number): void => {
     const next = (index + tabs.length) % tabs.length;
@@ -215,131 +269,102 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
 
   const activateTab = (id: TabId): void => {
     if (id === 'story') {
-      if (storyOpen) closeStory(true);
-      else openStory(true);
+      setChefsZoomed(false);
+      setStoryOpen(!storyOpen, !storyOpen);
       return;
     }
-    closeStory(false);
-    if (id === 'online') options.onOpenOnline();
-    else if (id === 'chef') options.onOpenChef();
-    else options.onOpenSettings();
+    setStoryOpen(false, false);
+    if (id === 'arcade') {
+      options.onOpenOnline();
+    } else if (id === 'versus') {
+      options.onOpenStageList();
+    } else if (id === 'chefs') {
+      setChefsZoomed(!chefsZoomed);
+    } else {
+      options.onOpenSettings();
+    }
   };
 
   tabs.forEach((tab) => {
     tab.addEventListener('click', () => activateTab(tab.dataset.tab as TabId));
   });
 
-  frame.append(windowEl);
-  windowEl.append(truckStage, tabBar);
-  try {
-    backdropHandle = mountFoodTruckBackdrop(truckStage, buildFoodTruckSeats(players));
-  } catch {
-    // Non-WebGL / test environments keep the stylized CSS truck window fallback.
-    backdropHandle = null;
-  }
-  const bunting = el('div', 'oc2-mm-bunting');
-  bunting.setAttribute('aria-hidden', 'true');
-  bunting.append(el('span', 'oc2-mm-bunting__rope'));
-  for (const color of ['blue', 'green', 'red', 'blue', 'green', 'orange']) {
-    bunting.append(el('span', `oc2-mm-bunting__flag oc2-mm-bunting__flag--${color}`));
-  }
-  truck.append(roof, frame, bunting);
-
-  // ---- Party chalkboard (bottom right) -------------------------------------------------------
+  // ---- Invite Board Chalkboard Overlay (mapped to ui_invite_board_full bbox [930,379..1336,704]) ----
   const party = el('aside', 'oc2-mm-party');
-  party.setAttribute('aria-label', '함께 요리하기');
-  const burst = el('div', 'oc2-mm-party__burst');
-  burst.setAttribute('aria-hidden', 'true');
-  burst.append(el('span', 'oc2-mm-party__burst-text', '+'));
-  const safe = el('div', 'oc2-mm-party__safe');
-  const heading = el('h2', 'oc2-mm-party__title', '함께 요리하기');
-  const seatList = el('ol', 'oc2-mm-party__seats');
-  const coopNote = el('p', 'oc2-mm-party__note');
-  const onlineLink = el('a', 'oc2-mm-party__online', '온라인 2인 방 열기 →');
-  onlineLink.href = '#';
-  onlineLink.addEventListener('click', (event) => {
-    event.preventDefault();
-    options.onOpenOnline();
-  });
-  safe.append(heading, seatList, coopNote, onlineLink);
-  party.append(safe, burst);
+  party.setAttribute('aria-label', '친구 초대');
+  const boardArt = imgLayer('ui_invite_board_full.png', 'oc2-mm-party__art', 1);
+  const partyContent = el('div', 'oc2-mm-party__safe');
+  const partyTitle = el('h2', 'oc2-mm-party__title', '친구 초대');
+  const seatRow = el('div', 'oc2-mm-party__seats');
+  const partySub = el('p', 'oc2-mm-party__note');
+  const partyFooter = el('div', 'oc2-mm-party__links');
+  const onlineBtn = el('button', 'oc2-mm-party__online', '온라인 2인 방 열기 →');
+  onlineBtn.type = 'button';
+  onlineBtn.addEventListener('click', () => options.onOpenOnline());
+  partyFooter.append(onlineBtn);
+  partyContent.append(partyTitle, seatRow, partySub, partyFooter);
+  party.append(boardArt, partyContent);
 
   const coopLabel = (): string =>
-    coop === 'pad_pad' ? '패드 + 패드' : coop === 'keyboard_keyboard' ? '키보드 둘로 나누기' : '키보드 + 패드';
+    coop === 'pad_pad' ? '패드 + 패드' : coop === 'keyboard_keyboard' ? '키보드 분할' : '키보드 + 패드';
 
-  const renderSeats = (focusSeat: number | null = null): void => {
-    seatList.replaceChildren();
-    const buttons: HTMLButtonElement[] = [];
+  const renderSeats = (): void => {
+    seatRow.replaceChildren();
     for (let seat = 1; seat <= 4; seat += 1) {
       const active = seat <= players;
-      const row = el('li', `oc2-mm-seat${active ? ' oc2-mm-seat--active' : ''}`);
-      const button = el('button', 'oc2-mm-seat__button');
-      button.type = 'button';
-      button.dataset.seat = String(seat);
-      const icon = el('span', `oc2-mm-seat__icon oc2-mm-seat__icon--${active ? SEAT_COLORS[seat - 1] : 'empty'}`);
-      icon.setAttribute('aria-hidden', 'true');
-      if (active) {
-        icon.append(el('span', 'oc2-mm-seat__badge', `P${seat}`));
-      } else {
-        icon.append(el('span', 'oc2-mm-seat__plus'));
-      }
-      const bar = el('span', 'oc2-mm-seat__bar');
-      if (active) {
-        bar.append(el('span', `oc2-mm-seat__name oc2-mm-seat__name--${SEAT_COLORS[seat - 1]}`, seat === 1 ? 'P1 · 나' : `P${seat} · 로컬 플레이어`));
-      } else if (seat === players + 1) {
-        bar.append(el('span', 'oc2-mm-seat__name oc2-mm-seat__name--empty', '+ 로컬 플레이어 추가'));
-      } else {
-        bar.append(el('span', 'oc2-mm-seat__name oc2-mm-seat__name--empty', ''));
-      }
-      button.append(icon, bar);
-
-      if (seat === 1) {
-        button.setAttribute('aria-label', 'P1 · 나 (항상 참가)');
-        button.setAttribute('aria-disabled', 'true');
-      } else if (active) {
-        button.setAttribute('aria-label', `P${seat} 빼기 (현재 ${players}명)`);
-      } else {
-        button.setAttribute('aria-label', `로컬 플레이어 추가 (P${players + 1})`);
-      }
-      button.addEventListener('click', () => {
+      const btn = el('button', `oc2-mm-seat-slot${active ? ' is-active' : ''}`);
+      btn.type = 'button';
+      btn.dataset.seat = String(seat);
+      const badge = el(
+        'span',
+        `oc2-mm-seat-slot__badge oc2-mm-seat-slot__badge--${active ? SEAT_COLORS[seat - 1] : 'empty'}`,
+        active ? `P${seat}` : '+'
+      );
+      const lbl = el(
+        'span',
+        'oc2-mm-seat-slot__label',
+        active ? (seat === 1 ? '나' : `P${seat}`) : seat === players + 1 ? '추가' : ''
+      );
+      btn.append(badge, lbl);
+      btn.setAttribute(
+        'aria-label',
+        seat === 1
+          ? 'P1 · 나 (항상 참가)'
+          : active
+            ? `P${seat} 빼기`
+            : `로컬 플레이어 P${players + 1} 추가`
+      );
+      btn.addEventListener('click', () => {
         if (seat === 1) return;
-        // Seats stay contiguous: + always adds the next seat, an active seat removes one player.
         const next = clampPlayers(active ? players - 1 : players + 1);
         if (next === players) return;
         players = next;
-        renderSeats(Math.min(seat, 4));
-        backdropHandle?.updateSeats(buildFoodTruckSeats(players));
+        renderSeats();
         options.onPlayersChange(players);
       });
-      row.append(button);
-      seatList.append(row);
-      buttons.push(button);
+      seatRow.append(btn);
     }
-    coopNote.textContent = players > 1 ? `로컬 ${players}인 · ${coopLabel()}` : '혼자 플레이 · + 를 눌러 로컬 플레이어 추가';
-    if (focusSeat !== null) buttons[focusSeat - 1]?.focus({ preventScroll: true });
+    partySub.textContent =
+      players > 1
+        ? `로컬 ${players}인 참여 중 (${coopLabel()})`
+        : '플레이어를 추가해 로컬로 함께 요리하기';
   };
   renderSeats();
 
-  seatList.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    const buttons = [...seatList.querySelectorAll<HTMLButtonElement>('.oc2-mm-seat__button')];
-    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (index < 0) return;
-    event.preventDefault();
-    const next = (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
-    buttons[next].focus({ preventScroll: true });
-  });
-
-  // ---- Controls ribbon (bottom left; hidden on touch devices) --------------------------------
+  // ---- Controls Ribbon (bottom-left over footer area) ----
   const footer = el('footer', 'oc2-mm-footer');
   const ribbon = el('div', 'oc2-mm-ribbon');
   ribbon.setAttribute('aria-label', '조작 안내');
-  const hint = (keys: string, text: string, side: 'left' | 'right' = 'left'): HTMLSpanElement => {
-    const group = el('span', 'oc2-mm-ribbon__item');
-    group.append(el('kbd', `oc2-mm-keycap oc2-mm-keycap--${side}`, keys), el('span', '', text));
-    return group;
+  const hint = (keyText: string, descText: string): HTMLSpanElement => {
+    const item = el('span', 'oc2-mm-ribbon__item');
+    item.append(el('kbd', 'oc2-mm-keycap', keyText), el('span', '', descText));
+    return item;
   };
-  ribbon.append(hint('← →', '메뉴'), hint('Enter', '선택'), hint('Esc', '뒤로', 'right'));
+  ribbon.append(
+    hint('Enter', '수락 / 월드맵'),
+    hint('← →', '메뉴 전환'),
+    hint('Esc', '뒤로 / 타이틀')
+  );
   footer.append(ribbon);
   const coarse = typeof window.matchMedia === 'function' ? window.matchMedia(COARSE_POINTER) : null;
   const syncRibbon = (): void => {
@@ -348,93 +373,77 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
   syncRibbon();
   coarse?.addEventListener?.('change', syncRibbon);
 
-  screen.append(truck, party, footer);
+  uiLayer.append(tabBar, party, chefZoomBar, footer);
+  stage.append(world, uiLayer);
+  screen.append(stage);
 
-  // ---- Keyboard ------------------------------------------------------------------------------
+  // ---- Keyboard navigation ----
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented) return;
+    if (event.key === 'Escape' && chefsZoomed) {
+      event.preventDefault();
+      setChefsZoomed(false);
+      tabs[3]?.focus({ preventScroll: true });
+      return;
+    }
     const target = event.target as HTMLElement | null;
     const tabIndex = tabs.indexOf(target as HTMLButtonElement);
     const storyIndex = storyButtons.indexOf(target as HTMLButtonElement);
 
-    if (event.key === 'Escape' && storyOpen) {
-      event.preventDefault();
-      closeStory(true);
-      return;
-    }
     if (tabIndex >= 0) {
       if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         event.preventDefault();
-        closeStory(false);
         focusTab(tabIndex + (event.key === 'ArrowRight' ? 1 : -1));
-      } else if (event.key === 'Home' || event.key === 'End') {
-        event.preventDefault();
-        closeStory(false);
-        focusTab(event.key === 'Home' ? 0 : tabs.length - 1);
       } else if (event.key === 'ArrowDown' && tabIndex === 0) {
         event.preventDefault();
-        openStory(true);
+        setStoryOpen(true, true);
       } else if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) {
         event.preventDefault();
-        activateTab(tabs[tabIndex].dataset.tab as TabId);
+        if (tabIndex === 0) {
+          options.onContinue();
+        } else {
+          activateTab(tabs[tabIndex].dataset.tab as TabId);
+        }
       }
       return;
     }
+
     if (storyIndex >= 0) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         const next = (storyIndex + (event.key === 'ArrowDown' ? 1 : -1) + storyButtons.length) % storyButtons.length;
-        storyButtons.forEach((button, i) => {
-          button.tabIndex = i === next ? 0 : -1;
+        storyButtons.forEach((b, i) => {
+          b.tabIndex = i === next ? 0 : -1;
         });
         storyButtons[next].focus({ preventScroll: true });
       } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         event.preventDefault();
-        closeStory(false);
         focusTab(event.key === 'ArrowRight' ? 1 : tabs.length - 1);
-      } else if (event.key === 'Tab') {
-        closeStory(false);
       }
     }
   };
   screen.addEventListener('keydown', onKeyDown);
 
-  // Clicking outside the drop-down closes it.
-  const onPointerDown = (event: PointerEvent): void => {
-    if (!storyOpen) return;
-    const target = event.target as Node | null;
-    if (target && storyWrap.contains(target)) return;
-    closeStory(false);
-  };
-  document.addEventListener('pointerdown', onPointerDown, true);
-
   root.replaceChildren(screen);
-  tabs[0].focus({ preventScroll: true });
+  setStoryOpen(true, false);
+  storyButtons[0]?.focus({ preventScroll: true });
 
   return {
-    setPrefs(prefs: FrontendPrefs): void {
+    setPrefs(nextPrefs: FrontendPrefs): void {
       if (disposed) return;
-      coop = prefs.coop;
-      const nextPlayers = clampPlayers(prefs.players);
-      if (nextPlayers !== players) {
-        players = nextPlayers;
-        backdropHandle?.updateSeats(buildFoodTruckSeats(players));
-      }
+      coop = nextPrefs.coop;
+      players = clampPlayers(nextPrefs.players);
       renderSeats();
     },
     focusTabs(): void {
       if (disposed) return;
-      const current = tabs.findIndex((tab) => tab.tabIndex === 0);
-      focusTab(current >= 0 ? current : 0);
+      const idx = tabs.findIndex((t) => t.tabIndex === 0);
+      focusTab(idx >= 0 ? idx : 0);
     },
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      closeStory(false);
-      backdropHandle?.dispose();
-      backdropHandle = null;
       screen.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('pointerdown', onPointerDown, true);
       coarse?.removeEventListener?.('change', syncRibbon);
       screen.remove();
     }
