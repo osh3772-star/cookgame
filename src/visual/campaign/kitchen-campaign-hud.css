@@ -670,7 +670,7 @@
 /* Visible corners (119,127)-(2052,588) => [119, 127, 1933, 461] of 2172x724, ratio kept, no 9-slice */
 [data-hud='kitchenCampaignHud'] .kch-ready-plaque {
   position: relative;
-  width: min(460px, calc(100vw - 28px));
+  width: min(560px, calc(100vw - 28px));
   aspect-ratio: 1933 / 461;
   background-image: url('/assets/frontend/round-ready-plaque.png');
   background-repeat: no-repeat;
@@ -679,13 +679,13 @@
   filter: drop-shadow(0 16px 32px rgba(15, 23, 42, 0.55));
 }
 
-/* Text safe corners (391,290)-(1781,463) inside the visible rect */
+/* Text safe box centered inside the orange plaque body without clipping multi-word Korean titles */
 [data-hud='kitchenCampaignHud'] .kch-ready-plaque__safe {
   position: absolute;
-  top: 35.36%;
-  right: 14.02%;
-  bottom: 27.11%;
-  left: 14.07%;
+  top: 23%;
+  right: 10.5%;
+  bottom: 19%;
+  left: 10.5%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -697,10 +697,11 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: clamp(15px, 3.4vw, 26px);
+  padding: 2px 0;
+  font-size: clamp(14px, 2.2vw, 22px);
   font-weight: 900;
   letter-spacing: 0.04em;
-  line-height: 1.08;
+  line-height: 1.24;
   color: #ffffff;
   text-shadow: 0 3px 0 rgba(124, 45, 18, 0.85);
   word-break: keep-all;

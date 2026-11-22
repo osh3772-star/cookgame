@@ -314,7 +314,7 @@
 /* Visible rect: (119,127)-(2052,588) => [119, 127, 1933, 461] of 2172x724, no 9-slice */
 .story16-ready-plaque {
   position: relative;
-  width: min(460px, calc(100vw - 28px));
+  width: min(520px, calc(100vw - 28px));
   aspect-ratio: 1933 / 461;
   background-image: url('/assets/frontend/round-ready-plaque.png');
   background-repeat: no-repeat;
@@ -323,23 +323,23 @@
   filter: drop-shadow(0 16px 32px rgba(15, 23, 42, 0.55));
 }
 
-/* Text safe rect: (391,290)-(1781,463) relative to [119, 127, 1933, 461] */
 .story16-ready-plaque__safe {
   position: absolute;
-  top: 35.36%;
-  right: 14.02%;
-  bottom: 27.11%;
-  left: 14.07%;
+  top: 23%;
+  right: 10.5%;
+  bottom: 19%;
+  left: 10.5%;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
 .story16-ready-title {
-  font-size: clamp(24px, 4.4vw, 38px);
+  font-size: clamp(20px, 3.6vw, 34px);
   font-weight: 900;
   letter-spacing: 0.08em;
-  line-height: 1;
+  line-height: 1.15;
   color: #ffffff;
   text-shadow: 0 3px 0 rgba(124, 45, 18, 0.85);
 }

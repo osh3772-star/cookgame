@@ -1,7 +1,7 @@
 import './title.css';
 
-const SHUTTER_OPEN_MS = 300;
-const TITLE_IMAGE_URL = '/assets/frontend/title-shutter-screen.jpg';
+const SHUTTER_OPEN_MS = 380;
+const TITLE_ASSET_BASE = '/assets/frontend/title-v2/';
 
 function create<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -12,6 +12,16 @@ function create<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+function createImg(file: string, className: string, alt = ''): HTMLImageElement {
+  const img = new Image();
+  img.src = TITLE_ASSET_BASE + file;
+  img.className = className;
+  img.alt = alt;
+  img.draggable = false;
+  if (!alt) img.setAttribute('aria-hidden', 'true');
+  return img;
+}
+
 function prefersReducedMotion(): boolean {
   if (typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,8 +29,9 @@ function prefersReducedMotion(): boolean {
 
 /**
  * Renders the Overcooked! 2 title screen (`OVERCOOKED! 2` + `A / 스페이스바를 눌러서 계속합니다`)
- * using the delivered corrugated-shutter artwork as the full entry screen. Clicking or pressing
- * Space / Enter / A / L / R rolls the shutter up and transitions to the main menu (`next()`).
+ * using the clean food-truck backdrop and separated shutter/logo/prompt layers from `title-v2`.
+ * Pressing Space / Enter / A / L / R or clicking rolls only the inner shutter upward inside the
+ * yellow window frame before transitioning to the main menu (`next()`).
  */
 export function renderTitle(root: HTMLElement, next: () => void): () => void {
   let started = false;
@@ -35,15 +46,25 @@ export function renderTitle(root: HTMLElement, next: () => void): () => void {
   action.setAttribute('aria-label', '스페이스바 또는 클릭으로 계속하기');
 
   const frame = create('div', 'oc2-title-frame');
-  const artwork = create('img', 'oc2-title-artwork');
-  artwork.src = TITLE_IMAGE_URL;
-  artwork.alt = 'OVERCOOKED! 2 — 스페이스바를 눌러서 계속합니다';
-  artwork.draggable = false;
+  const bg = createImg('title_screen_clean.png', 'oc2-title-bg');
+
+  const win = create('div', 'oc2-title-window');
+  win.setAttribute('aria-hidden', 'true');
+  const shutter = create('div', 'oc2-title-shutter');
+  const shutterPanel = createImg('shutter_panel_blank.png', 'oc2-title-shutter-panel');
+  const logo = createImg('logo_complete.png', 'oc2-title-logo', 'OVERCOOKED! 2');
+  const prompt = createImg(
+    'start_prompt_full.png',
+    'oc2-title-prompt',
+    'A / 스페이스바를 눌러서 계속합니다'
+  );
+  shutter.append(shutterPanel, logo, prompt);
+  win.append(shutter);
 
   const pulseHint = create('span', 'oc2-title-sr-hint');
   pulseHint.textContent = '스페이스바, Enter 또는 클릭으로 메인 메뉴 입장';
 
-  frame.append(artwork, pulseHint);
+  frame.append(bg, win, pulseHint);
   action.append(frame);
   screen.append(action);
 
