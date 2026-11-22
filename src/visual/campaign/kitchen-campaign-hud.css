@@ -397,12 +397,32 @@
   filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.42));
 }
 
+[data-hud='kitchenCampaignHud'] .kch-timer-plaque::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(248, 113, 113, 0.9), rgba(220, 38, 38, 0.94));
+  -webkit-mask-image: url('/assets/frontend/hud-timer-panel.png');
+  mask-image: url('/assets/frontend/hud-timer-panel.png');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 107.578% 140.0387%;
+  mask-size: 107.578% 140.0387%;
+  -webkit-mask-position: 50.3268% 50.2415%;
+  mask-position: 50.3268% 50.2415%;
+}
+
 /* Visible rect [519, 474, 234, 340] of 1278x1230, centred on the plaque's right edge */
 [data-hud='kitchenCampaignHud'] .kch-timer-hourglass {
   position: absolute;
   right: 0;
   top: 50%;
+  z-index: 2;
   transform: translate(50%, -50%);
+  transform-origin: center center;
   width: clamp(26px, 2.8vw, 34px);
   aspect-ratio: 234 / 340;
   background-image: url('/assets/frontend/hud-timer-hourglass.png');
@@ -411,9 +431,27 @@
   background-position: 49.7126% 53.2584%;
 }
 
+[data-hud='kitchenCampaignHud'] .kch-timer-hourglass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: rgba(239, 68, 68, 0.85);
+  -webkit-mask-image: url('/assets/frontend/hud-timer-hourglass.png');
+  mask-image: url('/assets/frontend/hud-timer-hourglass.png');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 546.1538% 361.7647%;
+  mask-size: 546.1538% 361.7647%;
+  -webkit-mask-position: 49.7126% 53.2584%;
+  mask-position: 49.7126% 53.2584%;
+}
+
 /* Number & progress safe rect [258, 200, 1412, 303] inside the visible rect */
 [data-hud='kitchenCampaignHud'] .kch-timer-safe {
   position: absolute;
+  z-index: 1;
   top: 18.57%;
   right: 21.1%;
   bottom: 22.82%;
@@ -448,6 +486,135 @@
   width: 100%;
   background: #22c55e;
   transition: width 0.12s linear;
+}
+
+/* Low-time urgency (<=30s warn, <=10s critical): shaking hourglass, red↔normal pulse, red gauge. */
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-plaque {
+  animation: kch-timer-plaque-pulse 1.0s ease-in-out infinite;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-plaque::before,
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-hourglass::after {
+  animation: kch-timer-red-flash 1.0s ease-in-out infinite;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-hourglass {
+  animation: kch-hourglass-shake-warn 0.72s ease-in-out infinite;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-value {
+  animation: kch-timer-text-flash 1.0s ease-in-out infinite;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-plaque {
+  animation: kch-timer-plaque-pulse-crit 0.48s ease-in-out infinite;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-plaque::before,
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-hourglass::after {
+  animation: kch-timer-red-flash-crit 0.48s ease-in-out infinite;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-hourglass {
+  animation: kch-hourglass-shake-crit 0.36s ease-in-out infinite;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-value {
+  animation: kch-timer-text-flash 0.48s ease-in-out infinite;
+}
+
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-track,
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-track {
+  background: rgba(69, 10, 10, 0.85);
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.55);
+}
+
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-fill,
+[data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-fill {
+  background: linear-gradient(90deg, #dc2626, #ef4444 65%, #f87171) !important;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.95);
+}
+
+@keyframes kch-timer-plaque-pulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.42));
+  }
+  50% {
+    transform: scale(1.03);
+    filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.95)) drop-shadow(0 6px 14px rgba(15, 23, 42, 0.48));
+  }
+}
+
+@keyframes kch-timer-plaque-pulse-crit {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.45)) drop-shadow(0 6px 14px rgba(15, 23, 42, 0.42));
+  }
+  50% {
+    transform: scale(1.055);
+    filter: drop-shadow(0 0 16px rgba(239, 68, 68, 1)) drop-shadow(0 0 6px rgba(254, 202, 202, 0.95)) drop-shadow(0 6px 14px rgba(15, 23, 42, 0.5));
+  }
+}
+
+@keyframes kch-timer-red-flash {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.78; }
+}
+
+@keyframes kch-timer-red-flash-crit {
+  0%, 100% { opacity: 0.08; }
+  50% { opacity: 0.92; }
+}
+
+@keyframes kch-timer-text-flash {
+  0%, 100% {
+    color: #ffffff;
+    text-shadow: 0 2px 0 rgba(15, 23, 42, 0.72);
+  }
+  50% {
+    color: #fee2e2;
+    text-shadow: 0 0 10px rgba(239, 68, 68, 0.95), 0 2px 0 rgba(127, 29, 29, 0.92);
+  }
+}
+
+@keyframes kch-hourglass-shake-warn {
+  0%, 100% { transform: translate(50%, -50%) rotate(0deg) scale(1); }
+  15% { transform: translate(calc(50% - 1.5px), -50%) rotate(-10deg) scale(1.06); }
+  30% { transform: translate(calc(50% + 1.5px), -50%) rotate(10deg) scale(1.06); }
+  45% { transform: translate(calc(50% - 1px), -50%) rotate(-7deg) scale(1.04); }
+  60% { transform: translate(calc(50% + 1px), -50%) rotate(6deg) scale(1.02); }
+  75% { transform: translate(50%, -50%) rotate(-3deg) scale(1); }
+}
+
+@keyframes kch-hourglass-shake-crit {
+  0%, 100% { transform: translate(50%, -50%) rotate(0deg) scale(1.04); }
+  20% { transform: translate(calc(50% - 2.5px), calc(-50% - 1px)) rotate(-15deg) scale(1.12); }
+  40% { transform: translate(calc(50% + 2.5px), calc(-50% + 1px)) rotate(15deg) scale(1.12); }
+  60% { transform: translate(calc(50% - 2px), calc(-50% + 1px)) rotate(-12deg) scale(1.1); }
+  80% { transform: translate(calc(50% + 2px), calc(-50% - 1px)) rotate(12deg) scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-plaque,
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-plaque,
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-hourglass,
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-hourglass,
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-value,
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-value {
+    animation: none;
+  }
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-plaque::before,
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-plaque::before,
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-hourglass::after,
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-hourglass::after {
+    animation: none;
+    opacity: 0.45;
+  }
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='warn'] .kch-timer-plaque,
+  [data-hud='kitchenCampaignHud'] .kch-timer-card[data-timer-state='critical'] .kch-timer-plaque {
+    filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.9)) drop-shadow(0 6px 14px rgba(15, 23, 42, 0.42));
+  }
 }
 
 /* Small dark chips under the plaques (development score label, preparation time). */

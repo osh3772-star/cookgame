@@ -573,6 +573,14 @@ export class Story16StateEngine {
     return true;
   }
 
+  /** QA helper (`?timeLeft=`): jumps remaining time without triggering spurious order expiries. */
+  public setRemainingSecondsForQa(seconds: number): void {
+    if (!Number.isFinite(seconds)) return;
+    const clamped = Math.max(0, Math.min(this.ruleModule.initialRemainingSeconds, seconds));
+    this.remainingSeconds = clamped;
+    this.orderQueue = this.orderQueue.map((card) => ({ ...card, createdAtRemainingSec: clamped }));
+  }
+
   public resetToTestPreset(
     preset: 'salads_3' | 'ps4_163232' | 'ps4_163240' | 'coexistence_163254' = 'salads_3'
   ): void {

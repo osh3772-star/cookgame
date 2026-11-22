@@ -168,18 +168,130 @@ const HUD_EXTRA_STYLE = `
   text-shadow: 0 1px 0 rgba(15, 23, 42, 0.8);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* Timer warn / critical states on the plaque (blink stops for reduced motion). */
+/* Timer warn (<=30s) / critical (<=10s) urgency effects: shaking hourglass, red↔normal pulse, red gauge. */
+#story16-hud-root .story16-timer-plaque::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(248, 113, 113, 0.9), rgba(220, 38, 38, 0.94));
+  -webkit-mask-image: url('/assets/frontend/hud-timer-panel.png');
+  mask-image: url('/assets/frontend/hud-timer-panel.png');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 107.578% 140.0387%;
+  mask-size: 107.578% 140.0387%;
+  -webkit-mask-position: 50.3268% 50.2415%;
+  mask-position: 50.3268% 50.2415%;
+}
+#story16-hud-root .story16-timer-safe { z-index: 1; }
+#story16-hud-root .story16-timer-hourglass { z-index: 2; transform-origin: center center; }
+#story16-hud-root .story16-timer-hourglass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: rgba(239, 68, 68, 0.85);
+  -webkit-mask-image: url('/assets/frontend/hud-timer-hourglass.png');
+  mask-image: url('/assets/frontend/hud-timer-hourglass.png');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 546.1538% 361.7647%;
+  mask-size: 546.1538% 361.7647%;
+  -webkit-mask-position: 49.7126% 53.2584%;
+  mask-position: 49.7126% 53.2584%;
+}
 #story16-hud-root #story16-timer-card[data-timer-state="warn"] .story16-timer-plaque {
-  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.95)) drop-shadow(0 6px 14px rgba(15, 23, 42, 0.42));
+  animation: story16-timer-plaque-pulse 1.0s ease-in-out infinite;
 }
-#story16-hud-root #story16-timer-card[data-timer-state="warn"] #story16-timer-val { color: #fde68a; }
+#story16-hud-root #story16-timer-card[data-timer-state="warn"] .story16-timer-plaque::before,
+#story16-hud-root #story16-timer-card[data-timer-state="warn"] .story16-timer-hourglass::after {
+  animation: story16-timer-red-flash 1.0s ease-in-out infinite;
+}
+#story16-hud-root #story16-timer-card[data-timer-state="warn"] .story16-timer-hourglass {
+  animation: story16-hourglass-shake-warn 0.72s ease-in-out infinite;
+}
+#story16-hud-root #story16-timer-card[data-timer-state="warn"] #story16-timer-val {
+  animation: story16-timer-text-flash 1.0s ease-in-out infinite;
+}
 #story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-plaque {
-  filter: drop-shadow(0 0 9px rgba(239, 68, 68, 1)) drop-shadow(0 6px 14px rgba(15, 23, 42, 0.42));
-  animation: story16-timer-blink 0.9s steps(2, start) infinite;
+  animation: story16-timer-plaque-pulse-crit 0.48s ease-in-out infinite;
 }
-#story16-hud-root #story16-timer-card[data-timer-state="critical"] #story16-timer-val { color: #fecaca; }
-@keyframes story16-timer-blink {
-  to { filter: drop-shadow(0 0 14px rgba(254, 202, 202, 1)) drop-shadow(0 6px 14px rgba(15, 23, 42, 0.42)); }
+#story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-plaque::before,
+#story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-hourglass::after {
+  animation: story16-timer-red-flash-crit 0.48s ease-in-out infinite;
+}
+#story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-hourglass {
+  animation: story16-hourglass-shake-crit 0.36s ease-in-out infinite;
+}
+#story16-hud-root #story16-timer-card[data-timer-state="critical"] #story16-timer-val {
+  animation: story16-timer-text-flash 0.48s ease-in-out infinite;
+}
+#story16-hud-root #story16-timer-card[data-timer-state="warn"] .story16-timer-track,
+#story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-track {
+  background: rgba(69, 10, 10, 0.85);
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.55);
+}
+#story16-hud-root #story16-timer-card[data-timer-state="warn"] .story16-timer-fill,
+#story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-fill {
+  background: linear-gradient(90deg, #dc2626, #ef4444 65%, #f87171) !important;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.95);
+}
+@keyframes story16-timer-plaque-pulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.42));
+  }
+  50% {
+    transform: scale(1.03);
+    filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.95)) drop-shadow(0 6px 14px rgba(15, 23, 42, 0.48));
+  }
+}
+@keyframes story16-timer-plaque-pulse-crit {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.45)) drop-shadow(0 6px 14px rgba(15, 23, 42, 0.42));
+  }
+  50% {
+    transform: scale(1.055);
+    filter: drop-shadow(0 0 16px rgba(239, 68, 68, 1)) drop-shadow(0 0 6px rgba(254, 202, 202, 0.95)) drop-shadow(0 6px 14px rgba(15, 23, 42, 0.5));
+  }
+}
+@keyframes story16-timer-red-flash {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.78; }
+}
+@keyframes story16-timer-red-flash-crit {
+  0%, 100% { opacity: 0.08; }
+  50% { opacity: 0.92; }
+}
+@keyframes story16-timer-text-flash {
+  0%, 100% {
+    color: #ffffff;
+    text-shadow: 0 2px 0 rgba(15, 23, 42, 0.72);
+  }
+  50% {
+    color: #fee2e2;
+    text-shadow: 0 0 10px rgba(239, 68, 68, 0.95), 0 2px 0 rgba(127, 29, 29, 0.92);
+  }
+}
+@keyframes story16-hourglass-shake-warn {
+  0%, 100% { transform: translate(50%, -50%) rotate(0deg) scale(1); }
+  15% { transform: translate(calc(50% - 1.5px), -50%) rotate(-10deg) scale(1.06); }
+  30% { transform: translate(calc(50% + 1.5px), -50%) rotate(10deg) scale(1.06); }
+  45% { transform: translate(calc(50% - 1px), -50%) rotate(-7deg) scale(1.04); }
+  60% { transform: translate(calc(50% + 1px), -50%) rotate(6deg) scale(1.02); }
+  75% { transform: translate(50%, -50%) rotate(-3deg) scale(1); }
+}
+@keyframes story16-hourglass-shake-crit {
+  0%, 100% { transform: translate(50%, -50%) rotate(0deg) scale(1.04); }
+  20% { transform: translate(calc(50% - 2.5px), calc(-50% - 1px)) rotate(-15deg) scale(1.12); }
+  40% { transform: translate(calc(50% + 2.5px), calc(-50% + 1px)) rotate(15deg) scale(1.12); }
+  60% { transform: translate(calc(50% - 2px), calc(-50% + 1px)) rotate(-12deg) scale(1.1); }
+  80% { transform: translate(calc(50% + 2px), calc(-50% - 1px)) rotate(12deg) scale(1.1); }
 }
 /* Nearest-station context prompt (bottom centre, above the score / timer cards). */
 #story16-hud-root .story16-prompt {
@@ -249,7 +361,25 @@ const HUD_EXTRA_STYLE = `
 @media (prefers-reduced-motion: reduce) {
   #story16-hud-root .story16-order-ticket__bar-fill { transition: none; }
   #story16-hud-root .story16-order-failed-banner { animation: none; }
-  #story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-plaque { animation: none; }
+  #story16-hud-root #story16-timer-card[data-timer-state="warn"] .story16-timer-plaque,
+  #story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-plaque,
+  #story16-hud-root #story16-timer-card[data-timer-state="warn"] .story16-timer-hourglass,
+  #story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-hourglass,
+  #story16-hud-root #story16-timer-card[data-timer-state="warn"] #story16-timer-val,
+  #story16-hud-root #story16-timer-card[data-timer-state="critical"] #story16-timer-val {
+    animation: none;
+  }
+  #story16-hud-root #story16-timer-card[data-timer-state="warn"] .story16-timer-plaque::before,
+  #story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-plaque::before,
+  #story16-hud-root #story16-timer-card[data-timer-state="warn"] .story16-timer-hourglass::after,
+  #story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-hourglass::after {
+    animation: none;
+    opacity: 0.45;
+  }
+  #story16-hud-root #story16-timer-card[data-timer-state="warn"] .story16-timer-plaque,
+  #story16-hud-root #story16-timer-card[data-timer-state="critical"] .story16-timer-plaque {
+    filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.9)) drop-shadow(0 6px 14px rgba(15, 23, 42, 0.42));
+  }
   #story16-hud-root .story16-score-pop { animation: none; }
 }
 @media (pointer: coarse) {
@@ -1205,7 +1335,8 @@ export class Story16HudOverlay {
       this.timerFillEl.style.width = barWidth;
       this.lastTimerBarWidth = barWidth;
     }
-    const barColor = ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#eab308' : '#ef4444';
+    const barColor =
+      timerState !== 'normal' ? '#ef4444' : ratio > 0.5 ? '#22c55e' : ratio > 0.25 ? '#eab308' : '#ef4444';
     if (barColor !== this.lastTimerBarColor) {
       this.timerFillEl.style.background = barColor;
       this.lastTimerBarColor = barColor;

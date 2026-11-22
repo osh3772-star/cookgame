@@ -438,6 +438,13 @@ export class KitchenCampaignRound {
     return true;
   }
 
+  /** QA helper (`?timeLeft=`): sets remaining time directly and ensures the countdown is active. */
+  public setRemainingSecondsForQa(seconds: number): void {
+    if (!Number.isFinite(seconds)) return;
+    this.remainingSeconds = Math.max(0, Math.min(this.config.durationSeconds, seconds));
+    this.timerStarted = true;
+  }
+
   /**
    * Return only the playable part of this frame. The caller gives that SAME dt to movement,
    * moving platforms and kitchen simulation, then captures their final statistics. First-serve

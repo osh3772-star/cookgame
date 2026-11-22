@@ -3414,6 +3414,19 @@ export class Story16PlayableApp {
     return started;
   }
 
+  /** QA helper (`?timeLeft=<sec>`): starts the round and sets remaining seconds for timer-effect checks. */
+  public setRemainingTimeForQa(seconds: number): void {
+    if (!Number.isFinite(seconds) || seconds < 0) return;
+    if (this.kitchen34ModeActive) {
+      this.startKitchenCampaignRound();
+      this.kitchenCampaignRound?.setRemainingSecondsForQa(seconds);
+    } else {
+      this.startCountdown('url_time_left_qa');
+      this.engine.setRemainingSecondsForQa(seconds);
+    }
+    this.syncHudNow();
+  }
+
   /**
    * Manual stage change (1–4 keys, HUD, `?stage=`, external event). A finished round stays frozen
    * under its result screen. A forward jump passes through every stage in between in the original

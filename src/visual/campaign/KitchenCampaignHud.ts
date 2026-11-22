@@ -73,6 +73,7 @@ export class KitchenCampaignHud {
   private lastVisibleOrderSignature = '';
   private lastProgressWidth = '';
   private lastProgressColor = '';
+  private lastTimerState: 'normal' | 'warn' | 'critical' = 'normal';
 
   constructor(container: HTMLElement, callbacks: { onStart: () => void; onPause: () => void }) {
     this.root = document.createElement('div');
@@ -214,6 +215,10 @@ export class KitchenCampaignHud {
       this.pauseBtn.style.display = 'none';
       this.scoreEl.style.display = 'none';
       this.timerEl.style.display = 'none';
+      if (this.lastTimerState !== 'normal') {
+        this.timerEl.dataset.timerState = 'normal';
+        this.lastTimerState = 'normal';
+      }
       this.prepTextEl.style.display = 'none';
       this.statusEl.style.display = 'none';
       this.badgeEl.style.display = 'none';
@@ -269,11 +274,27 @@ export class KitchenCampaignHud {
     this.prepTextEl.style.display =
       round.phase === 'PLAYING' && round.isPreparing === true ? 'block' : 'none';
 
+    const isPlayingActive = round.phase === 'PLAYING' && round.isPreparing !== true;
+    const rem = round.remainingSeconds;
+    const timerState: 'normal' | 'warn' | 'critical' =
+      !isPlayingActive || rem === null || !Number.isFinite(rem)
+        ? 'normal'
+        : rem <= 10
+          ? 'critical'
+          : rem <= 30
+            ? 'warn'
+            : 'normal';
+    if (timerState !== this.lastTimerState) {
+      this.timerEl.dataset.timerState = timerState;
+      this.lastTimerState = timerState;
+    }
+
     const ratio = this.computeProgress(round.remainingSeconds, round.durationSeconds);
     if (ratio !== null) {
       const progress = Math.max(0, Math.min(1, ratio));
       const width = `${progress * 100}%`;
-      const color = progress <= 0.2 ? '#f59e0b' : '#22c55e';
+      const color =
+        timerState !== 'normal' ? '#ef4444' : progress <= 0.25 ? '#eab308' : '#22c55e';
       if (this.lastProgressWidth !== width) {
         this.progressBarEl.style.width = width;
         this.lastProgressWidth = width;

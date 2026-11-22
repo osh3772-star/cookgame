@@ -390,6 +390,13 @@ async function bootstrapStory16(): Promise<void> {
   }
 
   if (disposed) return;
+  const timeLeftParam = params.get('timeLeft');
+  if (timeLeftParam !== null) {
+    const parsedTimeLeft = Number(timeLeftParam);
+    if (Number.isFinite(parsedTimeLeft) && parsedTimeLeft >= 0) {
+      app.setRemainingTimeForQa(parsedTimeLeft);
+    }
+  }
   setBootStatus('준비 완료', 1);
   setBootStatus(null);
   stageEl.focus({ preventScroll: true });
