@@ -3,6 +3,8 @@
 .oc2-mm {
   position: relative;
   width: 100%;
+  height: 100vh;
+  height: 100dvh;
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
@@ -23,7 +25,9 @@
 
 .oc2-mm-stage {
   position: relative;
-  width: min(100vw, calc(100dvh * 1260 / 710));
+  width: min(100%, calc(100dvh * 1260 / 710));
+  max-width: 100%;
+  max-height: 100dvh;
   aspect-ratio: 1260 / 710;
   overflow: hidden;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);

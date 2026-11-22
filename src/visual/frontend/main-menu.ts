@@ -240,7 +240,8 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
   openFullChefBtn.addEventListener('click', () => options.onOpenChef());
   const closeZoomBtn = el('button', 'oc2-mm-zoom-btn', '메뉴 복귀 (Esc)');
   closeZoomBtn.type = 'button';
-  const setChefsZoomed = (zoomed: boolean): void => {
+  const setChefsZoomed = (zoomed: boolean, restoreStory = true): void => {
+    const wasZoomed = chefsZoomed;
     chefsZoomed = zoomed;
     screen.dataset.view = zoomed ? 'chefs-zoom' : 'wide';
     chefZoomBar.hidden = !zoomed;
@@ -250,10 +251,10 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
       chefDuo = 'panda_croc';
       syncChefDuo();
       openFullChefBtn.focus({ preventScroll: true });
-    } else {
+    } else if (wasZoomed) {
       chefDuo = 'cats';
       syncChefDuo();
-      setStoryOpen(true, false);
+      if (restoreStory) setStoryOpen(true, false);
     }
   };
   closeZoomBtn.addEventListener('click', () => setChefsZoomed(false));
@@ -269,7 +270,10 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
 
   const activateTab = (id: TabId): void => {
     if (id === 'story') {
-      setChefsZoomed(false);
+      if (chefsZoomed) {
+        setChefsZoomed(false, true);
+        return;
+      }
       setStoryOpen(!storyOpen, !storyOpen);
       return;
     }
@@ -400,7 +404,11 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
       } else if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) {
         event.preventDefault();
         if (tabIndex === 0) {
-          options.onContinue();
+          if (!storyOpen) {
+            setStoryOpen(true, true);
+          } else {
+            options.onContinue();
+          }
         } else {
           activateTab(tabs[tabIndex].dataset.tab as TabId);
         }

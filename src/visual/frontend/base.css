@@ -30,16 +30,20 @@
   overflow-y: auto;
 }
 
+#game-menu[data-screen="title"],
+#game-menu[data-screen="menu"],
+#game-menu[data-screen="map"] {
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+}
+
 #game-menu[data-screen="title"] {
   align-items: center;
   justify-content: center;
-  padding: 0;
-  overflow: hidden;
-  max-width: none;
 }
 
-#game-menu[data-screen="chef"],
-#game-menu[data-screen="map"] {
+#game-menu[data-screen="chef"] {
   padding: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -90,9 +94,9 @@ body.game-frontend [tabindex]:focus-visible {
   }
 }
 
-/* 큰 화면의 경우 캔버스/메뉴 최대 폭 제한 (타이틀 풀블리드 제외) */
+/* 큰 화면의 경우 캔버스/메뉴 최대 폭 제한 (타이틀·메인·월드맵 풀블리드 제외) */
 @media (min-width: 1600px) {
-  #game-menu:not([data-screen="title"]) {
+  #game-menu:not([data-screen="title"]):not([data-screen="menu"]):not([data-screen="map"]) {
     max-width: 1440px;
   }
 }
