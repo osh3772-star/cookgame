@@ -5,6 +5,7 @@ import { type CampaignLevelEntry } from '../campaign/CampaignLevelCatalog';
 import { CampaignProgressStore, type CampaignStorage } from '../campaign/CampaignProgressStore';
 import { parseChefAppearanceId, type ChefAppearanceId } from '../chef/ChefVisual';
 import { createIngredientIconElement, resolveIngredientIcon } from './ingredient-icon-atlas';
+import { playUi, setScreenBgm, setWorldMapDriving, stopAllForStageLaunch } from './frontend-audio';
 import {
   clampToAtlasBounds,
   parseWorldMapAtlasId,
@@ -416,11 +417,19 @@ export function renderMapSelect(
       const playLink = createEl('a', 'stage-map__play');
       playLink.href = launchHref;
       playLink.append(createEl('span', 'stage-map__play-label', '요리 시작 (Enter)'));
+      playLink.addEventListener('click', () => {
+        playUi('worldmap.select');
+        stopAllForStageLaunch();
+      });
       actions.append(playLink);
       if (entry?.id === 'story-1-6') {
         const onlineLink = createEl('a', 'stage-map__play stage-map__play--online');
         onlineLink.href = onlineCoopUrl(chef);
         onlineLink.append(createEl('span', 'stage-map__play-label', '온라인 2인'));
+        onlineLink.addEventListener('click', () => {
+          playUi('worldmap.select');
+          stopAllForStageLaunch();
+        });
         actions.append(onlineLink);
       }
     } else {
@@ -575,6 +584,7 @@ export function renderMapSelect(
       const tag = createEl('em', 'worldmap-drawer__tag', playable ? '입장 가능' : '아틀라스');
       btn.append(code, name, tag);
       btn.addEventListener('click', () => {
+        playUi('ui.click');
         moveTruckToStage(s);
       });
       list.append(btn);
@@ -671,7 +681,10 @@ export function renderMapSelect(
     tab.role = 'tab';
     tab.dataset.atlas = id;
     tab.setAttribute('aria-selected', String(id === activeAtlasId));
-    tab.addEventListener('click', () => switchAtlas(id));
+    tab.addEventListener('click', () => {
+      if (activeAtlasId !== id) playUi('ui.tab');
+      switchAtlas(id);
+    });
     hudCenter.append(tab);
     atlasButtons.push(tab);
   }
@@ -762,6 +775,7 @@ export function renderMapSelect(
           renderProximityCard();
           syncTruckTransform();
         }
+        setWorldMapDriving(Math.abs(truckSpeed) > 0.05 || throttle !== 0);
 
         const [targetX, targetZ] = followCamera
           ? clampFollowFocus(truckX, truckZ)
@@ -837,10 +851,22 @@ export function renderMapSelect(
     syncCameraProjection();
   };
 
-  const onMenuClick = (): void => openMenu();
-  const onChefClick = (): void => openChef();
-  const onCamClick = (): void => toggleFollowCamera();
+  const onMenuClick = (): void => {
+    playUi('ui.back');
+    setWorldMapDriving(false);
+    openMenu();
+  };
+  const onChefClick = (): void => {
+    playUi('ui.back');
+    setWorldMapDriving(false);
+    openChef();
+  };
+  const onCamClick = (): void => {
+    playUi('ui.click');
+    toggleFollowCamera();
+  };
   const onDrawerToggle = (): void => {
+    playUi('ui.click');
     drawerOpen = !drawerOpen;
     drawer.hidden = !drawerOpen;
     listToggleBtn.classList.toggle('is-active', drawerOpen);
@@ -880,28 +906,38 @@ export function renderMapSelect(
       resetTruckToSpawn();
       return;
     }
-    if (!event.repeat && event.key === 'Enter' && activeCampaignEntry) {
-      const href = gameUrl(activeCampaignEntry, chef);
+    if (!event.repeat && event.key === 'Enter' && activeStage) {
+      const href = activeCampaignEntry ? gameUrl(activeCampaignEntry, chef) : null;
       if (href) {
         event.preventDefault();
+        playUi('worldmap.select');
+        stopAllForStageLaunch();
         window.location.href = href;
+      } else {
+        playUi('ui.invalid');
       }
       return;
     }
     if (!event.repeat && event.key === 'Escape') {
       event.preventDefault();
+      playUi('ui.back');
+      setWorldMapDriving(false);
       openMenu();
     }
   };
   const onKeyUp = (event: KeyboardEvent): void => {
     heldKeys.delete(event.code);
   };
-  const onBlur = (): void => heldKeys.clear();
+  const onBlur = (): void => {
+    heldKeys.clear();
+    setWorldMapDriving(false);
+  };
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
 
+  setScreenBgm('bgm.worldmap');
   resetTruckToSpawn();
   renderDrawer();
   initThreeWorld();
@@ -909,6 +945,7 @@ export function renderMapSelect(
   return () => {
     if (disposed) return;
     disposed = true;
+    setWorldMapDriving(false);
     if (rafId) window.cancelAnimationFrame(rafId);
     canvas.removeEventListener('click', onCanvasClick);
     menuBtn.removeEventListener('click', onMenuClick);

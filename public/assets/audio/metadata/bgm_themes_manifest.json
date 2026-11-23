@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-11-22T08:45:56.172Z",
+  "generatedAt": "2026-11-23T09:57:25.165Z",
   "generator": "tools/audio/import-extended-cc0.mjs",
   "sampleRate": 48000,
   "bitDepth": 16,
@@ -42,7 +42,7 @@
         {
           "variantId": "bgm_water_01",
           "uri": "/assets/audio/runtime/music_themes/bgm_water_01.wav",
-          "sha256": "e5765849920a649b114ad2d3212077b631e4708c14acfe020d6d6c04233bb2f1",
+          "sha256": "1ab1e735a80695a3fe7ecb00379e2a2d6a575961dbeb241b429e0d0f7bb247ec",
           "durationSec": 14,
           "channels": 1,
           "sampleRate": 48000,
@@ -83,14 +83,14 @@
       "bus": "MUSIC",
       "mode": "LOOP",
       "gainDb": -10,
-      "sourceTitle": "Campfire Guitar [rough edit] (loop)",
-      "sourceUrl": "https://freesound.org/people/ImmergoMedia/sounds/670002/",
+      "sourceTitle": "Hillbilly Bliss Campfire Blues.wav",
+      "sourceUrl": "https://freesound.org/people/BaDoink/sounds/563129/",
       "license": "CC0 1.0",
       "variants": [
         {
           "variantId": "bgm_camp_01",
           "uri": "/assets/audio/runtime/music_themes/bgm_camp_01.wav",
-          "sha256": "b06a6f78226bcc2aba2320f401993d7f617e88db1291e81627672582bab3130b",
+          "sha256": "8203ceb96b431f4b7bb4105ba1fd24494ef65c5ca8dc5a36f4184151f6005b01",
           "durationSec": 14,
           "channels": 1,
           "sampleRate": 48000,

@@ -16,6 +16,7 @@ import {
   type FrontendSaveSlotId
 } from './frontend-prefs';
 import { parseChefAppearanceId, type ChefAppearanceId } from '../chef/ChefVisual';
+import { playUi, setScreenBgm, stopAllForStageLaunch } from './frontend-audio';
 
 type Screen = 'title' | 'menu' | 'slots' | 'chef' | 'map';
 type Chef = ChefAppearanceId;
@@ -289,9 +290,11 @@ function renderMenuScreen(chef: Chef): ScreenCleanup {
     onOpenSlots: () => navigate('slots', chef),
     onOpenExtrasMap: () => navigate('map', chef, false, { atlas: 'dlc' }),
     onOpenStageList: () => {
+      stopAllForStageLaunch();
       window.location.href = outsideUrl(STAGE_LIST_URL, chef);
     },
     onOpenOnline: () => {
+      stopAllForStageLaunch();
       window.location.href = outsideUrl(ONLINE_URL, chef);
     },
     onOpenChef: () => navigate('chef', chef),
@@ -330,13 +333,18 @@ function display(): void {
   } else if (screen === 'menu') {
     cleanup = renderMenuScreen(chef);
   } else if (screen === 'slots') {
+    setScreenBgm('bgm.menu');
     cleanup = renderSaveSlots(menu, {
       activeSlot: prefs.activeSlot,
       onSelectSlot: (slot, mode) => {
+        playUi('ui.confirm');
         updatePrefs({ activeSlot: slot });
         navigate(mode === 'continue' ? 'map' : 'chef', chef);
       },
-      onBack: () => back('slots')
+      onBack: () => {
+        playUi('ui.back');
+        back('slots');
+      }
     });
   } else if (screen === 'chef') {
     cleanup = renderChefSelect(menu, chef, (choice) => {

@@ -60,7 +60,7 @@ function safeId(url) {
 }
 
 // All 89 remaining cues from Overcooked2_Audio_Production_Design_KO.md Ch. 6
-// [cueId, group('p1'|'env'|'dlc'), bus, mode('ONE_SHOT'|'LOOP'), durationSec, peakDbfs, catalogKey, pickIdx]
+// [cueId, group('p1'|'env'|'dlc'), bus, mode('ONE_SHOT'|'LOOP'), durationSec, peakDbfs, catalogKey, pickIdx, loopStartRatio?]
 const EXTENDED_CUES = [
   // 6.1.1 UI (5)
   ['ui.tab', 'p1', 'UI', 'ONE_SHOT', 0.08, -12, 'ui_pop', 0],
@@ -134,10 +134,10 @@ const EXTENDED_CUES = [
   ['mechanism.layout_change', 'p1', 'WORLD', 'ONE_SHOT', 0.55, -11, 'layout_rumble', 0],
   ['ambient.room', 'env', 'AMBIENT', 'LOOP', 4.0, -20, 'ambient_room', 1],
   ['ambient.water', 'env', 'AMBIENT', 'LOOP', 4.0, -18, 'ambient_water', 0],
-  ['ambient.wind', 'env', 'AMBIENT', 'LOOP', 4.0, -18, 'ambient_wind', 1],
+  ['ambient.wind', 'env', 'AMBIENT', 'LOOP', 4.0, -18, 'ambient_wind', 3],
   ['ambient.forest', 'env', 'AMBIENT', 'LOOP', 4.0, -18, 'ambient_forest', 0],
   ['ambient.rain', 'env', 'AMBIENT', 'LOOP', 4.0, -18, 'ambient_rain', 0],
-  ['ambient.traffic', 'env', 'AMBIENT', 'LOOP', 4.0, -16, 'engine_car', 0],
+  ['ambient.traffic', 'env', 'AMBIENT', 'LOOP', 4.0, -16, 'ambient_traffic', 0, 0.57],
   ['hazard.vehicle', 'env', 'WORLD', 'ONE_SHOT', 0.80, -11, 'car_pass', 0],
 
   // 6.1.11 DLC (25)
@@ -160,7 +160,7 @@ const EXTENDED_CUES = [
   ['station.tray_add', 'dlc', 'WORLD', 'ONE_SHOT', 0.16, -12, 'plate', 1],
   ['cannon.enter', 'dlc', 'WORLD', 'ONE_SHOT', 0.24, -12, 'pot_metal', 0],
   ['cannon.aim', 'dlc', 'MACHINES', 'LOOP', 2.0, -14, 'cannon_gear', 1],
-  ['cannon.fire', 'dlc', 'WORLD', 'ONE_SHOT', 0.55, -10, 'cannon_fire', 0],
+  ['cannon.fire', 'dlc', 'WORLD', 'ONE_SHOT', 0.55, -10, 'cannon_fire', 1],
   ['cannon.land', 'dlc', 'WORLD', 'ONE_SHOT', 0.28, -11, 'bump_thud', 0],
   ['horde.approach', 'dlc', 'WORLD', 'ONE_SHOT', 0.45, -12, 'horde_groan', 0],
   ['horde.attack', 'dlc', 'ALERT', 'ONE_SHOT', 0.28, -10, 'wood_impact', 0],
@@ -197,7 +197,7 @@ async function ensureDownloaded(entry) {
       if (rawBuf.length > 512) return { localPath, originalSha256: sha256Buf(rawBuf), url };
     }
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(120000) });
       if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
       const arr = new Uint8Array(await res.arrayBuffer());
       fs.writeFileSync(localPath, arr);
@@ -283,10 +283,10 @@ function extractOneShot(src, durationSec, variantIdx, targetDbfs) {
   return normalizeToPeak(out, targetDbfs);
 }
 
-function extractLoop(src, durationSec, targetDbfs, isBgm = false) {
+function extractLoop(src, durationSec, targetDbfs, isBgm = false, startRatio = 0.18) {
   const n = Math.max(1, Math.round(durationSec * SAMPLE_RATE));
   const xfade = Math.min(Math.round(0.2 * SAMPLE_RATE), Math.floor(n / 4));
-  const start = src.length > n + xfade + SAMPLE_RATE ? Math.floor(src.length * 0.18) : 0;
+  const start = src.length > n + xfade + SAMPLE_RATE ? Math.floor(src.length * startRatio) : 0;
   const need = n + xfade;
   const tiled = new Float32Array(need);
   for (let i = 0; i < need; i++) tiled[i] = src[(start + i) % src.length];
@@ -330,13 +330,13 @@ async function main() {
   const ledgerRows = ['asset_id,role,source_type,author,source_url,checked_at,license,original_sha256,edit_history'];
   let totalBytes = 0;
 
-  for (const [cueId, group, bus, mode, durationSec, peakDbfs, catKey, pickIdx] of EXTENDED_CUES) {
+  for (const [cueId, group, bus, mode, durationSec, peakDbfs, catKey, pickIdx, loopStartRatio] of EXTENDED_CUES) {
     const candidates = (mergedCat[catKey] && mergedCat[catKey].length > 0) ? mergedCat[catKey] : fallbackPool;
     const { entry, dl } = await downloadFirstWorking(candidates, pickIdx, fallbackPool);
     const srcPcm = decodeToMono48k(dl.localPath);
     const isLoop = mode === 'LOOP';
     const edited = isLoop
-      ? extractLoop(srcPcm, durationSec, peakDbfs, false)
+      ? extractLoop(srcPcm, durationSec, peakDbfs, false, loopStartRatio ?? 0.18)
       : extractOneShot(srcPcm, durationSec, pickIdx, peakDbfs);
 
     const fileBase = cueId.replace(/\./g, '_') + '_01';

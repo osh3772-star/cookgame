@@ -14,6 +14,17 @@ import {
   type CampaignInputLayout,
   type CampaignPlayerMode,
 } from './CoopLaunchOptions';
+import { KitchenAudioBus } from '../audio/KitchenAudioBus';
+
+const STORY16_AUDIO_MUTED_KEY = 'overcook.s16.audioMuted';
+
+function readCampaignAudioMuted(storage: CampaignStorage | null): boolean {
+  try {
+    return storage?.getItem(STORY16_AUDIO_MUTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 /** Menu entry point that reopens the map screen while keeping the launch query intact. */
 const CAMPAIGN_BACK_HREF = '/#map';
@@ -829,6 +840,9 @@ export class CampaignSelectApp {
   private readonly levels: readonly CampaignLevelEntry[];
   private readonly lookupLevel: (id: string) => CampaignLevelEntry | null;
   private readonly store: CampaignProgressStore;
+  private readonly audioBus: KitchenAudioBus;
+  private audioGestureArmed = false;
+  private audioMusicStarted = false;
 
   private rootEl: HTMLDivElement | null = null;
   private quality: CampaignQualityTier = 'low';
@@ -918,7 +932,79 @@ export class CampaignSelectApp {
           : targets.length - 1
         : (activeIndex + direction + targets.length) % targets.length;
     targets[nextIndex].focus();
+    this.audioBus.playEvent('worldmap.select');
   };
+
+  private readonly onFirstAudioGesture = (): void => {
+    if (this.disposed) return;
+    this.disarmAudioGesture();
+    void this.audioBus.unlock().then(() => {
+      if (!this.disposed && !this.audioMusicStarted) {
+        this.audioMusicStarted = true;
+        this.audioBus.setMusic('bgm.worldmap');
+      }
+    });
+  };
+
+  private readonly rootHoverHandler = (event: PointerEvent): void => {
+    if (this.disposed || !(event.target instanceof Element)) return;
+    const control = event.target.closest<HTMLElement>('a[href], button, summary');
+    if (!control) return;
+    if (control instanceof HTMLButtonElement && control.disabled) return;
+    const related = event.relatedTarget;
+    if (related instanceof Node && control.contains(related)) return;
+    this.audioBus.playEvent('ui.hover');
+  };
+
+  private readonly rootClickHandler = (event: MouseEvent): void => {
+    if (this.disposed || !(event.target instanceof Element)) return;
+    const launchAnchor = event.target.closest<HTMLAnchorElement>('a.campaign-launch-btn, a.campaign-small-launch');
+    if (launchAnchor) {
+      this.audioBus.playEvent('ui.confirm');
+      this.audioBus.stopAllLoops();
+      this.audioBus.setMusic(null, { fadeSec: 0.25 });
+      return;
+    }
+    const backAnchor = event.target.closest<HTMLAnchorElement>('a.campaign-back-link, footer a');
+    if (backAnchor) {
+      this.audioBus.playEvent('ui.back');
+      this.audioBus.stopAllLoops();
+      this.audioBus.setMusic(null, { fadeSec: 0.25 });
+      return;
+    }
+    if (event.target.closest('summary.campaign-group-summary')) {
+      this.audioBus.playEvent('ui.tab');
+      return;
+    }
+    const button = event.target.closest<HTMLButtonElement>('button');
+    if (!button) return;
+    if (button.disabled || button.classList.contains('campaign-planned-btn')) {
+      this.audioBus.playEvent('ui.invalid');
+      return;
+    }
+    if (button.classList.contains('campaign-quality-btn')) {
+      this.audioBus.playEvent('ui.tab');
+      return;
+    }
+    this.audioBus.playEvent('ui.click');
+  };
+
+  private armAudioGesture(): void {
+    if (this.audioGestureArmed || this.disposed) return;
+    const doc = this.container.ownerDocument;
+    if (!doc) return;
+    this.audioGestureArmed = true;
+    doc.addEventListener('pointerdown', this.onFirstAudioGesture, true);
+    doc.addEventListener('keydown', this.onFirstAudioGesture, true);
+  }
+
+  private disarmAudioGesture(): void {
+    if (!this.audioGestureArmed) return;
+    this.audioGestureArmed = false;
+    const doc = this.container.ownerDocument;
+    doc?.removeEventListener('pointerdown', this.onFirstAudioGesture, true);
+    doc?.removeEventListener('keydown', this.onFirstAudioGesture, true);
+  }
 
   constructor(
     private readonly container: HTMLElement,
@@ -943,6 +1029,8 @@ export class CampaignSelectApp {
     this.chefs = launchOptions.chefs;
     const storage = options.storage !== undefined ? options.storage : resolveSafeBrowserStorage();
     this.store = new CampaignProgressStore(storage, options.storageKey);
+    this.audioBus = new KitchenAudioBus();
+    this.audioBus.setMuted(readCampaignAudioMuted(storage));
   }
 
   /**
@@ -970,6 +1058,9 @@ export class CampaignSelectApp {
     this.container.appendChild(root);
     this.rootEl = root;
     root.addEventListener('keydown', this.navigationKeydownHandler);
+    root.addEventListener('pointerover', this.rootHoverHandler, true);
+    root.addEventListener('click', this.rootClickHandler, true);
+    this.armAudioGesture();
     this.setQuality(this.quality);
     this.setPlayerMode(this.playerMode);
     this.setInputLayout(this.inputLayout);
@@ -1075,10 +1166,16 @@ export class CampaignSelectApp {
       return;
     }
     this.disposed = true;
+    this.disarmAudioGesture();
     this.cleanupMount();
+    this.audioBus.stopAllLoops();
+    this.audioBus.stopAllPatterns();
+    this.audioBus.setMusic(null, { fadeSec: 0.15 });
+    this.audioBus.dispose();
   }
 
   private cleanupMount(): void {
+    this.disarmAudioGesture();
     for (const { button, handler } of this.qualityClickHandlers) {
       button.removeEventListener('click', handler);
     }
@@ -1101,6 +1198,8 @@ export class CampaignSelectApp {
 
     if (this.rootEl) {
       this.rootEl.removeEventListener('keydown', this.navigationKeydownHandler);
+      this.rootEl.removeEventListener('pointerover', this.rootHoverHandler, true);
+      this.rootEl.removeEventListener('click', this.rootClickHandler, true);
       this.rootEl.remove();
       this.rootEl = null;
     }

@@ -312,11 +312,16 @@ export class Story16OnlineClientApp {
   private intentionalLeave = false;
   private readonly unsubscribers: (() => void)[] = [];
   private lastFrameNowMs = 0;
+  private lastRoomPhase: OnlineRoomPhase | null = null;
   private ready = false;
   private disposed = false;
 
   private readonly onFirstGesture = (): void => {
-    void this.audio?.unlock();
+    void this.audio?.unlock().then(() => {
+      if (!this.disposed && this.model.roomPhase === 'PLAYING') {
+        this.audio?.setMusic('bgm.kitchen_base');
+      }
+    });
   };
 
   constructor(options: Story16OnlineClientAppOptions) {
@@ -579,6 +584,11 @@ export class Story16OnlineClientApp {
     this.touchPad.setSwitchChefVisible(false);
     this.touchPad.setThrowControlVisible(false);
     this.audio = new KitchenAudioBus();
+    try {
+      this.audio.setMuted(typeof window !== 'undefined' && window.localStorage?.getItem('overcook.s16.audioMuted') === '1');
+    } catch {
+      // Ignore storage access errors in private mode.
+    }
     window.addEventListener('pointerdown', this.onFirstGesture, { passive: true });
     window.addEventListener('keydown', this.onFirstGesture);
 
@@ -591,7 +601,8 @@ export class Story16OnlineClientApp {
       onSelectChef: (chefId) => this.selectChef(chefId),
       onStartMatch: () => this.requestStart(),
       onLeaveRoom: () => this.leaveRoom(),
-      onCopyCode: (code) => this.copyRoomCode(code)
+      onCopyCode: (code) => this.copyRoomCode(code),
+      onUiCue: (cueId) => this.audio?.playEvent(cueId)
     });
     this.lobby.mount(ui, { mode: 'idle', visible: true });
 
@@ -675,6 +686,7 @@ export class Story16OnlineClientApp {
     const actorId = isActorId(raw.actorId) ? raw.actorId : seat === 'P2' ? 'chef_2' : 'chef_1';
     const matchEpoch = typeof raw.matchEpoch === 'number' ? raw.matchEpoch : raw.fullSnapshot?.matchEpoch ?? 1;
 
+    const isFreshJoin = !this.model.roomCode;
     this.model.roomCode = ticket.roomCode;
     this.model.sessionId = ticket.sessionId;
     this.model.seat = seat;
@@ -688,6 +700,9 @@ export class Story16OnlineClientApp {
     this.connectionMode = 'connected';
     this.reconnectDeadlineMs = 0;
     this.clearReconnectTimer();
+    if (isFreshJoin) {
+      this.audio?.playEvent('multiplayer.join');
+    }
     if (raw.fullSnapshot) this.applyFullSnapshot(raw.fullSnapshot);
     this.startRttProbe();
     this.renderLobby(true);
@@ -714,7 +729,14 @@ export class Story16OnlineClientApp {
   }
 
   private leaveRoom(): void {
+    const wasInRoom = Boolean(this.model.roomCode);
     this.intentionalLeave = true;
+    if (wasInRoom) {
+      this.audio?.playEvent('multiplayer.leave');
+    }
+    this.audio?.stopAllLoops();
+    this.audio?.setMusic(null, { fadeSec: 0.25 });
+    this.lastRoomPhase = null;
     this.clearReconnectTimer();
     this.stopRttProbe();
     this.transport.disconnect();
@@ -782,7 +804,11 @@ export class Story16OnlineClientApp {
 
   private toggleReady(): void {
     const local = this.localSeatState();
-    this.pendingReadyValue = !(local?.ready ?? false);
+    const nextReady = !(local?.ready ?? false);
+    this.pendingReadyValue = nextReady;
+    if (nextReady) {
+      this.audio?.playEvent('multiplayer.ready');
+    }
     this.sendCommandKinds(['ready']);
   }
 
@@ -1011,6 +1037,15 @@ export class Story16OnlineClientApp {
   }
 
   private afterConfirmedChange(): void {
+    const prevPhase = this.lastRoomPhase;
+    const nextPhase = this.model.roomPhase;
+    this.lastRoomPhase = nextPhase;
+    if (nextPhase === 'PLAYING' && prevPhase !== 'PLAYING') {
+      this.audio?.setMusic('bgm.kitchen_base');
+    } else if (nextPhase === 'ENDED' && prevPhase === 'PLAYING') {
+      this.audio?.stopAllLoops();
+      this.audio?.setMusic(null, { fadeSec: 0.6 });
+    }
     const engine = this.model.engine;
     if (engine && engine.stage !== this.layoutEngine.getStage()) this.syncStageLayout(engine.stage);
     if (this.model.roomPhase === 'ENDED' && engine) {

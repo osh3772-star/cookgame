@@ -17,6 +17,7 @@ import {
 } from './food-truck-backdrop';
 import { KitchenLighting } from '../lighting/KitchenLighting';
 import { loadFrontendPrefs, saveFrontendPrefs, type FrontendPrefs } from './frontend-prefs';
+import { playUi, setScreenBgm } from './frontend-audio';
 
 export type ChefId = ChefAppearanceId;
 
@@ -236,6 +237,7 @@ export function renderChefSelect(
   const countButtons = SEATS.map(({ number: count }) => {
     const button = makeButton('cs-count-button', `${count}인`);
     button.addEventListener('click', () => {
+      if (playerCount !== count) playUi('ui.click');
       playerCount = count;
       if (activeSeat >= count) activeSeat = count - 1;
       updateSelection();
@@ -418,10 +420,12 @@ export function renderChefSelect(
   function selectSeat(index: number): void {
     if (index === activeSeat || index >= playerCount) return;
     activeSeat = index;
+    playUi('player.switch');
     updateSelection();
   }
 
   function selectChef(id: ChefId): void {
+    if (choices[activeSeat] !== id) playUi('player.switch');
     choices[activeSeat] = id;
     updateSelection();
   }
@@ -436,6 +440,7 @@ export function renderChefSelect(
   function confirmSelection(): void {
     if (disposed || confirming) return;
     confirming = true;
+    playUi('ui.confirm');
     const url = new URL(window.location.href);
     if (playerCount > 1) url.searchParams.set('players', String(playerCount));
     else url.searchParams.delete('players');
@@ -502,7 +507,10 @@ export function renderChefSelect(
   resetView.addEventListener('click', () => {
     pivotGroup.rotation.y = DEFAULT_PREVIEW_YAW_RAD;
   }, listenerOptions);
-  backButton.addEventListener('click', onBack, listenerOptions);
+  backButton.addEventListener('click', () => {
+    playUi('ui.back');
+    onBack();
+  }, listenerOptions);
   confirmButton.addEventListener('click', confirmSelection, listenerOptions);
 
   window.addEventListener('keydown', (event) => {
@@ -512,6 +520,7 @@ export function renderChefSelect(
 
     if (event.key === 'Escape') {
       event.preventDefault();
+      playUi('ui.back');
       onBack();
       return;
     }
@@ -586,6 +595,7 @@ export function renderChefSelect(
   }
 
   activeCleanups.set(root, dispose);
+  setScreenBgm('bgm.menu');
   updateSelection();
   if (renderer) {
     // Start the current squad and its fallback first, then preload the rest of the carousel.

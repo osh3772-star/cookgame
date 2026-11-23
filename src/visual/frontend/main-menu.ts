@@ -1,5 +1,6 @@
 import './main-menu.css';
 import type { FrontendPrefs } from './frontend-prefs';
+import { playUi, setScreenBgm } from './frontend-audio';
 
 export type MainMenuPlayers = 1 | 2 | 3 | 4;
 
@@ -180,6 +181,8 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
       tab.setAttribute('aria-expanded', 'true');
       tab.setAttribute('aria-controls', 'oc2-mm-story-menu');
     }
+    tab.addEventListener('pointerenter', () => playUi('ui.hover'));
+    tab.addEventListener('focus', () => playUi('ui.hover'));
     wrap.append(tab);
     tabBar.append(wrap);
     tabs.push(tab);
@@ -209,7 +212,12 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
     btn.dataset.item = item.id;
     btn.tabIndex = index === 0 ? 0 : -1;
     btn.append(el('span', 'oc2-mm-story__label', item.label));
-    btn.addEventListener('click', () => item.action());
+    btn.addEventListener('pointerenter', () => playUi('ui.hover'));
+    btn.addEventListener('focus', () => playUi('ui.hover'));
+    btn.addEventListener('click', () => {
+      playUi('ui.confirm');
+      item.action();
+    });
     storyMenu.append(btn);
     storyButtons.push(btn);
   });
@@ -232,12 +240,16 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
   const swapDuoBtn = el('button', 'oc2-mm-zoom-btn', '셰프 콤비 전환 (고양이 / 판다)');
   swapDuoBtn.type = 'button';
   swapDuoBtn.addEventListener('click', () => {
+    playUi('player.switch');
     chefDuo = chefDuo === 'cats' ? 'panda_croc' : 'cats';
     syncChefDuo();
   });
   const openFullChefBtn = el('button', 'oc2-mm-zoom-btn oc2-mm-zoom-btn--primary', '3D 전체 8셰프 선택 →');
   openFullChefBtn.type = 'button';
-  openFullChefBtn.addEventListener('click', () => options.onOpenChef());
+  openFullChefBtn.addEventListener('click', () => {
+    playUi('ui.confirm');
+    options.onOpenChef();
+  });
   const closeZoomBtn = el('button', 'oc2-mm-zoom-btn', '메뉴 복귀 (Esc)');
   closeZoomBtn.type = 'button';
   const setChefsZoomed = (zoomed: boolean, restoreStory = true): void => {
@@ -257,7 +269,10 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
       if (restoreStory) setStoryOpen(true, false);
     }
   };
-  closeZoomBtn.addEventListener('click', () => setChefsZoomed(false));
+  closeZoomBtn.addEventListener('click', () => {
+    playUi('ui.back');
+    setChefsZoomed(false);
+  });
   chefZoomBar.append(swapDuoBtn, openFullChefBtn, closeZoomBtn);
 
   const focusTab = (index: number): void => {
@@ -270,6 +285,7 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
 
   const activateTab = (id: TabId): void => {
     if (id === 'story') {
+      playUi('ui.click');
       if (chefsZoomed) {
         setChefsZoomed(false, true);
         return;
@@ -279,12 +295,16 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
     }
     setStoryOpen(false, false);
     if (id === 'arcade') {
+      playUi('ui.confirm');
       options.onOpenOnline();
     } else if (id === 'versus') {
+      playUi('ui.confirm');
       options.onOpenStageList();
     } else if (id === 'chefs') {
+      playUi('ui.click');
       setChefsZoomed(!chefsZoomed);
     } else {
+      playUi('ui.click');
       options.onOpenSettings();
     }
   };
@@ -304,7 +324,11 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
   const partyFooter = el('div', 'oc2-mm-party__links');
   const onlineBtn = el('button', 'oc2-mm-party__online', '온라인 2인 방 열기 →');
   onlineBtn.type = 'button';
-  onlineBtn.addEventListener('click', () => options.onOpenOnline());
+  onlineBtn.addEventListener('pointerenter', () => playUi('ui.hover'));
+  onlineBtn.addEventListener('click', () => {
+    playUi('ui.confirm');
+    options.onOpenOnline();
+  });
   partyFooter.append(onlineBtn);
   partyContent.append(partyTitle, seatRow, partySub, partyFooter);
   party.append(boardArt, partyContent);
@@ -339,9 +363,16 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
             : `로컬 플레이어 P${players + 1} 추가`
       );
       btn.addEventListener('click', () => {
-        if (seat === 1) return;
+        if (seat === 1) {
+          playUi('ui.invalid');
+          return;
+        }
         const next = clampPlayers(active ? players - 1 : players + 1);
-        if (next === players) return;
+        if (next === players) {
+          playUi('ui.invalid');
+          return;
+        }
+        playUi('ui.click');
         players = next;
         renderSeats();
         options.onPlayersChange(players);
@@ -386,6 +417,7 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
     if (event.defaultPrevented) return;
     if (event.key === 'Escape' && chefsZoomed) {
       event.preventDefault();
+      playUi('ui.back');
       setChefsZoomed(false);
       tabs[3]?.focus({ preventScroll: true });
       return;
@@ -435,6 +467,7 @@ export function renderMainMenu(root: HTMLElement, options: MainMenuOptions): Mai
   root.replaceChildren(screen);
   setStoryOpen(true, false);
   storyButtons[0]?.focus({ preventScroll: true });
+  setScreenBgm('bgm.menu');
 
   return {
     setPrefs(nextPrefs: FrontendPrefs): void {

@@ -77,6 +77,7 @@ export interface OnlineLobbyCallbacks {
   onStartMatch?: () => void;
   onLeaveRoom?: () => void;
   onCopyCode?: (code: string) => void;
+  onUiCue?: (cueId: string) => void;
 }
 
 const DEFAULT_ERROR_MESSAGES: Record<OnlineLobbyErrorCode, string> = {
@@ -149,6 +150,19 @@ export class OnlineLobbyOverlay {
   private copyTimerId: ReturnType<typeof setTimeout> | null = null;
   private activeCodeInput: HTMLInputElement | null = null;
 
+  private readonly onRootPointerOver = (event: PointerEvent): void => {
+    if (this.disposed || !(event.target instanceof Element)) return;
+    const button = event.target.closest('button');
+    if (!(button instanceof HTMLButtonElement) || button.disabled) return;
+    const related = event.relatedTarget;
+    if (related instanceof Node && button.contains(related)) return;
+    this.emitUiCue('ui.hover');
+  };
+
+  private emitUiCue(cueId: string): void {
+    this.callbacks.onUiCue?.(cueId);
+  }
+
   constructor(
     containerOrCallbacks?: HTMLElement | OnlineLobbyCallbacks,
     callbacksOrState?: OnlineLobbyCallbacks | OnlineLobbyViewModel,
@@ -189,6 +203,7 @@ export class OnlineLobbyOverlay {
       this.root.setAttribute('role', 'dialog');
       this.root.setAttribute('aria-modal', 'true');
       this.root.setAttribute('aria-labelledby', 'oc2-lobby-title');
+      this.root.addEventListener('pointerover', this.onRootPointerOver, true);
     }
     if (this.root.parentElement !== target) {
       target.append(this.root);
@@ -318,6 +333,7 @@ export class OnlineLobbyOverlay {
     this.clearLocalCopyTimer();
     this.activeCodeInput = null;
     if (this.root) {
+      this.root.removeEventListener('pointerover', this.onRootPointerOver, true);
       this.root.replaceChildren();
       this.root.remove();
       this.root = null;
@@ -375,6 +391,7 @@ export class OnlineLobbyOverlay {
     });
     createBtn.addEventListener('click', () => {
       this.localValidationError = null;
+      this.emitUiCue('ui.confirm');
       this.callbacks.onCreateRoom?.();
     });
     createPanel.append(createBtn);
@@ -439,11 +456,13 @@ export class OnlineLobbyOverlay {
         this.localValidationError = '6자리 영문·숫자 방 코드를 입력해 주세요.';
         inlineError.textContent = this.localValidationError;
         inlineError.hidden = false;
+        this.emitUiCue('ui.invalid');
         codeInput.focus();
         return;
       }
       this.localValidationError = null;
       inlineError.hidden = true;
+      this.emitUiCue('ui.confirm');
       this.callbacks.onJoinRoom?.(code);
     });
 
@@ -461,7 +480,10 @@ export class OnlineLobbyOverlay {
     if (this.callbacks.onLeaveRoom) {
       const footerActions = createEl('div', 'oc2-lobby__actions');
       const closeBtn = createTabButton('닫기', { subtle: true, disabled: busy });
-      closeBtn.addEventListener('click', () => this.callbacks.onLeaveRoom?.());
+      closeBtn.addEventListener('click', () => {
+        this.emitUiCue('ui.back');
+        this.callbacks.onLeaveRoom?.();
+      });
       footerActions.append(closeBtn);
       items.push(footerActions);
     }
@@ -493,6 +515,7 @@ export class OnlineLobbyOverlay {
     copyBtn.setAttribute('aria-label', `방 코드 ${roomCode} 복사`);
     copyBtn.addEventListener('click', () => {
       if (roomCode === '------') return;
+      this.emitUiCue('ui.click');
       this.copyRoomCode(roomCode);
       this.callbacks.onCopyCode?.(roomCode);
     });
@@ -536,7 +559,10 @@ export class OnlineLobbyOverlay {
       disabled: busy || choosingChef,
     });
     readyBtn.setAttribute('aria-pressed', String(localReady));
-    readyBtn.addEventListener('click', () => this.callbacks.onToggleReady?.());
+    readyBtn.addEventListener('click', () => {
+      this.emitUiCue('ui.click');
+      this.callbacks.onToggleReady?.();
+    });
     actions.append(readyBtn);
 
     if (isHost) {
@@ -545,6 +571,7 @@ export class OnlineLobbyOverlay {
       });
       startBtn.addEventListener('click', () => {
         if (!bothReady || busy || choosingChef) return;
+        this.emitUiCue('ui.confirm');
         this.callbacks.onStartMatch?.();
       });
       actions.append(startBtn);
@@ -554,7 +581,10 @@ export class OnlineLobbyOverlay {
       subtle: true,
       disabled: busy,
     });
-    leaveBtn.addEventListener('click', () => this.callbacks.onLeaveRoom?.());
+    leaveBtn.addEventListener('click', () => {
+      this.emitUiCue('ui.back');
+      this.callbacks.onLeaveRoom?.();
+    });
     actions.append(leaveBtn);
 
     items.push(actions, this.buildMenuPreviewStrip());
@@ -584,7 +614,10 @@ export class OnlineLobbyOverlay {
       subtle: true,
       disabled: Boolean(this.state.busy),
     });
-    leaveBtn.addEventListener('click', () => this.callbacks.onLeaveRoom?.());
+    leaveBtn.addEventListener('click', () => {
+      this.emitUiCue('ui.back');
+      this.callbacks.onLeaveRoom?.();
+    });
     actions.append(leaveBtn);
 
     return [box, actions];
@@ -604,6 +637,7 @@ export class OnlineLobbyOverlay {
     const actions = createEl('div', 'oc2-lobby__actions');
     const backBtn = createTabButton('돌아가기');
     backBtn.addEventListener('click', () => {
+      this.emitUiCue('ui.back');
       if (this.callbacks.onLeaveRoom) {
         this.callbacks.onLeaveRoom();
       } else {
@@ -707,6 +741,7 @@ export class OnlineLobbyOverlay {
       button.addEventListener('click', () => {
         const count = CHEF_APPEARANCE_IDS.length;
         const index = (CHEF_APPEARANCE_IDS.indexOf(choice) + count + offset) % count;
+        this.emitUiCue('ui.click');
         this.callbacks.onSelectChef?.(CHEF_APPEARANCE_IDS[index]);
       });
       return button;

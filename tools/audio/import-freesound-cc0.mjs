@@ -126,7 +126,11 @@ const CUE_TO_CATALOG = {
   'station.chop_crisp': { key: 'chop_crisp', pick: [0, 2, 1, 3] },
   'station.chop_wet': { key: 'chop_wet', pick: [0, 1, 2] },
   'station.chop_soft': { key: 'chop_soft', pick: [0, 1, 2] },
-  'station.chop_complete': { key: 'bell_ding', pick: [0] },
+  'station.chop_complete': {
+    key: 'chop_crisp',
+    pick: [0],
+    overlay: { key: 'bell_ding', pick: [0], gain: 0.85 }
+  },
 
   'cook.boil': { key: 'boil', pick: [0, 2] },
   'cook.sizzle_contact': { key: 'fry_sizzle', pick: [2, 1, 0] },
@@ -145,9 +149,9 @@ const CUE_TO_CATALOG = {
 
   'wash.start': { key: 'water_plop', pick: [2, 0] },
   'wash.water': { key: 'wash_water', pick: [1, 2] },
-  'wash.scrub': { key: 'scrub', pick: [0, 1, 2] },
+  'wash.scrub': { key: 'scrub', pick: [2] },
   'wash.stop': { key: 'water_plop', pick: [0, 1] },
-  'wash.complete': { key: 'ui_confirm', pick: [1, 0] },
+  'wash.complete': { key: 'bell_ding', pick: [0] },
 
   'trash.food': { key: 'trash', pick: [0] },
 
@@ -230,6 +234,22 @@ function normalizeToPeak(samples, targetDbfs) {
     out[i] = Math.max(-0.99, Math.min(0.99, samples[i] * scale));
   }
   return out;
+}
+
+// Layer independently extracted one-shots (e.g. a chop transient plus a bell accent) and
+// normalize the sum so the completion cue stays at its spec peak without clipping.
+function mixLayerBuffers(layers, targetDbfs) {
+  let length = 0;
+  for (const layer of layers) {
+    if (layer.samples.length > length) length = layer.samples.length;
+  }
+  const mixed = new Float32Array(length);
+  for (const layer of layers) {
+    for (let i = 0; i < layer.samples.length; i++) {
+      mixed[i] += layer.samples[i] * layer.gain;
+    }
+  }
+  return normalizeToPeak(mixed, targetDbfs);
 }
 
 function extractOneShot(src, durationSec, variantIdx, targetDbfs) {
@@ -408,11 +428,37 @@ async function main() {
 
       const isLoop = cue.mode === 'LOOP';
       const synthOverride = synthAlertCue(cue.cueId, v.durationSec, v.peakDbfs);
-      const edited = synthOverride
-        ? synthOverride
-        : isLoop
+      let edited;
+      let editNote = isLoop ? '200ms loop xfade' : 'onset trim';
+      let overlayEntry = null;
+      let overlayDl = null;
+      if (synthOverride) {
+        edited = synthOverride;
+        editNote = 'synth alert cue';
+      } else if (mapCfg.overlay) {
+        const overlayCandidates = catalog[mapCfg.overlay.key] || [];
+        if (overlayCandidates.length === 0) {
+          throw new Error(`No overlay candidates for ${cue.cueId} (${mapCfg.overlay.key})`);
+        }
+        const overlayPick = mapCfg.overlay.pick[vIdx % mapCfg.overlay.pick.length] % overlayCandidates.length;
+        overlayEntry = overlayCandidates[overlayPick];
+        overlayDl = await ensureDownloaded(overlayEntry);
+        const overlayPcm = decodeToMono48k(overlayDl.localPath);
+        const primary = extractOneShot(srcPcm, v.durationSec, vIdx, v.peakDbfs);
+        const accent = extractOneShot(overlayPcm, v.durationSec, 0, v.peakDbfs);
+        edited = mixLayerBuffers(
+          [
+            { samples: primary, gain: 1.0 },
+            { samples: accent, gain: mapCfg.overlay.gain }
+          ],
+          v.peakDbfs
+        );
+        editNote = `onset trim + layered ${mapCfg.overlay.key} accent (gain=${mapCfg.overlay.gain})`;
+      } else {
+        edited = isLoop
           ? extractLoop(srcPcm, v.durationSec, v.peakDbfs)
           : extractOneShot(srcPcm, v.durationSec, vIdx, v.peakDbfs);
+      }
 
       const peakMeasured = Number(measurePeakDbfs(edited).toFixed(1));
       const actualDur = Number((edited.length / SAMPLE_RATE).toFixed(4));
@@ -455,7 +501,10 @@ async function main() {
         csvSafe(dateOnly),
         csvSafe('CC0 1.0'),
         csvSafe(dl.originalSha256),
-        csvSafe(`ffmpeg highpass=60 + ${isLoop ? '200ms loop xfade' : 'onset trim'} + norm=${peakMeasured}dBFS`),
+        csvSafe(
+          `ffmpeg highpass=60 + ${editNote} + norm=${peakMeasured}dBFS` +
+            (overlayEntry ? ` [overlay: ${overlayEntry.soundUrl || overlayDl.url}]` : '')
+        ),
       ].join(','));
 
       genLogs.push(JSON.stringify({
@@ -466,6 +515,12 @@ async function main() {
         file: v.file,
         sourceUrl: entry.soundUrl || dl.url,
         sourceTitle: entry.title,
+        ...(overlayEntry
+          ? {
+              overlaySourceUrl: overlayEntry.soundUrl || overlayDl.url,
+              overlaySourceTitle: overlayEntry.title
+            }
+          : {}),
         sampleRate: SAMPLE_RATE,
         durationSec: actualDur,
         peakDbfs: peakMeasured,

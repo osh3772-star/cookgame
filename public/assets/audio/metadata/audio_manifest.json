@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-11-22T08:45:51.771Z",
+  "generatedAt": "2026-11-23T09:39:56.317Z",
   "generator": "tools/audio/import-freesound-cc0.mjs",
   "sampleRate": 48000,
   "bitDepth": 16,
@@ -635,7 +635,7 @@
         {
           "variantId": "chop_complete_01",
           "uri": "/assets/audio/runtime/kitchen/chop_complete_01.wav",
-          "sha256": "c82d8a37d14085edf6985ae46012984ced0e22e5ff337c440e86b4426cf09bcc",
+          "sha256": "235c51997af6521ecd21313d95df7b66f9fed3f801dd77f7a6f1698e52452834",
           "durationSec": 0.18,
           "channels": 1,
           "sampleRate": 48000,
@@ -920,7 +920,7 @@
         {
           "variantId": "wash_scrub_01",
           "uri": "/assets/audio/runtime/kitchen/wash_scrub_01.wav",
-          "sha256": "34730aff826e42611d562f011f73458fa0e0bd5e0e171b716e9971053f924aa6",
+          "sha256": "08bc8107557af748ff4379e1d1cafec438215bc84074b3c7d0400e2ca761c2e0",
           "durationSec": 0.2,
           "channels": 1,
           "sampleRate": 48000,
@@ -930,7 +930,7 @@
         {
           "variantId": "wash_scrub_02",
           "uri": "/assets/audio/runtime/kitchen/wash_scrub_02.wav",
-          "sha256": "25dd8419ade21124440df0fdb5bd4d6cda60f5fbeabf5eb292fbce1471e02367",
+          "sha256": "c87765aa16c032aa622ef5c9f9b52d33cddf38b859a85a69325fa2676e2e4e79",
           "durationSec": 0.22,
           "channels": 1,
           "sampleRate": 48000,
@@ -966,7 +966,7 @@
         {
           "variantId": "wash_complete_01",
           "uri": "/assets/audio/runtime/kitchen/wash_complete_01.wav",
-          "sha256": "bc49bf2a0f7421228e2f6f118aea4e8c06d4ac28c27e64c470d0c74db5188005",
+          "sha256": "c82d8a37d14085edf6985ae46012984ced0e22e5ff337c440e86b4426cf09bcc",
           "durationSec": 0.18,
           "channels": 1,
           "sampleRate": 48000,

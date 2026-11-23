@@ -1,4 +1,5 @@
 import './title.css';
+import { playUi, setScreenBgm } from './frontend-audio';
 
 const SHUTTER_OPEN_MS = 380;
 const TITLE_ASSET_BASE = '/assets/frontend/title-v2/';
@@ -71,6 +72,7 @@ export function renderTitle(root: HTMLElement, next: () => void): () => void {
   function triggerStart(): void {
     if (started) return;
     started = true;
+    playUi('ui.confirm');
     screen.classList.add('oc2-title--opening');
     action.disabled = true;
     const finish = (): void => {
@@ -108,6 +110,7 @@ export function renderTitle(root: HTMLElement, next: () => void): () => void {
 
   root.replaceChildren(screen);
   action.focus({ preventScroll: true });
+  setScreenBgm('bgm.menu');
 
   return () => {
     if (timerId !== null) {
