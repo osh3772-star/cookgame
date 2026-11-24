@@ -66,7 +66,7 @@ describe('Audio Asset Integrity', () => {
     manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
   });
 
-  it('manifest matches 55 cues and 74 total variants from spec', () => {
+  it('manifest matches 55 cues and 96 total variants from spec', () => {
     expect(Object.keys(manifest.cues).length).toBe(55);
     expect(spec.cues.length).toBe(55);
 
@@ -80,8 +80,8 @@ describe('Audio Asset Integrity', () => {
       specVariantCount += cue.files.length;
     }
 
-    expect(manifestVariantCount).toBe(74);
-    expect(specVariantCount).toBe(74);
+    expect(manifestVariantCount).toBe(96);
+    expect(specVariantCount).toBe(96);
   });
 
   it('every variant uri resolves to an existing WAV with valid RIFF/WAVE PCM header', () => {
@@ -101,22 +101,23 @@ describe('Audio Asset Integrity', () => {
         checkedCount++;
       }
     }
-    expect(checkedCount).toBe(74);
+    expect(checkedCount).toBe(96);
   });
 
-  it('source_ledger.csv has header + 74 data rows', () => {
+  it('source_ledger.csv has header + 96 data rows', () => {
     expect(fs.existsSync(LEDGER_PATH)).toBe(true);
     const content = fs.readFileSync(LEDGER_PATH, 'utf8');
     const lines = content.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-    // Header + 74 rows = 75 lines
-    expect(lines.length).toBe(75);
+    // Header + 96 rows = 97 lines
+    expect(lines.length).toBe(97);
   });
 
-  it('generation_log.jsonl has 74 valid JSON lines', () => {
+  it('generation_log.jsonl has 103 valid JSON lines (96 SFX variants + 7 Lyria BGM urgent)', () => {
     expect(fs.existsSync(GEN_LOG_PATH)).toBe(true);
     const content = fs.readFileSync(GEN_LOG_PATH, 'utf8');
     const lines = content.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-    expect(lines.length).toBe(74);
+    // 96 SFX variant entries + 7 Lyria BGM urgent entries = 103 lines
+    expect(lines.length).toBe(103);
     
     for (const line of lines) {
       expect(() => JSON.parse(line)).not.toThrow();
