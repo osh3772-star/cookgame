@@ -1,4 +1,0 @@
-clip_frame,source_frame_zero_based,time_s,roi_x0,roi_y0,roi_x1_excl,roi_y1_excl,blue_pixel_count,screen_x_px,screen_y_px
-96,2619,43.650000,843,350,983,464,2659,916.3,426.3
-104,2627,43.783333,742,350,895,463,3094,815.3,423.3
-112,2635,43.916667,640,346,785,449,3493,718.7,399.7

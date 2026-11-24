@@ -1,8 +1,0 @@
-asset,exact_scope,map_url,reference_observations,needs_more_evidence
-story-tutorial-clean,Base Tutorial,https://overcooked.greeny.dev/overcooked-2/story/tutorial,blue-green cemetery masonry and split bars with glowing green gate,original staging animation and unseen edges
-story-1-3-clean,Base 1-3,https://overcooked.greeny.dev/overcooked-2/story/1-3,city dual work zones and center passage plates and sink locations,per-mode variation and title text omitted
-story-1-4-clean,Base 1-4,https://overcooked.greeny.dev/overcooked-2/story/1-4,night city central twin fire stations and light blue-gray checks,heat effects and doors are not 3D validated
-story-1-5-clean,Base 1-5,https://overcooked.greeny.dev/overcooked-2/story/1-5,split suspended wood platforms and rope,other platform states and visible shapes at later moments
-story-1-6-clean,Base 1-6 start screenshot,https://overcooked.greeny.dev/overcooked-2/story/1-6,one suspended square gondola with bunting and ring counter,post-crash phase needs separate exact source and asset; not complete
-story-1-6-storm,Base 1-6 storm before crash,https://coublood.hatenablog.com/entry/2020/06/26/180000,PS4 163240 frame 02:11 on game timer single gondola dark sky and edge flames,wind and loss of altitude timing not measured
-story-1-6-after-crash,Base 1-6 after crash,https://coublood.hatenablog.com/entry/2020/06/26/180000,PS4 163303 frame 02:03 on game timer angled multizone restaurant after landing,brief transition and exact 3D rig not measured

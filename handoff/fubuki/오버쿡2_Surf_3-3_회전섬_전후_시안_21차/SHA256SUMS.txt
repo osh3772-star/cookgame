@@ -1,2 +1,0 @@
-597cacdd22fec8cce5c05a3f23ea7a60d8993ef36e62828fd16000fe70021b64  surf-3-3-rotation-two-states.png
-d01ef959d22a79cd2648e7b345279b49d2f36e3457bfefce1eacd6096f2ec9ca  README.md

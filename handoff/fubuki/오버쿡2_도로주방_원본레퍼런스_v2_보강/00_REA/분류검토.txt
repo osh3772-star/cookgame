@@ -1,2 +1,0 @@
-已纠正 1 个镜头：shot_001 live_action→cg_3d，并记入记忆
-结论: 3D render 100%
