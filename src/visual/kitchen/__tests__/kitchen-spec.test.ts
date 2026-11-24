@@ -767,7 +767,7 @@ describe('Overcooked 2 Kitchen Logic Specification v1.0.0 — Full Reference & I
     it('loads Fubuki partial register cleanly without promoting to reference-strict, and verifies 5 KitchenCues in sandbox', () => {
       const partialPath = path.resolve(
         process.cwd(),
-        'handoff/fubuki/kitchen-measurement-register-40.partial.json'
+        'handoff/fubuki/00_공통/kitchen/kitchen-measurement-register-40.partial.json'
       );
       const rawPartial = JSON.parse(fs.readFileSync(partialPath, 'utf8')) as FubukiPartialRegisterPackJson;
       const expectedPartial = Object.values(rawPartial.rows).filter(
