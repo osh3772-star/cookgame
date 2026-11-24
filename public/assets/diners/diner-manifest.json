@@ -1,0 +1,514 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedBy": "Blender 5.3.0 CLI exact vertex evaluation",
+  "entries": {
+    "seated-caramel-v14": {
+      "id": "seated-caramel-v14",
+      "url": "/assets/diners/seated-caramel-v14.glb",
+      "sourceHandoffPath": "handoff/fubuki/00_공통/seated_caramel_v14.glb",
+      "sourceMd": "handoff/fubuki/00_공통/오버쿡2_전체맵_손님_체크리스트_01_drive-2026-11-23.md",
+      "byteSize": 259416,
+      "sha256": "ca86e0cf41eef44b884700a5e360ca477c0b58777b1e6137c91f4572620678d8",
+      "meshCount": 20,
+      "vertexCount": 3700,
+      "armatureBones": 16,
+      "actions": [
+        "Diner_Idle_QA"
+      ],
+      "vertexBoundsMin": [
+        -0.2653,
+        0.003,
+        -0.2
+      ],
+      "vertexBoundsMax": [
+        0.2653,
+        0.98,
+        0.382
+      ],
+      "vertexSize": [
+        0.5305,
+        0.977,
+        0.582
+      ],
+      "vertexCenter": [
+        0.0,
+        0.4915,
+        0.091
+      ],
+      "groundOffsetY": -0.003
+    },
+    "kevin-common-seated-v01": {
+      "id": "kevin-common-seated-v01",
+      "url": "/assets/diners/kevin-common-seated-v01.glb",
+      "sourceHandoffPath": "handoff/fubuki/kevin/asset/kevin_common_seated.glb",
+      "sourceMd": "handoff/fubuki/kevin/qa/설계_및_검수.md",
+      "byteSize": 295388,
+      "sha256": "754a17129a06c989cda234bf2b842813472b7e89f0374d83136f6344a5463aa9",
+      "meshCount": 23,
+      "vertexCount": 4255,
+      "armatureBones": 16,
+      "actions": [
+        "Diner_Idle_QA"
+      ],
+      "vertexBoundsMin": [
+        -0.2653,
+        0.003,
+        -0.263
+      ],
+      "vertexBoundsMax": [
+        0.2653,
+        1.019,
+        0.382
+      ],
+      "vertexSize": [
+        0.5305,
+        1.016,
+        0.645
+      ],
+      "vertexCenter": [
+        0.0,
+        0.511,
+        0.0595
+      ],
+      "groundOffsetY": -0.003
+    },
+    "kevin-red-armchair-v01": {
+      "id": "kevin-red-armchair-v01",
+      "url": "/assets/diners/kevin-red-armchair-v01.glb",
+      "sourceHandoffPath": "handoff/fubuki/kevin/asset/kevin_red_armchair.glb",
+      "sourceMd": "handoff/fubuki/kevin/qa/설계_및_검수.md",
+      "byteSize": 134092,
+      "sha256": "51dc4a799b529018c49def5d28cbf0decda8e5e9423d99a7751a7d720887459e",
+      "meshCount": 13,
+      "vertexCount": 3419,
+      "armatureBones": 0,
+      "actions": [],
+      "vertexBoundsMin": [
+        -0.415,
+        0.0,
+        -0.4025
+      ],
+      "vertexBoundsMax": [
+        0.415,
+        0.6975,
+        0.2395
+      ],
+      "vertexSize": [
+        0.83,
+        0.6975,
+        0.642
+      ],
+      "vertexCenter": [
+        0.0,
+        0.3487,
+        -0.0815
+      ],
+      "groundOffsetY": -0.0
+    },
+    "alien-diner-green-v33": {
+      "id": "alien-diner-green-v33",
+      "url": "/assets/diners/alien-diner-green-v33.glb",
+      "sourceHandoffPath": "handoff/fubuki/W5/6/asset/alien-diner-green-v33.glb",
+      "sourceMd": "handoff/fubuki/W5/6/qa/설계_및_검수.md",
+      "byteSize": 441496,
+      "sha256": "09ca37835e1ac05b329e0c21a7539b0f6ebac8954f6cf62f5e0003b77be32165",
+      "meshCount": 23,
+      "vertexCount": 6873,
+      "armatureBones": 5,
+      "actions": [],
+      "vertexBoundsMin": [
+        -0.3199,
+        0.205,
+        -0.17
+      ],
+      "vertexBoundsMax": [
+        0.3199,
+        0.957,
+        0.243
+      ],
+      "vertexSize": [
+        0.6398,
+        0.752,
+        0.413
+      ],
+      "vertexCenter": [
+        0.0,
+        0.581,
+        0.0365
+      ],
+      "groundOffsetY": -0.205
+    },
+    "alien-diner-purple-v33": {
+      "id": "alien-diner-purple-v33",
+      "url": "/assets/diners/alien-diner-purple-v33.glb",
+      "sourceHandoffPath": "handoff/fubuki/W5/6/asset/alien-diner-purple-v33.glb",
+      "sourceMd": "handoff/fubuki/W5/6/qa/설계_및_검수.md",
+      "byteSize": 441688,
+      "sha256": "d8c0c5c0737fda1fd3efdee0a949bea9a3fbe740c669b3270cd9dc87714ba88e",
+      "meshCount": 23,
+      "vertexCount": 6873,
+      "armatureBones": 5,
+      "actions": [],
+      "vertexBoundsMin": [
+        -0.3199,
+        0.205,
+        -0.17
+      ],
+      "vertexBoundsMax": [
+        0.3199,
+        0.957,
+        0.243
+      ],
+      "vertexSize": [
+        0.6398,
+        0.752,
+        0.413
+      ],
+      "vertexCenter": [
+        0.0,
+        0.581,
+        0.0365
+      ],
+      "groundOffsetY": -0.205
+    },
+    "alien-chair-v33": {
+      "id": "alien-chair-v33",
+      "url": "/assets/diners/alien-chair-v33.glb",
+      "sourceHandoffPath": "handoff/fubuki/W5/6/asset/alien-chair-approx-v33.glb",
+      "sourceMd": "handoff/fubuki/W5/6/qa/설계_및_검수.md",
+      "byteSize": 72420,
+      "sha256": "807053ffa52d5838e3f9fd7c590b15872f4394309e76888b603c7274b3fcb6c4",
+      "meshCount": 8,
+      "vertexCount": 1628,
+      "armatureBones": 0,
+      "actions": [],
+      "vertexBoundsMin": [
+        -0.24,
+        0.0005,
+        -0.253
+      ],
+      "vertexBoundsMax": [
+        0.24,
+        0.61,
+        0.16
+      ],
+      "vertexSize": [
+        0.48,
+        0.6095,
+        0.413
+      ],
+      "vertexCenter": [
+        0.0,
+        0.3053,
+        -0.0465
+      ],
+      "groundOffsetY": -0.0005
+    },
+    "wizard-bench-diner-v01": {
+      "id": "wizard-bench-diner-v01",
+      "url": "/assets/diners/wizard-bench-diner-v01.glb",
+      "sourceHandoffPath": "handoff/fubuki/W3/1/asset/story-3-1-nw-bench_one_bench_wizard.glb",
+      "sourceMd": "handoff/fubuki/00_공통/오버쿡2_전체맵_손님_체크리스트_01_drive-2026-11-23.md",
+      "byteSize": 259260,
+      "sha256": "4351baecf65d9a856c266621c872bedf5acc050f39cd1ce41f81690d7e177f14",
+      "meshCount": 21,
+      "vertexCount": 4084,
+      "armatureBones": 16,
+      "actions": [],
+      "vertexBoundsMin": [
+        -0.2657,
+        0.002,
+        -0.212
+      ],
+      "vertexBoundsMax": [
+        0.1619,
+        0.8133,
+        0.2062
+      ],
+      "vertexSize": [
+        0.4276,
+        0.8113,
+        0.4181
+      ],
+      "vertexCenter": [
+        -0.0519,
+        0.4076,
+        -0.0029
+      ],
+      "groundOffsetY": -0.002
+    },
+    "wizard-bench-support-v01": {
+      "id": "wizard-bench-support-v01",
+      "url": "/assets/diners/wizard-bench-support-v01.glb",
+      "sourceHandoffPath": "handoff/fubuki/W3/1/asset/story-3-1-nw-bench_bench_support.glb",
+      "sourceMd": "handoff/fubuki/00_공통/오버쿡2_전체맵_손님_체크리스트_01_drive-2026-11-23.md",
+      "byteSize": 5584,
+      "sha256": "e5e195cd4865d08b18a19af446a830a6d66ebab82e0e169c8bf415aabbf5b440",
+      "meshCount": 3,
+      "vertexCount": 72,
+      "armatureBones": 0,
+      "actions": [],
+      "vertexBoundsMin": [
+        -0.2488,
+        0.0,
+        -0.3942
+      ],
+      "vertexBoundsMax": [
+        0.2488,
+        0.165,
+        0.3942
+      ],
+      "vertexSize": [
+        0.4975,
+        0.165,
+        0.7883
+      ],
+      "vertexCenter": [
+        0.0,
+        0.0825,
+        0.0
+      ],
+      "groundOffsetY": -0.0
+    },
+    "miner-visitor-v01": {
+      "id": "miner-visitor-v01",
+      "url": "/assets/diners/miner-visitor-v01.glb",
+      "sourceHandoffPath": "handoff/fubuki/W2/4/asset/story-2-4-west-lower_miner_visitor.glb",
+      "sourceMd": "handoff/fubuki/00_공통/오버쿡2_전체맵_손님_체크리스트_01_drive-2026-11-23.md",
+      "byteSize": 258900,
+      "sha256": "f687835021b3ae5b564631ca283944a624fe2fa16de1fc7b65d9022f9d52ada0",
+      "meshCount": 20,
+      "vertexCount": 3747,
+      "armatureBones": 16,
+      "actions": [
+        "west_lower_blue_miner__QA_head_turn_not_source_motion"
+      ],
+      "vertexBoundsMin": [
+        -0.2474,
+        0.002,
+        -0.1379
+      ],
+      "vertexBoundsMax": [
+        0.1402,
+        0.6869,
+        0.2513
+      ],
+      "vertexSize": [
+        0.3876,
+        0.6849,
+        0.3892
+      ],
+      "vertexCenter": [
+        -0.0536,
+        0.3444,
+        0.0567
+      ],
+      "groundOffsetY": -0.002
+    },
+    "miner-wood-bench-v01": {
+      "id": "miner-wood-bench-v01",
+      "url": "/assets/diners/miner-wood-bench-v01.glb",
+      "sourceHandoffPath": "handoff/fubuki/W2/5/asset/Story25_Green_Miner_Wood_Bench.glb",
+      "sourceMd": "handoff/fubuki/00_공통/오버쿡2_전체맵_손님_체크리스트_01_drive-2026-11-23.md",
+      "byteSize": 133848,
+      "sha256": "df6fcdc1d0daea9859bd87d073f61c79dcd681d5560cf9f04233760314236825",
+      "meshCount": 11,
+      "vertexCount": 1915,
+      "armatureBones": 16,
+      "actions": [],
+      "vertexBoundsMin": [
+        -0.5051,
+        -0.0064,
+        -0.3026
+      ],
+      "vertexBoundsMax": [
+        0.5051,
+        0.6869,
+        0.3526
+      ],
+      "vertexSize": [
+        1.0101,
+        0.6933,
+        0.6552
+      ],
+      "vertexCenter": [
+        0.0,
+        0.3403,
+        0.025
+      ],
+      "groundOffsetY": 0.0064
+    },
+    "flotation-tube-visitor-v01": {
+      "id": "flotation-tube-visitor-v01",
+      "url": "/assets/diners/flotation-tube-visitor-v01.glb",
+      "sourceHandoffPath": "handoff/fubuki/W3/5/asset/Story_3-5_Flotation_Visitor.glb",
+      "sourceMd": "handoff/fubuki/00_공통/오버쿡2_전체맵_손님_체크리스트_01_drive-2026-11-23.md",
+      "byteSize": 226964,
+      "sha256": "ecaf1e0f1bb29dcf82c6d5f7b0d55e2e967eaf66b0650ec2b557743aeb8b1d90",
+      "meshCount": 15,
+      "vertexCount": 4030,
+      "armatureBones": 16,
+      "actions": [],
+      "vertexBoundsMin": [
+        -0.4089,
+        -0.039,
+        -0.4089
+      ],
+      "vertexBoundsMax": [
+        0.4089,
+        0.8752,
+        0.4089
+      ],
+      "vertexSize": [
+        0.8179,
+        0.9142,
+        0.8179
+      ],
+      "vertexCenter": [
+        0.0,
+        0.4181,
+        0.0
+      ],
+      "groundOffsetY": 0.039
+    },
+    "urban-red-table-visitors-v01": {
+      "id": "urban-red-table-visitors-v01",
+      "url": "/assets/diners/urban-red-table-visitors-v01.glb",
+      "sourceHandoffPath": "handoff/fubuki/W4/5/asset/story-4-5-north-red-table_three_north_table_visitors.glb",
+      "sourceMd": "handoff/fubuki/00_공통/오버쿡2_전체맵_손님_체크리스트_01_drive-2026-11-23.md",
+      "byteSize": 720764,
+      "sha256": "7b8455cdfcc0d7818e83ffa21c0e98282f58cc886130504daaaa8d7756c9f02d",
+      "meshCount": 60,
+      "vertexCount": 11100,
+      "armatureBones": 48,
+      "actions": [
+        "east_table_mustard__QA_head_turn_not_source_motion",
+        "west_table_left_pale_blue__QA_head_turn_not_source_motion",
+        "west_table_right_green__QA_head_turn_not_source_motion"
+      ],
+      "vertexBoundsMin": [
+        -2.016,
+        0.002,
+        -0.7511
+      ],
+      "vertexBoundsMax": [
+        2.2492,
+        0.6468,
+        0.7698
+      ],
+      "vertexSize": [
+        4.2652,
+        0.6448,
+        1.5209
+      ],
+      "vertexCenter": [
+        0.1166,
+        0.3244,
+        0.0094
+      ],
+      "groundOffsetY": -0.002
+    },
+    "gondola-seats-v01": {
+      "id": "gondola-seats-v01",
+      "url": "/assets/diners/gondola-seats-v01.glb",
+      "sourceHandoffPath": "handoff/fubuki/W6/4/asset/Story64_Center_Rear_Gondola_Seats.glb",
+      "sourceMd": "handoff/fubuki/00_공통/오버쿡2_전체맵_손님_체크리스트_01_drive-2026-11-23.md",
+      "byteSize": 195756,
+      "sha256": "1d643a73e3fd6419ce6c414de3f210ef4bd565c6fdc14621e45563bde5797219",
+      "meshCount": 21,
+      "vertexCount": 2919,
+      "armatureBones": 32,
+      "actions": [],
+      "vertexBoundsMin": [
+        -0.953,
+        0.053,
+        -0.231
+      ],
+      "vertexBoundsMax": [
+        0.953,
+        0.7586,
+        0.255
+      ],
+      "vertexSize": [
+        1.906,
+        0.7056,
+        0.486
+      ],
+      "vertexCenter": [
+        0.0,
+        0.4058,
+        0.012
+      ],
+      "groundOffsetY": -0.053
+    },
+    "surf-blue-lounger-v01": {
+      "id": "surf-blue-lounger-v01",
+      "url": "/assets/diners/surf-blue-lounger-v01.glb",
+      "sourceHandoffPath": "handoff/fubuki/surf/asset/surf-2-4_east_blue_lounger.glb",
+      "sourceMd": "handoff/fubuki/00_공통/오버쿡2_전체맵_손님_체크리스트_01_drive-2026-11-23.md",
+      "byteSize": 204452,
+      "sha256": "d2ced6ef944ec9a88c74c461887106b8316dc4b298150b30e53a362fedd5fc29",
+      "meshCount": 10,
+      "vertexCount": 6000,
+      "armatureBones": 0,
+      "actions": [],
+      "vertexBoundsMin": [
+        -0.335,
+        -0.1083,
+        -0.7193
+      ],
+      "vertexBoundsMax": [
+        0.335,
+        0.578,
+        0.59
+      ],
+      "vertexSize": [
+        0.67,
+        0.6862,
+        1.3093
+      ],
+      "vertexCenter": [
+        0.0,
+        0.2348,
+        -0.0647
+      ],
+      "groundOffsetY": 0.1083
+    },
+    "surf-reclined-visitor-v01": {
+      "id": "surf-reclined-visitor-v01",
+      "url": "/assets/diners/surf-reclined-visitor-v01.glb",
+      "sourceHandoffPath": "handoff/fubuki/surf/asset/surf-2-4_east_reclined_actor.glb",
+      "sourceMd": "handoff/fubuki/00_공통/오버쿡2_전체맵_손님_체크리스트_01_drive-2026-11-23.md",
+      "byteSize": 254772,
+      "sha256": "dd9633fb08522bd1b7844371c74f6699bcd7cf216ca488caad611dc8ae1cfedf",
+      "meshCount": 20,
+      "vertexCount": 3700,
+      "armatureBones": 16,
+      "actions": [
+        "Reclined_static_editable_pose_not_source_motion"
+      ],
+      "vertexBoundsMin": [
+        -0.2653,
+        0.1512,
+        -0.5432
+      ],
+      "vertexBoundsMax": [
+        0.2653,
+        0.8216,
+        0.5265
+      ],
+      "vertexSize": [
+        0.5305,
+        0.6703,
+        1.0697
+      ],
+      "vertexCenter": [
+        0.0,
+        0.4864,
+        -0.0084
+      ],
+      "groundOffsetY": -0.1512
+    }
+  },
+  "cleanedBoneWidgetsCount": 11
+}

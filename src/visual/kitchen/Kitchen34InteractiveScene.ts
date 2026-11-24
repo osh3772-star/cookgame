@@ -115,7 +115,10 @@ import {
   STORY25_EXTINGUISHER_STAND_ID,
   STORY25_STATION_MODEL_TARGET_XZ_DEV
 } from '../levels/Story25KitchenLayout';
-import { Story25MineVisual } from '../levels/Story25MineVisual';
+import {
+  Story25MineVisual,
+  STORY25_CART_OCCLUDE_THRESHOLD_X_DEV
+} from '../levels/Story25MineVisual';
 import { STORY26_DOUBLE_SPAN_MODELS_DEV, STORY26_EXTINGUISHER_STAND_XZ_DEV, STORY26_STATIONS } from '../levels/Story26KitchenCourse';
 import { STORY26_STATION_MODEL_TARGET_XZ_DEV } from '../levels/Story26KitchenLayout';
 import { isStory26RotatingStation } from '../levels/Story26FloorGeometry';
@@ -224,6 +227,7 @@ import {
   STORY46_STATIONS_DEV
 } from '../levels/Story46KitchenCourse';
 import { Story46MineKitchenVisual } from '../levels/Story46MineKitchenVisual';
+import { CourseDinerDecorator, type DinerCourseKey } from '../levels/CourseDinerDecorator';
 import {
   HANGRY_HORDE12_GRID_STEP_DEV,
   HANGRY_HORDE12_STATIONS_DEV
@@ -1169,6 +1173,16 @@ function vesselSolidOffset(vesselId: DlcVesselId, index: number, count: number):
   return [Math.cos(angle) * 0.032, index * 0.012, Math.sin(angle) * 0.032];
 }
 
+export type DishPlatingStyle = 'burger' | 'pasta' | 'burrito' | 'ring';
+
+/** Classifies solid plate/bowl contents into authentic vertical or plated layouts. */
+export function classifyDishPlatingStyle(ingredientIds: readonly string[]): DishPlatingStyle {
+  if (ingredientIds.some((id) => id === 'bun' || id === 'burger_bun')) return 'burger';
+  if (ingredientIds.includes('pasta')) return 'pasta';
+  if (ingredientIds.includes('tortilla')) return 'burrito';
+  return 'ring';
+}
+
 export class Kitchen34InteractiveScene {
   public readonly rootGroup = new THREE.Group();
   public readonly applianceFx = new KitchenApplianceFx();
@@ -1344,6 +1358,8 @@ export class Kitchen34InteractiveScene {
   /** Data-driven table courses (Tutorial, World 5-3..5-6, World 6-1..6-6, Kevin 5). */
   private readonly tableCoursesRootGroup = new THREE.Group();
   private readonly tableCourses: Readonly<Record<TableCourseVisualKey, TableCourseSlot>>;
+  private readonly dinerDecorator = new CourseDinerDecorator();
+  private dinerAnimClockSec = 0;
   /** Story 5-1: fixed banks (stations on the course group) + one steered canal raft (adapter). */
   private readonly story51CourseGroup = new THREE.Group();
   private story51CourseActive = false;
@@ -1519,6 +1535,7 @@ export class Kitchen34InteractiveScene {
       this.horde12CourseGroup,
       this.surfKevin1CourseGroup,
       this.tableCoursesRootGroup,
+      this.dinerDecorator.root,
       this.entitiesGroup,
       this.selectionRing
     );
@@ -2180,6 +2197,38 @@ export class Kitchen34InteractiveScene {
    * anchor). Without a hand socket (headless), a held bellows is hidden rather than left on the hook.
    * Activates the nozzle wind FX only when both `heldByChef` and `workActive` are true.
    */
+  private resolveActiveDinerCourseKey(): DinerCourseKey | null {
+    if (this.story11CourseActive) return 'story11';
+    if (this.story12CourseActive) return 'story12';
+    if (this.story13CourseActive) return 'story13';
+    if (this.story21CourseActive) return 'story21';
+    if (this.story22CourseActive) return 'story22';
+    if (this.story23CourseActive) return 'story23';
+    if (this.story24CourseActive) return 'story24';
+    if (this.story25CourseActive) return 'story25';
+    if (this.story26CourseActive) return 'story26';
+    if (this.story31CourseActive) return 'story31';
+    if (this.story32CourseActive) return 'story32';
+    if (this.story34CourseActive) return 'story34';
+    if (this.story35CourseActive) return 'story35';
+    if (this.story36CourseActive) return 'story36';
+    if (this.story41CourseActive) return 'story41';
+    if (this.story45CourseActive) return 'story45';
+    if (this.story46CourseActive) return 'story46';
+    if (this.story51CourseActive) return 'story51';
+    if (this.story52CourseActive) return 'story52';
+    if (this.surf34CourseActive) return 'surf34';
+    if (this.surfKevin1CourseActive) return 'surfKevin1';
+    const tableKeys: readonly (TableCourseVisualKey & DinerCourseKey)[] = [
+      'story53', 'story54', 'story55', 'story56', 'story64', 'story65',
+      'kevin1', 'kevin2', 'kevin3', 'kevin4', 'kevin5', 'kevin6', 'kevin7', 'kevin8'
+    ];
+    for (const key of tableKeys) {
+      if (this.tableCourses[key].active) return key;
+    }
+    return null;
+  }
+
   private syncCourseGroupVisibility(): void {
     const exclusiveCourseLayout =
       this.islandCourseActive ||
@@ -2254,6 +2303,7 @@ export class Kitchen34InteractiveScene {
     for (const child of this.floorGroup.children) {
       if ((child as THREE.GridHelper).type === 'GridHelper') child.visible = !ownSurfaceOverFloor;
     }
+    this.dinerDecorator.setActiveCourse(this.resolveActiveDinerCourseKey());
   }
 
   /**
@@ -4262,7 +4312,7 @@ export class Kitchen34InteractiveScene {
 
   private buildStory46Layout(): void {
     this.teardownStory46Layout();
-    const visual = new Story46MineKitchenVisual();
+    const visual = new Story46MineKitchenVisual({ useExternalStations: true });
     visual.activate(true);
     this.story46CourseGroup.add(visual.root);
     this.story46Visual = visual;
@@ -4767,10 +4817,20 @@ export class Kitchen34InteractiveScene {
     if (!Number.isFinite(trainOffsetX)) return;
     this.story25LeftCartGroup.position.set(story25RowShiftX('left', trainOffsetX), 0, 0);
     this.story25RightCartGroup.position.set(story25RowShiftX('right', trainOffsetX), 0, 0);
+    this.syncStory25CartStationVisibility();
     this.story25Visual?.setCartRowsX(
       story25RowCenterX('left', trainOffsetX),
       story25RowCenterX('right', trainOffsetX)
     );
+  }
+
+  private syncStory25CartStationVisibility(): void {
+    for (const group of [this.story25LeftCartGroup, this.story25RightCartGroup]) {
+      const shiftX = group.position.x;
+      for (const child of group.children) {
+        child.visible = Math.abs(shiftX + child.position.x) < STORY25_CART_OCCLUDE_THRESHOLD_X_DEV;
+      }
+    }
   }
 
   private buildStory25Layout(): void {
@@ -4818,6 +4878,7 @@ export class Kitchen34InteractiveScene {
     );
     const stand = STORY25_STATIONS.find((st) => st.stationId === STORY25_EXTINGUISHER_STAND_ID);
     if (stand) this.mountCourseExtinguisher(this.story25CourseGroup, [stand.position[0], stand.position[2]]);
+    this.syncStory25CartStationVisibility();
   }
 
   private teardownStory25Layout(): void {
@@ -5849,6 +5910,79 @@ export class Kitchen34InteractiveScene {
       group.add(disc);
     });
 
+    const platingStyle = classifyDishPlatingStyle(solids.map((t) => t.ingredientId));
+
+    if (platingStyle === 'burger') {
+      const layerRank = (id: string): number => {
+        if (id === 'bun' || id === 'burger_bun') return 0;
+        if (id === 'beef' || id === 'chicken' || id === 'fish' || id === 'shrimp') return 1;
+        if (id === 'cheese') return 2;
+        return 3;
+      };
+      const ordered = solids
+        .map((token, origIdx) => ({ token, origIdx, rank: layerRank(token.ingredientId) }))
+        .sort((a, b) => a.rank - b.rank || a.origIdx - b.origIdx);
+      const burgerFootprint = Math.min(profile.itemSize * 1.18, profile.radius * 1.65);
+      const layerStep = Math.max(0.022, burgerFootprint * 0.24);
+      let stackY = liquidTop;
+      ordered.forEach(({ token }, idx) => {
+        const item = this.createDishItem(token, burgerFootprint);
+        item.position.set(0, stackY, 0);
+        if (idx > 0) item.rotation.y = (idx * 0.55) % (Math.PI * 2);
+        group.add(item);
+        stackY += layerStep;
+      });
+      // Finish burger with an arched golden crown bun cap above the stack.
+      const crown = new THREE.Mesh(
+        new THREE.SphereGeometry(burgerFootprint * 0.48, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        new THREE.MeshStandardMaterial({ color: '#d99245', roughness: 0.62, metalness: 0 })
+      );
+      crown.name = 'dish_burger_top_bun';
+      crown.userData.proceduralOwned = true;
+      crown.scale.set(1, 0.55, 1);
+      crown.position.set(0, stackY + 0.004, 0);
+      group.add(crown);
+      return;
+    }
+
+    if (platingStyle === 'pasta') {
+      const pastaBase = solids.filter((t) => t.ingredientId === 'pasta');
+      const toppings = solids.filter((t) => t.ingredientId !== 'pasta');
+      pastaBase.forEach((token, idx) => {
+        const item = this.createDishItem(token, profile.itemSize * 1.15);
+        item.position.set(0, liquidTop + idx * 0.015, 0);
+        group.add(item);
+      });
+      const topY = liquidTop + Math.max(0.032, profile.itemSize * 0.34);
+      toppings.forEach((token, idx) => {
+        const angle = (idx / Math.max(1, toppings.length)) * Math.PI * 2;
+        const r = toppings.length === 1 ? 0 : profile.radius * 0.42;
+        const item = this.createDishItem(token, profile.itemSize * 0.88);
+        item.position.set(Math.cos(angle) * r, topY + idx * 0.004, Math.sin(angle) * r);
+        group.add(item);
+      });
+      return;
+    }
+
+    if (platingStyle === 'burrito') {
+      const wraps = solids.filter((t) => t.ingredientId === 'tortilla');
+      const fillings = solids.filter((t) => t.ingredientId !== 'tortilla');
+      wraps.forEach((token, idx) => {
+        const item = this.createDishItem(token, profile.itemSize * 1.18);
+        item.position.set(0, liquidTop + idx * 0.012, 0);
+        group.add(item);
+      });
+      const fillY = liquidTop + Math.max(0.026, profile.itemSize * 0.28);
+      fillings.forEach((token, idx) => {
+        const offsetX =
+          fillings.length <= 1 ? 0 : ((idx / (fillings.length - 1)) - 0.5) * profile.radius * 0.95;
+        const item = this.createDishItem(token, profile.itemSize * 0.84);
+        item.position.set(offsetX, fillY + (idx % 2) * 0.005, 0);
+        group.add(item);
+      });
+      return;
+    }
+
     // Solids: one centred, more on a ring sized so neighbours never overlap; a second ring above.
     const count = solids.length;
     const firstRing = Math.min(count, DISH_RING_CAPACITY);
@@ -6076,6 +6210,8 @@ export class Kitchen34InteractiveScene {
     // item resting on that crate: while the crate slot holds a real item the badge is hidden, so the
     // two never read as two overlapping ingredients.
     const occupiedStationIds = new Set<string>();
+    this.dinerAnimClockSec += 1 / 60;
+    this.dinerDecorator.update(this.dinerAnimClockSec, 1 / 60);
     for (const station of snapshot.stations) {
       if (station.occupiedEntityId) occupiedStationIds.add(station.stationId);
     }
@@ -6374,6 +6510,7 @@ export class Kitchen34InteractiveScene {
       slot.group.visible = false;
       slot.elapsedSeconds = 0;
     }
+    this.dinerDecorator.dispose();
     this.disposeObject(this.rootGroup);
     // Station GLB clones share the loader's geometry/materials: release the originals once, after
     // the scene graph is torn down; late loads see the flag and do nothing.
