@@ -756,14 +756,14 @@
         {
           "variantId": "worldmap_move_01",
           "uri": "/assets/audio/runtime/extended/p1/worldmap_move_01.wav",
-          "sha256": "6f89438532e5eccb7d1755bc13550c7aebf0ab77fa71204079f3418690a2a4c3",
-          "durationSec": 3,
+          "sha256": "f9a0c067efaa900f4b14ef13e3d38b43174d236fa4e1a0e4ebd3947cb9c959e6",
+          "durationSec": 3.83,
           "channels": 1,
           "sampleRate": 48000,
           "peakDbfs": -16,
           "loop": {
-            "startSec": 0,
-            "endSec": 3
+            "startSec": 2.2803,
+            "endSec": 3.8177
           }
         }
       ]

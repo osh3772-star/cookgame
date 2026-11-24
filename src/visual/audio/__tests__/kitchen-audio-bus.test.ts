@@ -642,4 +642,34 @@ describe('KitchenAudioBus integration', () => {
     expect(bus.setMusicUrgent(false), 'urgent 해제 성공').toBe(true);
     expect(bus.getMusicTrackId(), '기본 테마로 복귀').toBe('bgm.beach');
   });
+
+  it('11. plays the pre-loop intro once from the buffer head, while a seed starts inside the loop region', async () => {
+    stubFetchWithManifest();
+    await bus.unlock();
+    await flushAsyncWork();
+    bus.preload(['cook.boil']);
+    await flushAsyncWork();
+
+    const ctx = MockAudioContext.instances[0];
+
+    // TEST_MANIFEST cook.boil: buffer 1.5s, loop region 0.1-1.4s (0.1s of head material).
+    expect(bus.startLoop('cook.boil', 'pot:intro'), '인트로 루프 시작 성공').toBe(true);
+    const introSource = ctx.bufferSources[ctx.bufferSources.length - 1];
+    expect(introSource.loop, '루프 소스 loop 활성').toBe(true);
+    expect(introSource.loopStart, 'loopStart는 변형 메타데이터 그대로').toBe(0.1);
+    expect(introSource.loopEnd, 'loopEnd는 변형 메타데이터 그대로').toBe(1.4);
+    expect(
+      introSource.start.mock.calls[0][1],
+      '시드 없으면 버퍼 처음(인트로)부터 재생'
+    ).toBe(0);
+
+    bus.stopLoop('pot:intro', 0.01);
+
+    expect(bus.startLoop('cook.boil', 'pot:seeded', { seed: 500 }), '시드 루프 시작 성공').toBe(true);
+    const seededSource = ctx.bufferSources[ctx.bufferSources.length - 1];
+    const seededOffset = seededSource.start.mock.calls[0][1] as number;
+    expect(seededOffset, '시드 오프셋은 루프 구간 안').toBeGreaterThan(0.1);
+    expect(seededOffset, '시드 오프셋은 루프 구간 안').toBeLessThan(1.4);
+    expect(seededOffset, '시드 500이면 구간 중간').toBeCloseTo(0.1 + 1.3 * 0.5, 5);
+  });
 });

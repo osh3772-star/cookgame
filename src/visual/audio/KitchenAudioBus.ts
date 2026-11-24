@@ -622,8 +622,10 @@ export class KitchenAudioBus {
     const loopStart = clamp(loop.startSec, 0, buffer.duration);
     const loopEnd = clamp(loop.endSec, loopStart + 0.01, buffer.duration);
     const span = loopEnd - loopStart;
-    const offsetUnit = options.seed !== undefined ? (options.seed % 1000) / 1000 : 0;
-    const offset = loopStart + span * offsetUnit;
+    // Without a seed, playback starts at the buffer head: material before loopStart is an
+    // intro (e.g. an engine start before a drive loop) that plays once before the loop
+    // region takes over. A seed instead picks a phase inside the loop region.
+    const offset = options.seed !== undefined ? loopStart + span * ((options.seed % 1000) / 1000) : 0;
 
     const source = context.createBufferSource();
     source.buffer = buffer;
