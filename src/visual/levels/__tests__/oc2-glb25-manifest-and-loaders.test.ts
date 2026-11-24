@@ -25,9 +25,12 @@ describe('oc2-glb25 manifest, assets, and root flattening', () => {
     for (const manifestEntry of manifestJson.entries) {
       const codeEntry = OC2_GLB25_MANIFEST.find((item) => item.glbName === manifestEntry.glb_name);
       expect(codeEntry).toBeDefined();
+      expect(codeEntry!.mapId).toBe(manifestEntry.map_id);
+      expect(codeEntry!.courseId).toBe(manifestEntry.course_id);
       expect(codeEntry!.fileSizeBytes).toBe(manifestEntry.file_size_bytes);
       expect(codeEntry!.md5).toBe(manifestEntry.pc_md5);
       expect(codeEntry!.sha256).toBe(manifestEntry.sha256);
+      expect(codeEntry!.url).toBe(`/assets/astra/${manifestEntry.glb_name}`);
 
       const publicPath = join('public/assets/astra', manifestEntry.glb_name);
       const st = statSync(publicPath);
