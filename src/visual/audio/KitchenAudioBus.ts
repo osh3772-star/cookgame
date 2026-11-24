@@ -48,6 +48,9 @@ const MANIFEST_URL = '/assets/audio/metadata/audio_manifest.json';
 const EXTENDED_MANIFEST_URL = '/assets/audio/metadata/extended_audio_manifest.json';
 const BGM_MANIFEST_URL = '/assets/audio/metadata/bgm_manifest.json';
 const BGM_THEMES_MANIFEST_URL = '/assets/audio/metadata/bgm_themes_manifest.json';
+const BGM_URGENT_MANIFEST_URL = '/assets/audio/metadata/bgm_urgent_manifest.json';
+const MAX_PENDING_EVENTS = 8;
+const PENDING_EVENT_TTL_MS = 2000;
 const MUSIC_TRACK_ALIAS: Readonly<Record<string, string>> = {
   'music.kitchen.normal': 'bgm.kitchen_base',
   'music.kitchen.hurry': 'bgm.kitchen_hurry',
@@ -97,6 +100,13 @@ interface LoopHandle {
 interface PendingLoop {
   readonly cueId: string;
   readonly options: AudioPlayOptions;
+}
+
+/** One-shot fired before the context unlocked; replayed (briefly) once unlock completes. */
+interface PendingEvent {
+  readonly cueId: string;
+  readonly options: AudioPlayOptions;
+  readonly queuedAtMs: number;
 }
 
 interface PatternHandle {
@@ -300,6 +310,67 @@ const FALLBACK_SPECS: Readonly<Record<string, readonly NoteSpec[]>> = {
   ]
 };
 
+interface UrgentManifestVariant {
+  readonly variantId: string;
+  readonly uri: string;
+  readonly sha256?: string;
+  readonly durationSec: number;
+  readonly channels: number;
+  readonly sampleRate: number;
+  readonly peakDbfs?: number;
+  readonly loop?: boolean | { readonly startSec: number; readonly endSec: number } | null;
+}
+
+interface UrgentManifestCue {
+  readonly cueId: string;
+  readonly gainDb?: number;
+  readonly variants: readonly UrgentManifestVariant[];
+}
+
+/**
+ * Adapts bgm_urgent_manifest.json into manifest cue descriptors. That file deliberately uses its
+ * own shape (a cue array and a boolean loop flag) because the urgent tracks are produced by a
+ * separate Lyria step; the runtime normalises them into ordinary LOOP music cues here.
+ */
+function adaptUrgentManifest(raw: unknown): AudioCueDescriptor[] {
+  if (!raw || typeof raw !== 'object') return [];
+  const cues = (raw as { cues?: unknown }).cues;
+  if (!Array.isArray(cues)) return [];
+  const descriptors: AudioCueDescriptor[] = [];
+  for (const entry of cues as UrgentManifestCue[]) {
+    if (!entry || typeof entry.cueId !== 'string' || !Array.isArray(entry.variants)) continue;
+    const variants: AudioVariantDescriptor[] = [];
+    for (const variant of entry.variants) {
+      if (!variant || typeof variant.uri !== 'string' || typeof variant.durationSec !== 'number') {
+        continue;
+      }
+      const loop =
+        variant.loop && typeof variant.loop === 'object'
+          ? { startSec: variant.loop.startSec, endSec: variant.loop.endSec }
+          : { startSec: 0, endSec: variant.durationSec };
+      variants.push({
+        variantId: variant.variantId,
+        uri: variant.uri,
+        sha256: variant.sha256,
+        durationSec: variant.durationSec,
+        channels: variant.channels,
+        sampleRate: variant.sampleRate,
+        peakDbfs: variant.peakDbfs,
+        loop
+      });
+    }
+    if (variants.length === 0) continue;
+    descriptors.push({
+      cueId: entry.cueId,
+      bus: 'MUSIC',
+      mode: 'LOOP',
+      gainDb: typeof entry.gainDb === 'number' ? entry.gainDb : -10,
+      variants
+    });
+  }
+  return descriptors;
+}
+
 function getAudioContextConstructor(): AudioContextConstructor | null {
   const audioGlobal = globalThis as unknown as AudioContextGlobal;
   const Ctor = audioGlobal.AudioContext ?? audioGlobal.webkitAudioContext;
@@ -334,6 +405,10 @@ export class KitchenAudioBus {
   private music: MusicHandle | null = null;
   private musicGeneration = 0;
   private pendingMusic: { trackId: string; options: AudioPlayOptions & { fadeSec?: number } } | null = null;
+  private readonly pendingEvents: PendingEvent[] = [];
+  private readonly prewarmTrackIds = new Set<string>();
+  private musicRequestedTrackId: string | null = null;
+  private musicUrgent = false;
 
   private playedCount = 0;
   private skippedCount = 0;
@@ -350,6 +425,45 @@ export class KitchenAudioBus {
 
     this.unlockPromise = this.prepareContext(AudioContextClass);
     return this.unlockPromise;
+  }
+
+  /**
+   * Creates the context (still suspended) and decodes the given music track before the first
+   * gesture, so the gesture that unlocks audio starts the track immediately instead of after a
+   * fetch + decode round trip. Playback itself still waits for unlock().
+   */
+  public prewarmMusic(trackId: string): void {
+    if (this.disposed) return;
+    const resolvedId = MUSIC_TRACK_ALIAS[trackId] ?? trackId;
+    this.prewarmTrackIds.add(resolvedId);
+    if (!this.context) {
+      const AudioContextClass = getAudioContextConstructor();
+      if (!AudioContextClass) return;
+      try {
+        const context = new AudioContextClass();
+        this.context = context;
+        this.ensureGraph(context);
+      } catch (error) {
+        this.recordFailure('prewarmMusic', error);
+        return;
+      }
+    }
+    void this.loadManifest();
+  }
+
+  private queuePendingEvent(cueId: string, options: AudioPlayOptions): void {
+    if (this.pendingEvents.length >= MAX_PENDING_EVENTS) this.pendingEvents.shift();
+    this.pendingEvents.push({ cueId, options, queuedAtMs: Date.now() });
+  }
+
+  private flushPendingEvents(): void {
+    if (this.pendingEvents.length === 0) return;
+    const queued = this.pendingEvents.splice(0, this.pendingEvents.length);
+    const nowMs = Date.now();
+    for (const pending of queued) {
+      if (nowMs - pending.queuedAtMs > PENDING_EVENT_TTL_MS) continue;
+      this.playEvent(pending.cueId, pending.options);
+    }
   }
 
   public setMuted(value: boolean): void {
@@ -412,14 +526,25 @@ export class KitchenAudioBus {
 
   /** Stable game event entry point. */
   public playEvent(cueId: string, options: AudioPlayOptions = {}): boolean {
-    if (this.disposed || !this.unlocked || this.muted || this.volume <= 0) return false;
+    if (this.disposed) return false;
+    if (!this.unlocked) {
+      // The gesture that unlocks audio (title confirm, menu select) fires before the async
+      // unlock resolves, so a hard drop here eats exactly the click the player must hear.
+      // Queue the event instead; prepareContext flushes the queue the moment unlock lands.
+      this.queuePendingEvent(cueId, options);
+      return false;
+    }
+    if (this.muted || this.volume <= 0) return false;
     if (this.pausedByGame) return false;
 
     const context = this.context;
     const busGains = this.busGains;
     if (!context || !busGains) return false;
     if (context.state !== 'running') {
-      if (context.state === 'suspended') void context.resume().catch(() => undefined);
+      if (context.state === 'suspended') {
+        void context.resume().catch(() => undefined);
+        this.queuePendingEvent(cueId, options);
+      }
       return false;
     }
 
@@ -670,13 +795,20 @@ export class KitchenAudioBus {
 
     if (trackId === null) {
       this.pendingMusic = null;
+      this.musicRequestedTrackId = null;
+      this.musicUrgent = false;
       this.fadeOutMusic(options.fadeSec ?? 0.6);
       return true;
     }
     const resolvedId = MUSIC_TRACK_ALIAS[trackId] ?? trackId;
-    if (this.music?.trackId === resolvedId) return true;
+    this.musicRequestedTrackId = resolvedId;
+    const effectiveId =
+      this.musicUrgent && !resolvedId.endsWith('.urgent')
+        ? this.urgentCounterpartId(resolvedId) ?? resolvedId
+        : resolvedId;
+    if (this.music?.trackId === effectiveId) return true;
 
-    const cue = this.manifest?.cues[resolvedId] ?? this.manifest?.cues[trackId];
+    const cue = this.manifest?.cues[effectiveId] ?? this.manifest?.cues[trackId];
     if (!cue || cue.mode !== 'LOOP' || cue.variants.length === 0) {
       this.pendingMusic = { trackId: resolvedId, options };
       return false;
@@ -707,7 +839,7 @@ export class KitchenAudioBus {
     gain.connect(busGains.get('MUSIC')!);
 
     const generation = (this.musicGeneration += 1);
-    const handle: MusicHandle = { trackId: resolvedId, source, gain };
+    const handle: MusicHandle = { trackId: effectiveId, source, gain };
     const previous = this.music;
     this.music = handle;
 
@@ -726,10 +858,53 @@ export class KitchenAudioBus {
       return false;
     }
 
+    // Keep the switch counterpart decoded so a mid-round urgency change is a clean crossfade
+    // instead of a fetch + decode stall.
+    const switchTargetId =
+      effectiveId === resolvedId ? this.urgentCounterpartId(resolvedId) : resolvedId;
+    if (switchTargetId && switchTargetId !== effectiveId) {
+      const counterpartVariant = this.manifest?.cues[switchTargetId]?.variants[0];
+      if (counterpartVariant && !this.bufferCache.has(counterpartVariant.uri)) {
+        void this.loadVariant(counterpartVariant);
+      }
+    }
+
     if (previous) {
       this.fadeOutMusicHandle(previous, fade);
     }
     return true;
+  }
+
+  private urgentCounterpartId(trackId: string): string | null {
+    if (trackId.endsWith('.urgent')) return null;
+    const candidate = `${trackId}.urgent`;
+    return this.manifest?.cues[candidate] ? candidate : null;
+  }
+
+  /**
+   * Latches the urgency state for the current music request. When the requested track has an
+   * urgent counterpart (`<track>.urgent`, from bgm_urgent_manifest.json), playback crossfades to
+   * it; clearing the flag crossfades back to the requested track. Tracks without a counterpart
+   * (the base kitchen stage uses its dedicated hurry track instead) are left untouched.
+   */
+  public setMusicUrgent(urgent: boolean): boolean {
+    if (this.disposed) return false;
+    const next = urgent === true;
+    if (this.musicUrgent === next) return true;
+    this.musicUrgent = next;
+    const base = this.musicRequestedTrackId;
+    if (!base || !this.unlocked || this.pausedByGame) return true;
+    return this.setMusic(base, { fadeSec: 0.6 });
+  }
+
+  /** Track id the game last asked for (before urgency mapping), or null when music is off. */
+  public getRequestedMusicTrackId(): string | null {
+    return this.musicRequestedTrackId;
+  }
+
+  /** Currently playing (post-urgency-mapping) music track id, for diagnostics and QA probes. */
+  public getMusicTrackId(): string | null {
+    return this.music?.trackId ?? null;
   }
 
   public preload(cueIds: readonly string[]): void {
@@ -771,6 +946,10 @@ export class KitchenAudioBus {
     this.bufferCache.clear();
     this.bufferPromises.clear();
     this.failedVariants.clear();
+    this.pendingEvents.length = 0;
+    this.prewarmTrackIds.clear();
+    this.musicRequestedTrackId = null;
+    this.musicUrgent = false;
     this.cooldowns.clear();
     this.dedup.entries.clear();
     this.manifest = null;
@@ -812,6 +991,7 @@ export class KitchenAudioBus {
       if (!this.disposed && this.context === context && context.state === 'running') {
         this.unlocked = true;
         void this.loadManifest();
+        this.flushPendingEvents();
         // A gesture that arrives while the pause menu is up still has to unlock the graph, but the
         // kitchen must stay silent until play resumes.
         if (this.pausedByGame) void context.suspend().catch(() => undefined);
@@ -908,12 +1088,26 @@ export class KitchenAudioBus {
           // Optional manifest unavailable (e.g. unit test mock).
         }
       }
+      // Merge the Lyria urgent BGM variants (best-effort). That file uses its own shape, so it
+      // goes through the adapter instead of the shape validator.
+      try {
+        const urgentRes = await fetch(BGM_URGENT_MANIFEST_URL, { cache: 'no-cache' });
+        if (urgentRes.ok) {
+          const urgentRaw: unknown = await urgentRes.json();
+          for (const descriptor of adaptUrgentManifest(urgentRaw)) {
+            mergedCues[descriptor.cueId] = descriptor;
+          }
+        }
+      } catch {
+        // Urgent variants are optional; the normal themes keep working without them.
+      }
       this.manifest = { ...this.manifest, cues: mergedCues };
       if (hasBgm) {
         this.preload(['bgm.kitchen_base', 'bgm.kitchen_hurry']);
       }
       this.manifestState = 'ready';
       this.preload(PRELOAD_CUES);
+      for (const trackId of this.prewarmTrackIds) this.preload([trackId]);
       if (this.pendingMusic && !this.disposed && this.unlocked && !this.pausedByGame) {
         const req = this.pendingMusic;
         this.setMusic(req.trackId, req.options);

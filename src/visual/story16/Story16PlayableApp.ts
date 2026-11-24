@@ -672,6 +672,7 @@ export class Story16PlayableApp {
   private kitchenCampaignHud: KitchenCampaignHud | null = null;
   private kitchenCampaignRound: KitchenCampaignRound | null = null;
   private handledKitchenCampaignRoundEndSequence = 0;
+  private kitchenMusicUrgent = false;
   private handledRoundEndSeq = 0;
   /**
    * Local single-play pause, independent of the engine's READY/PLAYING/ENDED phase. While paused
@@ -2667,6 +2668,9 @@ export class Story16PlayableApp {
         seed: event.seed
       });
       if (event.cueId === 'round.time_warning') {
+        // Theme stages crossfade to their Lyria urgent variant; the base kitchen stage has no
+        // urgent counterpart and keeps using the dedicated hurry track below.
+        this.audioBus.setMusicUrgent(true);
         this.audioBus.setMusic('music.kitchen.hurry', { fadeSec: 0.6 });
       }
       return;
@@ -2914,6 +2918,8 @@ export class Story16PlayableApp {
       this.clearAllInput();
       this.syncHudNow();
       const themeBgm = resolveThemeBgmForCourse(activeCourseId);
+      this.kitchenMusicUrgent = false;
+      this.audioBus.setMusicUrgent(false);
       this.audioBus.setMusic(themeBgm, { fadeSec: 0.8 });
     }
     return started;
@@ -3082,6 +3088,19 @@ export class Story16PlayableApp {
     return { bestScore: previousBest, isNewRecord };
   }
 
+  /**
+   * Campaign rounds have no engine time-warning cue, so the round clock itself drives the
+   * urgent BGM switch: at <= 30 s remaining the theme crossfades to its urgent variant.
+   */
+  private syncKitchenCampaignMusicUrgency(): void {
+    if (!this.kitchen34ModeActive || !this.kitchenCampaignRound) return;
+    const snap = this.kitchenCampaignRound.getSnapshot();
+    const urgent = snap.phase === 'PLAYING' && snap.remainingSeconds <= 30;
+    if (urgent === this.kitchenMusicUrgent) return;
+    this.kitchenMusicUrgent = urgent;
+    this.audioBus.setMusicUrgent(urgent);
+  }
+
   private handleKitchenCampaignRoundEnd(): void {
     const round = this.kitchenCampaignRound;
     if (!this.kitchen34ModeActive || !round) return;
@@ -3095,6 +3114,7 @@ export class Story16PlayableApp {
     this.playSoundCue('round_end');
     this.audioBus.stopAllLoops();
     this.audioBus.stopAllPatterns();
+    this.kitchenMusicUrgent = false;
     this.audioBus.setMusic(null, { fadeSec: 0.8 });
     this.audioBus.playEvent(summary.score > 0 ? 'result.success' : 'result.failure', {
       entityId: 'result'
@@ -3592,6 +3612,7 @@ export class Story16PlayableApp {
     this.syncHudNow();
     if (started) {
       this.audioBus.playEvent('order.new', { entityId: 'orders' });
+      this.audioBus.setMusicUrgent(false);
       this.audioBus.setMusic('music.kitchen.normal', { fadeSec: 0.8 });
     }
     return started;
@@ -3754,6 +3775,8 @@ export class Story16PlayableApp {
         } else {
           this.chefVisual?.playAction('putdown', 0.06);
         }
+        if (kRes.action === 'served') {
+          }
         if (
           kRes.action === 'extinguisher_place_stand' ||
           kRes.action === 'extinguisher_place_station' ||
@@ -3879,7 +3902,7 @@ export class Story16PlayableApp {
           this.syncKitchenKnifeVisual(false);
         } else if (kWork.actionKind === 'extinguish') {
           this.extinguishWorkAction?.reset().setEffectiveWeight(1).play();
-          this.syncKitchenKnifeVisual(false);
+            this.syncKitchenKnifeVisual(false);
         } else {
           this.knifeWorkAction?.reset().setEffectiveWeight(1).play();
           this.chefVisual?.playAction('chop', 0.05);
@@ -4405,6 +4428,7 @@ export class Story16PlayableApp {
       this.applyCourseFloorHeights();
       this.syncKitchenChefFallVisuals();
       this.handleKitchenCampaignRoundEnd();
+      this.syncKitchenCampaignMusicUrgency();
       this.refreshKitchenMovementAfterTick();
       this.chefSelectionMarker?.update(simulationDt);
       this.scene.updateMatrixWorld(true);

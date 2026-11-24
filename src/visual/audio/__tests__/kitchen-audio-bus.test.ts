@@ -539,4 +539,107 @@ describe('KitchenAudioBus integration', () => {
     expect(() => bus.getDiagnostics()).not.toThrow();
     expect(() => bus.dispose(), '중복 dispose 호출 안전').not.toThrow();
   });
+
+  it('9. queues an event fired before unlock and flushes it when unlock lands', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 404 }) as unknown as Response)
+    );
+
+    expect(bus.playEvent('ui.confirm'), '잠금 상태에서는 즉시 재생되지 않음').toBe(false);
+    expect(bus.getDiagnostics().played, '잠금 상태에서는 재생 카운트 0').toBe(0);
+
+    await bus.unlock();
+    await flushAsyncWork();
+
+    const ctx = MockAudioContext.instances[0];
+    expect(bus.getDiagnostics().played, 'unlock 직후 큐의 ui.confirm이 폴백으로 재생됨').toBe(1);
+    expect(ctx.oscillators.length, '폴백 오실레이터 생성됨').toBeGreaterThan(0);
+  });
+
+  it('10. merges the urgent BGM manifest and crossfades to the urgent variant', async () => {
+    const baseManifest: AudioManifest = {
+      schemaVersion: '1.0.0',
+      sampleRate: 48000,
+      bitDepth: 16,
+      channels: 1,
+      cues: {
+        'bgm.beach': {
+          cueId: 'bgm.beach',
+          bus: 'MUSIC',
+          mode: 'LOOP',
+          gainDb: -10,
+          variants: [
+            {
+              variantId: 'bgm_beach_01',
+              uri: '/assets/audio/runtime/music_themes/bgm_beach_01.wav',
+              durationSec: 14,
+              channels: 1,
+              sampleRate: 48000,
+              loop: { startSec: 0, endSec: 14 }
+            }
+          ]
+        }
+      }
+    };
+    const urgentManifest = {
+      cues: [
+        {
+          cueId: 'bgm.beach.urgent',
+          gainDb: -10,
+          variants: [
+            {
+              variantId: 'bgm_beach_urgent_01',
+              uri: '/assets/audio/runtime/music_themes/bgm_beach_urgent_01.wav',
+              sha256: 'deadbeef',
+              durationSec: 14,
+              channels: 1,
+              sampleRate: 48000,
+              peakDbfs: -4.5,
+              loop: true
+            }
+          ]
+        }
+      ]
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.endsWith('bgm_urgent_manifest.json')) {
+          return { ok: true, status: 200, json: async () => urgentManifest } as unknown as Response;
+        }
+        if (url.endsWith('audio_manifest.json')) {
+          return { ok: true, status: 200, json: async () => baseManifest } as unknown as Response;
+        }
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => new ArrayBuffer(16)
+        } as unknown as Response;
+      })
+    );
+
+    await bus.unlock();
+    await flushAsyncWork();
+    bus.preload(['bgm.beach', 'bgm.beach.urgent']);
+    await flushAsyncWork();
+
+    const ctx = MockAudioContext.instances[0];
+    expect(bus.setMusic('bgm.beach'), '기본 테마 재생 시작').toBe(true);
+    expect(bus.getMusicTrackId(), '현재 트랙은 기본 테마').toBe('bgm.beach');
+    const sourcesAfterBase = ctx.bufferSources.length;
+
+    expect(bus.setMusicUrgent(true), 'urgent 전환 성공').toBe(true);
+    expect(bus.getMusicTrackId(), 'urgent 변형으로 전환됨').toBe('bgm.beach.urgent');
+    expect(ctx.bufferSources.length, '크로스페이드용 새 소스 생성').toBeGreaterThan(sourcesAfterBase);
+
+    const sourcesAfterUrgent = ctx.bufferSources.length;
+    expect(bus.setMusicUrgent(true), 'urgent 재호출은 멱등').toBe(true);
+    expect(ctx.bufferSources.length, '멱등 호출에서는 새 소스 없음').toBe(sourcesAfterUrgent);
+
+    expect(bus.setMusicUrgent(false), 'urgent 해제 성공').toBe(true);
+    expect(bus.getMusicTrackId(), '기본 테마로 복귀').toBe('bgm.beach');
+  });
 });

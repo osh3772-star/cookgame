@@ -125,7 +125,7 @@
         {
           "variantId": "player_step_tile_03",
           "uri": "/assets/audio/runtime/foley/player_step_tile_03.wav",
-          "sha256": "2d1b44f4e1da8509b93c78110b79ec59518ffc16bd06a74b766318c409c254a4",
+          "sha256": "9691055f1a7c37fe4f081163deb6587493961bfd9afc38eb00e5c280413a7c3a",
           "durationSec": 0.13,
           "channels": 1,
           "sampleRate": 48000,
@@ -317,11 +317,11 @@
         {
           "variantId": "ingredient_place_firm_02",
           "uri": "/assets/audio/runtime/foley/ingredient_place_firm_02.wav",
-          "sha256": "4eb7ca7ab9ff11aeb0d63ee1bfc14a5d613321e529f8805e1e8ca08582ad491e",
+          "sha256": "c5a6c53916305f3c3b36263fcba0a63e4834391bfedab52636cefd949c6f3808",
           "durationSec": 0.15,
           "channels": 1,
           "sampleRate": 48000,
-          "peakDbfs": -13,
+          "peakDbfs": -12.82,
           "loop": null
         },
         {
@@ -719,7 +719,7 @@
         {
           "variantId": "chop_wet_02",
           "uri": "/assets/audio/runtime/kitchen/chop_wet_02.wav",
-          "sha256": "6dcd1a80f08b21b1a20884b29482a13bbe178422299565eea33a22fc86749339",
+          "sha256": "fdffeab68af8763435b610c6440104177fdef32df21c3ee8112862f77f27af93",
           "durationSec": 0.16,
           "channels": 1,
           "sampleRate": 48000,
@@ -729,7 +729,7 @@
         {
           "variantId": "chop_wet_03",
           "uri": "/assets/audio/runtime/kitchen/chop_wet_03.wav",
-          "sha256": "d747120cf93ddf5ec497106b5db63ea23d4cb8394c9f8c7c2a65b659bf884990",
+          "sha256": "e4b411610493814f15a5963b4196870225d5efab3540cf37af7bff5029ca271c",
           "durationSec": 0.14,
           "channels": 1,
           "sampleRate": 48000,
@@ -1120,7 +1120,7 @@
         {
           "variantId": "wash_scrub_02",
           "uri": "/assets/audio/runtime/kitchen/wash_scrub_02.wav",
-          "sha256": "c87765aa16c032aa622ef5c9f9b52d33cddf38b859a85a69325fa2676e2e4e79",
+          "sha256": "d17fae388baff574fb50bfb96bf132c4c2377bd890da2e66c4df537e781bdeae",
           "durationSec": 0.22,
           "channels": 1,
           "sampleRate": 48000,

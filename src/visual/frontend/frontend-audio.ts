@@ -50,6 +50,9 @@ export function setScreenBgm(trackId: FrontendBgmId | null): void {
   pendingBgm = trackId;
   armUnlock();
   syncFrontendAudioMute();
+  // Decode the track before the first gesture so the unlocking gesture starts the BGM
+  // immediately (the title screen's start click used to transition in silence).
+  if (trackId !== null) bus.prewarmMusic(trackId);
   bus.setMusic(trackId, { fadeSec: 0.35 });
 }
 

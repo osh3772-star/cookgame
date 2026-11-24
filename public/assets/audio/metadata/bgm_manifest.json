@@ -11,21 +11,25 @@
       "bus": "MUSIC",
       "mode": "LOOP",
       "gainDb": -10,
-      "sourceTitle": "BirdFish Happy Loop.mp3",
-      "sourceUrl": "https://freesound.org/people/pinkinblue/sounds/425971/",
-      "license": "CC0 1.0",
+      "sourceTitle": "Lyria 2 (Vertex AI) generated - menu theme",
+      "license": "Google Gemini API Terms (Lyria) - SynthID embedded",
+      "model": "lyria-002",
+      "prompt": "Cheerful whimsical cooking game menu theme, playful marimba and ukulele melody, light pizzicato strings, bouncy mid-tempo groove around 112 BPM, warm inviting cafe mood, seamless instrumental loop, no vocals",
+      "seed": 5153,
+      "generatedAt": "2026-11-24",
       "variants": [
         {
           "variantId": "bgm_menu_01",
           "uri": "/assets/audio/runtime/music/bgm_menu_01.wav",
-          "sha256": "dd051448ce398443fbbd6fa1cf361271850ec4e0f2a58c8478e6df0d39fc9eed",
-          "durationSec": 16,
+          "sha256": "be4dd3b5428e7bd662219b97b891761221180205628aa70ee8d64108ebf9e29e",
+          "durationSec": 30,
           "channels": 1,
           "sampleRate": 48000,
           "peakDbfs": -7,
+          "integratedLufs": -22.09,
           "loop": {
             "startSec": 0,
-            "endSec": 16
+            "endSec": 30
           }
         }
       ]

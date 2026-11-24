@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-11-24",
   "generator": "lyria-urgent-2026-11-24 (manual step, Vertex AI lyria-002)",
-  "note": "Urgent BGM variants kept separate from bgm_themes_manifest.json: KitchenAudioBus.pickVariant rotates all variants of a cue, so urgent tracks must not be registered as variants of the normal theme cues. Playback wiring is a separate code step.",
+  "note": "Urgent BGM variants kept separate from bgm_themes_manifest.json: KitchenAudioBus.pickVariant rotates all variants of a cue, so urgent tracks must not be registered as variants of the normal theme cues. Wiring is live since 2026-11-24: KitchenAudioBus merges this file via adaptUrgentManifest and setMusicUrgent crossfades between a theme and its urgent counterpart.",
   "cues": [
     {
       "cueId": "bgm.magic.urgent",
