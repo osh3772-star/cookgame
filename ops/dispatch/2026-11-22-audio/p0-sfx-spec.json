@@ -12,7 +12,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -4,
       "files": [
-        { "file": "ui_hover_01", "recipe": "ui_hover", "durationSec": 0.045, "seed": 101, "peakDbfs": -14 }
+        {
+          "file": "ui_hover_01",
+          "recipe": "ui_hover",
+          "durationSec": 0.045,
+          "seed": 101,
+          "peakDbfs": -14
+        }
       ]
     },
     {
@@ -21,7 +27,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "ui_click_01", "recipe": "ui_click", "durationSec": 0.075, "seed": 102, "peakDbfs": -11 }
+        {
+          "file": "ui_click_01",
+          "recipe": "ui_click",
+          "durationSec": 0.075,
+          "seed": 102,
+          "peakDbfs": -11
+        }
       ]
     },
     {
@@ -30,7 +42,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "ui_confirm_01", "recipe": "ui_confirm", "durationSec": 0.18, "seed": 103, "peakDbfs": -11 }
+        {
+          "file": "ui_confirm_01",
+          "recipe": "ui_confirm",
+          "durationSec": 0.18,
+          "seed": 103,
+          "peakDbfs": -11
+        }
       ]
     },
     {
@@ -39,7 +57,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "ui_back_01", "recipe": "ui_back", "durationSec": 0.13, "seed": 104, "peakDbfs": -12 }
+        {
+          "file": "ui_back_01",
+          "recipe": "ui_back",
+          "durationSec": 0.13,
+          "seed": 104,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -48,7 +72,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "ui_invalid_01", "recipe": "ui_invalid", "durationSec": 0.16, "seed": 105, "peakDbfs": -11 }
+        {
+          "file": "ui_invalid_01",
+          "recipe": "ui_invalid",
+          "durationSec": 0.16,
+          "seed": 105,
+          "peakDbfs": -11
+        }
       ]
     },
     {
@@ -57,10 +87,48 @@
       "mode": "ONE_SHOT",
       "gainDb": -8,
       "files": [
-        { "file": "player_step_tile_01", "recipe": "step_tile", "durationSec": 0.12, "seed": 201, "peakDbfs": -15 },
-        { "file": "player_step_tile_02", "recipe": "step_tile", "durationSec": 0.14, "seed": 202, "peakDbfs": -15 },
-        { "file": "player_step_tile_03", "recipe": "step_tile", "durationSec": 0.13, "seed": 203, "peakDbfs": -15 },
-        { "file": "player_step_tile_04", "recipe": "step_tile", "durationSec": 0.16, "seed": 204, "peakDbfs": -15 }
+        {
+          "file": "player_step_tile_01",
+          "recipe": "step_tile",
+          "durationSec": 0.12,
+          "seed": 201,
+          "peakDbfs": -15
+        },
+        {
+          "file": "player_step_tile_02",
+          "recipe": "step_tile",
+          "durationSec": 0.14,
+          "seed": 202,
+          "peakDbfs": -15
+        },
+        {
+          "file": "player_step_tile_03",
+          "recipe": "step_tile",
+          "durationSec": 0.13,
+          "seed": 203,
+          "peakDbfs": -15
+        },
+        {
+          "file": "player_step_tile_04",
+          "recipe": "step_tile",
+          "durationSec": 0.16,
+          "seed": 204,
+          "peakDbfs": -15
+        },
+        {
+          "file": "player_step_tile_05",
+          "recipe": "step_tile",
+          "durationSec": 0.12,
+          "seed": 205,
+          "peakDbfs": -15
+        },
+        {
+          "file": "player_step_tile_06",
+          "recipe": "step_tile",
+          "durationSec": 0.14,
+          "seed": 206,
+          "peakDbfs": -15
+        }
       ]
     },
     {
@@ -69,8 +137,34 @@
       "mode": "ONE_SHOT",
       "gainDb": -5,
       "files": [
-        { "file": "player_dash_01", "recipe": "dash", "durationSec": 0.16, "seed": 211, "peakDbfs": -12 },
-        { "file": "player_dash_02", "recipe": "dash", "durationSec": 0.18, "seed": 212, "peakDbfs": -12 }
+        {
+          "file": "player_dash_01",
+          "recipe": "dash",
+          "durationSec": 0.16,
+          "seed": 211,
+          "peakDbfs": -12
+        },
+        {
+          "file": "player_dash_02",
+          "recipe": "dash",
+          "durationSec": 0.18,
+          "seed": 212,
+          "peakDbfs": -12
+        },
+        {
+          "file": "player_dash_03",
+          "recipe": "dash",
+          "durationSec": 0.16,
+          "seed": 213,
+          "peakDbfs": -12
+        },
+        {
+          "file": "player_dash_04",
+          "recipe": "dash",
+          "durationSec": 0.18,
+          "seed": 214,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -79,7 +173,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "ingredient_take_source_01", "recipe": "take_source", "durationSec": 0.11, "seed": 301, "peakDbfs": -13 }
+        {
+          "file": "ingredient_take_source_01",
+          "recipe": "take_source",
+          "durationSec": 0.11,
+          "seed": 301,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -88,8 +188,34 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "ingredient_pickup_01", "recipe": "pickup", "durationSec": 0.09, "seed": 302, "peakDbfs": -13 },
-        { "file": "ingredient_pickup_02", "recipe": "pickup", "durationSec": 0.1, "seed": 303, "peakDbfs": -13 }
+        {
+          "file": "ingredient_pickup_01",
+          "recipe": "pickup",
+          "durationSec": 0.09,
+          "seed": 302,
+          "peakDbfs": -13
+        },
+        {
+          "file": "ingredient_pickup_02",
+          "recipe": "pickup",
+          "durationSec": 0.1,
+          "seed": 303,
+          "peakDbfs": -13
+        },
+        {
+          "file": "ingredient_pickup_03",
+          "recipe": "pickup",
+          "durationSec": 0.09,
+          "seed": 304,
+          "peakDbfs": -13
+        },
+        {
+          "file": "ingredient_pickup_04",
+          "recipe": "pickup",
+          "durationSec": 0.1,
+          "seed": 305,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -98,10 +224,41 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "ingredient_place_soft_01", "recipe": "place_soft", "durationSec": 0.12, "seed": 311, "peakDbfs": -13 },
-        { "file": "ingredient_place_soft_02", "recipe": "place_soft", "durationSec": 0.14, "seed": 312, "peakDbfs": -13 },
-        { "file": "ingredient_place_firm_01", "recipe": "place_firm", "durationSec": 0.13, "seed": 313, "peakDbfs": -13 },
-        { "file": "ingredient_place_firm_02", "recipe": "place_firm", "durationSec": 0.15, "seed": 314, "peakDbfs": -13 }
+        {
+          "file": "ingredient_place_soft_01",
+          "recipe": "place_soft",
+          "durationSec": 0.12,
+          "seed": 311,
+          "peakDbfs": -13
+        },
+        {
+          "file": "ingredient_place_soft_02",
+          "recipe": "place_soft",
+          "durationSec": 0.14,
+          "seed": 312,
+          "peakDbfs": -13
+        },
+        {
+          "file": "ingredient_place_firm_01",
+          "recipe": "place_firm",
+          "durationSec": 0.13,
+          "seed": 313,
+          "peakDbfs": -13
+        },
+        {
+          "file": "ingredient_place_firm_02",
+          "recipe": "place_firm",
+          "durationSec": 0.15,
+          "seed": 314,
+          "peakDbfs": -13
+        },
+        {
+          "file": "ingredient_place_soft_03",
+          "recipe": "place_soft",
+          "durationSec": 0.13,
+          "seed": 315,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -110,7 +267,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -4,
       "files": [
-        { "file": "ingredient_throw_01", "recipe": "throw_whoosh", "durationSec": 0.13, "seed": 321, "peakDbfs": -14 }
+        {
+          "file": "ingredient_throw_01",
+          "recipe": "throw_whoosh",
+          "durationSec": 0.13,
+          "seed": 321,
+          "peakDbfs": -14
+        }
       ]
     },
     {
@@ -119,8 +282,34 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "ingredient_catch_01", "recipe": "catch", "durationSec": 0.09, "seed": 331, "peakDbfs": -13 },
-        { "file": "ingredient_catch_02", "recipe": "catch", "durationSec": 0.1, "seed": 332, "peakDbfs": -13 }
+        {
+          "file": "ingredient_catch_01",
+          "recipe": "catch",
+          "durationSec": 0.09,
+          "seed": 331,
+          "peakDbfs": -13
+        },
+        {
+          "file": "ingredient_catch_02",
+          "recipe": "catch",
+          "durationSec": 0.1,
+          "seed": 332,
+          "peakDbfs": -13
+        },
+        {
+          "file": "ingredient_catch_03",
+          "recipe": "catch",
+          "durationSec": 0.09,
+          "seed": 333,
+          "peakDbfs": -13
+        },
+        {
+          "file": "ingredient_catch_04",
+          "recipe": "catch",
+          "durationSec": 0.1,
+          "seed": 334,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -129,7 +318,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "ingredient_insert_dry_01", "recipe": "insert_dry", "durationSec": 0.26, "seed": 341, "peakDbfs": -13 }
+        {
+          "file": "ingredient_insert_dry_01",
+          "recipe": "insert_dry",
+          "durationSec": 0.26,
+          "seed": 341,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -138,7 +333,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "ingredient_insert_wet_01", "recipe": "insert_wet", "durationSec": 0.3, "seed": 342, "peakDbfs": -13 }
+        {
+          "file": "ingredient_insert_wet_01",
+          "recipe": "insert_wet",
+          "durationSec": 0.3,
+          "seed": 342,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -147,7 +348,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "ingredient_combine_01", "recipe": "combine", "durationSec": 0.2, "seed": 351, "peakDbfs": -13 }
+        {
+          "file": "ingredient_combine_01",
+          "recipe": "combine",
+          "durationSec": 0.2,
+          "seed": 351,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -156,7 +363,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "ingredient_transfer_01", "recipe": "transfer", "durationSec": 0.22, "seed": 352, "peakDbfs": -13 }
+        {
+          "file": "ingredient_transfer_01",
+          "recipe": "transfer",
+          "durationSec": 0.22,
+          "seed": 352,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -165,7 +378,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "plate_pickup_01", "recipe": "plate_pickup", "durationSec": 0.1, "seed": 401, "peakDbfs": -14 }
+        {
+          "file": "plate_pickup_01",
+          "recipe": "plate_pickup",
+          "durationSec": 0.1,
+          "seed": 401,
+          "peakDbfs": -14
+        }
       ]
     },
     {
@@ -174,8 +393,34 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "plate_place_01", "recipe": "plate_place", "durationSec": 0.18, "seed": 402, "peakDbfs": -13 },
-        { "file": "plate_place_02", "recipe": "plate_place", "durationSec": 0.2, "seed": 403, "peakDbfs": -13 }
+        {
+          "file": "plate_place_01",
+          "recipe": "plate_place",
+          "durationSec": 0.18,
+          "seed": 402,
+          "peakDbfs": -13
+        },
+        {
+          "file": "plate_place_02",
+          "recipe": "plate_place",
+          "durationSec": 0.2,
+          "seed": 403,
+          "peakDbfs": -13
+        },
+        {
+          "file": "plate_place_03",
+          "recipe": "plate_place",
+          "durationSec": 0.18,
+          "seed": 404,
+          "peakDbfs": -13
+        },
+        {
+          "file": "plate_place_04",
+          "recipe": "plate_place",
+          "durationSec": 0.2,
+          "seed": 405,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -184,7 +429,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -4,
       "files": [
-        { "file": "plate_stack_01", "recipe": "plate_stack", "durationSec": 0.22, "seed": 404, "peakDbfs": -14 }
+        {
+          "file": "plate_stack_01",
+          "recipe": "plate_stack",
+          "durationSec": 0.22,
+          "seed": 404,
+          "peakDbfs": -14
+        }
       ]
     },
     {
@@ -193,7 +444,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "plate_return_01", "recipe": "plate_place", "durationSec": 0.16, "seed": 405, "peakDbfs": -13 }
+        {
+          "file": "plate_return_01",
+          "recipe": "plate_place",
+          "durationSec": 0.16,
+          "seed": 405,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -202,7 +459,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "container_pickup_01", "recipe": "container_pickup", "durationSec": 0.12, "seed": 411, "peakDbfs": -14 }
+        {
+          "file": "container_pickup_01",
+          "recipe": "container_pickup",
+          "durationSec": 0.12,
+          "seed": 411,
+          "peakDbfs": -14
+        }
       ]
     },
     {
@@ -211,8 +474,27 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "container_place_01", "recipe": "container_place", "durationSec": 0.22, "seed": 412, "peakDbfs": -13 },
-        { "file": "container_place_02", "recipe": "container_place", "durationSec": 0.24, "seed": 413, "peakDbfs": -13 }
+        {
+          "file": "container_place_01",
+          "recipe": "container_place",
+          "durationSec": 0.22,
+          "seed": 412,
+          "peakDbfs": -13
+        },
+        {
+          "file": "container_place_02",
+          "recipe": "container_place",
+          "durationSec": 0.24,
+          "seed": 413,
+          "peakDbfs": -13
+        },
+        {
+          "file": "container_place_03",
+          "recipe": "container_place",
+          "durationSec": 0.22,
+          "seed": 414,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -221,10 +503,48 @@
       "mode": "ONE_SHOT",
       "gainDb": 0,
       "files": [
-        { "file": "chop_crisp_01", "recipe": "chop_crisp", "durationSec": 0.13, "seed": 501, "peakDbfs": -12 },
-        { "file": "chop_crisp_02", "recipe": "chop_crisp", "durationSec": 0.14, "seed": 502, "peakDbfs": -12 },
-        { "file": "chop_crisp_03", "recipe": "chop_crisp", "durationSec": 0.15, "seed": 503, "peakDbfs": -12 },
-        { "file": "chop_crisp_04", "recipe": "chop_crisp", "durationSec": 0.13, "seed": 504, "peakDbfs": -12 }
+        {
+          "file": "chop_crisp_01",
+          "recipe": "chop_crisp",
+          "durationSec": 0.13,
+          "seed": 501,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_crisp_02",
+          "recipe": "chop_crisp",
+          "durationSec": 0.14,
+          "seed": 502,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_crisp_03",
+          "recipe": "chop_crisp",
+          "durationSec": 0.15,
+          "seed": 503,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_crisp_04",
+          "recipe": "chop_crisp",
+          "durationSec": 0.13,
+          "seed": 504,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_crisp_05",
+          "recipe": "chop_crisp",
+          "durationSec": 0.13,
+          "seed": 505,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_crisp_06",
+          "recipe": "chop_crisp",
+          "durationSec": 0.14,
+          "seed": 506,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -233,8 +553,41 @@
       "mode": "ONE_SHOT",
       "gainDb": 0,
       "files": [
-        { "file": "chop_wet_01", "recipe": "chop_wet", "durationSec": 0.14, "seed": 511, "peakDbfs": -12 },
-        { "file": "chop_wet_02", "recipe": "chop_wet", "durationSec": 0.16, "seed": 512, "peakDbfs": -12 }
+        {
+          "file": "chop_wet_01",
+          "recipe": "chop_wet",
+          "durationSec": 0.14,
+          "seed": 511,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_wet_02",
+          "recipe": "chop_wet",
+          "durationSec": 0.16,
+          "seed": 512,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_wet_03",
+          "recipe": "chop_wet",
+          "durationSec": 0.14,
+          "seed": 513,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_wet_04",
+          "recipe": "chop_wet",
+          "durationSec": 0.16,
+          "seed": 514,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_wet_05",
+          "recipe": "chop_wet",
+          "durationSec": 0.14,
+          "seed": 515,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -243,9 +596,41 @@
       "mode": "ONE_SHOT",
       "gainDb": 0,
       "files": [
-        { "file": "chop_soft_01", "recipe": "chop_soft", "durationSec": 0.13, "seed": 521, "peakDbfs": -12 },
-        { "file": "chop_soft_02", "recipe": "chop_soft", "durationSec": 0.14, "seed": 522, "peakDbfs": -12 },
-        { "file": "chop_soft_03", "recipe": "chop_soft", "durationSec": 0.15, "seed": 523, "peakDbfs": -12 }
+        {
+          "file": "chop_soft_01",
+          "recipe": "chop_soft",
+          "durationSec": 0.13,
+          "seed": 521,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_soft_02",
+          "recipe": "chop_soft",
+          "durationSec": 0.14,
+          "seed": 522,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_soft_03",
+          "recipe": "chop_soft",
+          "durationSec": 0.15,
+          "seed": 523,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_soft_04",
+          "recipe": "chop_soft",
+          "durationSec": 0.13,
+          "seed": 524,
+          "peakDbfs": -12
+        },
+        {
+          "file": "chop_soft_05",
+          "recipe": "chop_soft",
+          "durationSec": 0.14,
+          "seed": 525,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -254,7 +639,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -1,
       "files": [
-        { "file": "chop_complete_01", "recipe": "chop_complete", "durationSec": 0.18, "seed": 531, "peakDbfs": -12 }
+        {
+          "file": "chop_complete_01",
+          "recipe": "chop_complete",
+          "durationSec": 0.18,
+          "seed": 531,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -263,7 +654,17 @@
       "mode": "LOOP",
       "gainDb": -8,
       "files": [
-        { "file": "cook_boil_loop_01", "recipe": "boil_loop", "durationSec": 4.0, "seed": 601, "peakDbfs": -14, "loop": { "startSec": 0, "endSec": 4.0 } }
+        {
+          "file": "cook_boil_loop_01",
+          "recipe": "boil_loop",
+          "durationSec": 4,
+          "seed": 601,
+          "peakDbfs": -14,
+          "loop": {
+            "startSec": 0,
+            "endSec": 4
+          }
+        }
       ]
     },
     {
@@ -272,7 +673,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "cook_sizzle_contact_01", "recipe": "sizzle_contact", "durationSec": 0.45, "seed": 602, "peakDbfs": -12 }
+        {
+          "file": "cook_sizzle_contact_01",
+          "recipe": "sizzle_contact",
+          "durationSec": 0.45,
+          "seed": 602,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -281,7 +688,17 @@
       "mode": "LOOP",
       "gainDb": -8,
       "files": [
-        { "file": "cook_fry_loop_01", "recipe": "fry_loop", "durationSec": 4.0, "seed": 603, "peakDbfs": -14, "loop": { "startSec": 0, "endSec": 4.0 } }
+        {
+          "file": "cook_fry_loop_01",
+          "recipe": "fry_loop",
+          "durationSec": 4,
+          "seed": 603,
+          "peakDbfs": -14,
+          "loop": {
+            "startSec": 0,
+            "endSec": 4
+          }
+        }
       ]
     },
     {
@@ -290,7 +707,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "cook_ready_01", "recipe": "cook_ready", "durationSec": 0.3, "seed": 604, "peakDbfs": -11 }
+        {
+          "file": "cook_ready_01",
+          "recipe": "cook_ready",
+          "durationSec": 0.3,
+          "seed": 604,
+          "peakDbfs": -11
+        }
       ]
     },
     {
@@ -299,7 +722,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -1,
       "files": [
-        { "file": "cook_warning_01", "recipe": "warning_pulse", "durationSec": 0.09, "seed": 605, "peakDbfs": -10 }
+        {
+          "file": "cook_warning_01",
+          "recipe": "warning_pulse",
+          "durationSec": 0.09,
+          "seed": 605,
+          "peakDbfs": -10
+        }
       ]
     },
     {
@@ -308,7 +737,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "cook_ruined_01", "recipe": "ruined", "durationSec": 0.3, "seed": 606, "peakDbfs": -12 }
+        {
+          "file": "cook_ruined_01",
+          "recipe": "ruined",
+          "durationSec": 0.3,
+          "seed": 606,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -317,7 +752,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "fire_ignite_01", "recipe": "ignite", "durationSec": 0.4, "seed": 701, "peakDbfs": -12 }
+        {
+          "file": "fire_ignite_01",
+          "recipe": "ignite",
+          "durationSec": 0.4,
+          "seed": 701,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -326,7 +767,17 @@
       "mode": "LOOP",
       "gainDb": -7,
       "files": [
-        { "file": "fire_loop_01", "recipe": "fire_loop", "durationSec": 4.0, "seed": 702, "peakDbfs": -14, "loop": { "startSec": 0, "endSec": 4.0 } }
+        {
+          "file": "fire_loop_01",
+          "recipe": "fire_loop",
+          "durationSec": 4,
+          "seed": 702,
+          "peakDbfs": -14,
+          "loop": {
+            "startSec": 0,
+            "endSec": 4
+          }
+        }
       ]
     },
     {
@@ -335,7 +786,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "fire_extinguished_01", "recipe": "extinguish", "durationSec": 0.3, "seed": 703, "peakDbfs": -13 }
+        {
+          "file": "fire_extinguished_01",
+          "recipe": "extinguish",
+          "durationSec": 0.3,
+          "seed": 703,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -344,7 +801,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "extinguisher_start_01", "recipe": "ext_start", "durationSec": 0.18, "seed": 711, "peakDbfs": -13 }
+        {
+          "file": "extinguisher_start_01",
+          "recipe": "ext_start",
+          "durationSec": 0.18,
+          "seed": 711,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -353,7 +816,17 @@
       "mode": "LOOP",
       "gainDb": -7,
       "files": [
-        { "file": "extinguisher_loop_01", "recipe": "ext_loop", "durationSec": 2.0, "seed": 712, "peakDbfs": -14, "loop": { "startSec": 0, "endSec": 2.0 } }
+        {
+          "file": "extinguisher_loop_01",
+          "recipe": "ext_loop",
+          "durationSec": 2,
+          "seed": 712,
+          "peakDbfs": -14,
+          "loop": {
+            "startSec": 0,
+            "endSec": 2
+          }
+        }
       ]
     },
     {
@@ -362,7 +835,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "extinguisher_stop_01", "recipe": "ext_stop", "durationSec": 0.2, "seed": 713, "peakDbfs": -13 }
+        {
+          "file": "extinguisher_stop_01",
+          "recipe": "ext_stop",
+          "durationSec": 0.2,
+          "seed": 713,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -371,7 +850,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "wash_start_01", "recipe": "wash_start", "durationSec": 0.18, "seed": 801, "peakDbfs": -13 }
+        {
+          "file": "wash_start_01",
+          "recipe": "wash_start",
+          "durationSec": 0.18,
+          "seed": 801,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -380,7 +865,17 @@
       "mode": "LOOP",
       "gainDb": -8,
       "files": [
-        { "file": "wash_water_loop_01", "recipe": "water_loop", "durationSec": 4.0, "seed": 802, "peakDbfs": -14, "loop": { "startSec": 0, "endSec": 4.0 } }
+        {
+          "file": "wash_water_loop_01",
+          "recipe": "water_loop",
+          "durationSec": 4,
+          "seed": 802,
+          "peakDbfs": -14,
+          "loop": {
+            "startSec": 0,
+            "endSec": 4
+          }
+        }
       ]
     },
     {
@@ -389,8 +884,34 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "wash_scrub_01", "recipe": "scrub", "durationSec": 0.2, "seed": 803, "peakDbfs": -13 },
-        { "file": "wash_scrub_02", "recipe": "scrub", "durationSec": 0.22, "seed": 804, "peakDbfs": -13 }
+        {
+          "file": "wash_scrub_01",
+          "recipe": "scrub",
+          "durationSec": 0.2,
+          "seed": 803,
+          "peakDbfs": -13
+        },
+        {
+          "file": "wash_scrub_02",
+          "recipe": "scrub",
+          "durationSec": 0.22,
+          "seed": 804,
+          "peakDbfs": -13
+        },
+        {
+          "file": "wash_scrub_03",
+          "recipe": "scrub",
+          "durationSec": 0.2,
+          "seed": 805,
+          "peakDbfs": -13
+        },
+        {
+          "file": "wash_scrub_04",
+          "recipe": "scrub",
+          "durationSec": 0.22,
+          "seed": 806,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -399,7 +920,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "wash_stop_01", "recipe": "wash_stop", "durationSec": 0.18, "seed": 805, "peakDbfs": -13 }
+        {
+          "file": "wash_stop_01",
+          "recipe": "wash_stop",
+          "durationSec": 0.18,
+          "seed": 805,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -408,7 +935,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "wash_complete_01", "recipe": "complete", "durationSec": 0.18, "seed": 806, "peakDbfs": -12 }
+        {
+          "file": "wash_complete_01",
+          "recipe": "complete",
+          "durationSec": 0.18,
+          "seed": 806,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -417,8 +950,27 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "trash_food_01", "recipe": "trash", "durationSec": 0.3, "seed": 901, "peakDbfs": -13 },
-        { "file": "trash_food_02", "recipe": "trash", "durationSec": 0.32, "seed": 902, "peakDbfs": -13 }
+        {
+          "file": "trash_food_01",
+          "recipe": "trash",
+          "durationSec": 0.3,
+          "seed": 901,
+          "peakDbfs": -13
+        },
+        {
+          "file": "trash_food_02",
+          "recipe": "trash",
+          "durationSec": 0.32,
+          "seed": 902,
+          "peakDbfs": -13
+        },
+        {
+          "file": "trash_food_03",
+          "recipe": "trash",
+          "durationSec": 0.3,
+          "seed": 903,
+          "peakDbfs": -13
+        }
       ]
     },
     {
@@ -427,7 +979,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -4,
       "files": [
-        { "file": "order_new_01", "recipe": "order_new", "durationSec": 0.25, "seed": 1001, "peakDbfs": -14 }
+        {
+          "file": "order_new_01",
+          "recipe": "order_new",
+          "durationSec": 0.25,
+          "seed": 1001,
+          "peakDbfs": -14
+        }
       ]
     },
     {
@@ -436,7 +994,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "order_expired_01", "recipe": "order_expired", "durationSec": 0.4, "seed": 1002, "peakDbfs": -12 }
+        {
+          "file": "order_expired_01",
+          "recipe": "order_expired",
+          "durationSec": 0.4,
+          "seed": 1002,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -445,7 +1009,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -1,
       "files": [
-        { "file": "deliver_success_01", "recipe": "deliver_success", "durationSec": 0.6, "seed": 1003, "peakDbfs": -10 }
+        {
+          "file": "deliver_success_01",
+          "recipe": "deliver_success",
+          "durationSec": 0.6,
+          "seed": 1003,
+          "peakDbfs": -10
+        }
       ]
     },
     {
@@ -454,7 +1024,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "deliver_reject_01", "recipe": "deliver_reject", "durationSec": 0.22, "seed": 1004, "peakDbfs": -11 }
+        {
+          "file": "deliver_reject_01",
+          "recipe": "deliver_reject",
+          "durationSec": 0.22,
+          "seed": 1004,
+          "peakDbfs": -11
+        }
       ]
     },
     {
@@ -463,7 +1039,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "round_countdown_01", "recipe": "beep_low", "durationSec": 0.1, "seed": 1101, "peakDbfs": -11 }
+        {
+          "file": "round_countdown_01",
+          "recipe": "beep_low",
+          "durationSec": 0.1,
+          "seed": 1101,
+          "peakDbfs": -11
+        }
       ]
     },
     {
@@ -472,7 +1054,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -1,
       "files": [
-        { "file": "round_go_01", "recipe": "beep_high", "durationSec": 0.22, "seed": 1102, "peakDbfs": -10 }
+        {
+          "file": "round_go_01",
+          "recipe": "beep_high",
+          "durationSec": 0.22,
+          "seed": 1102,
+          "peakDbfs": -10
+        }
       ]
     },
     {
@@ -481,7 +1069,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -1,
       "files": [
-        { "file": "round_time_warning_01", "recipe": "time_warning", "durationSec": 0.35, "seed": 1103, "peakDbfs": -10 }
+        {
+          "file": "round_time_warning_01",
+          "recipe": "time_warning",
+          "durationSec": 0.35,
+          "seed": 1103,
+          "peakDbfs": -10
+        }
       ]
     },
     {
@@ -490,7 +1084,13 @@
       "mode": "ONE_SHOT",
       "gainDb": 0,
       "files": [
-        { "file": "round_time_up_01", "recipe": "time_up", "durationSec": 0.7, "seed": 1104, "peakDbfs": -10 }
+        {
+          "file": "round_time_up_01",
+          "recipe": "time_up",
+          "durationSec": 0.7,
+          "seed": 1104,
+          "peakDbfs": -10
+        }
       ]
     },
     {
@@ -499,7 +1099,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "result_star_01", "recipe": "marimba_note", "durationSec": 0.2, "seed": 1201, "peakDbfs": -12 }
+        {
+          "file": "result_star_01",
+          "recipe": "marimba_note",
+          "durationSec": 0.2,
+          "seed": 1201,
+          "peakDbfs": -12
+        }
       ]
     },
     {
@@ -508,7 +1114,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -2,
       "files": [
-        { "file": "result_success_01", "recipe": "success_stinger", "durationSec": 1.4, "seed": 1202, "peakDbfs": -11 }
+        {
+          "file": "result_success_01",
+          "recipe": "success_stinger",
+          "durationSec": 1.4,
+          "seed": 1202,
+          "peakDbfs": -11
+        }
       ]
     },
     {
@@ -517,7 +1129,13 @@
       "mode": "ONE_SHOT",
       "gainDb": -3,
       "files": [
-        { "file": "result_failure_01", "recipe": "failure_stinger", "durationSec": 1.2, "seed": 1203, "peakDbfs": -12 }
+        {
+          "file": "result_failure_01",
+          "recipe": "failure_stinger",
+          "durationSec": 1.2,
+          "seed": 1203,
+          "peakDbfs": -12
+        }
       ]
     }
   ]

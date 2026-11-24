@@ -175,10 +175,10 @@ for (const cueId of loopCues) {
 }
 check('5. 루프 경계 불연속 <= 0.02', loopFail.length === 0, loopFail.length ? loopFail.join('; ') : '통과');
 
-// 6) 매니페스트 큐 수 == spec(55), 파일 수 == 74
+// 6) 매니페스트 큐 수 == spec(55), 파일 수 == 96
 const manifestCueCount = Object.keys(manifest.cues).length;
 const manifestFileCount = Object.values(manifest.cues).reduce((acc, c) => acc + (c.variants?.length || 0), 0);
-check('6. 매니페스트 큐 55개/파일 74개', manifestCueCount === 55 && manifestFileCount === 74, `cue=${manifestCueCount},file=${manifestFileCount}`);
+check('6. 매니페스트 큐 55개/파일 96개', manifestCueCount === 55 && manifestFileCount === 96, `cue=${manifestCueCount},file=${manifestFileCount}`);
 
 // 결과 기록
 const report = {

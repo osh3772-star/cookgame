@@ -1,16 +1,16 @@
 # Audio Quality Audit Report
-- generatedAt: 2026-11-23T09:59:43.619Z
+- generatedAt: 2026-11-24T07:10:31.613Z
 - generator: tools/audio/audit-audio-quality.mjs
-- total files audited: 174
-- total bytes: 26071656
-- total MB: 24.86
+- total files audited: 196
+- total bytes: 26399984
+- total MB: 25.18
 - anomalies: 0 (warnings) + 0 (errors)
 - PASS: true
 
 ## Summary by group
 | group | files | total bytes | total MB | warnings | errors |
 |---|---|---|---|---|---|
-| audio | 74 | 3262456 | 3.1113204956054688 | 0 | 0 |
+| audio | 96 | 3590784 | 3.4244384765625 | 0 | 0 |
 | extended | 89 | 7640716 | 7.286754608154297 | 0 | 0 |
 | bgm | 4 | 5760176 | 5.4933319091796875 | 0 | 0 |
 | themes | 7 | 9408308 | 8.972461700439453 | 0 | 0 |
@@ -30,18 +30,27 @@ No anomalies found.
 | /assets/audio/runtime/foley/player_step_tile_02.wav | player.step | ONE_SHOT | 48000 | 1 | 16 | 0.14045833333333332 | -15.000098337391359 | -34.35751835371991 | 0.000008019946870349703 | 0 | - | PASS |
 | /assets/audio/runtime/foley/player_step_tile_03.wav | player.step | ONE_SHOT | 48000 | 1 | 16 | 0.13045833333333334 | -15.000098337391359 | -43.23369061048835 | 4.205948267227564e-7 | 0 | - | PASS |
 | /assets/audio/runtime/foley/player_step_tile_04.wav | player.step | ONE_SHOT | 48000 | 1 | 16 | 0.16045833333333334 | -15.000098337391359 | -37.25911931251964 | -0.000004975001017252604 | 0 | - | PASS |
+| /assets/audio/runtime/foley/player_step_tile_05.wav | player.step | ONE_SHOT | 48000 | 1 | 16 | 0.12045833333333333 | -15.000098337391359 | -28.87336080115189 | 0.0005350589752197265 | 0 | - | PASS |
+| /assets/audio/runtime/foley/player_step_tile_06.wav | player.step | ONE_SHOT | 48000 | 1 | 16 | 0.14045833333333332 | -15.000098337391359 | -35.301220027063465 | -0.0000014986310686383928 | 0 | - | PASS |
 | /assets/audio/runtime/foley/player_dash_01.wav | player.dash | ONE_SHOT | 48000 | 1 | 16 | 0.16045833333333334 | -11.999946665424783 | -26.66707707573647 | 8.742014567057291e-8 | 0 | - | PASS |
 | /assets/audio/runtime/foley/player_dash_02.wav | player.dash | ONE_SHOT | 48000 | 1 | 16 | 0.18045833333333333 | -11.999946665424783 | -25.675613310661596 | -0.00023160863805700232 | 0 | - | PASS |
+| /assets/audio/runtime/foley/player_dash_03.wav | player.dash | ONE_SHOT | 48000 | 1 | 16 | 0.16045833333333334 | -11.999946665424783 | -26.346462827320302 | 0.00021406809488932292 | 0 | - | PASS |
+| /assets/audio/runtime/foley/player_dash_04.wav | player.dash | ONE_SHOT | 48000 | 1 | 16 | 0.18045833333333333 | -11.999946665424783 | -21.80229829163487 | 0.0005490055790653935 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_take_source_01.wav | ingredient.take_source | ONE_SHOT | 48000 | 1 | 16 | 0.11045833333333334 | -12.999812245955065 | -28.273847931531357 | 0.000014594106963186553 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_pickup_01.wav | ingredient.pickup | ONE_SHOT | 48000 | 1 | 16 | 0.09045833333333334 | -12.999812245955065 | -36.55544309181296 | -3.532127097800926e-8 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_pickup_02.wav | ingredient.pickup | ONE_SHOT | 48000 | 1 | 16 | 0.10045833333333333 | -12.999812245955065 | -30.57390051396819 | -0.00006059010823567708 | 0 | - | PASS |
+| /assets/audio/runtime/foley/ingredient_pickup_03.wav | ingredient.pickup | ONE_SHOT | 48000 | 1 | 16 | 0.09045833333333334 | -12.999812245955065 | -34.76236844936365 | 2.331203884548611e-7 | 0 | - | PASS |
+| /assets/audio/runtime/foley/ingredient_pickup_04.wav | ingredient.pickup | ONE_SHOT | 48000 | 1 | 16 | 0.10045833333333333 | -12.999812245955065 | -36.0457835902121 | -5.086263020833333e-7 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_place_soft_01.wav | ingredient.place | ONE_SHOT | 48000 | 1 | 16 | 0.12045833333333333 | -12.999812245955065 | -31.946839991714736 | -5.563100179036459e-7 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_place_soft_02.wav | ingredient.place | ONE_SHOT | 48000 | 1 | 16 | 0.14045833333333332 | -12.999812245955065 | -36.77562105539968 | 0.00001049041748046875 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_place_firm_01.wav | ingredient.place | ONE_SHOT | 48000 | 1 | 16 | 0.13045833333333334 | -12.999812245955065 | -33.238515081429 | 0.000005159622583633814 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_place_firm_02.wav | ingredient.place | ONE_SHOT | 48000 | 1 | 16 | 0.15045833333333333 | -12.999812245955065 | -33.18345748143413 | -0.0000010342068142361112 | 0 | - | PASS |
+| /assets/audio/runtime/foley/ingredient_place_soft_03.wav | ingredient.place | ONE_SHOT | 48000 | 1 | 16 | 0.13045833333333334 | -12.999812245955065 | -34.447931548351676 | 0.000008612412672776442 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_throw_01.wav | ingredient.throw | ONE_SHOT | 48000 | 1 | 16 | 0.13045833333333334 | -14.000100374307355 | -26.778507597215594 | -0.0034487210787259616 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_catch_01.wav | ingredient.catch | ONE_SHOT | 48000 | 1 | 16 | 0.09045833333333334 | -12.999812245955065 | -26.06241195730036 | 2.613774052372685e-7 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_catch_02.wav | ingredient.catch | ONE_SHOT | 48000 | 1 | 16 | 0.10045833333333333 | -12.999812245955065 | -21.442545533469914 | 0.0011104710896809897 | 0 | - | PASS |
+| /assets/audio/runtime/foley/ingredient_catch_03.wav | ingredient.catch | ONE_SHOT | 48000 | 1 | 16 | 0.09045833333333334 | -12.999812245955065 | -24.823323376548167 | 0.0035460860640914352 | 0 | - | PASS |
+| /assets/audio/runtime/foley/ingredient_catch_04.wav | ingredient.catch | ONE_SHOT | 48000 | 1 | 16 | 0.10045833333333333 | -12.999812245955065 | -25.852953838940195 | -0.00013128280639648437 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_insert_dry_01.wav | ingredient.insert_dry | ONE_SHOT | 48000 | 1 | 16 | 0.26045833333333335 | -12.999812245955065 | -31.32025331215065 | 6.529001089242789e-7 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_insert_wet_01.wav | ingredient.insert_wet | ONE_SHOT | 48000 | 1 | 16 | 0.3004583333333333 | -12.999812245955065 | -34.04797700719725 | -0.0000059382120768229166 | 0 | - | PASS |
 | /assets/audio/runtime/foley/ingredient_combine_01.wav | ingredient.combine | ONE_SHOT | 48000 | 1 | 16 | 0.20045833333333332 | -12.999812245955065 | -33.851289130303996 | 0.0000011444091796875 | 0 | - | PASS |
@@ -49,20 +58,30 @@ No anomalies found.
 | /assets/audio/runtime/foley/plate_pickup_01.wav | plate.pickup | ONE_SHOT | 48000 | 1 | 16 | 0.10045833333333333 | -14.000100374307355 | -34.85884823430208 | 0.000004425048828125 | 0 | - | PASS |
 | /assets/audio/runtime/foley/plate_place_01.wav | plate.place | ONE_SHOT | 48000 | 1 | 16 | 0.18045833333333333 | -12.999812245955065 | -32.07682264298927 | 0.000012355380588107639 | 0 | - | PASS |
 | /assets/audio/runtime/foley/plate_place_02.wav | plate.place | ONE_SHOT | 48000 | 1 | 16 | 0.20045833333333332 | -12.999812245955065 | -30.292895456937572 | 0.000005852381388346354 | 0 | - | PASS |
+| /assets/audio/runtime/foley/plate_place_03.wav | plate.place | ONE_SHOT | 48000 | 1 | 16 | 0.18045833333333333 | -12.999812245955065 | -32.48898315130825 | 0.000002465424714265046 | 0 | - | PASS |
+| /assets/audio/runtime/foley/plate_place_04.wav | plate.place | ONE_SHOT | 48000 | 1 | 16 | 0.20045833333333332 | -12.999812245955065 | -35.85415796393674 | 0.000004345575968424479 | 0 | - | PASS |
 | /assets/audio/runtime/foley/plate_stack_01.wav | plate.stack | ONE_SHOT | 48000 | 1 | 16 | 0.22045833333333334 | -14.000100374307355 | -34.55315053372422 | -6.906913988517992e-7 | 0 | - | PASS |
 | /assets/audio/runtime/foley/plate_return_01.wav | plate.return | ONE_SHOT | 48000 | 1 | 16 | 0.16045833333333334 | -12.999812245955065 | -31.566731144508694 | 0.000014138221740722656 | 0 | - | PASS |
 | /assets/audio/runtime/foley/container_pickup_01.wav | container.pickup | ONE_SHOT | 48000 | 1 | 16 | 0.12045833333333333 | -14.000100374307355 | -30.06961558021437 | 0.000047938028971354166 | 0 | - | PASS |
 | /assets/audio/runtime/foley/container_place_01.wav | container.place | ONE_SHOT | 48000 | 1 | 16 | 0.22045833333333334 | -12.999812245955065 | -31.397220069361282 | -3.467906605113636e-8 | 0 | - | PASS |
 | /assets/audio/runtime/foley/container_place_02.wav | container.place | ONE_SHOT | 48000 | 1 | 16 | 0.24045833333333333 | -12.999812245955065 | -27.790722914188997 | -0.00003827412923177083 | 0 | - | PASS |
+| /assets/audio/runtime/foley/container_place_03.wav | container.place | ONE_SHOT | 48000 | 1 | 16 | 0.22045833333333334 | -12.999812245955065 | -31.173552551199705 | 0.000003421667850378788 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/chop_crisp_01.wav | station.chop_crisp | ONE_SHOT | 48000 | 1 | 16 | 0.13045833333333334 | -11.999946665424783 | -32.40784434116539 | 0.000013087346003605768 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/chop_crisp_02.wav | station.chop_crisp | ONE_SHOT | 48000 | 1 | 16 | 0.14045833333333332 | -11.999946665424783 | -34.140913169429815 | 0.000015454065232049852 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/chop_crisp_03.wav | station.chop_crisp | ONE_SHOT | 48000 | 1 | 16 | 0.15045833333333333 | -11.999946665424783 | -24.368399847595796 | 0.0000803926255967882 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/chop_crisp_04.wav | station.chop_crisp | ONE_SHOT | 48000 | 1 | 16 | 0.13045833333333334 | -11.999946665424783 | -29.327357716451527 | 0.00005866808769030449 | 0 | - | PASS |
+| /assets/audio/runtime/kitchen/chop_crisp_05.wav | station.chop_crisp | ONE_SHOT | 48000 | 1 | 16 | 0.13045833333333334 | -11.999946665424783 | -33.81264068234261 | 0.000011938046186398237 | 0 | - | PASS |
+| /assets/audio/runtime/kitchen/chop_crisp_06.wav | station.chop_crisp | ONE_SHOT | 48000 | 1 | 16 | 0.14045833333333332 | -11.999946665424783 | -31.044256528962805 | 0.00012685684930710566 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/chop_wet_01.wav | station.chop_wet | ONE_SHOT | 48000 | 1 | 16 | 0.14045833333333332 | -11.999946665424783 | -32.7547145570186 | -0.00001094908941359747 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/chop_wet_02.wav | station.chop_wet | ONE_SHOT | 48000 | 1 | 16 | 0.16045833333333334 | -11.999946665424783 | -39.9874504087665 | 0.00028539498647054036 | 0 | - | PASS |
+| /assets/audio/runtime/kitchen/chop_wet_03.wav | station.chop_wet | ONE_SHOT | 48000 | 1 | 16 | 0.14045833333333332 | -11.999946665424783 | -39.65801964119828 | -0.000003487723214285714 | 0 | - | PASS |
+| /assets/audio/runtime/kitchen/chop_wet_04.wav | station.chop_wet | ONE_SHOT | 48000 | 1 | 16 | 0.16045833333333334 | -11.999946665424783 | -30.945988921635323 | -0.000011531511942545573 | 0 | - | PASS |
+| /assets/audio/runtime/kitchen/chop_wet_05.wav | station.chop_wet | ONE_SHOT | 48000 | 1 | 16 | 0.14045833333333332 | -11.999946665424783 | -31.713059714214733 | 0.00001736595517113095 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/chop_soft_01.wav | station.chop_soft | ONE_SHOT | 48000 | 1 | 16 | 0.13045833333333334 | -11.999946665424783 | -31.29433940262861 | -0.000004245073367387821 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/chop_soft_02.wav | station.chop_soft | ONE_SHOT | 48000 | 1 | 16 | 0.14045833333333332 | -11.999946665424783 | -35.7756775676972 | 0.000012043544224330357 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/chop_soft_03.wav | station.chop_soft | ONE_SHOT | 48000 | 1 | 16 | 0.15045833333333333 | -11.999946665424783 | -32.8379255222909 | 0.000004802280002170139 | 0 | - | PASS |
+| /assets/audio/runtime/kitchen/chop_soft_04.wav | station.chop_soft | ONE_SHOT | 48000 | 1 | 16 | 0.13045833333333334 | -11.999946665424783 | -37.303510630583695 | 0.0000025186783228165064 | 0 | - | PASS |
+| /assets/audio/runtime/kitchen/chop_soft_05.wav | station.chop_soft | ONE_SHOT | 48000 | 1 | 16 | 0.14045833333333332 | -11.999946665424783 | -36.02137393784258 | -0.00009401412237258185 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/chop_complete_01.wav | station.chop_complete | ONE_SHOT | 48000 | 1 | 16 | 0.18045833333333333 | -11.999946665424783 | -28.18428420666999 | 0.000003903000443070023 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/cook_boil_loop_01.wav | cook.boil | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -14.000100374307355 | -33.677554900885184 | 0.0000034004847208658853 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/cook_sizzle_contact_01.wav | cook.sizzle_contact | ONE_SHOT | 48000 | 1 | 16 | 0.45045833333333335 | -11.999946665424783 | -24.38823875425465 | -0.000008667839898003472 | 0 | - | PASS |
@@ -80,10 +99,13 @@ No anomalies found.
 | /assets/audio/runtime/kitchen/wash_water_loop_01.wav | wash.water | LOOP | 48000 | 1 | 16 | 4.0004583333333334 | -14.000100374307355 | -28.840024795277337 | 0.000009760697682698567 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/wash_scrub_01.wav | wash.scrub | ONE_SHOT | 48000 | 1 | 16 | 0.20045833333333332 | -12.999812245955065 | -27.312949632631664 | 0.000012118021647135417 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/wash_scrub_02.wav | wash.scrub | ONE_SHOT | 48000 | 1 | 16 | 0.22045833333333334 | -12.999812245955065 | -33.3340527932741 | -0.000012311068448153408 | 0 | - | PASS |
+| /assets/audio/runtime/kitchen/wash_scrub_03.wav | wash.scrub | ONE_SHOT | 48000 | 1 | 16 | 0.20045833333333332 | -12.999812245955065 | -28.70926641621953 | -0.00012158075968424479 | 0 | - | PASS |
+| /assets/audio/runtime/kitchen/wash_scrub_04.wav | wash.scrub | ONE_SHOT | 48000 | 1 | 16 | 0.22045833333333334 | -12.999812245955065 | -26.742318414935085 | -0.00010079759539979876 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/wash_stop_01.wav | wash.stop | ONE_SHOT | 48000 | 1 | 16 | 0.18045833333333333 | -12.999812245955065 | -29.86358813784311 | 0.000003489741572627315 | 0 | - | PASS |
 | /assets/audio/runtime/kitchen/wash_complete_01.wav | wash.complete | ONE_SHOT | 48000 | 1 | 16 | 0.18045833333333333 | -11.999946665424783 | -25.64140844327227 | 0.000002144001148365162 | 0 | - | PASS |
 | /assets/audio/runtime/foley/trash_food_01.wav | trash.food | ONE_SHOT | 48000 | 1 | 16 | 0.3004583333333333 | -12.999812245955065 | -32.42019636109825 | -0.000006595187717013889 | 0 | - | PASS |
 | /assets/audio/runtime/foley/trash_food_02.wav | trash.food | ONE_SHOT | 48000 | 1 | 16 | 0.32045833333333335 | -12.999812245955065 | -32.6771926392892 | 2.8014183044433595e-7 | 0 | - | PASS |
+| /assets/audio/runtime/foley/trash_food_03.wav | trash.food | ONE_SHOT | 48000 | 1 | 16 | 0.3004583333333333 | -12.999812245955065 | -27.14641862097573 | 0.001494797600640191 | 0 | - | PASS |
 | /assets/audio/runtime/alerts/order_new_01.wav | order.new | ONE_SHOT | 48000 | 1 | 16 | 0.25045833333333334 | -14.000100374307355 | -31.87326179459187 | -0.0000230560302734375 | 0 | - | PASS |
 | /assets/audio/runtime/alerts/order_expired_01.wav | order.expired | ONE_SHOT | 48000 | 1 | 16 | 0.40045833333333336 | -11.999946665424783 | -20.05459476017787 | -0.00002606391906738281 | 0 | - | PASS |
 | /assets/audio/runtime/alerts/deliver_success_01.wav | order.deliver_success | ONE_SHOT | 48000 | 1 | 16 | 0.6004583333333333 | -10.000126940172311 | -26.53755205535613 | 8.784400092230903e-7 | 0 | - | PASS |
