@@ -367,6 +367,10 @@ function display(): void {
     });
   }
 
+  if (screen !== 'title') {
+    window.setTimeout(() => loading.dismiss(), 350);
+  }
+
   menu.scrollTo(0, 0);
   window.scrollTo(0, 0);
 }

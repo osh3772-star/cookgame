@@ -20,6 +20,10 @@ import {
   SURF_KEVIN1_WATER_Y_DEV,
   type SurfKevin1RectDev
 } from './SurfKevin1KitchenCourse';
+import {
+  loadKevinPlatformAsset,
+  type LoadedKevinPlatformAsset
+} from './ShuttlePlatformAsset';
 
 const SAND_COLOR = '#e7cf98';
 const DECK_COLOR = '#c99a5b';
@@ -40,6 +44,8 @@ export class SurfKevin1KitchenVisual {
   private readonly materials: THREE.Material[] = [];
   private readonly waterMaterial: THREE.MeshStandardMaterial;
   private readonly waterMesh: THREE.Mesh;
+  private readonly platformFallbackMesh: THREE.Mesh;
+  private kevinPlatformAsset: LoadedKevinPlatformAsset | null = null;
   private surfaceCount = 0;
   private disposed = false;
 
@@ -86,11 +92,45 @@ export class SurfKevin1KitchenVisual {
     const top = SURF_KEVIN1_DECK_TOP_Y_DEV;
     this.addSurface(rects.northDeck, deckMaterial, top);
     this.addSurface(rects.southDeck, deckMaterial, top);
-    this.addSurface(rects.platform, platformMaterial, top + 0.002);
+    this.platformFallbackMesh = this.addSurface(rects.platform, platformMaterial, top + 0.002);
     for (const bridge of [rects.bridgeNorthWest, rects.bridgeNorthEast, rects.bridgeSouthWest, rects.bridgeSouthEast]) {
       this.addSurface(bridge, bridgeMaterial, top - 0.002);
     }
     this.update(0);
+    void this.mountKevinPlatformGlb();
+  }
+
+  private async mountKevinPlatformGlb(): Promise<void> {
+    try {
+      const asset = await loadKevinPlatformAsset();
+      if (this.disposed) {
+        asset.dispose();
+        return;
+      }
+      this.kevinPlatformAsset = asset;
+      const p = SURF_KEVIN1_FLOOR_RECTS_DEV.platform;
+      const targetW = p.maxX - p.minX;
+      const targetD = p.maxZ - p.minZ;
+      asset.heroRoot.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(asset.heroRoot);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const sx = size.x > 1e-4 ? targetW / size.x : 1;
+      const sz = size.z > 1e-4 ? targetD / size.z : 1;
+      const sy = (sx + sz) * 0.5;
+      asset.heroRoot.scale.set(sx, sy, sz);
+      asset.heroRoot.position.set(
+        (p.minX + p.maxX) / 2 - center.x * sx,
+        SURF_KEVIN1_DECK_TOP_Y_DEV - box.max.y * sy - 0.002,
+        (p.minZ + p.maxZ) / 2 - center.z * sz
+      );
+      this.root.add(asset.heroRoot);
+      this.platformFallbackMesh.visible = false;
+    } catch {
+      // Headless or missing GLB: keep procedural platform fallback surface.
+    }
   }
 
   private material(color: string, roughness: number): THREE.MeshStandardMaterial {
@@ -129,6 +169,8 @@ export class SurfKevin1KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.kevinPlatformAsset?.dispose();
+    this.kevinPlatformAsset = null;
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of this.materials) material.dispose();
     this.geometries.length = 0;

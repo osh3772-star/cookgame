@@ -407,6 +407,7 @@ export class CourseDinerDecorator {
       entry.mixer = null;
       entry.holder.removeFromParent();
       entry.holder.clear();
+      // NB: the cloned GLB subtree is intentionally NOT disposed here — SkeletonUtils.clone shares geometry/material with the cached gltfCache original, so disposing it would break later courses reusing the same modelId.
     }
     this.activeEntries = [];
     for (const geo of this.ownedGeos) geo.dispose();

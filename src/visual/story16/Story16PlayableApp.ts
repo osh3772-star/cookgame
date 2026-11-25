@@ -3776,7 +3776,8 @@ export class Story16PlayableApp {
           this.chefVisual?.playAction('putdown', 0.06);
         }
         if (kRes.action === 'served') {
-          }
+          this.cameraRig.addTrauma(0.18);
+        }
         if (
           kRes.action === 'extinguisher_place_stand' ||
           kRes.action === 'extinguisher_place_station' ||
@@ -3902,7 +3903,8 @@ export class Story16PlayableApp {
           this.syncKitchenKnifeVisual(false);
         } else if (kWork.actionKind === 'extinguish') {
           this.extinguishWorkAction?.reset().setEffectiveWeight(1).play();
-            this.syncKitchenKnifeVisual(false);
+          this.cameraRig.addTrauma(0.22);
+          this.syncKitchenKnifeVisual(false);
         } else {
           this.knifeWorkAction?.reset().setEffectiveWeight(1).play();
           this.chefVisual?.playAction('chop', 0.05);
@@ -4434,7 +4436,7 @@ export class Story16PlayableApp {
       this.scene.updateMatrixWorld(true);
       this.fxSystem?.update(simulationDt);
       this.kitchenPresentationFx?.update(simulationDt);
-      this.cameraRig.update();
+      this.cameraRig.update(simulationDt);
       this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
       const k34Snap = this.kitchen34Controller.getSnapshot(
         this.chefTransform.x,
@@ -4475,7 +4477,7 @@ export class Story16PlayableApp {
     );
     this.fxSystem?.update(simulationDt);
     this.kitchenPresentationFx?.update(simulationDt);
-    this.cameraRig.update();
+    this.cameraRig.update(simulationDt);
     this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
     this.hudOverlay?.render(snap, nearest);
     this.fubukiPanel?.render(false, null);
@@ -4978,7 +4980,7 @@ export class Story16PlayableApp {
     this.scene.updateMatrixWorld(true);
     this.fxSystem?.update(simulationDt);
     this.kitchenPresentationFx?.update(simulationDt);
-    this.cameraRig.update();
+    this.cameraRig.update(simulationDt);
     this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
     const observed = controller.getSnapshot(this.chefTransform.x, this.chefTransform.z, this.chefTransform.yawRad);
     this.kitchenCampaignHud?.render(
@@ -5145,7 +5147,7 @@ export class Story16PlayableApp {
     );
     this.fxSystem?.update(simulationDt);
     this.kitchenPresentationFx?.update(simulationDt);
-    this.cameraRig.update();
+    this.cameraRig.update(simulationDt);
     this.host?.renderer.render(this.scene, this.cameraRig.getActiveCamera());
     this.hudOverlay?.render(snap, nearest);
     this.fubukiPanel?.render(false, null);

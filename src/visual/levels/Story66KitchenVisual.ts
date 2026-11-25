@@ -66,6 +66,7 @@ export class Story66KitchenVisual {
       backdrop: 'story31_castle_backdrop',
       roomBounds: STORY66_ROOM_BOUNDS_DEV,
       floorTopY: STORY66_FLOOR_TOP_Y_DEV,
+      hasSideWalls: false,
       stoneFloors: [{ rect: STORY66_FLOOR_RECTS_DEV.hall, hides: [hallPlane, northPlane, southPlane] }]
     });
     this.root.add(this.environment.root);
@@ -187,24 +188,17 @@ export class Story66KitchenVisual {
     const rect = STORY66_FLOOR_RECTS_DEV.royalRunner;
     const width = rect.maxX - rect.minX;
     const depth = rect.maxZ - rect.minZ;
-    const cols = 12;
-    const rows = 4;
-    const stepX = width / cols;
-    const stepZ = depth / rows;
     const group = new THREE.Group();
     group.name = 'Story66RoyalRunnerGlb';
-    for (let r = 0; r < rows; r += 1) {
-      for (let c = 0; c < cols; c += 1) {
-        const tile = asset.create();
-        if (!tile) continue;
-        tile.scale.set(stepX, 1, stepZ);
-        tile.position.set(
-          rect.minX + (c + 0.5) * stepX,
-          STORY66_FLOOR_TOP_Y_DEV + 0.002,
-          rect.minZ + (r + 0.5) * stepZ
-        );
-        group.add(tile);
-      }
+    const runner = asset.create();
+    if (runner) {
+      runner.scale.set(width, 1, depth);
+      runner.position.set(
+        (rect.minX + rect.maxX) / 2,
+        STORY66_FLOOR_TOP_Y_DEV + 0.002,
+        (rect.minZ + rect.maxZ) / 2
+      );
+      group.add(runner);
     }
     this.runnerGlbGroup = group;
     this.root.add(group);

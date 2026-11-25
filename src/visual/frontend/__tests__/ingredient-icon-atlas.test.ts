@@ -155,3 +155,30 @@ describe('ingredient-icon-atlas: createIngredientIconElement', () => {
     expect(createIngredientIconElement('nonexistent_ingredient_xyz')).toBeNull();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Test 7 — Blender 5.3 3D-rendered ingredients (07-blender-3d-ingredients.png)
+// ---------------------------------------------------------------------------
+describe('ingredient-icon-atlas: blender 3d ingredient sprites', () => {
+  const BLENDER_3D_TOKENS = ['pasta', 'potato', 'onion', 'leek', 'mushroom', 'pepperoni'] as const;
+
+  it.each(BLENDER_3D_TOKENS)('resolves %s to 07-blender-3d-ingredients.png', (token) => {
+    const rect = resolveIngredientIcon(token);
+    expect(rect).not.toBeNull();
+    expect(rect!.id).toBe(token);
+    expect(rect!.url).toBe('/assets/frontend/ingredients/07-blender-3d-ingredients.png');
+    expect(rect!.sheetWidth).toBe(768);
+    expect(rect!.sheetHeight).toBe(512);
+    expect(rect!.x + rect!.width).toBeLessThanOrEqual(768);
+    expect(rect!.y + rect!.height).toBeLessThanOrEqual(512);
+  });
+
+  it('resolves newly added pasta/produce aliases', () => {
+    expect(resolveIngredientIcon('noodles')?.id).toBe('pasta');
+    expect(resolveIngredientIcon('dry_pasta')?.id).toBe('pasta');
+    expect(resolveIngredientIcon('russet_potato')?.id).toBe('potato');
+    expect(resolveIngredientIcon('yellow_onion')?.id).toBe('onion');
+    expect(resolveIngredientIcon('sliced_mushroom')?.id).toBe('mushroom');
+    expect(resolveIngredientIcon('sausage')?.id).toBe('pepperoni');
+  });
+});

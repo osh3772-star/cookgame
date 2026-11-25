@@ -13,10 +13,12 @@
 import * as THREE from 'three';
 import {
   STORY54_FLOOR_RECTS_DEV,
+  STORY54_ROOM_BOUNDS_DEV,
   STORY54_STATIONS_DEV,
   STORY54_STATION_IDS,
   type Story54RectDev
 } from './Story54KitchenCourse';
+import { KitchenRoomFrame } from './KitchenRoomFrame';
 import {
   loadRestaurantEnvironmentAsset,
   RestaurantEnvironmentPart,
@@ -51,8 +53,9 @@ export class Story54KitchenVisual {
   private restaurantAsset: RestaurantEnvironmentAsset | null = null;
   private readonly envInstances: THREE.Group[] = [];
   private joinSeamAsset: LoadedOc2Glb25Asset | null = null;
-  private joinSeamInstance: THREE.Group | null = null;
+  private readonly joinSeamInstances: THREE.Group[] = [];
   private readonly passSeamMesh: THREE.Mesh;
+  private readonly roomFrame: KitchenRoomFrame;
 
   constructor() {
     this.root = new THREE.Group();
@@ -66,6 +69,12 @@ export class Story54KitchenVisual {
     this.addGlow(STORY54_STATION_IDS.panHob1, 0);
     this.addGlow(STORY54_STATION_IDS.panHob2, 1.3);
     this.addGlow(STORY54_STATION_IDS.panHob3, 2.6);
+    this.roomFrame = new KitchenRoomFrame({
+      name: 'Story54RoomFrame',
+      theme: 'bistro_hall',
+      roomBounds: STORY54_ROOM_BOUNDS_DEV,
+    });
+    this.root.add(this.roomFrame.root);
     this.update(0);
     void this.mountOuterRestaurantBackdrop();
     void this.mountJoinSeamSwatch();
@@ -79,30 +88,11 @@ export class Story54KitchenVisual {
         return;
       }
       this.restaurantAsset = asset;
-      const wallPlacements: readonly { x: number; z: number; rotY: number }[] = [
-        { x: -4.5, z: -4.65, rotY: 0 },
-        { x: -1.5, z: -4.65, rotY: 0 },
-        { x: 1.5, z: -4.65, rotY: 0 },
-        { x: 4.5, z: -4.65, rotY: 0 },
-        { x: -6.75, z: -2.2, rotY: Math.PI / 2 },
-        { x: -6.75, z: 2.2, rotY: Math.PI / 2 },
-        { x: 6.75, z: -2.2, rotY: -Math.PI / 2 },
-        { x: 6.75, z: 2.2, rotY: -Math.PI / 2 }
-      ];
-      for (const [i, placement] of wallPlacements.entries()) {
-        const panel = asset.create(RestaurantEnvironmentPart.wallPanel);
-        if (!panel) continue;
-        panel.name = `Story54OuterWallPanel_${i + 1}`;
-        panel.position.set(placement.x, 0, placement.z);
-        panel.rotation.y = placement.rotY;
-        this.root.add(panel);
-        this.envInstances.push(panel);
-      }
       const corners: readonly (readonly [number, number])[] = [
-        [-6.85, -4.65],
-        [6.85, -4.65],
-        [-6.85, 4.65],
-        [6.85, 4.65]
+        [-6.55, -4.45],
+        [6.55, -4.45],
+        [-6.55, 4.45],
+        [6.55, 4.45]
       ];
       for (const [i, [x, z]] of corners.entries()) {
         const pot = asset.create(RestaurantEnvironmentPart.bambooPot);
@@ -124,17 +114,24 @@ export class Story54KitchenVisual {
       asset.dispose();
       return;
     }
-    const seam = asset.create();
-    if (!seam) {
+    const r = STORY54_FLOOR_RECTS_DEV.passSeam;
+    const centerX = (r.minX + r.maxX) / 2;
+    const spanScaleX = (r.maxX - r.minX) / 4.891;
+    // Place thin trim strips along both north/south exposed pass seams outside the central counter band (z in [-0.35, 0.35]).
+    for (const [idx, zOffset] of [-0.52, 0.52].entries()) {
+      const seam = asset.create();
+      if (!seam) continue;
+      seam.name = `Story54JoinSeamSwatchGlb_${idx + 1}`;
+      seam.position.set(centerX, 0.003, zOffset);
+      seam.scale.set(spanScaleX, 1, 0.42);
+      this.root.add(seam);
+      this.joinSeamInstances.push(seam);
+    }
+    if (this.joinSeamInstances.length === 0) {
       asset.dispose();
       return;
     }
-    const r = STORY54_FLOOR_RECTS_DEV.passSeam;
-    seam.name = 'Story54JoinSeamSwatchGlb';
-    seam.position.set((r.minX + r.maxX) / 2, 0.002, (r.minZ + r.maxZ) / 2);
-    this.root.add(seam);
     this.joinSeamAsset = asset;
-    this.joinSeamInstance = seam;
     this.passSeamMesh.visible = false;
   }
 
@@ -185,12 +182,13 @@ export class Story54KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.roomFrame.dispose();
     for (const instance of this.envInstances) instance.removeFromParent();
     this.envInstances.length = 0;
     this.restaurantAsset?.dispose();
     this.restaurantAsset = null;
-    this.joinSeamInstance?.removeFromParent();
-    this.joinSeamInstance = null;
+    for (const seam of this.joinSeamInstances) seam.removeFromParent();
+    this.joinSeamInstances.length = 0;
     this.joinSeamAsset?.dispose();
     this.joinSeamAsset = null;
     for (const glow of this.glowLights) glow.light.dispose();

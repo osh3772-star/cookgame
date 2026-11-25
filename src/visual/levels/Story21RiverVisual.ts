@@ -172,9 +172,14 @@ export class Story21RiverVisual {
     this.riverEnvironment.root.traverse((node) => {
       const mesh = node as THREE.Mesh;
       if (mesh.isMesh && mesh.geometry?.type === 'PlaneGeometry') {
+        const params = (mesh.geometry as THREE.PlaneGeometry).parameters;
+        const isWideWaterSurface =
+          (typeof params?.width === 'number' && params.width >= 10) ||
+          /water|river/i.test(mesh.name);
+        if (!isWideWaterSurface) return;
         const mat = mesh.material as THREE.MeshStandardMaterial;
         if (mat && mat.isMeshStandardMaterial) {
-          // Make water opaque bright turquoise matching reference 2-1 instead of letting dark canvas sky bleed through.
+          // Make water opaque bright turquoise matching reference 2-1 while keeping lily pads intact.
           mat.transparent = false;
           mat.opacity = 1.0;
           mat.map = null;

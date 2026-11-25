@@ -24,7 +24,7 @@ export const KEVIN6_ROOM_BOUNDS_DEV = { minX: -5.95, maxX: 5.95, minZ: -4.55, ma
 export const KEVIN6_MOVEMENT_BOUNDS_DEV = { minX: -5.65, maxX: 5.65, minZ: -4.25, maxZ: 4.25 } as const;
 export const KEVIN6_THROW_BOUNDS_DEV = { minX: -5.35, maxX: 5.35, minZ: -3.95, maxZ: 3.95 } as const;
 export const KEVIN6_VIEW_BOUNDS_DEV = {
-  minX: -6.8, maxX: 6.8, minY: -0.3, maxY: 2.2, minZ: -5.5, maxZ: 5.5
+  minX: -6.15, maxX: 6.15, minY: -0.3, maxY: 2.2, minZ: -4.75, maxZ: 4.7
 } as const;
 
 export interface Kevin6RectDev {

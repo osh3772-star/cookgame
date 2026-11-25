@@ -24,7 +24,7 @@ export const STORY64_ROOM_BOUNDS_DEV = { minX: -6.65, maxX: 6.65, minZ: -4.55, m
 export const STORY64_MOVEMENT_BOUNDS_DEV = { minX: -6.35, maxX: 6.35, minZ: -4.25, maxZ: 4.25 } as const;
 export const STORY64_THROW_BOUNDS_DEV = { minX: -6.05, maxX: 6.05, minZ: -3.95, maxZ: 3.95 } as const;
 export const STORY64_VIEW_BOUNDS_DEV = {
-  minX: -7.5, maxX: 7.5, minY: -1.2, maxY: 2.2, minZ: -5.4, maxZ: 5.4
+  minX: -6.8, maxX: 6.8, minY: -0.6, maxY: 2.2, minZ: -4.75, maxZ: 4.7
 } as const;
 
 export interface Story64RectDev {

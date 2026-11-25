@@ -23,7 +23,7 @@ export const STORY63_ROOM_BOUNDS_DEV = { minX: -6.3, maxX: 6.3, minZ: -4.55, max
 export const STORY63_MOVEMENT_BOUNDS_DEV = { minX: -6, maxX: 6, minZ: -4.25, maxZ: 4.25 } as const;
 export const STORY63_THROW_BOUNDS_DEV = { minX: -5.7, maxX: 5.7, minZ: -3.95, maxZ: 3.95 } as const;
 export const STORY63_VIEW_BOUNDS_DEV = {
-  minX: -7.15, maxX: 7.15, minY: -0.3, maxY: 2.2, minZ: -5.4, maxZ: 5.4
+  minX: -6.45, maxX: 6.45, minY: -0.3, maxY: 2.2, minZ: -4.75, maxZ: 4.7
 } as const;
 
 export interface Story63RectDev {

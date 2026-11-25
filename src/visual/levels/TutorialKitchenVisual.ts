@@ -1,33 +1,23 @@
 /**
- * Tutorial (Onion King's castle intro kitchen) — course surfaces, warm castle lighting and the
- * already-shipped Blender castle environment.
+ * Tutorial (Onion King's castle intro kitchen) — course surfaces, warm castle lighting, grounded
+ * courtyard surround, and flush Blender 5.3 royal castle north-wall GLB.
  *
- * Planar fallback (always built, AGENTS.md: no invented procedural prop models): the warm stone
- * hall floor, the red royal runner along the service lane, and warm point lights for two
- * chandeliers and a west-wall hearth.
- *
- * Shipped GLBs (mounted asynchronously by `ShippedCastleEnvironment`, exported here for the World 6
- * visuals too): `story31-castle-backdrop-v1.glb` as the outer castle hall placed wholly north of
- * `TUTORIAL_ROOM_BOUNDS_DEV`, and `story33-floor-seam-8x4.glb` fitted to the hall floor just under
- * y = 0 (the planar hall plane is hidden only once the stone floor is in; the runner stays on top).
- * If a GLB fails (or there is no browser runtime, e.g. Node tests), the planar fallback stays.
- *
- * Headless-safe: no DOM / canvas / texture creation. No animation loop: the hearth / chandelier
- * flicker is driven by `update(simulationSeconds)` from the controller's course tick.
+ * Shared `ShippedCastleEnvironment` (also used by World 6 visuals): mounts a flush, width-fitted
+ * Blender north-wall GLB right against `roomBounds.minZ` (replacing the old detached full-room
+ * Story 3-x shells that floated north across an empty void) plus `story33-floor-seam-8x4.glb`
+ * under `y = 0`. Headless Node-safe and cleanly disposable.
  */
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { TUTORIAL_FLOOR_RECTS_DEV, TUTORIAL_ROOM_BOUNDS_DEV, type TutorialRectDev } from './TutorialKitchenCourse';
-import { loadStory31CastleBackdropAsset, type LoadedStory31CastleBackdropAsset } from './Story31CastleAssetLoader';
-import { Story32CastleAssetLoader } from './Story32CastleAssetLoader';
-import { Story34CastleAssetLoader } from './Story34CastleAssetLoader';
 import { loadStory33StoneFloorAsset, type LoadedStory33StoneFloorAsset } from './Story33StoneFloorAssetLoader';
 import type { Story33FloorRectDev } from './Story33KitchenLayout';
+import { fitAndPlaceNorthWallGlb, KitchenRoomFrame, resolveNorthWallGlbUrl } from './KitchenRoomFrame';
 
 // ---------------------------------------------------------------------------------------------
 // Shared shipped-environment mount (Tutorial + World 6 visuals)
 // ---------------------------------------------------------------------------------------------
 
-/** Already-shipped `/assets/astra/` castle backdrops (each with its existing loader). */
 export type ShippedCastleBackdropId =
   | 'story31_castle_backdrop'
   | 'story32_castle_library'
@@ -51,37 +41,31 @@ export interface ShippedEnvironmentBounds {
 }
 
 export interface ShippedStoneFloorTarget {
-  /** Walkable floor rect covered by the stone floor (top just under `floorTopY`). */
   readonly rect: ShippedEnvironmentRect;
-  /** Planar fallback meshes hidden once this stone patch is mounted (avoids z-fighting). */
   readonly hides: readonly THREE.Object3D[];
 }
 
 export interface ShippedCastleEnvironmentOptions {
   readonly name: string;
   readonly backdrop: ShippedCastleBackdropId;
-  /** Course room bounds; the backdrop is placed wholly north of `minZ` (never inside the room). */
   readonly roomBounds: ShippedEnvironmentBounds;
   readonly stoneFloors: readonly ShippedStoneFloorTarget[];
   readonly floorTopY?: number;
+  readonly hasSideWalls?: boolean;
 }
 
 export interface ShippedCastleEnvironmentStatus {
   readonly backdrop: ShippedCastleBackdropId;
   readonly backdropState: ShippedAssetLoadState;
-  /** Translation applied to the authored backdrop (x centred, pushed north of the room). */
   readonly backdropOffset: readonly [number, number, number] | null;
   readonly stoneFloorState: ShippedAssetLoadState;
   readonly stoneFloorPatchCount: number;
   readonly error: string | null;
 }
 
-/** Gap between the room's north bound and the backdrop's nearest point. */
-export const SHIPPED_BACKDROP_ROOM_MARGIN = 0.25;
-/** Stone floor top sits this far under the course floor so thin runner / trim planes stay on top. */
+export const SHIPPED_BACKDROP_ROOM_MARGIN = 0.02;
 const STONE_FLOOR_SINK = 0.003;
 
-/** GLB loading needs a browser runtime (fetch + DOM image decoding); Node tests keep the fallback. */
 function canLoadShippedGlbs(): boolean {
   return typeof window !== 'undefined' && typeof document !== 'undefined' && typeof fetch === 'function';
 }
@@ -90,28 +74,33 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/**
- * Mounts one shipped castle backdrop and the shipped stone floor for a course visual.
- *
- * Backdrop safety: the three castle GLBs are material-batched sets that span their own room
- * interior (tables, shelves, counters). They are therefore never placed over this course: after
- * loading, the backdrop's bounding box is measured, centred on x and translated so its whole
- * footprint lies north of `roomBounds.minZ - SHIPPED_BACKDROP_ROOM_MARGIN` (outer castle walls
- * behind the kitchen). Backdrop meshes do not cast shadows into the kitchen.
- *
- * All async work is caught; results arriving after `dispose()` are released immediately.
- */
+function disposeGlbSubtree(root: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    if (mesh.geometry) geometries.add(mesh.geometry);
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const m of list) {
+      if (m) materials.add(m);
+    }
+  });
+  for (const m of materials) m.dispose();
+  for (const g of geometries) g.dispose();
+}
+
 export class ShippedCastleEnvironment {
   public readonly root = new THREE.Group();
   private readonly options: ShippedCastleEnvironmentOptions;
   private readonly placement = new THREE.Group();
+  private readonly roomFrame: KitchenRoomFrame;
   private backdropState: ShippedAssetLoadState;
   private stoneFloorState: ShippedAssetLoadState;
   private backdropOffset: [number, number, number] | null = null;
   private stoneFloorPatchCount = 0;
   private error: string | null = null;
-  private story31Asset: LoadedStory31CastleBackdropAsset | null = null;
-  private castleLoader: Story32CastleAssetLoader | Story34CastleAssetLoader | null = null;
+  private mountedNorthWall: THREE.Object3D | null = null;
   private stoneAsset: LoadedStory33StoneFloorAsset | null = null;
   private disposed = false;
 
@@ -119,73 +108,69 @@ export class ShippedCastleEnvironment {
     this.options = options;
     this.root.name = options.name;
     this.placement.name = `${options.name}_Backdrop`;
+
+    const isTutorial = /tutorial/i.test(options.name);
+    const theme = isTutorial ? 'royal_castle' : 'dark_fortress';
+    const glbUrl = resolveNorthWallGlbUrl(theme);
+
+    // Grounded outer stone courtyard + procedural perimeter walls (flush on all sides, no dark void).
+    // RoomFrame provides walls/apron immediately but does NOT mount the detailed north-wall GLB
+    // (includeNorthWallGlb: false) — ShippedCastleEnvironment loads it itself for status reporting,
+    // and hides the procedural north fallback wall only once its own GLB has mounted (see placeBackdrop).
+    this.roomFrame = new KitchenRoomFrame({
+      name: `${options.name}_Frame`,
+      theme,
+      roomBounds: options.roomBounds,
+      floorTopY: options.floorTopY ?? 0,
+      includeNorthWallGlb: false,
+      includeOuterApron: true,
+      includeSideWalls: options.hasSideWalls !== false,
+    });
+    this.root.add(this.roomFrame.root);
+
     const live = canLoadShippedGlbs();
     this.backdropState = live ? 'loading' : 'skipped';
     this.stoneFloorState = live && options.stoneFloors.length > 0 ? 'loading' : 'skipped';
     if (!live) return;
-    void this.loadBackdrop();
+    void this.loadBackdrop(glbUrl);
     if (options.stoneFloors.length > 0) void this.loadStoneFloor();
   }
 
-  private async loadBackdrop(): Promise<void> {
+  private async loadBackdrop(url: string): Promise<void> {
     try {
-      let content: THREE.Object3D;
-      if (this.options.backdrop === 'story31_castle_backdrop') {
-        const asset = await loadStory31CastleBackdropAsset();
-        if (this.disposed) {
-          asset.dispose();
-          return;
-        }
-        this.story31Asset = asset;
-        content = asset.backdrop;
-      } else {
-        const loader =
-          this.options.backdrop === 'story32_castle_library'
-            ? new Story32CastleAssetLoader()
-            : new Story34CastleAssetLoader();
-        this.castleLoader = loader;
-        const loaded = await loader.load();
-        // dispose() already released the loader; it resolves null and frees what it parsed.
-        if (this.disposed) return;
-        if (!loaded) {
-          this.failBackdrop(loader.getLoadError()?.message ?? 'castle backdrop load failed');
-          return;
-        }
-        content = loader.root;
+      const gltf = await new GLTFLoader().loadAsync(url);
+      if (this.disposed) {
+        disposeGlbSubtree(gltf.scene);
+        return;
       }
-      this.placeBackdrop(content);
+      this.mountedNorthWall = gltf.scene;
+      this.placeBackdrop(gltf.scene);
     } catch (error) {
       if (!this.disposed) this.failBackdrop(errorMessage(error));
     }
   }
 
   private placeBackdrop(content: THREE.Object3D): void {
-    // Measure in placement-local space (detached), then translate wholly north of the room.
     this.placement.removeFromParent();
     this.placement.position.set(0, 0, 0);
     this.placement.add(content);
-    content.traverse((node) => {
-      const mesh = node as THREE.Mesh;
-      if (mesh.isMesh) mesh.castShadow = false;
-    });
+    const [dx, dy, dz] = fitAndPlaceNorthWallGlb(
+      content,
+      this.options.roomBounds,
+      this.options.floorTopY ?? 0
+    );
     this.placement.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(this.placement);
-    if (box.isEmpty()) {
-      this.failBackdrop('castle backdrop has no measurable meshes');
-      return;
-    }
-    const dx = -(box.min.x + box.max.x) / 2;
-    const dz = this.options.roomBounds.minZ - SHIPPED_BACKDROP_ROOM_MARGIN - box.max.z;
-    this.placement.position.set(dx, 0, dz);
-    this.placement.updateMatrixWorld(true);
-    this.backdropOffset = [dx, 0, dz];
+    this.backdropOffset = [dx, dy, dz];
+    this.roomFrame.hideNorthFallback();
     this.root.add(this.placement);
     this.backdropState = 'loaded';
+    this.roomFrame.hideNorthFallback();
   }
 
   private failBackdrop(message: string): void {
     this.backdropState = 'failed';
     this.error = this.error ?? `backdrop: ${message}`;
+    // The procedural north fallback wall stays visible — a plain wall beats an empty north side.
     this.placement.removeFromParent();
   }
 
@@ -243,10 +228,12 @@ export class ShippedCastleEnvironment {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.story31Asset?.dispose();
-    this.story31Asset = null;
-    this.castleLoader?.dispose();
-    this.castleLoader = null;
+    this.roomFrame.dispose();
+    if (this.mountedNorthWall) {
+      this.mountedNorthWall.removeFromParent();
+      disposeGlbSubtree(this.mountedNorthWall);
+      this.mountedNorthWall = null;
+    }
     this.stoneAsset?.dispose();
     this.stoneAsset = null;
     this.placement.clear();
@@ -269,7 +256,6 @@ const HEARTH_COLOR = '#ff8a3a';
 const CHANDELIER_INTENSITY = 0.9;
 const HEARTH_INTENSITY = 0.8;
 
-/** Light anchors (course-local): two chandeliers over the hall, a hearth glow by the west wall. */
 const LIGHT_ANCHORS_DEV: readonly {
   readonly id: string;
   readonly color: string;
@@ -349,7 +335,6 @@ export class TutorialKitchenVisual {
     return mesh;
   }
 
-  /** Deterministic candle / hearth flicker from simulation time (no wall-clock, no own loop). */
   public update(simulationSeconds: number): void {
     if (this.disposed) return;
     const t = Number.isFinite(simulationSeconds) ? simulationSeconds : 0;
@@ -363,7 +348,6 @@ export class TutorialKitchenVisual {
     return { surfaceCount: this.surfaceCount, lightCount: this.lights.length, disposed: this.disposed };
   }
 
-  /** Shipped castle backdrop / stone floor mount state (separate from the planar summary). */
   public getEnvironmentStatus(): ShippedCastleEnvironmentStatus {
     return this.environment.getStatus();
   }

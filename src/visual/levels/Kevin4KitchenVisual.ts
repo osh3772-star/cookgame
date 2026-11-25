@@ -20,10 +20,7 @@ import {
   KEVIN4_STATION_IDS,
   type Kevin4RectDev
 } from './Kevin4KitchenCourse';
-import {
-  loadStory24MineShellAsset,
-  type LoadedStory24MineShellAsset
-} from './Story24MineShellAssetLoader';
+import { KitchenRoomFrame } from './KitchenRoomFrame';
 import {
   loadStory26MineFloorAsset,
   type LoadedStory26MineFloorAsset
@@ -62,7 +59,7 @@ export class Kevin4KitchenVisual {
   private readonly glowLights: { readonly light: THREE.PointLight; readonly base: number; readonly phase: number }[] = [];
   private readonly proceduralFloors: THREE.Mesh[] = [];
   private mineFloorAsset: LoadedStory26MineFloorAsset | null = null;
-  private mineShellAsset: LoadedStory24MineShellAsset | null = null;
+  private readonly roomFrame: KitchenRoomFrame;
   private surfaceCount = 0;
   private disposed = false;
 
@@ -84,23 +81,24 @@ export class Kevin4KitchenVisual {
     LANTERN_POSITIONS_DEV.forEach((position, index) => {
       this.addLight(`lantern_${index + 1}`, LANTERN_COLOR, LANTERN_INTENSITY, 6, position, 3.1 + index);
     });
+    this.roomFrame = new KitchenRoomFrame({
+      name: 'Kevin4RoomFrame',
+      theme: 'mine_cavern',
+      roomBounds: KEVIN4_ROOM_BOUNDS_DEV,
+    });
+    this.root.add(this.roomFrame.root);
     this.update(0);
     void this.mountMineGlbAssets();
   }
 
   private async mountMineGlbAssets(): Promise<void> {
     try {
-      const [floorAsset, shellAsset] = await Promise.all([
-        loadStory26MineFloorAsset(),
-        loadStory24MineShellAsset()
-      ]);
+      const floorAsset = await loadStory26MineFloorAsset();
       if (this.disposed) {
         floorAsset.dispose();
-        shellAsset.dispose();
         return;
       }
       this.mineFloorAsset = floorAsset;
-      this.mineShellAsset = shellAsset;
 
       const floor = floorAsset.floor;
       floor.name = 'Kevin4GlbMineFloor';
@@ -122,18 +120,8 @@ export class Kevin4KitchenVisual {
       for (const mesh of this.proceduralFloors) {
         mesh.visible = false;
       }
-
-      const shell = shellAsset.environment;
-      shell.name = 'Kevin4OuterMineShell';
-      shell.updateMatrixWorld(true);
-      const shellBox = new THREE.Box3().setFromObject(shell);
-      const safeMaxZ = KEVIN4_ROOM_BOUNDS_DEV.minZ - 0.35;
-      if (shellBox.max.z > safeMaxZ) {
-        shell.position.z += safeMaxZ - shellBox.max.z;
-      }
-      this.root.add(shell);
     } catch {
-      // Headless Node/Vitest or missing GLB: keep procedural mine surfaces intact.
+      // Headless Node/Vitest or missing GLB: keep procedural mine surfaces & flush room frame intact.
     }
   }
 
@@ -195,10 +183,9 @@ export class Kevin4KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.roomFrame.dispose();
     this.mineFloorAsset?.dispose();
     this.mineFloorAsset = null;
-    this.mineShellAsset?.dispose();
-    this.mineShellAsset = null;
     this.proceduralFloors.length = 0;
     for (const glow of this.glowLights) glow.light.dispose();
     this.glowLights.length = 0;

@@ -14,10 +14,12 @@
 import * as THREE from 'three';
 import {
   HANGRY_HORDE12_FLOOR_RECTS_DEV,
+  HANGRY_HORDE12_ROOM_BOUNDS_DEV,
   HANGRY_HORDE12_STATIONS_DEV,
   HANGRY_HORDE12_STATION_IDS,
   type HangryHorde12RectDev
 } from './HangryHorde12KitchenCourse';
+import { KitchenRoomFrame } from './KitchenRoomFrame';
 import {
   loadOc2Glb25Asset,
   OC2_GLB25_DECISIONS,
@@ -49,6 +51,7 @@ export class HangryHorde12KitchenVisual {
   private readonly glowLights: { readonly light: THREE.PointLight; readonly base: number; readonly phase: number }[] = [];
   private ovenCabinetAsset: LoadedOc2Glb25Asset | null = null;
   private readonly ovenCabinetInstances: THREE.Group[] = [];
+  private readonly roomFrame: KitchenRoomFrame;
   private floorCount = 0;
   private disposed = false;
 
@@ -60,6 +63,12 @@ export class HangryHorde12KitchenVisual {
     this.addGlow(HANGRY_HORDE12_STATION_IDS.oven1, OVEN_GLOW_COLOR, OVEN_GLOW_INTENSITY, 0.55, 0);
     this.addGlow(HANGRY_HORDE12_STATION_IDS.oven2, OVEN_GLOW_COLOR, OVEN_GLOW_INTENSITY, 0.55, 1.7);
     this.addGlow(HANGRY_HORDE12_STATION_IDS.hearth, HEARTH_GLOW_COLOR, HEARTH_GLOW_INTENSITY, 0, 3.1);
+    this.roomFrame = new KitchenRoomFrame({
+      name: 'HangryHorde12RoomFrame',
+      theme: 'dark_fortress',
+      roomBounds: HANGRY_HORDE12_ROOM_BOUNDS_DEV,
+    });
+    this.root.add(this.roomFrame.root);
     this.update(0);
     void this.mountOvenCabinets();
   }
@@ -139,6 +148,7 @@ export class HangryHorde12KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.roomFrame.dispose();
     for (const inst of this.ovenCabinetInstances) inst.removeFromParent();
     this.ovenCabinetInstances.length = 0;
     this.ovenCabinetAsset?.dispose();

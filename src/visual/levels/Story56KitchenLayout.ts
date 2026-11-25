@@ -57,12 +57,12 @@ export const STORY56_ROOM_BOUNDS_DEV = { minX: -6.3, maxX: 6.3, minZ: -4.2, maxZ
 export const STORY56_MOVEMENT_BOUNDS_DEV = { minX: -6, maxX: 6, minZ: -3.9, maxZ: 3.9 } as const;
 export const STORY56_THROW_BOUNDS_DEV = { minX: -5.7, maxX: 5.7, minZ: -3.6, maxZ: 3.6 } as const;
 export const STORY56_VIEW_BOUNDS_DEV = {
-  minX: -7.5,
-  maxX: 7.5,
-  minY: -1.2,
-  maxY: 3.2,
-  minZ: -5.5,
-  maxZ: 5.5
+  minX: -6.45,
+  maxX: 6.45,
+  minY: -0.35,
+  maxY: 2.35,
+  minZ: -4.45,
+  maxZ: 4.35
 } as const;
 
 /** Visual zones: pizza wing, burrito wing, south service strip, seam under the central island. */

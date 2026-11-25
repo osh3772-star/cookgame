@@ -12,7 +12,8 @@
  * driven by `update(simulationSeconds)` from the controller's course tick.
  */
 import * as THREE from 'three';
-import { KEVIN1_FLOOR_RECTS_DEV, KEVIN1_TRIM_RECTS_DEV, type Kevin1RectDev } from './Kevin1KitchenCourse';
+import { KEVIN1_FLOOR_RECTS_DEV, KEVIN1_ROOM_BOUNDS_DEV, KEVIN1_TRIM_RECTS_DEV, type Kevin1RectDev } from './Kevin1KitchenCourse';
+import { KitchenRoomFrame } from './KitchenRoomFrame';
 import {
   loadStory12WatersideLanternAsset,
   type Story12WatersideLanternAsset
@@ -51,6 +52,7 @@ export class Kevin1KitchenVisual {
   private neonAsset: Story45NeonSignAsset | null = null;
   private lanternAsset: Story12WatersideLanternAsset | null = null;
   private readonly mountedProps: THREE.Group[] = [];
+  private readonly roomFrame: KitchenRoomFrame;
 
   constructor() {
     this.root = new THREE.Group();
@@ -69,6 +71,12 @@ export class Kevin1KitchenVisual {
       this.root.add(light);
       this.lights.push({ light, phase: index * 1.3 });
     });
+    this.roomFrame = new KitchenRoomFrame({
+      name: 'Kevin1RoomFrame',
+      theme: 'bistro_hall',
+      roomBounds: KEVIN1_ROOM_BOUNDS_DEV,
+    });
+    this.root.add(this.roomFrame.root);
     this.update(0);
     void this.mountExteriorAssets();
   }
@@ -150,6 +158,7 @@ export class Kevin1KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.roomFrame.dispose();
     for (const prop of this.mountedProps) prop.removeFromParent();
     this.mountedProps.length = 0;
     this.neonAsset?.dispose();

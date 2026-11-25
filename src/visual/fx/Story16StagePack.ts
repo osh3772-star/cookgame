@@ -14,7 +14,7 @@ import { disposeStory16Objects, Story16StageFx } from './Story16StageFx';
 export const STORY16_AIRBORNE_STUDY_V02_GLB_URL = '/assets/astra/s16-airborne-study-v02.glb';
 
 export const story16AssetUrls = {
-  balloon: new URL('../../../build/submissions/story-1-6/1/balloon.glb', import.meta.url).href,
+  balloon: STORY16_AIRBORNE_STUDY_V02_GLB_URL,
   restaurant: new URL('../../../build/submissions/story-1-6/1/restaurant.glb', import.meta.url).href,
   props: new URL('../../../build/submissions/story-1-6/1/props.glb', import.meta.url).href
 };

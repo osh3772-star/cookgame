@@ -223,8 +223,8 @@ export class Story51RaftSceneAdapter {
     this.canalEnvironmentGroup.name = 'Story51CanalEnvironment';
     this.root.add(this.canalEnvironmentGroup);
 
-    // 1. Deep teal canal water plane: Y = -0.22, color 0x114f6b (luminance ~ 0.20, roughness 0.18)
-    const waterGeo = this.trackGeo(new THREE.PlaneGeometry(6.4, 9.6));
+    // 1. Wide deep teal canal water plane so off-camera edges never show an empty void.
+    const waterGeo = this.trackGeo(new THREE.PlaneGeometry(24, 18));
     const waterMat = this.trackMat(
       new THREE.MeshStandardMaterial({
         color: 0x114f6b,
@@ -237,7 +237,26 @@ export class Story51RaftSceneAdapter {
     water.position.set(0, -0.22, 0.35);
     this.canalEnvironmentGroup.add(water);
 
-    // 2. Canal quay stone walls on left (X = -2.85) and right (X = +2.85)
+    // 2. Fixed stone-and-timber quay floors behind the left/right bank workstations (top flush at Y=0).
+    const bankDeckGeo = this.trackGeo(new THREE.BoxGeometry(5.6, 0.28, 12.6));
+    const bankDeckMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x5c4f44,
+        roughness: 0.88,
+        metalness: 0.04
+      })
+    );
+    const leftBankDeck = new THREE.Mesh(bankDeckGeo, bankDeckMat);
+    leftBankDeck.name = 'Story51LeftQuayDeck';
+    leftBankDeck.position.set(-5.65, -0.14, 0.35);
+    leftBankDeck.receiveShadow = true;
+    const rightBankDeck = new THREE.Mesh(bankDeckGeo, bankDeckMat);
+    rightBankDeck.name = 'Story51RightQuayDeck';
+    rightBankDeck.position.set(5.65, -0.14, 0.35);
+    rightBankDeck.receiveShadow = true;
+    this.canalEnvironmentGroup.add(leftBankDeck, rightBankDeck);
+
+    // 3. Canal quay stone walls on left (X = -2.85) and right (X = +2.85)
     const curbGeo = this.trackGeo(new THREE.BoxGeometry(0.15, 0.32, 9.6));
     const curbMat = this.trackMat(
       new THREE.MeshStandardMaterial({
@@ -252,7 +271,7 @@ export class Story51RaftSceneAdapter {
     rightCurb.position.set(2.85, -0.06, 0.35);
     this.canalEnvironmentGroup.add(leftCurb, rightCurb);
 
-    // 3. Decorative bridges safely outside station bounds:
+    // 4. Decorative bridges safely outside station bounds:
     // North bridge facade at Z = -3.5 (clearance 0.85m to Z = -2.45 north counters)
     const bridgeGeo = this.trackGeo(new THREE.BoxGeometry(5.8, 0.6, 0.4));
     const northBridgeMat = this.trackMat(

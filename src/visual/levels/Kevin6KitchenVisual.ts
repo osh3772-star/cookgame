@@ -7,10 +7,7 @@ import {
   KEVIN6_STATION_IDS,
   type Kevin6RectDev
 } from './Kevin6KitchenCourse';
-import {
-  loadKevinPlatformAsset,
-  type LoadedKevinPlatformAsset
-} from './ShuttlePlatformAsset';
+import { KitchenRoomFrame } from './KitchenRoomFrame';
 import {
   loadStory12WatersideLanternAsset,
   type Story12WatersideLanternAsset
@@ -29,7 +26,7 @@ export class Kevin6KitchenVisual {
   public readonly root = new THREE.Group();
   private readonly floors: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>[] = [];
   private readonly glows: { light: THREE.PointLight; base: number; phase: number }[] = [];
-  private platformAsset: LoadedKevinPlatformAsset | null = null;
+  private readonly roomFrame: KitchenRoomFrame;
   private lanternAsset: Story12WatersideLanternAsset | null = null;
   private readonly mountedProps: THREE.Object3D[] = [];
   private disposed = false;
@@ -43,41 +40,31 @@ export class Kevin6KitchenVisual {
     this.addGlow(IDS.oven2, '#ffad61', 1.05, 1.9);
     this.addGlow(IDS.steamer1, '#ffbe82', 0.48, 0.7);
     this.addGlow(IDS.steamer2, '#ffd09d', 0.48, 2.6);
+    this.roomFrame = new KitchenRoomFrame({
+      name: 'Kevin6RoomFrame',
+      theme: 'bistro_hall',
+      roomBounds: KEVIN6_ROOM_BOUNDS_DEV,
+      floorTopY: KEVIN6_FLOOR_TOP_Y_DEV,
+    });
+    this.root.add(this.roomFrame.root);
     this.update(0);
     void this.mountExteriorAssets();
   }
 
   private async mountExteriorAssets(): Promise<void> {
     try {
-      const [platformAsset, lanternAsset] = await Promise.all([
-        loadKevinPlatformAsset(),
-        loadStory12WatersideLanternAsset()
-      ]);
+      const lanternAsset = await loadStory12WatersideLanternAsset();
       if (this.disposed) {
-        platformAsset.dispose();
         lanternAsset.dispose();
         return;
       }
-      this.platformAsset = platformAsset;
       this.lanternAsset = lanternAsset;
 
-      const hero = platformAsset.heroRoot;
-      hero.name = 'Kevin6OuterPlatformBackdrop';
-      hero.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(hero);
-      const safeMaxZ = KEVIN6_ROOM_BOUNDS_DEV.minZ - 0.3;
-      if (box.max.z > safeMaxZ) {
-        hero.position.z += safeMaxZ - box.max.z;
-      }
-      hero.position.y -= 0.2;
-      this.root.add(hero);
-      this.mountedProps.push(hero);
-
       const corners: readonly (readonly [number, number, number])[] = [
-        [-6.45, 1.15, -4.9],
-        [6.45, 1.15, -4.9],
-        [-6.45, 1.15, 4.9],
-        [6.45, 1.15, 4.9]
+        [-6.15, 0.9, -4.7],
+        [6.15, 0.9, -4.7],
+        [-6.15, 0.9, 4.7],
+        [6.15, 0.9, 4.7]
       ];
       for (const [i, [x, y, z]] of corners.entries()) {
         const lantern = lanternAsset.create();
@@ -134,8 +121,7 @@ export class Kevin6KitchenVisual {
     this.disposed = true;
     for (const prop of this.mountedProps) prop.removeFromParent();
     this.mountedProps.length = 0;
-    this.platformAsset?.dispose();
-    this.platformAsset = null;
+    this.roomFrame.dispose();
     this.lanternAsset?.dispose();
     this.lanternAsset = null;
     this.root.removeFromParent();

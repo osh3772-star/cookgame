@@ -421,7 +421,8 @@ function addTicketIcon(slot: HTMLElement, token: string, label: string, size: nu
 function hasFubukiQueryFlag(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return new URLSearchParams(window.location.search).get('fubuki') === '1';
+    const params = new URLSearchParams(window.location.search);
+    return params.get('fubuki') === '1' || params.get('debug') === '1';
   } catch {
     return false;
   }
@@ -1046,6 +1047,7 @@ export class Story16HudOverlay {
     this.toggleControlsBtn.id = 'btn-story16-toggle-controls';
     this.toggleControlsBtn.className = 'story16-ui-tab story16-ui-tab--compact';
     this.toggleControlsBtn.setAttribute('aria-controls', 'story16-control-drawer');
+    this.toggleControlsBtn.hidden = !hasFubukiQueryFlag();
     this.syncDrawerToggleState();
     this.toggleControlsBtn.addEventListener('click', (ev) => {
       this.controlsExpanded = !this.controlsExpanded;

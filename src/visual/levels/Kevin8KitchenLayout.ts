@@ -38,12 +38,12 @@ export const KEVIN8_ROOM_BOUNDS_DEV = { minX: -8.4, maxX: 8.4, minZ: -4.55, maxZ
 export const KEVIN8_MOVEMENT_BOUNDS_DEV = { minX: -7.7, maxX: 7.7, minZ: -3.85, maxZ: 3.85 } as const;
 export const KEVIN8_THROW_BOUNDS_DEV = { minX: -7.35, maxX: 7.35, minZ: -3.5, maxZ: 3.5 } as const;
 export const KEVIN8_VIEW_BOUNDS_DEV = {
-  minX: -9.3,
-  maxX: 9.3,
-  minY: -0.6,
-  maxY: 3.0,
-  minZ: -5.6,
-  maxZ: 5.6
+  minX: -8.6,
+  maxX: 8.6,
+  minY: -0.35,
+  maxY: 2.35,
+  minZ: -4.75,
+  maxZ: 4.7
 } as const;
 
 export interface Kevin8RectDev {

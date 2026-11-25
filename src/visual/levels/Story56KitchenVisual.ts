@@ -18,10 +18,7 @@ import {
   STORY56_STATION_IDS,
   type Story56RectDev
 } from './Story56KitchenCourse';
-import {
-  loadStory31CastleBackdropAsset,
-  type LoadedStory31CastleBackdropAsset
-} from './Story31CastleAssetLoader';
+import { KitchenRoomFrame } from './KitchenRoomFrame';
 
 const WEST_WING_COLOR = '#c9a27a';
 const EAST_WING_COLOR = '#c7ab7d';
@@ -50,7 +47,7 @@ export class Story56KitchenVisual {
   private readonly glowLights: { readonly light: THREE.PointLight; readonly base: number; readonly phase: number }[] = [];
   private surfaceCount = 0;
   private disposed = false;
-  private backdropAsset: LoadedStory31CastleBackdropAsset | null = null;
+  private readonly roomFrame: KitchenRoomFrame;
 
   constructor() {
     this.root = new THREE.Group();
@@ -67,28 +64,13 @@ export class Story56KitchenVisual {
     this.addGlow(STORY56_STATION_IDS.potHob, HOB_GLOW_COLOR, HOB_GLOW_INTENSITY, 2.2);
     this.addGlow(STORY56_STATION_IDS.panHob1, HOB_GLOW_COLOR, HOB_GLOW_INTENSITY, 3.1);
     this.addGlow(STORY56_STATION_IDS.panHob2, HOB_GLOW_COLOR, HOB_GLOW_INTENSITY, 4.0);
+    this.roomFrame = new KitchenRoomFrame({
+      name: 'Story56RoomFrame',
+      theme: 'dark_fortress',
+      roomBounds: STORY56_ROOM_BOUNDS_DEV,
+    });
+    this.root.add(this.roomFrame.root);
     this.update(0);
-    void this.mountOuterCastleBackdrop();
-  }
-
-  private async mountOuterCastleBackdrop(): Promise<void> {
-    try {
-      const asset = await loadStory31CastleBackdropAsset();
-      if (this.disposed) {
-        asset.dispose();
-        return;
-      }
-      this.backdropAsset = asset;
-      asset.backdrop.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(asset.backdrop);
-      const safeMaxZ = STORY56_ROOM_BOUNDS_DEV.minZ - 0.35;
-      if (box.max.z > safeMaxZ) {
-        asset.backdrop.position.z += safeMaxZ - box.max.z;
-      }
-      this.root.add(asset.backdrop);
-    } catch {
-      // Headless Node/Vitest or missing GLB: keep procedural surfaces and lights only.
-    }
   }
 
   private material(color: string): THREE.MeshStandardMaterial {
@@ -138,8 +120,7 @@ export class Story56KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.backdropAsset?.dispose();
-    this.backdropAsset = null;
+    this.roomFrame.dispose();
     for (const glow of this.glowLights) glow.light.dispose();
     this.glowLights.length = 0;
     for (const geometry of this.geometries) geometry.dispose();

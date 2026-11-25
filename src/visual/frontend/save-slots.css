@@ -7,7 +7,9 @@
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(min-content, 1fr) auto;
+  overflow-x: clip;
   padding:
     env(safe-area-inset-top, 0px)
     env(safe-area-inset-right, 0px)
@@ -86,6 +88,7 @@
   z-index: 2;
   display: flex;
   justify-content: center;
+  min-width: 0;
   padding: clamp(14px, 3vh, 30px) clamp(14px, 4vw, 40px) 0;
 }
 
@@ -125,6 +128,8 @@
   position: relative;
   z-index: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   align-content: center;
   margin: clamp(10px, 2.4vh, 26px) 0;
   padding: clamp(18px, 4vh, 42px) clamp(12px, 4vw, 48px);
@@ -139,6 +144,7 @@
 .oc2-slots-grid {
   width: 100%;
   max-width: 1080px;
+  min-width: 0;
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -149,6 +155,7 @@
 /* campaign-card-default.png: 1448x1086, visible (147,142)-(1301,943) */
 .oc2-slot-card {
   position: relative;
+  min-width: 0;
   display: grid;
   grid-template-rows: auto 1fr auto;
   gap: clamp(4px, 1.2vh, 10px);

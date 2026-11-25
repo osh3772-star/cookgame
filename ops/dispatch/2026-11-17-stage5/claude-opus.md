@@ -1,3 +1,4 @@
+
 # Astra 배정: Claude Opus — W-Stage 5 런타임 통합
 
 프로젝트: `C:/Users/eric5/OneDrive/Desktop/오버쿡`. 현재 Opus 5.5 / high 세션을 그대로 사용한다. 너는 고난도 구현 워커이고 총괄은 Astra다. 이전 메모리의 Claude 총괄 지시는 현재 사용자 지시로 대체되었다. 기존 Claude 마스터 인수인계서는 읽을 필요 없다. 다른 워커·후부키를 지휘하지 않는다.

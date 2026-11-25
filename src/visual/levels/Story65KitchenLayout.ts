@@ -32,12 +32,12 @@ export const STORY65_ROOM_BOUNDS_DEV = { minX: -7.0, maxX: 7.0, minZ: -4.2, maxZ
 export const STORY65_MOVEMENT_BOUNDS_DEV = { minX: -6.3, maxX: 6.3, minZ: -3.5, maxZ: 3.5 } as const;
 export const STORY65_THROW_BOUNDS_DEV = { minX: -6.0, maxX: 6.0, minZ: -3.2, maxZ: 3.2 } as const;
 export const STORY65_VIEW_BOUNDS_DEV = {
-  minX: -7.8,
-  maxX: 7.8,
-  minY: -0.6,
-  maxY: 2.8,
-  minZ: -5.2,
-  maxZ: 5.2
+  minX: -7.2,
+  maxX: 7.2,
+  minY: -0.35,
+  maxY: 2.35,
+  minZ: -4.45,
+  maxZ: 4.35
 } as const;
 
 export interface Story65RectDev {

@@ -277,6 +277,8 @@ export class HangryHorde11KitchenVisual {
     // reset() rebuilds the floor; release the previous geometries first.
     this._geometries.get('floor')?.dispose();
     this._geometries.get('apron')?.dispose();
+    this._geometries.get('perimeter_north')?.dispose();
+    this._geometries.get('perimeter_side')?.dispose();
     const rect = HANGRY_HORDE11_FLOOR_RECTS_DEV.courtyard;
     const slabHeight = 0.28;
     const geo = new THREE.BoxGeometry(rect.width, slabHeight, rect.depth);
@@ -297,6 +299,40 @@ export class HangryHorde11KitchenVisual {
     apron.position.set(rect.x, rect.topY - slabHeight - 0.02, rect.z);
     apron.receiveShadow = true;
     this.root.add(apron);
+
+    // Add gothic perimeter castle parapet walls strictly outside the 12.6x7.0m walkable courtyard (x=+-6.3, z=+-3.5).
+    const stoneWallMat = new THREE.MeshStandardMaterial({
+      color: 0x3b354a,
+      roughness: 0.92,
+      metalness: 0.05
+    });
+    this._materials.set('perimeter_stone', stoneWallMat);
+    const northWallGeo = new THREE.BoxGeometry(rect.width + 2.4, 0.9, 0.65);
+    const sideWallGeo = new THREE.BoxGeometry(0.65, 0.9, rect.depth + 2.0);
+    this._geometries.set('perimeter_north', northWallGeo);
+    this._geometries.set('perimeter_side', sideWallGeo);
+
+    const northWall = new THREE.Mesh(northWallGeo, stoneWallMat);
+    northWall.name = 'horde11_perimeter_north_wall';
+    northWall.position.set(rect.x, rect.topY + 0.35, rect.z - rect.depth / 2 - 0.85);
+    northWall.receiveShadow = true;
+
+    const southWall = new THREE.Mesh(northWallGeo, stoneWallMat);
+    southWall.name = 'horde11_perimeter_south_wall';
+    southWall.position.set(rect.x, rect.topY + 0.12, rect.z + rect.depth / 2 + 0.92);
+    southWall.scale.set(1, 0.45, 1);
+
+    const westWall = new THREE.Mesh(sideWallGeo, stoneWallMat);
+    westWall.name = 'horde11_perimeter_west_wall';
+    westWall.position.set(rect.x - rect.width / 2 - 0.88, rect.topY + 0.35, rect.z);
+    westWall.receiveShadow = true;
+
+    const eastWall = new THREE.Mesh(sideWallGeo, stoneWallMat);
+    eastWall.name = 'horde11_perimeter_east_wall';
+    eastWall.position.set(rect.x + rect.width / 2 + 0.88, rect.topY + 0.35, rect.z);
+    eastWall.receiveShadow = true;
+
+    this.root.add(northWall, southWall, westWall, eastWall);
   }
 
   private _buildLighting(): void {
@@ -387,8 +423,8 @@ export class HangryHorde11KitchenVisual {
         const patch = asset.create();
         if (!patch) continue;
         patch.name = `horde11_moss_cobbles_${r}_${c}`;
-        // Cobbles span Y[-0.099, 0.0059] locally; raise +0.032 above the Y=0 slab so seams & stones clear it.
-        patch.position.set(x, 0.032, z);
+        // Cobbles span Y[-0.099, 0.0059] locally; raise +0.055 so moss/stone relief rises above courtyard floor without z-fighting.
+        patch.position.set(x, 0.055, z);
         this.root.add(patch);
         this._mossCobblesInstances.push(patch);
       }

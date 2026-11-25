@@ -4,8 +4,7 @@
  *
  * Every rectangle in {@link INGREDIENT_SPRITE_RECTS} is measured against the staged
  * PNGs so `x, y, width, height` strictly stay within `[0, sheetWidth] x [0, sheetHeight]`
- * and isolate a single item without neighbor bleed. Tokens without a dedicated staged
- * sprite (such as `pasta`) resolve to `null`.
+ * and isolate a single item without neighbor bleed.
  */
 
 export interface IngredientSpriteRect {
@@ -351,6 +350,73 @@ const INGREDIENT_SPRITE_LIST: readonly IngredientSpriteRect[] = [
     height: 571,
     labelKo: '새우',
   },
+  // ---- Blender 5.3 3D-rendered ingredients sheet (07-blender-3d-ingredients.png, 768x512) ----
+  {
+    id: 'pasta',
+    url: `${INGREDIENTS_BASE_URL}07-blender-3d-ingredients.png`,
+    sheetWidth: 768,
+    sheetHeight: 512,
+    x: 57,
+    y: 70,
+    width: 132,
+    height: 127,
+    labelKo: '파스타면',
+  },
+  {
+    id: 'potato',
+    url: `${INGREDIENTS_BASE_URL}07-blender-3d-ingredients.png`,
+    sheetWidth: 768,
+    sheetHeight: 512,
+    x: 295,
+    y: 66,
+    width: 178,
+    height: 124,
+    labelKo: '감자',
+  },
+  {
+    id: 'onion',
+    url: `${INGREDIENTS_BASE_URL}07-blender-3d-ingredients.png`,
+    sheetWidth: 768,
+    sheetHeight: 512,
+    x: 553,
+    y: 41,
+    width: 174,
+    height: 182,
+    labelKo: '양파',
+  },
+  {
+    id: 'leek',
+    url: `${INGREDIENTS_BASE_URL}07-blender-3d-ingredients.png`,
+    sheetWidth: 768,
+    sheetHeight: 512,
+    x: 85,
+    y: 279,
+    width: 96,
+    height: 187,
+    labelKo: '리크',
+  },
+  {
+    id: 'mushroom',
+    url: `${INGREDIENTS_BASE_URL}07-blender-3d-ingredients.png`,
+    sheetWidth: 768,
+    sheetHeight: 512,
+    x: 290,
+    y: 288,
+    width: 188,
+    height: 174,
+    labelKo: '버섯',
+  },
+  {
+    id: 'pepperoni',
+    url: `${INGREDIENTS_BASE_URL}07-blender-3d-ingredients.png`,
+    sheetWidth: 768,
+    sheetHeight: 512,
+    x: 537,
+    y: 320,
+    width: 202,
+    height: 127,
+    labelKo: '페퍼로니',
+  },
   {
     id: 'fish',
     url: `${INGREDIENTS_BASE_URL}kevin5-ingredients.png`,
@@ -624,6 +690,14 @@ const TOKEN_ALIASES: Readonly<Record<string, string>> = {
   lettuce_chopped: 'lettuce',
   tomato_chopped: 'tomato',
   cucumber_chopped: 'cucumber',
+  noodles: 'pasta',
+  dry_pasta: 'pasta',
+  cooked_pasta: 'pasta',
+  boiled_pasta: 'pasta',
+  russet_potato: 'potato',
+  yellow_onion: 'onion',
+  sliced_mushroom: 'mushroom',
+  sausage: 'pepperoni',
 
   // Burger / Meat / Cheese
   meat: 'beef',

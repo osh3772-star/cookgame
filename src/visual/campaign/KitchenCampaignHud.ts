@@ -15,6 +15,27 @@ const TICKET_MAX_TOOLS = 3;
 
 const FONT_FAMILY = '"Pretendard", "Malgun Gothic", "Segoe UI", system-ui, -apple-system, sans-serif';
 
+const TICKET_TOOL_STEP_ICONS: Readonly<Record<string, { readonly src: string; readonly label: string }>> = {
+  oven: { src: '/assets/frontend/hud/oc2-hud-order-oven-step-icon-v01.png', label: '오븐' },
+  pot: { src: '/assets/frontend/hud/oc2-hud-order-pot-step-icon-v01.png', label: '냄비' },
+  pan: { src: '/assets/frontend/hud/oc2-hud-order-skillet-step-icon-v01.png', label: '프라이팬' }
+};
+
+function hasDebugHudFlag(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('debug') === '1' || params.get('fubuki') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function isHordeRound(levelId: string | null | undefined): boolean {
+  if (!levelId) return false;
+  return /horde/i.test(levelId);
+}
+
 interface OrderCardElements {
   readonly root: HTMLDivElement;
   /** Content safe rect of the ticket paper; its top border shows the order's urgency. */
@@ -51,6 +72,11 @@ export class KitchenCampaignHud {
   private readonly scoreEl: HTMLDivElement;
   private readonly scoreValueEl: HTMLSpanElement;
   private readonly scoreMetaEl: HTMLDivElement;
+  private readonly scoreSparkEl: HTMLImageElement;
+  private readonly fireWarnEl: HTMLImageElement;
+  private readonly hordeHudEl: HTMLDivElement;
+  private readonly hordeWaveTextEl: HTMLSpanElement;
+  private readonly hordeHealthFillEl: HTMLDivElement;
   private readonly timerEl: HTMLDivElement;
   private readonly timerTextEl: HTMLSpanElement;
   private readonly prepTextEl: HTMLDivElement;
@@ -74,6 +100,8 @@ export class KitchenCampaignHud {
   private lastProgressWidth = '';
   private lastProgressColor = '';
   private lastTimerState: 'normal' | 'warn' | 'critical' = 'normal';
+  private lastScore = 0;
+  private sparkUntilMs = 0;
 
   constructor(container: HTMLElement, callbacks: { onStart: () => void; onPause: () => void }) {
     this.root = document.createElement('div');
@@ -151,9 +179,44 @@ export class KitchenCampaignHud {
     const scoreSafe = el('div', 'kch-score-safe');
     this.scoreValueEl = el('span', 'kch-score-value');
     scoreSafe.appendChild(this.scoreValueEl);
-    scorePlaque.append(scoreCoin, scoreSafe);
+    this.scoreSparkEl = document.createElement('img');
+    this.scoreSparkEl.className = 'kch-score-spark';
+    this.scoreSparkEl.src = '/assets/frontend/hud/oc2-hud-score-spark-v01.png';
+    this.scoreSparkEl.alt = '';
+    this.scoreSparkEl.style.display = 'none';
+    scorePlaque.append(scoreCoin, scoreSafe, this.scoreSparkEl);
     this.scoreEl.append(this.scoreMetaEl, scorePlaque);
     this.root.appendChild(this.scoreEl);
+
+    this.fireWarnEl = document.createElement('img');
+    this.fireWarnEl.className = 'kch-fire-warning';
+    this.fireWarnEl.src = '/assets/frontend/hud/oc2-hud-station-fire-warning-tile-v01.png';
+    this.fireWarnEl.alt = '화재 경고';
+    this.fireWarnEl.style.display = 'none';
+    this.root.appendChild(this.fireWarnEl);
+
+    this.hordeHudEl = el('div', 'kch-horde-hud');
+    this.hordeHudEl.style.display = 'none';
+    const hordeWavePlaque = el('div', 'kch-horde-wave');
+    const hordeWaveImg = document.createElement('img');
+    hordeWaveImg.src = '/assets/frontend/horde/oc2-ui-horde-wave-toast-badge-v01.png';
+    hordeWaveImg.alt = '';
+    hordeWaveImg.className = 'kch-horde-wave__bg';
+    this.hordeWaveTextEl = el('span', 'kch-horde-wave__text');
+    this.hordeWaveTextEl.textContent = '공세 방어 중';
+    hordeWavePlaque.append(hordeWaveImg, this.hordeWaveTextEl);
+
+    const hordeHpPlaque = el('div', 'kch-horde-health');
+    const hordeHpTower = document.createElement('img');
+    hordeHpTower.src = '/assets/frontend/horde/oc2-ui-horde-fortress-health-tower-v01.png';
+    hordeHpTower.alt = '주방 방어 내구도';
+    hordeHpTower.className = 'kch-horde-health__tower';
+    const hordeHpTrack = el('div', 'kch-horde-health__track');
+    this.hordeHealthFillEl = el('div', 'kch-horde-health__fill');
+    hordeHpTrack.appendChild(this.hordeHealthFillEl);
+    hordeHpPlaque.append(hordeHpTower, hordeHpTrack);
+    this.hordeHudEl.append(hordeWavePlaque, hordeHpPlaque);
+    this.root.appendChild(this.hordeHudEl);
 
     // Timer card (bottom-right): hourglass over the panel's right edge, time + real progress inside.
     this.timerEl = el('div', 'kch-timer-card');
@@ -222,11 +285,14 @@ export class KitchenCampaignHud {
       this.prepTextEl.style.display = 'none';
       this.statusEl.style.display = 'none';
       this.badgeEl.style.display = 'none';
+      this.fireWarnEl.style.display = 'none';
+      this.hordeHudEl.style.display = 'none';
       this.clearOrderCards();
       this.currentOrderLevelId = null;
       return;
     }
 
+    const debugHud = hasDebugHudFlag();
     this.root.style.display = 'block';
     // '' falls back to the stylesheet's flex column layout.
     this.scoreEl.style.display = '';
@@ -240,9 +306,10 @@ export class KitchenCampaignHud {
     if (this.currentOrderLevelId !== round.levelId) {
       this.clearOrderCards();
       this.currentOrderLevelId = round.levelId;
+      this.lastScore = round.score;
     }
 
-    if (round.timingSource === 'development') {
+    if (debugHud && round.timingSource === 'development') {
       if (this.badgeEl.style.display !== 'block') {
         this.badgeEl.style.display = 'block';
       }
@@ -255,17 +322,35 @@ export class KitchenCampaignHud {
 
     this.updateOrders(orders);
 
+    const nowMs = Date.now();
+    if (round.score > this.lastScore) {
+      this.sparkUntilMs = nowMs + 650;
+    }
+    this.lastScore = round.score;
+    this.scoreSparkEl.style.display = nowMs < this.sparkUntilMs ? 'block' : 'none';
+
     const scoreText = String(round.score);
     if (this.scoreValueEl.textContent !== scoreText) {
       this.scoreValueEl.textContent = scoreText;
     }
-    const scoreMetaDisplay = round.isTestScore ? 'block' : 'none';
+    const scoreMetaDisplay = debugHud && round.isTestScore ? 'block' : 'none';
     if (this.scoreMetaEl.style.display !== scoreMetaDisplay) {
       this.scoreMetaEl.style.display = scoreMetaDisplay;
     }
-    const scoreLabel = `점수 ${round.score}${round.isTestScore ? ' (개발 점수)' : ''}`;
+    const scoreLabel = `점수 ${round.score}${debugHud && round.isTestScore ? ' (개발 점수)' : ''}`;
     if (this.scoreEl.getAttribute('aria-label') !== scoreLabel) {
       this.scoreEl.setAttribute('aria-label', scoreLabel);
+    }
+
+    const hasFireWarning = /화재|불이|연기|과열|불길/u.test(actionMessage);
+    this.fireWarnEl.style.display = hasFireWarning ? 'block' : 'none';
+
+    const hordeActive = isHordeRound(round.levelId) || isHordeRound(round.title);
+    this.hordeHudEl.style.display = hordeActive ? 'flex' : 'none';
+    if (hordeActive) {
+      this.hordeWaveTextEl.textContent = `생존 방어 · ${round.formattedTime}`;
+      const progressRatio = this.computeProgress(round.remainingSeconds, round.durationSeconds);
+      this.hordeHealthFillEl.style.width = `${Math.max(12, Math.round((progressRatio ?? 1) * 100))}%`;
     }
 
     if (this.timerTextEl.textContent !== round.formattedTime) {
@@ -518,8 +603,20 @@ export class KitchenCampaignHud {
       }
 
       for (const tool of guide.toolTokens.slice(0, TICKET_MAX_TOOLS)) {
-        const sprite = createIngredientIconElement(tool, TICKET_TOOL_SPRITE_PX, 'oc2-ticket-ing-sprite');
-        if (sprite) elements.toolsEl.appendChild(sprite);
+        const stepIcon = TICKET_TOOL_STEP_ICONS[tool];
+        if (stepIcon) {
+          const icon = document.createElement('img');
+          icon.className = 'oc2-ticket-ing-sprite kch-ticket__tool-step-icon';
+          icon.src = stepIcon.src;
+          icon.alt = stepIcon.label;
+          icon.title = stepIcon.label;
+          icon.width = TICKET_TOOL_SPRITE_PX;
+          icon.height = TICKET_TOOL_SPRITE_PX;
+          elements.toolsEl.appendChild(icon);
+        } else {
+          const sprite = createIngredientIconElement(tool, TICKET_TOOL_SPRITE_PX, 'oc2-ticket-ing-sprite');
+          if (sprite) elements.toolsEl.appendChild(sprite);
+        }
       }
 
       const note = el('div', 'kch-guide-note');

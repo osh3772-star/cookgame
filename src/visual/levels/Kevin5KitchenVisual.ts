@@ -18,6 +18,7 @@ import {
   KEVIN5_ROOM_BOUNDS_DEV,
   type Kevin5RectDev
 } from './Kevin5KitchenLayout';
+import { KitchenRoomFrame } from './KitchenRoomFrame';
 import {
   loadStory41TrafficSignalAsset,
   type Story41TrafficSignalAsset,
@@ -55,6 +56,7 @@ export class Kevin5KitchenVisual {
   private neonAsset: Story45NeonSignAsset | null = null;
   private readonly signalInstances: Story41TrafficSignalInstance[] = [];
   private readonly mountedProps: THREE.Object3D[] = [];
+  private readonly roomFrame: KitchenRoomFrame;
   private meshCount = 0;
   private disposed = false;
 
@@ -67,6 +69,15 @@ export class Kevin5KitchenVisual {
     this.buildRoadMarkings();
     this.buildLowStoneTrims();
     this.buildOverheadLighting();
+    this.roomFrame = new KitchenRoomFrame({
+      name: 'Kevin5RoomFrame',
+      theme: 'bistro_hall',
+      roomBounds: KEVIN5_ROOM_BOUNDS_DEV,
+      floorTopY: KEVIN5_FLOOR_TOP_Y_DEV,
+      includeSideWalls: false,
+      includeNorthWallGlb: false,
+    });
+    this.root.add(this.roomFrame.root);
     this.update(0);
     void this.mountExteriorAssets();
   }
@@ -437,6 +448,7 @@ export class Kevin5KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.roomFrame.dispose();
     for (const prop of this.mountedProps) prop.removeFromParent();
     this.mountedProps.length = 0;
     for (const instance of this.signalInstances) {

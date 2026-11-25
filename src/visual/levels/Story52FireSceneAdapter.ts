@@ -130,6 +130,7 @@ export class Story52FireSceneAdapter {
       return;
     }
 
+    this.buildBasketDeckAndSky();
     this.buildAnchors();
     this.ensureCentralLoops(true);
     void this.loadBurnerHousingGlb();
@@ -303,6 +304,90 @@ export class Story52FireSceneAdapter {
       }
       curr = curr.parent;
     }
+  }
+
+  private buildBasketDeckAndSky(): void {
+    const deckGroup = new THREE.Group();
+    deckGroup.name = 'Story52BalloonBasketStructure';
+
+    // Sky/cloud horizon floor well below the floating basket so outside edges never show black void.
+    const skyBedGeo = this.trackGeo(new THREE.PlaneGeometry(90, 70));
+    const skyBedMat = this.trackMat(
+      new THREE.MeshBasicMaterial({ color: 0x62a8db })
+    );
+    const skyBed = new THREE.Mesh(skyBedGeo, skyBedMat);
+    skyBed.name = 'Story52SkyHorizonBed';
+    skyBed.rotation.x = -Math.PI / 2;
+    skyBed.position.set(0, -3.6, -2);
+    deckGroup.add(skyBed);
+
+    // Main wooden basket deck flush at Y=0 across [-3.85..3.85] x [-3.15..3.15] (+0.08m skirt under perimeter counters).
+    const deckW = 7.86;
+    const deckD = 6.46;
+    const deckH = 0.28;
+    const woodDeckGeo = this.trackGeo(new THREE.BoxGeometry(deckW, deckH, deckD));
+    const woodDeckMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xb6824b,
+        roughness: 0.86,
+        metalness: 0.04,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1
+      })
+    );
+    const woodDeck = new THREE.Mesh(woodDeckGeo, woodDeckMat);
+    woodDeck.name = 'Story52MainBasketWoodDeck';
+    woodDeck.position.set(0, STORY52_FLOOR_TOP_Y_DEV - deckH / 2 - 0.002, 0);
+    woodDeck.receiveShadow = true;
+    deckGroup.add(woodDeck);
+
+    // Woven wicker outer basket hull strictly outside [-3.93..3.93] x [-3.23..3.23].
+    const wickerMat = this.trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x7a4a24, roughness: 0.9, metalness: 0.03 })
+    );
+    const trimMat = this.trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x5c3618, roughness: 0.82, metalness: 0.08 })
+    );
+    const ropeMat = this.trackMat(
+      new THREE.MeshStandardMaterial({ color: 0xd6c29b, roughness: 0.92, metalness: 0 })
+    );
+
+    const northSouthRailGeo = this.trackGeo(new THREE.BoxGeometry(deckW + 0.32, 0.56, 0.22));
+    const eastRailGeo = this.trackGeo(new THREE.BoxGeometry(0.22, 0.56, deckD + 0.32));
+    const westSegmentGeo = this.trackGeo(new THREE.BoxGeometry(0.22, 0.56, 2.35));
+
+    const northRail = new THREE.Mesh(northSouthRailGeo, wickerMat);
+    northRail.position.set(0, 0.06, -deckD / 2 - 0.14);
+    const southRail = new THREE.Mesh(northSouthRailGeo, wickerMat);
+    southRail.position.set(0, 0.06, deckD / 2 + 0.14);
+    const eastRail = new THREE.Mesh(eastRailGeo, wickerMat);
+    eastRail.position.set(deckW / 2 + 0.14, 0.06, 0);
+    // Leave West gap clear at Rows 4..5 (z ~ -1.05..0.35) for the outboard serving bay.
+    const westNorthRail = new THREE.Mesh(westSegmentGeo, wickerMat);
+    westNorthRail.position.set(-deckW / 2 - 0.14, 0.06, -2.18);
+    const westSouthRail = new THREE.Mesh(westSegmentGeo, wickerMat);
+    westSouthRail.position.set(-deckW / 2 - 0.14, 0.06, 2.18);
+    deckGroup.add(northRail, southRail, eastRail, westNorthRail, westSouthRail);
+
+    // Corner wicker posts & suspension ropes rising up toward the balloon envelope.
+    const postGeo = this.trackGeo(new THREE.CylinderGeometry(0.11, 0.13, 0.85, 8));
+    const ropeGeo = this.trackGeo(new THREE.CylinderGeometry(0.032, 0.032, 3.4, 6));
+    const corners: readonly (readonly [number, number])[] = [
+      [-deckW / 2 - 0.14, -deckD / 2 - 0.14],
+      [deckW / 2 + 0.14, -deckD / 2 - 0.14],
+      [-deckW / 2 - 0.14, deckD / 2 + 0.14],
+      [deckW / 2 + 0.14, deckD / 2 + 0.14]
+    ];
+    for (const [cx, cz] of corners) {
+      const post = new THREE.Mesh(postGeo, trimMat);
+      post.position.set(cx, 0.18, cz);
+      const rope = new THREE.Mesh(ropeGeo, ropeMat);
+      rope.position.set(cx, 2.05, cz);
+      deckGroup.add(post, rope);
+    }
+
+    this.root.add(deckGroup);
   }
 
   private buildAnchors(): void {

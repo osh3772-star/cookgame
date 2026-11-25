@@ -21,7 +21,7 @@ export const STORY61_ROOM_BOUNDS_DEV = { minX: -5.6, maxX: 5.6, minZ: -3.85, max
 export const STORY61_MOVEMENT_BOUNDS_DEV = { minX: -5.3, maxX: 5.3, minZ: -3.55, maxZ: 3.55 } as const;
 export const STORY61_THROW_BOUNDS_DEV = { minX: -5, maxX: 5, minZ: -3.25, maxZ: 3.25 } as const;
 export const STORY61_VIEW_BOUNDS_DEV = {
-  minX: -6.45, maxX: 6.45, minY: -0.3, maxY: 2.2, minZ: -4.8, maxZ: 4.8
+  minX: -5.8, maxX: 5.8, minY: -0.3, maxY: 2.2, minZ: -4.15, maxZ: 4.05
 } as const;
 
 export interface Story61RectDev {

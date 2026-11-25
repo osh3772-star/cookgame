@@ -220,12 +220,25 @@ export class Story22SkyVisual {
         metalness: 0,
       })
     );
-    const skyGeo = this.trackGeo(new THREE.PlaneGeometry(40, 24));
+    const skyGeo = this.trackGeo(new THREE.PlaneGeometry(90, 42));
     this.skyMesh = new THREE.Mesh(skyGeo, skyMat);
-    this.skyMesh.position.set(0, 2, -8);
+    this.skyMesh.position.set(0, 2, -12);
     this.skyMesh.rotation.x = 0;
     this.skyMesh.castShadow = false;
     this.root.add(this.skyMesh);
+
+    // Full-coverage lower sky horizon plane under the isometric camera so no dark-navy void shows
+    const horizonGeo = this.trackGeo(new THREE.PlaneGeometry(120, 90));
+    const horizonMat = this.trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xaedbf5,
+      })
+    );
+    const horizonBed = new THREE.Mesh(horizonGeo, horizonMat);
+    horizonBed.name = 'Story22SkyHorizonBed';
+    horizonBed.rotation.x = -Math.PI / 2;
+    horizonBed.position.set(0, -3.2, 0);
+    this.root.add(horizonBed);
 
     // Clouds group (dynamically shifted by setSkyTravel)
     this.cloudsGroup = new THREE.Group();
@@ -508,6 +521,21 @@ export class Story22SkyVisual {
       return;
     }
     const [rx, ry, rz] = OC2_GLB25_DECISIONS.story22RoofVentPosition;
+    // Support rooftop ledge directly underneath s22-roof-steam-vent-v01.glb so it never floats in air.
+    const ledgeGeo = this.trackGeo(new THREE.BoxGeometry(2.1, 0.72, 1.9));
+    const ledgeMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x7c5a3c,
+        roughness: 0.85,
+        metalness: 0.05,
+      })
+    );
+    const roofLedge = new THREE.Mesh(ledgeGeo, ledgeMat);
+    roofLedge.name = 'Story22RoofVentSupportLedge';
+    roofLedge.position.set(rx, ry - 0.36, rz);
+    roofLedge.receiveShadow = true;
+    this.externalBackgroundGroup.add(roofLedge);
+
     inst.name = 'Story22RoofSteamVentGlb';
     inst.position.set(rx, ry, rz);
     this.externalBackgroundGroup.add(inst);

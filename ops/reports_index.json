@@ -1,0 +1,3995 @@
+{
+ "workspace": "C:\\Users\\eric5\\OneDrive\\Desktop\\오버쿡",
+ "agent": "all",
+ "total": 441,
+ "date_range_utc": {
+  "min": "2026-11-17T11:01:21+00:00",
+  "max": "2026-11-21T12:51:20+00:00"
+ },
+ "by_kind": {
+  "result": 197,
+  "report": 228,
+  "reference-notes": 15,
+  "status": 1
+ },
+ "by_agent": {
+  "copilot": 100,
+  "gemini": 94,
+  "hermes": 78,
+  "other": 89,
+  "astra": 6,
+  "claude": 60,
+  "opencode": 14
+ },
+ "reports": [
+  {
+   "stage": "2026-11-17-stage10",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 421,
+   "path": "ops\\dispatch\\2026-11-17-stage10\\copilot-island-launcher-result.md",
+   "file": "copilot-island-launcher-result.md",
+   "mtime_utc": "2026-11-17T13:22:41.823695+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage10",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1474,
+   "path": "ops\\dispatch\\2026-11-17-stage10\\copilot-island-launcher.md",
+   "file": "copilot-island-launcher.md",
+   "mtime_utc": "2026-11-17T13:21:47.598768+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage10",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 4849,
+   "path": "ops\\dispatch\\2026-11-17-stage10\\gemini-kevin-shuttle-course.md",
+   "file": "gemini-kevin-shuttle-course.md",
+   "mtime_utc": "2026-11-17T13:28:15.246054+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage10",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1432,
+   "path": "ops\\dispatch\\2026-11-17-stage10\\gemini-kevin-shuttle-result.md",
+   "file": "gemini-kevin-shuttle-result.md",
+   "mtime_utc": "2026-11-17T13:36:26.399022+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage10",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 675,
+   "path": "ops\\dispatch\\2026-11-17-stage10\\hermes-conveyor-lane-result.md",
+   "file": "hermes-conveyor-lane-result.md",
+   "mtime_utc": "2026-11-17T13:30:44.526523+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage10",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2220,
+   "path": "ops\\dispatch\\2026-11-17-stage10\\hermes-conveyor-lane.md",
+   "file": "hermes-conveyor-lane.md",
+   "mtime_utc": "2026-11-17T13:28:15.244550+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage10",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 593,
+   "path": "ops\\dispatch\\2026-11-17-stage10\\hermes-shuttle-platform-result.md",
+   "file": "hermes-shuttle-platform-result.md",
+   "mtime_utc": "2026-11-17T13:23:13.883742+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage10",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2797,
+   "path": "ops\\dispatch\\2026-11-17-stage10\\hermes-shuttle-platform.md",
+   "file": "hermes-shuttle-platform.md",
+   "mtime_utc": "2026-11-17T13:21:47.597646+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage11",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 764,
+   "path": "ops\\dispatch\\2026-11-17-stage11\\copilot-shuttle-app-result.md",
+   "file": "copilot-shuttle-app-result.md",
+   "mtime_utc": "2026-11-17T13:42:47.792101+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage11",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2674,
+   "path": "ops\\dispatch\\2026-11-17-stage11\\copilot-shuttle-app.md",
+   "file": "copilot-shuttle-app.md",
+   "mtime_utc": "2026-11-17T13:39:32.814533+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage11",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1623,
+   "path": "ops\\dispatch\\2026-11-17-stage11\\gemini-shuttle-glb-result.md",
+   "file": "gemini-shuttle-glb-result.md",
+   "mtime_utc": "2026-11-17T13:48:28.912242+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage11",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 3129,
+   "path": "ops\\dispatch\\2026-11-17-stage11\\gemini-shuttle-glb.md",
+   "file": "gemini-shuttle-glb.md",
+   "mtime_utc": "2026-11-17T13:39:32.814533+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage11",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 1048,
+   "path": "ops\\dispatch\\2026-11-17-stage11\\hermes-gamepad-input-result.md",
+   "file": "hermes-gamepad-input-result.md",
+   "mtime_utc": "2026-11-17T13:45:27.614884+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage11",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2794,
+   "path": "ops\\dispatch\\2026-11-17-stage11\\hermes-gamepad-input.md",
+   "file": "hermes-gamepad-input.md",
+   "mtime_utc": "2026-11-17T13:41:00.689203+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage12",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 668,
+   "path": "ops\\dispatch\\2026-11-17-stage12\\copilot-gamepad-app-result.md",
+   "file": "copilot-gamepad-app-result.md",
+   "mtime_utc": "2026-11-17T13:57:33.675909+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage12",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2983,
+   "path": "ops\\dispatch\\2026-11-17-stage12\\copilot-gamepad-app.md",
+   "file": "copilot-gamepad-app.md",
+   "mtime_utc": "2026-11-17T13:51:25.356680+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage12",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1245,
+   "path": "ops\\dispatch\\2026-11-17-stage12\\gemini-gamepad-boundaries-result.md",
+   "file": "gemini-gamepad-boundaries-result.md",
+   "mtime_utc": "2026-11-17T13:53:39.087914+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage12",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2214,
+   "path": "ops\\dispatch\\2026-11-17-stage12\\gemini-gamepad-boundaries.md",
+   "file": "gemini-gamepad-boundaries.md",
+   "mtime_utc": "2026-11-17T13:51:25.331886+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage12",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 881,
+   "path": "ops\\dispatch\\2026-11-17-stage12\\hermes-gamepad-help-result.md",
+   "file": "hermes-gamepad-help-result.md",
+   "mtime_utc": "2026-11-17T13:54:51.389812+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage12",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1584,
+   "path": "ops\\dispatch\\2026-11-17-stage12\\hermes-gamepad-help.md",
+   "file": "hermes-gamepad-help.md",
+   "mtime_utc": "2026-11-17T13:51:25.331886+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage12",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 2995,
+   "path": "ops\\dispatch\\2026-11-17-stage12\\story15-reference-notes.md",
+   "file": "story15-reference-notes.md",
+   "mtime_utc": "2026-11-17T13:59:18.274116+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage13",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 571,
+   "path": "ops\\dispatch\\2026-11-17-stage13\\copilot-story15-entry-result.md",
+   "file": "copilot-story15-entry-result.md",
+   "mtime_utc": "2026-11-17T14:01:56.506599+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage13",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2228,
+   "path": "ops\\dispatch\\2026-11-17-stage13\\copilot-story15-entry.md",
+   "file": "copilot-story15-entry.md",
+   "mtime_utc": "2026-11-17T14:00:14.198649+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage13",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2238,
+   "path": "ops\\dispatch\\2026-11-17-stage13\\gemini-story15-map-result.md",
+   "file": "gemini-story15-map-result.md",
+   "mtime_utc": "2026-11-17T14:07:47.416512+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage13",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 3258,
+   "path": "ops\\dispatch\\2026-11-17-stage13\\gemini-story15-map.md",
+   "file": "gemini-story15-map.md",
+   "mtime_utc": "2026-11-17T13:59:18.277929+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage13",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 429,
+   "path": "ops\\dispatch\\2026-11-17-stage13\\hermes-periodic-motion-result.md",
+   "file": "hermes-periodic-motion-result.md",
+   "mtime_utc": "2026-11-17T14:02:29.847473+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage13",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1727,
+   "path": "ops\\dispatch\\2026-11-17-stage13\\hermes-periodic-motion.md",
+   "file": "hermes-periodic-motion.md",
+   "mtime_utc": "2026-11-17T13:59:18.277929+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage14",
+   "agent": "astra",
+   "kind": "result",
+   "size_bytes": 734,
+   "path": "ops\\dispatch\\2026-11-17-stage14\\astra-dash-result.md",
+   "file": "astra-dash-result.md",
+   "mtime_utc": "2026-11-17T14:07:46.677600+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage14",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 1167,
+   "path": "ops\\dispatch\\2026-11-17-stage14\\copilot-campaign-round-result.md",
+   "file": "copilot-campaign-round-result.md",
+   "mtime_utc": "2026-11-17T14:18:10.861396+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage14",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3256,
+   "path": "ops\\dispatch\\2026-11-17-stage14\\copilot-campaign-round.md",
+   "file": "copilot-campaign-round.md",
+   "mtime_utc": "2026-11-17T14:04:16.882735+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage14",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 1157,
+   "path": "ops\\dispatch\\2026-11-17-stage14\\hermes-campaign-hud-result.md",
+   "file": "hermes-campaign-hud-result.md",
+   "mtime_utc": "2026-11-17T14:16:24.904697+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage14",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2696,
+   "path": "ops\\dispatch\\2026-11-17-stage14\\hermes-campaign-hud.md",
+   "file": "hermes-campaign-hud.md",
+   "mtime_utc": "2026-11-17T14:04:16.881734+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage14",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2604,
+   "path": "ops\\dispatch\\2026-11-17-stage14\\dash-app-followup.md",
+   "file": "dash-app-followup.md",
+   "mtime_utc": "2026-11-17T14:07:31.275417+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage15",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1737,
+   "path": "ops\\dispatch\\2026-11-17-stage15\\gemini-story15-glb-result.md",
+   "file": "gemini-story15-glb-result.md",
+   "mtime_utc": "2026-11-17T14:11:20.340100+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage15",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2743,
+   "path": "ops\\dispatch\\2026-11-17-stage15\\gemini-story15-glb.md",
+   "file": "gemini-story15-glb.md",
+   "mtime_utc": "2026-11-17T14:09:11.721012+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage16",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 960,
+   "path": "ops\\dispatch\\2026-11-17-stage16\\copilot-throw-app-result.md",
+   "file": "copilot-throw-app-result.md",
+   "mtime_utc": "2026-11-17T14:30:08.864555+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage16",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2916,
+   "path": "ops\\dispatch\\2026-11-17-stage16\\copilot-throw-app.md",
+   "file": "copilot-throw-app.md",
+   "mtime_utc": "2026-11-17T14:21:15.575565+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage16",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1234,
+   "path": "ops\\dispatch\\2026-11-17-stage16\\gemini-ingredient-throw-result.md",
+   "file": "gemini-ingredient-throw-result.md",
+   "mtime_utc": "2026-11-17T14:28:25.989811+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage16",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 4270,
+   "path": "ops\\dispatch\\2026-11-17-stage16\\gemini-ingredient-throw.md",
+   "file": "gemini-ingredient-throw.md",
+   "mtime_utc": "2026-11-17T14:15:19.592373+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage16",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 444,
+   "path": "ops\\dispatch\\2026-11-17-stage16\\hermes-touch-availability-result.md",
+   "file": "hermes-touch-availability-result.md",
+   "mtime_utc": "2026-11-17T14:29:19.683028+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage16",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1539,
+   "path": "ops\\dispatch\\2026-11-17-stage16\\hermes-touch-availability.md",
+   "file": "hermes-touch-availability.md",
+   "mtime_utc": "2026-11-17T14:22:43.571515+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage16",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 779,
+   "path": "ops\\dispatch\\2026-11-17-stage16\\hermes-touch-controls-result.md",
+   "file": "hermes-touch-controls-result.md",
+   "mtime_utc": "2026-11-17T14:20:42.975458+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage16",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1733,
+   "path": "ops\\dispatch\\2026-11-17-stage16\\hermes-touch-controls.md",
+   "file": "hermes-touch-controls.md",
+   "mtime_utc": "2026-11-17T14:18:01.370391+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage16",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 358,
+   "path": "ops\\dispatch\\2026-11-17-stage16\\hermes-touch-followup-result.md",
+   "file": "hermes-touch-followup-result.md",
+   "mtime_utc": "2026-11-17T14:38:13.432758+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage16",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1543,
+   "path": "ops\\dispatch\\2026-11-17-stage16\\hermes-touch-followup.md",
+   "file": "hermes-touch-followup.md",
+   "mtime_utc": "2026-11-17T14:31:10.593386+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage17",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 908,
+   "path": "ops\\dispatch\\2026-11-17-stage17\\copilot-story11-entry-round-result.md",
+   "file": "copilot-story11-entry-round-result.md",
+   "mtime_utc": "2026-11-17T14:41:02.501876+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage17",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2515,
+   "path": "ops\\dispatch\\2026-11-17-stage17\\copilot-story11-entry-round.md",
+   "file": "copilot-story11-entry-round.md",
+   "mtime_utc": "2026-11-17T14:32:52.226087+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage17",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1599,
+   "path": "ops\\dispatch\\2026-11-17-stage17\\gemini-story11-map-result.md",
+   "file": "gemini-story11-map-result.md",
+   "mtime_utc": "2026-11-17T14:39:47.095064+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage17",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 3386,
+   "path": "ops\\dispatch\\2026-11-17-stage17\\gemini-story11-map.md",
+   "file": "gemini-story11-map.md",
+   "mtime_utc": "2026-11-17T14:32:52.221605+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage17",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 350,
+   "path": "ops\\dispatch\\2026-11-17-stage17\\hermes-restaurant-kit-loader-result.md",
+   "file": "hermes-restaurant-kit-loader-result.md",
+   "mtime_utc": "2026-11-17T14:41:07.937507+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage17",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2769,
+   "path": "ops\\dispatch\\2026-11-17-stage17\\hermes-restaurant-kit-loader.md",
+   "file": "hermes-restaurant-kit-loader.md",
+   "mtime_utc": "2026-11-17T14:39:49.777926+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage17",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 633,
+   "path": "ops\\dispatch\\2026-11-17-stage17\\hermes-story11-environment-result.md",
+   "file": "hermes-story11-environment-result.md",
+   "mtime_utc": "2026-11-17T14:47:58.104382+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage17",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 3266,
+   "path": "ops\\dispatch\\2026-11-17-stage17\\hermes-story11-environment.md",
+   "file": "hermes-story11-environment.md",
+   "mtime_utc": "2026-11-17T14:44:04.235897+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage17",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 1916,
+   "path": "ops\\dispatch\\2026-11-17-stage17\\story11-reference-notes.md",
+   "file": "story11-reference-notes.md",
+   "mtime_utc": "2026-11-17T14:32:52.221605+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage18",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 758,
+   "path": "ops\\dispatch\\2026-11-17-stage18\\copilot-campaign-play-feedback-result.md",
+   "file": "copilot-campaign-play-feedback-result.md",
+   "mtime_utc": "2026-11-17T14:49:21.809537+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage18",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2807,
+   "path": "ops\\dispatch\\2026-11-17-stage18\\copilot-campaign-play-feedback.md",
+   "file": "copilot-campaign-play-feedback.md",
+   "mtime_utc": "2026-11-17T14:46:55.567447+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage18",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 538,
+   "path": "ops\\dispatch\\2026-11-17-stage18\\copilot-story12-entry-round-result.md",
+   "file": "copilot-story12-entry-round-result.md",
+   "mtime_utc": "2026-11-17T14:45:09.465100+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage18",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1612,
+   "path": "ops\\dispatch\\2026-11-17-stage18\\copilot-story12-entry-round.md",
+   "file": "copilot-story12-entry-round.md",
+   "mtime_utc": "2026-11-17T14:44:04.241181+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage18",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1702,
+   "path": "ops\\dispatch\\2026-11-17-stage18\\gemini-story12-map-result.md",
+   "file": "gemini-story12-map-result.md",
+   "mtime_utc": "2026-11-17T14:46:00.007645+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage18",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 3078,
+   "path": "ops\\dispatch\\2026-11-17-stage18\\gemini-story12-map.md",
+   "file": "gemini-story12-map.md",
+   "mtime_utc": "2026-11-17T14:41:44.590079+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage18",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 2107,
+   "path": "ops\\dispatch\\2026-11-17-stage18\\story12-reference-notes.md",
+   "file": "story12-reference-notes.md",
+   "mtime_utc": "2026-11-17T14:41:44.586275+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage19",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 640,
+   "path": "ops\\dispatch\\2026-11-17-stage19\\copilot-recipe-ticket-guide-result.md",
+   "file": "copilot-recipe-ticket-guide-result.md",
+   "mtime_utc": "2026-11-17T14:55:36.523325+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage19",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2484,
+   "path": "ops\\dispatch\\2026-11-17-stage19\\copilot-recipe-ticket-guide.md",
+   "file": "copilot-recipe-ticket-guide.md",
+   "mtime_utc": "2026-11-17T14:51:34.264043+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage19",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1773,
+   "path": "ops\\dispatch\\2026-11-17-stage19\\gemini-carry-extinguisher-result.md",
+   "file": "gemini-carry-extinguisher-result.md",
+   "mtime_utc": "2026-11-17T15:00:15.970008+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage19",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 3844,
+   "path": "ops\\dispatch\\2026-11-17-stage19\\gemini-carry-extinguisher.md",
+   "file": "gemini-carry-extinguisher.md",
+   "mtime_utc": "2026-11-17T14:48:05.815055+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage19",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 623,
+   "path": "ops\\dispatch\\2026-11-17-stage19\\hermes-order-arrivals-result.md",
+   "file": "hermes-order-arrivals-result.md",
+   "mtime_utc": "2026-11-17T14:54:07.596401+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage19",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2718,
+   "path": "ops\\dispatch\\2026-11-17-stage19\\hermes-order-arrivals.md",
+   "file": "hermes-order-arrivals.md",
+   "mtime_utc": "2026-11-17T14:51:34.262424+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage20",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 655,
+   "path": "ops\\dispatch\\2026-11-17-stage20\\copilot-gamepad-pause-result.md",
+   "file": "copilot-gamepad-pause-result.md",
+   "mtime_utc": "2026-11-17T15:05:49.928262+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage20",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2542,
+   "path": "ops\\dispatch\\2026-11-17-stage20\\copilot-gamepad-pause.md",
+   "file": "copilot-gamepad-pause.md",
+   "mtime_utc": "2026-11-17T15:03:52.060572+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage20",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 518,
+   "path": "ops\\dispatch\\2026-11-17-stage20\\copilot-pause-controls-result.md",
+   "file": "copilot-pause-controls-result.md",
+   "mtime_utc": "2026-11-17T15:02:04.817029+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage20",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2363,
+   "path": "ops\\dispatch\\2026-11-17-stage20\\copilot-pause-controls.md",
+   "file": "copilot-pause-controls.md",
+   "mtime_utc": "2026-11-17T15:00:02.169417+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage20",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 524,
+   "path": "ops\\dispatch\\2026-11-17-stage20\\copilot-story13-entry-round-result.md",
+   "file": "copilot-story13-entry-round-result.md",
+   "mtime_utc": "2026-11-17T14:58:10.057771+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage20",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1803,
+   "path": "ops\\dispatch\\2026-11-17-stage20\\copilot-story13-entry-round.md",
+   "file": "copilot-story13-entry-round.md",
+   "mtime_utc": "2026-11-17T14:57:24.654286+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage20",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1983,
+   "path": "ops\\dispatch\\2026-11-17-stage20\\gemini-story13-and-orders-result.md",
+   "file": "gemini-story13-and-orders-result.md",
+   "mtime_utc": "2026-11-17T15:09:40.052039+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage20",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 4340,
+   "path": "ops\\dispatch\\2026-11-17-stage20\\gemini-story13-and-orders.md",
+   "file": "gemini-story13-and-orders.md",
+   "mtime_utc": "2026-11-17T15:01:33.291130+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage20",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 687,
+   "path": "ops\\dispatch\\2026-11-17-stage20\\hermes-story13-visual-result.md",
+   "file": "hermes-story13-visual-result.md",
+   "mtime_utc": "2026-11-17T15:07:48.312541+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage20",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 3543,
+   "path": "ops\\dispatch\\2026-11-17-stage20\\hermes-story13-visual.md",
+   "file": "hermes-story13-visual.md",
+   "mtime_utc": "2026-11-17T14:56:37.171030+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage20",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 1979,
+   "path": "ops\\dispatch\\2026-11-17-stage20\\story13-reference-notes.md",
+   "file": "story13-reference-notes.md",
+   "mtime_utc": "2026-11-17T14:55:24.972692+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 7384,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\claude-bellows-held-completion-result.md",
+   "file": "claude-bellows-held-completion-result.md",
+   "mtime_utc": "2026-11-17T11:54:41.123466+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 4265,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\claude-bellows-held-completion.md",
+   "file": "claude-bellows-held-completion.md",
+   "mtime_utc": "2026-11-17T11:51:33.064972+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 6188,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\claude-g1-contract-repair-result.md",
+   "file": "claude-g1-contract-repair-result.md",
+   "mtime_utc": "2026-11-17T12:03:09.661313+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 2934,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\claude-g1-contract-repair.md",
+   "file": "claude-g1-contract-repair.md",
+   "mtime_utc": "2026-11-17T12:01:00.340331+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 9867,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\claude-heat-result.md",
+   "file": "claude-heat-result.md",
+   "mtime_utc": "2026-11-17T11:29:49.750491+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 2846,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\claude-heat.md",
+   "file": "claude-heat.md",
+   "mtime_utc": "2026-11-17T11:22:46.364856+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 11564,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\claude-opus-result.md",
+   "file": "claude-opus-result.md",
+   "mtime_utc": "2026-11-17T11:19:40.828405+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 4180,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\claude-opus.md",
+   "file": "claude-opus.md",
+   "mtime_utc": "2026-11-17T11:01:21.444780+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 4067,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\claude-r40-snapshot-reconciliation-result.md",
+   "file": "claude-r40-snapshot-reconciliation-result.md",
+   "mtime_utc": "2026-11-17T12:13:09.640503+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 2498,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\claude-r40-snapshot-reconciliation.md",
+   "file": "claude-r40-snapshot-reconciliation.md",
+   "mtime_utc": "2026-11-17T12:10:19.595444+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 5811,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-bellows-fx-integration-result.md",
+   "file": "gemini-bellows-fx-integration-result.md",
+   "mtime_utc": "2026-11-17T11:47:44.778061+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 1979,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-bellows-fx-integration.md",
+   "file": "gemini-bellows-fx-integration.md",
+   "mtime_utc": "2026-11-17T11:44:38.415274+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 6556,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-bellows-fx-result.md",
+   "file": "gemini-bellows-fx-result.md",
+   "mtime_utc": "2026-11-17T11:43:26.042196+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 3176,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-bellows-fx.md",
+   "file": "gemini-bellows-fx.md",
+   "mtime_utc": "2026-11-17T11:40:39.962335+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 6061,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-loader-result.md",
+   "file": "gemini-loader-result.md",
+   "mtime_utc": "2026-11-17T11:21:04.980569+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2711,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-loader.md",
+   "file": "gemini-loader.md",
+   "mtime_utc": "2026-11-17T11:16:11.196862+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 3255,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-result.md",
+   "file": "gemini-result.md",
+   "mtime_utc": "2026-11-17T11:05:04.376477+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 7309,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-types-eol-repair-result.md",
+   "file": "gemini-types-eol-repair-result.md",
+   "mtime_utc": "2026-11-17T12:10:09.304606+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2799,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-types-eol-repair.md",
+   "file": "gemini-types-eol-repair.md",
+   "mtime_utc": "2026-11-17T12:01:00.340832+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 7566,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-vessel-integration-result.md",
+   "file": "gemini-vessel-integration-result.md",
+   "mtime_utc": "2026-11-17T11:40:55.533311+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2976,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-vessel-integration.md",
+   "file": "gemini-vessel-integration.md",
+   "mtime_utc": "2026-11-17T11:35:53.269134+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 4991,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-vessels-result.md",
+   "file": "gemini-vessels-result.md",
+   "mtime_utc": "2026-11-17T11:28:36.720800+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2502,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini-vessels.md",
+   "file": "gemini-vessels.md",
+   "mtime_utc": "2026-11-17T11:22:46.365354+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 4229,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\hermes-bellows-held-input-result.md",
+   "file": "hermes-bellows-held-input-result.md",
+   "mtime_utc": "2026-11-17T11:56:17.153585+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 3857,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\hermes-bellows-held-input.md",
+   "file": "hermes-bellows-held-input.md",
+   "mtime_utc": "2026-11-17T11:44:38.414774+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1980,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\hermes-clarification.md",
+   "file": "hermes-clarification.md",
+   "mtime_utc": "2026-11-17T11:13:10.638029+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 3865,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\hermes-qa-doc-corrections.md",
+   "file": "hermes-qa-doc-corrections.md",
+   "mtime_utc": "2026-11-17T12:04:45.216653+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 3464,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\hermes-qa-failure-reconciliation-result.md",
+   "file": "hermes-qa-failure-reconciliation-result.md",
+   "mtime_utc": "2026-11-17T12:07:06.719159+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2569,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\hermes-qa-failure-reconciliation.md",
+   "file": "hermes-qa-failure-reconciliation.md",
+   "mtime_utc": "2026-11-17T12:01:00.341330+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 3654,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\hermes-result.md",
+   "file": "hermes-result.md",
+   "mtime_utc": "2026-11-21T11:16:39.901435+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "opencode",
+   "kind": "result",
+   "size_bytes": 4883,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\opencode-result.md",
+   "file": "opencode-result.md",
+   "mtime_utc": "2026-11-17T11:24:35.563155+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "other",
+   "kind": "status",
+   "size_bytes": 10435,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\DISPATCH_STATUS.md",
+   "file": "DISPATCH_STATUS.md",
+   "mtime_utc": "2026-11-17T12:14:18.804615+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 1649,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\gemini.md",
+   "file": "gemini.md",
+   "mtime_utc": "2026-11-17T11:01:21.445788+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2175,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\hermes.md",
+   "file": "hermes.md",
+   "mtime_utc": "2026-11-17T11:01:21.446284+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage5",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 1802,
+   "path": "ops\\dispatch\\2026-11-17-stage5\\opencode.md",
+   "file": "opencode.md",
+   "mtime_utc": "2026-11-17T11:01:21.446785+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2090,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\claude-campfire-playable-result.md",
+   "file": "claude-campfire-playable-result.md",
+   "mtime_utc": "2026-11-17T12:22:52.331079+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 4515,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\claude-campfire-playable.md",
+   "file": "claude-campfire-playable.md",
+   "mtime_utc": "2026-11-17T12:18:07.140017+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2191,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\claude-two-chefs-backpack-result.md",
+   "file": "claude-two-chefs-backpack-result.md",
+   "mtime_utc": "2026-11-17T12:33:43.968812+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 3298,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\claude-two-chefs-backpack.md",
+   "file": "claude-two-chefs-backpack.md",
+   "mtime_utc": "2026-11-17T12:27:50.342219+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 956,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\gemini-campfire-visual-result.md",
+   "file": "gemini-campfire-visual-result.md",
+   "mtime_utc": "2026-11-17T12:20:07.191333+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2277,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\gemini-campfire-visual.md",
+   "file": "gemini-campfire-visual.md",
+   "mtime_utc": "2026-11-17T12:18:07.141014+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1061,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\gemini-prototype-menu-result.md",
+   "file": "gemini-prototype-menu-result.md",
+   "mtime_utc": "2026-11-17T12:39:01.797269+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2519,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\gemini-prototype-menu.md",
+   "file": "gemini-prototype-menu.md",
+   "mtime_utc": "2026-11-17T12:34:46.381933+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1043,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\gemini-smore-visual-result.md",
+   "file": "gemini-smore-visual-result.md",
+   "mtime_utc": "2026-11-17T12:24:23.589972+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2005,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\gemini-smore-visual.md",
+   "file": "gemini-smore-visual.md",
+   "mtime_utc": "2026-11-17T12:22:21.510866+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 947,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\gemini-wood-chop-fx-result.md",
+   "file": "gemini-wood-chop-fx-result.md",
+   "mtime_utc": "2026-11-17T12:29:45.178209+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 1409,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\gemini-wood-chop-fx.md",
+   "file": "gemini-wood-chop-fx.md",
+   "mtime_utc": "2026-11-17T12:27:50.343720+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 591,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\hermes-backpack-supply-result.md",
+   "file": "hermes-backpack-supply-result.md",
+   "mtime_utc": "2026-11-17T12:23:17.712200+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2129,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\hermes-backpack-supply.md",
+   "file": "hermes-backpack-supply.md",
+   "mtime_utc": "2026-11-17T12:22:21.511369+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 482,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\hermes-chef-roster-result.md",
+   "file": "hermes-chef-roster-result.md",
+   "mtime_utc": "2026-11-17T12:28:42.710285+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1955,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\hermes-chef-roster.md",
+   "file": "hermes-chef-roster.md",
+   "mtime_utc": "2026-11-17T12:27:50.343220+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 767,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\hermes-prototype-launcher-result.md",
+   "file": "hermes-prototype-launcher-result.md",
+   "mtime_utc": "2026-11-17T12:35:39.353370+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2244,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\hermes-prototype-launcher.md",
+   "file": "hermes-prototype-launcher.md",
+   "mtime_utc": "2026-11-17T12:34:46.382942+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 435,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\hermes-wood-supply-result.md",
+   "file": "hermes-wood-supply-result.md",
+   "mtime_utc": "2026-11-17T12:21:36.123805+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage6",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2623,
+   "path": "ops\\dispatch\\2026-11-17-stage6\\hermes-wood-supply.md",
+   "file": "hermes-wood-supply.md",
+   "mtime_utc": "2026-11-17T12:18:07.141516+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 3105,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\claude-round-flow-integration.md",
+   "file": "claude-round-flow-integration.md",
+   "mtime_utc": "2026-11-17T12:51:22.691929+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2095,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\claude-round-flow-result.md",
+   "file": "claude-round-flow-result.md",
+   "mtime_utc": "2026-11-17T12:54:33.688411+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 1640,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\claude-story16-two-chefs-result.md",
+   "file": "claude-story16-two-chefs-result.md",
+   "mtime_utc": "2026-11-17T12:49:13.669827+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 3341,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\claude-story16-two-chefs.md",
+   "file": "claude-story16-two-chefs.md",
+   "mtime_utc": "2026-11-17T12:45:19.856195+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1046,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\gemini-chef-selection-marker-result.md",
+   "file": "gemini-chef-selection-marker-result.md",
+   "mtime_utc": "2026-11-17T12:46:45.873253+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2218,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\gemini-chef-selection-marker.md",
+   "file": "gemini-chef-selection-marker.md",
+   "mtime_utc": "2026-11-17T12:45:19.856695+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 404,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\gemini-round-end-overlay-result.md",
+   "file": "gemini-round-end-overlay-result.md",
+   "mtime_utc": "2026-11-17T12:53:38.149230+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2431,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\gemini-round-end-overlay.md",
+   "file": "gemini-round-end-overlay.md",
+   "mtime_utc": "2026-11-17T12:50:36.458344+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 758,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\hermes-launcher-backpack-fixes-result.md",
+   "file": "hermes-launcher-backpack-fixes-result.md",
+   "mtime_utc": "2026-11-17T12:52:52.994700+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 3158,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\hermes-launcher-backpack-fixes.md",
+   "file": "hermes-launcher-backpack-fixes.md",
+   "mtime_utc": "2026-11-17T12:45:19.857193+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "opencode",
+   "kind": "result",
+   "size_bytes": 1146,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\opencode-campaign-progress-result.md",
+   "file": "opencode-campaign-progress-result.md",
+   "mtime_utc": "2026-11-17T12:55:01.805363+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage7",
+   "agent": "opencode",
+   "kind": "report",
+   "size_bytes": 3502,
+   "path": "ops\\dispatch\\2026-11-17-stage7\\opencode-campaign-progress.md",
+   "file": "opencode-campaign-progress.md",
+   "mtime_utc": "2026-11-17T12:50:36.457847+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage8",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 1568,
+   "path": "ops\\dispatch\\2026-11-17-stage8\\claude-pause-resume-result.md",
+   "file": "claude-pause-resume-result.md",
+   "mtime_utc": "2026-11-17T12:59:31.600510+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage8",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 2489,
+   "path": "ops\\dispatch\\2026-11-17-stage8\\claude-pause-resume.md",
+   "file": "claude-pause-resume.md",
+   "mtime_utc": "2026-11-17T12:57:24.397145+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage8",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1105,
+   "path": "ops\\dispatch\\2026-11-17-stage8\\gemini-campaign-select-result.md",
+   "file": "gemini-campaign-select-result.md",
+   "mtime_utc": "2026-11-17T13:00:59.159084+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage8",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2828,
+   "path": "ops\\dispatch\\2026-11-17-stage8\\gemini-campaign-select.md",
+   "file": "gemini-campaign-select.md",
+   "mtime_utc": "2026-11-17T12:57:24.395626+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage8",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 519,
+   "path": "ops\\dispatch\\2026-11-17-stage8\\hermes-campaign-catalog-result.md",
+   "file": "hermes-campaign-catalog-result.md",
+   "mtime_utc": "2026-11-17T12:58:50.316422+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage8",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1949,
+   "path": "ops\\dispatch\\2026-11-17-stage8\\hermes-campaign-catalog.md",
+   "file": "hermes-campaign-catalog.md",
+   "mtime_utc": "2026-11-17T12:57:24.395626+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage8",
+   "agent": "opencode",
+   "kind": "result",
+   "size_bytes": 1045,
+   "path": "ops\\dispatch\\2026-11-17-stage8\\opencode-audio-bus-result.md",
+   "file": "opencode-audio-bus-result.md",
+   "mtime_utc": "2026-11-17T13:02:55.214198+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage8",
+   "agent": "opencode",
+   "kind": "report",
+   "size_bytes": 2376,
+   "path": "ops\\dispatch\\2026-11-17-stage8\\opencode-audio-bus.md",
+   "file": "opencode-audio-bus.md",
+   "mtime_utc": "2026-11-17T12:57:24.397643+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 1760,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\claude-audio-integration-result.md",
+   "file": "claude-audio-integration-result.md",
+   "mtime_utc": "2026-11-21T11:16:39.911431+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 1913,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\claude-audio-integration.md",
+   "file": "claude-audio-integration.md",
+   "mtime_utc": "2026-11-17T13:02:57.791295+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 1687,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\claude-rotating-island-playable-result.md",
+   "file": "claude-rotating-island-playable-result.md",
+   "mtime_utc": "2026-11-21T11:16:39.918445+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 3934,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\claude-rotating-island-playable.md",
+   "file": "claude-rotating-island-playable.md",
+   "mtime_utc": "2026-11-17T13:08:30.434199+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 286,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\copilot-backpack-unused-result.md",
+   "file": "copilot-backpack-unused-result.md",
+   "mtime_utc": "2026-11-17T13:17:10.324161+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 880,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\copilot-backpack-unused.md",
+   "file": "copilot-backpack-unused.md",
+   "mtime_utc": "2026-11-17T13:15:47.402405+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1426,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\gemini-island-controller-result.md",
+   "file": "gemini-island-controller-result.md",
+   "mtime_utc": "2026-11-17T13:23:41.463260+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2856,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\gemini-island-controller-takeover.md",
+   "file": "gemini-island-controller-takeover.md",
+   "mtime_utc": "2026-11-17T13:15:47.402904+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1147,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\gemini-rotating-island-visual-result.md",
+   "file": "gemini-rotating-island-visual-result.md",
+   "mtime_utc": "2026-11-17T13:04:53.677546+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2366,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\gemini-rotating-island-visual.md",
+   "file": "gemini-rotating-island-visual.md",
+   "mtime_utc": "2026-11-17T13:02:57.790298+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 797,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\hermes-island-rotation-result.md",
+   "file": "hermes-island-rotation-result.md",
+   "mtime_utc": "2026-11-17T13:10:23.903149+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1977,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\hermes-island-rotation.md",
+   "file": "hermes-island-rotation.md",
+   "mtime_utc": "2026-11-17T13:02:57.789788+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "opencode",
+   "kind": "result",
+   "size_bytes": 1140,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\opencode-island-app-result.md",
+   "file": "opencode-island-app-result.md",
+   "mtime_utc": "2026-11-17T13:31:42.465406+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "opencode",
+   "kind": "report",
+   "size_bytes": 3436,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\opencode-island-app-takeover.md",
+   "file": "opencode-island-app-takeover.md",
+   "mtime_utc": "2026-11-17T13:35:30.207321+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "opencode",
+   "kind": "result",
+   "size_bytes": 1049,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\opencode-island-riders-result.md",
+   "file": "opencode-island-riders-result.md",
+   "mtime_utc": "2026-11-17T13:06:46.055174+00:00"
+  },
+  {
+   "stage": "2026-11-17-stage9",
+   "agent": "opencode",
+   "kind": "report",
+   "size_bytes": 2678,
+   "path": "ops\\dispatch\\2026-11-17-stage9\\opencode-island-riders.md",
+   "file": "opencode-island-riders.md",
+   "mtime_utc": "2026-11-17T13:04:34.297886+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage21",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 751,
+   "path": "ops\\dispatch\\2026-11-18-stage21\\copilot-course-bounds-and-story14-entry-result.md",
+   "file": "copilot-course-bounds-and-story14-entry-result.md",
+   "mtime_utc": "2026-11-17T15:15:48.859831+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage21",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3233,
+   "path": "ops\\dispatch\\2026-11-18-stage21\\copilot-course-bounds-and-story14-entry.md",
+   "file": "copilot-course-bounds-and-story14-entry.md",
+   "mtime_utc": "2026-11-17T15:12:45.337574+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage21",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2146,
+   "path": "ops\\dispatch\\2026-11-18-stage21\\gemini-story14-gameplay-result.md",
+   "file": "gemini-story14-gameplay-result.md",
+   "mtime_utc": "2026-11-17T15:23:03.402301+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage21",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 4994,
+   "path": "ops\\dispatch\\2026-11-18-stage21\\gemini-story14-gameplay.md",
+   "file": "gemini-story14-gameplay.md",
+   "mtime_utc": "2026-11-17T15:12:45.335551+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage21",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 707,
+   "path": "ops\\dispatch\\2026-11-18-stage21\\hermes-story14-visual-result.md",
+   "file": "hermes-story14-visual-result.md",
+   "mtime_utc": "2026-11-17T15:19:14.380120+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage21",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2891,
+   "path": "ops\\dispatch\\2026-11-18-stage21\\hermes-story14-visual.md",
+   "file": "hermes-story14-visual.md",
+   "mtime_utc": "2026-11-17T15:12:45.335551+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage21",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 2035,
+   "path": "ops\\dispatch\\2026-11-18-stage21\\story14-reference-notes.md",
+   "file": "story14-reference-notes.md",
+   "mtime_utc": "2026-11-17T15:12:45.335551+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 657,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\copilot-round-end-input-result.md",
+   "file": "copilot-round-end-input-result.md",
+   "mtime_utc": "2026-11-17T15:32:23.090136+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2264,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\copilot-round-end-input.md",
+   "file": "copilot-round-end-input.md",
+   "mtime_utc": "2026-11-17T15:28:24.465290+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 622,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\copilot-story21-entry-result.md",
+   "file": "copilot-story21-entry-result.md",
+   "mtime_utc": "2026-11-17T15:26:43.944460+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1405,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\copilot-story21-entry.md",
+   "file": "copilot-story21-entry.md",
+   "mtime_utc": "2026-11-17T15:25:10.746558+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 806,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\copilot-throw-tutorial-result.md",
+   "file": "copilot-throw-tutorial-result.md",
+   "mtime_utc": "2026-11-17T15:22:26.563917+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3396,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\copilot-throw-tutorial.md",
+   "file": "copilot-throw-tutorial.md",
+   "mtime_utc": "2026-11-17T15:18:31.287006+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2431,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\gemini-story21-gameplay-result.md",
+   "file": "gemini-story21-gameplay-result.md",
+   "mtime_utc": "2026-11-17T15:32:32.490936+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 4823,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\gemini-story21-gameplay.md",
+   "file": "gemini-story21-gameplay.md",
+   "mtime_utc": "2026-11-17T15:25:10.746558+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 811,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\hermes-river-environment-result.md",
+   "file": "hermes-river-environment-result.md",
+   "mtime_utc": "2026-11-17T15:25:39.178027+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2437,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\hermes-river-environment.md",
+   "file": "hermes-river-environment.md",
+   "mtime_utc": "2026-11-17T15:20:12.705218+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 899,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\hermes-story21-raft-visual-result.md",
+   "file": "hermes-story21-raft-visual-result.md",
+   "mtime_utc": "2026-11-17T15:30:02.451661+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2834,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\hermes-story21-raft-visual.md",
+   "file": "hermes-story21-raft-visual.md",
+   "mtime_utc": "2026-11-17T15:27:15.285971+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage22",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 2801,
+   "path": "ops\\dispatch\\2026-11-18-stage22\\story21-reference-notes.md",
+   "file": "story21-reference-notes.md",
+   "mtime_utc": "2026-11-17T15:25:10.745558+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2290,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\claude-local-coop-result.md",
+   "file": "claude-local-coop-result.md",
+   "mtime_utc": "2026-11-17T15:52:29.144409+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 5575,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\claude-local-coop.md",
+   "file": "claude-local-coop.md",
+   "mtime_utc": "2026-11-17T15:43:07.852658+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 606,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\copilot-campaign-keyboard-result.md",
+   "file": "copilot-campaign-keyboard-result.md",
+   "mtime_utc": "2026-11-17T15:44:40.815818+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1777,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\copilot-campaign-keyboard.md",
+   "file": "copilot-campaign-keyboard.md",
+   "mtime_utc": "2026-11-17T15:41:38.396904+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 618,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\copilot-coop-routing-result.md",
+   "file": "copilot-coop-routing-result.md",
+   "mtime_utc": "2026-11-17T15:52:23.327070+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1797,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\copilot-coop-routing.md",
+   "file": "copilot-coop-routing.md",
+   "mtime_utc": "2026-11-17T15:45:42.634303+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 549,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\copilot-story22-entry-result.md",
+   "file": "copilot-story22-entry-result.md",
+   "mtime_utc": "2026-11-17T15:38:19.116174+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1126,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\copilot-story22-entry.md",
+   "file": "copilot-story22-entry.md",
+   "mtime_utc": "2026-11-17T15:37:19.805488+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2446,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\gemini-story22-gameplay-result.md",
+   "file": "gemini-story22-gameplay-result.md",
+   "mtime_utc": "2026-11-17T15:48:32.303097+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 3359,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\gemini-story22-gameplay.md",
+   "file": "gemini-story22-gameplay.md",
+   "mtime_utc": "2026-11-17T15:39:30.547553+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 929,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\hermes-story22-asset-result.md",
+   "file": "hermes-story22-asset-result.md",
+   "mtime_utc": "2026-11-17T15:52:59.102773+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1867,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\hermes-story22-asset.md",
+   "file": "hermes-story22-asset.md",
+   "mtime_utc": "2026-11-17T15:47:42.340534+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 833,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\hermes-story22-sky-visual-result.md",
+   "file": "hermes-story22-sky-visual-result.md",
+   "mtime_utc": "2026-11-17T15:47:37.435834+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2219,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\hermes-story22-sky-visual.md",
+   "file": "hermes-story22-sky-visual.md",
+   "mtime_utc": "2026-11-17T15:39:30.547553+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage23",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 3741,
+   "path": "ops\\dispatch\\2026-11-18-stage23\\story22-reference-notes.md",
+   "file": "story22-reference-notes.md",
+   "mtime_utc": "2026-11-17T15:40:20.052137+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2696,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\claude-four-player-coop-result.md",
+   "file": "claude-four-player-coop-result.md",
+   "mtime_utc": "2026-11-17T16:15:57.551536+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 3519,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\claude-four-player-coop.md",
+   "file": "claude-four-player-coop.md",
+   "mtime_utc": "2026-11-17T15:56:26.758454+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 566,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\copilot-campaign-return-focus-result.md",
+   "file": "copilot-campaign-return-focus-result.md",
+   "mtime_utc": "2026-11-17T16:04:16.544909+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1734,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\copilot-campaign-return-focus.md",
+   "file": "copilot-campaign-return-focus.md",
+   "mtime_utc": "2026-11-17T16:01:40.198127+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 861,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\copilot-coop-input-layout-result.md",
+   "file": "copilot-coop-input-layout-result.md",
+   "mtime_utc": "2026-11-17T16:13:10.477219+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2148,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\copilot-coop-input-layout.md",
+   "file": "copilot-coop-input-layout.md",
+   "mtime_utc": "2026-11-17T16:09:39.095962+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 500,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\copilot-story23-and-player-menu-result.md",
+   "file": "copilot-story23-and-player-menu-result.md",
+   "mtime_utc": "2026-11-17T15:58:20.284575+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1588,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\copilot-story23-and-player-menu.md",
+   "file": "copilot-story23-and-player-menu.md",
+   "mtime_utc": "2026-11-17T15:56:26.759461+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 3019,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\gemini-story23-gameplay-result.md",
+   "file": "gemini-story23-gameplay-result.md",
+   "mtime_utc": "2026-11-17T16:12:21.498350+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2983,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\gemini-story23-gameplay.md",
+   "file": "gemini-story23-gameplay.md",
+   "mtime_utc": "2026-11-17T15:55:32.385344+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 576,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\hermes-coop-player-badge-result.md",
+   "file": "hermes-coop-player-badge-result.md",
+   "mtime_utc": "2026-11-17T16:08:45.521391+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1836,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\hermes-coop-player-badge.md",
+   "file": "hermes-coop-player-badge.md",
+   "mtime_utc": "2026-11-17T16:03:36.351631+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 795,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\hermes-story23-visual-result.md",
+   "file": "hermes-story23-visual-result.md",
+   "mtime_utc": "2026-11-17T16:01:21.973422+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1686,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\hermes-story23-visual.md",
+   "file": "hermes-story23-visual.md",
+   "mtime_utc": "2026-11-17T15:55:32.385850+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage24",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 1888,
+   "path": "ops\\dispatch\\2026-11-18-stage24\\story23-reference-notes.md",
+   "file": "story23-reference-notes.md",
+   "mtime_utc": "2026-11-17T15:55:32.384341+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2086,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\claude-story24-integration-result.md",
+   "file": "claude-story24-integration-result.md",
+   "mtime_utc": "2026-11-17T16:24:03.222876+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 3785,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\claude-story24-integration.md",
+   "file": "claude-story24-integration.md",
+   "mtime_utc": "2026-11-17T16:19:39.905049+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 672,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\copilot-story24-entry-result.md",
+   "file": "copilot-story24-entry-result.md",
+   "mtime_utc": "2026-11-17T16:21:02.241773+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1430,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\copilot-story24-entry.md",
+   "file": "copilot-story24-entry.md",
+   "mtime_utc": "2026-11-17T16:19:39.909170+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2360,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\gemini-story24-course-data-result.md",
+   "file": "gemini-story24-course-data-result.md",
+   "mtime_utc": "2026-11-17T16:21:37.398263+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 3389,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\gemini-story24-course-data.md",
+   "file": "gemini-story24-course-data.md",
+   "mtime_utc": "2026-11-17T16:15:23.683388+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 937,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\hermes-story24-asset-loader-result.md",
+   "file": "hermes-story24-asset-loader-result.md",
+   "mtime_utc": "2026-11-17T16:46:09.201448+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2219,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\hermes-story24-asset-loader.md",
+   "file": "hermes-story24-asset-loader.md",
+   "mtime_utc": "2026-11-17T16:23:07.166346+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1915,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\hermes-story24-autoload.md",
+   "file": "hermes-story24-autoload.md",
+   "mtime_utc": "2026-11-17T16:39:42.228113+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 841,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\hermes-story24-mine-visual-result.md",
+   "file": "hermes-story24-mine-visual-result.md",
+   "mtime_utc": "2026-11-17T16:15:23.746399+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2296,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\hermes-story24-mine-visual.md",
+   "file": "hermes-story24-mine-visual.md",
+   "mtime_utc": "2026-11-17T16:11:44.330031+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage25",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 2630,
+   "path": "ops\\dispatch\\2026-11-18-stage25\\story24-reference-notes.md",
+   "file": "story24-reference-notes.md",
+   "mtime_utc": "2026-11-17T16:11:44.328523+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage26",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2406,
+   "path": "ops\\dispatch\\2026-11-18-stage26\\claude-story25-integration-result.md",
+   "file": "claude-story25-integration-result.md",
+   "mtime_utc": "2026-11-17T16:47:09.172034+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage26",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 2093,
+   "path": "ops\\dispatch\\2026-11-18-stage26\\claude-story25-integration.md",
+   "file": "claude-story25-integration.md",
+   "mtime_utc": "2026-11-17T16:26:34.833463+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage26",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 623,
+   "path": "ops\\dispatch\\2026-11-18-stage26\\copilot-story25-entry-result.md",
+   "file": "copilot-story25-entry-result.md",
+   "mtime_utc": "2026-11-17T16:27:23.102947+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage26",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 814,
+   "path": "ops\\dispatch\\2026-11-18-stage26\\copilot-story25-entry.md",
+   "file": "copilot-story25-entry.md",
+   "mtime_utc": "2026-11-17T16:26:34.832455+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage26",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2992,
+   "path": "ops\\dispatch\\2026-11-18-stage26\\gemini-story25-course-data-result.md",
+   "file": "gemini-story25-course-data-result.md",
+   "mtime_utc": "2026-11-17T16:30:12.193550+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage26",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2970,
+   "path": "ops\\dispatch\\2026-11-18-stage26\\gemini-story25-course-data.md",
+   "file": "gemini-story25-course-data.md",
+   "mtime_utc": "2026-11-17T16:26:34.832455+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage26",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2563,
+   "path": "ops\\dispatch\\2026-11-18-stage26\\gemini-story25-mine-visual-result.md",
+   "file": "gemini-story25-mine-visual-result.md",
+   "mtime_utc": "2026-11-17T16:48:16.450103+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage26",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2510,
+   "path": "ops\\dispatch\\2026-11-18-stage26\\gemini-story25-mine-visual.md",
+   "file": "gemini-story25-mine-visual.md",
+   "mtime_utc": "2026-11-17T16:34:04.082951+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage26",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 2486,
+   "path": "ops\\dispatch\\2026-11-18-stage26\\story25-reference-notes.md",
+   "file": "story25-reference-notes.md",
+   "mtime_utc": "2026-11-17T16:42:50.873421+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2201,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\claude-story26-integration-result.md",
+   "file": "claude-story26-integration-result.md",
+   "mtime_utc": "2026-11-17T16:58:53.273234+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 3769,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\claude-story26-integration.md",
+   "file": "claude-story26-integration.md",
+   "mtime_utc": "2026-11-17T16:53:55.942947+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 1040,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\copilot-story26-course-data-result.md",
+   "file": "copilot-story26-course-data-result.md",
+   "mtime_utc": "2026-11-17T16:51:08.740012+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3559,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\copilot-story26-course-data.md",
+   "file": "copilot-story26-course-data.md",
+   "mtime_utc": "2026-11-17T16:46:00.833608+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 777,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\copilot-story26-entry-result.md",
+   "file": "copilot-story26-entry-result.md",
+   "mtime_utc": "2026-11-17T16:44:33.380004+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1342,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\copilot-story26-entry.md",
+   "file": "copilot-story26-entry.md",
+   "mtime_utc": "2026-11-17T16:43:43.542138+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 530,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\copilot-story26-prep-timer-result.md",
+   "file": "copilot-story26-prep-timer-result.md",
+   "mtime_utc": "2026-11-17T16:56:39.506795+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2232,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\copilot-story26-prep-timer.md",
+   "file": "copilot-story26-prep-timer.md",
+   "mtime_utc": "2026-11-17T16:55:26.100580+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 1749,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\gemini-story26-turntable-result.md",
+   "file": "gemini-story26-turntable-result.md",
+   "mtime_utc": "2026-11-17T16:55:47.541752+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2234,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\gemini-story26-turntable.md",
+   "file": "gemini-story26-turntable.md",
+   "mtime_utc": "2026-11-17T16:53:55.943954+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 930,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\hermes-story26-mine-visual-result.md",
+   "file": "hermes-story26-mine-visual-result.md",
+   "mtime_utc": "2026-11-17T16:54:32.620198+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 2708,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\hermes-story26-mine-visual.md",
+   "file": "hermes-story26-mine-visual.md",
+   "mtime_utc": "2026-11-17T16:47:45.897447+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 515,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\hermes-story26-track-notch-result.md",
+   "file": "hermes-story26-track-notch-result.md",
+   "mtime_utc": "2026-11-20T11:56:42.844844+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1017,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\hermes-story26-track-notch.md",
+   "file": "hermes-story26-track-notch.md",
+   "mtime_utc": "2026-11-17T16:59:39.683483+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage27",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 1309,
+   "path": "ops\\dispatch\\2026-11-18-stage27\\story26-reference-notes.md",
+   "file": "story26-reference-notes.md",
+   "mtime_utc": "2026-11-17T16:55:52.258495+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2708,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\claude-story31-integration-result.md",
+   "file": "claude-story31-integration-result.md",
+   "mtime_utc": "2026-11-17T17:15:18.865646+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 3473,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\claude-story31-integration.md",
+   "file": "claude-story31-integration.md",
+   "mtime_utc": "2026-11-17T17:00:55.681470+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 659,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\copilot-prep-time-hud-result.md",
+   "file": "copilot-prep-time-hud-result.md",
+   "mtime_utc": "2026-11-17T17:09:22.613775+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1801,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\copilot-prep-time-hud.md",
+   "file": "copilot-prep-time-hud.md",
+   "mtime_utc": "2026-11-17T17:08:20.248022+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 806,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\copilot-story31-castle-visual-result.md",
+   "file": "copilot-story31-castle-visual-result.md",
+   "mtime_utc": "2026-11-17T17:16:20.575898+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3171,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\copilot-story31-castle-visual.md",
+   "file": "copilot-story31-castle-visual.md",
+   "mtime_utc": "2026-11-17T17:11:06.766774+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 677,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\copilot-story31-entry-result.md",
+   "file": "copilot-story31-entry-result.md",
+   "mtime_utc": "2026-11-17T17:00:17.368995+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1357,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\copilot-story31-entry.md",
+   "file": "copilot-story31-entry.md",
+   "mtime_utc": "2026-11-17T16:59:39.686164+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 4700,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\gemini-story31-confirmed-service-motion-result.md",
+   "file": "gemini-story31-confirmed-service-motion-result.md",
+   "mtime_utc": "2026-11-17T17:11:56.615307+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 2493,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\gemini-story31-confirmed-service-motion.md",
+   "file": "gemini-story31-confirmed-service-motion.md",
+   "mtime_utc": "2026-11-17T17:08:20.247015+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 8312,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\gemini-story31-course-data-result.md",
+   "file": "gemini-story31-course-data-result.md",
+   "mtime_utc": "2026-11-17T17:05:21.389956+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage28",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 3543,
+   "path": "ops\\dispatch\\2026-11-18-stage28\\gemini-story31-course-data.md",
+   "file": "gemini-story31-course-data.md",
+   "mtime_utc": "2026-11-17T16:59:39.684945+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 744,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\claude-quota-handoff.md",
+   "file": "claude-quota-handoff.md",
+   "mtime_utc": "2026-11-17T17:25:13.920039+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 875,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\claude-story32-mechanisms-result.md",
+   "file": "claude-story32-mechanisms-result.md",
+   "mtime_utc": "2026-11-17T17:27:02.332230+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 2947,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\claude-story32-mechanisms.md",
+   "file": "claude-story32-mechanisms.md",
+   "mtime_utc": "2026-11-17T17:17:09.293957+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 804,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\copilot-chef-fall-state-result.md",
+   "file": "copilot-chef-fall-state-result.md",
+   "mtime_utc": "2026-11-17T17:30:29.677391+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3118,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\copilot-chef-fall-state.md",
+   "file": "copilot-chef-fall-state.md",
+   "mtime_utc": "2026-11-17T17:28:24.631339+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 828,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\copilot-story32-backdrop-loader-result.md",
+   "file": "copilot-story32-backdrop-loader-result.md",
+   "mtime_utc": "2026-11-17T17:33:46.903083+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1745,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\copilot-story32-backdrop-loader.md",
+   "file": "copilot-story32-backdrop-loader.md",
+   "mtime_utc": "2026-11-17T17:32:03.019217+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 5668,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\gemini-story32-course-data-result.md",
+   "file": "gemini-story32-course-data-result.md",
+   "mtime_utc": "2026-11-17T17:20:56.483909+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 3438,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\gemini-story32-course-data.md",
+   "file": "gemini-story32-course-data.md",
+   "mtime_utc": "2026-11-17T17:15:21.284536+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 6370,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\gemini-story32-integration-result.md",
+   "file": "gemini-story32-integration-result.md",
+   "mtime_utc": "2026-11-17T17:38:57.171583+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 4446,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\gemini-story32-integration.md",
+   "file": "gemini-story32-integration.md",
+   "mtime_utc": "2026-11-17T17:25:13.920039+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 1009,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\hermes-story32-portal-visual-result.md",
+   "file": "hermes-story32-portal-visual-result.md",
+   "mtime_utc": "2026-11-20T11:56:42.847842+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage29",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 1477,
+   "path": "ops\\dispatch\\2026-11-18-stage29\\hermes-story32-portal-visual.md",
+   "file": "hermes-story32-portal-visual.md",
+   "mtime_utc": "2026-11-17T17:25:13.920039+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage30",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 1454,
+   "path": "ops\\dispatch\\2026-11-18-stage30\\copilot-hazard-inventory-result.md",
+   "file": "copilot-hazard-inventory-result.md",
+   "mtime_utc": "2026-11-17T17:50:44.123460+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage30",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3719,
+   "path": "ops\\dispatch\\2026-11-18-stage30\\copilot-hazard-inventory.md",
+   "file": "copilot-hazard-inventory.md",
+   "mtime_utc": "2026-11-17T17:44:49.096293+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage30",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 982,
+   "path": "ops\\dispatch\\2026-11-18-stage30\\copilot-story33-course-data-result.md",
+   "file": "copilot-story33-course-data-result.md",
+   "mtime_utc": "2026-11-17T17:42:28.104891+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage30",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 4259,
+   "path": "ops\\dispatch\\2026-11-18-stage30\\copilot-story33-course-data.md",
+   "file": "copilot-story33-course-data.md",
+   "mtime_utc": "2026-11-17T17:38:17.788248+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage30",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2680,
+   "path": "ops\\dispatch\\2026-11-18-stage30\\gemini-story33-integration-result.md",
+   "file": "gemini-story33-integration-result.md",
+   "mtime_utc": "2026-11-17T17:53:12.472361+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage30",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 5154,
+   "path": "ops\\dispatch\\2026-11-18-stage30\\gemini-story33-integration.md",
+   "file": "gemini-story33-integration.md",
+   "mtime_utc": "2026-11-17T17:41:34.435137+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage30",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 1614,
+   "path": "ops\\dispatch\\2026-11-18-stage30\\story33-reference-notes.md",
+   "file": "story33-reference-notes.md",
+   "mtime_utc": "2026-11-17T17:40:02.377260+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage31",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 2022,
+   "path": "ops\\dispatch\\2026-11-18-stage31\\copilot-story34-portals-floor-result.md",
+   "file": "copilot-story34-portals-floor-result.md",
+   "mtime_utc": "2026-11-17T17:56:31.361255+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage31",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3224,
+   "path": "ops\\dispatch\\2026-11-18-stage31\\copilot-story34-portals-floor.md",
+   "file": "copilot-story34-portals-floor.md",
+   "mtime_utc": "2026-11-17T17:51:43.713618+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage31",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 3034,
+   "path": "ops\\dispatch\\2026-11-18-stage31\\gemini-story32-fall-integration-result.md",
+   "file": "gemini-story32-fall-integration-result.md",
+   "mtime_utc": "2026-11-17T18:05:40.526939+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage31",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 4982,
+   "path": "ops\\dispatch\\2026-11-18-stage31\\gemini-story32-fall-integration.md",
+   "file": "gemini-story32-fall-integration.md",
+   "mtime_utc": "2026-11-17T17:54:30.733502+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage31",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2238,
+   "path": "ops\\dispatch\\2026-11-18-stage31\\gemini-story34-integration-result.md",
+   "file": "gemini-story34-integration-result.md",
+   "mtime_utc": "2026-11-20T11:56:42.851360+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage31",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 4607,
+   "path": "ops\\dispatch\\2026-11-18-stage31\\gemini-story34-integration.md",
+   "file": "gemini-story34-integration.md",
+   "mtime_utc": "2026-11-17T18:07:52.186611+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage31",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 2362,
+   "path": "ops\\dispatch\\2026-11-18-stage31\\story34-reference-notes.md",
+   "file": "story34-reference-notes.md",
+   "mtime_utc": "2026-11-17T17:51:43.713618+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "astra",
+   "kind": "result",
+   "size_bytes": 907,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\astra-story35-passage-result.md",
+   "file": "astra-story35-passage-result.md",
+   "mtime_utc": "2026-11-17T18:22:19.086848+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "astra",
+   "kind": "result",
+   "size_bytes": 1147,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\astra-story35-scene-bind-result.md",
+   "file": "astra-story35-scene-bind-result.md",
+   "mtime_utc": "2026-11-17T19:01:10.640641+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 1557,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\copilot-story35-course-data-result.md",
+   "file": "copilot-story35-course-data-result.md",
+   "mtime_utc": "2026-11-17T18:06:47.462306+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3713,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\copilot-story35-course-data.md",
+   "file": "copilot-story35-course-data.md",
+   "mtime_utc": "2026-11-17T17:58:39.283875+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 3221,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\copilot-story35-floor-geometry-result.md",
+   "file": "copilot-story35-floor-geometry-result.md",
+   "mtime_utc": "2026-11-17T18:13:44.520320+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2941,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\copilot-story35-floor-geometry.md",
+   "file": "copilot-story35-floor-geometry.md",
+   "mtime_utc": "2026-11-17T18:08:36.901954+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 2235,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\copilot-story35-raft-motion-result.md",
+   "file": "copilot-story35-raft-motion-result.md",
+   "mtime_utc": "2026-11-17T18:23:29.957198+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3676,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\copilot-story35-raft-motion.md",
+   "file": "copilot-story35-raft-motion.md",
+   "mtime_utc": "2026-11-17T18:15:25.024678+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 1133,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\copilot-story35-river-stage-visual-result.md",
+   "file": "copilot-story35-river-stage-visual-result.md",
+   "mtime_utc": "2026-11-17T18:59:21.156567+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3005,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\copilot-story35-river-stage-visual.md",
+   "file": "copilot-story35-river-stage-visual.md",
+   "mtime_utc": "2026-11-17T18:55:17.417265+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2950,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\gemini-story35-integration-result.md",
+   "file": "gemini-story35-integration-result.md",
+   "mtime_utc": "2026-11-17T18:42:52.216344+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 6120,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\gemini-story35-integration.md",
+   "file": "gemini-story35-integration.md",
+   "mtime_utc": "2026-11-17T18:25:25.793365+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 1273,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\hermes-story35-river-visual-result.md",
+   "file": "hermes-story35-river-visual-result.md",
+   "mtime_utc": "2026-11-21T11:16:39.926945+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage32",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 3072,
+   "path": "ops\\dispatch\\2026-11-18-stage32\\hermes-story35-river-visual.md",
+   "file": "hermes-story35-river-visual.md",
+   "mtime_utc": "2026-11-17T18:07:52.187028+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "astra",
+   "kind": "result",
+   "size_bytes": 1298,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\astra-story36-raft-motion-result.md",
+   "file": "astra-story36-raft-motion-result.md",
+   "mtime_utc": "2026-11-17T18:45:06.791840+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "astra",
+   "kind": "result",
+   "size_bytes": 1117,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\astra-story36-scene-bind-result.md",
+   "file": "astra-story36-scene-bind-result.md",
+   "mtime_utc": "2026-11-17T18:53:30.139908+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 1268,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\copilot-story36-course-data-result.md",
+   "file": "copilot-story36-course-data-result.md",
+   "mtime_utc": "2026-11-17T18:33:03.481414+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3080,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\copilot-story36-course-data.md",
+   "file": "copilot-story36-course-data.md",
+   "mtime_utc": "2026-11-17T18:25:25.797114+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 2310,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\copilot-story36-floor-support-result.md",
+   "file": "copilot-story36-floor-support-result.md",
+   "mtime_utc": "2026-11-17T18:43:23.323857+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3483,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\copilot-story36-floor-support.md",
+   "file": "copilot-story36-floor-support.md",
+   "mtime_utc": "2026-11-17T18:34:44.157067+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 1180,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\copilot-story36-station-layout-finish-result.md",
+   "file": "copilot-story36-station-layout-finish-result.md",
+   "mtime_utc": "2026-11-17T18:48:29.801411+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2993,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\copilot-story36-station-layout-finish.md",
+   "file": "copilot-story36-station-layout-finish.md",
+   "mtime_utc": "2026-11-17T18:44:33.635569+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 1073,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\copilot-story36-supply-asset-loader-result.md",
+   "file": "copilot-story36-supply-asset-loader-result.md",
+   "mtime_utc": "2026-11-17T18:51:09.919595+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 2101,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\copilot-story36-supply-asset-loader.md",
+   "file": "copilot-story36-supply-asset-loader.md",
+   "mtime_utc": "2026-11-17T18:49:47.533343+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 855,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\copilot-story36-supply-visual-bind-result.md",
+   "file": "copilot-story36-supply-visual-bind-result.md",
+   "mtime_utc": "2026-11-17T18:54:12.749686+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 1844,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\copilot-story36-supply-visual-bind.md",
+   "file": "copilot-story36-supply-visual-bind.md",
+   "mtime_utc": "2026-11-17T18:53:09.460428+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2946,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\gemini-story36-gameplay-integration-result.md",
+   "file": "gemini-story36-gameplay-integration-result.md",
+   "mtime_utc": "2026-11-17T19:03:47.294748+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 5187,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\gemini-story36-gameplay-integration.md",
+   "file": "gemini-story36-gameplay-integration.md",
+   "mtime_utc": "2026-11-17T18:51:51.452027+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2341,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\gemini-story36-river-mine-visual-result.md",
+   "file": "gemini-story36-river-mine-visual-result.md",
+   "mtime_utc": "2026-11-17T18:50:15.767904+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "gemini",
+   "kind": "report",
+   "size_bytes": 5098,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\gemini-story36-river-mine-visual.md",
+   "file": "gemini-story36-river-mine-visual.md",
+   "mtime_utc": "2026-11-17T18:42:24.734421+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage33",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 2621,
+   "path": "ops\\dispatch\\2026-11-18-stage33\\story36-reference-notes.md",
+   "file": "story36-reference-notes.md",
+   "mtime_utc": "2026-11-17T18:45:06.791332+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage34",
+   "agent": "astra",
+   "kind": "result",
+   "size_bytes": 1203,
+   "path": "ops\\dispatch\\2026-11-18-stage34\\astra-traffic-motion-result.md",
+   "file": "astra-traffic-motion-result.md",
+   "mtime_utc": "2026-11-17T18:58:05.211413+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage34",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2293,
+   "path": "ops\\dispatch\\2026-11-18-stage34\\claude-story41-traffic-result.md",
+   "file": "claude-story41-traffic-result.md",
+   "mtime_utc": "2026-11-18T09:47:12.295865+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage34",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 1543,
+   "path": "ops\\dispatch\\2026-11-18-stage34\\copilot-story41-course-data-result.md",
+   "file": "copilot-story41-course-data-result.md",
+   "mtime_utc": "2026-11-17T19:07:50.876973+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage34",
+   "agent": "copilot",
+   "kind": "report",
+   "size_bytes": 3394,
+   "path": "ops\\dispatch\\2026-11-18-stage34\\copilot-story41-course-data.md",
+   "file": "copilot-story41-course-data.md",
+   "mtime_utc": "2026-11-17T19:00:22.267568+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage34",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 902,
+   "path": "ops\\dispatch\\2026-11-18-stage34\\copilot-story41-scene-result.md",
+   "file": "copilot-story41-scene-result.md",
+   "mtime_utc": "2026-11-18T09:57:18.099597+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage34",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 5183,
+   "path": "ops\\dispatch\\2026-11-18-stage34\\gemini-story41-result.md",
+   "file": "gemini-story41-result.md",
+   "mtime_utc": "2026-11-18T10:18:27.009217+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage34",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 1383,
+   "path": "ops\\dispatch\\2026-11-18-stage34\\hermes-story41-signals-result.md",
+   "file": "hermes-story41-signals-result.md",
+   "mtime_utc": "2026-11-18T09:49:50.271678+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage34",
+   "agent": "opencode",
+   "kind": "result",
+   "size_bytes": 1131,
+   "path": "ops\\dispatch\\2026-11-18-stage34\\opencode-story41-supply-result.md",
+   "file": "opencode-story41-supply-result.md",
+   "mtime_utc": "2026-11-18T09:51:49.645413+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage34",
+   "agent": "other",
+   "kind": "reference-notes",
+   "size_bytes": 2264,
+   "path": "ops\\dispatch\\2026-11-18-stage34\\story41-reference-notes.md",
+   "file": "story41-reference-notes.md",
+   "mtime_utc": "2026-11-17T19:00:22.263059+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 6256,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\claude-horde11-playable-result.md",
+   "file": "claude-horde11-playable-result.md",
+   "mtime_utc": "2026-11-18T22:35:48.225406+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 3891,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\claude-horde11-soup-result.md",
+   "file": "claude-horde11-soup-result.md",
+   "mtime_utc": "2026-11-18T10:04:10.858813+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2898,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\claude-surf-kevin1-result.md",
+   "file": "claude-surf-kevin1-result.md",
+   "mtime_utc": "2026-11-18T09:52:48.447883+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2809,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\claude-surf34-bellows-result.md",
+   "file": "claude-surf34-bellows-result.md",
+   "mtime_utc": "2026-11-18T10:15:58.831496+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 4652,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\claude-surf34-playable-result.md",
+   "file": "claude-surf34-playable-result.md",
+   "mtime_utc": "2026-11-18T10:15:58.833497+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 4415,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\claude-surf34-runtime-result.md",
+   "file": "claude-surf34-runtime-result.md",
+   "mtime_utc": "2026-11-18T10:00:07.766814+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 3681,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\claude-surf34-waves-result.md",
+   "file": "claude-surf34-waves-result.md",
+   "mtime_utc": "2026-11-18T09:57:02.913551+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 730,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\copilot-horde11-integration-result.md",
+   "file": "copilot-horde11-integration-result.md",
+   "mtime_utc": "2026-11-18T10:16:12.301522+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 632,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\copilot-surf34-scene-result.md",
+   "file": "copilot-surf34-scene-result.md",
+   "mtime_utc": "2026-11-18T10:05:39.960106+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 3281,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\gemini-story42-result.md",
+   "file": "gemini-story42-result.md",
+   "mtime_utc": "2026-11-18T10:17:04.762444+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 2584,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\hermes-horde11-prep-result.md",
+   "file": "hermes-horde11-prep-result.md",
+   "mtime_utc": "2026-11-18T10:16:24.475271+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "hermes",
+   "kind": "result",
+   "size_bytes": 2978,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\hermes-horde11-visual-result.md",
+   "file": "hermes-horde11-visual-result.md",
+   "mtime_utc": "2026-11-18T10:23:04.163080+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage35",
+   "agent": "opencode",
+   "kind": "result",
+   "size_bytes": 7369,
+   "path": "ops\\dispatch\\2026-11-18-stage35\\opencode-horde11-course-result.md",
+   "file": "opencode-horde11-course-result.md",
+   "mtime_utc": "2026-11-18T10:10:20.982682+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 2839,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\claude-story42-contract-result.md",
+   "file": "claude-story42-contract-result.md",
+   "mtime_utc": "2026-11-18T22:35:48.226405+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 4669,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\claude-story42-playable-result.md",
+   "file": "claude-story42-playable-result.md",
+   "mtime_utc": "2026-11-18T22:35:48.226905+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 4072,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\claude-story42-runtime-result.md",
+   "file": "claude-story42-runtime-result.md",
+   "mtime_utc": "2026-11-18T10:24:28.478570+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 8634,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\claude-world4-closeout-result.md",
+   "file": "claude-world4-closeout-result.md",
+   "mtime_utc": "2026-11-18T22:49:13.928494+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 656,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\copilot-story45-course-result.md",
+   "file": "copilot-story45-course-result.md",
+   "mtime_utc": "2026-11-18T10:23:22.671718+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 744,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\copilot-story46-course-result.md",
+   "file": "copilot-story46-course-result.md",
+   "mtime_utc": "2026-11-18T10:29:13.015917+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "copilot",
+   "kind": "result",
+   "size_bytes": 685,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\copilot-story46-visual-result.md",
+   "file": "copilot-story46-visual-result.md",
+   "mtime_utc": "2026-11-18T22:35:22.200464+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 2824,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\gemini-story42-scene-result.md",
+   "file": "gemini-story42-scene-result.md",
+   "mtime_utc": "2026-11-18T10:28:24.290376+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 5994,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\gemini-story44-result.md",
+   "file": "gemini-story44-result.md",
+   "mtime_utc": "2026-11-18T10:27:30.258327+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 3766,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\gemini-story44-sliding-result.md",
+   "file": "gemini-story44-sliding-result.md",
+   "mtime_utc": "2026-11-18T22:37:27.602081+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 10115,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\gemini-story45-visual-result.md",
+   "file": "gemini-story45-visual-result.md",
+   "mtime_utc": "2026-11-20T11:56:44.740119+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "gemini",
+   "kind": "result",
+   "size_bytes": 8304,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\gemini-world4-scene-result.md",
+   "file": "gemini-world4-scene-result.md",
+   "mtime_utc": "2026-11-18T22:48:25.638809+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "opencode",
+   "kind": "result",
+   "size_bytes": 12868,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\opencode-story43-course-result.md",
+   "file": "opencode-story43-course-result.md",
+   "mtime_utc": "2026-11-18T10:36:00.929905+00:00"
+  },
+  {
+   "stage": "2026-11-18-stage36",
+   "agent": "opencode",
+   "kind": "result",
+   "size_bytes": 7940,
+   "path": "ops\\dispatch\\2026-11-18-stage36\\opencode-story43-runtime-result.md",
+   "file": "opencode-story43-runtime-result.md",
+   "mtime_utc": "2026-11-18T22:44:30.795548+00:00"
+  },
+  {
+   "stage": "2026-11-19-fubuki-integration",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 5895,
+   "path": "ops\\dispatch\\2026-11-19-fubuki-integration\\claude-muse-typefix-port-result.md",
+   "file": "claude-muse-typefix-port-result.md",
+   "mtime_utc": "2026-11-20T11:56:44.741125+00:00"
+  },
+  {
+   "stage": "2026-11-19-fubuki-integration",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 6380,
+   "path": "ops\\dispatch\\2026-11-19-fubuki-integration\\claude-story13-story45-compile-result.md",
+   "file": "claude-story13-story45-compile-result.md",
+   "mtime_utc": "2026-11-20T11:56:44.743134+00:00"
+  },
+  {
+   "stage": "2026-11-19-fubuki-integration",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 7046,
+   "path": "ops\\dispatch\\2026-11-19-fubuki-integration\\claude-story45-neon-sign-result.md",
+   "file": "claude-story45-neon-sign-result.md",
+   "mtime_utc": "2026-11-20T11:56:44.744130+00:00"
+  },
+  {
+   "stage": "2026-11-19-fubuki-integration",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 10133,
+   "path": "ops\\dispatch\\2026-11-19-fubuki-integration\\claude-story51-integration-contract.md",
+   "file": "claude-story51-integration-contract.md",
+   "mtime_utc": "2026-11-20T11:56:44.744631+00:00"
+  },
+  {
+   "stage": "2026-11-19-fubuki-integration",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 4658,
+   "path": "ops\\dispatch\\2026-11-19-fubuki-integration\\claude-story51-integration-result.md",
+   "file": "claude-story51-integration-result.md",
+   "mtime_utc": "2026-11-20T11:56:44.745130+00:00"
+  },
+  {
+   "stage": "2026-11-19-fubuki-integration",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 3709,
+   "path": "ops\\dispatch\\2026-11-19-fubuki-integration\\claude-story52-entry-serving-result.md",
+   "file": "claude-story52-entry-serving-result.md",
+   "mtime_utc": "2026-11-20T11:56:44.745130+00:00"
+  },
+  {
+   "stage": "2026-11-19-fubuki-integration",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 4875,
+   "path": "ops\\dispatch\\2026-11-19-fubuki-integration\\claude-story52-fire-adapter-wiring-result.md",
+   "file": "claude-story52-fire-adapter-wiring-result.md",
+   "mtime_utc": "2026-11-20T11:56:44.746132+00:00"
+  },
+  {
+   "stage": "2026-11-19-fubuki-integration",
+   "agent": "claude",
+   "kind": "report",
+   "size_bytes": 7209,
+   "path": "ops\\dispatch\\2026-11-19-fubuki-integration\\claude-story52-fire-api-contract.md",
+   "file": "claude-story52-fire-api-contract.md",
+   "mtime_utc": "2026-11-20T11:56:44.746631+00:00"
+  },
+  {
+   "stage": "2026-11-19-fubuki-integration",
+   "agent": "claude",
+   "kind": "result",
+   "size_bytes": 4831,
+   "path": "ops\\dispatch\\2026-11-19-fubuki-integration\\claude-story52-fire-rules-wiring-result.md",
+   "file": "claude-story52-fire-rules-wiring-result.md",
+   "mtime_utc": "2026-11-20T11:56:44.746631+00:00"
+  },
+  {
+   "stage": "2026-11-19-fubuki-integration",
+   "agent": "opencode",
+   "kind": "report",
+   "size_bytes": 12655,
+   "path": "ops\\dispatch\\2026-11-19-fubuki-integration\\opencode-story52-rules-handoff.md",
+   "file": "opencode-story52-rules-handoff.md",
+   "mtime_utc": "2026-11-20T11:56:44.751156+00:00"
+  },
+  {
+   "stage": "2026-11-19-fubuki-integration",
+   "agent": "other",
+   "kind": "result",
+   "size_bytes": 4423,
+   "path": "ops\\dispatch\\2026-11-19-fubuki-integration\\story11-story12-lantern-result.md",
+   "file": "story11-story12-lantern-result.md",
+   "mtime_utc": "2026-11-20T11:56:44.751657+00:00"
+  },
+  {
+   "stage": "2026-11-19-handoff",
+   "agent": "hermes",
+   "kind": "report",
+   "size_bytes": 13008,
+   "path": "ops\\dispatch\\2026-11-19-handoff\\hermes-shared-kitchen-glb.md",
+   "file": "hermes-shared-kitchen-glb.md",
+   "mtime_utc": "2026-11-18T22:47:05.994718+00:00"
+  },
+  {
+   "stage": "2026-11-19-handoff",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 4788,
+   "path": "ops\\dispatch\\2026-11-19-handoff\\completed-paths.md",
+   "file": "completed-paths.md",
+   "mtime_utc": "2026-11-21T11:16:39.934445+00:00"
+  },
+  {
+   "stage": "2026-11-20-asset-sets",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 7674,
+   "path": "ops\\dispatch\\2026-11-20-asset-sets\\asset-reference-audit.md",
+   "file": "asset-reference-audit.md",
+   "mtime_utc": "2026-11-21T11:16:39.941956+00:00"
+  },
+  {
+   "stage": "2026-11-20-asset-sets",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 8793,
+   "path": "ops\\dispatch\\2026-11-20-asset-sets\\loader-contract-audit.md",
+   "file": "loader-contract-audit.md",
+   "mtime_utc": "2026-11-21T11:16:39.950453+00:00"
+  },
+  {
+   "stage": "2026-11-20-asset-sets",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 14450,
+   "path": "ops\\dispatch\\2026-11-20-asset-sets\\mount-recipes.md",
+   "file": "mount-recipes.md",
+   "mtime_utc": "2026-11-21T11:16:39.968477+00:00"
+  },
+  {
+   "stage": "2026-11-20-asset-sets",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 25120,
+   "path": "ops\\dispatch\\2026-11-20-asset-sets\\node-inventory.md",
+   "file": "node-inventory.md",
+   "mtime_utc": "2026-11-21T11:16:39.977333+00:00"
+  },
+  {
+   "stage": "2026-11-20-asset-sets",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2405,
+   "path": "ops\\dispatch\\2026-11-20-asset-sets\\registration-report.md",
+   "file": "registration-report.md",
+   "mtime_utc": "2026-11-21T11:16:39.985833+00:00"
+  },
+  {
+   "stage": "2026-11-20-asset-sets",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 5926,
+   "path": "ops\\dispatch\\2026-11-20-asset-sets\\replacement-comparison.md",
+   "file": "replacement-comparison.md",
+   "mtime_utc": "2026-11-21T11:16:39.994332+00:00"
+  },
+  {
+   "stage": "2026-11-20-asset-sets",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 4067,
+   "path": "ops\\dispatch\\2026-11-20-asset-sets\\replacement-decision.md",
+   "file": "replacement-decision.md",
+   "mtime_utc": "2026-11-21T11:16:40.002333+00:00"
+  },
+  {
+   "stage": "2026-11-20-asset-sets",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2520,
+   "path": "ops\\dispatch\\2026-11-20-asset-sets\\task-asset-reference-audit.md",
+   "file": "task-asset-reference-audit.md",
+   "mtime_utc": "2026-11-21T11:16:40.018837+00:00"
+  },
+  {
+   "stage": "2026-11-20-asset-sets",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2647,
+   "path": "ops\\dispatch\\2026-11-20-asset-sets\\task-loader-contract-audit.md",
+   "file": "task-loader-contract-audit.md",
+   "mtime_utc": "2026-11-21T11:16:40.026353+00:00"
+  },
+  {
+   "stage": "2026-11-20-asset-sets",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2295,
+   "path": "ops\\dispatch\\2026-11-20-asset-sets\\task-replacement-decision.md",
+   "file": "task-replacement-decision.md",
+   "mtime_utc": "2026-11-21T11:16:40.038854+00:00"
+  },
+  {
+   "stage": "2026-11-20-asset-sets",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 15507,
+   "path": "ops\\dispatch\\2026-11-20-asset-sets\\unused-candidates.md",
+   "file": "unused-candidates.md",
+   "mtime_utc": "2026-11-21T11:16:40.071327+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2975,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\README.md",
+   "file": "README.md",
+   "mtime_utc": "2026-11-21T11:16:40.138933+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 9621,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\audit-extra-courses.md",
+   "file": "audit-extra-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.150935+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 7913,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\audit-story1-courses.md",
+   "file": "audit-story1-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.159955+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 6481,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\audit-story2-courses.md",
+   "file": "audit-story2-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.168955+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 5127,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\audit-story3-courses.md",
+   "file": "audit-story3-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.176967+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 6863,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\audit-story4-courses.md",
+   "file": "audit-story4-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.186967+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 5640,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\audit-story5-courses.md",
+   "file": "audit-story5-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.199812+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2189,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-audit-extra-courses.md",
+   "file": "task-audit-extra-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.209649+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 1799,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-audit-story1-courses.md",
+   "file": "task-audit-story1-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.220158+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2210,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-audit-story2-courses.md",
+   "file": "task-audit-story2-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.229709+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 1910,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-audit-story3-courses.md",
+   "file": "task-audit-story3-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.240723+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 1910,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-audit-story4-courses.md",
+   "file": "task-audit-story4-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.247235+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 1773,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-audit-story5-courses.md",
+   "file": "task-audit-story5-courses.md",
+   "mtime_utc": "2026-11-21T11:16:40.250236+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2913,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-campaign-chapters.md",
+   "file": "task-campaign-chapters.md",
+   "mtime_utc": "2026-11-21T11:16:40.261258+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2324,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-cooking-progress.md",
+   "file": "task-cooking-progress.md",
+   "mtime_utc": "2026-11-21T11:16:40.272763+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 3210,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-hud-context-prompt.md",
+   "file": "task-hud-context-prompt.md",
+   "mtime_utc": "2026-11-21T11:16:40.283262+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2883,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-order-refill.md",
+   "file": "task-order-refill.md",
+   "mtime_utc": "2026-11-21T11:16:40.290761+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2675,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-order-urgency.md",
+   "file": "task-order-urgency.md",
+   "mtime_utc": "2026-11-21T11:16:40.299261+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2657,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-pause-guide.md",
+   "file": "task-pause-guide.md",
+   "mtime_utc": "2026-11-21T11:16:40.307269+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2466,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-remaining-courses-test.md",
+   "file": "task-remaining-courses-test.md",
+   "mtime_utc": "2026-11-21T11:16:40.316769+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2825,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-restart-audit.md",
+   "file": "task-restart-audit.md",
+   "mtime_utc": "2026-11-21T11:16:40.325278+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2425,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-score-popup.md",
+   "file": "task-score-popup.md",
+   "mtime_utc": "2026-11-21T11:16:40.335284+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2642,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-stage-transition-audit.md",
+   "file": "task-stage-transition-audit.md",
+   "mtime_utc": "2026-11-21T11:16:40.346819+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2576,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-story1-courses-test.md",
+   "file": "task-story1-courses-test.md",
+   "mtime_utc": "2026-11-21T11:16:40.357841+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2054,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-story13-visual.md",
+   "file": "task-story13-visual.md",
+   "mtime_utc": "2026-11-21T11:16:40.361347+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2301,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-story14-palette.md",
+   "file": "task-story14-palette.md",
+   "mtime_utc": "2026-11-21T11:16:40.372349+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 1919,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-story15-emissive.md",
+   "file": "task-story15-emissive.md",
+   "mtime_utc": "2026-11-21T11:16:40.382711+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2183,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-story2-courses-test.md",
+   "file": "task-story2-courses-test.md",
+   "mtime_utc": "2026-11-21T11:16:40.386710+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2262,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-story3-courses-test.md",
+   "file": "task-story3-courses-test.md",
+   "mtime_utc": "2026-11-21T11:16:40.396724+00:00"
+  },
+  {
+   "stage": "2026-11-20-story16-quality",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2217,
+   "path": "ops\\dispatch\\2026-11-20-story16-quality\\task-story4-courses-test.md",
+   "file": "task-story4-courses-test.md",
+   "mtime_utc": "2026-11-21T11:16:40.408724+00:00"
+  },
+  {
+   "stage": "2026-11-21-expired-spawn",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2612,
+   "path": "ops\\dispatch\\2026-11-21-expired-spawn\\task-expired-spawn.md",
+   "file": "task-expired-spawn.md",
+   "mtime_utc": "2026-11-21T11:16:40.419737+00:00"
+  },
+  {
+   "stage": "2026-11-21-expired-tip",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2634,
+   "path": "ops\\dispatch\\2026-11-21-expired-tip\\task-expired-no-tip.md",
+   "file": "task-expired-no-tip.md",
+   "mtime_utc": "2026-11-21T11:16:40.429688+00:00"
+  },
+  {
+   "stage": "2026-11-21-expiry-cue",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2035,
+   "path": "ops\\dispatch\\2026-11-21-expiry-cue\\task-expiry-cue.md",
+   "file": "task-expiry-cue.md",
+   "mtime_utc": "2026-11-21T11:16:40.440212+00:00"
+  },
+  {
+   "stage": "2026-11-21-glb25-apply",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 18272,
+   "path": "ops\\dispatch\\2026-11-21-glb25-apply\\OC2_24MAP_VISUAL_DIFF_AND_DESIGN.md",
+   "file": "OC2_24MAP_VISUAL_DIFF_AND_DESIGN.md",
+   "mtime_utc": "2026-11-21T12:51:20.899103+00:00"
+  },
+  {
+   "stage": "2026-11-21-glb25-apply",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 3533,
+   "path": "ops\\dispatch\\2026-11-21-glb25-apply\\ORCA_GLB25_DISPATCH_AND_DECISIONS.md",
+   "file": "ORCA_GLB25_DISPATCH_AND_DECISIONS.md",
+   "mtime_utc": "2026-11-21T12:10:11.517904+00:00"
+  },
+  {
+   "stage": "2026-11-21-landing-audit",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 8682,
+   "path": "ops\\dispatch\\2026-11-21-landing-audit\\landing-cards-audit.md",
+   "file": "landing-cards-audit.md",
+   "mtime_utc": "2026-11-21T11:16:40.452057+00:00"
+  },
+  {
+   "stage": "2026-11-21-landing-audit",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 10045,
+   "path": "ops\\dispatch\\2026-11-21-landing-audit\\landing-recheck.md",
+   "file": "landing-recheck.md",
+   "mtime_utc": "2026-11-21T11:16:40.462088+00:00"
+  },
+  {
+   "stage": "2026-11-21-landing-audit",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2438,
+   "path": "ops\\dispatch\\2026-11-21-landing-audit\\task-landing-cards-audit.md",
+   "file": "task-landing-cards-audit.md",
+   "mtime_utc": "2026-11-21T11:16:40.472596+00:00"
+  },
+  {
+   "stage": "2026-11-21-landing-audit",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 1926,
+   "path": "ops\\dispatch\\2026-11-21-landing-audit\\task-landing-recheck.md",
+   "file": "task-landing-recheck.md",
+   "mtime_utc": "2026-11-21T11:16:40.482628+00:00"
+  },
+  {
+   "stage": "2026-11-21-landing-cards",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 3745,
+   "path": "ops\\dispatch\\2026-11-21-landing-cards\\task-add-missing-course-cards.md",
+   "file": "task-add-missing-course-cards.md",
+   "mtime_utc": "2026-11-21T11:16:40.492023+00:00"
+  },
+  {
+   "stage": "2026-11-21-landing-mobile",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2068,
+   "path": "ops\\dispatch\\2026-11-21-landing-mobile\\task-landing-mobile-layout.md",
+   "file": "task-landing-mobile-layout.md",
+   "mtime_utc": "2026-11-21T11:16:40.495538+00:00"
+  },
+  {
+   "stage": "2026-11-21-order-expiry",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 4322,
+   "path": "ops\\dispatch\\2026-11-21-order-expiry\\task-order-expiry-fix.md",
+   "file": "task-order-expiry-fix.md",
+   "mtime_utc": "2026-11-21T11:16:40.504038+00:00"
+  },
+  {
+   "stage": "2026-11-21-order-expiry",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2234,
+   "path": "ops\\dispatch\\2026-11-21-order-expiry\\task-order-failed-banner.md",
+   "file": "task-order-failed-banner.md",
+   "mtime_utc": "2026-11-21T11:16:40.515503+00:00"
+  },
+  {
+   "stage": "2026-11-21-prop-dispose",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 3172,
+   "path": "ops\\dispatch\\2026-11-21-prop-dispose\\task-prop-clone-ownership.md",
+   "file": "task-prop-clone-ownership.md",
+   "mtime_utc": "2026-11-21T11:16:40.527045+00:00"
+  },
+  {
+   "stage": "2026-11-21-recipe-audit",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 6364,
+   "path": "ops\\dispatch\\2026-11-21-recipe-audit\\recipe-catalog-audit.md",
+   "file": "recipe-catalog-audit.md",
+   "mtime_utc": "2026-11-21T11:16:40.538560+00:00"
+  },
+  {
+   "stage": "2026-11-21-recipe-audit",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2010,
+   "path": "ops\\dispatch\\2026-11-21-recipe-audit\\task-recipe-catalog-audit.md",
+   "file": "task-recipe-catalog-audit.md",
+   "mtime_utc": "2026-11-21T11:16:40.555095+00:00"
+  },
+  {
+   "stage": "2026-11-21-result-compare",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 1750,
+   "path": "ops\\dispatch\\2026-11-21-result-compare\\task-result-screen-compare.md",
+   "file": "task-result-screen-compare.md",
+   "mtime_utc": "2026-11-21T11:16:40.558095+00:00"
+  },
+  {
+   "stage": "2026-11-21-stage-prune",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 3757,
+   "path": "ops\\dispatch\\2026-11-21-stage-prune\\task-stage-station-prune.md",
+   "file": "task-stage-station-prune.md",
+   "mtime_utc": "2026-11-21T11:16:40.570596+00:00"
+  },
+  {
+   "stage": "2026-11-21-stars",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2550,
+   "path": "ops\\dispatch\\2026-11-21-stars\\task-dev-stars.md",
+   "file": "task-dev-stars.md",
+   "mtime_utc": "2026-11-21T11:16:40.573096+00:00"
+  },
+  {
+   "stage": "2026-11-21-story16-audio",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 3947,
+   "path": "ops\\dispatch\\2026-11-21-story16-audio\\task-kitchen34-audio-cues.md",
+   "file": "task-kitchen34-audio-cues.md",
+   "mtime_utc": "2026-11-21T11:16:40.576097+00:00"
+  },
+  {
+   "stage": "2026-11-21-story16-audio",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2094,
+   "path": "ops\\dispatch\\2026-11-21-story16-audio\\task-kitchen34-round-end-cue.md",
+   "file": "task-kitchen34-round-end-cue.md",
+   "mtime_utc": "2026-11-21T11:16:40.584597+00:00"
+  },
+  {
+   "stage": "2026-11-21-story16-audio",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 4876,
+   "path": "ops\\dispatch\\2026-11-21-story16-audio\\task-story16-audio-cues.md",
+   "file": "task-story16-audio-cues.md",
+   "mtime_utc": "2026-11-21T11:16:40.592104+00:00"
+  },
+  {
+   "stage": "2026-11-21-ticket-bar",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2224,
+   "path": "ops\\dispatch\\2026-11-21-ticket-bar\\task-ticket-time-bar.md",
+   "file": "task-ticket-time-bar.md",
+   "mtime_utc": "2026-11-21T11:16:40.599609+00:00"
+  },
+  {
+   "stage": "2026-11-21-ticket-cap",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2576,
+   "path": "ops\\dispatch\\2026-11-21-ticket-cap\\task-ticket-visible-cap.md",
+   "file": "task-ticket-visible-cap.md",
+   "mtime_utc": "2026-11-21T11:16:40.608107+00:00"
+  },
+  {
+   "stage": "2026-11-21-tip-multiplier",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 3382,
+   "path": "ops\\dispatch\\2026-11-21-tip-multiplier\\task-tip-multiplier.md",
+   "file": "task-tip-multiplier.md",
+   "mtime_utc": "2026-11-21T11:16:40.615618+00:00"
+  },
+  {
+   "stage": "dispatch",
+   "agent": "other",
+   "kind": "report",
+   "size_bytes": 2574,
+   "path": "ops\\dispatch\\STORY16_PROTOTYPE_2230.md",
+   "file": "STORY16_PROTOTYPE_2230.md",
+   "mtime_utc": "2026-11-20T11:56:44.752157+00:00"
+  }
+ ]
+}

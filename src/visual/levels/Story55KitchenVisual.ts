@@ -14,12 +14,14 @@
 import * as THREE from 'three';
 import {
   STORY55_FLOOR_RECTS_DEV,
+  STORY55_ROOM_BOUNDS_DEV,
   STORY55_STATIONS_DEV,
   STORY55_STATION_IDS,
   STORY55_WATER_RECT_DEV,
   STORY55_WATER_Y_DEV,
   type Story55RectDev
 } from './Story55KitchenCourse';
+import { KitchenRoomFrame } from './KitchenRoomFrame';
 import {
   loadStory12WatersideLanternAsset,
   type Story12WatersideLanternAsset
@@ -56,6 +58,7 @@ export class Story55KitchenVisual {
   private disposed = false;
   private lanternAsset: Story12WatersideLanternAsset | null = null;
   private readonly lanternInstances: THREE.Group[] = [];
+  private readonly roomFrame: KitchenRoomFrame;
 
   constructor() {
     this.root = new THREE.Group();
@@ -87,6 +90,12 @@ export class Story55KitchenVisual {
     this.addGlow(STORY55_STATION_IDS.potHob2, 1.2);
     this.addGlow(STORY55_STATION_IDS.panHob1, 2.4);
     this.addGlow(STORY55_STATION_IDS.panHob2, 3.6);
+    this.roomFrame = new KitchenRoomFrame({
+      name: 'Story55RoomFrame',
+      theme: 'bistro_hall',
+      roomBounds: STORY55_ROOM_BOUNDS_DEV,
+    });
+    this.root.add(this.roomFrame.root);
     this.update(0);
     void this.mountOuterLanterns();
   }
@@ -169,6 +178,7 @@ export class Story55KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.roomFrame.dispose();
     for (const instance of this.lanternInstances) instance.removeFromParent();
     this.lanternInstances.length = 0;
     this.lanternAsset?.dispose();

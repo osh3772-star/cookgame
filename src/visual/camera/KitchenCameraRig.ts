@@ -21,8 +21,8 @@ export interface CameraWorldBounds {
 }
 
 /**
- * Fixed gameplay OrthographicCamera (Pitch 50 deg, Yaw 35 deg) + low-FOV Perspective candidate
- * + responsive portrait/landscape safe framing so the 10x8 kitchen never clips (Cards T07, T26, V02).
+ * Fixed Overcooked! 2 front-on 3/4 OrthographicCamera (Pitch 53.5 deg, Yaw 0 deg) + low-FOV Perspective candidate
+ * + responsive portrait/landscape safe framing so kitchens fill the screen cleanly without cropping (Cards T07, T26, V02).
  */
 export class KitchenCameraRig {
   public readonly orthoCamera: THREE.OrthographicCamera;
@@ -33,8 +33,8 @@ export class KitchenCameraRig {
   private debugOrbitEnabled = false;
 
   private readonly target = new THREE.Vector3(0, 0.35, 0);
-  private readonly pitchDeg = 50.0;
-  private readonly yawDeg = 35.0;
+  private readonly pitchDeg = 53.5;
+  private readonly yawDeg = 0.0;
   private readonly orthoDistance = 18.0;
   private readonly perspDistance = 24.5;
 
@@ -43,6 +43,9 @@ export class KitchenCameraRig {
 
   private lastWidth = 1280;
   private lastHeight = 720;
+  private trauma = 0;
+  private shakePhase = 0;
+  private readonly shakeTarget = new THREE.Vector3();
 
   /**
    * Portrait framing: share of the viewport height reserved at the bottom for the touch
@@ -161,9 +164,28 @@ export class KitchenCameraRig {
     return THREE.MathUtils.degToRad(this.yawDeg);
   }
 
-  public update(): void {
+  public addTrauma(amount: number): void {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    this.trauma = Math.min(1, Math.max(0, this.trauma + amount));
+    this.applyFixedCameraTransforms();
+  }
+
+  public getTrauma(): number {
+    return this.trauma;
+  }
+
+  public update(dtSeconds = 1 / 60): void {
     if (this.debugOrbitEnabled && this.orbitControls) {
       this.orbitControls.update();
+    }
+    if (this.trauma > 0 && !this.debugOrbitEnabled) {
+      const safeDt = Number.isFinite(dtSeconds) ? Math.min(0.1, Math.max(0, dtSeconds)) : 1 / 60;
+      this.shakePhase += safeDt * 34;
+      this.trauma = Math.max(0, this.trauma - safeDt * 2.6);
+      this.applyFixedCameraTransforms();
     }
   }
 
@@ -213,8 +235,8 @@ export class KitchenCameraRig {
       }
     }
 
-    const spanX = (maxVx - minVx) * 1.12; // 12% horizontal breathing margin
-    const spanY = (maxVy - minVy) * 1.14;
+    const spanX = (maxVx - minVx) * 1.05; // tight Overcooked framing with safe 5% breathing margin
+    const spanY = (maxVy - minVy) * 1.07;
 
     if (!isPortrait) {
       let halfH = spanY * 0.5;
@@ -302,20 +324,31 @@ export class KitchenCameraRig {
     const dirY = Math.sin(pitchRad);
     const dirZ = Math.cos(pitchRad) * Math.cos(yawRad);
 
-    this.orthoCamera.position.set(
-      this.target.x + dirX * this.orthoDistance,
-      this.target.y + dirY * this.orthoDistance,
-      this.target.z + dirZ * this.orthoDistance
+    const shake = this.trauma * this.trauma * 0.16;
+    const ox = shake > 0 ? Math.sin(this.shakePhase * 1.7) * shake : 0;
+    const oy = shake > 0 ? Math.cos(this.shakePhase * 2.3) * shake * 0.6 : 0;
+    const oz = shake > 0 ? Math.sin(this.shakePhase * 1.3 + 1.1) * shake : 0;
+
+    this.shakeTarget.set(
+      this.target.x + ox * 0.35,
+      this.target.y + oy * 0.35,
+      this.target.z + oz * 0.35
     );
-    this.orthoCamera.lookAt(this.target);
+
+    this.orthoCamera.position.set(
+      this.target.x + ox + dirX * this.orthoDistance,
+      this.target.y + oy + dirY * this.orthoDistance,
+      this.target.z + oz + dirZ * this.orthoDistance
+    );
+    this.orthoCamera.lookAt(this.shakeTarget);
     this.orthoCamera.updateMatrixWorld(true);
 
     this.perspCamera.position.set(
-      this.target.x + dirX * this.perspDistance,
-      this.target.y + dirY * this.perspDistance,
-      this.target.z + dirZ * this.perspDistance
+      this.target.x + ox + dirX * this.perspDistance,
+      this.target.y + oy + dirY * this.perspDistance,
+      this.target.z + oz + dirZ * this.perspDistance
     );
-    this.perspCamera.lookAt(this.target);
+    this.perspCamera.lookAt(this.shakeTarget);
     this.perspCamera.updateMatrixWorld(true);
   }
 }

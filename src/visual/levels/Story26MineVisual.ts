@@ -443,7 +443,8 @@ export class Story26MineVisual {
     const railGeo = this._trackGeo(new THREE.BoxGeometry(0.14, 0.08, 2.2));
     const railMat = this.materials.get('rail')!;
     const rail = new THREE.Mesh(railGeo, railMat);
-    rail.position.set(-5.95, -0.04, 0);
+    rail.name = 's26_exterior_west_rail';
+    rail.position.set(-5.95, 0.025, 0);
     this.fixedKitchenGroup.add(rail);
   }
 
@@ -452,7 +453,8 @@ export class Story26MineVisual {
     const railGeo = this._trackGeo(new THREE.BoxGeometry(2.4, 0.08, 0.14));
     const railMat = this.materials.get('rail')!;
     const rail = new THREE.Mesh(railGeo, railMat);
-    rail.position.set(2.8, -0.04, -3.5);
+    rail.name = 's26_exterior_north_rail';
+    rail.position.set(2.8, 0.025, -3.5);
     this.fixedKitchenGroup.add(rail);
   }
 
@@ -461,7 +463,8 @@ export class Story26MineVisual {
     const spurGeo = this._trackGeo(new THREE.BoxGeometry(0.8, 0.08, 0.14));
     const spurMat = this.materials.get('rail')!;
     const spur = new THREE.Mesh(spurGeo, spurMat);
-    spur.position.set(6.15, -0.04, 2.45);
+    spur.name = 's26_exterior_east_spur';
+    spur.position.set(6.15, 0.025, 2.45);
     this.fixedKitchenGroup.add(spur);
   }
 }

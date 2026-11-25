@@ -94,6 +94,11 @@ const STORY16_MEASURED_STAR_BANDS = {
   fourthStarScoreThreshold: 1050
 } as const;
 
+const STORY52_MEASURED_STAR_BANDS = {
+  starScoreThresholds: [240, 300, 420] as const,
+  fourthStarScoreThreshold: 1100
+} as const;
+
 function storyEntry(world: number, number: number): CampaignLevelEntry {
   const id = `story-${world}-${number}`;
   const wave9 = WAVE9_STORY_COURSES[id];
@@ -193,6 +198,7 @@ function storyEntry(world: number, number: number): CampaignLevelEntry {
                                                   : isStory52
                                                     ? STORY52_COURSE_TITLE_KO
                                                     : `스토리 ${world}-${number}`,
+    ...(isStory16 ? STORY16_MEASURED_STAR_BANDS : isStory52 ? STORY52_MEASURED_STAR_BANDS : {}),
     implementation: isStory16
       ? 'available'
       : isStory11 ||

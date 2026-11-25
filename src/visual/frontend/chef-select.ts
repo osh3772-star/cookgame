@@ -409,8 +409,8 @@ export function renderChefSelect(
       button.tabIndex = selected ? 0 : -1;
       const otherSeats: string[] = [];
       for (const [index, badge] of badges.entries()) {
-        badge.hidden = index >= playerCount || index === activeSeat || choices[index] !== id;
-        if (!badge.hidden) otherSeats.push(`P${SEATS[index].number}`);
+        badge.hidden = index >= playerCount || choices[index] !== id;
+        if (!badge.hidden && index !== activeSeat) otherSeats.push(`P${SEATS[index].number}`);
       }
       button.setAttribute('aria-label', otherSeats.length ? `${label}, ${otherSeats.join(', ')} 선택` : label);
     }

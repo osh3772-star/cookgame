@@ -9371,6 +9371,9 @@ export class Kitchen34PlayController {
     if (this.story14CourseActive) {
       return { ...STORY14_VIEW_BOUNDS_DEV };
     }
+    if (this.story11CourseActive || this.story12CourseActive || this.story13CourseActive || this.story15Motion) {
+      return { minX: -4.35, maxX: 4.35, minY: -0.25, maxY: 1.85, minZ: -3.85, maxZ: 3.8 };
+    }
     return null;
   }
 

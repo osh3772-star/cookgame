@@ -220,12 +220,22 @@ export class Story23SkyVisual {
       roughness: 0.9,
       metalness: 0,
     }));
-    const skyGeo = this._trackGeo(new THREE.PlaneGeometry(40, 24));
+    const skyGeo = this._trackGeo(new THREE.PlaneGeometry(90, 42));
     this.skyMesh = new THREE.Mesh(skyGeo, skyMat);
     // 수직 배경막: 주석 "behind the gondola (not a floor)"과 일치
-    this.skyMesh.position.set(0, 2, -8);
+    this.skyMesh.position.set(0, 2, -12);
     this.skyMesh.castShadow = false;
     this.root.add(this.skyMesh);
+
+    const horizonGeo = this._trackGeo(new THREE.PlaneGeometry(120, 90));
+    const horizonMat = this._trackMat(new THREE.MeshBasicMaterial({
+      color: 0xaedbf5,
+    }));
+    const horizonBed = new THREE.Mesh(horizonGeo, horizonMat);
+    horizonBed.name = 'Story23SkyHorizonBed';
+    horizonBed.rotation.x = -Math.PI / 2;
+    horizonBed.position.set(0, -3.2, 0);
+    this.root.add(horizonBed);
 
     // Clouds group (dynamically shifted by setSkyTravel)
     this.cloudsGroup = new THREE.Group();
@@ -562,21 +572,34 @@ export class Story23SkyVisual {
     this.externalBackgroundGroup.name = 'Story23ExternalBackground';
     this.root.add(this.externalBackgroundGroup);
 
-    // Distant hills / background sky band strictly north of kitchens (`z <= -4.4`).
+    // Far distant horizon ridges safely sunk far below kitchen altitude (`y = -4.2`) so sky stays clean.
     const hillMat = this._trackMat(new THREE.MeshStandardMaterial({
-      color: 0x8B7355,
-      roughness: 0.9,
+      color: 0x6f8c73,
+      roughness: 0.92,
       metalness: 0,
     }));
-    const hillGeo = this._trackGeo(new THREE.CylinderGeometry(3, 3, 0.05, 16));
+    const hillGeo = this._trackGeo(new THREE.CylinderGeometry(4.2, 4.8, 0.4, 20));
     const hill1 = new THREE.Mesh(hillGeo, hillMat);
-    hill1.position.set(-4, 0.025, -7.2);
-    hill1.scale.set(2, 1, 0.85);
+    hill1.position.set(-5.5, -4.2, -10.5);
+    hill1.scale.set(2.2, 1, 0.95);
     this.externalBackgroundGroup.add(hill1);
     const hill2 = new THREE.Mesh(hillGeo, hillMat);
-    hill2.position.set(4, 0.025, -7.0);
-    hill2.scale.set(1.8, 1, 0.8);
+    hill2.position.set(5.5, -4.2, -10.0);
+    hill2.scale.set(2.0, 1, 0.9);
     this.externalBackgroundGroup.add(hill2);
+
+    // Exterior southern guest dining terrace (`z = 3.35`, outside shuttle lane) supporting checkered dining set.
+    const terraceGeo = this._trackGeo(new THREE.BoxGeometry(3.8, 0.28, 2.1));
+    const terraceMat = this._trackMat(new THREE.MeshStandardMaterial({
+      color: 0xb98d5b,
+      roughness: 0.86,
+      metalness: 0.02,
+    }));
+    const guestTerrace = new THREE.Mesh(terraceGeo, terraceMat);
+    guestTerrace.name = 'Story23SouthGuestDiningTerrace';
+    guestTerrace.position.set(0, -0.19, 3.35);
+    guestTerrace.receiveShadow = true;
+    this.externalBackgroundGroup.add(guestTerrace);
 
     // Distant mountains / cloud band
     const cloudMat = this._trackMat(new THREE.MeshStandardMaterial({
@@ -623,8 +646,8 @@ export class Story23SkyVisual {
       return;
     }
     table.name = 'Story23DiningCheckeredGlb';
-    table.position.set(-0.35, 0, -3.65);
-    table.scale.setScalar(0.56);
+    table.position.set(0, -0.05, 3.35);
+    table.scale.setScalar(1.0);
     this.decorationsGroup.add(table);
     this.diningCheckeredAsset = asset;
     this.diningCheckeredInstance = table;

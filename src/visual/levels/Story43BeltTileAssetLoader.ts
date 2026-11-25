@@ -235,6 +235,31 @@ export function story43BeltTilePlacements(
       }
     }
   }
+  for (let i = 0; i < belts.length; i += 1) {
+    const hBelt = belts[i]!;
+    if (Math.abs(hBelt.velocityX) <= 1e-6 || Math.abs(hBelt.velocityZ) > 1e-6) continue;
+    const cz = (hBelt.minZ + hBelt.maxZ) / 2;
+    for (let j = 0; j < belts.length; j += 1) {
+      if (i === j) continue;
+      const vBelt = belts[j]!;
+      if (Math.abs(vBelt.velocityZ) <= 1e-6 || Math.abs(vBelt.velocityX) > 1e-6) continue;
+      const cx = (vBelt.minX + vBelt.maxX) / 2;
+      const touchesX = Math.abs(vBelt.minX - hBelt.maxX) <= cell * 0.25 || Math.abs(vBelt.maxX - hBelt.minX) <= cell * 0.25;
+      const touchesZ = Math.abs(hBelt.maxZ - vBelt.minZ) <= cell * 0.25 || Math.abs(hBelt.minZ - vBelt.maxZ) <= cell * 0.25;
+      if (!touchesX || !touchesZ) continue;
+      const alreadyCovered = out.some((p) => Math.hypot(p.x - cx, p.z - cz) < cell * 0.3);
+      if (alreadyCovered) continue;
+      const vMidZ = (vBelt.minZ + vBelt.maxZ) / 2;
+      const verticalFlowsIntoCorner = Math.sign(cz - vMidZ) === Math.sign(vBelt.velocityZ);
+      const targetBelt = verticalFlowsIntoCorner ? hBelt : vBelt;
+      out.push({
+        beltId: `${hBelt.id}_${vBelt.id}_corner`,
+        x: cx,
+        z: cz,
+        yaw: Math.atan2(-targetBelt.velocityZ, targetBelt.velocityX)
+      });
+    }
+  }
   return out;
 }
 

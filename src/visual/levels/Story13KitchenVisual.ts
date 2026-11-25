@@ -348,28 +348,28 @@ export class Story13KitchenVisual {
   }
 
   private _createNorthBackground(): void {
-    // Dark stone wall / black awning backdrop (north of play bounds)
+    // Dark stone wall / black awning backdrop (strictly north of play bounds: negative Z)
     const wallMat = this._makeMaterial(0x181824, 0.85, 0.2, 0x000000, 0.0);
     const awningMat = this._makeMaterial(0x0b0d12, 0.65, 0.15);
     const wallGeo = this.trackGeo(new THREE.BoxGeometry(7.8, 1.8, 1.2));
     const awningGeo = this.trackGeo(new THREE.BoxGeometry(7.84, 0.3, 1.28));
-    const wallMesh = this.makeMesh(wallGeo, wallMat, [0, 0.9, 4.6]);
+    const wallMesh = this.makeMesh(wallGeo, wallMat, [0, 0.9, -4.6]);
     this.northBackGroup!.add(wallMesh);
-    const awningMesh = this.makeMesh(awningGeo, awningMat, [0, 1.05, 4.6]);
+    const awningMesh = this.makeMesh(awningGeo, awningMat, [0, 1.05, -4.6]);
     this.northBackGroup!.add(awningMesh);
 
-    // Small red lighting accent (static, no new lights)
+    // Small red lighting accent on the north awning facing the kitchen (static, no new lights)
     const redLightMat = this._makeMaterial(0xcc1f1a, 0.35, 0.05, 0xff281e, 0.95);
     const redLightGeo = this.trackGeo(new THREE.BoxGeometry(0.6, 0.6, 0.6));
-    const redLightMesh = this.makeMesh(redLightGeo, redLightMat, [0, 1.2, 4.24]);
+    const redLightMesh = this.makeMesh(redLightGeo, redLightMat, [0, 1.2, -4.24]);
     this.northBackGroup!.add(redLightMesh);
   }
 
   private _createLowerCurb(): void {
-    // Thin low curb along the bottom edge (lower foreground only)
+    // Thin low curb along the south foreground edge (positive Z bottom edge)
     const curbMat = this._makeMaterial(0x22242a, 0.8, 0.15);
     const curbGeo = this.trackGeo(new THREE.BoxGeometry(7.8, 0.08, 0.2));
-    const curbMesh = this.makeMesh(curbGeo, curbMat, [0, 0.04, -4.0]);
+    const curbMesh = this.makeMesh(curbGeo, curbMat, [0, 0.04, 4.0]);
     this.lowerCurbGroup!.add(curbMesh);
   }
 

@@ -15,10 +15,12 @@ import * as THREE from 'three';
 import {
   STORY53_DROP_RECT_DEV,
   STORY53_FLOOR_RECTS_DEV,
+  STORY53_ROOM_BOUNDS_DEV,
   STORY53_STATIONS_DEV,
   STORY53_STATION_IDS,
   type Story53RectDev
 } from './Story53KitchenCourse';
+import { KitchenRoomFrame } from './KitchenRoomFrame';
 import {
   loadStory12WatersideLanternAsset,
   type Story12WatersideLanternAsset
@@ -60,6 +62,7 @@ export class Story53KitchenVisual {
   private crossingDeckAsset: LoadedOc2Glb25Asset | null = null;
   private readonly crossingDeckInstances: THREE.Group[] = [];
   private readonly proceduralWalkwayMeshes: THREE.Mesh[] = [];
+  private readonly roomFrame: KitchenRoomFrame;
 
   constructor() {
     this.root = new THREE.Group();
@@ -91,6 +94,12 @@ export class Story53KitchenVisual {
 
     this.addGlow(STORY53_STATION_IDS.steamer1, 0);
     this.addGlow(STORY53_STATION_IDS.steamer2, 1.9);
+    this.roomFrame = new KitchenRoomFrame({
+      name: 'Story53RoomFrame',
+      theme: 'mine_cavern',
+      roomBounds: STORY53_ROOM_BOUNDS_DEV,
+    });
+    this.root.add(this.roomFrame.root);
     this.update(0);
     void this.mountOuterLanterns();
     void this.mountCrossingDecks();
@@ -197,6 +206,7 @@ export class Story53KitchenVisual {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.roomFrame.dispose();
     for (const instance of this.lanternInstances) instance.removeFromParent();
     this.lanternInstances.length = 0;
     this.lanternAsset?.dispose();

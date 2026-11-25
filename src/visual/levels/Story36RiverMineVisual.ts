@@ -147,6 +147,7 @@ export class Story36RiverMineVisual {
     readonly z: number;
     readonly height: number;
     readonly spanX: number;
+    readonly ry?: number;
   }> = [];
   private timberLatticeAsset: LoadedOc2Glb25Asset | null = null;
   private readonly timberLatticeInstances: THREE.Group[] = [];
@@ -431,6 +432,7 @@ export class Story36RiverMineVisual {
       const inst = asset.create();
       if (!inst) continue;
       inst.position.set(placement.x, placement.y, placement.z);
+      inst.rotation.y = placement.ry ?? 0;
       inst.scale.set(placement.spanX / 2.56, placement.height / 3.38, 1);
       placement.parent.add(inst);
       this.timberLatticeInstances.push(inst);
@@ -894,9 +896,10 @@ export class Story36RiverMineVisual {
       y: number,
       z: number,
       height: number,
-      spanX: number
+      spanX: number,
+      ry = 0
     ): void => {
-      this.timberFramePlacements.push({ parent, x, y, z, height, spanX });
+      this.timberFramePlacements.push({ parent, x, y, z, height, spanX, ry });
       for (const dx of [-spanX / 2, spanX / 2]) {
         const post = new THREE.Mesh(beamGeo, timberMat);
         post.position.set(x + dx, y + height / 2, z);
@@ -932,9 +935,9 @@ export class Story36RiverMineVisual {
     addBox(northSection, amberCliffB, 0.8, 1.4, SAFE_NORTH_Z - 2.65, 6.8, 4.4, 3.0, -0.04);
     addBox(northSection, amberCliffA, 7.6, 1.2, SAFE_NORTH_Z - 2.35, 6.4, 3.9, 2.8, -0.09);
 
-    addTimberFrame(northSection, -5.4, 0.85, SAFE_NORTH_Z - 1.35, 2.4, 2.8);
-    addTimberFrame(northSection, 1.5, 0.95, SAFE_NORTH_Z - 1.45, 2.6, 3.4);
-    addTimberFrame(northSection, 7.6, 0.85, SAFE_NORTH_Z - 1.35, 2.4, 2.8);
+    addTimberFrame(northSection, -5.4, 0.95, SAFE_NORTH_Z - 0.88, 2.4, 2.8, 0);
+    addTimberFrame(northSection, 1.5, 1.0, SAFE_NORTH_Z - 0.9, 2.6, 3.4, 0);
+    addTimberFrame(northSection, 7.6, 0.95, SAFE_NORTH_Z - 0.88, 2.4, 2.8, 0);
 
     addCrystalCluster(northSection, -3.4, 1.15, SAFE_NORTH_Z - 1.25, 0.92, crystalBlueMat, crystalCyanMat);
     addCrystalCluster(northSection, 4.8, 1.2, SAFE_NORTH_Z - 1.3, 1.05, crystalBlueMat, crystalVioletMat);
@@ -944,7 +947,7 @@ export class Story36RiverMineVisual {
     addBox(westSection, stoneWallMat, SAFE_WEST_X - 1.2, -0.1, -0.4, 2.0, 1.5, 10.2);
     addBox(westSection, amberCliffA, SAFE_WEST_X - 2.9, 1.05, -2.5, 3.2, 3.5, 5.4, 0.12);
     addBox(westSection, amberCliffB, SAFE_WEST_X - 3.1, 1.15, 3.2, 3.5, 3.7, 5.0, -0.1);
-    addTimberFrame(westSection, SAFE_WEST_X - 1.85, 0.5, -2.6, 2.3, 2.1);
+    addTimberFrame(westSection, SAFE_WEST_X - 1.15, 0.65, -2.6, 2.3, 2.1, Math.PI / 2);
     addCrystalCluster(westSection, SAFE_WEST_X - 1.45, 0.65, -4.4, 1.15, crystalBlueMat, crystalCyanMat);
     addCrystalCluster(westSection, SAFE_WEST_X - 1.35, 0.65, 1.8, 0.95, crystalVioletMat, crystalCyanMat);
 
@@ -969,7 +972,7 @@ export class Story36RiverMineVisual {
     addBox(eastSection, stoneWallMat, SAFE_EAST_X + 1.2, -0.1, -0.2, 2.0, 1.5, 10.6);
     addBox(eastSection, amberCliffA, SAFE_EAST_X + 2.9, 1.05, -2.8, 3.2, 3.5, 5.2, -0.1);
     addBox(eastSection, amberCliffB, SAFE_EAST_X + 3.0, 1.15, 3.0, 3.4, 3.6, 5.4, 0.08);
-    addTimberFrame(eastSection, SAFE_EAST_X + 1.85, 0.5, 2.6, 2.2, 2.0);
+    addTimberFrame(eastSection, SAFE_EAST_X + 1.15, 0.65, 2.6, 2.2, 2.0, -Math.PI / 2);
     addCrystalCluster(eastSection, SAFE_EAST_X + 1.35, 0.65, -3.1, 1.05, crystalBlueMat, crystalCyanMat);
     addCrystalCluster(eastSection, SAFE_EAST_X + 1.45, 0.65, 0.8, 0.85, crystalCyanMat, crystalVioletMat);
 

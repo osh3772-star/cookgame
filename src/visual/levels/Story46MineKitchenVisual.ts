@@ -52,10 +52,12 @@ export class Story46MineKitchenVisual {
   private greenCrystalAsset: LoadedOc2Glb25Asset | null = null;
   private readonly chasmRopeInstances: THREE.Group[] = [];
   private readonly chasmCrystalInstances: THREE.Group[] = [];
+  private readonly useExternalStations: boolean;
   private courseActive = false;
   private disposed = false;
 
-  constructor() {
+  constructor(options: { readonly useExternalStations?: boolean } = {}) {
+    this.useExternalStations = options.useExternalStations === true;
     this.root = new THREE.Group();
     this.root.name = 'Story46MineKitchenVisual';
 
@@ -74,7 +76,9 @@ export class Story46MineKitchenVisual {
 
     this.createEnvironment();
     this.createSpans();
-    this.mountStations(STORY46_STATIONS_DEV);
+    if (!this.useExternalStations) {
+      this.mountStations(STORY46_STATIONS_DEV);
+    }
 
     this.root.add(
       this.westBankGroup,
@@ -462,8 +466,8 @@ export class Story46MineKitchenVisual {
         const rope = ropeAsset.create();
         if (rope) {
           rope.name = `s46_chasm_rope_${zPos}`;
-          rope.position.set(0, 0.02, zPos);
-          rope.scale.set(1.0, 1.35, 2.2);
+          rope.position.set(0, 0.06, zPos);
+          rope.scale.set(1.22, 1.45, 2.2);
           this.channelGroup.add(rope);
           this.chasmRopeInstances.push(rope);
         }

@@ -8,14 +8,17 @@ import { createIngredientIconElement, resolveIngredientIcon } from './ingredient
 import { playUi, setScreenBgm, setWorldMapDriving, stopAllForStageLaunch } from './frontend-audio';
 import {
   clampToAtlasBounds,
-  parseWorldMapAtlasId,
+  getWorldMapRuntimeAtlasSpec,
+  moveTruckOnWorldMapTerrain,
+  normalizeVisibleWorldMapAtlasId,
   resolveCampaignEntryForWorldMapStage,
-  stepDriveControls,
+  sampleTerrainGrid,
+  stepDirectionalDrive,
   updateStageSelection,
-  WORLD_MAP_ATLAS_ORDER,
+  VISIBLE_WORLD_MAP_ATLAS_ORDER,
   WORLD_MAP_V026_DATA,
-  type WorldMapAtlasId,
-  type WorldMapAtlasSpec,
+  type VisibleWorldMapAtlasId,
+  type WorldMapRuntimeAtlasSpec,
   type WorldMapStagePoint
 } from './world-map-drive';
 
@@ -247,10 +250,13 @@ export function renderMapSelect(
 ): () => void {
   let disposed = false;
   const progress = new CampaignProgressStore(resolveBrowserStorage(), options?.slotStorageKey);
-  const initialAtlas = parseWorldMapAtlasId(new URLSearchParams(window.location.search).get('atlas'));
-  let activeAtlasId: WorldMapAtlasId = initialAtlas;
-  let followCamera = false;
+  const initialAtlas = normalizeVisibleWorldMapAtlasId(new URLSearchParams(window.location.search).get('atlas'));
+  let activeAtlasId: VisibleWorldMapAtlasId = initialAtlas;
+  // Default to tilted close-up 3/4 follow camera around the food truck (never 90 deg satellite!).
+  let followCamera = true;
+  let followZoomMultiplier = 1.0;
   let drawerOpen = false;
+  let drawerWorldFilter = 'all';
 
   const openMenu = options?.onOpenMenu ?? back;
   const openChef = options?.onOpenChef ?? back;
@@ -266,7 +272,7 @@ export function renderMapSelect(
   fallbackBanner.hidden = true;
   viewport.append(canvas, fallbackBanner);
 
-  // --- Top HUD (Compass + Nav + Atlas Switcher + Total Stars) ---
+  // --- Top HUD (Grid layout: Nav | 3 Atlas Tabs | Camera Toggle & Stars — never overlaps) ---
   const hud = createEl('header', 'stage-map__hud');
   const hudLeft = createEl('div', 'stage-map__hud-left');
 
@@ -277,22 +283,30 @@ export function renderMapSelect(
 
   const quickNav = createEl('nav', 'stage-map__quick-nav');
   quickNav.setAttribute('aria-label', '메뉴 이동');
-  const menuBtn = createEl('button', 'stage-map__nav-btn', '메인 메뉴');
+  const menuBtn = createEl('button', 'stage-map__nav-btn');
   menuBtn.type = 'button';
+  menuBtn.append(
+    createImg('worldmap/oc2-ui-worldmap-home-marker-v01.png', 'stage-map__nav-icon'),
+    document.createTextNode('메인 메뉴')
+  );
   const chefBtn = createEl('button', 'stage-map__nav-btn', '셰프 변경');
   chefBtn.type = 'button';
-  const listToggleBtn = createEl('button', 'stage-map__nav-btn', '스테이지 빠른 이동');
+  const listToggleBtn = createEl('button', 'stage-map__nav-btn');
   listToggleBtn.type = 'button';
-  const camBtn = createEl('button', 'stage-map__nav-btn', '카메라: 전체 고정 (C)');
-  camBtn.type = 'button';
-  quickNav.append(menuBtn, chefBtn, listToggleBtn, camBtn);
+  listToggleBtn.append(
+    createImg('worldmap/oc2-ui-worldmap-mode-badge-v01.png', 'stage-map__nav-icon'),
+    document.createTextNode('스테이지 목록')
+  );
+  quickNav.append(menuBtn, chefBtn, listToggleBtn);
   hudLeft.append(compass, quickNav);
 
   const hudCenter = createEl('div', 'worldmap-atlas-tabs');
   hudCenter.setAttribute('role', 'tablist');
-  hudCenter.setAttribute('aria-label', '아틀라스 전환');
+  hudCenter.setAttribute('aria-label', '월드맵 전환');
 
   const hudRight = createEl('div', 'stage-map__hud-right');
+  const camBtn = createEl('button', 'stage-map__nav-btn', '시점: 트럭 추적 (C)');
+  camBtn.type = 'button';
   const totalStars = readTotalEarnedStars(progress);
   const starBadge = createEl('div', 'stage-map__total-stars');
   starBadge.setAttribute('aria-label', `누적 획득 별 ${totalStars}개`);
@@ -300,7 +314,7 @@ export function renderMapSelect(
   starIcon.setAttribute('aria-hidden', 'true');
   const starCount = createEl('span', 'stage-map__total-stars-count', String(totalStars).padStart(3, '0'));
   starBadge.append(starIcon, starCount);
-  hudRight.append(starBadge);
+  hudRight.append(camBtn, starBadge);
 
   hud.append(hudLeft, hudCenter, hudRight);
 
@@ -314,17 +328,16 @@ export function renderMapSelect(
   drawer.hidden = true;
   drawer.setAttribute('aria-label', '빠른 스테이지 목록');
 
-  // --- Bottom Direct-Drive Status & Keycaps Bar (matches v02.6 driving_hud.py) ---
+  // --- Bottom Direct-Drive Status & Keycaps Bar ---
   const driveBar = createEl('footer', 'worldmap-drive-bar');
   const driveLed = createEl('span', 'worldmap-drive-bar__led');
-  const driveStatus = createEl('span', 'worldmap-drive-bar__status', 'DIRECT DRIVE · 스테이지에 접근하세요');
+  const driveStatus = createEl('span', 'worldmap-drive-bar__status', 'DIRECT DRIVE · 방향키/WASD로 자유 이동');
   const driveKeys = createEl('div', 'worldmap-drive-bar__keys');
   for (const [k, label] of [
-    ['W / S', '주행'],
-    ['A / D', '조향'],
-    ['SPACE', '브레이크'],
-    ['C', '카메라'],
-    ['R', '복귀'],
+    ['WASD / 방향키', '이동'],
+    ['SHIFT', '가속'],
+    ['휠 / C', '줌·시점'],
+    ['R', '출발지'],
     ['ENTER', '입장'],
     ['ESC', '메뉴'],
   ] as const) {
@@ -338,12 +351,16 @@ export function renderMapSelect(
   root.replaceChildren(screen);
 
   // --- Simulation & Selection State ---
-  let atlas: WorldMapAtlasSpec = WORLD_MAP_V026_DATA.atlases[activeAtlasId];
+  let atlas: WorldMapRuntimeAtlasSpec = getWorldMapRuntimeAtlasSpec(activeAtlasId);
   let truckX = atlas.spawn.x;
+  let truckY = atlas.spawn.y;
   let truckZ = atlas.spawn.z;
   let truckYaw = atlas.spawn.yaw;
+  let headingX = -Math.sin(truckYaw);
+  let headingZ = -Math.cos(truckYaw);
   let truckSpeed = 0;
   let travelDistance = 0;
+  let onWaterLane = false;
   let activeStage: WorldMapStagePoint | null = null;
   let activeCampaignEntry: CampaignLevelEntry | null = null;
   let lastRenderedStageKey = '__init__';
@@ -357,12 +374,14 @@ export function renderMapSelect(
   let camera: THREE.OrthographicCamera | null = null;
   let mapGroup: THREE.Group | null = null;
   let truckGroup: THREE.Group | null = null;
+  let pontoonGroup: THREE.Group | null = null;
   let wheelMeshes: THREE.Object3D[] = [];
   let highlightRing: THREE.Mesh | null = null;
   let rafId = 0;
   let lastFrameMs = 0;
-  let camFocusX = atlas.camera.lookAt[0];
-  let camFocusZ = atlas.camera.lookAt[2];
+  let camFocusX = truckX;
+  let camFocusY = truckY;
+  let camFocusZ = truckZ;
 
   const gltfLoader = new GLTFLoader();
   let truckLoadToken = 0;
@@ -377,7 +396,7 @@ export function renderMapSelect(
       cardWrap.hidden = true;
       cardWrap.replaceChildren();
       driveLed.classList.remove('is-open');
-      driveStatus.textContent = 'DIRECT DRIVE · 스테이지로 주행하세요';
+      driveStatus.textContent = 'DIRECT DRIVE · WASD/방향키로 스테이지로 주행하세요';
       return;
     }
 
@@ -410,6 +429,11 @@ export function renderMapSelect(
       createEl('strong', 'stage-map__score-value', record ? `${Math.round(record.bestScore)}점` : '기록 없음')
     );
     scoreboard.append(scoreRow);
+    if (entry?.starScoreThresholds) {
+      const [s1, s2, s3] = entry.starScoreThresholds;
+      const bandRow = createEl('div', 'stage-map__star-bands', `★1 ${s1} · ★2 ${s2} · ★3 ${s3}`);
+      scoreboard.append(bandRow);
+    }
 
     const actions = createEl('div', 'stage-map__detail-actions');
     const launchHref = entry ? gameUrl(entry, chef) : null;
@@ -449,7 +473,7 @@ export function renderMapSelect(
     cardWrap.replaceChildren(card);
     cardWrap.hidden = false;
     driveLed.classList.add('is-open');
-    driveStatus.textContent = `STAGE CARD OPEN · ${activeStage.label} (${titleText})`;
+    driveStatus.textContent = `STAGE READY · ${activeStage.label} (${titleText})`;
   }
 
   function updateHighlightRing(): void {
@@ -459,8 +483,9 @@ export function renderMapSelect(
       return;
     }
     highlightRing.visible = true;
-    highlightRing.position.set(activeStage.pos[0], atlas.groundY + 0.04, activeStage.pos[2]);
-    const ringScale = Math.max(0.55, atlas.enterRadius * 0.9);
+    const ry = activeStage.pos[1] ?? atlas.groundY;
+    highlightRing.position.set(activeStage.pos[0], ry + 0.12, activeStage.pos[2]);
+    const ringScale = Math.max(0.6, atlas.enterRadius * 0.72);
     highlightRing.scale.set(ringScale, ringScale, ringScale);
   }
 
@@ -475,8 +500,8 @@ export function renderMapSelect(
     const height = Math.max(1, viewport.clientHeight || window.innerHeight);
     const aspect = width / height;
     const fullSpanX = followCamera
-      ? Math.max(7.5, atlas.camera.orthoScale * 0.36)
-      : atlas.camera.orthoScale;
+      ? THREE.MathUtils.clamp(atlas.camera.followSpanX * followZoomMultiplier, 8.5, 42.0)
+      : atlas.camera.overviewSpanX;
     const halfW = fullSpanX * 0.5;
     const halfH = halfW / aspect;
     camera.left = -halfW;
@@ -489,14 +514,14 @@ export function renderMapSelect(
   function clampFollowFocus(rawX: number, rawZ: number): [number, number] {
     if (!camera) return [rawX, rawZ];
     const [minX, maxX, minZ, maxZ] = atlas.boundsXZ;
-    const halfW = Math.abs(camera.right - camera.left) * 0.5;
-    const halfH = Math.abs(camera.top - camera.bottom) * 0.5;
+    const halfW = Math.abs(camera.right - camera.left) * 0.45;
+    const halfH = Math.abs(camera.top - camera.bottom) * 0.45;
     const halfZ = halfH / Math.max(0.45, Math.cos(atlas.camera.rotationX));
-    const margin = Math.min(1.5, (maxX - minX) * 0.04);
-    const loX = minX - margin + halfW;
-    const hiX = maxX + margin - halfW;
-    const loZ = minZ - margin + halfZ;
-    const hiZ = maxZ + margin - halfZ;
+    const margin = Math.min(3.5, (maxX - minX) * 0.06);
+    const loX = minX - margin + halfW * 0.5;
+    const hiX = maxX + margin - halfW * 0.5;
+    const loZ = minZ - margin + halfZ * 0.5;
+    const hiZ = maxZ + margin - halfZ * 0.5;
     const cx = loX <= hiX ? Math.min(hiX, Math.max(loX, rawX)) : (minX + maxX) * 0.5;
     const cz = loZ <= hiZ ? Math.min(hiZ, Math.max(loZ, rawZ)) : (minZ + maxZ) * 0.5;
     return [cx, cz];
@@ -504,72 +529,137 @@ export function renderMapSelect(
 
   function applyCameraTransform(): void {
     if (!camera) return;
-    const baseCam = atlas.camera;
-    const offsetX = baseCam.position[0] - baseCam.lookAt[0];
-    const offsetY = baseCam.position[1] - baseCam.lookAt[1];
-    const offsetZ = baseCam.position[2] - baseCam.lookAt[2];
-    camera.position.set(camFocusX + offsetX, atlas.groundY + offsetY, camFocusZ + offsetZ);
-    camera.lookAt(camFocusX, atlas.groundY, camFocusZ);
+    const [ox, oy, oz] = atlas.camera.offset;
+    const zoomRatio = followCamera ? followZoomMultiplier : Math.min(3.0, atlas.camera.overviewSpanX / Math.max(10, atlas.camera.followSpanX));
+    const distScale = followCamera ? 1.0 : Math.max(1.8, zoomRatio * 0.72);
+    camera.position.set(
+      camFocusX + ox * distScale,
+      camFocusY + oy * distScale,
+      camFocusZ + oz * distScale
+    );
+    camera.lookAt(camFocusX, camFocusY, camFocusZ);
   }
 
   function syncTruckTransform(): void {
     if (truckGroup) {
-      truckGroup.position.set(truckX, atlas.groundY, truckZ);
+      truckGroup.position.set(truckX, truckY, truckZ);
       truckGroup.rotation.y = truckYaw;
       truckGroup.scale.setScalar(atlas.truckScale);
       const wheelAngle = travelDistance / Math.max(0.01, atlas.wheelRadius);
       for (const w of wheelMeshes) {
         w.rotation.x = wheelAngle;
       }
+      if (pontoonGroup) {
+        pontoonGroup.visible = onWaterLane;
+      }
     }
     syncCompassHeading();
   }
 
   function resetTruckToSpawn(): void {
+    const startSample = sampleTerrainGrid(atlas.terrainGrid, atlas.spawn.x, atlas.spawn.z);
     truckX = atlas.spawn.x;
     truckZ = atlas.spawn.z;
+    truckY = atlas.terrainGrid && startSample.kind > 0 ? startSample.y : atlas.spawn.y;
     truckYaw = atlas.spawn.yaw;
+    headingX = -Math.sin(truckYaw);
+    headingZ = -Math.cos(truckYaw);
     truckSpeed = 0;
     travelDistance = 0;
+    onWaterLane = startSample.kind === 3;
     if (followCamera) {
       const [fx, fz] = clampFollowFocus(truckX, truckZ);
       camFocusX = fx;
+      camFocusY = truckY;
       camFocusZ = fz;
     } else {
-      camFocusX = atlas.camera.lookAt[0];
-      camFocusZ = atlas.camera.lookAt[2];
+      camFocusX = atlas.camera.overviewLookAt[0];
+      camFocusY = atlas.camera.overviewLookAt[1];
+      camFocusZ = atlas.camera.overviewLookAt[2];
     }
     syncTruckTransform();
     applyCameraTransform();
     activeStage = updateStageSelection(null, atlas.stages, truckX, truckZ, atlas.enterRadius, atlas.exitRadius);
+    if (!activeStage) {
+      activeStage = atlas.stages.find((s) => s.id === 'story-1-1') ?? atlas.stages[0] ?? null;
+    }
     updateHighlightRing();
     renderProximityCard();
   }
 
   function moveTruckToStage(stage: WorldMapStagePoint): void {
+    const destSample = sampleTerrainGrid(atlas.terrainGrid, stage.pos[0], stage.pos[2]);
+    const prevX = truckX;
+    const prevZ = truckZ;
     truckX = stage.pos[0];
     truckZ = stage.pos[2];
+    truckY = atlas.terrainGrid && destSample.kind > 0 ? destSample.y : stage.pos[1];
+    const dist = Math.hypot(truckX - prevX, truckZ - prevZ);
+    if (dist > 0.15) {
+      const dx = truckX - prevX;
+      const dz = truckZ - prevZ;
+      truckYaw = Math.atan2(-dx, -dz);
+      headingX = dx / dist;
+      headingZ = dz / dist;
+    }
     truckSpeed = 0;
+    onWaterLane = destSample.kind === 3;
     activeStage = stage;
     if (followCamera) {
       const [fx, fz] = clampFollowFocus(truckX, truckZ);
       camFocusX = fx;
+      camFocusY = truckY;
       camFocusZ = fz;
     }
     syncTruckTransform();
     applyCameraTransform();
     updateHighlightRing();
     renderProximityCard();
+  }
+
+  function drawerFilterMatches(s: WorldMapStagePoint): boolean {
+    if (drawerWorldFilter === 'all') return true;
+    if (activeAtlasId === 'base') {
+      if (drawerWorldFilter === 'kevin') return s.kind === 'kevin';
+      if (drawerWorldFilter === 'w1') return s.id === 'tutorial' || s.world === 'World 1';
+      return s.world === `World ${drawerWorldFilter.slice(1)}`;
+    }
+    if (activeAtlasId === 'dlc') {
+      return drawerWorldFilter === 'surf' ? s.id.startsWith('surf-') : s.id.startsWith('horde-');
+    }
+    return true;
   }
 
   function renderDrawer(): void {
     const head = createEl('div', 'worldmap-drawer__head');
     head.append(
       createEl('h3', 'worldmap-drawer__title', `${atlas.title}`),
-      createEl('span', 'worldmap-drawer__hint', '클릭 시 트럭 즉시 이동')
+      createEl('span', 'worldmap-drawer__hint', '클릭 시 푸드트럭 즉시 이동')
     );
+
+    const filterRow = createEl('div', 'worldmap-drawer__filters');
+    const filterOpts: readonly [string, string][] =
+      activeAtlasId === 'base'
+        ? [['all', '전체'], ['w1', 'W1'], ['w2', 'W2'], ['w3', 'W3'], ['w4', 'W4'], ['w5', 'W5'], ['w6', 'W6'], ['kevin', '케빈']]
+        : activeAtlasId === 'dlc'
+          ? [['all', '전체'], ['surf', '서프'], ['horde', '호드']]
+          : [['all', '전체']];
+    if (filterOpts.length > 1) {
+      for (const [key, label] of filterOpts) {
+        const pill = createEl('button', `worldmap-drawer__filter${drawerWorldFilter === key ? ' is-active' : ''}`, label);
+        pill.type = 'button';
+        pill.addEventListener('click', () => {
+          drawerWorldFilter = key;
+          renderDrawer();
+        });
+        filterRow.append(pill);
+      }
+      head.append(filterRow);
+    }
+
     const list = createEl('div', 'worldmap-drawer__list');
     for (const s of atlas.stages) {
+      if (!drawerFilterMatches(s)) continue;
       const entry = resolveCampaignEntryForWorldMapStage(s);
       const playable = entry !== null && entry.implementation !== 'planned' && entry.launchPath !== null;
       const btn = createEl('button', `worldmap-drawer__item${playable ? ' is-playable' : ''}`);
@@ -592,9 +682,10 @@ export function renderMapSelect(
     drawer.replaceChildren(head, list);
   }
 
-  async function loadAtlasSceneGlb(spec: WorldMapAtlasSpec): Promise<void> {
+  async function loadAtlasSceneGlb(spec: WorldMapRuntimeAtlasSpec): Promise<void> {
     if (!scene || typeof window === 'undefined' || typeof fetch !== 'function') return;
     const token = ++mapLoadToken;
+    fallbackBanner.hidden = true;
     try {
       const gltf = await gltfLoader.loadAsync(spec.glbUrl);
       if (disposed || token !== mapLoadToken || !scene) {
@@ -618,7 +709,7 @@ export function renderMapSelect(
     } catch (err) {
       if (!disposed) {
         fallbackBanner.hidden = false;
-        fallbackBanner.textContent = `월드맵 3D 로드 실패 (${err instanceof Error ? err.message : '오류'}) — 우측 빠른 이동을 이용해 주세요.`;
+        fallbackBanner.textContent = `월드맵 3D 로드 실패 (${err instanceof Error ? err.message : '오류'}) — 좌측 스테이지 목록을 이용해 주세요.`;
       }
     }
   }
@@ -649,16 +740,34 @@ export function renderMapSelect(
           mesh.receiveShadow = true;
         }
       });
+
+      if (atlas.pontoonsGlbUrl) {
+        try {
+          const pGltf = await gltfLoader.loadAsync(atlas.pontoonsGlbUrl);
+          if (!disposed && token === truckLoadToken) {
+            pontoonGroup = pGltf.scene;
+            pontoonGroup.name = 'TruckFlotationPontoons';
+            pontoonGroup.visible = onWaterLane;
+            truckGroup.add(pontoonGroup);
+          } else {
+            disposeObjectSubtree(pGltf.scene);
+          }
+        } catch {
+          // Optional pontoons
+        }
+      }
       scene.add(truckGroup);
       syncTruckTransform();
     } catch {
-      // Non-fatal: placeholder cube created when WebGL initializes
+      // Non-fatal
     }
   }
 
-  function switchAtlas(nextId: WorldMapAtlasId): void {
+  function switchAtlas(nextId: VisibleWorldMapAtlasId): void {
     activeAtlasId = nextId;
-    atlas = WORLD_MAP_V026_DATA.atlases[nextId];
+    drawerWorldFilter = 'all';
+    followZoomMultiplier = 1.0;
+    atlas = getWorldMapRuntimeAtlasSpec(nextId);
     for (const btn of atlasButtons) {
       const isSelected = btn.dataset.atlas === nextId;
       btn.setAttribute('aria-selected', String(isSelected));
@@ -674,8 +783,8 @@ export function renderMapSelect(
     void loadAtlasSceneGlb(atlas);
   }
 
-  for (const id of WORLD_MAP_ATLAS_ORDER) {
-    const spec = WORLD_MAP_V026_DATA.atlases[id];
+  for (const id of VISIBLE_WORLD_MAP_ATLAS_ORDER) {
+    const spec = getWorldMapRuntimeAtlasSpec(id);
     const tab = createEl('button', `worldmap-atlas-tab${id === activeAtlasId ? ' is-active' : ''}`, spec.title);
     tab.type = 'button';
     tab.role = 'tab';
@@ -695,6 +804,10 @@ export function renderMapSelect(
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.04;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.setSize(
         Math.max(1, viewport.clientWidth || window.innerWidth),
         Math.max(1, viewport.clientHeight || window.innerHeight),
@@ -702,14 +815,14 @@ export function renderMapSelect(
       );
 
       scene = new THREE.Scene();
-      scene.background = new THREE.Color('#27688c');
+      scene.background = new THREE.Color('#256991');
 
-      const hemi = new THREE.HemisphereLight('#fff8eb', '#3b5a4a', 1.35);
-      const dir = new THREE.DirectionalLight('#fff5de', 1.25);
-      dir.position.set(16, 36, 18);
+      const hemi = new THREE.HemisphereLight('#fff9ed', '#3c6152', 1.45);
+      const dir = new THREE.DirectionalLight('#fff5de', 1.75);
+      dir.position.set(18, 34, 20);
       scene.add(hemi, dir);
 
-      camera = new THREE.OrthographicCamera(-20, 20, 12, -12, 0.1, 220);
+      camera = new THREE.OrthographicCamera(-20, 20, 12, -12, 0.1, 260);
       syncCameraProjection();
       applyCameraTransform();
 
@@ -719,7 +832,7 @@ export function renderMapSelect(
         color: '#ffe074',
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.92,
       });
       highlightRing = new THREE.Mesh(ringGeo, ringMat);
       highlightRing.rotation.x = -Math.PI / 2;
@@ -732,36 +845,65 @@ export function renderMapSelect(
       lastFrameMs = performance.now();
       const tick = (nowMs: number): void => {
         if (disposed) return;
-        const dt = Math.min(0.075, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
+        const dt = Math.min(0.06, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
         lastFrameMs = nowMs;
 
-        const throttle =
-          (heldKeys.has('KeyW') || heldKeys.has('ArrowUp') ? 1 : 0) -
-          (heldKeys.has('KeyS') || heldKeys.has('ArrowDown') ? 1 : 0);
-        const steer =
-          (heldKeys.has('KeyA') || heldKeys.has('ArrowLeft') ? 1 : 0) -
-          (heldKeys.has('KeyD') || heldKeys.has('ArrowRight') ? 1 : 0);
+        // Direct 8-way screen-space directional driving:
+        // W / ArrowUp = -Z (North / Up), S / ArrowDown = +Z, A / ArrowLeft = -X, D / ArrowRight = +X
+        const inputZ =
+          (heldKeys.has('KeyS') || heldKeys.has('ArrowDown') ? 1 : 0) -
+          (heldKeys.has('KeyW') || heldKeys.has('ArrowUp') ? 1 : 0);
+        const inputX =
+          (heldKeys.has('KeyD') || heldKeys.has('ArrowRight') ? 1 : 0) -
+          (heldKeys.has('KeyA') || heldKeys.has('ArrowLeft') ? 1 : 0);
         const brake = heldKeys.has('Space');
+        const boost = heldKeys.has('ShiftLeft') || heldKeys.has('ShiftRight');
 
-        if (throttle !== 0 || steer !== 0 || Math.abs(truckSpeed) > 1e-4) {
-          const step = stepDriveControls(
+        let velX = 0;
+        let velZ = 0;
+        if (inputX !== 0 || inputZ !== 0 || truckSpeed > 1e-4) {
+          const step = stepDirectionalDrive(
             truckSpeed,
             truckYaw,
-            throttle,
-            steer,
+            headingX,
+            headingZ,
+            inputX,
+            inputZ,
             brake,
+            boost,
             dt,
             atlas.topSpeed
           );
           truckSpeed = step.speed;
           truckYaw = step.yaw;
+          headingX = step.headingX;
+          headingZ = step.headingZ;
+
           const prevX = truckX;
           const prevZ = truckZ;
-          const [cx, cz] = clampToAtlasBounds(truckX + step.dx, truckZ + step.dz, atlas.boundsXZ);
-          truckX = cx;
-          truckZ = cz;
-          const moved = Math.hypot(cx - prevX, cz - prevZ);
-          travelDistance += moved * (truckSpeed >= 0 ? 1 : -1);
+          const movedRes = moveTruckOnWorldMapTerrain(
+            atlas.terrainGrid,
+            prevX,
+            truckY,
+            prevZ,
+            step.dx,
+            step.dz,
+            atlas.boundsXZ,
+            atlas.groundY
+          );
+          truckX = movedRes.x;
+          truckZ = movedRes.z;
+          const yAlpha = 1 - Math.exp(-14.0 * dt);
+          truckY += (movedRes.y - truckY) * yAlpha;
+          onWaterLane = movedRes.onWaterLane;
+
+          const movedDist = Math.hypot(truckX - prevX, truckZ - prevZ);
+          if (movedRes.blocked && movedDist < 0.001) {
+            truckSpeed = 0;
+          }
+          velX = movedDist > 0 ? (truckX - prevX) / dt : 0;
+          velZ = movedDist > 0 ? (truckZ - prevZ) / dt : 0;
+          travelDistance += movedDist;
 
           activeStage = updateStageSelection(
             activeStage?.id ?? null,
@@ -775,13 +917,19 @@ export function renderMapSelect(
           renderProximityCard();
           syncTruckTransform();
         }
-        setWorldMapDriving(Math.abs(truckSpeed) > 0.05 || throttle !== 0);
+        setWorldMapDriving(truckSpeed > 0.08 || inputX !== 0 || inputZ !== 0);
 
+        const leadX = THREE.MathUtils.clamp(velX * 0.12, -0.65, 0.65);
+        const leadZ = THREE.MathUtils.clamp(velZ * 0.12, -0.65, 0.65);
         const [targetX, targetZ] = followCamera
-          ? clampFollowFocus(truckX, truckZ)
-          : [atlas.camera.lookAt[0], atlas.camera.lookAt[2]];
-        const lerpAlpha = 1 - Math.exp((-Math.LN2 * dt) / 0.22);
+          ? clampFollowFocus(truckX + leadX, truckZ + leadZ)
+          : [atlas.camera.overviewLookAt[0], atlas.camera.overviewLookAt[2]];
+        const targetY = followCamera ? truckY : atlas.camera.overviewLookAt[1];
+
+        const camRate = followCamera ? 8.2 : 5.5;
+        const lerpAlpha = 1 - Math.exp(-camRate * dt);
         camFocusX += (targetX - camFocusX) * lerpAlpha;
+        camFocusY += (targetY - camFocusY) * lerpAlpha;
         camFocusZ += (targetZ - camFocusZ) * lerpAlpha;
         applyCameraTransform();
 
@@ -799,7 +947,7 @@ export function renderMapSelect(
     }
   }
 
-  // Click on 3D canvas to teleport/drive directly to nearest stage under pointer
+  // Click on 3D canvas to drive/move directly to clicked stage or spot
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
   const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -atlas.groundY);
@@ -812,8 +960,19 @@ export function renderMapSelect(
     pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointerNdc, camera);
-    groundPlane.constant = -atlas.groundY;
-    if (!raycaster.ray.intersectPlane(groundPlane, hitPoint)) return;
+
+    let landed = false;
+    if (mapGroup) {
+      const hits = raycaster.intersectObject(mapGroup, true);
+      if (hits.length > 0) {
+        hitPoint.copy(hits[0].point);
+        landed = true;
+      }
+    }
+    if (!landed) {
+      groundPlane.constant = -truckY;
+      if (!raycaster.ray.intersectPlane(groundPlane, hitPoint)) return;
+    }
 
     const [cx, cz] = clampToAtlasBounds(hitPoint.x, hitPoint.z, atlas.boundsXZ);
     const nearest = updateStageSelection(
@@ -822,32 +981,65 @@ export function renderMapSelect(
       cx,
       cz,
       atlas.enterRadius * 2.4,
-      atlas.exitRadius * 2.5
+      atlas.exitRadius * 2.6
     );
     if (nearest) {
       moveTruckToStage(nearest);
     } else {
-      truckX = cx;
-      truckZ = cz;
-      truckSpeed = 0;
-      activeStage = updateStageSelection(
-        null,
-        atlas.stages,
-        truckX,
-        truckZ,
-        atlas.enterRadius,
-        atlas.exitRadius
+      const movedRes = moveTruckOnWorldMapTerrain(
+        atlas.terrainGrid,
+        cx,
+        truckY,
+        cz,
+        0,
+        0,
+        atlas.boundsXZ,
+        atlas.groundY
       );
-      updateHighlightRing();
-      renderProximityCard();
-      syncTruckTransform();
+      if (!movedRes.blocked) {
+        const dx = movedRes.x - truckX;
+        const dz = movedRes.z - truckZ;
+        if (Math.hypot(dx, dz) > 0.15) {
+          truckYaw = Math.atan2(-dx, -dz);
+          headingX = dx / Math.hypot(dx, dz);
+          headingZ = dz / Math.hypot(dx, dz);
+        }
+        truckX = movedRes.x;
+        truckY = movedRes.y;
+        truckZ = movedRes.z;
+        onWaterLane = movedRes.onWaterLane;
+        truckSpeed = 0;
+        activeStage = updateStageSelection(
+          null,
+          atlas.stages,
+          truckX,
+          truckZ,
+          atlas.enterRadius,
+          atlas.exitRadius
+        );
+        updateHighlightRing();
+        renderProximityCard();
+        syncTruckTransform();
+      }
     }
   };
   canvas.addEventListener('click', onCanvasClick);
 
+  const onCanvasWheel = (event: WheelEvent): void => {
+    event.preventDefault();
+    if (!followCamera) {
+      followCamera = true;
+      camBtn.textContent = '시점: 트럭 추적 (C)';
+    }
+    const factor = event.deltaY > 0 ? 1.12 : 0.89;
+    followZoomMultiplier = THREE.MathUtils.clamp(followZoomMultiplier * factor, 0.65, 2.8);
+    syncCameraProjection();
+  };
+  canvas.addEventListener('wheel', onCanvasWheel, { passive: false });
+
   const toggleFollowCamera = (): void => {
     followCamera = !followCamera;
-    camBtn.textContent = followCamera ? '카메라: 트럭 추적 (C)' : '카메라: 전체 고정 (C)';
+    camBtn.textContent = followCamera ? '시점: 트럭 추적 (C)' : '시점: 전체 지도 (C)';
     syncCameraProjection();
   };
 
@@ -889,7 +1081,8 @@ export function renderMapSelect(
     if (event.defaultPrevented) return;
     if (event.code === 'KeyW' || event.code === 'KeyS' || event.code === 'KeyA' || event.code === 'KeyD' ||
         event.code === 'ArrowUp' || event.code === 'ArrowDown' || event.code === 'ArrowLeft' ||
-        event.code === 'ArrowRight' || event.code === 'Space') {
+        event.code === 'ArrowRight' || event.code === 'Space' ||
+        event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
       heldKeys.add(event.code);
       if (event.code === 'Space' || event.code.startsWith('Arrow')) {
         event.preventDefault();
@@ -948,6 +1141,7 @@ export function renderMapSelect(
     setWorldMapDriving(false);
     if (rafId) window.cancelAnimationFrame(rafId);
     canvas.removeEventListener('click', onCanvasClick);
+    canvas.removeEventListener('wheel', onCanvasWheel);
     menuBtn.removeEventListener('click', onMenuClick);
     chefBtn.removeEventListener('click', onChefClick);
     camBtn.removeEventListener('click', onCamClick);

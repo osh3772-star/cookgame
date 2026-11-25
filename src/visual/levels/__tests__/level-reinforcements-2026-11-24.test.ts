@@ -21,6 +21,7 @@ import {
   Kitchen34InteractiveScene
 } from '../../kitchen/Kitchen34InteractiveScene';
 import { KitchenCameraRig } from '../../camera/KitchenCameraRig';
+import { fitAndPlaceNorthWallGlb } from '../KitchenRoomFrame';
 
 describe('2026-11-24 game visual, gameplay & UI reinforcements', () => {
   it('points Story 1-6 balloon pack to v02 corrected asset URL', () => {
@@ -161,6 +162,40 @@ describe('2026-11-24 game visual, gameplay & UI reinforcements', () => {
     ];
     for (const rel of requiredAssets) {
       expect(fs.existsSync(path.resolve(process.cwd(), rel)), `Missing staged asset ${rel}`).toBe(true);
+    }
+  });
+
+  it('uses straight front-on camera yaw=0 and snaps Blender northwall GLBs flush behind room minZ', () => {
+    const rig = new KitchenCameraRig();
+    expect(rig.getYawRad()).toBe(0);
+    rig.dispose();
+
+    const sampleWall = new THREE.Mesh(new THREE.BoxGeometry(20, 4, 2));
+    const roomBounds = { minX: -6, maxX: 6, minZ: -4, maxZ: 4 };
+    fitAndPlaceNorthWallGlb(sampleWall, roomBounds, 0);
+    sampleWall.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(sampleWall);
+    expect(box.max.z).toBeLessThanOrEqual(roomBounds.minZ + 1e-3);
+    expect(box.max.z).toBeCloseTo(roomBounds.minZ - 0.02, 2);
+    expect(box.min.y).toBeCloseTo(-0.08, 2);
+  });
+
+  it('verifies connected 3D worldmap and flush northwall GLBs exist with valid glTF binary headers', () => {
+    const requiredGlbs = [
+      'public/assets/frontend/worldmap/worldmap-story-connected-v052.glb',
+      'public/assets/frontend/worldmap/worldmap-truck-pontoons-v052.glb',
+      'public/assets/frontend/worldmap/worldmap-dlc-3d-v052.glb',
+      'public/assets/frontend/worldmap/worldmap-extras-3d-v052.glb',
+      'public/assets/astra/oc2-royal-castle-northwall-v1.glb',
+      'public/assets/astra/oc2-fortress-throne-northwall-v1.glb',
+      'public/assets/astra/oc2-mine-timber-northwall-v1.glb',
+      'public/assets/astra/oc2-bistro-hall-northwall-v1.glb'
+    ];
+    for (const rel of requiredGlbs) {
+      const full = path.resolve(process.cwd(), rel);
+      expect(fs.existsSync(full), `Missing GLB ${rel}`).toBe(true);
+      const header = fs.readFileSync(full).subarray(0, 4).toString('ascii');
+      expect(header, `Invalid GLB header in ${rel}`).toBe('glTF');
     }
   });
 });

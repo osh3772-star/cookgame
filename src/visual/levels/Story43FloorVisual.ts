@@ -134,7 +134,12 @@ export class Story43FloorVisual {
       return;
     }
     this.mossWallAsset = asset;
-    for (const [x, y, z] of OC2_GLB25_DECISIONS.story43MossWallPositions) {
+    const wallPositions: readonly (readonly [number, number, number])[] = [
+      ...OC2_GLB25_DECISIONS.story43MossWallPositions,
+      [-1.4, 0, -3.45],
+      [1.4, 0, -3.45]
+    ];
+    for (const [x, y, z] of wallPositions) {
       const wall = asset.create();
       if (!wall) continue;
       wall.position.set(x, y, z);

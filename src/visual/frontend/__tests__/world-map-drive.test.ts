@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampToAtlasBounds,
+  getWorldMapRuntimeAtlasSpec,
+  moveTruckOnWorldMapTerrain,
+  normalizeVisibleWorldMapAtlasId,
   parseWorldMapAtlasId,
   resolveCampaignEntryForWorldMapStage,
+  stepDirectionalDrive,
   stepDriveControls,
   updateStageSelection,
+  VISIBLE_WORLD_MAP_ATLAS_ORDER,
   WORLD_MAP_ATLAS_ORDER,
+  WORLD_MAP_CONNECTED_V052_DATA,
   WORLD_MAP_V026_DATA
 } from '../world-map-drive';
 
@@ -63,5 +69,41 @@ describe('world-map-drive (v02.6 direct drive port)', () => {
     expect(resolveCampaignEntryForWorldMapStage(base16)?.launchPath).toContain('/fixtures/web/story-1-6/');
     expect(resolveCampaignEntryForWorldMapStage(horde11)?.id).toBe('horde-1-1');
     expect(resolveCampaignEntryForWorldMapStage(surf34)?.id).toBe('surf-3-4');
+  });
+
+  it('exposes only 3 visible worldmap tabs and uses connected 3D v05.2 Base World with close 3/4 follow camera', () => {
+    expect(VISIBLE_WORLD_MAP_ATLAS_ORDER).toEqual(['base', 'dlc', 'extras']);
+    expect(normalizeVisibleWorldMapAtlasId('pilot')).toBe('base');
+
+    const baseSpec = getWorldMapRuntimeAtlasSpec('base');
+    expect(baseSpec.id).toBe('base');
+    expect(baseSpec.glbUrl).toBe('/assets/frontend/worldmap/worldmap-story-connected-v052.glb');
+    expect(baseSpec.stages).toHaveLength(45);
+    expect(baseSpec.camera.offset[2]).toBeGreaterThan(0);
+    expect(baseSpec.camera.followSpanX).toBeLessThan(20);
+  });
+
+  it('drives smoothly in 8 screen-space directions and stays on connected 3D terrain', () => {
+    const north = stepDirectionalDrive(0, 0, 0, -1, 0, -1, false, false, 0.016, 9);
+    expect(north.speed).toBeGreaterThan(0);
+    expect(north.dz).toBeLessThan(0);
+
+    const east = stepDirectionalDrive(0, 0, 0, -1, 1, 0, false, false, 0.016, 9);
+    expect(east.dx).toBeGreaterThan(0);
+    expect(Number.isFinite(east.yaw)).toBe(true);
+
+    const baseSpec = getWorldMapRuntimeAtlasSpec('base');
+    const move = moveTruckOnWorldMapTerrain(
+      WORLD_MAP_CONNECTED_V052_DATA.terrainGrid,
+      baseSpec.spawn.x,
+      baseSpec.spawn.y,
+      baseSpec.spawn.z,
+      0.3,
+      0,
+      baseSpec.boundsXZ,
+      baseSpec.groundY
+    );
+    expect(move.blocked).toBe(false);
+    expect(Number.isFinite(move.y)).toBe(true);
   });
 });

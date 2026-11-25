@@ -43,12 +43,12 @@ export const KEVIN5_ROOM_BOUNDS_DEV = { minX: -7.0, maxX: 7.0, minZ: -4.9, maxZ:
 export const KEVIN5_MOVEMENT_BOUNDS_DEV = { minX: -6.3, maxX: 6.3, minZ: -4.2, maxZ: 4.2 } as const;
 export const KEVIN5_THROW_BOUNDS_DEV = { minX: -6.0, maxX: 6.0, minZ: -3.9, maxZ: 3.9 } as const;
 export const KEVIN5_VIEW_BOUNDS_DEV = {
-  minX: -8.2,
-  maxX: 8.2,
-  minY: -1.0,
-  maxY: 3.2,
-  minZ: -6.4,
-  maxZ: 6.4
+  minX: -7.25,
+  maxX: 7.25,
+  minY: -0.35,
+  maxY: 2.25,
+  minZ: -5.1,
+  maxZ: 5.0
 } as const;
 
 export const KEVIN5_FLOOR_RECTS_DEV = {
