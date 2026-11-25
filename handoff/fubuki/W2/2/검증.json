@@ -1,0 +1,64 @@
+{
+  "story-2-2": {
+    "observation_zones": 3,
+    "bones_per_rig": [
+      16,
+      16,
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "story-2-2__port_upper_left__QA_idle",
+      "story-2-2__port_upper_right__QA_idle",
+      "story-2-2__port_lower_inner__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476,
+      0.0872664600610733,
+      0.06981316953897476
+    ],
+    "packed_reference": true
+  },
+  "story-2-3": {
+    "observation_zones": 4,
+    "bones_per_rig": [
+      16,
+      16,
+      16,
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "story-2-3__lower_deck_left__QA_idle",
+      "story-2-3__lower_deck_middle_left__QA_idle",
+      "story-2-3__lower_deck_middle_right__QA_idle",
+      "story-2-3__lower_deck_right__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476,
+      0.0872664600610733,
+      0.06981316953897476,
+      0.0872664600610733
+    ],
+    "packed_reference": true
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "blend": {
+    "bones": 16,
+    "upper_skinned_meshes": 10,
+    "contact_ray_count": 135,
+    "seat_gap_BU": 0.003,
+    "slab_faces": 98
+  },
+  "GLB": {
+    "bones": 16,
+    "upper_skinned_meshes": 10,
+    "contact_ray_count": 135,
+    "seat_gap_BU": 0.003,
+    "slab_faces": 12
+  },
+  "archived_donor_unchanged": "d7d471e586a4e4cbe1df96bfb1f1656f3e31516017b518bccc88daf28907c66b",
+  "packed_bytes_exact": true,
+  "nonadditive": true,
+  "no_game_mount": true,
+  "no_motion": true
+}

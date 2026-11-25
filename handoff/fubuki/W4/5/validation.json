@@ -1,0 +1,72 @@
+{
+  "blend_reopened": true,
+  "preview_seat_proximity_BUs_at_1_13_25_37_49": {
+    "west_table_left_pale_blue": [
+      0.0226,
+      0.0226,
+      0.0226,
+      0.0226,
+      0.0226
+    ],
+    "west_table_right_green": [
+      0.0226,
+      0.0226,
+      0.0226,
+      0.0226,
+      0.0226
+    ],
+    "east_table_mustard": [
+      0.0226,
+      0.0226,
+      0.0226,
+      0.0226,
+      0.0226
+    ]
+  },
+  "source_packed_byte_exact": true,
+  "scene": "story-4-5-north-red-table",
+  "seat_count": 3,
+  "rigs": 3,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "west_table_left_pale_blue": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ],
+    "west_table_right_green": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ],
+    "east_table_mustard": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "west_table_left_pale_blue": 20,
+    "west_table_right_green": 20,
+    "east_table_mustard": 20
+  },
+  "roundtrip": {
+    "seat_markers_empty": 3,
+    "skinned_meshes": {
+      "west_table_left_pale_blue": 20,
+      "west_table_right_green": 20,
+      "east_table_mustard": 20
+    },
+    "animations": [
+      "west_table_left_pale_blue__QA_head_turn_not_source_motion",
+      "west_table_right_green__QA_head_turn_not_source_motion",
+      "east_table_mustard__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "dc4b6ce2e93db3d629fc4d403724e4e0b2939a840bbd2e0ae84ab2dcb669c2b4",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

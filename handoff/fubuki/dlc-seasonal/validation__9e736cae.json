@@ -1,0 +1,49 @@
+{
+  "blender": "4.3.2",
+  "blend_reopened": true,
+  "packed_crop_byte_exact": true,
+  "chairs_for_preview_only": 3,
+  "skinned_meshes_blend": {
+    "north_table_purple": 23,
+    "north_table_green": 23,
+    "west_table_east_purple": 23
+  },
+  "qa_head_degrees_1_13_37_49": {
+    "north_table_purple": [
+      0.0,
+      4.0,
+      -4.0,
+      0.0
+    ],
+    "north_table_green": [
+      0.0,
+      -4.0,
+      4.0,
+      0.0
+    ],
+    "west_table_east_purple": [
+      0.0,
+      4.0,
+      -4.0,
+      0.0
+    ]
+  },
+  "skinned_meshes_glb_roundtrip": {
+    "north_table_purple": 23,
+    "north_table_green": 23,
+    "west_table_east_purple": 23
+  },
+  "marker_glb_empties": 3,
+  "bones_per_rig": 5,
+  "test_animations": [
+    "north_table_purple__QA_head_not_source_motion",
+    "north_table_green__QA_head_not_source_motion",
+    "west_table_east_purple__QA_head_not_source_motion"
+  ],
+  "reused_sha256": {
+    "alien-diner-purple-v33.glb": "86a41e489a726385d78a8f22be8999eddd4deb02d530cd589c90fa7d2470ef0d",
+    "alien-chair-approx-v33.glb": "807053ffa52d5838e3f9fd7c590b15872f4394309e76888b603c7274b3fcb6c4",
+    "alien-diner-green-v33.glb": "14a2c2ec759ed640ff72e512fe028db7edbe505b56fb5fe052b1b293d8a74a83"
+  },
+  "game_applied": false
+}

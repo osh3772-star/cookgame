@@ -1,0 +1,21 @@
+{
+  "reopened": true,
+  "source_reference_packed": true,
+  "fixture_rigs": 1,
+  "bones": 16,
+  "sampled_f1_13_37_49": [
+    0.0,
+    0.06981316953897476,
+    -0.06981316953897476,
+    0.0
+  ],
+  "marker_glb_reimport": {
+    "empty": 2,
+    "mesh": 0
+  },
+  "prefab_glb_reimport": {
+    "bones": 16,
+    "skinned": true
+  },
+  "game_placement": false
+}

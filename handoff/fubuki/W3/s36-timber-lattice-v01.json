@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "scaffold_meshes": 33,
+  "scaffold_width_height_m": [
+    2.559999942779541,
+    3.379999876022339
+  ],
+  "max_roundtrip_delta_m": 2.384185791015625e-07,
+  "scaffold_sha256": "2d3f188ceba30ddd7cc4fa5fc22b1c122686e334fc386c140e233359fd09c455",
+  "existing_raft_sha256": "bc9af58949807536e8a71feda77680a8071c48bb06be28c354dd2986804085d4",
+  "existing_raft_deck_top_m": 1.9608408763360785e-07,
+  "scope": "Static decorative frame and existing raft model preflight only. Game placement, wall collision and raft movement not verified."
+}

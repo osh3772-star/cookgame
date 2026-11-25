@@ -1,0 +1,70 @@
+{
+  "chef-action-strip": {
+    "path": "production/chef-action-strip.png",
+    "imageSizePx": [
+      2172,
+      724
+    ],
+    "sourceRectPx": [
+      11,
+      275,
+      2151,
+      172
+    ],
+    "contentSafeRectPx": [
+      53,
+      303,
+      2067,
+      116
+    ],
+    "nineSliceInsetsPx": [
+      13,
+      28,
+      13,
+      28
+    ],
+    "centerAnchor": [
+      0.5,
+      0.5
+    ],
+    "safeAreaAlphaRange": [
+      253,
+      254
+    ],
+    "sha256": "d6f843fe4c512028405171975d7a02f0113ddb0f15d5e49ba80c1e833e0f11dd"
+  },
+  "chef-player-rail": {
+    "path": "production/chef-player-rail.png",
+    "imageSizePx": [
+      2172,
+      724
+    ],
+    "sourceRectPx": [
+      23,
+      260,
+      2126,
+      203
+    ],
+    "contentSafeRectPx": [
+      133,
+      294,
+      1906,
+      135
+    ],
+    "nineSliceInsetsPx": [
+      18,
+      96,
+      18,
+      96
+    ],
+    "centerAnchor": [
+      0.5,
+      0.5
+    ],
+    "safeAreaAlphaRange": [
+      252,
+      254
+    ],
+    "sha256": "25c4916af94719f3b5e9211530ab8190b3eae46fd9d5c626863dfd032a4fe8f3"
+  }
+}

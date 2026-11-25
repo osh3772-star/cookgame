@@ -1,0 +1,40 @@
+{
+  "blend_reopened": true,
+  "source_packed_byte_exact": true,
+  "scene": "campfire-3-3-nw-lantern",
+  "seat_count": 2,
+  "rigs": 2,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "lantern_table_near_dark": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ],
+    "lantern_table_far_pale": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "lantern_table_near_dark": 20,
+    "lantern_table_far_pale": 19
+  },
+  "roundtrip": {
+    "seat_markers_empty": 2,
+    "skinned_meshes": {
+      "lantern_table_near_dark": 20,
+      "lantern_table_far_pale": 19
+    },
+    "animations": [
+      "lantern_table_near_dark__QA_head_turn_not_source_motion",
+      "lantern_table_far_pale__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "c17946e6567ecfece05906dd71ea337627ad4eb60937b3195245bc504b0ab5d4",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

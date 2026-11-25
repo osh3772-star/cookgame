@@ -1,0 +1,20 @@
+{
+  "target_commit": "6c007a3eecb1fbd4880b94583ec892b808bd5dd3",
+  "source": "Story53KitchenLayout.ts:53\u201361",
+  "SHA256": "a4487b3f260da997f16a00a55ada3b8f3956e9b90ee83b25e6c079795a7bec1e",
+  "art_extents": [
+    2.2939999103546143,
+    1.0199999809265137,
+    0.16449999809265137
+  ],
+  "walk_rect_dev_size": [
+    2.3,
+    1.05
+  ],
+  "dev_study_centers_y": [
+    -2.275,
+    2.275
+  ],
+  "upper_hits": 30,
+  "game_runtime_applied": false
+}

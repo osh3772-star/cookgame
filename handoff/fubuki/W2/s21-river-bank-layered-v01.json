@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "scope": "individual Blender asset, not in-game terrain",
+  "stone_meshes": 9,
+  "leaf_meshes": 10,
+  "min_face_area_m2": 0.00012957847502548248,
+  "max_roundtrip_delta_m": 0.0,
+  "foliage_anchor_clearance_m": {
+    "BankLeaf_1_1": 0.001,
+    "BankLeaf_1_2": 0.001,
+    "BankLeaf_1_3": 0.001,
+    "BankLeaf_1_4": 0.001,
+    "BankLeaf_1_5": 0.001,
+    "BankLeaf_2_1": 0.001,
+    "BankLeaf_2_2": 0.001,
+    "BankLeaf_2_3": 0.001,
+    "BankLeaf_2_4": 0.001,
+    "BankLeaf_2_5": 0.001
+  },
+  "sha256": "02cdc2d54ce638d3518abf16824ac8049bb2a6d47816b3df2b947674a9ecd9cb"
+}

@@ -1,0 +1,7 @@
+{
+ "scope":"Frame-local native PS4 image points, 1200x675. Approximate picks, not world transforms.",
+ "main":{"file":"원작/2-3.jpg","url":"https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20201205/20201205124010.jpg","page":"https://coublood.hatenablog.com/entry/2020/12/13/180000"},
+ "visible":{"west_lane_crop":[381,664],"west_shore":[350,600],"west_sand_bend":[317,540],"west_ramp_center":[328,455],"upper_ochre_arc":[[342,375],[405,341],[493,316],[549,327]],"selected_truck":[606,349],"upper_arc_exit":[[657,373],[709,398]],"east_ramp_center":[743,424],"east_sand_bend":[839,481],"east_shore":[870,543],"east_lane_crop":[884,662]},
+ "inferred_only":"Short upper arc below selected truck under HUD, local model drive heights and collision.",
+ "other_stop_links":{"Surf-2-2":"Adjacent shore remnants visible in other stills. Exact stage-to-stage road not reproduced.","Surf-2-4":"Independent island visible; no gate or map-drive continuity asserted.","Base Story":"Separate DLC overworld, no native physically adjoining road claimed."}
+}

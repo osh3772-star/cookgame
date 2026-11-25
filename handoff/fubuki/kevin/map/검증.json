@@ -1,0 +1,49 @@
+{
+  "marker_nodes": 24,
+  "same_guest_usable_for_eight_maps": true,
+  "rigs": 8,
+  "integer_frames_per_rig": 49,
+  "armrest_or_tabletop_intersection_count": 0,
+  "native_and_glb_facing": [
+    {
+      "map": "Kevin1",
+      "facing_table_dot": 1.0,
+      "chair_to_table_x": 0.934488
+    },
+    {
+      "map": "Kevin2",
+      "facing_table_dot": 1.0,
+      "chair_to_table_x": 0.408131
+    },
+    {
+      "map": "Kevin3",
+      "facing_table_dot": 1.0,
+      "chair_to_table_x": 0.969483
+    },
+    {
+      "map": "Kevin4",
+      "facing_table_dot": 1.0,
+      "chair_to_table_x": 0.9675
+    },
+    {
+      "map": "Kevin5",
+      "facing_table_dot": 1.0,
+      "chair_to_table_x": -0.964764
+    },
+    {
+      "map": "Kevin6",
+      "facing_table_dot": 1.0,
+      "chair_to_table_x": 0.9675
+    },
+    {
+      "map": "Kevin7",
+      "facing_table_dot": 1.0,
+      "chair_to_table_x": -0.987299
+    },
+    {
+      "map": "Kevin8",
+      "facing_table_dot": 1.0,
+      "chair_to_table_x": -0.979715
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "keys_and_delta": {
+    "W": [
+      0.0,
+      0.08125
+    ],
+    "UP_ARROW": [
+      0.0,
+      0.08125
+    ],
+    "S": [
+      0.0,
+      -0.08125
+    ],
+    "DOWN_ARROW": [
+      0.0,
+      -0.08125
+    ],
+    "A": [
+      -0.08125,
+      0.0
+    ],
+    "LEFT_ARROW": [
+      -0.08125,
+      0.0
+    ],
+    "D": [
+      0.08125,
+      0.0
+    ],
+    "RIGHT_ARROW": [
+      0.08125,
+      0.0
+    ],
+    "WA": [
+      -0.05745,
+      0.05745
+    ],
+    "SD": [
+      0.05745,
+      -0.05745
+    ]
+  },
+  "simulated_in_Blender": true,
+  "manual_GUI": false,
+  "aliases_and_diagonal": true,
+  "brake_no_drift_reset": true
+}

@@ -1,0 +1,41 @@
+{
+  "blend_reopened": true,
+  "source_byte_exact": true,
+  "source_sha256": "a7cd1d43d14cd7cd0c9e31b51c3ce18d887143bad4d8efc6e0bb25eb739dc4b1",
+  "bones": 16,
+  "posed_torso_from_vertical_deg": 52.323,
+  "glb_reimport_torso_from_vertical_deg": 52.323,
+  "contacts_prototype_only": {
+    "1": {
+      "seat_hip": {
+        "closest_signed_vertical_BU": 0.013,
+        "sample_count": 57
+      },
+      "back_upper": {
+        "closest_signed_vertical_BU": 0.015,
+        "sample_count": 23
+      },
+      "headrest": {
+        "closest_signed_vertical_BU": 0.0135,
+        "sample_count": 39
+      }
+    },
+    "2": {
+      "seat_hip": {
+        "closest_signed_vertical_BU": 0.013,
+        "sample_count": 57
+      },
+      "back_upper": {
+        "closest_signed_vertical_BU": 0.015,
+        "sample_count": 23
+      },
+      "headrest": {
+        "closest_signed_vertical_BU": 0.0135,
+        "sample_count": 39
+      }
+    }
+  },
+  "chair_meshes_reopened": 10,
+  "game_placement": false,
+  "source_motion": false
+}

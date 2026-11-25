@@ -1,0 +1,6 @@
+{
+ "scope":"1200×675 manual picks; no game world transform",
+ "1-3":{"truck":[607,366],"southBoardwalk":[607,528],"boardwalkLeftPalmRocks":[541,533],"roadVisibleDownTo":[612,668]},
+ "1-4":{"sameBoardwalk":[434,49],"samePalmAndRocks":[401,53],"visibleSandS":[[431,76],[423,129],[426,155],[456,184],[477,217],[477,253],[479,279]],"purpleLine":[478,256],"visibleUnderCardTanWedge":[[515,331],[543,342],[574,349]],"truck":[615,352],"pool":[533,461]},
+ "unobserved":"Short centerline between the road at the left of the 1-4 card and the tan wedge under its lower-left edge; trigger behavior and exact incline. The continuity is supported by same tan shoulder/target and other shared landmarks, not raw hidden pixels."
+}

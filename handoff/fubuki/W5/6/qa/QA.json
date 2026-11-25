@@ -1,0 +1,48 @@
+{
+  "blend": {
+    "Near_Upper": {
+      "v33_FK_bones": 5,
+      "skinned_meshes": 23,
+      "chair_meshes": 9,
+      "visible_rear_insert": true,
+      "fixture_contact_min_BU": 0.003,
+      "positive_rays": 298,
+      "source_heading_dot": 1.0
+    },
+    "Near_Lower": {
+      "v33_FK_bones": 5,
+      "skinned_meshes": 23,
+      "chair_meshes": 9,
+      "visible_rear_insert": true,
+      "fixture_contact_min_BU": 0.003,
+      "positive_rays": 298,
+      "source_heading_dot": 1.0
+    }
+  },
+  "GLB": {
+    "Near_Upper": {
+      "v33_FK_bones": 5,
+      "skinned_meshes": 23,
+      "chair_meshes": 9,
+      "visible_rear_insert": true,
+      "fixture_contact_min_BU": 0.003,
+      "positive_rays": 298,
+      "source_heading_dot": 1.0
+    },
+    "Near_Lower": {
+      "v33_FK_bones": 5,
+      "skinned_meshes": 23,
+      "chair_meshes": 9,
+      "visible_rear_insert": true,
+      "fixture_contact_min_BU": 0.003,
+      "positive_rays": 298,
+      "source_heading_dot": 1.0
+    }
+  },
+  "unchanged_v33_source_sha": "dde30e818194fb3352f297dbcbb6481fb09c8d4205358d109624372591700c9d",
+  "same_v33_GLBS": true,
+  "packed_source_exact": true,
+  "source_pixel_anchors_not_game": true,
+  "no_animation": true,
+  "no_game_mount": true
+}

@@ -1,0 +1,21 @@
+{
+  "head_px": [
+    26,
+    296
+  ],
+  "contact_px": [
+    39,
+    322
+  ],
+  "blue_reference_px": [
+    60,
+    267
+  ],
+  "excluded_front_green_px": [
+    87,
+    394
+  ],
+  "relative_along_plank_BU": -0.42122760373353957,
+  "supports": 1,
+  "donor_blend_sha256": "43ca45398c568fdc25ec5e1153803eed2c0e239e89a9cbb5c4b1815516dea2ad"
+}

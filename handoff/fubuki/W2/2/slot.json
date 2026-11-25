@@ -1,0 +1,28 @@
+{
+  "slot": "southwest lower table outer side",
+  "v16_present_fixture_ids": [
+    "port_upper_left",
+    "port_upper_right",
+    "port_lower_inner"
+  ],
+  "primary_HUD": [
+    "02:15",
+    252
+  ],
+  "primary_head": [
+    43,
+    295
+  ],
+  "primary_support": [
+    62,
+    315
+  ],
+  "secondary_HUD": [
+    "03:30",
+    0
+  ],
+  "secondary_support": [
+    60,
+    300
+  ]
+}

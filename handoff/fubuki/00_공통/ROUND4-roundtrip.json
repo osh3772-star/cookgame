@@ -1,0 +1,1131 @@
+[
+  {
+    "map": "Story 1-1",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story11/s11-crate-fish-display-v01.glb",
+        "sha": "6e929cb4baf1215dd552d95d25b94696fbcdcd860cfd6aa1e45f410b3ffd7ac3",
+        "input_bytes": 69568,
+        "copy_bytes": 69568,
+        "first_objects": 13,
+        "roundtrip_objects": 13,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          1444,
+          1444
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      },
+      {
+        "asset": "first_pass/story11/s11-crate-shrimp-display-v01.glb",
+        "sha": "5d271f71eb76d737235ce0d901e16b790ab69e71090d0d96479e719fb357e9ee",
+        "input_bytes": 69924,
+        "copy_bytes": 69924,
+        "first_objects": 13,
+        "roundtrip_objects": 13,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          1444,
+          1444
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      },
+      {
+        "asset": "first_pass/story11/s11-placement-study-v03.glb",
+        "sha": "d6ace060976d6fb07c3fe1e698aac8a33b2b0916279bb0754247abcb7a76f3a2",
+        "input_bytes": 623732,
+        "copy_bytes": 624880,
+        "first_objects": 123,
+        "roundtrip_objects": 123,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 2.384185791015625e-07,
+        "empty_transform_delta": 1.7881393432617188e-07,
+        "triangles": [
+          31816,
+          31816
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      },
+      {
+        "asset": "first_pass/story11/s11-station-placement-study-v01.glb",
+        "sha": "6513de587a79768094906c679c0c4c527077a2690675621048609f4253e6023c",
+        "input_bytes": 249580,
+        "copy_bytes": 249580,
+        "first_objects": 29,
+        "roundtrip_objects": 29,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          6240,
+          6240
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 1-2",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story12/s12-placement-study-v02.glb",
+        "sha": "a8e51e9728c52e1c292a80efef46a2724abcb57eb6c35cddf3a1a0acce910f19",
+        "input_bytes": 430812,
+        "copy_bytes": 431388,
+        "first_objects": 97,
+        "roundtrip_objects": 97,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          19344,
+          19344
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 1-3",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story13/s13-placement-study-v02.glb",
+        "sha": "0484b2ae573ed712fd08f8d986340b601430c5a6f3552785e7dd0fba22a2ccec",
+        "input_bytes": 619120,
+        "copy_bytes": 620272,
+        "first_objects": 109,
+        "roundtrip_objects": 109,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          31988,
+          31988
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 1-4",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story14/s14-placement-study-v02.glb",
+        "sha": "cdfdd685d2fee107344dee842abc0d049db3a409f37691491277bb9ef3c38282",
+        "input_bytes": 254108,
+        "copy_bytes": 254380,
+        "first_objects": 247,
+        "roundtrip_objects": 247,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 2.384185791015625e-07,
+        "empty_transform_delta": 5.960464477539063e-08,
+        "triangles": [
+          29272,
+          29272
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 1-5",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story15/s15-airborne-study-v01.glb",
+        "sha": "2698361bf98ac79d2401e96ae1124d7463d560e73726d776b6d176aaad29c8fb",
+        "input_bytes": 2314372,
+        "copy_bytes": 2315396,
+        "first_objects": 50,
+        "roundtrip_objects": 50,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          35696,
+          35696
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 1-6",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story16/s16-airborne-study-v02.glb",
+        "sha": "90641d9605c752c1fd9c88033dd274205d494dea24bcf7d73ada44622d9666c7",
+        "input_bytes": 1713840,
+        "copy_bytes": 1714452,
+        "first_objects": 44,
+        "roundtrip_objects": 44,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          38524,
+          38524
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 2-1",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story21/s21-river-bank-layered-v01.glb",
+        "sha": "02cdc2d54ce638d3518abf16824ac8049bb2a6d47816b3df2b947674a9ecd9cb",
+        "input_bytes": 165488,
+        "copy_bytes": 165488,
+        "first_objects": 22,
+        "roundtrip_objects": 22,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          1766,
+          1766
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      },
+      {
+        "asset": "first_pass/story21/s21-river-study-v01.glb",
+        "sha": "035e662d0cc417cdb2e15a754595a275e254c3a9ac92d44255dd34a419825dab",
+        "input_bytes": 2972664,
+        "copy_bytes": 2975256,
+        "first_objects": 49,
+        "roundtrip_objects": 49,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          63044,
+          63044
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 2-2",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story22/s22-airborne-study-v01.glb",
+        "sha": "5869e9cc27abe2b9d38021aa1c6b3e57dc120702acaef125d4283cba740959d9",
+        "input_bytes": 1527136,
+        "copy_bytes": 1527552,
+        "first_objects": 61,
+        "roundtrip_objects": 61,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          34818,
+          34818
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      },
+      {
+        "asset": "first_pass/story22/s22-roof-steam-vent-v01.glb",
+        "sha": "bf6955f48cabd2b0a9b987638cdd02ed90284a578d6b978f6bbfcb7bfcec148b",
+        "input_bytes": 134336,
+        "copy_bytes": 136436,
+        "first_objects": 41,
+        "roundtrip_objects": 41,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 3.725290298461914e-09,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          2164,
+          2164
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 2-3",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story23/s23-dining-checkered-v01.glb",
+        "sha": "6e540254f18a0897accebbcdbbccc486bf2d17f64093aef2d0c97cecd8d65bec",
+        "input_bytes": 249520,
+        "copy_bytes": 249776,
+        "first_objects": 6,
+        "roundtrip_objects": 6,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          4740,
+          4740
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 2-4",
+    "decision": "Blender partial",
+    "checks": [],
+    "coverage_note": "existing Blender-only study; deliberately no duplicate GLB"
+  },
+  {
+    "map": "Story 2-5",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story25/s25-crystal-cluster-blue-v01.glb",
+        "sha": "271faace588f651fe140a6e15f613a15d429710daf34368e63cefd06f1d3bbae",
+        "input_bytes": 27848,
+        "copy_bytes": 27848,
+        "first_objects": 8,
+        "roundtrip_objects": 8,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          238,
+          238
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      },
+      {
+        "asset": "first_pass/story25/s25-crystal-cluster-green-v01.glb",
+        "sha": "5d82ca1531aef223e11ae1ee56845d963833a1e9051198e4f76a88612fbedf74",
+        "input_bytes": 27876,
+        "copy_bytes": 27876,
+        "first_objects": 8,
+        "roundtrip_objects": 8,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          238,
+          238
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 2-6",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story26/s26-turntable-rail-trim-v01.glb",
+        "sha": "793ca8fc63ff7c2aff5d3448e47ab604f2238404eed73b354249ffd82ba698ee",
+        "input_bytes": 182828,
+        "copy_bytes": 182828,
+        "first_objects": 45,
+        "roundtrip_objects": 45,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          3496,
+          3496
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 3-1",
+    "decision": "Blender partial",
+    "checks": [],
+    "coverage_note": "existing Blender-only study; deliberately no duplicate GLB"
+  },
+  {
+    "map": "Story 3-2",
+    "decision": "Blender partial",
+    "checks": [],
+    "coverage_note": "existing Blender-only study; deliberately no duplicate GLB"
+  },
+  {
+    "map": "Story 3-3",
+    "decision": "Blender partial",
+    "checks": [],
+    "coverage_note": "existing Blender-only study; deliberately no duplicate GLB"
+  },
+  {
+    "map": "Story 3-4",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story34/s34-portal-brass-frame-v01.glb",
+        "sha": "bf61e1a5fc58bc2383f76fcde984b15c0c02626520d02f6c5f3b0b90f4b87e6d",
+        "input_bytes": 149568,
+        "copy_bytes": 165136,
+        "first_objects": 9,
+        "roundtrip_objects": 9,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          3496,
+          3496
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 3-5",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story35/s35-raft-deck-seam-v01.glb",
+        "sha": "4ecadb533009dc7bc134525248354f7bf053702e508eef1fc41e6e496687533c",
+        "input_bytes": 2630020,
+        "copy_bytes": 2630116,
+        "first_objects": 12,
+        "roundtrip_objects": 12,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          48520,
+          48520
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 3-6",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story36/s36-timber-lattice-v01.glb",
+        "sha": "2d3f188ceba30ddd7cc4fa5fc22b1c122686e334fc386c140e233359fd09c455",
+        "input_bytes": 591500,
+        "copy_bytes": 591500,
+        "first_objects": 36,
+        "roundtrip_objects": 36,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 5.21540641784668e-08,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          8724,
+          8724
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 4-1",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story41/s41-street-edge-v01.glb",
+        "sha": "7b862fdabb6a2346e8b807a158870cb4d9347e90b921e52460d0b21c9352e213",
+        "input_bytes": 63344,
+        "copy_bytes": 63344,
+        "first_objects": 8,
+        "roundtrip_objects": 8,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0,
+        "triangles": [
+          864,
+          864
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 4-2",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story42/s42-swamp-bank-stakes-v01.glb",
+        "sha": "3c1c1c85d77485d6bafd38a199e141dc7945df9f970d8e16606f0aa338a9c9b6",
+        "input_bytes": 391912,
+        "copy_bytes": 414944,
+        "first_objects": 27,
+        "roundtrip_objects": 27,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 2.384185791015625e-07,
+        "empty_transform_delta": 0,
+        "triangles": [
+          6108,
+          6108
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 4-3",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story43/s43-moss-wall-v01.glb",
+        "sha": "381c08db02e5fa3a910f687f32bbc170372fda3e3dfaef724f1266de56679474",
+        "input_bytes": 173480,
+        "copy_bytes": 173480,
+        "first_objects": 27,
+        "roundtrip_objects": 27,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0,
+        "triangles": [
+          2440,
+          2440
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 4-4",
+    "decision": "Blender partial",
+    "checks": [],
+    "coverage_note": "existing Blender-only study; deliberately no duplicate GLB"
+  },
+  {
+    "map": "Story 4-5",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story45/s45-lavender-mosaic-v01.glb",
+        "sha": "992575cc2e7e3827f245daedf241564df293865dab9b8260b5c91ccc8deee6c9",
+        "input_bytes": 366356,
+        "copy_bytes": 366356,
+        "first_objects": 7,
+        "roundtrip_objects": 7,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0,
+        "triangles": [
+          6172,
+          6172
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 4-6",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story46/s46-chasm-rope-v01.glb",
+        "sha": "f558604be2871164fcc8c886479d6c559d2c162545e0ba8c5892f9546f9dc7fd",
+        "input_bytes": 157420,
+        "copy_bytes": 157420,
+        "first_objects": 6,
+        "roundtrip_objects": 6,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          8484,
+          8484
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 5-1",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story51/s51-plank-lanes-v01.glb",
+        "sha": "e05f2bb2bbc6a491feddf81ed67196dbdc4847485ffa268a59ae0ceaf25fdc9e",
+        "input_bytes": 245916,
+        "copy_bytes": 245916,
+        "first_objects": 41,
+        "roundtrip_objects": 41,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          3144,
+          3144
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 5-2",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/story52/s52-burner-housing-v01.glb",
+        "sha": "f644297102db29710a318b1caabd433403b63931370704234fbee80b9e3cb4ea",
+        "input_bytes": 85928,
+        "copy_bytes": 85928,
+        "first_objects": 14,
+        "roundtrip_objects": 14,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0.0,
+        "triangles": [
+          1104,
+          1104
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Story 5-3",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Story 5-4",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Story 5-5",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Story 5-6",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Story 6-1",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Story 6-2",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Story 6-3",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Story 6-4",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Story 6-5",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Story 6-6",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Tutorial",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Base Kevin 1",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Base Kevin 2",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Base Kevin 3",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Base Kevin 4",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Base Kevin 5",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Base Kevin 6",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Base Kevin 7",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Base Kevin 8",
+    "decision": "Blocked: no project launch/assets",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 1-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 1-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 1-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 1-4",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 2-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 2-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 2-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 2-4",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 3-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 3-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 3-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Surf 3-4",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/surf34/surf34-boardwalk-trim-v01.glb",
+        "sha": "2a96de1c0479d7987a9980075adbdf89f8be5c90f33bcb267ebb55f6a1ed1e45",
+        "input_bytes": 229480,
+        "copy_bytes": 229476,
+        "first_objects": 17,
+        "roundtrip_objects": 17,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 3.4924596548080444e-10,
+        "empty_transform_delta": 0,
+        "triangles": [
+          3252,
+          3252
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Surf Kevin 1",
+    "decision": "Blender partial",
+    "checks": [],
+    "coverage_note": "existing Blender-only study; deliberately no duplicate GLB"
+  },
+  {
+    "map": "Horde Story 1-1",
+    "decision": "Blender partial",
+    "checks": [
+      {
+        "asset": "first_pass/horde11/horde11-moss-cobbles-v01.glb",
+        "sha": "d5241d54a6e1658471e9f6b08a55e3b883c8cc7fcc37087d06b277c2f224d649",
+        "input_bytes": 608048,
+        "copy_bytes": 659072,
+        "first_objects": 6,
+        "roundtrip_objects": 6,
+        "names": {
+          "orig_only": [],
+          "after_only": []
+        },
+        "hierarchy_delta": [],
+        "bounds_dev_m": 0.0,
+        "empty_transform_delta": 0,
+        "triangles": [
+          17112,
+          17112
+        ],
+        "material_changes": [],
+        "result": "match",
+        "perf_note": "triangle count analytical only, map/runtime budget not specified"
+      }
+    ],
+    "coverage_note": null
+  },
+  {
+    "map": "Horde Story 1-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Story 1-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Story 2-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Story 2-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Story 2-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Story 3-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Story 3-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Story 3-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Kevin 1",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Kevin 2",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Kevin 3",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Defense 1",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Defense 2",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Defense 3",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Defense 4",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Defense 5",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Defense 6",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Defense 7",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  },
+  {
+    "map": "Horde Defense 8",
+    "decision": "Blocked: no matching project screen/layout",
+    "checks": [],
+    "coverage_note": "no assembly because no project matching"
+  }
+]

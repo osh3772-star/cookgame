@@ -1,0 +1,40 @@
+{
+  "blend_reopened": true,
+  "source_packed_byte_exact": true,
+  "scene": "suns-out-1-4",
+  "seat_count": 2,
+  "rigs": 2,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "west_upper_bald": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ],
+    "west_lower_gold_hair": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "west_upper_bald": 19,
+    "west_lower_gold_hair": 20
+  },
+  "roundtrip": {
+    "seat_markers_empty": 2,
+    "skinned_meshes": {
+      "west_upper_bald": 19,
+      "west_lower_gold_hair": 20
+    },
+    "animations": [
+      "west_upper_bald__QA_head_turn_not_source_motion",
+      "west_lower_gold_hair__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "e2f2570d2e7d094139c47b0e97cbf28257d34b07454cd9d5bf18354be10ced53",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

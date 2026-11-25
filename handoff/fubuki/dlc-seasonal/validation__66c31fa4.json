@@ -1,0 +1,40 @@
+{
+  "blend_reopened": true,
+  "source_packed_byte_exact": true,
+  "scene": "winter-wonderland-1-2",
+  "seat_count": 2,
+  "rigs": 2,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "round_table_far_green": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ],
+    "round_table_near_red": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "round_table_far_green": 19,
+    "round_table_near_red": 19
+  },
+  "roundtrip": {
+    "seat_markers_empty": 2,
+    "skinned_meshes": {
+      "round_table_far_green": 19,
+      "round_table_near_red": 19
+    },
+    "animations": [
+      "round_table_far_green__QA_head_turn_not_source_motion",
+      "round_table_near_red__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "ebd43527f8765bc5828b47042da36809b8bc043c152c87809908e150cb374b2a",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

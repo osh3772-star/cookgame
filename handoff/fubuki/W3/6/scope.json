@@ -1,0 +1,19 @@
+{
+  "native_dimensions": [
+    1200,
+    675
+  ],
+  "frame_time_remaining": "01:59",
+  "score": 170,
+  "ring_pixel_xy": [
+    860,
+    128
+  ],
+  "head_pixel_xy": [
+    868,
+    108
+  ],
+  "root_rotation_degrees_model_only": 167,
+  "stage_placement": false,
+  "donor_blend_sha256": "70b769f034d97fb2a0f3064c04727b0317a6920b49167216aa936fde44d3a6ef"
+}

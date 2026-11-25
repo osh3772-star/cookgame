@@ -1,0 +1,8 @@
+{
+  "asset": "surf34-boardwalk-trim-v01.glb",
+  "sha256": "2a96de1c0479d7987a9980075adbdf89f8be5c90f33bcb267ebb55f6a1ed1e45",
+  "meshes": 17,
+  "color_board_front_hits": 12,
+  "roundtrip_bounds_delta_dev_m": 3.4924596548080444e-10,
+  "scope": "stationary dock trim only; no placement, stairs, decking, equipment, transition, water, collisions"
+}

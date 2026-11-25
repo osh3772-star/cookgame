@@ -1,0 +1,134 @@
+{
+  "source_sha256": "447a7e1beb946733975e62ec52c8aad228ba0f428cdd88f62208119023169009",
+  "unaltered_copies": 2,
+  "mesh_count_each": 16,
+  "max_local_copy_bounds_error_m": 0.0,
+  "separation_DEV_m": 2.9600000381469727,
+  "surface_first_hit_DEV": [
+    [
+      {
+        "log": "B1_S44_Log_00",
+        "hit": "B1_S44_Log_00",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B1_S44_Log_01",
+        "hit": "B1_S44_Log_01",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B1_S44_Log_02",
+        "hit": "B1_S44_Log_02",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B1_S44_Log_03",
+        "hit": "B1_S44_Log_03",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B1_S44_Log_04",
+        "hit": "B1_S44_Log_04",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B1_S44_Log_05",
+        "hit": "B1_S44_Log_05",
+        "hit_height_dev": 0.019999712705612183
+      },
+      {
+        "log": "B1_S44_Log_06",
+        "hit": "B1_S44_Log_06",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B1_S44_Log_07",
+        "hit": "B1_S44_Log_07",
+        "hit_height_dev": 0.019999712705612183
+      },
+      {
+        "log": "B1_S44_Log_08",
+        "hit": "B1_S44_Log_08",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B1_S44_Log_09",
+        "hit": "B1_S44_Log_09",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B1_S44_Log_10",
+        "hit": "B1_S44_Log_10",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B1_S44_Log_11",
+        "hit": "B1_S44_Log_11",
+        "hit_height_dev": 0.019999712705612183
+      }
+    ],
+    [
+      {
+        "log": "B2_S44_Log_00",
+        "hit": "B2_S44_Log_00",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B2_S44_Log_01",
+        "hit": "B2_S44_Log_01",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B2_S44_Log_02",
+        "hit": "B2_S44_Log_02",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B2_S44_Log_03",
+        "hit": "B2_S44_Log_03",
+        "hit_height_dev": 0.02000066637992859
+      },
+      {
+        "log": "B2_S44_Log_04",
+        "hit": "B2_S44_Log_04",
+        "hit_height_dev": 0.02000066637992859
+      },
+      {
+        "log": "B2_S44_Log_05",
+        "hit": "B2_S44_Log_05",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B2_S44_Log_06",
+        "hit": "B2_S44_Log_06",
+        "hit_height_dev": 0.02000066637992859
+      },
+      {
+        "log": "B2_S44_Log_07",
+        "hit": "B2_S44_Log_07",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B2_S44_Log_08",
+        "hit": "B2_S44_Log_08",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B2_S44_Log_09",
+        "hit": "B2_S44_Log_09",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B2_S44_Log_10",
+        "hit": "B2_S44_Log_10",
+        "hit_height_dev": 0.020000189542770386
+      },
+      {
+        "log": "B2_S44_Log_11",
+        "hit": "B2_S44_Log_11",
+        "hit_height_dev": 0.020000189542770386
+      }
+    ]
+  ],
+  "scope": "reference-only placement/occlusion study. No new GLB export, no gameplay, no collision."
+}

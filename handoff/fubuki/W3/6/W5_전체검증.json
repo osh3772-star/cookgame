@@ -1,0 +1,90 @@
+{
+  "fwd": {
+    "cards": [
+      "story-5-1",
+      "story-5-2",
+      "story-5-3",
+      "story-5-4",
+      "story-5-5",
+      "story-5-6"
+    ],
+    "steps": 1271,
+    "float_steps": 0,
+    "worst_model_track_error": 0.02787641237847569,
+    "surfaces": [
+      "W5 5-1 asphalt marshside approach",
+      "W5 5-2 cloud shelf and glittering face",
+      "W5 PROVISIONAL 5-2 exit behind HUD",
+      "W5 PROVISIONAL final 5-6 card occlusion",
+      "W5 PROVISIONAL first card occlusion",
+      "W5 PROVISIONAL mine centerline behind 5-3 HUD",
+      "W5 PROVISIONAL narrow 5-4 cover behind card",
+      "W5 PROVISIONAL selected 5-5 card occlusion",
+      "W5 grass red path at 5-4",
+      "W5 matching cloud-to-red wooden ramp",
+      "W5 matching grass-to-cloud wooden ramp",
+      "W5 ochre mine road 5-3 inlet",
+      "W5 pale 5-2 cloud lane",
+      "W5 pale high cloud plateau between two planks",
+      "W5 purple lower grass-to-cloud ramp",
+      "W5 purple plank rising into 5-4 grass",
+      "W5 purple upper cloud-to-mine ramp",
+      "W5 rainbow cloud road between both wood ramps",
+      "W5 shared narrow grass ridge to 5-5",
+      "W5 shared wooden 5-3 to 5-4 approach",
+      "W5 visible 5-3 outbound ochre rise",
+      "W5 visible mine shelf towards purple ascent",
+      "W5 visible reddish ledge approach to 5-6"
+    ]
+  },
+  "reverse": {
+    "cards": [
+      "story-5-6",
+      "story-5-5",
+      "story-5-4",
+      "story-5-3",
+      "story-5-2",
+      "story-5-1"
+    ],
+    "steps": 1273,
+    "float_steps": 0,
+    "worst_model_track_error": 0.07021582455020586,
+    "surfaces": [
+      "W5 5-1 asphalt marshside approach",
+      "W5 5-2 cloud shelf and glittering face",
+      "W5 PROVISIONAL 5-2 exit behind HUD",
+      "W5 PROVISIONAL final 5-6 card occlusion",
+      "W5 PROVISIONAL first card occlusion",
+      "W5 PROVISIONAL mine centerline behind 5-3 HUD",
+      "W5 PROVISIONAL narrow 5-4 cover behind card",
+      "W5 PROVISIONAL selected 5-5 card occlusion",
+      "W5 grass red path at 5-4",
+      "W5 matching cloud-to-red wooden ramp",
+      "W5 matching grass-to-cloud wooden ramp",
+      "W5 ochre mine road 5-3 inlet",
+      "W5 pale 5-2 cloud lane",
+      "W5 pale high cloud plateau between two planks",
+      "W5 purple lower grass-to-cloud ramp",
+      "W5 purple plank rising into 5-4 grass",
+      "W5 purple upper cloud-to-mine ramp",
+      "W5 rainbow cloud road between both wood ramps",
+      "W5 shared narrow grass ridge to 5-5",
+      "W5 shared wooden 5-3 to 5-4 approach",
+      "W5 visible 5-3 outbound ochre rise",
+      "W5 visible mine shelf towards purple ascent",
+      "W5 visible reddish ledge approach to 5-6"
+    ]
+  },
+  "QA_F9_handler": true,
+  "physical_castle_join": false,
+  "red_void_blocked": true,
+  "blank_gap_blocked": true,
+  "non_lane_water_blocked": true,
+  "controller_tap_verified": true,
+  "full_keyboard_pass": false,
+  "origin": [
+    56.62710189819336,
+    -21.799999237060547
+  ],
+  "route_verified_only_through": "5-6"
+}

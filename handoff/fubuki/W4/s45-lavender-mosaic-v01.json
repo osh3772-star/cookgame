@@ -1,0 +1,15 @@
+{
+  "asset": "s45-lavender-mosaic-v01.glb",
+  "sha256": "992575cc2e7e3827f245daedf241564df293865dab9b8260b5c91ccc8deee6c9",
+  "existing_floor_unchanged_sha256": "2acdaf8ea9fb1a37236d8a29ce0da493b77e508c4563e48db1f3810814da4f2c",
+  "existing_neon_unchanged_sha256": "12cb6921fd9be6e212f14af6429499d018616bc00efe6c97b33175ab111227ac",
+  "mesh_groups": 7,
+  "counts_BVH_centers": {
+    "Blue_edge": 44,
+    "Lilac": 96,
+    "Grout": 130
+  },
+  "pitch_DEV_m": 0.165,
+  "bounds_roundtrip_max_DEV_m": 0.0,
+  "scope": "light lilac ceramic rectangle with blue edge only; no playable stage footprint, H conveyor, emissive lighting or collision"
+}

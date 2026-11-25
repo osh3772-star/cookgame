@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "roof_preview_excluded": true,
+  "rotated_angles_deg": {
+    "0": true,
+    "90": true,
+    "180": true
+  },
+  "fixed_floor_unchanged": true,
+  "DEV_ring_inner_outer_radii_m": [
+    2.1724998844104446,
+    2.2275000840212726
+  ],
+  "max_roundtrip_delta_m": 0.0,
+  "sha256": "793ca8fc63ff7c2aff5d3448e47ab604f2238404eed73b354249ffd82ba698ee",
+  "scope": "Rotating visual only. No straight rails, cart, alignment timing, collision or exact original measurement."
+}

@@ -1,0 +1,3051 @@
+[
+  {
+    "map": "Story 1-1",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story11/s11-crate-fish-display-v01.blend",
+        "sha": "15180bcc08272b963aeb603480f12423137503eab08d3fb3512a7a9e68c641c2",
+        "mesh_objects": 10,
+        "bounds_dev_m": [
+          0.865,
+          0.903,
+          0.957
+        ],
+        "min_z_dev_m": 0.005,
+        "evaluated_vertices": 2192,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 1,
+        "aabb_top_5": [
+          [
+            "anchor_station_crate_surface",
+            1
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "Fish_Blue",
+            0.886,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "InsetWood",
+            0.879,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "InsetWood",
+            0.879,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "InsetWood",
+            0.879,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "InsetWood",
+            0.879,
+            true
+          ]
+        ]
+      },
+      {
+        "model": "first_pass/story11/s11-crate-shrimp-display-v01.blend",
+        "sha": "2a18b553fba82ccdb1e9a51546dc962e1ff4e2b59a0719cf77d997421107b85e",
+        "mesh_objects": 10,
+        "bounds_dev_m": [
+          0.865,
+          0.903,
+          0.957
+        ],
+        "min_z_dev_m": 0.005,
+        "evaluated_vertices": 2192,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 1,
+        "aabb_top_5": [
+          [
+            "anchor_station_crate_surface",
+            1
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "Shrimp_Orange",
+            0.886,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "InsetWood",
+            0.879,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "InsetWood",
+            0.879,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "InsetWood",
+            0.879,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "InsetWood",
+            0.879,
+            true
+          ]
+        ]
+      },
+      {
+        "model": "first_pass/story11/s11-placement-study-v03.blend",
+        "sha": "52e5106899ddf8065966423fc4c03e6ef242e23555ad623a9181f3a5b426d9d4",
+        "mesh_objects": 70,
+        "bounds_dev_m": [
+          9.26,
+          5.8465,
+          1.404
+        ],
+        "min_z_dev_m": -0.024,
+        "evaluated_vertices": 43902,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 42,
+        "aabb_top_5": [
+          [
+            "Wall_L1__RST_WallPanel__RST_DarkRoof",
+            5
+          ],
+          [
+            "Wall_R3__RST_WallPanel__RST_DarkRoof",
+            5
+          ],
+          [
+            "Outside_Plant_L__RST_BambooPot__RST_Bamboo",
+            3
+          ],
+          [
+            "Outside_Plant_R__RST_BambooPot__RST_Bamboo",
+            3
+          ],
+          [
+            "Wall_L1__RST_WallPanel__RST_HoneyWood",
+            2
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.72,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.72,
+            null,
+            null,
+            false
+          ]
+        ]
+      },
+      {
+        "model": "first_pass/story11/s11-station-placement-study-v01.blend",
+        "sha": "e3e2282ae16462c0b3cdd31cecc71d018213f5294780c0fc56e1c47346324e6b",
+        "mesh_objects": 12,
+        "bounds_dev_m": [
+          7.265,
+          4.153,
+          1.738
+        ],
+        "min_z_dev_m": 0.0,
+        "evaluated_vertices": 8436,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 2,
+        "aabb_top_5": [
+          [
+            "blade",
+            1
+          ],
+          [
+            "blade.001",
+            1
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.72,
+            "anchor_station_counter_surface",
+            0.7862,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "anchor_station_counter_surface.001",
+            0.7862,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 1-2",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story12/s12-placement-study-v02.blend",
+        "sha": "ab7432ac6e3edb7e0d0860a8b3f077897e30b8c53b65f4c1b12a372d3685d20a",
+        "mesh_objects": 60,
+        "bounds_dev_m": [
+          7.88,
+          5.178,
+          1.122
+        ],
+        "min_z_dev_m": -0.0,
+        "evaluated_vertices": 24310,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 143,
+        "aabb_top_5": [
+          [
+            "Waterside_Lantern_1__Interior",
+            12
+          ],
+          [
+            "Waterside_Lantern_2__Interior",
+            12
+          ],
+          [
+            "Waterside_Lantern_1__Foot",
+            8
+          ],
+          [
+            "Waterside_Lantern_1__Top",
+            8
+          ],
+          [
+            "Waterside_Lantern_2__Foot",
+            8
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.72,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.72,
+            null,
+            null,
+            false
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 1-3",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story13/s13-placement-study-v02.blend",
+        "sha": "9f2ac8169bb8f21acc2e648e090fc4a14a3f880ba331ff84ac6cbe131e8a296f",
+        "mesh_objects": 53,
+        "bounds_dev_m": [
+          10.0,
+          6.562464,
+          1.404
+        ],
+        "min_z_dev_m": -0.024,
+        "evaluated_vertices": 42777,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 33,
+        "aabb_top_5": [
+          [
+            "PottedPlant_1__RST_BambooPot__RST_Bamboo",
+            3
+          ],
+          [
+            "PottedPlant_2__RST_BambooPot__RST_Bamboo",
+            3
+          ],
+          [
+            "Wall_L1__RST_WallPanel__RST_DarkRoof",
+            2
+          ],
+          [
+            "Wall_L2__RST_WallPanel__RST_DarkRoof",
+            2
+          ],
+          [
+            "Wall_L3__RST_WallPanel__RST_DarkRoof",
+            2
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.72,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.72,
+            null,
+            null,
+            false
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 1-4",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story14/s14-placement-study-v02.blend",
+        "sha": "619014e535414f2d61b2d3b64516ee86d513c6f5016bda026010015469e3a8b9",
+        "mesh_objects": 190,
+        "bounds_dev_m": [
+          9.007833,
+          4.154117,
+          1.8825
+        ],
+        "min_z_dev_m": -0.0,
+        "evaluated_vertices": 34156,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 240,
+        "aabb_top_5": [
+          [
+            "Signal_1__S41_FacePlate",
+            8
+          ],
+          [
+            "Signal_2__S41_FacePlate",
+            8
+          ],
+          [
+            "Signal_1__S41_Housing",
+            7
+          ],
+          [
+            "Signal_2__S41_Housing",
+            7
+          ],
+          [
+            "Belt_Upper_01__S43_Frame",
+            5
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.72,
+            "Belt_Upper_02__S43_Frame",
+            0.12,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "Belt_Upper_08__S43_Frame",
+            0.12,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 1-5",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story15/s15-airborne-study-v01.blend",
+        "sha": "fd7a2065f7c813358c9eb5ff10c25bdbabd4f8e14334b9e287e693e454cc3685",
+        "mesh_objects": 28,
+        "bounds_dev_m": [
+          7.917102,
+          6.973603,
+          2.323064
+        ],
+        "min_z_dev_m": -0.938881,
+        "evaluated_vertices": 65724,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 88,
+        "aabb_top_5": [
+          [
+            "S15_MainDeck_Basket_Dark",
+            14
+          ],
+          [
+            "S15_MainDeck_Canvas_Red",
+            14
+          ],
+          [
+            "S15_MainDeck_Rope_Tan",
+            14
+          ],
+          [
+            "S15_ServingDeck_Basket_Dark",
+            8
+          ],
+          [
+            "S15_MainDeck_Wood_Golden",
+            6
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "S15_MainDeck_Honey_Planks",
+            0.0,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "S15_MainDeck_Wood_Golden",
+            0.0,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "S15_ServingDeck_Rope_Tan",
+            0.195791,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "S15_MainDeck_Honey_Planks",
+            0.0,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "S15_ServingDeck_Rope_Tan",
+            0.193569,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 1-6",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story16/s16-airborne-study-v02.blend",
+        "sha": "a1421cd0dc711e3d9e94d12f04a48308bb4fd09bc9a912d84e5a3596e8afc675",
+        "mesh_objects": 26,
+        "bounds_dev_m": [
+          7.445,
+          7.467,
+          4.0225
+        ],
+        "min_z_dev_m": -0.62,
+        "evaluated_vertices": 40636,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 61,
+        "aabb_top_5": [
+          [
+            "balloon_scenery hardware",
+            7
+          ],
+          [
+            "balloon_scenery paint",
+            6
+          ],
+          [
+            "balloon_chop_bottom hardware",
+            3
+          ],
+          [
+            "balloon_chop_top hardware",
+            3
+          ],
+          [
+            "balloon_crate_cucumber hardware",
+            3
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "balloon_scenery paint",
+            3.356706,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "balloon_scenery paint",
+            0.0,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "balloon_scenery paint",
+            0.0,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "balloon_scenery paint",
+            0.0,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "balloon_scenery paint",
+            0.0,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 2-1",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story21/s21-river-bank-layered-v01.blend",
+        "sha": "9dd424948be11ed1ffb43c2828e32f6f658f91669429cc34bc3b0ed702b2efa5",
+        "mesh_objects": 19,
+        "bounds_dev_m": [
+          2.632127,
+          1.23516,
+          0.952194
+        ],
+        "min_z_dev_m": 0.0,
+        "evaluated_vertices": 951,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 35,
+        "aabb_top_5": [
+          [
+            "Stratum_3_1",
+            6
+          ],
+          [
+            "Stratum_3_2",
+            5
+          ],
+          [
+            "Stratum_1_2",
+            3
+          ],
+          [
+            "Stratum_1_3",
+            3
+          ],
+          [
+            "Stratum_2_2",
+            3
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "Stratum_3_2",
+            0.737329,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "Stratum_2_1",
+            0.368631,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "Stratum_1_3",
+            0.263416,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "BankLeaf_1_1",
+            0.798988,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "Stratum_3_2",
+            0.762815,
+            true
+          ]
+        ]
+      },
+      {
+        "model": "first_pass/story21/s21-river-study-v01.blend",
+        "sha": "7dbcaa157263fae01d524197f2444bd018b9de74e018989cd5b596cedf25ba73",
+        "mesh_objects": 22,
+        "bounds_dev_m": [
+          6.465946,
+          6.203,
+          1.506592
+        ],
+        "min_z_dev_m": -0.405,
+        "evaluated_vertices": 105810,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 38,
+        "aabb_top_5": [
+          [
+            "S21_CookRaft_CornerPosts",
+            10
+          ],
+          [
+            "S21_CookRaft_RopeLashings",
+            8
+          ],
+          [
+            "S21_PrepRaft_CornerPosts",
+            6
+          ],
+          [
+            "S21_PrepRaft_RopeLashings",
+            4
+          ],
+          [
+            "S21_CookRaft_CutEnds",
+            3
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            "S21_CookRaft_TimberDeck",
+            -0.065909,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "S21_CookRaft_TimberDeck",
+            -0.047288,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "S21_PrepRaft_TimberDeck",
+            -0.032097,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "S21_PrepRaft_TimberDeck",
+            -0.092721,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 2-2",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story22/s22-airborne-study-v01.blend",
+        "sha": "ff45f9876f6033db691619be03a4d4c47d340311dc257585a8324ec91e66d52b",
+        "mesh_objects": 33,
+        "bounds_dev_m": [
+          10.642659,
+          5.103655,
+          1.878
+        ],
+        "min_z_dev_m": -0.77,
+        "evaluated_vertices": 57551,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 72,
+        "aabb_top_5": [
+          [
+            "S22_CookDeck_CreamRim",
+            8
+          ],
+          [
+            "S22_CookDeck_RopeBindings",
+            6
+          ],
+          [
+            "S22_PrepDeck_CreamRim",
+            6
+          ],
+          [
+            "S22_PrepDeck_BasketBody",
+            5
+          ],
+          [
+            "S22_CookDeck_BasketBody",
+            4
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "S22_PrepDeck_UnderDeck",
+            -0.11,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "S22_PrepDeck_DeckPlanks",
+            0.0,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "CookHob_4__anchor_station_hob_surface",
+            0.8,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.72,
+            "S22_CookDeck_DeckPlanks",
+            0.0,
+            true
+          ]
+        ]
+      },
+      {
+        "model": "first_pass/story22/s22-roof-steam-vent-v01.blend",
+        "sha": "96e2e102e608377c2b3435bb0131be562dbdd12874cc9812f6cfbc531889ee12",
+        "mesh_objects": 37,
+        "bounds_dev_m": [
+          2.252,
+          1.5,
+          0.910327
+        ],
+        "min_z_dev_m": 0.169895,
+        "evaluated_vertices": 1152,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 52,
+        "aabb_top_5": [
+          [
+            "RoofBacking_L",
+            19
+          ],
+          [
+            "RoofBacking_R",
+            16
+          ],
+          [
+            "RoofTile_L_0_0",
+            2
+          ],
+          [
+            "RoofTile_L_0_1",
+            2
+          ],
+          [
+            "RoofTile_L_1_0",
+            2
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "RidgeCover",
+            0.767,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "RoofBacking_L",
+            0.474961,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "RoofBacking_R",
+            0.474961,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "RoofTile_L_2_2",
+            0.517971,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "RoofTile_R_2_2",
+            0.517971,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 2-3",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story23/s23-dining-checkered-v01.blend",
+        "sha": "7488d7e004055f6dc280d245fe1ff93fe85eaee8e987a987ea220ad130d5e8ee",
+        "mesh_objects": 4,
+        "bounds_dev_m": [
+          1.62,
+          1.62,
+          0.647
+        ],
+        "min_z_dev_m": 0.0,
+        "evaluated_vertices": 4814,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 5,
+        "aabb_top_5": [
+          [
+            "RST_DiningSet__RST_DarkRoof",
+            3
+          ],
+          [
+            "RST_DiningSet__RST_HoneyWood",
+            2
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "WovenCheck_Cloth",
+            0.647,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "WovenCheck_Cloth",
+            0.643925,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "WovenCheck_Cloth",
+            0.643925,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "WovenCheck_Cloth",
+            0.643925,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "WovenCheck_Cloth",
+            0.643925,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 2-4",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story24/s24-mine-lighting-study-v01.blend",
+        "sha": "201811ce9ec4938d89fda7c0e83b44514e18223c2d18a8c2164444f21c0756c0",
+        "mesh_objects": 25,
+        "bounds_dev_m": [
+          13.0,
+          10.0,
+          4.125
+        ],
+        "min_z_dev_m": -2.275,
+        "evaluated_vertices": 8376,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 79,
+        "aabb_top_5": [
+          [
+            "GEO_OuterRocks",
+            9
+          ],
+          [
+            "GEO_BackRailBed",
+            7
+          ],
+          [
+            "GEO_LeftOuterRock",
+            6
+          ],
+          [
+            "GEO_Bridge",
+            5
+          ],
+          [
+            "GEO_LeftBeam",
+            4
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "GEO_Abyss",
+            -2.125,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "GEO_LeftFloor",
+            0.0,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "GEO_RightFloor",
+            0.0,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "GEO_LeftFloor",
+            0.0,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "GEO_RightFloor",
+            0.0,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 2-5",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story25/s25-crystal-cluster-blue-v01.blend",
+        "sha": "3241e998aa52b9cdda9509f52901523dbd60de0be78cdac535098af82cf26629",
+        "mesh_objects": 7,
+        "bounds_dev_m": [
+          0.74888,
+          0.750804,
+          0.805097
+        ],
+        "min_z_dev_m": -0.029584,
+        "evaluated_vertices": 133,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 4,
+        "aabb_top_5": [
+          [
+            "Shard_01",
+            3
+          ],
+          [
+            "Shard_02",
+            1
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "Shard_01",
+            0.281602,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "Shard_03",
+            0.128093,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "Shard_02",
+            0.360394,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "Shard_01",
+            0.615703,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "Shard_05",
+            0.113211,
+            true
+          ]
+        ]
+      },
+      {
+        "model": "first_pass/story25/s25-crystal-cluster-green-v01.blend",
+        "sha": "1729b622b0167e72f6ee72456038a7683d3ed175f9eadd31855e450c2331c6c5",
+        "mesh_objects": 7,
+        "bounds_dev_m": [
+          0.74888,
+          0.750804,
+          0.805097
+        ],
+        "min_z_dev_m": -0.029584,
+        "evaluated_vertices": 133,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 4,
+        "aabb_top_5": [
+          [
+            "Shard_01",
+            3
+          ],
+          [
+            "Shard_02",
+            1
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "Shard_01",
+            0.281602,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "Shard_03",
+            0.128093,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "Shard_02",
+            0.360394,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "Shard_01",
+            0.615703,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "Shard_05",
+            0.113211,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 2-6",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story26/s26-turntable-rail-trim-v01.blend",
+        "sha": "0b77ad1d51121ee65514af103a06bf93ec958619923642b72a377b709e364149",
+        "mesh_objects": 40,
+        "bounds_dev_m": [
+          4.788,
+          4.801725,
+          0.155
+        ],
+        "min_z_dev_m": -0.066,
+        "evaluated_vertices": 1824,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 39,
+        "aabb_top_5": [
+          [
+            "Rail_RimHead",
+            24
+          ],
+          [
+            "Rail_BaseBand",
+            15
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            "Clip_Plank_03",
+            0.003,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "Clip_Plank_10",
+            0.003,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "Clip_Plank_03",
+            0.003,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "Clip_Plank_10",
+            0.003,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 3-1",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story31/s31-reuse-castle-study-v01.blend",
+        "sha": "e335fbe040228514a5500bd78b0205a11899da7dd73e2481258f98e374ebf374",
+        "mesh_objects": 13,
+        "bounds_dev_m": [
+          12.52,
+          9.16,
+          3.875
+        ],
+        "min_z_dev_m": 0.0,
+        "evaluated_vertices": 23996,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 66,
+        "aabb_top_5": [
+          [
+            "S31_Backdrop_M_Amber",
+            10
+          ],
+          [
+            "S31_Backdrop_M_Brass",
+            9
+          ],
+          [
+            "S31_Backdrop_M_ClothBurgundy",
+            8
+          ],
+          [
+            "S31_Backdrop_M_ClothGreen",
+            7
+          ],
+          [
+            "ENV_ArchWindows_M_WindowMoon",
+            6
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "S31_Backdrop_M_StoneCap",
+            1.96,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.72,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.72,
+            "S31_Backdrop_M_WoodTop",
+            0.7275,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 3-2",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story32/s32-reuse-library-study-v01.blend",
+        "sha": "43bb50952ae38f2e67586cbe1902e3ff295efd45401ac7ab31db5dcdbe97fb7f",
+        "mesh_objects": 14,
+        "bounds_dev_m": [
+          14.87,
+          7.48,
+          5.575
+        ],
+        "min_z_dev_m": -1.95,
+        "evaluated_vertices": 56380,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 82,
+        "aabb_top_5": [
+          [
+            "ENV_Batch_M_Block",
+            13
+          ],
+          [
+            "ENV_Batch_M_BookGreen",
+            12
+          ],
+          [
+            "ENV_Batch_M_BookPlum",
+            11
+          ],
+          [
+            "ENV_Batch_M_Cap",
+            10
+          ],
+          [
+            "ENV_Batch_M_Flame",
+            8
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "ENV_Batch_M_Stone",
+            -0.05,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.72,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.72,
+            null,
+            null,
+            false
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 3-3",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story33/fubuki-s33-story33-floor-fit-15x8.blend",
+        "sha": "9163c0c1eed16e6f0b6da6936e100130e54076cf510cea1735142d2561290ba5",
+        "mesh_objects": 225,
+        "bounds_dev_m": [
+          12.6,
+          5.6,
+          0.09
+        ],
+        "min_z_dev_m": -0.09,
+        "evaluated_vertices": 8328,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 614,
+        "aabb_top_5": [
+          [
+            "Grout reference base",
+            218
+          ],
+          [
+            "Slate_02_02",
+            4
+          ],
+          [
+            "Slate_03_02",
+            4
+          ],
+          [
+            "Slate_04_02",
+            4
+          ],
+          [
+            "Slate_05_02",
+            4
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "Grout reference base",
+            -0.043,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "Slate_04_03",
+            0.0,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "Slate_12_03",
+            0.0,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "Slate_04_06",
+            0.0,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "Slate_12_06",
+            0.0,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 3-4",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story34/s34-portal-brass-frame-v01.blend",
+        "sha": "d8dadb0c8776c2bb82d90b9b8348bb4e7be856432f0077628bf8973461db8122",
+        "mesh_objects": 7,
+        "bounds_dev_m": [
+          0.785999,
+          0.142,
+          1.198
+        ],
+        "min_z_dev_m": 0.008,
+        "evaluated_vertices": 1762,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 11,
+        "aabb_top_5": [
+          [
+            "StructuralBronzeArch",
+            6
+          ],
+          [
+            "FrontBrassAccent",
+            5
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "CrownStud_2",
+            1.203043,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "CrownStud_1",
+            1.1414,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "CrownStud_3",
+            1.1414,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "StructuralBronzeArch",
+            1.081106,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "StructuralBronzeArch",
+            1.081106,
+            true
+          ]
+        ]
+      },
+      {
+        "model": "first_pass/story34/s34-reuse-castle-study-v01.blend",
+        "sha": "1aaca966b71fd03f954b9cf5506b79c913c104c0d46990c4732064b2e43a3809",
+        "mesh_objects": 17,
+        "bounds_dev_m": [
+          11.820001,
+          6.72,
+          3.41
+        ],
+        "min_z_dev_m": -0.06,
+        "evaluated_vertices": 51525,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 74,
+        "aabb_top_5": [
+          [
+            "S34_MAT_S34_AgedBrass",
+            16
+          ],
+          [
+            "S34_MAT_S34_CandleFlame",
+            8
+          ],
+          [
+            "S34_MAT_S34_CandleWax",
+            7
+          ],
+          [
+            "S34_MAT_S34_BookOchre",
+            6
+          ],
+          [
+            "S34_MAT_S34_BookRed",
+            4
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.72,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.72,
+            null,
+            null,
+            false
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 3-5",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story35/s35-raft-deck-seam-v01.blend",
+        "sha": "058380553b2e845be71b4258bb673ab2cdacd3d1d5b5ca84d48429c92ac1f453",
+        "mesh_objects": 10,
+        "bounds_dev_m": [
+          6.318374,
+          7.025821,
+          0.461895
+        ],
+        "min_z_dev_m": -0.405,
+        "evaluated_vertices": 87174,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 23,
+        "aabb_top_5": [
+          [
+            "S35_FryerRaft_BambooDeck",
+            5
+          ],
+          [
+            "S35_PrepRaft_BambooDeck",
+            4
+          ],
+          [
+            "S35_FryerRaft_CutEnds",
+            3
+          ],
+          [
+            "S35_FryerRaft_HempLashings",
+            3
+          ],
+          [
+            "S35_PrepRaft_CutEnds",
+            3
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            "S35_PrepRaft_BambooDeck",
+            -0.002291,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "S35_PrepRaft_BambooDeck",
+            -0.008682,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "S35_FryerRaft_BambooDeck",
+            -0.002291,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "S35_FryerRaft_BambooDeck",
+            -0.008682,
+            true
+          ]
+        ]
+      },
+      {
+        "model": "first_pass/story35/s35-reuse-raft-fit-v01.blend",
+        "sha": "27364ce906ba3e4d0fedb83c7d1d229ce8aa9c029764762202939866fc0d17be",
+        "mesh_objects": 10,
+        "bounds_dev_m": [
+          6.318374,
+          7.025821,
+          0.461895
+        ],
+        "min_z_dev_m": -0.405,
+        "evaluated_vertices": 87174,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 21,
+        "aabb_top_5": [
+          [
+            "S35_FryerRaft_BambooDeck",
+            4
+          ],
+          [
+            "S35_PrepRaft_BambooDeck",
+            4
+          ],
+          [
+            "S35_FryerRaft_CutEnds",
+            3
+          ],
+          [
+            "S35_PrepRaft_CutEnds",
+            3
+          ],
+          [
+            "S35_FryerRaft_EndRings",
+            2
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            "S35_PrepRaft_BambooDeck",
+            -0.002291,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "S35_PrepRaft_BambooDeck",
+            -0.008682,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "S35_FryerRaft_BambooDeck",
+            -0.002291,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "S35_FryerRaft_BambooDeck",
+            -0.008683,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 3-6",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story36/s36-timber-lattice-v01.blend",
+        "sha": "6c033311d5f4f419161eb56c188f374f3fe93f2db0f2a424fb96c44f3ea62099",
+        "mesh_objects": 33,
+        "bounds_dev_m": [
+          2.56,
+          0.32,
+          3.38
+        ],
+        "min_z_dev_m": 0.0,
+        "evaluated_vertices": 4392,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 150,
+        "aabb_top_5": [
+          [
+            "Post_Left",
+            19
+          ],
+          [
+            "Post_Right",
+            19
+          ],
+          [
+            "Brace_NWSE_1",
+            19
+          ],
+          [
+            "Brace_SWNE_1",
+            18
+          ],
+          [
+            "Brace_NWSE_2",
+            13
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "Header_3",
+            3.38,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "Header_3",
+            3.3756,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "Header_3",
+            3.3756,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "Header_3",
+            3.3756,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "Header_3",
+            3.3756,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 4-1",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story41/s41-street-edge-v01.blend",
+        "sha": "7b610e90cb31c272e51765613dac079821c3a93856dba07be45abd30044c5a23",
+        "mesh_objects": 8,
+        "bounds_dev_m": [
+          3.0,
+          0.3445,
+          0.11
+        ],
+        "min_z_dev_m": 0.0,
+        "evaluated_vertices": 448,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 0,
+        "aabb_top_5": [],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            "RoadPaint_YellowStripe_1",
+            0.004,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "RoadPaint_YellowStripe_1",
+            0.004,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "Curb_Segment_02",
+            0.11,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "Curb_Segment_05",
+            0.11,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 4-2",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story42/s42-swamp-bank-stakes-v01.blend",
+        "sha": "e13890653032375b228f267121eebd4a23284a16f82f56f5b0fc9aaa0b808e5d",
+        "mesh_objects": 27,
+        "bounds_dev_m": [
+          5.42094,
+          1.648198,
+          1.348269
+        ],
+        "min_z_dev_m": -0.2,
+        "evaluated_vertices": 3108,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 87,
+        "aabb_top_5": [
+          [
+            "Moss_Irregular_Lip",
+            24
+          ],
+          [
+            "Mud_Continuous_Bank",
+            23
+          ],
+          [
+            "Dark_Timber_Facing_10",
+            4
+          ],
+          [
+            "Dark_Timber_Facing_11",
+            4
+          ],
+          [
+            "Dark_Timber_Facing_08",
+            3
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "Exposed_Root_3",
+            0.783512,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "Moss_Irregular_Lip",
+            0.479446,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "Moss_Irregular_Lip",
+            0.719356,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "Moss_Irregular_Lip",
+            0.479446,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "Moss_Irregular_Lip",
+            0.719356,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 4-3",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story43/s43-moss-wall-v01.blend",
+        "sha": "a23eded657c3ff66be9d85c7e66f946d206fc7c9dc3261305e13e7384e63e10a",
+        "mesh_objects": 27,
+        "bounds_dev_m": [
+          3.583,
+          0.516105,
+          0.657301
+        ],
+        "min_z_dev_m": 0.0075,
+        "evaluated_vertices": 1274,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 20,
+        "aabb_top_5": [
+          [
+            "StoneCourse_2_03",
+            3
+          ],
+          [
+            "StoneCourse_2_02",
+            2
+          ],
+          [
+            "StoneCourse_2_04",
+            2
+          ],
+          [
+            "StoneCourse_2_05",
+            2
+          ],
+          [
+            "StoneCourse_2_06",
+            2
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "StoneCap_4",
+            0.653304,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "StoneCap_3",
+            0.654927,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "StoneCap_6",
+            0.649631,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "StoneCap_3",
+            0.654927,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "StoneCap_6",
+            0.649631,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 4-4",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story44/s44-two-crossings-study-v01.blend",
+        "sha": "ae9b9420e8c634b7674ab44f6f35533d0ea9d56dafbeedc9efcdcefdc74242a4",
+        "mesh_objects": 32,
+        "bounds_dev_m": [
+          2.788538,
+          4.348,
+          0.232
+        ],
+        "min_z_dev_m": -0.212,
+        "evaluated_vertices": 9420,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 100,
+        "aabb_top_5": [
+          [
+            "B1_S44_Hemp_Lashing",
+            13
+          ],
+          [
+            "B1_S44_Hemp_Lashing.001",
+            13
+          ],
+          [
+            "B2_S44_Hemp_Lashing",
+            13
+          ],
+          [
+            "B2_S44_Hemp_Lashing.001",
+            13
+          ],
+          [
+            "B1_S44_Hemp_Spine",
+            12
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            "B1_S44_Log_03",
+            0.011215,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "B1_S44_Log_08",
+            0.01122,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "B2_S44_Log_03",
+            0.011215,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "B2_S44_Log_08",
+            0.01122,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 4-5",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story45/s45-lavender-mosaic-v01.blend",
+        "sha": "e5d341a72751256bd65222c361d741628281469bb10897bebdf9d8fd4d3971e1",
+        "mesh_objects": 7,
+        "bounds_dev_m": [
+          2.31,
+          1.65,
+          0.039041
+        ],
+        "min_z_dev_m": 0.0,
+        "evaluated_vertices": 3368,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 15,
+        "aabb_top_5": [
+          [
+            "Lilac_A",
+            5
+          ],
+          [
+            "Lilac_B",
+            4
+          ],
+          [
+            "Lilac_C",
+            3
+          ],
+          [
+            "Lilac_D",
+            2
+          ],
+          [
+            "Blue_edge",
+            1
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "Grout",
+            0.012,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "Lilac_D",
+            0.038712,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "Lilac_D",
+            0.037967,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "Lilac_B",
+            0.038863,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "Lilac_A",
+            0.038434,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 4-6",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story46/s46-chasm-rope-v01.blend",
+        "sha": "eadd043de64c8da21256499460705e35f923e4454a56281d35b9babdf7aae89c",
+        "mesh_objects": 3,
+        "bounds_dev_m": [
+          1.531843,
+          0.039,
+          0.166729
+        ],
+        "min_z_dev_m": -0.149419,
+        "evaluated_vertices": 4248,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 3,
+        "aabb_top_5": [
+          [
+            "S46_Strands_1",
+            2
+          ],
+          [
+            "S46_Strands_2",
+            1
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "S46_Strands_2",
+            -0.11357,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "S46_Strands_2",
+            -0.087982,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "S46_Strands_2",
+            -0.088269,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "S46_Strands_1",
+            -0.094308,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "S46_Strands_1",
+            -0.093312,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 5-1",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story51/s51-plank-lanes-v01.blend",
+        "sha": "466ff07f09328b57af19fdee911de279b180d0cff4c984b0aa5ed6ca92a5eef8",
+        "mesh_objects": 38,
+        "bounds_dev_m": [
+          2.794,
+          4.204,
+          0.178
+        ],
+        "min_z_dev_m": -0.162,
+        "evaluated_vertices": 1648,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 36,
+        "aabb_top_5": [
+          [
+            "S51_Plank_Left_01",
+            3
+          ],
+          [
+            "S51_Plank_Left_08",
+            3
+          ],
+          [
+            "S51_Plank_Right_01",
+            3
+          ],
+          [
+            "S51_Plank_Right_08",
+            3
+          ],
+          [
+            "S51_Plank_Left_02",
+            2
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            "S51_Plank_Left_03",
+            0.0,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "S51_Plank_Right_03",
+            0.0,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "S51_Plank_Left_06",
+            0.0,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "S51_Plank_Right_06",
+            0.0,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 5-2",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/story52/s52-burner-housing-v01.blend",
+        "sha": "90d3054023fce9afc9255337d55da6a6d5922045ac8f461aeaf62a75c16a7e07",
+        "mesh_objects": 12,
+        "bounds_dev_m": [
+          0.871,
+          0.871,
+          0.261
+        ],
+        "min_z_dev_m": -0.184,
+        "evaluated_vertices": 576,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 4,
+        "aabb_top_5": [
+          [
+            "S52_Lip_NorthSouth_Minus",
+            2
+          ],
+          [
+            "S52_Lip_NorthSouth_Plus",
+            2
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.28,
+            null,
+            null,
+            false
+          ],
+          [
+            0.28,
+            0.72,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.72,
+            null,
+            null,
+            false
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Story 5-3",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Story 5-4",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Story 5-5",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Story 5-6",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Story 6-1",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Story 6-2",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Story 6-3",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Story 6-4",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Story 6-5",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Story 6-6",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Tutorial",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Base Kevin 1",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Base Kevin 2",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Base Kevin 3",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Base Kevin 4",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Base Kevin 5",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Base Kevin 6",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Base Kevin 7",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Base Kevin 8",
+    "decision": "Blocked: no project launch/assets",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 1-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 1-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 1-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 1-4",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 2-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 2-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 2-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 2-4",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 3-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 3-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 3-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Surf 3-4",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/surf34/surf34-boardwalk-trim-v01.blend",
+        "sha": "04cfd290da648512d22101528b578a0f12ab238fdddcf91ab5733a1266607685",
+        "mesh_objects": 17,
+        "bounds_dev_m": [
+          2.579,
+          0.30797,
+          0.811103
+        ],
+        "min_z_dev_m": -0.001551,
+        "evaluated_vertices": 1648,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 24,
+        "aabb_top_5": [
+          [
+            "Surf34_Stile_1",
+            5
+          ],
+          [
+            "Surf34_Stile_3",
+            5
+          ],
+          [
+            "Surf34_Face_Left_2",
+            5
+          ],
+          [
+            "Surf34_Face_Right_2",
+            5
+          ],
+          [
+            "Surf34_Stile_2",
+            4
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "Surf34_Stile_2",
+            0.808,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "Surf34_Face_Left_2",
+            0.482,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "Surf34_Face_Right_2",
+            0.482,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            null,
+            null,
+            false
+          ],
+          [
+            0.72,
+            0.72,
+            null,
+            null,
+            false
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Surf Kevin 1",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/surf_kevin1/surf-kevin1-existing-platform-study-v01.blend",
+        "sha": "9e898e8c7a0970101334c058db68ec39c56047435abcd695f221d950b923e265",
+        "mesh_objects": 94,
+        "bounds_dev_m": [
+          4.4,
+          2.4,
+          1.915189
+        ],
+        "min_z_dev_m": -0.49,
+        "evaluated_vertices": 20018,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 118,
+        "aabb_top_5": [
+          [
+            "BELT_North",
+            17
+          ],
+          [
+            "BELT_South",
+            17
+          ],
+          [
+            "PLATFORM_Deck",
+            6
+          ],
+          [
+            "PLATFORM_Plank_00",
+            5
+          ],
+          [
+            "PLATFORM_Plank_07",
+            5
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "PLATFORM_Deck",
+            -0.07,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "SINK_Rim_Right",
+            0.8971,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "BOARD_South_CuttingSurface",
+            0.787101,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "SINK_Rim_Right",
+            0.8971,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "BOARD_North_CuttingSurface",
+            0.787101,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Horde Story 1-1",
+    "decision": "Blender partial",
+    "geom": [
+      {
+        "model": "first_pass/horde11/horde11-moss-cobbles-v01.blend",
+        "sha": "b3d6133906bf505d734b8f7cb33d961f582c32eed25ee9d062aec852b69a4a78",
+        "mesh_objects": 6,
+        "bounds_dev_m": [
+          2.1,
+          1.4,
+          0.104911
+        ],
+        "min_z_dev_m": -0.099,
+        "evaluated_vertices": 8648,
+        "empty_or_collapsed": [],
+        "positive_volume_aabb_pairs_1mm": 15,
+        "aabb_top_5": [
+          [
+            "H11_Cobble_Group_1",
+            5
+          ],
+          [
+            "H11_Cobble_Group_2",
+            4
+          ],
+          [
+            "H11_Cobble_Group_3",
+            3
+          ],
+          [
+            "H11_Cobble_Group_4",
+            2
+          ],
+          [
+            "H11_Cobble_Group_5",
+            1
+          ]
+        ],
+        "art_only_probe_rays": [
+          [
+            0.5,
+            0.5,
+            "H11_Moss_Seam_Base",
+            -0.029,
+            true
+          ],
+          [
+            0.28,
+            0.28,
+            "H11_Cobble_Group_1",
+            -0.002827,
+            true
+          ],
+          [
+            0.72,
+            0.28,
+            "H11_Cobble_Group_3",
+            -0.002562,
+            true
+          ],
+          [
+            0.28,
+            0.72,
+            "H11_Moss_Seam_Base",
+            -0.029,
+            true
+          ],
+          [
+            0.72,
+            0.72,
+            "H11_Moss_Seam_Base",
+            -0.029,
+            true
+          ]
+        ]
+      }
+    ],
+    "note": "asset geometry/scene study only; AABB overlap flags review, not observed collision"
+  },
+  {
+    "map": "Horde Story 1-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Story 1-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Story 2-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Story 2-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Story 2-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Story 3-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Story 3-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Story 3-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Kevin 1",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Kevin 2",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Kevin 3",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Defense 1",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Defense 2",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Defense 3",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Defense 4",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Defense 5",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Defense 6",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Defense 7",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  },
+  {
+    "map": "Horde Defense 8",
+    "decision": "Blocked: no matching project screen/layout",
+    "geom": [],
+    "note": "Project evidence missing; no asset contact/collision pass"
+  }
+]

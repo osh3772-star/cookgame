@@ -1,0 +1,129 @@
+{
+  "blender": "4.3.2",
+  "status": "STATIC_AND_QA_CLIPS_ONLY_NOT_RUNTIME",
+  "importer_generated_mesh_helpers": [
+    "Icosphere"
+  ],
+  "mesh_objects": 42,
+  "bones": 25,
+  "sockets": {
+    "hat_pivot": "head",
+    "carry_socket": "chest",
+    "hand_r_socket": "hand_R"
+  },
+  "weight_normalized": true,
+  "blend_rest_vertex_error": 1.1920928955078125e-07,
+  "neutral_bbox_blender": [
+    [
+      -0.6181513071060181,
+      -0.4378572106361389,
+      1.9446035892656255e-09
+    ],
+    [
+      0.6181513071060181,
+      0.3440000116825104,
+      1.7249999046325684
+    ]
+  ],
+  "glb_reimport_bbox_error": 1.1920928955078125e-07,
+  "glb_animation": false,
+  "glb_sha256": "f0f760bcbbd9769ca3b9289a200ce60153b85861d8a10ae62edae6801b6ad1f8",
+  "clips": {
+    "neutral": {
+      "frames_checked": 1,
+      "BVH_contact_pairs": {
+        "hands_to_head_features": [],
+        "feet_to_head_features": [],
+        "opposite_hand_foot": [],
+        "left_right_foot": [],
+        "face_to_neckerchief": [],
+        "mitten_to_tunic": []
+      },
+      "approx_min_sampled_clearance": {
+        "hands_to_head_features": 0.386197,
+        "feet_to_head_features": 0.716129,
+        "opposite_hand_foot": 0.620562,
+        "left_right_foot": 0.152981,
+        "face_to_neckerchief": 0.145871,
+        "mitten_to_tunic": 0.042867
+      },
+      "foot_low_z_range": [
+        0.0,
+        0.0
+      ],
+      "max_palm_centroid_displacement": {
+        "L": 0,
+        "R": 0
+      },
+      "max_socket_displacement": {
+        "hat_pivot": 0,
+        "carry_socket": 0,
+        "hand_r_socket": 0
+      }
+    },
+    "QA_Walk_InPlace": {
+      "frames_checked": 31,
+      "BVH_contact_pairs": {
+        "hands_to_head_features": [],
+        "feet_to_head_features": [],
+        "opposite_hand_foot": [],
+        "left_right_foot": [],
+        "face_to_neckerchief": [],
+        "mitten_to_tunic": []
+      },
+      "approx_min_sampled_clearance": {
+        "hands_to_head_features": 0.377783,
+        "feet_to_head_features": 0.711355,
+        "opposite_hand_foot": 0.620642,
+        "left_right_foot": 0.151357,
+        "face_to_neckerchief": 0.143799,
+        "mitten_to_tunic": 0.042302
+      },
+      "foot_low_z_range": [
+        -0.000916,
+        0.00928
+      ],
+      "max_palm_centroid_displacement": {
+        "L": 0.04068499760820582,
+        "R": 0.04107891003989334
+      },
+      "max_socket_displacement": {
+        "hat_pivot": 0.015003985121617798,
+        "carry_socket": 0.028953515701905408,
+        "hand_r_socket": 0.04027690759341843
+      }
+    },
+    "QA_Carry_Pose": {
+      "frames_checked": 31,
+      "BVH_contact_pairs": {
+        "hands_to_head_features": [],
+        "feet_to_head_features": [],
+        "opposite_hand_foot": [],
+        "left_right_foot": [],
+        "face_to_neckerchief": [],
+        "mitten_to_tunic": []
+      },
+      "approx_min_sampled_clearance": {
+        "hands_to_head_features": 0.259626,
+        "feet_to_head_features": 0.716129,
+        "opposite_hand_foot": 0.620562,
+        "left_right_foot": 0.152981,
+        "face_to_neckerchief": 0.145871,
+        "mitten_to_tunic": 0.042867
+      },
+      "foot_low_z_range": [
+        0.0,
+        0.0
+      ],
+      "max_palm_centroid_displacement": {
+        "L": 0.21194489831262017,
+        "R": 0.21194497588006037
+      },
+      "max_socket_displacement": {
+        "hat_pivot": 0,
+        "carry_socket": 0,
+        "hand_r_socket": 0.21625212502173516
+      }
+    }
+  }
+}

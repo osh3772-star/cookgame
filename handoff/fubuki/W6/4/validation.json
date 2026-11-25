@@ -1,0 +1,56 @@
+{
+  "blend_reopened": true,
+  "preview_seat_proximity_BUs_at_1_13_25_37_49": {
+    "ne_rear_left_blue": [
+      0.0226,
+      0.0226,
+      0.0226,
+      0.0226,
+      0.0226
+    ],
+    "ne_rear_right_beard_green": [
+      0.0226,
+      0.0226,
+      0.0226,
+      0.0226,
+      0.0226
+    ]
+  },
+  "source_packed_byte_exact": true,
+  "scene": "story-6-4-ne-rear",
+  "seat_count": 2,
+  "rigs": 2,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "ne_rear_left_blue": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ],
+    "ne_rear_right_beard_green": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "ne_rear_left_blue": 20,
+    "ne_rear_right_beard_green": 20
+  },
+  "roundtrip": {
+    "seat_markers_empty": 2,
+    "skinned_meshes": {
+      "ne_rear_left_blue": 20,
+      "ne_rear_right_beard_green": 20
+    },
+    "animations": [
+      "ne_rear_left_blue__QA_head_turn_not_source_motion",
+      "ne_rear_right_beard_green__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "a9ec798437072ca6416696baec72d42ec2b8129f470fe24bd0931d0c4f385dc1",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

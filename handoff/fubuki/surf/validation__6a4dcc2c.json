@@ -1,0 +1,27 @@
+{
+  "blend_reopened": true,
+  "support_qa": [
+    {
+      "frame": 1,
+      "approx_support_distance_bu": 0.0206
+    }
+  ],
+  "source_packed_byte_exact": true,
+  "seat_count": 1,
+  "rigs": 1,
+  "bones_each": 16,
+  "blend_skinned_meshes": {
+    "ne_yellow_chair_visitor": 20
+  },
+  "roundtrip": {
+    "seat_markers_empty": 1,
+    "skinned_meshes": {
+      "ne_yellow_chair_visitor": 20
+    },
+    "chair_meshes": 8,
+    "animations": 0
+  },
+  "source_sha256": "7ecc59fcc6ec1eb9c01a25d784869353f82cbdd748b5b747a06549ad8e7d7171",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

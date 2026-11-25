@@ -1,0 +1,13 @@
+{
+  "file": "horde11-moss-cobbles-v01.glb",
+  "sha256": "d5241d54a6e1658471e9f6b08a55e3b883c8cc7fcc37087d06b277c2f224d649",
+  "geometry_mesh_groups": 6,
+  "cobbles_rays": 45,
+  "seam_rays": 35,
+  "roundtrip_bounds_error_dev_m": 0.0,
+  "dev_module_dims_m": [
+    2.1,
+    1.4
+  ],
+  "scope": "visual patch only; no collider, scene floor replacement, exact original tint, or game play"
+}

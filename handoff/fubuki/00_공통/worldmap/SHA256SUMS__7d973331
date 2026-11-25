@@ -1,0 +1,14 @@
+c60b3c83d4a11e7b48d89c47af66f4257fa24e469366e735ba3dfbcdb2f5a942  ./00_직접_조종_시작.md
+b203e40329d7e0b320a872f96e851fa2a7c6c649903b76019d268e78c7b9fe6b  ./01_Story_1-1_Drive.blend
+2e7c0eda247bf8c4f6c7948b79b59aa1556612d7c80d4b52b51714520ac3383f  ./02_Base_World_Drive.blend
+020b634a985cf2641004ab3e90c805bf2838feac32706d383fb24c8f357ebbdc  ./03_Surf_Horde_Drive.blend
+a0dfb4fb15d2f62c7bd134e03625b1b665ad9baeee3f19363c7edbfd5b1881e5  ./04_Extras_Seasonal_Drive.blend
+5bac9b207e671b873e364c984a321f5bb4d26a4b587ed47e0b30edc1b2c534b5  ./검증/base-v026-verified.json
+ba8c70fe20c5dc66a69af6fdba4d8b00af8f44bed91328c19535b9a08cb44ed2  ./검증/dlc-v026-verified.json
+a44e8ebf7de6eb238f54aa7fa09ba45528219c05b485d9a1b3cfc7d7ebe1bda1  ./검증/extras-v026-verified.json
+b883f865cf7650bf0937502d7b9eea07bf805cd4ba3d7f3128fd1246f9905aaa  ./검증/pilot-collision.log
+2127255b760a1bd677faa558136de9235c4ce1510a607a05cf0120778621b037  ./검증/pilot-v026-verified.json
+093c942c28f43bc33c9d84b81878abc726b6a32e106e7263dd03308194bd692c  ./미리보기/dlc-readability-v3.png
+a72bac91fe5e908a24db4d686c82cb6a1ff0f043b5985d0145d6bc84f118f3b1  ./미리보기/dlc-readability-v4.png
+0969c27561b033751f067b7e408cb512f66104b3438264b100bce283c7af0865  ./미리보기/pilot-photo-readability-v3.png
+a004fdd3ecd19fbba545bc926427704c3bc3f2b9036ad0000ac3747506fc4f1c  ./미리보기/pilot-photo-readability-v4.png

@@ -1,0 +1,37 @@
+{
+  "source_commit": "6c007a3eecb1fbd4880b94583ec892b808bd5dd3",
+  "game_runtime_applied": false,
+  "scope": "exact development footprints and reusable authored art only; this preview is not retail original nor execution evidence",
+  "scenario": "validated Story56 authored backdrop landscaping and compatible shared seam retained, no new GLB",
+  "reused_seam": "6a000a84c521f289fc3a776ccee7e8bc9d03eb7ca63e089dbc335407976bac1f",
+  "reused_backdrop": "e78fe158a89ab3e043b6bc462bcbb258911cbbac9488e42da102e9b1b512fa86",
+  "dev_offset_y": 9.100000190734864,
+  "backdrop_bounds_before": [
+    [
+      -6.260000228881836,
+      6.260000228881836
+    ],
+    [
+      -4.550000190734863,
+      4.610000133514404
+    ],
+    [
+      0.0,
+      3.875
+    ]
+  ],
+  "backdrop_bounds_after": [
+    [
+      -6.260000228881836,
+      6.260000228881836
+    ],
+    [
+      4.550000190734863,
+      13.710000991821289
+    ],
+    [
+      0.0,
+      3.875
+    ]
+  ]
+}

@@ -1,0 +1,1149 @@
+[
+  {
+    "map": "Story 1-1",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story11/s11-crate-fish-display-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 16
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 17,
+        "flags": []
+      },
+      {
+        "f": "first_pass/story11/s11-crate-shrimp-display-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 16
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 17,
+        "flags": []
+      },
+      {
+        "f": "first_pass/story11/s11-placement-study-v03.glb",
+        "alphaModes": {
+          "OPAQUE": 54
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 58,
+        "flags": []
+      },
+      {
+        "f": "first_pass/story11/s11-station-placement-study-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 46
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 46,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story11/s11-crate-fish-display-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      },
+      {
+        "f": "first_pass/story11/s11-crate-shrimp-display-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      },
+      {
+        "f": "first_pass/story11/s11-placement-study-v03.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      },
+      {
+        "f": "first_pass/story11/s11-station-placement-study-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 1-2",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story12/s12-placement-study-v02.glb",
+        "alphaModes": {
+          "OPAQUE": 29
+        },
+        "emissive": [
+          "S12_Warm_Frosted_Panel"
+        ],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 56,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story12/s12-placement-study-v02.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [
+          "S12_Warm_Frosted_Panel"
+        ],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 1-3",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story13/s13-placement-study-v02.glb",
+        "alphaModes": {
+          "OPAQUE": 32
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 46,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story13/s13-placement-study-v02.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 1-4",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story14/s14-placement-study-v02.glb",
+        "alphaModes": {
+          "OPAQUE": 21
+        },
+        "emissive": [
+          "S41 lens amber",
+          "S41 lens green",
+          "S41 lens red"
+        ],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 37,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story14/s14-placement-study-v02.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [
+          "S41 lens amber",
+          "S41 lens green",
+          "S41 lens red"
+        ],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 1-5",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story15/s15-airborne-study-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 19
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 47,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story15/s15-airborne-study-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 1-6",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story16/s16-airborne-study-v02.glb",
+        "alphaModes": {
+          "OPAQUE": 2
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 26,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story16/s16-airborne-study-v02.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 2-1",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story21/s21-river-bank-layered-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 7
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 52,
+        "flags": []
+      },
+      {
+        "f": "first_pass/story21/s21-river-study-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 20
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 52,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story21/s21-river-bank-layered-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      },
+      {
+        "f": "first_pass/story21/s21-river-study-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 2-2",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story22/s22-airborne-study-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 21
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 57,
+        "flags": []
+      },
+      {
+        "f": "first_pass/story22/s22-roof-steam-vent-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 9
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 39,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story22/s22-airborne-study-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      },
+      {
+        "f": "first_pass/story22/s22-roof-steam-vent-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 2-3",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story23/s23-dining-checkered-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 6
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 6,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story23/s23-dining-checkered-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 2-4",
+    "decision": "Blender partial",
+    "glbs": [],
+    "blends": [
+      {
+        "f": "first_pass/story24/s24-mine-lighting-study-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [
+          "MAT_LampGlow"
+        ],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 2-5",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story25/s25-crystal-cluster-blue-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 3
+        },
+        "emissive": [
+          "S25_blue_0",
+          "S25_blue_1",
+          "S25_blue_2"
+        ],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 21,
+        "flags": []
+      },
+      {
+        "f": "first_pass/story25/s25-crystal-cluster-green-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 3
+        },
+        "emissive": [
+          "S25_green_0",
+          "S25_green_1",
+          "S25_green_2"
+        ],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 21,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story25/s25-crystal-cluster-blue-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [
+          "S25_blue_0",
+          "S25_blue_1",
+          "S25_blue_2"
+        ],
+        "unassignedMeshObjects": 0
+      },
+      {
+        "f": "first_pass/story25/s25-crystal-cluster-green-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [
+          "S25_green_0",
+          "S25_green_1",
+          "S25_green_2"
+        ],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 2-6",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story26/s26-turntable-rail-trim-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 8
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 40,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story26/s26-turntable-rail-trim-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 3-1",
+    "decision": "Blender partial",
+    "glbs": [],
+    "blends": [
+      {
+        "f": "first_pass/story31/s31-reuse-castle-study-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [
+          "M_Amber",
+          "M_WindowMoon"
+        ],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 3-2",
+    "decision": "Blender partial",
+    "glbs": [],
+    "blends": [
+      {
+        "f": "first_pass/story32/s32-reuse-library-study-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [
+          "M_Flame",
+          "M_MoonGlass",
+          "M_Teal.001"
+        ],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 3-3",
+    "decision": "Blender partial",
+    "glbs": [],
+    "blends": [
+      {
+        "f": "first_pass/story33/fubuki-s33-story33-floor-fit-15x8.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 3-4",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story34/s34-portal-brass-frame-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 3
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 7,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story34/s34-portal-brass-frame-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      },
+      {
+        "f": "first_pass/story34/s34-reuse-castle-study-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [
+          "S34_CandleFlame",
+          "S34_FrostGlass"
+        ],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 3-5",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story35/s35-raft-deck-seam-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 6
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 18,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story35/s35-raft-deck-seam-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      },
+      {
+        "f": "first_pass/story35/s35-reuse-raft-fit-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 3-6",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story36/s36-timber-lattice-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 4
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 33,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story36/s36-timber-lattice-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 4-1",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story41/s41-street-edge-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 2
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 8,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story41/s41-street-edge-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 4-2",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story42/s42-swamp-bank-stakes-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 8
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 27,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story42/s42-swamp-bank-stakes-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 4-3",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story43/s43-moss-wall-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 7
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 27,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story43/s43-moss-wall-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 4-4",
+    "decision": "Blender partial",
+    "glbs": [],
+    "blends": [
+      {
+        "f": "first_pass/story44/s44-two-crossings-study-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 4-5",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story45/s45-lavender-mosaic-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 7
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 7,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story45/s45-lavender-mosaic-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 4-6",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story46/s46-chasm-rope-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 3
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 3,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story46/s46-chasm-rope-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 5-1",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story51/s51-plank-lanes-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 6
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 38,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story51/s51-plank-lanes-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 5-2",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/story52/s52-burner-housing-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 3
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 12,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/story52/s52-burner-housing-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Story 5-3",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Story 5-4",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Story 5-5",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Story 5-6",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Story 6-1",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Story 6-2",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Story 6-3",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Story 6-4",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Story 6-5",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Story 6-6",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Tutorial",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Base Kevin 1",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Base Kevin 2",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Base Kevin 3",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Base Kevin 4",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Base Kevin 5",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Base Kevin 6",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Base Kevin 7",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Base Kevin 8",
+    "decision": "Blocked: no project launch/assets",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 1-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 1-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 1-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 1-4",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 2-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 2-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 2-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 2-4",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 3-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 3-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 3-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Surf 3-4",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/surf34/surf34-boardwalk-trim-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 6
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 17,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/surf34/surf34-boardwalk-trim-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Surf Kevin 1",
+    "decision": "Blender partial",
+    "glbs": [],
+    "blends": [
+      {
+        "f": "first_pass/surf_kevin1/surf-kevin1-existing-platform-study-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Horde Story 1-1",
+    "decision": "Blender partial",
+    "glbs": [
+      {
+        "f": "first_pass/horde11/horde11-moss-cobbles-v01.glb",
+        "alphaModes": {
+          "OPAQUE": 6
+        },
+        "emissive": [],
+        "texPrimitives": 0,
+        "missingUV": [],
+        "noAssignedMaterial": [],
+        "embedded": [],
+        "normals": 6,
+        "flags": []
+      }
+    ],
+    "blends": [
+      {
+        "f": "first_pass/horde11/horde11-moss-cobbles-v01.blend",
+        "texturedBindings": [],
+        "texturedNoUVLayer": [],
+        "emissionMaterials": [],
+        "unassignedMeshObjects": 0
+      }
+    ]
+  },
+  {
+    "map": "Horde Story 1-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Story 1-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Story 2-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Story 2-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Story 2-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Story 3-1",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Story 3-2",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Story 3-3",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Kevin 1",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Kevin 2",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Kevin 3",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Defense 1",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Defense 2",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Defense 3",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Defense 4",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Defense 5",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Defense 6",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Defense 7",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  },
+  {
+    "map": "Horde Defense 8",
+    "decision": "Blocked: no matching project screen/layout",
+    "reason": "Project matched layout unavailable: no material/UV approval on that map."
+  }
+]

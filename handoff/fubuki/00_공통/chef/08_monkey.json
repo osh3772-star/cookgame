@@ -1,0 +1,19 @@
+{
+  "source": "monkey-unrigged-source",
+  "source_sha256": "abe3d7a4c370171e43083217994ed4ef33d21c7622f9cb03a6a9ee5001b2937d",
+  "mesh_objects": 75,
+  "vertices": 32650,
+  "bone_count": 37,
+  "weighted_bones": 31,
+  "rest_max_error": 1.7120130796843852e-07,
+  "carry_hand_displacement": {
+    "L": 0.387259,
+    "R": 0.387259
+  },
+  "carry_right_socket_displacement": 0.3026372735674699,
+  "actions": [
+    "QA_Walk_InPlace",
+    "QA_Carry_Pose"
+  ],
+  "glb_animation": false
+}

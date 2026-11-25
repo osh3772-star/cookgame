@@ -1,0 +1,16 @@
+{
+  "4-4 deck top through explicit study without reference floor": {
+    "log_top_hits": 24,
+    "range_m": [
+      0.01999986171722412,
+      0.020000100135803223
+    ]
+  },
+  "5-1 working strip remains separate": {
+    "empty_center_hits_expected_none": 55,
+    "board_centers_hits": 16
+  },
+  "5-2 center open": {
+    "Downward BVH rays through open center": 49
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "eight_directions_distances": {
+    "(0, 1)": 0.349999,
+    "(1, 0)": 0.35,
+    "(0, -1)": 0.35,
+    "(-1, 0)": 0.35,
+    "(1, 1)": 0.35,
+    "(-1, 1)": 0.35,
+    "(1, -1)": 0.349999,
+    "(-1, -1)": 0.349999
+  },
+  "diagonal_normalized": true,
+  "first_tick_turn_and_reverse": true,
+  "brake_and_stationary": true,
+  "reset": true,
+  "approach_with_directional_controls_active": "story-1-1",
+  "tested_using_Blender_automated_controls": true
+}

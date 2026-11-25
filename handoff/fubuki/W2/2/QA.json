@@ -1,0 +1,11 @@
+{
+  "supplementary_seat_only": 1,
+  "v16_existing_pairs_untouched": 3,
+  "native_packed_bytes_exact": 2,
+  "jacket_to_seat_nearest_BU": 0.00478,
+  "editable_bones": 16,
+  "upper_meshes": 10,
+  "visible_chair_parts": 4,
+  "mesh_roundtrip": 14,
+  "animations": 0
+}

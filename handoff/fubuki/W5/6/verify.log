@@ -1,0 +1,70 @@
+12:43:17 | INFO: Data are loaded, start creating Blender stuff
+12:43:17 | INFO: Blender create Mesh node Ivory underside
+12:43:17 | INFO: Blender create Mesh node Navy upholstery
+12:43:17 | INFO: Blender create Mesh node Oval back frame
+12:43:17 | INFO: Blender create Mesh node Seat pad
+12:43:17 | INFO: Blender create Mesh node Short chair leg
+12:43:17 | INFO: Blender create Mesh node Short chair leg.001
+12:43:17 | INFO: Blender create Mesh node Short chair leg.002
+12:43:17 | INFO: Blender create Mesh node Short chair leg.003
+12:43:17 | INFO: Blender create Mesh node Navy upholstery.001
+12:43:17 | INFO: Blender create Mesh node Compact round tunic
+12:43:17 | INFO: Blender create Mesh node Crown tip L
+12:43:17 | INFO: Blender create Mesh node Crown tip R
+12:43:17 | INFO: Blender create Mesh node Eye L
+12:43:17 | INFO: Blender create Mesh node Eye R
+12:43:17 | INFO: Blender create Mesh node Inset ear shade L
+12:43:17 | INFO: Blender create Mesh node Inset ear shade R
+12:43:17 | INFO: Blender create Mesh node Ivory narrow hem
+12:43:17 | INFO: Blender create Mesh node Rounded hand contour inner L
+12:43:17 | INFO: Blender create Mesh node Rounded hand contour inner R
+12:43:17 | INFO: Blender create Mesh node Rounded hand contour outer L
+12:43:17 | INFO: Blender create Mesh node Rounded hand contour outer R
+12:43:17 | INFO: Blender create Mesh node Short crown stalk L
+12:43:17 | INFO: Blender create Mesh node Short crown stalk R
+12:43:17 | INFO: Blender create Mesh node Small hand L
+12:43:17 | INFO: Blender create Mesh node Small hand R
+12:43:17 | INFO: Blender create Mesh node Small soft nose
+12:43:17 | INFO: Blender create Mesh node Small upper arm L
+12:43:17 | INFO: Blender create Mesh node Small upper arm R
+12:43:17 | INFO: Blender create Mesh node Spherical head
+12:43:17 | INFO: Blender create Mesh node Subtle mouth inset
+12:43:17 | INFO: Blender create Mesh node Vented ear shell L
+12:43:17 | INFO: Blender create Mesh node Vented ear shell R
+12:43:17 | INFO: Blender create Mesh node Ivory underside.001
+12:43:17 | INFO: Blender create Mesh node Navy upholstery.002
+12:43:17 | INFO: Blender create Mesh node Oval back frame.001
+12:43:17 | INFO: Blender create Mesh node Seat pad.001
+12:43:17 | INFO: Blender create Mesh node Short chair leg.004
+12:43:17 | INFO: Blender create Mesh node Short chair leg.005
+12:43:17 | INFO: Blender create Mesh node Short chair leg.006
+12:43:17 | INFO: Blender create Mesh node Short chair leg.007
+12:43:17 | INFO: Blender create Mesh node Navy upholstery.003
+12:43:17 | INFO: Blender create Mesh node Compact round tunic.001
+12:43:17 | INFO: Blender create Mesh node Crown tip L.001
+12:43:17 | INFO: Blender create Mesh node Crown tip R.001
+12:43:17 | INFO: Blender create Mesh node Eye L.001
+12:43:17 | INFO: Blender create Mesh node Eye R.001
+12:43:17 | INFO: Blender create Mesh node Inset ear shade L.001
+12:43:17 | INFO: Blender create Mesh node Inset ear shade R.001
+12:43:17 | INFO: Blender create Mesh node Ivory narrow hem.001
+12:43:17 | INFO: Blender create Mesh node Rounded hand contour inner L.001
+12:43:17 | INFO: Blender create Mesh node Rounded hand contour inner R.001
+12:43:17 | INFO: Blender create Mesh node Rounded hand contour outer L.001
+12:43:17 | INFO: Blender create Mesh node Rounded hand contour outer R.001
+12:43:17 | INFO: Blender create Mesh node Short crown stalk L.001
+12:43:17 | INFO: Blender create Mesh node Short crown stalk R.001
+12:43:17 | INFO: Blender create Mesh node Small hand L.001
+12:43:17 | INFO: Blender create Mesh node Small hand R.001
+12:43:17 | INFO: Blender create Mesh node Small soft nose.001
+12:43:17 | INFO: Blender create Mesh node Small upper arm L.001
+12:43:17 | INFO: Blender create Mesh node Small upper arm R.001
+12:43:17 | INFO: Blender create Mesh node Spherical head.001
+12:43:17 | INFO: Blender create Mesh node Subtle mouth inset.001
+12:43:17 | INFO: Blender create Mesh node Vented ear shell L.001
+12:43:17 | INFO: Blender create Mesh node Vented ear shell R.001
+12:43:17 | INFO: glTF import finished in 0.23s
+Blender 4.3.2
+Read blend: "/workspace/scratch/37928d93beb9/chef_rig_work/restaurant_customers/coverage/story56_right_near_alien_pair_local/Story56_Right_Near_Alien_Pair.blend"
+
+Blender quit

@@ -1,0 +1,80 @@
+{
+  "08_monkey.glb": {
+    "bytes": 1807272,
+    "embedded_animations": 0,
+    "required_clip_bones": [
+      "chest",
+      "forearm_L",
+      "forearm_R",
+      "head",
+      "pelvis",
+      "shin_L",
+      "shin_R",
+      "spine",
+      "thigh_L",
+      "thigh_R",
+      "upper_arm_L",
+      "upper_arm_R"
+    ],
+    "sha256": "98d9340d562d0ebf0344b299934ab29a23c225d6660d60d68c0cd7ff9455469a",
+    "skin": 1,
+    "skinned_mesh_nodes": 75,
+    "sockets": {
+      "carry_socket": "chest",
+      "hand_r_socket": "hand_R",
+      "hat_pivot": "head"
+    }
+  },
+  "09_walrus.glb": {
+    "bytes": 2284108,
+    "embedded_animations": 0,
+    "required_clip_bones": [
+      "chest",
+      "forearm_L",
+      "forearm_R",
+      "head",
+      "pelvis",
+      "shin_L",
+      "shin_R",
+      "spine",
+      "thigh_L",
+      "thigh_R",
+      "upper_arm_L",
+      "upper_arm_R"
+    ],
+    "sha256": "f0f760bcbbd9769ca3b9289a200ce60153b85861d8a10ae62edae6801b6ad1f8",
+    "skin": 1,
+    "skinned_mesh_nodes": 42,
+    "sockets": {
+      "carry_socket": "chest",
+      "hand_r_socket": "hand_R",
+      "hat_pivot": "head"
+    }
+  },
+  "10_unicorn.glb": {
+    "bytes": 641780,
+    "embedded_animations": 0,
+    "required_clip_bones": [
+      "chest",
+      "forearm_L",
+      "forearm_R",
+      "head",
+      "pelvis",
+      "shin_L",
+      "shin_R",
+      "spine",
+      "thigh_L",
+      "thigh_R",
+      "upper_arm_L",
+      "upper_arm_R"
+    ],
+    "sha256": "c493208015c7c3d44030221c906b773bba54d0d50426f202da11cf2694fb1fba",
+    "skin": 1,
+    "skinned_mesh_nodes": 48,
+    "sockets": {
+      "carry_socket": "chest",
+      "hand_r_socket": "hand_R",
+      "hat_pivot": "head"
+    }
+  }
+}

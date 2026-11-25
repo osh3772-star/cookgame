@@ -1,0 +1,62 @@
+Failed to create secure directory (/home/agent/.local/run/pulse): Read-only file system
+socket(): Operation not permitted
+00:00.642  blend            | Read blend: "/workspace/scratch/37928d93beb9/kitchen-video-reference/t04-epoch1/roundtrip.blend"
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+00:24:46 | INFO: Data are loaded, start creating Blender stuff
+00:24:46 | INFO: Blender create Mesh node Sphere
+00:24:46 | INFO: Blender create Mesh node Cube.002
+00:24:46 | INFO: Blender create Mesh node Cube.001
+00:24:46 | INFO: Blender create Mesh node ForwardTipGeometry
+00:24:46 | INFO: Blender create Mesh node Cube
+00:24:46 | INFO: glTF import finished in 0.04s
+{
+  "status": "LOCAL_CHECKS_PASS",
+  "task": "T04",
+  "contract": "T03-v0.1",
+  "sha256": "de4f07a84a4b0ed2133c06b0ac554a554e555919da4b34e33234f128aca992fd",
+  "bytes": 152484,
+  "blender": "5.2.3 LTS",
+  "exporter": "Khronos glTF Blender I/O v5.2.41",
+  "glb_version": 2,
+  "basis": {
+    "blender": "+Z up, -Y forward",
+    "glb": "+Y up, +Z forward",
+    "1u_world_height": 1,
+    "root_at_floor": true,
+    "positive_glb_forward_axis": true
+  },
+  "clip": {
+    "name": "walk",
+    "duration_seconds": 0.6,
+    "static_exporter_baked_root_channels": 3,
+    "root_motion": false,
+    "checked_sample_frames": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18
+    ]
+  },
+  "socket": {
+    "parent": "hand_R",
+    "local_glb_xyz": [
+      -1.874383315225714e-09,
+      -0.020000051707029343,
+      0.06000000238418579
+    ],
+    "prop": "GripProbe",
+    "max_reimport_world_error_u": 3.042903223136386e-07
+  },
+  "not_run": [
+    "W browser loader",
+    "Q G1 independent verdict",
+    "formal foot-contact targets",
+    "production asset validation"
+  ]
+}
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+
+Blender quit

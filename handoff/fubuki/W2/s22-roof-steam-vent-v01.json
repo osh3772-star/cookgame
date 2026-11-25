@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "roof_objects": 33,
+  "vent_objects": 4,
+  "opening_probed": true,
+  "outlet_location_m": [
+    -0.6652637720108032,
+    -0.23456810414791107,
+    1.0090935230255127
+  ],
+  "outlet_direction_blender": [
+    -0.5300965309143066,
+    -0.08001450449228287,
+    0.844153642654419
+  ],
+  "max_roundtrip_bounds_delta_m": 1.1920928955078125e-07,
+  "asset_hash": "bf6955f48cabd2b0a9b987638cdd02ed90284a578d6b978f6bbfcb7bfcec148b",
+  "scope": "visual module only; steam physics, mount and gameplay not included"
+}

@@ -1,0 +1,26 @@
+{
+  "deck_span": [
+    [
+      "S35_FryerRaft",
+      [
+        -1.722500205039978,
+        1.722500205039978
+      ],
+      3.4999,
+      1.0159360183991297
+    ],
+    [
+      "S35_PrepRaft",
+      [
+        -1.722500205039978,
+        1.722500205039978
+      ],
+      3.4999,
+      1.0159360183991297
+    ]
+  ],
+  "before_joined_zup_y_gap_m": 0.05499955639243126,
+  "after_joined_zup_y_gap_m": 9.962623880710453e-05,
+  "source_sha256": "b5f837fd8ce36395b9467baa99688b909d84e52870bbb6a6c0e849333c81788f",
+  "note": "These are deck longitudinal bounds only; not collision / actual contact."
+}

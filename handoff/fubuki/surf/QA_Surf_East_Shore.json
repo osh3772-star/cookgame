@@ -1,0 +1,81 @@
+{
+  "extension_is_visible_only": true,
+  "2_2_stop_physically_connected": false,
+  "base_original_route": {
+    "samples": 817,
+    "float_samples": 114,
+    "card_samples": 66,
+    "modes": [
+      "float",
+      "land",
+      "float"
+    ],
+    "tags": [
+      "Surf 2-3 observed hill bend",
+      "Surf 2-3 sand island with lounger bays",
+      "Surf 2-3 upper palm shelf",
+      "Surf east exposed sandy entry",
+      "Surf east native red ramp",
+      "Surf east water cruise painted lane",
+      "Surf west exposed sandy entry",
+      "Surf west native red ramp",
+      "Surf west water cruise painted lane"
+    ],
+    "max_xy": 0.0
+  },
+  "forward": {
+    "samples": 1193,
+    "float_samples": 427,
+    "card_samples": 66,
+    "modes": [
+      "float",
+      "land",
+      "float",
+      "land"
+    ],
+    "tags": [
+      "Surf 2-2 north shore visible wet-to-dry cut",
+      "Surf 2-2 north shoreline witness crop only",
+      "Surf 2-2 visible land crop before obscured continuation",
+      "Surf 2-3 observed hill bend",
+      "Surf 2-3 sand island with lounger bays",
+      "Surf 2-3 upper palm shelf",
+      "Surf east exposed sandy entry",
+      "Surf east native red ramp",
+      "Surf east water cruise native visible 2-3 to 2-2 approach",
+      "Surf east water cruise painted lane",
+      "Surf west exposed sandy entry",
+      "Surf west native red ramp",
+      "Surf west water cruise painted lane"
+    ],
+    "max_xy": 0.0
+  },
+  "reverse": {
+    "samples": 1193,
+    "float_samples": 428,
+    "card_samples": 66,
+    "modes": [
+      "land",
+      "float",
+      "land",
+      "float"
+    ],
+    "tags": [
+      "Surf 2-2 north shore visible wet-to-dry cut",
+      "Surf 2-2 north shoreline witness crop only",
+      "Surf 2-2 visible land crop before obscured continuation",
+      "Surf 2-3 observed hill bend",
+      "Surf 2-3 sand island with lounger bays",
+      "Surf 2-3 upper palm shelf",
+      "Surf east exposed sandy entry",
+      "Surf east native red ramp",
+      "Surf east water cruise native visible 2-3 to 2-2 approach",
+      "Surf east water cruise painted lane",
+      "Surf west exposed sandy entry",
+      "Surf west native red ramp",
+      "Surf west water cruise painted lane"
+    ],
+    "max_xy": 0.0
+  },
+  "GUI_tested": false
+}

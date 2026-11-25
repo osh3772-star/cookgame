@@ -1,0 +1,11 @@
+{
+  "rig_bones": 16,
+  "skinned_upper_meshes": 14,
+  "static_ring_meshes": 1,
+  "closed_ring_quads": 1280,
+  "import_meshes": 15,
+  "animations": 0,
+  "frontal_quarter_review_camera": true,
+  "diner_count_delta": 0,
+  "evidence_packed_byte_equal": true
+}

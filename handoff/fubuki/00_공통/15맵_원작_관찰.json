@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "game": "Overcooked! 2 (standalone)",
+  "dlc": "Campfire Cook Off",
+  "anchor_definition": "Visible diner head center approximated in raw image pixels; origin top-left, x right, y down. These are reference anchors, not world/seat transforms; unlabelled figures and fireside figures are excluded. Empty does not imply absence.",
+  "maps": [
+    {
+      "catalog_id": "campfire-1-1",
+      "reference_classification": "confirmed_table_diners",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/1-1.png",
+      "raw_image_path": "원작_15맵/1-1.png",
+      "source_sha256": "43f79d571e15b1926c4927e43fadba8171123e47d40d7cf8b8592bf0f6e5f8a3",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [
+        [
+          316,
+          299
+        ],
+        [
+          344,
+          290
+        ]
+      ],
+      "observation_ko": "하단 프레임에 일부 잘린 피크닉 테이블과 두 손님."
+    },
+    {
+      "catalog_id": "campfire-1-2",
+      "reference_classification": "confirmed_table_diners",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/1-2.png",
+      "raw_image_path": "원작_15맵/1-2.png",
+      "source_sha256": "85c6756e0a30918db83034886206ab46f4fbefa116b29524e4383c75e0903f6a",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [
+        [
+          399,
+          49
+        ],
+        [
+          447,
+          44
+        ],
+        [
+          442,
+          62
+        ]
+      ],
+      "observation_ko": "우상단 텐트 사이 원형 피크닉 테이블 주변."
+    },
+    {
+      "catalog_id": "campfire-1-3",
+      "reference_classification": "confirmed_table_diners",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/1-3.png",
+      "raw_image_path": "원작_15맵/1-3.png",
+      "source_sha256": "d366acf37bfb8f15df73bafd1596ff0dce9040c1c3893abd8e4ff3d1fa7cc9c6",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [
+        [
+          462,
+          58
+        ],
+        [
+          480,
+          45
+        ],
+        [
+          508,
+          77
+        ]
+      ],
+      "observation_ko": "우상단 바깥쪽 목제 피크닉 테이블."
+    },
+    {
+      "catalog_id": "campfire-1-4",
+      "reference_classification": "confirmed_table_diners",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/1-4.png",
+      "raw_image_path": "원작_15맵/1-4.png",
+      "source_sha256": "520b166ad7a4d7a428c1fe201f91f6d5052f0c7b1627e3888f431b7e67e9251f",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [
+        [
+          81,
+          124
+        ],
+        [
+          60,
+          162
+        ]
+      ],
+      "observation_ko": "좌측 모닥불 바로 옆 원형 테이블. 화면 하단 낚시 추정 인물은 제외."
+    },
+    {
+      "catalog_id": "campfire-2-1",
+      "reference_classification": "not_observed_in_still",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/2-1.png",
+      "raw_image_path": "원작_15맵/2-1.png",
+      "source_sha256": "030002e82c3dd89fd00fe6653e5d772dbcd0185dd49e500edbc9080f12a9643d",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [],
+      "observation_ko": "해당 스틸에서 식탁 손님 미관측."
+    },
+    {
+      "catalog_id": "campfire-2-2",
+      "reference_classification": "not_observed_in_still",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/2-2.png",
+      "raw_image_path": "원작_15맵/2-2.png",
+      "source_sha256": "44006f7e5e5f4d57f2d86a5bb459428bd9cf1df5291aee3764ae1f1362857f54",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [],
+      "observation_ko": "좌측 나무 근처 동물형 실루엣은 식탁 손님 근거 아님."
+    },
+    {
+      "catalog_id": "campfire-2-3",
+      "reference_classification": "fireside_figures_only",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/2-3.png",
+      "raw_image_path": "원작_15맵/2-3.png",
+      "source_sha256": "47cf0ba79969c03198b7cad33f718b99193da96f6ed53e60c150ba702a5ebb46",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [],
+      "observation_ko": "상단 모닥불 주변 인물. 식탁 손님으로 판정하지 않음."
+    },
+    {
+      "catalog_id": "campfire-2-4",
+      "reference_classification": "not_observed_in_still",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/2-4.png",
+      "raw_image_path": "원작_15맵/2-4.png",
+      "source_sha256": "f88298b539ac93f0c0108b4e0ea81319e4074df0bea10ff8c51912d63ed4068f",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [],
+      "observation_ko": "외곽의 작은 실루엣은 판독 불가."
+    },
+    {
+      "catalog_id": "campfire-3-1",
+      "reference_classification": "fireside_figures_only",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/3-1.png",
+      "raw_image_path": "원작_15맵/3-1.png",
+      "source_sha256": "43db1abf0d4e08b066e30dd1e16c443fb2dd009d6f5207eac5c3a873f8d2a00b",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [],
+      "observation_ko": "상단 오두막 뒤 모닥불 주변 인물. 식탁 손님으로 판정하지 않음."
+    },
+    {
+      "catalog_id": "campfire-3-2",
+      "reference_classification": "not_observed_in_still",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/3-2.png",
+      "raw_image_path": "원작_15맵/3-2.png",
+      "source_sha256": "ec86da4b483885d34417e8955048c862189a3e6882d10cb1345186ea0e7af021",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [],
+      "observation_ko": "해당 스틸에서 식탁 손님 미관측."
+    },
+    {
+      "catalog_id": "campfire-3-3",
+      "reference_classification": "confirmed_table_diners",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/3-3.png",
+      "raw_image_path": "원작_15맵/3-3.png",
+      "source_sha256": "c17fce6392e95e107c9929828276ef7262f0fd33dcffd97e6b6efcfccc73ef60",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [
+        [
+          130,
+          26
+        ],
+        [
+          148,
+          20
+        ],
+        [
+          157,
+          38
+        ]
+      ],
+      "observation_ko": "좌상단 차려진 목제 피크닉 테이블. 왼쪽 모닥불 무리는 제외."
+    },
+    {
+      "catalog_id": "campfire-3-4",
+      "reference_classification": "fireside_figures_only",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/3-4.png",
+      "raw_image_path": "원작_15맵/3-4.png",
+      "source_sha256": "5544ec7f9d78d473f579bc993bcc436598dea00b5beb8b5ad9b9c1c5c34dfaad",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [],
+      "observation_ko": "좌측 물가 모닥불 주변 인물. 식탁 손님으로 판정하지 않음."
+    },
+    {
+      "catalog_id": "campfire-kevin-1",
+      "reference_classification": "confirmed_table_diners",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/kevin-1.png",
+      "raw_image_path": "원작_15맵/kevin-1.png",
+      "source_sha256": "a6a4a0210dc2b30a350228598acba4f7d653715c3570fb6e8809bbea5b200157",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [
+        [
+          258,
+          129
+        ],
+        [
+          241,
+          173
+        ],
+        [
+          261,
+          188
+        ],
+        [
+          286,
+          176
+        ],
+        [
+          389,
+          21
+        ],
+        [
+          418,
+          22
+        ]
+      ],
+      "observation_ko": "중앙 체크 식탁 주위 4명 및 화면 상단 별도 피크닉 테이블. 잘린 상단 가장자리 추가 인물은 제외."
+    },
+    {
+      "catalog_id": "campfire-kevin-2",
+      "reference_classification": "confirmed_table_diners",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/kevin-2.png",
+      "raw_image_path": "원작_15맵/kevin-2.png",
+      "source_sha256": "3441bc92523791ea5873399064be42e22011b03cd05d725cb3aab97da4ec67c0",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [
+        [
+          452,
+          63
+        ]
+      ],
+      "observation_ko": "우상단 차려진 피크닉 테이블의 주황 의자 착석자만."
+    },
+    {
+      "catalog_id": "campfire-kevin-3",
+      "reference_classification": "confirmed_table_diners",
+      "source_url": "https://overcooked.greeny.dev/assets/images/overcooked-2/campfire-cook-off/kevin-3.png",
+      "raw_image_path": "원작_15맵/kevin-3.png",
+      "source_sha256": "801588145dac8dc8e7d768a483e3b3a01dea30567beb3932f02dea69ee04bf9b",
+      "width_px": 526,
+      "height_px": 308,
+      "placement_pixels": [
+        [
+          83,
+          146
+        ],
+        [
+          73,
+          184
+        ],
+        [
+          520,
+          151
+        ]
+      ],
+      "observation_ko": "왼쪽 목제 피크닉 테이블 오른쪽 벤치 2명, 오른쪽 테이블 주황 의자 착석자 1명."
+    }
+  ]
+}

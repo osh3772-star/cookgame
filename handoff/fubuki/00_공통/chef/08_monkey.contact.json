@@ -1,0 +1,36 @@
+{
+  "rest_sole_z_m": {
+    "Shoe sole L": -5.512888812120309e-09,
+    "Shoe sole R": -5.512888812120309e-09
+  },
+  "carry_sole_z_m": {
+    "Shoe sole L": -5.512888812120309e-09,
+    "Shoe sole R": -5.512888812120309e-09
+  },
+  "walk_key_sole_z_m": [
+    -5.512888812120309e-09,
+    4.470348358154297e-08,
+    4.470348358154297e-08,
+    -5.512888812120309e-09,
+    4.470348358154297e-08,
+    4.470348358154297e-08,
+    -5.512888812120309e-09
+  ],
+  "walk_integer_frame_mins_m": [
+    -5.4016709327697754e-08,
+    4.470348358154297e-08
+  ],
+  "carry_max_hand_displacements_m": [
+    0.3872587714646709,
+    0.3872587714646709
+  ],
+  "walk_max_tail_displacement_m": 0.07800465274640433,
+  "roundtrip_rest_sole_z_m": {
+    "Shoe sole L": 1.1832699442493322e-07,
+    "Shoe sole R": 7.600127105433785e-08
+  },
+  "roundtrip_tail_curl_max_displacement_m": 0.0514925460299053,
+  "glTF_animations": 0,
+  "glTF_skins": 1,
+  "status": "PASS"
+}

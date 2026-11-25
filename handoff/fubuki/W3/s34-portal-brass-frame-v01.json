@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "meshes": 7,
+  "clear_projected_surface_samples_each_rail": 12,
+  "max_roundtrip_delta_m": 0.0,
+  "asset_sha256": "bf61e1a5fc58bc2383f76fcde984b15c0c02626520d02f6c5f3b0b90f4b87e6d",
+  "scope": "visual-only physical surround, functional portals, swirl, chasm and gameplay unchanged"
+}

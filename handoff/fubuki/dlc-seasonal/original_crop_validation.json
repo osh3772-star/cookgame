@@ -1,0 +1,39 @@
+{
+  "guide_slide": [
+    1600,
+    900
+  ],
+  "gameplay_crop": [
+    950,
+    535
+  ],
+  "origin_xy": [
+    34,
+    25
+  ],
+  "rgb_pixel_exact": true,
+  "v26_positions": {
+    "v26 East upper": [
+      891,
+      97
+    ],
+    "v26 East lower": [
+      873,
+      212
+    ],
+    "v26 West edge": [
+      26,
+      380
+    ]
+  },
+  "supplement_upper_projection": {
+    "Supplement A": [
+      848,
+      164
+    ],
+    "Supplement B": [
+      933,
+      166
+    ]
+  }
+}

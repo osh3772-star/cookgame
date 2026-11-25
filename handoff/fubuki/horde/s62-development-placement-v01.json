@@ -1,0 +1,52 @@
+{
+  "pinned_commit": "6c007a3eecb1fbd4880b94583ec892b808bd5dd3",
+  "source": "Story62KitchenLayout.ts, Story62KitchenVisual.ts",
+  "scope": "Original art treatment relative to current candidate coordinates; no retail reconstruction, runtime mount, collision or gameplay evidence.",
+  "transform": "Three x,z -> Blender x,-y; vertical -> Blender z",
+  "placements": [
+    {
+      "instance": "LaneMarker_0",
+      "extents": [
+        0.095,
+        8.16
+      ],
+      "world_bounds": [
+        [
+          -0.8775001168251038,
+          -0.7824998497962952
+        ],
+        [
+          -4.080000400543213,
+          4.080000400543213
+        ],
+        [
+          -0.04050000011920929,
+          0.0035000015050172806
+        ]
+      ]
+    },
+    {
+      "instance": "LaneMarker_1",
+      "extents": [
+        0.095,
+        8.16
+      ],
+      "world_bounds": [
+        [
+          0.7824998497962952,
+          0.8775001168251038
+        ],
+        [
+          -4.080000400543213,
+          4.080000400543213
+        ],
+        [
+          -0.04050000011920929,
+          0.0035000015050172806
+        ]
+      ]
+    }
+  ],
+  "input_sha": "6a000a84c521f289fc3a776ccee7e8bc9d03eb7ca63e089dbc335407976bac1f",
+  "workspace_playtest": false
+}

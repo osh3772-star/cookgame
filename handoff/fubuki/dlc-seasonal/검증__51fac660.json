@@ -1,0 +1,12 @@
+{
+  "count": 113,
+  "crossed_bridge_both_banks": true,
+  "approach_opens_1-4": true,
+  "packed_original": true,
+  "exit_closes": true,
+  "reset": true,
+  "input_advances": true,
+  "named_stages": [
+    "moon-harvest-1-4"
+  ]
+}

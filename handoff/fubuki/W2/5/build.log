@@ -1,0 +1,36 @@
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+12:14:26 | INFO: Starting glTF 2.0 export
+12:14:26 | INFO: Extracting primitive: Sphere.001
+12:14:26 | INFO: Primitives created: 1
+12:14:26 | INFO: Extracting primitive: Sphere.003
+12:14:26 | INFO: Primitives created: 1
+12:14:26 | INFO: Extracting primitive: Sphere.002
+12:14:26 | INFO: Primitives created: 1
+12:14:26 | INFO: Extracting primitive: Sphere.009
+12:14:26 | INFO: Primitives created: 1
+12:14:26 | INFO: Extracting primitive: Sphere.008
+12:14:26 | INFO: Primitives created: 1
+12:14:26 | INFO: Extracting primitive: Sphere.011
+12:14:26 | INFO: Primitives created: 1
+12:14:26 | INFO: Extracting primitive: Sphere.012
+12:14:26 | INFO: Primitives created: 1
+12:14:26 | INFO: Extracting primitive: Sphere.020
+12:14:26 | INFO: Primitives created: 1
+12:14:26 | INFO: Extracting primitive: Sphere.019
+12:14:26 | INFO: Primitives created: 1
+12:14:26 | INFO: Extracting primitive: north_near_green_miner__hat_mesh
+12:14:26 | INFO: Primitives created: 2
+12:14:26 | INFO: Extracting primitive: Cube.007
+12:14:26 | INFO: Primitives created: 2
+12:14:26 | INFO: Finished glTF 2.0 export in 0.07172155380249023 s
+EGL Error (0x3009): EGL_BAD_MATCH: Arguments are inconsistent (for example, a valid context requires buffers not supplied by a valid surface).
+EGL Error (0x3009): EGL_BAD_MATCH: Arguments are inconsistent (for example, a valid context requires buffers not supplied by a valid surface).
+Blender 4.3.2
+Read blend: "/workspace/scratch/37928d93beb9/chef_rig_work/restaurant_customers/coverage/story25_north_mining_table/artifact/Overcooked2_Story_2-5_North_Mining_Table.blend"
+Saved: '/workspace/scratch/37928d93beb9/chef_rig_work/restaurant_customers/coverage/story25_green_miner_wood_bench_local/Preview.png'
+Time: 00:01.41 (Saving: 00:00.33)
+
+
+Info: Saved "Story25_Green_Miner_Wood_Bench.blend"
+
+Blender quit

@@ -1,0 +1,40 @@
+{
+  "blend_reopened": true,
+  "source_packed_byte_exact": true,
+  "scene": "christmas-1-4",
+  "seat_count": 2,
+  "rigs": 2,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "near_bench_dark_hair": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ],
+    "near_bench_orange_head": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "near_bench_dark_hair": 20,
+    "near_bench_orange_head": 19
+  },
+  "roundtrip": {
+    "seat_markers_empty": 2,
+    "skinned_meshes": {
+      "near_bench_dark_hair": 20,
+      "near_bench_orange_head": 19
+    },
+    "animations": [
+      "near_bench_dark_hair__QA_head_turn_not_source_motion",
+      "near_bench_orange_head__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "05079b02ca81d7edab5d29e7e06cdda9a90062134de4e306859333a1612ae471",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

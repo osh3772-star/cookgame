@@ -1,0 +1,40 @@
+{
+  "blend_reopened": true,
+  "source_packed_byte_exact": true,
+  "scene": "versus-baking-beaches",
+  "seat_count": 2,
+  "rigs": 2,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "east_table_northwest_dark": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ],
+    "east_table_southeast_light": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "east_table_northwest_dark": 20,
+    "east_table_southeast_light": 19
+  },
+  "roundtrip": {
+    "seat_markers_empty": 2,
+    "skinned_meshes": {
+      "east_table_northwest_dark": 20,
+      "east_table_southeast_light": 19
+    },
+    "animations": [
+      "east_table_northwest_dark__QA_head_turn_not_source_motion",
+      "east_table_southeast_light__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "cf7814a3eb4e30fa89f6545a0313df93405c8690c361106668043288909b2707",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

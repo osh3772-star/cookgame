@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "verified_joined_deck_gap_m": 0.0001,
+  "old_joined_deck_gap_m": 0.055,
+  "separated_visual_gap_m": 0.7001,
+  "other_meshes_unchanged": 8,
+  "changed_meshes": 2,
+  "glb_sha256": "4ecadb533009dc7bc134525248354f7bf053702e508eef1fc41e6e496687533c",
+  "scope": "Deck geometry only; support/lashings unchanged, physical touching/move, prefab loaders and gameplay not tested."
+}

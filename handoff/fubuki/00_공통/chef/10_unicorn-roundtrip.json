@@ -1,0 +1,88 @@
+{
+  "core_bones_exact_match_to_01_glasses_excluding_optional_digits_and_tail": true,
+  "hierarchy": {
+    "root": null,
+    "pelvis": "root",
+    "spine": "pelvis",
+    "chest": "spine",
+    "neck": "chest",
+    "head": "neck",
+    "hat_pivot": "head",
+    "carry_socket": "chest",
+    "clavicle_L": "chest",
+    "upper_arm_L": "clavicle_L",
+    "forearm_L": "upper_arm_L",
+    "hand_L": "forearm_L",
+    "clavicle_R": "chest",
+    "upper_arm_R": "clavicle_R",
+    "forearm_R": "upper_arm_R",
+    "hand_R": "forearm_R",
+    "hand_r_socket": "hand_R",
+    "thigh_L": "pelvis",
+    "shin_L": "thigh_L",
+    "foot_L": "shin_L",
+    "thigh_R": "pelvis",
+    "shin_R": "thigh_R",
+    "foot_R": "shin_R"
+  },
+  "source_rest_bounds": [
+    -0.5146251916885376,
+    -0.36504659056663513,
+    -2.2351716921775733e-08,
+    0.5146251916885376,
+    0.26899999380111694,
+    1.8389999866485596
+  ],
+  "imported_rest_bounds": [
+    -0.5146253108978271,
+    -0.36504656076431274,
+    -1.3411570876087353e-07,
+    0.5146253108978271,
+    0.26899996399879456,
+    1.8389997482299805
+  ],
+  "max_absolute_bound_error": 2.384185791015625e-07,
+  "authoring_max_skin_weight_error": 2.9802322387695312e-08,
+  "authoring_max_influences": 2,
+  "reimport_max_skin_weight_error": 2.9802322387695312e-08,
+  "reimport_max_influences": 2,
+  "runtime_glb_bones": 23,
+  "runtime_glb_mesh_objects": 48,
+  "runtime_glb_forearmR_hoof_centroid_displacement": 0.11134899983116531,
+  "look_parts_keep_rigid_distance_on_head_rotation": true,
+  "actions": {
+    "QA_Carry_Pose": {
+      "centroid_displacement_at_frame11": [
+        0.2161181220921858,
+        0.2161181327308242
+      ],
+      "hoof_floor_y_by_frame_1_6_11_16_21_26_31": [
+        -2.2351716921775733e-08,
+        -2.2351716921775733e-08,
+        -2.2351716921775733e-08,
+        -2.2351716921775733e-08,
+        -2.2351716921775733e-08,
+        -2.2351716921775733e-08,
+        -2.2351716921775733e-08
+      ],
+      "loop_delta_frame_31": 0.0
+    },
+    "QA_Walk_InPlace": {
+      "centroid_displacement_at_frame11": [
+        0.09474213955608494,
+        0.05240461608506381
+      ],
+      "hoof_floor_y_by_frame_1_6_11_16_21_26_31": [
+        -2.2351716921775733e-08,
+        0.014998851343989372,
+        0.014998851343989372,
+        -2.2351716921775733e-08,
+        0.014998851343989372,
+        0.014998851343989372,
+        -2.2351716921775733e-08
+      ],
+      "loop_delta_frame_31": 0.0
+    }
+  },
+  "glb_animations": "not embedded by existing pilot spec, Blender actions included"
+}

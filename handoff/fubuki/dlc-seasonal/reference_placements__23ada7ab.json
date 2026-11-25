@@ -1,0 +1,47 @@
+{
+  "versus-sushi-city": [
+    "sushi-city.png",
+    [
+      [
+        "north_pedestrian_zone",
+        302,
+        63,
+        "counter_ochre",
+        90
+      ],
+      [
+        "south_counter_zone",
+        474,
+        360,
+        "counter_blue",
+        0
+      ]
+    ]
+  ],
+  "versus-moreish-mines": [
+    "moreish-mines.png",
+    [
+      [
+        "east_upper_table",
+        891,
+        97,
+        "seated_caramel",
+        -90
+      ],
+      [
+        "east_lower_table",
+        873,
+        212,
+        "seated_caramel",
+        180
+      ],
+      [
+        "west_edge_table",
+        26,
+        380,
+        "seated_caramel",
+        0
+      ]
+    ]
+  ]
+}

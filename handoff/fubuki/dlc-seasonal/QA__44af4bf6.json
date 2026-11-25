@@ -1,0 +1,18 @@
+{
+  "unchanged_blue_and_bench_objects": 22,
+  "seat_surfaces": 1,
+  "support_meshes": 4,
+  "contact_nearest_BU": {
+    "west_second_blue_scarf_spectator__Seated_4_Jacket": 0.00585,
+    "second_tier_green__Seated_4_Jacket": 0.00045
+  },
+  "editable_bones": [
+    16,
+    16
+  ],
+  "skinned_upper_meshes": 27,
+  "GLB_meshes": 33,
+  "native_packed_refs": 2,
+  "animation_count": 0,
+  "dining_delta": 0
+}

@@ -1,0 +1,16 @@
+{
+  "screen_head": [
+    50,
+    235
+  ],
+  "screen_contact": [
+    60,
+    267
+  ],
+  "excluded_front": [
+    87,
+    394
+  ],
+  "donor_blend_sha256": "52aa795814ded2c6b4fc04b47a8e94acef8e26bffd8b2a1b0933ce45b9446c54",
+  "game_placement": false
+}

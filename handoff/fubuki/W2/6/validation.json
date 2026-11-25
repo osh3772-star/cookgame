@@ -1,0 +1,56 @@
+{
+  "blend_reopened": true,
+  "support_qa": {
+    "west_table_blue_miner": [
+      0.0229,
+      0.0229,
+      0.0229,
+      0.0229,
+      0.0229
+    ],
+    "east_table_red_miner": [
+      0.0229,
+      0.0229,
+      0.0229,
+      0.0229,
+      0.0229
+    ]
+  },
+  "source_packed_byte_exact": true,
+  "scene": "story-2-6-ne-ledges",
+  "seat_count": 2,
+  "rigs": 2,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "west_table_blue_miner": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ],
+    "east_table_red_miner": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "west_table_blue_miner": 20,
+    "east_table_red_miner": 20
+  },
+  "roundtrip": {
+    "seat_markers_empty": 2,
+    "skinned_meshes": {
+      "west_table_blue_miner": 20,
+      "east_table_red_miner": 20
+    },
+    "animations": [
+      "west_table_blue_miner__QA_head_turn_not_source_motion",
+      "east_table_red_miner__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "3f8ae71c004c0496cf3553e17a62a2ca1a687fb951131251fbc476e8d549dcea",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

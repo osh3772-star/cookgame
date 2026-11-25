@@ -1,0 +1,31 @@
+{
+  "blend_reopened": true,
+  "support_qa": [
+    {
+      "spectator": "west_bench_upper_wizard",
+      "bench": "upper west bench",
+      "seat_delta_BU": 0.0216
+    }
+  ],
+  "source_packed_byte_exact": true,
+  "seat_count": 1,
+  "rigs": 1,
+  "bones_each": 16,
+  "removable_bone_parented_hats": 1,
+  "blend_skinned_meshes": {
+    "west_bench_upper_wizard": 20
+  },
+  "roundtrip": {
+    "seat_markers_empty": 1,
+    "skinned_meshes": {
+      "west_bench_upper_wizard": 20
+    },
+    "bench_meshes": 3,
+    "animations": 0
+  },
+  "source_sha256": "de7ce40449598f3b187269aa1ae655e8e918e645c29987e86cdf926e0bab2fc3",
+  "viewer_side": "west of kitchen",
+  "facing_separate_table": "west-northwest in image projection",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

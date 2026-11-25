@@ -1,0 +1,9 @@
+{
+  "joint_y": 0.049,
+  "seat_top": 0.1382302905321121,
+  "back_offset": 0.1702303697730022,
+  "back_angle_deg": 29,
+  "head_offset": 0.25987936141772183,
+  "spine_approx_deg": 52,
+  "method": "Editable prototype cushion surfaces fit to reposed mesh; not original angle"
+}

@@ -1,0 +1,17 @@
+12:15:05 | INFO: Data are loaded, start creating Blender stuff
+12:15:05 | INFO: Blender create Mesh node Sphere.001
+12:15:05 | INFO: Blender create Mesh node Sphere.003
+12:15:05 | INFO: Blender create Mesh node Sphere.002
+12:15:05 | INFO: Blender create Mesh node Sphere.009
+12:15:05 | INFO: Blender create Mesh node Sphere.008
+12:15:05 | INFO: Blender create Mesh node Sphere.011
+12:15:05 | INFO: Blender create Mesh node Sphere.012
+12:15:05 | INFO: Blender create Mesh node Sphere.020
+12:15:05 | INFO: Blender create Mesh node Sphere.019
+12:15:05 | INFO: Blender create Mesh node north_near_green_miner__hat_mesh
+12:15:05 | INFO: Blender create Mesh node Cube.007
+12:15:05 | INFO: glTF import finished in 0.04s
+Blender 4.3.2
+Read blend: "/workspace/scratch/37928d93beb9/chef_rig_work/restaurant_customers/coverage/story25_green_miner_wood_bench_local/Story25_Green_Miner_Wood_Bench.blend"
+
+Blender quit

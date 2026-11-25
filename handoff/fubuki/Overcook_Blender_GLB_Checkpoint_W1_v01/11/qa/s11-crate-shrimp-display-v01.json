@@ -1,0 +1,45 @@
+{
+  "bounds": [
+    [
+      [
+        -0.4325000047683716,
+        -0.4515000283718109,
+        0.004999980330467224
+      ],
+      [
+        0.4325000047683716,
+        0.4515000283718109,
+        0.9620000123977661
+      ]
+    ],
+    [
+      [
+        -0.22499999403953552,
+        -0.22499999403953552,
+        0.8510000109672546
+      ],
+      [
+        0.22499999403953552,
+        0.22499999403953552,
+        0.89000004529953
+      ]
+    ]
+  ],
+  "badge_meshes": [
+    "InsetWood",
+    "Pictogram_Field",
+    "Pictogram_Rim",
+    "Shrimp_Bend",
+    "Shrimp_Eye",
+    "Shrimp_Orange",
+    "Shrimp_Outline",
+    "Shrimp_Pupil",
+    "Shrimp_Sheen"
+  ],
+  "sample_count": 289,
+  "cover_min_glide_z_m": 0.001,
+  "status": "PASS",
+  "max_roundtrip_delta_m": 0.0,
+  "sha256": "5d271f71eb76d737235ce0d901e16b790ab69e71090d0d96479e719fb357e9ee",
+  "scope": "Standalone crate candidate; 289 points on a regular grid, not a proof of continuous surface clearance or gameplay placement."
+}

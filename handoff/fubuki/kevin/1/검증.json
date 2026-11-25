@@ -1,0 +1,39 @@
+{
+  "one_scene": true,
+  "editable": true,
+  "method": "Blender Headless BVH + embedded direction handlers",
+  "forward": {
+    "samples": 347,
+    "proximity_transitions": [
+      false,
+      true
+    ],
+    "collision_surfaces": [
+      "K1 blue-gray near-bone shelf",
+      "K1 screen-visible low green grass only",
+      "K1 visible teal arrowed ramp from grass to shelf"
+    ],
+    "max_xy_model_error": 0.0
+  },
+  "reverse": {
+    "samples": 347,
+    "proximity_transitions": [
+      true,
+      false
+    ],
+    "collision_surfaces": [
+      "K1 blue-gray near-bone shelf",
+      "K1 screen-visible low green grass only",
+      "K1 visible teal arrowed ramp from grass to shelf"
+    ],
+    "max_xy_model_error": 0.0
+  },
+  "blocked_pond_and_unbuilt_space": true,
+  "drive_digital_arrow_and_W": true,
+  "cancel_opposite_inputs": true,
+  "manual_GUI_drive": false,
+  "native_switch_trigger_timing": false,
+  "w1_connector": false,
+  "stage_start": false,
+  "packed_native_refs": 2
+}

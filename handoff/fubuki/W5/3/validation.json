@@ -1,0 +1,53 @@
+{
+  "blend_reopened": true,
+  "support_qa": [
+    {
+      "frame": 1,
+      "approx_support_distance_bu": 0.0229
+    },
+    {
+      "frame": 13,
+      "approx_support_distance_bu": 0.0229
+    },
+    {
+      "frame": 25,
+      "approx_support_distance_bu": 0.0229
+    },
+    {
+      "frame": 37,
+      "approx_support_distance_bu": 0.0229
+    },
+    {
+      "frame": 49,
+      "approx_support_distance_bu": 0.0229
+    }
+  ],
+  "source_packed_byte_exact": true,
+  "scene": "story-5-3-middle-east",
+  "seat_count": 1,
+  "rigs": 1,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "middle_east_red_miner": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "middle_east_red_miner": 20
+  },
+  "roundtrip": {
+    "seat_markers_empty": 1,
+    "skinned_meshes": {
+      "middle_east_red_miner": 20
+    },
+    "animations": [
+      "middle_east_red_miner__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "05fcaf21e0996ad614fda49b763dead6b69df295b448b2860d75100439046583",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

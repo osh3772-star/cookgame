@@ -1,0 +1,53 @@
+{
+  "blend_reopened": true,
+  "support_qa": [
+    {
+      "frame": 1,
+      "approx_support_distance_bu": 0.0229
+    },
+    {
+      "frame": 13,
+      "approx_support_distance_bu": 0.0229
+    },
+    {
+      "frame": 25,
+      "approx_support_distance_bu": 0.0229
+    },
+    {
+      "frame": 37,
+      "approx_support_distance_bu": 0.0229
+    },
+    {
+      "frame": 49,
+      "approx_support_distance_bu": 0.0229
+    }
+  ],
+  "source_packed_byte_exact": true,
+  "scene": "campfire-3-3-far-north",
+  "seat_count": 1,
+  "rigs": 1,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "far_north_near_green_visitor": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "far_north_near_green_visitor": 19
+  },
+  "roundtrip": {
+    "seat_markers_empty": 1,
+    "skinned_meshes": {
+      "far_north_near_green_visitor": 19
+    },
+    "animations": [
+      "far_north_near_green_visitor__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "8493221adc5e5cdac1abd875fb0817c30085af5a62546e80ac6bc4b211a134c6",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

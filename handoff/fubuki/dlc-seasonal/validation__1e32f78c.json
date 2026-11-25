@@ -1,0 +1,27 @@
+{
+  "blend_reopened": true,
+  "support_qa": [
+    {
+      "frame": 1,
+      "approx_support_distance_bu": 0.0206
+    }
+  ],
+  "source_packed_byte_exact": true,
+  "seat_count": 1,
+  "rigs": 1,
+  "bones_each": 16,
+  "blend_skinned_meshes": {
+    "west_front_green_spectator": 20
+  },
+  "roundtrip": {
+    "seat_markers_empty": 1,
+    "skinned_meshes": {
+      "west_front_green_spectator": 20
+    },
+    "bleacher_meshes": 4,
+    "animations": 0
+  },
+  "source_sha256": "27f3c9ce41c3c23edf8e1a778f161eeb15afff006c9e3d0cbed982768bcdcd9e",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

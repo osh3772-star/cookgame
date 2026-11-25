@@ -1,0 +1,70 @@
+{
+  "status": "BASELINE WITH VISUAL SEAM GAP",
+  "sha256": "b5f837fd8ce36395b9467baa99688b909d84e52870bbb6a6c0e849333c81788f",
+  "mount_reference": "Pinned Story35KitchenLayout/Story35RaftMotion; Three (x,z) \u2194 Blender (x,\u2212y), existing DEV dimensions/poses. No gameplay, water or collision.",
+  "poses": {
+    "side-by-side": {
+      "Z_up_roots_m": [
+        [
+          -3.8499999046325684,
+          0.0,
+          0.0
+        ],
+        [
+          3.8499999046325684,
+          0.0,
+          0.0
+        ]
+      ],
+      "gap_axis": "X",
+      "actual_deck_gap_m": 1.407297,
+      "all_visual_3D_envelope_gap_m": 1.381626,
+      "deck_top_m": [
+        0.0,
+        0.0
+      ]
+    },
+    "aligned-separated": {
+      "Z_up_roots_m": [
+        [
+          0.0,
+          2.0999999046325684,
+          0.0
+        ],
+        [
+          0.0,
+          -2.0999999046325684,
+          0.0
+        ]
+      ],
+      "gap_axis": "Y",
+      "actual_deck_gap_m": 0.754999,
+      "all_visual_3D_envelope_gap_m": 0.674179,
+      "deck_top_m": [
+        0.0,
+        0.0
+      ]
+    },
+    "aligned-joined": {
+      "Z_up_roots_m": [
+        [
+          0.0,
+          1.75,
+          0.0
+        ],
+        [
+          0.0,
+          -1.75,
+          0.0
+        ]
+      ],
+      "gap_axis": "Y",
+      "actual_deck_gap_m": 0.055,
+      "all_visual_3D_envelope_gap_m": -0.025821,
+      "deck_top_m": [
+        0.0,
+        0.0
+      ]
+    }
+  }
+}

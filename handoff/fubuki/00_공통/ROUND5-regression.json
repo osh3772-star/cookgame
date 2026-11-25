@@ -1,0 +1,696 @@
+{
+  "maps": [
+    {
+      "map": "Story 1-1",
+      "source_sha": "3b6547b2bd18d6c8d6bbd15313ccacaac1d0f173918f123d516c8d920ff9ad7d",
+      "material_glbs": 4,
+      "blends": 4,
+      "roundtrip_glbs": 4,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 1-2",
+      "source_sha": "01629cc1675d7e2569850a3d06d1571bc43e019ffd633f0ebfd5b8e1c095cbfb",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 1-3",
+      "source_sha": "e566886e775d9502f7f620c077a5e4adfeff99657b60aa088c8c4b0f370190fe",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 1-4",
+      "source_sha": "abf20fba8e9e02afab752214be6e23262eb5617a975320a0b9770ea57c0cf8eb",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 1-5",
+      "source_sha": "946a0604379a4fd13cb1137070715203a440acc96043e4aec340aa42909f1244",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 1-6",
+      "source_sha": "288f787c7869e29fe19d4102f98a12c221e0f149a40deda983628ccef566a4a3",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 2-1",
+      "source_sha": "5de3b428937af0e1f7f1c8c6728a1b3b3d7956545b526d71a2ee14cad507e996",
+      "material_glbs": 2,
+      "blends": 2,
+      "roundtrip_glbs": 2,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 2-2",
+      "source_sha": "c5968b69eded66e4871aa62fddb3cd8c4d1b2ca19a6790342e2d9df5f0f75b76",
+      "material_glbs": 2,
+      "blends": 2,
+      "roundtrip_glbs": 2,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 2-3",
+      "source_sha": "dd652808f6f123c82bc8ec02dde67c20d129471542849380449edfd7aaf77e68",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 2-4",
+      "source_sha": "252faceea10ea090e2de5a83c131ae10a0946e40da0a98a4e29c1d0e9489055a",
+      "material_glbs": 0,
+      "blends": 1,
+      "roundtrip_glbs": 0,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 2-5",
+      "source_sha": "f5f3b51849e17e8507c49a1ddc38a73223e30f47c7eb2e7bdc36512a4c42f35a",
+      "material_glbs": 2,
+      "blends": 2,
+      "roundtrip_glbs": 2,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 2-6",
+      "source_sha": "142d0cd29a5fb673e9d114c3e21ae50734fad7d6b0739d03967abafa40402f63",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 3-1",
+      "source_sha": "68e6ceb4509620aa31bcce81d0644401f494cc4302385885002345bcfa938417",
+      "material_glbs": 0,
+      "blends": 1,
+      "roundtrip_glbs": 0,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 3-2",
+      "source_sha": "54159d852db6ed2af3906a0ac1a74f4bfe75111d913f67625b08a7c2cb0979d6",
+      "material_glbs": 0,
+      "blends": 1,
+      "roundtrip_glbs": 0,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 3-3",
+      "source_sha": "5e84b0d329d7c5e840b0ff6aef471d14f791c70e62be04a2da8ce8ef8ba37df0",
+      "material_glbs": 0,
+      "blends": 1,
+      "roundtrip_glbs": 0,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 3-4",
+      "source_sha": "5e17bc8e6629565ad43ab61ab908e8753bb97e2884299a102eb495805d982824",
+      "material_glbs": 1,
+      "blends": 2,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 3-5",
+      "source_sha": "fd3daab700f98fa692a2edb4b5711a3aed37774639b662f06d97058b64f6f7be",
+      "material_glbs": 1,
+      "blends": 2,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 3-6",
+      "source_sha": "7bcec4a92c9a7c616a57db89d757bea1e634d550e95c6993133d58c199b2c115",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 4-1",
+      "source_sha": "820e8f838bb9dc309b3b0cfece4627659f0dc93923620f2274ab0becf68dadeb",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 4-2",
+      "source_sha": "a1f269980fab6956945a80ad315246fc5f4c5468ca691850438c871b6fe7c612",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 4-3",
+      "source_sha": "0b8f3be42608b3e9683b659bb6016d59d171dc49da0e1614f758a3f976013d97",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 4-4",
+      "source_sha": "d369bc6363e8b2d73d3f5298f3b89cdba0f214fd80808020651af39826210714",
+      "material_glbs": 0,
+      "blends": 1,
+      "roundtrip_glbs": 0,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 4-5",
+      "source_sha": "7d99ff1715ac13ff7a862d2d5d3412be2a754c408f00df603d9865d37aad4864",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 4-6",
+      "source_sha": "e20e96d194af8cf163d04f50ab261bba0c4eee48df224214ae3cc12c6284466c",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 5-1",
+      "source_sha": "5d09c4ca2551011a7e8e7d38ebd2c08ceeb4b5562c38a9a01007e7b3628750b9",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 5-2",
+      "source_sha": "2f03ef501ab59d2d0bdd6672b6d4b8d77fde5631ad48b6eae82b31b0a773f9dd",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Story 5-3",
+      "source_sha": "5a896c63d72258afe241292202c1c7e87ae5895e9ce3e2b449819a8cafe69b7d",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Story 5-4",
+      "source_sha": "a506bcd5c8d8eedf431e8d8cd533c4cf242f591d82cd669e670c2ac691668314",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Story 5-5",
+      "source_sha": "8ec692f36c1a55fd1bc746a325c74bf8e3c09567fb721878d241bdd0a3a87b76",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Story 5-6",
+      "source_sha": "96730dc8e6a5f423f03a8fba19c65a696d9b40a3991d249226568e264abcef35",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Story 6-1",
+      "source_sha": "4065bb3534e64f27610d841150dbf47de52886227ad946847a411ee4324eb7cc",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Story 6-2",
+      "source_sha": "d88cf6cebcb16071cde6aac97ce39e4f65c314d5e23905175d80df7b7b936f1c",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Story 6-3",
+      "source_sha": "700a5416ee93b0757f2c40c0ee6df0a6f9e931b53b02558c1d2cf03cbd41871d",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Story 6-4",
+      "source_sha": "7780fcaf8925803f127d809430691e5336526b10760242d2f2797cb74617f3a3",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Story 6-5",
+      "source_sha": "0a8adcbdd586b5513207f54efbebde3d5bfe115189807191033cb9e40704ff10",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Story 6-6",
+      "source_sha": "b184c80656d6c54d042f6972b3bc3241d626e5ebd4b89ce8bd93a127a61b10be",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Tutorial",
+      "source_sha": "220d28c6e9a3ffc2bdc1feb9fc102cc40552b19b37d6a24e511b6ea726b5377e",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Base Kevin 1",
+      "source_sha": "f025aa609812b630d3bd1005fbec3ffb309eca19363abd434318c7adc50a8dbe",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Base Kevin 2",
+      "source_sha": "0cea50b646f6d70b7522a6fed75d39ca0f498b4237026bd4dd38fa086514b4cb",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Base Kevin 3",
+      "source_sha": "dff1b671fd1801abc66da5ae7a32978e9280adf1aec8673cc494870a8cef1131",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Base Kevin 4",
+      "source_sha": "9bd25eda59ba3c7c083b7881e22246b7711dd0d24c023cc173b4c310b427344c",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Base Kevin 5",
+      "source_sha": "3ce74c7561a6a375be7944f9d1dc6c2c18547dbab9f49694f04f2b8c605e6a5c",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Base Kevin 6",
+      "source_sha": "bdc8867c67592a45fef6b4b6d19055ed2490d2ac8cb51ef3c2f176ef652ee57b",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Base Kevin 7",
+      "source_sha": "bc0115e978a97112cde3ad781dc0091640c981db4a9b9c0eb1b3b33e1363e085",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Base Kevin 8",
+      "source_sha": "9b65c0de5c016c9f9f4339c017283ca0df7e587402674baae9a7332914ee6e53",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 1-1",
+      "source_sha": "94fbf220bb1f44ec47d316be65fd0bfcf97b0a42cbde4b91654b36d07db9ee0b",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 1-2",
+      "source_sha": "2f319569b94f0aa572f28fba5a7828a3deab2050b646ce4ad79dedb781a5498a",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 1-3",
+      "source_sha": "b27888459c47ebb656bfefd7be67143bd612759749045ae20c11c2dc216a29e2",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 1-4",
+      "source_sha": "f883fa2ef374c203c77f6ccedd6fbe427bd310af26bcb6f895c8b52310dd2662",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 2-1",
+      "source_sha": "cb820763a1488f36a38ca02e073eb91ae42972c2ddf1b50a34cb569f7a302a69",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 2-2",
+      "source_sha": "621c59393adb18cc214460f39d95dbc64e62ca37cc23a736504b973db42e8bec",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 2-3",
+      "source_sha": "75772dc2051b91bf4e3d64015d2688c3d4797be5739da13b68a665461339737e",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 2-4",
+      "source_sha": "1e0bc59bc660c4866a015b2bff318af4cca374e0d9e190ad9767a89fb6e0ba76",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 3-1",
+      "source_sha": "c0d945741d4ff7eec00ccf81bdc1627cf95d21a60226dee21dad1b21d0dc8ccd",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 3-2",
+      "source_sha": "f55514ee47e63dfff08bc5d3b80e3e5d7fc7a133d9f9fa420ae56ca444ee4d28",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 3-3",
+      "source_sha": "faf24f874673550ed4d59f532d096dd91405d2b88ea902b485f642dd918e9dd4",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Surf 3-4",
+      "source_sha": "9e6c3174c98e10e27db01bed793937f4188adfe663714267952de70720d9e28c",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Surf Kevin 1",
+      "source_sha": "61b7c17f454aa16e4c9ca493fddb6db5a391ea18923b1628b5b559cfc9ebc48e",
+      "material_glbs": 0,
+      "blends": 1,
+      "roundtrip_glbs": 0,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Horde Story 1-1",
+      "source_sha": "6f30fdb046a421337ddf68276dec7f4fd9851d2279070c286307ed8d96848e12",
+      "material_glbs": 1,
+      "blends": 1,
+      "roundtrip_glbs": 1,
+      "status": "부분 원작/모델 증거 및 회귀 대조, 게임 통과 아님"
+    },
+    {
+      "map": "Horde Story 1-2",
+      "source_sha": "59f4833572ef872f0968fbadbd8d65fd1a046037d63415cbf33762726d1fc2e8",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Story 1-3",
+      "source_sha": "3561557981eebb07a9c1ce27163ae52bfedbb6e23f0af8f028a0bb97a53d9159",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Story 2-1",
+      "source_sha": "1b30f9a69e050e0092fe91ab5f496818329b39696cafe2ca7423c89693b7a524",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Story 2-2",
+      "source_sha": "cbecbc6da5495f61651d5cd0972304fc703f1475a9b6860bf2465be199c4aaed",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Story 2-3",
+      "source_sha": "c7de22e055bd0244582b3041c7d16b5d6b317550bf2cd8de8f6ca5c74cb27b86",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Story 3-1",
+      "source_sha": "a8e560bdb4387f48b71a99a9298c68aac88877c6f2b55a86892f12edd19408a5",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Story 3-2",
+      "source_sha": "da5349c853b303a9428c6fcb314080ea32a4fcda72671cb94992ea983b7c17f2",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Story 3-3",
+      "source_sha": "afe54ffbd187524af05619ce296afb781e462c3710823143116650691830ab23",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Kevin 1",
+      "source_sha": "e0b34321f805cb655c83421f3e1eebd6aa2ccd0ffd67c0c325682510aa16c2ea",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Kevin 2",
+      "source_sha": "c906226cd6a03740cc50bc569ebe1f5619e4e35cb9c04db495ac1097b7efc28b",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Kevin 3",
+      "source_sha": "69c874cbf99b6a1bae15bcfa7224ac2143146d73fa7b9436b3b43cdf3c416384",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Defense 1",
+      "source_sha": "f20ed97f8e72a044ac1e0e2fa57cc1fed1042c9af17deca9407fe0a7715d89d9",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Defense 2",
+      "source_sha": "128877f3065ed29772bcd676a10c2d945b87c0c22ca5d89c46e6bd1e9e1d51ce",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Defense 3",
+      "source_sha": "5758bce2258240dac4ea8128a25f2151c1294d967a1fa7bb50fa337fa46c1d80",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Defense 4",
+      "source_sha": "241648651e160c6cb197d8fd904a49d51cc50b774cee5d147dc50743b56cd470",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Defense 5",
+      "source_sha": "b31180a0bf43f7e90dab07c073a5fbda09055c380022a1352caefb0dae57a32f",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Defense 6",
+      "source_sha": "e353d9ede65d11653ba2e6c110ddfceebc101b0bba8311490df6f5781fadf275",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Defense 7",
+      "source_sha": "a59ce350916e19dbaf114c686b34444319f1e0192c61cc10b91c2de3a8d90b2b",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    },
+    {
+      "map": "Horde Defense 8",
+      "source_sha": "1afefe5403269a3ec7a114275a9afa13823f785aff723e675c63f020f11b626d",
+      "material_glbs": 0,
+      "blends": 0,
+      "roundtrip_glbs": 0,
+      "status": "프로젝트 매칭 컷/씬·배치 부족, 검증 전"
+    }
+  ],
+  "checks": {
+    "source_ref_hash_unchanged": 78,
+    "glb_package_count": 7,
+    "independent_handoff_glb": 21,
+    "4_rope_thickness_regression": "1-6 4 tubes, ratio 2.6, axial drift <0.2 microns",
+    "3-5 visual seam regression": "55mm to 0.1mm, 8 unaffected meshes",
+    "leaf_anchor_clearance": "10 positive",
+    "focal_contacts": {
+      "4-4 deck top through explicit study without reference floor": {
+        "log_top_hits": 24,
+        "range_m": [
+          0.01999986171722412,
+          0.020000100135803223
+        ]
+      },
+      "5-1 working strip remains separate": {
+        "empty_center_hits_expected_none": 55,
+        "board_centers_hits": 16
+      },
+      "5-2 center open": {
+        "Downward BVH rays through open center": 49
+      }
+    }
+  },
+  "zips": [
+    {
+      "zip": "Overcook_Blender_GLB_Checkpoint_Horde_v01.zip",
+      "sha": "f2c27b1dbd7237a9391d23444b2b61875468fe979b3110a8cd4964281eb8c9a2",
+      "n_glb": 1,
+      "n_items": 34
+    },
+    {
+      "zip": "Overcook_Blender_GLB_Checkpoint_Surf_v01.zip",
+      "sha": "e9457b4524dff08894e2deb011ab5cf34817faa6ef55467aaaaa9f442ae5fd06",
+      "n_glb": 1,
+      "n_items": 34
+    },
+    {
+      "zip": "Overcook_Blender_GLB_Checkpoint_W1_v01.zip",
+      "sha": "7d54bc9692ce900728225400c57af6c03c2d3b80fe57c68bdc16405136eda41c",
+      "n_glb": 3,
+      "n_items": 17
+    },
+    {
+      "zip": "Overcook_Blender_GLB_Checkpoint_W2_v01.zip",
+      "sha": "58cedc43da5b00152013ba47c641594b8d370c60361f322903b17947c66ad1c6",
+      "n_glb": 6,
+      "n_items": 28
+    },
+    {
+      "zip": "Overcook_Blender_GLB_Checkpoint_W3_v01.zip",
+      "sha": "e375c845e954b3a0f741e7888330d99c1885be114446e63dd5df7c239145f3cc",
+      "n_glb": 3,
+      "n_items": 19
+    },
+    {
+      "zip": "Overcook_Blender_GLB_Checkpoint_W4_v01.zip",
+      "sha": "637c5251d3317ca214bf8631588db8daa990217b7420363fc0fc6dc4d13d69f1",
+      "n_glb": 5,
+      "n_items": 32
+    },
+    {
+      "zip": "Overcook_Blender_GLB_Checkpoint_W5_v01.zip",
+      "sha": "9420af5578f4ab53a0d2c48d3e512d578c6059b7255715d07e8b8e8fbd85af5f",
+      "n_glb": 2,
+      "n_items": 24
+    }
+  ]
+}

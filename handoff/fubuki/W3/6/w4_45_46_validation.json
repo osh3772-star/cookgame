@@ -1,0 +1,76 @@
+{
+  "provisional_only": true,
+  "visible_in_game_exact_centerline": false,
+  "candidate_length_blender_units": 1.426942460380046,
+  "rigid_shift_of_local_4_6": [
+    -14.972251892089844,
+    6.224784851074219,
+    0.0
+  ],
+  "fwd": {
+    "samples": 2147,
+    "float_samples": 122,
+    "cards": [
+      "story-4-1",
+      "story-4-2",
+      "story-4-3",
+      "story-4-4",
+      "story-4-5",
+      "story-4-6"
+    ],
+    "surfaces": [
+      "W4 4-1 gray mainland approach",
+      "W4 4-1 low grade to water",
+      "W4 4-2 green near shore track",
+      "W4 4-2 low grade from water",
+      "W4 4-4 visible tan boardwalk to city",
+      "W4 4-5 tarmac city return bend",
+      "W4 4-6 isolated mustard curve",
+      "W4 4-6 observed isolated gray approach crop",
+      "W4 4-6 observed short wood boundary",
+      "W4 PROVISIONAL short 4-5 to 4-6 under-card tarmac",
+      "W4 bright green 4-2 peninsula",
+      "W4 deep green bog 4-3 shelf",
+      "W4 eastern green 4-1 mainland isolated edge",
+      "W4 purple lane to 4-3 and visible outgoing crop",
+      "W4 short tan plank from green bank to marsh",
+      "W4 violet 4-3 to 4-4 visible bog bend",
+      "W4 water cruise lane 4-1 to 4-2"
+    ],
+    "max_xy": 0.0
+  },
+  "rev": {
+    "samples": 2147,
+    "float_samples": 122,
+    "cards": [
+      "story-4-6",
+      "story-4-5",
+      "story-4-4",
+      "story-4-3",
+      "story-4-2",
+      "story-4-1"
+    ],
+    "surfaces": [
+      "W4 4-1 gray mainland approach",
+      "W4 4-1 low grade to water",
+      "W4 4-2 green near shore track",
+      "W4 4-2 low grade from water",
+      "W4 4-4 visible tan boardwalk to city",
+      "W4 4-5 tarmac city return bend",
+      "W4 4-6 isolated mustard curve",
+      "W4 4-6 observed isolated gray approach crop",
+      "W4 4-6 observed short wood boundary",
+      "W4 PROVISIONAL short 4-5 to 4-6 under-card tarmac",
+      "W4 bright green 4-2 peninsula",
+      "W4 deep green bog 4-3 shelf",
+      "W4 eastern green 4-1 mainland isolated edge",
+      "W4 purple lane to 4-3 and visible outgoing crop",
+      "W4 short tan plank from green bank to marsh",
+      "W4 violet 4-3 to 4-4 visible bog bend",
+      "W4 water cruise lane 4-1 to 4-2"
+    ],
+    "max_xy": 0.0
+  },
+  "castle_to_4_1_built": false,
+  "live_gui_tested": false
+}

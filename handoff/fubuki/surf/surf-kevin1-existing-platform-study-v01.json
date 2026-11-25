@@ -1,0 +1,19 @@
+{
+  "source_sha256": "bbe79344ca59a41d41850b561bb4fd2a756bb84623045cfd13165f0a90f41c5f",
+  "mesh_count": 94,
+  "mesh_prefix_counts": {
+    "BELT_North": 21,
+    "BELT_South": 21,
+    "SINK": 15,
+    "BOARD_North": 5,
+    "BOARD_South": 5,
+    "PLATFORM": 27
+  },
+  "tested_DEV_translation_y_m": [
+    -1.35,
+    0,
+    1.35
+  ],
+  "max_shift_local_bounds_delta_m": 1.1920928955078125e-07,
+  "limits": "Existing model only. Root shifts are not original timing/positions; collision interpolation, belts, sink and interaction not verified. No replacement GLB."
+}

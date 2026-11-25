@@ -1,0 +1,9 @@
+{
+  "asset": "s52-burner-housing-v01.glb",
+  "sha256": "f644297102db29710a318b1caabd433403b63931370704234fbee80b9e3cb4ea",
+  "mesh_count": 12,
+  "clear_opening_rays_two_directions": 98,
+  "rim_hit_rays": 28,
+  "max_bounds_error_dev_m": 0.0,
+  "limits": "rough silhouette traced from low detail center crop; materials/hardware are development choices. No authored inside coil, floor grate, effects, gameplay, or actual placement."
+}

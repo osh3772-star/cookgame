@@ -1,0 +1,10 @@
+{
+  "packed_exact_sha256": "1f9310fbbb061bb4bc99b4c9d6489e4f98942895aa8e285941ae97525e2acd35",
+  "editable_meshes": 209,
+  "coast_probes_land": 6,
+  "sea_probes": 3,
+  "named_stages": 0,
+  "real_portal_activation": false,
+  "has_drive_operator": false,
+  "GLB_meshes_reimported": 209
+}

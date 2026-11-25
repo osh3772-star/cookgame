@@ -1,0 +1,81 @@
+{
+  "blender": "4.3.2",
+  "stage_mapping": "v30 frame-local pixels only",
+  "scenes": {
+    "Diner materials and profile": {
+      "rigs": 2,
+      "bones_per_rig": 5,
+      "seam_pose_error": [
+        0.0,
+        0.0
+      ],
+      "motion_delta_mid_pose": [
+        0.08788646757602692,
+        0.08788646757602692
+      ],
+      "v30_marker_projected_px_max_error": null
+    },
+    "story-5-6": {
+      "rigs": 6,
+      "bones_per_rig": 5,
+      "seam_pose_error": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "motion_delta_mid_pose": [
+        0.08788646757602692,
+        0.08788646757602692,
+        0.08788646757602692,
+        0.08788646757602692,
+        0.08788646757602692,
+        0.08788646757602692
+      ],
+      "v30_marker_projected_px_max_error": 2.372264862060547e-05
+    },
+    "story-6-5": {
+      "rigs": 4,
+      "bones_per_rig": 5,
+      "seam_pose_error": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "motion_delta_mid_pose": [
+        0.08788646757602692,
+        0.08788646757602692,
+        0.08788646757602692,
+        0.08788646757602692
+      ],
+      "v30_marker_projected_px_max_error": 1.430511474609375e-05
+    }
+  },
+  "glb": {
+    "alien-chair-approx-v33.glb": {
+      "reimported": true,
+      "mesh_count": 8,
+      "rig_count": 0,
+      "animations": 0,
+      "sha256": "807053ffa52d5838e3f9fd7c590b15872f4394309e76888b603c7274b3fcb6c4"
+    },
+    "alien-diner-green-v33.glb": {
+      "reimported": true,
+      "mesh_count": 23,
+      "rig_count": 1,
+      "animations": 0,
+      "sha256": "14a2c2ec759ed640ff72e512fe028db7edbe505b56fb5fe052b1b293d8a74a83"
+    },
+    "alien-diner-purple-v33.glb": {
+      "reimported": true,
+      "mesh_count": 23,
+      "rig_count": 1,
+      "animations": 0,
+      "sha256": "86a41e489a726385d78a8f22be8999eddd4deb02d530cd589c90fa7d2470ef0d"
+    }
+  },
+  "game_applied": false
+}

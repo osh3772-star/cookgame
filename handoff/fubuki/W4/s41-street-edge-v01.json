@@ -1,0 +1,19 @@
+{
+  "asset": "s41-street-edge-v01.glb",
+  "sha256": "7b862fdabb6a2346e8b807a158870cb4d9347e90b921e52460d0b21c9352e213",
+  "original_signal_reused_in_blend_preview_sha256": "b8263d24950c5fb110b96f7cbc7f3f27be95683504a155287cac915ce5d490d5",
+  "mesh_count": 8,
+  "curb_meshes": 6,
+  "paint_meshes": 2,
+  "curb_dev_gap_mm": [
+    6.000041961669922,
+    6.000041961669922,
+    6.000012159347534,
+    6.000041961669922,
+    6.000041961669922
+  ],
+  "stripe_centres_spacing_dev_m": 0.075,
+  "roundtrip_bounds_max_error_m": 0.0,
+  "excluded": "preview pavers, asphalt, unchanged signal, camera, lights and gameplay objects",
+  "game_runtime_applied": false
+}

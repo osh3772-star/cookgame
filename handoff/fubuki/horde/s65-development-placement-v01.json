@@ -1,0 +1,31 @@
+{
+  "pinned_commit": "6c007a3eecb1fbd4880b94583ec892b808bd5dd3",
+  "source": "Story65KitchenLayout.ts, Story65KitchenVisual.ts",
+  "scope": "Original art treatment relative to current candidate coordinates; no retail reconstruction, runtime mount, collision or gameplay evidence.",
+  "transform": "Three x,z -> Blender x,-y; vertical -> Blender z",
+  "placements": [
+    {
+      "instance": "Runner_65",
+      "extents": [
+        11.190999999999999,
+        3.291
+      ],
+      "world_bounds": [
+        [
+          -5.5954999923706055,
+          5.5954999923706055
+        ],
+        [
+          -1.6454999446868896,
+          1.6454999446868896
+        ],
+        [
+          -0.013000000268220901,
+          0.001999999862164259
+        ]
+      ]
+    }
+  ],
+  "input_sha": "7cb6cfe5c07131bb932d8bfc2aa9c28007e977e1c5132f5e2396b2ce1eb6f356",
+  "workspace_playtest": false
+}

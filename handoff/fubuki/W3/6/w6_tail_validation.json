@@ -1,0 +1,116 @@
+{
+  "forward": {
+    "samples": 2738,
+    "max_xy": 0.0,
+    "cards": [
+      "story-6-1",
+      "story-6-2",
+      "story-6-3",
+      "story-6-4",
+      "story-6-5",
+      "story-6-6"
+    ],
+    "float_samples": 358,
+    "surfaces": [
+      "W6 6-1 cloud shelf curve",
+      "W6 6-2 and 6-3 golden bend",
+      "W6 PROVISIONAL short 6-1 card occlusion",
+      "W6 green road approach",
+      "W6 purple ramp into 6-1",
+      "W6 red ramp out of 6-1 cloud",
+      "W6 red sky to 6-2 space shelf",
+      "W6 red water to cloud ramp 6-2",
+      "W6 straight pale cloud 6-2",
+      "W6 tail 6-4 opposite red ramp",
+      "W6 tail 6-4 pale U bend",
+      "W6 tail 6-5 golden approach on black ground",
+      "W6 tail 6-5 red plateau entry ramp",
+      "W6 tail 6-5 red plateau local golden lane",
+      "W6 tail 6-6 golden plateau elbow",
+      "W6 tail PROVISIONAL short 6-5 card occlusion",
+      "W6 tail red ramp 6-3 to clouds",
+      "W6 tail short golden exit 6-3",
+      "W6 water cruise lane 6-1 near shore",
+      "W6 water cruise lane toward 6-2"
+    ]
+  },
+  "reverse": {
+    "samples": 2738,
+    "max_xy": 0.0,
+    "cards": [
+      "story-6-6",
+      "story-6-5",
+      "story-6-4",
+      "story-6-3",
+      "story-6-2",
+      "story-6-1"
+    ],
+    "float_samples": 358,
+    "surfaces": [
+      "W6 6-1 cloud shelf curve",
+      "W6 6-2 and 6-3 golden bend",
+      "W6 PROVISIONAL short 6-1 card occlusion",
+      "W6 green road approach",
+      "W6 purple ramp into 6-1",
+      "W6 red ramp out of 6-1 cloud",
+      "W6 red sky to 6-2 space shelf",
+      "W6 red water to cloud ramp 6-2",
+      "W6 straight pale cloud 6-2",
+      "W6 tail 6-4 opposite red ramp",
+      "W6 tail 6-4 pale U bend",
+      "W6 tail 6-5 golden approach on black ground",
+      "W6 tail 6-5 red plateau entry ramp",
+      "W6 tail 6-5 red plateau local golden lane",
+      "W6 tail 6-6 golden plateau elbow",
+      "W6 tail PROVISIONAL short 6-5 card occlusion",
+      "W6 tail red ramp 6-3 to clouds",
+      "W6 tail short golden exit 6-3",
+      "W6 water cruise lane 6-1 near shore",
+      "W6 water cruise lane toward 6-2"
+    ]
+  },
+  "previous_region_w2": {
+    "samples": 711,
+    "max_xy": 0.02882090564632157,
+    "cards": [
+      "story-2-1",
+      "story-2-2"
+    ],
+    "float_samples": 341,
+    "surfaces": [
+      "W2 2-2 cloud road",
+      "W2 east S curve approach",
+      "W2 green water to sky ramp",
+      "W2 pale 2-2 to 2-3 sweeping cloud arc",
+      "W2 water cruise lane"
+    ]
+  },
+  "previous_region_w4": {
+    "samples": 1042,
+    "max_xy": 0.0,
+    "cards": [
+      "story-4-1",
+      "story-4-2",
+      "story-4-3"
+    ],
+    "float_samples": 128,
+    "surfaces": [
+      "W4 4-1 gray mainland approach",
+      "W4 4-1 low grade to water",
+      "W4 4-2 green near shore track",
+      "W4 4-2 low grade from water",
+      "W4 bright green 4-2 peninsula",
+      "W4 deep green bog 4-3 shelf",
+      "W4 eastern green 4-1 mainland isolated edge",
+      "W4 purple lane to 4-3 and visible outgoing crop",
+      "W4 short tan plank from green bank to marsh",
+      "W4 water cruise lane 4-1 to 4-2"
+    ]
+  },
+  "W1_walk_resume": true,
+  "invalid_spots": 10,
+  "F10_qa_entry": true,
+  "F10_gui_key_tested": false,
+  "Castle_W6_join": false,
+  "original_flight": false
+}

@@ -1,0 +1,34 @@
+{
+  "count": 113,
+  "crossed_bridge_both_banks": true,
+  "approach_opens_1-2": true,
+  "packed_original": true,
+  "directions": {
+    "W": [
+      0.0,
+      0.16041672229766846
+    ],
+    "A": [
+      -0.16041672229766846,
+      0.0
+    ],
+    "S": [
+      0.0,
+      -0.16041672229766846
+    ],
+    "D": [
+      0.16041672229766846,
+      0.0
+    ]
+  },
+  "arrow_key_alias": true,
+  "normalized_diagonal": true,
+  "space_brakes": true,
+  "exit_closes": true,
+  "reset": true,
+  "input_advances": true,
+  "named_stages": [
+    "winter-1-1",
+    "winter-1-2"
+  ]
+}

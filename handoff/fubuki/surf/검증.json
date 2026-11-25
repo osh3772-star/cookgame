@@ -1,0 +1,129 @@
+{
+  "blender": "4.3.2",
+  "scope": "screen-space QA only",
+  "source_prefab_sha256": "4bacd797df69385f218ec2711c5004a62c05a81b486c5ded4f16ecf9abc55a97",
+  "scenes": {
+    "surf-1-2": {
+      "observed_seats": 1,
+      "rigs": 1,
+      "bones_per_rig": [
+        16
+      ],
+      "packed_source_byte_match": true,
+      "clip_frames": [
+        1,
+        49
+      ],
+      "fps": 24,
+      "reopened": true,
+      "pose_max_1_49_difference": [
+        0.0
+      ],
+      "pose_max_motion_difference": [
+        0.06975647062063307
+      ],
+      "glb_empty": 1,
+      "glb_meshes": 0,
+      "glb_reimported": true
+    },
+    "surf-2-1": {
+      "observed_seats": 8,
+      "rigs": 8,
+      "bones_per_rig": [
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "packed_source_byte_match": true,
+      "clip_frames": [
+        1,
+        49
+      ],
+      "fps": 24,
+      "reopened": true,
+      "pose_max_1_49_difference": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pose_max_motion_difference": [
+        0.06975647062063307,
+        0.08715573698282332,
+        0.06975647062063307,
+        0.08715573698282332,
+        0.06975647062063307,
+        0.08715573698282332,
+        0.06975647062063307,
+        0.08715573698282332
+      ],
+      "glb_empty": 8,
+      "glb_meshes": 0,
+      "glb_reimported": true
+    },
+    "surf-3-1": {
+      "observed_seats": 3,
+      "rigs": 3,
+      "bones_per_rig": [
+        16,
+        16,
+        16
+      ],
+      "packed_source_byte_match": true,
+      "clip_frames": [
+        1,
+        49
+      ],
+      "fps": 24,
+      "reopened": true,
+      "pose_max_1_49_difference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pose_max_motion_difference": [
+        0.06975647062063307,
+        0.08715573698282332,
+        0.06975647062063307
+      ],
+      "glb_empty": 3,
+      "glb_meshes": 0,
+      "glb_reimported": true
+    },
+    "surf-3-2": {
+      "observed_seats": 2,
+      "rigs": 2,
+      "bones_per_rig": [
+        16,
+        16
+      ],
+      "packed_source_byte_match": true,
+      "clip_frames": [
+        1,
+        49
+      ],
+      "fps": 24,
+      "reopened": true,
+      "pose_max_1_49_difference": [
+        0.0,
+        0.0
+      ],
+      "pose_max_motion_difference": [
+        0.06975647062063307,
+        0.08715573698282332
+      ],
+      "glb_empty": 2,
+      "glb_meshes": 0,
+      "glb_reimported": true
+    }
+  }
+}

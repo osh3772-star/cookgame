@@ -1,0 +1,50 @@
+{
+  "story-6-4": {
+    "observation_zones": 5,
+    "bones_per_rig": [
+      16,
+      16,
+      16,
+      16,
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "story-6-4__northwest_gondola_front__QA_idle",
+      "story-6-4__north_gondola_west__QA_idle",
+      "story-6-4__north_gondola_east__QA_idle",
+      "story-6-4__northeast_gondola_front_inner__QA_idle",
+      "story-6-4__northeast_gondola_front_outer__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476,
+      0.0872664600610733,
+      0.06981316953897476,
+      0.0872664600610733,
+      0.06981316953897476
+    ],
+    "packed_reference": true,
+    "glb_reimport": {
+      "empty_markers": 5,
+      "names": [
+        "story-6-4__north_gondola_east",
+        "story-6-4__north_gondola_west",
+        "story-6-4__northeast_gondola_front_inner",
+        "story-6-4__northeast_gondola_front_outer",
+        "story-6-4__northwest_gondola_front"
+      ],
+      "mesh_nodes": 0
+    }
+  }
+}

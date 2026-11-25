@@ -1,0 +1,25 @@
+{
+  "file": "s42-swamp-bank-stakes-v01.glb",
+  "sha256": "3c1c1c85d77485d6bafd38a199e141dc7945df9f970d8e16606f0aa338a9c9b6",
+  "mesh_groups": {
+    "Dark_Timber_Facing": 18,
+    "Mud_Continuous_Bank": 1,
+    "Moss_Irregular_Lip": 1,
+    "Tall_Pole": 3,
+    "Exposed_Root": 3,
+    "Root_Base_Join": 1
+  },
+  "roundtrip_bounds_delta_dev_m": 1.1920928955078125e-07,
+  "bounds_dev_m": [
+    -2.703110456466675,
+    -0.44742995500564575,
+    -0.20000000298023224,
+    2.717829465866089,
+    1.2007678747177124,
+    1.148268699645996
+  ],
+  "axis": "X shoreline, +Y inland, 0 Blender Z design waterline",
+  "included": "dry stationary mud, moss lip, timber and exposed roots only",
+  "excluded": "water, foam, lamps, rafts, trees and gameplay",
+  "limitation": "single bank chunk; seamless repetition or actual scene transform not tested"
+}

@@ -1,0 +1,24 @@
+{
+  "control_input_axes_and_actual_position": {
+    "W/UP_ARROW": [
+      0.0,
+      0.05416667461395264
+    ],
+    "S/DOWN_ARROW": [
+      0.0,
+      -0.05416667461395264
+    ],
+    "A/LEFT_ARROW": [
+      -0.05416667088866234,
+      0.0
+    ],
+    "D/RIGHT_ARROW": [
+      0.05416667088866234,
+      0.0
+    ]
+  },
+  "diagonal_normalized": true,
+  "release_no_drift": true,
+  "space_brake": true,
+  "manual_GUI_tested": false
+}

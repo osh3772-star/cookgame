@@ -1,0 +1,58 @@
+{
+  "blend_reopened": true,
+  "support_qa": [
+    {
+      "frame": 1,
+      "approx_support_distance_bu": 0.0201,
+      "rope_intersections": 0
+    },
+    {
+      "frame": 13,
+      "approx_support_distance_bu": 0.0201,
+      "rope_intersections": 0
+    },
+    {
+      "frame": 25,
+      "approx_support_distance_bu": 0.0201,
+      "rope_intersections": 0
+    },
+    {
+      "frame": 37,
+      "approx_support_distance_bu": 0.0201,
+      "rope_intersections": 0
+    },
+    {
+      "frame": 49,
+      "approx_support_distance_bu": 0.0201,
+      "rope_intersections": 0
+    }
+  ],
+  "source_packed_byte_exact": true,
+  "scene": "campfire-2-4-central-log",
+  "seat_count": 1,
+  "rigs": 1,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "central_log_pale_blue": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "central_log_pale_blue": 19
+  },
+  "roundtrip": {
+    "seat_markers_empty": 1,
+    "skinned_meshes": {
+      "central_log_pale_blue": 19
+    },
+    "animations": [
+      "central_log_pale_blue__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "10b7057adc1625bdf049ae07710aa63bbcd7fc8cc2e2b4aeed67ce67741caf81",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "sha256": "6e540254f18a0897accebbcdbbccc486bf2d17f64093aef2d0c97cecd8d65bec",
+  "contact_grid_samples": 49,
+  "top_gap_min_m": 0.005347132682800293,
+  "top_gap_max_m": 0.006999969482421875,
+  "max_roundtrip_delta_m": 0.0,
+  "scope": "module only; no map placement or cloth simulation"
+}

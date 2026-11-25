@@ -1,0 +1,43 @@
+{
+  "blend": {
+    "Left_Tan_Bald_Blue": {
+      "bones": 16,
+      "upper_skinned_meshes": 7,
+      "observed_support_parts": 3,
+      "cushion_gap_BU": 0.003,
+      "contact_rays": 84
+    },
+    "Right_Light_Hair_Navy": {
+      "bones": 16,
+      "upper_skinned_meshes": 8,
+      "observed_support_parts": 3,
+      "cushion_gap_BU": 0.003,
+      "contact_rays": 84
+    }
+  },
+  "GLB": {
+    "Left_Tan_Bald_Blue": {
+      "bones": 16,
+      "upper_skinned_meshes": 7,
+      "observed_support_parts": 3,
+      "cushion_gap_BU": 0.003,
+      "contact_rays": 84
+    },
+    "Right_Light_Hair_Navy": {
+      "bones": 16,
+      "upper_skinned_meshes": 8,
+      "observed_support_parts": 3,
+      "cushion_gap_BU": 0.003,
+      "contact_rays": 84
+    }
+  },
+  "glb_meshes": 21,
+  "original_sh": "ab2e10eb7d66f2ab3f6fbf291a6bed5e5f6930ab505c23f30c79d393db2a1eb5",
+  "v20_and_NE_archived_SHA": [
+    "a86065dd8d4d65999852f00baa20370e411ebd63ea84529e0ff79b0617c4068b",
+    "7902f58a23f56e5fc32a7df74715ad5bfc08dc71afdf5d78c072a7231bae39f0"
+  ],
+  "packed_original_exact": true,
+  "not_game_world_coordinates": true,
+  "no_motion": true
+}

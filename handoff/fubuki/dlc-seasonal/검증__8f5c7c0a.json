@@ -1,0 +1,73 @@
+{
+  "versus-sushi-city": {
+    "observation_zones": 2,
+    "bones_per_rig": [
+      16,
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "versus-sushi-city__north_pedestrian_zone__QA_idle",
+      "versus-sushi-city__south_counter_zone__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0,
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476,
+      0.0872664600610733
+    ],
+    "packed_reference": true,
+    "glb_reimport": {
+      "empty_markers": 2,
+      "names": [
+        "versus-sushi-city__north_pedestrian_zone",
+        "versus-sushi-city__south_counter_zone"
+      ],
+      "mesh_nodes": 0
+    }
+  },
+  "versus-moreish-mines": {
+    "observation_zones": 3,
+    "bones_per_rig": [
+      16,
+      16,
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "versus-moreish-mines__east_upper_table__QA_idle",
+      "versus-moreish-mines__east_lower_table__QA_idle",
+      "versus-moreish-mines__west_edge_table__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476,
+      0.0872664600610733,
+      0.06981316953897476
+    ],
+    "packed_reference": true,
+    "glb_reimport": {
+      "empty_markers": 3,
+      "names": [
+        "versus-moreish-mines__east_lower_table",
+        "versus-moreish-mines__east_upper_table",
+        "versus-moreish-mines__west_edge_table"
+      ],
+      "mesh_nodes": 0
+    }
+  }
+}

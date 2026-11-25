@@ -1,0 +1,13 @@
+{
+  "pre_landing_guest_instances": 0,
+  "post_landing_example_rigs": 3,
+  "observed_zones_not_count": 3,
+  "marker_nodes": 4,
+  "head_idle_rotation_radians": {
+    "Story16_Rig_upper_left": 0.095313,
+    "Story16_Rig_west_side": 0.095313,
+    "Story16_Rig_upper_right": 0.068679
+  },
+  "loop_end_equals_start": true,
+  "positions_are_proxies": true
+}

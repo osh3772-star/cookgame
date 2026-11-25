@@ -1,0 +1,154 @@
+{
+  "rawCounterFootprint": [
+    0.9599999785423279,
+    0.926499992609024
+  ],
+  "scale": 0.729166682964812,
+  "samples": [
+    {
+      "shuttleX": -3.5,
+      "counterLocalX": -1.05,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    },
+    {
+      "shuttleX": -3.5,
+      "counterLocalX": -0.35,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    },
+    {
+      "shuttleX": -3.5,
+      "counterLocalX": 0.35,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    },
+    {
+      "shuttleX": -3.5,
+      "counterLocalX": 1.05,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    },
+    {
+      "shuttleX": -0.175,
+      "counterLocalX": -1.05,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    },
+    {
+      "shuttleX": -0.175,
+      "counterLocalX": -0.35,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    },
+    {
+      "shuttleX": -0.175,
+      "counterLocalX": 0.35,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    },
+    {
+      "shuttleX": -0.175,
+      "counterLocalX": 1.05,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    },
+    {
+      "shuttleX": 3.15,
+      "counterLocalX": -1.05,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    },
+    {
+      "shuttleX": 3.15,
+      "counterLocalX": -0.35,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    },
+    {
+      "shuttleX": 3.15,
+      "counterLocalX": 0.35,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    },
+    {
+      "shuttleX": 3.15,
+      "counterLocalX": 1.05,
+      "surfaceFacePairs": 0,
+      "bySkin": {
+        "Bamboo_Cream": 0,
+        "Rope_Amber": 0,
+        "Weave_Darker": 0,
+        "Weave_Lighter": 0,
+        "Wicker_Base": 0
+      }
+    }
+  ],
+  "report": "mesh surface intersections only, not gameplay or collider"
+}

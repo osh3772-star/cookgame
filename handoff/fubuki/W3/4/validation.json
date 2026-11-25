@@ -1,0 +1,49 @@
+{
+  "blend_reopened": true,
+  "source_packed_byte_exact": true,
+  "scene": "campfire-3-4-ne-raft",
+  "seat_count": 3,
+  "rigs": 3,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "upper_table_single_blue": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ],
+    "upper_table_pair_green": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ],
+    "upper_table_pair_purple": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "upper_table_single_blue": 20,
+    "upper_table_pair_green": 20,
+    "upper_table_pair_purple": 19
+  },
+  "roundtrip": {
+    "seat_markers_empty": 3,
+    "skinned_meshes": {
+      "upper_table_single_blue": 20,
+      "upper_table_pair_green": 20,
+      "upper_table_pair_purple": 19
+    },
+    "animations": [
+      "upper_table_single_blue__QA_head_turn_not_source_motion",
+      "upper_table_pair_green__QA_head_turn_not_source_motion",
+      "upper_table_pair_purple__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "f1d64debbd4513aa847ff9012b9b6f0b7303a60c393384dd7d2017361dfd4c5b",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

@@ -1,0 +1,336 @@
+{
+  "one_edit_scene": true,
+  "no_jump_in_castle_regressions": true,
+  "w1_to_castle_to_w2": {
+    "cards": [
+      "story-1-1",
+      "castle-outside",
+      "story-2-1",
+      "story-2-2",
+      "story-2-3",
+      "story-2-4",
+      "story-2-5",
+      "story-2-6"
+    ],
+    "steps": 2435,
+    "float_steps": 298,
+    "worst_model_track_error": 0.026842721845402942,
+    "surfaces": [
+      "1-1 approach",
+      "Castle W2 court exit PROVISIONAL short occlusion",
+      "Castle W2 west grass shoreline observed S asphalt",
+      "Castle W5 PROVISIONAL short tower merge",
+      "Castle W6 PROVISIONAL short turret occlusion",
+      "Castle east gray road toward W3 blue ramp",
+      "Castle lateral east road shoulder",
+      "Castle west court local grade",
+      "Dark upper left base",
+      "W2 2-2 cloud road",
+      "W2 2-4 desert foreground terrace",
+      "W2 2-6 crystal-mine U-turn",
+      "W2 PROVISIONAL short road behind 2-5 HUD",
+      "W2 dry mine upper shelf 2-5",
+      "W2 dry road above plank slope",
+      "W2 dry road to and past 2-4",
+      "W2 east S curve approach",
+      "W2 first wood plank ramp to 2-4",
+      "W2 green water to sky ramp",
+      "W2 pale 2-2 to 2-3 sweeping cloud arc",
+      "W2 second green ramp sky to desert",
+      "W2 shared wooden ramp between 2-4 and 2-5",
+      "W2 tan 2-4 exit to verified shared bend",
+      "W2 upper ochre terrain immediately below second green ramp",
+      "W2 visible 2-5 mining track approach",
+      "W2 water cruise lane",
+      "W2 wood ramp from 2-5 toward 2-6",
+      "West branch"
+    ]
+  },
+  "w2_to_castle_to_w1": {
+    "cards": [
+      "story-2-6",
+      "story-2-5",
+      "story-2-4",
+      "story-2-3",
+      "story-2-2",
+      "story-2-1",
+      "castle-outside",
+      "story-1-1"
+    ],
+    "steps": 2430,
+    "float_steps": 298,
+    "worst_model_track_error": 0.07249405880759911,
+    "surfaces": [
+      "1-1 approach",
+      "Castle W2 court exit PROVISIONAL short occlusion",
+      "Castle W2 west grass shoreline observed S asphalt",
+      "Castle W5 PROVISIONAL short tower merge",
+      "Castle W6 PROVISIONAL short turret occlusion",
+      "Castle east gray road toward W3 blue ramp",
+      "Castle lateral east road shoulder",
+      "Castle west court local grade",
+      "Dark upper left base",
+      "W2 2-2 cloud road",
+      "W2 2-4 desert foreground terrace",
+      "W2 2-6 crystal-mine U-turn",
+      "W2 PROVISIONAL short road behind 2-5 HUD",
+      "W2 dry mine upper shelf 2-5",
+      "W2 dry road above plank slope",
+      "W2 dry road to and past 2-4",
+      "W2 east S curve approach",
+      "W2 first wood plank ramp to 2-4",
+      "W2 green water to sky ramp",
+      "W2 pale 2-2 to 2-3 sweeping cloud arc",
+      "W2 second green ramp sky to desert",
+      "W2 shared wooden ramp between 2-4 and 2-5",
+      "W2 tan 2-4 exit to verified shared bend",
+      "W2 upper ochre terrain immediately below second green ramp",
+      "W2 visible 2-5 mining track approach",
+      "W2 water cruise lane",
+      "W2 wood ramp from 2-5 toward 2-6",
+      "West branch"
+    ]
+  },
+  "w1_to_castle_to_w3": {
+    "cards": [
+      "story-1-1",
+      "castle-outside",
+      "story-3-1"
+    ],
+    "steps": 986,
+    "float_steps": 0,
+    "worst_model_track_error": 0.07855063788451526,
+    "surfaces": [
+      "1-1 approach",
+      "Castle W5 PROVISIONAL short tower merge",
+      "Castle east gray road toward W3 blue ramp",
+      "Castle lateral east road shoulder",
+      "Castle west court local grade",
+      "Dark upper left base",
+      "W3 3-1 to 3-2 brown turns",
+      "W3 actual view gray ingress road",
+      "W3 blue grade into 3-1",
+      "West branch"
+    ]
+  },
+  "w3_to_castle_to_w1": {
+    "cards": [
+      "story-3-1",
+      "castle-outside",
+      "story-1-1"
+    ],
+    "steps": 978,
+    "float_steps": 0,
+    "worst_model_track_error": 0.08950327215196945,
+    "surfaces": [
+      "1-1 approach",
+      "Castle W5 PROVISIONAL short tower merge",
+      "Castle east gray road toward W3 blue ramp",
+      "Castle lateral east road shoulder",
+      "Castle west court local grade",
+      "Dark upper left base",
+      "W3 3-1 to 3-2 brown turns",
+      "W3 actual view gray ingress road",
+      "W3 blue grade into 3-1",
+      "West branch"
+    ]
+  },
+  "w2_short_castle_hud_occlusion_provisional": true,
+  "w3_1_4_regression": {
+    "cards": [
+      "story-3-1",
+      "story-3-2",
+      "story-3-3",
+      "story-3-4"
+    ],
+    "steps": 1115,
+    "float_steps": 0,
+    "worst_model_track_error": 0.07549960007539905,
+    "surfaces": [
+      "W3 3-1 to 3-2 brown turns",
+      "W3 3-4 higher bank road",
+      "W3 actual view gray ingress road",
+      "W3 blue grade into 3-1",
+      "W3 brown east river exit",
+      "W3 contour below 3-3",
+      "W3 green low west riverbank",
+      "W3 provisional obscured connector downhill 3-2 toward 3-3",
+      "W3 short blue crossing surface form not proven",
+      "W3 tan plank grade toward 3-4"
+    ]
+  },
+  "w3_3_5_regression": {
+    "forward": {
+      "samples": 321,
+      "worst_xy": 0.03239211005698022,
+      "surfaces": [
+        "W3 3-5 southeast bank, independent",
+        "W3 3-5 verified low bank rise",
+        "W3 3-5 visible brown shore road no 3-4 join",
+        "W3 3-5 water cruise lane main",
+        "W3 3-5 water cruise lane north continuation"
+      ],
+      "cards": [
+        "story-3-5"
+      ],
+      "floated": 137
+    },
+    "reverse": {
+      "samples": 321,
+      "worst_xy": 0.03286765326678389,
+      "surfaces": [
+        "W3 3-5 southeast bank, independent",
+        "W3 3-5 verified low bank rise",
+        "W3 3-5 visible brown shore road no 3-4 join",
+        "W3 3-5 water cruise lane main"
+      ],
+      "cards": [
+        "story-3-5"
+      ],
+      "floated": 136
+    }
+  },
+  "w3_3_6_regression": {
+    "forward": {
+      "samples": 230,
+      "worst_xy": 0,
+      "surfaces": [
+        "W3 3-6 blue ramp to mustard shelf",
+        "W3 3-6 short observed brown green-bank approach",
+        "W3 3-6 visible mustard stop approach"
+      ],
+      "cards": [
+        "story-3-6"
+      ],
+      "floated": 0
+    },
+    "reverse": {
+      "samples": 230,
+      "worst_xy": 0,
+      "surfaces": [
+        "W3 3-6 blue ramp to mustard shelf",
+        "W3 3-6 short observed brown green-bank approach",
+        "W3 3-6 visible mustard stop approach"
+      ],
+      "cards": [
+        "story-3-6"
+      ],
+      "floated": 0
+    }
+  },
+  "original_unlock_rules_implemented": false,
+  "w2_6_via_castle_to_w3_4": {
+    "cards": [
+      "story-2-6",
+      "story-2-5",
+      "story-2-4",
+      "story-2-3",
+      "story-2-2",
+      "story-2-1",
+      "castle-outside",
+      "story-3-1",
+      "story-3-2",
+      "story-3-3",
+      "story-3-4"
+    ],
+    "steps": 3722,
+    "float_steps": 298,
+    "worst_model_track_error": 0.07855063788451526,
+    "surfaces": [
+      "Castle W2 court exit PROVISIONAL short occlusion",
+      "Castle W2 west grass shoreline observed S asphalt",
+      "Castle W5 PROVISIONAL short tower merge",
+      "Castle W6 PROVISIONAL short turret occlusion",
+      "Castle east gray road toward W3 blue ramp",
+      "Castle west court local grade",
+      "Dark upper left base",
+      "W2 2-2 cloud road",
+      "W2 2-4 desert foreground terrace",
+      "W2 2-6 crystal-mine U-turn",
+      "W2 PROVISIONAL short road behind 2-5 HUD",
+      "W2 dry mine upper shelf 2-5",
+      "W2 dry road above plank slope",
+      "W2 dry road to and past 2-4",
+      "W2 east S curve approach",
+      "W2 first wood plank ramp to 2-4",
+      "W2 green water to sky ramp",
+      "W2 pale 2-2 to 2-3 sweeping cloud arc",
+      "W2 second green ramp sky to desert",
+      "W2 shared wooden ramp between 2-4 and 2-5",
+      "W2 tan 2-4 exit to verified shared bend",
+      "W2 upper ochre terrain immediately below second green ramp",
+      "W2 visible 2-5 mining track approach",
+      "W2 water cruise lane",
+      "W2 wood ramp from 2-5 toward 2-6",
+      "W3 3-1 to 3-2 brown turns",
+      "W3 3-4 higher bank road",
+      "W3 actual view gray ingress road",
+      "W3 blue grade into 3-1",
+      "W3 brown east river exit",
+      "W3 contour below 3-3",
+      "W3 green low west riverbank",
+      "W3 provisional obscured connector downhill 3-2 toward 3-3",
+      "W3 short blue crossing surface form not proven",
+      "W3 tan plank grade toward 3-4"
+    ]
+  },
+  "w3_4_via_castle_to_w2_6": {
+    "cards": [
+      "story-3-4",
+      "story-3-3",
+      "story-3-2",
+      "story-3-1",
+      "castle-outside",
+      "story-2-1",
+      "story-2-2",
+      "story-2-3",
+      "story-2-4",
+      "story-2-5",
+      "story-2-6"
+    ],
+    "steps": 3721,
+    "float_steps": 298,
+    "worst_model_track_error": 0.08950327215196945,
+    "surfaces": [
+      "Castle W2 court exit PROVISIONAL short occlusion",
+      "Castle W2 west grass shoreline observed S asphalt",
+      "Castle W5 PROVISIONAL short tower merge",
+      "Castle W6 PROVISIONAL short turret occlusion",
+      "Castle east gray road toward W3 blue ramp",
+      "Castle west court local grade",
+      "Dark upper left base",
+      "W2 2-2 cloud road",
+      "W2 2-4 desert foreground terrace",
+      "W2 2-6 crystal-mine U-turn",
+      "W2 PROVISIONAL short road behind 2-5 HUD",
+      "W2 dry mine upper shelf 2-5",
+      "W2 dry road above plank slope",
+      "W2 dry road to and past 2-4",
+      "W2 east S curve approach",
+      "W2 first wood plank ramp to 2-4",
+      "W2 green water to sky ramp",
+      "W2 pale 2-2 to 2-3 sweeping cloud arc",
+      "W2 second green ramp sky to desert",
+      "W2 shared wooden ramp between 2-4 and 2-5",
+      "W2 tan 2-4 exit to verified shared bend",
+      "W2 upper ochre terrain immediately below second green ramp",
+      "W2 visible 2-5 mining track approach",
+      "W2 water cruise lane",
+      "W2 wood ramp from 2-5 toward 2-6",
+      "W3 3-1 to 3-2 brown turns",
+      "W3 3-4 higher bank road",
+      "W3 actual view gray ingress road",
+      "W3 blue grade into 3-1",
+      "W3 brown east river exit",
+      "W3 contour below 3-3",
+      "W3 green low west riverbank",
+      "W3 provisional obscured connector downhill 3-2 toward 3-3",
+      "W3 short blue crossing surface form not proven",
+      "W3 tan plank grade toward 3-4"
+    ]
+  },
+  "manual_full_test": false,
+  "castle_to_w4_built": true,
+  "geometry_glb_reimport_objects": 2015,
+  "geometry_glb_contains_full_region_ramps": true
+}

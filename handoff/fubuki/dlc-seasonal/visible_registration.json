@@ -1,0 +1,15 @@
+{
+ "scope":"Manual 1200×675 full pixel picks, not world XYZ. The draft joins the directly exposed same curve between two cameras, not a native axis transform.",
+ "source_11":"https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210228/20210228135008.jpg",
+ "source_12":"https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210228/20210228135140.jpg",
+ "shared_landmarks":[
+  {"name":"same western teal round tent top","1-1":[982,373],"1-2":[403,420]},
+  {"name":"same eastern teal round tent top","1-1":[1158,389],"1-2":[583,430]},
+  {"name":"red wrapped sweet at western tent","1-1":[918,347],"1-2":[373,394]},
+  {"name":"blue toy crate in hay alcove uphill","1-1":[927,205],"1-2":[435,240]}
+ ],
+ "home_to_11_visible":[[38,348],[117,332],[216,372],[264,382],[386,369],[429,385],[528,378],[609,384],[669,400]],
+ "shared_east_11_out":[[739,391],[831,344],[896,323],[942,320],[986,344],[1030,389],[1077,426]],
+ "12_u_bend_native_frame":[[403,370],[447,382],[476,408],[489,441],[499,475],[526,504],[565,520],[598,518],[633,503],[661,480],[675,445],[673,417],[655,386]],
+ "gaps":["Beyond 1-2 toward 1-3 is covered by the stage card.","Home interior and all connections to base Story or other DLC are outside scope."]
+}

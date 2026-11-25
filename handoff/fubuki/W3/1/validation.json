@@ -1,0 +1,40 @@
+{
+  "blend_reopened": true,
+  "source_packed_byte_exact": true,
+  "scene": "campfire-3-1-north-hearth",
+  "seat_count": 2,
+  "rigs": 2,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "campfire_west_pale_blue": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ],
+    "campfire_southeast_dark_purple": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "campfire_west_pale_blue": 19,
+    "campfire_southeast_dark_purple": 20
+  },
+  "roundtrip": {
+    "seat_markers_empty": 2,
+    "skinned_meshes": {
+      "campfire_west_pale_blue": 19,
+      "campfire_southeast_dark_purple": 20
+    },
+    "animations": [
+      "campfire_west_pale_blue__QA_head_turn_not_source_motion",
+      "campfire_southeast_dark_purple__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "ff6db28d98e993efabe68db438087e84e18adbec593a314592241121f5c5e3a3",
+  "not_game_coordinates": true,
+  "game_applied": false
+}

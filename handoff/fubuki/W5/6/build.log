@@ -1,0 +1,211 @@
+12:43:12 | INFO: Data are loaded, start creating Blender stuff
+12:43:12 | INFO: Blender create Mesh node Compact round tunic
+12:43:12 | INFO: Blender create Mesh node Crown tip L
+12:43:12 | INFO: Blender create Mesh node Crown tip R
+12:43:12 | INFO: Blender create Mesh node Eye L
+12:43:12 | INFO: Blender create Mesh node Eye R
+12:43:12 | INFO: Blender create Mesh node Inset ear shade L
+12:43:12 | INFO: Blender create Mesh node Inset ear shade R
+12:43:12 | INFO: Blender create Mesh node Ivory narrow hem
+12:43:12 | INFO: Blender create Mesh node Rounded hand contour inner L
+12:43:12 | INFO: Blender create Mesh node Rounded hand contour inner R
+12:43:12 | INFO: Blender create Mesh node Rounded hand contour outer L
+12:43:12 | INFO: Blender create Mesh node Rounded hand contour outer R
+12:43:12 | INFO: Blender create Mesh node Short crown stalk L
+12:43:12 | INFO: Blender create Mesh node Short crown stalk R
+12:43:12 | INFO: Blender create Mesh node Small hand L
+12:43:12 | INFO: Blender create Mesh node Small hand R
+12:43:12 | INFO: Blender create Mesh node Small soft nose
+12:43:12 | INFO: Blender create Mesh node Small upper arm L
+12:43:12 | INFO: Blender create Mesh node Small upper arm R
+12:43:12 | INFO: Blender create Mesh node Spherical head
+12:43:12 | INFO: Blender create Mesh node Subtle mouth inset
+12:43:12 | INFO: Blender create Mesh node Vented ear shell L
+12:43:12 | INFO: Blender create Mesh node Vented ear shell R
+12:43:12 | INFO: glTF import finished in 0.08s
+12:43:12 | INFO: Data are loaded, start creating Blender stuff
+12:43:12 | INFO: Blender create Mesh node Seat pad
+12:43:12 | INFO: Blender create Mesh node Ivory underside
+12:43:12 | INFO: Blender create Mesh node Oval back frame
+12:43:12 | INFO: Blender create Mesh node Navy upholstery
+12:43:12 | INFO: Blender create Mesh node Short chair leg
+12:43:12 | INFO: Blender create Mesh node Short chair leg.001
+12:43:12 | INFO: Blender create Mesh node Short chair leg.002
+12:43:12 | INFO: Blender create Mesh node Short chair leg.003
+12:43:12 | INFO: glTF import finished in 0.02s
+12:43:12 | INFO: Data are loaded, start creating Blender stuff
+12:43:12 | INFO: Blender create Mesh node Compact round tunic.001
+12:43:12 | INFO: Blender create Mesh node Crown tip L.001
+12:43:12 | INFO: Blender create Mesh node Crown tip R.001
+12:43:12 | INFO: Blender create Mesh node Eye L.001
+12:43:12 | INFO: Blender create Mesh node Eye R.001
+12:43:12 | INFO: Blender create Mesh node Inset ear shade L.001
+12:43:12 | INFO: Blender create Mesh node Inset ear shade R.001
+12:43:12 | INFO: Blender create Mesh node Ivory narrow hem.001
+12:43:12 | INFO: Blender create Mesh node Rounded hand contour inner L.001
+12:43:12 | INFO: Blender create Mesh node Rounded hand contour inner R.001
+12:43:12 | INFO: Blender create Mesh node Rounded hand contour outer L.001
+12:43:12 | INFO: Blender create Mesh node Rounded hand contour outer R.001
+12:43:12 | INFO: Blender create Mesh node Short crown stalk L.001
+12:43:12 | INFO: Blender create Mesh node Short crown stalk R.001
+12:43:12 | INFO: Blender create Mesh node Small hand L.001
+12:43:12 | INFO: Blender create Mesh node Small hand R.001
+12:43:12 | INFO: Blender create Mesh node Small soft nose.001
+12:43:12 | INFO: Blender create Mesh node Small upper arm L.001
+12:43:12 | INFO: Blender create Mesh node Small upper arm R.001
+12:43:12 | INFO: Blender create Mesh node Spherical head.001
+12:43:12 | INFO: Blender create Mesh node Subtle mouth inset.001
+12:43:12 | INFO: Blender create Mesh node Vented ear shell L.001
+12:43:12 | INFO: Blender create Mesh node Vented ear shell R.001
+12:43:13 | INFO: glTF import finished in 0.10s
+12:43:13 | INFO: Data are loaded, start creating Blender stuff
+12:43:13 | INFO: Blender create Mesh node Seat pad
+12:43:13 | INFO: Blender create Mesh node Ivory underside
+12:43:13 | INFO: Blender create Mesh node Oval back frame
+12:43:13 | INFO: Blender create Mesh node Navy upholstery
+12:43:13 | INFO: Blender create Mesh node Short chair leg
+12:43:13 | INFO: Blender create Mesh node Short chair leg.001
+12:43:13 | INFO: Blender create Mesh node Short chair leg.002
+12:43:13 | INFO: Blender create Mesh node Short chair leg.003
+12:43:13 | INFO: glTF import finished in 0.03s
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+12:43:13 | INFO: Starting glTF 2.0 export
+12:43:13 | INFO: Extracting primitive: Ivory underside
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Navy upholstery
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Oval back frame
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Seat pad
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short chair leg
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short chair leg.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short chair leg.002
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short chair leg.003
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Navy upholstery.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Compact round tunic
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Crown tip L
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Crown tip R
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Eye L
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Eye R
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Inset ear shade L
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Inset ear shade R
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Ivory narrow hem
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Rounded hand contour inner L
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Rounded hand contour inner R
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Rounded hand contour outer L
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Rounded hand contour outer R
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short crown stalk L
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short crown stalk R
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Small hand L
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Small hand R
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Small soft nose
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Small upper arm L
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Small upper arm R
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Spherical head
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Subtle mouth inset
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Vented ear shell L
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Vented ear shell R
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Ivory underside.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Navy upholstery.002
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Oval back frame.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Seat pad.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short chair leg.004
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short chair leg.005
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short chair leg.006
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short chair leg.007
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Navy upholstery.003
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Compact round tunic.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Crown tip L.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Crown tip R.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Eye L.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Eye R.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Inset ear shade L.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Inset ear shade R.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Ivory narrow hem.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Rounded hand contour inner L.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Rounded hand contour inner R.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Rounded hand contour outer L.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Rounded hand contour outer R.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short crown stalk L.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Short crown stalk R.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Small hand L.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Small hand R.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Small soft nose.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Small upper arm L.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Small upper arm R.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Spherical head.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Subtle mouth inset.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Vented ear shell L.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Extracting primitive: Vented ear shell R.001
+12:43:13 | INFO: Primitives created: 1
+12:43:13 | INFO: Finished glTF 2.0 export in 0.3210437297821045 s
+EGL Error (0x3009): EGL_BAD_MATCH: Arguments are inconsistent (for example, a valid context requires buffers not supplied by a valid surface).
+EGL Error (0x3009): EGL_BAD_MATCH: Arguments are inconsistent (for example, a valid context requires buffers not supplied by a valid surface).
+Blender 4.3.2
+Saved: '/workspace/scratch/37928d93beb9/chef_rig_work/restaurant_customers/coverage/story56_right_near_alien_pair_local/Preview.png'
+Time: 00:01.76 (Saving: 00:00.33)
+
+
+Info: Saved "Story56_Right_Near_Alien_Pair.blend"
+
+Blender quit

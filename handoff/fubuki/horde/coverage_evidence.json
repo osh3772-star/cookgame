@@ -1,0 +1,493 @@
+[
+  {
+    "catalog_id": "horde-story-1-1",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/02/01/180000",
+    "frames": [
+      {
+        "file": "story-1-1-3.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210111/20210111002554.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "6f30fdb046a421337ddf68276dec7f4fd9851d2279070c286307ed8d96848e12"
+      },
+      {
+        "file": "story-1-1-4.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210111/20210111002610.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "f3edda181ebc9c99b05724c773b0246f44270b79fc8bae8658a44b507d5b2d27"
+      }
+    ],
+    "note": "03:30 시작 및 준비. 일반 주문/서빙 장비와 플레이어만, 보이는 착석 손님 없음."
+  },
+  {
+    "catalog_id": "horde-story-1-2",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/02/02/180000",
+    "frames": [
+      {
+        "file": "story-1-2-3.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210111/20210111002637.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "07651467576a3096bd2ee8fd2495c901dcbd89696396c9ab942c44e6b27c22d2"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-story-1-3",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/02/03/180000",
+    "frames": [
+      {
+        "file": "story-1-3-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210111/20210111002656.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "625464edf20e4fbf767f60fd060ce9c26d382d03c9e1eab019fd4bb2d69aabe0"
+      },
+      {
+        "file": "story-1-3-3.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210111/20210111002701.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "7086a1b7db0defd769ba90a66709ea78275a6104812a3c82e7be62aa69563d5c"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-story-2-1",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/02/11/180000",
+    "frames": [
+      {
+        "file": "story-2-1-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210111/20210111002801.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "9afe2b028980e640854b896abb6fd64f21bc0e0448756c50dd67e1f6ce320df9"
+      },
+      {
+        "file": "story-2-1-3.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210111/20210111002805.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "fb33215199951dcde25c8ed410b27300cc19490890c6d62f648c7076385494f5"
+      }
+    ],
+    "note": "03:28/03:20 서로 다른 다리 위상. 석벽·수로와 주방장, 테이블에 앉은 손님 확인 안 됨."
+  },
+  {
+    "catalog_id": "horde-story-2-2",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/02/12/180000",
+    "frames": [
+      {
+        "file": "story-2-2-3.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210111/20210111002821.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "6faf7fc35296aade8556c76c718306e4fb5b39cd92573c7c9e9613dbb8ccd66a"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-story-2-3",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/02/13/180000",
+    "frames": [
+      {
+        "file": "story-2-3-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20201213/20201213111328.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "910a32c660c4543e43cdd67b718ce3d6f8c0bdf1caf238c35325419387c33f39"
+      },
+      {
+        "file": "story-2-3-3.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210111/20210111002839.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "6e4058681e2eb3dcaaa11cebc873357316fb3484f76e9c9a0db17b0cf3885e77"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-story-3-1",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/02/21/180000",
+    "frames": [
+      {
+        "file": "story-3-1-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210124/20210124110256.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "b93e1e04033e0e249ffdc6fe51f4ba846296301eccf5a7687eeab32a6465c163"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-story-3-2",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/02/22/180000",
+    "frames": [
+      {
+        "file": "story-3-2-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210124/20210124110706.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "2aa15cb72a7ece6eb193a14792ae577c1c28ee478eaed6dd414f80cad0a9f4f8"
+      },
+      {
+        "file": "story-3-2-3.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210124/20210124110716.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "afef3acdc2bafda828a94a86b89447bccdd49fc8f9e1f3d4de5edb18f7939786"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-story-3-3",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/02/23/180000",
+    "frames": [
+      {
+        "file": "story-3-3-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210124/20210124110916.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "214e9bbc5da69170ff6b9a74b1570c4a7c8fc376726844cca1ccec07348bd6ac"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-kevin-1",
+    "sample_result": "seated_guest_observed",
+    "observed_minimum": 1,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/03/21/180000",
+    "frames": [
+      {
+        "file": "kevin-1-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210227/20210227201300.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "65a1a2cec08c61d8d7e9aa2a3d1c9f02355086183f8f8e8289bea68920351b6b"
+      }
+    ],
+    "note": "03:58, 화면 위쪽 주방 외부 중앙~우측. 줄무늬 안락의자 앞 체크 식탁.",
+    "positions": {
+      "head": {
+        "px": [
+          699,
+          35
+        ],
+        "norm_top_left": [
+          0.5825,
+          0.0519
+        ]
+      },
+      "seat_anchor": {
+        "px": [
+          692,
+          54
+        ],
+        "norm_top_left": [
+          0.5767,
+          0.08
+        ]
+      }
+    }
+  },
+  {
+    "catalog_id": "horde-kevin-2",
+    "sample_result": "seated_guest_observed",
+    "observed_minimum": 1,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/03/22/180000",
+    "frames": [
+      {
+        "file": "kevin-2-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210227/20210227201326.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "a0f37c27325e619ced74bbd160716b8130f60381eb304ec8b9249f3a318a41e6"
+      }
+    ],
+    "note": "04:28, 화면 우상단 주방 벽 바깥. 별도 원형 장식과 혼동하지 않음.",
+    "positions": {
+      "head": {
+        "px": [
+          1107,
+          103
+        ],
+        "norm_top_left": [
+          0.9225,
+          0.1526
+        ]
+      },
+      "seat_anchor": {
+        "px": [
+          1098,
+          123
+        ],
+        "norm_top_left": [
+          0.915,
+          0.1822
+        ]
+      }
+    }
+  },
+  {
+    "catalog_id": "horde-kevin-3",
+    "sample_result": "seated_guest_observed",
+    "observed_minimum": 1,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/03/23/180000",
+    "frames": [
+      {
+        "file": "kevin-3-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210227/20210227201349.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "923129a17f579c1778e97a1b5c1ce8f08696e6e8db4fd7d63fa1d553b354514a"
+      }
+    ],
+    "note": "03:59, 화면 우상단 주방 벽 바깥. 인접 원형 테이블과 빈 의자 별도.",
+    "positions": {
+      "head": {
+        "px": [
+          1006,
+          172
+        ],
+        "norm_top_left": [
+          0.8383,
+          0.2548
+        ]
+      },
+      "seat_anchor": {
+        "px": [
+          992,
+          195
+        ],
+        "norm_top_left": [
+          0.8267,
+          0.2889
+        ]
+      }
+    }
+  },
+  {
+    "catalog_id": "horde-defense-1",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/03/01/180000",
+    "frames": [
+      {
+        "file": "defense-1-3.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210123/20210123133904.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "f20ed97f8e72a044ac1e0e2fa57cc1fed1042c9af17deca9407fe0a7715d89d9"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-defense-2",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/03/02/180000",
+    "frames": [
+      {
+        "file": "defense-2-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210123/20210123140439.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "128877f3065ed29772bcd676a10c2d945b87c0c22ca5d89c46e6bd1e9e1d51ce"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-defense-3",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/03/03/180000",
+    "frames": [
+      {
+        "file": "defense-3-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210123/20210123140752.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "5758bce2258240dac4ea8128a25f2151c1294d967a1fa7bb50fa337fa46c1d80"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-defense-4",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/03/04/180000",
+    "frames": [
+      {
+        "file": "defense-4-3.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210123/20210123141243.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "241648651e160c6cb197d8fd904a49d51cc50b774cee5d147dc50743b56cd470"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-defense-5",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/03/11/180000",
+    "frames": [
+      {
+        "file": "defense-5-3.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210123/20210123141536.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "b31180a0bf43f7e90dab07c073a5fbda09055c380022a1352caefb0dae57a32f"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-defense-6",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/03/12/180000",
+    "frames": [
+      {
+        "file": "defense-6-3.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210123/20210123141022.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "e353d9ede65d11653ba2e6c110ddfceebc101b0bba8311490df6f5781fadf275"
+      }
+    ],
+    "note": null
+  },
+  {
+    "catalog_id": "horde-defense-7",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/03/16/180000",
+    "frames": [
+      {
+        "file": "defense-7-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210227/20210227202513.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "a59ce350916e19dbaf114c686b34444319f1e0192c61cc10b91c2de3a8d90b2b"
+      }
+    ],
+    "note": "1/6, 바깥 실루엣/적 콘셉트와 방어문은 손님 아님. 생물형 실루엣 개별 움직임 미측정."
+  },
+  {
+    "catalog_id": "horde-defense-8",
+    "sample_result": "no_seated_guest_in_visible_samples",
+    "observed_minimum": 0,
+    "mapwide_absence_claimed": false,
+    "post": "https://coublood.hatenablog.com/entry/2021/03/17/180000",
+    "frames": [
+      {
+        "file": "defense-8-2.jpg",
+        "source_url": "https://cdn-ak.f.st-hatena.com/images/fotolife/c/coublood/20210227/20210227202739.jpg",
+        "size": [
+          1200,
+          675
+        ],
+        "sha256": "1afefe5403269a3ec7a114275a9afa13823f785aff723e675c63f020f11b626d"
+      }
+    ],
+    "note": "1/6, 외곽 방어문·바위/조경과 두 조리 캐릭터. HUD 빵 아이콘은 장면 손님이 아님."
+  }
+]

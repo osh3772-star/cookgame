@@ -1,0 +1,99 @@
+13:22:55 | INFO: Data are loaded, start creating Blender stuff
+13:22:55 | INFO: Blender create Mesh node Sphere.073
+13:22:55 | INFO: Blender create Mesh node Sphere.076
+13:22:55 | INFO: Blender create Mesh node Sphere.077
+13:22:55 | INFO: Blender create Mesh node Sphere.078
+13:22:55 | INFO: Blender create Mesh node Sphere.079
+13:22:55 | INFO: Blender create Mesh node Sphere.082
+13:22:55 | INFO: Blender create Mesh node Sphere.087
+13:22:55 | INFO: Blender create Mesh node Sphere.085
+13:22:55 | INFO: Blender create Mesh node Sphere.090
+13:22:55 | INFO: Blender create Mesh node Sphere.075
+13:22:55 | INFO: Blender create Mesh node Sphere.074
+13:22:55 | INFO: Blender create Mesh node Sphere.072
+13:22:55 | INFO: Blender create Mesh node Sphere.081
+13:22:55 | INFO: Blender create Mesh node Sphere.080
+13:22:55 | INFO: Blender create Mesh node Sphere.083
+13:22:55 | INFO: Blender create Mesh node Sphere.088
+13:22:55 | INFO: Blender create Mesh node Sphere.086
+13:22:55 | INFO: Blender create Mesh node Sphere.091
+13:22:55 | INFO: Blender create Mesh node Sphere.084
+13:22:55 | INFO: Blender create Mesh node Sphere.089
+13:22:55 | INFO: glTF import finished in 0.06s
+13:22:55 | INFO: Data are loaded, start creating Blender stuff
+13:22:55 | INFO: Blender create Mesh node Sphere.073
+13:22:55 | INFO: Blender create Mesh node Sphere.076
+13:22:55 | INFO: Blender create Mesh node Sphere.077
+13:22:55 | INFO: Blender create Mesh node Sphere.078
+13:22:55 | INFO: Blender create Mesh node Sphere.079
+13:22:55 | INFO: Blender create Mesh node Sphere.082
+13:22:55 | INFO: Blender create Mesh node Sphere.087
+13:22:55 | INFO: Blender create Mesh node Sphere.085
+13:22:55 | INFO: Blender create Mesh node Sphere.090
+13:22:55 | INFO: Blender create Mesh node Sphere.075
+13:22:55 | INFO: Blender create Mesh node Sphere.074
+13:22:55 | INFO: Blender create Mesh node Sphere.072
+13:22:55 | INFO: Blender create Mesh node Sphere.081
+13:22:55 | INFO: Blender create Mesh node Sphere.080
+13:22:55 | INFO: Blender create Mesh node Sphere.083
+13:22:55 | INFO: Blender create Mesh node Sphere.088
+13:22:55 | INFO: Blender create Mesh node Sphere.086
+13:22:55 | INFO: Blender create Mesh node Sphere.091
+13:22:55 | INFO: Blender create Mesh node Sphere.084
+13:22:55 | INFO: Blender create Mesh node Sphere.089
+13:22:55 | INFO: glTF import finished in 0.08s
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+13:22:55 | INFO: Starting glTF 2.0 export
+13:22:55 | INFO: Extracting primitive: Sphere.073
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.076
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.077
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.074
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.072
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.084
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.089
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Cube.002
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Cube
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Cube.001
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.001
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.002
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.003
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.010
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.011
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.012
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.019
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Sphere.020
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Cube.005
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Cube.003
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Extracting primitive: Cube.004
+13:22:55 | INFO: Primitives created: 1
+13:22:55 | INFO: Finished glTF 2.0 export in 0.11553287506103516 s
+EGL Error (0x3009): EGL_BAD_MATCH: Arguments are inconsistent (for example, a valid context requires buffers not supplied by a valid surface).
+EGL Error (0x3009): EGL_BAD_MATCH: Arguments are inconsistent (for example, a valid context requires buffers not supplied by a valid surface).
+Blender 4.3.2
+Saved: '/workspace/scratch/37928d93beb9/chef_rig_work/restaurant_customers/coverage/story64_center_rear_pair_local/Preview.png'
+Time: 00:01.48 (Saving: 00:00.31)
+
+
+Info: Saved "Story64_Center_Rear_Gondola_Seats.blend"
+
+Blender quit

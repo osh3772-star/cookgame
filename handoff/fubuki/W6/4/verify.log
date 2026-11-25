@@ -1,0 +1,27 @@
+13:23:09 | INFO: Data are loaded, start creating Blender stuff
+13:23:09 | INFO: Blender create Mesh node Sphere.073
+13:23:09 | INFO: Blender create Mesh node Sphere.076
+13:23:09 | INFO: Blender create Mesh node Sphere.077
+13:23:09 | INFO: Blender create Mesh node Sphere.074
+13:23:09 | INFO: Blender create Mesh node Sphere.072
+13:23:09 | INFO: Blender create Mesh node Sphere.084
+13:23:09 | INFO: Blender create Mesh node Sphere.089
+13:23:09 | INFO: Blender create Mesh node Cube.002
+13:23:09 | INFO: Blender create Mesh node Cube
+13:23:09 | INFO: Blender create Mesh node Cube.001
+13:23:09 | INFO: Blender create Mesh node Sphere.001
+13:23:09 | INFO: Blender create Mesh node Sphere.002
+13:23:09 | INFO: Blender create Mesh node Sphere.003
+13:23:09 | INFO: Blender create Mesh node Sphere.010
+13:23:09 | INFO: Blender create Mesh node Sphere.011
+13:23:09 | INFO: Blender create Mesh node Sphere.012
+13:23:09 | INFO: Blender create Mesh node Sphere.019
+13:23:09 | INFO: Blender create Mesh node Sphere.020
+13:23:09 | INFO: Blender create Mesh node Cube.005
+13:23:09 | INFO: Blender create Mesh node Cube.003
+13:23:09 | INFO: Blender create Mesh node Cube.004
+13:23:09 | INFO: glTF import finished in 0.05s
+Blender 4.3.2
+Read blend: "/workspace/scratch/37928d93beb9/chef_rig_work/restaurant_customers/coverage/story64_center_rear_pair_local/Story64_Center_Rear_Gondola_Seats.blend"
+
+Blender quit

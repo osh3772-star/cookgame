@@ -1,0 +1,26 @@
+{
+  "id": "10_unicorn",
+  "closed_modeling_reference_sha256": "001a592dd92127142af9ad7c3c00cded15db034a9234b7012a67298e5848242a",
+  "mesh_objects": 48,
+  "materials": 21,
+  "vertices": 12348,
+  "bones": 23,
+  "weighted_bones": 17,
+  "rest_raw_min_z": 0.0,
+  "rest_evaluated_min_z": -2.2351716921775733e-08,
+  "rest_max_error": 1.1944189326376765e-07,
+  "carry_hand_displacement": {
+    "L": 0.33984006905069497,
+    "R": 0.33984006905069497
+  },
+  "carry_right_socket_displacement": 0.2182140692693236,
+  "walk_hoof_displacement": {
+    "L": 0.10941547313137069,
+    "R": 0.06527433439382155
+  },
+  "actions": [
+    "QA_Walk_InPlace",
+    "QA_Carry_Pose"
+  ],
+  "animations_in_glb": false
+}

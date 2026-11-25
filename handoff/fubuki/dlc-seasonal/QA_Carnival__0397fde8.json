@@ -1,0 +1,33 @@
+{
+  "one_edit_scene": true,
+  "fwd": {
+    "samples": 1032,
+    "stop_order": [
+      "Home",
+      "1-1",
+      "1-2"
+    ],
+    "float_samples": 0,
+    "surfaces": [
+      "Carnival continuous Home 1-1 1-2 dirt route",
+      "Carnival continuous lower green floor"
+    ],
+    "max_xy": 0.0
+  },
+  "rev": {
+    "samples": 1032,
+    "stop_order": [
+      "1-2",
+      "1-1",
+      "Home"
+    ],
+    "float_samples": 0,
+    "surfaces": [
+      "Carnival continuous Home 1-1 1-2 dirt route"
+    ],
+    "max_xy": 0.0
+  },
+  "native_story_or_1_3_connector_built": false,
+  "manual_gui_tested": false,
+  "cloud_visual_only": true
+}

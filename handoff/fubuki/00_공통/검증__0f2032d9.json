@@ -1,0 +1,50 @@
+{
+  "story-3-1": {
+    "seats": 7,
+    "rigs": 7,
+    "bones_per_rig": 16,
+    "hat_objects": 7,
+    "packed_reference": true,
+    "loop_seam_max": 0.0,
+    "loop_hat_motion_min": 0.06975647062063466,
+    "glb_empty": 7,
+    "glb_mesh": 0,
+    "glb_position_max_error": 0.0
+  },
+  "story-3-2": {
+    "seats": 5,
+    "rigs": 5,
+    "bones_per_rig": 16,
+    "hat_objects": 5,
+    "packed_reference": true,
+    "loop_seam_max": 0.0,
+    "loop_hat_motion_min": 0.06975647062063466,
+    "glb_empty": 5,
+    "glb_mesh": 0,
+    "glb_position_max_error": 0.0
+  },
+  "story-5-4": {
+    "seats": 2,
+    "rigs": 2,
+    "bones_per_rig": 16,
+    "hat_objects": 2,
+    "packed_reference": true,
+    "loop_seam_max": 0.0,
+    "loop_hat_motion_min": 0.06975647062063646,
+    "glb_empty": 2,
+    "glb_mesh": 0,
+    "glb_position_max_error": 0.0
+  },
+  "story-5-5": {
+    "seats": 11,
+    "rigs": 11,
+    "bones_per_rig": 16,
+    "hat_objects": 11,
+    "packed_reference": true,
+    "loop_seam_max": 0.0,
+    "loop_hat_motion_min": 0.06975647062063307,
+    "glb_empty": 11,
+    "glb_mesh": 0,
+    "glb_position_max_error": 0.0
+  }
+}

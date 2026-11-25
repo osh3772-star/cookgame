@@ -1,0 +1,45 @@
+{
+  "blend_reopened": true,
+  "source_byte_exact": true,
+  "source_sha256": "af6761c091aaa71e9e3fbdbc6e0f30276793967b541fa96e473e5a8dc393c307",
+  "bones": 16,
+  "posed_torso_from_vertical_deg": 47.323,
+  "glb_reimport_torso_from_vertical_deg": 47.323,
+  "contacts_prototype_only": {
+    "1": {
+      "seat_hip": {
+        "closest_signed_vertical_BU": 0.013,
+        "sample_count": 57
+      },
+      "back_upper": {
+        "closest_signed_vertical_BU": 0.015,
+        "sample_count": 23
+      },
+      "headrest": {
+        "closest_signed_vertical_BU": 0.012,
+        "sample_count": 38
+      }
+    },
+    "2": {
+      "seat_hip": {
+        "closest_signed_vertical_BU": 0.013,
+        "sample_count": 57
+      },
+      "back_upper": {
+        "closest_signed_vertical_BU": 0.015,
+        "sample_count": 23
+      },
+      "headrest": {
+        "closest_signed_vertical_BU": 0.012,
+        "sample_count": 38
+      }
+    }
+  },
+  "chair_meshes_reopened": 10,
+  "upper_body_skinned_meshes": 12,
+  "unsupported_lower_body_and_forearm_meshes_exported": 0,
+  "packed_v21_match": true,
+  "actors": 1,
+  "game_placement": false,
+  "source_motion": false
+}

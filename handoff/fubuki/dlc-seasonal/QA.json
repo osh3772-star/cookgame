@@ -1,0 +1,12 @@
+{
+  "spectators": 1,
+  "dining_delta": 0,
+  "seat_support_nearest_bu": 0.00585,
+  "bones": 16,
+  "skinned_upper_meshes": 13,
+  "scarf_panels": 2,
+  "pale_plank_and_framing_meshes": 4,
+  "import_meshes": 19,
+  "animations": 0,
+  "packed_originals_exact": 2
+}

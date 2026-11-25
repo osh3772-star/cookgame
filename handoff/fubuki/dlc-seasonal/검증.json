@@ -1,0 +1,104 @@
+{
+  "carnival-kevin-1": {
+    "observation_zones": 1,
+    "bones_per_rig": [
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "carnival-kevin-1__visible_seat_01__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476
+    ],
+    "packed_reference": true,
+    "glb_reimport": {
+      "empty_markers": 1,
+      "names": [
+        "carnival-kevin-1__visible_seat_01"
+      ],
+      "mesh_nodes": 0,
+      "position_error": 0.0,
+      "rotation_error_rad": 0.0,
+      "verified_pixels": [
+        119,
+        228
+      ]
+    }
+  },
+  "carnival-kevin-2": {
+    "observation_zones": 1,
+    "bones_per_rig": [
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "carnival-kevin-2__visible_seat_01__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476
+    ],
+    "packed_reference": true,
+    "glb_reimport": {
+      "empty_markers": 1,
+      "names": [
+        "carnival-kevin-2__visible_seat_01"
+      ],
+      "mesh_nodes": 0,
+      "position_error": 0.0,
+      "rotation_error_rad": 0.0,
+      "verified_pixels": [
+        846,
+        69
+      ]
+    }
+  },
+  "carnival-kevin-3": {
+    "observation_zones": 1,
+    "bones_per_rig": [
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "carnival-kevin-3__visible_seat_01__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476
+    ],
+    "packed_reference": true,
+    "glb_reimport": {
+      "empty_markers": 1,
+      "names": [
+        "carnival-kevin-3__visible_seat_01"
+      ],
+      "mesh_nodes": 0,
+      "position_error": 0.0,
+      "rotation_error_rad": 0.0,
+      "verified_pixels": [
+        460,
+        47
+      ]
+    }
+  }
+}

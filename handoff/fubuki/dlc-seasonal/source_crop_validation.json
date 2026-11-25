@@ -1,0 +1,29 @@
+{
+  "original_slide": [
+    1600,
+    900
+  ],
+  "gameplay_crop": [
+    950,
+    535
+  ],
+  "crop_origin_xy": [
+    34,
+    25
+  ],
+  "exact_pixels": true,
+  "seat_coordinates": {
+    "A": [
+      163,
+      31
+    ],
+    "B": [
+      166,
+      64
+    ],
+    "C": [
+      144,
+      93
+    ]
+  }
+}

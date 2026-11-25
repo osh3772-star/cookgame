@@ -1,0 +1,1132 @@
+{
+  "startedAt": "2026-11-21T12:46:30.501Z",
+  "totalTargets": 57,
+  "results": [
+    {
+      "id": "ui-title",
+      "kind": "ui",
+      "url": "http://127.0.0.1:5173/",
+      "ok": true,
+      "bytes": 404523,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "title": "오버쿡드 2",
+        "hash": "",
+        "bodyLen": 49,
+        "canvases": 1
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "ui-menu",
+      "kind": "ui",
+      "url": "http://127.0.0.1:5173/#menu",
+      "ok": true,
+      "bytes": 403875,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "title": "메인 메뉴 · 오버쿡드 2",
+        "hash": "#menu",
+        "bodyLen": 131,
+        "canvases": 1
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "ui-slots",
+      "kind": "ui",
+      "url": "http://127.0.0.1:5173/#slots",
+      "ok": true,
+      "bytes": 404380,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "title": "세이브 슬롯 · 오버쿡드 2",
+        "hash": "#slots",
+        "bodyLen": 85,
+        "canvases": 0
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "ui-chef",
+      "kind": "ui",
+      "url": "http://127.0.0.1:5173/#chef",
+      "ok": true,
+      "bytes": 479301,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "title": "셰프 선택 · 오버쿡드 2",
+        "hash": "#chef",
+        "bodyLen": 179,
+        "canvases": 1
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "ui-map",
+      "kind": "ui",
+      "url": "http://127.0.0.1:5173/#map",
+      "ok": true,
+      "bytes": 929055,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "title": "맵 선택 · 오버쿡드 2",
+        "hash": "#map",
+        "bodyLen": 235,
+        "canvases": 0
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-1-6-balloon",
+      "kind": "story16",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?quality=low&stage=balloon",
+      "ok": true,
+      "bytes": 618163,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "no_button",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "PLAYING",
+        "activeCourseId": null,
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) ord_test_1 TEST ○ 양상추 샐러드 ord_test_2 TEST ○ 양상추+토마토 샐러드 ord_test_3 TEST ○ 양상추+토마토+오이 샐러드 0 TEST 점수(산식 UNMEASURED) 04:09 진행 중 (첫 배식 전 감소) 일시정지 (P) 개발 도구 ▾"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-1-6-storm",
+      "kind": "story16",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?quality=low&stage=balloon_storm",
+      "ok": true,
+      "bytes": 562728,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "no_button",
+        "readyVisible": false,
+        "storyStage": "balloon_storm",
+        "storyPhase": "PLAYING",
+        "activeCourseId": null,
+        "canvasCount": 1,
+        "textSample": "ord_test_1 TEST ○ 양상추 샐러드 ord_test_2 TEST ○ 양상추+토마토 샐러드 ord_test_3 TEST ○ 양상추+토마토+오이 샐러드 0 TEST 점수(산식 UNMEASURED) 04:09 진행 중 (첫 배식 전 감소) 일시정지 (P) 개발 도구 ▾"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-1-6-descent",
+      "kind": "story16",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?quality=low&stage=descent",
+      "ok": true,
+      "bytes": 609225,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "no_button",
+        "readyVisible": false,
+        "storyStage": "descent",
+        "storyPhase": "PLAYING",
+        "activeCourseId": null,
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) ord_test_1 TEST ○ 양상추 샐러드 ord_test_2 TEST ○ 양상추+토마토 샐러드 ord_test_3 TEST ○ 양상추+토마토+오이 샐러드 ord_test_11 TEST ○ 김+익힌 밥+오이 초밥 0 TEST 점수(산식 UNMEASURED) 04:10 진행 중 (첫 배식 전 감소) 일시정지 (P) 개발 도구 ▾"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-1-6-after-crash",
+      "kind": "story16",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?quality=low&stage=sushi_restaurant_after_crash",
+      "ok": true,
+      "bytes": 578877,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "no_button",
+        "readyVisible": false,
+        "storyStage": "sushi_restaurant_after_crash",
+        "storyPhase": "PLAYING",
+        "activeCourseId": null,
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) ord_test_1 TEST ○ 양상추 샐러드 ord_test_2 TEST ○ 양상추+토마토 샐러드 ord_test_3 TEST ○ 양상추+토마토+오이 샐러드 ord_test_11 TEST ○ 김+익힌 밥+오이 초밥 0 TEST 점수(산식 UNMEASURED) 04:09 진행 중 (첫 배식 전 감소) 일시정지 (P) 개발 도구 ▾"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "tutorial",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_tutorial_onion_castle&quality=low",
+      "ok": true,
+      "bytes": 314881,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_tutorial_onion_castle",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 튜토리얼 · 양파 왕의 성 주방 임시 제한시간 주문 #1 양상추 샐러드 양상추 조리법 주문 #2 토마토 샐러드 양상추 토마토 조리법 일시정지 개발 점수 0 03:59 코스 전환: 튜토리얼 · 양파 왕의 성 주방 (개발 배치 · 양파 왕의 성 튜토리얼 주방 · 양상추/토마토 샐러드 · 썰기→접시 조합→배식→설거지 입문 · 치수 _DEV)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-1-1",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_1_sashimi&quality=low",
+      "ok": true,
+      "bytes": 484396,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_1_1_sashimi",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 1-1 · 사시미 주방 임시 제한시간 주문 #1 생선 사시미 생선 조리법 주문 #2 새우 사시미 새우 조리법 일시정지 개발 점수 0 02:29 코스 전환: 스토리 1-1 · 사시미 주방 (개발 배치 · 무세척 깨끗한 접시 반환 개발정책 · 원작 치수/규칙 미측정)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-1-2",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_2_sushi&quality=low",
+      "ok": true,
+      "bytes": 279957,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_1_2_sushi",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 1-2 · 물가의 초밥 주방 임시 제한시간 주문 #1 생선 초밥 쌀 김 생선 조리법 주문 #2 생선 초밥 쌀 김 생선 조리법 일시정지 개발 점수 0 02:28 코스 전환: 스토리 1-2 · 물가의 초밥 주방 (개발 배치 · 중앙 쌀·생선·김 · 무세척 접시 반환 개발정책 · 치수/규칙 원작 미측정)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-1-3",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_3_sushi_wash&quality=low",
+      "ok": true,
+      "bytes": 311999,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_1_3_sushi_wash",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 1-3 · 두 구역의 초밥 주방 임시 제한시간 주문 #1 새우 사시미 새우 조리법 주문 #2 오이 초밥 쌀 김 오이 조리법 일시정지 개발 점수 0 02:59 코스 전환: 스토리 1-3 · 두 구역의 초밥 주방 (개발 배치 · 싱크 세척 반환 + 소화기 도구 · 치수/간격 _DEV)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-1-4",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_4_sushi_conveyors&quality=low",
+      "ok": true,
+      "bytes": 368404,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_1_4_sushi_conveyors",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 1-4 · 컨베이어 초밥 주방 임시 제한시간 주문 #1 생선 초밥 쌀 김 생선 조리법 주문 #2 오이 초밥 쌀 김 오이 조리법 일시정지 개발 점수 0 03:29 코스 전환: 스토리 1-4 · 컨베이어 초밥 주방 (개발 배치 · 바닥 컨베이어 + 싱크 세척 + 소화기 · 치수/벨트속도 _DEV)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-1-5",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_1_5_pasta&quality=low",
+      "ok": true,
+      "bytes": 397061,
+      "t30Bytes": 407162,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_1_5_pasta",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 1-5 · 곤돌라 파스타 임시 제한시간 주문 #1 토마토 파스타 파스타 면 토마토 조리법 주문 #2 토마토 파스타 파스타 면 토마토 조리법 일시정지 개발 점수 0 02:59 코스 전환: 스토리 1-5 · 곤돌라 파스타 (원작 1-5 개발 후보 · 도마/배식 곤돌라 독립 주기 이동 · 원작 수치 미실측)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-2-1",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_2_1_river_fry&quality=low",
+      "ok": true,
+      "bytes": 582177,
+      "t30Bytes": 582177,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": true,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_2_1_river_fry",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 2-1 · 강 위의 튀김 주방 임시 제한시간 주문 #1 감자튀김 감자 조리법 주문 #2 닭고기 튀김 닭고기 조리법 스토리 2-1 · 강 위의 튀김 주방 Enter / Start 또는 시작 버튼 시작 개발 점수 0 02:20 코스 전환: 스토리 2-1 · 강 위의 튀김 주방 (개발 배치 · X/Z 이동 뗏목 + 투척·튀김기 + 무세척 접시 반환 개발정책 + 소화"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-2-2",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_2_2_sky_pasta&quality=low",
+      "ok": false,
+      "bytes": 0,
+      "t30Bytes": 0,
+      "error": "CDP timeout on Page.captureScreenshot",
+      "meta": {
+        "startAction": "no_button",
+        "readyVisible": true,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_2_2_sky_pasta",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 2-2 · 하늘 위의 파스타 주방 임시 제한시간 주문 #1 소고기 파스타 파스타 면 소고기 조리법 주문 #2 해산물 파스타 파스타 면 생선 새우 조리법 스토리 2-2 · 하늘 위의 파스타 주방 Enter / Start 또는 시작 버튼 시작 개발 점수 0 03:30 코스 전환: 스토리 2-2 · 하늘 위의 파스타 주방 (개발 배치 · 3바구니 + 중앙 Z 왕복 "
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-2-3",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_2_3_shuttle_pasta&quality=low",
+      "ok": false,
+      "bytes": 0,
+      "t30Bytes": 0,
+      "error": "CDP timeout on Page.captureScreenshot",
+      "meta": {
+        "startAction": "no_button",
+        "readyVisible": true,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_2_3_shuttle_pasta",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 2-3 · 움직이는 전달 바구니 임시 제한시간 주문 #1 버섯 파스타 파스타 면 버섯 조리법 주문 #2 소고기 파스타 파스타 면 소고기 조리법 스토리 2-3 · 움직이는 전달 바구니 Enter / Start 또는 시작 버튼 시작 개발 점수 0 03:30 코스 전환: 스토리 2-3 · 움직이는 전달 바구니 (개발 배치 · 분리 좌우 주방 + X 왕복 전달 바구니"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-2-4",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_2_4_mine_burrito&quality=low",
+      "ok": true,
+      "bytes": 416062,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "no_button",
+        "readyVisible": true,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_2_4_mine_burrito",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 2-4 · 광산 부리토 주방 임시 제한시간 주문 #1 소고기 부리토 토르티야 쌀 소고기 조리법 주문 #2 버섯 부리토 토르티야 쌀 버섯 조리법 스토리 2-4 · 광산 부리토 주방 Enter / Start 또는 시작 버튼 시작 개발 점수 0 04:00 코스 전환: 스토리 2-4 · 광산 부리토 주방 (개발 배치 · 좌우 광산 바닥 + 아래 다리 · 냄비 밥/팬 "
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-2-5",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_2_5_mine_burrito&quality=low",
+      "ok": true,
+      "bytes": 359153,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_2_5_mine_burrito",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 2-5 · 광산 교차 주방 임시 제한시간 주문 #1 소고기 부리토 토르티야 쌀 소고기 조리법 주문 #2 닭고기 부리토 토르티야 쌀 닭고기 조리법 일시정지 개발 점수 0 03:29 코스 전환: 스토리 2-5 · 광산 교차 주방 (개발 배치 · 좌우 광산 주방 · 고기/닭고기 부리토 · 싱크 세척 반환 + 소화기 · 연결 통로 기믹은 관찰 확정 후 연결 · 치수/"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-2-6",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_2_6_mine_burger&quality=low",
+      "ok": true,
+      "bytes": 332261,
+      "t30Bytes": 339161,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_2_6_mine_burger",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 2-6 · 회전 광산 버거 주방 임시 제한시간 주문 #1 기본 버거 버거 번 소고기 조리법 주문 #2 치즈버거 버거 번 소고기 치즈 조리법 일시정지 개발 점수 0 첫 배식까지 준비 시간 04:00 코스 전환: 스토리 2-6 · 회전 광산 버거 주방 (개발 배치 · 중앙 회전판(화구3·접시4) 보유 22초/회전 8초 +90° DEV · 외곽 고정 상자·도마·싱크"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-3-1",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_3_1_castle_pizza&quality=low",
+      "ok": true,
+      "bytes": 359628,
+      "t30Bytes": 362993,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_3_1_castle_pizza",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 3-1 · 마법 성 피자 주방 임시 제한시간 주문 #1 기본 피자 피자 도우 토마토 치즈 조리법 주문 #2 기본 피자 피자 도우 토마토 치즈 조리법 일시정지 개발 점수 0 첫 배식까지 준비 시간 03:30 코스 전환: 스토리 3-1 · 성 내부 피자 주방 (개발 배치 · 아래 주방 Y0 + 중앙 계단 + 위 서비스 Y0.7 · 도우/토마토/치즈 → 오븐 피자 "
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-3-2",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_3_2_castle_portal_burger&quality=low",
+      "ok": true,
+      "bytes": 426562,
+      "t30Bytes": 434537,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_3_2_castle_portal_burger",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 3-2 · 성 내부 포털 버거 주방 임시 제한시간 주문 #1 기본 버거 버거 번 소고기 조리법 주문 #2 치즈버거 버거 번 소고기 치즈 조리법 일시정지 개발 점수 0 03:59 코스 전환: 스토리 3-2 · 성 내부 포털 버거 주방 (개발 배치 · 좌/중앙/우 고정 3섬 + 교대 돌다리 · 북측 양방향 포털 · 무세척 보라 패드 접시 반환 · 치수/주기/안전복"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-3-3",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_3_3_castle_orbit_pizza&quality=low",
+      "ok": true,
+      "bytes": 296681,
+      "t30Bytes": 296447,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_3_3_castle_orbit_pizza",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 3-3 · 성 안의 회전 피자 주방 임시 제한시간 주문 #1 기본 피자 피자 도우 토마토 치즈 조리법 주문 #2 페퍼로니 피자 피자 도우 토마토 치즈 페퍼로니 조리법 일시정지 개발 점수 0 03:59 코스 전환: 스토리 3-3 · 성 안의 회전 피자 주방 (개발 배치 · 중앙 접시/4방 작업대 고정 + 내/외측 역방향 회전 재료 상자 4개 · 치즈/페페로니 피"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-3-4",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_3_4_castle_portal_burger&quality=low",
+      "ok": true,
+      "bytes": 352260,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_3_4_castle_portal_burger",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 3-4 · 두 포털의 버거 주방 임시 제한시간 주문 #1 기본 버거 버거 번 소고기 조리법 주문 #2 치즈버거 버거 번 소고기 치즈 조리법 일시정지 개발 점수 0 03:58 코스 전환: 스토리 3-4 · 두 포털의 버거 주방 (개발 배치 · 좌/우 외곽 Y0 + 중앙 Y0.7 분리 구역 · 청록/보라 양방향 포털 2쌍 · 버거 4종 · 더러운 접시 반환/세척 "
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-3-5",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_3_5_river_raft_fried&quality=low",
+      "ok": true,
+      "bytes": 346681,
+      "t30Bytes": 316070,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": null,
+        "storyPhase": null,
+        "activeCourseId": null,
+        "canvasCount": 0,
+        "textSample": "스토리 1-6 · 열기구 주방 1-6 열기구 주방 WASD/방향키 이동 · Space 집기/놓기 · C 썰기 · Shift 대시 · V 셰프 교대 스토리 1-6 로컬 플레이를 불러오는 중..."
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-3-6",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_3_6_mine_kitchen&quality=low",
+      "ok": true,
+      "bytes": 398396,
+      "t30Bytes": 395479,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_3_6_mine_kitchen",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 3-6 · 광산 수상 주방 임시 제한시간 주문 #1 소고기 부리토 토르티야 쌀 소고기 조리법 주문 #2 닭고기 부리토 토르티야 쌀 닭고기 조리법 일시정지 개발 점수 0 04:09 코스 전환: 스토리 3-6 · 광산 수상 주방 (개발 배치 · 광산 왕복 보급선 → 폭포 전환 → 야외 강 뗏목 이동 · 소고기/닭고기 부리토 · 무세척 접시 자동 반환 & 붉은 물체"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-4-1",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_1_traffic_sushi&quality=low",
+      "ok": true,
+      "bytes": 204476,
+      "t30Bytes": 216011,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_4_1_traffic_sushi",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 4-1 · 교통 체증 스시 임시 제한시간 주문 #1 생선 사시미 생선 조리법 주문 #2 새우 사시미 새우 조리법 일시정지 개발 점수 0 02:58 코스 전환: 스토리 4-1 · 교통 체증 스시 (개발 배치 · 좌/우 고정 주방 + 2차선 도로 차량 · 좌 쌀·김 / 우 생선·새우 이동 벨트 · 우측 반납→좌측 싱크 세척 + 소화기 · 치수·주기·충돌결과 _DE"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-4-2",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_2_raft_kitchen&quality=low",
+      "ok": true,
+      "bytes": 371823,
+      "t30Bytes": 376383,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_4_2_raft_kitchen",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 4-2 · 두 뗏목 튀김·샐러드 주방 임시 제한시간 주문 #1 양상추 샐러드 양상추 조리법 주문 #2 토마토 샐러드 양상추 토마토 조리법 일시정지 개발 점수 0 03:59 코스 전환: 스토리 4-2 · 두 뗏목 튀김·샐러드 주방 (개발 배치 · 두 뗏목 분리↔접안 · 접안 때만 건너감 · 가장자리 벨트→쓰레기통 · 물에 빠지면 복귀 · 주기/속도 _DEV)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-4-3",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_3_conveyor_burger&quality=low",
+      "ok": true,
+      "bytes": 286839,
+      "t30Bytes": 296245,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_4_3_conveyor_burger",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 4-3 · 컨베이어 버거 주방 임시 제한시간 주문 #1 기본 버거 버거 번 소고기 조리법 주문 #2 치즈버거 버거 번 소고기 치즈 조리법 일시정지 개발 점수 0 03:59 코스 전환: 스토리 4-3 · 컨베이어 버거 주방 (개발 배치 · 좌/우 주방 + 북/남 컨베이어 다리(시계 방향 순환, 요리사·바닥 재료 운반) · 버거 3종 · 더러운 접시 반환→싱크 세"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-4-4",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_4_temple_fry&quality=low",
+      "ok": true,
+      "bytes": 248517,
+      "t30Bytes": 253831,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_4_4_temple_fry",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 4-4 · 늪지 사원 튀김 주방 임시 제한시간 주문 #1 닭고기 튀김 닭고기 조리법 주문 #2 감자튀김 감자 조리법 일시정지 개발 점수 0 03:28 코스 전환: 스토리 4-4 · 늪지 사원 튀김 주방 (개발 배치 · 좌/우 사원 섬 + 북/남 다리 · 외벽 2칸 작업대 묶음 남↔북 왕복 이동 · 치킨/감자/콤보 튀김 · 우측 반환→좌측 싱크 세척 · 주기/치"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-4-5",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_5_sushi_kitchen&quality=low",
+      "ok": true,
+      "bytes": 325356,
+      "t30Bytes": 330190,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_4_5_sushi_kitchen",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 4-5 · 초밥 주방 임시 제한시간 주문 #1 생선 사시미 생선 조리법 주문 #2 오이 초밥 쌀 김 오이 조리법 일시정지 개발 점수 0 03:58 코스 전환: 스토리 4-5 · 초밥 주방 (개발 배치 · 단일 초밥 주방 · 북 김/쌀 · 남 오이/새우/생선 · 냄비 밥 + 도마 · 사시미/초밥 4종 · 동측 반환→싱크 세척 · 배치/역할 _DEV)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-4-6",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_4_6_mine_burger&quality=low",
+      "ok": true,
+      "bytes": 202627,
+      "t30Bytes": 220959,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_4_6_mine_burger",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 4-6 · 광산 주방 임시 제한시간 주문 #1 기본 버거 버거 번 소고기 조리법 주문 #2 치즈버거 버거 번 소고기 치즈 조리법 일시정지 개발 점수 0 03:57 코스 전환: 스토리 4-6 · 광산 주방 (개발 배치 · 서/동 광산 작업대 + 중앙 수로를 건너는 북/남 고정 돌다리 · 버거 4종 · 서측 반환→싱크 세척 · 다리 이동은 미관찰(고정) · 치수 "
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-5-1",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_5_1_kitchen&quality=low",
+      "ok": true,
+      "bytes": 234811,
+      "t30Bytes": 249144,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_5_1_kitchen",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 5-1 · 운하 뗏목 주방 임시 제한시간 주문 #1 오이 초밥 쌀 김 오이 조리법 주문 #2 생선 초밥 쌀 김 생선 조리법 일시정지 개발 점수 0 03:57 코스 전환: 스토리 5-1 · 운하 뗏목 주방 (개발 배치 · 좌/우 고정 둑 + 운하 뗏목 1척(X축만 이동, 시작 우측 접안) · 뗏목 조이스틱 앞에서 상호작용으로 조종 잡기/놓기 → 이동 입력이 뗏목"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-5-2",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_5_2_kitchen&quality=low",
+      "ok": true,
+      "bytes": 238220,
+      "t30Bytes": 250096,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_5_2_kitchen",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 5-2 · 열기구 화염 버거 주방 임시 제한시간 주문 #1 치즈버거 버거 번 소고기 치즈 조리법 주문 #2 양상추·토마토 버거 버거 번 소고기 양상추 토마토 조리법 일시정지 개발 점수 0 03:57 코스 전환: 스토리 5-2 · 열기구 화염 버거 주방 (개발 배치 · 열기구 바구니 주방 · 중앙 5재료 상자 + 버너 구덩이(통과 불가) · 팬 화구 3 · 소고"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-5-3",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_5_3_steam_dumplings&quality=low",
+      "ok": true,
+      "bytes": 218732,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_5_3_steam_dumplings",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 5-3 · 증기 만두 주방 임시 제한시간 주문 #1 소고기 만두 밀가루 소고기 조리법 주문 #2 당근 만두 밀가루 당근 조리법 일시정지 개발 점수 0 03:57 코스 전환: 스토리 5-3 · 증기 만두 주방 (개발 배치 · 증기 만두 주방 · 서쪽 반죽·손질 + 동쪽 대나무 찜기·배식 · 목재 통로 2개 연결 · 만두 3종 + 생선찜 · 치수 _DEV)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-5-4",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_5_4_pancake_kitchen&quality=low",
+      "ok": true,
+      "bytes": 239326,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_5_4_pancake_kitchen",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 5-4 · 팬케이크 주방 임시 제한시간 주문 #1 기본 팬케이크 밀가루 달걀 조리법 주문 #2 초콜릿 팬케이크 밀가루 달걀 초콜릿 조리법 일시정지 개발 점수 0 03:57 코스 전환: 스토리 5-4 · 팬케이크 주방 (개발 배치 · 팬케이크 주방 · 북쪽 반죽·초콜릿 손질 + 남쪽 프라이팬 화구 3·배식 · 기본/초콜릿 팬케이크 · 치수 _DEV)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-5-5",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_5_5_pasta_sushi&quality=low",
+      "ok": true,
+      "bytes": 213723,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_5_5_pasta_sushi",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 5-5 · 파스타 & 초밥 주방 임시 제한시간 주문 #1 토마토 파스타 파스타 면 토마토 조리법 주문 #2 소고기 파스타 파스타 면 소고기 조리법 일시정지 개발 점수 0 03:57 코스 전환: 스토리 5-5 · 파스타 & 초밥 주방 (개발 배치 · 파스타 & 초밥 늪지 주방 · 서쪽 냄비·손질 + 동쪽 프라이팬·배식 · 다리 2개 연결 · 파스타 3종 + 초밥"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-5-6",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_5_6_world5_finale&quality=low",
+      "ok": true,
+      "bytes": 297454,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_5_6_world5_finale",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 5-6 · 월드 5 종합 주방 임시 제한시간 주문 #1 기본 피자 피자 도우 토마토 치즈 조리법 주문 #2 페퍼로니 피자 피자 도우 토마토 치즈 페퍼로니 조리법 일시정지 개발 점수 0 03:59 코스 전환: 스토리 5-6 · 월드 5 종합 주방 (개발 배치 · 월드 5 종합 주방 · 서쪽 피자 오븐 2 + 동쪽 부리토 냄비·팬 · 피자 3종 + 부리토 2종 ·"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-6-1",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_6_1_cake_bakery&quality=low",
+      "ok": true,
+      "bytes": 371174,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_6_1_cake_bakery",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 6-1 · 케이크 베이커리 임시 제한시간 주문 #1 꿀 케이크 밀가루 달걀 꿀 재료 조리법 주문 #2 초콜릿 케이크 밀가루 달걀 꿀 재료 초콜릿 조리법 일시정지 개발 점수 0 03:59 코스 전환: 스토리 6-1 · 케이크 베이커리 (개발 배치 · 케이크 베이커리 · 하단 반죽·손질 + 상단 오븐 2 · 꿀/초콜릿/당근 케이크 3종 · 치수 _DEV)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-6-2",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_6_2_cake_pancake&quality=low",
+      "ok": true,
+      "bytes": 366506,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_6_2_cake_pancake",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 6-2 · 케이크 & 팬케이크 주방 임시 제한시간 주문 #1 꿀 케이크 밀가루 달걀 꿀 재료 조리법 주문 #2 초콜릿 케이크 밀가루 달걀 꿀 재료 초콜릿 조리법 일시정지 개발 점수 0 03:59 코스 전환: 스토리 6-2 · 케이크 & 팬케이크 주방 (개발 배치 · 케이크 & 팬케이크 주방 · 믹서 2 + 오븐 2 + 팬 화구 2 · 케이크 2종 + 팬케이크 "
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-6-3",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_6_3_castle_feast&quality=low",
+      "ok": true,
+      "bytes": 360744,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_6_3_castle_feast",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 6-3 · 마법성 버거 & 파스타 주방 임시 제한시간 주문 #1 양상추 치즈버거 버거 번 소고기 치즈 양상추 조리법 주문 #2 양상추·토마토 버거 버거 번 소고기 양상추 토마토 조리법 일시정지 개발 점수 0 03:58 코스 전환: 스토리 6-3 · 마법성 버거 & 파스타 주방 (개발 배치 · 마법성 버거 & 파스타 주방 · 냄비 2 + 팬 2 + 중앙 손질 섬"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-6-4",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_6_4_sky_dumpling_pizza&quality=low",
+      "ok": true,
+      "bytes": 379950,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_6_4_sky_dumpling_pizza",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 6-4 · 만두 & 피자 마법 주방 임시 제한시간 주문 #1 소고기 만두 밀가루 소고기 조리법 주문 #2 당근 만두 밀가루 당근 조리법 일시정지 개발 점수 0 03:59 코스 전환: 스토리 6-4 · 만두 & 피자 마법 주방 (개발 배치 · 만두 & 피자 마법 주방 · 두 플랫폼 + 돌다리 2개 · 찜기 2 + 오븐 2 · 만두 2종 + 피자 2종 · 치수 _"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-6-5",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_6_5_burrito_cake_gauntlet&quality=low",
+      "ok": true,
+      "bytes": 392772,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_6_5_burrito_cake_gauntlet",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 6-5 · 부리토 & 케이크 마법 회랑 임시 제한시간 주문 #1 소고기 부리토 토르티야 쌀 소고기 조리법 주문 #2 닭고기 부리토 토르티야 쌀 닭고기 조리법 일시정지 개발 점수 0 03:59 코스 전환: 스토리 6-5 · 부리토 & 케이크 마법 회랑 (개발 배치 · 부리토 & 케이크 마법 회랑 · 냄비 1 + 팬 2 + 믹서 2 + 오븐 2 · 부리토 2종 +"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "story-6-6",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_story_6_6_unbread_finale&quality=low",
+      "ok": true,
+      "bytes": 418397,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_story_6_6_unbread_finale",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 스토리 6-6 · 언브레드 최종 결전 주방 임시 제한시간 주문 #1 치즈버거 버거 번 소고기 치즈 조리법 주문 #2 기본 피자 피자 도우 토마토 치즈 조리법 일시정지 개발 점수 0 05:00 코스 전환: 스토리 6-6 · 언브레드 최종 결전 주방 (개발 배치 · 언브레드 최종 결전 주방 · 버거/피자/파스타/팬케이크/케이크 5종 종합 코스 · 치수 _DEV)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "kevin-1",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_kevin_1_sashimi_sushi&quality=low",
+      "ok": true,
+      "bytes": 210884,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_kevin_1_sashimi_sushi",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) Kevin 1 · 고속 사시미 & 초밥 주방 임시 제한시간 주문 #1 생선 사시미 생선 조리법 주문 #2 새우 사시미 새우 조리법 일시정지 개발 점수 0 03:58 코스 전환: Kevin 1 · 고속 사시미 & 초밥 주방 (개발 배치 · Kevin 1 고속 사시미 & 초밥 주방 · 냄비 2 + 도마 3 · 사시미 2종 + 초밥 3종 · 치수 _DEV)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "kevin-2",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_kevin_2_burger_fry&quality=low",
+      "ok": true,
+      "bytes": 275883,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_kevin_2_burger_fry",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) Kevin 2 · 버거 & 튀김 보너스 주방 임시 제한시간 주문 #1 치즈버거 버거 번 소고기 치즈 조리법 주문 #2 양상추·토마토 버거 버거 번 소고기 양상추 토마토 조리법 일시정지 개발 점수 0 03:59 코스 전환: Kevin 2 · 버거 & 튀김 보너스 주방 (개발 배치 · Kevin 2 버거 & 튀김 보너스 주방 · 팬 2 + 튀김기 2 + 플랫폼 2 · 버"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "kevin-3",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_kevin_3_pasta_pizza&quality=low",
+      "ok": true,
+      "bytes": 258751,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_kevin_3_pasta_pizza",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) Kevin 3 · 파스타 & 피자 특급 주방 임시 제한시간 주문 #1 토마토 파스타 파스타 면 토마토 조리법 주문 #2 해산물 파스타 파스타 면 생선 새우 조리법 일시정지 개발 점수 0 03:59 코스 전환: Kevin 3 · 파스타 & 피자 특급 주방 (개발 배치 · Kevin 3 파스타 & 피자 특급 주방 · 오븐 2 + 냄비 2 + 팬 2 · 파스타 2종 + 피"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "kevin-4",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_kevin_4_burrito_mine&quality=low",
+      "ok": true,
+      "bytes": 465543,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_kevin_4_burrito_mine",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) Kevin 4 · 광산 부리토 & 팬케이크 주방 임시 제한시간 주문 #1 소고기 부리토 토르티야 쌀 소고기 조리법 주문 #2 닭고기 부리토 토르티야 쌀 닭고기 조리법 일시정지 개발 점수 0 03:59 코스 전환: Kevin 4 · 광산 부리토 & 팬케이크 주방 (개발 배치 · Kevin 4 광산 부리토 & 팬케이크 주방 · 믹서 2 + 냄비 1 + 팬 2 · 부리토 "
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "kevin-5",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_kevin_5_road_kitchen&quality=low",
+      "ok": true,
+      "bytes": 252156,
+      "t30Bytes": 256234,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_kevin_5_road_kitchen",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) Kevin 5 · 도로주방 임시 제한시간 주문 #1 소고기 만두 밀가루 소고기 조리법 주문 #2 당근 만두 밀가루 당근 조리법 일시정지 개발 점수 0 03:59 코스 전환: Kevin 5 · 도로주방 (개발 배치 · Kevin 5 도로주방 · 중앙 횡단보도 + 좌/우 식당 · 믹서 2 + 찜기 2 · 만두 3종 + 생선찜 · 치수 _DEV)"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "kevin-6",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_kevin_6_cake_steam&quality=low",
+      "ok": true,
+      "bytes": 277666,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_kevin_6_cake_steam",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) Kevin 6 · 케이크 & 딤섬 보너스 주방 임시 제한시간 주문 #1 꿀 케이크 밀가루 달걀 꿀 재료 조리법 주문 #2 당근 케이크 밀가루 달걀 꿀 재료 당근 조리법 일시정지 개발 점수 0 03:58 코스 전환: Kevin 6 · 케이크 & 딤섬 보너스 주방 (개발 배치 · Kevin 6 케이크 & 딤섬 보너스 주방 · 믹서 2 + 오븐 2 + 찜기 2 · 케이크 "
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "kevin-7",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_kevin_7_burger_salad&quality=low",
+      "ok": true,
+      "bytes": 310232,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_kevin_7_burger_salad",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) Kevin 7 · 샐러드 & 치즈버거 급행 주방 임시 제한시간 주문 #1 오이 포함 샐러드 양상추 토마토 오이 조리법 주문 #2 양상추 치즈버거 버거 번 소고기 치즈 양상추 조리법 일시정지 개발 점수 0 03:58 코스 전환: Kevin 7 · 샐러드 & 치즈버거 급행 주방 (개발 배치 · Kevin 7 샐러드 & 치즈버거 급행 주방 · 팬 2 + 튀김기 2 · 샐러"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "kevin-8",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_kevin_8_grand_challenge&quality=low",
+      "ok": true,
+      "bytes": 282669,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_kevin_8_grand_challenge",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) Kevin 8 · 그랜드 챌린지 주방 임시 제한시간 주문 #1 생선·오이 초밥 쌀 김 생선 오이 조리법 주문 #2 해산물 파스타 파스타 면 생선 새우 조리법 일시정지 개발 점수 0 04:59 코스 전환: Kevin 8 · 그랜드 챌린지 주방 (개발 배치 · Kevin 8 그랜드 챌린지 주방 · 초밥/해산물 파스타/닭고기 피자/초콜릿 케이크 4종 종합 · 치수 _DEV"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "surf-3-4",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_surf_3_4_wave_beach&quality=low",
+      "ok": true,
+      "bytes": 309318,
+      "t30Bytes": 318926,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_surf_3_4_wave_beach",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) Surf 'n' Turf 3-4 · 파도가 바꾸는 해변 주방 임시 제한시간 주문 #1 꼬치 (토마토·닭고기) 토마토 닭고기 조리법 주문 #2 바나나 스무디 (바나나×3) 바나나 ×3 조리법 일시정지 개발 점수 0 03:58 코스 전환: Surf 3-4 · 파도가 바꾸는 해변 주방 (개발 배치 · 파도마다 4단계 배치 전환: 분단 → 벨트(폐기구행) → 바람 도마 → "
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "surf-kevin-1",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_surf_kevin_1_pool_platform&quality=low",
+      "ok": true,
+      "bytes": 216757,
+      "t30Bytes": 223982,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_surf_kevin_1_pool_platform",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) Surf 'n' Turf Kevin 1 · 수영장 가운데 발판 주방 임시 제한시간 주문 #1 소고기 만두 밀가루 소고기 조리법 주문 #2 당근 만두 밀가루 당근 조리법 일시정지 개발 점수 0 03:57 코스 전환: Surf 'n' Turf Kevin 1 · 수영장 가운데 발판 주방 (개발 배치 · 북쪽 갑판: 찜기 2·배식·접시·반환·밀가루 · 남쪽 갑판: 믹서 2·"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "horde-1-1",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_dlc_hangry_horde_1_1_soup&quality=low",
+      "ok": true,
+      "bytes": 310327,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_dlc_hangry_horde_1_1_soup",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 배고픈 무리의 밤 1-1 · 수프 주방 임시 제한시간 주문 #1 양파·감자·당근 수프 양파 감자 당근 조리법 주문 #2 양파·감자·리크 수프 양파 감자 리크 조리법 일시정지 개발 점수 0 04:00 코스 전환: 배고픈 무리의 밤 1-1 · 수프 주방 (개발 배치 · 버튼 손질대(C)로 채소 손질 → 냄비 3재료 수프 → 접시 배식 · 반납 접시 싱크 세척 · 치수/주"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    },
+    {
+      "id": "horde-1-2",
+      "kind": "kitchen34",
+      "url": "http://127.0.0.1:5173/fixtures/web/story-1-6/?mode=kitchen34&course=course_dlc_hangry_horde_1_2_roast&quality=low",
+      "ok": true,
+      "bytes": 218193,
+      "t30Bytes": 0,
+      "error": null,
+      "meta": {
+        "startAction": "clicked_kch_start",
+        "readyVisible": false,
+        "storyStage": "balloon",
+        "storyPhase": "READY",
+        "activeCourseId": "course_dlc_hangry_horde_1_2_roast",
+        "canvasCount": 1,
+        "textSample": "접시 집기 (Space) 배고픈 무리의 밤 1-2 · 로스트 주방 임시 제한시간 주문 #1 닭고기 로스트 (감자·당근) 닭고기 감자 당근 조리법 주문 #2 소고기 로스트 (감자·당근) 소고기 감자 당근 조리법 일시정지 개발 점수 0 03:57 코스 전환: 배고픈 무리의 밤 1-2 · 로스트 주방 (개발 배치 · 바깥 고리: 닭고기·감자(서)/고기·당근(동) 상자 + 북쪽 오븐 2 + 남쪽 접"
+      },
+      "consoleErrors": [],
+      "pageErrors": []
+    }
+  ],
+  "finishedAt": "2026-11-21T13:00:41.151Z"
+}

@@ -1,0 +1,58 @@
+{
+  "study": "16",
+  "source_glb_sha256": "8047aa4bc3cde248f2f7f26064b3b38ddee647e62f0267877ada53981719d75a",
+  "export_sha256": "90641d9605c752c1fd9c88033dd274205d494dea24bcf7d73ada44622d9666c7",
+  "source_meshes_preserved": 25,
+  "verified_source_roots": [
+    "balloon_chop_bottom",
+    "balloon_chop_top",
+    "balloon_crate_cucumber",
+    "balloon_crate_lettuce",
+    "balloon_crate_tomato",
+    "balloon_plate_mid_left",
+    "balloon_plate_return",
+    "balloon_plate_south_1",
+    "balloon_plate_south_2",
+    "balloon_scenery",
+    "balloon_service_pass",
+    "balloon_sink",
+    "balloon_trash",
+    "fx_balloon_burner_fire",
+    "fx_descent_envelope_fire",
+    "fx_storm_corner_fire_ne",
+    "fx_storm_corner_fire_nw"
+  ],
+  "max_blender_glb_delta_m": 0.0,
+  "scope": "Static Blender study / verified existing input, not runtime or complete map",
+  "details": {
+    "fx_anchors": {
+      "fx_balloon_burner_fire": [
+        0.0,
+        0.0,
+        0.8500000238418579
+      ],
+      "fx_descent_envelope_fire": [
+        0.0,
+        0.0,
+        1.399999976158142
+      ],
+      "fx_storm_corner_fire_ne": [
+        3.200000047683716,
+        3.200000047683716,
+        0.8999999761581421
+      ],
+      "fx_storm_corner_fire_nw": [
+        -3.200000047683716,
+        3.200000047683716,
+        0.8999999761581421
+      ]
+    },
+    "source_scenery_root_names": [
+      "balloon_scenery"
+    ],
+    "intentionally_edited_mesh": "balloon_scenery paint",
+    "matched_rope_components": 4,
+    "surface_factor": 2.6
+  },
+  "status": "PASS"
+}

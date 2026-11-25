@@ -1,0 +1,28 @@
+13:39:54 | INFO: Data are loaded, start creating Blender stuff
+13:39:54 | INFO: Blender create Mesh node Ivory underside
+13:39:54 | INFO: Blender create Mesh node Navy upholstery
+13:39:54 | INFO: Blender create Mesh node Oval back frame
+13:39:54 | INFO: Blender create Mesh node Seat pad
+13:39:54 | INFO: Blender create Mesh node Short chair leg.001
+13:39:54 | INFO: Blender create Mesh node Short chair leg.003
+13:39:54 | INFO: Blender create Mesh node Navy upholstery.001
+13:39:54 | INFO: Blender create Mesh node Compact round tunic.001
+13:39:54 | INFO: Blender create Mesh node Crown tip L.001
+13:39:54 | INFO: Blender create Mesh node Crown tip R.001
+13:39:54 | INFO: Blender create Mesh node Inset ear shade L.001
+13:39:54 | INFO: Blender create Mesh node Inset ear shade R.001
+13:39:54 | INFO: Blender create Mesh node Ivory narrow hem.001
+13:39:54 | INFO: Blender create Mesh node Rounded hand contour inner L.001
+13:39:54 | INFO: Blender create Mesh node Rounded hand contour outer L.001
+13:39:54 | INFO: Blender create Mesh node Short crown stalk L.001
+13:39:54 | INFO: Blender create Mesh node Short crown stalk R.001
+13:39:54 | INFO: Blender create Mesh node Small hand L.001
+13:39:54 | INFO: Blender create Mesh node Small upper arm L.001
+13:39:54 | INFO: Blender create Mesh node Spherical head.001
+13:39:54 | INFO: Blender create Mesh node Vented ear shell L.001
+13:39:54 | INFO: Blender create Mesh node Vented ear shell R.001
+13:39:54 | INFO: glTF import finished in 0.06s
+Blender 4.3.2
+Read blend: "/workspace/scratch/37928d93beb9/chef_rig_work/restaurant_customers/coverage/story65_north_rear_purple_local/Story65_North_Rear_Purple_Alien.blend"
+
+Blender quit

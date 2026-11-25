@@ -1,0 +1,106 @@
+{
+  "story-4-1": {
+    "observation_zones": 2,
+    "bones_per_rig": [
+      16,
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "story-4-1__west_shop_front__QA_idle",
+      "story-4-1__east_pavement__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0,
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476,
+      0.0872664600610733
+    ],
+    "packed_reference": true,
+    "glb_reimport": {
+      "empty_markers": 2,
+      "names": [
+        "story-4-1__east_pavement",
+        "story-4-1__west_shop_front"
+      ],
+      "mesh_nodes": 0
+    }
+  },
+  "story-4-5": {
+    "observation_zones": 1,
+    "bones_per_rig": [
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "story-4-5__north_sidewalk__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476
+    ],
+    "packed_reference": true,
+    "glb_reimport": {
+      "empty_markers": 1,
+      "names": [
+        "story-4-5__north_sidewalk"
+      ],
+      "mesh_nodes": 0
+    }
+  },
+  "story-4-6": {
+    "observation_zones": 4,
+    "bones_per_rig": [
+      16,
+      16,
+      16,
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "story-4-6__east_upper_table_north__QA_idle",
+      "story-4-6__east_upper_table_south__QA_idle",
+      "story-4-6__east_lower_table_north__QA_idle",
+      "story-4-6__east_lower_table_south__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476,
+      0.0872664600610733,
+      0.06981316953897476,
+      0.0872664600610733
+    ],
+    "packed_reference": true,
+    "glb_reimport": {
+      "empty_markers": 4,
+      "names": [
+        "story-4-6__east_lower_table_north",
+        "story-4-6__east_lower_table_south",
+        "story-4-6__east_upper_table_north",
+        "story-4-6__east_upper_table_south"
+      ],
+      "mesh_nodes": 0
+    }
+  }
+}

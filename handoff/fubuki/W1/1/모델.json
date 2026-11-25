@@ -1,0 +1,94 @@
+[
+  {
+    "name": "Reused_story11_counter_L1",
+    "asset": "fubuki-counterplate.glb / anchor_station_counter_surface",
+    "preview_scale": [
+      0.67,
+      0.55,
+      0.8
+    ],
+    "bounds_xyz": [
+      [
+        -1.6816,
+        -1.0384
+      ],
+      [
+        -1.87308,
+        -1.3635
+      ],
+      [
+        0.0,
+        0.64
+      ]
+    ]
+  },
+  {
+    "name": "Reused_story11_counter_L2",
+    "asset": "fubuki-counterplate.glb / anchor_station_counter_surface",
+    "preview_scale": [
+      0.67,
+      0.55,
+      0.8
+    ],
+    "bounds_xyz": [
+      [
+        -1.0116,
+        -0.3684
+      ],
+      [
+        -1.87308,
+        -1.3635
+      ],
+      [
+        0.0,
+        0.64
+      ]
+    ]
+  },
+  {
+    "name": "Reused_story11_counter_R1",
+    "asset": "fubuki-counterplate.glb / anchor_station_counter_surface",
+    "preview_scale": [
+      0.67,
+      0.55,
+      0.8
+    ],
+    "bounds_xyz": [
+      [
+        0.3684,
+        1.0116
+      ],
+      [
+        -1.87308,
+        -1.3635
+      ],
+      [
+        0.0,
+        0.64
+      ]
+    ]
+  },
+  {
+    "name": "Reused_story11_counter_R2",
+    "asset": "fubuki-counterplate.glb / anchor_station_counter_surface",
+    "preview_scale": [
+      0.67,
+      0.55,
+      0.8
+    ],
+    "bounds_xyz": [
+      [
+        1.0384,
+        1.6816
+      ],
+      [
+        -1.87308,
+        -1.3635
+      ],
+      [
+        0.0,
+        0.64
+      ]
+    ]
+  }
+]

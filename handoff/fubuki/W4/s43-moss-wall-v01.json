@@ -1,0 +1,23 @@
+{
+  "asset": "s43-moss-wall-v01.glb",
+  "sha256": "381c08db02e5fa3a910f687f32bbc170372fda3e3dfaef724f1266de56679474",
+  "existing_straight_tile_sha256": "4bc93daf9e59000ce81fbe5394e9a3fe87e356b004ace5b10b07b6b49903de07",
+  "mesh_groups": {
+    "StoneCourse": 13,
+    "StoneCap": 7,
+    "MossPatch": 7
+  },
+  "roundtrip_bounds_error_dev_m": 0.0,
+  "cap_ray_contact_count": 7,
+  "moss_peak_mm_over_cap": [
+    10.652,
+    9.692,
+    9.874,
+    10.961,
+    10.89,
+    9.914,
+    10.571
+  ],
+  "DEV_width_m": 3.583,
+  "excluded": "belt tiles, preview ground, corners, gameplay geometry, any active game code"
+}

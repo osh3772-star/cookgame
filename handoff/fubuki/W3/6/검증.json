@@ -1,0 +1,45 @@
+{
+  "story-3-6": {
+    "observation_zones": 4,
+    "bones_per_rig": [
+      16,
+      16,
+      16,
+      16
+    ],
+    "test_range": [
+      1,
+      49
+    ],
+    "armature_actions": [
+      "story-3-6__west_upper_table_left__QA_idle",
+      "story-3-6__west_upper_table_right__QA_idle",
+      "story-3-6__southwest_table_left__QA_idle",
+      "story-3-6__southwest_table_right__QA_idle"
+    ],
+    "reopened": true,
+    "loop_seam_max_pose_euler_abs_error_by_rig": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "loop_motion_max_pose_euler_abs_delta_by_rig": [
+      0.06981316953897476,
+      0.0872664600610733,
+      0.06981316953897476,
+      0.0872664600610733
+    ],
+    "packed_reference": true,
+    "glb_reimport": {
+      "empty_markers": 4,
+      "names": [
+        "story-3-6__southwest_table_left",
+        "story-3-6__southwest_table_right",
+        "story-3-6__west_upper_table_left",
+        "story-3-6__west_upper_table_right"
+      ],
+      "mesh_nodes": 0
+    }
+  }
+}

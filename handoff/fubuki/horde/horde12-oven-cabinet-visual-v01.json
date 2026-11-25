@@ -1,0 +1,21 @@
+{
+  "scope": "visual art only, no current coal-fuel gameplay in pinned source",
+  "source_commit": "6c007a3eecb1fbd4880b94583ec892b808bd5dd3",
+  "nominal_dev_slot": [
+    0.7,
+    0.7,
+    0.8
+  ],
+  "art_dimensions": [
+    0.6859999895095825,
+    0.6859999895095825,
+    0.7800000086426735
+  ],
+  "game_center": [
+    0.7,
+    0
+  ],
+  "top_rays": 9,
+  "sha256": "b10b2e1b66749062734d31106e579f14300f5fb612716f7e2c860b6c7c64a1d8",
+  "loaded_in_game": false
+}

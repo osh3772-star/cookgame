@@ -1,0 +1,16 @@
+{
+  "file": "s51-plank-lanes-v01.glb",
+  "sha256": "e05f2bb2bbc6a491feddf81ed67196dbdc4847485ffa268a59ae0ceaf25fdc9e",
+  "original_s35_untouched": true,
+  "mesh_groups": {
+    "S51_PlankLane_Left": 19,
+    "S51_PlankLane_Right": 19
+  },
+  "planks": 16,
+  "fastener_accents": 16,
+  "center_strip_minimum_DEV_m": 0.7,
+  "lane_top_rays": 16,
+  "clear_center_rays": 24,
+  "roundtrip_bounds_delta_dev_m": 0.0,
+  "scope": "wood visual layer only, not a new physical raft, placement or docking change"
+}

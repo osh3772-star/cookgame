@@ -1,0 +1,28 @@
+{
+  "all_unchanged_donor_objects": 39,
+  "seat_surfaces": 1,
+  "support_meshes": 4,
+  "contact_nearest_BU": {
+    "west_second_blue_scarf_spectator__Seated_4_Jacket": 0.00585,
+    "second_tier_green__Seated_4_Jacket": 0.00045
+  },
+  "editable_bones": [
+    16,
+    16
+  ],
+  "skinned_upper_meshes": 27,
+  "GLB_meshes": 36,
+  "native_packed_refs": 2,
+  "animation_count": 0,
+  "dining_delta": 0,
+  "added_green_spine_trim_meshes": 3,
+  "same_camera_changed_pixels_above_1_lsb": 8249,
+  "pixel_delta_bbox_xyxy": [
+    383,
+    420,
+    520,
+    536
+  ],
+  "blue_control_abs_max_channel_difference": 1,
+  "literal_entire_frame_pixels_changed": 25034
+}

@@ -1,0 +1,82 @@
+{
+  "scenes": {
+    "campfire-kevin-1": {
+      "observation_zones": 1,
+      "bones_per_rig": [
+        16
+      ],
+      "test_range": [
+        1,
+        49
+      ],
+      "armature_actions": [
+        "campfire-kevin-1__visible_seat_01__QA_idle"
+      ],
+      "reopened": true,
+      "loop_seam_max_pose_euler_abs_error_by_rig": [
+        0.0
+      ],
+      "loop_motion_max_pose_euler_abs_delta_by_rig": [
+        0.06981316953897476
+      ],
+      "packed_reference": true,
+      "glb_reimport_markers": 1
+    },
+    "campfire-kevin-2": {
+      "observation_zones": 1,
+      "bones_per_rig": [
+        16
+      ],
+      "test_range": [
+        1,
+        49
+      ],
+      "armature_actions": [
+        "campfire-kevin-2__visible_seat_01__QA_idle"
+      ],
+      "reopened": true,
+      "loop_seam_max_pose_euler_abs_error_by_rig": [
+        0.0
+      ],
+      "loop_motion_max_pose_euler_abs_delta_by_rig": [
+        0.06981316953897476
+      ],
+      "packed_reference": true,
+      "glb_reimport_markers": 1
+    },
+    "campfire-kevin-3": {
+      "observation_zones": 3,
+      "bones_per_rig": [
+        16,
+        16,
+        16
+      ],
+      "test_range": [
+        1,
+        49
+      ],
+      "armature_actions": [
+        "campfire-kevin-3__visible_seat_01__QA_idle",
+        "campfire-kevin-3__visible_seat_02__QA_idle",
+        "campfire-kevin-3__visible_seat_03__QA_idle"
+      ],
+      "reopened": true,
+      "loop_seam_max_pose_euler_abs_error_by_rig": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "loop_motion_max_pose_euler_abs_delta_by_rig": [
+        0.06981316953897476,
+        0.0872664600610733,
+        0.06981316953897476
+      ],
+      "packed_reference": true,
+      "glb_reimport_markers": 3
+    }
+  },
+  "prefab_glb_reimport": {
+    "bones": 16,
+    "skinned_mesh": true
+  }
+}

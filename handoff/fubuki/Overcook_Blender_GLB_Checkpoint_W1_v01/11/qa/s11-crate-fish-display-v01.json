@@ -1,0 +1,45 @@
+{
+  "bounds": [
+    [
+      [
+        -0.4325000047683716,
+        -0.4515000283718109,
+        0.004999980330467224
+      ],
+      [
+        0.4325000047683716,
+        0.4515000283718109,
+        0.9620000123977661
+      ]
+    ],
+    [
+      [
+        -0.22499999403953552,
+        -0.22499999403953552,
+        0.8510000109672546
+      ],
+      [
+        0.22499999403953552,
+        0.22499999403953552,
+        0.8889999985694885
+      ]
+    ]
+  ],
+  "badge_meshes": [
+    "Fish_Blue",
+    "Fish_Eye",
+    "Fish_Fin",
+    "Fish_Highlight",
+    "Fish_Outline",
+    "Fish_Pupil",
+    "InsetWood",
+    "Pictogram_Field",
+    "Pictogram_Rim"
+  ],
+  "sample_count": 289,
+  "cover_min_glide_z_m": 0.001,
+  "status": "PASS",
+  "max_roundtrip_delta_m": 0.0,
+  "sha256": "6e929cb4baf1215dd552d95d25b94696fbcdcd860cfd6aa1e45f410b3ffd7ac3",
+  "scope": "Standalone crate candidate; 289 points on a regular grid, not a proof of continuous surface clearance or gameplay placement."
+}

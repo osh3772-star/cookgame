@@ -1,0 +1,21 @@
+{
+  "asset": "s46-chasm-rope-v01.glb",
+  "sha256": "f558604be2871164fcc8c886479d6c559d2c162545e0ba8c5892f9546f9dc7fd",
+  "max_bounds_error_dev_m": 0.0,
+  "closed_strands": 3,
+  "local_endpoint_span_dev_m": 1.52,
+  "design_sag_dev_m": 0.13,
+  "root_empties": {
+    "S46_VisualEnd_L": [
+      -0.7599999904632568,
+      0.0,
+      0.0
+    ],
+    "S46_VisualEnd_R": [
+      0.7599999904632568,
+      0.0,
+      0.0
+    ]
+  },
+  "scope": "isolated chasm rope decor only, no bridge, collision, attachment to actual scene, crystals or original measured position"
+}

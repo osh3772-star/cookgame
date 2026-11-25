@@ -1,0 +1,31 @@
+{
+  "boundsBlender": [
+    [
+      -2.8,
+      -1.4,
+      -0.09
+    ],
+    [
+      2.8,
+      1.4,
+      0.0
+    ]
+  ],
+  "tileCount": 32,
+  "inlayCount": 21,
+  "seamInlayCenters": [
+    [
+      0,
+      -0.7
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0.7
+    ]
+  ],
+  "scope": "8x4 Blender swatch only"
+}

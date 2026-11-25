@@ -1,0 +1,17 @@
+{
+  "scene": "MapSelectionWorld",
+  "visited_card_states": [
+    "story-1-1"
+  ],
+  "direct_drive_displacements": [
+    0.8166674506682053,
+    1.3933888946905397
+  ],
+  "brake_stops": true,
+  "free_steering_changes_yaw": true,
+  "leave_closes_card": true,
+  "blender_reopened": true,
+  "registration_checked": true,
+  "gui_live_keypress_test": false,
+  "scope": "The modal and its engine share Session.advance; this headless test simulates controls, not a manual physical keystroke."
+}

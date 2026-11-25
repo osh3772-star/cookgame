@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "identical_meshes": true,
+  "shards_each": 7,
+  "closed_manifold_after_weld": true,
+  "same_vertex_position_1e_5_m": true,
+  "palette_variants": {
+    "blue": {
+      "glb_sha256": "271faace588f651fe140a6e15f613a15d429710daf34368e63cefd06f1d3bbae",
+      "emission_strengths": [
+        1.0
+      ],
+      "highest_point_m": 0.77551
+    },
+    "green": {
+      "glb_sha256": "5d82ca1531aef223e11ae1ee56845d963833a1e9051198e4f76a88612fbedf74",
+      "emission_strengths": [
+        1.0
+      ],
+      "highest_point_m": 0.77551
+    }
+  },
+  "scope": "standalone replacement visuals, no runtime replacement, pulse or contact/fit verified"
+}

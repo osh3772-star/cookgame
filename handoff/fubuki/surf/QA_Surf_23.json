@@ -1,0 +1,52 @@
+{
+  "southern_two_sea_ends_with_same_island": true,
+  "gaps_to_Surf_2_2_and_2_4_unbuilt": true,
+  "links_to_base_story": false,
+  "native_water_everywhere_imitated": false,
+  "manual_keyboard_full_test": false,
+  "forward": {
+    "samples": 817,
+    "float_samples": 114,
+    "card_samples": 66,
+    "modes": [
+      "float",
+      "land",
+      "float"
+    ],
+    "tags": [
+      "Surf 2-3 observed hill bend",
+      "Surf 2-3 sand island with lounger bays",
+      "Surf 2-3 upper palm shelf",
+      "Surf east exposed sandy entry",
+      "Surf east native red ramp",
+      "Surf east water cruise painted lane",
+      "Surf west exposed sandy entry",
+      "Surf west native red ramp",
+      "Surf west water cruise painted lane"
+    ],
+    "max_xy": 0.0
+  },
+  "reverse": {
+    "samples": 817,
+    "float_samples": 114,
+    "card_samples": 66,
+    "modes": [
+      "float",
+      "land",
+      "float"
+    ],
+    "tags": [
+      "Surf 2-3 observed hill bend",
+      "Surf 2-3 sand island with lounger bays",
+      "Surf 2-3 upper palm shelf",
+      "Surf east exposed sandy entry",
+      "Surf east native red ramp",
+      "Surf east water cruise painted lane",
+      "Surf west exposed sandy entry",
+      "Surf west native red ramp",
+      "Surf west water cruise painted lane"
+    ],
+    "max_xy": 0.0
+  },
+  "glb_reimport_meshes": 125
+}

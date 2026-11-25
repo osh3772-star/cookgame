@@ -1,0 +1,40 @@
+{
+  "blend_reopened": true,
+  "source_packed_byte_exact": true,
+  "scene": "versus-moreish-mines-east-extra",
+  "seat_count": 2,
+  "rigs": 2,
+  "bones_each": 16,
+  "sampled_qa_deg": {
+    "east_middle_across_beam": [
+      0.0,
+      5.0,
+      -5.0,
+      0.0
+    ],
+    "far_right_green_table": [
+      0.0,
+      -5.0,
+      5.0,
+      0.0
+    ]
+  },
+  "blend_skinned_meshes": {
+    "east_middle_across_beam": 21,
+    "far_right_green_table": 21
+  },
+  "roundtrip": {
+    "seat_markers_empty": 2,
+    "skinned_meshes": {
+      "east_middle_across_beam": 21,
+      "far_right_green_table": 21
+    },
+    "animations": [
+      "east_middle_across_beam__QA_head_turn_not_source_motion",
+      "far_right_green_table__QA_head_turn_not_source_motion"
+    ]
+  },
+  "source_sha256": "7f60b8a298407e51c084f85acec35abe69191218fa7bee302c17d7a474c95fac",
+  "not_game_coordinates": true,
+  "game_applied": false
+}
