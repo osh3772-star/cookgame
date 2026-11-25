@@ -1,0 +1,585 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Overcooked.Tests
+{
+    public sealed class World6PlayModeTests
+    {
+        private const float FrameSeconds = 0.32f;
+        private const int CaptureWidth = 1280;
+        private const int CaptureHeight = 720;
+        private static readonly int[] StageNumbers = { 1, 2, 3, 4, 5, 6 };
+
+        [UnityTest]
+        public IEnumerator PlayFullRoundFromWorldMap([ValueSource(nameof(StageNumbers))] int stageNumber)
+        {
+            string stageId = $"story-6-{stageNumber}";
+            string captureDirectory = Environment.GetEnvironmentVariable("OC2_WORLD6_QA_ARTIFACTS");
+            using var session = new IsolatedSession();
+            float previousCaptureDelta = Time.captureDeltaTime;
+            float previousMaximumDelta = Time.maximumDeltaTime;
+            float previousTimeScale = Time.timeScale;
+            Time.timeScale = 1f;
+            Time.captureDeltaTime = 0.04f;
+
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("WorldMapScene");
+                yield return null;
+
+                var map = UnityEngine.Object.FindAnyObjectByType<WorldMapDirector>();
+                Assert.That(map, Is.Not.Null);
+                map.EnterExploreState(instant: true);
+                map.JumpToStage(stageId);
+                Assert.That(map.NearestBeacon?.StageId, Is.EqualTo(stageId));
+                map.LaunchStage();
+
+                yield return AwaitSceneRealtime("KitchenStageScene", "The beacon did not open the kitchen.");
+                var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+                Assert.That(match, Is.Not.Null);
+                yield return Await(() => match.State == KitchenMatchState.Playing, 150, "The ready countdown did not complete.");
+                Assert.That(match.Course.stageId, Is.EqualTo(stageId));
+                Assert.That(match.Course.theme, Is.EqualTo(KitchenTheme.World6));
+                Assert.That(match.Course.courseId, Is.EqualTo($"world6-{stageNumber}"));
+                Assert.That(match.Chefs.Count, Is.EqualTo(2));
+                Assert.That(match.RecipeEngine.ActiveOrders, Is.Not.Empty);
+                AssertChefsOnPlayableSurface(match);
+                for (int i = 0; i < 10; i++) yield return null;
+                Capture(captureDirectory, stageId, "start");
+
+                Vector3 bridgeProbe = new Vector3(0f, 0f, 0.15f);
+                if (stageNumber == 2)
+                    Assert.That(match.IsPositionWalkable(bridgeProbe), Is.False, "The second path should start under the basin.");
+
+                Time.maximumDeltaTime = stageNumber == 6 ? 1.1f : Mathf.Max(previousMaximumDelta, FrameSeconds);
+                Time.captureDeltaTime = stageNumber == 6 ? 1f : FrameSeconds;
+                yield return DeliverFirstOrder(match);
+
+                if (stageNumber == 2)
+                    yield return VerifyCauseway(match, bridgeProbe, captureDirectory);
+
+                if (stageNumber == 4)
+                {
+                    yield return VerifyCannon(match);
+                    Capture(captureDirectory, stageId, "cannon");
+                }
+
+                if (stageNumber == 5)
+                {
+                    yield return VerifyBelt(match, false);
+                    Capture(captureDirectory, stageId, "belt");
+                }
+
+                var finale = stageNumber == 6 ? new FinaleChecks(match, captureDirectory) : null;
+                bool sampledMid = false;
+                bool sampledLate = false;
+                int budget = Mathf.CeilToInt(match.Course.roundDurationSeconds / Time.captureDeltaTime) + 180;
+                while (match.State == KitchenMatchState.Playing && budget-- > 0)
+                {
+                    float elapsed = match.Course.roundDurationSeconds - match.RemainingSeconds;
+
+                    finale?.CheckFrame(elapsed);
+                    if (!sampledMid && elapsed >= match.Course.roundDurationSeconds * 0.5f)
+                    {
+                        AssertChefsOnPlayableSurface(match);
+                        if (stageNumber == 1)
+                            Assert.That(match.Stations.Any(s => s.IsOnFire), Is.False,
+                                "6-1 has no scheduled burner fires; nothing may be burning by mid-round.");
+                        Capture(captureDirectory, stageId, "mid");
+                        sampledMid = true;
+                    }
+
+                    if (!sampledLate && match.RemainingSeconds <= 24f)
+                    {
+                        AssertChefsOnPlayableSurface(match);
+                        Capture(captureDirectory, stageId, "late");
+                        sampledLate = true;
+                    }
+                    yield return null;
+                }
+
+                Assert.That(sampledMid && sampledLate, Is.True);
+                Assert.That(match.RemainingSeconds, Is.EqualTo(0f));
+                Assert.That(match.State, Is.EqualTo(KitchenMatchState.Won).Or.EqualTo(KitchenMatchState.Lost));
+                Assert.That(match.RecipeEngine.ExpiredCount, Is.GreaterThan(0));
+                finale?.AssertComplete();
+                yield return null;
+                Capture(captureDirectory, stageId, "result");
+
+                TestContext.Progress.WriteLine($"{stageId} finished with {match.RecipeEngine.DeliveredCount} deliveries, "
+                    + $"{match.RecipeEngine.ExpiredCount} expired orders, and state {match.State}.");
+                Time.captureDeltaTime = 0.04f;
+                match.ReturnToWorldMap();
+                yield return Await(() => SceneManager.GetActiveScene().name == "WorldMapScene", 220,
+                    "The result did not return to the map.");
+                yield return null;
+                Assert.That(Oc2GameSession.LastWorldMapStageId, Is.EqualTo(stageId));
+            }
+            finally
+            {
+                Time.timeScale = previousTimeScale;
+                Time.captureDeltaTime = previousCaptureDelta;
+                Time.maximumDeltaTime = previousMaximumDelta;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FinaleScoreGatesAdvanceWavesAndFinishEarlyOnce()
+        {
+            const string stageId = "story-6-6";
+            using var session = new IsolatedSession();
+            float previousCaptureDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 0.04f;
+            try
+            {
+                Oc2GameSession.SelectedStageId = stageId;
+                Oc2GameSession.SelectedStageTitleOverride = null;
+                yield return SceneManager.LoadSceneAsync("KitchenStageScene");
+                var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+                Assert.That(match, Is.Not.Null);
+                yield return Await(() => match.State == KitchenMatchState.Playing, 150, "The finale did not start.");
+                var rig = match.ActiveRig as IWorld6FinaleRig;
+                Assert.That(rig, Is.Not.Null);
+                Assert.That(rig.WaveIndex, Is.Zero);
+                int wins = 0;
+                match.StateChanged += state =>
+                {
+                    if (state == KitchenMatchState.Won) wins++;
+                };
+
+                DeliverOrdersUntil(match.RecipeEngine, 500);
+                yield return Await(() => rig.WaveIndex == 1, 12, "The 500-point wave gate was not opened.");
+                Assert.That(match.RemainingSeconds, Is.GreaterThan(1490f), "The fixture should trigger wave two by score.");
+                DeliverOrdersUntil(match.RecipeEngine, 1000);
+                yield return Await(() => rig.WaveIndex == 2, 12, "The 1000-point wave gate was not opened.");
+                Assert.That(match.RemainingSeconds, Is.GreaterThan(1490f), "The fixture should trigger wave three by score.");
+                DeliverOrdersUntil(match.RecipeEngine, 1900);
+                yield return Await(() => match.State == KitchenMatchState.Won, 12, "The 1900-point finish gate was not opened.");
+                for (int i = 0; i < 10; i++) yield return null;
+                Assert.That(wins, Is.EqualTo(1), "Finale completion must emit a single result.");
+                Assert.That(match.RecipeEngine.ComputeStars(), Is.EqualTo(4));
+                Assert.That(Oc2GameSession.GetStageRecord(stageId).bestStars, Is.EqualTo(4));
+                Assert.That(Oc2GameSession.GetStageRecord(stageId).bestScore, Is.EqualTo(match.RecipeEngine.Score));
+                Capture(Environment.GetEnvironmentVariable("OC2_WORLD6_QA_ARTIFACTS"), stageId, "score-win");
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousCaptureDelta;
+            }
+        }
+
+        private static void DeliverOrdersUntil(Oc2RecipeEngine engine, int target)
+        {
+            for (int i = 0; i < 35 && engine.Score < target; i++)
+            {
+                Assert.That(engine.ActiveOrders, Is.Not.Empty);
+                Assert.That(engine.DeliverPlate(engine.ActiveOrders[0].recipe.requiredTokens).accepted, Is.True);
+            }
+            Assert.That(engine.Score, Is.GreaterThanOrEqualTo(target));
+        }
+
+        private static IEnumerator DeliverFirstOrder(KitchenMatchDirector match)
+        {
+            var chef = match.Chefs[0];
+            chef.SetExternalControl(true);
+            Vector3 originalPosition = chef.transform.position;
+            var returnStation = match.Stations.First(s => s.gameObject.activeInHierarchy && s.Spec.kind == StationKind.PlateReturn);
+            var plateStation = returnStation.Item != null ? returnStation
+                : match.Stations.First(s => s.gameObject.activeInHierarchy && s.Item?.IsEmptyPlate == true);
+            FaceStation(match, chef, plateStation);
+            chef.TriggerInteract();
+            var plate = chef.HeldData;
+            Assert.That(plate?.IsEmptyPlate, Is.True);
+            var recipe = match.RecipeEngine.ActiveOrders[0].recipe;
+            string rawBase = null;
+            string cookedBase = null;
+            foreach (string token in recipe.requiredTokens)
+            {
+                string ingredientToken = token;
+                if (token is "flour:cooked" or "dough:cooked")
+                {
+                    cookedBase = token;
+                    rawBase = token.Replace(":cooked", ":whole");
+                    ingredientToken = rawBase;
+                }
+                string[] parts = ingredientToken.Split(':');
+                var prep = Enum.Parse<IngredientPrepState>(parts[1], ignoreCase: true);
+                Assert.That(match.RecipeEngine.TryAddIngredientToPlate(plate, KitchenItemData.CreateIngredient(parts[0], prep)),
+                    Is.True, $"Unable to assemble {ingredientToken}.");
+            }
+
+            if (rawBase != null)
+            {
+                var oven = match.Stations.First(s => s.gameObject.activeInHierarchy && s.Spec.kind == StationKind.PizzaOven);
+                FaceStation(match, chef, oven);
+                Assert.That(match.RecipeEngine.CanBakePlate(plate), Is.True);
+                chef.TriggerInteract();
+                Assert.That(oven.Item, Is.SameAs(plate));
+                Assert.That(chef.HeldData, Is.Null);
+                yield return Await(() => plate.platedTokens.Contains(cookedBase), 110, "The oven did not bake the order.");
+                FaceStation(match, chef, oven);
+                chef.TriggerInteract();
+                Assert.That(chef.HeldData, Is.SameAs(plate));
+            }
+
+            int deliveredBefore = match.RecipeEngine.DeliveredCount;
+            var serving = match.Stations.First(s => s.gameObject.activeInHierarchy && s.Spec.kind == StationKind.ServingPass);
+            FaceStation(match, chef, serving);
+            chef.TriggerInteract();
+            Assert.That(match.RecipeEngine.DeliveredCount, Is.EqualTo(deliveredBefore + 1), "The serving pass rejected the active order.");
+            Assert.That(chef.HeldData, Is.Null);
+            chef.transform.position = originalPosition;
+            chef.SetExternalControl(false);
+            yield return Await(() => returnStation.Item?.kind == HeldItemKind.Plate, 45,
+                "The serving pass did not return the plate.");
+        }
+
+        private static IEnumerator VerifyCauseway(KitchenMatchDirector match, Vector3 probe, string captureDirectory)
+        {
+            var chef = match.Chefs[0];
+            Vector3 originalPosition = chef.transform.position;
+            chef.SetExternalControl(true);
+            chef.transform.position = new Vector3(-2.7f, 0f, probe.z);
+            yield return Await(() => match.IsPositionWalkable(probe), 65, "The second causeway did not rise.");
+            for (int i = 0; i < 14 && chef.transform.position.x < -0.35f; i++)
+            {
+                chef.StepMoveToward(new Vector3(0.2f, 0f, probe.z), 0.12f);
+                yield return null;
+            }
+            Assert.That(chef.transform.position.x, Is.InRange(-0.35f, 0.75f), "The chef could not walk onto the raised causeway.");
+            Capture(captureDirectory, match.Course.stageId, "bridge");
+
+            yield return Await(() => match.Course.roundDurationSeconds - match.RemainingSeconds >= 25f, 75,
+                "The causeway cycle did not progress.");
+            Assert.That(match.IsPositionWalkable(probe), Is.True, "The causeway fell while a chef was standing on it.");
+
+            for (int i = 0; i < 14 && chef.transform.position.x < 2.4f; i++)
+            {
+                chef.StepMoveToward(new Vector3(3f, 0f, probe.z), 0.12f);
+                yield return null;
+            }
+            Assert.That(chef.transform.position.x, Is.GreaterThanOrEqualTo(2.4f), "The chef could not reach the opposite lab.");
+            yield return Await(() => !match.IsPositionWalkable(probe), 15, "The vacated causeway did not sink.");
+            chef.transform.position = originalPosition;
+            // Clear simulated walking velocity before returning control at the spawn.
+            chef.StepMoveToward(originalPosition, 0.2f);
+            chef.SetExternalControl(false);
+        }
+
+        private static IEnumerator VerifyCannon(KitchenMatchDirector match)
+        {
+            var intake = match.Stations.Single(s => s.Spec.stationId == "sky_cannon_intake");
+            var receiver = match.Stations.Single(s => s.Spec.stationId == "sky_cannon_receiver");
+            var chef = match.Chefs[0];
+            var otherChef = match.Chefs[1];
+            Vector3 originalPosition = chef.transform.position;
+            Vector3 originalOtherPosition = otherChef.transform.position;
+            chef.SetExternalControl(true);
+            otherChef.SetExternalControl(true);
+            var crate = match.Stations.First(s => s.Spec.kind == StationKind.Crate && s.Spec.crateIngredient == "dough");
+            FaceStation(match, chef, crate);
+            chef.TriggerInteract();
+            var cargo = chef.HeldData;
+            Assert.That(cargo?.ingredientId, Is.EqualTo("dough"));
+            FaceStation(match, chef, intake);
+            otherChef.transform.position = chef.transform.position;
+            chef.TriggerInteract();
+            Assert.That(intake.Item, Is.SameAs(cargo));
+            Assert.That(chef.HeldData, Is.Null);
+            yield return Await(() => receiver.Item?.ingredientId == "dough", 60,
+                "The ingredient did not arrive at the cannon's receiver.");
+            Assert.That(intake.Item, Is.Null);
+            chef.transform.position = originalPosition;
+            otherChef.transform.position = originalOtherPosition;
+            chef.SetExternalControl(false);
+            otherChef.SetExternalControl(false);
+        }
+
+        private static IEnumerator VerifyBelt(KitchenMatchDirector match, bool isRing)
+        {
+            var load = match.Stations.Single(s => s.Spec.stationId == (isRing ? "ring_load" : "freight_load"));
+            var crate = match.Stations.First(s => s.Spec.kind == StationKind.Crate);
+            var chef = match.Chefs[0];
+            Vector3 originalPosition = chef.transform.position;
+            chef.SetExternalControl(true);
+            FaceStation(match, chef, crate);
+            chef.TriggerInteract();
+            var cargo = chef.HeldData;
+            Assert.That(cargo?.ingredientId, Is.EqualTo(crate.Spec.crateIngredient));
+            FaceStation(match, chef, load);
+            chef.TriggerInteract();
+            Assert.That(load.Item, Is.SameAs(cargo));
+            Assert.That(chef.HeldData, Is.Null);
+            yield return Await(() => match.FloorItems.Any(item => item != null && ReferenceEquals(item.Data, cargo)), 12,
+                "The load counter did not release the ingredient.");
+            var floor = match.FloorItems.First(item => item != null && ReferenceEquals(item.Data, cargo));
+            float initialX = floor.transform.position.x;
+            yield return Await(() => floor != null && floor.transform.position.x > initialX + 0.35f, 16,
+                "The belt did not move the ingredient.");
+            if (!isRing)
+            {
+                var unload = match.Stations.Single(s => s.Spec.stationId == "freight_unload");
+                yield return Await(() => ReferenceEquals(unload.Item, cargo), 32,
+                    "The belt did not transfer the ingredient to the receiving counter.");
+            }
+            chef.transform.position = originalPosition;
+            chef.SetExternalControl(false);
+        }
+
+        private static void FaceStation(KitchenMatchDirector match, ChefController chef, KitchenStation station)
+        {
+            Vector3 center = station.transform.position;
+            foreach (float radius in new[] { 0.94f, 1.12f, 0.76f })
+            {
+                for (int direction = 0; direction < 16; direction++)
+                {
+                    Vector3 outward = Quaternion.Euler(0f, direction * 22.5f, 0f) * Vector3.forward;
+                    Vector3 approach = center + outward * radius;
+                    if (!match.IsPositionWalkable(approach))
+                        continue;
+
+                    float halfStation = match.Course.gridStep * 0.44f;
+                    bool overlapsStation = match.Stations.Any(other =>
+                    {
+                        Vector3 delta = approach - other.transform.position;
+                        float dx = Mathf.Max(0f, Mathf.Abs(delta.x) - halfStation);
+                        float dz = Mathf.Max(0f, Mathf.Abs(delta.z) - halfStation);
+                        return Mathf.Abs(delta.y) < 0.5f && dx * dx + dz * dz < 0.28f * 0.28f;
+                    });
+                    if (overlapsStation)
+                        continue;
+
+                    chef.transform.SetPositionAndRotation(approach, Quaternion.LookRotation(-outward));
+                    chef.StepMoveToward(approach, 0f);
+                    if (chef.TargetStation == station)
+                        return;
+                }
+            }
+            Assert.Fail($"No playable interaction position around {station.Spec.stationId} at {center}.");
+        }
+
+        private static IEnumerator Await(Func<bool> condition, int frames, string failure)
+        {
+            while (!condition() && frames-- > 0)
+                yield return null;
+            Assert.That(condition(), Is.True, failure);
+        }
+
+        // The world-map fade (WorldMapHudView.FadeOutAndRun) runs on unscaled real time, which Time.captureDeltaTime does
+        // not drive. A frame budget times out once the editor is warm and batch frames take ~1 ms, so wait on real time.
+        private static IEnumerator AwaitSceneRealtime(string sceneName, string failure)
+        {
+            double deadline = Time.realtimeSinceStartupAsDouble + 15d;
+            while (SceneManager.GetActiveScene().name != sceneName && Time.realtimeSinceStartupAsDouble < deadline)
+                yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(sceneName), failure);
+        }
+
+        private static void AssertChefsOnPlayableSurface(KitchenMatchDirector match)
+        {
+            foreach (var chef in match.Chefs)
+                Assert.That(match.IsPositionWalkable(chef.transform.position), Is.True,
+                    $"{match.Course.stageId} chef {chef.ChefIndex} at {chef.transform.position}");
+        }
+
+        private sealed class FinaleChecks
+        {
+            private readonly KitchenMatchDirector _match;
+            private readonly IWorld6FinaleRig _rig;
+            private readonly Oc2RecipeEngine _engine;
+            private readonly KitchenStation[] _stations;
+            private readonly KitchenItemData _carriedItem;
+            private readonly KitchenFloorItem _floorItem;
+            private readonly string _captureDirectory;
+            private readonly float[] _timeFallbacks = { 180f, 360f };
+            private int _wave;
+            private bool _sawFog;
+            private bool _sawBurritoOrder;
+            private bool _sawCakeOrder;
+            private float _lastRemaining;
+            private int _lastTicket;
+            private int _lastScore;
+            private int _lastExpired;
+            private ActiveOrderTicket _persistentTicket;
+
+            public FinaleChecks(KitchenMatchDirector match, string captureDirectory)
+            {
+                _match = match;
+                _captureDirectory = captureDirectory;
+                _engine = match.RecipeEngine;
+                _rig = match.ActiveRig as IWorld6FinaleRig;
+                _stations = match.Stations.ToArray();
+                Assert.That(match.Course.roundDurationSeconds, Is.EqualTo(1500f));
+                Assert.That(_rig, Is.Not.Null);
+                Assert.That(_rig.WaveIndex, Is.Zero);
+                Assert.That(_rig.IsFogActive, Is.False);
+                _lastRemaining = match.RemainingSeconds;
+
+                var carrier = match.Chefs[1];
+                carrier.SetExternalControl(true);
+                var ingredient = match.Course.stations.First(s => s.kind == StationKind.Crate).crateIngredient;
+                _carriedItem = KitchenItemData.CreateIngredient(ingredient, IngredientPrepState.Whole);
+                carrier.CatchThrownData(_carriedItem);
+                _floorItem = match.SpawnFloorItem(
+                    KitchenItemData.CreateIngredient(ingredient, IngredientPrepState.Whole), carrier.transform.position);
+                Assert.That(_floorItem, Is.Not.Null);
+                RecordOrdersAndScore();
+            }
+
+            public void CheckFrame(float elapsed)
+            {
+                Assert.That(_match.RemainingSeconds, Is.LessThanOrEqualTo(_lastRemaining));
+                Assert.That(_lastRemaining - _match.RemainingSeconds, Is.LessThanOrEqualTo(1.1f));
+                _lastRemaining = _match.RemainingSeconds;
+                if (_rig.IsFogActive && !_sawFog)
+                {
+                    Assert.That(_rig.WaveIndex, Is.EqualTo(1), "Fog should begin in the middle wave.");
+                    _sawFog = true;
+                    Capture(_captureDirectory, _match.Course.stageId, "fog");
+                }
+
+                if (_rig.WaveIndex != _wave)
+                {
+                    Assert.That(_rig.WaveIndex, Is.EqualTo(_wave + 1));
+                    Assert.That(elapsed, Is.EqualTo(_timeFallbacks[_wave]).Within(1.2f));
+                    Assert.That(_match.RecipeEngine, Is.SameAs(_engine));
+                    Assert.That(_engine.Score, Is.EqualTo(Mathf.Max(0, _lastScore - 15 * (_engine.ExpiredCount - _lastExpired))));
+                    Assert.That(_engine.DeliveredCount, Is.EqualTo(1));
+                    if (_persistentTicket != null)
+                        Assert.That(_engine.ActiveOrders, Does.Contain(_persistentTicket));
+                    Assert.That(_match.Stations, Is.EqualTo(_stations));
+                    Assert.That(_match.Chefs[1].HeldData, Is.SameAs(_carriedItem));
+                    Assert.That(_match.FloorItems, Does.Contain(_floorItem));
+                    Assert.That(_match.IsPositionWalkable(_floorItem.transform.position), Is.True);
+                    AssertChefsOnPlayableSurface(_match);
+                    _wave = _rig.WaveIndex;
+                    Capture(_captureDirectory, _match.Course.stageId, $"wave-{_wave + 1}");
+                }
+
+                if (elapsed > _timeFallbacks[0] + 2f && _wave == 1)
+                    _sawBurritoOrder |= HasNewOrder("tortilla:prepared");
+                if (elapsed > _timeFallbacks[1] + 2f && _wave == 2)
+                    _sawCakeOrder |= HasNewOrder("flour:cooked");
+                RecordOrdersAndScore();
+            }
+
+            private bool HasNewOrder(string token) =>
+                _engine.ActiveOrders.Any(order => order.ticketId > _lastTicket && order.recipe.requiredTokens.Contains(token));
+
+            private void RecordOrdersAndScore()
+            {
+                if (_engine.ActiveOrders.Count != 0)
+                    _lastTicket = Mathf.Max(_lastTicket, _engine.ActiveOrders.Max(order => order.ticketId));
+                _persistentTicket = _engine.ActiveOrders.FirstOrDefault(order => order.remainingSeconds > 1.1f);
+                _lastScore = _engine.Score;
+                _lastExpired = _engine.ExpiredCount;
+            }
+
+            public void AssertComplete()
+            {
+                Assert.That(_wave, Is.EqualTo(2));
+                Assert.That(_sawFog, Is.True);
+                Assert.That(_sawBurritoOrder, Is.True);
+                Assert.That(_sawCakeOrder, Is.True);
+                Assert.That(_rig.IsFogActive, Is.False);
+            }
+        }
+
+        private static void Capture(string directory, string stageId, string phase)
+        {
+            if (string.IsNullOrWhiteSpace(directory))
+                return;
+
+            var camera = Camera.main;
+            Assert.That(camera, Is.Not.Null);
+            var target = RenderTexture.GetTemporary(CaptureWidth, CaptureHeight, 24, RenderTextureFormat.ARGB32);
+            var png = new Texture2D(CaptureWidth, CaptureHeight, TextureFormat.RGB24, mipChain: false);
+            var previousTarget = camera.targetTexture;
+            var previousActive = RenderTexture.active;
+            try
+            {
+                camera.targetTexture = target;
+                Canvas.ForceUpdateCanvases();
+                var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
+                Assert.That(RenderPipeline.SupportsRenderRequest(camera, request), Is.True, "The capture requires a graphics-enabled URP editor");
+                RenderPipeline.SubmitRenderRequest(camera, request);
+
+                RenderTexture.active = target;
+                png.ReadPixels(new Rect(0f, 0f, CaptureWidth, CaptureHeight), 0, 0, recalculateMipMaps: false);
+                png.Apply(updateMipmaps: false);
+                var center = png.GetPixel(CaptureWidth / 2, CaptureHeight / 2);
+                Assert.That(center.maxColorComponent, Is.GreaterThan(0.02f), "The frame appears unrendered");
+
+                Directory.CreateDirectory(directory);
+                File.WriteAllBytes(Path.Combine(directory, $"{stageId}-{phase}.png"), png.EncodeToPNG());
+            }
+            finally
+            {
+                camera.targetTexture = previousTarget;
+                RenderTexture.active = previousActive;
+                RenderTexture.ReleaseTemporary(target);
+                UnityEngine.Object.Destroy(png);
+            }
+        }
+
+        // The rounds exercise normal progress recording while keeping the active user's save and
+        // cloud profile isolated. The startup authentication task itself remains owned by the game.
+        private sealed class IsolatedSession : IDisposable
+        {
+            private const string SaveKey = "oc2_urp_save_v1";
+            private const BindingFlags PrivateStatic = BindingFlags.NonPublic | BindingFlags.Static;
+            private readonly bool _hadLocalSave = PlayerPrefs.HasKey(SaveKey);
+            private readonly string _localSave = PlayerPrefs.GetString(SaveKey);
+            private readonly string _selectedStage = Oc2GameSession.SelectedStageId;
+            private readonly string _titleOverride = Oc2GameSession.SelectedStageTitleOverride;
+            private readonly bool _skipTitle = Oc2GameSession.SkipTitleOnWorldMapLoad;
+            private readonly FieldInfo _saveField = typeof(Oc2GameSession).GetField("_data", PrivateStatic);
+            private readonly FieldInfo _authField;
+            private readonly object _previousSave;
+            private readonly object _previousAuth;
+
+            public IsolatedSession()
+            {
+                var authType = AppDomain.CurrentDomain.GetAssemblies()
+                    .Select(assembly => assembly.GetType("PlayerAuthentication"))
+                    .First(type => type != null);
+                _authField = authType.GetField("signedIn", PrivateStatic);
+                Assert.That(_authField, Is.Not.Null);
+                Assert.That(_saveField, Is.Not.Null);
+
+                Oc2GameSession.EnsureLoaded();
+                _previousSave = _saveField.GetValue(null);
+                _previousAuth = _authField.GetValue(null);
+                var offline = new TaskCompletionSource<bool>();
+                offline.SetResult(false);
+                _authField.SetValue(null, offline);
+                _saveField.SetValue(null, new Oc2SavePayload { partnerAiEnabled = false });
+                Oc2GameSession.SkipTitleOnWorldMapLoad = false;
+            }
+
+            public void Dispose()
+            {
+                _authField.SetValue(null, _previousAuth);
+                _saveField.SetValue(null, _previousSave);
+                if (_hadLocalSave)
+                    PlayerPrefs.SetString(SaveKey, _localSave);
+                else
+                    PlayerPrefs.DeleteKey(SaveKey);
+                PlayerPrefs.Save();
+                Oc2GameSession.SelectedStageId = _selectedStage;
+                Oc2GameSession.SelectedStageTitleOverride = _titleOverride;
+                Oc2GameSession.SkipTitleOnWorldMapLoad = _skipTitle;
+            }
+        }
+    }
+}
