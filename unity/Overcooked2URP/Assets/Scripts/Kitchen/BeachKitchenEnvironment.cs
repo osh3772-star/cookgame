@@ -59,6 +59,12 @@ namespace Overcooked
             BeachBall(root, course.halfX + 0.8f, -2.4f, "#2E86AB");
             Sandcastle(root, -course.halfX - 0.8f, course.halfZ - 2.2f);
             LifeRing(root, course.halfX + 1.05f, 0.2f);
+
+            // Finish layer: prop slot anchors/placeholders (BeachPropSlots) and
+            // the shore dressing that keeps those footprints clear
+            // (BeachShoreDressing). Both are additive and prop-model free.
+            BeachPropSlots.Build(root, course);
+            BeachShoreDressing.Build(root, course);
         }
 
         private static void Palm(Transform room, float x, float z)
