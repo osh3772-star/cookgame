@@ -10,3 +10,21 @@ dist/
 # Fubuki image transfer chunks (base64)
 handoff/fubuki/*.base64
 handoff/fubuki/*.base64.part-*
+
+# Unity 6.3 LTS project generated folders (unity/Overcooked2URP)
+unity/*/Library/
+unity/*/Temp/
+unity/*/Obj/
+unity/*/obj/
+unity/*/Build/
+unity/*/Builds/
+unity/*/Logs/
+unity/*/UserSettings/
+unity/*/Assets/Captures/
+unity/*/AgentScripts/
+unity/*/*.csproj
+unity/*/*.sln
+
+# Agent working backups inside the Unity project / local pre-ff backups
+unity/*/_backup_*/
+*.local-before-ff
