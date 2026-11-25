@@ -1,0 +1,655 @@
+using System.Collections;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Overcooked
+{
+    /// <summary>
+    /// ScreenSpaceCamera (planeDistance = 1m) Kitchen HUD aligned with hires UI/HUD references:
+    /// Animated Order Tickets with Ingredient + Cook-Method Step sub-badges,
+    /// Score / Tip ×1..×4 / Star Gauge / Match Countdown, Control Bar with active FK Chef name,
+    /// Pause Modal (with World 1 course switchers + P1/P2 FK Chef live swap), and 3-Star Receipt Result Modal.
+    /// </summary>
+    public sealed class KitchenHudView : MonoBehaviour
+    {
+        private KitchenMatchDirector _director;
+        private Oc2AssetCatalog _catalog;
+
+        private RectTransform _ordersRow;
+        private readonly List<GameObject> _orderCards = new List<GameObject>();
+        private int _lastOrderHash = -1;
+
+        private TextMeshProUGUI _stageTitleText;
+        private TextMeshProUGUI _scoreText;
+        private TextMeshProUGUI _tipText;
+        private TextMeshProUGUI _timerText;
+        private Image _starGaugeFill;
+        private TextMeshProUGUI _starThresholdsText;
+        private TextMeshProUGUI _activeChefText;
+
+        private GameObject _bannerCard;
+        private TextMeshProUGUI _bannerText;
+        private Image _bannerBg;
+        private Coroutine _bannerCo;
+
+        private GameObject _pauseModal;
+        private TextMeshProUGUI _aiToggleLabel;
+        private TextMeshProUGUI _p1SwapLabel;
+        private TextMeshProUGUI _p2SwapLabel;
+
+        private GameObject _resultModal;
+        private TextMeshProUGUI _resultHeadline;
+        private TextMeshProUGUI _resultStars;
+        private TextMeshProUGUI _resultDetails;
+
+        private Image _fadeOverlay;
+        private float _displayedScore;
+
+        public void Bind(KitchenMatchDirector director, Oc2AssetCatalog catalog)
+        {
+            _director = director;
+            _catalog = catalog;
+            _lastOrderHash = -1;
+            _displayedScore = 0f;
+            BuildUi();
+            RefreshState();
+            RefreshHudNow();
+            StartCoroutine(FadeInRoutine());
+        }
+
+        private void BuildUi()
+        {
+            for (int i = transform.childCount - 1; i >= 0; i--) DestroyImmediate(transform.GetChild(i).gameObject);
+            _orderCards.Clear();
+
+            Oc2UiFactory.EnsureScreenCameraCanvas(gameObject, Camera.main, 25);
+
+            // Top-Left Order Tickets Row
+            var ordersGo = new GameObject("OrdersRow");
+            ordersGo.transform.SetParent(transform, false);
+            _ordersRow = ordersGo.AddComponent<RectTransform>();
+            _ordersRow.anchorMin = new Vector2(0f, 1f);
+            _ordersRow.anchorMax = new Vector2(0f, 1f);
+            _ordersRow.pivot = new Vector2(0f, 1f);
+            _ordersRow.anchoredPosition = new Vector2(26f, -20f);
+            _ordersRow.sizeDelta = new Vector2(920f, 216f);
+
+            var hlg = ordersGo.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 12f;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childAlignment = TextAnchor.UpperLeft;
+
+            // Top-Right HUD Cluster
+            var rightCluster = Oc2UiFactory.CreatePanel("TopRightCluster", transform, _catalog,
+                Oc2Palette.HudPanelNavy, new Vector2(610f, 108f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-330f, -74f));
+            rightCluster.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
+
+            _stageTitleText = Oc2UiFactory.CreateText("StageTitle", rightCluster, _catalog, _director.Course.titleKo, 20f, Oc2Palette.AccentGold, TextAlignmentOptions.Left);
+            _stageTitleText.rectTransform.anchorMin = new Vector2(0f, 0.56f);
+            _stageTitleText.rectTransform.anchorMax = new Vector2(0.76f, 0.96f);
+            _stageTitleText.rectTransform.offsetMin = new Vector2(14f, 0f);
+            _stageTitleText.rectTransform.offsetMax = Vector2.zero;
+
+            _scoreText = Oc2UiFactory.CreateText("ScoreVal", rightCluster, _catalog, "0점", 30f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            _scoreText.rectTransform.anchorMin = new Vector2(0f, 0.10f);
+            _scoreText.rectTransform.anchorMax = new Vector2(0.28f, 0.54f);
+            _scoreText.rectTransform.offsetMin = new Vector2(14f, 0f);
+            _scoreText.rectTransform.offsetMax = Vector2.zero;
+
+            _tipText = Oc2UiFactory.CreateText("TipVal", rightCluster, _catalog, "팁 ×1", 22f, Oc2Palette.AccentOrange, TextAlignmentOptions.Center);
+            _tipText.rectTransform.anchorMin = new Vector2(0.28f, 0.14f);
+            _tipText.rectTransform.anchorMax = new Vector2(0.46f, 0.52f);
+            _tipText.rectTransform.offsetMin = Vector2.zero;
+            _tipText.rectTransform.offsetMax = Vector2.zero;
+
+            var gaugeBg = Oc2UiFactory.CreatePanel("StarGaugeBg", rightCluster, _catalog,
+                Oc2Palette.HudPanelWarmDark, new Vector2(160f, 16f), new Vector2(0.60f, 0.24f), new Vector2(0.60f, 0.24f), Vector2.zero);
+            var fillGo = new GameObject("Fill");
+            fillGo.transform.SetParent(gaugeBg, false);
+            var fRt = fillGo.AddComponent<RectTransform>();
+            fRt.anchorMin = Vector2.zero;
+            fRt.anchorMax = Vector2.one;
+            fRt.offsetMin = new Vector2(2f, 2f);
+            fRt.offsetMax = new Vector2(-2f, -2f);
+            _starGaugeFill = fillGo.AddComponent<Image>();
+            _starGaugeFill.sprite = _catalog != null ? _catalog.GetSprite("ui_solid") : null;
+            _starGaugeFill.type = Image.Type.Filled;
+            _starGaugeFill.fillMethod = Image.FillMethod.Horizontal;
+            _starGaugeFill.color = Oc2Palette.AccentGold;
+            _starGaugeFill.fillAmount = 0f;
+
+            _starThresholdsText = Oc2UiFactory.CreateText("StarTarget", rightCluster, _catalog, $"목표 3★ {_director.Course.GetStarThresholds(_director.CurrentPlayerCount).star3}점", 15f, Oc2Palette.HudTextMuted);
+            _starThresholdsText.rectTransform.anchorMin = new Vector2(0.46f, 0.36f);
+            _starThresholdsText.rectTransform.anchorMax = new Vector2(0.75f, 0.58f);
+            _starThresholdsText.rectTransform.offsetMin = Vector2.zero;
+            _starThresholdsText.rectTransform.offsetMax = Vector2.zero;
+
+            _timerText = Oc2UiFactory.CreateText("TimerVal", rightCluster, _catalog, "03:00", 34f, Oc2Palette.HudParchment, TextAlignmentOptions.Right);
+            _timerText.rectTransform.anchorMin = new Vector2(0.74f, 0.44f);
+            _timerText.rectTransform.anchorMax = new Vector2(0.98f, 0.94f);
+            _timerText.rectTransform.offsetMin = Vector2.zero;
+            _timerText.rectTransform.offsetMax = new Vector2(-12f, 0f);
+
+            Oc2UiFactory.CreateButton("PauseBtn", rightCluster, _catalog, "메뉴 (Esc)", 16f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(118f, 36f),
+                new Vector2(0.88f, 0.24f), Vector2.zero, () => _director.SetPaused(true));
+
+            // Bottom Control & Active Chef Bar
+            var bottomBar = Oc2UiFactory.CreatePanel("BottomControlBar", transform, _catalog,
+                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.88f),
+                new Vector2(0f, 44f), new Vector2(0.05f, 0f), new Vector2(0.95f, 0f), new Vector2(0f, 32f));
+            _activeChefText = Oc2UiFactory.CreateText("ControlGuideText", bottomBar, _catalog, string.Empty, 17f, Oc2Palette.HudTextLight);
+
+            _bannerCard = Oc2UiFactory.CreatePanel("BannerCard", transform, _catalog,
+                Oc2Palette.StatusEmerald, new Vector2(540f, 74f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f)).gameObject;
+            _bannerCard.AddComponent<Outline>().effectColor = Oc2Palette.HudParchment;
+            _bannerBg = _bannerCard.GetComponent<Image>();
+            _bannerText = Oc2UiFactory.CreateText("BannerLabel", _bannerCard.transform, _catalog, string.Empty, 30f, Oc2Palette.HudTextLight);
+            _bannerCard.SetActive(false);
+
+            BuildPauseModal();
+            BuildResultModal();
+
+            var fadeRt = Oc2UiFactory.CreatePanel("FadeScrim", transform, _catalog, Oc2Palette.TransitionScrim,
+                Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            _fadeOverlay = fadeRt.GetComponent<Image>();
+            _fadeOverlay.raycastTarget = false;
+            _fadeOverlay.color = new Color(Oc2Palette.TransitionScrim.r, Oc2Palette.TransitionScrim.g, Oc2Palette.TransitionScrim.b, 1f);
+        }
+
+        private void BuildPauseModal()
+        {
+            _pauseModal = Oc2UiFactory.CreatePanel("PauseOverlay", transform, _catalog,
+                new Color(Oc2Palette.TransitionScrim.r, Oc2Palette.TransitionScrim.g, Oc2Palette.TransitionScrim.b, 0.72f),
+                Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero).gameObject;
+
+            var card = Oc2UiFactory.CreatePanel("PauseCard", _pauseModal.transform, _catalog,
+                Oc2Palette.HudPanelNavy, new Vector2(660f, 620f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
+            card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
+
+            var title = Oc2UiFactory.CreateText("PauseTitle", card, _catalog, "일시 정지 · 주방 & 캐릭터 설정", 30f, Oc2Palette.AccentGold);
+            title.rectTransform.anchorMin = new Vector2(0f, 0.87f);
+            title.rectTransform.anchorMax = new Vector2(1f, 0.97f);
+            title.rectTransform.offsetMin = Vector2.zero;
+            title.rectTransform.offsetMax = Vector2.zero;
+
+            Oc2UiFactory.CreateButton("ResumeBtn", card, _catalog, "계속하기 (Esc)", 20f,
+                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(240f, 48f),
+                new Vector2(0.30f, 0.80f), Vector2.zero, () => _director.SetPaused(false));
+
+            Oc2UiFactory.CreateButton("RestartBtn", card, _catalog, "다시 시작", 20f,
+                Oc2Palette.AccentOrange, Oc2Palette.HudTextLight, new Vector2(240f, 48f),
+                new Vector2(0.70f, 0.80f), Vector2.zero, () => _director.RestartRound());
+
+            // Full World 1, World 2 & World 3 Course Switcher Grid (19 dedicated stages)
+            (string id, string label, Color col, float ax, float ay)[] courses =
+            {
+                ("tutorial", "튜토리얼", Oc2Palette.CounterSageBody, 0.12f, 0.725f),
+                ("story-1-1", "1-1 사시미", Oc2Palette.BistroWineAwning, 0.31f, 0.725f),
+                ("story-1-2", "1-2 물가초밥", Oc2Palette.StylizedWaterDeep, 0.50f, 0.725f),
+                ("story-1-3", "1-3 두구역", Oc2Palette.HudPanelSlate, 0.69f, 0.725f),
+                ("story-1-4", "1-4 컨베이어", Oc2Palette.RoyalRunnerRed, 0.88f, 0.725f),
+                ("story-1-5", "1-5 곤돌라", Oc2Palette.CounterTimberBody, 0.12f, 0.665f),
+                ("story-1-6", "1-6 열기구", Oc2Palette.SkyHorizonTop, 0.31f, 0.665f),
+                ("story-2-1", "2-1 뗏목", Oc2Palette.StylizedWaterDeep, 0.50f, 0.665f),
+                ("story-2-2", "2-2 파스타", Oc2Palette.SkyHorizonTop, 0.69f, 0.665f),
+                ("story-2-3", "2-3 셔틀", Oc2Palette.Chef1Blue, 0.88f, 0.665f),
+                ("story-2-4", "2-4 부리또", Oc2Palette.CounterTimberBody, 0.12f, 0.605f),
+                ("story-2-5", "2-5 광차", Oc2Palette.StatusEmerald, 0.31f, 0.605f),
+                ("story-2-6", "2-6 턴테이블", Oc2Palette.AccentOrange, 0.50f, 0.605f),
+                ("story-3-1", "3-1 성 식당", Oc2Palette.AccentOrange, 0.69f, 0.605f),
+                ("story-3-2", "3-2 성 주방", Oc2Palette.SkyHorizonTop, 0.88f, 0.605f),
+                ("story-3-3", "3-3 이동 카운터", Oc2Palette.StatusEmerald, 0.20f, 0.545f),
+                ("story-3-4", "3-4 배식 해치", Oc2Palette.CounterSageBody, 0.40f, 0.545f),
+                ("story-3-5", "3-5 이동 뗏목", Oc2Palette.Chef1Blue, 0.60f, 0.545f),
+                ("story-3-6", "3-6 해적선", Oc2Palette.RoyalRunnerRed, 0.80f, 0.545f)
+            };
+            for (int i = 0; i < courses.Length; i++)
+            {
+                var c = courses[i];
+                Oc2UiFactory.CreateButton($"Switch_{c.id}", card, _catalog, c.label, 13f,
+                    c.col, Oc2Palette.HudTextLight, new Vector2(116f, 31f),
+                    new Vector2(c.ax, c.ay), Vector2.zero, () => { Time.timeScale = 1f; _director.LoadCourse(c.id); });
+            }
+
+            // World 4 course switcher strip, docked just below the pause card so the card layout above stays untouched
+            var w4Strip = Oc2UiFactory.CreatePanel("World4SwitchStrip", _pauseModal.transform, _catalog,
+                Oc2Palette.HudPanelNavy, new Vector2(660f, 48f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -340f));
+            w4Strip.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
+            var w4Hlg = w4Strip.gameObject.AddComponent<HorizontalLayoutGroup>();
+            w4Hlg.padding = new RectOffset(8, 8, 6, 6);
+            w4Hlg.spacing = 6f;
+            w4Hlg.childControlWidth = true;
+            w4Hlg.childControlHeight = true;
+            (string id, string label, Color col)[] w4Courses =
+            {
+                ("story-4-1", "4-1 스시 거리", Oc2Palette.BistroWineAwning),
+                ("story-4-2", "4-2 뗏목", Oc2Palette.StylizedWaterDeep),
+                ("story-4-3", "4-3 캠프", Oc2Palette.CounterSageBody),
+                ("story-4-4", "4-4 늪 강", Oc2Palette.StatusEmerald),
+                ("story-4-5", "4-5 스시집", Oc2Palette.RoyalRunnerRed),
+                ("story-4-6", "4-6 광산", Oc2Palette.CounterTimberBody)
+            };
+            for (int i = 0; i < w4Courses.Length; i++)
+            {
+                var c = w4Courses[i];
+                Oc2UiFactory.CreateButton($"Switch_{c.id}", w4Strip, _catalog, c.label, 13f,
+                    c.col, Oc2Palette.HudTextLight, new Vector2(100f, 34f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, () => { Time.timeScale = 1f; _director.LoadCourse(c.id); });
+            }
+
+            // Live P1/P2 Canonical FK Chef Switch Buttons
+            var p1Swap = Oc2UiFactory.CreateButton("SwapP1Chef", card, _catalog, string.Empty, 17f,
+                Oc2Palette.Chef1Blue, Oc2Palette.HudTextLight, new Vector2(260f, 44f),
+                new Vector2(0.29f, 0.45f), Vector2.zero, () =>
+                {
+                    Oc2GameSession.CycleChefRoster(0, 1);
+                    Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+                    _director.RebuildAllChefVisuals();
+                    RefreshState();
+                });
+            _p1SwapLabel = p1Swap.GetComponentInChildren<TextMeshProUGUI>();
+
+            var p2Swap = Oc2UiFactory.CreateButton("SwapP2Chef", card, _catalog, string.Empty, 17f,
+                Oc2Palette.Chef2Coral, Oc2Palette.HudTextLight, new Vector2(260f, 44f),
+                new Vector2(0.71f, 0.45f), Vector2.zero, () =>
+                {
+                    Oc2GameSession.CycleChefRoster(1, 1);
+                    Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+                    _director.RebuildAllChefVisuals();
+                    RefreshState();
+                });
+            _p2SwapLabel = p2Swap.GetComponentInChildren<TextMeshProUGUI>();
+
+            var aiBtn = Oc2UiFactory.CreateButton("AiToggleBtn", card, _catalog, "파트너 AI: 켜짐 (H)", 18f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(540f, 42f),
+                new Vector2(0.50f, 0.37f), Vector2.zero, () =>
+                {
+                    Oc2GameSession.PartnerAiEnabled = !Oc2GameSession.PartnerAiEnabled;
+                    RefreshState();
+                });
+            _aiToggleLabel = aiBtn.GetComponentInChildren<TextMeshProUGUI>();
+
+            var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, "배경 음악", 18f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            mLbl.rectTransform.anchorMin = new Vector2(0.10f, 0.25f);
+            mLbl.rectTransform.anchorMax = new Vector2(0.32f, 0.32f);
+            mLbl.rectTransform.offsetMin = Vector2.zero;
+            mLbl.rectTransform.offsetMax = Vector2.zero;
+            var mSlider = Oc2UiFactory.CreateSlider("MusicSlider", card, _catalog, -80f, 0f, Oc2AudioDirector.Instance.MusicVol,
+                v => Oc2AudioDirector.Instance.SetVolumesDb(v, Oc2AudioDirector.Instance.SfxVol));
+            mSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(74f, -130f);
+
+            var sLbl = Oc2UiFactory.CreateText("SfxLbl", card, _catalog, "효과음", 18f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            sLbl.rectTransform.anchorMin = new Vector2(0.10f, 0.16f);
+            sLbl.rectTransform.anchorMax = new Vector2(0.32f, 0.23f);
+            sLbl.rectTransform.offsetMin = Vector2.zero;
+            sLbl.rectTransform.offsetMax = Vector2.zero;
+            var sSlider = Oc2UiFactory.CreateSlider("SfxSlider", card, _catalog, -80f, 0f, Oc2AudioDirector.Instance.SfxVol,
+                v => Oc2AudioDirector.Instance.SetVolumesDb(Oc2AudioDirector.Instance.MusicVol, v));
+            sSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(74f, -184f);
+
+            Oc2UiFactory.CreateButton("WorldMapBtn", card, _catalog, "월드맵으로 나가기", 20f,
+                Oc2Palette.HudPanelWarmDark, Oc2Palette.HudTextLight, new Vector2(250f, 46f),
+                new Vector2(0.28f, 0.08f), Vector2.zero, () => _director.ReturnToWorldMap());
+
+            Oc2UiFactory.CreateButton("QuitBtn", card, _catalog, "게임 종료", 20f,
+                Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(250f, 46f),
+                new Vector2(0.72f, 0.08f), Vector2.zero, () => Oc2UiFactory.QuitGame());
+
+            _pauseModal.SetActive(false);
+        }
+
+        private void BuildResultModal()
+        {
+            _resultModal = Oc2UiFactory.CreatePanel("ResultOverlay", transform, _catalog,
+                new Color(Oc2Palette.TransitionScrim.r, Oc2Palette.TransitionScrim.g, Oc2Palette.TransitionScrim.b, 0.78f),
+                Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero).gameObject;
+
+            var card = Oc2UiFactory.CreatePanel("ResultCard", _resultModal.transform, _catalog,
+                Oc2Palette.HudParchment, new Vector2(620f, 480f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
+            card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
+
+            _resultHeadline = Oc2UiFactory.CreateText("Headline", card, _catalog, "영업 완료!", 32f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
+            _resultHeadline.enableAutoSizing = true;
+            _resultHeadline.fontSizeMin = 20f;
+            _resultHeadline.fontSizeMax = 34f;
+            _resultHeadline.rectTransform.anchorMin = new Vector2(0f, 0.78f);
+            _resultHeadline.rectTransform.anchorMax = new Vector2(1f, 0.95f);
+            _resultHeadline.rectTransform.offsetMin = new Vector2(24f, 0f);
+            _resultHeadline.rectTransform.offsetMax = new Vector2(-24f, 0f);
+
+            _resultStars = Oc2UiFactory.CreateText("StarsBig", card, _catalog, "★★★", 64f, Oc2Palette.AccentGold);
+            _resultStars.rectTransform.anchorMin = new Vector2(0f, 0.58f);
+            _resultStars.rectTransform.anchorMax = new Vector2(1f, 0.78f);
+            _resultStars.rectTransform.offsetMin = Vector2.zero;
+            _resultStars.rectTransform.offsetMax = Vector2.zero;
+
+            _resultDetails = Oc2UiFactory.CreateText("ResultDetails", card, _catalog, string.Empty, 19f, Oc2Palette.CounterTimberBody, TextAlignmentOptions.Center, false);
+            _resultDetails.textWrappingMode = TextWrappingModes.Normal;
+            _resultDetails.rectTransform.anchorMin = new Vector2(0.06f, 0.25f);
+            _resultDetails.rectTransform.anchorMax = new Vector2(0.94f, 0.58f);
+            _resultDetails.rectTransform.offsetMin = Vector2.zero;
+            _resultDetails.rectTransform.offsetMax = Vector2.zero;
+
+            Oc2UiFactory.CreateButton("RetryBtn", card, _catalog, "다시 도전 (Restart)", 22f,
+                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(230f, 56f),
+                new Vector2(0.28f, 0.13f), Vector2.zero, () => _director.RestartRound());
+
+            Oc2UiFactory.CreateButton("ResultMapBtn", card, _catalog, "월드맵으로", 22f,
+                Oc2Palette.HudPanelNavy, Oc2Palette.HudTextLight, new Vector2(230f, 56f),
+                new Vector2(0.72f, 0.13f), Vector2.zero, () => _director.ReturnToWorldMap());
+
+            _resultModal.SetActive(false);
+        }
+
+        public void ShowBanner(string text, Color bgColor, float holdSeconds)
+        {
+            if (_bannerCard == null) return;
+            if (_bannerCo != null) StopCoroutine(_bannerCo);
+            _bannerCo = StartCoroutine(BannerRoutine(text, bgColor, holdSeconds));
+        }
+
+        private IEnumerator BannerRoutine(string text, Color bgColor, float hold)
+        {
+            _bannerCard.SetActive(true);
+            _bannerBg.color = bgColor;
+            _bannerText.text = text;
+            yield return Oc2Ease.Tween(0.24f, k => { _bannerCard.transform.localScale = Vector3.one * k; }, Oc2Ease.OutBack, true);
+            yield return new WaitForSecondsRealtime(hold);
+            yield return Oc2Ease.Tween(0.18f, k => { _bannerCard.transform.localScale = Vector3.one * (1f - k); }, Oc2Ease.OutCubic, true);
+            _bannerCard.SetActive(false);
+        }
+
+        public void RefreshState()
+        {
+            if (_director == null) return;
+            bool paused = _director.State == KitchenMatchState.Paused;
+            bool ended = _director.State == KitchenMatchState.Won || _director.State == KitchenMatchState.Lost;
+            if (_pauseModal != null) _pauseModal.SetActive(paused);
+            if (_aiToggleLabel != null)
+            {
+                _aiToggleLabel.text = Oc2GameSession.PartnerAiEnabled ? "파트너 AI: 켜짐 (H)" : "파트너 AI: 꺼짐 (H)";
+            }
+            if (_p1SwapLabel != null) _p1SwapLabel.text = $"1P: {Oc2GameSession.GetChefRosterLabel(0)} ↻";
+            if (_p2SwapLabel != null) _p2SwapLabel.text = $"2P: {Oc2GameSession.GetChefRosterLabel(1)} ↻";
+
+            if (_resultModal != null)
+            {
+                _resultModal.SetActive(ended);
+                if (ended)
+                {
+                    var c = _director.Course;
+                    var eng = _director.RecipeEngine;
+                    int playerCount = _director.CurrentPlayerCount;
+                    var th = c.GetStarThresholds(playerCount);
+                    int stars = _director.State == KitchenMatchState.Won ? Mathf.Max(1, eng.ComputeStars(playerCount)) : 0;
+                    _resultHeadline.text = _director.State == KitchenMatchState.Won ? $"{c.titleKo} · 영업 대성공!" : "시간 종료 · 재도전!";
+                    int maxStars = th.star4 > 0 ? 4 : 3;
+                    _resultStars.text = new string('★', stars) + new string('☆', maxStars - stars);
+                    _resultStars.color = stars > 0 ? Oc2Palette.AccentGold : Oc2Palette.HudTextMuted;
+                    var rec = Oc2GameSession.GetStageRecord(c.stageId);
+                    string targets = $"1★ {th.star1} / 2★ {th.star2} / 3★ {th.star3}";
+                    if (maxStars == 4) targets += $" / 4★ {th.star4}";
+                    string bestStars = rec.bestStars > 0 ? new string('★', rec.bestStars) : "별 없음";
+                    _resultDetails.text =
+                        $"전달 완료 ×{eng.DeliveredCount}   |   실패 ×{eng.ExpiredCount}   |   현재 팁 ×{eng.TipMultiplier}\n" +
+                        $"획득 점수 {eng.Score}점\n{targets}\n" +
+                        $"최고 기록 {rec.bestScore}점 ({bestStars})  |  팀: {Oc2GameSession.GetChefRosterLabel(0)} · {Oc2GameSession.GetChefRosterLabel(1)}";
+                    StartCoroutine(Oc2Ease.PopTransform(_resultModal.transform.Find("ResultCard"), Vector3.one, 1.08f, 0.3f, true));
+                }
+            }
+        }
+
+        public void RefreshHudNow()
+        {
+            if (_director == null || _director.RecipeEngine == null) return;
+            RebuildOrdersIfChanged();
+            UpdateTicketBars();
+        }
+
+        private void Update()
+        {
+            if (_director == null || _director.RecipeEngine == null) return;
+
+            _displayedScore = Mathf.MoveTowards(_displayedScore, _director.RecipeEngine.Score, Time.unscaledDeltaTime * 360f);
+            _scoreText.text = $"{Mathf.RoundToInt(_displayedScore)}점";
+            _tipText.text = $"팁 ×{_director.RecipeEngine.TipMultiplier}";
+            _tipText.color = _director.RecipeEngine.TipMultiplier >= 3 ? Oc2Palette.AccentGold : Oc2Palette.AccentOrange;
+
+            var gaugeTh = _director.Course.GetStarThresholds(_director.CurrentPlayerCount);
+            if (_starGaugeFill != null && gaugeTh.star3 > 0)
+            {
+                float targetFill = Mathf.Clamp01(_director.RecipeEngine.Score / (float)gaugeTh.star3);
+                _starGaugeFill.fillAmount = Mathf.MoveTowards(_starGaugeFill.fillAmount, targetFill, Time.unscaledDeltaTime * 1.6f);
+            }
+
+            int secTotal = Mathf.CeilToInt(_director.RemainingSeconds);
+            _timerText.text = $"{secTotal / 60:00}:{secTotal % 60:00}";
+            _timerText.color = secTotal <= 30 ? Oc2Palette.StatusDanger : Oc2Palette.HudParchment;
+
+            if (_activeChefText != null)
+            {
+                int activeIdx = _director.ActiveChefIndex;
+                string activeLabel = Oc2GameSession.GetChefRosterLabel(activeIdx);
+                _activeChefText.text = $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  1P 방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시  |  2P WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시  |  Tab 교체 · H AI";
+            }
+
+            RebuildOrdersIfChanged();
+            UpdateTicketBars();
+        }
+
+        private string ResolveStepMethodSprite(string token)
+        {
+            // Fubuki production step icons (large, legible artwork) for pot / skillet /
+            // oven; the older small icons remain for the fryer basket and the knife.
+            if (string.IsNullOrEmpty(token)) return null;
+            string low = token.ToLowerInvariant();
+            if (low.StartsWith("rice:cooked") || low.StartsWith("pasta:cooked")) return "oc2-hud-order-pot-step-icon-v01";
+            if (low.StartsWith("potato:cooked")) return "step_fryer";
+            if (low.StartsWith("chicken:cooked"))
+            {
+                bool hasFryer = _director?.Course?.stations != null
+                    && System.Array.Exists(_director.Course.stations, s => s.kind == StationKind.Fryer);
+                return hasFryer ? "step_fryer" : "oc2-hud-order-skillet-step-icon-v01";
+            }
+            if (low.StartsWith("tomato:cooked") || low.StartsWith("beef:cooked") || low.StartsWith("mushroom:cooked") || low.StartsWith("shrimp:cooked") || low.StartsWith("fish:cooked"))
+                return "oc2-hud-order-skillet-step-icon-v01";
+            if (low.EndsWith(":chopped")) return "knife";
+            if (_director.Course.theme == KitchenTheme.Kevin && low.EndsWith(":steamed", System.StringComparison.Ordinal))
+                return low.StartsWith(Oc2RecipeEngine.MixedDoughPrefix, System.StringComparison.Ordinal)
+                    ? "kevin_mixer" : "kevin_steamer";
+            return null;
+        }
+
+        private void RebuildOrdersIfChanged()
+        {
+            var orders = _director.RecipeEngine.ActiveOrders;
+            int hash = 17;
+            for (int i = 0; i < orders.Count; i++) hash = hash * 31 + orders[i].ticketId;
+            if (hash == _lastOrderHash) return;
+            _lastOrderHash = hash;
+
+            for (int i = 0; i < _orderCards.Count; i++) Destroy(_orderCards[i]);
+            _orderCards.Clear();
+
+            for (int i = 0; i < orders.Count; i++)
+            {
+                var ord = orders[i];
+                int nIcons = ord.recipe.iconIds != null ? ord.recipe.iconIds.Length : 1;
+                float cardW = Mathf.Max(176f, nIcons * 64f + 28f);
+                const float cardH = 198f;
+
+                // Original-game ticket structure (playtest defect #13): the finished
+                // dish sits large on a plate at the top, each ingredient gets its own
+                // separated cell below, and the cook-method icon inside the cell is
+                // at least half the ingredient icon's size so it reads at a glance.
+                // Defect #13 follow-up: the step sprites' artwork filled only
+                // 33-55% of their canvas (ingredient icons fill ~99%), so the
+                // visible glyph rendered at ~0.38x the ingredient size despite the
+                // 30px box. The step/plate sprites are now trimmed to their
+                // artwork (~90% fill) and the step box is 36px, putting the
+                // visible ratio at ~0.8x.
+                var cardRt = Oc2UiFactory.CreatePanel($"Order_{ord.ticketId}", _ordersRow, _catalog,
+                    Oc2Palette.HudParchment, new Vector2(cardW, cardH), new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero);
+                var cardImg = cardRt.GetComponent<Image>();
+                var paperSprite = _catalog != null ? _catalog.GetSprite("ticket_paper") : null;
+                if (paperSprite != null && cardImg != null)
+                {
+                    // Fubuki production ticket paper replaces the flat parchment fill.
+                    cardImg.sprite = paperSprite;
+                    cardImg.type = Image.Type.Simple;
+                    cardImg.color = Color.white;
+                }
+                else
+                {
+                    cardRt.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
+                }
+
+                var barBg = Oc2UiFactory.CreatePanel("TimerBarBg", cardRt, _catalog,
+                    Oc2Palette.HudPanelWarmDark, new Vector2(cardW - 16f, 12f), new Vector2(0.5f, 0.945f), new Vector2(0.5f, 0.945f), Vector2.zero);
+                var fillGo = new GameObject("Fill");
+                fillGo.transform.SetParent(barBg, false);
+                var fRt = fillGo.AddComponent<RectTransform>();
+                fRt.anchorMin = Vector2.zero;
+                fRt.anchorMax = Vector2.one;
+                fRt.offsetMin = Vector2.zero;
+                fRt.offsetMax = Vector2.zero;
+                var fillImg = fillGo.AddComponent<Image>();
+                fillImg.sprite = _catalog != null ? _catalog.GetSprite("ui_solid") : null;
+                fillImg.type = Image.Type.Filled;
+                fillImg.fillMethod = Image.FillMethod.Horizontal;
+                fillImg.color = Oc2Palette.StatusEmerald;
+
+                // Dish-on-a-plate zone: big plate with the dish's ingredient icons
+                // composed on top of it, like the reference ticket header.
+                var plateGo = new GameObject("DishPlate");
+                plateGo.transform.SetParent(cardRt, false);
+                var plateRt = plateGo.AddComponent<RectTransform>();
+                plateRt.anchorMin = new Vector2(0.5f, 0.745f);
+                plateRt.anchorMax = new Vector2(0.5f, 0.745f);
+                plateRt.sizeDelta = new Vector2(84f, 84f);
+                var plateImg = plateGo.AddComponent<Image>();
+                plateImg.sprite = _catalog != null ? _catalog.GetSprite("plate") : null;
+                plateImg.color = Color.white;
+                plateImg.preserveAspect = true;
+                plateImg.raycastTarget = false;
+
+                var dishRow = new GameObject("DishIcons");
+                dishRow.transform.SetParent(cardRt, false);
+                var drRt = dishRow.AddComponent<RectTransform>();
+                drRt.anchorMin = new Vector2(0.10f, 0.60f);
+                drRt.anchorMax = new Vector2(0.90f, 0.885f);
+                drRt.offsetMin = Vector2.zero;
+                drRt.offsetMax = Vector2.zero;
+                var dh = dishRow.AddComponent<HorizontalLayoutGroup>();
+                dh.spacing = 2f;
+                dh.childAlignment = TextAnchor.MiddleCenter;
+                dh.childControlWidth = false;
+                dh.childControlHeight = false;
+                int dishIcons = Mathf.Min(nIcons, 4);
+                float dishIconSize = dishIcons > 3 ? 28f : 32f;
+                for (int k = 0; k < dishIcons; k++)
+                {
+                    var dGo = new GameObject($"DishIng_{k}");
+                    dGo.transform.SetParent(dishRow.transform, false);
+                    var dImg = dGo.AddComponent<Image>();
+                    string sid = ord.recipe.iconIds[k];
+                    dImg.sprite = _catalog != null ? (_catalog.GetSprite(sid) ?? _catalog.GetSprite("plate")) : null;
+                    dImg.color = Color.white;
+                    dImg.preserveAspect = true;
+                    dImg.raycastTarget = false;
+                    dGo.GetComponent<RectTransform>().sizeDelta = new Vector2(dishIconSize, dishIconSize);
+                }
+
+                // Separated ingredient cells: one framed cell per ingredient, with
+                // the ingredient icon on top and its cook-method icon large below.
+                var cellRow = new GameObject("CellRow");
+                cellRow.transform.SetParent(cardRt, false);
+                var crRt = cellRow.AddComponent<RectTransform>();
+                crRt.anchorMin = new Vector2(0.04f, 0.125f);
+                crRt.anchorMax = new Vector2(0.96f, 0.545f);
+                crRt.offsetMin = Vector2.zero;
+                crRt.offsetMax = Vector2.zero;
+                var ch = cellRow.AddComponent<HorizontalLayoutGroup>();
+                ch.spacing = 6f;
+                ch.childAlignment = TextAnchor.MiddleCenter;
+                ch.childControlWidth = false;
+                ch.childControlHeight = false;
+
+                for (int k = 0; k < nIcons; k++)
+                {
+                    var cellRt = Oc2UiFactory.CreatePanel($"Cell_{k}", cellRow.transform, _catalog,
+                        new Color(0.80f, 0.88f, 0.96f, 1f), new Vector2(58f, 84f),
+                        new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero);
+
+                    var iconGo = new GameObject("IngIcon");
+                    iconGo.transform.SetParent(cellRt, false);
+                    var iRt = iconGo.AddComponent<RectTransform>();
+                    iRt.anchorMin = new Vector2(0.5f, 0.68f);
+                    iRt.anchorMax = new Vector2(0.5f, 0.68f);
+                    iRt.sizeDelta = new Vector2(40f, 40f);
+                    var img = iconGo.AddComponent<Image>();
+                    string sid = ord.recipe.iconIds[k];
+                    img.sprite = _catalog != null ? (_catalog.GetSprite(sid) ?? _catalog.GetSprite("plate")) : null;
+                    img.color = Color.white;
+                    img.preserveAspect = true;
+                    img.raycastTarget = false;
+
+                    string tok = (ord.recipe.requiredTokens != null && k < ord.recipe.requiredTokens.Length)
+                        ? ord.recipe.requiredTokens[k]
+                        : null;
+                    string stepSpriteId = tok == Oc2RecipeEngine.BakedPizzaBase ? "oc2-hud-order-oven-step-icon-v01" : ResolveStepMethodSprite(tok);
+                    var stepGo = new GameObject("StepIcon");
+                    stepGo.transform.SetParent(cellRt, false);
+                    var sRt = stepGo.AddComponent<RectTransform>();
+                    sRt.anchorMin = new Vector2(0.5f, 0.25f);
+                    sRt.anchorMax = new Vector2(0.5f, 0.25f);
+                    sRt.sizeDelta = new Vector2(36f, 36f);
+                    var sImg = stepGo.AddComponent<Image>();
+                    var sp = !string.IsNullOrEmpty(stepSpriteId) && _catalog != null ? _catalog.GetSprite(stepSpriteId) : null;
+                    sImg.sprite = sp;
+                    sImg.color = sp != null ? Color.white : new Color(0f, 0f, 0f, 0f);
+                    sImg.preserveAspect = true;
+                    sImg.raycastTarget = false;
+                }
+
+                var nameTmp = Oc2UiFactory.CreateText("DishTitle", cardRt, _catalog, ord.recipe.titleKo, 15f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
+                nameTmp.rectTransform.anchorMin = new Vector2(0f, 0.005f);
+                nameTmp.rectTransform.anchorMax = new Vector2(1f, 0.115f);
+                nameTmp.rectTransform.offsetMin = Vector2.zero;
+                nameTmp.rectTransform.offsetMax = Vector2.zero;
+
+                _orderCards.Add(cardRt.gameObject);
+            }
+        }
+
+        private void UpdateTicketBars()
+        {
+            var orders = _director.RecipeEngine.ActiveOrders;
+            int count = Mathf.Min(orders.Count, _orderCards.Count);
+            for (int i = 0; i < count; i++)
+            {
+                var fillT = _orderCards[i].transform.Find("TimerBarBg/Fill");
+                if (fillT == null) continue;
+                var img = fillT.GetComponent<Image>();
+                float r = orders[i].Ratio;
+                img.fillAmount = r;
+                img.color = r > 0.5f ? Oc2Palette.StatusEmerald : (r > 0.25f ? Oc2Palette.StatusAmber : Oc2Palette.StatusDanger);
+            }
+        }
+
+        private IEnumerator FadeInRoutine()
+        {
+            if (_fadeOverlay == null) yield break;
+            yield return Oc2Ease.Tween(0.28f, k =>
+            {
+                var c = Oc2Palette.TransitionScrim;
+                c.a = 1f - k;
+                _fadeOverlay.color = c;
+            }, Oc2Ease.OutCubic, true);
+        }
+    }
+}
