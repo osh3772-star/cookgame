@@ -1,0 +1,163 @@
+using System;
+using UnityEngine;
+
+namespace Overcooked
+{
+    internal static class World5SchoolCourses
+    {
+        internal const string SchoolId = "course_story_5_4_school";
+        internal const string MirrorsId = "course_story_5_5_mirrors";
+        internal const float MezzanineHeight = 1.08f;
+
+        private static readonly Rect[] SchoolFloors =
+        {
+            Rect.MinMaxRect(-5.65f, -3.82f, 5.65f, -0.56f),
+            Rect.MinMaxRect(-5.65f, 0.65f, 5.65f, 3.89f),
+            // Stepping-stone groups bridging the canal between the two floors.
+            Rect.MinMaxRect(-2.95f, -0.62f, -1.55f, 0.71f),
+            Rect.MinMaxRect(1.55f, -0.62f, 2.95f, 0.71f)
+        };
+        private static readonly Rect[] MirrorFloors =
+        {
+            Rect.MinMaxRect(-5.90f, -3.59f, -0.92f, 3.59f),
+            Rect.MinMaxRect(0.92f, -3.59f, 5.90f, 3.59f),
+            // Floating platforms on the central canal, in front of the mirror pair.
+            Rect.MinMaxRect(-0.98f, 0.28f, 0.06f, 1.98f),
+            Rect.MinMaxRect(-0.06f, 0.28f, 0.98f, 1.98f)
+        };
+
+        private static readonly Vector3[] SchoolPortals =
+        {
+            new Vector3(-4.10f, 0f, -1.49f),
+            new Vector3(-3.59f, MezzanineHeight, 1.76f),
+            new Vector3(4.38f, 0f, -1.49f),
+            new Vector3(4.22f, MezzanineHeight, 1.76f)
+        };
+        private static readonly Vector3[] MirrorPortals =
+        {
+            new Vector3(-2.32f, 0f, 1.21f),
+            new Vector3(2.32f, 0f, 1.21f)
+        };
+
+        internal static Rect[] Floors(string courseId) => courseId == SchoolId ? SchoolFloors : MirrorFloors;
+        internal static Vector3[] Portals(string courseId) => courseId == SchoolId ? SchoolPortals : MirrorPortals;
+
+        public static KitchenCourseSpec Build(string key) => key switch
+        {
+            "story-5-4" => BuildSchool(),
+            "story-5-5" => BuildMirrors(),
+            _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown World 5 mirror kitchen.")
+        };
+
+        private static KitchenCourseSpec BuildSchool()
+        {
+            var recipes = new[]
+            {
+                Dish("vanilla_bake", "버터 케이크", 94, 100f,
+                    new[] { "flour:cooked", "egg:prepared" }, new[] { "flour", "egg" }),
+                Dish("chocolate_bake", "초콜릿 케이크", 112, 110f,
+                    new[] { "flour:cooked", "egg:prepared", "chocolate:chopped" }, new[] { "flour", "egg", "chocolate" })
+            };
+            float top = MezzanineHeight;
+            return Course("story-5-4", SchoolId, "마법학교", 240f, (160, 200, 280, 1150),
+                new Vector3(-2.81f, 0f, -1.62f), new Vector3(0.67f, top, 1.83f), recipes,
+                Station("flour", "밀가루", StationKind.Crate, -4.84f, -3.10f, ingredient: "flour"),
+                Station("egg", "달걀", StationKind.Crate, -3.72f, -3.10f, ingredient: "egg"),
+                Station("chocolate", "초콜릿", StationKind.Crate, -2.60f, -3.10f, ingredient: "chocolate"),
+                Station("chop", "도마", StationKind.ChoppingBoard, -1.48f, -3.10f),
+                Station("plate", "케이크 접시", StationKind.Counter, -0.36f, -3.10f, plate: true),
+                Station("plate_spare", "여분 접시", StationKind.Counter, 0.76f, -3.10f, plate: true),
+                Station("wash", "싱크대", StationKind.Sink, 2.27f, -3.10f),
+                Station("return", "접시 반환", StationKind.PlateReturn, 3.39f, -3.10f),
+                Station("trash", "쓰레기통", StationKind.TrashBin, 4.76f, -3.10f),
+                Station("serve", "도서실 배식", StationKind.ServingPass, 0.20f, -1.16f),
+                Station("oven_west", "왼쪽 케이크 화덕", StationKind.PizzaOven, -4.76f, 3.15f, top),
+                Station("oven_east", "오른쪽 케이크 화덕", StationKind.PizzaOven, -2.10f, 3.15f, top),
+                Station("upper_counter", "식힘 작업대", StationKind.Counter, -0.86f, 3.15f, top),
+                Station("extinguisher", "소화기 거치대", StationKind.Counter, 0.38f, 3.15f, top, extinguisher: true),
+                Station("upper_plate", "케이크 접시", StationKind.Counter, 1.66f, 3.15f, top, plate: true),
+                Station("upper_counter_east", "빈 작업대", StationKind.Counter, 2.91f, 3.15f, top));
+        }
+
+        private static KitchenCourseSpec BuildMirrors()
+        {
+            var recipes = new[]
+            {
+                Dish("pasta_beef", "미트 파스타", 112, 88f,
+                    new[] { "pasta:cooked", "beef:cooked" }, new[] { "pasta", "cooked_beef" }),
+                Dish("pasta_mushroom", "버섯 파스타", 108, 88f,
+                    new[] { "pasta:cooked", "mushroom:cooked" }, new[] { "pasta", "mushroom" }),
+                Dish("pasta_tomato", "토마토 파스타", 105, 82f,
+                    new[] { "pasta:cooked", "tomato:cooked" }, new[] { "pasta", "tomato" })
+            };
+            return Course("story-5-5", MirrorsId, "거울 주방", 210f, (160, 200, 280, 650),
+                new Vector3(-3.64f, 0f, -0.25f), new Vector3(3.64f, 0f, -0.25f), recipes,
+                Station("west_pan", "토핑 팬", StationKind.StovePan, -5.23f, 2.91f, pan: true),
+                Station("west_pot", "면 냄비", StationKind.StovePot, -4.10f, 2.91f, pot: true),
+                Station("west_chop", "도마", StationKind.ChoppingBoard, -2.97f, 2.91f),
+                Station("west_plate", "배식용 접시", StationKind.Counter, -1.84f, 2.91f, plate: true),
+                Station("east_pan", "토핑 팬", StationKind.StovePan, 5.23f, 2.91f, pan: true),
+                Station("east_pot", "면 냄비", StationKind.StovePot, 4.10f, 2.91f, pot: true),
+                Station("east_chop", "도마", StationKind.ChoppingBoard, 2.97f, 2.91f),
+                Station("east_plate", "배식용 접시", StationKind.Counter, 1.84f, 2.91f, plate: true),
+                Station("beef", "소고기", StationKind.Crate, -5.23f, -2.91f, ingredient: "beef"),
+                Station("west_pasta", "파스타면", StationKind.Crate, -4.10f, -2.91f, ingredient: "pasta"),
+                Station("return", "접시 반환", StationKind.PlateReturn, -2.97f, -2.91f),
+                Station("wash", "싱크대", StationKind.Sink, -1.84f, -2.91f),
+                Station("mushroom", "버섯", StationKind.Crate, 5.23f, -2.91f, ingredient: "mushroom"),
+                Station("east_pasta", "파스타면", StationKind.Crate, 4.10f, -2.91f, ingredient: "pasta"),
+                Station("serve", "거울홀 배식", StationKind.ServingPass, 2.97f, -2.91f),
+                Station("tomato", "토마토", StationKind.Crate, 1.84f, -2.91f, ingredient: "tomato"),
+                Station("west_trash", "쓰레기통", StationKind.TrashBin, -5.22f, -1.36f),
+                Station("west_extinguisher", "소화기 거치대", StationKind.Counter, -5.22f, -0.22f, extinguisher: true),
+                Station("west_work", "빈 작업대", StationKind.Counter, -5.22f, 0.92f),
+                Station("east_trash", "쓰레기통", StationKind.TrashBin, 5.22f, -1.36f),
+                Station("east_extinguisher", "소화기 거치대", StationKind.Counter, 5.22f, -0.22f, extinguisher: true),
+                Station("east_work", "빈 작업대", StationKind.Counter, 5.22f, 0.92f));
+        }
+
+        private static KitchenCourseSpec Course(string stage, string id, string title, float duration,
+            (int first, int second, int third, int fourth) stars, Vector3 p1, Vector3 p2, CourseRecipeSpec[] menu,
+            params CourseStationSpec[] stations)
+        {
+            var spec = new KitchenCourseSpec
+            {
+                stageId = stage, courseId = id, titleKo = title, theme = KitchenTheme.World5,
+                roundDurationSeconds = duration, halfX = 6.0f, halfZ = 4.0f, gridStep = 0.94f,
+                star1Threshold = stars.first, star2Threshold = stars.second, star3Threshold = stars.third, star4Threshold = stars.fourth,
+                chef1Spawn = p1, chef2Spawn = p2, recipes = menu, stations = stations
+            };
+            if (id == MirrorsId)
+            {
+                // story-5-5 solo star set documented as solo in SOURCES.md
+                // (loading card from a solo run; moved here from
+                // Oc2CourseData.ApplyPlayerCountStarOverrides when the native
+                // World 5 specs landed). The 5-4 set's player count is not
+                // documented, so the school course keeps no entry.
+                spec.starThresholdsByPlayerCount = new[]
+                {
+                    new PlayerCountStarThresholds { playerCount = 1, star1Threshold = stars.first, star2Threshold = stars.second, star3Threshold = stars.third, star4Threshold = stars.fourth }
+                };
+            }
+            return spec;
+        }
+
+        private static CourseRecipeSpec Dish(string id, string title, int points, float patience, string[] tokens, string[] icons)
+        {
+            return new CourseRecipeSpec
+            {
+                recipeId = id, titleKo = title, basePoints = points, orderDuration = patience, requiredTokens = tokens, iconIds = icons
+            };
+        }
+
+        private static CourseStationSpec Station(string id, string label, StationKind kind, float x, float z, float y = 0f,
+            string ingredient = null, bool plate = false, bool pot = false, bool pan = false, bool extinguisher = false)
+        {
+            return new CourseStationSpec
+            {
+                stationId = id, labelKo = label, kind = kind, position = new Vector3(x, y, z), yawDeg = z > 2.3f ? 180f : 0f,
+                crateIngredient = ingredient, startsWithPlate = plate, startsWithPot = pot, startsWithPan = pan, startsWithExtinguisher = extinguisher
+            };
+        }
+    }
+}

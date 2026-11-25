@@ -1,0 +1,872 @@
+using System;
+using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Overcooked
+{
+    /// <summary>
+    /// ScreenSpaceCamera (planeDistance = 1m) HUD for the Title overlay, 3-Tab Overworld bar,
+    /// World 1 stage quick-strip, P1/P2 canonical FK Chef roster selector, Stage Entry card,
+    /// Settings modal, and 0.25s transition fade scrim.
+    /// </summary>
+    public sealed class WorldMapHudView : MonoBehaviour
+    {
+        private WorldMapDirector _director;
+        private Oc2AssetCatalog _catalog;
+        private Canvas _canvas;
+
+        private GameObject _titleGroup;
+        private TextMeshProUGUI _titlePrompt;
+        private Button _continueBtn;
+
+        private GameObject _chefSelectGroup;
+        private readonly TextMeshProUGUI[] _chefNameTexts = new TextMeshProUGUI[2];
+        private readonly TextMeshProUGUI[] _chefIndexTexts = new TextMeshProUGUI[2];
+        // Live 3D chef previews for the carousel: an off-stage pair of pedestals
+        // rendered by a dedicated camera into a shared RenderTexture (left half
+        // = 1P, right half = 2P). The models are rebuilt whenever a player's
+        // roster pick changes, so the carousel shows the actual chef model.
+        private readonly RawImage[] _chefPreviewImages = new RawImage[2];
+        private readonly GameObject[] _chefPreviewModels = new GameObject[2];
+        private readonly int[] _chefPreviewBuiltIndex = { -1, -1 };
+        private readonly Transform[] _chefPreviewPivots = new Transform[2];
+        private RenderTexture _chefPreviewTexture;
+        private Camera _chefPreviewCamera;
+        private Transform _chefPreviewStage;
+
+        private GameObject _exploreGroup;
+        private Button[] _tabButtons;
+        private RectTransform _compassNeedle;
+        private TextMeshProUGUI _starsText;
+        private TextMeshProUGUI _camToggleText;
+        private TextMeshProUGUI _p1ChefBtnText;
+        private TextMeshProUGUI _p2ChefBtnText;
+
+        private GameObject _stageCard;
+        private TextMeshProUGUI _cardTitle;
+        private TextMeshProUGUI _cardMeta;
+        private string _cardStageId;
+        private Button _enterStageButton;
+        private TextMeshProUGUI _enterStageButtonText;
+
+        private GameObject _settingsModal;
+        private Image _fadeOverlay;
+
+        public void Bind(WorldMapDirector director, Oc2AssetCatalog catalog)
+        {
+            _director = director;
+            _catalog = catalog;
+            BuildUi();
+            RefreshState();
+            StartCoroutine(FadeInRoutine());
+        }
+
+        private void BuildUi()
+        {
+            for (int i = transform.childCount - 1; i >= 0; i--) DestroyImmediate(transform.GetChild(i).gameObject);
+
+            _canvas = Oc2UiFactory.EnsureScreenCameraCanvas(gameObject, Camera.main, 20);
+            BuildTitleLayer();
+            BuildChefSelectLayer();
+            BuildExploreLayer();
+            BuildStageCard();
+            BuildSettingsModal();
+
+            var fadeRt = Oc2UiFactory.CreatePanel("FadeScrim", transform, _catalog, Oc2Palette.TransitionScrim,
+                Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            _fadeOverlay = fadeRt.GetComponent<Image>();
+            _fadeOverlay.raycastTarget = false;
+            _fadeOverlay.color = new Color(Oc2Palette.TransitionScrim.r, Oc2Palette.TransitionScrim.g, Oc2Palette.TransitionScrim.b, 1f);
+        }
+
+        /// <summary>Creates a plain sprite image (Fubuki production UI art) anchored in a parent rect.</summary>
+        private Image CreateSpriteImage(string name, Transform parent, string spriteId, Vector2 size, Vector2 anchor, Vector2 anchoredPos)
+        {
+            var sprite = _catalog != null ? _catalog.GetSprite(spriteId) : null;
+            if (sprite == null) return null;
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+            rt.anchoredPosition = anchoredPos;
+            var img = go.AddComponent<Image>();
+            img.sprite = sprite;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        private void BuildTitleLayer()
+        {
+            _titleGroup = new GameObject("TitleOverlay");
+            _titleGroup.transform.SetParent(transform, false);
+            var rootRt = _titleGroup.AddComponent<RectTransform>();
+            rootRt.anchorMin = Vector2.zero;
+            rootRt.anchorMax = Vector2.one;
+            rootRt.offsetMin = Vector2.zero;
+            rootRt.offsetMax = Vector2.zero;
+
+            // Fubuki production title logo (metal-shutter artwork) replaces the old
+            // navy text card (playtest defects #11/#12: the title screen was built
+            // from plain boxes and text without the reference art).
+            var logoImg = CreateSpriteImage("TitleLogo", _titleGroup.transform, "title_logo",
+                new Vector2(900f, 300f), new Vector2(0.5f, 0.80f), Vector2.zero);
+            if (logoImg == null)
+            {
+                var fallbackTitle = Oc2UiFactory.CreateText("GameTitle", _titleGroup.transform, _catalog, "오버쿡! 2", 74f, Oc2Palette.AccentGold);
+                fallbackTitle.rectTransform.anchorMin = new Vector2(0.2f, 0.70f);
+                fallbackTitle.rectTransform.anchorMax = new Vector2(0.8f, 0.90f);
+                fallbackTitle.rectTransform.offsetMin = Vector2.zero;
+                fallbackTitle.rectTransform.offsetMax = Vector2.zero;
+            }
+
+            var sub = Oc2UiFactory.CreateText("Subtitle", _titleGroup.transform, _catalog, "어니언 킹덤 · Unity 6.3 URP 3D 에디션", 24f, Oc2Palette.HudParchment);
+            sub.rectTransform.anchorMin = new Vector2(0.2f, 0.615f);
+            sub.rectTransform.anchorMax = new Vector2(0.8f, 0.665f);
+            sub.rectTransform.offsetMin = Vector2.zero;
+            sub.rectTransform.offsetMax = Vector2.zero;
+
+            var cardRt = Oc2UiFactory.CreatePanel("TitleMenuCard", _titleGroup.transform, _catalog,
+                Oc2Palette.HudParchment, new Vector2(560f, 330f), new Vector2(0.5f, 0.395f), new Vector2(0.5f, 0.395f), Vector2.zero);
+            var ol = cardRt.gameObject.AddComponent<Outline>();
+            ol.effectColor = Oc2Palette.AccentGold;
+            ol.effectDistance = new Vector2(3f, -3f);
+
+            // Explicit continue entry — only visible when a save with recorded progress exists.
+            _continueBtn = Oc2UiFactory.CreateButton("ContinueBtn", cardRt, _catalog, "계속하기 · 이어서 플레이", 24f,
+                Oc2Palette.AccentGold, Oc2Palette.HudTextEspresso, new Vector2(360f, 52f),
+                new Vector2(0.5f, 0.815f), Vector2.zero, () => _director.ContinueGame());
+            _continueBtn.gameObject.SetActive(false);
+
+            Oc2UiFactory.CreateButton("StartAdventureBtn", cardRt, _catalog, "모험 시작 (셰프 선택)", 27f,
+                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(360f, 60f),
+                new Vector2(0.5f, 0.565f), Vector2.zero, () => _director.EnterCharacterSelectState());
+
+            Oc2UiFactory.CreateButton("QuickPlayBtn", cardRt, _catalog, "바로 1-1 요리!", 25f,
+                Oc2Palette.AccentOrange, Oc2Palette.HudTextLight, new Vector2(360f, 54f),
+                new Vector2(0.5f, 0.335f), Vector2.zero, () => _director.LaunchStage("story-1-1", "스토리 1-1 · 사시미 비스트로"));
+
+            Oc2UiFactory.CreateButton("QuitBtn", cardRt, _catalog, "게임 종료", 22f,
+                Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(220f, 44f),
+                new Vector2(0.5f, 0.115f), Vector2.zero, () => Oc2UiFactory.QuitGame());
+
+            // Brushed-metal continue strip behind the pulsing prompt text.
+            var stripImg = CreateSpriteImage("TitleContinueStrip", _titleGroup.transform, "title_continue_strip",
+                new Vector2(680f, 74f), new Vector2(0.5f, 0.105f), Vector2.zero);
+            Transform promptParent = stripImg != null ? stripImg.transform : _titleGroup.transform;
+            _titlePrompt = Oc2UiFactory.CreateText("PressAnyKeyPrompt", promptParent, _catalog,
+                "ENTER 또는 SPACE를 눌러 시작하세요", 24f, Oc2Palette.HudTextLight);
+            if (stripImg == null)
+            {
+                _titlePrompt.rectTransform.anchorMin = new Vector2(0.2f, 0.07f);
+                _titlePrompt.rectTransform.anchorMax = new Vector2(0.8f, 0.14f);
+                _titlePrompt.rectTransform.offsetMin = Vector2.zero;
+                _titlePrompt.rectTransform.offsetMax = Vector2.zero;
+            }
+        }
+
+        private void BuildChefSelectLayer()
+        {
+            _chefSelectGroup = new GameObject("ChefSelectOverlay");
+            _chefSelectGroup.transform.SetParent(transform, false);
+            var rootRt = _chefSelectGroup.AddComponent<RectTransform>();
+            rootRt.anchorMin = Vector2.zero;
+            rootRt.anchorMax = Vector2.one;
+            rootRt.offsetMin = Vector2.zero;
+            rootRt.offsetMax = Vector2.zero;
+
+            Oc2UiFactory.CreatePanel("ChefSelectScrim", _chefSelectGroup.transform, _catalog,
+                new Color(Oc2Palette.TransitionScrim.r, Oc2Palette.TransitionScrim.g, Oc2Palette.TransitionScrim.b, 0.72f),
+                Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+
+            var heading = Oc2UiFactory.CreateText("ChefSelectTitle", _chefSelectGroup.transform, _catalog, "셰프 선택", 44f, Oc2Palette.AccentGold);
+            heading.rectTransform.anchorMin = new Vector2(0.3f, 0.86f);
+            heading.rectTransform.anchorMax = new Vector2(0.7f, 0.95f);
+            heading.rectTransform.offsetMin = Vector2.zero;
+            heading.rectTransform.offsetMax = Vector2.zero;
+
+            // Original-game layout (refs/hires/character-select): each player's current chef
+            // stands on their side of the truck window, and a ◀ ▶ arrow pair in the player
+            // color directly beneath the chef cycles that player's pick one step at a time.
+            string[] playerTitles = { "1P 셰프", "2P 셰프" };
+            Color[] playerColors = { Oc2Palette.Chef1Blue, Oc2Palette.Chef2Coral };
+            for (int p = 0; p < 2; p++)
+            {
+                int player = p;
+                float centerX = p == 0 ? 0.27f : 0.73f;
+                var panel = Oc2UiFactory.CreatePanel($"ChefSelectPanel{player + 1}", _chefSelectGroup.transform, _catalog,
+                    new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.94f),
+                    new Vector2(600f, 470f), new Vector2(centerX, 0.52f), new Vector2(centerX, 0.52f), Vector2.zero);
+                panel.gameObject.AddComponent<Outline>().effectColor = playerColors[player];
+
+                var pTitle = Oc2UiFactory.CreateText($"ChefSelectP{player + 1}Title", panel, _catalog, playerTitles[player], 28f, playerColors[player]);
+                pTitle.rectTransform.anchorMin = new Vector2(0f, 0.88f);
+                pTitle.rectTransform.anchorMax = new Vector2(1f, 0.99f);
+                pTitle.rectTransform.offsetMin = Vector2.zero;
+                pTitle.rectTransform.offsetMax = Vector2.zero;
+
+                // Live 3D preview of the picked chef model (left/right half of the shared preview texture).
+                var previewGo = new GameObject($"ChefPreview{player + 1}");
+                previewGo.transform.SetParent(panel, false);
+                var previewRt = previewGo.AddComponent<RectTransform>();
+                previewRt.anchorMin = new Vector2(0.20f, 0.53f);
+                previewRt.anchorMax = new Vector2(0.80f, 0.87f);
+                previewRt.offsetMin = Vector2.zero;
+                previewRt.offsetMax = Vector2.zero;
+                var previewImg = previewGo.AddComponent<RawImage>();
+                previewImg.uvRect = new Rect(player * 0.5f, 0f, 0.5f, 1f);
+                previewImg.raycastTarget = false;
+                _chefPreviewImages[player] = previewImg;
+
+                // The currently picked chef's name, beneath the model preview.
+                var nameText = Oc2UiFactory.CreateText($"ChefCarouselName{player + 1}", panel, _catalog,
+                    Oc2GameSession.ChefRosterNamesKo[Oc2GameSession.GetChefRosterIndex(player)], 46f, Oc2Palette.HudTextLight);
+                nameText.rectTransform.anchorMin = new Vector2(0.04f, 0.415f);
+                nameText.rectTransform.anchorMax = new Vector2(0.96f, 0.515f);
+                nameText.rectTransform.offsetMin = Vector2.zero;
+                nameText.rectTransform.offsetMax = Vector2.zero;
+                _chefNameTexts[player] = nameText;
+
+                var indexText = Oc2UiFactory.CreateText($"ChefCarouselIndex{player + 1}", panel, _catalog,
+                    $"{Oc2GameSession.GetChefRosterIndex(player) + 1} / {Oc2GameSession.ChefRosterNamesKo.Length}",
+                    22f, Oc2Palette.HudTextMuted);
+                indexText.rectTransform.anchorMin = new Vector2(0.3f, 0.325f);
+                indexText.rectTransform.anchorMax = new Vector2(0.7f, 0.40f);
+                indexText.rectTransform.offsetMin = Vector2.zero;
+                indexText.rectTransform.offsetMax = Vector2.zero;
+                _chefIndexTexts[player] = indexText;
+
+                // ◀ ▶ pair directly beneath the chef, in the player color (original layout).
+                // The Fubuki chef-arrow artwork overlays the button when available
+                // (blue pair for 1P, red pair for 2P); the glyph label is the fallback.
+                var prevBtn = Oc2UiFactory.CreateButton($"ChefPrev{player + 1}", panel, _catalog, "◀", 40f,
+                    playerColors[player], Oc2Palette.HudTextLight, new Vector2(128f, 80f),
+                    new Vector2(0.5f, 0.5f), new Vector2(-76f, -150f), () => CycleChef(player, -1));
+                var nextBtn = Oc2UiFactory.CreateButton($"ChefNext{player + 1}", panel, _catalog, "▶", 40f,
+                    playerColors[player], Oc2Palette.HudTextLight, new Vector2(128f, 80f),
+                    new Vector2(0.5f, 0.5f), new Vector2(76f, -150f), () => CycleChef(player, 1));
+                string prevSpriteId = player == 0 ? "chef_arrow_prev" : "chef_arrow_red_prev";
+                string nextSpriteId = player == 0 ? "chef_arrow_next" : "chef_arrow_red_next";
+                if (CreateSpriteImage("ArrowArt", prevBtn.transform, prevSpriteId, new Vector2(96f, 96f), new Vector2(0.5f, 0.5f), Vector2.zero) != null)
+                {
+                    var lbl = prevBtn.GetComponentInChildren<TextMeshProUGUI>();
+                    if (lbl != null) lbl.text = string.Empty;
+                }
+                if (CreateSpriteImage("ArrowArt", nextBtn.transform, nextSpriteId, new Vector2(96f, 96f), new Vector2(0.5f, 0.5f), Vector2.zero) != null)
+                {
+                    var lbl = nextBtn.GetComponentInChildren<TextMeshProUGUI>();
+                    if (lbl != null) lbl.text = string.Empty;
+                }
+            }
+
+            // Index 10 ("클래식 셰프") is selectable but renders with the fallback model until its dedicated model lands.
+            var note = Oc2UiFactory.CreateText("ChefSelectNote", _chefSelectGroup.transform, _catalog,
+                Oc2GameSession.IsFallbackChefIndex(Oc2GameSession.DedicatedChefModelCount)
+                    ? "클래식 셰프는 전용 모델 준비 중이라 기본 모델로 표시됩니다"
+                    : string.Empty,
+                18f, Oc2Palette.HudTextMuted);
+            note.rectTransform.anchorMin = new Vector2(0.2f, 0.115f);
+            note.rectTransform.anchorMax = new Vector2(0.8f, 0.155f);
+            note.rectTransform.offsetMin = Vector2.zero;
+            note.rectTransform.offsetMax = Vector2.zero;
+
+            // Bottom-left ACCEPT / CANCEL prompt bar, mirroring the original screen.
+            var prompt = Oc2UiFactory.CreateText("ChefSelectPrompt", _chefSelectGroup.transform, _catalog,
+                "ENTER 확정 · ESC 취소 · 1P ←→ · 2P A/D", 18f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left, false);
+            prompt.rectTransform.anchorMin = new Vector2(0.02f, 0.03f);
+            prompt.rectTransform.anchorMax = new Vector2(0.38f, 0.075f);
+            prompt.rectTransform.offsetMin = Vector2.zero;
+            prompt.rectTransform.offsetMax = Vector2.zero;
+
+            Oc2UiFactory.CreateButton("ChefSelectDoneBtn", _chefSelectGroup.transform, _catalog, "선택 완료 · 월드맵으로", 26f,
+                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(340f, 60f),
+                new Vector2(0.5f, 0.06f), Vector2.zero, () => _director.EnterExploreState());
+
+            EnsureChefPreviewStage();
+            RefreshChefPreviewModels();
+
+            _chefSelectGroup.SetActive(false);
+        }
+
+        /// <summary>Carousel step: cycle one player's chef by delta (wraps), persist, and resync this layer and the explore roster card.</summary>
+        private void CycleChef(int player, int delta)
+        {
+            Oc2GameSession.CycleChefRoster(player, delta);
+            Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+            RefreshChefSelectDisplay();
+            RefreshChefLabels();
+        }
+
+        /// <summary>Keyboard entry point used by WorldMapDirector while the CharacterSelect state is active.</summary>
+        public void CycleChefFromInput(int player, int delta)
+        {
+            if (_chefSelectGroup == null || !_chefSelectGroup.activeSelf) return;
+            CycleChef(player, delta);
+        }
+
+        private void RefreshChefSelectDisplay()
+        {
+            for (int p = 0; p < 2; p++)
+            {
+                int selected = Oc2GameSession.GetChefRosterIndex(p);
+                if (_chefNameTexts[p] != null) _chefNameTexts[p].text = Oc2GameSession.ChefRosterNamesKo[selected];
+                if (_chefIndexTexts[p] != null) _chefIndexTexts[p].text = $"{selected + 1} / {Oc2GameSession.ChefRosterNamesKo.Length}";
+            }
+            RefreshChefPreviewModels();
+        }
+
+        private void EnsureChefPreviewStage()
+        {
+            if (_chefPreviewStage != null) return;
+            var stageGo = new GameObject("ChefPreviewStage");
+            stageGo.transform.position = new Vector3(0f, -400f, 0f);
+            _chefPreviewStage = stageGo.transform;
+
+            _chefPreviewTexture = new RenderTexture(1024, 512, 16, RenderTextureFormat.ARGB32);
+            _chefPreviewTexture.Create();
+
+            var camGo = new GameObject("ChefPreviewCamera");
+            camGo.transform.SetParent(_chefPreviewStage, false);
+            camGo.transform.localPosition = new Vector3(0f, 1.02f, -4.6f);
+            camGo.transform.LookAt(_chefPreviewStage.TransformPoint(new Vector3(0f, 0.72f, 0f)));
+            _chefPreviewCamera = camGo.AddComponent<Camera>();
+            _chefPreviewCamera.targetTexture = _chefPreviewTexture;
+            _chefPreviewCamera.clearFlags = CameraClearFlags.SolidColor;
+            _chefPreviewCamera.backgroundColor = new Color(0.09f, 0.11f, 0.17f, 1f);
+            _chefPreviewCamera.fieldOfView = 30f;
+            _chefPreviewCamera.aspect = 2f;
+            _chefPreviewCamera.nearClipPlane = 0.1f;
+            _chefPreviewCamera.farClipPlane = 30f;
+            _chefPreviewCamera.enabled = false;
+
+            for (int p = 0; p < 2; p++)
+            {
+                var pivot = new GameObject($"ChefPreviewPivot{p + 1}").transform;
+                pivot.SetParent(_chefPreviewStage, false);
+                pivot.localPosition = new Vector3(p == 0 ? -1.3f : 1.3f, 0f, 0f);
+                // Same facing as a freshly spawned kitchen chef (yaw 180: front toward the southern camera).
+                pivot.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                _chefPreviewPivots[p] = pivot;
+
+                var stand = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                stand.name = $"ChefPreviewStand{p + 1}";
+                DestroyImmediate(stand.GetComponent<Collider>());
+                stand.transform.SetParent(_chefPreviewStage, false);
+                stand.transform.localPosition = new Vector3(p == 0 ? -1.3f : 1.3f, 0.03f, 0f);
+                stand.transform.localScale = new Vector3(0.95f, 0.06f, 0.95f);
+                var standRen = stand.GetComponent<Renderer>();
+                if (_catalog != null && _catalog.crispPlateMat != null) standRen.sharedMaterial = _catalog.crispPlateMat;
+                var mpb = new MaterialPropertyBlock();
+                mpb.SetColor("_BaseColor", p == 0 ? Oc2Palette.Chef1Blue : Oc2Palette.Chef2Coral);
+                standRen.SetPropertyBlock(mpb);
+            }
+        }
+
+        /// <summary>Rebuilds a player's preview model when their roster pick changed, so the carousel shows the actual chef model for the current index.</summary>
+        private void RefreshChefPreviewModels()
+        {
+            EnsureChefPreviewStage();
+            for (int p = 0; p < 2; p++)
+            {
+                if (_chefPreviewImages[p] != null) _chefPreviewImages[p].texture = _chefPreviewTexture;
+                int rosterIdx = Oc2GameSession.GetChefRosterIndex(p);
+                if (_chefPreviewBuiltIndex[p] == rosterIdx && _chefPreviewModels[p] != null) continue;
+                _chefPreviewBuiltIndex[p] = rosterIdx;
+                if (_chefPreviewModels[p] != null)
+                {
+                    Destroy(_chefPreviewModels[p]);
+                    _chefPreviewModels[p] = null;
+                }
+                var inst = BuildChefModelInstance(_catalog, rosterIdx, _chefPreviewPivots[p]);
+                _chefPreviewModels[p] = inst;
+                if (_chefPreviewImages[p] != null) _chefPreviewImages[p].enabled = inst != null;
+            }
+        }
+
+        /// <summary>
+        /// Instantiates the roster model for a carousel preview (FK roster first,
+        /// the animated house chef as fallback), normalized to stand on the pivot
+        /// at a fixed display height. Mirrors ChefController's in-kitchen visual
+        /// selection so the preview matches the chef that spawns in a match.
+        /// </summary>
+        public static GameObject BuildChefModelInstance(Oc2AssetCatalog catalog, int rosterIndex, Transform parent)
+        {
+            if (catalog == null || parent == null) return null;
+            GameObject prefab = null;
+            if (catalog.fkChefRosterFbxs != null && rosterIndex >= 0 && rosterIndex < catalog.fkChefRosterFbxs.Length)
+            {
+                prefab = catalog.fkChefRosterFbxs[rosterIndex];
+            }
+            if (prefab == null) prefab = catalog.chefAnimatedFbx;
+            if (prefab == null) return null;
+
+            var inst = Instantiate(prefab, parent);
+            inst.name = $"ChefPreviewModel_{rosterIndex}";
+            foreach (var c in inst.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+            NormalizeChefModelInstance(catalog, inst, parent);
+            return inst;
+        }
+
+        private static void NormalizeChefModelInstance(Oc2AssetCatalog catalog, GameObject inst, Transform pivot)
+        {
+            // URP material fix-up mirroring ChefController so FBX materials render in URP.
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit != null)
+            {
+                foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+                {
+                    var mats = r.sharedMaterials;
+                    bool changed = false;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        var m = mats[i];
+                        if (m == null)
+                        {
+                            mats[i] = catalog != null && catalog.crispPlateMat != null ? catalog.crispPlateMat : m;
+                            changed = true;
+                        }
+                        else if (m.shader != null && !m.shader.name.Contains("Universal Render Pipeline"))
+                        {
+                            Color prev = m.HasProperty("_Color") ? m.GetColor("_Color") : Oc2Palette.HudParchment;
+                            var instMat = new Material(urpLit) { name = m.name + "_URP" };
+                            instMat.SetColor("_BaseColor", prev);
+                            instMat.SetFloat("_Smoothness", 0.35f);
+                            mats[i] = instMat;
+                            changed = true;
+                        }
+                    }
+                    if (changed) r.sharedMaterials = mats;
+                }
+            }
+
+            Bounds bounds = default;
+            bool has = false;
+            foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!has) { bounds = r.bounds; has = true; }
+                else bounds.Encapsulate(r.bounds);
+            }
+            if (!has || bounds.size.y <= 0.1f) return;
+            float scale = 1.5f / bounds.size.y;
+            float localMinY = pivot.InverseTransformPoint(bounds.min).y;
+            inst.transform.localScale = Vector3.one * scale;
+            inst.transform.localPosition = new Vector3(0f, -localMinY * scale, 0f);
+        }
+
+        private void OnDestroy()
+        {
+            if (_chefPreviewStage != null) Destroy(_chefPreviewStage.gameObject);
+            if (_chefPreviewTexture != null)
+            {
+                _chefPreviewTexture.Release();
+                Destroy(_chefPreviewTexture);
+            }
+        }
+
+        private void BuildExploreLayer()
+        {
+            _exploreGroup = new GameObject("ExploreHud");
+            _exploreGroup.transform.SetParent(transform, false);
+            var rt = _exploreGroup.AddComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            // Top Nav Bar: 3 clean Atlas Tabs + Camera Toggle + Settings
+            var topBar = Oc2UiFactory.CreatePanel("TopNavBar", _exploreGroup.transform, _catalog,
+                Oc2Palette.HudPanelNavy, new Vector2(0f, 62f), new Vector2(0.02f, 1f), new Vector2(0.98f, 1f), new Vector2(0f, -46f));
+            topBar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
+
+            string[] tabLabels = { $"본편 월드 ({_director.Sampler.Data.stages.Length}스테이지)", "DLC (33스테이지)", "엑스트라 (62스테이지)" };
+            _tabButtons = new Button[3];
+            for (int i = 0; i < 3; i++)
+            {
+                int idx = i;
+                var btn = Oc2UiFactory.CreateButton($"Tab_{i}", topBar, _catalog, tabLabels[i], 19f,
+                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(262f, 46f),
+                    new Vector2(0f, 0.5f), new Vector2(146f + i * 274f, 0f),
+                    () => _director.SelectTab((WorldMapTabId)idx));
+                // Fubuki atlas tab artwork (default/focused) replaces the flat slate fill.
+                var tabImg = btn.GetComponent<Image>();
+                var tabSprite = _catalog != null ? _catalog.GetSprite("ui_tab_default") : null;
+                if (tabImg != null && tabSprite != null)
+                {
+                    tabImg.sprite = tabSprite;
+                    tabImg.type = Image.Type.Sliced;
+                    tabImg.color = Color.white;
+                    var ol = btn.GetComponent<Outline>();
+                    if (ol != null) DestroyImmediate(ol);
+                }
+                _tabButtons[i] = btn;
+            }
+
+            var camBtn = Oc2UiFactory.CreateButton("CamToggleBtn", topBar, _catalog, "C 전체시점", 18f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(146f, 44f),
+                new Vector2(1f, 0.5f), new Vector2(-212f, 0f), () => _director.ToggleOverviewCamera());
+            _camToggleText = camBtn.GetComponentInChildren<TextMeshProUGUI>();
+
+            Oc2UiFactory.CreateButton("SettingsBtn", topBar, _catalog, "설정", 18f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(96f, 44f),
+                new Vector2(1f, 0.5f), new Vector2(-74f, 0f), () => _director.ToggleSettings(true));
+
+            // Stars Total Pill (Top-left below bar)
+            var starPill = Oc2UiFactory.CreatePanel("StarsPill", _exploreGroup.transform, _catalog,
+                Oc2Palette.HudPanelWarmDark, new Vector2(170f, 44f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(124f, -108f));
+            _starsText = Oc2UiFactory.CreateText("StarsCount", starPill, _catalog, $"★ {Oc2GameSession.TotalStars()} 획득", 20f, Oc2Palette.AccentGold);
+
+            // Compact World 1 Stage Quick-Select Strip (Top-right below TopNavBar)
+            var w1Bar = Oc2UiFactory.CreatePanel("W1QuickStrip", _exploreGroup.transform, _catalog,
+                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
+                new Vector2(820f, 46f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-446f, -108f));
+            w1Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
+
+            var stripHlg = w1Bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            stripHlg.padding = new RectOffset(8, 8, 5, 5);
+            stripHlg.spacing = 6f;
+            stripHlg.childControlWidth = true;
+            stripHlg.childControlHeight = true;
+
+            (string id, string label, Color col)[] w1Quick =
+            {
+                ("tutorial", "튜토리얼", Oc2Palette.CounterSageBody),
+                ("story-1-1", "1-1 사시미", Oc2Palette.BistroWineAwning),
+                ("story-1-2", "1-2 물가초밥", Oc2Palette.StylizedWaterDeep),
+                ("story-1-3", "1-3 두구역", Oc2Palette.HudPanelSlate),
+                ("story-1-4", "1-4 컨베이어", Oc2Palette.RoyalRunnerRed),
+                ("story-1-5", "1-5 곤돌라", Oc2Palette.CounterTimberBody),
+                ("story-1-6", "1-6 열기구", Oc2Palette.SkyHorizonTop)
+            };
+            for (int i = 0; i < w1Quick.Length; i++)
+            {
+                var entry = w1Quick[i];
+                Oc2UiFactory.CreateButton($"W1_{entry.id}", w1Bar, _catalog, entry.label, 15f,
+                    entry.col, Oc2Palette.HudTextLight, new Vector2(108f, 36f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.JumpToStage(entry.id));
+            }
+
+            // Compact World 2 Stage Quick-Select Strip directly below W1QuickStrip
+            var w2Bar = Oc2UiFactory.CreatePanel("W2QuickStrip", _exploreGroup.transform, _catalog,
+                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
+                new Vector2(740f, 42f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-406f, -156f));
+            w2Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentOrange;
+
+            var strip2Hlg = w2Bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            strip2Hlg.padding = new RectOffset(8, 8, 4, 4);
+            strip2Hlg.spacing = 6f;
+            strip2Hlg.childControlWidth = true;
+            strip2Hlg.childControlHeight = true;
+
+            (string id, string label, Color col)[] w2Quick =
+            {
+                ("story-2-1", "2-1 뗏목", Oc2Palette.StylizedWaterDeep),
+                ("story-2-2", "2-2 열기구", Oc2Palette.SkyHorizonTop),
+                ("story-2-3", "2-3 셔틀", Oc2Palette.Chef1Blue),
+                ("story-2-4", "2-4 광산", Oc2Palette.CounterTimberBody),
+                ("story-2-5", "2-5 광차", Oc2Palette.StatusEmerald),
+                ("story-2-6", "2-6 회전", Oc2Palette.AccentOrange)
+            };
+            for (int i = 0; i < w2Quick.Length; i++)
+            {
+                var entry = w2Quick[i];
+                Oc2UiFactory.CreateButton($"W2_{entry.id}", w2Bar, _catalog, entry.label, 14f,
+                    entry.col, Oc2Palette.HudTextLight, new Vector2(114f, 32f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.JumpToStage(entry.id));
+            }
+
+            // Compact World 3 Stage Quick-Select Strip directly below W2QuickStrip
+            var w3Bar = Oc2UiFactory.CreatePanel("W3QuickStrip", _exploreGroup.transform, _catalog,
+                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
+                new Vector2(740f, 40f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-406f, -200f));
+            w3Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.StatusEmerald;
+
+            var strip3Hlg = w3Bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            strip3Hlg.padding = new RectOffset(8, 8, 4, 4);
+            strip3Hlg.spacing = 6f;
+            strip3Hlg.childControlWidth = true;
+            strip3Hlg.childControlHeight = true;
+
+            (string id, string label, Color col)[] w3Quick =
+            {
+                ("story-3-1", "3-1 성 식당", Oc2Palette.AccentOrange),
+                ("story-3-2", "3-2 성 주방", Oc2Palette.SkyHorizonTop),
+                ("story-3-3", "3-3 이동 카운터", Oc2Palette.StatusEmerald),
+                ("story-3-4", "3-4 배식 해치", Oc2Palette.CounterSageBody),
+                ("story-3-5", "3-5 이동 뗏목", Oc2Palette.Chef1Blue),
+                ("story-3-6", "3-6 해적선", Oc2Palette.RoyalRunnerRed)
+            };
+            for (int i = 0; i < w3Quick.Length; i++)
+            {
+                var entry = w3Quick[i];
+                Oc2UiFactory.CreateButton($"W3_{entry.id}", w3Bar, _catalog, entry.label, 14f,
+                    entry.col, Oc2Palette.HudTextLight, new Vector2(114f, 30f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.JumpToStage(entry.id));
+            }
+
+            // Compact World 4 Stage Quick-Select Strip directly below W3QuickStrip
+            var w4Bar = Oc2UiFactory.CreatePanel("W4QuickStrip", _exploreGroup.transform, _catalog,
+                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
+                new Vector2(740f, 40f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-406f, -244f));
+            w4Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.BistroWineAwning;
+
+            var strip4Hlg = w4Bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            strip4Hlg.padding = new RectOffset(8, 8, 4, 4);
+            strip4Hlg.spacing = 6f;
+            strip4Hlg.childControlWidth = true;
+            strip4Hlg.childControlHeight = true;
+
+            (string id, string label, Color col)[] w4Quick =
+            {
+                ("story-4-1", "4-1 스시 거리", Oc2Palette.BistroWineAwning),
+                ("story-4-2", "4-2 뗏목", Oc2Palette.StylizedWaterDeep),
+                ("story-4-3", "4-3 캠프", Oc2Palette.CounterSageBody),
+                ("story-4-4", "4-4 늪 강", Oc2Palette.StatusEmerald),
+                ("story-4-5", "4-5 스시집", Oc2Palette.RoyalRunnerRed),
+                ("story-4-6", "4-6 광산", Oc2Palette.CounterTimberBody)
+            };
+            for (int i = 0; i < w4Quick.Length; i++)
+            {
+                var entry = w4Quick[i];
+                Oc2UiFactory.CreateButton($"W4_{entry.id}", w4Bar, _catalog, entry.label, 14f,
+                    entry.col, Oc2Palette.HudTextLight, new Vector2(114f, 30f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.JumpToStage(entry.id));
+            }
+
+            // Bottom-left Canonical 10-Chef FK Roster Selector Card
+            var chefCard = Oc2UiFactory.CreatePanel("ChefRosterCard", _exploreGroup.transform, _catalog,
+                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.92f),
+                new Vector2(440f, 88f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(252f, 62f));
+            chefCard.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
+
+            var p1Btn = Oc2UiFactory.CreateButton("P1ChefBtn", chefCard, _catalog, string.Empty, 16f,
+                Oc2Palette.Chef1Blue, Oc2Palette.HudTextLight, new Vector2(204f, 62f),
+                new Vector2(0.27f, 0.5f), Vector2.zero, () =>
+                {
+                    Oc2GameSession.CycleChefRoster(0, 1);
+                    Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+                    RefreshChefLabels();
+                });
+            _p1ChefBtnText = p1Btn.GetComponentInChildren<TextMeshProUGUI>();
+
+            var p2Btn = Oc2UiFactory.CreateButton("P2ChefBtn", chefCard, _catalog, string.Empty, 16f,
+                Oc2Palette.Chef2Coral, Oc2Palette.HudTextLight, new Vector2(204f, 62f),
+                new Vector2(0.73f, 0.5f), Vector2.zero, () =>
+                {
+                    Oc2GameSession.CycleChefRoster(1, 1);
+                    Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+                    RefreshChefLabels();
+                });
+            _p2ChefBtnText = p2Btn.GetComponentInChildren<TextMeshProUGUI>();
+
+            // Compact bottom-right control guide
+            var hintPill = Oc2UiFactory.CreatePanel("DriveHintPill", _exploreGroup.transform, _catalog,
+                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.85f),
+                new Vector2(540f, 42f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-310f, 40f));
+            Oc2UiFactory.CreateText("HintLabel", hintPill, _catalog, "WASD 트럭 운전 · Shift 부스트 · C 시점 전환 · Enter 스테이지 입장", 16f, Oc2Palette.HudTextMuted);
+
+            // Brass compass (Fubuki map UI art) above the hint pill: the needle
+            // tracks the truck's heading while exploring.
+            var compassBase = CreateSpriteImage("MapCompass", _exploreGroup.transform, "map_compass_base",
+                new Vector2(124f, 124f), new Vector2(1f, 0f), new Vector2(-84f, 148f));
+            if (compassBase != null)
+            {
+                var needle = CreateSpriteImage("CompassNeedle", compassBase.transform, "map_compass_needle",
+                    new Vector2(108f, 108f), new Vector2(0.5f, 0.5f), Vector2.zero);
+                if (needle != null) _compassNeedle = needle.GetComponent<RectTransform>();
+            }
+        }
+
+        private void BuildStageCard()
+        {
+            _stageCard = Oc2UiFactory.CreatePanel("StageEntryCard", _exploreGroup.transform, _catalog,
+                Oc2Palette.HudParchment, new Vector2(520f, 134f), new Vector2(0.56f, 0f), new Vector2(0.56f, 0f), new Vector2(0f, 118f)).gameObject;
+            var ol = _stageCard.AddComponent<Outline>();
+            ol.effectColor = Oc2Palette.AccentGold;
+            ol.effectDistance = new Vector2(3f, -3f);
+
+            _cardTitle = Oc2UiFactory.CreateText("StageTitle", _stageCard.transform, _catalog, "튜토리얼 · 양파 왕의 성", 24f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Left, false);
+            _cardTitle.rectTransform.anchorMin = new Vector2(0f, 0.52f);
+            _cardTitle.rectTransform.anchorMax = new Vector2(0.59f, 0.92f);
+            _cardTitle.rectTransform.offsetMin = new Vector2(22f, 0f);
+            _cardTitle.rectTransform.offsetMax = Vector2.zero;
+
+            _cardMeta = Oc2UiFactory.CreateText("StageMeta", _stageCard.transform, _catalog, "최고 기록: 0점 · 미도전", 19f, Oc2Palette.CounterTimberBody, TextAlignmentOptions.Left, false);
+            _cardMeta.rectTransform.anchorMin = new Vector2(0f, 0.14f);
+            _cardMeta.rectTransform.anchorMax = new Vector2(0.59f, 0.50f);
+            _cardMeta.rectTransform.offsetMin = new Vector2(22f, 0f);
+            _cardMeta.rectTransform.offsetMax = Vector2.zero;
+
+            _enterStageButton = Oc2UiFactory.CreateButton("EnterStageBtn", _stageCard.transform, _catalog, "주방 입장 (Enter)", 20f,
+                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(204f, 68f),
+                new Vector2(0.79f, 0.5f), Vector2.zero, () => _director.TryLaunchStage(_cardStageId));
+            _enterStageButtonText = _enterStageButton.GetComponentInChildren<TextMeshProUGUI>();
+
+            _stageCard.SetActive(false);
+        }
+
+        private void BuildSettingsModal()
+        {
+            _settingsModal = Oc2UiFactory.CreatePanel("SettingsOverlay", transform, _catalog,
+                new Color(Oc2Palette.TransitionScrim.r, Oc2Palette.TransitionScrim.g, Oc2Palette.TransitionScrim.b, 0.72f),
+                Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero).gameObject;
+
+            var card = Oc2UiFactory.CreatePanel("SettingsCard", _settingsModal.transform, _catalog,
+                Oc2Palette.HudPanelNavy, new Vector2(480f, 340f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
+            card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
+
+            var title = Oc2UiFactory.CreateText("SettingsTitle", card, _catalog, "오디오 · 게임 설정", 30f, Oc2Palette.AccentGold);
+            title.rectTransform.anchorMin = new Vector2(0f, 0.76f);
+            title.rectTransform.anchorMax = new Vector2(1f, 0.94f);
+            title.rectTransform.offsetMin = Vector2.zero;
+            title.rectTransform.offsetMax = Vector2.zero;
+
+            var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, "배경 음악 (MusicVol)", 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            mLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.56f);
+            mLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.68f);
+            mLbl.rectTransform.offsetMin = Vector2.zero;
+            mLbl.rectTransform.offsetMax = Vector2.zero;
+
+            var mSlider = Oc2UiFactory.CreateSlider("MusicSlider", card, _catalog, -80f, 0f, Oc2AudioDirector.Instance.MusicVol,
+                v => Oc2AudioDirector.Instance.SetVolumesDb(v, Oc2AudioDirector.Instance.SfxVol));
+            mSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 22f);
+
+            var sLbl = Oc2UiFactory.CreateText("SfxLbl", card, _catalog, "효과음 (SFXVol)", 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            sLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.34f);
+            sLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.46f);
+            sLbl.rectTransform.offsetMin = Vector2.zero;
+            sLbl.rectTransform.offsetMax = Vector2.zero;
+
+            var sSlider = Oc2UiFactory.CreateSlider("SfxSlider", card, _catalog, -80f, 0f, Oc2AudioDirector.Instance.SfxVol,
+                v => Oc2AudioDirector.Instance.SetVolumesDb(Oc2AudioDirector.Instance.MusicVol, v));
+            sSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -50f);
+
+            Oc2UiFactory.CreateButton("CloseSettingsBtn", card, _catalog, "닫기 (Esc)", 22f,
+                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(170f, 52f),
+                new Vector2(0.28f, 0.14f), Vector2.zero, () => _director.ToggleSettings(false));
+
+            Oc2UiFactory.CreateButton("QuitSettingsBtn", card, _catalog, "게임 종료", 22f,
+                Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(170f, 52f),
+                new Vector2(0.72f, 0.14f), Vector2.zero, () => Oc2UiFactory.QuitGame());
+
+            _settingsModal.SetActive(false);
+        }
+
+        private void RefreshChefLabels()
+        {
+            if (_p1ChefBtnText != null) _p1ChefBtnText.text = $"1P: {Oc2GameSession.GetChefRosterLabel(0)} ▶";
+            if (_p2ChefBtnText != null) _p2ChefBtnText.text = $"2P: {Oc2GameSession.GetChefRosterLabel(1)} ▶";
+        }
+
+        public void RefreshState()
+        {
+            if (_director == null) return;
+            bool isTitle = _director.State == WorldMapGameState.Title;
+            bool isSettings = _director.State == WorldMapGameState.Settings;
+            bool isChefSelect = _director.State == WorldMapGameState.CharacterSelect;
+            if (_titleGroup != null) _titleGroup.SetActive(isTitle);
+            if (_chefSelectGroup != null) _chefSelectGroup.SetActive(isChefSelect);
+            if (_exploreGroup != null) _exploreGroup.SetActive(!isTitle && !isChefSelect);
+            if (_settingsModal != null) _settingsModal.SetActive(isSettings);
+            if (_continueBtn != null) _continueBtn.gameObject.SetActive(isTitle && Oc2GameSession.HasAnyStageRecord());
+            if (_chefPreviewCamera != null) _chefPreviewCamera.enabled = isChefSelect;
+            if (isChefSelect) RefreshChefSelectDisplay();
+
+            if (_tabButtons != null)
+            {
+                for (int i = 0; i < _tabButtons.Length; i++)
+                {
+                    var img = _tabButtons[i].GetComponent<Image>();
+                    bool active = (int)_director.ActiveTab == i;
+                    var focused = _catalog != null ? _catalog.GetSprite("ui_tab_focused") : null;
+                    var normal = _catalog != null ? _catalog.GetSprite("ui_tab_default") : null;
+                    if (img != null && normal != null)
+                    {
+                        img.sprite = active && focused != null ? focused : normal;
+                        img.type = Image.Type.Sliced;
+                        img.color = Color.white;
+                    }
+                    else if (img != null)
+                    {
+                        img.color = active ? Oc2Palette.AccentOrange : Oc2Palette.HudPanelSlate;
+                    }
+                }
+            }
+            if (_camToggleText != null) _camToggleText.text = _director.IsOverviewCamera ? "C 추적시점" : "C 전체시점";
+            if (_starsText != null) _starsText.text = $"★ {Oc2GameSession.TotalStars()} 획득";
+            RefreshChefLabels();
+            RefreshStageCard(_director.NearestBeacon);
+        }
+
+        public void RefreshStageCard(WorldMapStageBeacon beacon)
+        {
+            if (_stageCard == null) return;
+            bool show = _director != null && _director.State == WorldMapGameState.Explore && beacon != null;
+            _stageCard.SetActive(show);
+            if (!show) return;
+
+            _cardStageId = beacon.StageId;
+            _cardTitle.text = $"{beacon.WorldTitle} · {beacon.Label}";
+            if (beacon.IsLocked)
+            {
+                _cardMeta.text = "잠김 · 이전 스테이지를 클리어하면 열립니다";
+            }
+            else
+            {
+                string stars = beacon.BestStars > 0 ? new string('★', beacon.BestStars) : "미도전";
+                _cardMeta.text = $"최고 {beacon.BestScore}점 · {stars}";
+            }
+            if (_enterStageButton != null) _enterStageButton.interactable = !beacon.IsLocked;
+            if (_enterStageButtonText != null) _enterStageButtonText.text = beacon.IsLocked ? "잠김 (진입 불가)" : "주방 입장 (Enter)";
+            StartCoroutine(Oc2Ease.PopTransform(_stageCard.transform, Vector3.one, 1.07f, 0.16f, true));
+        }
+
+        public IEnumerator FadeOutAndRun(Action onDone)
+        {
+            if (_fadeOverlay != null)
+            {
+                yield return Oc2Ease.Tween(0.24f, k =>
+                {
+                    var c = Oc2Palette.TransitionScrim;
+                    c.a = k;
+                    _fadeOverlay.color = c;
+                }, Oc2Ease.OutCubic, true);
+            }
+            onDone?.Invoke();
+        }
+
+        private IEnumerator FadeInRoutine()
+        {
+            if (_fadeOverlay == null) yield break;
+            yield return Oc2Ease.Tween(0.30f, k =>
+            {
+                var c = Oc2Palette.TransitionScrim;
+                c.a = 1f - k;
+                _fadeOverlay.color = c;
+            }, Oc2Ease.OutCubic, true);
+        }
+
+        private void Update()
+        {
+            if (_titleGroup != null && _titleGroup.activeSelf && _titlePrompt != null)
+            {
+                float alpha = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 3.8f);
+                var c = Oc2Palette.HudTextLight;
+                c.a = alpha;
+                _titlePrompt.color = c;
+            }
+
+            if (_compassNeedle != null && _exploreGroup != null && _exploreGroup.activeSelf
+                && _director != null && _director.Truck != null)
+            {
+                // The needle points along the truck's heading: yaw 0 faces map-north
+                // (screen up under the follow camera); uGUI Z rotation is CCW, so negate.
+                _compassNeedle.localRotation = Quaternion.Euler(0f, 0f, -_director.Truck.YawDeg);
+            }
+        }
+    }
+}

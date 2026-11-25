@@ -1,0 +1,758 @@
+using System.Collections;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Overcooked
+{
+    /// <summary>
+    /// Interactive kitchen station (Counter, Crate, ChoppingBoard, StovePot, ServingPass,
+    /// PlateReturn, Sink, TrashBin) with URP highlight feedback, world-space gauges, and fire/overcook state.
+    /// </summary>
+    public sealed class KitchenStation : MonoBehaviour
+    {
+        public CourseStationSpec Spec { get; private set; }
+        public Vector3 SurfaceLocalPos { get; private set; }
+        public KitchenItemView ItemView { get; private set; }
+        public KitchenItemData Item => ItemView != null ? ItemView.Data : null;
+        public bool IsOnFire { get; private set; }
+        internal bool IsHazardFire { get; private set; }
+
+        private Oc2AssetCatalog _catalog;
+        private KitchenModelFactory _factory;
+        private KitchenMatchDirector _director;
+        private GameObject _visualRoot;
+        private Transform _itemMount;
+        private Image _progressFill;
+        private GameObject _progressPanel;
+        private Image _warningBadge;
+        private ParticleSystem _fireLoop;
+        private bool _cookLoopActive;
+        private bool _mixLoopActive;
+        private bool _fireLoopSfxActive;
+        private float _burnProgress;
+        // Returned plates stacked behind the visible one (FIFO of dirty flags).
+        // A return is only ever consumed into this stack or as the visible plate;
+        // when the station is blocked the caller keeps the plate owed instead.
+        private readonly Queue<bool> _plateStackQueue = new Queue<bool>();
+        private bool _wasCookReadyChimed;
+        private bool _wasWarnChimed;
+        private bool _highlighted;
+        private MaterialPropertyBlock _highlightMpb;
+
+        public void Initialize(CourseStationSpec spec, KitchenModelFactory factory, Oc2AssetCatalog catalog, KitchenMatchDirector director)
+        {
+            Spec = spec;
+            _factory = factory;
+            _catalog = catalog;
+            _director = director;
+            _highlightMpb = new MaterialPropertyBlock();
+
+            transform.position = spec.position;
+            transform.rotation = Quaternion.Euler(0f, spec.yawDeg, 0f);
+
+            var col = gameObject.AddComponent<BoxCollider>();
+            float w = director != null ? director.Course.gridStep * 0.94f : 0.80f;
+            col.center = new Vector3(0f, 0.44f, 0f);
+            col.size = new Vector3(w, 0.88f, w);
+
+            KitchenTheme theme = director != null ? director.Course.theme : KitchenTheme.Castle;
+            _visualRoot = _factory.SpawnStationVisual(spec.kind, theme, w, transform);
+
+            float surfaceY = spec.kind is StationKind.ServingPass or StationKind.PizzaOven ? 0.86f : 0.81f;
+            SurfaceLocalPos = new Vector3(0f, surfaceY, 0f);
+
+            var mountGo = new GameObject("SurfaceMount");
+            mountGo.transform.SetParent(transform, false);
+            mountGo.transform.localPosition = SurfaceLocalPos;
+            _itemMount = mountGo.transform;
+
+            BuildWorldUiOverlays();
+
+            if (spec.kind == StationKind.Crate && !string.IsNullOrEmpty(spec.crateIngredient))
+            {
+                BuildCrateIngredientDisplay(spec.crateIngredient);
+            }
+            if (spec.kind == StationKind.ServingPass)
+            {
+                BuildServingAccentStripes();
+            }
+
+            if (spec.startsWithPlate) SetItemData(KitchenItemData.CreatePlate(false));
+            else if (spec.startsWithPot) SetItemData(KitchenItemData.CreatePot());
+            else if (spec.startsWithPan) SetItemData(KitchenItemData.CreatePan());
+            else if (spec.startsWithFryBasket) SetItemData(KitchenItemData.CreateFryBasket());
+            else if (spec.startsWithExtinguisher) SetItemData(KitchenItemData.CreateExtinguisher());
+            else if (spec.startsWithMixingBowl) SetItemData(KitchenItemData.CreateMixingBowl());
+            else if (spec.startsWithSteamerBasket) SetItemData(KitchenItemData.CreateSteamerBasket());
+        }
+
+        private void BuildWorldUiOverlays()
+        {
+            if (_catalog == null) return;
+            var uiGo = new GameObject("StationWorldCanvas");
+            uiGo.transform.SetParent(transform, false);
+            uiGo.transform.localPosition = new Vector3(0f, 1.32f, 0f);
+            uiGo.transform.rotation = Quaternion.Euler(48f, 0f, 0f);
+            uiGo.transform.localScale = Vector3.one * 0.0082f;
+
+            var canvas = uiGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            var rootRt = canvas.GetComponent<RectTransform>();
+            rootRt.sizeDelta = new Vector2(96f, 44f);
+
+            // Progress Bar
+            _progressPanel = new GameObject("ProgressPanel");
+            _progressPanel.transform.SetParent(uiGo.transform, false);
+            var pRt = _progressPanel.AddComponent<RectTransform>();
+            pRt.sizeDelta = new Vector2(84f, 18f);
+            var pBg = _progressPanel.AddComponent<Image>();
+            pBg.sprite = _catalog.GetSprite("ui_card");
+            pBg.type = Image.Type.Sliced;
+            pBg.color = Oc2Palette.HudPanelNavy;
+
+            var fillGo = new GameObject("Fill");
+            fillGo.transform.SetParent(_progressPanel.transform, false);
+            var fRt = fillGo.AddComponent<RectTransform>();
+            fRt.anchorMin = new Vector2(0.05f, 0.18f);
+            fRt.anchorMax = new Vector2(0.95f, 0.82f);
+            fRt.offsetMin = Vector2.zero;
+            fRt.offsetMax = Vector2.zero;
+            _progressFill = fillGo.AddComponent<Image>();
+            _progressFill.sprite = _catalog.GetSprite("ui_solid");
+            _progressFill.type = Image.Type.Filled;
+            _progressFill.fillMethod = Image.FillMethod.Horizontal;
+            _progressFill.color = Oc2Palette.StatusEmerald;
+            _progressFill.fillAmount = 0f;
+            _progressPanel.SetActive(false);
+
+            // Fire / Burn Warning Icon
+            var warnGo = new GameObject("WarnIcon");
+            warnGo.transform.SetParent(uiGo.transform, false);
+            var wRt = warnGo.AddComponent<RectTransform>();
+            wRt.anchoredPosition = new Vector2(0f, 28f);
+            wRt.sizeDelta = new Vector2(40f, 40f);
+            _warningBadge = warnGo.AddComponent<Image>();
+            _warningBadge.sprite = _catalog.GetSprite("warn_fire") ?? _catalog.GetSprite("ui_circle");
+            _warningBadge.color = Color.white;
+            _warningBadge.preserveAspect = true;
+            _warningBadge.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// The crate's identity marker: the actual 3D ingredient model the crate
+        /// dispenses (whole state), seated on the crate lid. This replaces the old
+        /// flat WorldSpace pictogram badge (playtest defect #8 — the ingredient on
+        /// the crate read as a 2D picture instead of an object). The model comes
+        /// from the same factory path that builds held/counter ingredient visuals.
+        /// </summary>
+        private void BuildCrateIngredientDisplay(string ingId)
+        {
+            if (_factory == null || _visualRoot == null) return;
+            var crateRenderer = _visualRoot.GetComponentInChildren<Renderer>();
+            float crateTop = crateRenderer != null ? crateRenderer.bounds.max.y - transform.position.y : 0.8f;
+
+            var mount = new GameObject($"CrateDisplay_{ingId}");
+            mount.transform.SetParent(transform, false);
+            mount.transform.localPosition = new Vector3(0f, crateTop + 0.005f, 0f);
+            mount.transform.localRotation = Quaternion.Euler(0f, 24f, 0f);
+
+            var mesh = _factory.SpawnIngredientMesh(ingId, IngredientPrepState.Whole, mount.transform);
+            if (mesh == null) return;
+
+            // Clamp an oversized display piece to the crate footprint; the spawned
+            // wrapper is already base-aligned and centered by the factory.
+            Bounds world = default;
+            bool haveBounds = false;
+            foreach (var r in mesh.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!haveBounds) { world = r.bounds; haveBounds = true; }
+                else world.Encapsulate(r.bounds);
+            }
+            if (haveBounds)
+            {
+                float footprint = Mathf.Max(world.size.x, world.size.z);
+                if (footprint > 0.62f && footprint > 0.01f)
+                {
+                    mesh.transform.localScale *= 0.62f / footprint;
+                }
+            }
+        }
+
+        private void BuildServingAccentStripes()
+        {
+            if (_catalog == null) return;
+            var belt = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            belt.name = "ServingArrowStrip";
+            DestroyImmediate(belt.GetComponent<Collider>());
+            belt.transform.SetParent(transform, false);
+            belt.transform.localPosition = new Vector3(0f, 0.805f, 0f);
+            belt.transform.localScale = new Vector3(0.38f, 0.014f, 0.38f);
+            var ren = belt.GetComponent<Renderer>();
+            ren.sharedMaterial = _catalog.brassGoldMat ?? _catalog.conveyorBeltMat;
+        }
+
+        public void SetHighlighted(bool on)
+        {
+            if (_highlighted == on || _visualRoot == null) return;
+            _highlighted = on;
+            Color emission = on ? Oc2Palette.AccentGold * 0.42f : Color.black;
+            foreach (var r in _visualRoot.GetComponentsInChildren<Renderer>(true))
+            {
+                r.GetPropertyBlock(_highlightMpb);
+                _highlightMpb.SetColor("_EmissionColor", emission);
+                r.SetPropertyBlock(_highlightMpb);
+                if (on && r.sharedMaterial != null) r.sharedMaterial.EnableKeyword("_EMISSION");
+            }
+        }
+
+        public KitchenItemView TakeItemView()
+        {
+            var view = ItemView;
+            ItemView = null;
+            if (Spec.kind == StationKind.PizzaOven) ResetCookAlerts();
+            UpdateProgressUi();
+            // The next stacked returned plate becomes visible the moment the
+            // top plate is taken, so stacked plates keep circulating instead
+            // of stranding invisibly at the station.
+            if (view != null && view.Data != null && view.Data.kind == HeldItemKind.Plate && _plateStackQueue.Count > 0)
+            {
+                SetItemData(KitchenItemData.CreatePlate(_plateStackQueue.Dequeue()));
+            }
+            return view;
+        }
+
+        public void PlaceItemView(KitchenItemView view)
+        {
+            ItemView = view;
+            if (Spec.kind == StationKind.PizzaOven) ResetCookAlerts();
+            if (view != null)
+            {
+                view.transform.SetParent(_itemMount, false);
+                view.transform.localPosition = Vector3.zero;
+                view.transform.localRotation = Quaternion.identity;
+                view.transform.localScale = Vector3.one;
+                StartCoroutine(Oc2Ease.PopTransform(view.transform, Vector3.one, 1.18f, 0.16f));
+            }
+            UpdateProgressUi();
+        }
+
+        public void SetItemData(KitchenItemData data)
+        {
+            if (ItemView != null)
+            {
+                Destroy(ItemView.gameObject);
+                ItemView = null;
+            }
+            if (data == null) return;
+
+            var go = new GameObject($"Item_{data.kind}");
+            var view = go.AddComponent<KitchenItemView>();
+            view.Initialize(data, _factory, _catalog);
+            PlaceItemView(view);
+        }
+
+        /// <summary>Total plates held here: the visible plate plus every stacked return behind it.</summary>
+        public int PlateStackTotal => (Item != null && Item.kind == HeldItemKind.Plate ? 1 : 0) + _plateStackQueue.Count;
+
+        /// <summary>
+        /// Accepts one returned plate: it becomes the visible plate, or stacks
+        /// behind an empty visible plate. Returns false (the plate is NOT
+        /// consumed) when the station is blocked by a non-plate item or a
+        /// plated dish, so the caller keeps the plate owed and retries once a
+        /// spot frees up — a returned plate is never silently dropped (web
+        /// reference Story16StateEngine flushPendingPlateReturns).
+        /// </summary>
+        public bool AddReturnedPlate(bool dirty)
+        {
+            if (Item == null)
+            {
+                SetItemData(KitchenItemData.CreatePlate(dirty));
+                return true;
+            }
+            if (Item.kind == HeldItemKind.Plate && Item.platedTokens.Count == 0)
+            {
+                _plateStackQueue.Enqueue(dirty);
+                return true;
+            }
+            return false;
+        }
+
+        public bool StepWork(float dt, bool isPlayerChoppingOrWashing)
+        {
+            if (Item == null) return false;
+
+            if (Spec.kind == StationKind.ChoppingBoard && isPlayerChoppingOrWashing && Item != null &&
+                Item.kind == HeldItemKind.Ingredient && Oc2RecipeEngine.CanChop(Item.ingredientId, Item.prepState))
+            {
+                Item.progress01 += dt / 1.45f; // Crisp 1.45s chop time
+                if (Item.progress01 >= 1f)
+                {
+                    Item.progress01 = 1f;
+                    Item.prepState = IngredientPrepState.Chopped;
+                    ItemView.Rebuild();
+                    StartCoroutine(Oc2Ease.PopTransform(ItemView.transform, Vector3.one, 1.26f, 0.2f));
+                    Oc2AudioDirector.Instance.PlaySfx("chop_complete_01");
+                    Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ChopSlice, _itemMount.position, KitchenModelFactory.ColorForIngredient(Item.ingredientId, Item.prepState));
+                    UpdateProgressUi();
+                    return true;
+                }
+                UpdateProgressUi();
+                return true;
+            }
+
+            if (Spec.kind == StationKind.Sink && isPlayerChoppingOrWashing)
+            {
+                if (Item != null && Item.kind == HeldItemKind.Plate && Item.isDirty)
+                {
+                    Item.progress01 += dt / 1.35f;
+                    if (Item.progress01 >= 1f)
+                    {
+                        Item.progress01 = 0f;
+                        Item.isDirty = false;
+                        ItemView.Rebuild();
+                        Oc2AudioDirector.Instance.PlaySfx("wash_complete_01");
+                        Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.WashBubbles, _itemMount.position);
+                    }
+                    UpdateProgressUi();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public void ExtinguishStep(float dt)
+        {
+            if (!IsOnFire) return;
+            _burnProgress -= dt * 1.4f;
+            Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ExtinguishFoam, _itemMount.position);
+            if (_burnProgress <= 0f)
+            {
+                SetFireActive(false);
+                Oc2AudioDirector.Instance.PlaySfx("fire_extinguished_01");
+            }
+        }
+
+        private void Update()
+        {
+            if (_director == null || _director.State != KitchenMatchState.Playing) return;
+            if (IsHazardFire) return;
+
+            if (Spec.kind == StationKind.ServingPass && _warningBadge != null && _warningBadge.gameObject.activeSelf)
+            {
+                _warningBadge.gameObject.SetActive(false);
+            }
+
+            if (Spec.kind == StationKind.PizzaOven)
+            {
+                TickOven(Time.deltaTime);
+                return;
+            }
+
+            if (Spec.kind == StationKind.Mixer)
+            {
+                TickMixer(Time.deltaTime);
+                return;
+            }
+
+            if (Spec.kind == StationKind.Steamer)
+            {
+                TickSteamer(Time.deltaTime);
+                return;
+            }
+
+            // Cooking loop SFX: boiling for pots, frying for pans/baskets, for as long
+            // as an ingredient sits on the heat (stops when served, removed, or burnt).
+            bool isStoveKind = Spec.kind == StationKind.StovePot || Spec.kind == StationKind.StovePan || Spec.kind == StationKind.Fryer;
+            bool cookLoopWanted = isStoveKind && Item != null && Item.IsCookware
+                && !string.IsNullOrEmpty(Item.ingredientId)
+                && Item.prepState != IngredientPrepState.Burnt;
+            if (cookLoopWanted && !_cookLoopActive)
+            {
+                _cookLoopActive = true;
+                Oc2AudioDirector.Instance.PlayLoop(CookLoopId, Item.kind == HeldItemKind.Pot ? "cook_boil_loop_01" : "cook_fry_loop_01", 0.5f);
+            }
+            else if (!cookLoopWanted && _cookLoopActive)
+            {
+                _cookLoopActive = false;
+                Oc2AudioDirector.Instance.StopLoop(CookLoopId);
+            }
+
+            // Pot/Pan/FryBasket autonomous cooking & overcook timeline
+            bool isStove = Spec.kind == StationKind.StovePot || Spec.kind == StationKind.StovePan || Spec.kind == StationKind.Fryer;
+            if (isStove && Item != null && Item.IsCookware && !string.IsNullOrEmpty(Item.ingredientId))
+            {
+                bool isRawStage = (Item.kind == HeldItemKind.Pot && Item.prepState == IngredientPrepState.Whole)
+                    || ((Item.kind == HeldItemKind.Pan || Item.kind == HeldItemKind.FryBasket) && Item.prepState == IngredientPrepState.Chopped);
+                if (isRawStage)
+                {
+                    float cookSeconds = Item.kind == HeldItemKind.FryBasket ? 3.5f : (Item.kind == HeldItemKind.Pan ? 3.6f : 4.2f);
+                    Item.progress01 += Time.deltaTime / cookSeconds;
+                    if (Item.progress01 >= 1f)
+                    {
+                        Item.progress01 = 1f;
+                        Item.prepState = IngredientPrepState.Cooked;
+                        ItemView.Rebuild();
+                        if (!_wasCookReadyChimed)
+                        {
+                            _wasCookReadyChimed = true;
+                            Oc2AudioDirector.Instance.PlaySfx("cook_ready_01");
+                            Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.CookReadySpark, _itemMount.position);
+                        }
+                    }
+                    UpdateProgressUi();
+                }
+                else if (Item.prepState == IngredientPrepState.Cooked)
+                {
+                    _burnProgress += Time.deltaTime / 10.5f;
+                    if (_burnProgress >= 0.45f && _warningBadge != null)
+                    {
+                        _warningBadge.gameObject.SetActive(true);
+                        float pulse = 1f + 0.18f * Mathf.Sin(Time.time * 12f);
+                        _warningBadge.transform.localScale = Vector3.one * pulse;
+                        if (!_wasWarnChimed)
+                        {
+                            _wasWarnChimed = true;
+                            Oc2AudioDirector.Instance.PlaySfx("cook_warning_01");
+                        }
+                    }
+                    if (_burnProgress >= 1f)
+                    {
+                        Item.prepState = IngredientPrepState.Burnt;
+                        Item.isBurning = true;
+                        ItemView.Rebuild();
+                        SetFireActive(true);
+                        Oc2AudioDirector.Instance.PlaySfx("cook_ruined_01");
+                        Oc2AudioDirector.Instance.PlaySfx("fire_ignite_01");
+                    }
+                }
+            }
+            else if (Item == null || !Item.IsCookware)
+            {
+                _burnProgress = 0f;
+                _wasCookReadyChimed = false;
+                _wasWarnChimed = false;
+                if (_warningBadge != null && !IsOnFire) _warningBadge.gameObject.SetActive(false);
+            }
+        }
+
+        private void TickMixer(float dt)
+        {
+            var bowl = Item;
+            bool mixing = bowl != null && bowl.kind == HeldItemKind.MixingBowl
+                && !bowl.HasMixedDough && Oc2RecipeEngine.IsMixComplete(bowl);
+            if (!mixing)
+            {
+                if (_mixLoopActive)
+                {
+                    _mixLoopActive = false;
+                    Oc2AudioDirector.Instance.StopLoop(MixLoopId);
+                }
+                return;
+            }
+
+            if (!_mixLoopActive)
+            {
+                _mixLoopActive = true;
+                Oc2AudioDirector.Instance.PlaySfx("station_mixer_start_01", 0.7f);
+                Oc2AudioDirector.Instance.PlayLoop(MixLoopId, "station_mixer_loop_01", 0.55f);
+            }
+
+            bowl.progress01 += dt / 4.5f; // Mixer run time
+            if (bowl.progress01 >= 1f)
+            {
+                string doughId = Oc2RecipeEngine.MixedDoughIngredientId(bowl);
+                bowl.contentTokens.Clear();
+                bowl.ingredientId = doughId;
+                bowl.prepState = IngredientPrepState.Mixed;
+                bowl.progress01 = 0f;
+                _mixLoopActive = false;
+                Oc2AudioDirector.Instance.StopLoop(MixLoopId);
+                Oc2AudioDirector.Instance.PlaySfx("station_mixer_stop_01", 0.7f);
+                Oc2AudioDirector.Instance.PlaySfx("station_mix_complete_01");
+                ItemView.Rebuild();
+                StartCoroutine(Oc2Ease.PopTransform(ItemView.transform, Vector3.one, 1.22f, 0.18f));
+            }
+            UpdateProgressUi();
+        }
+
+        internal float InitialSteamProgress => _director?.Course?.theme == KitchenTheme.Kevin ? 0f : 0.05f;
+
+        private void TickSteamer(float dt)
+        {
+            var basket = Item;
+            if (basket == null || basket.kind != HeldItemKind.SteamerBasket || string.IsNullOrEmpty(basket.ingredientId)) return;
+            if (basket.prepState != IngredientPrepState.Chopped && basket.prepState != IngredientPrepState.Mixed) return;
+
+            basket.progress01 += dt / 5.0f; // Steam time; steamer contents do not burn (R2.11 has no burn rule)
+            if (basket.progress01 >= 1f)
+            {
+                basket.progress01 = 0f;
+                basket.prepState = IngredientPrepState.Steamed;
+                ItemView.Rebuild();
+                Oc2AudioDirector.Instance.PlaySfx("cook_ready_01");
+                Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.CookReadySpark, _itemMount.position);
+            }
+            UpdateProgressUi();
+        }
+
+        private void TickOven(float dt)
+        {
+            var plate = Item;
+            if (plate == null || !plate.HasFoodOnPlate) return;
+            int rawIndex = plate.platedTokens.FindIndex(token => Oc2RecipeEngine.BakedOvenToken(token) != null);
+            if (rawIndex >= 0)
+            {
+                plate.progress01 = Mathf.Min(1f, plate.progress01 + dt / 5.5f);
+                if (plate.progress01 >= 1f)
+                {
+                    plate.platedTokens[rawIndex] = Oc2RecipeEngine.BakedOvenToken(plate.platedTokens[rawIndex]);
+                    plate.platedTokens.Sort(System.StringComparer.Ordinal);
+                    plate.progress01 = 0f;
+                    ItemView.Rebuild();
+                    Oc2AudioDirector.Instance.PlaySfx("cook_ready_01");
+                    Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.CookReadySpark, _itemMount.position);
+                }
+                UpdateProgressUi();
+                return;
+            }
+
+            int bakedIndex = plate.platedTokens.FindIndex(token => Oc2RecipeEngine.BurntOvenToken(token) != null);
+            if (bakedIndex < 0) return;
+            _burnProgress += dt / 10.5f;
+            if (_burnProgress >= 0.45f && !_wasWarnChimed)
+            {
+                _wasWarnChimed = true;
+                _warningBadge?.gameObject.SetActive(true);
+                Oc2AudioDirector.Instance.PlaySfx("cook_warning_01");
+            }
+            if (_burnProgress < 1f) return;
+            plate.platedTokens[bakedIndex] = Oc2RecipeEngine.BurntOvenToken(plate.platedTokens[bakedIndex]);
+            ItemView.Rebuild();
+            SetFireActive(true);
+            Oc2AudioDirector.Instance.PlaySfx("fire_ignite_01");
+        }
+
+        internal bool IgniteBurner()
+        {
+            if (IsOnFire || Spec.kind is not (StationKind.StovePot or StationKind.StovePan or StationKind.Fryer)) return false;
+            _burnProgress = 1f;
+            IsHazardFire = true;
+            var cookware = Item;
+            if (cookware != null && cookware.IsCookware && !string.IsNullOrEmpty(cookware.ingredientId))
+            {
+                cookware.prepState = IngredientPrepState.Burnt;
+                cookware.isBurning = true;
+                ItemView.Rebuild();
+            }
+            SetFireActive(true);
+            UpdateProgressUi();
+            Oc2AudioDirector.Instance.PlaySfx("fire_ignite_01");
+            return true;
+        }
+
+        internal bool IgniteWorld6Burner()
+        {
+            if (Spec.kind != StationKind.PizzaOven) return IgniteBurner();
+            if (IsOnFire) return false;
+
+            _burnProgress = 1f;
+            IsHazardFire = true;
+            var plate = Item;
+            if (plate != null && plate.HasFoodOnPlate)
+            {
+                for (int i = 0; i < plate.platedTokens.Count; i++)
+                {
+                    string token = plate.platedTokens[i];
+                    plate.platedTokens[i] = Oc2RecipeEngine.BurntOvenToken(Oc2RecipeEngine.BakedOvenToken(token) ?? token) ?? token;
+                }
+                plate.progress01 = 0f;
+                ItemView.Rebuild();
+            }
+            SetFireActive(true);
+            UpdateProgressUi();
+            Oc2AudioDirector.Instance.PlaySfx("fire_ignite_01");
+            return true;
+        }
+
+        private void SetFireActive(bool active)
+        {
+            IsOnFire = active;
+            if (!active)
+            {
+                if (IsHazardFire && Item != null && Item.IsCookware && Item.isBurning)
+                {
+                    Item.isBurning = false;
+                    ItemView.Rebuild();
+                }
+                IsHazardFire = false;
+            }
+            if (active && _fireLoop == null)
+            {
+                _fireLoop = Oc2VfxDirector.Instance.AttachLoopEffect(_itemMount, new Vector3(0f, 0.25f, 0f), Oc2Palette.StatusDanger, 0.42f, 18f, true);
+            }
+            else if (!active && _fireLoop != null)
+            {
+                Destroy(_fireLoop.gameObject);
+                _fireLoop = null;
+            }
+            if (active && !_fireLoopSfxActive)
+            {
+                _fireLoopSfxActive = true;
+                Oc2AudioDirector.Instance.PlayLoop(FireLoopId, "fire_loop_01", 0.75f);
+            }
+            else if (!active && _fireLoopSfxActive)
+            {
+                _fireLoopSfxActive = false;
+                Oc2AudioDirector.Instance.StopLoop(FireLoopId);
+            }
+            if (_warningBadge != null) _warningBadge.gameObject.SetActive(active);
+        }
+
+        private string CookLoopId => $"station{GetInstanceID()}:cook";
+        private string FireLoopId => $"station{GetInstanceID()}:fire";
+        private string MixLoopId => $"station{GetInstanceID()}:mix";
+
+        private void OnDestroy()
+        {
+            // Loop sources live on the persistent audio director: release ours so a
+            // destroyed station never leaves a boil/fry/fire loop playing.
+            if (!Oc2AudioDirector.HasInstance) return;
+            if (_cookLoopActive) Oc2AudioDirector.Instance.StopLoop(CookLoopId);
+            if (_mixLoopActive) Oc2AudioDirector.Instance.StopLoop(MixLoopId);
+            if (_fireLoopSfxActive) Oc2AudioDirector.Instance.StopLoop(FireLoopId);
+        }
+
+        public void ResetCookAlerts()
+        {
+            _burnProgress = 0f;
+            _wasCookReadyChimed = false;
+            _wasWarnChimed = false;
+            if (_warningBadge != null && !IsOnFire) _warningBadge.gameObject.SetActive(false);
+        }
+
+        public bool TryAcceptThrownIngredient(KitchenItemData ing)
+        {
+            if (ing == null || ing.kind != HeldItemKind.Ingredient || IsOnFire) return false;
+            if (Spec.kind == StationKind.TrashBin)
+            {
+                Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                return true;
+            }
+            if (Item == null)
+            {
+                if (Spec.kind == StationKind.Counter || Spec.kind == StationKind.ChoppingBoard)
+                {
+                    SetItemData(ing);
+                    return true;
+                }
+                return false;
+            }
+            if (Item.kind == HeldItemKind.Plate && _director?.RecipeEngine != null)
+            {
+                if (_director.RecipeEngine.TryAddIngredientToPlate(Item, ing))
+                {
+                    ItemView.Rebuild();
+                    StartCoroutine(Oc2Ease.PopTransform(ItemView.transform, Vector3.one, 1.22f, 0.16f));
+                    return true;
+                }
+                return false;
+            }
+            if (Item.IsEmptyPot && Oc2RecipeEngine.NeedsPotCooking(ing.ingredientId, ing.prepState))
+            {
+                Item.ingredientId = ing.ingredientId;
+                Item.prepState = IngredientPrepState.Whole;
+                Item.progress01 = 0.05f;
+                ResetCookAlerts();
+                ItemView.Rebuild();
+                Oc2AudioDirector.Instance.PlaySfx("cook_sizzle_contact_01");
+                return true;
+            }
+            if (Item.IsEmptyPan && Oc2RecipeEngine.NeedsPanCooking(ing.ingredientId, ing.prepState))
+            {
+                Item.ingredientId = ing.ingredientId;
+                Item.prepState = IngredientPrepState.Chopped;
+                Item.progress01 = 0.05f;
+                ResetCookAlerts();
+                ItemView.Rebuild();
+                Oc2AudioDirector.Instance.PlaySfx("cook_sizzle_contact_01");
+                return true;
+            }
+            if (Item.IsEmptyFryBasket && Oc2RecipeEngine.NeedsFryerCooking(ing.ingredientId, ing.prepState))
+            {
+                Item.ingredientId = ing.ingredientId;
+                Item.prepState = IngredientPrepState.Chopped;
+                Item.progress01 = 0.05f;
+                ResetCookAlerts();
+                ItemView.Rebuild();
+                Oc2AudioDirector.Instance.PlaySfx("cook_sizzle_contact_01");
+                return true;
+            }
+            if (Item.kind == HeldItemKind.MixingBowl && Oc2RecipeEngine.TryAddToMixingBowl(Item, ing))
+            {
+                ItemView.Rebuild();
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                return true;
+            }
+            if (Item.IsEmptySteamerBasket && Oc2RecipeEngine.NeedsSteaming(ing.ingredientId, ing.prepState))
+            {
+                Item.ingredientId = ing.ingredientId;
+                Item.prepState = ing.prepState;
+                Item.progress01 = InitialSteamProgress;
+                ResetCookAlerts();
+                ItemView.Rebuild();
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                return true;
+            }
+            return false;
+        }
+
+        private void UpdateProgressUi()
+        {
+            if (_progressPanel == null || _progressFill == null) return;
+            bool show = false;
+            float val = 0f;
+            Color col = Oc2Palette.StatusEmerald;
+
+            if (Item != null && Item.kind == HeldItemKind.Ingredient && Oc2RecipeEngine.CanChop(Item.ingredientId, Item.prepState) && Item.progress01 > 0.01f)
+            {
+                show = true;
+                val = Item.progress01;
+                col = Oc2Palette.StatusEmerald;
+            }
+            else if (Item != null && Item.kind == HeldItemKind.MixingBowl && !Item.HasMixedDough && Oc2RecipeEngine.IsMixComplete(Item))
+            {
+                show = true;
+                val = Item.progress01;
+                col = Oc2Palette.StatusAmber;
+            }
+            else if (Item != null && Item.IsCookware && !string.IsNullOrEmpty(Item.ingredientId) && Item.prepState != IngredientPrepState.Cooked && Item.prepState != IngredientPrepState.Burnt && Item.prepState != IngredientPrepState.Steamed)
+            {
+                show = true;
+                val = Item.progress01;
+                col = Item.progress01 >= 0.85f ? Oc2Palette.AccentGold : Oc2Palette.StatusAmber;
+            }
+            else if (Spec.kind == StationKind.Sink && Item != null && Item.kind == HeldItemKind.Plate && Item.isDirty && Item.progress01 > 0.01f)
+            {
+                show = true;
+                val = Item.progress01;
+                col = Oc2Palette.Chef1RingCyan;
+            }
+            else if (Spec.kind == StationKind.PizzaOven && Item != null &&
+                Item.platedTokens.Exists(token => Oc2RecipeEngine.BakedOvenToken(token) != null))
+            {
+                show = true;
+                val = Item.progress01;
+                col = Oc2Palette.StatusAmber;
+            }
+
+            _progressPanel.SetActive(show);
+            if (show)
+            {
+                _progressFill.fillAmount = Mathf.Clamp01(val);
+                _progressFill.color = col;
+            }
+        }
+    }
+}

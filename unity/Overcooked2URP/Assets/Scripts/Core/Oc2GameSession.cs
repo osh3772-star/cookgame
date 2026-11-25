@@ -1,0 +1,282 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using UnityEngine;
+
+namespace Overcooked
+{
+    [Serializable]
+    public sealed class Oc2SavePayload
+    {
+        public string lastStageId = "tutorial";
+        public float musicDb = -4f;
+        public float sfxDb = -2f;
+        public bool partnerAiEnabled = true;
+        public int chef1RosterIndex = 0; // FK 01 안경 셰프
+        public int chef2RosterIndex = 1; // FK 02 다람쥐 셰프
+        public List<StageRecord> records = new List<StageRecord>();
+    }
+
+    [Serializable]
+    public sealed class StageRecord
+    {
+        public string stageId;
+        public int bestStars;
+        public int bestScore;
+    }
+
+    /// <summary>
+    /// Cross-scene game session holding selected stage, canonical 10 FK chef roster picks,
+    /// audio volumes, Partner AI toggle, PlayerPrefs persistence, and optional UGS Cloud Save + Remote Config liveops sync.
+    /// </summary>
+    public static class Oc2GameSession
+    {
+        private const string LocalSaveKey = "oc2_urp_save_v1";
+
+        public static readonly string[] ChefRosterNamesKo =
+        {
+            "안경 셰프",
+            "다람쥐 셰프",
+            "초록 셰프",
+            "외계인 셰프",
+            "판다 셰프",
+            "고양이 셰프",
+            "할머니 셰프",
+            "원숭이 셰프",
+            "바다코끼리 셰프",
+            "유니콘 셰프",
+            "클래식 셰프"
+        };
+
+        /// <summary>
+        /// Roster entries backed by a dedicated FK FBX (indices 0..9). Index 10
+        /// ("클래식 셰프") has no dedicated model yet and renders through the
+        /// generic chefAnimatedFbx fallback in ChefController.RebuildChefVisual.
+        /// When the classic chef model lands, assign it to fkChefRosterFbxs[10]
+        /// and raise this count — no other code needs to change.
+        /// </summary>
+        public const int DedicatedChefModelCount = 10;
+
+        public static bool IsFallbackChefIndex(int rosterIndex)
+        {
+            return rosterIndex < 0 || rosterIndex >= DedicatedChefModelCount;
+        }
+
+        public static string SelectedStageId { get; set; } = "tutorial";
+        public static string SelectedStageTitleOverride { get; set; } = null;
+        public static bool SkipTitleOnWorldMapLoad { get; set; } = false;
+
+        /// <summary>
+        /// ==================== [PLAYTEST 전용] 검증 빌드 전 스테이지 해금 플래그 ====================
+        /// true이면 월드맵의 순차 해금을 건너뛰고, 월드맵에 표시되는 전 스테이지
+        /// (본편 45개 + Kevin 등 접근 가능한 전부)가 처음부터 열린 상태가 된다.
+        /// 출시 빌드에서는 반드시 false로 되돌릴 것 — false면 원래 잠금 동작
+        /// (이전 스테이지 클리어 시 다음 스테이지 해제)으로 그대로 복귀한다.
+        /// 잠금 판정은 IsStageLockedByProgression() 한 곳에만 있으니 이 플래그를
+        /// 끄는 것만으로 충분하고, 잠금 로직 자체를 삭제하지 말 것.
+        /// =======================================================================================
+        /// </summary>
+        public static bool PlaytestUnlockAllStages = true;
+
+        /// <summary>
+        /// Sequential world-map unlock rule: stage index 0 is always open; any later
+        /// stage opens once the previous stage in map order has been cleared (1+ stars).
+        /// The playtest flag above bypasses the progression requirement without
+        /// removing this rule.
+        /// </summary>
+        public static bool IsStageLockedByProgression(int stageIndex, string previousStageId)
+        {
+            if (PlaytestUnlockAllStages) return false;
+            if (stageIndex <= 0) return false;
+            return !HasClearedStage(previousStageId);
+        }
+        public static bool IsLiveOpsEnabled { get; private set; } = true;
+        public static bool IsLoaded { get; private set; } = false;
+
+        private static Oc2SavePayload _data = new Oc2SavePayload();
+
+        public static float MusicDb
+        {
+            get { EnsureLoaded(); return _data.musicDb; }
+            set { EnsureLoaded(); _data.musicDb = Mathf.Clamp(value, -80f, 0f); SaveLocal(); }
+        }
+
+        public static float SfxDb
+        {
+            get { EnsureLoaded(); return _data.sfxDb; }
+            set { EnsureLoaded(); _data.sfxDb = Mathf.Clamp(value, -80f, 0f); SaveLocal(); }
+        }
+
+        public static bool PartnerAiEnabled
+        {
+            get { EnsureLoaded(); return _data.partnerAiEnabled; }
+            set { EnsureLoaded(); _data.partnerAiEnabled = value; SaveLocal(); }
+        }
+
+        public static string LastWorldMapStageId
+        {
+            get { EnsureLoaded(); return string.IsNullOrEmpty(_data.lastStageId) ? "tutorial" : _data.lastStageId; }
+            set { EnsureLoaded(); _data.lastStageId = string.IsNullOrEmpty(value) ? "tutorial" : value; SaveLocal(); }
+        }
+
+        public static int GetChefRosterIndex(int playerSlot)
+        {
+            EnsureLoaded();
+            int raw = playerSlot == 0 ? _data.chef1RosterIndex : _data.chef2RosterIndex;
+            int n = ChefRosterNamesKo.Length;
+            return ((raw % n) + n) % n;
+        }
+
+        public static void SetChefRosterIndex(int playerSlot, int index)
+        {
+            EnsureLoaded();
+            int n = ChefRosterNamesKo.Length;
+            int norm = ((index % n) + n) % n;
+            if (playerSlot == 0) _data.chef1RosterIndex = norm;
+            else _data.chef2RosterIndex = norm;
+            SaveLocal();
+        }
+
+        public static int CycleChefRoster(int playerSlot, int delta = 1)
+        {
+            int next = GetChefRosterIndex(playerSlot) + delta;
+            SetChefRosterIndex(playerSlot, next);
+            return GetChefRosterIndex(playerSlot);
+        }
+
+        public static string GetChefRosterLabel(int playerSlot)
+        {
+            return ChefRosterNamesKo[GetChefRosterIndex(playerSlot)];
+        }
+
+        public static void EnsureLoaded()
+        {
+            if (IsLoaded) return;
+            IsLoaded = true;
+            string json = PlayerPrefs.GetString(LocalSaveKey, string.Empty);
+            if (!string.IsNullOrEmpty(json))
+            {
+                try
+                {
+                    var parsed = JsonUtility.FromJson<Oc2SavePayload>(json);
+                    if (parsed != null) _data = parsed;
+                }
+                catch
+                {
+                    _data = new Oc2SavePayload();
+                }
+            }
+            if (_data.records == null) _data.records = new List<StageRecord>();
+            if (_data.chef1RosterIndex < 0 || _data.chef1RosterIndex >= ChefRosterNamesKo.Length) _data.chef1RosterIndex = 0;
+            if (_data.chef2RosterIndex < 0 || _data.chef2RosterIndex >= ChefRosterNamesKo.Length) _data.chef2RosterIndex = 1;
+        }
+
+        public static (int bestStars, int bestScore) GetStageRecord(string stageId)
+        {
+            EnsureLoaded();
+            for (int i = 0; i < _data.records.Count; i++)
+            {
+                if (string.Equals(_data.records[i].stageId, stageId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return (_data.records[i].bestStars, _data.records[i].bestScore);
+                }
+            }
+            return (0, 0);
+        }
+
+        /// <summary>Cleared = a recorded finish with at least 1 star (same rule as the match "won" flag and the beacon gem).</summary>
+        public static bool HasClearedStage(string stageId)
+        {
+            return GetStageRecord(stageId).bestStars > 0;
+        }
+
+        /// <summary>True once any match result has been recorded — the signal for showing "계속하기" on the title screen.</summary>
+        public static bool HasAnyStageRecord()
+        {
+            EnsureLoaded();
+            return _data.records != null && _data.records.Count > 0;
+        }
+
+        public static void RecordStageResult(string stageId, int stars, int score)
+        {
+            EnsureLoaded();
+            if (string.IsNullOrEmpty(stageId)) stageId = "tutorial";
+            _data.lastStageId = stageId;
+
+            StageRecord rec = null;
+            for (int i = 0; i < _data.records.Count; i++)
+            {
+                if (string.Equals(_data.records[i].stageId, stageId, StringComparison.OrdinalIgnoreCase))
+                {
+                    rec = _data.records[i];
+                    break;
+                }
+            }
+            if (rec == null)
+            {
+                rec = new StageRecord { stageId = stageId };
+                _data.records.Add(rec);
+            }
+            if (stars > rec.bestStars) rec.bestStars = stars;
+            if (score > rec.bestScore) rec.bestScore = score;
+
+            SaveLocal();
+            _ = SyncCloudSaveAsync();
+        }
+
+        public static int TotalStars()
+        {
+            EnsureLoaded();
+            int sum = 0;
+            for (int i = 0; i < _data.records.Count; i++) sum += _data.records[i].bestStars;
+            return sum;
+        }
+
+        public static async Task RefreshLiveServicesAsync()
+        {
+            EnsureLoaded();
+            try
+            {
+                IsLiveOpsEnabled = await LiveOps.IsEnabledAsync();
+                if (!IsLiveOpsEnabled) return;
+
+                var cloud = await PlayerSave.LoadAsync<Oc2SavePayload>(null);
+                if (cloud != null && cloud.records != null)
+                {
+                    foreach (var cr in cloud.records)
+                    {
+                        var local = GetStageRecord(cr.stageId);
+                        if (cr.bestStars > local.bestStars || cr.bestScore > local.bestScore)
+                        {
+                            RecordStageResult(cr.stageId, cr.bestStars, cr.bestScore);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Graceful offline fallback per live-floor standard
+            }
+        }
+
+        private static async Task SyncCloudSaveAsync()
+        {
+            try
+            {
+                IsLiveOpsEnabled = await LiveOps.IsEnabledAsync();
+                if (!IsLiveOpsEnabled) return;
+                await PlayerSave.SaveAsync(_data);
+            }
+            catch
+            {
+                // Offline-safe: local cache already saved
+            }
+        }
+
+        private static void SaveLocal()
+        {
+            PlayerPrefs.SetString(LocalSaveKey, JsonUtility.ToJson(_data));
+            PlayerPrefs.Save();
+        }
+    }
+}

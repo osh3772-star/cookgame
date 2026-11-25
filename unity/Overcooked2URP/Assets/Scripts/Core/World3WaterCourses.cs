@@ -1,0 +1,146 @@
+using UnityEngine;
+
+namespace Overcooked
+{
+    internal static class World3WaterCourses
+    {
+        internal const string RaftsCourseId = "course_story_3_5_tide_rafts";
+        internal const string ShipCourseId = "course_story_3_6_breakaway_ship";
+
+        internal static readonly Vector2[] RaftCenters = { new Vector2(-2.10f, 0.72f), new Vector2(2.10f, -0.72f) };
+        internal static readonly Vector2[] RaftHalfSizes = { new Vector2(2.10f, 1.77f), new Vector2(2.10f, 1.77f) };
+        internal static readonly Vector2[] ShipCenters = { new Vector2(-0.90f, 2.60f), new Vector2(0.30f, 0.25f), new Vector2(0.35f, -2.15f) };
+        internal static readonly Vector2[] ShipHalfSizes = { new Vector2(2.55f, 1.18f), new Vector2(2.95f, 1.17f), new Vector2(2.70f, 1.23f) };
+
+        public static KitchenCourseSpec Build(string key) => key == "story-3-6" ? BuildShip() : BuildRafts();
+
+        public static string OpeningTip(string courseId) => courseId switch
+        {
+            ShipCourseId => "이음새가 벌어지면 식재료를 던져 전달하세요. 갑판이 맞닿을 때 건널 수 있어요.",
+            RaftsCourseId => "뗏목이 맞닿을 때 건너고, 떨어져 있을 때 손질한 재료를 던져 주세요.",
+            _ => null
+        };
+
+        private static KitchenCourseSpec BuildRafts() => new KitchenCourseSpec
+        {
+            stageId = "story-3-5",
+            courseId = RaftsCourseId,
+            titleKo = "이동 뗏목",
+            theme = KitchenTheme.World3Water,
+            roundDurationSeconds = 240f,
+            halfX = 5.45f,
+            halfZ = 3.80f,
+            gridStep = 0.76f,
+            star1Threshold = 140,
+            star2Threshold = 180,
+            star3Threshold = 240,
+            star4Threshold = 830,
+            autoCleanReturnedPlates = true,
+            chef1Spawn = new Vector3(-2.12f, 0f, 0.40f),
+            chef2Spawn = new Vector3(2.08f, 0f, -0.32f),
+            recipes = new[]
+            {
+                Dish("fried_potato", "감자튀김", new[] { "potato:cooked" }, new[] { "potato" }, 65, 62f),
+                Dish("fried_chicken", "닭튀김", new[] { "chicken:cooked" }, new[] { "chicken" }, 65, 62f),
+                Dish("fried_combo", "치킨 앤 칩스", new[] { "chicken:cooked", "potato:cooked" }, new[] { "chicken", "potato" }, 120, 78f)
+            },
+            stations = new[]
+            {
+                Station("s35_crate_chicken", "닭고기 상자", StationKind.Crate, -3.74f, 1.92f, 90f, "chicken"),
+                Station("s35_crate_potato", "감자 상자", StationKind.Crate, -3.74f, 1.07f, 90f, "potato"),
+                Station("s35_chop_w", "도마 1", StationKind.ChoppingBoard, -2.74f, 1.99f, 180f),
+                Station("s35_chop_e", "도마 2", StationKind.ChoppingBoard, -1.86f, 1.99f, 180f),
+                Station("s35_prep_n", "손질 작업대", StationKind.Counter, -0.98f, 1.99f, 180f),
+                Station("s35_prep_s", "뗏목 전달대", StationKind.Counter, -2.90f, -0.57f, 0f),
+                Station("s35_trash", "쓰레기통", StationKind.TrashBin, -3.73f, -0.57f, 90f),
+
+                Station("s35_fryer_w", "튀김기 1", StationKind.Fryer, 0.80f, -2.01f, 0f, fryer: true),
+                Station("s35_fryer_e", "튀김기 2", StationKind.Fryer, 1.65f, -2.01f, 0f, fryer: true),
+                Station("s35_plate_w", "접시 1", StationKind.Counter, 2.50f, -2.01f, 0f, plate: true),
+                Station("s35_plate_e", "접시 2", StationKind.Counter, 3.35f, -2.01f, 0f, plate: true),
+                Station("s35_serving", "강변 배식대", StationKind.ServingPass, 3.70f, -0.88f, -90f),
+                Station("s35_return", "깨끗한 접시 반환대", StationKind.PlateReturn, 3.70f, -0.02f, -90f),
+                Station("s35_ext", "소화기 거치대", StationKind.Counter, 3.70f, 0.64f, -90f, extinguisher: true),
+                Station("s35_cook_prep", "튀김 작업대", StationKind.Counter, 0.80f, 0.60f, -90f)
+            }
+        };
+
+        private static KitchenCourseSpec BuildShip() => new KitchenCourseSpec
+        {
+            stageId = "story-3-6",
+            courseId = ShipCourseId,
+            titleKo = "해적선",
+            theme = KitchenTheme.World3Water,
+            roundDurationSeconds = 250f,
+            halfX = 5.25f,
+            halfZ = 5.20f,
+            gridStep = 0.76f,
+            star1Threshold = 240,
+            star2Threshold = 300,
+            star3Threshold = 400,
+            star4Threshold = 1050,
+            autoCleanReturnedPlates = false,
+            chef1Spawn = new Vector3(-1.15f, 0f, 2.25f),
+            chef2Spawn = new Vector3(1.15f, 0f, -1.60f),
+            recipes = new[]
+            {
+                Dish("burrito_chicken", "닭고기 부리또", new[] { "tortilla:prepared", "rice:cooked", "chicken:cooked" }, new[] { "tortilla", "cooked_rice", "cooked_chicken" }, 140, 92f),
+                Dish("burrito_beef", "소고기 부리또", new[] { "tortilla:prepared", "rice:cooked", "beef:cooked" }, new[] { "tortilla", "cooked_rice", "cooked_beef" }, 140, 92f),
+                Dish("burrito_mushroom", "버섯 부리또", new[] { "tortilla:prepared", "rice:cooked", "mushroom:cooked" }, new[] { "tortilla", "cooked_rice", "mushroom" }, 135, 90f)
+            },
+            stations = new[]
+            {
+                Station("s36_bow_chicken", "닭고기 상자", StationKind.Crate, -2.56f, 3.27f, 180f, "chicken"),
+                Station("s36_bow_beef", "소고기 상자", StationKind.Crate, -1.71f, 3.27f, 180f, "beef"),
+                Station("s36_bow_mushroom", "버섯 상자", StationKind.Crate, -0.86f, 3.27f, 180f, "mushroom"),
+                Station("s36_bow_chop_w", "도마 1", StationKind.ChoppingBoard, 0.36f, 3.27f, 180f),
+                Station("s36_bow_chop_e", "도마 2", StationKind.ChoppingBoard, 1.45f, 2.87f, -90f),
+                Station("s36_bow_transfer", "선수 전달대", StationKind.Counter, 1.45f, 1.97f, -90f),
+
+                Station("s36_galley_rice", "쌀 상자", StationKind.Crate, -2.42f, 0.93f, 90f, "rice"),
+                Station("s36_galley_pot1", "밥 냄비 1", StationKind.StovePot, -2.42f, 0.06f, 90f, pot: true),
+                Station("s36_galley_pot2", "밥 냄비 2", StationKind.StovePot, -2.42f, -0.52f, 90f, pot: true),
+                Station("s36_galley_pan1", "프라이팬 1", StationKind.StovePan, 2.42f, 0.93f, -90f, pan: true),
+                Station("s36_galley_pan2", "프라이팬 2", StationKind.StovePan, 2.42f, 0.06f, -90f, pan: true),
+                Station("s36_galley_ext", "소화기 거치대", StationKind.Counter, 2.50f, -0.52f, -90f, extinguisher: true),
+                Station("s36_galley_tortilla", "토르티야 상자", StationKind.Crate, 0.05f, 0.34f, 180f, "tortilla"),
+                Station("s36_galley_chop", "도마 3", StationKind.ChoppingBoard, 0.88f, 0.34f, 180f),
+
+                Station("s36_stern_plate1", "접시 1", StationKind.Counter, -1.62f, -2.91f, 0f, plate: true),
+                Station("s36_stern_plate2", "접시 2", StationKind.Counter, -0.79f, -2.91f, 0f, plate: true),
+                Station("s36_stern_return", "접시 반환대", StationKind.PlateReturn, 0.04f, -2.91f, 0f),
+                Station("s36_stern_sink", "싱크대", StationKind.Sink, 0.87f, -2.91f, 0f),
+                Station("s36_stern_serve", "선미 배식대", StationKind.ServingPass, 2.71f, -2.26f, -90f),
+                Station("s36_stern_trash", "쓰레기통", StationKind.TrashBin, 2.71f, -3.00f, -90f)
+            }
+        };
+
+        private static CourseRecipeSpec Dish(string id, string label, string[] tokens, string[] icons, int points, float duration)
+            => new CourseRecipeSpec
+            {
+                recipeId = id,
+                titleKo = label,
+                requiredTokens = tokens,
+                iconIds = icons,
+                basePoints = points,
+                orderDuration = duration
+            };
+
+        private static CourseStationSpec Station(string id, string label, StationKind kind, float x, float z, float yaw,
+            string ingredient = null, bool plate = false, bool pot = false, bool pan = false, bool fryer = false, bool extinguisher = false)
+            => new CourseStationSpec
+            {
+                stationId = id,
+                labelKo = label,
+                kind = kind,
+                position = new Vector3(x, 0f, z),
+                yawDeg = yaw,
+                crateIngredient = ingredient,
+                startsWithPlate = plate,
+                startsWithPot = pot,
+                startsWithPan = pan,
+                startsWithFryBasket = fryer,
+                startsWithExtinguisher = extinguisher
+            };
+    }
+}

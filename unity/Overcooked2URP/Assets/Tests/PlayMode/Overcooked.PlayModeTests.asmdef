@@ -1,0 +1,20 @@
+{
+  "name": "Overcooked.PlayModeTests",
+  "rootNamespace": "Overcooked.Tests",
+  "references": [
+    "UnityEngine.TestRunner",
+    "Overcooked.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": [],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "noEngineReferences": false
+}

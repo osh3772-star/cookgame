@@ -1,0 +1,985 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Overcooked
+{
+    /// <summary>
+    /// Playable Overcooked! 2 chef controller supporting all 10 canonical FK chefs + Classic rig,
+    /// Item carrying/combining (Pot & Pan cooking), Chopping/Washing/Extinguishing, Dash burst,
+    /// Story 1-4 floor conveyor belt traction, Story 1-5 gondola bridge clamping, Partner AI, and E2E hooks.
+    /// </summary>
+    public sealed class ChefController : MonoBehaviour
+    {
+        public int ChefIndex { get; private set; } // 0 = P1 (Cyan Ring), 1 = P2 (Gold Ring)
+        public bool IsActivePlayerControlled { get; set; }
+        /// <summary>
+        /// Latched the first time this chef is driven by direct player-2 keyboard
+        /// input (not by the partner AI and not by P1's chef-swap control). Used
+        /// by KitchenMatchDirector.CurrentPlayerCount for per-player-count star
+        /// thresholds. Chef controllers are rebuilt per match, so this resets
+        /// with every LoadCourse.
+        /// </summary>
+        public bool WasHumanDriven { get; private set; }
+        public bool ExternalControl { get; private set; }
+        public bool IsChopping { get; private set; }
+        public bool IsDashing => _dashTimer > 0f;
+        public KitchenItemView HeldView { get; private set; }
+        public KitchenItemData HeldData => HeldView != null ? HeldView.Data : null;
+        public KitchenStation TargetStation { get; private set; }
+
+        private KitchenMatchDirector _director;
+        private KitchenModelFactory _factory;
+        private Oc2AssetCatalog _catalog;
+        private ChefProceduralMotion _motion;
+        private Transform _visualPivot;
+        private Transform _carryMount;
+        private GameObject _focusRing;
+
+        private float _dashTimer;
+        private float _dashCooldown;
+        private float _stepAudioCooldown;
+        private float _chopAudioCooldown;
+        private bool _extinguisherLoopActive;
+        private Vector3 _velocity;
+        private float _yawDeg = 180f;
+
+        public void Initialize(int chefIndex, Vector3 spawnPos, KitchenMatchDirector director, KitchenModelFactory factory, Oc2AssetCatalog catalog)
+        {
+            ChefIndex = chefIndex;
+            _director = director;
+            _factory = factory;
+            _catalog = catalog;
+            transform.position = spawnPos;
+            _yawDeg = 180f;
+            transform.rotation = Quaternion.Euler(0f, _yawDeg, 0f);
+
+            var col = gameObject.AddComponent<CapsuleCollider>();
+            col.radius = 0.28f;
+            col.height = 1.15f;
+            col.center = new Vector3(0f, 0.58f, 0f);
+
+            _motion = gameObject.AddComponent<ChefProceduralMotion>();
+            RebuildChefVisual();
+            BuildFloorFocusRing();
+        }
+
+        public void RebuildChefVisual()
+        {
+            if (_visualPivot != null)
+            {
+                if (_carryMount != null && HeldView != null)
+                {
+                    HeldView.transform.SetParent(transform, false);
+                }
+                Destroy(_visualPivot.gameObject);
+                _visualPivot = null;
+                _carryMount = null;
+            }
+
+            _visualPivot = new GameObject("ChefVisualPivot").transform;
+            _visualPivot.SetParent(transform, false);
+
+            int rosterIdx = Oc2GameSession.GetChefRosterIndex(ChefIndex);
+            bool useFkChef = _catalog != null
+                && _catalog.fkChefRosterFbxs != null
+                && rosterIdx >= 0
+                && rosterIdx < _catalog.fkChefRosterFbxs.Length
+                && _catalog.fkChefRosterFbxs[rosterIdx] != null;
+
+            Animator anim = null;
+            if (useFkChef)
+            {
+                var inst = Instantiate(_catalog.fkChefRosterFbxs[rosterIdx], _visualPivot);
+                inst.name = $"ChefFkRig_{rosterIdx}";
+                foreach (var c in inst.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+                EnsureUrpMaterialsPreservingColors(inst);
+
+                // Normalize FK chef cleanly onto ground plane (y = 0) centered on FocusRing
+                if (TryComputeRendererBounds(inst, out var b) && b.size.y > 0.1f)
+                {
+                    float scale = 1.24f / b.size.y;
+                    float localMinY = _visualPivot.InverseTransformPoint(b.min).y;
+                    inst.transform.localScale = Vector3.one * scale;
+                    inst.transform.localPosition = new Vector3(0f, -localMinY * scale, 0f);
+                }
+                // Intentionally leave Animator unbound on FK chefs so ChefProceduralMotion drives clean swing without skeleton squash
+            }
+            else if (_catalog != null && _catalog.chefAnimatedFbx != null)
+            {
+                var inst = Instantiate(_catalog.chefAnimatedFbx, _visualPivot);
+                inst.name = "ChefRigRoot";
+                _visualPivot.localScale = Vector3.one * 0.96f;
+                foreach (var t in inst.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name.Contains("forward_arrow_gizmo")) t.gameObject.SetActive(false);
+                }
+
+                Color coatColor = ChefIndex == 0 ? Oc2Palette.Chef1Blue : Oc2Palette.Chef2Coral;
+                Color hatWarmTint = Oc2Palette.Hex("#F4E6D6");
+                foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+                {
+                    var mpb = new MaterialPropertyBlock();
+                    r.GetPropertyBlock(mpb);
+                    mpb.SetColor("_BaseColor", r.name.Contains("ChefJacketTint") ? coatColor : hatWarmTint);
+                    r.SetPropertyBlock(mpb);
+                }
+
+                anim = inst.GetComponentInChildren<Animator>(true);
+                if (anim != null && _catalog.chefAnimatorController != null)
+                {
+                    anim.runtimeAnimatorController = _catalog.chefAnimatorController;
+                    anim.applyRootMotion = false;
+                }
+            }
+
+            _carryMount = new GameObject("CarryMount").transform;
+            _carryMount.SetParent(_visualPivot, false);
+            _carryMount.localPosition = new Vector3(0f, 0.58f, 0.44f);
+            if (HeldView != null)
+            {
+                AttachHeldView(HeldView);
+            }
+
+            if (_motion != null)
+            {
+                _motion.Bind(_visualPivot, anim);
+            }
+        }
+
+        private void EnsureUrpMaterialsPreservingColors(GameObject root)
+        {
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null) return;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null)
+                    {
+                        mats[i] = _catalog != null && _catalog.crispPlateMat != null ? _catalog.crispPlateMat : m;
+                        changed = true;
+                    }
+                    else if (m.shader != null && !m.shader.name.Contains("Universal Render Pipeline"))
+                    {
+                        Color prev = m.HasProperty("_Color") ? m.GetColor("_Color") : Oc2Palette.HudParchment;
+                        var instMat = new Material(urpLit) { name = m.name + "_URP" };
+                        instMat.SetColor("_BaseColor", prev);
+                        instMat.SetFloat("_Smoothness", 0.35f);
+                        mats[i] = instMat;
+                        changed = true;
+                    }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+        }
+
+        private static bool TryComputeRendererBounds(GameObject root, out Bounds bounds)
+        {
+            bounds = default;
+            bool has = false;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!has) { bounds = r.bounds; has = true; }
+                else bounds.Encapsulate(r.bounds);
+            }
+            return has;
+        }
+
+        private void BuildFloorFocusRing()
+        {
+            _focusRing = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _focusRing.name = "FocusRing";
+            DestroyImmediate(_focusRing.GetComponent<Collider>());
+            _focusRing.transform.SetParent(transform, false);
+            _focusRing.transform.localPosition = new Vector3(0f, 0.025f, 0f);
+            _focusRing.transform.localScale = new Vector3(0.76f, 0.018f, 0.76f);
+            var ren = _focusRing.GetComponent<Renderer>();
+            if (_catalog != null)
+            {
+                ren.sharedMaterial = ChefIndex == 0 ? _catalog.ringChef1Mat : _catalog.ringChef2Mat;
+            }
+        }
+
+        public void SetFocusedVisual(bool active)
+        {
+            IsActivePlayerControlled = active;
+            if (_focusRing != null)
+            {
+                _focusRing.transform.localScale = active
+                    ? new Vector3(0.84f, 0.022f, 0.84f)
+                    : new Vector3(0.56f, 0.015f, 0.56f);
+            }
+        }
+
+        public void SetExternalControl(bool enabled) => ExternalControl = enabled;
+
+        public void StepMoveToward(Vector3 targetPos, float dt)
+        {
+            Vector3 diff = targetPos - transform.position;
+            diff.y = 0f;
+            Vector2 move = diff.magnitude > 0.08f ? new Vector2(diff.x, diff.z).normalized : Vector2.zero;
+            StepMovement(move, false, dt);
+            UpdateTargetStation();
+        }
+
+        public void StepConveyorTick(float dt) => StepMovement(Vector2.zero, false, dt);
+
+        public void TriggerInteract() => HandleInteractOrPlace();
+        public void TriggerWork(float dt = 0.25f) => HandleChopOrUse(dt, true);
+
+        private void Update()
+        {
+            if (_director == null || _director.State != KitchenMatchState.Playing || ExternalControl) return;
+
+            float dt = Time.deltaTime;
+            if (_dashTimer > 0f) _dashTimer -= dt;
+            if (_dashCooldown > 0f) _dashCooldown -= dt;
+
+            if (IsActivePlayerControlled || (ChefIndex == 1 && HasPlayer2Input()))
+            {
+                bool useP2Keys = ChefIndex == 1 && !IsActivePlayerControlled;
+                if (useP2Keys) WasHumanDriven = true;
+                Vector2 move = ReadMoveInput(useP2Keys, out bool dashPressed, out bool interactDown, out bool workHeld, out bool workPressed);
+
+                if (dashPressed && _dashCooldown <= 0f)
+                {
+                    _dashTimer = 0.16f;
+                    _dashCooldown = 0.45f;
+                    Oc2AudioDirector.Instance.PlaySfx("player_dash_01", 0.75f);
+                    Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.StepDust, transform.position + Vector3.up * 0.08f, Oc2Palette.CloudPuffWhite);
+                }
+
+                StepMovement(move, _dashTimer > 0f, dt);
+                UpdateTargetStation();
+
+                if (interactDown) HandleInteractOrPlace();
+                if (workPressed || workHeld) HandleChopOrUse(dt, workPressed);
+                else
+                {
+                    IsChopping = false;
+                    StopExtinguisherLoop(playStopCue: true);
+                }
+            }
+            else if (Oc2GameSession.PartnerAiEnabled)
+            {
+                StepGentlePartnerAi(dt);
+            }
+            else
+            {
+                IsChopping = false;
+                StepMovement(Vector2.zero, false, dt);
+                UpdateTargetStation();
+            }
+        }
+
+        private void StepMovement(Vector2 move, bool dash, float dt)
+        {
+            float baseSpeed = 4.5f;
+            float speed = dash ? 9.2f : (move.magnitude * baseSpeed);
+            Vector3 desiredVel = move.sqrMagnitude > 0.01f
+                ? new Vector3(move.x, 0f, move.y).normalized * speed
+                : Vector3.zero;
+
+            _velocity = Vector3.Lerp(_velocity, desiredVel, 1f - Mathf.Exp(-18f * dt));
+
+            if (move.sqrMagnitude > 0.01f)
+            {
+                float targetYaw = Mathf.Atan2(move.x, move.y) * Mathf.Rad2Deg;
+                _yawDeg = Mathf.MoveTowardsAngle(_yawDeg, targetYaw, 840f * dt);
+                transform.rotation = Quaternion.Euler(0f, _yawDeg, 0f);
+            }
+
+            Vector2 belt = Oc2CourseData.EvaluateBeltVelocityAt(_director.Course, transform.position.x, transform.position.z);
+            Vector3 next = transform.position + (_velocity + new Vector3(belt.x, 0f, belt.y)) * dt;
+            next = ResolveRoomAndStationCollisions(transform.position, next);
+            transform.position = next;
+
+            float speedNorm = Mathf.Clamp01(_velocity.magnitude / baseSpeed);
+            if (speedNorm > 0.25f)
+            {
+                _stepAudioCooldown -= dt;
+                if (_stepAudioCooldown <= 0f)
+                {
+                    _stepAudioCooldown = dash ? 0.12f : 0.28f;
+                    if (IsActivePlayerControlled) Oc2AudioDirector.Instance.PlaySfx("player_step_tile_01", 0.35f, 0.08f);
+                }
+            }
+
+            _motion?.UpdateMotion(speedNorm, _velocity, HeldData != null, IsChopping, dash, dt);
+        }
+
+        private Vector3 ResolveRoomAndStationCollisions(Vector3 prev, Vector3 next)
+        {
+            var c = _director.Course;
+            const float radius = 0.28f;
+            float minX = -c.halfX + radius;
+            float maxX = c.halfX - radius;
+            float minZ = -c.halfZ + radius;
+            float maxZ = c.halfZ - radius;
+            float halfCell = c.gridStep * 0.44f;
+
+            Vector3 p = new Vector3(Mathf.Clamp(next.x, minX, maxX), 0f, Mathf.Clamp(next.z, minZ, maxZ));
+
+            if (_director.ActiveRig != null)
+            {
+                p = _director.ActiveRig.ClampPosition(prev, p, radius);
+            }
+
+            var stations = _director.Stations;
+            for (int i = 0; i < stations.Count; i++)
+            {
+                Vector3 sp = stations[i].transform.position;
+                if (!_director.SameWorkLevel(p, sp)) continue;
+                if (Mathf.Abs(sp.x) > c.halfX + 0.25f || Mathf.Abs(sp.z) > c.halfZ + 0.25f) continue;
+                p = PushOutOfBox(prev, p, sp.x, sp.z, halfCell, radius);
+            }
+
+            if (c.planterPositions != null)
+            {
+                for (int i = 0; i < c.planterPositions.Length; i++)
+                {
+                    Vector3 pp = c.planterPositions[i];
+                    p = PushOutOfBox(prev, p, pp.x, pp.z, 0.24f, radius);
+                }
+            }
+
+            // Story 1-4 ring interior colliders keep chefs outside the hollow brazier courtyards
+            if (c.theme == KitchenTheme.ConveyorBistro)
+            {
+                p = PushOutOfBox(prev, p, -1.70f, 0f, 0.66f, radius);
+                p = PushOutOfBox(prev, p, 1.70f, 0f, 0.66f, radius);
+            }
+
+            p.x = Mathf.Clamp(p.x, minX, maxX);
+            p.z = Mathf.Clamp(p.z, minZ, maxZ);
+            if (_director.ActiveRig is KevinKitchenRig kevinRig)
+                return kevinRig.ClampPosition(prev, p, radius);
+            if ((c.theme is KitchenTheme.World5 or KitchenTheme.World6) &&
+                _director.ActiveRig != null && !_director.ActiveRig.IsWalkable(p))
+                return _director.ActiveRig.ClampPosition(prev, p, radius);
+            return p;
+        }
+
+        private static Vector3 PushOutOfBox(Vector3 prev, Vector3 p, float bx, float bz, float halfExtent, float radius)
+        {
+            float cx = Mathf.Clamp(p.x, bx - halfExtent, bx + halfExtent);
+            float cz = Mathf.Clamp(p.z, bz - halfExtent, bz + halfExtent);
+            float dx = p.x - cx;
+            float dz = p.z - cz;
+            float distSq = dx * dx + dz * dz;
+            if (distSq < radius * radius)
+            {
+                float dist = Mathf.Sqrt(Mathf.Max(1e-6f, distSq));
+                if (distSq < 1e-5f)
+                {
+                    dx = prev.x - bx;
+                    dz = prev.z - bz;
+                    dist = Mathf.Sqrt(Mathf.Max(1e-6f, dx * dx + dz * dz));
+                }
+                float push = radius - dist;
+                p.x += (dx / dist) * push;
+                p.z += (dz / dist) * push;
+            }
+            return p;
+        }
+
+        private void UpdateTargetStation()
+        {
+            Vector3 probe = transform.position + transform.forward * 0.42f;
+            KitchenStation best = null;
+            float bestScore = float.MaxValue;
+            var stations = _director.Stations;
+
+            for (int i = 0; i < stations.Count; i++)
+            {
+                var st = stations[i];
+                if (!_director.SameWorkLevel(transform.position, st.transform.position)) continue;
+                if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanReachStation(transform.position, st)) continue;
+                if (Mathf.Abs(st.transform.position.x) > _director.Course.halfX + 0.25f) continue;
+                float d = Vector2.Distance(new Vector2(st.transform.position.x, st.transform.position.z), new Vector2(probe.x, probe.z));
+                float bodyDist = Vector2.Distance(new Vector2(st.transform.position.x, st.transform.position.z), new Vector2(transform.position.x, transform.position.z));
+                if (d <= 0.92f && bodyDist <= 1.25f && d < bestScore)
+                {
+                    bestScore = d;
+                    best = st;
+                }
+            }
+
+            if (TargetStation != best)
+            {
+                if (TargetStation != null && IsActivePlayerControlled) TargetStation.SetHighlighted(false);
+                TargetStation = best;
+                if (TargetStation != null && IsActivePlayerControlled) TargetStation.SetHighlighted(true);
+            }
+            else if (TargetStation != null && IsActivePlayerControlled)
+            {
+                TargetStation.SetHighlighted(true);
+            }
+        }
+
+        private void HandleInteractOrPlace()
+        {
+            if (TargetStation == null)
+            {
+                if (HeldData == null) TryPickupNearestFloorItem();
+                return;
+            }
+            var st = TargetStation;
+            var spec = st.Spec;
+            if (st.IsHazardFire || (spec.kind == StationKind.PizzaOven && (st.IsOnFire || (st.Item != null && HeldData != null))))
+            {
+                Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.6f);
+                return;
+            }
+
+            // 1. Hands Empty -> Pick up or Pull from Crate (or Floor Item fallback)
+            if (HeldData == null)
+            {
+                // Finished mixer dough is taken out of the bowl by hand; the bowl stays on the station.
+                if (st.Item != null && st.Item.HasMixedDough)
+                {
+                    var dough = KitchenItemData.CreateIngredient(st.Item.ingredientId, IngredientPrepState.Mixed);
+                    st.Item.ingredientId = null;
+                    st.Item.prepState = IngredientPrepState.Whole;
+                    st.Item.progress01 = 0f;
+                    st.ItemView.Rebuild();
+                    SpawnAndHold(dough);
+                    _motion?.TriggerClip("Pickup");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+                    return;
+                }
+
+                if (st.Item != null)
+                {
+                    var picked = st.TakeItemView();
+                    AttachHeldView(picked);
+                    _motion?.TriggerClip("Pickup");
+                    Oc2AudioDirector.Instance.PlaySfx(picked.Data.kind == HeldItemKind.Plate ? "plate_pickup_01" : "ingredient_pickup_01");
+                    return;
+                }
+
+                if (TryPickupNearestFloorItem()) return;
+
+                if (spec.kind == StationKind.Crate && !string.IsNullOrEmpty(spec.crateIngredient))
+                {
+                    var fresh = KitchenItemData.CreateIngredient(spec.crateIngredient, Oc2RecipeEngine.DefaultCrateState(spec.crateIngredient));
+                    SpawnAndHold(fresh);
+                    _motion?.TriggerClip("Pickup");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+                    return;
+                }
+                return;
+            }
+
+            // 2. Hands Full -> Serving Pass
+            if (spec.kind == StationKind.ServingPass)
+            {
+                if (HeldData.HasFoodOnPlate && !Oc2RecipeEngine.HasUnservableOvenBase(HeldData) &&
+                    _director.IsServingStationReady(st))
+                {
+                    _director.DeliverPlate(HeldData.platedTokens, st.transform.position);
+                    Destroy(HeldView.gameObject);
+                    HeldView = null;
+                    _motion?.TriggerClip("Putdown");
+                    return;
+                }
+                Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.7f);
+                return;
+            }
+
+            // 3. Hands Full -> Trash Bin
+            if (spec.kind == StationKind.TrashBin)
+            {
+                if (HeldData.kind == HeldItemKind.Ingredient)
+                {
+                    Destroy(HeldView.gameObject);
+                    HeldView = null;
+                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    return;
+                }
+                if (HeldData.kind == HeldItemKind.Plate && HeldData.platedTokens.Count > 0)
+                {
+                    HeldData.platedTokens.Clear();
+                    HeldData.progress01 = 0f;
+                    HeldView.Rebuild();
+                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    return;
+                }
+                if (HeldData.IsCookware && !string.IsNullOrEmpty(HeldData.ingredientId))
+                {
+                    HeldData.ingredientId = null;
+                    HeldData.prepState = IngredientPrepState.Whole;
+                    HeldData.progress01 = 0f;
+                    HeldData.isBurning = false;
+                    HeldView.Rebuild();
+                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    return;
+                }
+                if (HeldData.kind == HeldItemKind.MixingBowl && (HeldData.contentTokens.Count > 0 || !string.IsNullOrEmpty(HeldData.ingredientId)))
+                {
+                    HeldData.contentTokens.Clear();
+                    HeldData.ingredientId = null;
+                    HeldData.prepState = IngredientPrepState.Whole;
+                    HeldData.progress01 = 0f;
+                    HeldView.Rebuild();
+                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    return;
+                }
+                return;
+            }
+
+            // 4. Hands Full -> Station Empty
+            if (st.Item == null)
+            {
+                if (spec.kind == StationKind.PizzaOven && !_director.RecipeEngine.CanBakePlate(HeldData))
+                {
+                    Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.6f);
+                    return;
+                }
+                if (spec.kind == StationKind.Sink && !(HeldData.kind == HeldItemKind.Plate && HeldData.isDirty))
+                {
+                    Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.6f);
+                    return;
+                }
+                var drop = HeldView;
+                HeldView = null;
+                st.PlaceItemView(drop);
+                _motion?.TriggerClip("Putdown");
+                Oc2AudioDirector.Instance.PlaySfx(drop.Data.kind == HeldItemKind.Plate ? "plate_place_01" : "ingredient_place_firm_01");
+                return;
+            }
+
+            // 5a: Holding ingredient -> place onto clean plate on counter
+            if (HeldData.kind == HeldItemKind.Ingredient && st.Item.kind == HeldItemKind.Plate)
+            {
+                if (_director.RecipeEngine.TryAddIngredientToPlate(st.Item, HeldData))
+                {
+                    st.ItemView.Rebuild();
+                    Destroy(HeldView.gameObject);
+                    HeldView = null;
+                    _motion?.TriggerClip("Putdown");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    StartCoroutine(Oc2Ease.PopTransform(st.ItemView.transform, Vector3.one, 1.22f, 0.16f));
+                    return;
+                }
+            }
+
+            // 5b: Holding clean plate -> scoop prepared ingredient or cooked contents from Pot/Pan!
+            if (HeldData.kind == HeldItemKind.Plate && !HeldData.isDirty)
+            {
+                if (st.Item.kind == HeldItemKind.Ingredient)
+                {
+                    if (_director.RecipeEngine.TryAddIngredientToPlate(HeldData, st.Item))
+                    {
+                        Destroy(st.TakeItemView().gameObject);
+                        HeldView.Rebuild();
+                        Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+                        return;
+                    }
+                }
+                else if (st.Item.IsCookware && Oc2RecipeEngine.IsPlatableCookedState(st.Item.prepState) && !string.IsNullOrEmpty(st.Item.ingredientId))
+                {
+                    var cooked = KitchenItemData.CreateIngredient(st.Item.ingredientId, st.Item.prepState);
+                    if (_director.RecipeEngine.TryAddIngredientToPlate(HeldData, cooked))
+                    {
+                        st.Item.ingredientId = null;
+                        st.Item.prepState = IngredientPrepState.Whole;
+                        st.Item.progress01 = 0f;
+                        st.ResetCookAlerts();
+                        st.ItemView.Rebuild();
+                        HeldView.Rebuild();
+                        Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                        return;
+                    }
+                }
+            }
+
+            // 5c: Holding boilable raw ingredient -> put into empty Pot!
+            if (HeldData.kind == HeldItemKind.Ingredient &&
+                Oc2RecipeEngine.NeedsPotCooking(HeldData.ingredientId, HeldData.prepState) &&
+                st.Item.IsEmptyPot)
+            {
+                st.Item.ingredientId = HeldData.ingredientId;
+                st.Item.prepState = IngredientPrepState.Whole;
+                st.Item.progress01 = 0.05f;
+                st.ResetCookAlerts();
+                st.ItemView.Rebuild();
+                Destroy(HeldView.gameObject);
+                HeldView = null;
+                Oc2AudioDirector.Instance.PlaySfx("cook_sizzle_contact_01");
+                return;
+            }
+
+            // 5c-pan: Holding chopped pan-cookable ingredient -> put into empty Pan!
+            if (HeldData.kind == HeldItemKind.Ingredient &&
+                Oc2RecipeEngine.NeedsPanCooking(HeldData.ingredientId, HeldData.prepState) &&
+                st.Item.IsEmptyPan)
+            {
+                st.Item.ingredientId = HeldData.ingredientId;
+                st.Item.prepState = IngredientPrepState.Chopped;
+                st.Item.progress01 = 0.05f;
+                st.ResetCookAlerts();
+                st.ItemView.Rebuild();
+                Destroy(HeldView.gameObject);
+                HeldView = null;
+                Oc2AudioDirector.Instance.PlaySfx("cook_sizzle_contact_01");
+                return;
+            }
+
+            // 5c-fryer: Holding chopped fryable ingredient -> put into empty FryBasket!
+            if (HeldData.kind == HeldItemKind.Ingredient &&
+                Oc2RecipeEngine.NeedsFryerCooking(HeldData.ingredientId, HeldData.prepState) &&
+                st.Item.IsEmptyFryBasket)
+            {
+                st.Item.ingredientId = HeldData.ingredientId;
+                st.Item.prepState = IngredientPrepState.Chopped;
+                st.Item.progress01 = 0.05f;
+                st.ResetCookAlerts();
+                st.ItemView.Rebuild();
+                Destroy(HeldView.gameObject);
+                HeldView = null;
+                Oc2AudioDirector.Instance.PlaySfx("cook_sizzle_contact_01");
+                return;
+            }
+
+            // 5e-mixer: Holding flour or chopped filling -> add into Mixing Bowl!
+            if (HeldData.kind == HeldItemKind.Ingredient &&
+                st.Item.kind == HeldItemKind.MixingBowl &&
+                _director.RecipeEngine != null &&
+                Oc2RecipeEngine.TryAddToMixingBowl(st.Item, HeldData))
+            {
+                st.ItemView.Rebuild();
+                Destroy(HeldView.gameObject);
+                HeldView = null;
+                _motion?.TriggerClip("Putdown");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                StartCoroutine(Oc2Ease.PopTransform(st.ItemView.transform, Vector3.one, 1.22f, 0.16f));
+                return;
+            }
+
+            // 5f-steamer: Holding steamable ingredient (chopped fish or mixed dumpling dough) -> load Steamer Basket!
+            if (HeldData.kind == HeldItemKind.Ingredient &&
+                Oc2RecipeEngine.NeedsSteaming(HeldData.ingredientId, HeldData.prepState) &&
+                st.Item.IsEmptySteamerBasket)
+            {
+                st.Item.ingredientId = HeldData.ingredientId;
+                st.Item.prepState = HeldData.prepState;
+                st.Item.progress01 = st.InitialSteamProgress;
+                st.ResetCookAlerts();
+                st.ItemView.Rebuild();
+                Destroy(HeldView.gameObject);
+                HeldView = null;
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                return;
+            }
+
+            // 5g: Holding Mixing Bowl with finished dough -> tip the dough into an empty Steamer Basket!
+            if (HeldData.HasMixedDough && st.Item.IsEmptySteamerBasket)
+            {
+                st.Item.ingredientId = HeldData.ingredientId;
+                st.Item.prepState = IngredientPrepState.Mixed;
+                st.Item.progress01 = st.InitialSteamProgress;
+                st.ResetCookAlerts();
+                st.ItemView.Rebuild();
+                HeldData.ingredientId = null;
+                HeldData.prepState = IngredientPrepState.Whole;
+                HeldData.progress01 = 0f;
+                HeldView.Rebuild();
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                return;
+            }
+
+            // 5d: Holding Pot or Pan with cooked food -> pour onto clean Plate on counter!
+            if (HeldData.IsCookware && Oc2RecipeEngine.IsPlatableCookedState(HeldData.prepState) && !string.IsNullOrEmpty(HeldData.ingredientId) && st.Item.kind == HeldItemKind.Plate)
+            {
+                var cooked = KitchenItemData.CreateIngredient(HeldData.ingredientId, HeldData.prepState);
+                if (_director.RecipeEngine.TryAddIngredientToPlate(st.Item, cooked))
+                {
+                    HeldData.ingredientId = null;
+                    HeldData.prepState = IngredientPrepState.Whole;
+                    HeldData.progress01 = 0f;
+                    HeldView.Rebuild();
+                    st.ItemView.Rebuild();
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    return;
+                }
+            }
+
+            Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.55f);
+        }
+
+        private string ExtinguisherLoopId => $"chef{ChefIndex}:extinguisher";
+
+        private void StopExtinguisherLoop(bool playStopCue)
+        {
+            if (!_extinguisherLoopActive) return;
+            _extinguisherLoopActive = false;
+            Oc2AudioDirector.Instance.StopLoop(ExtinguisherLoopId);
+            if (playStopCue) Oc2AudioDirector.Instance.PlaySfx("extinguisher_stop_01", 0.6f);
+        }
+
+        private void HandleChopOrUse(float dt, bool justPressed)
+        {
+            if (HeldData != null && HeldData.kind == HeldItemKind.FireExtinguisher)
+            {
+                IsChopping = false;
+                if (TargetStation != null && TargetStation.IsOnFire)
+                {
+                    TargetStation.ExtinguishStep(dt);
+                    if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.7f);
+                    if (!_extinguisherLoopActive)
+                    {
+                        _extinguisherLoopActive = true;
+                        Oc2AudioDirector.Instance.PlayLoop(ExtinguisherLoopId, "extinguisher_loop_01", 0.7f);
+                    }
+                }
+                else
+                {
+                    StopExtinguisherLoop(playStopCue: true);
+                }
+                return;
+            }
+
+            if (HeldData != null)
+            {
+                IsChopping = false;
+                if (justPressed && HeldData.kind == HeldItemKind.Ingredient && HeldData.prepState != IngredientPrepState.Burnt)
+                {
+                    TriggerThrow();
+                }
+                return;
+            }
+
+            if (TargetStation == null)
+            {
+                IsChopping = false;
+                return;
+            }
+
+            bool didWork = TargetStation.StepWork(dt, true);
+            IsChopping = didWork;
+            if (didWork)
+            {
+                _chopAudioCooldown -= dt;
+                if (_chopAudioCooldown <= 0f)
+                {
+                    _chopAudioCooldown = 0.28f;
+                    if (TargetStation.Spec.kind == StationKind.Sink)
+                    {
+                        Oc2AudioDirector.Instance.PlaySfx("wash_scrub_01", 0.7f);
+                        Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.WashBubbles, TargetStation.transform.position + Vector3.up * 0.9f);
+                    }
+                    else
+                    {
+                        Oc2AudioDirector.Instance.PlaySfxVariant("chop_crisp", 0.75f);
+                        Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ChopSlice, TargetStation.transform.position + Vector3.up * 0.9f, Oc2Palette.AccentGold);
+                    }
+                }
+            }
+        }
+
+        private void StepGentlePartnerAi(float dt)
+        {
+            if (TargetStation != null && HeldData == null &&
+                TargetStation.Spec.kind == StationKind.ChoppingBoard &&
+                TargetStation.Item != null && Oc2RecipeEngine.CanChop(TargetStation.Item.ingredientId, TargetStation.Item.prepState))
+            {
+                HandleChopOrUse(dt, false);
+                return;
+            }
+            if (TargetStation != null && HeldData == null &&
+                TargetStation.Spec.kind == StationKind.Sink &&
+                TargetStation.Item != null && TargetStation.Item.kind == HeldItemKind.Plate && TargetStation.Item.isDirty)
+            {
+                HandleChopOrUse(dt, false);
+                return;
+            }
+
+            IsChopping = false;
+            var stations = _director.Stations;
+            for (int i = 0; i < stations.Count; i++)
+            {
+                var st = stations[i];
+                if (Mathf.Abs(st.transform.position.x) > _director.Course.halfX + 0.25f) continue;
+                if (!_director.SameWorkLevel(transform.position, st.transform.position)) continue;
+                if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanReachStation(transform.position, st)) continue;
+                bool needsWork =
+                    (st.Spec.kind == StationKind.ChoppingBoard && st.Item != null && Oc2RecipeEngine.CanChop(st.Item.ingredientId, st.Item.prepState)) ||
+                    (st.Spec.kind == StationKind.Sink && st.Item != null && st.Item.kind == HeldItemKind.Plate && st.Item.isDirty);
+                if (!needsWork) continue;
+
+                Vector3 workSpot = st.transform.position + st.transform.forward * 0.72f;
+                if (_director.ActiveRig != null && !_director.ActiveRig.IsWalkable(workSpot)) continue;
+                Vector3 to = workSpot - transform.position;
+                to.y = 0f;
+                if (to.magnitude > 4.2f) continue;
+                if (to.magnitude > 0.25f)
+                {
+                    StepMovement(new Vector2(to.x, to.z).normalized * 0.72f, false, dt);
+                    UpdateTargetStation();
+                }
+                else
+                {
+                    Vector3 face = st.transform.position - transform.position;
+                    _yawDeg = Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg;
+                    transform.rotation = Quaternion.Euler(0f, _yawDeg, 0f);
+                    UpdateTargetStation();
+                    StepMovement(Vector2.zero, false, dt);
+                }
+                return;
+            }
+            StepMovement(Vector2.zero, false, dt);
+            UpdateTargetStation();
+        }
+
+        public bool TryPickupNearestFloorItem()
+        {
+            if (HeldData != null || _director == null || _director.FloorItems == null) return false;
+            KitchenFloorItem best = null;
+            float bestDist = 0.98f;
+            for (int i = 0; i < _director.FloorItems.Count; i++)
+            {
+                var fi = _director.FloorItems[i];
+                if (fi == null) continue;
+                if (!_director.SameWorkLevel(transform.position, fi.transform.position)) continue;
+                if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanThrowAcross(transform.position, fi.transform.position)) continue;
+                float d = Vector2.Distance(
+                    new Vector2(fi.transform.position.x, fi.transform.position.z),
+                    new Vector2(transform.position.x, transform.position.z));
+                if (d <= bestDist)
+                {
+                    bestDist = d;
+                    best = fi;
+                }
+            }
+            if (best == null) return false;
+            var view = best.TakeViewAndDestroy();
+            AttachHeldView(view);
+            _motion?.TriggerClip("Pickup");
+            Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+            return true;
+        }
+
+        public void CatchThrownData(KitchenItemData data)
+        {
+            if (HeldData != null || data == null) return;
+            SpawnAndHold(data);
+            _motion?.TriggerClip("Pickup");
+        }
+
+        public KitchenThrownItem TriggerThrow(Vector3? explicitTargetWorldPos = null)
+        {
+            if (HeldData == null || HeldData.kind != HeldItemKind.Ingredient || _director == null) return null;
+            Vector3 origin = _carryMount != null ? _carryMount.position : (transform.position + Vector3.up * 0.65f);
+            Vector3 target = explicitTargetWorldPos ?? (transform.position + transform.forward * 3.1f);
+            Vector3 delta = target - transform.position;
+            delta.y = 0f;
+            if (delta.magnitude > 4.5f)
+            {
+                target = transform.position + delta.normalized * 4.5f;
+            }
+            if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanThrowAcross(transform.position, target))
+            {
+                Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.55f);
+                return null;
+            }
+            KitchenItemData data = HeldData;
+            Destroy(HeldView.gameObject);
+            HeldView = null;
+            _motion?.TriggerClip("Throw");
+            Oc2AudioDirector.Instance.PlaySfx("plate_place_01", 0.7f, 0.25f);
+            return _director.SpawnThrownItem(data, origin, target);
+        }
+
+        private void SpawnAndHold(KitchenItemData data)
+        {
+            var go = new GameObject($"Held_{data.kind}");
+            var view = go.AddComponent<KitchenItemView>();
+            view.Initialize(data, _factory, _catalog);
+            AttachHeldView(view);
+        }
+
+        private void AttachHeldView(KitchenItemView view)
+        {
+            HeldView = view;
+            if (view != null)
+            {
+                view.transform.SetParent(_carryMount, false);
+                view.transform.localPosition = Vector3.zero;
+                view.transform.localRotation = Quaternion.identity;
+                view.transform.localScale = Vector3.one;
+                StartCoroutine(Oc2Ease.PopTransform(view.transform, Vector3.one, 1.18f, 0.14f));
+            }
+        }
+
+        private static bool HasPlayer2Input()
+        {
+            // Player 2's set is WASD + left-hand command keys only (see
+            // ReadMoveInput): it never includes the arrow keys, so an arrow
+            // press can never wake the second chef.
+            var kb = Keyboard.current;
+            return kb != null && (kb.wKey.isPressed || kb.aKey.isPressed || kb.sKey.isPressed || kb.dKey.isPressed ||
+                kb.spaceKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame ||
+                kb.fKey.isPressed || kb.cKey.isPressed || kb.leftCtrlKey.isPressed || kb.leftShiftKey.isPressed);
+        }
+
+        private static Vector2 ReadMoveInput(bool player2Keys, out bool dash, out bool interact, out bool workHeld, out bool workPressed)
+        {
+            Vector2 move = Vector2.zero;
+            dash = false;
+            interact = false;
+            workHeld = false;
+            workPressed = false;
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (player2Keys)
+                {
+                    // Player 2 owns the WASD set (same split as the character-select
+                    // carousel: 2P = A/D). It never reads the arrow keys, so a single
+                    // key press can never drive both chefs (web reference
+                    // KeyboardInput split bindings: two bindings never share a move key).
+                    if (kb.aKey.isPressed) move.x -= 1f;
+                    if (kb.dKey.isPressed) move.x += 1f;
+                    if (kb.wKey.isPressed) move.y += 1f;
+                    if (kb.sKey.isPressed) move.y -= 1f;
+                    dash = kb.leftShiftKey.wasPressedThisFrame;
+                    interact = kb.spaceKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame;
+                    workHeld = kb.fKey.isPressed || kb.leftCtrlKey.isPressed || kb.cKey.isPressed;
+                    workPressed = kb.fKey.wasPressedThisFrame || kb.leftCtrlKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame;
+                }
+                else
+                {
+                    // Player 1 owns the arrow set (carousel: 1P = ←/→) plus the
+                    // right-hand command keys. It never reads WASD.
+                    if (kb.leftArrowKey.isPressed) move.x -= 1f;
+                    if (kb.rightArrowKey.isPressed) move.x += 1f;
+                    if (kb.upArrowKey.isPressed) move.y += 1f;
+                    if (kb.downArrowKey.isPressed) move.y -= 1f;
+                    dash = kb.rightShiftKey.wasPressedThisFrame;
+                    interact = kb.enterKey.wasPressedThisFrame;
+                    workHeld = kb.rightCtrlKey.isPressed || kb.slashKey.isPressed;
+                    workPressed = kb.rightCtrlKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame;
+                }
+            }
+            if (!player2Keys)
+            {
+                var gp = Gamepad.current;
+                if (gp != null)
+                {
+                    Vector2 stick = gp.leftStick.ReadValue();
+                    if (stick.magnitude > 0.18f) move = stick;
+                    dash |= gp.buttonEast.wasPressedThisFrame;
+                    interact |= gp.buttonSouth.wasPressedThisFrame;
+                    workHeld |= gp.buttonWest.isPressed;
+                    workPressed |= gp.buttonWest.wasPressedThisFrame;
+                }
+            }
+            return Vector2.ClampMagnitude(move, 1f);
+        }
+    }
+}

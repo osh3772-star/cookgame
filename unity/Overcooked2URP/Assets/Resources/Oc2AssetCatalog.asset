@@ -1,0 +1,207 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee00fd19f436ab248973972ff3f1a0b9, type: 3}
+  m_Name: Oc2AssetCatalog
+  m_EditorClassIdentifier: Overcooked.Runtime::Overcooked.Oc2AssetCatalog
+  malgunFont: {fileID: 11400000, guid: 44363566f3a83f3418f70ea142c97127, type: 2}
+  globalVolumeProfile: {fileID: 11400000, guid: 6447754e0d998ed43b6a7de6e3c70532, type: 2}
+  skyboxMaterial: {fileID: 2100000, guid: 722fb2a0d62759b4389899a9c6c52e94, type: 2}
+  castleTileFloorMat: {fileID: 2100000, guid: 265c59d347d347f468cb90cee6271434, type: 2}
+  royalRunnerMat: {fileID: 2100000, guid: eca12e5eda64a3a4482f9838e78168f0, type: 2}
+  courtyardGroundMat: {fileID: 2100000, guid: 0f846af5e87893a429b60643c442fe4d, type: 2}
+  bistroOakFloorMat: {fileID: 2100000, guid: 0d22e41ab10296e49841fb1552c4ba1c, type: 2}
+  bistroPlasterWallMat: {fileID: 2100000, guid: a5549dbc4a40c0941aad9bd0bd55b9be, type: 2}
+  balloonDeckMat: {fileID: 2100000, guid: 81933f72a4b0df3478da0f745e67a226, type: 2}
+  stylizedWaterMat: {fileID: 2100000, guid: a3391524297f0924a8fb86449cd8cac9, type: 2}
+  counterSageMat: {fileID: 2100000, guid: 341c2eb2361f5e74c82917ea9a3a6023, type: 2}
+  counterTimberMat: {fileID: 2100000, guid: 192cd75a9a81e7749a5349bc8abc25e0, type: 2}
+  butcherBlockMat: {fileID: 2100000, guid: 3cf4ec5d3f71c734596eb5217960042d, type: 2}
+  slateTopMat: {fileID: 2100000, guid: c28f67014886d914f8009a2f5d5373e4, type: 2}
+  brushedSteelMat: {fileID: 2100000, guid: 9fe9baea79b9298499637da3b8227e5f, type: 2}
+  brassGoldMat: {fileID: 2100000, guid: f328ec480699a09428687b91f73afa19, type: 2}
+  crispPlateMat: {fileID: 2100000, guid: 52a56ddd0bf1d2e4a838e98ad66de080, type: 2}
+  dirtyPlateMat: {fileID: 2100000, guid: b0d59dcf224d5d84296ad4c3ccd0c844, type: 2}
+  conveyorBeltMat: {fileID: 2100000, guid: 673632d4ff3c19f47a8debbc3e0db6fb, type: 2}
+  cloudMat: {fileID: 2100000, guid: 3afbaed9b07aaad4ea0a5c3dd4af649a, type: 2}
+  ringChef1Mat: {fileID: 2100000, guid: 7555ae3c1ebd6aa499508b607f3bb3f7, type: 2}
+  ringChef2Mat: {fileID: 2100000, guid: c3281dc99de0fa34ca3b7299d8347eb4, type: 2}
+  nightSushiFloorMat: {fileID: 2100000, guid: afdd922584399f546aa9a5424c7e76a8, type: 2}
+  cherryBlossomMat: {fileID: 2100000, guid: 37fc71951b983f34fad8f60c79678bab, type: 2}
+  mineOcherFloorMat: {fileID: 2100000, guid: b720c62696647d548a24f390ce9a8ebd, type: 2}
+  mineDarkRockMat: {fileID: 2100000, guid: f38d648938eda5c4ba353594e9435074, type: 2}
+  crystalBlueGlowMat: {fileID: 2100000, guid: 61ed0207fb692a14fb4aa5bc7bbbd57c, type: 2}
+  crystalGreenGlowMat: {fileID: 2100000, guid: 1f6aff67daa1c644eb66eb2312aa2367, type: 2}
+  particleAlphaMat: {fileID: 2100000, guid: b70a46efb71d9b543965fb4abee930d7, type: 2}
+  particleAdditiveMat: {fileID: 2100000, guid: 176308d1918017d4880f7217fdb77b86, type: 2}
+  chefAnimatedFbx: {fileID: 919132149155446097, guid: f83812adacd670148b17f87b33369f26, type: 3}
+  chefHero01Fbx: {fileID: 919132149155446097, guid: ed6e98d059fed304a9d84e08a6677ef5, type: 3}
+  chefHero02Fbx: {fileID: 919132149155446097, guid: 37b5c74a0e6ccda4cabf6692b5e8e1ab, type: 3}
+  worldMapConnectedFbx: {fileID: 919132149155446097, guid: ef8388d7ddba873459ebcfdec1d064c5, type: 3}
+  foodTruckFbx: {fileID: 919132149155446097, guid: 15f8028674a1df844b6f341c40e3b84d, type: 3}
+  truckPontoonsFbx: {fileID: 919132149155446097, guid: 6b60546508179534b89b735d108165a1, type: 3}
+  equipmentFbx: {fileID: 919132149155446097, guid: cc4d20bda2d06d9449028462fc340513, type: 3}
+  choppingBoardKnifeFbx: {fileID: 919132149155446097, guid: 00449ab37366499e80e4099530c41287, type: 3}
+  appliancesFbx: {fileID: 919132149155446097, guid: 3765d3387ac9e85428d6e8932ab83e22, type: 3}
+  baseIngredientsFbx: {fileID: 919132149155446097, guid: a053df4c90161754595b20beb3131423, type: 3}
+  dlcIngredientsFbx: {fileID: 919132149155446097, guid: 40235467299440e4aa0d2e215ac1b6a0, type: 3}
+  saladPropsFbx: {fileID: 919132149155446097, guid: c5ec0167462a43545ab19d8995009c29, type: 3}
+  dlcVesselsFbx: {fileID: 919132149155446097, guid: 89955d9c77f034742ada94b64fd0e9f3, type: 3}
+  ingredientCrateFbx: {fileID: 919132149155446097, guid: e47a61c967224c398acc4d06089bc21f, type: 3}
+  story16BalloonFbx: {fileID: 919132149155446097, guid: 4c9d06d43fef9c6408cadae13c31cfba, type: 3}
+  castleNorthWallFbx: {fileID: 919132149155446097, guid: 8e309bbf9f3697a45ac4f4c3c37a6954, type: 3}
+  bistroNorthWallFbx: {fileID: 919132149155446097, guid: 9cd91053a063e5646bbbf729a32cb948, type: 3}
+  restaurantEnvironmentFbx: {fileID: 919132149155446097, guid: 43588e8bed7be8844b73c2441fb24ac3, type: 3}
+  story12WatersideLanternFbx: {fileID: 919132149155446097, guid: 0e95f0f6c5113e94fbca83f8b9cc4312, type: 3}
+  story15GondolaFbx: {fileID: 919132149155446097, guid: cc1bf384771190044b41a273567a5735, type: 3}
+  story21RiverRaftsFbx: {fileID: 919132149155446097, guid: 9524d5164a9867c4ab37dd1024866575, type: 3}
+  story21RiverBankFbx: {fileID: 919132149155446097, guid: a2446c7831c2fa844bc03fd6b5e00bb0, type: 3}
+  story22SkyGondolasFbx: {fileID: 919132149155446097, guid: a0af77794e674a5469cf94651bd8a05e, type: 3}
+  story22RoofVentFbx: {fileID: 919132149155446097, guid: b85689b1907c64345b89185d39ca3213, type: 3}
+  story23ShuttleBasketFbx: {fileID: 919132149155446097, guid: 8e0bf25113b659349884f4afd737ae37, type: 3}
+  story23DiningCheckeredFbx: {fileID: 919132149155446097, guid: 531d38f8a0fb3124d8e98c393e1bde42, type: 3}
+  story24MineShellFbx: {fileID: 919132149155446097, guid: 8dc3cd8e374e29e44858240ec22c0f26, type: 3}
+  mineTimberNorthWallFbx: {fileID: 919132149155446097, guid: b5687829cb80c0f4d954a886fda198be, type: 3}
+  story25CrystalBlueFbx: {fileID: 919132149155446097, guid: d8555356ca3860148a57a5c7972c126c, type: 3}
+  story25CrystalGreenFbx: {fileID: 919132149155446097, guid: fbd3e0badacc6d84ca119f8cb88883fd, type: 3}
+  story26MineFloorFbx: {fileID: 919132149155446097, guid: caa70dc9f1234d341b4bd398d519687f, type: 3}
+  story26TurntableTrimFbx: {fileID: 919132149155446097, guid: f02877a37376cdb4dac87dc989233625, type: 3}
+  dinerTableVisitorsFbx: {fileID: 919132149155446097, guid: da385385b6ffb1c4d8c8b80fe404de65, type: 3}
+  bistroStoolFbx: {fileID: 919132149155446097, guid: 4ef49244810bb814ca1c384795a2b62a, type: 3}
+  flotationTubeVisitorFbx: {fileID: 919132149155446097, guid: b9bae038a4cafa54286700f8a86ccdbc, type: 3}
+  minerVisitorFbx: {fileID: 919132149155446097, guid: e144b9f86e40f06439face9d0d3e9550, type: 3}
+  minerWoodBenchFbx: {fileID: 919132149155446097, guid: 26cda0fcc9d328243a6ce8e9492158bd, type: 3}
+  seatedCaramelVisitorFbx: {fileID: 919132149155446097, guid: 9da49412f47e3dd4ebff6538f7ac65d0, type: 3}
+  gondolaSeatsFbx: {fileID: 919132149155446097, guid: 52903ae2ad474a745bf9e97235b5367b, type: 3}
+  fkChefRosterFbxs:
+  - {fileID: 919132149155446097, guid: 685e921025bd9b44e914e9912b1c6666, type: 3}
+  - {fileID: 919132149155446097, guid: 5a064c39b65d4d642a0c3196b9cc2e60, type: 3}
+  - {fileID: 919132149155446097, guid: 9ae7977900e55e04c943cabee933dab3, type: 3}
+  - {fileID: 919132149155446097, guid: 660fb22e64e21374eaebcb8d0d956b42, type: 3}
+  - {fileID: 919132149155446097, guid: 93a046865d2268f43b1bd4fddf3bc9b4, type: 3}
+  - {fileID: 919132149155446097, guid: 4bf10172d52802040bf76d010a356646, type: 3}
+  - {fileID: 919132149155446097, guid: 388017ba42181c74faa2f8d6b5d27c6f, type: 3}
+  - {fileID: 919132149155446097, guid: beb90fc2b2220eb4a82f901098f8d8de, type: 3}
+  - {fileID: 919132149155446097, guid: 21b61a0d83856284abd1e48d76db2c19, type: 3}
+  - {fileID: 919132149155446097, guid: 8c69b7af3fcb2164e8e32a67293843ec, type: 3}
+  chefAnimatorController: {fileID: 9100000, guid: 9b407d793f792114baa5e68941d5fca7, type: 2}
+  dinerAnimatorController: {fileID: 9100000, guid: 1a2887de193a08942810a87f1332f102, type: 2}
+  sprites:
+  - id: beef
+    sprite: {fileID: 21300000, guid: 3a46c6a0d6d0fb74b9ef89dbbb24eefb, type: 3}
+  - id: board
+    sprite: {fileID: 21300000, guid: 5b0af17b41370ab43bd8d86a5eb4752c, type: 3}
+  - id: board_with_knife
+    sprite: {fileID: 21300000, guid: 5ae7c3a3013f47b4aa637e6d2be0912a, type: 3}
+  - id: burger_bun
+    sprite: {fileID: 21300000, guid: e25125662d901384dad1aa4c6c10ef04, type: 3}
+  - id: cheese
+    sprite: {fileID: 21300000, guid: 704bd4b2157c6c447b68e43c233cf7a8, type: 3}
+  - id: chicken
+    sprite: {fileID: 21300000, guid: a34ac49b502012d4b8e85d44d5afde50, type: 3}
+  - id: cooked_beef
+    sprite: {fileID: 21300000, guid: 1fcdc0f0894b69f41a00e9897bb3df3b, type: 3}
+  - id: cooked_chicken
+    sprite: {fileID: 21300000, guid: 6f6cdc386adf80343bd521247e551883, type: 3}
+  - id: cooked_rice
+    sprite: {fileID: 21300000, guid: 3176f997e56b57a468b6d38cd80e6e1e, type: 3}
+  - id: cucumber
+    sprite: {fileID: 21300000, guid: 933dc0d721293b745ab4794394e17132, type: 3}
+  - id: cucumber_sticks
+    sprite: {fileID: 21300000, guid: b2919841b8edd244486ead47f27f7394, type: 3}
+  - id: cucumber_whole
+    sprite: {fileID: 21300000, guid: b262af829eec79b47bcc5bf1f042dff6, type: 3}
+  - id: fish
+    sprite: {fileID: 21300000, guid: d87b36cbad48df2459f95c93a6a0b959, type: 3}
+  - id: home_marker
+    sprite: {fileID: 21300000, guid: 3264292afbbc05547b97911a1334ce46, type: 3}
+  - id: knife
+    sprite: {fileID: 21300000, guid: a915dc704807be3468c075194af77321, type: 3}
+  - id: lettuce
+    sprite: {fileID: 21300000, guid: d038ff8ed90212c4ba77e6f11c7d8791, type: 3}
+  - id: lettuce_whole
+    sprite: {fileID: 21300000, guid: ce392cfc014514d4b90ba52f57dc16c4, type: 3}
+  - id: mushroom
+    sprite: {fileID: 21300000, guid: df5890834717f184b8d0f33dd9b06929, type: 3}
+  - id: nori
+    sprite: {fileID: 21300000, guid: 70cd5adf9c05a8a4aa7a7d5aaaf14498, type: 3}
+  - id: pan
+    sprite: {fileID: 21300000, guid: add3386dece4cc04ba579275ad22ce66, type: 3}
+  - id: pasta
+    sprite: {fileID: 21300000, guid: 7330495dd72e7f94e9ebcb492709d14c, type: 3}
+  - id: plate
+    sprite: {fileID: 21300000, guid: e471c9a8dcf48c540a125c7a7ff9316d, type: 3}
+  - id: pot
+    sprite: {fileID: 21300000, guid: 650a8dbf37f870e4991df01c8945867c, type: 3}
+  - id: potato
+    sprite: {fileID: 21300000, guid: 12c6016f02838614ea5ee5ec681dd5c9, type: 3}
+  - id: rice
+    sprite: {fileID: 21300000, guid: 862ed2589671db340bb943e46eddc6fd, type: 3}
+  - id: shrimp
+    sprite: {fileID: 21300000, guid: e21dd84f93c7e38408c9f5ff4e410ad6, type: 3}
+  - id: spark
+    sprite: {fileID: 21300000, guid: 421de83ad9f7e134797f1ae985a922ec, type: 3}
+  - id: step_fryer
+    sprite: {fileID: 21300000, guid: 42b2ed1d60dae61428df475a82dcd930, type: 3}
+  - id: step_pot
+    sprite: {fileID: 21300000, guid: 9dba9e3c14ce6b94285dfcee9c6990ec, type: 3}
+  - id: tomato
+    sprite: {fileID: 21300000, guid: 5dde228669cee624ea4d4a1fae1997cc, type: 3}
+  - id: tomato_whole
+    sprite: {fileID: 21300000, guid: f0d5f716ec3f1274abbe7404c6d6ec8d, type: 3}
+  - id: tortilla
+    sprite: {fileID: 21300000, guid: b3c7f8c3ab0fd24408aff21e48a6a5e0, type: 3}
+  - id: ui_card
+    sprite: {fileID: 21300000, guid: 80ed1f355aacb6d4ebfbff519c8e1067, type: 3}
+  - id: ui_circle
+    sprite: {fileID: 21300000, guid: a65467bab7539ab42abe2aed9b35dd02, type: 3}
+  - id: ui_ring
+    sprite: {fileID: 21300000, guid: 194e3f5924ef8db4d9010f4f36856f7b, type: 3}
+  - id: ui_solid
+    sprite: {fileID: 21300000, guid: f8266635cb90a904c8b1a3624897f70d, type: 3}
+  - id: warn_fire
+    sprite: {fileID: 21300000, guid: 250b1d32b16c8ce4ab99fdea6ecc49b6, type: 3}
+  - id: title_logo
+    sprite: {fileID: 21300000, guid: 0e58235ef999acdc46e02ec2db699229, type: 3}
+  - id: title_continue_strip
+    sprite: {fileID: 21300000, guid: 3d75149101d306662a17f521ba57737d, type: 3}
+  - id: ui_tab_default
+    sprite: {fileID: 21300000, guid: fde1161a5665c7df57369eeb3eaaeef0, type: 3}
+  - id: ui_tab_focused
+    sprite: {fileID: 21300000, guid: a2419508d55d23e38dc871163ed85560, type: 3}
+  - id: ui_tab_pressed
+    sprite: {fileID: 21300000, guid: 9e501a7e03cedec32343054b7c202a68, type: 3}
+  - id: ticket_paper
+    sprite: {fileID: 21300000, guid: fecab9f7c7bda69eb91940f46e7da51a, type: 3}
+  - id: map_compass_base
+    sprite: {fileID: 21300000, guid: 9d79e75272175953b156fce84eaf2348, type: 3}
+  - id: map_compass_needle
+    sprite: {fileID: 21300000, guid: 7d1ff0c04c3d4a00d8b64d6466c4dcc7, type: 3}
+  - id: hud_coin
+    sprite: {fileID: 21300000, guid: 5371c54be0e36bd567b7d1c8c7412ccf, type: 3}
+  - id: rank_star
+    sprite: {fileID: 21300000, guid: 2f0690e3018c70a116091343a673148f, type: 3}
+  - id: star_earned
+    sprite: {fileID: 21300000, guid: a527fd6935054e4ec89dddbaf45ad424, type: 3}
+  - id: chef_arrow_next
+    sprite: {fileID: 21300000, guid: c1c344fa19f506e3faf1aff54de9fe57, type: 3}
+  - id: chef_arrow_prev
+    sprite: {fileID: 21300000, guid: 4b4b743a69813f5670ad51c6c340f014, type: 3}
+  - id: chef_arrow_red_next
+    sprite: {fileID: 21300000, guid: 83a096c97c568ffeb226b2a9105f9741, type: 3}
+  - id: chef_arrow_red_prev
+    sprite: {fileID: 21300000, guid: e2bc9134f91938f9a7353fef56d126cf, type: 3}
+  - id: oc2-hud-order-pot-step-icon-v01
+    sprite: {fileID: 21300000, guid: fcc91f10c1f03e1a87e47b18e04ff72b, type: 3}
+  - id: oc2-hud-order-oven-step-icon-v01
+    sprite: {fileID: 21300000, guid: ef7a4696bd6d37983aa1154a624e7912, type: 3}
+  - id: oc2-hud-order-skillet-step-icon-v01
+    sprite: {fileID: 21300000, guid: 447a6e244ee18eb6a1f713d601886383, type: 3}

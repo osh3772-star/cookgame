@@ -1,0 +1,708 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Overcooked
+{
+    public enum IngredientPrepState
+    {
+        Whole = 0,
+        Chopped = 1,
+        Cooked = 2,
+        Prepared = 3, // instant ready like nori
+        Burnt = 4,
+        Mixed = 5, // mixer output (dimsum dough)
+        Steamed = 6 // steamer output (dimsum / steamed fish)
+    }
+
+    public enum HeldItemKind
+    {
+        Ingredient = 0,
+        Plate = 1,
+        Pot = 2,
+        FireExtinguisher = 3,
+        Pan = 4,
+        FryBasket = 5,
+        MixingBowl = 6,
+        SteamerBasket = 7
+    }
+
+    [Serializable]
+    public sealed class KitchenItemData
+    {
+        public HeldItemKind kind;
+        public string ingredientId;
+        public IngredientPrepState prepState;
+        public bool isDirty;
+        public bool isBurning;
+        public float progress01; // Chopping / Cooking / Washing progress (0..1+)
+        public List<string> platedTokens = new List<string>(); // sorted canonical tokens like "lettuce:chopped"
+        public List<string> contentTokens = new List<string>(); // container contents (mixing bowl): sorted canonical tokens
+
+        public bool IsEmptyPlate => kind == HeldItemKind.Plate && !isDirty && platedTokens.Count == 0;
+        public bool HasFoodOnPlate => kind == HeldItemKind.Plate && !isDirty && platedTokens.Count > 0;
+        public bool IsEmptyPot => kind == HeldItemKind.Pot && string.IsNullOrEmpty(ingredientId);
+        public bool IsEmptyPan => kind == HeldItemKind.Pan && string.IsNullOrEmpty(ingredientId);
+        public bool IsEmptyFryBasket => kind == HeldItemKind.FryBasket && string.IsNullOrEmpty(ingredientId);
+        public bool IsCookware => kind == HeldItemKind.Pot || kind == HeldItemKind.Pan || kind == HeldItemKind.FryBasket || kind == HeldItemKind.SteamerBasket;
+        public bool IsEmptyCookware => IsCookware && string.IsNullOrEmpty(ingredientId);
+        public bool IsEmptyMixingBowl => kind == HeldItemKind.MixingBowl && string.IsNullOrEmpty(ingredientId) && contentTokens.Count == 0;
+        public bool HasMixedDough => kind == HeldItemKind.MixingBowl && !string.IsNullOrEmpty(ingredientId) && prepState == IngredientPrepState.Mixed;
+        public bool IsEmptySteamerBasket => kind == HeldItemKind.SteamerBasket && string.IsNullOrEmpty(ingredientId);
+
+        public static KitchenItemData CreateIngredient(string ingredientId, IngredientPrepState state)
+        {
+            return new KitchenItemData
+            {
+                kind = HeldItemKind.Ingredient,
+                ingredientId = ingredientId,
+                prepState = state
+            };
+        }
+
+        public static KitchenItemData CreatePlate(bool dirty = false)
+        {
+            return new KitchenItemData
+            {
+                kind = HeldItemKind.Plate,
+                isDirty = dirty
+            };
+        }
+
+        public static KitchenItemData CreatePot()
+        {
+            return new KitchenItemData
+            {
+                kind = HeldItemKind.Pot,
+                prepState = IngredientPrepState.Whole
+            };
+        }
+
+        public static KitchenItemData CreatePan()
+        {
+            return new KitchenItemData
+            {
+                kind = HeldItemKind.Pan,
+                prepState = IngredientPrepState.Whole
+            };
+        }
+
+        public static KitchenItemData CreateFryBasket()
+        {
+            return new KitchenItemData
+            {
+                kind = HeldItemKind.FryBasket,
+                prepState = IngredientPrepState.Chopped
+            };
+        }
+
+        public static KitchenItemData CreateExtinguisher()
+        {
+            return new KitchenItemData
+            {
+                kind = HeldItemKind.FireExtinguisher
+            };
+        }
+
+        public static KitchenItemData CreateMixingBowl()
+        {
+            return new KitchenItemData
+            {
+                kind = HeldItemKind.MixingBowl,
+                prepState = IngredientPrepState.Whole
+            };
+        }
+
+        public static KitchenItemData CreateSteamerBasket()
+        {
+            return new KitchenItemData
+            {
+                kind = HeldItemKind.SteamerBasket,
+                prepState = IngredientPrepState.Whole
+            };
+        }
+
+        public string CanonicalToken()
+        {
+            string suffix = prepState switch
+            {
+                IngredientPrepState.Chopped => "chopped",
+                IngredientPrepState.Cooked => "cooked",
+                IngredientPrepState.Prepared => "prepared",
+                IngredientPrepState.Burnt => "burnt",
+                IngredientPrepState.Mixed => "mixed",
+                IngredientPrepState.Steamed => "steamed",
+                _ => "whole"
+            };
+            return $"{ingredientId}:{suffix}";
+        }
+    }
+
+    [Serializable]
+    public sealed class ActiveOrderTicket
+    {
+        public int ticketId;
+        public CourseRecipeSpec recipe;
+        public float remainingSeconds;
+        public float maxSeconds;
+
+        public float Ratio => maxSeconds > 0f ? Math.Max(0f, Math.Min(1f, remainingSeconds / maxSeconds)) : 0f;
+    }
+
+    public readonly struct DeliveryOutcome
+    {
+        public readonly bool accepted;
+        public readonly int pointsAwarded;
+        public readonly int tipPoints;
+        public readonly string matchedRecipeTitleKo;
+        public readonly int newMultiplier;
+
+        public DeliveryOutcome(bool accepted, int pointsAwarded, int tipPoints, string titleKo, int mult)
+        {
+            this.accepted = accepted;
+            this.pointsAwarded = pointsAwarded;
+            this.tipPoints = tipPoints;
+            matchedRecipeTitleKo = titleKo;
+            newMultiplier = mult;
+        }
+    }
+
+    /// <summary>
+    /// Pure deterministic recipe plating, order queue, and star rating engine.
+    /// Scoring follows the development reference: a three-part ledger (base meal
+    /// points + tip points - expiry deductions, B section 9 / H section 3.1), a
+    /// combo streak kept separate from the displayed tip multiplier (cap x4),
+    /// a weighted order pool instead of sequential cycling, multiset ingredient
+    /// matching (B section 6.1), and best-score order matching instead of strict
+    /// oldest-first (H section 3.4).
+    /// Covered directly by EditMode NUnit tests.
+    /// </summary>
+    public sealed class Oc2RecipeEngine
+    {
+        internal const string RawPizzaBase = "dough:whole";
+        internal const string BakedPizzaBase = "dough:cooked";
+        internal const string RawCakeBase = "flour:whole";
+        internal const string BakedCakeBase = "flour:cooked";
+
+        internal static string BakedOvenToken(string token) => token switch
+        {
+            RawPizzaBase => BakedPizzaBase,
+            RawCakeBase => BakedCakeBase,
+            _ => null
+        };
+
+        internal static string BurntOvenToken(string token) => token switch
+        {
+            BakedPizzaBase => "dough:burnt",
+            BakedCakeBase => "flour:burnt",
+            _ => null
+        };
+
+        internal static bool HasUnservableOvenBase(KitchenItemData plate)
+            => plate.platedTokens.Any(token => BakedOvenToken(token) != null || token is "dough:burnt" or "flour:burnt");
+
+        public KitchenCourseSpec Course { get; }
+        public List<ActiveOrderTicket> ActiveOrders { get; } = new List<ActiveOrderTicket>();
+
+        // ---- Score ledger (reference B section 9, H section 3.1) ----
+        // The total is the sum of three independently accumulated ledgers, the
+        // same shape as the original TeamScoreStats.GetTotalScore(): base meal
+        // points + tip points - order-expiry deductions. No global multiplier is
+        // ever applied on top of the total. Score floors at 0 for display/star
+        // purposes; the ledgers themselves keep the raw sums.
+        public int BaseScoreEarned { get; private set; }
+        public int TipScoreEarned { get; private set; }
+        public int ExpiryDeductions { get; private set; }
+        public int Score => Math.Max(0, BaseScoreEarned + TipScoreEarned - ExpiryDeductions);
+
+        // ---- Combo vs displayed tip multiplier (reference B section 9, H section 3.3) ----
+        // The consecutive in-order serve count and the displayed tip multiplier
+        // are separate values: the count keeps growing on a streak while the
+        // displayed multiplier caps at MaxTipMultiplier (original MaxTipCombo = 4).
+        public int ConsecutiveInOrderServes { get; private set; }
+        public int TipMultiplier => Math.Min(MaxTipMultiplier, 1 + ConsecutiveInOrderServes);
+
+        public int DeliveredCount { get; private set; }
+        public int ExpiredCount { get; private set; }
+
+        private const int MaxTipMultiplier = 4;
+        // Order refill policy (web reference Story16StateEngine periodicOrderSpawn):
+        // a fixed-interval spawner tops the board back up to MaxActiveOrders, and a
+        // served ticket is replaced immediately. Refill never depends on how many
+        // orders happen to be left, so the board cannot decay to a one-at-a-time
+        // trickle during active play.
+        private const int MaxActiveOrders = 4;
+        private const float SpawnIntervalSeconds = 6f;
+        // Retained house values: the reference does NOT confirm the original's
+        // exact per-step tip amount (H section 3.3) or expiry penalty value
+        // (H section 3.5), so the pre-existing numbers are kept unchanged.
+        private const int TipBasePoints = 15;
+        private const int ExpiryPenaltyPoints = 15;
+        // Out-of-sequence serves advance the combo only while the matched order
+        // is at least this fresh (retained house threshold, see DeliverPlate).
+        private const float ComboAdvanceMinRatio = 0.45f;
+
+        private int _nextTicketId = 1;
+        private float _spawnAccumulator;
+        private int _openingCursor;
+        private bool _dealingOpeningOrders;
+        private readonly Random _orderRng;
+        private readonly List<CourseRecipeSpec> _orderBag = new List<CourseRecipeSpec>();
+
+        public Oc2RecipeEngine(KitchenCourseSpec course)
+        {
+            Course = course ?? throw new ArgumentNullException(nameof(course));
+            // Dedicated order-generation RNG, independent of any visual-effect
+            // randomness (reference H section 4.4). The seed is fixed per course
+            // so a round's order flow is reproducible, like the original's
+            // preserved round RNG state.
+            int seed = 0x0C02 ^ (course.stageId != null ? StringComparer.OrdinalIgnoreCase.GetHashCode(course.stageId) : 0);
+            _orderRng = new Random(seed);
+            SeedInitialOrders();
+        }
+
+        public static IngredientPrepState DefaultCrateState(string ingredientId)
+        {
+            return ingredientId?.ToLowerInvariant() switch
+            {
+                "nori" or "tortilla" or "burger_bun" or "egg" => IngredientPrepState.Prepared,
+                _ => IngredientPrepState.Whole
+            };
+        }
+
+        public static bool CanChop(string ingredientId, IngredientPrepState state)
+        {
+            if (state != IngredientPrepState.Whole) return false;
+            return ingredientId is "lettuce" or "tomato" or "cucumber" or "fish" or "shrimp"
+                or "beef" or "chicken" or "potato" or "mushroom" or "cheese" or "carrot" or "chocolate"
+                or "strawberry" or "banana" or "pineapple" or "watermelon";
+        }
+
+        public static bool NeedsPotCooking(string ingredientId, IngredientPrepState state)
+        {
+            if (state != IngredientPrepState.Whole) return false;
+            return string.Equals(ingredientId, "rice", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ingredientId, "pasta", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool NeedsPanCooking(string ingredientId, IngredientPrepState state)
+        {
+            if (state != IngredientPrepState.Chopped) return false;
+            return ingredientId?.ToLowerInvariant() is "tomato" or "beef" or "chicken" or "mushroom" or "shrimp" or "fish";
+        }
+
+        public static bool NeedsFryerCooking(string ingredientId, IngredientPrepState state)
+        {
+            if (state != IngredientPrepState.Chopped) return false;
+            return ingredientId?.ToLowerInvariant() is "chicken" or "potato";
+        }
+
+        // ---- Dimsum process rules (mixer + steamer, Kevin family) ----
+        // Reference R2.11: chopped fish steams directly with no mixer step; dumplings are
+        // chopped filling + flour mixed into dough first, then steamed. Chopped filling on
+        // its own must NOT steam, and flour never mixes into the steamed-fish path.
+
+        public const string MixerBinderIngredient = "flour";
+        internal const string MixedDoughPrefix = "dumpling_";
+
+        public static bool IsMixerFilling(string ingredientId, IngredientPrepState state)
+        {
+            if (state != IngredientPrepState.Chopped) return false;
+            return ingredientId?.ToLowerInvariant() is "beef" or "carrot" or "fish" or "shrimp";
+        }
+
+        public static bool CanAddToMixingBowl(KitchenItemData bowl, KitchenItemData ingredient)
+        {
+            if (bowl == null || ingredient == null) return false;
+            if (bowl.kind != HeldItemKind.MixingBowl || ingredient.kind != HeldItemKind.Ingredient) return false;
+            if (!string.IsNullOrEmpty(bowl.ingredientId)) return false; // dough already mixed
+            if (bowl.contentTokens.Count >= 2) return false;
+
+            string token = ingredient.CanonicalToken();
+            if (bowl.contentTokens.Contains(token)) return false;
+
+            bool isBinder = string.Equals(ingredient.ingredientId, MixerBinderIngredient, StringComparison.OrdinalIgnoreCase)
+                && ingredient.prepState == IngredientPrepState.Whole;
+            bool isFilling = IsMixerFilling(ingredient.ingredientId, ingredient.prepState);
+            if (!isBinder && !isFilling) return false;
+
+            // Contents must stay one binder + one filling, in any order.
+            foreach (var existing in bowl.contentTokens)
+            {
+                bool existingIsBinder = string.Equals(existing, $"{MixerBinderIngredient}:whole", StringComparison.OrdinalIgnoreCase);
+                if (existingIsBinder == isBinder) return false;
+            }
+            return true;
+        }
+
+        public static bool TryAddToMixingBowl(KitchenItemData bowl, KitchenItemData ingredient)
+        {
+            if (!CanAddToMixingBowl(bowl, ingredient)) return false;
+            bowl.contentTokens.Add(ingredient.CanonicalToken());
+            bowl.contentTokens.Sort(StringComparer.Ordinal);
+            return true;
+        }
+
+        public static bool IsMixComplete(KitchenItemData bowl)
+        {
+            return MixedDoughIngredientId(bowl) != null;
+        }
+
+        public static string MixedDoughIngredientId(KitchenItemData bowl)
+        {
+            if (bowl == null || bowl.kind != HeldItemKind.MixingBowl || bowl.contentTokens.Count != 2) return null;
+            string fillingId = null;
+            bool hasBinder = false;
+            foreach (var token in bowl.contentTokens)
+            {
+                var parts = token.Split(':');
+                if (parts.Length != 2) return null;
+                if (string.Equals(parts[0], MixerBinderIngredient, StringComparison.OrdinalIgnoreCase) && parts[1] == "whole")
+                {
+                    hasBinder = true;
+                }
+                else if (parts[1] == "chopped" && IsMixerFilling(parts[0], IngredientPrepState.Chopped))
+                {
+                    fillingId = parts[0].ToLowerInvariant();
+                }
+                else
+                {
+                    return null;
+                }
+            }
+            return hasBinder && fillingId != null ? MixedDoughPrefix + fillingId : null;
+        }
+
+        public static bool NeedsSteaming(string ingredientId, IngredientPrepState state)
+        {
+            if (string.IsNullOrEmpty(ingredientId)) return false;
+            // Dumpling dough (mixer output) steams into a finished dumpling.
+            if (state == IngredientPrepState.Mixed)
+            {
+                return ingredientId.StartsWith(MixedDoughPrefix, StringComparison.OrdinalIgnoreCase);
+            }
+            // Chopped fish steams directly; chopped dumpling fillings must be mixed first.
+            return state == IngredientPrepState.Chopped
+                && string.Equals(ingredientId, "fish", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsPlatableCookedState(IngredientPrepState state)
+        {
+            return state == IngredientPrepState.Cooked || state == IngredientPrepState.Steamed;
+        }
+
+        public bool CanPlateToken(List<string> currentTokens, string candidateToken)
+        {
+            if (string.IsNullOrEmpty(candidateToken) || currentTokens == null) return false;
+            if ((BakedOvenToken(candidateToken) == null && candidateToken.EndsWith(":whole", StringComparison.OrdinalIgnoreCase)) ||
+                candidateToken.EndsWith(":burnt", StringComparison.OrdinalIgnoreCase) ||
+                candidateToken.EndsWith(":mixed", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            if (currentTokens.Any(token => BurntOvenToken(token) != null || token is "dough:burnt" or "flour:burnt")) return false;
+
+            // Only accept ingredients that keep the plate a valid sub-multiset of
+            // at least one course recipe. Duplicate tokens are allowed whenever a
+            // recipe needs the same ingredient more than once: ingredient lists
+            // are multisets with quantities, not sets (reference B section 6.1).
+            var candidateSet = new List<string>(currentTokens) { candidateToken };
+            for (int i = 0; i < candidateSet.Count; i++)
+                candidateSet[i] = BakedOvenToken(candidateSet[i]) ?? candidateSet[i];
+            return Course.recipes.Any(r => IsSubMultisetOf(candidateSet, r.requiredTokens));
+        }
+
+        public bool CanBakePizza(KitchenItemData plate)
+            => plate != null && plate.platedTokens.Contains(RawPizzaBase) && CanBakePlate(plate);
+
+        public bool CanBakePlate(KitchenItemData plate)
+        {
+            if (plate == null || !plate.HasFoodOnPlate || !plate.platedTokens.Any(token => BakedOvenToken(token) != null)) return false;
+            var baked = plate.platedTokens.Select(token => BakedOvenToken(token) ?? token).ToList();
+            return Course.recipes.Any(r => baked.Count == r.requiredTokens.Length && IsSubMultisetOf(baked, r.requiredTokens));
+        }
+
+        public bool TryAddIngredientToPlate(KitchenItemData plate, KitchenItemData ingredient)
+        {
+            if (plate == null || ingredient == null) return false;
+            if (plate.kind != HeldItemKind.Plate || plate.isDirty) return false;
+            if (ingredient.kind != HeldItemKind.Ingredient) return false;
+
+            string token = ingredient.CanonicalToken();
+            if (!CanPlateToken(plate.platedTokens, token)) return false;
+
+            plate.platedTokens.Add(token);
+            plate.platedTokens.Sort(StringComparer.Ordinal);
+            return true;
+        }
+
+        // Active order menu: the full course recipe list by default. Wave-based
+        // courses (the World 6 finale) narrow it per wave via SelectOrderMenu;
+        // tickets already issued are unaffected. Ported from the World 6 copy's
+        // engine onto this build's weighted-bag order pool.
+        private CourseRecipeSpec[] _orderMenu;
+
+        private CourseRecipeSpec[] OrderMenu => _orderMenu ?? Course.recipes;
+
+        internal void SelectOrderMenu(CourseRecipeSpec[] menu)
+        {
+            _orderMenu = menu;
+            _orderBag.Clear();
+            _openingCursor = 0;
+        }
+
+        public void SeedInitialOrders()
+        {
+            ActiveOrders.Clear();
+            _orderBag.Clear();
+            // Opening orders follow the course's fixed opening sequence: some
+            // opening orders are fixed in the original (reference B section 8.3),
+            // so the first tickets are dealt in course order; everything after
+            // that is drawn from the weighted order pool.
+            _dealingOpeningOrders = true;
+            _openingCursor = 0;
+            SpawnNextOrder();
+            SpawnNextOrder();
+            SpawnNextOrder();
+            _dealingOpeningOrders = false;
+            _spawnAccumulator = 0f;
+        }
+
+        public void Tick(float dt, out bool spawnedNewOrder, out bool expiredAnyOrder)
+        {
+            spawnedNewOrder = false;
+            expiredAnyOrder = false;
+
+            for (int i = ActiveOrders.Count - 1; i >= 0; i--)
+            {
+                ActiveOrders[i].remainingSeconds -= dt;
+                if (ActiveOrders[i].remainingSeconds <= 0f)
+                {
+                    ActiveOrders.RemoveAt(i);
+                    ExpiredCount++;
+                    // Expiry is its own ledger entry, separate from wrong-dish
+                    // rejection (reference H sections 3.1 and 3.5), and it breaks
+                    // the combo streak.
+                    ExpiryDeductions += ExpiryPenaltyPoints;
+                    ConsecutiveInOrderServes = 0;
+                    expiredAnyOrder = true;
+                }
+            }
+
+            // Fixed-interval top-up (web reference Story16StateEngine
+            // periodicOrderSpawn): every SpawnIntervalSeconds, deal one more
+            // ticket while the board is below MaxActiveOrders. The cadence is
+            // independent of serves and expiries, so the board always refills
+            // back to the cap.
+            _spawnAccumulator += dt;
+            while (_spawnAccumulator >= SpawnIntervalSeconds)
+            {
+                _spawnAccumulator -= SpawnIntervalSeconds;
+                if (ActiveOrders.Count < MaxActiveOrders)
+                {
+                    SpawnNextOrder();
+                    spawnedNewOrder = true;
+                }
+            }
+        }
+
+        public ActiveOrderTicket SpawnNextOrder()
+        {
+            var menu = OrderMenu;
+            if (menu == null || menu.Length == 0) return null;
+            var spec = _dealingOpeningOrders
+                ? menu[_openingCursor++ % menu.Length]
+                : DrawFromOrderBag();
+            var ticket = new ActiveOrderTicket
+            {
+                ticketId = _nextTicketId++,
+                recipe = spec,
+                remainingSeconds = spec.orderDuration,
+                maxSeconds = spec.orderDuration
+            };
+            ActiveOrders.Add(ticket);
+            return ticket;
+        }
+
+        // Weighted order pool (reference B section 8.3 weightedPool policy;
+        // H sections 3.2 and 4.4): every recipe enters the bag once per
+        // CourseRecipeSpec.orderWeight (the original RecipeList.Entry carries
+        // m_weight for exactly this) and tickets are drawn without replacement;
+        // the bag is refilled and reshuffled when it runs out. The original's
+        // exact selection algorithm is not confirmed by the public-code survey,
+        // so the policy is kept in this one replaceable method instead of being
+        // spread across the spawn sites.
+        private CourseRecipeSpec DrawFromOrderBag()
+        {
+            if (_orderBag.Count == 0)
+            {
+                foreach (var recipe in OrderMenu)
+                {
+                    int copies = Math.Max(1, recipe.orderWeight);
+                    for (int i = 0; i < copies; i++) _orderBag.Add(recipe);
+                }
+                // Fisher-Yates shuffle driven by the dedicated order RNG.
+                for (int i = _orderBag.Count - 1; i > 0; i--)
+                {
+                    int j = _orderRng.Next(i + 1);
+                    var tmp = _orderBag[i];
+                    _orderBag[i] = _orderBag[j];
+                    _orderBag[j] = tmp;
+                }
+            }
+            int last = _orderBag.Count - 1;
+            var drawn = _orderBag[last];
+            _orderBag.RemoveAt(last);
+            return drawn;
+        }
+
+        public DeliveryOutcome DeliverPlate(IReadOnlyList<string> platedTokens)
+        {
+            if (platedTokens == null || platedTokens.Count == 0)
+            {
+                ConsecutiveInOrderServes = 0;
+                return new DeliveryOutcome(false, 0, 0, string.Empty, TipMultiplier);
+            }
+
+            int matchIndex = FindBestOrderIndex(platedTokens);
+            if (matchIndex < 0)
+            {
+                // Plated a valid course dish not currently queued, or a wrong
+                // dish: rejected and the combo streak breaks. A wrong serve is a
+                // separate event from order expiry and carries no score
+                // deduction of its own (reference H section 3.5).
+                ConsecutiveInOrderServes = 0;
+                return new DeliveryOutcome(false, 0, 0, string.Empty, TipMultiplier);
+            }
+
+            var order = ActiveOrders[matchIndex];
+            int tip = ComputeTipPoints(order, TipMultiplier);
+            int total = order.recipe.basePoints + tip;
+            BaseScoreEarned += order.recipe.basePoints;
+            TipScoreEarned += tip;
+            DeliveredCount++;
+
+            // Combo advance rule (retained house rule: the reference confirms
+            // the combo state exists separately from the displayed multiplier
+            // and that the multiplier caps at 4, but it does not confirm the
+            // original's exact update timing, H section 3.3). Serving the front
+            // order (ServeInSequence) always advances the streak; serving a
+            // later order (ServeOutOfSequence) advances it only while that
+            // order is still fresh.
+            bool inSequence = matchIndex == 0;
+            if (inSequence || order.Ratio > ComboAdvanceMinRatio)
+            {
+                ConsecutiveInOrderServes++;
+            }
+
+            string title = order.recipe.titleKo;
+            ActiveOrders.RemoveAt(matchIndex);
+            // A served ticket is replaced immediately (below the cap); the Tick
+            // spawner then tops the board back up on its fixed cadence.
+            if (ActiveOrders.Count < MaxActiveOrders) SpawnNextOrder();
+            return new DeliveryOutcome(true, total, tip, title, TipMultiplier);
+        }
+
+        // Order matching is NOT strictly oldest-first in the original
+        // (reference H section 3.4): once an order has expired, the next serving
+        // of the same dish can correspond to a higher-scoring order instead of
+        // the oldest one (the AlwaysServeOldestOrder mod exists precisely to
+        // override that native behaviour, B section 8.1). Among the active
+        // orders that exactly match the plated dish, this picks the one whose
+        // correspondence scores highest: the order with the most remaining
+        // time, because the tip grows with remaining time. Ties keep the
+        // oldest order so the choice stays deterministic. The finer detail of
+        // the native policy is unconfirmed, so it stays isolated here.
+        private int FindBestOrderIndex(IReadOnlyList<string> platedTokens)
+        {
+            int bestIndex = -1;
+            float bestRatio = -1f;
+            for (int i = 0; i < ActiveOrders.Count; i++)
+            {
+                var order = ActiveOrders[i];
+                if (!ExactMatch(platedTokens, order.recipe.requiredTokens)) continue;
+                if (order.Ratio > bestRatio)
+                {
+                    bestRatio = order.Ratio;
+                    bestIndex = i;
+                }
+            }
+            return bestIndex;
+        }
+
+        // Tip for one delivery, kept separate from the recipe's base points
+        // (reference H section 3.1). The reference confirms the original's base
+        // tip is tied to the order's remaining time (H section 3.2) and that
+        // the tip multiplier is a separate team state capped at 4 (H section
+        // 3.3), but the exact remaining-time -> tip function, the UI zone
+        // boundaries, and the rounding rule were NOT confirmed by the
+        // public-code survey. Until measured data lands, this keeps the
+        // pre-existing flat value (TipBasePoints x displayed multiplier); the
+        // matched order is passed in so its remaining ratio is available at
+        // the single place the tip is computed, and the remaining-time
+        // influence is expressed through order matching (FindBestOrderIndex)
+        // and the combo-advance freshness threshold.
+        private static int ComputeTipPoints(ActiveOrderTicket order, int tipMultiplier)
+        {
+            return TipBasePoints * tipMultiplier;
+        }
+
+        public int ComputeStars()
+        {
+            return ComputeStars(1);
+        }
+
+        /// <summary>
+        /// Star rating for a specific human player count. Uses the course's
+        /// evidenced per-player-count thresholds when an entry exists for the
+        /// count, otherwise the legacy single thresholds (see
+        /// KitchenCourseSpec.GetStarThresholds).
+        /// </summary>
+        public int ComputeStars(int playerCount)
+        {
+            var t = Course.GetStarThresholds(playerCount);
+            if (t.star4 > 0 && Score >= t.star4) return 4;
+            if (Score >= t.star3) return 3;
+            if (Score >= t.star2) return 2;
+            if (Score >= t.star1) return 1;
+            return 0;
+        }
+
+        // Multiset subset: every occurrence in `subset` must consume a distinct
+        // matching occurrence in `superset`, so duplicates on either side are
+        // counted, not just detected (reference B section 6.1).
+        private static bool IsSubMultisetOf(IReadOnlyList<string> subset, IReadOnlyList<string> superset)
+        {
+            if (subset.Count > superset.LengthCountSafe()) return false;
+            var remaining = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < superset.Count; i++)
+            {
+                remaining.TryGetValue(superset[i], out int n);
+                remaining[superset[i]] = n + 1;
+            }
+            foreach (var item in subset)
+            {
+                if (!remaining.TryGetValue(item, out int n) || n <= 0) return false;
+                remaining[item] = n - 1;
+            }
+            return true;
+        }
+
+        private static bool ExactMatch(IReadOnlyList<string> a, IReadOnlyList<string> b)
+        {
+            if (a.Count != b.Count) return false;
+            var sa = a.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray();
+            var sb = b.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray();
+            for (int i = 0; i < sa.Length; i++)
+            {
+                if (!string.Equals(sa[i], sb[i], StringComparison.OrdinalIgnoreCase)) return false;
+            }
+            return true;
+        }
+    }
+
+    internal static class ReadOnlyListExtensions
+    {
+        public static int LengthCountSafe<T>(this IReadOnlyList<T> list) => list?.Count ?? 0;
+    }
+}

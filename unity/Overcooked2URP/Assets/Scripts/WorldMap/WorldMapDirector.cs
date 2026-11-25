@@ -1,0 +1,486 @@
+using System;
+using System.Collections.Generic;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace Overcooked
+{
+    public enum WorldMapGameState
+    {
+        Title = 0,
+        Explore = 1,
+        Settings = 2,
+        CharacterSelect = 3
+    }
+
+    public enum WorldMapTabId
+    {
+        BaseWorld = 0,
+        Dlc = 1,
+        Extras = 2
+    }
+
+    /// <summary>
+    /// Orchestrates the 3D Onion Kingdom World Map scene:
+    /// Live Title orbit -> 3/4 Follow Camera driving (plus Overview toggle) -> 45 Stage Beacons -> Scene transition into KitchenStageScene.
+    /// </summary>
+    public sealed class WorldMapDirector : MonoBehaviour
+    {
+        public static WorldMapDirector Instance { get; private set; }
+
+        [Header("Scene References")]
+        public Oc2AssetCatalog catalog;
+        public CinemachineCamera titleCamera;
+        public CinemachineCamera followCamera;
+        public CinemachineCamera overviewCamera;
+        public WorldMapHudView hudView;
+
+        public WorldMapGameState State { get; private set; } = WorldMapGameState.Title;
+        public WorldMapTabId ActiveTab { get; private set; } = WorldMapTabId.BaseWorld;
+        public bool IsOverviewCamera { get; private set; }
+        public WorldMapStageBeacon NearestBeacon { get; private set; }
+        public WorldMapTruckController Truck { get; private set; }
+        public WorldMapTerrainSampler Sampler { get; private set; }
+
+        private readonly List<WorldMapStageBeacon> _beacons = new List<WorldMapStageBeacon>();
+        private Transform _worldRoot;
+        private Transform _titleOrbitPivot;
+        private float _titleOrbitAngle;
+        private bool _transitioning;
+
+        private void Awake()
+        {
+            Instance = this;
+            if (catalog == null) catalog = Oc2AssetCatalog.LoadDefault();
+            Application.runInBackground = true;
+            Time.timeScale = 1f;
+            Oc2GameSession.EnsureLoaded();
+        }
+
+        private void Start()
+        {
+            Sampler = WorldMapTerrainSampler.LoadFromResources();
+            BuildWorldEnvironment();
+            BuildBeacons();
+            SpawnTruck();
+            SetupCameras();
+
+            if (hudView == null) hudView = FindAnyObjectByType<WorldMapHudView>();
+            if (hudView != null) hudView.Bind(this, catalog);
+
+            // Spawn subtle ambient pollen/sparkle motes over starting valley
+            var vfx = Oc2VfxDirector.Instance;
+            if (vfx != null)
+            {
+                vfx.AttachLoopEffect(transform, new Vector3(0f, 3.8f, 0f), Oc2Palette.WarmKeySun * 0.85f, 0.14f, 3.5f, false);
+            }
+
+            if (Oc2GameSession.SkipTitleOnWorldMapLoad)
+            {
+                Oc2GameSession.SkipTitleOnWorldMapLoad = false;
+                string lastStage = Oc2GameSession.LastWorldMapStageId;
+                if (!string.IsNullOrEmpty(lastStage)) JumpToStage(lastStage);
+                EnterExploreState(instant: true);
+            }
+            else
+            {
+                EnterTitleState();
+            }
+
+            _ = Oc2GameSession.RefreshLiveServicesAsync();
+        }
+
+        private void BuildWorldEnvironment()
+        {
+            _worldRoot = new GameObject("WorldMapDiorama").transform;
+
+            if (catalog != null && catalog.worldMapConnectedFbx != null)
+            {
+                var map = Instantiate(catalog.worldMapConnectedFbx, _worldRoot);
+                map.name = "WorldMapConnected";
+                // Rotate 180° around Y so (-x_fbx, -z_fbx) aligns 1:1 with Unity (x_json, -z_json)
+                map.transform.localPosition = Vector3.zero;
+                map.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                Oc2MaterialStyler.StyleWorldMapMaterials(map);
+            }
+
+            // Rich turquoise-cerulean stylized water sea underneath rivers & coastlines (no empty void)
+            var sea = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            sea.name = "StylizedWorldSea";
+            DestroyImmediate(sea.GetComponent<Collider>());
+            sea.transform.SetParent(_worldRoot, false);
+            sea.transform.localPosition = new Vector3(-8f, -0.14f, 10f);
+            sea.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            sea.transform.localScale = new Vector3(260f, 260f, 1f);
+            var seaRenderer = sea.GetComponent<Renderer>();
+            if (catalog != null && catalog.stylizedWaterMat != null)
+            {
+                seaRenderer.sharedMaterial = catalog.stylizedWaterMat;
+            }
+        }
+
+        private void BuildBeacons()
+        {
+            var container = new GameObject("StageBeacons").transform;
+            container.SetParent(_worldRoot, false);
+
+            var stages = Sampler.Data.stages;
+            for (int i = 0; i < stages.Length; i++)
+            {
+                var stage = stages[i];
+                var go = new GameObject($"Beacon_{stage.id}");
+                go.transform.SetParent(container, false);
+                go.transform.position = WorldMapTerrainSampler.JsonPosToUnity(stage.pos);
+                var beacon = go.AddComponent<WorldMapStageBeacon>();
+                var (stars, score) = Oc2GameSession.GetStageRecord(stage.id);
+                // Sequential unlock: the first stage is always open; each later stage
+                // opens once the previous stage in map order has been cleared (1+ stars).
+                // Oc2GameSession.PlaytestUnlockAllStages (검증 빌드 전용 플래그)가 켜져 있으면 전부 열린다.
+                bool isLocked = !ReviewedWorldCourses.IsStage(stage.id)
+                    && Oc2GameSession.IsStageLockedByProgression(i, i > 0 ? stages[i - 1].id : null);
+                beacon.Initialize(stage, catalog, stars, score, isLocked);
+                _beacons.Add(beacon);
+            }
+        }
+
+        private void SpawnTruck()
+        {
+            var truckGo = new GameObject("PlayerFoodTruck");
+            Truck = truckGo.AddComponent<WorldMapTruckController>();
+            Truck.Initialize(Sampler, catalog);
+        }
+
+        private void SetupCameras()
+        {
+            _titleOrbitPivot = new GameObject("TitleOrbitPivot").transform;
+            _titleOrbitPivot.position = Truck != null ? Truck.transform.position : Vector3.zero;
+
+            if (titleCamera != null)
+            {
+                titleCamera.Lens.FieldOfView = 35f;
+                titleCamera.Target.TrackingTarget = null;
+            }
+            if (followCamera != null)
+            {
+                followCamera.Lens.FieldOfView = 35f;
+                followCamera.Target.TrackingTarget = null;
+            }
+            if (overviewCamera != null)
+            {
+                overviewCamera.Lens.FieldOfView = 42f;
+                overviewCamera.Target.TrackingTarget = null;
+            }
+            UpdateCameraTransforms(Time.deltaTime > 0f ? Time.deltaTime : 0.016f, snap: true);
+        }
+
+        public void EnterTitleState()
+        {
+            State = WorldMapGameState.Title;
+            if (Truck != null) Truck.ControlEnabled = false;
+            ApplyCameraPriorities();
+            Oc2AudioDirector.Instance.PlayBgm("bgm_menu_01");
+            if (hudView != null) hudView.RefreshState();
+        }
+
+        public void EnterExploreState(bool instant = false)
+        {
+            State = WorldMapGameState.Explore;
+            if (Truck != null) Truck.ControlEnabled = true;
+            ApplyCameraPriorities();
+            if (instant) UpdateCameraTransforms(1f, snap: true);
+            Oc2AudioDirector.Instance.PlayBgm("bgm_worldmap_01");
+            Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
+            if (hudView != null) hudView.RefreshState();
+        }
+
+        public void EnterCharacterSelectState()
+        {
+            State = WorldMapGameState.CharacterSelect;
+            if (Truck != null) Truck.ControlEnabled = false;
+            ApplyCameraPriorities();
+            Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+            if (hudView != null) hudView.RefreshState();
+        }
+
+        /// <summary>Title "계속하기": jump the truck to the last played stage and enter the world map.</summary>
+        public void ContinueGame()
+        {
+            string lastStage = Oc2GameSession.LastWorldMapStageId;
+            if (!string.IsNullOrEmpty(lastStage)) JumpToStage(lastStage);
+            EnterExploreState();
+        }
+
+        public WorldMapStageBeacon FindBeacon(string stageId)
+        {
+            if (string.IsNullOrEmpty(stageId)) return null;
+            for (int i = 0; i < _beacons.Count; i++)
+            {
+                if (string.Equals(_beacons[i].StageId, stageId, StringComparison.OrdinalIgnoreCase))
+                    return _beacons[i];
+            }
+            return null;
+        }
+
+        public bool IsStageLocked(string stageId)
+        {
+            var beacon = FindBeacon(stageId);
+            return beacon != null && beacon.IsLocked;
+        }
+
+        /// <summary>
+        /// Player-facing stage entry: locked stages refuse entry with feedback.
+        /// LaunchStage stays the low-level programmatic entry (tests, quick-play shortcuts).
+        /// </summary>
+        public void TryLaunchStage(string stageId = null)
+        {
+            string chosenId = !string.IsNullOrEmpty(stageId)
+                ? stageId
+                : (NearestBeacon != null ? NearestBeacon.StageId : null);
+            if (chosenId != null && IsStageLocked(chosenId))
+            {
+                Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
+                return;
+            }
+            LaunchStage(stageId);
+        }
+
+        public void ToggleSettings(bool open)
+        {
+            State = open ? WorldMapGameState.Settings : WorldMapGameState.Explore;
+            if (Truck != null) Truck.ControlEnabled = !open;
+            Oc2AudioDirector.Instance.PlaySfx(open ? "ui_click_01" : "ui_back_01");
+            if (hudView != null) hudView.RefreshState();
+        }
+
+        public void SelectTab(WorldMapTabId tab)
+        {
+            ActiveTab = tab;
+            Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+            if (tab == WorldMapTabId.BaseWorld)
+            {
+                JumpToStage("tutorial");
+            }
+            else if (tab == WorldMapTabId.Dlc)
+            {
+                JumpToStage("story-1-1");
+            }
+            else
+            {
+                JumpToStage("story-1-6");
+            }
+            if (hudView != null) hudView.RefreshState();
+        }
+
+        public void ToggleOverviewCamera()
+        {
+            IsOverviewCamera = !IsOverviewCamera;
+            ApplyCameraPriorities();
+            Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+            if (hudView != null) hudView.RefreshState();
+        }
+
+        public void SetOverviewCamera(bool overview)
+        {
+            IsOverviewCamera = overview;
+            ApplyCameraPriorities();
+            if (hudView != null) hudView.RefreshState();
+        }
+
+        public void JumpToStage(string stageId)
+        {
+            if (Truck == null || Sampler == null) return;
+            for (int i = 0; i < Sampler.Data.stages.Length; i++)
+            {
+                if (string.Equals(Sampler.Data.stages[i].id, stageId, StringComparison.OrdinalIgnoreCase))
+                {
+                    Vector3 p = WorldMapTerrainSampler.JsonPosToUnity(Sampler.Data.stages[i].pos);
+                    float yaw = 0f;
+                    if (string.Equals(stageId, "story-2-1", StringComparison.OrdinalIgnoreCase))
+                    {
+                        p += new Vector3(-1.75f, 0f, 0.30f);
+                        yaw = 95f;
+                    }
+                    Truck.TeleportToPosition(p, yaw);
+                    UpdateNearestBeacon();
+                    UpdateCameraTransforms(1f, snap: true);
+                    if (hudView != null) hudView.RefreshStageCard(NearestBeacon);
+                    return;
+                }
+            }
+        }
+
+        public void LaunchStage(string stageId = null, string titleOverride = null)
+        {
+            if (_transitioning) return;
+            _transitioning = true;
+
+            string chosenId = !string.IsNullOrEmpty(stageId)
+                ? stageId
+                : (NearestBeacon != null ? NearestBeacon.StageId : "tutorial");
+            Oc2GameSession.SelectedStageId = chosenId;
+            Oc2GameSession.SelectedStageTitleOverride = titleOverride ?? (NearestBeacon != null && NearestBeacon.StageId == chosenId
+                ? $"{NearestBeacon.WorldTitle} · {NearestBeacon.Label}"
+                : null);
+            Oc2GameSession.LastWorldMapStageId = chosenId;
+
+            Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
+            if (hudView != null)
+            {
+                StartCoroutine(hudView.FadeOutAndRun(() => SceneManager.LoadScene("KitchenStageScene")));
+            }
+            else
+            {
+                SceneManager.LoadScene("KitchenStageScene");
+            }
+        }
+
+        private void ApplyCameraPriorities()
+        {
+            bool titleCamActive = State == WorldMapGameState.Title || State == WorldMapGameState.CharacterSelect;
+            bool mapCamActive = State == WorldMapGameState.Explore || State == WorldMapGameState.Settings;
+            if (titleCamera != null) titleCamera.Priority.Value = titleCamActive ? 30 : 5;
+            if (followCamera != null) followCamera.Priority.Value = mapCamActive && !IsOverviewCamera ? 25 : 5;
+            if (overviewCamera != null) overviewCamera.Priority.Value = mapCamActive && IsOverviewCamera ? 28 : 5;
+        }
+
+        private void Update()
+        {
+            UpdateCameraTransforms(Time.deltaTime, snap: false);
+
+            var kb = Keyboard.current;
+            if (State == WorldMapGameState.Title)
+            {
+                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+                {
+                    EnterCharacterSelectState();
+                }
+                return;
+            }
+
+            if (State == WorldMapGameState.CharacterSelect)
+            {
+                if (kb != null)
+                {
+                    // Carousel input (original layout): 1P cycles with ←/→, 2P with A/D.
+                    if (kb.leftArrowKey.wasPressedThisFrame && hudView != null) hudView.CycleChefFromInput(0, -1);
+                    if (kb.rightArrowKey.wasPressedThisFrame && hudView != null) hudView.CycleChefFromInput(0, 1);
+                    if (kb.aKey.wasPressedThisFrame && hudView != null) hudView.CycleChefFromInput(1, -1);
+                    if (kb.dKey.wasPressedThisFrame && hudView != null) hudView.CycleChefFromInput(1, 1);
+                    if (kb.escapeKey.wasPressedThisFrame) EnterTitleState();
+                    else if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) EnterExploreState();
+                }
+                return;
+            }
+
+            if (State == WorldMapGameState.Settings)
+            {
+                if (kb != null && kb.escapeKey.wasPressedThisFrame) ToggleSettings(false);
+                return;
+            }
+
+            UpdateNearestBeacon();
+
+            if (kb != null)
+            {
+                if (kb.cKey.wasPressedThisFrame) ToggleOverviewCamera();
+                if (kb.escapeKey.wasPressedThisFrame) ToggleSettings(true);
+                if (kb.digit1Key.wasPressedThisFrame) JumpToStage("tutorial");
+                if (kb.digit2Key.wasPressedThisFrame) JumpToStage("story-1-1");
+                if (kb.digit3Key.wasPressedThisFrame) JumpToStage("story-1-6");
+
+                if ((kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) && NearestBeacon != null)
+                {
+                    TryLaunchStage(NearestBeacon.StageId);
+                }
+            }
+            var gp = Gamepad.current;
+            if (gp != null && gp.buttonSouth.wasPressedThisFrame && NearestBeacon != null)
+            {
+                TryLaunchStage(NearestBeacon.StageId);
+            }
+        }
+
+        private void UpdateNearestBeacon()
+        {
+            if (Truck == null) return;
+            float enterRadius = Mathf.Max(Sampler.Data.enterRadius > 0.2f ? Sampler.Data.enterRadius + 0.55f : 1.95f, 2.35f);
+            float bestDist = float.MaxValue;
+            WorldMapStageBeacon best = null;
+            Vector3 truckPos = Truck.transform.position;
+
+            for (int i = 0; i < _beacons.Count; i++)
+            {
+                var b = _beacons[i];
+                float d = Vector2.Distance(new Vector2(b.transform.position.x, b.transform.position.z), new Vector2(truckPos.x, truckPos.z));
+                bool hit = d <= enterRadius && d < bestDist;
+                b.SetFocused(false);
+                if (hit)
+                {
+                    bestDist = d;
+                    best = b;
+                }
+            }
+
+            if (best != null) best.SetFocused(true);
+            if (NearestBeacon != best)
+            {
+                NearestBeacon = best;
+                if (best != null) Oc2AudioDirector.Instance.PlaySfx("ui_hover_01", 0.55f);
+                if (hudView != null) hudView.RefreshStageCard(NearestBeacon);
+            }
+        }
+
+        private void UpdateCameraTransforms(float dt, bool snap)
+        {
+            Vector3 truckPos = Truck != null ? Truck.transform.position : Vector3.zero;
+
+            if (titleCamera != null)
+            {
+                _titleOrbitAngle = (_titleOrbitAngle + dt * 5.5f) % 360f;
+                // Center over Onion Kingdom Valley (Tutorial Castle, 1-1 Town, and Food Truck)
+                Vector3 center = new Vector3(-2.6f, 0.35f, -0.6f);
+                float rad = _titleOrbitAngle * Mathf.Deg2Rad;
+                Vector3 camPos = center + new Vector3(Mathf.Sin(rad) * 10.5f, 7.2f, -Mathf.Cos(rad) * 10.5f);
+                titleCamera.transform.position = camPos;
+                titleCamera.transform.LookAt(center + Vector3.up * 0.2f);
+            }
+
+            if (followCamera != null)
+            {
+                // Offset target slightly south so truck + stage beacon sit cleanly above bottom stage card
+                Vector3 targetPos = truckPos + new Vector3(0f, 9.0f, -8.8f);
+                Quaternion targetRot = Quaternion.Euler(47f, 0f, 0f);
+                if (snap)
+                {
+                    followCamera.transform.position = targetPos;
+                    followCamera.transform.rotation = targetRot;
+                }
+                else
+                {
+                    float t = 1f - Mathf.Exp(-8.5f * dt);
+                    followCamera.transform.position = Vector3.Lerp(followCamera.transform.position, targetPos, t);
+                    followCamera.transform.rotation = targetRot;
+                }
+            }
+
+            if (overviewCamera != null)
+            {
+                Vector3 targetPos = new Vector3(Mathf.Clamp(truckPos.x * 0.5f, -35f, 20f), 32f, Mathf.Clamp(truckPos.z * 0.5f - 22f, -32f, 30f));
+                Quaternion targetRot = Quaternion.Euler(54f, 0f, 0f);
+                if (snap)
+                {
+                    overviewCamera.transform.position = targetPos;
+                    overviewCamera.transform.rotation = targetRot;
+                }
+                else
+                {
+                    float t = 1f - Mathf.Exp(-6.0f * dt);
+                    overviewCamera.transform.position = Vector3.Lerp(overviewCamera.transform.position, targetPos, t);
+                    overviewCamera.transform.rotation = targetRot;
+                }
+            }
+        }
+    }
+}

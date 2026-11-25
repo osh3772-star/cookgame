@@ -1,0 +1,596 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace Overcooked
+{
+    public enum KitchenMatchState
+    {
+        Ready = 0,
+        Playing = 1,
+        Paused = 2,
+        Won = 3,
+        Lost = 4
+    }
+
+    /// <summary>
+    /// Single authoritative gameplay state machine for a Kitchen stage round:
+    /// Ready countdown -> Playing (orders, timer, 2 chefs, return plates) -> Paused -> Won / Lost -> Clean Reload.
+    /// </summary>
+    public sealed class KitchenMatchDirector : MonoBehaviour
+    {
+        public static KitchenMatchDirector Instance { get; private set; }
+
+        [Header("Scene Wiring")]
+        public Oc2AssetCatalog catalog;
+        public CinemachineCamera gameplayCamera;
+        public CinemachineImpulseSource impulseSource;
+        public Light keyLight;
+        public Light fillLight;
+        public KitchenHudView hudView;
+
+        public KitchenCourseSpec Course { get; private set; }
+        public Oc2RecipeEngine RecipeEngine { get; private set; }
+
+        /// <summary>
+        /// Human players in the current match: 1 by default; 2 once the second
+        /// chef has received direct player-2 keyboard control at any point in
+        /// the match (partner AI assistance does not count as a second human).
+        /// This build fields two chefs, so the count is 1 or 2; the threshold
+        /// data structure itself supports 1..4.
+        /// </summary>
+        public int CurrentPlayerCount => Chefs.Count > 1 && Chefs[1] != null && Chefs[1].WasHumanDriven ? 2 : 1;
+        public KitchenMatchState State { get; private set; } = KitchenMatchState.Ready;
+        public float RemainingSeconds { get; private set; }
+        public int ActiveChefIndex { get; private set; }
+        public Story15GondolaRig GondolaRig { get; private set; }
+        public IKitchenDynamicRig ActiveRig { get; private set; }
+        public List<KitchenStation> Stations { get; } = new List<KitchenStation>();
+        public List<ChefController> Chefs { get; } = new List<ChefController>();
+        public List<KitchenFloorItem> FloorItems { get; } = new List<KitchenFloorItem>();
+        public List<KitchenThrownItem> ThrownItems { get; } = new List<KitchenThrownItem>();
+
+        private KitchenModelFactory _factory;
+        private KitchenCourseBuilder _envBuilder;
+        private GameObject _levelRoot;
+        private World3CastleEnvironment _castleEnvironment;
+        private bool _hurryTriggered;
+
+        // Returned-plate pipeline: a served plate is owed back after a short
+        // delay, then lands on any return station that can take it. Owed
+        // plates are never dropped when every spot is busy (web reference
+        // Story16StateEngine pendingPlateReturns / flushPendingPlateReturns).
+        private readonly List<float> _plateReturnTimers = new List<float>();
+        private int _pendingReturnedPlates;
+
+        /// <summary>Returned plates still owed to the return stations.</summary>
+        public int PendingReturnedPlates => _pendingReturnedPlates;
+
+        public event Action<KitchenMatchState> StateChanged;
+
+        private void Awake()
+        {
+            Instance = this;
+            if (catalog == null) catalog = Oc2AssetCatalog.LoadDefault();
+            Application.runInBackground = true;
+            Time.timeScale = 1f;
+            Oc2GameSession.EnsureLoaded();
+        }
+
+        private void Start()
+        {
+            LoadCourse(Oc2GameSession.SelectedStageId, Oc2GameSession.SelectedStageTitleOverride, instantStart: false);
+        }
+
+        public void LoadCourse(string stageOrCourseId, string titleOverride = null, bool instantStart = false)
+        {
+            if (_levelRoot != null)
+            {
+                Destroy(_levelRoot);
+                _levelRoot = null;
+            }
+            GondolaRig = null;
+            ActiveRig = null;
+            Stations.Clear();
+            Chefs.Clear();
+            FloorItems.Clear();
+            ThrownItems.Clear();
+            _plateReturnTimers.Clear();
+            _pendingReturnedPlates = 0;
+
+            Oc2GameSession.SelectedStageId = string.IsNullOrEmpty(stageOrCourseId) ? "tutorial" : stageOrCourseId;
+            Oc2GameSession.SelectedStageTitleOverride = titleOverride;
+            Course = Oc2CourseData.GetCourse(Oc2GameSession.SelectedStageId, titleOverride);
+            RecipeEngine = new Oc2RecipeEngine(Course);
+            RemainingSeconds = Course.roundDurationSeconds;
+            _hurryTriggered = false;
+
+            _factory = new KitchenModelFactory(catalog);
+            _envBuilder = new KitchenCourseBuilder(catalog);
+
+            _levelRoot = new GameObject($"CourseRoot_{Course.stageId}");
+            var env = _envBuilder.BuildEnvironment(Course, keyLight, fillLight);
+            env.transform.SetParent(_levelRoot.transform, false);
+            _castleEnvironment = env.GetComponent<World3CastleEnvironment>();
+
+            var stParent = new GameObject("Stations").transform;
+            stParent.SetParent(_levelRoot.transform, false);
+            foreach (var stSpec in Course.stations)
+            {
+                var go = new GameObject(stSpec.stationId);
+                go.transform.SetParent(stParent, false);
+                var st = go.AddComponent<KitchenStation>();
+                st.Initialize(stSpec, _factory, catalog, this);
+                Stations.Add(st);
+            }
+
+            var chefParent = new GameObject("Chefs").transform;
+            chefParent.SetParent(_levelRoot.transform, false);
+            for (int i = 0; i < 2; i++)
+            {
+                var go = new GameObject($"Chef_{i + 1}");
+                go.transform.SetParent(chefParent, false);
+                var chef = go.AddComponent<ChefController>();
+                Vector3 sp = i == 0 ? Course.chef1Spawn : Course.chef2Spawn;
+                chef.Initialize(i, sp, this, _factory, catalog);
+                Chefs.Add(chef);
+            }
+
+            if (Course.theme == KitchenTheme.Kevin)
+            {
+                ActiveRig = KevinKitchenRig.Attach(this, env.transform, catalog, keyLight, fillLight);
+            }
+            else if (ReviewedWorldCourses.IsStage(Course.stageId))
+            {
+                ActiveRig = ReviewedWorldCourses.Attach(this, env.transform, catalog, keyLight, fillLight);
+            }
+            else if (Course.theme == KitchenTheme.World6)
+            {
+                ActiveRig = Course.courseId switch
+                {
+                    "world6-1" or "world6-4" => World6Air.Attach(this, env.transform, catalog, keyLight, fillLight),
+                    "world6-6" => World6Finale.Attach(this, env.transform, keyLight, fillLight),
+                    _ => World6Alien.Attach(this, env.transform, catalog, keyLight, fillLight)
+                };
+            }
+            else if (Course.theme == KitchenTheme.World5)
+            {
+                ActiveRig = Course.courseId switch
+                {
+                    World5PhaseRig.CourseId => new World5PhaseRig(this, env.transform, keyLight, fillLight),
+                    World5SchoolCourses.SchoolId or World5SchoolCourses.MirrorsId
+                        => World5Schools.Attach(this, env.transform, catalog, keyLight, fillLight),
+                    _ => World5Decks.Attach(this, env.transform, catalog, keyLight, fillLight)
+                };
+            }
+            else if (Course.world3Castle != null)
+            {
+                ActiveRig = new World3CastleRig(Course, env.transform, Stations);
+            }
+            else if (Course.theme == KitchenTheme.World3Water)
+            {
+                var rigGo = new GameObject("World3WaterRig");
+                rigGo.transform.SetParent(_levelRoot.transform, false);
+                var rig = rigGo.AddComponent<World3WaterRig>();
+                rig.Initialize(Course, Stations);
+                ActiveRig = rig;
+            }
+            else if (Course.cityShuttle != null)
+            {
+                var shuttleStation = Stations.Find(station => station.Spec.stationId == Course.cityShuttle.stationId);
+                ActiveRig = new CityMarketShuttle(Course, shuttleStation);
+            }
+            else if (Course.usesMovingGondola)
+            {
+                var gonGo = new GameObject("Story15GondolaRig");
+                gonGo.transform.SetParent(_levelRoot.transform, false);
+                GondolaRig = gonGo.AddComponent<Story15GondolaRig>();
+                GondolaRig.Initialize(catalog, Stations);
+                ActiveRig = GondolaRig;
+            }
+            else if (Course.theme == KitchenTheme.RiverRafts)
+            {
+                var rigGo = new GameObject("Story21RiverRaftRig");
+                rigGo.transform.SetParent(_levelRoot.transform, false);
+                var rig = rigGo.AddComponent<Story21RiverRaftRig>();
+                rig.Initialize(catalog, Stations);
+                ActiveRig = rig;
+            }
+            else if (Course.theme == KitchenTheme.SkyGondola22)
+            {
+                var rigGo = new GameObject("Story22SkyGondolaRig");
+                rigGo.transform.SetParent(_levelRoot.transform, false);
+                var rig = rigGo.AddComponent<Story22SkyGondolaRig>();
+                rig.Initialize(catalog, Stations);
+                ActiveRig = rig;
+            }
+            else if (Course.theme == KitchenTheme.SkyShuttle23)
+            {
+                var rigGo = new GameObject("Story23ShuttleRig");
+                rigGo.transform.SetParent(_levelRoot.transform, false);
+                var rig = rigGo.AddComponent<Story23ShuttleRig>();
+                rig.Initialize(catalog, Stations);
+                ActiveRig = rig;
+            }
+            else if (Course.theme == KitchenTheme.MineChasm)
+            {
+                var rigGo = new GameObject("Story24MineChasmRig");
+                rigGo.transform.SetParent(_levelRoot.transform, false);
+                ActiveRig = rigGo.AddComponent<Story24MineChasmRig>();
+            }
+            else if (Course.theme == KitchenTheme.CrystalMine)
+            {
+                var rigGo = new GameObject("Story25MineCartRig");
+                rigGo.transform.SetParent(_levelRoot.transform, false);
+                var rig = rigGo.AddComponent<Story25MineCartRig>();
+                rig.Initialize(catalog, Stations);
+                ActiveRig = rig;
+            }
+            else if (Course.theme == KitchenTheme.MineTurntable)
+            {
+                var rigGo = new GameObject("Story26TurntableRig");
+                rigGo.transform.SetParent(_levelRoot.transform, false);
+                var rig = rigGo.AddComponent<Story26TurntableRig>();
+                rig.Initialize(catalog, Stations);
+                ActiveRig = rig;
+            }
+            else if (World4Kit.IsWorld4(Course))
+            {
+                ActiveRig = World4Kit.CreateRig(Course, _levelRoot.transform, this, catalog, Stations);
+            }
+
+            SetActiveChef(0);
+            FrameGameplayCamera();
+
+            if (hudView == null) hudView = FindAnyObjectByType<KitchenHudView>();
+            if (hudView != null) hudView.Bind(this, catalog);
+
+            Oc2AudioDirector.Instance.SetPauseDucking(false);
+            // The audio director survives scene loads: clear any stale hurry flag and
+            // leftover loop SFX from the previous match before this match starts.
+            Oc2AudioDirector.Instance.ResetKitchenHurry();
+            Oc2AudioDirector.Instance.StopAllLoops();
+            Oc2AudioDirector.Instance.PlayBgm("bgm_kitchen_base_01");
+
+            StopAllCoroutines();
+            if (instantStart)
+            {
+                SetState(KitchenMatchState.Playing);
+            }
+            else
+            {
+                SetState(KitchenMatchState.Ready);
+                StartCoroutine(CountdownRoutine());
+            }
+        }
+
+        private void FrameGameplayCamera()
+        {
+            if (gameplayCamera == null) return;
+            gameplayCamera.Lens.FieldOfView = 38f;
+            float span = Mathf.Max(Course.halfX * 1.25f, Course.halfZ * 1.85f);
+            float camHeight = Mathf.Clamp(span * 1.50f, 10.2f, 16.4f);
+            float camSouthBack = camHeight * 0.86f;
+            gameplayCamera.transform.position = new Vector3(0f, camHeight, -camSouthBack + 0.35f);
+            gameplayCamera.transform.rotation = Quaternion.Euler(49f, 0f, 0f);
+            gameplayCamera.Priority.Value = 30;
+        }
+
+        public bool IsPositionWalkable(Vector3 worldPos)
+        {
+            if (Course == null) return false;
+            if (ActiveRig != null) return ActiveRig.IsWalkable(worldPos);
+            if (Mathf.Abs(worldPos.x) > Course.halfX - 0.15f || Mathf.Abs(worldPos.z) > Course.halfZ - 0.15f)
+                return false;
+            if (Course.theme == KitchenTheme.ConveyorBistro)
+            {
+                if (Mathf.Abs(worldPos.x - (-1.70f)) < 0.72f && Mathf.Abs(worldPos.z) < 0.72f) return false;
+                if (Mathf.Abs(worldPos.x - 1.70f) < 0.72f && Mathf.Abs(worldPos.z) < 0.72f) return false;
+            }
+            return true;
+        }
+
+        public Transform GetSurfaceParentForPoint(Vector3 worldPos)
+        {
+            if (ActiveRig != null)
+            {
+                var p = ActiveRig.GetSurfaceParent(worldPos);
+                if (p != null) return p;
+            }
+            return _levelRoot != null ? _levelRoot.transform : null;
+        }
+
+        internal float SurfaceHeight(Vector3 worldPos)
+            => ActiveRig is IWorld5Elevation elevation ? elevation.HeightAt(worldPos) : 0f;
+
+        internal bool SameWorkLevel(Vector3 first, Vector3 second)
+            => ActiveRig is not IWorld5Elevation || Mathf.Abs(first.y - second.y) < 0.4f;
+
+        public KitchenFloorItem SpawnFloorItem(KitchenItemData data, Vector3 worldPos)
+        {
+            if (data == null) return null;
+            var go = new GameObject($"FloorItem_{data.ingredientId}");
+            var parent = GetSurfaceParentForPoint(worldPos);
+            if (parent != null) go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(worldPos.x, SurfaceHeight(worldPos) + 0.04f, worldPos.z);
+            var fi = go.AddComponent<KitchenFloorItem>();
+            fi.Initialize(data, _factory, catalog, this);
+            FloorItems.Add(fi);
+            return fi;
+        }
+
+        public KitchenThrownItem SpawnThrownItem(KitchenItemData data, Vector3 startPos, Vector3 targetPos)
+        {
+            if (data == null) return null;
+            var go = new GameObject($"Thrown_{data.ingredientId}");
+            if (_levelRoot != null) go.transform.SetParent(_levelRoot.transform, false);
+            var ti = go.AddComponent<KitchenThrownItem>();
+            ti.Launch(data, _factory, catalog, this, startPos, targetPos);
+            ThrownItems.Add(ti);
+            return ti;
+        }
+
+        public void RebuildAllChefVisuals()
+        {
+            for (int i = 0; i < Chefs.Count; i++)
+            {
+                if (Chefs[i] != null) Chefs[i].RebuildChefVisual();
+            }
+        }
+
+        private IEnumerator CountdownRoutine()
+        {
+            Oc2AudioDirector.Instance.PlaySfx("round_countdown_01", 0.85f);
+            if (hudView != null) hudView.ShowBanner("준비...", Oc2Palette.AccentGold, 0.85f);
+            yield return new WaitForSeconds(0.95f);
+            if (State == KitchenMatchState.Ready)
+            {
+                Oc2AudioDirector.Instance.PlaySfx("round_go_01", 0.9f);
+                if (hudView != null)
+                {
+                    string openingTip = World3CastleCourses.OpeningTip(Course.courseId)
+                        ?? World3WaterCourses.OpeningTip(Course.courseId)
+                        ?? CityMarketCourses.OpeningTip(Course.courseId)
+                        ?? SwampWorldCourses.OpeningTip(Course.courseId)
+                        ?? ReviewedWorldCourses.OpeningTip(Course)
+                        ?? World5DeckCourses.OpeningTip(Course.courseId)
+                        ?? World5OpeningTip(Course.courseId)
+                        ?? World6OpeningTip(Course.courseId)
+                        ?? KevinOpeningTip(Course.courseId)
+                        ?? BeachCourses.OpeningTip(Course.courseId);
+                    hudView.ShowBanner(
+                        openingTip ?? "요리 시작!",
+                        openingTip == null ? Oc2Palette.StatusEmerald : Oc2Palette.HudPanelNavy,
+                        openingTip == null ? 0.9f : 3.3f);
+                }
+                SetState(KitchenMatchState.Playing);
+            }
+        }
+
+        private static string World5OpeningTip(string id) => id switch
+        {
+            World5SchoolCourses.SchoolId => "책장 거울로 층간 이동",
+            World5SchoolCourses.MirrorsId => "거울로 반대편 주방 이동",
+            World5PhaseRig.CourseId => "주방 이동 후에도 주문 유지",
+            _ => null
+        };
+
+        private static string World6OpeningTip(string id) => id switch
+        {
+            "world6-1" => "화덕이 과열되면 소화기로",
+            "world6-2" => "떠오른 발판으로 이동",
+            "world6-3" => "회전 벨트에서 재료 받기",
+            "world6-4" => "재료 대포로 건너편에 전달",
+            "world6-5" => "벨트로 재료를 옮기세요",
+            "world6-6" => "세 차례의 연회 주문",
+            _ => null
+        };
+
+        private static string KevinOpeningTip(string id) => id switch
+        {
+            "kevin-1" or "kevin-7" => "패스 카운터로 재료와 접시 전달",
+            "kevin-3" => "계단이나 리프트로 층간 이동",
+            "kevin-4" => "화로가 식으면 중앙 통로 이용",
+            "kevin-5" => "중앙 횡단보도로 이동",
+            "kevin-8" => "벨트에 재료를 올려 보내세요",
+            _ => null
+        };
+
+        public void StartRunImmediately()
+        {
+            StopAllCoroutines();
+            SetState(KitchenMatchState.Playing);
+        }
+
+        public void SetPaused(bool paused)
+        {
+            if (paused && State == KitchenMatchState.Playing)
+            {
+                Time.timeScale = 0f;
+                Oc2AudioDirector.Instance.SetPauseDucking(true);
+                Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+                SetState(KitchenMatchState.Paused);
+            }
+            else if (!paused && State == KitchenMatchState.Paused)
+            {
+                Time.timeScale = 1f;
+                Oc2AudioDirector.Instance.SetPauseDucking(false);
+                Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
+                SetState(KitchenMatchState.Playing);
+            }
+        }
+
+        public void RestartRound()
+        {
+            Time.timeScale = 1f;
+            Oc2AudioDirector.Instance.SetPauseDucking(false);
+            Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
+            SceneManager.LoadScene("KitchenStageScene");
+        }
+
+        public void ReturnToWorldMap()
+        {
+            Time.timeScale = 1f;
+            Oc2AudioDirector.Instance.SetPauseDucking(false);
+            Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
+            Oc2GameSession.SkipTitleOnWorldMapLoad = true;
+            SceneManager.LoadScene("WorldMapScene");
+        }
+
+        public void SwapActiveChef()
+        {
+            SetActiveChef((ActiveChefIndex + 1) % Chefs.Count);
+            Oc2AudioDirector.Instance.PlaySfx("ui_hover_01", 0.65f);
+            if (impulseSource != null) impulseSource.GenerateImpulse(0.06f);
+        }
+
+        private void SetActiveChef(int idx)
+        {
+            ActiveChefIndex = Mathf.Clamp(idx, 0, Mathf.Max(0, Chefs.Count - 1));
+            for (int i = 0; i < Chefs.Count; i++)
+            {
+                Chefs[i].SetFocusedVisual(i == ActiveChefIndex);
+            }
+        }
+
+        public DeliveryOutcome DeliverPlate(IReadOnlyList<string> platedTokens, Vector3 worldPos)
+        {
+            var outcome = RecipeEngine.DeliverPlate(platedTokens);
+            if (ActiveRig is World3CastleRig castleRig) castleRig.OnServedAt(worldPos);
+            if (outcome.accepted)
+            {
+                _castleEnvironment?.CelebrateDiners(worldPos);
+                Oc2AudioDirector.Instance.PlaySfx("deliver_success_01");
+                Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.DeliveryBurst, worldPos + Vector3.up * 0.9f);
+                if (impulseSource != null) impulseSource.GenerateImpulse(0.18f);
+                if (hudView != null)
+                {
+                    hudView.ShowBanner($"+{outcome.pointsAwarded}점! ({outcome.matchedRecipeTitleKo})", Oc2Palette.StatusEmerald, 1.1f);
+                }
+            }
+            else
+            {
+                Oc2AudioDirector.Instance.PlaySfx("deliver_reject_01");
+                if (hudView != null) hudView.ShowBanner("주문과 다른 요리입니다!", Oc2Palette.StatusDanger, 1.0f);
+            }
+
+            _plateReturnTimers.Add(3.2f);
+            if (hudView != null) hudView.RefreshHudNow();
+            return outcome;
+        }
+
+        public bool IsServingStationReady(KitchenStation station)
+        {
+            return ActiveRig is not World3CastleRig castleRig || castleRig.IsServingStationReady(station);
+        }
+
+        private void TickPlateReturns(float dt)
+        {
+            for (int i = _plateReturnTimers.Count - 1; i >= 0; i--)
+            {
+                _plateReturnTimers[i] -= dt;
+                if (_plateReturnTimers[i] <= 0f)
+                {
+                    _plateReturnTimers.RemoveAt(i);
+                    _pendingReturnedPlates++;
+                }
+            }
+            if (_pendingReturnedPlates <= 0) return;
+
+            bool dirty = !Course.autoCleanReturnedPlates;
+            for (int i = 0; i < Stations.Count && _pendingReturnedPlates > 0; i++)
+            {
+                if (Stations[i].Spec.kind != StationKind.PlateReturn) continue;
+                if (Stations[i].AddReturnedPlate(dirty))
+                {
+                    _pendingReturnedPlates--;
+                    Oc2AudioDirector.Instance.PlaySfx("plate_return_01", 0.7f);
+                }
+            }
+        }
+
+        public void ForceFinishRound(bool win)
+        {
+            if (State == KitchenMatchState.Won || State == KitchenMatchState.Lost) return;
+            RemainingSeconds = 0f;
+            FinishMatch(forceWinScore: win);
+        }
+
+        private void FinishMatch(bool? forceWinScore = null)
+        {
+            int stars = RecipeEngine.ComputeStars(CurrentPlayerCount);
+            if (forceWinScore == true && stars == 0) stars = 2;
+            if (forceWinScore == false) stars = 0;
+
+            bool won = stars > 0;
+            Oc2GameSession.RecordStageResult(Course.stageId, stars, RecipeEngine.Score);
+            // Match over: reset the hurry flag so the next match can trigger the
+            // 30-second hurry switch again, and silence any cooking/fire loops.
+            Oc2AudioDirector.Instance.ResetKitchenHurry();
+            Oc2AudioDirector.Instance.StopAllLoops();
+            Oc2AudioDirector.Instance.PlaySfx(won ? "result_success_01" : "result_failure_01");
+            if (won) Oc2AudioDirector.Instance.PlaySfx("result_star_01", 0.85f);
+            Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.DeliveryBurst, Vector3.up * 1.2f);
+            SetState(won ? KitchenMatchState.Won : KitchenMatchState.Lost);
+        }
+
+        private void SetState(KitchenMatchState s)
+        {
+            State = s;
+            StateChanged?.Invoke(s);
+            if (hudView != null) hudView.RefreshState();
+        }
+
+        private void Update()
+        {
+            _envBuilder?.TickAmbient(Time.deltaTime);
+
+            var kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            {
+                if (State == KitchenMatchState.Playing) SetPaused(true);
+                else if (State == KitchenMatchState.Paused) SetPaused(false);
+            }
+
+            if (State != KitchenMatchState.Playing) return;
+
+            if (kb != null)
+            {
+                if (kb.tabKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame) SwapActiveChef();
+                if (kb.hKey.wasPressedThisFrame)
+                {
+                    Oc2GameSession.PartnerAiEnabled = !Oc2GameSession.PartnerAiEnabled;
+                    if (hudView != null) hudView.ShowBanner(Oc2GameSession.PartnerAiEnabled ? "파트너 AI 켜짐" : "파트너 AI 꺼짐", Oc2Palette.AccentGold, 1.0f);
+                }
+            }
+
+            float dt = Time.deltaTime;
+            if (ActiveRig != null) ActiveRig.Step(dt, Chefs);
+            else if (GondolaRig != null) GondolaRig.Step(dt, Chefs);
+            if (State != KitchenMatchState.Playing) return;
+            RemainingSeconds = Mathf.Max(0f, RemainingSeconds - dt);
+            RecipeEngine.Tick(dt, out bool spawned, out bool expired);
+            TickPlateReturns(dt);
+            if (spawned) Oc2AudioDirector.Instance.PlaySfx("order_new_01", 0.7f);
+            if (expired) Oc2AudioDirector.Instance.PlaySfx("order_expired_01", 0.8f);
+
+            if (!_hurryTriggered && RemainingSeconds <= 30f && RemainingSeconds > 0f)
+            {
+                _hurryTriggered = true;
+                Oc2AudioDirector.Instance.PlaySfx("round_time_warning_01");
+                Oc2AudioDirector.Instance.SetKitchenHurry(true);
+                if (hudView != null) hudView.ShowBanner("서두르세요! 30초 남았습니다!", Oc2Palette.StatusAmber, 1.4f);
+            }
+
+            if (RemainingSeconds <= 0f)
+            {
+                Oc2AudioDirector.Instance.PlaySfx("round_time_up_01");
+                FinishMatch();
+            }
+        }
+    }
+}

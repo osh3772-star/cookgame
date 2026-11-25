@@ -1,0 +1,199 @@
+using UnityEngine;
+
+namespace Overcooked
+{
+    /// <summary>
+    /// Ingredient dropped onto a walkable floor/raft/deck surface after a throw.
+    /// Automatically rides any moving deck parent and can be picked up by an empty-handed chef.
+    /// </summary>
+    public sealed class KitchenFloorItem : MonoBehaviour
+    {
+        public KitchenItemData Data { get; private set; }
+        public KitchenItemView View { get; private set; }
+
+        private KitchenMatchDirector _director;
+
+        public void Initialize(KitchenItemData data, KitchenModelFactory factory, Oc2AssetCatalog catalog, KitchenMatchDirector director)
+        {
+            Data = data;
+            _director = director;
+
+            var viewGo = new GameObject($"FloorItemView_{data.ingredientId}");
+            viewGo.transform.SetParent(transform, false);
+            View = viewGo.AddComponent<KitchenItemView>();
+            View.Initialize(data, factory, catalog);
+            StartCoroutine(Oc2Ease.PopTransform(viewGo.transform, Vector3.one, 1.24f, 0.16f));
+        }
+
+        public KitchenItemView TakeViewAndDestroy()
+        {
+            var view = View;
+            if (view != null)
+            {
+                view.transform.SetParent(null, false);
+                View = null;
+            }
+            if (_director != null) _director.FloorItems.Remove(this);
+            Destroy(gameObject);
+            return view;
+        }
+    }
+
+    /// <summary>
+    /// Parabolic ingredient projectile launched across water/sky/mine gaps.
+    /// Lands into matching empty cookware/counters/plates, empty-handed chefs, walkable floors, or splashes into void.
+    /// </summary>
+    public sealed class KitchenThrownItem : MonoBehaviour
+    {
+        private KitchenItemData _data;
+        private KitchenModelFactory _factory;
+        private Oc2AssetCatalog _catalog;
+        private KitchenMatchDirector _director;
+        private Vector3 _startPos;
+        private Vector3 _targetPos;
+        private float _t;
+        private bool _resolved;
+
+        private const float FlightDuration = 0.28f;
+        private const float ArcPeak = 0.95f;
+
+        public bool IsResolved => _resolved;
+
+        public void Launch(KitchenItemData data, KitchenModelFactory factory, Oc2AssetCatalog catalog, KitchenMatchDirector director, Vector3 startPos, Vector3 targetPos)
+        {
+            _data = data;
+            _factory = factory;
+            _catalog = catalog;
+            _director = director;
+            _startPos = startPos;
+            _targetPos = new Vector3(targetPos.x, (director?.SurfaceHeight(targetPos) ?? 0f) + 0.24f, targetPos.z);
+            _t = 0f;
+            _resolved = false;
+
+            transform.position = _startPos;
+            var viewGo = new GameObject($"ThrownView_{data.ingredientId}");
+            viewGo.transform.SetParent(transform, false);
+            var view = viewGo.AddComponent<KitchenItemView>();
+            view.Initialize(data, factory, catalog);
+
+            Oc2VfxDirector.Instance?.AttachLoopEffect(transform, Vector3.zero, Oc2Palette.CloudPuffWhite, 0.12f, 5f, false);
+        }
+
+        private void Update()
+        {
+            if (_resolved || _director == null) return;
+            if (_director.State != KitchenMatchState.Playing) return;
+            StepFlight(Time.deltaTime);
+        }
+
+        public bool StepFlight(float dt)
+        {
+            if (_resolved) return true;
+            _t = Mathf.Min(1f, _t + Mathf.Max(0.001f, dt) / FlightDuration);
+            Vector3 p = Vector3.Lerp(_startPos, _targetPos, _t);
+            p.y += 4f * ArcPeak * _t * (1f - _t);
+            transform.position = p;
+
+            if (_t < 1f) return false;
+            ResolveLanding();
+            return true;
+        }
+
+        private void ResolveLanding()
+        {
+            if (_resolved) return;
+            _resolved = true;
+            Vector3 land = new Vector3(_targetPos.x, _director?.SurfaceHeight(_targetPos) ?? 0f, _targetPos.z);
+
+            // 1. Caught mid-air by an empty-handed chef near landing point
+            if (_director != null && _director.Chefs != null)
+            {
+                ChefController bestChef = null;
+                float bestDist = 0.88f;
+                for (int i = 0; i < _director.Chefs.Count; i++)
+                {
+                    var chef = _director.Chefs[i];
+                    if (chef == null || chef.HeldData != null) continue;
+                    if (!_director.SameWorkLevel(land, chef.transform.position)) continue;
+                    if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanThrowAcross(_startPos, chef.transform.position)) continue;
+                    float d = Vector2.Distance(
+                        new Vector2(chef.transform.position.x, chef.transform.position.z),
+                        new Vector2(land.x, land.z));
+                    if (d <= bestDist)
+                    {
+                        bestDist = d;
+                        bestChef = chef;
+                    }
+                }
+                if (bestChef != null)
+                {
+                    bestChef.CatchThrownData(_data);
+                    Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, land + Vector3.up * 0.6f, Oc2Palette.AccentGold);
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+                    CleanupSelf();
+                    return;
+                }
+            }
+
+            // 2. Lands directly onto a compatible counter, chopping board, plate, pot, pan, or fryer
+            if (_director != null && _director.Stations != null)
+            {
+                KitchenStation bestStation = null;
+                float bestDist = 0.82f;
+                for (int i = 0; i < _director.Stations.Count; i++)
+                {
+                    var st = _director.Stations[i];
+                    if (st == null) continue;
+                    if (!_director.SameWorkLevel(land, st.transform.position)) continue;
+                    if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanThrowAcross(_startPos, st.transform.position)) continue;
+                    float d = Vector2.Distance(
+                        new Vector2(st.transform.position.x, st.transform.position.z),
+                        new Vector2(land.x, land.z));
+                    if (d <= bestDist)
+                    {
+                        bestDist = d;
+                        bestStation = st;
+                    }
+                }
+                if (bestStation != null && bestStation.TryAcceptThrownIngredient(_data))
+                {
+                    Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, bestStation.transform.position + Vector3.up * 0.85f, Oc2Palette.AccentGold);
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    CleanupSelf();
+                    return;
+                }
+            }
+
+            // 3. Lands safely onto walkable deck/floor/raft
+            if (_director != null && _director.IsPositionWalkable(land))
+            {
+                _director.SpawnFloorItem(_data, land);
+                Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, land + Vector3.up * 0.1f, Oc2Palette.CloudPuffWhite);
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01", 0.6f);
+                CleanupSelf();
+                return;
+            }
+
+            // 4. Missed into water / sky / chasm void -> splash puff & clean despawn
+            Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.WashBubbles, land + Vector3.up * 0.12f, Oc2Palette.StylizedWaterShallow);
+            Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.45f);
+            CleanupSelf();
+        }
+
+        private void CleanupSelf()
+        {
+            if (_director != null) _director.ThrownItems.Remove(this);
+            Destroy(gameObject);
+        }
+
+        internal void RemapFlight(System.Func<Vector3, Vector3> remap)
+        {
+            if (_resolved) return;
+            _startPos = remap(_startPos);
+            _targetPos = remap(_targetPos);
+            var position = Vector3.Lerp(_startPos, _targetPos, _t);
+            position.y += 4f * ArcPeak * _t * (1f - _t);
+            transform.position = position;
+        }
+    }
+}

@@ -1,0 +1,67 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Overcooked.Reviewed.Tests
+{
+    public sealed class ReviewedWorld5CourseTests
+    {
+        [TestCase(1, 240, 300, 420, 700, "rice:cooked", StationKind.StovePot)]
+        [TestCase(2, 180, 220, 300, 580, "burger_bun:prepared", StationKind.StovePan)]
+        [TestCase(3, 120, 140, 200, 680, "tortilla:prepared", StationKind.StovePot)]
+        [TestCase(4, 160, 200, 280, 1150, "flour:cooked", StationKind.PizzaOven)]
+        [TestCase(5, 160, 200, 280, 650, "pasta:cooked", StationKind.StovePot)]
+        [TestCase(6, 280, 360, 480, 950, "pasta:cooked", StationKind.StovePot)]
+        public void WorldMapCoursesExposeCraftableMenusAndScoreTargets(
+            int stage, int first, int second, int third, int fourth, string menuToken, StationKind cookware)
+        {
+            string stageId = $"story-7-{stage}";
+            var course = Oc2CourseData.GetCourse(stageId);
+            Assert.That(course.theme, Is.EqualTo(KitchenTheme.World5));
+            Assert.That(Oc2CourseData.GetCourse($"7-{stage}").courseId, Is.EqualTo(course.courseId));
+            Assert.That(Oc2CourseData.NormalizeCourseKey(course.courseId), Is.EqualTo(stageId));
+            Assert.That(new[] { course.star1Threshold, course.star2Threshold, course.star3Threshold, course.star4Threshold },
+                Is.EqualTo(new[] { first, second, third, fourth }));
+            Assert.That(course.stations.Select(s => s.stationId).Distinct().Count(), Is.EqualTo(course.stations.Length));
+            Assert.That(course.stations.Any(s => s.kind == cookware), Is.True);
+            Assert.That(course.stations.Any(s => s.kind == StationKind.ServingPass), Is.True);
+            Assert.That(course.stations.Any(s => s.kind == StationKind.PlateReturn), Is.True);
+            Assert.That(course.stations.Any(s => s.startsWithPlate), Is.True);
+            Assert.That(course.recipes.Any(r => r.requiredTokens.Contains(menuToken)), Is.True);
+
+            foreach (var recipe in course.recipes)
+            {
+                var engine = new Oc2RecipeEngine(course);
+                var plate = KitchenItemData.CreatePlate();
+                foreach (var token in recipe.requiredTokens)
+                {
+                    string[] parts = (token == "flour:cooked" ? "flour:whole" : token).Split(':');
+                    Assert.That(course.stations.Any(s => s.kind == StationKind.Crate && s.crateIngredient == parts[0]),
+                        Is.True, $"{recipe.recipeId} needs a {parts[0]} crate.");
+                    var prep = Enum.Parse<IngredientPrepState>(parts[1], ignoreCase: true);
+                    Assert.That(engine.TryAddIngredientToPlate(plate, KitchenItemData.CreateIngredient(parts[0], prep)),
+                        Is.True, $"{recipe.recipeId} rejected {token}.");
+                }
+
+                if (plate.platedTokens.Contains("flour:whole"))
+                {
+                    Assert.That(engine.CanBakePlate(plate), Is.True);
+                    plate.platedTokens[plate.platedTokens.IndexOf("flour:whole")] = "flour:cooked";
+                }
+
+                for (int i = 0; i < course.recipes.Length && !engine.ActiveOrders.Any(o => o.recipe == recipe); i++)
+                    engine.SpawnNextOrder();
+
+                Assert.That(engine.DeliverPlate(plate.platedTokens).accepted, Is.True, recipe.recipeId);
+            }
+
+            var streak = new Oc2RecipeEngine(course);
+            for (int i = 0; i < 100 && streak.Score < fourth; i++)
+            {
+                Assert.That(streak.ComputeStars(), Is.LessThan(4));
+                Assert.That(streak.DeliverPlate(streak.ActiveOrders[0].recipe.requiredTokens).accepted, Is.True);
+            }
+            Assert.That(streak.ComputeStars(), Is.EqualTo(4));
+        }
+    }
+}

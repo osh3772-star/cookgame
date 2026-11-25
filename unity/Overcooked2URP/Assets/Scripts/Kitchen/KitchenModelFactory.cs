@@ -1,0 +1,449 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Overcooked
+{
+    /// <summary>
+    /// Extracts, centers, strips colliders, and scales sub-meshes from staged FBX libraries
+    /// (Equipment, Appliances, BaseIngredients, SaladProps, and the shared ingredient crate).
+    /// </summary>
+    public sealed class KitchenModelFactory
+    {
+        private const string IngredientCrateModel = "SharedIngredientCrate";
+        private readonly Oc2AssetCatalog _catalog;
+        private readonly Dictionary<string, Transform> _submeshCache = new Dictionary<string, Transform>(StringComparer.OrdinalIgnoreCase);
+
+        public KitchenModelFactory(Oc2AssetCatalog catalog)
+        {
+            _catalog = catalog;
+            IndexFbx(_catalog != null ? _catalog.choppingBoardKnifeFbx : null);
+            if (_catalog != null && _catalog.choppingBoardKnifeFbx != null)
+            {
+                // Unity's FBX importer flattens the GLB's empty assembly root
+                // (anchor_station_chopping_board) into the prefab root, so the
+                // assembly is cached under a synthetic key pointing at the
+                // prefab root itself (surface + BoardKnifeRest children).
+                _submeshCache["fubuki_chopping_assembly"] = _catalog.choppingBoardKnifeFbx.transform;
+            }
+            IndexFbx(_catalog != null ? _catalog.equipmentFbx : null);
+            IndexFbx(_catalog != null ? _catalog.appliancesFbx : null);
+            IndexFbx(_catalog != null ? _catalog.baseIngredientsFbx : null);
+            IndexFbx(_catalog != null ? _catalog.dlcIngredientsFbx : null);
+            IndexFbx(_catalog != null ? _catalog.saladPropsFbx : null);
+            if (catalog != null && catalog.ingredientCrateFbx != null)
+            {
+                _submeshCache[IngredientCrateModel] = catalog.ingredientCrateFbx.transform;
+            }
+        }
+
+        private void IndexFbx(GameObject fbx)
+        {
+            if (fbx == null) return;
+            foreach (var t in fbx.GetComponentsInChildren<Transform>(true))
+            {
+                if (t == fbx.transform) continue;
+                if (!_submeshCache.ContainsKey(t.name))
+                {
+                    _submeshCache[t.name] = t;
+                }
+            }
+        }
+
+        public GameObject SpawnCenteredSubmesh(string nodeName, Transform parent, float targetWidth = -1f, Material overrideMaterial = null)
+        {
+            if (!_submeshCache.TryGetValue(nodeName, out var src) || src == null) return null;
+
+            // Construct temporarily at world origin so preserved FBX localRotation (Blender Z-up -> Y-up)
+            // is measured accurately without parent offset/rotation interference.
+            var wrapper = new GameObject($"Model_{nodeName}");
+            wrapper.transform.position = Vector3.zero;
+            wrapper.transform.rotation = Quaternion.identity;
+            wrapper.transform.localScale = Vector3.one;
+
+            var inst = UnityEngine.Object.Instantiate(src.gameObject, wrapper.transform);
+            inst.name = nodeName;
+            inst.transform.localPosition = Vector3.zero;
+            // Use accumulated rotation within FBX hierarchy (fixes nested anchor rotations in Appliances.fbx)
+            inst.transform.localRotation = src.rotation;
+            inst.transform.localScale = src.lossyScale;
+
+            // Remove imported MeshColliders/Colliders so explicit box triggers/colliders own collision
+            foreach (var c in inst.GetComponentsInChildren<Collider>(true))
+            {
+                UnityEngine.Object.DestroyImmediate(c);
+            }
+
+            if (TryComputeLocalBoundsInWrapper(wrapper.transform, out var b))
+            {
+                inst.transform.localPosition -= new Vector3(b.center.x, b.min.y, b.center.z);
+                if (targetWidth > 0f && Mathf.Max(b.size.x, b.size.z) > 0.01f)
+                {
+                    float scale = targetWidth / Mathf.Max(b.size.x, b.size.z);
+                    wrapper.transform.localScale = Vector3.one * scale;
+                }
+            }
+
+            wrapper.transform.SetParent(parent, false);
+
+            foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                if (overrideMaterial != null)
+                {
+                    r.sharedMaterial = overrideMaterial;
+                }
+                else
+                {
+                    EnsureValidUrpMaterials(r);
+                }
+            }
+            return wrapper;
+        }
+
+        private static bool TryComputeLocalBoundsInWrapper(Transform wrapper, out Bounds bounds)
+        {
+            bounds = default;
+            bool has = false;
+            var worldToLocal = wrapper.worldToLocalMatrix;
+            foreach (var mf in wrapper.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var mat = worldToLocal * mf.transform.localToWorldMatrix;
+                Bounds mb = mf.sharedMesh.bounds;
+                for (int sx = -1; sx <= 1; sx += 2)
+                    for (int sy = -1; sy <= 1; sy += 2)
+                        for (int sz = -1; sz <= 1; sz += 2)
+                        {
+                            Vector3 corner = mb.center + Vector3.Scale(mb.extents, new Vector3(sx, sy, sz));
+                            Vector3 pt = mat.MultiplyPoint3x4(corner);
+                            if (!has) { bounds = new Bounds(pt, Vector3.zero); has = true; }
+                            else bounds.Encapsulate(pt);
+                        }
+            }
+            return has;
+        }
+
+        public GameObject SpawnIngredientMesh(string ingredientId, IngredientPrepState state, Transform parent)
+        {
+            if (ingredientId == "dough") return SpawnPizzaBase(parent, state, false);
+            if (World5BakingModels.TrySpawn(ingredientId, state, parent, _catalog, out var bakingModel)) return bakingModel;
+
+            string suffix = state switch
+            {
+                IngredientPrepState.Chopped => "prepared",
+                IngredientPrepState.Cooked => "prepared",
+                IngredientPrepState.Prepared => "prepared",
+                IngredientPrepState.Mixed => "prepared",
+                IngredientPrepState.Steamed => "prepared",
+                IngredientPrepState.Burnt => "ruined",
+                _ => "whole"
+            };
+
+            string candidateSurface = $"{ingredientId}_{suffix}_surface";
+            string fallbackSalad = $"{ingredientId}_{(state == IngredientPrepState.Chopped ? "chopped" : "whole")}";
+
+            GameObject go = SpawnCenteredSubmesh(candidateSurface, parent, -1f)
+                ?? SpawnCenteredSubmesh(fallbackSalad, parent, -1f)
+                ?? SpawnCenteredSubmesh($"{ingredientId}_whole_surface", parent, -1f);
+
+            if (go != null)
+            {
+                go.transform.localScale *= 1.45f;
+                return go;
+            }
+
+            // Last-resort styled sphere/capsule with Oc2Palette tint (never Default-Material)
+            var fallback = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            fallback.name = $"IngFallback_{ingredientId}";
+            UnityEngine.Object.DestroyImmediate(fallback.GetComponent<Collider>());
+            fallback.transform.SetParent(parent, false);
+            fallback.transform.localScale = new Vector3(0.28f, 0.22f, 0.28f);
+            fallback.transform.localPosition = new Vector3(0f, 0.11f, 0f);
+            var ren = fallback.GetComponent<Renderer>();
+            if (_catalog != null && _catalog.crispPlateMat != null) ren.sharedMaterial = _catalog.crispPlateMat;
+            var mpb = new MaterialPropertyBlock();
+            mpb.SetColor("_BaseColor", ColorForIngredient(ingredientId, state));
+            ren.SetPropertyBlock(mpb);
+            return fallback;
+        }
+
+        public GameObject SpawnStationVisual(StationKind kind, KitchenTheme theme, float cellWidth, Transform parent)
+        {
+            if (kind == StationKind.PizzaOven) return SpawnPizzaOven(parent, cellWidth);
+            if (kind == StationKind.Mixer) return SpawnMixerStation(parent, cellWidth);
+            if (kind == StationKind.Steamer) return SpawnSteamerStation(parent, cellWidth);
+
+            if (kind == StationKind.ChoppingBoard)
+            {
+                // Fubuki chopping-board + knife assembly: the board surface plus
+                // real blade/handle meshes resting in the BoardKnifeRest node.
+                // Replaces the board-only spawn and the temporary procedural
+                // knife when the asset is wired; otherwise falls through to
+                // the previous behaviour below.
+                var assembly = SpawnCenteredSubmesh("fubuki_chopping_assembly", parent, cellWidth * 0.96f);
+                if (assembly != null)
+                {
+                    ApplyThemeCounterTint(assembly, kind, theme);
+                    return assembly;
+                }
+            }
+
+            string meshName = kind switch
+            {
+                StationKind.Crate => IngredientCrateModel,
+                StationKind.ChoppingBoard => "anchor_station_chopping_board_surface",
+                StationKind.StovePot => "anchor_station_hob_surface",
+                StationKind.StovePan => "anchor_station_pan_hob_surface",
+                StationKind.Fryer => "anchor_station_deep_fryer_surface",
+                StationKind.ServingPass => "anchor_station_serving_surface",
+                StationKind.PlateReturn => "anchor_station_return_surface",
+                StationKind.Sink => "anchor_station_sink_surface",
+                StationKind.TrashBin => "anchor_station_trash_bin_surface",
+                _ => "anchor_station_counter_surface"
+            };
+
+            GameObject spawned = SpawnCenteredSubmesh(meshName, parent, cellWidth * 0.96f);
+
+            if (spawned == null)
+            {
+                // Two-piece fallback counter (body + worktop slab + front plinth)
+                // instead of a single flat cube, so a missing FBX anchor still reads
+                // as furniture. The slab top lands at 0.81, matching the station
+                // surface height used for items.
+                spawned = new GameObject($"StationFallback_{kind}");
+                spawned.transform.SetParent(parent, false);
+                Material bodyMat = _catalog != null
+                    ? (theme == KitchenTheme.Bistro ? _catalog.counterTimberMat : _catalog.counterSageMat)
+                    : null;
+
+                var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                body.name = "CounterBody";
+                UnityEngine.Object.DestroyImmediate(body.GetComponent<Collider>());
+                body.transform.SetParent(spawned.transform, false);
+                body.transform.localScale = new Vector3(cellWidth * 0.92f, 0.74f, cellWidth * 0.92f);
+                body.transform.localPosition = new Vector3(0f, 0.37f, 0f);
+                if (bodyMat != null) body.GetComponent<Renderer>().sharedMaterial = bodyMat;
+
+                var slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                slab.name = "CounterTopSlab";
+                UnityEngine.Object.DestroyImmediate(slab.GetComponent<Collider>());
+                slab.transform.SetParent(spawned.transform, false);
+                slab.transform.localScale = new Vector3(cellWidth * 0.99f, 0.07f, cellWidth * 0.99f);
+                slab.transform.localPosition = new Vector3(0f, 0.775f, 0f);
+                var slabRen = slab.GetComponent<Renderer>();
+                if (_catalog != null && _catalog.slateTopMat != null) slabRen.sharedMaterial = _catalog.slateTopMat;
+                else if (bodyMat != null) slabRen.sharedMaterial = bodyMat;
+
+                var plinth = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                plinth.name = "CounterPlinth";
+                UnityEngine.Object.DestroyImmediate(plinth.GetComponent<Collider>());
+                plinth.transform.SetParent(spawned.transform, false);
+                plinth.transform.localScale = new Vector3(cellWidth * 0.94f, 0.09f, 0.05f);
+                plinth.transform.localPosition = new Vector3(0f, 0.045f, -cellWidth * 0.44f);
+                var plinthRen = plinth.GetComponent<Renderer>();
+                if (_catalog != null && _catalog.brassGoldMat != null) plinthRen.sharedMaterial = _catalog.brassGoldMat;
+                else if (bodyMat != null) plinthRen.sharedMaterial = bodyMat;
+            }
+
+            ApplyThemeCounterTint(spawned, kind, theme);
+            if (kind == StationKind.ChoppingBoard) SpawnChoppingKnife(parent, cellWidth);
+            return spawned;
+        }
+
+        private void SpawnChoppingKnife(Transform parent, float width)
+        {
+            var knife = new GameObject("ChoppingKnife");
+            knife.transform.SetParent(parent, false);
+            knife.transform.localPosition = new Vector3(width * 0.24f, 0.822f, -width * 0.20f);
+            knife.transform.localRotation = Quaternion.Euler(0f, -24f, 0f);
+            Transform t = knife.transform;
+            // Steel blade resting flat on the board, wooden handle toward the front edge.
+            CraftPart(t, "KnifeBlade", PrimitiveType.Cube, new Vector3(-0.062f, 0f, 0f),
+                new Vector3(0.20f, 0.012f, 0.046f), Oc2Palette.Hex("#D8DFE8"));
+            CraftPart(t, "KnifeEdge", PrimitiveType.Cube, new Vector3(-0.062f, -0.004f, 0.024f),
+                new Vector3(0.20f, 0.006f, 0.006f), Oc2Palette.Hex("#F2F6FA"));
+            CraftPart(t, "KnifeHandle", PrimitiveType.Cube, new Vector3(0.088f, 0.003f, 0f),
+                new Vector3(0.095f, 0.022f, 0.030f), Oc2Palette.Hex("#5B3A24"));
+        }
+
+        private void ApplyThemeCounterTint(GameObject root, StationKind kind, KitchenTheme theme)
+        {
+            if (root == null) return;
+            Color bodyTint = kind switch
+            {
+                StationKind.Crate => Oc2Palette.CrateAmberWood,
+                StationKind.ServingPass => Oc2Palette.ServingBeltsDark,
+                StationKind.PlateReturn => Oc2Palette.RoyalGoldTrim,
+                StationKind.TrashBin => Oc2Palette.CounterTopSlate,
+                _ => theme switch
+                {
+                    KitchenTheme.Bistro or KitchenTheme.WatersidePier or KitchenTheme.RiverRafts or KitchenTheme.World3Water => Oc2Palette.CounterTimberBody,
+                    KitchenTheme.World3Castle => Oc2Palette.Hex("#377875"),
+                    KitchenTheme.NightSushiMarket or KitchenTheme.ConveyorBistro => Oc2Palette.Hex("#394356"),
+                    KitchenTheme.SkyBalloon or KitchenTheme.SkyGondola or KitchenTheme.SkyGondola22 or KitchenTheme.SkyShuttle23 => Oc2Palette.Hex("#3C6D9B"),
+                    KitchenTheme.MineChasm or KitchenTheme.CrystalMine or KitchenTheme.MineTurntable => Oc2Palette.Hex("#6B4423"),
+                    KitchenTheme.CityRoadSushi or KitchenTheme.SushiCross => Oc2Palette.Hex("#C98B4E"),
+                    KitchenTheme.SwampRafts or KitchenTheme.SwampCamp or KitchenTheme.SwampRiver => Oc2Palette.Hex("#6E5A3A"),
+                    KitchenTheme.MineDiner => Oc2Palette.Hex("#7A4E2A"),
+                    _ => Oc2Palette.CounterSageBody
+                }
+            };
+
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                EnsureValidUrpMaterials(r);
+                // Keep specialized props/emblems unoverridden, tint plain counter shells subtly via MaterialPropertyBlock
+                string n = r.name.ToLowerInvariant();
+                if (n.Contains("counter") || n.Contains("return") || n.Contains("serving"))
+                {
+                    var mpb = new MaterialPropertyBlock();
+                    r.GetPropertyBlock(mpb);
+                    // Only tint the first material slot subtly if no texture
+                    if (r.sharedMaterial != null && r.sharedMaterial.GetTexture("_BaseMap") == null)
+                    {
+                        mpb.SetColor("_BaseColor", Color.Lerp(r.sharedMaterial.GetColor("_BaseColor"), bodyTint, 0.35f));
+                        r.SetPropertyBlock(mpb);
+                    }
+                }
+            }
+        }
+
+        internal GameObject SpawnPizzaBase(Transform parent, IngredientPrepState state, bool sauced)
+        {
+            Color crust = state switch
+            {
+                IngredientPrepState.Cooked => Oc2Palette.Hex("#D58839"),
+                IngredientPrepState.Burnt => Oc2Palette.Hex("#302721"),
+                _ => Oc2Palette.Hex("#EEC997")
+            };
+            var root = new GameObject("PizzaDough");
+            root.transform.SetParent(parent, false);
+            float width = sauced ? 0.36f : 0.29f;
+            CraftPart(root.transform, "RolledCrust", PrimitiveType.Cylinder, new Vector3(0f, 0.028f, 0f),
+                new Vector3(width, 0.022f, width), crust);
+            if (sauced)
+                CraftPart(root.transform, "PizzaSauce", PrimitiveType.Cylinder, new Vector3(0f, 0.051f, 0f),
+                    new Vector3(width * 0.82f, 0.008f, width * 0.82f),
+                    state == IngredientPrepState.Burnt ? Oc2Palette.Hex("#483029") : Oc2Palette.Hex("#C9482C"));
+            return root;
+        }
+
+        private GameObject SpawnMixerStation(Transform parent, float width)
+        {
+            var root = new GameObject("StandMixerStation");
+            root.transform.SetParent(parent, false);
+            Transform t = root.transform;
+            CraftPart(t, "CounterBase", PrimitiveType.Cube, new Vector3(0f, 0.4f, 0f),
+                new Vector3(width * 0.92f, 0.8f, width * 0.92f), Oc2Palette.Hex("#5B4A8A"));
+            // Stand mixer silhouette: pedestal column, tilting head arm, and bowl cradle.
+            CraftPart(t, "MixerColumn", PrimitiveType.Cube, new Vector3(0f, 1.0f, width * 0.3f),
+                new Vector3(width * 0.2f, 0.42f, width * 0.18f), Oc2Palette.Hex("#7C5CBF"));
+            CraftPart(t, "MixerHead", PrimitiveType.Cube, new Vector3(0f, 1.22f, width * 0.08f),
+                new Vector3(width * 0.24f, 0.16f, width * 0.58f), Oc2Palette.Hex("#8B6FD8"));
+            CraftPart(t, "MixerBeater", PrimitiveType.Cylinder, new Vector3(0f, 1.05f, -width * 0.08f),
+                new Vector3(0.035f, 0.2f, 0.035f), Oc2Palette.Hex("#D9D9D9"));
+            return root;
+        }
+
+        private GameObject SpawnSteamerStation(Transform parent, float width)
+        {
+            var root = new GameObject("BambooSteamerStation");
+            root.transform.SetParent(parent, false);
+            Transform t = root.transform;
+            CraftPart(t, "HobBase", PrimitiveType.Cube, new Vector3(0f, 0.4f, 0f),
+                new Vector3(width * 0.92f, 0.8f, width * 0.92f), Oc2Palette.Hex("#3E4A42"));
+            CraftPart(t, "BurnerRing", PrimitiveType.Cylinder, new Vector3(0f, 0.815f, 0f),
+                new Vector3(width * 0.52f, 0.03f, width * 0.52f), Oc2Palette.Hex("#22282B"));
+            // Stacked bamboo steamer tiers with a lid.
+            CraftPart(t, "SteamerTier1", PrimitiveType.Cylinder, new Vector3(0f, 0.87f, 0f),
+                new Vector3(width * 0.62f, 0.09f, width * 0.62f), Oc2Palette.Hex("#C9A06C"));
+            CraftPart(t, "SteamerTier2", PrimitiveType.Cylinder, new Vector3(0f, 0.965f, 0f),
+                new Vector3(width * 0.6f, 0.09f, width * 0.6f), Oc2Palette.Hex("#D4AF77"));
+            CraftPart(t, "SteamerLid", PrimitiveType.Cylinder, new Vector3(0f, 1.05f, 0f),
+                new Vector3(width * 0.56f, 0.06f, width * 0.56f), Oc2Palette.Hex("#B98F57"));
+            return root;
+        }
+
+        private GameObject SpawnPizzaOven(Transform parent, float width)
+        {
+            var oven = new GameObject("CopperPizzaOven");
+            oven.transform.SetParent(parent, false);
+            Transform t = oven.transform;
+            CraftPart(t, "CounterBase", PrimitiveType.Cube, new Vector3(0f, 0.21f, 0f),
+                new Vector3(width * 0.92f, 0.42f, width * 0.92f), Oc2Palette.Hex("#3A635C"));
+            CraftPart(t, "BakedEnamelShell", PrimitiveType.Cube, new Vector3(0f, 0.62f, 0f),
+                new Vector3(width * 0.99f, 0.44f, width * 0.96f), Oc2Palette.Hex("#B8663C"));
+            float front = -width * 0.494f;
+            CraftPart(t, "CastIronDoor", PrimitiveType.Cube, new Vector3(0f, 0.62f, front),
+                new Vector3(width * 0.76f, 0.275f, 0.05f), Oc2Palette.Hex("#25343A"));
+            CraftPart(t, "FiredGlassWindow", PrimitiveType.Cube, new Vector3(0f, 0.63f, front - 0.035f),
+                new Vector3(width * 0.53f, 0.105f, 0.022f), Oc2Palette.Hex("#DE8839"));
+            CraftPart(t, "BrassHandle", PrimitiveType.Cube, new Vector3(0f, 0.74f, front - 0.055f),
+                new Vector3(width * 0.43f, 0.028f, 0.06f), Oc2Palette.Hex("#F4BD6E"));
+            CraftPart(t, "HearthSlab", PrimitiveType.Cube, new Vector3(0f, 0.82f, 0f),
+                new Vector3(width * 1.02f, 0.065f, width * 1.01f), Oc2Palette.Hex("#DBAD81"));
+            return oven;
+        }
+
+        private void CraftPart(Transform parent, string name, PrimitiveType type, Vector3 position, Vector3 size, Color color)
+        {
+            var part = GameObject.CreatePrimitive(type);
+            part.name = name;
+            UnityEngine.Object.DestroyImmediate(part.GetComponent<Collider>());
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = size;
+            var renderer = part.GetComponent<Renderer>();
+            if (_catalog != null && _catalog.crispPlateMat != null) renderer.sharedMaterial = _catalog.crispPlateMat;
+            var properties = new MaterialPropertyBlock();
+            properties.SetColor("_BaseColor", color);
+            renderer.SetPropertyBlock(properties);
+        }
+
+        private void EnsureValidUrpMaterials(Renderer r)
+        {
+            if (r == null) return;
+            var mats = r.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null || mats[i].shader == null || !mats[i].shader.name.Contains("Universal Render Pipeline"))
+                {
+                    mats[i] = _catalog != null && _catalog.crispPlateMat != null
+                        ? _catalog.crispPlateMat
+                        : mats[i];
+                    changed = true;
+                }
+            }
+            if (changed) r.sharedMaterials = mats;
+        }
+
+        public static Color ColorForIngredient(string ingredientId, IngredientPrepState state)
+        {
+            if (state == IngredientPrepState.Burnt) return Oc2Palette.Hex("#261F1C");
+            string lowered = ingredientId?.ToLowerInvariant();
+            if (lowered != null && lowered.StartsWith("dumpling_", StringComparison.Ordinal)) return Oc2Palette.Hex("#F5DEB3");
+            return lowered switch
+            {
+                "lettuce" => Oc2Palette.Hex("#6FD14F"),
+                "tomato" => Oc2Palette.Hex("#EA4235"),
+                "cucumber" => Oc2Palette.Hex("#37B24D"),
+                "fish" => Oc2Palette.Hex("#F28466"),
+                "shrimp" => Oc2Palette.Hex("#FB923C"),
+                "rice" or "cooked_rice" => Oc2Palette.HudParchment,
+                "pasta" => Oc2Palette.Hex("#FACC15"),
+                "nori" => Oc2Palette.Hex("#1E3A2B"),
+                "chicken" => Oc2Palette.Hex("#F9A8D4"),
+                "potato" => Oc2Palette.Hex("#EAB308"),
+                "mushroom" => Oc2Palette.Hex("#D6B99B"),
+                "tortilla" => Oc2Palette.Hex("#F5DEB3"),
+                "burger_bun" => Oc2Palette.Hex("#D97706"),
+                "cheese" => Oc2Palette.Hex("#FACC15"),
+                "beef" => Oc2Palette.Hex("#B91C1C"),
+                "carrot" => Oc2Palette.Hex("#F97316"),
+                "flour" => Oc2Palette.Hex("#F3E9D2"),
+                _ => Oc2Palette.AccentGold
+            };
+        }
+    }
+}
