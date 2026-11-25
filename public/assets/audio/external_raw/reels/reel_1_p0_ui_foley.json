@@ -1,0 +1,322 @@
+{
+  "reel": "reel_1_p0_ui_foley",
+  "totalClips": 35,
+  "durationSec": 21.78,
+  "clips": [
+    {
+      "clipNo": 1,
+      "cueId": "ui.hover",
+      "variantId": "ui_hover_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/ui/ui_hover_01.wav",
+      "startSec": 0.11,
+      "endSec": 0.15
+    },
+    {
+      "clipNo": 2,
+      "cueId": "ui.click",
+      "variantId": "ui_click_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/ui/ui_click_01.wav",
+      "startSec": 0.61,
+      "endSec": 0.69
+    },
+    {
+      "clipNo": 3,
+      "cueId": "ui.confirm",
+      "variantId": "ui_confirm_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/ui/ui_confirm_01.wav",
+      "startSec": 1.15,
+      "endSec": 1.33
+    },
+    {
+      "clipNo": 4,
+      "cueId": "ui.back",
+      "variantId": "ui_back_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/ui/ui_back_01.wav",
+      "startSec": 1.79,
+      "endSec": 1.92
+    },
+    {
+      "clipNo": 5,
+      "cueId": "ui.invalid",
+      "variantId": "ui_invalid_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/ui/ui_invalid_01.wav",
+      "startSec": 2.38,
+      "endSec": 2.54
+    },
+    {
+      "clipNo": 6,
+      "cueId": "player.step",
+      "variantId": "player_step_tile_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/player_step_tile_01.wav",
+      "startSec": 3,
+      "endSec": 3.12
+    },
+    {
+      "clipNo": 7,
+      "cueId": "player.step",
+      "variantId": "player_step_tile_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/player_step_tile_02.wav",
+      "startSec": 3.58,
+      "endSec": 3.72
+    },
+    {
+      "clipNo": 8,
+      "cueId": "player.step",
+      "variantId": "player_step_tile_03",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/player_step_tile_03.wav",
+      "startSec": 4.18,
+      "endSec": 4.31
+    },
+    {
+      "clipNo": 9,
+      "cueId": "player.step",
+      "variantId": "player_step_tile_04",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/player_step_tile_04.wav",
+      "startSec": 4.77,
+      "endSec": 4.93
+    },
+    {
+      "clipNo": 10,
+      "cueId": "player.dash",
+      "variantId": "player_dash_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/player_dash_01.wav",
+      "startSec": 5.39,
+      "endSec": 5.55
+    },
+    {
+      "clipNo": 11,
+      "cueId": "player.dash",
+      "variantId": "player_dash_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/player_dash_02.wav",
+      "startSec": 6.01,
+      "endSec": 6.19
+    },
+    {
+      "clipNo": 12,
+      "cueId": "ingredient.take_source",
+      "variantId": "ingredient_take_source_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_take_source_01.wav",
+      "startSec": 6.65,
+      "endSec": 6.76
+    },
+    {
+      "clipNo": 13,
+      "cueId": "ingredient.pickup",
+      "variantId": "ingredient_pickup_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_pickup_01.wav",
+      "startSec": 7.22,
+      "endSec": 7.31
+    },
+    {
+      "clipNo": 14,
+      "cueId": "ingredient.pickup",
+      "variantId": "ingredient_pickup_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_pickup_02.wav",
+      "startSec": 7.77,
+      "endSec": 7.87
+    },
+    {
+      "clipNo": 15,
+      "cueId": "ingredient.place",
+      "variantId": "ingredient_place_soft_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_place_soft_01.wav",
+      "startSec": 8.33,
+      "endSec": 8.45
+    },
+    {
+      "clipNo": 16,
+      "cueId": "ingredient.place",
+      "variantId": "ingredient_place_soft_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_place_soft_02.wav",
+      "startSec": 8.91,
+      "endSec": 9.05
+    },
+    {
+      "clipNo": 17,
+      "cueId": "ingredient.place",
+      "variantId": "ingredient_place_firm_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_place_firm_01.wav",
+      "startSec": 9.51,
+      "endSec": 9.64
+    },
+    {
+      "clipNo": 18,
+      "cueId": "ingredient.place",
+      "variantId": "ingredient_place_firm_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_place_firm_02.wav",
+      "startSec": 10.1,
+      "endSec": 10.25
+    },
+    {
+      "clipNo": 19,
+      "cueId": "ingredient.throw",
+      "variantId": "ingredient_throw_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_throw_01.wav",
+      "startSec": 10.71,
+      "endSec": 10.84
+    },
+    {
+      "clipNo": 20,
+      "cueId": "ingredient.catch",
+      "variantId": "ingredient_catch_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_catch_01.wav",
+      "startSec": 11.3,
+      "endSec": 11.39
+    },
+    {
+      "clipNo": 21,
+      "cueId": "ingredient.catch",
+      "variantId": "ingredient_catch_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_catch_02.wav",
+      "startSec": 11.85,
+      "endSec": 11.95
+    },
+    {
+      "clipNo": 22,
+      "cueId": "ingredient.insert_dry",
+      "variantId": "ingredient_insert_dry_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_insert_dry_01.wav",
+      "startSec": 12.41,
+      "endSec": 12.67
+    },
+    {
+      "clipNo": 23,
+      "cueId": "ingredient.insert_wet",
+      "variantId": "ingredient_insert_wet_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_insert_wet_01.wav",
+      "startSec": 13.13,
+      "endSec": 13.43
+    },
+    {
+      "clipNo": 24,
+      "cueId": "ingredient.combine",
+      "variantId": "ingredient_combine_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_combine_01.wav",
+      "startSec": 13.89,
+      "endSec": 14.09
+    },
+    {
+      "clipNo": 25,
+      "cueId": "ingredient.transfer_portion",
+      "variantId": "ingredient_transfer_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/ingredient_transfer_01.wav",
+      "startSec": 14.55,
+      "endSec": 14.77
+    },
+    {
+      "clipNo": 26,
+      "cueId": "plate.pickup",
+      "variantId": "plate_pickup_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/plate_pickup_01.wav",
+      "startSec": 15.23,
+      "endSec": 15.33
+    },
+    {
+      "clipNo": 27,
+      "cueId": "plate.place",
+      "variantId": "plate_place_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/plate_place_01.wav",
+      "startSec": 15.79,
+      "endSec": 15.97
+    },
+    {
+      "clipNo": 28,
+      "cueId": "plate.place",
+      "variantId": "plate_place_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/plate_place_02.wav",
+      "startSec": 16.43,
+      "endSec": 16.63
+    },
+    {
+      "clipNo": 29,
+      "cueId": "plate.stack",
+      "variantId": "plate_stack_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/plate_stack_01.wav",
+      "startSec": 17.09,
+      "endSec": 17.31
+    },
+    {
+      "clipNo": 30,
+      "cueId": "plate.return",
+      "variantId": "plate_return_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/plate_return_01.wav",
+      "startSec": 17.77,
+      "endSec": 17.93
+    },
+    {
+      "clipNo": 31,
+      "cueId": "container.pickup",
+      "variantId": "container_pickup_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/container_pickup_01.wav",
+      "startSec": 18.39,
+      "endSec": 18.51
+    },
+    {
+      "clipNo": 32,
+      "cueId": "container.place",
+      "variantId": "container_place_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/container_place_01.wav",
+      "startSec": 18.97,
+      "endSec": 19.19
+    },
+    {
+      "clipNo": 33,
+      "cueId": "container.place",
+      "variantId": "container_place_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/container_place_02.wav",
+      "startSec": 19.65,
+      "endSec": 19.89
+    },
+    {
+      "clipNo": 34,
+      "cueId": "trash.food",
+      "variantId": "trash_food_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/trash_food_01.wav",
+      "startSec": 20.35,
+      "endSec": 20.65
+    },
+    {
+      "clipNo": 35,
+      "cueId": "trash.food",
+      "variantId": "trash_food_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/foley/trash_food_02.wav",
+      "startSec": 21.11,
+      "endSec": 21.43
+    }
+  ]
+}

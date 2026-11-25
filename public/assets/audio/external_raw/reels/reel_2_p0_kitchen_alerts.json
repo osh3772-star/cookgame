@@ -1,0 +1,358 @@
+{
+  "reel": "reel_2_p0_kitchen_alerts",
+  "totalClips": 39,
+  "durationSec": 40.21,
+  "clips": [
+    {
+      "clipNo": 1,
+      "cueId": "station.chop_crisp",
+      "variantId": "chop_crisp_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/chop_crisp_01.wav",
+      "startSec": 0.11,
+      "endSec": 0.24
+    },
+    {
+      "clipNo": 2,
+      "cueId": "station.chop_crisp",
+      "variantId": "chop_crisp_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/chop_crisp_02.wav",
+      "startSec": 0.7,
+      "endSec": 0.84
+    },
+    {
+      "clipNo": 3,
+      "cueId": "station.chop_crisp",
+      "variantId": "chop_crisp_03",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/chop_crisp_03.wav",
+      "startSec": 1.3,
+      "endSec": 1.45
+    },
+    {
+      "clipNo": 4,
+      "cueId": "station.chop_crisp",
+      "variantId": "chop_crisp_04",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/chop_crisp_04.wav",
+      "startSec": 1.91,
+      "endSec": 2.04
+    },
+    {
+      "clipNo": 5,
+      "cueId": "station.chop_wet",
+      "variantId": "chop_wet_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/chop_wet_01.wav",
+      "startSec": 2.5,
+      "endSec": 2.64
+    },
+    {
+      "clipNo": 6,
+      "cueId": "station.chop_wet",
+      "variantId": "chop_wet_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/chop_wet_02.wav",
+      "startSec": 3.1,
+      "endSec": 3.26
+    },
+    {
+      "clipNo": 7,
+      "cueId": "station.chop_soft",
+      "variantId": "chop_soft_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/chop_soft_01.wav",
+      "startSec": 3.72,
+      "endSec": 3.85
+    },
+    {
+      "clipNo": 8,
+      "cueId": "station.chop_soft",
+      "variantId": "chop_soft_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/chop_soft_02.wav",
+      "startSec": 4.31,
+      "endSec": 4.45
+    },
+    {
+      "clipNo": 9,
+      "cueId": "station.chop_soft",
+      "variantId": "chop_soft_03",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/chop_soft_03.wav",
+      "startSec": 4.91,
+      "endSec": 5.06
+    },
+    {
+      "clipNo": 10,
+      "cueId": "station.chop_complete",
+      "variantId": "chop_complete_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/chop_complete_01.wav",
+      "startSec": 5.52,
+      "endSec": 5.7
+    },
+    {
+      "clipNo": 11,
+      "cueId": "cook.boil",
+      "variantId": "cook_boil_loop_01",
+      "mode": "LOOP",
+      "uri": "/assets/audio/runtime/kitchen/cook_boil_loop_01.wav",
+      "startSec": 6.16,
+      "endSec": 8.66
+    },
+    {
+      "clipNo": 12,
+      "cueId": "cook.sizzle_contact",
+      "variantId": "cook_sizzle_contact_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/cook_sizzle_contact_01.wav",
+      "startSec": 9.12,
+      "endSec": 9.57
+    },
+    {
+      "clipNo": 13,
+      "cueId": "cook.fry",
+      "variantId": "cook_fry_loop_01",
+      "mode": "LOOP",
+      "uri": "/assets/audio/runtime/kitchen/cook_fry_loop_01.wav",
+      "startSec": 10.03,
+      "endSec": 12.53
+    },
+    {
+      "clipNo": 14,
+      "cueId": "cook.ready",
+      "variantId": "cook_ready_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/cook_ready_01.wav",
+      "startSec": 12.99,
+      "endSec": 13.29
+    },
+    {
+      "clipNo": 15,
+      "cueId": "cook.warning",
+      "variantId": "cook_warning_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/cook_warning_01.wav",
+      "startSec": 13.75,
+      "endSec": 13.84
+    },
+    {
+      "clipNo": 16,
+      "cueId": "cook.ruined",
+      "variantId": "cook_ruined_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/cook_ruined_01.wav",
+      "startSec": 14.3,
+      "endSec": 14.6
+    },
+    {
+      "clipNo": 17,
+      "cueId": "fire.ignite",
+      "variantId": "fire_ignite_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/fire_ignite_01.wav",
+      "startSec": 15.06,
+      "endSec": 15.46
+    },
+    {
+      "clipNo": 18,
+      "cueId": "fire.loop",
+      "variantId": "fire_loop_01",
+      "mode": "LOOP",
+      "uri": "/assets/audio/runtime/alerts/fire_loop_01.wav",
+      "startSec": 15.92,
+      "endSec": 18.42
+    },
+    {
+      "clipNo": 19,
+      "cueId": "fire.extinguished",
+      "variantId": "fire_extinguished_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/fire_extinguished_01.wav",
+      "startSec": 18.88,
+      "endSec": 19.18
+    },
+    {
+      "clipNo": 20,
+      "cueId": "tool.extinguisher_start",
+      "variantId": "extinguisher_start_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/extinguisher_start_01.wav",
+      "startSec": 19.64,
+      "endSec": 19.82
+    },
+    {
+      "clipNo": 21,
+      "cueId": "tool.extinguisher_loop",
+      "variantId": "extinguisher_loop_01",
+      "mode": "LOOP",
+      "uri": "/assets/audio/runtime/alerts/extinguisher_loop_01.wav",
+      "startSec": 20.28,
+      "endSec": 22.28
+    },
+    {
+      "clipNo": 22,
+      "cueId": "tool.extinguisher_stop",
+      "variantId": "extinguisher_stop_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/extinguisher_stop_01.wav",
+      "startSec": 22.74,
+      "endSec": 22.94
+    },
+    {
+      "clipNo": 23,
+      "cueId": "wash.start",
+      "variantId": "wash_start_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/wash_start_01.wav",
+      "startSec": 23.4,
+      "endSec": 23.58
+    },
+    {
+      "clipNo": 24,
+      "cueId": "wash.water",
+      "variantId": "wash_water_loop_01",
+      "mode": "LOOP",
+      "uri": "/assets/audio/runtime/kitchen/wash_water_loop_01.wav",
+      "startSec": 24.04,
+      "endSec": 26.54
+    },
+    {
+      "clipNo": 25,
+      "cueId": "wash.scrub",
+      "variantId": "wash_scrub_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/wash_scrub_01.wav",
+      "startSec": 27,
+      "endSec": 27.2
+    },
+    {
+      "clipNo": 26,
+      "cueId": "wash.scrub",
+      "variantId": "wash_scrub_02",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/wash_scrub_02.wav",
+      "startSec": 27.66,
+      "endSec": 27.88
+    },
+    {
+      "clipNo": 27,
+      "cueId": "wash.stop",
+      "variantId": "wash_stop_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/wash_stop_01.wav",
+      "startSec": 28.34,
+      "endSec": 28.52
+    },
+    {
+      "clipNo": 28,
+      "cueId": "wash.complete",
+      "variantId": "wash_complete_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/kitchen/wash_complete_01.wav",
+      "startSec": 28.98,
+      "endSec": 29.16
+    },
+    {
+      "clipNo": 29,
+      "cueId": "order.new",
+      "variantId": "order_new_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/order_new_01.wav",
+      "startSec": 29.62,
+      "endSec": 29.87
+    },
+    {
+      "clipNo": 30,
+      "cueId": "order.expired",
+      "variantId": "order_expired_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/order_expired_01.wav",
+      "startSec": 30.33,
+      "endSec": 30.73
+    },
+    {
+      "clipNo": 31,
+      "cueId": "order.deliver_success",
+      "variantId": "deliver_success_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/deliver_success_01.wav",
+      "startSec": 31.19,
+      "endSec": 31.79
+    },
+    {
+      "clipNo": 32,
+      "cueId": "order.deliver_reject",
+      "variantId": "deliver_reject_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/deliver_reject_01.wav",
+      "startSec": 32.25,
+      "endSec": 32.47
+    },
+    {
+      "clipNo": 33,
+      "cueId": "round.countdown",
+      "variantId": "round_countdown_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/round_countdown_01.wav",
+      "startSec": 32.93,
+      "endSec": 33.03
+    },
+    {
+      "clipNo": 34,
+      "cueId": "round.go",
+      "variantId": "round_go_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/round_go_01.wav",
+      "startSec": 33.49,
+      "endSec": 33.71
+    },
+    {
+      "clipNo": 35,
+      "cueId": "round.time_warning",
+      "variantId": "round_time_warning_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/round_time_warning_01.wav",
+      "startSec": 34.17,
+      "endSec": 34.52
+    },
+    {
+      "clipNo": 36,
+      "cueId": "round.time_up",
+      "variantId": "round_time_up_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/round_time_up_01.wav",
+      "startSec": 34.98,
+      "endSec": 35.68
+    },
+    {
+      "clipNo": 37,
+      "cueId": "result.star",
+      "variantId": "result_star_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/result_star_01.wav",
+      "startSec": 36.14,
+      "endSec": 36.34
+    },
+    {
+      "clipNo": 38,
+      "cueId": "result.success",
+      "variantId": "result_success_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/result_success_01.wav",
+      "startSec": 36.8,
+      "endSec": 38.2
+    },
+    {
+      "clipNo": 39,
+      "cueId": "result.failure",
+      "variantId": "result_failure_01",
+      "mode": "ONE_SHOT",
+      "uri": "/assets/audio/runtime/alerts/result_failure_01.wav",
+      "startSec": 38.66,
+      "endSec": 39.86
+    }
+  ]
+}

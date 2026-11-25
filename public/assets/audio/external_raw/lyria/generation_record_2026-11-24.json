@@ -1,0 +1,367 @@
+{
+  "date": "2026-11-24",
+  "results": [
+    {
+      "theme": "magic",
+      "seed": 4242,
+      "pickedCand": 1,
+      "candidates": [
+        {
+          "i": 1,
+          "seconds": 32.77,
+          "lufs": -23.55,
+          "onsetDensity": 7.35,
+          "rms": 0.0672
+        },
+        {
+          "i": 2,
+          "seconds": 32.77,
+          "lufs": -23.15,
+          "onsetDensity": 5.89,
+          "rms": 0.0677
+        },
+        {
+          "i": 3,
+          "seconds": 32.77,
+          "lufs": -24.08,
+          "onsetDensity": 6.77,
+          "rms": 0.0627
+        },
+        {
+          "i": 4,
+          "seconds": 32.77,
+          "lufs": -23.38,
+          "onsetDensity": 7.26,
+          "rms": 0.065
+        }
+      ],
+      "outFile": "bgm_magic_urgent_01.wav",
+      "sha256": "832a427e8c74f6f64dab417991c00bade49c2383c5190090507059c9307c99e0",
+      "peakDbfs": -7,
+      "urgentLufs": -25.5,
+      "normalLufs": -23.1,
+      "lufsDelta": -2.4
+    },
+    {
+      "theme": "water",
+      "seed": 4342,
+      "pickedCand": 2,
+      "candidates": [
+        {
+          "i": 1,
+          "seconds": 32.77,
+          "lufs": -22.41,
+          "onsetDensity": 5.98,
+          "rms": 0.0746
+        },
+        {
+          "i": 2,
+          "seconds": 32.77,
+          "lufs": -23.48,
+          "onsetDensity": 7.2,
+          "rms": 0.0652
+        },
+        {
+          "i": 3,
+          "seconds": 32.77,
+          "lufs": -23.08,
+          "onsetDensity": 7.14,
+          "rms": 0.0712
+        },
+        {
+          "i": 4,
+          "seconds": 32.77,
+          "lufs": -22.92,
+          "onsetDensity": 5.98,
+          "rms": 0.0619
+        }
+      ],
+      "outFile": "bgm_water_urgent_01.wav",
+      "sha256": "73a90fa7eceb538236f234d49238940fa1ec65f07b4b67197cfc8f2777c8aaf8",
+      "peakDbfs": -7,
+      "urgentLufs": -24.48,
+      "normalLufs": -21.41,
+      "lufsDelta": -3.1
+    },
+    {
+      "theme": "beach",
+      "seed": 4442,
+      "pickedCand": 4,
+      "candidates": [
+        {
+          "i": 1,
+          "seconds": 32.77,
+          "lufs": -23.01,
+          "onsetDensity": 5.25,
+          "rms": 0.0699
+        },
+        {
+          "i": 2,
+          "seconds": 32.77,
+          "lufs": -24.4,
+          "onsetDensity": 5.71,
+          "rms": 0.0625
+        },
+        {
+          "i": 3,
+          "seconds": 32.77,
+          "lufs": -23.1,
+          "onsetDensity": 6.29,
+          "rms": 0.071
+        },
+        {
+          "i": 4,
+          "seconds": 32.77,
+          "lufs": -23.48,
+          "onsetDensity": 6.65,
+          "rms": 0.0712
+        }
+      ],
+      "outFile": "bgm_beach_urgent_01.wav",
+      "sha256": "e0b702461aa1f5914573d9701b2af3f498e0a4e06494867f4121b99ca950d3f1",
+      "peakDbfs": -7,
+      "urgentLufs": -24.75,
+      "normalLufs": -22.22,
+      "lufsDelta": -2.5
+    },
+    {
+      "theme": "camp",
+      "seed": 4542,
+      "pickedCand": 4,
+      "candidates": [
+        {
+          "i": 1,
+          "seconds": 32.77,
+          "lufs": -22.73,
+          "onsetDensity": 7.87,
+          "rms": 0.0737
+        },
+        {
+          "i": 2,
+          "seconds": 32.77,
+          "lufs": -22.88,
+          "onsetDensity": 7.9,
+          "rms": 0.0733
+        },
+        {
+          "i": 3,
+          "seconds": 32.77,
+          "lufs": -23.22,
+          "onsetDensity": 8.76,
+          "rms": 0.0713
+        },
+        {
+          "i": 4,
+          "seconds": 32.77,
+          "lufs": -23.15,
+          "onsetDensity": 9.83,
+          "rms": 0.0733
+        }
+      ],
+      "outFile": "bgm_camp_urgent_01.wav",
+      "sha256": "5422165b4e749daf6255f93dcecf662605eff03032dfd2d7ff1f2fea5c055b2f",
+      "peakDbfs": -7,
+      "urgentLufs": -22,
+      "normalLufs": -22.44,
+      "lufsDelta": 0.4
+    },
+    {
+      "theme": "horde",
+      "seed": 4642,
+      "pickedCand": 3,
+      "candidates": [
+        {
+          "i": 1,
+          "seconds": 32.77,
+          "lufs": -22.4,
+          "onsetDensity": 7.02,
+          "rms": 0.0712
+        },
+        {
+          "i": 2,
+          "seconds": 32.77,
+          "lufs": -23.86,
+          "onsetDensity": 3.14,
+          "rms": 0.067
+        },
+        {
+          "i": 3,
+          "seconds": 32.77,
+          "lufs": -23.42,
+          "onsetDensity": 7.42,
+          "rms": 0.067
+        },
+        {
+          "i": 4,
+          "seconds": 32.77,
+          "lufs": -23.96,
+          "onsetDensity": 4.85,
+          "rms": 0.0614
+        }
+      ],
+      "outFile": "bgm_horde_urgent_01.wav",
+      "sha256": "ea3428951264e1c9af230285f4afb7975ce34253c543f3b119043e2e84298c51",
+      "peakDbfs": -7,
+      "urgentLufs": -23.8,
+      "normalLufs": -23.68,
+      "lufsDelta": -0.1
+    },
+    {
+      "theme": "carnival",
+      "seed": 4742,
+      "pickedCand": 4,
+      "candidates": [
+        {
+          "i": 1,
+          "seconds": 32.77,
+          "lufs": -23.86,
+          "onsetDensity": 5.55,
+          "rms": 0.0667
+        },
+        {
+          "i": 2,
+          "seconds": 32.77,
+          "lufs": -23.28,
+          "onsetDensity": 6.29,
+          "rms": 0.0689
+        },
+        {
+          "i": 3,
+          "seconds": 32.77,
+          "lufs": -22.96,
+          "onsetDensity": 6.96,
+          "rms": 0.0701
+        },
+        {
+          "i": 4,
+          "seconds": 32.77,
+          "lufs": -23.13,
+          "onsetDensity": 7.87,
+          "rms": 0.0657
+        }
+      ],
+      "outFile": "bgm_carnival_urgent_01.wav",
+      "sha256": "6f7c54c2328c25d31f436e4f49dad2b17f100718283de1cc522bcd909e887405",
+      "peakDbfs": -7,
+      "urgentLufs": -26.38,
+      "normalLufs": -22.22,
+      "lufsDelta": -4.2
+    },
+    {
+      "theme": "winter",
+      "seed": 4842,
+      "pickedCand": 4,
+      "candidates": [
+        {
+          "i": 1,
+          "seconds": 32.77,
+          "lufs": -23.03,
+          "onsetDensity": 7.26,
+          "rms": 0.0665
+        },
+        {
+          "i": 2,
+          "seconds": 32.77,
+          "lufs": -23.62,
+          "onsetDensity": 7.78,
+          "rms": 0.0655
+        },
+        {
+          "i": 3,
+          "seconds": 32.77,
+          "lufs": -23.51,
+          "onsetDensity": 6.65,
+          "rms": 0.0676
+        },
+        {
+          "i": 4,
+          "seconds": 32.77,
+          "lufs": -22.73,
+          "onsetDensity": 7.84,
+          "rms": 0.0674
+        }
+      ],
+      "outFile": "bgm_winter_urgent_01.wav",
+      "sha256": "c80658c32cf83fdc935ce6489f81a2f457cef44e7db497f8ff7ea38d74880a74",
+      "peakDbfs": -7,
+      "urgentLufs": -23.22,
+      "normalLufs": -18.94,
+      "lufsDelta": -4.3
+    }
+  ],
+  "balancePass": {
+    "peakCapDbfs": -3.5,
+    "report": [
+      {
+        "theme": "magic",
+        "beforeLufs": -25.5,
+        "targetLufs": -23.1,
+        "gainDb": 2.4,
+        "afterLufs": -23.1,
+        "residualDelta": 0,
+        "peakDbfs": -4.6,
+        "sha256": "2977732908e90598d4a5d360c4766d0f8bd10c285b4c4410ded58fb94d0ec4d5"
+      },
+      {
+        "theme": "water",
+        "beforeLufs": -24.48,
+        "targetLufs": -21.41,
+        "gainDb": 3.07,
+        "afterLufs": -21.41,
+        "residualDelta": 0,
+        "peakDbfs": -3.9,
+        "sha256": "ddb3d2a2ef6990b8f2260145f94223ef1edad2eee59b314830e6e29f9130c199"
+      },
+      {
+        "theme": "beach",
+        "beforeLufs": -24.75,
+        "targetLufs": -22.22,
+        "gainDb": 2.53,
+        "afterLufs": -22.22,
+        "residualDelta": 0,
+        "peakDbfs": -4.5,
+        "sha256": "39dfcc8278c1e77b7d86e563d2d1907b8ba4e5046eafb1d5856dc2cc38057854"
+      },
+      {
+        "theme": "camp",
+        "beforeLufs": -22,
+        "targetLufs": -22.44,
+        "gainDb": -0.44,
+        "afterLufs": -22.45,
+        "residualDelta": -0.01,
+        "peakDbfs": -7.4,
+        "sha256": "b644918d011eae1495b095bad0a1b9725e0b0d3ea518e8e09390132d076d8944"
+      },
+      {
+        "theme": "horde",
+        "beforeLufs": -23.8,
+        "targetLufs": -23.68,
+        "gainDb": 0.12,
+        "afterLufs": -23.69,
+        "residualDelta": -0.01,
+        "peakDbfs": -6.9,
+        "sha256": "ac6dcbb963c60575a76aa3a2c5c4a8f0261e366d1f52f0ffce5b4deed7205709"
+      },
+      {
+        "theme": "carnival",
+        "beforeLufs": -26.38,
+        "targetLufs": -22.22,
+        "gainDb": 3.5,
+        "afterLufs": -22.88,
+        "residualDelta": -0.66,
+        "peakDbfs": -3.5,
+        "sha256": "6e30f12e395bf0fa357c4a11657f40f17140b1805d2bf09c9256316d1842241d"
+      },
+      {
+        "theme": "winter",
+        "beforeLufs": -23.22,
+        "targetLufs": -18.94,
+        "gainDb": 3.5,
+        "afterLufs": -19.72,
+        "residualDelta": -0.78,
+        "peakDbfs": -3.5,
+        "sha256": "e746ad27ba3dd410a5d5d5f7e00305c3c783ce57eed79966b09352ecfaf28835"
+      }
+    ]
+  }
+}

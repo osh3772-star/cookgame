@@ -1,0 +1,43 @@
+{
+  "reel": "reel_5_bgm_p0",
+  "totalClips": 4,
+  "durationSec": 34.44,
+  "clips": [
+    {
+      "clipNo": 1,
+      "cueId": "bgm.menu",
+      "variantId": "bgm_menu_01",
+      "mode": "LOOP",
+      "uri": "/assets/audio/runtime/music/bgm_menu_01.wav",
+      "startSec": 0.11,
+      "endSec": 8.11
+    },
+    {
+      "clipNo": 2,
+      "cueId": "bgm.worldmap",
+      "variantId": "bgm_worldmap_01",
+      "mode": "LOOP",
+      "uri": "/assets/audio/runtime/music/bgm_worldmap_01.wav",
+      "startSec": 8.72,
+      "endSec": 16.72
+    },
+    {
+      "clipNo": 3,
+      "cueId": "bgm.kitchen_base",
+      "variantId": "bgm_kitchen_base_01",
+      "mode": "LOOP",
+      "uri": "/assets/audio/runtime/music/bgm_kitchen_base_01.wav",
+      "startSec": 17.33,
+      "endSec": 25.33
+    },
+    {
+      "clipNo": 4,
+      "cueId": "bgm.kitchen_hurry",
+      "variantId": "bgm_kitchen_hurry_01",
+      "mode": "LOOP",
+      "uri": "/assets/audio/runtime/music/bgm_kitchen_hurry_01.wav",
+      "startSec": 25.94,
+      "endSec": 33.94
+    }
+  ]
+}
