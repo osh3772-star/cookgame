@@ -1,0 +1,148 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Overcooked
+{
+    // Beach theme room shell: sand floor, a sea strip on the far side, wooden deck
+    // planks under the stations, and procedural beach props (palms, parasols,
+    // surfboards, beach balls). The Meshy GLB prop pass for this pack was blocked at
+    // sign-in on 2026-11-26, so the props are primitive-built placeholders with the
+    // same names/silhouettes the GLB set was planned with (palm-tree, beach-parasol,
+    // surfboard, beach-ball, sandcastle, beach-chair, tiki-torch, life-ring,
+    // coconut, starfish) and can be swapped for the FBX conversions later.
+    internal static class BeachKitchenEnvironment
+    {
+        private static Material _surface;
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+        internal static void Build(Transform root, KitchenCourseSpec course, Light keyLight, Light fillLight)
+        {
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = Oc2Palette.Hex("#BFE6F5");
+            RenderSettings.ambientEquatorColor = Oc2Palette.Hex("#E8D9AE");
+            RenderSettings.ambientGroundColor = Oc2Palette.Hex("#8A6F4D");
+            RenderSettings.fog = false;
+            if (keyLight != null)
+            {
+                keyLight.color = Oc2Palette.Hex("#FFF3D6");
+                keyLight.intensity = 2.1f;
+                keyLight.transform.rotation = Quaternion.Euler(52f, -29f, 0f);
+            }
+            if (fillLight != null)
+            {
+                fillLight.color = Oc2Palette.Hex("#BDE8FF");
+                fillLight.intensity = 0.7f;
+            }
+
+            float w = course.halfX * 2f, d = course.halfZ * 2f;
+            // Sand base and sea strip beyond the north edge.
+            Panel(root, "Sand floor", 0, 0, w + 3.2f, d + 3.2f, "#E7CF9B", 0.002f);
+            Panel(root, "Sea", 0, course.halfZ + 2.6f, w + 6f, 2.6f, "#2E9BC6", 0.004f);
+            Panel(root, "Foam line", 0, course.halfZ + 1.28f, w + 6f, 0.22f, "#EAFBFF", 0.006f);
+            // Deck planks under the playable room.
+            Panel(root, "Deck", 0, 0, w + 0.4f, d + 0.4f, "#B0824F", 0.008f);
+            for (int i = -4; i <= 4; i++)
+                Panel(root, "Deck joint", 0, i * (d / 9f), w + 0.3f, 0.045f, "#8A6238", 0.012f);
+            // Low side sills so the room reads as a deck, not a floating slab.
+            for (int side = -1; side <= 1; side += 2)
+                Block(root, "Deck sill", new Vector3(side * (course.halfX + 0.24f), 0.09f, 0),
+                    new Vector3(0.24f, 0.3f, d + 0.6f), "#7A5230");
+
+            int variant = Mathf.Abs(course.courseId.GetHashCode()) % 3;
+            Palm(root, -course.halfX - 1.1f, course.halfZ - 0.6f);
+            Palm(root, course.halfX + 1.15f, -course.halfZ + 0.8f);
+            if (variant != 1) Parasol(root, course.halfX + 1.0f, course.halfZ - 1.2f, "#E4572E");
+            if (variant != 2) Parasol(root, -course.halfX - 1.0f, -course.halfZ + 1.0f, "#2E86AB");
+            Surfboard(root, -course.halfX - 0.9f, -1.2f, "#F2C14E");
+            Surfboard(root, course.halfX + 0.95f, 1.6f, "#E4572E");
+            BeachBall(root, -course.halfX - 0.7f, 2.2f, "#E4572E");
+            BeachBall(root, course.halfX + 0.8f, -2.4f, "#2E86AB");
+            Sandcastle(root, -course.halfX - 0.8f, course.halfZ - 2.2f);
+            LifeRing(root, course.halfX + 1.05f, 0.2f);
+        }
+
+        private static void Palm(Transform room, float x, float z)
+        {
+            var trunk = Shape(room, "palm-tree trunk", PrimitiveType.Cylinder,
+                new Vector3(x, 0.85f, z), new Vector3(0.22f, 0.85f, 0.22f), "#8A6238");
+            trunk.transform.localRotation = Quaternion.Euler(0f, 0f, 7f);
+            for (int i = 0; i < 5; i++)
+            {
+                float a = i * 72f * Mathf.Deg2Rad;
+                var leaf = Shape(room, "palm-tree leaf", PrimitiveType.Sphere,
+                    new Vector3(x + Mathf.Cos(a) * 0.55f, 1.78f, z + Mathf.Sin(a) * 0.55f),
+                    new Vector3(1.15f, 0.16f, 0.42f), "#3E9B4F");
+                leaf.transform.localRotation = Quaternion.Euler(0f, -i * 72f, 0f);
+            }
+            Shape(room, "coconut", PrimitiveType.Sphere, new Vector3(x + 0.16f, 1.58f, z + 0.1f),
+                new Vector3(0.24f, 0.24f, 0.24f), "#6B4A2A");
+            Shape(room, "coconut", PrimitiveType.Sphere, new Vector3(x - 0.14f, 1.55f, z - 0.12f),
+                new Vector3(0.22f, 0.22f, 0.22f), "#6B4A2A");
+        }
+
+        private static void Parasol(Transform room, float x, float z, string color)
+        {
+            Shape(room, "beach-parasol pole", PrimitiveType.Cylinder,
+                new Vector3(x, 0.7f, z), new Vector3(0.07f, 0.7f, 0.07f), "#EDE6DA");
+            Shape(room, "beach-parasol canopy", PrimitiveType.Cylinder,
+                new Vector3(x, 1.5f, z), new Vector3(1.5f, 0.16f, 1.5f), color);
+        }
+
+        private static void Surfboard(Transform room, float x, float z, string color)
+        {
+            var board = Shape(room, "surfboard", PrimitiveType.Sphere,
+                new Vector3(x, 0.75f, z), new Vector3(0.42f, 1.5f, 0.08f), color);
+            board.transform.localRotation = Quaternion.Euler(0f, 0f, 10f);
+        }
+
+        private static void BeachBall(Transform room, float x, float z, string color)
+        {
+            Shape(room, "beach-ball", PrimitiveType.Sphere,
+                new Vector3(x, 0.26f, z), new Vector3(0.52f, 0.52f, 0.52f), color);
+        }
+
+        private static void Sandcastle(Transform room, float x, float z)
+        {
+            Block(room, "sandcastle base", new Vector3(x, 0.18f, z), new Vector3(0.8f, 0.36f, 0.8f), "#DDBE82");
+            Block(room, "sandcastle tower", new Vector3(x, 0.5f, z), new Vector3(0.4f, 0.3f, 0.4f), "#DDBE82");
+            Shape(room, "starfish", PrimitiveType.Sphere, new Vector3(x + 0.62f, 0.06f, z + 0.3f),
+                new Vector3(0.3f, 0.08f, 0.3f), "#F08A3C");
+        }
+
+        private static void LifeRing(Transform room, float x, float z)
+        {
+            Shape(room, "life-ring", PrimitiveType.Cylinder,
+                new Vector3(x, 0.8f, z), new Vector3(0.55f, 0.09f, 0.55f), "#F4F1EA");
+            Shape(room, "life-ring stripe", PrimitiveType.Cylinder,
+                new Vector3(x, 0.8f, z), new Vector3(0.57f, 0.05f, 0.2f), "#E4572E");
+        }
+
+        private static void Panel(Transform parent, string name, float x, float z, float width, float depth,
+            string color, float top = 0.005f)
+            => Block(parent, name, new Vector3(x, top - 0.014f, z), new Vector3(width, 0.028f, depth), color);
+
+        private static void Block(Transform parent, string name, Vector3 position, Vector3 scale, string color)
+            => Shape(parent, name, PrimitiveType.Cube, position, scale, color);
+
+        private static GameObject Shape(Transform parent, string name, PrimitiveType type, Vector3 position, Vector3 scale, string color)
+        {
+            var shape = GameObject.CreatePrimitive(type);
+            shape.name = name;
+            Object.DestroyImmediate(shape.GetComponent<Collider>());
+            shape.transform.SetParent(parent, false);
+            shape.transform.localPosition = position;
+            shape.transform.localScale = scale;
+            if (_surface == null)
+            {
+                _surface = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Beach room surface" };
+                _surface.SetFloat("_Smoothness", 0.18f);
+            }
+            var renderer = shape.GetComponent<Renderer>();
+            renderer.sharedMaterial = _surface;
+            var tint = new MaterialPropertyBlock();
+            tint.SetColor(BaseColor, Oc2Palette.Hex(color));
+            renderer.SetPropertyBlock(tint);
+            return shape;
+        }
+    }
+}
