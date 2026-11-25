@@ -1,0 +1,493 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="63" result="Failed(Child)" total="63" passed="59" failed="4" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:35Z" duration="1.5013806">
+  <test-suite type="TestSuite" id="1000" name="Overcooked2URP" fullname="Overcooked2URP" runstate="Runnable" testcasecount="63" result="Failed" site="Child" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:35Z" duration="1.501381" total="63" passed="59" failed="4" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1078" name="Overcooked.EditModeTests.dll" fullname="C:/Users/eric5/Documents/Codex/2026-11-25/world6-unity/Library/ScriptAssemblies/Overcooked.EditModeTests.dll" runstate="Runnable" testcasecount="63" result="Failed" site="Child" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:35Z" duration="1.488101" total="63" passed="59" failed="4" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="32712" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1079" name="Overcooked" fullname="Overcooked" runstate="Runnable" testcasecount="63" result="Failed" site="Child" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:35Z" duration="1.487268" total="63" passed="59" failed="4" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1080" name="Tests" fullname="Overcooked.Tests" runstate="Runnable" testcasecount="63" result="Failed" site="Child" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:35Z" duration="1.486963" total="63" passed="59" failed="4" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestFixture" id="1001" name="CityMarketCourseTests" fullname="Overcooked.Tests.CityMarketCourseTests" classname="Overcooked.Tests.CityMarketCourseTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:34Z" duration="0.127521" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1008" name="ArchivedCityMarketCourseRemainsPlayable" fullname="Overcooked.Tests.CityMarketCourseTests.ArchivedCityMarketCourseRemainsPlayable" classname="Overcooked.Tests.CityMarketCourseTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:34Z" duration="0.121070" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1002" name="ArchivedCityMarketCourseRemainsPlayable(1,&quot;city_market_plaza&quot;)" fullname="Overcooked.Tests.CityMarketCourseTests.ArchivedCityMarketCourseRemainsPlayable(1,&quot;city_market_plaza&quot;)" methodname="ArchivedCityMarketCourseRemainsPlayable" classname="Overcooked.Tests.CityMarketCourseTests" runstate="Runnable" seed="1795401475" result="Passed" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:34Z" duration="0.037847" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1003" name="ArchivedCityMarketCourseRemainsPlayable(2,&quot;city_market_rooftop&quot;)" fullname="Overcooked.Tests.CityMarketCourseTests.ArchivedCityMarketCourseRemainsPlayable(2,&quot;city_market_rooftop&quot;)" methodname="ArchivedCityMarketCourseRemainsPlayable" classname="Overcooked.Tests.CityMarketCourseTests" runstate="Runnable" seed="708214227" result="Passed" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:34Z" duration="0.008621" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1004" name="ArchivedCityMarketCourseRemainsPlayable(3,&quot;city_market_warehouse&quot;)" fullname="Overcooked.Tests.CityMarketCourseTests.ArchivedCityMarketCourseRemainsPlayable(3,&quot;city_market_warehouse&quot;)" methodname="ArchivedCityMarketCourseRemainsPlayable" classname="Overcooked.Tests.CityMarketCourseTests" runstate="Runnable" seed="1791863526" result="Passed" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:34Z" duration="0.007025" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="ArchivedCityMarketCourseRemainsPlayable(4,&quot;city_market_greenhouse&quot;)" fullname="Overcooked.Tests.CityMarketCourseTests.ArchivedCityMarketCourseRemainsPlayable(4,&quot;city_market_greenhouse&quot;)" methodname="ArchivedCityMarketCourseRemainsPlayable" classname="Overcooked.Tests.CityMarketCourseTests" runstate="Runnable" seed="179818542" result="Passed" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:34Z" duration="0.008394" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="ArchivedCityMarketCourseRemainsPlayable(5,&quot;city_market_station&quot;)" fullname="Overcooked.Tests.CityMarketCourseTests.ArchivedCityMarketCourseRemainsPlayable(5,&quot;city_market_station&quot;)" methodname="ArchivedCityMarketCourseRemainsPlayable" classname="Overcooked.Tests.CityMarketCourseTests" runstate="Runnable" seed="5474602" result="Passed" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:34Z" duration="0.021244" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1007" name="ArchivedCityMarketCourseRemainsPlayable(6,&quot;city_market_festival&quot;)" fullname="Overcooked.Tests.CityMarketCourseTests.ArchivedCityMarketCourseRemainsPlayable(6,&quot;city_market_festival&quot;)" methodname="ArchivedCityMarketCourseRemainsPlayable" classname="Overcooked.Tests.CityMarketCourseTests" runstate="Runnable" seed="2050504069" result="Passed" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:34Z" duration="0.023264" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="1009" name="OvercookedCoreTests" fullname="Overcooked.Tests.OvercookedCoreTests" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:35Z" duration="1.087337" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1019" name="AssetCatalogAndBuildScenesAreComplete" fullname="Overcooked.Tests.OvercookedCoreTests.AssetCatalogAndBuildScenesAreComplete" methodname="AssetCatalogAndBuildScenesAreComplete" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="1778124875" result="Passed" start-time="2026-11-25 07:35:34Z" end-time="2026-11-25 07:35:35Z" duration="1.052186" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1024" name="ChefRosterDefaultsIncludeCanonicalTenFkChefs" fullname="Overcooked.Tests.OvercookedCoreTests.ChefRosterDefaultsIncludeCanonicalTenFkChefs" methodname="ChefRosterDefaultsIncludeCanonicalTenFkChefs" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="973960149" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.001575" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1016" name="DeliveringMatchingOrdersInOrderEscalatesTipMultiplierTo4xAndResetsOnWrongDish" fullname="Overcooked.Tests.OvercookedCoreTests.DeliveringMatchingOrdersInOrderEscalatesTipMultiplierTo4xAndResetsOnWrongDish" methodname="DeliveringMatchingOrdersInOrderEscalatesTipMultiplierTo4xAndResetsOnWrongDish" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="255507854" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000977" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1014" name="PlatingAcceptsValidSaladCombinationAndRejectsDuplicates" fullname="Overcooked.Tests.OvercookedCoreTests.PlatingAcceptsValidSaladCombinationAndRejectsDuplicates" methodname="PlatingAcceptsValidSaladCombinationAndRejectsDuplicates" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="961672976" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000264" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1013" name="PlatingRejectsWholeAndBurntIngredients" fullname="Overcooked.Tests.OvercookedCoreTests.PlatingRejectsWholeAndBurntIngredients" methodname="PlatingRejectsWholeAndBurntIngredients" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="1249529524" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000163" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1017" name="StarCalculationMatchesThresholds" fullname="Overcooked.Tests.OvercookedCoreTests.StarCalculationMatchesThresholds" methodname="StarCalculationMatchesThresholds" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="265028625" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.002034" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1011" name="Story11CourseIncludesBistroSushiRecipesAndStovePots" fullname="Overcooked.Tests.OvercookedCoreTests.Story11CourseIncludesBistroSushiRecipesAndStovePots" methodname="Story11CourseIncludesBistroSushiRecipesAndStovePots" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="579574317" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000673" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1022" name="Story14FloorConveyorsPushEastOnNorthLaneAndWestOnSouthLane" fullname="Overcooked.Tests.OvercookedCoreTests.Story14FloorConveyorsPushEastOnNorthLaneAndWestOnSouthLane" methodname="Story14FloorConveyorsPushEastOnNorthLaneAndWestOnSouthLane" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="1533975187" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.002607" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1023" name="Story15GondolaSeamBlocksMisalignedCrossing" fullname="Overcooked.Tests.OvercookedCoreTests.Story15GondolaSeamBlocksMisalignedCrossing" methodname="Story15GondolaSeamBlocksMisalignedCrossing" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="1975491196" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000216" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1021" name="Story15PastaBoilingAndPanSauteingPlatingFlow" fullname="Overcooked.Tests.OvercookedCoreTests.Story15PastaBoilingAndPanSauteingPlatingFlow" methodname="Story15PastaBoilingAndPanSauteingPlatingFlow" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="1937614701" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000763" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1012" name="Story16CourseIncludesTrioSaladOnSkyBalloon" fullname="Overcooked.Tests.OvercookedCoreTests.Story16CourseIncludesTrioSaladOnSkyBalloon" methodname="Story16CourseIncludesTrioSaladOnSkyBalloon" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="1944205603" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000577" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1026" name="Story21DeepFryerChickenAndChipsPlatingFlow" fullname="Overcooked.Tests.OvercookedCoreTests.Story21DeepFryerChickenAndChipsPlatingFlow" methodname="Story21DeepFryerChickenAndChipsPlatingFlow" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="1561668286" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000878" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1027" name="Story24BurritoAndStory26CheeseburgerPlatingFlow" fullname="Overcooked.Tests.OvercookedCoreTests.Story24BurritoAndStory26CheeseburgerPlatingFlow" methodname="Story24BurritoAndStory26CheeseburgerPlatingFlow" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="1272712042" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.001746" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1015" name="SushiPlatingCombinesCookedRiceNoriAndChoppedFish" fullname="Overcooked.Tests.OvercookedCoreTests.SushiPlatingCombinesCookedRiceNoriAndChoppedFish" methodname="SushiPlatingCombinesCookedRiceNoriAndChoppedFish" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="1447960869" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000294" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1010" name="TutorialCourseHasExpectedRecipesAndStations" fullname="Overcooked.Tests.OvercookedCoreTests.TutorialCourseHasExpectedRecipesAndStations" methodname="TutorialCourseHasExpectedRecipesAndStations" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="1395033329" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000386" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1020" name="World1AllSevenCoursesLoadDistinctThemesAndValidRecipes" fullname="Overcooked.Tests.OvercookedCoreTests.World1AllSevenCoursesLoadDistinctThemesAndValidRecipes" methodname="World1AllSevenCoursesLoadDistinctThemesAndValidRecipes" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="1154584860" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.002917" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1025" name="World2AllSixCoursesLoadDistinctThemesAndValidRecipes" fullname="Overcooked.Tests.OvercookedCoreTests.World2AllSixCoursesLoadDistinctThemesAndValidRecipes" methodname="World2AllSixCoursesLoadDistinctThemesAndValidRecipes" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="531162074" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.002649" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1028" name="World2WalkabilityAndTurntableMathMatchGeometry" fullname="Overcooked.Tests.OvercookedCoreTests.World2WalkabilityAndTurntableMathMatchGeometry" methodname="World2WalkabilityAndTurntableMathMatchGeometry" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="133610008" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.001219" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1018" name="WorldMapSamplerLoads45StagesAndDetectsWaterLanes" fullname="Overcooked.Tests.OvercookedCoreTests.WorldMapSamplerLoads45StagesAndDetectsWaterLanes" methodname="WorldMapSamplerLoads45StagesAndDetectsWaterLanes" classname="Overcooked.Tests.OvercookedCoreTests" runstate="Runnable" seed="71581232" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.007173" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1029" name="SharedIngredientCrateTests" fullname="Overcooked.Tests.SharedIngredientCrateTests" classname="Overcooked.Tests.SharedIngredientCrateTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.038765" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1030" name="IngredientCrateLoadsTheSharedFbxAndUsesItsThreeProjectMaterials" fullname="Overcooked.Tests.SharedIngredientCrateTests.IngredientCrateLoadsTheSharedFbxAndUsesItsThreeProjectMaterials" methodname="IngredientCrateLoadsTheSharedFbxAndUsesItsThreeProjectMaterials" classname="Overcooked.Tests.SharedIngredientCrateTests" runstate="Runnable" seed="1507677072" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.033447" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1031" name="World3CourseTests" fullname="Overcooked.Tests.World3CourseTests" classname="Overcooked.Tests.World3CourseTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.039560" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1038" name="WorldMapCourseUsesItsNewRecipeAndScoreThresholds" fullname="Overcooked.Tests.World3CourseTests.WorldMapCourseUsesItsNewRecipeAndScoreThresholds" classname="Overcooked.Tests.World3CourseTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.033700" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1032" name="WorldMapCourseUsesItsNewRecipeAndScoreThresholds(1,240,340,460,830,PizzaOven)" fullname="Overcooked.Tests.World3CourseTests.WorldMapCourseUsesItsNewRecipeAndScoreThresholds(1,240,340,460,830,PizzaOven)" methodname="WorldMapCourseUsesItsNewRecipeAndScoreThresholds" classname="Overcooked.Tests.World3CourseTests" runstate="Runnable" seed="916220281" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.008283" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1033" name="WorldMapCourseUsesItsNewRecipeAndScoreThresholds(2,160,240,320,750,StovePan)" fullname="Overcooked.Tests.World3CourseTests.WorldMapCourseUsesItsNewRecipeAndScoreThresholds(2,160,240,320,750,StovePan)" methodname="WorldMapCourseUsesItsNewRecipeAndScoreThresholds" classname="Overcooked.Tests.World3CourseTests" runstate="Runnable" seed="1231827607" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.004605" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1034" name="WorldMapCourseUsesItsNewRecipeAndScoreThresholds(3,200,280,380,660,PizzaOven)" fullname="Overcooked.Tests.World3CourseTests.WorldMapCourseUsesItsNewRecipeAndScoreThresholds(3,200,280,380,660,PizzaOven)" methodname="WorldMapCourseUsesItsNewRecipeAndScoreThresholds" classname="Overcooked.Tests.World3CourseTests" runstate="Runnable" seed="671243980" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.004541" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1035" name="WorldMapCourseUsesItsNewRecipeAndScoreThresholds(4,160,240,300,600,StovePan)" fullname="Overcooked.Tests.World3CourseTests.WorldMapCourseUsesItsNewRecipeAndScoreThresholds(4,160,240,300,600,StovePan)" methodname="WorldMapCourseUsesItsNewRecipeAndScoreThresholds" classname="Overcooked.Tests.World3CourseTests" runstate="Runnable" seed="1860512445" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.002307" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1036" name="WorldMapCourseUsesItsNewRecipeAndScoreThresholds(5,140,180,240,830,Fryer)" fullname="Overcooked.Tests.World3CourseTests.WorldMapCourseUsesItsNewRecipeAndScoreThresholds(5,140,180,240,830,Fryer)" methodname="WorldMapCourseUsesItsNewRecipeAndScoreThresholds" classname="Overcooked.Tests.World3CourseTests" runstate="Runnable" seed="366134645" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.002295" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1037" name="WorldMapCourseUsesItsNewRecipeAndScoreThresholds(6,240,300,400,1050,StovePot)" fullname="Overcooked.Tests.World3CourseTests.WorldMapCourseUsesItsNewRecipeAndScoreThresholds(6,240,300,400,1050,StovePot)" methodname="WorldMapCourseUsesItsNewRecipeAndScoreThresholds" classname="Overcooked.Tests.World3CourseTests" runstate="Runnable" seed="369006003" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.002390" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="1039" name="World4CourseTests" fullname="Overcooked.Tests.World4CourseTests" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" testcasecount="19" result="Failed" site="Child" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.148283" total="19" passed="15" failed="4" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="ParameterizedMethod" id="1060" name="EveryStationIsReachableAtRestPose" fullname="Overcooked.Tests.World4CourseTests.EveryStationIsReachableAtRestPose" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.062401" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1054" name="EveryStationIsReachableAtRestPose(1,&quot;course_story_4_1_city_sushi&quot;,CityRoadSushi,180.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.EveryStationIsReachableAtRestPose(1,&quot;course_story_4_1_city_sushi&quot;,CityRoadSushi,180.0f,System.Int32[])" methodname="EveryStationIsReachableAtRestPose" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="247291039" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.013390" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1055" name="EveryStationIsReachableAtRestPose(2,&quot;course_story_4_2_swamp_rafts&quot;,SwampRafts,240.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.EveryStationIsReachableAtRestPose(2,&quot;course_story_4_2_swamp_rafts&quot;,SwampRafts,240.0f,System.Int32[])" methodname="EveryStationIsReachableAtRestPose" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="1652699261" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.007244" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1056" name="EveryStationIsReachableAtRestPose(3,&quot;course_story_4_3_swamp_camp&quot;,SwampCamp,240.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.EveryStationIsReachableAtRestPose(3,&quot;course_story_4_3_swamp_camp&quot;,SwampCamp,240.0f,System.Int32[])" methodname="EveryStationIsReachableAtRestPose" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="184821362" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.008697" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1057" name="EveryStationIsReachableAtRestPose(4,&quot;course_story_4_4_swamp_river&quot;,SwampRiver,210.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.EveryStationIsReachableAtRestPose(4,&quot;course_story_4_4_swamp_river&quot;,SwampRiver,210.0f,System.Int32[])" methodname="EveryStationIsReachableAtRestPose" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="530972398" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.010138" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1058" name="EveryStationIsReachableAtRestPose(5,&quot;course_story_4_5_sushi_cross&quot;,SushiCross,240.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.EveryStationIsReachableAtRestPose(5,&quot;course_story_4_5_sushi_cross&quot;,SushiCross,240.0f,System.Int32[])" methodname="EveryStationIsReachableAtRestPose" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="682476238" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.008762" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1059" name="EveryStationIsReachableAtRestPose(6,&quot;course_story_4_6_mine_diner&quot;,MineDiner,210.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.EveryStationIsReachableAtRestPose(6,&quot;course_story_4_6_mine_diner&quot;,MineDiner,210.0f,System.Int32[])" methodname="EveryStationIsReachableAtRestPose" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="661593273" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.009121" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1046" name="StageRoutesFromWorldMapAndMatchesReferenceTargets" fullname="Overcooked.Tests.World4CourseTests.StageRoutesFromWorldMapAndMatchesReferenceTargets" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.014668" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-case id="1040" name="StageRoutesFromWorldMapAndMatchesReferenceTargets(1,&quot;course_story_4_1_city_sushi&quot;,CityRoadSushi,180.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StageRoutesFromWorldMapAndMatchesReferenceTargets(1,&quot;course_story_4_1_city_sushi&quot;,CityRoadSushi,180.0f,System.Int32[])" methodname="StageRoutesFromWorldMapAndMatchesReferenceTargets" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="826659864" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.002293" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1041" name="StageRoutesFromWorldMapAndMatchesReferenceTargets(2,&quot;course_story_4_2_swamp_rafts&quot;,SwampRafts,240.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StageRoutesFromWorldMapAndMatchesReferenceTargets(2,&quot;course_story_4_2_swamp_rafts&quot;,SwampRafts,240.0f,System.Int32[])" methodname="StageRoutesFromWorldMapAndMatchesReferenceTargets" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="1093800880" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000424" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1042" name="StageRoutesFromWorldMapAndMatchesReferenceTargets(3,&quot;course_story_4_3_swamp_camp&quot;,SwampCamp,240.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StageRoutesFromWorldMapAndMatchesReferenceTargets(3,&quot;course_story_4_3_swamp_camp&quot;,SwampCamp,240.0f,System.Int32[])" methodname="StageRoutesFromWorldMapAndMatchesReferenceTargets" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="1703457219" result="Failed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.007375" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Expected: 240.0f
+  But was:  180.0f
+]]></message>
+                  <stack-trace><![CDATA[at Overcooked.Tests.World4CourseTests.StageRoutesFromWorldMapAndMatchesReferenceTargets (System.Int32 stage, System.String courseId, Overcooked.KitchenTheme theme, System.Single seconds, System.Int32[] stars) [0x000ce] in C:\Users\eric5\Documents\Codex\2026-11-25\world6-unity\Assets\Tests\EditMode\World4CourseTests.cs:44
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1043" name="StageRoutesFromWorldMapAndMatchesReferenceTargets(4,&quot;course_story_4_4_swamp_river&quot;,SwampRiver,210.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StageRoutesFromWorldMapAndMatchesReferenceTargets(4,&quot;course_story_4_4_swamp_river&quot;,SwampRiver,210.0f,System.Int32[])" methodname="StageRoutesFromWorldMapAndMatchesReferenceTargets" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="664116392" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000414" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1044" name="StageRoutesFromWorldMapAndMatchesReferenceTargets(5,&quot;course_story_4_5_sushi_cross&quot;,SushiCross,240.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StageRoutesFromWorldMapAndMatchesReferenceTargets(5,&quot;course_story_4_5_sushi_cross&quot;,SushiCross,240.0f,System.Int32[])" methodname="StageRoutesFromWorldMapAndMatchesReferenceTargets" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="1324216413" result="Failed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000580" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Expected: 240.0f
+  But was:  180.0f
+]]></message>
+                  <stack-trace><![CDATA[at Overcooked.Tests.World4CourseTests.StageRoutesFromWorldMapAndMatchesReferenceTargets (System.Int32 stage, System.String courseId, Overcooked.KitchenTheme theme, System.Single seconds, System.Int32[] stars) [0x000ce] in C:\Users\eric5\Documents\Codex\2026-11-25\world6-unity\Assets\Tests\EditMode\World4CourseTests.cs:44
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1045" name="StageRoutesFromWorldMapAndMatchesReferenceTargets(6,&quot;course_story_4_6_mine_diner&quot;,MineDiner,210.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StageRoutesFromWorldMapAndMatchesReferenceTargets(6,&quot;course_story_4_6_mine_diner&quot;,MineDiner,210.0f,System.Int32[])" methodname="StageRoutesFromWorldMapAndMatchesReferenceTargets" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="2036183422" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000286" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1053" name="StationsAreSaneAndEveryRecipeIsCraftable" fullname="Overcooked.Tests.World4CourseTests.StationsAreSaneAndEveryRecipeIsCraftable" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.035121" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-case id="1047" name="StationsAreSaneAndEveryRecipeIsCraftable(1,&quot;course_story_4_1_city_sushi&quot;,CityRoadSushi,180.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StationsAreSaneAndEveryRecipeIsCraftable(1,&quot;course_story_4_1_city_sushi&quot;,CityRoadSushi,180.0f,System.Int32[])" methodname="StationsAreSaneAndEveryRecipeIsCraftable" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="1959690556" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.008100" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1048" name="StationsAreSaneAndEveryRecipeIsCraftable(2,&quot;course_story_4_2_swamp_rafts&quot;,SwampRafts,240.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StationsAreSaneAndEveryRecipeIsCraftable(2,&quot;course_story_4_2_swamp_rafts&quot;,SwampRafts,240.0f,System.Int32[])" methodname="StationsAreSaneAndEveryRecipeIsCraftable" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="1935084827" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.010320" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1049" name="StationsAreSaneAndEveryRecipeIsCraftable(3,&quot;course_story_4_3_swamp_camp&quot;,SwampCamp,240.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StationsAreSaneAndEveryRecipeIsCraftable(3,&quot;course_story_4_3_swamp_camp&quot;,SwampCamp,240.0f,System.Int32[])" methodname="StationsAreSaneAndEveryRecipeIsCraftable" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="2126901695" result="Failed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000936" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Expected: greater than or equal to 2
+  But was:  1
+]]></message>
+                  <stack-trace><![CDATA[at Overcooked.Tests.World4CourseTests.StationsAreSaneAndEveryRecipeIsCraftable (System.Int32 stage, System.String courseId, Overcooked.KitchenTheme theme, System.Single seconds, System.Int32[] stars) [0x001c4] in C:\Users\eric5\Documents\Codex\2026-11-25\world6-unity\Assets\Tests\EditMode\World4CourseTests.cs:60
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1050" name="StationsAreSaneAndEveryRecipeIsCraftable(4,&quot;course_story_4_4_swamp_river&quot;,SwampRiver,210.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StationsAreSaneAndEveryRecipeIsCraftable(4,&quot;course_story_4_4_swamp_river&quot;,SwampRiver,210.0f,System.Int32[])" methodname="StationsAreSaneAndEveryRecipeIsCraftable" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="675125796" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.004174" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1051" name="StationsAreSaneAndEveryRecipeIsCraftable(5,&quot;course_story_4_5_sushi_cross&quot;,SushiCross,240.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StationsAreSaneAndEveryRecipeIsCraftable(5,&quot;course_story_4_5_sushi_cross&quot;,SushiCross,240.0f,System.Int32[])" methodname="StationsAreSaneAndEveryRecipeIsCraftable" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="875542171" result="Failed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.001015" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[  Expected: greater than or equal to 2
+  But was:  1
+]]></message>
+                  <stack-trace><![CDATA[at Overcooked.Tests.World4CourseTests.StationsAreSaneAndEveryRecipeIsCraftable (System.Int32 stage, System.String courseId, Overcooked.KitchenTheme theme, System.Single seconds, System.Int32[] stars) [0x001c4] in C:\Users\eric5\Documents\Codex\2026-11-25\world6-unity\Assets\Tests\EditMode\World4CourseTests.cs:60
+]]></stack-trace>
+                </failure>
+              </test-case>
+              <test-case id="1052" name="StationsAreSaneAndEveryRecipeIsCraftable(6,&quot;course_story_4_6_mine_diner&quot;,MineDiner,210.0f,System.Int32[])" fullname="Overcooked.Tests.World4CourseTests.StationsAreSaneAndEveryRecipeIsCraftable(6,&quot;course_story_4_6_mine_diner&quot;,MineDiner,210.0f,System.Int32[])" methodname="StationsAreSaneAndEveryRecipeIsCraftable" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="583888813" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.006761" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1061" name="World4StagesAreLaunchableFromTheWorldMapData" fullname="Overcooked.Tests.World4CourseTests.World4StagesAreLaunchableFromTheWorldMapData" methodname="World4StagesAreLaunchableFromTheWorldMapData" classname="Overcooked.Tests.World4CourseTests" runstate="Runnable" seed="1221298333" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.031079" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1062" name="World5CourseTests" fullname="Overcooked.Tests.World5CourseTests" classname="Overcooked.Tests.World5CourseTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.034371" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1069" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets" fullname="Overcooked.Tests.World5CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World5CourseTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.033347" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1063" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(1,240,300,420,700,&quot;rice:cooked&quot;,StovePot)" fullname="Overcooked.Tests.World5CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(1,240,300,420,700,&quot;rice:cooked&quot;,StovePot)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World5CourseTests" runstate="Runnable" seed="858930013" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.026926" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1064" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(2,180,220,300,580,&quot;burger_bun:prepared&quot;,StovePan)" fullname="Overcooked.Tests.World5CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(2,180,220,300,580,&quot;burger_bun:prepared&quot;,StovePan)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World5CourseTests" runstate="Runnable" seed="1191390191" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000678" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1065" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(3,120,140,200,680,&quot;tortilla:prepared&quot;,StovePot)" fullname="Overcooked.Tests.World5CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(3,120,140,200,680,&quot;tortilla:prepared&quot;,StovePot)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World5CourseTests" runstate="Runnable" seed="51575890" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000530" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1066" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(4,160,200,280,1150,&quot;flour:cooked&quot;,PizzaOven)" fullname="Overcooked.Tests.World5CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(4,160,200,280,1150,&quot;flour:cooked&quot;,PizzaOven)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World5CourseTests" runstate="Runnable" seed="1353453208" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.001071" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1067" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(5,160,200,280,650,&quot;pasta:cooked&quot;,StovePot)" fullname="Overcooked.Tests.World5CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(5,160,200,280,650,&quot;pasta:cooked&quot;,StovePot)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World5CourseTests" runstate="Runnable" seed="604774182" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000561" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1068" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(6,280,360,480,950,&quot;pasta:cooked&quot;,StovePot)" fullname="Overcooked.Tests.World5CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(6,280,360,480,950,&quot;pasta:cooked&quot;,StovePot)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World5CourseTests" runstate="Runnable" seed="1360817027" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.002494" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="1070" name="World6CourseTests" fullname="Overcooked.Tests.World6CourseTests" classname="Overcooked.Tests.World6CourseTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.008017" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1077" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets" fullname="Overcooked.Tests.World6CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World6CourseTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.007437" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1071" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(1,420,520,700,0,&quot;flour:cooked&quot;,PizzaOven,240.0f)" fullname="Overcooked.Tests.World6CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(1,420,520,700,0,&quot;flour:cooked&quot;,PizzaOven,240.0f)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World6CourseTests" runstate="Runnable" seed="1719338315" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.002776" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1072" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(2,220,300,440,700,&quot;flour:cooked&quot;,PizzaOven,210.0f)" fullname="Overcooked.Tests.World6CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(2,220,300,440,700,&quot;flour:cooked&quot;,PizzaOven,210.0f)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World6CourseTests" runstate="Runnable" seed="2024156938" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.001156" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1073" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(3,280,360,520,850,&quot;flour:cooked&quot;,PizzaOven,240.0f)" fullname="Overcooked.Tests.World6CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(3,280,360,520,850,&quot;flour:cooked&quot;,PizzaOven,240.0f)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World6CourseTests" runstate="Runnable" seed="1599209860" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000457" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1074" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(4,140,180,260,600,&quot;dough:cooked&quot;,PizzaOven,240.0f)" fullname="Overcooked.Tests.World6CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(4,140,180,260,600,&quot;dough:cooked&quot;,PizzaOven,240.0f)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World6CourseTests" runstate="Runnable" seed="243049168" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000544" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1075" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(5,180,220,300,480,&quot;burger_bun:prepared&quot;,StovePan,240.0f)" fullname="Overcooked.Tests.World6CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(5,180,220,300,480,&quot;burger_bun:prepared&quot;,StovePan,240.0f)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World6CourseTests" runstate="Runnable" seed="1563349935" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.000518" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1076" name="WorldMapCoursesExposeCraftableMenusAndScoreTargets(6,500,1000,1500,1900,&quot;flour:cooked&quot;,PizzaOven,1500.0f)" fullname="Overcooked.Tests.World6CourseTests.WorldMapCoursesExposeCraftableMenusAndScoreTargets(6,500,1000,1500,1900,&quot;flour:cooked&quot;,PizzaOven,1500.0f)" methodname="WorldMapCoursesExposeCraftableMenusAndScoreTargets" classname="Overcooked.Tests.World6CourseTests" runstate="Runnable" seed="1157133795" result="Passed" start-time="2026-11-25 07:35:35Z" end-time="2026-11-25 07:35:35Z" duration="0.001257" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/eric5/AppData/LocalLow/DefaultCompany/Overcooked2URP\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

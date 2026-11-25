@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="7" result="Passed" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-25 07:37:17Z" end-time="2026-11-25 07:37:37Z" duration="19.2565998">
+  <test-suite type="TestSuite" id="1040" name="Overcooked2URP" fullname="Overcooked2URP" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-11-25 07:37:17Z" end-time="2026-11-25 07:37:37Z" duration="19.256600" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1034" name="Overcooked.PlayModeTests.dll" fullname="C:/Users/eric5/Documents/Codex/2026-11-25/world6-unity/Library/ScriptAssemblies/Overcooked.PlayModeTests.dll" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-11-25 07:37:17Z" end-time="2026-11-25 07:37:37Z" duration="19.249693" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="5340" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1035" name="Overcooked" fullname="Overcooked" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-11-25 07:37:17Z" end-time="2026-11-25 07:37:37Z" duration="19.248930" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1036" name="Tests" fullname="Overcooked.Tests" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-11-25 07:37:17Z" end-time="2026-11-25 07:37:37Z" duration="19.248358" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1025" name="World6PlayModeTests" fullname="Overcooked.Tests.World6PlayModeTests" classname="Overcooked.Tests.World6PlayModeTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-11-25 07:37:17Z" end-time="2026-11-25 07:37:37Z" duration="19.247442" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1033" name="FinaleScoreGatesAdvanceWavesAndFinishEarlyOnce" fullname="Overcooked.Tests.World6PlayModeTests.FinaleScoreGatesAdvanceWavesAndFinishEarlyOnce" methodname="FinaleScoreGatesAdvanceWavesAndFinishEarlyOnce" classname="Overcooked.Tests.World6PlayModeTests" runstate="Runnable" seed="534689817" result="Passed" start-time="2026-11-25 07:37:18Z" end-time="2026-11-25 07:37:20Z" duration="2.144321" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Signed in anonymously as player evs9nucfV9ezvhnkCEt2NWp8lAQ8
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1032" name="PlayFullRoundFromWorldMap" fullname="Overcooked.Tests.World6PlayModeTests.PlayFullRoundFromWorldMap" classname="Overcooked.Tests.World6PlayModeTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-25 07:37:20Z" end-time="2026-11-25 07:37:37Z" duration="17.089953" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+              <test-case id="1026" name="PlayFullRoundFromWorldMap(1)" fullname="Overcooked.Tests.World6PlayModeTests.PlayFullRoundFromWorldMap(1)" methodname="PlayFullRoundFromWorldMap" classname="Overcooked.Tests.World6PlayModeTests" runstate="Runnable" seed="1842257371" result="Passed" start-time="2026-11-25 07:37:20Z" end-time="2026-11-25 07:37:23Z" duration="2.903747" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1027" name="PlayFullRoundFromWorldMap(2)" fullname="Overcooked.Tests.World6PlayModeTests.PlayFullRoundFromWorldMap(2)" methodname="PlayFullRoundFromWorldMap" classname="Overcooked.Tests.World6PlayModeTests" runstate="Runnable" seed="669413115" result="Passed" start-time="2026-11-25 07:37:23Z" end-time="2026-11-25 07:37:25Z" duration="2.495536" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1028" name="PlayFullRoundFromWorldMap(3)" fullname="Overcooked.Tests.World6PlayModeTests.PlayFullRoundFromWorldMap(3)" methodname="PlayFullRoundFromWorldMap" classname="Overcooked.Tests.World6PlayModeTests" runstate="Runnable" seed="1917276583" result="Passed" start-time="2026-11-25 07:37:25Z" end-time="2026-11-25 07:37:28Z" duration="2.662049" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1029" name="PlayFullRoundFromWorldMap(4)" fullname="Overcooked.Tests.World6PlayModeTests.PlayFullRoundFromWorldMap(4)" methodname="PlayFullRoundFromWorldMap" classname="Overcooked.Tests.World6PlayModeTests" runstate="Runnable" seed="1051310329" result="Passed" start-time="2026-11-25 07:37:28Z" end-time="2026-11-25 07:37:30Z" duration="2.580059" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1030" name="PlayFullRoundFromWorldMap(5)" fullname="Overcooked.Tests.World6PlayModeTests.PlayFullRoundFromWorldMap(5)" methodname="PlayFullRoundFromWorldMap" classname="Overcooked.Tests.World6PlayModeTests" runstate="Runnable" seed="837361863" result="Passed" start-time="2026-11-25 07:37:30Z" end-time="2026-11-25 07:37:33Z" duration="2.567497" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1031" name="PlayFullRoundFromWorldMap(6)" fullname="Overcooked.Tests.World6PlayModeTests.PlayFullRoundFromWorldMap(6)" methodname="PlayFullRoundFromWorldMap" classname="Overcooked.Tests.World6PlayModeTests" runstate="Runnable" seed="50366466" result="Passed" start-time="2026-11-25 07:37:33Z" end-time="2026-11-25 07:37:37Z" duration="3.872588" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/eric5/AppData/LocalLow/DefaultCompany/Overcooked2URP\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
