@@ -181,20 +181,36 @@ namespace Overcooked
             // A dark grate slab + a heat flame that breathes with Heat01, so
             // the grill reads as a grill (and its heat is visible) even though
             // the station body reuses the counter visual.
-            var grate = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            DestroyImmediate(grate.GetComponent<Collider>());
-            grate.name = "BbqGrate";
-            grate.transform.SetParent(transform, false);
-            grate.transform.localPosition = new Vector3(0f, 0.83f, 0f);
-            grate.transform.localScale = new Vector3(0.62f, 0.03f, 0.62f);
-            var grateRen = grate.GetComponent<Renderer>();
-            if (grateRen != null) grateRen.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = Oc2Palette.Hex("#2E2A26") };
+            //
+            // Batch B2 (2026-11-26): when KitchenModelFactory wired the real
+            // Appliances grill model (anchor_station_grill), the model brings
+            // its own grate, so the procedural slab is skipped and the flame
+            // is seated just above the model's top instead of the counter
+            // height. The flame stays procedural in both cases: Update
+            // animates its scale/emission with Heat01.
+            float flameY = 0.90f;
+            var grillModel = FindStationVisual("Model_anchor_station_grill_surface");
+            if (grillModel == null)
+            {
+                var grate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                DestroyImmediate(grate.GetComponent<Collider>());
+                grate.name = "BbqGrate";
+                grate.transform.SetParent(transform, false);
+                grate.transform.localPosition = new Vector3(0f, 0.83f, 0f);
+                grate.transform.localScale = new Vector3(0.62f, 0.03f, 0.62f);
+                var grateRen = grate.GetComponent<Renderer>();
+                if (grateRen != null) grateRen.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = Oc2Palette.Hex("#2E2A26") };
+            }
+            else if (TryGetVisualTopY(grillModel, out float grillTopY))
+            {
+                flameY = grillTopY + 0.07f;
+            }
 
             var flame = GameObject.CreatePrimitive(PrimitiveType.Cube);
             DestroyImmediate(flame.GetComponent<Collider>());
             flame.name = "BbqFlame";
             flame.transform.SetParent(transform, false);
-            flame.transform.localPosition = new Vector3(0f, 0.90f, 0f);
+            flame.transform.localPosition = new Vector3(0f, flameY, 0f);
             flame.transform.localScale = new Vector3(0.3f, 0.1f, 0.3f);
             _flame = flame.transform;
             _flameRenderer = flame.GetComponent<Renderer>();
@@ -203,6 +219,30 @@ namespace Overcooked
                 _flameRenderer.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = Oc2Palette.StatusDanger };
                 _mpb = new MaterialPropertyBlock();
             }
+        }
+
+        private Transform FindStationVisual(string wrapperName)
+        {
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == wrapperName) return t;
+            }
+            return null;
+        }
+
+        private bool TryGetVisualTopY(Transform visual, out float localTopY)
+        {
+            localTopY = 0f;
+            float top = float.NegativeInfinity;
+            bool has = false;
+            foreach (var r in visual.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.bounds.max.y > top) top = r.bounds.max.y;
+                has = true;
+            }
+            if (!has) return false;
+            localTopY = top - transform.position.y;
+            return true;
         }
 
         private void Update()

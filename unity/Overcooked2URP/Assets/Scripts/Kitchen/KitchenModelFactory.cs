@@ -195,6 +195,34 @@ namespace Overcooked
                 }
                 return SpawnMixerStation(parent, cellWidth);
             }
+            if (kind == StationKind.Blender)
+            {
+                // Real blender model from the staged Appliances library
+                // (component/UI batch B2 2026-11-26): the anchor was authored
+                // with the rest of the station set but never wired, so the
+                // beach blender ran on a plain counter. The counter visual
+                // below stays as fallback when the anchor cannot be spawned.
+                var blenderModel = SpawnCenteredSubmesh("anchor_station_blender_surface", parent, cellWidth * 0.96f);
+                if (blenderModel != null)
+                {
+                    ApplyThemeCounterTint(blenderModel, kind, theme);
+                    return blenderModel;
+                }
+            }
+            if (kind == StationKind.Barbecue)
+            {
+                // Real grill model from the same Appliances library (batch
+                // B2, as the blender above). The counter visual below stays
+                // as fallback; BeachBarbecueStation.BuildGrillAccent detects
+                // the real model and drops its duplicate procedural grate,
+                // keeping only the heat flame above the model's own grate.
+                var grillModel = SpawnCenteredSubmesh("anchor_station_grill_surface", parent, cellWidth * 0.96f);
+                if (grillModel != null)
+                {
+                    ApplyThemeCounterTint(grillModel, kind, theme);
+                    return grillModel;
+                }
+            }
             if (kind == StationKind.Steamer) return SpawnSteamerStation(parent, cellWidth);
             if (kind == StationKind.Joystick) return SpawnJoystickStation(parent, cellWidth);
 
