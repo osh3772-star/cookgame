@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace Overcooked
 {
     /// <summary>
-    /// ScreenSpaceCamera (planeDistance = 1m) HUD for the Title overlay, 3-Tab Overworld bar,
+    /// ScreenSpaceCamera (planeDistance = 1m) HUD for the Title overlay, Main Menu overlay, 3-Tab Overworld bar,
     /// World 1 stage quick-strip, P1/P2 canonical FK Chef roster selector, Stage Entry card,
     /// Settings modal, and 0.25s transition fade scrim.
     /// </summary>
@@ -21,6 +21,9 @@ namespace Overcooked
         private GameObject _titleGroup;
         private TextMeshProUGUI _titlePrompt;
         private Button _continueBtn;
+
+        private GameObject _mainMenuGroup;
+        private TextMeshProUGUI _mainMenuPrompt;
 
         private GameObject _chefSelectGroup;
         private readonly TextMeshProUGUI[] _chefNameTexts = new TextMeshProUGUI[2];
@@ -96,6 +99,7 @@ namespace Overcooked
                 ? "스틱 트럭 운전 · B 부스트 · Y 시점 전환 · A 스테이지 입장"
                 : "WASD 트럭 운전 · Shift 부스트 · C 시점 전환 · Enter 스테이지 입장";
             if (_closeSettingsLabel != null) _closeSettingsLabel.text = pad ? "닫기 (B)" : "닫기 (Esc)";
+            if (_mainMenuPrompt != null) _mainMenuPrompt.text = pad ? "A 선택 · B 타이틀로 돌아가기" : "ENTER 선택 · ESC 타이틀로 돌아가기";
             if (_enterStageButtonText != null && _stageCard != null && _stageCard.activeSelf)
             {
                 _enterStageButtonText.text = _cardLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
@@ -108,6 +112,7 @@ namespace Overcooked
 
             _canvas = Oc2UiFactory.EnsureScreenCameraCanvas(gameObject, Camera.main, 20);
             BuildTitleLayer();
+            BuildMainMenuLayer();
             BuildChefSelectLayer();
             BuildExploreLayer();
             BuildStageCard();
@@ -170,29 +175,9 @@ namespace Overcooked
             sub.rectTransform.offsetMin = Vector2.zero;
             sub.rectTransform.offsetMax = Vector2.zero;
 
-            var cardRt = Oc2UiFactory.CreatePanel("TitleMenuCard", _titleGroup.transform, _catalog,
-                Oc2Palette.HudParchment, new Vector2(560f, 330f), new Vector2(0.5f, 0.395f), new Vector2(0.5f, 0.395f), Vector2.zero);
-            var ol = cardRt.gameObject.AddComponent<Outline>();
-            ol.effectColor = Oc2Palette.AccentGold;
-            ol.effectDistance = new Vector2(3f, -3f);
-
-            // Explicit continue entry — only visible when a save with recorded progress exists.
-            _continueBtn = Oc2UiFactory.CreateButton("ContinueBtn", cardRt, _catalog, "계속하기 · 이어서 플레이", 24f,
-                Oc2Palette.AccentGold, Oc2Palette.HudTextEspresso, new Vector2(360f, 52f),
-                new Vector2(0.5f, 0.815f), Vector2.zero, () => _director.ContinueGame());
-            _continueBtn.gameObject.SetActive(false);
-
-            Oc2UiFactory.CreateButton("StartAdventureBtn", cardRt, _catalog, "모험 시작 (셰프 선택)", 27f,
-                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(360f, 60f),
-                new Vector2(0.5f, 0.565f), Vector2.zero, () => _director.EnterCharacterSelectState());
-
-            Oc2UiFactory.CreateButton("QuickPlayBtn", cardRt, _catalog, "바로 1-1 요리!", 25f,
-                Oc2Palette.AccentOrange, Oc2Palette.HudTextLight, new Vector2(360f, 54f),
-                new Vector2(0.5f, 0.335f), Vector2.zero, () => _director.LaunchStage("story-1-1", "스토리 1-1 · 사시미 비스트로"));
-
-            Oc2UiFactory.CreateButton("QuitBtn", cardRt, _catalog, "게임 종료", 22f,
-                Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(220f, 44f),
-                new Vector2(0.5f, 0.115f), Vector2.zero, () => StartCoroutine(QuitAfterClickCue()));
+            // The title is a splash only (logo + press-start prompt). The
+            // menu entries that used to sit on a card here live on the main
+            // menu layer now (BuildMainMenuLayer) - one screen per job.
 
             // Brushed-metal continue strip behind the pulsing prompt text.
             var stripImg = CreateSpriteImage("TitleContinueStrip", _titleGroup.transform, "title_continue_strip",
@@ -207,6 +192,157 @@ namespace Overcooked
                 _titlePrompt.rectTransform.offsetMin = Vector2.zero;
                 _titlePrompt.rectTransform.offsetMax = Vector2.zero;
             }
+        }
+
+        /// <summary>
+        /// Main menu (UI main-menu pass): a screen of its own between the
+        /// title splash and character select - until now the title card
+        /// doubled as the menu, and the mode-select screen the audit calls
+        /// S2 did not exist. The story entry is a real mode card built on
+        /// the Fubuki game-mode card faces (blue default / orange focused,
+        /// swapped on hover or selection by Oc2ModeCardArt); the remaining
+        /// entries keep the factory button treatment in a strip under the
+        /// card. This game has exactly one mode, so there is exactly one
+        /// card - no placeholder Practice/Survival cards for modes that do
+        /// not exist.
+        /// </summary>
+        private void BuildMainMenuLayer()
+        {
+            _mainMenuGroup = new GameObject("MainMenuOverlay");
+            _mainMenuGroup.transform.SetParent(transform, false);
+            var rootRt = _mainMenuGroup.AddComponent<RectTransform>();
+            rootRt.anchorMin = Vector2.zero;
+            rootRt.anchorMax = Vector2.one;
+            rootRt.offsetMin = Vector2.zero;
+            rootRt.offsetMax = Vector2.zero;
+
+            var heading = Oc2UiFactory.CreateText("MainMenuTitle", _mainMenuGroup.transform, _catalog, "메인 메뉴", 42f, Oc2Palette.AccentGold);
+            heading.rectTransform.anchorMin = new Vector2(0.3f, 0.855f);
+            heading.rectTransform.anchorMax = new Vector2(0.7f, 0.925f);
+            heading.rectTransform.offsetMin = Vector2.zero;
+            heading.rectTransform.offsetMax = Vector2.zero;
+
+            var storyCard = CreateModeCard("StoryModeCard", _mainMenuGroup.transform,
+                "스토리 모드", "시간 안에 주문을 완성하고\n별을 모아 킹덤을 구하자!",
+                new Vector2(336f, 405f), new Vector2(0.5f, 0.475f),
+                () => _director.EnterCharacterSelectState());
+            if (storyCard == null)
+            {
+                // Card faces not imported: keep the entry as a factory button.
+                Oc2UiFactory.CreateButton("StoryModeBtn", _mainMenuGroup.transform, _catalog, "스토리 모드 (셰프 선택)", 27f,
+                    Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(360f, 60f),
+                    new Vector2(0.5f, 0.475f), Vector2.zero, () => _director.EnterCharacterSelectState());
+            }
+
+            var stripRt = Oc2UiFactory.CreatePanel("MainMenuStrip", _mainMenuGroup.transform, _catalog,
+                Oc2Palette.HudParchment, new Vector2(1180f, 92f), new Vector2(0.5f, 0.135f), new Vector2(0.5f, 0.135f), Vector2.zero);
+            var stripOl = stripRt.gameObject.AddComponent<Outline>();
+            stripOl.effectColor = Oc2Palette.AccentGold;
+            stripOl.effectDistance = new Vector2(3f, -3f);
+            var stripHlg = stripRt.gameObject.AddComponent<HorizontalLayoutGroup>();
+            stripHlg.padding = new RectOffset(14, 14, 16, 16);
+            stripHlg.spacing = 12f;
+            stripHlg.childControlWidth = true;
+            stripHlg.childControlHeight = true;
+            stripHlg.childAlignment = TextAnchor.MiddleCenter;
+
+            // Explicit continue entry - only visible when a save with recorded progress exists.
+            _continueBtn = Oc2UiFactory.CreateButton("ContinueBtn", stripRt, _catalog, "계속하기 · 이어서 플레이", 23f,
+                Oc2Palette.AccentGold, Oc2Palette.HudTextEspresso, new Vector2(320f, 56f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.ContinueGame());
+            _continueBtn.gameObject.SetActive(false);
+            SetLayoutSize(_continueBtn, 320f, 56f);
+
+            SetLayoutSize(Oc2UiFactory.CreateButton("QuickPlayBtn", stripRt, _catalog, "바로 1-1 요리!", 23f,
+                Oc2Palette.AccentOrange, Oc2Palette.HudTextLight, new Vector2(240f, 56f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.LaunchStage("story-1-1", "스토리 1-1 · 사시미 비스트로")), 240f, 56f);
+
+            SetLayoutSize(Oc2UiFactory.CreateButton("MainMenuSettingsBtn", stripRt, _catalog, "설정", 23f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(160f, 56f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.ToggleSettings(true)), 160f, 56f);
+
+            SetLayoutSize(Oc2UiFactory.CreateButton("MainMenuBackBtn", stripRt, _catalog, "타이틀로", 23f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(170f, 56f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.EnterTitleState()), 170f, 56f);
+
+            SetLayoutSize(Oc2UiFactory.CreateButton("MainMenuQuitBtn", stripRt, _catalog, "게임 종료", 23f,
+                Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(170f, 56f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, () => StartCoroutine(QuitAfterClickCue())), 170f, 56f);
+
+            _mainMenuPrompt = Oc2UiFactory.CreateText("MainMenuPrompt", _mainMenuGroup.transform, _catalog,
+                "ENTER 선택 · ESC 타이틀로 돌아가기", 20f, Oc2Palette.HudTextLight);
+            _mainMenuPrompt.rectTransform.anchorMin = new Vector2(0.2f, 0.028f);
+            _mainMenuPrompt.rectTransform.anchorMax = new Vector2(0.8f, 0.068f);
+            _mainMenuPrompt.rectTransform.offsetMin = Vector2.zero;
+            _mainMenuPrompt.rectTransform.offsetMax = Vector2.zero;
+
+            _mainMenuGroup.SetActive(false);
+        }
+
+        /// <summary>Pins a layout-group child's preferred size (the main menu strip buttons).</summary>
+        private static void SetLayoutSize(Button button, float width, float height)
+        {
+            if (button == null) return;
+            var le = button.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = width;
+            le.preferredHeight = height;
+        }
+
+        /// <summary>
+        /// One game-mode card for the main menu: the Fubuki card face is the
+        /// button's graphic itself (no panel tint, no factory focus overlay -
+        /// the face ships with a focused variant, swapped by Oc2ModeCardArt),
+        /// with the mode name and a short description laid over it, mirroring
+        /// the reference mode-select layout (title at the top, blurb at the
+        /// bottom). Hover sound and the press pop come from the shared
+        /// Oc2ButtonFeedback, as on every other button. Returns null when the
+        /// card faces are not imported, so the caller can fall back to a
+        /// factory button and the menu still works.
+        /// </summary>
+        private Button CreateModeCard(string name, Transform parent, string title, string description,
+            Vector2 size, Vector2 anchor, UnityEngine.Events.UnityAction onClick)
+        {
+            var defaultSprite = _catalog != null ? _catalog.GetSprite("game_mode_card_default") : null;
+            var focusedSprite = _catalog != null ? _catalog.GetSprite("game_mode_card_focused") : null;
+            if (defaultSprite == null) return null;
+
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+            rt.anchoredPosition = Vector2.zero;
+
+            var img = go.AddComponent<Image>();
+            img.sprite = defaultSprite;
+            img.type = Image.Type.Simple;
+            img.color = Color.white;
+
+            go.AddComponent<Oc2ButtonFeedback>();
+
+            var btn = go.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.None;
+            if (onClick != null) btn.onClick.AddListener(onClick);
+
+            var art = go.AddComponent<Oc2ModeCardArt>();
+            art.Init(img, defaultSprite, focusedSprite);
+
+            var titleText = Oc2UiFactory.CreateText("ModeTitle", rt, _catalog, title, 38f, Oc2Palette.HudTextLight);
+            titleText.rectTransform.anchorMin = new Vector2(0.06f, 0.79f);
+            titleText.rectTransform.anchorMax = new Vector2(0.94f, 0.92f);
+            titleText.rectTransform.offsetMin = Vector2.zero;
+            titleText.rectTransform.offsetMax = Vector2.zero;
+
+            var descText = Oc2UiFactory.CreateText("ModeDesc", rt, _catalog, description, 18f, Oc2Palette.HudTextLight);
+            descText.textWrappingMode = TextWrappingModes.Normal;
+            descText.rectTransform.anchorMin = new Vector2(0.08f, 0.07f);
+            descText.rectTransform.anchorMax = new Vector2(0.92f, 0.30f);
+            descText.rectTransform.offsetMin = Vector2.zero;
+            descText.rectTransform.offsetMax = Vector2.zero;
+            return btn;
         }
 
         private void BuildChefSelectLayer()
@@ -343,9 +479,9 @@ namespace Overcooked
         }
 
         /// <summary>
-        /// The title quit button was the one silent button on the title
-        /// screen (it called QuitGame directly). Give it the standard click
-        /// cue and a beat to hear it before the process actually exits.
+        /// The quit button was the one silent menu button (it called
+        /// QuitGame directly). Give it the standard click cue and a beat
+        /// to hear it before the process actually exits.
         /// </summary>
         private IEnumerator QuitAfterClickCue()
         {
@@ -1033,15 +1169,22 @@ namespace Overcooked
         {
             if (_director == null) return;
             bool isTitle = _director.State == WorldMapGameState.Title;
+            bool isMainMenu = _director.State == WorldMapGameState.MainMenu;
             bool isSettings = _director.State == WorldMapGameState.Settings;
             bool isChefSelect = _director.State == WorldMapGameState.CharacterSelect;
+            // The explore HUD stays up behind the settings modal only when
+            // the modal was opened from Explore; opened from the main menu,
+            // the menu is what sits behind it (and the modal covers it).
+            bool exploreVisible = _director.State == WorldMapGameState.Explore
+                || (isSettings && _director.SettingsReturnState == WorldMapGameState.Explore);
             if (_titleGroup != null) _titleGroup.SetActive(isTitle);
+            if (_mainMenuGroup != null) _mainMenuGroup.SetActive(isMainMenu);
             if (_chefSelectGroup != null) _chefSelectGroup.SetActive(isChefSelect);
-            if (_exploreGroup != null) _exploreGroup.SetActive(!isTitle && !isChefSelect);
+            if (_exploreGroup != null) _exploreGroup.SetActive(exploreVisible);
             if (_settingsModal != null) _settingsModal.SetActive(isSettings);
             if (_musicSlider != null) RefreshVolumePips(_musicVolumePips, _musicSlider.value);
             if (_sfxSlider != null) RefreshVolumePips(_sfxVolumePips, _sfxSlider.value);
-            if (_continueBtn != null) _continueBtn.gameObject.SetActive(isTitle && Oc2GameSession.HasAnyStageRecord());
+            if (_continueBtn != null) _continueBtn.gameObject.SetActive(isMainMenu && Oc2GameSession.HasAnyStageRecord());
             if (_chefPreviewCamera != null) _chefPreviewCamera.enabled = isChefSelect;
             if (isChefSelect) RefreshChefSelectDisplay();
 
@@ -1238,6 +1381,69 @@ namespace Overcooked
         {
             var sprite = _baseSpriteProvider != null ? _baseSpriteProvider() : null;
             if (sprite != null) _image.sprite = sprite;
+        }
+    }
+
+    /// <summary>
+    /// Focused-face swap for the main-menu mode cards (UI main-menu pass):
+    /// the card face ships in a default and a focused variant, so instead
+    /// of an overlay this swaps the button's own sprite while the pointer
+    /// hovers the card or the card holds EventSystem selection, and back
+    /// when both end. Hover sound and the press pop stay with
+    /// Oc2ButtonFeedback; the swap is purely the artwork state.
+    /// </summary>
+    public sealed class Oc2ModeCardArt : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
+    {
+        private Image _image;
+        private Sprite _defaultSprite;
+        private Sprite _focusedSprite;
+        private bool _pointerInside;
+        private bool _selected;
+
+        public void Init(Image image, Sprite defaultSprite, Sprite focusedSprite)
+        {
+            _image = image;
+            _defaultSprite = defaultSprite;
+            _focusedSprite = focusedSprite;
+            Refresh();
+        }
+
+        private void OnDisable()
+        {
+            _pointerInside = false;
+            _selected = false;
+            Refresh();
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            _pointerInside = true;
+            Refresh();
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            _pointerInside = false;
+            Refresh();
+        }
+
+        public void OnSelect(BaseEventData eventData)
+        {
+            _selected = true;
+            Refresh();
+        }
+
+        public void OnDeselect(BaseEventData eventData)
+        {
+            _selected = false;
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            if (_image == null || _defaultSprite == null) return;
+            var target = (_pointerInside || _selected) && _focusedSprite != null ? _focusedSprite : _defaultSprite;
+            if (_image.sprite != target) _image.sprite = target;
         }
     }
 }

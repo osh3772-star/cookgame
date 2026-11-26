@@ -12,7 +12,8 @@ namespace Overcooked
         Title = 0,
         Explore = 1,
         Settings = 2,
-        CharacterSelect = 3
+        CharacterSelect = 3,
+        MainMenu = 4
     }
 
     public enum WorldMapTabId
@@ -38,6 +39,11 @@ namespace Overcooked
         public WorldMapHudView hudView;
 
         public WorldMapGameState State { get; private set; } = WorldMapGameState.Title;
+
+        private WorldMapGameState _settingsReturnState = WorldMapGameState.Explore;
+
+        /// <summary>Where closing the settings modal returns to: Explore, or MainMenu when the modal was opened from the main menu.</summary>
+        public WorldMapGameState SettingsReturnState => _settingsReturnState;
         public WorldMapTabId ActiveTab { get; private set; } = WorldMapTabId.BaseWorld;
         public bool IsOverviewCamera { get; private set; }
         public WorldMapStageBeacon NearestBeacon { get; private set; }
@@ -295,6 +301,16 @@ namespace Overcooked
             if (hudView != null) hudView.RefreshState();
         }
 
+        /// <summary>Title -> main menu: the mode-select screen that used to be folded into the title card.</summary>
+        public void EnterMainMenuState()
+        {
+            State = WorldMapGameState.MainMenu;
+            if (Truck != null) Truck.ControlEnabled = false;
+            ApplyCameraPriorities();
+            Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
+            if (hudView != null) hudView.RefreshState();
+        }
+
         public void EnterExploreState(bool instant = false)
         {
             State = WorldMapGameState.Explore;
@@ -359,8 +375,20 @@ namespace Overcooked
 
         public void ToggleSettings(bool open)
         {
-            State = open ? WorldMapGameState.Settings : WorldMapGameState.Explore;
-            if (Truck != null) Truck.ControlEnabled = !open;
+            if (open)
+            {
+                // The settings modal is shared between the explore HUD and
+                // the main menu: remember where it was opened from so
+                // closing returns there instead of always landing in Explore.
+                if (State == WorldMapGameState.MainMenu) _settingsReturnState = WorldMapGameState.MainMenu;
+                else if (State == WorldMapGameState.Explore) _settingsReturnState = WorldMapGameState.Explore;
+                State = WorldMapGameState.Settings;
+            }
+            else
+            {
+                State = _settingsReturnState;
+            }
+            if (Truck != null) Truck.ControlEnabled = State == WorldMapGameState.Explore;
             Oc2AudioDirector.Instance.PlaySfx(open ? "ui_click_01" : "ui_back_01");
             if (hudView != null) hudView.RefreshState();
         }
@@ -449,8 +477,11 @@ namespace Overcooked
 
         private void ApplyCameraPriorities()
         {
-            bool titleCamActive = State == WorldMapGameState.Title || State == WorldMapGameState.CharacterSelect;
-            bool mapCamActive = State == WorldMapGameState.Explore || State == WorldMapGameState.Settings;
+            bool titleCamActive = State == WorldMapGameState.Title || State == WorldMapGameState.CharacterSelect
+                || State == WorldMapGameState.MainMenu
+                || (State == WorldMapGameState.Settings && _settingsReturnState == WorldMapGameState.MainMenu);
+            bool mapCamActive = State == WorldMapGameState.Explore
+                || (State == WorldMapGameState.Settings && _settingsReturnState == WorldMapGameState.Explore);
             if (titleCamera != null) titleCamera.Priority.Value = titleCamActive ? 30 : 5;
             if (followCamera != null) followCamera.Priority.Value = mapCamActive && !IsOverviewCamera ? 25 : 5;
             if (overviewCamera != null) overviewCamera.Priority.Value = mapCamActive && IsOverviewCamera ? 28 : 5;
@@ -466,11 +497,32 @@ namespace Overcooked
             {
                 if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
                 {
-                    EnterCharacterSelectState();
+                    EnterMainMenuState();
                 }
                 else if (Oc2PadInput.TryReadAnyPad(out var titlePad) && titlePad.confirmPressed)
                 {
+                    EnterMainMenuState();
+                }
+                return;
+            }
+
+            if (State == WorldMapGameState.MainMenu)
+            {
+                // A confirms the story card (the menu's primary entry), B /
+                // Esc backs out to the title splash - the same confirm/back
+                // split the other front-end screens use.
+                if (kb != null && kb.escapeKey.wasPressedThisFrame)
+                {
+                    EnterTitleState();
+                }
+                else if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+                {
                     EnterCharacterSelectState();
+                }
+                else if (Oc2PadInput.TryReadAnyPad(out var menuPad))
+                {
+                    if (menuPad.backPressed) EnterTitleState();
+                    else if (menuPad.confirmPressed) EnterCharacterSelectState();
                 }
                 return;
             }
@@ -484,14 +536,14 @@ namespace Overcooked
                     if (kb.rightArrowKey.wasPressedThisFrame && hudView != null) hudView.CycleChefFromInput(0, 1);
                     if (kb.aKey.wasPressedThisFrame && hudView != null) hudView.CycleChefFromInput(1, -1);
                     if (kb.dKey.wasPressedThisFrame && hudView != null) hudView.CycleChefFromInput(1, 1);
-                    if (kb.escapeKey.wasPressedThisFrame) EnterTitleState();
+                    if (kb.escapeKey.wasPressedThisFrame) EnterMainMenuState();
                     else if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) EnterExploreState();
                 }
                 // Gamepad: each slot's pad cycles only its own carousel -
                 // which carousel a pad moves is its slot declaration, and an
                 // unassigned pad is claimed by the first free slot the moment
                 // it gives input (Oc2PadInput press-to-join). A confirms,
-                // B goes back to the title.
+                // B goes back to the main menu.
                 for (int slot = 0; slot < 2; slot++)
                 {
                     if (Oc2PadInput.TryReadChef(slot, out var slotPad) && slotPad.carouselStep != 0 && hudView != null)
@@ -501,7 +553,7 @@ namespace Overcooked
                 }
                 if (Oc2PadInput.TryReadAnyPad(out var selectPad))
                 {
-                    if (selectPad.backPressed) EnterTitleState();
+                    if (selectPad.backPressed) EnterMainMenuState();
                     else if (selectPad.confirmPressed) EnterExploreState();
                 }
                 return;
