@@ -334,7 +334,17 @@ namespace Overcooked
             t.SetParent(parent, false);
             t.localPosition = position;
             t.localScale = scale;
-            if (paint != null) obj.GetComponent<Renderer>().sharedMaterial = paint;
+            if (paint != null)
+            {
+                var renderer = obj.GetComponent<Renderer>();
+                renderer.sharedMaterial = paint;
+                // B6-1: the room floor tiles and their mortar bed take the
+                // shared slate texture (tint-divided to the tile paint, so
+                // the alternating colors stay); all other scenery keeps the
+                // flat paint. Falls back silently if unavailable.
+                if (name == "Ceramic floor" || name == "Floor mortar")
+                    Oc2SurfaceMats.TryApplyKey(renderer, "slate", scale, paint.color);
+            }
             return t;
         }
 

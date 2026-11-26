@@ -13,6 +13,7 @@ namespace Overcooked
     internal static class Oc2SurfaceMats
     {
         private static Material _sand, _deck, _sea;
+        private static Material _cobble, _oak, _octagon, _slate, _plaster;
         private static bool _loaded;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int BaseMapStId = Shader.PropertyToID("_BaseMap_ST");
@@ -22,6 +23,20 @@ namespace Overcooked
         private static readonly Color SandAvg = new Color(0.7529f, 0.5928f, 0.3688f);
         private static readonly Color DeckAvg = new Color(0.4913f, 0.3192f, 0.1648f);
         private static readonly Color SeaAvg = new Color(0.0260f, 0.3270f, 0.4670f);
+        // Kevin environment set (B6-1): Repeat-wrapped copies of the Art
+        // texture library, baked to neutral luminance (pattern only, hue
+        // comes entirely from the caller's tint) with contrast compressed —
+        // the library originals are dark, saturated and high-contrast,
+        // which blows out under tint division. The anchors below are the
+        // baked copies' raw encoded means, calibrated empirically against
+        // the flat Kevin material in a same-light diorama (the encoded
+        // mean is what the render path effectively multiplies by; a
+        // linear-space mean anchor overbrightens ~1.7x).
+        private static readonly Color CobbleAvg = new Color(0.6427f, 0.6427f, 0.6427f);
+        private static readonly Color OakAvg = new Color(0.6435f, 0.6435f, 0.6435f);
+        private static readonly Color OctagonAvg = new Color(0.6371f, 0.6371f, 0.6371f);
+        private static readonly Color SlateAvg = new Color(0.6451f, 0.6451f, 0.6451f);
+        private static readonly Color PlasterAvg = new Color(0.6499f, 0.6499f, 0.6499f);
 
         private static void Load()
         {
@@ -30,6 +45,51 @@ namespace Overcooked
             _sand = Resources.Load<Material>("Materials/BeachSand");
             _deck = Resources.Load<Material>("Materials/BeachDeck");
             _sea = Resources.Load<Material>("Materials/BeachSea");
+            _cobble = Resources.Load<Material>("Materials/KevinCobble");
+            _oak = Resources.Load<Material>("Materials/KevinOak");
+            _octagon = Resources.Load<Material>("Materials/KevinOctagon");
+            _slate = Resources.Load<Material>("Materials/KevinSlate");
+            _plaster = Resources.Load<Material>("Materials/KevinPlaster");
+        }
+
+        // Keyed variant for builders that know exactly which surface a
+        // primitive is (Kevin shells/scenery): same tint-division and
+        // world-unit tiling as the name-routed path. `vertical` tiles the
+        // front face (x/y) instead of the top face (x/z) for wall blocks.
+        // Returns false when the key or its material is unavailable, so the
+        // caller keeps its flat material path.
+        internal static bool TryApplyKey(Renderer renderer, string key, Vector3 scale, Color target, bool vertical = false)
+        {
+            Load();
+            Material mat;
+            Color avg;
+            float tile;
+            switch (key)
+            {
+                case "cobble": mat = _cobble; avg = CobbleAvg; tile = 4f; break;
+                case "oak": mat = _oak; avg = OakAvg; tile = 2.4f; break;
+                case "octagon": mat = _octagon; avg = OctagonAvg; tile = 2f; break;
+                case "slate": mat = _slate; avg = SlateAvg; tile = 3f; break;
+                case "plaster": mat = _plaster; avg = PlasterAvg; tile = 3f; break;
+                default: return false;
+            }
+            if (mat == null) return false;
+
+            renderer.sharedMaterial = mat;
+            var tint = new Color(
+                Mathf.Clamp(target.r / Mathf.Max(avg.r, 0.02f), 0f, 3f),
+                Mathf.Clamp(target.g / Mathf.Max(avg.g, 0.02f), 0f, 3f),
+                Mathf.Clamp(target.b / Mathf.Max(avg.b, 0.02f), 0f, 3f),
+                1f);
+            var mpb = new MaterialPropertyBlock();
+            mpb.SetColor(BaseColorId, tint);
+            var st = vertical
+                ? new Vector4(Mathf.Abs(scale.x) / tile, Mathf.Abs(scale.y) / tile, 0f, 0f)
+                : new Vector4(Mathf.Abs(scale.x) / tile, Mathf.Abs(scale.z) / tile, 0f, 0f);
+            mpb.SetVector(BaseMapStId, st);
+            mpb.SetVector(BumpMapStId, st);
+            renderer.SetPropertyBlock(mpb);
+            return true;
         }
 
         // Routes a primitive by name: returns true when a textured material

@@ -40,11 +40,11 @@ namespace Overcooked
 
         private static void Atrium(Transform room, KitchenCourseSpec course)
         {
-            Shell(room, course, "#274550", "#3F7377", "#203F4D", "#D8A863");
+            Shell(room, course, "#274550", "#3F7377", "#203F4D", "#D8A863", floorKey: "octagon");
             for (int side = -1; side <= 1; side += 2)
             {
                 Panel(room, "Oak kitchen", side * course.halfX * 0.5f, 0, course.halfX - 0.4f,
-                    course.halfZ * 2 - 0.52f, "#C2996D");
+                    course.halfZ * 2 - 0.52f, "#C2996D", texKey: "oak");
                 for (int i = 0; i < 9; i++)
                 {
                     float x = side * (0.38f + i * (course.halfX - 0.75f) / 8f);
@@ -63,7 +63,7 @@ namespace Overcooked
 
         private static void Plaza(Transform room, KitchenCourseSpec course)
         {
-            Shell(room, course, "#375363", "#778A89", "#344B58", "#E6C383", outdoor: true);
+            Shell(room, course, "#375363", "#778A89", "#344B58", "#E6C383", outdoor: true, floorKey: "cobble");
             for (int i = -4; i <= 4; i++)
                 Panel(room, "Paving bed joint", 0, i * 1.18f, course.halfX * 2 - 0.35f, 0.045f, "#536E77");
             foreach (var station in course.stations)
@@ -88,15 +88,15 @@ namespace Overcooked
 
         private static void Avenue(Transform room, KitchenCourseSpec course)
         {
-            Shell(room, course, "#2E384B", "#BC9371", "#4F4B6B", "#E8C087", outdoor: true);
+            Shell(room, course, "#2E384B", "#BC9371", "#4F4B6B", "#E8C087", outdoor: true, floorKey: "slate");
             float roadHalf = KevinKitchenRig.RoadHalfWidth;
             float crossZ = KevinKitchenRig.CrosswalkZ;
             float crossHalf = KevinKitchenRig.CrosswalkHalfDepth;
-            Panel(room, "Service lane", 0, 0, 2 * roadHalf, course.halfZ * 2 + 2f, "#32394B");
+            Panel(room, "Service lane", 0, 0, 2 * roadHalf, course.halfZ * 2 + 2f, "#32394B", texKey: "slate");
             for (int side = -1; side <= 1; side += 2)
             {
                 float middle = (course.halfX + roadHalf) * 0.5f * side;
-                Panel(room, "Kitchen stone block", middle, 0, course.halfX - roadHalf, course.halfZ * 2, side < 0 ? "#C69166" : "#6E9FA0", 0.002f);
+                Panel(room, "Kitchen stone block", middle, 0, course.halfX - roadHalf, course.halfZ * 2, side < 0 ? "#C69166" : "#6E9FA0", 0.002f, "slate");
                 for (int i = -3; i <= 3; i++)
                 {
                     float z = i * 1.46f;
@@ -129,7 +129,7 @@ namespace Overcooked
 
         private static void Labyrinth(Transform room, KitchenCourseSpec course)
         {
-            Shell(room, course, "#263B48", "#517F73", "#244954", "#C59B6B");
+            Shell(room, course, "#263B48", "#517F73", "#244954", "#C59B6B", floorKey: "octagon");
             for (int row = -5; row <= 5; row++)
             {
                 for (int col = -6; col <= 6; col++)
@@ -137,7 +137,7 @@ namespace Overcooked
                     float x = col * 0.89f;
                     float z = row * 0.89f;
                     if (Mathf.Abs(x) + 0.43f > course.halfX || Mathf.Abs(z) + 0.43f > course.halfZ) continue;
-                    Panel(room, "Jade mosaic", x, z, 0.867f, 0.867f, (row + col) % 2 == 0 ? "#6E9988" : "#609084");
+                    Panel(room, "Jade mosaic", x, z, 0.867f, 0.867f, (row + col) % 2 == 0 ? "#6E9988" : "#609084", texKey: "octagon");
                 }
             }
             foreach (var station in course.stations)
@@ -171,10 +171,10 @@ namespace Overcooked
 
         private static void Exchange(Transform room, KitchenCourseSpec course)
         {
-            Shell(room, course, "#363C5C", "#807278", "#455A73", "#EDC38A");
+            Shell(room, course, "#363C5C", "#807278", "#455A73", "#EDC38A", floorKey: "slate");
             float depth = course.halfZ;
-            Panel(room, "Steaming room tile", 0, depth * 0.5f, course.halfX * 2f, depth, "#6B9A9B");
-            Panel(room, "Mixing room tile", 0, -depth * 0.5f, course.halfX * 2f, depth, "#C09583");
+            Panel(room, "Steaming room tile", 0, depth * 0.5f, course.halfX * 2f, depth, "#6B9A9B", texKey: "slate");
+            Panel(room, "Mixing room tile", 0, -depth * 0.5f, course.halfX * 2f, depth, "#C09583", texKey: "slate");
             for (float x = -course.halfX + 0.65f; x < course.halfX - 0.5f; x += 1.25f)
             {
                 Panel(room, "Tile seams", x, 0, 0.028f, depth * 2f, "#5C666F", 0.01f);
@@ -205,15 +205,15 @@ namespace Overcooked
         }
 
         private static void Shell(Transform room, KitchenCourseSpec course, string apron, string floor,
-            string wall, string trim, bool outdoor = false)
+            string wall, string trim, bool outdoor = false, string floorKey = null)
         {
             float w = course.halfX * 2f;
             float d = course.halfZ * 2f;
             Block(room, "Foundation", new Vector3(0, -0.43f, 0), new Vector3(w + 5f, 0.54f, d + 4f), apron);
-            Block(room, "Room floor", new Vector3(0, -0.08f, 0), new Vector3(w, 0.16f, d), floor);
+            Block(room, "Room floor", new Vector3(0, -0.08f, 0), new Vector3(w, 0.16f, d), floor, floorKey);
             float northHeight = outdoor ? 0.48f : 1.34f;
             Block(room, "North wall", new Vector3(0, northHeight * 0.5f, course.halfZ + 0.28f),
-                new Vector3(w + 0.66f, northHeight, 0.38f), wall);
+                new Vector3(w + 0.66f, northHeight, 0.38f), wall, outdoor ? null : "plaster", true);
             Block(room, "Roof line", new Vector3(0, northHeight, course.halfZ + 0.28f),
                 new Vector3(w + 0.75f, 0.13f, 0.46f), trim);
             for (int side = -1; side <= 1; side += 2)
@@ -234,13 +234,15 @@ namespace Overcooked
         }
 
         private static void Panel(Transform parent, string name, float x, float z, float width, float depth,
-            string color, float top = 0.005f)
-            => Block(parent, name, new Vector3(x, top - 0.014f, z), new Vector3(width, 0.028f, depth), color);
+            string color, float top = 0.005f, string texKey = null)
+            => Block(parent, name, new Vector3(x, top - 0.014f, z), new Vector3(width, 0.028f, depth), color, texKey);
 
-        private static void Block(Transform parent, string name, Vector3 position, Vector3 scale, string color)
-            => Shape(parent, name, PrimitiveType.Cube, position, scale, color);
+        private static void Block(Transform parent, string name, Vector3 position, Vector3 scale, string color,
+            string texKey = null, bool vertical = false)
+            => Shape(parent, name, PrimitiveType.Cube, position, scale, color, texKey, vertical);
 
-        private static void Shape(Transform parent, string name, PrimitiveType type, Vector3 position, Vector3 scale, string color)
+        private static void Shape(Transform parent, string name, PrimitiveType type, Vector3 position, Vector3 scale, string color,
+            string texKey = null, bool vertical = false)
         {
             var shape = GameObject.CreatePrimitive(type);
             shape.name = name;
@@ -248,12 +250,18 @@ namespace Overcooked
             shape.transform.SetParent(parent, false);
             shape.transform.localPosition = position;
             shape.transform.localScale = scale;
+            var renderer = shape.GetComponent<Renderer>();
+            // B6-1: large flat surfaces take a shared textured material via
+            // Oc2SurfaceMats (tint-divided so the caller's hex stays the
+            // average color); everything else keeps the flat path below.
+            if (texKey != null && type == PrimitiveType.Cube &&
+                Oc2SurfaceMats.TryApplyKey(renderer, texKey, scale, Oc2Palette.Hex(color), vertical))
+                return;
             if (_surface == null)
             {
                 _surface = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Kevin room surface" };
                 _surface.SetFloat("_Smoothness", 0.18f);
             }
-            var renderer = shape.GetComponent<Renderer>();
             renderer.sharedMaterial = _surface;
             var tint = new MaterialPropertyBlock();
             tint.SetColor(BaseColor, Oc2Palette.Hex(color));
