@@ -440,6 +440,8 @@ namespace Overcooked
                 _surface.SetFloat("_Smoothness", 0.18f);
             }
             var renderer = shape.GetComponent<Renderer>();
+            if (type == PrimitiveType.Cube && Oc2SurfaceMats.TryApply(renderer, name, scale, color))
+                return shape;
             renderer.sharedMaterial = _surface;
             var tint = new MaterialPropertyBlock();
             tint.SetColor(BaseColor, Oc2Palette.Hex(color));
