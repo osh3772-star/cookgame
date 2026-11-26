@@ -324,12 +324,16 @@ namespace Overcooked
         {
             float x0 = Story46Geometry.DiningStripMinX;
             // Plank floor of the dining strip + brass edge trim marking the customers' side.
-            Material[] planks = { Mat("#7B5232", 0.2f), Mat("#6A4529", 0.2f) };
+            // Plank-rotation unit: the strips run along z; cube tops map
+            // texture U to world Z (measured), so the painted grain
+            // (along U) follows the strips unrotated (was flat).
+            string[] plankHex = { "#7B5232", "#6A4529" };
             int count = Mathf.Max(1, Mathf.RoundToInt((hx - x0) / 0.24f));
             float pw = (hx - x0) / count;
             for (int i = 0; i < count; i++)
             {
-                B("DinerPlank", x0 + pw * (i + 0.5f), -0.015f, 0f, pw - 0.01f, 0.05f, hz * 2f, planks[i % 2]);
+                BTex("DinerPlank", x0 + pw * (i + 0.5f), -0.015f, 0f, pw - 0.01f, 0.05f, hz * 2f, plankHex[i % 2], "painted",
+                    texOffset: new Vector2((i * 0.37f) % 1f, (i * 0.61f) % 1f));
             }
             B("DinerTrim", x0 + 0.015f, 0.015f, 0f, 0.03f, 0.03f, hz * 2f, _brass);
 
@@ -591,11 +595,11 @@ namespace Overcooked
         /// hex first, then routes it through <see cref="Oc2SurfaceMats.TryApplyKey"/> (the hex stays
         /// the surface's average color). Stays flat when the key/material is unavailable.
         /// </summary>
-        private Transform BTex(string n, float x, float y, float z, float w, float h, float d, string hex, string texKey, Transform parent = null, bool vertical = false)
+        private Transform BTex(string n, float x, float y, float z, float w, float h, float d, string hex, string texKey, Transform parent = null, bool vertical = false, Vector2 texOffset = default, bool rotate90 = false)
         {
             var t = B(n, x, y, z, w, h, d, Mat(hex), parent);
             var r = t.GetComponent<Renderer>();
-            if (r != null) Oc2SurfaceMats.TryApplyKey(r, texKey, new Vector3(w, h, d), Oc2Palette.Hex(hex), vertical);
+            if (r != null) Oc2SurfaceMats.TryApplyKey(r, texKey, new Vector3(w, h, d), Oc2Palette.Hex(hex), vertical, texOffset, rotate90);
             return t;
         }
 

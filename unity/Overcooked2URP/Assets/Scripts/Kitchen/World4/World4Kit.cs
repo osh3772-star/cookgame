@@ -248,16 +248,17 @@ namespace Overcooked
         /// first, then <see cref="Oc2SurfaceMats.TryApplyKey"/> swaps in the textured material with
         /// the hex kept as the surface's average color. When the key or its material is unavailable
         /// the cube simply stays flat. <paramref name="vertical"/> tiles the front face (x/y) for
-        /// walls; <paramref name="texOffset"/> shifts the pattern per tile (UV units).
+        /// walls; <paramref name="texOffset"/> shifts the pattern per tile (UV units);
+        /// <paramref name="rotate90"/> turns plank patterns 90 degrees for z-long plank boxes.
         /// </summary>
-        protected Transform BoxTex(string label, float x, float y, float z, float w, float h, float d, string hex, string texKey, Transform parent = null, bool vertical = false, Vector2 texOffset = default)
-            => BoxTex(label, new Vector3(x, y, z), new Vector3(w, h, d), hex, texKey, parent, vertical, texOffset);
+        protected Transform BoxTex(string label, float x, float y, float z, float w, float h, float d, string hex, string texKey, Transform parent = null, bool vertical = false, Vector2 texOffset = default, bool rotate90 = false)
+            => BoxTex(label, new Vector3(x, y, z), new Vector3(w, h, d), hex, texKey, parent, vertical, texOffset, rotate90);
 
-        protected Transform BoxTex(string label, Vector3 pos, Vector3 size, string hex, string texKey, Transform parent = null, bool vertical = false, Vector2 texOffset = default)
+        protected Transform BoxTex(string label, Vector3 pos, Vector3 size, string hex, string texKey, Transform parent = null, bool vertical = false, Vector2 texOffset = default, bool rotate90 = false)
         {
             var t = Shape(PrimitiveType.Cube, label, pos, size, Mat(hex), parent);
             var r = t.GetComponent<Renderer>();
-            if (r != null) Oc2SurfaceMats.TryApplyKey(r, texKey, size, Oc2Palette.Hex(hex), vertical, texOffset);
+            if (r != null) Oc2SurfaceMats.TryApplyKey(r, texKey, size, Oc2Palette.Hex(hex), vertical, texOffset, rotate90);
             return t;
         }
 

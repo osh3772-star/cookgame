@@ -144,13 +144,17 @@ namespace Overcooked
                     texOffset: new Vector2(iz * 0.37f % 1f, iz * 0.61f % 1f));
             }
             // East camp: plank deck running north-south with two cross battens.
+            // Plank-rotation unit: the strips run along z; cube tops map
+            // texture U to world Z (measured), so the painted grain (along
+            // U) follows the strips unrotated (was flat).
             string[] planks = { "#8E6B44", "#83613D", "#9A764C" };
             float east0 = 0.4f;
             int count = Mathf.RoundToInt((fx - east0) / 0.2f);
             for (int i = 0; i < count; i++)
             {
                 float x = east0 + 0.1f + i * 0.2f;
-                Box("DeckPlank", x, -0.022f, 0f, 0.185f, 0.045f, fz * 2f - 0.04f, planks[i % planks.Length]);
+                BoxTex("DeckPlank", x, -0.022f, 0f, 0.185f, 0.045f, fz * 2f - 0.04f, planks[i % planks.Length], "painted",
+                    texOffset: new Vector2((i * 0.37f) % 1f, (i * 0.61f) % 1f));
             }
             Box("DeckBatten", (east0 + fx) * 0.5f, -0.012f, fz - 0.06f, fx - east0, 0.03f, 0.08f, "#6B4F31");
             Box("DeckBatten", (east0 + fx) * 0.5f, -0.012f, -fz + 0.06f, fx - east0, 0.03f, 0.08f, "#6B4F31");

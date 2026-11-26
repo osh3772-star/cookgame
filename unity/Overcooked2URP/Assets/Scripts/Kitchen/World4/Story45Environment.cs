@@ -65,7 +65,12 @@ namespace Overcooked
             for (int r = 0; r < rows; r++)
             {
                 float z = z0 + (r + 0.5f) * rowD;
-                Box("Plank", (x0 + x1) * 0.5f, -0.012f, z, w - 0.02f, 0.025f, rowD - 0.03f, r % 2 == 0 ? FloorA : FloorB, g);
+                // Plank-rotation unit: the rows run east-west (along x),
+                // against the deck pattern's grain axis on cube tops
+                // (U maps to world Z, measured), so the rotated plank
+                // bake is applied (was flat).
+                BoxTex("Plank", (x0 + x1) * 0.5f, -0.012f, z, w - 0.02f, 0.025f, rowD - 0.03f, r % 2 == 0 ? FloorA : FloorB, "painted", g,
+                    texOffset: new Vector2((r * 0.37f) % 1f, (r * 0.61f) % 1f), rotate90: true);
             }
         }
 

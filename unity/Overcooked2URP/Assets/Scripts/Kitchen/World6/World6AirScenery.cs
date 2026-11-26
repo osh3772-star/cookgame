@@ -171,8 +171,21 @@ namespace Overcooked
             for (int i = 0; i < across; i++)
             for (int j = 0; j < acrossLength; j++)
             {
-                Box(transform, "Sealed deck plank", new Vector3(r.xMin + (i + 0.5f) * width, -0.013f, r.yMin + (j + 0.5f) * depth),
-                    new Vector3(width - 0.018f, 0.031f, depth - 0.016f), boards[(i * 5 + j * 7) % boards.Length]);
+                var boardMat = boards[(i * 5 + j * 7) % boards.Length];
+                var plankSize = new Vector3(width - 0.018f, 0.031f, depth - 0.016f);
+                var plankGo = Box(transform, "Sealed deck plank", new Vector3(r.xMin + (i + 0.5f) * width, -0.013f, r.yMin + (j + 0.5f) * depth),
+                    plankSize, boardMat);
+                // Plank-rotation unit: cube tops map texture U to world
+                // Z (measured), so the plank grain (along U) runs along
+                // the boards' long axis unrotated. The neutral "painted"
+                // bake is used rather than the BeachDeck color texture:
+                // the color texture's bright faces clip to white under
+                // the sky stages' light with these light board tints
+                // (measured in before/after captures).
+                var plankRenderer = plankGo.GetComponent<Renderer>();
+                if (plankRenderer != null)
+                    Oc2SurfaceMats.TryApplyKey(plankRenderer, "plank", plankSize, boardMat.GetColor("_BaseColor"), false,
+                        new Vector2((i * 0.37f + j * 0.13f) % 1f, (j * 0.61f + i * 0.07f) % 1f));
             }
         }
 
@@ -306,8 +319,12 @@ namespace Overcooked
             for (int i = 0; i < planks; i++)
             {
                 float x = -half.x + (i + 0.5f) * (half.x * 2f / planks);
-                Box(pivot, "Crate deck plank", new Vector3(x, -0.02f, 0f),
-                    new Vector3(half.x * 2f / planks - 0.02f, 0.05f, half.y * 2f - 0.04f), plank);
+                var crateSize = new Vector3(half.x * 2f / planks - 0.02f, 0.05f, half.y * 2f - 0.04f);
+                var crateGo = Box(pivot, "Crate deck plank", new Vector3(x, -0.02f, 0f), crateSize, plank);
+                var crateRenderer = crateGo.GetComponent<Renderer>();
+                if (crateRenderer != null)
+                    Oc2SurfaceMats.TryApplyKey(crateRenderer, "painted", crateSize, plank.GetColor("_BaseColor"), false,
+                        new Vector2((i * 0.41f) % 1f, (i * 0.67f) % 1f));
             }
             foreach (float side in new[] { -1f, 1f })
                 Box(pivot, "Crate deck rail", new Vector3(0f, 0.05f, side * (half.y - 0.05f)),

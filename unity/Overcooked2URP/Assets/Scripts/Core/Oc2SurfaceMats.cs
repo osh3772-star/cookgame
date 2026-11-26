@@ -15,6 +15,7 @@ namespace Overcooked
         private static Material _sand, _deck, _sea;
         private static Material _cobble, _oak, _octagon, _slate, _plaster;
         private static Material _w4ocher, _w4painted, _w4gravel;
+        private static Material _deckrot;
         private static bool _loaded;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int BaseMapStId = Shader.PropertyToID("_BaseMap_ST");
@@ -48,6 +49,14 @@ namespace Overcooked
         private static readonly Color W4OcherAvg = new Color(0.6400f, 0.6400f, 0.6400f);
         private static readonly Color W4PaintedAvg = new Color(0.6400f, 0.6400f, 0.6400f);
         private static readonly Color W4GravelAvg = new Color(0.6400f, 0.6400f, 0.6400f);
+        // Rotated deck-plank bake (plank-rotation unit): the DeckWood
+        // pattern (same source as BeachDeck / World4Painted) baked to
+        // neutral luminance with the B6 recipe and rotated 90 degrees in
+        // UV space, so the grain runs along V. An MPB _BaseMap_ST cannot
+        // express a UV rotation (it is axis-aligned), so the rotation
+        // lives in this dedicated material variant instead. Encoded mean
+        // of the baked file is 0.6400 by construction (measured).
+        private static readonly Color DeckPlankRotAvg = new Color(0.6400f, 0.6400f, 0.6400f);
 
         private static void Load()
         {
@@ -64,6 +73,7 @@ namespace Overcooked
             _w4ocher = Resources.Load<Material>("Materials/World4Ocher");
             _w4painted = Resources.Load<Material>("Materials/World4Painted");
             _w4gravel = Resources.Load<Material>("Materials/World4Gravel");
+            _deckrot = Resources.Load<Material>("Materials/DeckPlankRot");
         }
 
         // Keyed variant for builders that know exactly which surface a
@@ -73,9 +83,21 @@ namespace Overcooked
         // (x/z) for wall blocks. `offset` shifts the sampled pattern in
         // UV units — tiled floors pass a per-tile hash offset so identical
         // tiles do not all show the same quarter of the texture.
+        // `rotate90` serves plank boxes whose long axis runs along x
+        // (east-west). Measured on the built-in cube: the top face maps
+        // texture U to world Z and texture V to world X, so the deck
+        // pattern's grain (along U) already follows a z-long plank, and
+        // an x-long plank needs the pattern turned 90 degrees. Only the
+        // plank keys ("deck", "painted") have a rotated variant
+        // (DeckPlankRot, a dedicated rotated bake — an axis-aligned
+        // _BaseMap_ST cannot rotate UVs); any other key, or a vertical
+        // face, with rotate90 returns false. The rotated path also swaps
+        // the ST scale components so the pattern's world-unit size stays
+        // consistent under the measured axis mapping. With rotate90 off
+        // the behaviour is bit-identical to before.
         // Returns false when the key or its material is unavailable, so the
         // caller keeps its flat material path.
-        internal static bool TryApplyKey(Renderer renderer, string key, Vector3 scale, Color target, bool vertical = false, Vector2 offset = default)
+        internal static bool TryApplyKey(Renderer renderer, string key, Vector3 scale, Color target, bool vertical = false, Vector2 offset = default, bool rotate90 = false)
         {
             Load();
             Material mat;
@@ -92,7 +114,19 @@ namespace Overcooked
                 case "ocher": mat = _w4ocher; avg = W4OcherAvg; tile = 3f; break;
                 case "painted": mat = _w4painted; avg = W4PaintedAvg; tile = 2.6f; break;
                 case "gravel": mat = _w4gravel; avg = W4GravelAvg; tile = 1.1f; break;
+                case "deck": mat = _deck; avg = DeckAvg; tile = 2f; break;
+                // Same neutral plank bake as "painted", tiled for single
+                // plank boxes (~0.3 x 1.3 m, airship decks): at the
+                // "painted" tile the texture's row bands land as wide as
+                // the plank itself and read as checkerboard (measured).
+                case "plank": mat = _w4painted; avg = W4PaintedAvg; tile = 0.45f; break;
                 default: return false;
+            }
+            if (rotate90)
+            {
+                if (vertical) return false;
+                if (key != "deck" && key != "painted") return false;
+                mat = _deckrot; avg = DeckPlankRotAvg; tile = 2f;
             }
             if (mat == null) return false;
 
@@ -107,6 +141,9 @@ namespace Overcooked
             var st = vertical
                 ? new Vector4(Mathf.Abs(scale.x) / tile, Mathf.Abs(scale.y) / tile, offset.x, offset.y)
                 : new Vector4(Mathf.Abs(scale.x) / tile, Mathf.Abs(scale.z) / tile, offset.x, offset.y);
+            // Rotated bake: its U spans the box's x extent (not z), so the
+            // world-unit tiling swaps components (see rotate90 note above).
+            if (rotate90) st = new Vector4(st.y, st.x, st.z, st.w);
             mpb.SetVector(BaseMapStId, st);
             mpb.SetVector(BumpMapStId, st);
             renderer.SetPropertyBlock(mpb);
