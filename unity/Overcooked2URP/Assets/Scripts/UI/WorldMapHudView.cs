@@ -8,7 +8,8 @@ using UnityEngine.UI;
 namespace Overcooked
 {
     /// <summary>
-    /// ScreenSpaceCamera (planeDistance = 1m) HUD for the Title overlay, Main Menu overlay, 3-Tab Overworld bar,
+    /// ScreenSpaceCamera (planeDistance = 1m) HUD for the Title overlay, Main Menu overlay, Story Submenu
+    /// and Save Slot overlays, 3-Tab Overworld bar,
     /// World 1 stage quick-strip, P1/P2 canonical FK Chef roster selector, Stage Entry card,
     /// Settings modal, and 0.25s transition fade scrim.
     /// </summary>
@@ -24,6 +25,22 @@ namespace Overcooked
 
         private GameObject _mainMenuGroup;
         private TextMeshProUGUI _mainMenuPrompt;
+
+        private GameObject _storySubmenuGroup;
+        private TextMeshProUGUI _storySubmenuPrompt;
+        private Button _submenuContinueRow;
+        private Oc2SubmenuRowArt _submenuContinueArt;
+
+        private GameObject _saveSlotGroup;
+        private TextMeshProUGUI _saveSlotPrompt;
+        private TextMeshProUGUI _slot1StageText;
+        private TextMeshProUGUI _slot1StageSubText;
+        private TextMeshProUGUI _slot1StarsText;
+        private Image _slot1StarIcon;
+        private TextMeshProUGUI _slot1ClearedText;
+        private TextMeshProUGUI _slot1EmptyText;
+        private Button _slotContinueBtn;
+        private TextMeshProUGUI _saveSlotCaption;
 
         private GameObject _chefSelectGroup;
         private readonly TextMeshProUGUI[] _chefNameTexts = new TextMeshProUGUI[2];
@@ -100,6 +117,8 @@ namespace Overcooked
                 : "WASD 트럭 운전 · Shift 부스트 · C 시점 전환 · Enter 스테이지 입장";
             if (_closeSettingsLabel != null) _closeSettingsLabel.text = pad ? "닫기 (B)" : "닫기 (Esc)";
             if (_mainMenuPrompt != null) _mainMenuPrompt.text = pad ? "A 선택 · B 타이틀로 돌아가기" : "ENTER 선택 · ESC 타이틀로 돌아가기";
+            if (_storySubmenuPrompt != null) _storySubmenuPrompt.text = pad ? "A 선택 · B 메인 메뉴로" : "ENTER 선택 · ESC 메인 메뉴로";
+            if (_saveSlotPrompt != null) _saveSlotPrompt.text = pad ? "A 불러오기 · B 뒤로" : "ENTER 불러오기 · ESC 뒤로";
             if (_enterStageButtonText != null && _stageCard != null && _stageCard.activeSelf)
             {
                 _enterStageButtonText.text = _cardLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
@@ -113,6 +132,8 @@ namespace Overcooked
             _canvas = Oc2UiFactory.EnsureScreenCameraCanvas(gameObject, Camera.main, 20);
             BuildTitleLayer();
             BuildMainMenuLayer();
+            BuildStorySubmenuLayer();
+            BuildSaveSlotLayer();
             BuildChefSelectLayer();
             BuildExploreLayer();
             BuildStageCard();
@@ -225,13 +246,13 @@ namespace Overcooked
             var storyCard = CreateModeCard("StoryModeCard", _mainMenuGroup.transform,
                 "스토리 모드", "시간 안에 주문을 완성하고\n별을 모아 킹덤을 구하자!",
                 new Vector2(336f, 405f), new Vector2(0.5f, 0.475f),
-                () => _director.EnterCharacterSelectState());
+                () => _director.EnterStorySubmenuState());
             if (storyCard == null)
             {
                 // Card faces not imported: keep the entry as a factory button.
-                Oc2UiFactory.CreateButton("StoryModeBtn", _mainMenuGroup.transform, _catalog, "스토리 모드 (셰프 선택)", 27f,
+                Oc2UiFactory.CreateButton("StoryModeBtn", _mainMenuGroup.transform, _catalog, "스토리 모드", 27f,
                     Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(360f, 60f),
-                    new Vector2(0.5f, 0.475f), Vector2.zero, () => _director.EnterCharacterSelectState());
+                    new Vector2(0.5f, 0.475f), Vector2.zero, () => _director.EnterStorySubmenuState());
             }
 
             var stripRt = Oc2UiFactory.CreatePanel("MainMenuStrip", _mainMenuGroup.transform, _catalog,
@@ -343,6 +364,395 @@ namespace Overcooked
             descText.rectTransform.offsetMin = Vector2.zero;
             descText.rectTransform.offsetMax = Vector2.zero;
             return btn;
+        }
+
+        /// <summary>Paper-blue ink for submenu row labels (the reference rows are steel blue on the light paper).</summary>
+        private static readonly Color SubmenuInkColor = Oc2Palette.Hex("#2E5A7B");
+        /// <summary>Muted ink for a submenu row that is currently unavailable (continue with no save).</summary>
+        private static readonly Color SubmenuMutedInkColor = Oc2Palette.Hex("#84A9C2");
+
+        /// <summary>
+        /// Story submenu (UI save/submenu pass): the paper hub the story
+        /// mode card opens into, composed after the Fubuki reference layout
+        /// (main-story-submenu capture): text rows on the story paper, the
+        /// orange brush row behind the hovered/selected row, dashed
+        /// dividers between rows. The rows lead only to entries this build
+        /// really has - continue (greyed out while no save exists), chef
+        /// select, stage select (the world map) and load game (the save
+        /// slot screen). The reference's NEW GAME and EXTRAS rows are not
+        /// built: there is no progress reset and no extras content to
+        /// point them at, and a row that does nothing would be a lie.
+        /// </summary>
+        private void BuildStorySubmenuLayer()
+        {
+            _storySubmenuGroup = new GameObject("StorySubmenuOverlay");
+            _storySubmenuGroup.transform.SetParent(transform, false);
+            var rootRt = _storySubmenuGroup.AddComponent<RectTransform>();
+            rootRt.anchorMin = Vector2.zero;
+            rootRt.anchorMax = Vector2.one;
+            rootRt.offsetMin = Vector2.zero;
+            rootRt.offsetMax = Vector2.zero;
+
+            var heading = Oc2UiFactory.CreateText("StorySubmenuTitle", _storySubmenuGroup.transform, _catalog, "스토리 모드", 42f, Oc2Palette.AccentGold);
+            heading.rectTransform.anchorMin = new Vector2(0.3f, 0.855f);
+            heading.rectTransform.anchorMax = new Vector2(0.7f, 0.925f);
+            heading.rectTransform.offsetMin = Vector2.zero;
+            heading.rectTransform.offsetMax = Vector2.zero;
+
+            RectTransform sheet;
+            var paperImg = CreateSpriteImage("SubmenuPaper", _storySubmenuGroup.transform, "story_submenu_paper",
+                new Vector2(600f, 740f), new Vector2(0.5f, 0.47f), Vector2.zero);
+            if (paperImg != null)
+            {
+                sheet = paperImg.rectTransform;
+            }
+            else
+            {
+                sheet = Oc2UiFactory.CreatePanel("SubmenuSheetFallback", _storySubmenuGroup.transform, _catalog,
+                    Oc2Palette.HudPanelNavy, new Vector2(600f, 740f), new Vector2(0.5f, 0.47f), new Vector2(0.5f, 0.47f), Vector2.zero);
+            }
+
+            _submenuContinueRow = CreateSubmenuRow("ContinueRow", sheet, "이어하기", 215f,
+                () => _director.ContinueGame());
+            _submenuContinueArt = _submenuContinueRow.GetComponent<Oc2SubmenuRowArt>();
+            CreateSubmenuRow("ChefSelectRow", sheet, "셰프 선택", 110f,
+                () => _director.EnterCharacterSelectState());
+            CreateSubmenuRow("StageSelectRow", sheet, "스테이지 선택", 5f,
+                () => _director.EnterExploreState());
+            CreateSubmenuRow("LoadGameRow", sheet, "불러오기", -100f,
+                () => _director.EnterSaveSlotState());
+            CreateSubmenuRow("BackRow", sheet, "뒤로 가기", -215f,
+                () => _director.EnterMainMenuState());
+
+            CreateSubmenuDivider(sheet, 162f);
+            CreateSubmenuDivider(sheet, 57f);
+            CreateSubmenuDivider(sheet, -48f);
+            CreateSubmenuDivider(sheet, -158f);
+
+            _storySubmenuPrompt = Oc2UiFactory.CreateText("StorySubmenuPrompt", _storySubmenuGroup.transform, _catalog,
+                "ENTER 선택 · ESC 메인 메뉴로", 20f, Oc2Palette.HudTextLight);
+            _storySubmenuPrompt.rectTransform.anchorMin = new Vector2(0.2f, 0.028f);
+            _storySubmenuPrompt.rectTransform.anchorMax = new Vector2(0.8f, 0.068f);
+            _storySubmenuPrompt.rectTransform.offsetMin = Vector2.zero;
+            _storySubmenuPrompt.rectTransform.offsetMax = Vector2.zero;
+
+            _storySubmenuGroup.SetActive(false);
+        }
+
+        /// <summary>
+        /// One story submenu row: an invisible-faced button whose label sits
+        /// on the paper; the Fubuki brush-stroke row (Oc2SubmenuRowArt)
+        /// appears behind the label while the row is hovered or selected,
+        /// flipping the ink to white so it stays readable on the orange.
+        /// Hover sound and the press pop come from the shared
+        /// Oc2ButtonFeedback, as on every other button.
+        /// </summary>
+        private Button CreateSubmenuRow(string name, Transform parent, string label, float y, UnityEngine.Events.UnityAction onClick)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(480f, 76f);
+            rt.anchoredPosition = new Vector2(0f, y);
+
+            var hlSprite = _catalog != null ? _catalog.GetSprite("story_submenu_row") : null;
+            Image hl = null;
+            if (hlSprite != null)
+            {
+                var hlGo = new GameObject("RowHighlight");
+                hlGo.transform.SetParent(rt, false);
+                var hlRt = hlGo.AddComponent<RectTransform>();
+                hlRt.anchorMin = new Vector2(0.5f, 0.5f);
+                hlRt.anchorMax = new Vector2(0.5f, 0.5f);
+                hlRt.pivot = new Vector2(0.5f, 0.5f);
+                hlRt.sizeDelta = new Vector2(500f, 92f);
+                hlRt.anchoredPosition = Vector2.zero;
+                hl = hlGo.AddComponent<Image>();
+                hl.sprite = hlSprite;
+                hl.type = Image.Type.Simple;
+                hl.color = Color.white;
+                hl.raycastTarget = false;
+                hlGo.SetActive(false);
+            }
+
+            var face = go.AddComponent<Image>();
+            face.color = new Color(1f, 1f, 1f, 0f);
+            face.raycastTarget = true;
+
+            go.AddComponent<Oc2ButtonFeedback>();
+            var btn = go.AddComponent<Button>();
+            btn.targetGraphic = face;
+            btn.transition = Selectable.Transition.None;
+            if (onClick != null) btn.onClick.AddListener(onClick);
+
+            var labelTmp = Oc2UiFactory.CreateText("Label", rt, _catalog, label, 34f, SubmenuInkColor);
+            var art = go.AddComponent<Oc2SubmenuRowArt>();
+            art.Init(hl, labelTmp);
+            return btn;
+        }
+
+        /// <summary>Dashed separator between submenu rows (raycasts off, display only).</summary>
+        private void CreateSubmenuDivider(Transform parent, float y)
+        {
+            var img = CreateSpriteImage("SubmenuDivider", parent, "story_submenu_divider",
+                new Vector2(440f, 10f), new Vector2(0.5f, 0.5f), new Vector2(0f, y));
+            if (img != null) img.preserveAspect = false;
+        }
+
+        /// <summary>
+        /// Save slot screen (UI save/submenu pass). The save structure is a
+        /// single autosave (Oc2SavePayload: last stage, per-stage best
+        /// stars/scores, chef picks, volumes) in PlayerPrefs with a UGS
+        /// cloud merge - there are no multiple slots and this screen does
+        /// not invent any: slot 1 is the real autosave (Fubuki slot face,
+        /// focused face on hover/select, click loads it via ContinueGame)
+        /// and slots 2-3 are shown empty and inert, exactly as they are.
+        /// Everything printed on slot 1 comes from the live payload -
+        /// last played stage, total stars, cleared stage count.
+        /// </summary>
+        private void BuildSaveSlotLayer()
+        {
+            _saveSlotGroup = new GameObject("SaveSlotOverlay");
+            _saveSlotGroup.transform.SetParent(transform, false);
+            var rootRt = _saveSlotGroup.AddComponent<RectTransform>();
+            rootRt.anchorMin = Vector2.zero;
+            rootRt.anchorMax = Vector2.one;
+            rootRt.offsetMin = Vector2.zero;
+            rootRt.offsetMax = Vector2.zero;
+
+            var heading = Oc2UiFactory.CreateText("SaveSlotTitle", _saveSlotGroup.transform, _catalog, "세이브 슬롯", 42f, Oc2Palette.AccentGold);
+            heading.rectTransform.anchorMin = new Vector2(0.3f, 0.855f);
+            heading.rectTransform.anchorMax = new Vector2(0.7f, 0.925f);
+            heading.rectTransform.offsetMin = Vector2.zero;
+            heading.rectTransform.offsetMax = Vector2.zero;
+
+            CreateSaveSlotCard(0, new Vector2(-372f, 0f), true);
+            CreateSaveSlotCard(1, new Vector2(0f, 0f), false);
+            CreateSaveSlotCard(2, new Vector2(372f, 0f), false);
+
+            _saveSlotCaption = Oc2UiFactory.CreateText("SaveSlotCaption", _saveSlotGroup.transform, _catalog,
+                string.Empty, 20f, Oc2Palette.HudTextLight);
+            _saveSlotCaption.rectTransform.anchorMin = new Vector2(0.15f, 0.245f);
+            _saveSlotCaption.rectTransform.anchorMax = new Vector2(0.85f, 0.285f);
+            _saveSlotCaption.rectTransform.offsetMin = Vector2.zero;
+            _saveSlotCaption.rectTransform.offsetMax = Vector2.zero;
+
+            var stripRt = Oc2UiFactory.CreatePanel("SaveSlotStrip", _saveSlotGroup.transform, _catalog,
+                Oc2Palette.HudParchment, new Vector2(760f, 92f), new Vector2(0.5f, 0.16f), new Vector2(0.5f, 0.16f), Vector2.zero);
+            var stripOl = stripRt.gameObject.AddComponent<Outline>();
+            stripOl.effectColor = Oc2Palette.AccentGold;
+            stripOl.effectDistance = new Vector2(3f, -3f);
+            var stripHlg = stripRt.gameObject.AddComponent<HorizontalLayoutGroup>();
+            stripHlg.padding = new RectOffset(14, 14, 16, 16);
+            stripHlg.spacing = 12f;
+            stripHlg.childControlWidth = true;
+            stripHlg.childControlHeight = true;
+            stripHlg.childAlignment = TextAnchor.MiddleCenter;
+
+            _slotContinueBtn = Oc2UiFactory.CreateButton("SlotContinueBtn", stripRt, _catalog, "이 세이브로 계속하기", 23f,
+                Oc2Palette.AccentGold, Oc2Palette.HudTextEspresso, new Vector2(320f, 56f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.ContinueGame());
+            SetLayoutSize(_slotContinueBtn, 320f, 56f);
+
+            SetLayoutSize(Oc2UiFactory.CreateButton("SlotBackBtn", stripRt, _catalog, "뒤로", 23f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(170f, 56f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.EnterStorySubmenuState()), 170f, 56f);
+
+            _saveSlotPrompt = Oc2UiFactory.CreateText("SaveSlotPrompt", _saveSlotGroup.transform, _catalog,
+                "ENTER 불러오기 · ESC 뒤로", 20f, Oc2Palette.HudTextLight);
+            _saveSlotPrompt.rectTransform.anchorMin = new Vector2(0.2f, 0.028f);
+            _saveSlotPrompt.rectTransform.anchorMax = new Vector2(0.8f, 0.068f);
+            _saveSlotPrompt.rectTransform.offsetMin = Vector2.zero;
+            _saveSlotPrompt.rectTransform.offsetMax = Vector2.zero;
+
+            _saveSlotGroup.SetActive(false);
+        }
+
+        /// <summary>
+        /// One save slot card on the Fubuki slot face (header band on top,
+        /// dark info panel below - the layout the states sheet shows).
+        /// Only slot 1 is a button: it is the autosave. Its face swaps to
+        /// the focused artwork on hover/select (Oc2ModeCardArt), and the
+        /// shared feedback gives it the hover sound and press pop. Slots
+        /// 2-3 are inert empty faces. Without the slot sprites the card
+        /// falls back to a tinted panel so the screen still works.
+        /// </summary>
+        private void CreateSaveSlotCard(int index, Vector2 center, bool isAutosave)
+        {
+            var go = new GameObject($"SaveSlot{index + 1}");
+            go.transform.SetParent(_saveSlotGroup.transform, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.54f);
+            rt.anchorMax = new Vector2(0.5f, 0.54f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(340f, 342f);
+            rt.anchoredPosition = center;
+
+            var face = go.AddComponent<Image>();
+            var defSprite = _catalog != null ? _catalog.GetSprite("save_slot_default") : null;
+            var focSprite = _catalog != null ? _catalog.GetSprite("save_slot_focused") : null;
+            if (defSprite != null)
+            {
+                face.sprite = defSprite;
+                face.type = Image.Type.Simple;
+                face.color = Color.white;
+            }
+            else
+            {
+                face.sprite = _catalog != null ? _catalog.GetSprite("ui_card") : null;
+                face.type = face.sprite != null ? Image.Type.Sliced : Image.Type.Simple;
+                face.color = Oc2Palette.StylizedWaterDeep;
+            }
+
+            var header = Oc2UiFactory.CreateText("SlotHeader", rt, _catalog, $"슬롯 0{index + 1}", 30f, Oc2Palette.HudTextLight);
+            header.rectTransform.anchorMin = new Vector2(0.06f, 0.76f);
+            header.rectTransform.anchorMax = new Vector2(0.94f, 0.93f);
+            header.rectTransform.offsetMin = Vector2.zero;
+            header.rectTransform.offsetMax = Vector2.zero;
+
+            if (isAutosave)
+            {
+                var sub = Oc2UiFactory.CreateText("SlotSub", rt, _catalog, "자동 저장", 16f, Oc2Palette.HudTextLight);
+                sub.rectTransform.anchorMin = new Vector2(0.06f, 0.665f);
+                sub.rectTransform.anchorMax = new Vector2(0.94f, 0.755f);
+                sub.rectTransform.offsetMin = Vector2.zero;
+                sub.rectTransform.offsetMax = Vector2.zero;
+
+                go.AddComponent<Oc2ButtonFeedback>();
+                var btn = go.AddComponent<Button>();
+                btn.targetGraphic = face;
+                btn.transition = Selectable.Transition.None;
+                btn.onClick.AddListener(() =>
+                {
+                    if (Oc2GameSession.HasAnyStageRecord()) _director.ContinueGame();
+                    else Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
+                });
+                if (defSprite != null && focSprite != null)
+                {
+                    var art = go.AddComponent<Oc2ModeCardArt>();
+                    art.Init(face, defSprite, focSprite);
+                }
+
+                // The last-stage line stacks two rows inside the panel:
+                // "스토리 1-5" over the course name - the full title on one
+                // line at a readable size is wider than the card.
+                _slot1StageText = Oc2UiFactory.CreateText("SlotStage", rt, _catalog, string.Empty, 23f, Oc2Palette.HudTextLight);
+                _slot1StageText.rectTransform.anchorMin = new Vector2(0.05f, 0.49f);
+                _slot1StageText.rectTransform.anchorMax = new Vector2(0.95f, 0.585f);
+                _slot1StageText.rectTransform.offsetMin = Vector2.zero;
+                _slot1StageText.rectTransform.offsetMax = Vector2.zero;
+                _slot1StageSubText = Oc2UiFactory.CreateText("SlotStageSub", rt, _catalog, string.Empty, 20f, Oc2Palette.HudTextLight);
+                _slot1StageSubText.rectTransform.anchorMin = new Vector2(0.05f, 0.40f);
+                _slot1StageSubText.rectTransform.anchorMax = new Vector2(0.95f, 0.485f);
+                _slot1StageSubText.rectTransform.offsetMin = Vector2.zero;
+                _slot1StageSubText.rectTransform.offsetMax = Vector2.zero;
+
+                _slot1StarIcon = CreateSpriteImage("SlotStarIcon", rt, "rank_star",
+                    new Vector2(30f, 30f), new Vector2(0.36f, 0.345f), Vector2.zero);
+                _slot1StarsText = Oc2UiFactory.CreateText("SlotStars", rt, _catalog, string.Empty, 26f, Oc2Palette.HudTextLight,
+                    TextAlignmentOptions.Left);
+                _slot1StarsText.rectTransform.anchorMin = new Vector2(0.44f, 0.27f);
+                _slot1StarsText.rectTransform.anchorMax = new Vector2(0.92f, 0.41f);
+                _slot1StarsText.rectTransform.offsetMin = Vector2.zero;
+                _slot1StarsText.rectTransform.offsetMax = Vector2.zero;
+
+                _slot1ClearedText = Oc2UiFactory.CreateText("SlotCleared", rt, _catalog, string.Empty, 18f, Oc2Palette.HudTextMuted);
+                _slot1ClearedText.rectTransform.anchorMin = new Vector2(0.08f, 0.13f);
+                _slot1ClearedText.rectTransform.anchorMax = new Vector2(0.92f, 0.25f);
+                _slot1ClearedText.rectTransform.offsetMin = Vector2.zero;
+                _slot1ClearedText.rectTransform.offsetMax = Vector2.zero;
+
+                _slot1EmptyText = Oc2UiFactory.CreateText("SlotEmpty", rt, _catalog, "비어 있음", 26f, Oc2Palette.HudTextMuted);
+                _slot1EmptyText.rectTransform.anchorMin = new Vector2(0.08f, 0.25f);
+                _slot1EmptyText.rectTransform.anchorMax = new Vector2(0.92f, 0.50f);
+                _slot1EmptyText.rectTransform.offsetMin = Vector2.zero;
+                _slot1EmptyText.rectTransform.offsetMax = Vector2.zero;
+            }
+            else
+            {
+                var empty = Oc2UiFactory.CreateText("SlotEmpty", rt, _catalog, "비어 있음", 26f, Oc2Palette.HudTextMuted);
+                empty.rectTransform.anchorMin = new Vector2(0.08f, 0.25f);
+                empty.rectTransform.anchorMax = new Vector2(0.92f, 0.50f);
+                empty.rectTransform.offsetMin = Vector2.zero;
+                empty.rectTransform.offsetMax = Vector2.zero;
+            }
+        }
+
+        /// <summary>
+        /// Re-reads the live save payload into the slot screen (called when
+        /// the screen opens): slot 1 shows either the autosave's real
+        /// progress or its empty state, the continue button follows, and
+        /// the caption reports the actual sync mode. Nothing here writes
+        /// to the save - display only.
+        /// </summary>
+        private void RefreshSaveSlotDisplay()
+        {
+            bool has = Oc2GameSession.HasAnyStageRecord();
+            if (_slot1EmptyText != null) _slot1EmptyText.gameObject.SetActive(!has);
+            if (_slot1StageText != null)
+            {
+                _slot1StageText.gameObject.SetActive(has);
+                if (_slot1StageSubText != null) _slot1StageSubText.gameObject.SetActive(false);
+                if (has)
+                {
+                    string lastId = Oc2GameSession.LastWorldMapStageId;
+                    var beacon = _director != null ? _director.FindBeacon(lastId) : null;
+                    var course = Oc2CourseData.GetCourse(lastId);
+                    string title;
+                    if (beacon != null && course != null && !string.IsNullOrEmpty(course.titleKo))
+                        // titleKo already carries the stage label ("스토리 1-5 · ...").
+                        title = course.titleKo;
+                    else if (beacon != null)
+                        title = $"{beacon.WorldTitle} · {beacon.Label}";
+                    else
+                        title = lastId;
+                    // Stack the title's two halves: stage part on the first
+                    // row, course name under it (see the creation note).
+                    int sep = title.IndexOf(" · ", System.StringComparison.Ordinal);
+                    if (sep > 0 && _slot1StageSubText != null)
+                    {
+                        _slot1StageText.text = title.Substring(0, sep);
+                        _slot1StageSubText.text = title.Substring(sep + 3);
+                        _slot1StageSubText.gameObject.SetActive(true);
+                    }
+                    else
+                    {
+                        _slot1StageText.text = title;
+                    }
+                }
+            }
+            if (_slot1StarIcon != null) _slot1StarIcon.gameObject.SetActive(has);
+            if (_slot1StarsText != null)
+            {
+                _slot1StarsText.gameObject.SetActive(has);
+                if (has) _slot1StarsText.text = Oc2GameSession.TotalStars().ToString();
+            }
+            if (_slot1ClearedText != null)
+            {
+                _slot1ClearedText.gameObject.SetActive(has);
+                if (has && _director != null)
+                    _slot1ClearedText.text = $"클리어 {_director.ClearedStageCount()} / {_director.TotalStageCount} 스테이지";
+            }
+            if (_slotContinueBtn != null) _slotContinueBtn.gameObject.SetActive(has);
+            if (_saveSlotCaption != null)
+            {
+                _saveSlotCaption.text = has
+                    ? (Oc2GameSession.IsLiveOpsEnabled ? "자동 저장 · 클라우드 동기화 켜짐" : "자동 저장 · 로컬 저장 (클라우드 꺼짐)")
+                    : "아직 저장된 진행이 없습니다 — 모험을 시작하면 자동으로 저장됩니다";
+            }
+        }
+
+        /// <summary>Continue is only a real entry while a save with progress exists; otherwise the row greys out.</summary>
+        private void RefreshSubmenuContinue()
+        {
+            if (_submenuContinueRow == null) return;
+            bool has = Oc2GameSession.HasAnyStageRecord();
+            _submenuContinueRow.interactable = has;
+            if (_submenuContinueArt != null)
+                _submenuContinueArt.SetInkColor(has ? SubmenuInkColor : SubmenuMutedInkColor);
         }
 
         private void BuildChefSelectLayer()
@@ -1170,6 +1580,8 @@ namespace Overcooked
             if (_director == null) return;
             bool isTitle = _director.State == WorldMapGameState.Title;
             bool isMainMenu = _director.State == WorldMapGameState.MainMenu;
+            bool isStorySubmenu = _director.State == WorldMapGameState.StorySubmenu;
+            bool isSaveSlot = _director.State == WorldMapGameState.SaveSlot;
             bool isSettings = _director.State == WorldMapGameState.Settings;
             bool isChefSelect = _director.State == WorldMapGameState.CharacterSelect;
             // The explore HUD stays up behind the settings modal only when
@@ -1179,6 +1591,10 @@ namespace Overcooked
                 || (isSettings && _director.SettingsReturnState == WorldMapGameState.Explore);
             if (_titleGroup != null) _titleGroup.SetActive(isTitle);
             if (_mainMenuGroup != null) _mainMenuGroup.SetActive(isMainMenu);
+            if (_storySubmenuGroup != null) _storySubmenuGroup.SetActive(isStorySubmenu);
+            if (_saveSlotGroup != null) _saveSlotGroup.SetActive(isSaveSlot);
+            if (isStorySubmenu) RefreshSubmenuContinue();
+            if (isSaveSlot) RefreshSaveSlotDisplay();
             if (_chefSelectGroup != null) _chefSelectGroup.SetActive(isChefSelect);
             if (_exploreGroup != null) _exploreGroup.SetActive(exploreVisible);
             if (_settingsModal != null) _settingsModal.SetActive(isSettings);
@@ -1392,6 +1808,78 @@ namespace Overcooked
     /// when both end. Hover sound and the press pop stay with
     /// Oc2ButtonFeedback; the swap is purely the artwork state.
     /// </summary>
+    /// <summary>
+    /// Story submenu row highlight: the Fubuki brush-stroke row shows
+    /// behind the label while the row is hovered or selected, and the
+    /// label ink flips from paper blue to white so it stays readable on
+    /// the orange stroke - the Oc2ModeCardArt swap pattern, applied to a
+    /// child highlight instead of the face itself. A disabled row (the
+    /// continue row with no save) never lights up.
+    /// </summary>
+    public sealed class Oc2SubmenuRowArt : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
+    {
+        private Image _highlight;
+        private TextMeshProUGUI _label;
+        private Color _inkColor;
+        private bool _pointerInside;
+        private bool _selected;
+
+        public void Init(Image highlight, TextMeshProUGUI label)
+        {
+            _highlight = highlight;
+            _label = label;
+            if (label != null) _inkColor = label.color;
+            Refresh();
+        }
+
+        /// <summary>Lets the owner restyle the resting ink (the continue row greys out while no save exists).</summary>
+        public void SetInkColor(Color color)
+        {
+            _inkColor = color;
+            Refresh();
+        }
+
+        private void OnDisable()
+        {
+            _pointerInside = false;
+            _selected = false;
+            Refresh();
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            _pointerInside = true;
+            Refresh();
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            _pointerInside = false;
+            Refresh();
+        }
+
+        public void OnSelect(BaseEventData eventData)
+        {
+            _selected = true;
+            Refresh();
+        }
+
+        public void OnDeselect(BaseEventData eventData)
+        {
+            _selected = false;
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            var btn = GetComponent<Button>();
+            bool active = (_pointerInside || _selected) && (btn == null || btn.interactable);
+            if (_highlight != null && _highlight.gameObject.activeSelf != active)
+                _highlight.gameObject.SetActive(active);
+            if (_label != null) _label.color = active ? Oc2Palette.HudTextLight : _inkColor;
+        }
+    }
+
     public sealed class Oc2ModeCardArt : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
     {
         private Image _image;

@@ -13,7 +13,9 @@ namespace Overcooked
         Explore = 1,
         Settings = 2,
         CharacterSelect = 3,
-        MainMenu = 4
+        MainMenu = 4,
+        StorySubmenu = 5,
+        SaveSlot = 6
     }
 
     public enum WorldMapTabId
@@ -331,6 +333,46 @@ namespace Overcooked
             if (hudView != null) hudView.RefreshState();
         }
 
+        /// <summary>
+        /// Main menu -> story submenu: the Story hub the mode card opens
+        /// into (continue / chef select / stage select / load game), built
+        /// after the original's paper submenu layout.
+        /// </summary>
+        public void EnterStorySubmenuState()
+        {
+            State = WorldMapGameState.StorySubmenu;
+            if (Truck != null) Truck.ControlEnabled = false;
+            ApplyCameraPriorities();
+            Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+            if (hudView != null) hudView.RefreshState();
+        }
+
+        /// <summary>
+        /// Story submenu -> save slot screen. This build keeps exactly one
+        /// autosave (Oc2SavePayload in PlayerPrefs + cloud merge), so the
+        /// screen presents that save as slot 1; no slot structure is added.
+        /// </summary>
+        public void EnterSaveSlotState()
+        {
+            State = WorldMapGameState.SaveSlot;
+            if (Truck != null) Truck.ControlEnabled = false;
+            ApplyCameraPriorities();
+            Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+            if (hudView != null) hudView.RefreshState();
+        }
+
+        /// <summary>Stages placed on the world map that already have a clear on record (save slot readout).</summary>
+        public int ClearedStageCount()
+        {
+            int n = 0;
+            for (int i = 0; i < _beacons.Count; i++)
+                if (Oc2GameSession.HasClearedStage(_beacons[i].StageId)) n++;
+            return n;
+        }
+
+        /// <summary>Total stages placed on the world map (save slot readout denominator).</summary>
+        public int TotalStageCount => _beacons.Count;
+
         /// <summary>Title "계속하기": jump the truck to the last played stage and enter the world map.</summary>
         public void ContinueGame()
         {
@@ -479,6 +521,7 @@ namespace Overcooked
         {
             bool titleCamActive = State == WorldMapGameState.Title || State == WorldMapGameState.CharacterSelect
                 || State == WorldMapGameState.MainMenu
+                || State == WorldMapGameState.StorySubmenu || State == WorldMapGameState.SaveSlot
                 || (State == WorldMapGameState.Settings && _settingsReturnState == WorldMapGameState.MainMenu);
             bool mapCamActive = State == WorldMapGameState.Explore
                 || (State == WorldMapGameState.Settings && _settingsReturnState == WorldMapGameState.Explore);
@@ -508,21 +551,53 @@ namespace Overcooked
 
             if (State == WorldMapGameState.MainMenu)
             {
-                // A confirms the story card (the menu's primary entry), B /
-                // Esc backs out to the title splash - the same confirm/back
-                // split the other front-end screens use.
+                // A confirms the story card (the menu's primary entry - it
+                // opens the story submenu now), B / Esc backs out to the
+                // title splash - the same confirm/back split the other
+                // front-end screens use.
                 if (kb != null && kb.escapeKey.wasPressedThisFrame)
                 {
                     EnterTitleState();
                 }
                 else if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
                 {
-                    EnterCharacterSelectState();
+                    EnterStorySubmenuState();
                 }
                 else if (Oc2PadInput.TryReadAnyPad(out var menuPad))
                 {
                     if (menuPad.backPressed) EnterTitleState();
-                    else if (menuPad.confirmPressed) EnterCharacterSelectState();
+                    else if (menuPad.confirmPressed) EnterStorySubmenuState();
+                }
+                return;
+            }
+
+            if (State == WorldMapGameState.StorySubmenu)
+            {
+                // Back returns to the main menu; the rows themselves are
+                // buttons, so there is no single confirm shortcut here.
+                if (kb != null && kb.escapeKey.wasPressedThisFrame) EnterMainMenuState();
+                else if (Oc2PadInput.TryReadAnyPad(out var submenuPad) && submenuPad.backPressed) EnterMainMenuState();
+                return;
+            }
+
+            if (State == WorldMapGameState.SaveSlot)
+            {
+                // Confirm loads the autosave (the same ContinueGame the
+                // slot card and the continue button run); back returns to
+                // the story submenu.
+                if (kb != null && kb.escapeKey.wasPressedThisFrame)
+                {
+                    EnterStorySubmenuState();
+                }
+                else if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)
+                         && Oc2GameSession.HasAnyStageRecord())
+                {
+                    ContinueGame();
+                }
+                else if (Oc2PadInput.TryReadAnyPad(out var slotPad))
+                {
+                    if (slotPad.backPressed) EnterStorySubmenuState();
+                    else if (slotPad.confirmPressed && Oc2GameSession.HasAnyStageRecord()) ContinueGame();
                 }
                 return;
             }
@@ -536,14 +611,14 @@ namespace Overcooked
                     if (kb.rightArrowKey.wasPressedThisFrame && hudView != null) hudView.CycleChefFromInput(0, 1);
                     if (kb.aKey.wasPressedThisFrame && hudView != null) hudView.CycleChefFromInput(1, -1);
                     if (kb.dKey.wasPressedThisFrame && hudView != null) hudView.CycleChefFromInput(1, 1);
-                    if (kb.escapeKey.wasPressedThisFrame) EnterMainMenuState();
+                    if (kb.escapeKey.wasPressedThisFrame) EnterStorySubmenuState();
                     else if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) EnterExploreState();
                 }
                 // Gamepad: each slot's pad cycles only its own carousel -
                 // which carousel a pad moves is its slot declaration, and an
                 // unassigned pad is claimed by the first free slot the moment
                 // it gives input (Oc2PadInput press-to-join). A confirms,
-                // B goes back to the main menu.
+                // B goes back to the story submenu (the screen that led in).
                 for (int slot = 0; slot < 2; slot++)
                 {
                     if (Oc2PadInput.TryReadChef(slot, out var slotPad) && slotPad.carouselStep != 0 && hudView != null)
@@ -553,7 +628,7 @@ namespace Overcooked
                 }
                 if (Oc2PadInput.TryReadAnyPad(out var selectPad))
                 {
-                    if (selectPad.backPressed) EnterMainMenuState();
+                    if (selectPad.backPressed) EnterStorySubmenuState();
                     else if (selectPad.confirmPressed) EnterExploreState();
                 }
                 return;

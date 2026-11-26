@@ -13,7 +13,7 @@ namespace Overcooked.Tests
     /// menu is its own screen/state between Title and CharacterSelect.
     /// Probes cover the layer visibility per state, the story mode card
     /// (Fubuki card faces, focused swap on hover), the card click-through
-    /// into character select, back-navigation to the title, and the
+    /// into the story submenu, back-navigation to the title, and the
     /// settings modal returning to whichever screen opened it.
     /// </summary>
     public sealed class MainMenuPlayModeTests
@@ -81,7 +81,7 @@ namespace Overcooked.Tests
         }
 
         [UnityTest]
-        public IEnumerator StoryCardClickEntersCharacterSelect()
+        public IEnumerator StoryCardClickOpensStorySubmenu()
         {
             yield return LoadWorldMap();
             _director.EnterMainMenuState();
@@ -89,9 +89,9 @@ namespace Overcooked.Tests
             var card = Layer("MainMenuOverlay/StoryModeCard");
             card.GetComponent<Button>().onClick.Invoke();
             yield return null;
-            Assert.That(_director.State, Is.EqualTo(WorldMapGameState.CharacterSelect),
-                "the story card leads into character select, as the old title start button did");
-            Assert.That(Layer("ChefSelectOverlay").gameObject.activeSelf, Is.True);
+            Assert.That(_director.State, Is.EqualTo(WorldMapGameState.StorySubmenu),
+                "the story card opens the story submenu now; character select is one row deeper");
+            Assert.That(Layer("StorySubmenuOverlay").gameObject.activeSelf, Is.True);
             Assert.That(Layer("MainMenuOverlay").gameObject.activeSelf, Is.False);
         }
 
