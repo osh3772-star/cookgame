@@ -8,6 +8,8 @@ namespace Overcooked
     {
         int WaveIndex { get; }
         bool IsFogActive { get; }
+        int DesignatedOrdersCompleted { get; }
+        int DesignatedOrdersTotal { get; }
     }
 
     internal sealed class World6Finale : MonoBehaviour, IKitchenDynamicRig, IWorld6FinaleRig
@@ -22,12 +24,19 @@ namespace Overcooked
         private World3WaterArt _art;
         private ParticleSystem _fog;
         private readonly List<Light> _lanterns = new List<Light>();
+        private readonly FinaleDesignatedOrders _designated = FinaleDesignatedOrders.CreateFinaleSet();
         private float _elapsed;
         private float _waveStartedAt;
         private float _visibility;
 
         public int WaveIndex { get; private set; }
         public bool IsFogActive { get; private set; }
+
+        // The pass condition, kept separate from the score: every designated
+        // order served inside the time limit. Stars still come from the
+        // score alone when the round ends (see FinaleDesignatedOrders).
+        public int DesignatedOrdersCompleted => _designated.Completed;
+        public int DesignatedOrdersTotal => _designated.Total;
 
         public static KitchenCourseSpec Build() => new KitchenCourseSpec
         {
@@ -87,9 +96,12 @@ namespace Overcooked
             rig._art = new World3WaterArt();
             rig.BuildHall(keyLight, fillLight);
             rig.SetWaveMenu(0);
+            match.RecipeEngine.OrderServed += rig.OnOrderServed;
             match.RecipeEngine.SeedInitialOrders();
             return rig;
         }
+
+        private void OnOrderServed(CourseRecipeSpec recipe) => _designated.RecordServe(recipe?.recipeId);
 
         private static CourseRecipeSpec Recipe(string id, string name, int points, float orderDuration, params string[] tokens) =>
             new CourseRecipeSpec
@@ -142,10 +154,14 @@ namespace Overcooked
             int next = WaveIndex + 1;
             if (next < WaveScores.Length && (_match.RecipeEngine.Score >= WaveScores[next] || _elapsed >= WaveTimes[next]))
             {
+                // The menu rotates with the wave; any designated count the
+                // departing wave still owes rolls into the new wave so the
+                // fixed total stays reachable (see FinaleDesignatedOrders).
+                _designated.RollForwardInto(next);
                 WaveIndex = next;
                 _waveStartedAt = _elapsed;
                 SetWaveMenu(next);
-                _match.hudView?.ShowBanner($"{next + 1}차 주문 · {WaveNames[next]}", Oc2Palette.HudPanelNavy, 2.7f);
+                _match.hudView?.ShowBanner($"{next + 1}차 주문 · {WaveNames[next]} (지정 주문 {_designated.Completed}/{_designated.Total})", Oc2Palette.HudPanelNavy, 2.7f);
                 Oc2AudioDirector.Instance.PlaySfx("round_go_01", 0.78f);
             }
 
@@ -154,8 +170,24 @@ namespace Overcooked
                            WaveIndex == 2 && pulse >= 14f && pulse < 22f;
             UpdateFog(fogging, dt);
 
-            if (WaveIndex == 2 && _match.RecipeEngine.Score >= _match.Course.star4Threshold)
+            // Clear judgment, separated from the score: the finale ends in
+            // success the moment every designated order has been served,
+            // and reaching any score - including the old 1900-point line -
+            // never ends it. If the clock runs out first, the round fails
+            // on the unserved designated orders even with a high score;
+            // the director's generic expiry would otherwise award a
+            // score-based win, so the rig settles the round here, one step
+            // before the clock reaches zero.
+            if (_designated.IsComplete)
+            {
                 _match.ForceFinishRound(true);
+                return;
+            }
+            if (_match.RemainingSeconds <= dt)
+            {
+                _match.ForceFinishRound(false);
+                return;
+            }
         }
 
         private void SetWaveMenu(int wave)
@@ -310,6 +342,11 @@ namespace Overcooked
             }
         }
 
-        private void OnDestroy() => _art?.Dispose();
+        private void OnDestroy()
+        {
+            if (_match != null && _match.RecipeEngine != null)
+                _match.RecipeEngine.OrderServed -= OnOrderServed;
+            _art?.Dispose();
+        }
     }
 }

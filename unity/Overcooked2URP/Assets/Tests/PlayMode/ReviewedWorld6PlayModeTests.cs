@@ -138,7 +138,7 @@ namespace Overcooked.Reviewed.Tests
         }
 
         [UnityTest]
-        public IEnumerator FinaleScoreGatesAdvanceWavesAndFinishEarlyOnce()
+        public IEnumerator FinaleDesignatedOrdersGateCompletionNotScore()
         {
             const string stageId = "story-8-6";
             using var session = new IsolatedSession();
@@ -155,31 +155,100 @@ namespace Overcooked.Reviewed.Tests
                 var rig = match.ActiveRig as IWorld6FinaleRig;
                 Assert.That(rig, Is.Not.Null);
                 Assert.That(rig.WaveIndex, Is.Zero);
+                Assert.That(rig.DesignatedOrdersTotal, Is.EqualTo(16));
+                Assert.That(rig.DesignatedOrdersCompleted, Is.Zero);
                 int wins = 0;
                 match.StateChanged += state =>
                 {
                     if (state == KitchenMatchState.Won) wins++;
                 };
 
+                // Wave gates still open on score; that behaviour is unchanged.
                 DeliverOrdersUntil(match.RecipeEngine, 500);
                 yield return Await(() => rig.WaveIndex == 1, 12, "The 500-point wave gate was not opened.");
                 Assert.That(match.RemainingSeconds, Is.GreaterThan(1490f), "The fixture should trigger wave two by score.");
-                DeliverOrdersUntil(match.RecipeEngine, 1000);
-                yield return Await(() => rig.WaveIndex == 2, 12, "The 1000-point wave gate was not opened.");
-                Assert.That(match.RemainingSeconds, Is.GreaterThan(1490f), "The fixture should trigger wave three by score.");
+
+                // Push the score past the old 1900-point finish line while the
+                // second wave's menu is still active. The burst is synchronous
+                // (no frames pass, so the third wave cannot open), and the
+                // per-wave designated quotas cap how much of it counts toward
+                // the designated set: the score climbs, the designated count
+                // does not complete.
                 DeliverOrdersUntil(match.RecipeEngine, 1900);
-                yield return Await(() => match.State == KitchenMatchState.Won, 12, "The 1900-point finish gate was not opened.");
+                Assert.That(rig.DesignatedOrdersCompleted, Is.LessThan(rig.DesignatedOrdersTotal));
+                yield return Await(() => rig.WaveIndex == 2, 12, "The 1000-point wave gate was not opened.");
+                for (int i = 0; i < 10; i++) yield return null;
+                Assert.That(match.State, Is.EqualTo(KitchenMatchState.Playing),
+                    "Reaching 1900 points must not finish the finale any more.");
+                Assert.That(wins, Is.Zero);
+
+                // Serving the remaining designated orders ends the round in a
+                // win, exactly once, with stars still computed from the score.
+                DeliverDesignatedUntilComplete(match.RecipeEngine, rig);
+                yield return Await(() => match.State == KitchenMatchState.Won, 12,
+                    "Completing every designated order did not finish the finale.");
                 for (int i = 0; i < 10; i++) yield return null;
                 Assert.That(wins, Is.EqualTo(1), "Finale completion must emit a single result.");
                 Assert.That(match.RecipeEngine.ComputeStars(), Is.EqualTo(4));
                 Assert.That(Oc2GameSession.GetStageRecord(stageId).bestStars, Is.EqualTo(4));
                 Assert.That(Oc2GameSession.GetStageRecord(stageId).bestScore, Is.EqualTo(match.RecipeEngine.Score));
-                Capture(Environment.GetEnvironmentVariable("OC2_WORLD6_QA_ARTIFACTS"), stageId, "score-win");
+                Capture(Environment.GetEnvironmentVariable("OC2_WORLD6_QA_ARTIFACTS"), stageId, "designated-win");
             }
             finally
             {
                 Time.captureDeltaTime = previousCaptureDelta;
             }
+        }
+
+        [UnityTest]
+        public IEnumerator FinaleTimeExpiryWithDesignatedOrdersMissingFails()
+        {
+            const string stageId = "story-8-6";
+            using var session = new IsolatedSession();
+            float previousCaptureDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 0.04f;
+            try
+            {
+                Oc2GameSession.SelectedStageId = stageId;
+                Oc2GameSession.SelectedStageTitleOverride = null;
+                yield return SceneManager.LoadSceneAsync("KitchenStageScene");
+                var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+                Assert.That(match, Is.Not.Null);
+                yield return Await(() => match.State == KitchenMatchState.Playing, 150, "The finale did not start.");
+                var rig = match.ActiveRig as IWorld6FinaleRig;
+                Assert.That(rig, Is.Not.Null);
+
+                // Bank a score worth stars first: the failure below must come
+                // from the unserved designated orders, not from a low score.
+                DeliverOrdersUntil(match.RecipeEngine, 500);
+                Assert.That(match.RecipeEngine.ComputeStars(), Is.GreaterThanOrEqualTo(1));
+                Assert.That(rig.DesignatedOrdersCompleted, Is.LessThan(rig.DesignatedOrdersTotal));
+
+                // Run the round clock down to its last moments (the same
+                // private-field reflection pattern IsolatedSession uses).
+                var clockField = typeof(KitchenMatchDirector).GetField(
+                    "<RemainingSeconds>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance);
+                Assert.That(clockField, Is.Not.Null);
+                clockField.SetValue(match, 0.5f);
+                yield return Await(() => match.State == KitchenMatchState.Lost, 60,
+                    "Expiry with designated orders unserved did not fail the finale.");
+                Assert.That(Oc2GameSession.GetStageRecord(stageId).bestStars, Is.Zero,
+                    "A failed finale must not record score-based stars.");
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousCaptureDelta;
+            }
+        }
+
+        private static void DeliverDesignatedUntilComplete(Oc2RecipeEngine engine, IWorld6FinaleRig rig)
+        {
+            for (int i = 0; i < 40 && rig.DesignatedOrdersCompleted < rig.DesignatedOrdersTotal; i++)
+            {
+                Assert.That(engine.ActiveOrders, Is.Not.Empty);
+                Assert.That(engine.DeliverPlate(engine.ActiveOrders[0].recipe.requiredTokens).accepted, Is.True);
+            }
+            Assert.That(rig.DesignatedOrdersCompleted, Is.EqualTo(rig.DesignatedOrdersTotal));
         }
 
         private static void DeliverOrdersUntil(Oc2RecipeEngine engine, int target)
