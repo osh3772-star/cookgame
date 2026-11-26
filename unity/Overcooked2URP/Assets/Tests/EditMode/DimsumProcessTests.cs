@@ -46,6 +46,32 @@ namespace Overcooked.Tests
         }
 
         [Test]
+        public void FishAndFlourCombinationIsRejected()
+        {
+            // Reference R2.11: fish + flour is a "wrong combination" validation case.
+            // Chopped fish is a steamer input on its own, never a dumpling filling.
+            Assert.IsFalse(Oc2RecipeEngine.IsMixerFilling("fish", IngredientPrepState.Chopped));
+
+            var bowl = KitchenItemData.CreateMixingBowl();
+            Assert.IsTrue(Oc2RecipeEngine.TryAddToMixingBowl(bowl, Ingredient("flour", IngredientPrepState.Whole)));
+            Assert.IsFalse(Oc2RecipeEngine.TryAddToMixingBowl(bowl, Ingredient("fish", IngredientPrepState.Chopped)));
+            Assert.IsFalse(Oc2RecipeEngine.IsMixComplete(bowl));
+            Assert.IsNull(Oc2RecipeEngine.MixedDoughIngredientId(bowl));
+
+            var fishFirst = KitchenItemData.CreateMixingBowl();
+            Assert.IsFalse(Oc2RecipeEngine.TryAddToMixingBowl(fishFirst, Ingredient("fish", IngredientPrepState.Chopped)));
+
+            // The three valid fillings still mix into dough.
+            foreach (string filling in new[] { "beef", "carrot", "shrimp" })
+            {
+                var valid = KitchenItemData.CreateMixingBowl();
+                Assert.IsTrue(Oc2RecipeEngine.TryAddToMixingBowl(valid, Ingredient("flour", IngredientPrepState.Whole)));
+                Assert.IsTrue(Oc2RecipeEngine.TryAddToMixingBowl(valid, Ingredient(filling, IngredientPrepState.Chopped)));
+                Assert.AreEqual($"dumpling_{filling}", Oc2RecipeEngine.MixedDoughIngredientId(valid));
+            }
+        }
+
+        [Test]
         public void MixingBowlRejectsDuplicatesSecondFillingAndRawFilling()
         {
             var bowl = KitchenItemData.CreateMixingBowl();

@@ -225,6 +225,15 @@ namespace Overcooked
         public int DeliveredCount { get; private set; }
         public int ExpiredCount { get; private set; }
 
+        /// <summary>
+        /// Raised once per accepted delivery, with the recipe that was
+        /// served. Courses with a fixed designated order set (the World 6
+        /// finale) track their pass condition from this event instead of
+        /// polling the score, keeping the clear judgment separate from the
+        /// score ledger.
+        /// </summary>
+        public event Action<CourseRecipeSpec> OrderServed;
+
         private const int MaxTipMultiplier = 4;
         // Order refill policy (web reference Story16StateEngine periodicOrderSpawn):
         // a fixed-interval spawner tops the board back up to MaxActiveOrders, and a
@@ -301,6 +310,9 @@ namespace Overcooked
         // Reference R2.11: chopped fish steams directly with no mixer step; dumplings are
         // chopped filling + flour mixed into dough first, then steamed. Chopped filling on
         // its own must NOT steam, and flour never mixes into the steamed-fish path.
+        // Dumpling fillings are beef, carrot and shrimp ONLY: fish + flour is a rejected
+        // ("wrong") combination, so fish is never accepted as a mixer filling even though
+        // chopped fish on its own is a valid steamer input.
 
         public const string MixerBinderIngredient = "flour";
         internal const string MixedDoughPrefix = "dumpling_";
@@ -308,7 +320,7 @@ namespace Overcooked
         public static bool IsMixerFilling(string ingredientId, IngredientPrepState state)
         {
             if (state != IngredientPrepState.Chopped) return false;
-            return ingredientId?.ToLowerInvariant() is "beef" or "carrot" or "fish" or "shrimp";
+            return ingredientId?.ToLowerInvariant() is "beef" or "carrot" or "shrimp";
         }
 
         public static bool CanAddToMixingBowl(KitchenItemData bowl, KitchenItemData ingredient)
@@ -596,10 +608,12 @@ namespace Overcooked
             }
 
             string title = order.recipe.titleKo;
+            var servedRecipe = order.recipe;
             ActiveOrders.RemoveAt(matchIndex);
             // A served ticket is replaced immediately (below the cap); the Tick
             // spawner then tops the board back up on its fixed cadence.
             if (ActiveOrders.Count < MaxActiveOrders) SpawnNextOrder();
+            OrderServed?.Invoke(servedRecipe);
             return new DeliveryOutcome(true, total, tip, title, TipMultiplier);
         }
 

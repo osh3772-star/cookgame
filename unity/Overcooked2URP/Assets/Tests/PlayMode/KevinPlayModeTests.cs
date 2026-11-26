@@ -101,7 +101,7 @@ namespace Overcooked.Tests
             string preferredToken = number switch
             {
                 1 => "dumpling_beef:steamed",
-                2 => "dumpling_fish:steamed",
+                2 => "dumpling_shrimp:steamed",
                 3 => "fish:steamed",
                 _ => null
             };

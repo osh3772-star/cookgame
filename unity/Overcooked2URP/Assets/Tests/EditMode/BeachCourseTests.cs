@@ -42,6 +42,9 @@ namespace Overcooked.Tests
             Assert.That(course.stations.Any(station => station.kind == StationKind.TrashBin), Is.True);
             Assert.That(course.stations.Any(station => station.startsWithPlate), Is.True);
             Assert.That(course.recipes, Is.Not.Empty);
+            // Reference R2.11: fish + flour is a rejected combination; beach-13 shares
+            // the Kevin dumpling family, so no beach course offers a fish dumpling.
+            Assert.That(course.recipes.Select(recipe => recipe.recipeId), Does.Not.Contain("dumpling_fish"));
             Assert.That(course.HasPlayerCountStarThresholds(confirmedPlayers), Is.True);
             Assert.That(course.GetStarThresholds(confirmedPlayers), Is.EqualTo((one, two, three, four)));
 

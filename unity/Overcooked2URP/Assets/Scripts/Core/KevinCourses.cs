@@ -312,7 +312,6 @@ namespace Overcooked
                         orderDuration = 82f
                     },
                     Dumpling("beef", "소고기 만두", 95),
-                    Dumpling("fish", "생선 만두", 92),
                     Dumpling("carrot", "당근 만두", 90),
                     Dumpling("shrimp", "새우 만두", 96)
                 },

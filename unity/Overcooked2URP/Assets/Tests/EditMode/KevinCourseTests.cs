@@ -38,6 +38,9 @@ namespace Overcooked.Tests
             Assert.That(course.stations.Any(station => station.kind == StationKind.PlateReturn), Is.True);
             Assert.That(course.stations.Any(station => station.startsWithPlate), Is.True);
             Assert.That(course.recipes, Is.Not.Empty);
+            // Reference R2.11: fish + flour is a rejected combination, so no Kevin
+            // course may offer a fish dumpling (steamed fish itself stays on the menu).
+            Assert.That(course.recipes.Select(recipe => recipe.recipeId), Does.Not.Contain("dumpling_fish"));
             if (number == 1)
             {
                 Assert.That(course.stations.Count(station => station.stationId.StartsWith("pass_", StringComparison.Ordinal)
@@ -46,7 +49,7 @@ namespace Overcooked.Tests
             }
             if (number == 2)
             {
-                Assert.That(course.recipes.SelectMany(recipe => recipe.requiredTokens), Does.Contain("dumpling_fish:steamed")
+                Assert.That(course.recipes.SelectMany(recipe => recipe.requiredTokens), Does.Contain("fish:steamed")
                     .And.Contain("dumpling_beef:steamed").And.Contain("dumpling_carrot:steamed").And.Contain("dumpling_shrimp:steamed"));
             }
             if (number == 3)
