@@ -6,9 +6,11 @@ namespace Overcooked
 {
     /// <summary>
     /// Story 4-1 traffic gimmick. Runs the 16 s traffic-light cycle from <see cref="Story41Geometry"/>:
-    /// WALK (green) → WARNING (blinking amber) → CARS (red). While cars run the road band is not walkable,
-    /// <see cref="ClampPosition"/> keeps chefs on the curbs, <see cref="Step"/> shoves any chef (and nudges any
-    /// loose floor item) still on the road to the nearer curb, and four primitive cars drive through on the two lanes.
+    /// WALK (green) → WARNING (blinking amber) → CARS (red). Final QA step 3 replaced the
+    /// old all-or-nothing road closure with per-car collision: the road is always walkable,
+    /// the signals only warn, and a chef actually touched by a car is knocked to the nearer
+    /// curb and drops whatever they were carrying onto the road. The west counter column
+    /// (s41_counter_w1 → s41_counter_w2) is a short conveyor that carries items south.
     /// Owns every moving / phase-driven visual: cars (box body + cabin + 4 cylinder wheels), the two signal poles
     /// north of the floor, two low status bollards south of it, the glowing curb strips along both road edges and
     /// a soft glow light over the road.
@@ -21,11 +23,15 @@ namespace Overcooked
 
         public float Elapsed { get; private set; }
         public Story41Geometry.TrafficPhase Phase { get; private set; } = Story41Geometry.TrafficPhase.Walk;
-        public bool RoadOpen => Phase != Story41Geometry.TrafficPhase.Cars;
-        /// <summary>How many times a chef was shoved off the closed road (telemetry / tests).</summary>
+        /// <summary>True while the signal phase has cars scheduled (red). The road itself
+        /// never closes since step 3 — this only describes the lights.</summary>
+        public bool CarsRunning => Phase == Story41Geometry.TrafficPhase.Cars;
+        /// <summary>How many times a car knocked a chef to the curb (telemetry / tests).</summary>
         public int ChefShoveCount { get; private set; }
-        /// <summary>How many times a loose floor item was nudged off the closed road (telemetry / tests).</summary>
-        public int ItemNudgeCount { get; private set; }
+        /// <summary>Car-chef collisions (same events as <see cref="ChefShoveCount"/>).</summary>
+        public int CarHitCount { get; private set; }
+        /// <summary>Items the west conveyor carried one cell south (telemetry / tests).</summary>
+        public int BeltMoveCount { get; private set; }
         /// <summary>Number of car models currently driving (visible).</summary>
         public int ActiveCarCount { get; private set; }
         /// <summary>Lamp colour currently lit on the signal poles (black while the amber blink is off).</summary>
@@ -38,6 +44,12 @@ namespace Overcooked
         private Func<float, float, bool> _walkable;
         private int _warningCount;
         private int _visualKey = -1;
+        private KitchenStation _beltFrom;
+        private KitchenStation _beltTo;
+        private float _beltTimer;
+        private readonly Dictionary<ChefController, float> _hitImmunity = new Dictionary<ChefController, float>();
+
+        private const float BeltTickSeconds = 0.9f;
 
         private readonly Transform[] _cars = new Transform[CarCount];
         private readonly Transform[] _carBodies = new Transform[CarCount];
@@ -61,13 +73,23 @@ namespace Overcooked
         private static readonly Color GreenLamp = new Color(0.20f, 0.95f, 0.42f);
 
         private Func<float, float, bool> Walkable =>
-            _walkable ??= (x, z) => Story41Geometry.IsWalkable(x, z, RoadOpen);
+            _walkable ??= (x, z) => Story41Geometry.IsWalkable(x, z, true);
 
         public void Initialize(KitchenMatchDirector director, Oc2AssetCatalog catalog, IList<KitchenStation> stations)
         {
             _director = director;
             _catalog = catalog;
             _ = Walkable;
+            if (stations != null)
+            {
+                for (int i = 0; i < stations.Count; i++)
+                {
+                    var st = stations[i];
+                    if (st == null || st.Spec == null) continue;
+                    if (st.Spec.stationId == "s41_counter_w1") _beltFrom = st;
+                    else if (st.Spec.stationId == "s41_counter_w2") _beltTo = st;
+                }
+            }
             _shader = Shader.Find("Universal Render Pipeline/Lit");
             if (_shader == null) _shader = Shader.Find("Standard");
 
@@ -102,11 +124,8 @@ namespace Overcooked
                 OnPhaseChanged(previous, phase);
             }
 
-            if (!RoadOpen)
-            {
-                ShoveChefsOffRoad(chefs);
-                NudgeFloorItemsOffRoad();
-            }
+            CheckCarCollisions(chefs);
+            StepWestBelt(dt);
 
             UpdateCars();
             UpdateSignals();
@@ -115,7 +134,7 @@ namespace Overcooked
         public Vector3 ClampPosition(Vector3 prevPos, Vector3 nextPos, float chefRadius) =>
             World4RigUtil.SlideClamp(prevPos, nextPos, Walkable);
 
-        public bool IsWalkable(Vector3 worldPos) => Story41Geometry.IsWalkable(worldPos.x, worldPos.z, RoadOpen);
+        public bool IsWalkable(Vector3 worldPos) => Story41Geometry.IsWalkable(worldPos.x, worldPos.z, true);
 
         /// <summary>The road and sidewalks never move.</summary>
         public Transform GetSurfaceParent(Vector3 worldPos) => null;
@@ -132,7 +151,7 @@ namespace Overcooked
                 case Story41Geometry.TrafficPhase.Warning:
                     Oc2AudioDirector.Instance.PlaySfx("cook_warning_01", 0.55f, 0f);
                     if (_warningCount <= WarningBanners && _director.hudView != null)
-                        _director.hudView.ShowBanner("곧 빨간불! 도로에서 나오세요", Oc2Palette.StatusAmber, 1.1f);
+                        _director.hudView.ShowBanner("곧 차가 지나가요! 닿으면 재료를 떨어뜨려요", Oc2Palette.StatusAmber, 1.1f);
                     break;
                 case Story41Geometry.TrafficPhase.Cars:
                     Oc2AudioDirector.Instance.PlaySfx("ui_back_01", 0.5f, 0f);
@@ -143,43 +162,63 @@ namespace Overcooked
             }
         }
 
-        private void ShoveChefsOffRoad(IList<ChefController> chefs)
+        /// <summary>
+        /// Per-car collision (step 3): a chef whose body overlaps a car that is inside
+        /// the play band is knocked to the nearer curb and drops their held item on the
+        /// road where they stood. A short immunity keeps one pass from hitting twice.
+        /// </summary>
+        private void CheckCarCollisions(IList<ChefController> chefs)
         {
             if (chefs == null) return;
-            for (int i = 0; i < chefs.Count; i++)
+            for (int lane = 0; lane < Story41Geometry.LaneCount; lane++)
             {
-                var chef = chefs[i];
-                if (chef == null) continue;
-                Vector3 p = chef.transform.position;
-                if (!Story41Geometry.IsOnClosedRoad(p.x)) continue;
-
-                Vector3 target = Story41Geometry.ShoveTarget(p);
-                if (!Walkable(target.x, target.z)) target = World4RigUtil.NearestWalkable(target, Walkable);
-                chef.transform.position = target;
-                ChefShoveCount++;
-
-                if (_director != null)
+                for (int car = 0; car < Story41Geometry.CarsPerLane; car++)
                 {
-                    Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, p + Vector3.up * 0.1f, Oc2Palette.CloudPuffWhite);
-                    Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, target + Vector3.up * 0.1f, Oc2Palette.StatusDanger);
-                    Oc2AudioDirector.Instance.PlaySfx("player_dash_01", 0.7f);
+                    if (!Story41Geometry.TryCarZ(Elapsed, lane, car, out float carZ)) continue;
+                    if (!Story41Geometry.IsCarInPlayBand(carZ)) continue;
+                    float carX = Story41Geometry.LaneCenterX(lane);
+                    for (int i = 0; i < chefs.Count; i++)
+                    {
+                        var chef = chefs[i];
+                        if (chef == null || chef.ExternalControl) continue;
+                        if (_hitImmunity.TryGetValue(chef, out float until) && Elapsed < until) continue;
+                        Vector3 p = chef.transform.position;
+                        if (Mathf.Abs(p.x - carX) > Story41Geometry.CarHalfWidth + 0.28f) continue;
+                        if (Mathf.Abs(p.z - carZ) > Story41Geometry.CarHalfLength + 0.28f) continue;
+                        HitChefByCar(chef, p);
+                    }
                 }
             }
         }
 
-        private void NudgeFloorItemsOffRoad()
+        private void HitChefByCar(ChefController chef, Vector3 at)
         {
-            if (_director == null) return;
-            var items = _director.FloorItems;
-            for (int i = 0; i < items.Count; i++)
+            _hitImmunity[chef] = Elapsed + 1.0f;
+            CarHitCount++;
+            ChefShoveCount++;
+
+            var dropped = chef.ForceDropHeld();
+            Vector3 target = Story41Geometry.ShoveTarget(at);
+            if (!Walkable(target.x, target.z)) target = World4RigUtil.NearestWalkable(target, Walkable);
+            chef.transform.position = target;
+
+            if (_director != null)
             {
-                var fi = items[i];
-                if (fi == null) continue;
-                Vector3 p = fi.transform.position;
-                if (!Story41Geometry.IsOnClosedRoad(p.x)) continue;
-                fi.transform.position = Story41Geometry.ItemShoveTarget(p);
-                ItemNudgeCount++;
+                if (dropped != null) _director.SpawnFloorItem(dropped, at);
+                Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, at + Vector3.up * 0.1f, Oc2Palette.StatusDanger);
+                Oc2AudioDirector.Instance.PlaySfx("player_dash_01", 0.7f);
             }
+        }
+
+        /// <summary>West side conveyor: items on s41_counter_w1 ride one cell south
+        /// onto s41_counter_w2 every tick (the captures show items riding this column).</summary>
+        private void StepWestBelt(float dt)
+        {
+            if (_beltFrom == null || _beltTo == null || dt <= 0f) return;
+            _beltTimer += dt;
+            if (_beltTimer < BeltTickSeconds) return;
+            _beltTimer = 0f;
+            if (World4RigUtil.TryShiftItem(_beltFrom, _beltTo)) BeltMoveCount++;
         }
 
         // ------------------------------------------------------------------ per-frame visuals (no allocations)

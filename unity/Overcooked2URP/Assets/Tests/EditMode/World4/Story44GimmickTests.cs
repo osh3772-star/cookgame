@@ -168,11 +168,13 @@ namespace Overcooked.Tests
                     Assert.That(Mathf.Abs(Story44Geometry.StreakX(i, t)), Is.LessThanOrEqualTo(halfSpan + 1e-3f));
                 }
                 Assert.That(Mathf.Abs(Story44Geometry.StreakZ(i)), Is.LessThan(Story44Geometry.HalfZ));
-                // streaks slide downwind (east in cycle 0, west in cycle 1) unless they wrap around
+                // streaks slide downwind unless they wrap around; step 3: the south
+                // bridge's streaks blow opposite to the north bridge's
+                float laneSign = Story44Geometry.StreakZ(i) >= 0f ? 1f : -1f;
                 float dxEast = Story44Geometry.StreakX(i, 10.01f) - Story44Geometry.StreakX(i, 10f);
                 float dxWest = Story44Geometry.StreakX(i, 22.01f) - Story44Geometry.StreakX(i, 22f);
-                Assert.That(dxEast > 0f || dxEast < -halfSpan, Is.True, $"streak {i} east");
-                Assert.That(dxWest < 0f || dxWest > halfSpan, Is.True, $"streak {i} west");
+                Assert.That(dxEast * laneSign > 0f || dxEast * laneSign < -halfSpan, Is.True, $"streak {i} cycle 0");
+                Assert.That(dxWest * laneSign < 0f || dxWest * laneSign > halfSpan, Is.True, $"streak {i} cycle 1");
             }
 
             Assert.That(Story44Geometry.FlagLiftAt(3f), Is.EqualTo(0f));
@@ -347,13 +349,17 @@ namespace Overcooked.Tests
             Assert.That(rig.Strength, Is.EqualTo(1f).Within(1e-3f));
             Assert.That(rig.Direction, Is.EqualTo(1));
             Assert.That(rig.VisibleLeafCount, Is.GreaterThan(0));
-            Assert.That(chef.transform.position.x, Is.GreaterThan(-3f), "the east gust pushes the chef east");
+            // Step 3: the two bridges blow opposite ways — this chef stands on the
+            // south side (z = -1), so cycle 0's gust pushes them WEST, not east.
+            Assert.That(chef.transform.position.x, Is.LessThan(-3f), "the south-side gust blows west in cycle 0");
 
             StepUntil(rig, chefs, Story44Geometry.GustPeriod + 1f);
             Assert.That(rig.Phase, Is.EqualTo(Story44GustPhase.Calm));
             Assert.That(rig.VisibleStreakCount, Is.EqualTo(0));
             Vector3 p = chef.transform.position;
-            Assert.That(p.x, Is.EqualTo(-Story44Geometry.BankWalkX).Within(1e-4f), "pinned at the west bank line");
+            // Step 3: blown west across the west island, the chef pins at the room
+            // wall — still never into the river.
+            Assert.That(p.x, Is.EqualTo(-(Story44Geometry.HalfX - Story44Geometry.ChefRadius)).Within(1e-4f), "pinned at the west room wall");
             Assert.That(rig.IsWalkable(p), Is.True);
             Assert.That(rig.ChefDriftDistance, Is.GreaterThan(1.5f));
             Assert.That(rig.ChefRescueCount, Is.EqualTo(0));

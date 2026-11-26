@@ -9,16 +9,20 @@ namespace Overcooked
     /// Story 4-4 "늪 강" wind-gust gimmick. Runs the 12 s gust cycle of <see cref="Story44Geometry"/>:
     /// CALM → WARNING (1.5 s, wind streaks start, HUD banner) → GUST (3 s, smooth ramp in / hold / ramp out),
     /// alternating east / west every cycle.
-    /// <para>During a gust every chef drifts downwind (<see cref="Story44Geometry.ChefDriftVelocityX"/>, ≤ 1.9 m/s, so
-    /// players can still walk against it at 4.5 m/s) but never into the river: off the bridges the drift pins them at
-    /// the bank line, on a bridge it carries them along the deck, and station blocks stop them like walls.
+    /// <para>During a gust every chef drifts downwind (≤ 1.9 m/s, so players can still walk against it
+    /// at 4.5 m/s) but never into the river: off the bridges the drift pins them at the bank line, on a
+    /// bridge it carries them along the deck, and station blocks stop them like walls.
     /// Loose floor ingredients (director.FloorItems) slide faster (≤ 2.4 m/s); one that leaves the stone into open
     /// water is lost with a splash, the low bank walls between the bridges stop them. Items on stations or in hands are
     /// untouched.</para>
-    /// <para>Owns every gust-driven visual: white wind streaks, tumbling leaves and the tattered flags on the
-    /// bridge rail posts, all driven from the same pure clock. Nothing in the floor moves, so
-    /// <see cref="IsWalkable"/> always equals <see cref="Story44Geometry.IsWalkableAtRest"/> and
-    /// <see cref="GetSurfaceParent"/> is always null. Works with director / catalog / stations all null (EditMode tests).</para>
+    /// <para>Final QA step 3: the gust is per-bridge — the north and south bridges always blow
+    /// opposite ways (<see cref="Story44Geometry.WindDirectionAt"/>), and the two free chopping
+    /// boards slide slowly north-south as moving workstations (chefs working at one are carried
+    /// with it; the floor itself never changes, so <see cref="IsWalkable"/> always equals
+    /// <see cref="Story44Geometry.IsWalkableAtRest"/> and <see cref="GetSurfaceParent"/> is always null).
+    /// Owns every gust-driven visual: white wind streaks, tumbling leaves and the tattered flags on the
+    /// bridge rail posts, all driven from the same pure clock.
+    /// Works with director / catalog / stations all null (EditMode tests).</para>
     /// </summary>
     public sealed class Story44Rig : MonoBehaviour, IKitchenDynamicRig
     {
@@ -48,6 +52,15 @@ namespace Overcooked
         public int VisibleLeafCount { get; private set; }
         /// <summary>Number of station footprints the wind treats as walls.</summary>
         public int StationFootprintCount => _stationCount;
+        /// <summary>Current Z offset of the west moving workstation (east board is opposite).</summary>
+        public float BoardSlideOffsetZ { get; private set; }
+
+        private const float SlidePeriodSeconds = 24f;
+        private const float SlideAmplitude = 0.8f;
+        private KitchenStation _slideBoardWest;
+        private KitchenStation _slideBoardEast;
+        private int _slideBoardWestIdx = -1;
+        private int _slideBoardEastIdx = -1;
 
         private KitchenMatchDirector _director;
         private Oc2AssetCatalog _catalog;
@@ -125,6 +138,16 @@ namespace Overcooked
                     if (st == null) continue;
                     Vector3 p = st.transform.position;
                     _stationCentres[_stationCount++] = new Vector2(p.x, p.z);
+                    if (st.Spec != null && st.Spec.stationId == "s44_board_w")
+                    {
+                        _slideBoardWest = st;
+                        _slideBoardWestIdx = _stationCount - 1;
+                    }
+                    else if (st.Spec != null && st.Spec.stationId == "s44_board_e")
+                    {
+                        _slideBoardEast = st;
+                        _slideBoardEastIdx = _stationCount - 1;
+                    }
                 }
                 return;
             }
@@ -162,9 +185,10 @@ namespace Overcooked
             float pushDt = Mathf.Clamp(dt, 0f, MaxPushStep);
             if (Strength > 0f && pushDt > 0f)
             {
-                PushChefs(chefs, Story44Geometry.ChefDriftVelocityX(t), pushDt);
-                PushFloorItems(Story44Geometry.ItemDriftVelocityX(t), pushDt);
+                PushChefs(chefs, t, pushDt);
+                PushFloorItems(t, pushDt);
             }
+            SlideBoards(chefs);
             RescueStrandedChefs(chefs);
             UpdateVisuals(t);
         }
@@ -195,7 +219,10 @@ namespace Overcooked
                     Oc2AudioDirector.Instance.PlaySfx("cook_warning_01", 0.5f, 0f);
                     if (_director.hudView != null)
                     {
-                        _director.hudView.ShowBanner(Direction > 0 ? "돌풍 주의! 바람이 동쪽으로 →" : "← 돌풍 주의! 바람이 서쪽으로",
+                        bool northEast = Story44Geometry.WindDirectionAt(Elapsed, Story44Geometry.BridgeNorthZ) > 0;
+                        _director.hudView.ShowBanner(northEast
+                                ? "돌풍 주의! 북쪽 다리는 동쪽으로, 남쪽 다리는 서쪽으로"
+                                : "돌풍 주의! 북쪽 다리는 서쪽으로, 남쪽 다리는 동쪽으로",
                             Oc2Palette.StatusAmber, 1.1f);
                     }
                     break;
@@ -205,14 +232,15 @@ namespace Overcooked
                     for (int i = 0; i < chefs.Count; i++)
                     {
                         if (chefs[i] == null) continue;
+                        int dir = Story44Geometry.WindDirectionAt(Elapsed, chefs[i].transform.position.z);
                         Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust,
-                            chefs[i].transform.position + new Vector3(-0.3f * Direction, 0.12f, 0f), Oc2Palette.CloudPuffWhite);
+                            chefs[i].transform.position + new Vector3(-0.3f * dir, 0.12f, 0f), Oc2Palette.CloudPuffWhite);
                     }
                     break;
             }
         }
 
-        private void PushChefs(IList<ChefController> chefs, float vx, float dt)
+        private void PushChefs(IList<ChefController> chefs, float t, float dt)
         {
             if (chefs == null) return;
             for (int i = 0; i < chefs.Count; i++)
@@ -221,12 +249,52 @@ namespace Overcooked
                 if (chef == null || chef.ExternalControl) continue;
                 Vector3 p = chef.transform.position;
                 if (!Story44Geometry.IsWalkableAtRest(p.x, p.z)) continue; // handled by RescueStrandedChefs
+                float vx = Story44Geometry.ChefDriftVelocityX(t, p.z);
                 Vector3 n = Story44Geometry.DriftChef(p, vx, dt);
                 if (Mathf.Abs(n.x - p.x) < 1e-6f) continue;
                 if (!Story44Geometry.WindMoveClearOfStations(p, n, Story44Geometry.ChefRadius, _stationCentres, _stationCount, _stationHalf))
                     continue;
                 chef.transform.position = n;
                 ChefDriftDistance += Mathf.Abs(n.x - p.x);
+            }
+        }
+
+        /// <summary>
+        /// Moving workstations (Final QA step 3): the two free chopping boards glide
+        /// north-south on a slow sine, in opposite phase. A chef standing at a board
+        /// is carried with it; the wind's station-wall cache follows the board.
+        /// </summary>
+        private void SlideBoards(IList<ChefController> chefs)
+        {
+            float offset = SlideAmplitude * Mathf.Sin(Mathf.PI * 2f * Elapsed / SlidePeriodSeconds);
+            BoardSlideOffsetZ = offset;
+            ApplyBoardSlide(_slideBoardWest, _slideBoardWestIdx, offset, chefs);
+            ApplyBoardSlide(_slideBoardEast, _slideBoardEastIdx, -offset, chefs);
+        }
+
+        private void ApplyBoardSlide(KitchenStation board, int footprintIdx, float offsetZ, IList<ChefController> chefs)
+        {
+            if (board == null || board.Spec == null) return;
+            Vector3 home = board.Spec.position;
+            Vector3 target = new Vector3(home.x, home.y, home.z + offsetZ);
+            Vector3 delta = target - board.transform.position;
+            if (delta.sqrMagnitude < 1e-10f) return;
+            board.transform.position = target;
+            if (footprintIdx >= 0 && footprintIdx < _stationCount)
+                _stationCentres[footprintIdx] = new Vector2(target.x, target.z);
+            if (chefs == null) return;
+
+            float reach = _stationHalf + 0.30f;
+            for (int i = 0; i < chefs.Count; i++)
+            {
+                var chef = chefs[i];
+                if (chef == null) continue;
+                Vector3 p = chef.transform.position;
+                Vector3 d = p - target;
+                if (Mathf.Abs(d.x) > reach || Mathf.Abs(d.z) > reach) continue;
+                Vector3 carried = p + delta;
+                if (Story44Geometry.IsWalkableAtRest(carried.x, carried.z))
+                    chef.transform.position = carried;
             }
         }
 
@@ -244,7 +312,7 @@ namespace Overcooked
             }
         }
 
-        private void PushFloorItems(float vx, float dt)
+        private void PushFloorItems(float t, float dt)
         {
             if (_director == null) return;
             var items = _director.FloorItems;
@@ -253,6 +321,7 @@ namespace Overcooked
                 var fi = items[i];
                 if (fi == null) continue;
                 Vector3 p = fi.transform.position;
+                float vx = Story44Geometry.ItemDriftVelocityX(t, p.z);
                 Vector3 n = Story44Geometry.StepItem(p, vx, dt, out bool lost);
                 if (lost)
                 {
@@ -296,7 +365,6 @@ namespace Overcooked
             StreakVisibility = vis;
             bool show = vis > 0.01f;
             float halfSpan = Story44Geometry.HalfX + 1.5f;
-            int dir = Story44Geometry.DirectionAt(t);
             int visible = 0;
 
             for (int i = 0; i < _streaks.Length; i++)
@@ -306,6 +374,7 @@ namespace Overcooked
                 if (s.gameObject.activeSelf != show) s.gameObject.SetActive(show);
                 if (!show) continue;
 
+                int dir = Story44Geometry.WindDirectionAt(t, Story44Geometry.StreakZ(i));
                 float x = Story44Geometry.StreakX(i, t);
                 float edge = Mathf.Clamp01((halfSpan - Mathf.Abs(x)) / 1.4f);
                 float a = vis * edge;
@@ -354,11 +423,12 @@ namespace Overcooked
         private void UpdateFlags(float t)
         {
             float lift = Story44Geometry.FlagLiftAt(t);
-            int dir = Story44Geometry.DirectionAt(t);
             for (int f = 0; f < FlagCount; f++)
             {
                 var pivot = _flagPivots[f];
                 if (pivot == null) continue;
+                int dir = Story44Geometry.WindDirectionAt(t,
+                    f < 2 ? Story44Geometry.BridgeNorthZ : Story44Geometry.BridgeSouthZ);
                 float flutter = Mathf.Sin(t * (9f + 3f * lift) + f * 1.3f) * (3f + 14f * lift);
                 // local +X of the cloth hangs straight down at lift 0 and streams downwind at lift 1.
                 float droop = Mathf.Lerp(-86f, -6f, lift) + (lift > 0f ? flutter : 2.5f * Mathf.Sin(t * 1.1f + f));

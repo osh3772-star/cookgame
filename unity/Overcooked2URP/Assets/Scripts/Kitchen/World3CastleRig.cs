@@ -10,9 +10,25 @@ namespace Overcooked
         public Vector3[] portals;
         public string[] slidingStations;
         public Vector3 slideOffset;
+        /// <summary>When non-zero, slider cycles alternate between slideOffset (even
+        /// cycles) and this offset (odd cycles) — the split direction swaps.</summary>
+        public Vector3 slideOffsetAlternate;
+        /// <summary>3-2: walkableAreas[3] (east) and [4] (west) are stair bridges of
+        /// which only one links the cook island at a time.</summary>
+        public bool switchingBridges;
+        public float bridgeSwitchSeconds;
         public string[] hatchStations;
         public Rect[] walkableAreas;
         public Rect[] obstacles;
+
+        /// <summary>Active bridge area index at <paramref name="elapsed"/>: west (4) on
+        /// even half periods, east (3) on odd ones. Matches the captures: west link at
+        /// the start, east link at ~112 s with a 30 s half period.</summary>
+        public static int ActiveBridgeIndex(float elapsed, float switchSeconds)
+        {
+            float period = switchSeconds > 0f ? switchSeconds : 30f;
+            return Mathf.FloorToInt(Mathf.Max(0f, elapsed) / period) % 2 == 0 ? 4 : 3;
+        }
     }
 
     internal sealed class World3CastleRig : IKitchenDynamicRig
@@ -29,6 +45,10 @@ namespace Overcooked
         private float _elapsed;
         private float _hatchRemaining;
         private Vector3 _slidePosition;
+        private int _activeBridge = -1;
+        private Transform _bridgeEastVisual;
+        private Transform _bridgeWestVisual;
+        private bool _bridgeVisualsSought;
 
         public World3CastleRig(KitchenCourseSpec course, Transform surface, IList<KitchenStation> stations)
         {
@@ -49,6 +69,7 @@ namespace Overcooked
         {
             _elapsed += dt;
             StepSliders(chefs);
+            StepBridges(chefs);
             foreach (var chef in chefs) StepPortal(chef);
             if (_hatchRemaining <= 0f) return;
 
@@ -106,7 +127,11 @@ namespace Overcooked
             float fraction = phase < 20f
                 ? Mathf.SmoothStep(0f, 1f, (phase - 12f) / travelSeconds)
                 : Mathf.SmoothStep(1f, 0f, (phase - 32f) / travelSeconds);
-            Vector3 offset = _spec.slideOffset * fraction;
+            Vector3 activeOffset = _spec.slideOffset;
+            if (_spec.slideOffsetAlternate.sqrMagnitude > 0f &&
+                Mathf.FloorToInt(_elapsed / 40f) % 2 == 1)
+                activeOffset = _spec.slideOffsetAlternate;
+            Vector3 offset = activeOffset * fraction;
             Vector3 delta = offset - _slidePosition;
             if (delta.sqrMagnitude < 0.00000001f) return;
 
@@ -135,6 +160,62 @@ namespace Overcooked
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// 3-2 stair switching: when the active bridge flips, chefs caught on the
+        /// closing bridge are set down on the nearer island end, and the bridge
+        /// visuals built by the environment (SwitchBridgeEast / SwitchBridgeWest
+        /// groups under the shared surface root) follow the active side.
+        /// </summary>
+        private void StepBridges(IList<ChefController> chefs)
+        {
+            if (_spec == null || !_spec.switchingBridges || _spec.walkableAreas == null ||
+                _spec.walkableAreas.Length < 5)
+                return;
+            int active = World3CastleSpec.ActiveBridgeIndex(_elapsed, _spec.bridgeSwitchSeconds);
+            if (_activeBridge == active) return;
+            bool firstSync = _activeBridge < 0;
+            _activeBridge = active;
+            UpdateBridgeVisuals(active);
+            if (firstSync || chefs == null) return;
+
+            Rect closed = _spec.walkableAreas[active == 3 ? 4 : 3];
+            float midX = (closed.xMin + closed.xMax) * 0.5f;
+            foreach (var chef in chefs)
+            {
+                if (chef == null) continue;
+                Vector3 p = chef.transform.position;
+                if (!closed.Contains(new Vector2(p.x, p.z))) continue;
+                float targetX = p.x < midX ? closed.xMin - 0.15f : closed.xMax + 0.15f;
+                chef.transform.position = new Vector3(targetX, p.y, p.z);
+            }
+        }
+
+        private void UpdateBridgeVisuals(int active)
+        {
+            if (!_bridgeVisualsSought)
+            {
+                _bridgeVisualsSought = true;
+                if (_surface != null)
+                {
+                    _bridgeEastVisual = FindDescendant(_surface, "SwitchBridgeEast");
+                    _bridgeWestVisual = FindDescendant(_surface, "SwitchBridgeWest");
+                }
+            }
+            if (_bridgeEastVisual != null) _bridgeEastVisual.gameObject.SetActive(active == 3);
+            if (_bridgeWestVisual != null) _bridgeWestVisual.gameObject.SetActive(active == 4);
+        }
+
+        private static Transform FindDescendant(Transform root, string name)
+        {
+            if (root.name == name) return root;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var found = FindDescendant(root.GetChild(i), name);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private bool IsClear(Vector3 position, float buffer)
@@ -166,9 +247,13 @@ namespace Overcooked
                 }
             }
             if (_spec.walkableAreas == null || _spec.walkableAreas.Length == 0) return true;
-            foreach (var rect in _spec.walkableAreas)
+            for (int i = 0; i < _spec.walkableAreas.Length; i++)
             {
-                if (rect.Contains(point)) return true;
+                // 3-2: only the active stair bridge is floor; the other is open water.
+                if (_spec.switchingBridges && _spec.walkableAreas.Length >= 5 && (i == 3 || i == 4) &&
+                    i != World3CastleSpec.ActiveBridgeIndex(_elapsed, _spec.bridgeSwitchSeconds))
+                    continue;
+                if (_spec.walkableAreas[i].Contains(point)) return true;
             }
             return false;
         }

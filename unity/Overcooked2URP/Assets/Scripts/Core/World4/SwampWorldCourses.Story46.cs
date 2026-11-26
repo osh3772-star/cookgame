@@ -32,18 +32,22 @@ namespace Overcooked
                 new[]
                 {
                     Recipe("s46_burrito_beef", "소고기 부리또", 80, 100f, "tortilla:prepared", "rice:cooked", "beef:cooked"),
-                    Recipe("s46_burrito_chicken", "치킨 부리또", 80, 100f, "tortilla:prepared", "rice:cooked", "chicken:cooked")
+                    Recipe("s46_burrito_chicken", "치킨 부리또", 80, 100f, "tortilla:prepared", "rice:cooked", "chicken:cooked"),
+                    // Final QA step 3: the mushroom burrito was missing from the 4-6
+                    // pool; its crate rides the supply train (see SupplyIngredients).
+                    Recipe("s46_burrito_mushroom", "버섯 부리또", 80, 100f, "tortilla:prepared", "rice:cooked", "mushroom:cooked")
                 },
                 new[]
                 {
                     // Mine-cart counter on the cross-chasm rail (rest pose: west dock). Carries whatever is placed on it.
                     St("s46_cart_1", StationKind.Counter, Story46Geometry.CartWestDockX, Story46Geometry.RailZ, 180f, label: "광차"),
 
-                    // West supply train (rest pose: stop A). Wagon A = tortilla + rice, wagon B = beef + chicken.
+                    // West supply train (rest pose: stop A). Wagon A = tortilla + rice, wagon B = beef + chicken + mushroom.
                     St("s46_supply_" + supplyIng[0], StationKind.Crate, sx, supplyZ[0], 90f, crate: supplyIng[0]),
                     St("s46_supply_" + supplyIng[1], StationKind.Crate, sx, supplyZ[1], 90f, crate: supplyIng[1]),
                     St("s46_supply_" + supplyIng[2], StationKind.Crate, sx, supplyZ[2], 90f, crate: supplyIng[2]),
                     St("s46_supply_" + supplyIng[3], StationKind.Crate, sx, supplyZ[3], 90f, crate: supplyIng[3]),
+                    St("s46_supply_" + supplyIng[4], StationKind.Crate, sx, supplyZ[4], 90f, crate: supplyIng[4]),
 
                     // West north row: two boards next to the supply train, sink beside the west cart dock.
                     St("s46_board_w1", StationKind.ChoppingBoard, -4.0f, rowN, 180f),
@@ -149,12 +153,14 @@ namespace Overcooked
         /// <summary>Lead-wagon lamp blinks this long before the train leaves a stop.</summary>
         public const float SupplyWarnSeconds = 2f;
         /// <summary>Crate z at stop A (tortilla, rice, beef, chicken). Stop B adds <see cref="SupplyStopBOffsetZ"/>.</summary>
-        public static readonly float[] SupplyRestZ = { 2.0f, 1.2f, 0f, -0.8f };
-        public static readonly string[] SupplyIngredients = { "tortilla", "rice", "beef", "chicken" };
+        public static readonly float[] SupplyRestZ = { 2.0f, 1.2f, 0f, -0.8f, -1.6f };
+        public static readonly string[] SupplyIngredients = { "tortilla", "rice", "beef", "chicken", "mushroom" };
         /// <summary>Wagon centres at stop A (A carries tortilla + rice, B carries beef + chicken).</summary>
         public const float SupplyWagonAZ = 1.6f;
-        public const float SupplyWagonBZ = -0.4f;
+        public const float SupplyWagonBZ = -0.8f;
         public const float SupplyWagonLength = 1.6f;
+        /// <summary>Wagon B is longer: it carries three crates (beef / chicken / mushroom).</summary>
+        public const float SupplyWagonBLength = 2.4f;
         public const float SupplyWagonHalfWidth = 0.42f;
         /// <summary>Buffer stops at both ends of the west rail.</summary>
         public const float SupplyBufferZ = 3.05f;
@@ -318,8 +324,9 @@ namespace Overcooked
         public static bool IsOnSupplyTrain(float x, float z, float offsetZ)
         {
             if (Mathf.Abs(x - SupplyRailX) > SupplyWagonHalfWidth) return false;
-            float half = SupplyWagonLength * 0.5f;
-            return Mathf.Abs(z - (SupplyWagonAZ + offsetZ)) <= half || Mathf.Abs(z - (SupplyWagonBZ + offsetZ)) <= half;
+            float halfA = SupplyWagonLength * 0.5f;
+            float halfB = SupplyWagonBLength * 0.5f;
+            return Mathf.Abs(z - (SupplyWagonAZ + offsetZ)) <= halfA || Mathf.Abs(z - (SupplyWagonBZ + offsetZ)) <= halfB;
         }
     }
 }

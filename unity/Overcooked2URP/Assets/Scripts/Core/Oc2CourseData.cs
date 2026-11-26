@@ -49,7 +49,12 @@ namespace Overcooked
         Fryer = 9,
         PizzaOven = 10,
         Mixer = 11,
-        Steamer = 12
+        Steamer = 12,
+        // Final QA step 4: a platform control lever. A chef standing at the
+        // lever drives the linked moving platform with movement input instead
+        // of walking (see IJoystickRig). Appended at the end so existing
+        // serialized kind values never shift.
+        Joystick = 13
     }
 
     [Serializable]
@@ -231,6 +236,8 @@ namespace Overcooked
             { "egg", "달걀" },
             { "chocolate", "초콜릿" },
             { "carrot", "당근" },
+            { "pepperoni", "페퍼로니" },
+            { "honey", "꿀" },
             { "strawberry", "딸기" },
             { "banana", "바나나" },
             { "pineapple", "파인애플" },

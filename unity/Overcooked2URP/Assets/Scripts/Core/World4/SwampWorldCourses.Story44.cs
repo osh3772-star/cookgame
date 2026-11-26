@@ -207,6 +207,19 @@ namespace Overcooked
         public static float ItemDriftVelocityX(float t) => ItemGustSpeed * StrengthAt(t) * DirectionAt(t);
 
         /// <summary>
+        /// Wind direction over the bridge nearest to height <paramref name="z"/> at
+        /// time <paramref name="t"/> (Final QA step 3): the two bridges always blow
+        /// opposite ways — when the north bridge blows east, the south blows west.
+        /// </summary>
+        public static int WindDirectionAt(float t, float z) => DirectionAt(t) * (z >= 0f ? 1 : -1);
+
+        /// <summary>Signed wind velocity applied to a chef standing at height <paramref name="z"/>.</summary>
+        public static float ChefDriftVelocityX(float t, float z) => ChefGustSpeed * StrengthAt(t) * WindDirectionAt(t, z);
+
+        /// <summary>Signed wind velocity applied to a loose floor item at height <paramref name="z"/>.</summary>
+        public static float ItemDriftVelocityX(float t, float z) => ItemGustSpeed * StrengthAt(t) * WindDirectionAt(t, z);
+
+        /// <summary>
         /// Visibility of the wind streaks 0..1: hidden while calm, fading in over the warning (to 0.45),
         /// then max(0.45, strength) during the gust so the end of the gust fades out.
         /// </summary>
@@ -245,7 +258,7 @@ namespace Overcooked
             float baseX = Frac(i * 0.6180339f + 0.13f) * span;
             float travel = Mathf.Max(0f, CycleTime(t) - WarningStart) * StreakSpeed * (0.8f + 0.4f * Frac(i * 0.371f));
             float u = Mathf.Repeat(baseX + travel, span);
-            return DirectionAt(t) > 0 ? -span * 0.5f + u : span * 0.5f - u;
+            return WindDirectionAt(t, StreakZ(i)) > 0 ? -span * 0.5f + u : span * 0.5f - u;
         }
 
         /// <summary>Lane (world Z) of streak <paramref name="i"/>.</summary>
@@ -270,8 +283,8 @@ namespace Overcooked
             float baseX = Frac(i * 0.381966f + 0.57f) * span * 0.6f;
             float travel = u * 4.2f * (0.75f + 0.5f * Frac(i * 0.283f));
             float x = Mathf.Repeat(baseX + travel, span);
-            x = DirectionAt(t) > 0 ? -span * 0.5f + x : span * 0.5f - x;
             float z = -HalfZ + 0.4f + Frac(i * 0.7071068f + 0.3f) * (HalfZ * 2f - 0.8f);
+            x = WindDirectionAt(t, z) > 0 ? -span * 0.5f + x : span * 0.5f - x;
             float y = 0.35f + 0.5f * Frac(i * 0.5437f) + 0.18f * Mathf.Sin(u * 5f + i);
             return new Vector3(x, y, z);
         }

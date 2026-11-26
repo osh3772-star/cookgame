@@ -7,7 +7,9 @@ namespace Overcooked
         internal const string RaftsCourseId = "course_story_3_5_tide_rafts";
         internal const string ShipCourseId = "course_story_3_6_breakaway_ship";
 
-        internal static readonly Vector2[] RaftCenters = { new Vector2(-2.10f, 0.72f), new Vector2(2.10f, -0.72f) };
+        // Final QA step 3: the rafts rest side by side at the same z and shear
+        // apart north/south while drifting (captures: aligned at start, offset mid-round).
+        internal static readonly Vector2[] RaftCenters = { new Vector2(-2.10f, 0f), new Vector2(2.10f, 0f) };
         internal static readonly Vector2[] RaftHalfSizes = { new Vector2(2.10f, 1.77f), new Vector2(2.10f, 1.77f) };
         internal static readonly Vector2[] ShipCenters = { new Vector2(-0.90f, 2.60f), new Vector2(0.30f, 0.25f), new Vector2(0.35f, -2.15f) };
         internal static readonly Vector2[] ShipHalfSizes = { new Vector2(2.55f, 1.18f), new Vector2(2.95f, 1.17f), new Vector2(2.70f, 1.23f) };
@@ -36,8 +38,8 @@ namespace Overcooked
             star3Threshold = 240,
             star4Threshold = 830,
             autoCleanReturnedPlates = true,
-            chef1Spawn = new Vector3(-2.12f, 0f, 0.40f),
-            chef2Spawn = new Vector3(2.08f, 0f, -0.32f),
+            chef1Spawn = new Vector3(-2.12f, 0f, -0.32f),
+            chef2Spawn = new Vector3(2.08f, 0f, 0.40f),
             recipes = new[]
             {
                 Dish("fried_potato", "감자튀김", new[] { "potato:cooked" }, new[] { "potato" }, 65, 62f),
@@ -46,22 +48,24 @@ namespace Overcooked
             },
             stations = new[]
             {
-                Station("s35_crate_chicken", "닭고기 상자", StationKind.Crate, -3.74f, 1.92f, 90f, "chicken"),
-                Station("s35_crate_potato", "감자 상자", StationKind.Crate, -3.74f, 1.07f, 90f, "potato"),
-                Station("s35_chop_w", "도마 1", StationKind.ChoppingBoard, -2.74f, 1.99f, 180f),
-                Station("s35_chop_e", "도마 2", StationKind.ChoppingBoard, -1.86f, 1.99f, 180f),
-                Station("s35_prep_n", "손질 작업대", StationKind.Counter, -0.98f, 1.99f, 180f),
-                Station("s35_prep_s", "뗏목 전달대", StationKind.Counter, -2.90f, -0.57f, 0f),
-                Station("s35_trash", "쓰레기통", StationKind.TrashBin, -3.73f, -0.57f, 90f),
+                Station("s35_crate_chicken", "닭고기 상자", StationKind.Crate, -3.74f, 1.20f, 90f, "chicken"),
+                Station("s35_crate_potato", "감자 상자", StationKind.Crate, -3.74f, 0.35f, 90f, "potato"),
+                Station("s35_chop_w", "도마 1", StationKind.ChoppingBoard, -2.74f, 1.27f, 180f),
+                Station("s35_chop_e", "도마 2", StationKind.ChoppingBoard, -1.86f, 1.27f, 180f),
+                // Final QA step 3: the serving hatch rides the prep (west) raft at its
+                // north-east corner, as in the captures — not on the frying raft.
+                Station("s35_prep_n", "뗏목 배식대", StationKind.ServingPass, -0.98f, 1.27f, 180f),
+                Station("s35_prep_s", "뗏목 전달대", StationKind.Counter, -2.90f, -1.29f, 0f),
+                Station("s35_trash", "쓰레기통", StationKind.TrashBin, -3.73f, -1.29f, 90f),
 
-                Station("s35_fryer_w", "튀김기 1", StationKind.Fryer, 0.80f, -2.01f, 0f, fryer: true),
-                Station("s35_fryer_e", "튀김기 2", StationKind.Fryer, 1.65f, -2.01f, 0f, fryer: true),
-                Station("s35_plate_w", "접시 1", StationKind.Counter, 2.50f, -2.01f, 0f, plate: true),
-                Station("s35_plate_e", "접시 2", StationKind.Counter, 3.35f, -2.01f, 0f, plate: true),
-                Station("s35_serving", "강변 배식대", StationKind.ServingPass, 3.70f, -0.88f, -90f),
-                Station("s35_return", "깨끗한 접시 반환대", StationKind.PlateReturn, 3.70f, -0.02f, -90f),
-                Station("s35_ext", "소화기 거치대", StationKind.Counter, 3.70f, 0.64f, -90f, extinguisher: true),
-                Station("s35_cook_prep", "튀김 작업대", StationKind.Counter, 0.80f, 0.60f, -90f)
+                Station("s35_fryer_w", "튀김기 1", StationKind.Fryer, 0.80f, -1.29f, 0f, fryer: true),
+                Station("s35_fryer_e", "튀김기 2", StationKind.Fryer, 1.65f, -1.29f, 0f, fryer: true),
+                Station("s35_plate_w", "접시 1", StationKind.Counter, 2.50f, -1.29f, 0f, plate: true),
+                Station("s35_plate_e", "접시 2", StationKind.Counter, 3.35f, -1.29f, 0f, plate: true),
+                Station("s35_serving", "강변 작업대", StationKind.Counter, 3.70f, -0.16f, -90f),
+                Station("s35_return", "깨끗한 접시 반환대", StationKind.PlateReturn, 3.70f, 0.70f, -90f),
+                Station("s35_ext", "소화기 거치대", StationKind.Counter, 3.70f, 1.36f, -90f, extinguisher: true),
+                Station("s35_cook_prep", "튀김 작업대", StationKind.Counter, 0.80f, 1.32f, -90f)
             }
         };
 

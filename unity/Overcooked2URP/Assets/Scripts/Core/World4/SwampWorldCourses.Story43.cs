@@ -65,6 +65,8 @@ namespace Overcooked
                 new Vector3(-3.2f, 0f, 0.4f), new Vector3(2.4f, 0f, 0.4f),
                 new[]
                 {
+                    // Final QA step 3: the plain burger was missing from the 4-3 pool.
+                    Recipe("s43_basic_burger", "기본 버거", 40, 90f, "burger_bun:prepared", "beef:cooked"),
                     Recipe("s43_cheeseburger", "치즈버거", 50, 95f, "burger_bun:prepared", "beef:cooked", "cheese:chopped"),
                     Recipe("s43_deluxe_burger", "치즈 양상추 버거", 70, 95f, "burger_bun:prepared", "beef:cooked", "cheese:chopped", "lettuce:chopped")
                 },
@@ -268,6 +270,15 @@ namespace Overcooked
             if (k == 0) return 0f;
             return (k - 1) + SlideProgress(t - TickTime(k));
         }
+
+        /// <summary>Seconds between belt direction reversals (Final QA step 3: the
+        /// reference spec has the S-belt change direction periodically).</summary>
+        public const float ReversePeriodSeconds = 30f;
+
+        /// <summary>Belt travel direction at time <paramref name="t"/>: +1 forward,
+        /// −1 reversed; flips every <see cref="ReversePeriodSeconds"/>.</summary>
+        public static int DirectionAt(float t) =>
+            Mathf.FloorToInt(Mathf.Max(0f, t) / ReversePeriodSeconds) % 2 == 0 ? 1 : -1;
 
         // ------------------------------------------------------------------ floor
 

@@ -445,8 +445,8 @@ namespace Overcooked
         private void BuildSupplyTrain()
         {
             float r = Story46Geometry.WheelRadius;
-            float len = Story46Geometry.SupplyWagonLength;
             float hw = Story46Geometry.SupplyWagonHalfWidth;
+            float[] lens = { Story46Geometry.SupplyWagonLength, Story46Geometry.SupplyWagonBLength };
             float[] centres = { Story46Geometry.SupplyWagonAZ, Story46Geometry.SupplyWagonBZ };
             for (int w = 0; w < 2; w++)
             {
@@ -463,10 +463,10 @@ namespace Overcooked
                         _supplyWheels.Add(wheel);
                     }
                 }
-                BuildTub(body, hw * 2f, len, w == 0 ? "WagonA" : "WagonB");
+                BuildTub(body, hw * 2f, lens[w], w == 0 ? "WagonA" : "WagonB");
 
                 // Lamp post at the outer end of each wagon (north end of A, south end of B).
-                float endZ = (w == 0 ? 1f : -1f) * (len * 0.5f + 0.05f);
+                float endZ = (w == 0 ? 1f : -1f) * (lens[w] * 0.5f + 0.05f);
                 Prim(PrimitiveType.Cylinder, "LampPost", body, new Vector3(0.3f, 0.55f, endZ), new Vector3(0.04f, 0.3f, 0.04f), _iron, false);
                 Prim(PrimitiveType.Cube, "LampCage", body, new Vector3(0.3f, 0.9f, endZ), new Vector3(0.13f, 0.16f, 0.13f), _brass, false);
                 var lamp = Prim(PrimitiveType.Sphere, "Lamp", body, new Vector3(0.3f, 0.9f, endZ), new Vector3(0.15f, 0.12f, 0.15f), _lampOff, false);
@@ -474,8 +474,8 @@ namespace Overcooked
                 if (w == 0) _wagonLight = AddPointLight(body, "WagonGlow", new Vector3(0.45f, 1.0f, endZ), GreenLamp, 0.6f, 2.2f);
             }
             // Coupling bar between the two wagons.
-            float gapMid = (Story46Geometry.SupplyWagonAZ - len * 0.5f + Story46Geometry.SupplyWagonBZ + len * 0.5f) * 0.5f;
-            float gap = Story46Geometry.SupplyWagonAZ - Story46Geometry.SupplyWagonBZ - len + 0.16f;
+            float gapMid = (Story46Geometry.SupplyWagonAZ - lens[0] * 0.5f + Story46Geometry.SupplyWagonBZ + lens[1] * 0.5f) * 0.5f;
+            float gap = Story46Geometry.SupplyWagonAZ - lens[0] * 0.5f - (Story46Geometry.SupplyWagonBZ + lens[1] * 0.5f) + 0.16f;
             Prim(PrimitiveType.Cube, "Coupler", _supplyPivot, new Vector3(Story46Geometry.SupplyRailX, 0.24f, gapMid), new Vector3(0.07f, 0.06f, gap), _iron, false);
         }
 

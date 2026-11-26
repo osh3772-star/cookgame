@@ -37,6 +37,20 @@ namespace Overcooked
         public int RelocatedChefCount { get; private set; }
         /// <summary>Completed joins (apart → merged).</summary>
         public int MergeCount { get; private set; }
+        /// <summary>Items the raft-B L-belt carried one cell (Final QA step 3).</summary>
+        public int BeltMoveCount { get; private set; }
+        /// <summary>Loose ingredients swept away at the L-belt's end cell.</summary>
+        public int BeltDisposedCount { get; private set; }
+
+        /// <summary>The raft-B L-belt in flow order: along the seam, around the west
+        /// column, ending beside the trash bin (s42_b_trash).</summary>
+        private static readonly string[] BeltChainIds =
+        {
+            "s42_b_seam4", "s42_b_seam3", "s42_b_seam2", "s42_b_seam1",
+            "s42_b_counter_w1", "s42_b_counter_w2"
+        };
+        private KitchenStation[] _beltChain;
+        private float _beltTimer;
 
         private KitchenMatchDirector _director;
         private Oc2AssetCatalog _catalog;
@@ -94,6 +108,18 @@ namespace Overcooked
             StationsOnA = World4RigUtil.AttachStations(stations, id => id.StartsWith("s42_a_", StringComparison.Ordinal), RaftPivotA).Count;
             StationsOnB = World4RigUtil.AttachStations(stations, id => id.StartsWith("s42_b_", StringComparison.Ordinal), RaftPivotB).Count;
 
+            if (stations != null)
+            {
+                _beltChain = new KitchenStation[BeltChainIds.Length];
+                for (int i = 0; i < stations.Count; i++)
+                {
+                    var st = stations[i];
+                    if (st == null || st.Spec == null) continue;
+                    int idx = Array.IndexOf(BeltChainIds, st.Spec.stationId);
+                    if (idx >= 0) _beltChain[idx] = st;
+                }
+            }
+
             BuildMaterials();
             BuildRaft(Story42Geometry.RaftA, RaftPivotA);
             BuildRaft(Story42Geometry.RaftB, RaftPivotB);
@@ -137,7 +163,36 @@ namespace Overcooked
             _warning = warning;
 
             StepPortals(dt, chefs);
+            StepBelt(dt);
             UpdateVisuals(dt);
+        }
+
+        /// <summary>
+        /// The raft-B L-belt (Final QA step 3): every tick, items advance one cell
+        /// along the seam → west-column chain. A loose ingredient sitting on the end
+        /// cell (beside the trash bin) is swept away; plates, cookware and plated
+        /// dishes are never disposed, so the plate circulation cannot leak.
+        /// </summary>
+        private void StepBelt(float dt)
+        {
+            if (_beltChain == null || dt <= 0f) return;
+            _beltTimer += dt;
+            if (_beltTimer < Story42Geometry.BeltTickSeconds) return;
+            _beltTimer = 0f;
+
+            var end = _beltChain[_beltChain.Length - 1];
+            if (end != null && end.Item != null && end.Item.kind == HeldItemKind.Ingredient)
+            {
+                end.SetItemData(null);
+                BeltDisposedCount++;
+            }
+            for (int i = _beltChain.Length - 2; i >= 0; i--)
+            {
+                var from = _beltChain[i];
+                var to = _beltChain[i + 1];
+                if (from == null || to == null) continue;
+                if (World4RigUtil.TryShiftItem(from, to)) BeltMoveCount++;
+            }
         }
 
         public Vector3 ClampPosition(Vector3 prevPos, Vector3 nextPos, float chefRadius)

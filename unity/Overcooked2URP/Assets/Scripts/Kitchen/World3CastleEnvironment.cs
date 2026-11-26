@@ -187,8 +187,9 @@ namespace Overcooked
             Deck("Cook island", floors[1], pavers: true);
             Deck("Service wing", floors[2], pavers: true);
             Rect connector = Rect.MinMaxRect(floors[1].xMax, floors[3].yMin, floors[2].xMin, floors[3].yMax);
-            BuildFootbridge(connector);
-            if (floors.Length > 4) BuildFootbridge(floors[4]);
+            // Named groups: World3CastleRig toggles them with the 3-2 stair switching.
+            BuildFootbridge(connector, "SwitchBridgeEast");
+            if (floors.Length > 4) BuildFootbridge(floors[4], "SwitchBridgeWest");
 
             BackWall("West store", floors[0].center.x, floors[0].yMax + 0.17f, floors[0].width,
                 new[] { floors[0].center.x });
@@ -230,9 +231,11 @@ namespace Overcooked
         private void BuildHatchCourt(KitchenCourseSpec course)
         {
             var areas = course.world3Castle.walkableAreas;
-            Deck("Cook bank", Rect.MinMaxRect(areas[0].xMin, areas[0].yMin, areas[0].xMax, areas[2].yMin),
+            // Step 3: banks deck only their own rooms; areas[2] is just the hatch
+            // pocket, so the canal strip between the banks stays open water.
+            Deck("Cook bank", Rect.MinMaxRect(areas[0].xMin, areas[0].yMin, areas[0].xMax, areas[0].yMax),
                 pavers: true);
-            Deck("Supply bank", Rect.MinMaxRect(areas[1].xMin, areas[1].yMin, areas[1].xMax, areas[2].yMin),
+            Deck("Supply bank", Rect.MinMaxRect(areas[1].xMin, areas[1].yMin, areas[1].xMax, areas[1].yMax),
                 pavers: true);
             Deck("Rear gallery", areas[2], pavers: true);
             BackWall("Hatch gallery", 0f, course.halfZ + 0.17f, 12.65f, new[] { -4.49f, -1.72f, 1.72f, 4.49f });
@@ -292,18 +295,19 @@ namespace Overcooked
             }
         }
 
-        private void BuildFootbridge(Rect bridge)
+        private void BuildFootbridge(Rect bridge, string groupName = null)
         {
-            Box(transform, "Bridge steel bed", new Vector3(bridge.center.x, -0.16f, bridge.center.y),
+            Transform parent = groupName != null ? Node(transform, groupName, Vector3.zero) : transform;
+            Box(parent, "Bridge steel bed", new Vector3(bridge.center.x, -0.16f, bridge.center.y),
                 new Vector3(bridge.width + 0.14f, 0.28f, bridge.height), _metal);
             for (int i = 0; i < 4; i++)
             {
                 float x = bridge.xMin + bridge.width * (i + 0.5f) * 0.25f;
-                Box(transform, "Bridge tread", new Vector3(x, -0.035f, bridge.center.y),
+                Box(parent, "Bridge tread", new Vector3(x, -0.035f, bridge.center.y),
                     new Vector3(bridge.width * 0.24f, 0.07f, bridge.height), _wood);
             }
             foreach (float z in new[] { bridge.yMin, bridge.yMax })
-                Box(transform, "Bridge brass edge", new Vector3(bridge.center.x, 0.018f, z),
+                Box(parent, "Bridge brass edge", new Vector3(bridge.center.x, 0.018f, z),
                     new Vector3(bridge.width + 0.25f, 0.042f, 0.082f), _brass);
         }
 

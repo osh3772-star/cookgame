@@ -31,7 +31,11 @@ namespace Overcooked
             PizzaMenu(),
             new World3CastleSpec
             {
-                obstacles = new[] { Area(3.15f, -1.89f, 5.9f, -0.74f), Area(3.15f, 0.74f, 5.9f, 1.89f) }
+                obstacles = new[] { Area(3.15f, -1.89f, 5.9f, -0.74f), Area(3.15f, 0.74f, 5.9f, 1.89f) },
+                // Final QA step 3: the divided plate counter slides east-west on the
+                // castle slider cycle, splitting and rejoining the galley worktop.
+                slidingStations = new[] { "plate_west", "plate_east" },
+                slideOffset = new Vector3(1.88f, 0f, 0f)
             },
             Crate("dough", -5.49f, 2.78f), Crate("tomato", -4.31f, 2.78f), Crate("cheese", -3.13f, 2.78f),
             Crate("mushroom", -1.95f, 2.78f), Station("wash", StationKind.Sink, -0.77f, 2.78f),
@@ -63,7 +67,11 @@ namespace Overcooked
                     Area(3.30f, -1.55f, 6.17f, 2.45f), Area(2.35f, -1.35f, 3.30f, -0.45f),
                     Area(-3.35f, 0.50f, -2.55f, 1.40f)
                 },
-                portals = new[] { new Vector3(-3.62f, 0f, 1.05f), new Vector3(3.62f, 0f, 1.05f) }
+                portals = new[] { new Vector3(-3.62f, 0f, 1.05f), new Vector3(3.62f, 0f, 1.05f) },
+                // Final QA step 3: only one stair bridge (areas [4] west / [3] east)
+                // links the cook island at a time; the link swaps every half period.
+                switchingBridges = true,
+                bridgeSwitchSeconds = 30f
             },
             Crate("lettuce", -5.52f, 1.80f), Crate("cheese", -5.52f, 0.80f),
             Station("prep_supplies_west", StationKind.ChoppingBoard, -5.52f, -0.20f),
@@ -85,13 +93,17 @@ namespace Overcooked
         private static KitchenCourseSpec SlidingCounters() => Course(
             "story-3-3", "world3_castle_slide", "이동 카운터", 240f,
             (200, 280, 380, 660), new Vector3(-2.6f, 0f, 1.38f), new Vector3(2.85f, 0f, -1.45f),
-            PizzaMenu(),
+            PizzaMenuPepperoni(),
             new World3CastleSpec
             {
                 slidingStations = new[] { "slide_middle", "slide_north", "slide_south", "slide_west", "slide_east" },
-                slideOffset = new Vector3(3.5f, 0f, 0f)
+                slideOffset = new Vector3(3.5f, 0f, 0f),
+                // Final QA step 3: the split alternates — even cycles slide east-west,
+                // odd cycles slide north-south.
+                slideOffsetAlternate = new Vector3(0f, 0f, 1.55f)
             },
             Crate("dough", -5.45f, 2.78f), Crate("tomato", -4.24f, 2.78f),
+            Crate("pepperoni", -3.13f, 2.78f),
             Crate("cheese", -5.45f, -2.78f), Crate("mushroom", -4.24f, -2.78f),
             Station("prep_north", StationKind.ChoppingBoard, -0.05f, 2.78f),
             Station("prep_south", StationKind.ChoppingBoard, 0.45f, -2.78f),
@@ -114,13 +126,15 @@ namespace Overcooked
         private static KitchenCourseSpec ServingLift() => Course(
             "story-3-4", "world3_castle_hatch", "배식 해치", 240f,
             (160, 240, 300, 600), new Vector3(-3.25f, 0f, 0.15f), new Vector3(3.1f, 0f, -0.2f),
-            BurgerMenu(),
+            BurgerMenuTomato(),
             new World3CastleSpec
             {
                 walkableAreas = new[]
                 {
                     Area(-6.17f, -3.48f, -0.62f, 2.53f), Area(0.62f, -3.48f, 6.17f, 2.53f),
-                    Area(-6.17f, -0.52f, 6.17f, 3.48f)
+                    // Final QA step 3: no fixed north bypass — the rear strip is only
+                    // the hatch pocket; the canal between the banks is crossed by portal.
+                    Area(-2.45f, 2.86f, 2.45f, 3.48f)
                 },
                 portals = new[]
                 {
@@ -139,6 +153,7 @@ namespace Overcooked
             Station("plate", StationKind.Counter, -1.52f, 0.63f, plate: true),
             Station("hatch_serve", StationKind.ServingPass, 0.0f, 3.02f, "배식 리프트"),
             Station("return", StationKind.PlateReturn, 5.43f, -0.95f),
+            Crate("tomato", 5.43f, -2.2f),
             Station("wash", StationKind.Sink, 1.62f, 2.78f),
             Station("trash", StationKind.TrashBin, -5.43f, 2.78f));
 
@@ -175,6 +190,31 @@ namespace Overcooked
             Recipe("pizza_mushroom", "버섯 피자", 102, 105f,
                 "dough:cooked", "tomato:chopped", "cheese:chopped", "mushroom:chopped")
         };
+
+        // Final QA step 3: 3-3 serves the pepperoni pizza seen in the captures.
+        // Kept separate from PizzaMenu() so 3-1 (no pepperoni crate) never draws it.
+        // The mushroom pizza stays: captures neither confirm nor rule it out.
+        private static CourseRecipeSpec[] PizzaMenuPepperoni()
+        {
+            var baseMenu = PizzaMenu();
+            var menu = new CourseRecipeSpec[baseMenu.Length + 1];
+            baseMenu.CopyTo(menu, 0);
+            menu[baseMenu.Length] = Recipe("pizza_pepperoni", "페퍼로니 피자", 110, 105f,
+                "dough:cooked", "tomato:chopped", "cheese:chopped", "pepperoni:chopped");
+            return menu;
+        }
+
+        // Final QA step 3: 3-4 serves the lettuce+tomato burger. Separate from
+        // BurgerMenu() because 3-2 has no tomato crate.
+        private static CourseRecipeSpec[] BurgerMenuTomato()
+        {
+            var baseMenu = BurgerMenu();
+            var menu = new CourseRecipeSpec[baseMenu.Length + 1];
+            baseMenu.CopyTo(menu, 0);
+            menu[baseMenu.Length] = Recipe("burger_tomato_lettuce", "양상추 토마토 버거", 80, 100f,
+                "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped");
+            return menu;
+        }
 
         private static CourseRecipeSpec[] BurgerMenu() => new[]
         {

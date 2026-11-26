@@ -25,6 +25,8 @@ namespace Overcooked.Tests
         private Vector3 _windItemStart;
         private bool _windItemAffected;
         private bool[] _gridPrev;
+        private bool _sawCar;
+        private bool _belt42Moved;
 
         private World4GimmickProbe(int stage, KitchenMatchDirector match)
         {
@@ -41,9 +43,19 @@ namespace Overcooked.Tests
         public static World4GimmickProbe Begin(int stage, KitchenMatchDirector match)
         {
             var probe = new World4GimmickProbe(stage, match);
+            if (stage == 2) probe.SeedBelt42Item(match);
             if (stage == 3) probe.SeedBeltItem(match);
             if (stage == 4) probe.SeedWindItem(match);
             return probe;
+        }
+
+        private void SeedBelt42Item(KitchenMatchDirector match)
+        {
+            // Step 3: a loose ingredient seeded at the head of the raft-B L-belt
+            // must be carried along the chain (or swept away at its end).
+            var start = match.Stations.FirstOrDefault(s => s.Spec.stationId == "s42_b_seam4");
+            Assert.That(start, Is.Not.Null, "4-2 should expose the L-belt head s42_b_seam4");
+            start.SetItemData(KitchenItemData.CreateIngredient("lettuce", IngredientPrepState.Whole));
         }
 
         private void SeedBeltItem(KitchenMatchDirector match)
@@ -81,6 +93,8 @@ namespace Overcooked.Tests
                 var holder = match.Stations.FirstOrDefault(s => s.ItemView == _beltItem);
                 if (holder != null && holder != _beltStart) _beltMoved = true;
             }
+            if (_stage == 1 && match.ActiveRig is Story41Rig rig41 && rig41.ActiveCarCount > 0) _sawCar = true;
+            if (_stage == 2 && match.ActiveRig is Story42Rig rig42 && (rig42.BeltMoveCount > 0 || rig42.BeltDisposedCount > 0)) _belt42Moved = true;
             if (_windItem == null && _stage == 4 && !_windItemAffected) _windItemAffected = true; // swept away
             else if (_windItem != null && Vector3.Distance(_windItem.transform.position, _windItemStart) > 0.25f) _windItemAffected = true;
 
@@ -105,11 +119,13 @@ namespace Overcooked.Tests
             switch (_stage)
             {
                 case 1:
-                    Assert.That(_walkFlips, Is.GreaterThan(0), $"{id}: the road never closed for traffic");
+                    // Step 3: the road never closes any more; traffic itself is the hazard.
+                    Assert.That(_sawCar, Is.True, $"{id}: no car ever drove through");
                     break;
                 case 2:
                     Assert.That(_walkFlips, Is.GreaterThan(0), $"{id}: the rafts never joined/split");
                     Assert.That(_maxStationTravel, Is.GreaterThan(0.3f), $"{id}: raft stations never moved");
+                    Assert.That(_belt42Moved, Is.True, $"{id}: the L-belt never carried the seeded ingredient");
                     break;
                 case 3:
                     Assert.That(_beltMoved, Is.True, $"{id}: an item on the belt did not travel");

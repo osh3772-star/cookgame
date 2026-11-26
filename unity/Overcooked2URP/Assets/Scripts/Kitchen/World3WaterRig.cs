@@ -5,7 +5,10 @@ namespace Overcooked
 {
     public sealed class World3WaterRig : MonoBehaviour, IKitchenDynamicRig
     {
-        private static readonly Vector2[] RaftDrift = { new Vector2(-0.95f, 0.62f), new Vector2(0.75f, -0.75f) };
+        // Final QA step 3: mostly north/south shear (west raft rides north, east
+        // raft south, as in the captures) with a slight x separation, so at full
+        // drift the seam is fully open and crossing waits for the next docking.
+        private static readonly Vector2[] RaftDrift = { new Vector2(-0.55f, 0.95f), new Vector2(0.55f, -0.95f) };
         private static readonly Vector2 BowDrift = new Vector2(-0.95f, 1.45f);
         private static readonly Vector2 SternDrift = new Vector2(1.15f, -1.70f);
         private static readonly string[] RaftNames = { "Preparation raft", "Frying raft" };

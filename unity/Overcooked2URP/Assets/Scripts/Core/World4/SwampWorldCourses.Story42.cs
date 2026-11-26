@@ -155,6 +155,8 @@ namespace Overcooked
         public const float PortalDwellSeconds = 0.25f;
         /// <summary>Per-chef lockout after a teleport.</summary>
         public const float PortalCooldownSeconds = 1.5f;
+        /// <summary>Tick period of the raft-B L-belt advance (Final QA step 3).</summary>
+        public const float BeltTickSeconds = 0.9f;
 
         public const int RaftA = 0;
         public const int RaftB = 1;

@@ -27,6 +27,8 @@ namespace Overcooked
             new[]
             {
                 Recipe("s45_maki_fish", "연어 마키", 50, 95f, "rice:cooked", "nori:prepared", "fish:chopped"),
+                // Final QA step 3: the cucumber-only maki was missing from the 4-5 pool.
+                Recipe("s45_maki_cucumber", "오이 마키", 50, 95f, "rice:cooked", "nori:prepared", "cucumber:chopped"),
                 Recipe("s45_maki_fish_cucumber", "연어 오이 마키", 70, 95f, "rice:cooked", "nori:prepared", "cucumber:chopped", "fish:chopped"),
                 Recipe("s45_sashimi_fish", "생선 사시미", 30, 95f, "fish:chopped")
             },

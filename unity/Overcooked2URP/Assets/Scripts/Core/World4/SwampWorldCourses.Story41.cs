@@ -70,8 +70,10 @@ namespace Overcooked
     /// Traffic-light cycle (16 s, starts at t = 0 in the rest pose):
     ///   WALK    0.0 – 9.5 s  pedestrian green, the whole road is floor
     ///   WARNING 9.5 – 11 s   blinking amber, road still walkable
-    ///   CARS    11 – 16 s    red: |x| &lt; <see cref="ClosedHalfWidth"/> is not walkable, chefs/items on it are
-    ///                         shoved to the nearer curb, two cars per lane drive through (south- and northbound).
+    ///   CARS    11 – 16 s    red: two cars per lane drive through (south- and northbound). Since
+    ///                         Final QA step 3 the road no longer closes: the rig collides chefs
+    ///                         per-car instead (knock to the nearer curb + held item dropped);
+    ///                         IsWalkable(roadOpen: false) remains for tests of the closed band.
     /// Every car is out of the play band before the light turns green again (≈1 s all-red buffer).
     /// </summary>
     public static class Story41Geometry

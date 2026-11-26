@@ -221,7 +221,7 @@ namespace Overcooked.Tests
                 var rig = go.AddComponent<Story41Rig>();
                 rig.Initialize(null, null, null);
                 Assert.That(rig.Phase, Is.EqualTo(Phase.Walk));
-                Assert.That(rig.RoadOpen, Is.True);
+                Assert.That(rig.CarsRunning, Is.False);
                 Assert.That(rig.ActiveCarCount, Is.EqualTo(0));
                 Assert.That(rig.LitSignalColor.g, Is.GreaterThan(rig.LitSignalColor.r), "green light at rest");
                 Assert.That(rig.GetSurfaceParent(Vector3.zero), Is.Null);
@@ -261,8 +261,9 @@ namespace Overcooked.Tests
 
                 StepTo(rig, 11.2f, null);
                 Assert.That(rig.Phase, Is.EqualTo(Phase.Cars));
-                Assert.That(rig.RoadOpen, Is.False);
-                Assert.That(rig.IsWalkable(Vector3.zero), Is.False);
+                Assert.That(rig.CarsRunning, Is.True);
+                Assert.That(rig.IsWalkable(Vector3.zero), Is.True,
+                    "step 3: the road never closes — cars collide per-vehicle instead");
                 Assert.That(rig.IsWalkable(new Vector3(-2.0f, 0f, 0f)), Is.True);
                 Assert.That(rig.LitSignalColor.r, Is.GreaterThan(rig.LitSignalColor.g), "red light while cars run");
 
@@ -287,48 +288,49 @@ namespace Overcooked.Tests
         }
 
         [Test]
-        public void RigShovesChefsOnTheRoadToTheNearerCurb()
+        public void RigCarKnocksOnlyTheChefItTouchesToTheCurb()
         {
-            var go = new GameObject("S41_RigShove");
-            var chefA = new GameObject("S41_ChefA").AddComponent<ChefController>();
-            var chefB = new GameObject("S41_ChefB").AddComponent<ChefController>();
-            var chefC = new GameObject("S41_ChefC").AddComponent<ChefController>();
+            var go = new GameObject("S41_RigHit");
+            var chefA = new GameObject("S41_ChefHit").AddComponent<ChefController>();
+            var chefB = new GameObject("S41_ChefSafe").AddComponent<ChefController>();
             try
             {
                 var rig = go.AddComponent<Story41Rig>();
                 rig.Initialize(null, null, null);
-                chefA.transform.position = new Vector3(0.4f, 0f, 1.0f);
-                chefB.transform.position = new Vector3(-0.2f, 0f, -2.0f);
-                chefC.transform.position = new Vector3(-4.6f, 0f, 1.0f);
-                var chefs = new List<ChefController> { chefA, null, chefB, chefC };
-
-                StepTo(rig, 10.9f, chefs);
-                Assert.That(Vector3.Distance(chefA.transform.position, new Vector3(0.4f, 0f, 1.0f)), Is.LessThan(1e-5f), "nobody is moved before the red light");
-                Assert.That(rig.ChefShoveCount, Is.EqualTo(0));
+                // Lane 0 drives south through x = LaneCenterX(0); its first car reaches
+                // z ≈ -0.6 at about t = 12.5 (spawn z 12 at t = 11, 8 m/s).
+                chefA.transform.position = new Vector3(Story41Geometry.LaneCenterX(0), 0f, -0.6f);
+                chefB.transform.position = new Vector3(-4.6f, 0f, 1.0f);
+                var chefs = new List<ChefController> { chefA, null, chefB };
 
                 StepTo(rig, 11.1f, chefs);
-                Assert.That(chefA.transform.position.x, Is.EqualTo(Story41Geometry.CurbShoveX).Within(1e-4f));
-                Assert.That(chefA.transform.position.z, Is.EqualTo(1.0f).Within(1e-4f));
-                Assert.That(chefB.transform.position.x, Is.EqualTo(-Story41Geometry.CurbShoveX).Within(1e-4f));
-                Assert.That(Vector3.Distance(chefC.transform.position, new Vector3(-4.6f, 0f, 1.0f)), Is.LessThan(1e-5f), "chefs off the road are untouched");
-                Assert.That(rig.ChefShoveCount, Is.EqualTo(2));
-                foreach (var c in new[] { chefA, chefB, chefC })
-                    Assert.That(rig.IsWalkable(c.transform.position), Is.True);
+                Assert.That(rig.CarHitCount, Is.EqualTo(0), "the car has not reached the chef yet");
+                Assert.That(Vector3.Distance(chefA.transform.position,
+                    new Vector3(Story41Geometry.LaneCenterX(0), 0f, -0.6f)), Is.LessThan(1e-5f),
+                    "step 3: nobody is moved just for standing on the road");
 
-                StepTo(rig, 12.0f, chefs);
-                Assert.That(rig.ChefShoveCount, Is.EqualTo(2), "a shoved chef is not shoved again");
+                StepTo(rig, 13.2f, chefs);
+                Assert.That(rig.CarHitCount, Is.EqualTo(1), "the car must knock the chef it touches");
+                Assert.That(Mathf.Abs(chefA.transform.position.x),
+                    Is.EqualTo(Story41Geometry.CurbShoveX).Within(1e-4f), "knocked to the nearer curb");
+                Assert.That(chefA.transform.position.z, Is.EqualTo(-0.6f).Within(1e-4f));
+                Assert.That(Vector3.Distance(chefB.transform.position, new Vector3(-4.6f, 0f, 1.0f)),
+                    Is.LessThan(1e-5f), "chefs off the road are untouched");
+                Assert.That(rig.IsWalkable(chefA.transform.position), Is.True);
+
+                StepTo(rig, 14.5f, chefs);
+                Assert.That(rig.CarHitCount, Is.EqualTo(1), "a knocked chef is not hit again by the same pass");
             }
             finally
             {
                 Object.DestroyImmediate(chefA.gameObject);
                 Object.DestroyImmediate(chefB.gameObject);
-                Object.DestroyImmediate(chefC.gameObject);
                 DestroyRig(go);
             }
         }
 
         [Test]
-        public void RigClampKeepsChefsOnTheCurbWhileCarsRunAndLetsThemCrossOnGreen()
+        public void RigClampLetsChefsCrossTheRoadAtAnyPhase()
         {
             var go = new GameObject("S41_RigClamp");
             try
@@ -340,18 +342,19 @@ namespace Overcooked.Tests
                 Assert.That(Vector3.Distance(open, new Vector3(-1.2f, 0f, 1f)), Is.LessThan(1e-5f), "green: the road is floor");
 
                 StepTo(rig, 11.5f, null);
-                Assert.That(rig.RoadOpen, Is.False);
+                Assert.That(rig.CarsRunning, Is.True);
 
-                var blocked = rig.ClampPosition(new Vector3(-1.7f, 0f, 1f), new Vector3(-1.2f, 0f, 1f), ChefRadius);
-                Assert.That(blocked.x, Is.LessThanOrEqualTo(-Story41Geometry.ClosedHalfWidth));
-                Assert.That(rig.IsWalkable(blocked), Is.True);
+                // Step 3: crossing mid-road is allowed even while cars run — the
+                // danger is the per-car collision, not a closed band.
+                var crossing = rig.ClampPosition(new Vector3(-1.7f, 0f, 1f), new Vector3(-1.2f, 0f, 1f), ChefRadius);
+                Assert.That(Vector3.Distance(crossing, new Vector3(-1.2f, 0f, 1f)), Is.LessThan(1e-5f), "red: the road is still floor");
+                Assert.That(rig.IsWalkable(crossing), Is.True);
 
                 var along = rig.ClampPosition(new Vector3(-1.7f, 0f, 1f), new Vector3(-1.7f, 0f, 1.3f), ChefRadius);
                 Assert.That(Vector3.Distance(along, new Vector3(-1.7f, 0f, 1.3f)), Is.LessThan(1e-5f), "walking along the curb is allowed");
 
                 var slide = rig.ClampPosition(new Vector3(1.6f, 0f, 0f), new Vector3(1.3f, 0f, 0.2f), ChefRadius);
-                Assert.That(slide.x, Is.EqualTo(1.6f).Within(1e-5f));
-                Assert.That(slide.z, Is.EqualTo(0.2f).Within(1e-5f), "diagonal moves slide along the curb");
+                Assert.That(Vector3.Distance(slide, new Vector3(1.3f, 0f, 0.2f)), Is.LessThan(1e-5f), "diagonal moves cross freely");
 
                 // Property sweep: from any walkable point, any short step ends on walkable floor.
                 var course = Course();
@@ -369,7 +372,7 @@ namespace Overcooked.Tests
                     }
                 }
 
-                // A chef left on the road (prev not walkable) is relocated to the nearest walkable point.
+                // A step that starts mid-road (always walkable now) lands on walkable floor.
                 var rescued = rig.ClampPosition(new Vector3(0.3f, 0f, 0f), new Vector3(0.35f, 0f, 0f), ChefRadius);
                 Assert.That(rig.IsWalkable(rescued), Is.True);
             }

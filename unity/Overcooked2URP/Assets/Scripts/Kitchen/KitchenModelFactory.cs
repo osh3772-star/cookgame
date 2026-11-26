@@ -172,6 +172,7 @@ namespace Overcooked
             if (kind == StationKind.PizzaOven) return SpawnPizzaOven(parent, cellWidth);
             if (kind == StationKind.Mixer) return SpawnMixerStation(parent, cellWidth);
             if (kind == StationKind.Steamer) return SpawnSteamerStation(parent, cellWidth);
+            if (kind == StationKind.Joystick) return SpawnJoystickStation(parent, cellWidth);
 
             if (kind == StationKind.ChoppingBoard)
             {
@@ -345,6 +346,24 @@ namespace Overcooked
             return root;
         }
 
+        private GameObject SpawnJoystickStation(Transform parent, float width)
+        {
+            // Final QA step 4: platform control lever — a pedestal with a
+            // tilted stick and a brass ball top, readable from across the room.
+            var root = new GameObject("JoystickStation");
+            root.transform.SetParent(parent, false);
+            Transform t = root.transform;
+            CraftPart(t, "LeverPedestal", PrimitiveType.Cube, new Vector3(0f, 0.4f, 0f),
+                new Vector3(width * 0.62f, 0.8f, width * 0.62f), Oc2Palette.Hex("#37424E"));
+            CraftPart(t, "LeverCollar", PrimitiveType.Cylinder, new Vector3(0f, 0.83f, 0f),
+                new Vector3(width * 0.30f, 0.06f, width * 0.30f), Oc2Palette.Hex("#8A6D3B"));
+            CraftPart(t, "LeverStick", PrimitiveType.Cylinder, new Vector3(0f, 1.02f, 0f),
+                new Vector3(0.055f, 0.42f, 0.055f), Oc2Palette.Hex("#22282B"));
+            CraftPart(t, "LeverBall", PrimitiveType.Sphere, new Vector3(0f, 1.26f, 0f),
+                new Vector3(0.17f, 0.17f, 0.17f), Oc2Palette.Hex("#C9403D"));
+            return root;
+        }
+
         private GameObject SpawnSteamerStation(Transform parent, float width)
         {
             var root = new GameObject("BambooSteamerStation");
@@ -436,11 +455,16 @@ namespace Overcooked
                 "chicken" => Oc2Palette.Hex("#F9A8D4"),
                 "potato" => Oc2Palette.Hex("#EAB308"),
                 "mushroom" => Oc2Palette.Hex("#D6B99B"),
+                "pepperoni" => Oc2Palette.Hex("#9E2B25"),
                 "tortilla" => Oc2Palette.Hex("#F5DEB3"),
                 "burger_bun" => Oc2Palette.Hex("#D97706"),
                 "cheese" => Oc2Palette.Hex("#FACC15"),
                 "beef" => Oc2Palette.Hex("#B91C1C"),
                 "carrot" => Oc2Palette.Hex("#F97316"),
+                "honey" => Oc2Palette.Hex("#F5B921"),
+                "batter" or "batter_chocolate" or "batter_honey" or "batter_carrot" => Oc2Palette.Hex("#F7E3B0"),
+                "pancake" or "pancake_chocolate" => Oc2Palette.Hex("#E0A458"),
+                "cake_chocolate" or "cake_honey" or "cake_carrot" => Oc2Palette.Hex("#C98A4B"),
                 "flour" => Oc2Palette.Hex("#F3E9D2"),
                 _ => Oc2Palette.AccentGold
             };

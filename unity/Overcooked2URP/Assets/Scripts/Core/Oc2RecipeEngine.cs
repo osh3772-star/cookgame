@@ -284,7 +284,8 @@ namespace Overcooked
             if (state != IngredientPrepState.Whole) return false;
             return ingredientId is "lettuce" or "tomato" or "cucumber" or "fish" or "shrimp"
                 or "beef" or "chicken" or "potato" or "mushroom" or "cheese" or "carrot" or "chocolate"
-                or "strawberry" or "banana" or "pineapple" or "watermelon";
+                or "honey"
+                or "strawberry" or "banana" or "pineapple" or "watermelon" or "pepperoni";
         }
 
         public static bool NeedsPotCooking(string ingredientId, IngredientPrepState state)
@@ -323,28 +324,105 @@ namespace Overcooked
             return ingredientId?.ToLowerInvariant() is "beef" or "carrot" or "shrimp";
         }
 
+        // ---- Batter process rules (mixer -> pan / oven, Worlds 5-6) ----
+        // Reference R2.9 / R2.10: pancake batter is flour + egg; cake batter is
+        // flour + egg + one chopped extra (chocolate, carrot or honey — honey
+        // goes through the chopping board like everything else, its prep step
+        // is NOT skipped). The mixed result ids keep the two batters distinct
+        // because the equipment compatibility differs (FOOD-013 / FOOD-014):
+        // plain batter never enters the oven, and honey / carrot batter never
+        // enters the pan. Chocolate batter is the one overlap: pan -> chocolate
+        // pancake, oven -> chocolate cake.
+        public const string PlainBatterId = "batter";
+        public const string ChocolateBatterId = "batter_chocolate";
+        public const string HoneyBatterId = "batter_honey";
+        public const string CarrotBatterId = "batter_carrot";
+
+        public static bool IsBatterId(string ingredientId) =>
+            ingredientId is PlainBatterId or ChocolateBatterId or HoneyBatterId or CarrotBatterId;
+
+        public static bool IsPanBatter(string ingredientId, IngredientPrepState state) =>
+            state == IngredientPrepState.Mixed && ingredientId is PlainBatterId or ChocolateBatterId;
+
+        public static bool IsOvenBatter(string ingredientId, IngredientPrepState state) =>
+            state == IngredientPrepState.Mixed && ingredientId is ChocolateBatterId or HoneyBatterId or CarrotBatterId;
+
+        public static string PanResultForBatter(string ingredientId) => ingredientId switch
+        {
+            PlainBatterId => "pancake",
+            ChocolateBatterId => "pancake_chocolate",
+            _ => null
+        };
+
+        public static string OvenResultForBatter(string ingredientId) => ingredientId switch
+        {
+            ChocolateBatterId => "cake_chocolate",
+            HoneyBatterId => "cake_honey",
+            CarrotBatterId => "cake_carrot",
+            _ => null
+        };
+
+        private enum BowlSlot { None, Binder, Egg, Filling, Carrot, Extra }
+
+        private static BowlSlot BowlSlotOf(string ingredientId, IngredientPrepState state)
+        {
+            string id = ingredientId?.ToLowerInvariant();
+            if (id == MixerBinderIngredient && state == IngredientPrepState.Whole) return BowlSlot.Binder;
+            if (id == "egg" && state is IngredientPrepState.Prepared or IngredientPrepState.Whole) return BowlSlot.Egg;
+            if (state != IngredientPrepState.Chopped) return BowlSlot.None;
+            return id switch
+            {
+                "beef" or "shrimp" => BowlSlot.Filling,
+                // Carrot is shared: a dumpling filling without egg, the cake
+                // extra with egg. The bowl contents decide which role it plays.
+                "carrot" => BowlSlot.Carrot,
+                "chocolate" or "honey" => BowlSlot.Extra,
+                _ => BowlSlot.None
+            };
+        }
+
         public static bool CanAddToMixingBowl(KitchenItemData bowl, KitchenItemData ingredient)
         {
             if (bowl == null || ingredient == null) return false;
             if (bowl.kind != HeldItemKind.MixingBowl || ingredient.kind != HeldItemKind.Ingredient) return false;
             if (!string.IsNullOrEmpty(bowl.ingredientId)) return false; // dough already mixed
-            if (bowl.contentTokens.Count >= 2) return false;
+            if (bowl.contentTokens.Count >= 3) return false;
 
             string token = ingredient.CanonicalToken();
             if (bowl.contentTokens.Contains(token)) return false;
 
-            bool isBinder = string.Equals(ingredient.ingredientId, MixerBinderIngredient, StringComparison.OrdinalIgnoreCase)
-                && ingredient.prepState == IngredientPrepState.Whole;
-            bool isFilling = IsMixerFilling(ingredient.ingredientId, ingredient.prepState);
-            if (!isBinder && !isFilling) return false;
+            var candidate = BowlSlotOf(ingredient.ingredientId, ingredient.prepState);
+            if (candidate == BowlSlot.None) return false;
 
-            // Contents must stay one binder + one filling, in any order.
+            bool hasBinder = false, hasEgg = false, hasFilling = false, hasCarrot = false, hasExtra = false;
             foreach (var existing in bowl.contentTokens)
             {
-                bool existingIsBinder = string.Equals(existing, $"{MixerBinderIngredient}:whole", StringComparison.OrdinalIgnoreCase);
-                if (existingIsBinder == isBinder) return false;
+                var parts = existing.Split(':');
+                if (parts.Length != 2) return false;
+                var prep = Enum.TryParse<IngredientPrepState>(parts[1], ignoreCase: true, out var parsed)
+                    ? parsed : IngredientPrepState.Whole;
+                switch (BowlSlotOf(parts[0], prep))
+                {
+                    case BowlSlot.Binder: hasBinder = true; break;
+                    case BowlSlot.Egg: hasEgg = true; break;
+                    case BowlSlot.Filling: hasFilling = true; break;
+                    case BowlSlot.Carrot: hasCarrot = true; break;
+                    case BowlSlot.Extra: hasExtra = true; break;
+                    default: return false;
+                }
             }
-            return true;
+
+            // The dimsum family (binder + one filling) and the batter family
+            // (binder + egg + at most one extra) never blend into each other.
+            return candidate switch
+            {
+                BowlSlot.Binder => !hasBinder,
+                BowlSlot.Egg => !hasEgg && !hasFilling,
+                BowlSlot.Filling => !hasFilling && !hasCarrot && !hasExtra && !hasEgg,
+                BowlSlot.Carrot => !hasCarrot && !hasFilling && !hasExtra,
+                BowlSlot.Extra => !hasExtra && !hasCarrot && !hasFilling,
+                _ => false
+            };
         }
 
         public static bool TryAddToMixingBowl(KitchenItemData bowl, KitchenItemData ingredient)
@@ -357,7 +435,58 @@ namespace Overcooked
 
         public static bool IsMixComplete(KitchenItemData bowl)
         {
-            return MixedDoughIngredientId(bowl) != null;
+            return MixedResultIngredientId(bowl) != null;
+        }
+
+        /// <summary>
+        /// The finished mix for the bowl's current contents: a dumpling dough
+        /// (dimsum family) or a batter (pancake / cake family), or null while
+        /// the combination is incomplete or invalid. Egg presence selects the
+        /// batter family, which is what keeps flour + carrot a dumpling in the
+        /// Kevin courses but a cake batter once an egg joins it.
+        /// </summary>
+        public static string MixedResultIngredientId(KitchenItemData bowl)
+        {
+            if (bowl == null || bowl.kind != HeldItemKind.MixingBowl) return null;
+            if (bowl.contentTokens.Count < 2 || bowl.contentTokens.Count > 3) return null;
+            bool hasBinder = false, hasEgg = false;
+            string fillingId = null, extraId = null;
+            foreach (var token in bowl.contentTokens)
+            {
+                var parts = token.Split(':');
+                if (parts.Length != 2) return null;
+                var prep = Enum.TryParse<IngredientPrepState>(parts[1], ignoreCase: true, out var parsed)
+                    ? parsed : IngredientPrepState.Whole;
+                switch (BowlSlotOf(parts[0], prep))
+                {
+                    case BowlSlot.Binder: hasBinder = true; break;
+                    case BowlSlot.Egg: hasEgg = true; break;
+                    case BowlSlot.Filling: fillingId = parts[0].ToLowerInvariant(); break;
+                    case BowlSlot.Carrot:
+                        // Carrot fills whichever family the bowl is in.
+                        if (fillingId == null) fillingId = "carrot";
+                        else extraId = "carrot";
+                        break;
+                    case BowlSlot.Extra: extraId = parts[0].ToLowerInvariant(); break;
+                    default: return null;
+                }
+            }
+            if (!hasBinder) return null;
+            if (hasEgg)
+            {
+                if (fillingId != null && fillingId != "carrot") return null;
+                string extra = extraId ?? (fillingId == "carrot" ? "carrot" : null);
+                return extra switch
+                {
+                    null => PlainBatterId,
+                    "chocolate" => ChocolateBatterId,
+                    "honey" => HoneyBatterId,
+                    "carrot" => CarrotBatterId,
+                    _ => null
+                };
+            }
+            if (extraId != null) return null; // an extra without egg never sets
+            return fillingId != null ? MixedDoughPrefix + fillingId : null;
         }
 
         public static string MixedDoughIngredientId(KitchenItemData bowl)

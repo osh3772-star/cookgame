@@ -44,6 +44,12 @@ namespace Overcooked
         private readonly bool[] _frozen = new bool[N];
         private readonly int[] _moves = new int[N];
         private readonly int[] _virtual = new int[N];
+        // Mirrored scratch for reversed-direction ticks (Final QA step 3).
+        private readonly bool[] _occRev = new bool[N];
+        private readonly bool[] _frozenRev = new bool[N];
+        private readonly int[] _movesRev = new int[N];
+        private float _lastRawTravel;
+        private float _chevronTravel;
 
         // Item glides, indexed by destination cell.
         private readonly KitchenItemView[] _glideView = new KitchenItemView[N];
@@ -111,6 +117,8 @@ namespace Overcooked
             Array.Clear(_virtual, 0, N);
             Array.Clear(_glideView, 0, N);
             _lastTravel = -1f;
+            _lastRawTravel = 0f;
+            _chevronTravel = 0f;
             UpdateChevrons();
         }
 
@@ -129,6 +137,12 @@ namespace Overcooked
                 AdvanceBelt(Story43Geometry.TickTime(TickCount));
             }
             if (TickCount < target) TickCount = target; // drop ticks lost to a long hitch
+
+            // Chevron flow follows the signed travel: when the belt reverses, the
+            // decals run backwards from exactly where they were.
+            float rawTravel = Story43Geometry.BeltTravel(Elapsed);
+            _chevronTravel += (rawTravel - _lastRawTravel) * Story43Geometry.DirectionAt(Elapsed);
+            _lastRawTravel = rawTravel;
 
             UpdateGlides();
             UpdateChevrons();
@@ -176,36 +190,66 @@ namespace Overcooked
                 }
             }
 
-            int count = Story43Geometry.ComputeMoves(_occupied, _frozen, _moves);
             int applied = 0;
-            for (int m = 0; m < count; m++)
+            if (Story43Geometry.DirectionAt(tickTime) > 0)
             {
-                int from = _moves[m];
-                int to = Story43Geometry.NextIndex(from);
-                var a = _belt[from];
-                var b = _belt[to];
-                if (a != null && b != null)
+                int count = Story43Geometry.ComputeMoves(_occupied, _frozen, _moves);
+                for (int m = 0; m < count; m++)
                 {
-                    var view = a.ItemView;
-                    Vector3 startPos = view != null ? view.transform.position : Vector3.zero;
-                    Quaternion startRot = view != null ? view.transform.rotation : Quaternion.identity;
-                    if (!World4RigUtil.TryShiftItem(a, b)) continue;
-                    applied++;
-                    BeginGlide(from, to, view, startPos, startRot, tickTime);
+                    int from = _moves[m];
+                    if (ApplyMove(from, Story43Geometry.NextIndex(from), tickTime)) applied++;
                 }
-                else if (a == null && b == null)
+            }
+            else
+            {
+                // Reversed (Final QA step 3): mirror the loop, compute the forward
+                // train step in mirrored space, then map each move back — mirrored
+                // index r is cell N-1-r, so a mirrored step r → r+1 is the real
+                // step (N-1-r) → (N-2-r).
+                for (int i = 0; i < N; i++)
                 {
-                    if (_virtual[from] == 0 || _virtual[to] != 0) continue;
-                    _virtual[to] = _virtual[from];
-                    _virtual[from] = 0;
-                    applied++;
+                    _occRev[i] = _occupied[N - 1 - i];
+                    _frozenRev[i] = _frozen[N - 1 - i];
                 }
-                // A bound / unbound pair cannot exchange items: the move is skipped and the cell behind it
-                // then finds its destination occupied, so nothing is ever overwritten.
+                int count = Story43Geometry.ComputeMoves(_occRev, _frozenRev, _movesRev);
+                for (int m = 0; m < count; m++)
+                {
+                    int rFrom = _movesRev[m];
+                    int from = N - 1 - rFrom;
+                    int to = N - 1 - Story43Geometry.NextIndex(rFrom);
+                    if (ApplyMove(from, to, tickTime)) applied++;
+                }
             }
 
             LastMoveCount = applied;
             TotalMoves += applied;
+        }
+
+        /// <summary>Applies one belt step from cell <paramref name="from"/> to cell
+        /// <paramref name="to"/>; false when the pair cannot exchange (bound/unbound
+        /// mix or a failed shift) — the cell behind then finds its destination
+        /// occupied, so nothing is ever overwritten.</summary>
+        private bool ApplyMove(int from, int to, float tickTime)
+        {
+            var a = _belt[from];
+            var b = _belt[to];
+            if (a != null && b != null)
+            {
+                var view = a.ItemView;
+                Vector3 startPos = view != null ? view.transform.position : Vector3.zero;
+                Quaternion startRot = view != null ? view.transform.rotation : Quaternion.identity;
+                if (!World4RigUtil.TryShiftItem(a, b)) return false;
+                BeginGlide(from, to, view, startPos, startRot, tickTime);
+                return true;
+            }
+            if (a == null && b == null)
+            {
+                if (_virtual[from] == 0 || _virtual[to] != 0) return false;
+                _virtual[to] = _virtual[from];
+                _virtual[from] = 0;
+                return true;
+            }
+            return false;
         }
 
         private void BeginGlide(int from, int to, KitchenItemView view, Vector3 startPos, Quaternion startRot, float tickTime)
@@ -325,9 +369,10 @@ namespace Overcooked
         private void UpdateChevrons()
         {
             if (_chevronCount == 0) return;
-            float travel = Story43Geometry.BeltTravel(Elapsed);
+            float travel = _chevronTravel;
             if (Mathf.Abs(travel - _lastTravel) < 1e-5f) return;
             _lastTravel = travel;
+            bool reversed = Story43Geometry.DirectionAt(Elapsed) < 0;
 
             float y = SlabTopY + 0.003f;
             for (int i = 0; i < N; i++)
@@ -341,7 +386,7 @@ namespace Overcooked
                     Vector3 dir = outgoing ? _outDir[i] : _inDir[i];
                     Vector3 p = _cellCentre[i] + dir * (s * ChevronSpan);
                     t.localPosition = new Vector3(p.x, y, p.z);
-                    t.localRotation = outgoing ? _outRot[i] : _inRot[i];
+                    t.localRotation = (outgoing != reversed) ? _outRot[i] : _inRot[i];
                     float fade = Mathf.Clamp01((0.5f - Mathf.Abs(s)) / 0.14f);
                     t.localScale = new Vector3(fade, 1f, fade);
                 }

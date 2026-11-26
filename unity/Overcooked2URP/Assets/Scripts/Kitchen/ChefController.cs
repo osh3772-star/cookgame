@@ -253,7 +253,27 @@ namespace Overcooked
                     Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.StepDust, transform.position + Vector3.up * 0.08f, Oc2Palette.CloudPuffWhite);
                 }
 
-                StepMovement(move, _dashTimer > 0f, dt);
+                // Final QA step 4: at a joystick lever the movement input
+                // drives the linked platform instead of the chef — the chef
+                // stays at the lever and works the platform remotely.
+                var joystickRig = _director.ActiveRig as IJoystickRig;
+                if (joystickRig != null && TargetStation != null && TargetStation.Spec.kind == StationKind.Joystick
+                    && move.sqrMagnitude > 0.04f)
+                {
+                    joystickRig.DriveJoystick(this, TargetStation, move, dt);
+                    Vector3 toStation = TargetStation.transform.position - transform.position;
+                    if (toStation.sqrMagnitude > 0.001f)
+                    {
+                        _yawDeg = Mathf.Atan2(toStation.x, toStation.z) * Mathf.Rad2Deg;
+                        transform.rotation = Quaternion.Euler(0f, _yawDeg, 0f);
+                    }
+                    _velocity = Vector3.zero;
+                    _motion?.UpdateMotion(0f, Vector3.zero, HeldData != null, false, false, dt);
+                }
+                else
+                {
+                    StepMovement(move, _dashTimer > 0f, dt);
+                }
                 UpdateTargetStation();
 
                 if (interactDown) HandleInteractOrPlace();
@@ -439,6 +459,15 @@ namespace Overcooked
             // 1. Hands Empty -> Pick up or Pull from Crate (or Floor Item fallback)
             if (HeldData == null)
             {
+                // Rig-hooked stations (the 6-3 belt direction button) consume
+                // an empty-handed interaction while they hold nothing.
+                if (st.Item == null && st.InteractHook != null)
+                {
+                    st.InteractHook(this);
+                    _motion?.TriggerClip("Pickup");
+                    return;
+                }
+
                 // Finished mixer dough is taken out of the bowl by hand; the bowl stays on the station.
                 if (st.Item != null && st.Item.HasMixedDough)
                 {
@@ -535,7 +564,11 @@ namespace Overcooked
             // 4. Hands Full -> Station Empty
             if (st.Item == null)
             {
-                if (spec.kind == StationKind.PizzaOven && !_director.RecipeEngine.CanBakePlate(HeldData))
+                // Cake batter loads into the oven as a loose ingredient, not
+                // on a plate; every other oven load must be a bakeable plate.
+                bool ovenBatterLoad = HeldData.kind == HeldItemKind.Ingredient
+                    && Oc2RecipeEngine.IsOvenBatter(HeldData.ingredientId, HeldData.prepState);
+                if (spec.kind == StationKind.PizzaOven && !ovenBatterLoad && !_director.RecipeEngine.CanBakePlate(HeldData))
                 {
                     Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.6f);
                     return;
@@ -630,6 +663,24 @@ namespace Overcooked
                 return;
             }
 
+            // 5c-pan-batter: Holding mixed pancake batter -> pour into empty Pan!
+            // (Honey / carrot cake batter is refused here — FOOD-014 — because
+            // IsPanBatter only accepts the plain and chocolate batters.)
+            if (HeldData.kind == HeldItemKind.Ingredient &&
+                Oc2RecipeEngine.IsPanBatter(HeldData.ingredientId, HeldData.prepState) &&
+                st.Item.IsEmptyPan)
+            {
+                st.Item.ingredientId = HeldData.ingredientId;
+                st.Item.prepState = IngredientPrepState.Mixed;
+                st.Item.progress01 = 0.05f;
+                st.ResetCookAlerts();
+                st.ItemView.Rebuild();
+                Destroy(HeldView.gameObject);
+                HeldView = null;
+                Oc2AudioDirector.Instance.PlaySfx("cook_sizzle_contact_01");
+                return;
+            }
+
             // 5c-fryer: Holding chopped fryable ingredient -> put into empty FryBasket!
             if (HeldData.kind == HeldItemKind.Ingredient &&
                 Oc2RecipeEngine.NeedsFryerCooking(HeldData.ingredientId, HeldData.prepState) &&
@@ -678,7 +729,9 @@ namespace Overcooked
             }
 
             // 5g: Holding Mixing Bowl with finished dough -> tip the dough into an empty Steamer Basket!
-            if (HeldData.HasMixedDough && st.Item.IsEmptySteamerBasket)
+            // (Batter is also "mixed" but never steams — NeedsSteaming keeps it out.)
+            if (HeldData.HasMixedDough && st.Item.IsEmptySteamerBasket
+                && Oc2RecipeEngine.NeedsSteaming(HeldData.ingredientId, HeldData.prepState))
             {
                 st.Item.ingredientId = HeldData.ingredientId;
                 st.Item.prepState = IngredientPrepState.Mixed;
@@ -730,6 +783,28 @@ namespace Overcooked
                 if (TargetStation != null && TargetStation.IsOnFire)
                 {
                     TargetStation.ExtinguishStep(dt);
+                    if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.7f);
+                    if (!_extinguisherLoopActive)
+                    {
+                        _extinguisherLoopActive = true;
+                        Oc2AudioDirector.Instance.PlayLoop(ExtinguisherLoopId, "extinguisher_loop_01", 0.7f);
+                    }
+                }
+                else if (_director != null && _director.ActiveRig is IHazardExtinguishRig hazardRig
+                    && hazardRig.TryExtinguishHazard(transform.position, transform.forward, dt))
+                {
+                    if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.7f);
+                    if (!_extinguisherLoopActive)
+                    {
+                        _extinguisherLoopActive = true;
+                        Oc2AudioDirector.Instance.PlayLoop(ExtinguisherLoopId, "extinguisher_loop_01", 0.7f);
+                    }
+                }
+                else if (_director.ActiveRig is IFloorFireRig floorFires &&
+                         floorFires.TryExtinguishNear(transform.position + transform.forward * 0.85f, dt))
+                {
+                    // Environment floor fires (5-2 / 7-2) are sprayed the same
+                    // way; the spray point is where the chef is aiming.
                     if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.7f);
                     if (!_extinguisherLoopActive)
                     {
@@ -869,6 +944,32 @@ namespace Overcooked
             if (HeldData != null || data == null) return;
             SpawnAndHold(data);
             _motion?.TriggerClip("Pickup");
+        }
+
+        /// <summary>
+        /// Drops the held item as loose data and returns it (null when hands are
+        /// empty). Used by the Story 4-1 car knockback: the caller respawns the data
+        /// as a floor item where the chef was hit.
+        /// </summary>
+        public KitchenItemData ForceDropHeld()
+        {
+            if (HeldView == null) return null;
+            var data = HeldData;
+            Destroy(HeldView.gameObject);
+            HeldView = null;
+            return data;
+        }
+
+        /// <summary>
+        /// Lose whatever is held to the environment (final QA step 4: a chef
+        /// caught on a sinking 6-2 / 8-2 causeway falls and the item is lost
+        /// to the water).
+        /// </summary>
+        public void DropHeldItemIntoVoid()
+        {
+            if (HeldView == null) return;
+            Destroy(HeldView.gameObject);
+            HeldView = null;
         }
 
         public KitchenThrownItem TriggerThrow(Vector3? explicitTargetWorldPos = null)
