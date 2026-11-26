@@ -10,7 +10,7 @@ namespace Overcooked
     /// ScreenSpaceCamera (planeDistance = 1m) Kitchen HUD aligned with hires UI/HUD references:
     /// Animated Order Tickets with Ingredient + Cook-Method Step sub-badges,
     /// Score / Tip ×1..×4 / Star Gauge / Match Countdown, Control Bar with active FK Chef name,
-    /// Pause Modal (with World 1 course switchers + P1/P2 FK Chef live swap), and 3-Star Receipt Result Modal.
+    /// Pause Modal (P1/P2 FK Chef live swap, partner-AI toggle, volume sliders), and 3-Star Receipt Result Modal.
     /// </summary>
     public sealed class KitchenHudView : MonoBehaviour
     {
@@ -36,6 +36,8 @@ namespace Overcooked
         private Coroutine _bannerCo;
 
         private GameObject _pauseModal;
+        private readonly Image[] _musicVolumePips = new Image[10];
+        private readonly Image[] _sfxVolumePips = new Image[10];
         private TextMeshProUGUI _aiToggleLabel;
         private GameObject _aiCheckmark;
         private TextMeshProUGUI _p1SwapLabel;
@@ -216,86 +218,49 @@ namespace Overcooked
                 new Color(Oc2Palette.TransitionScrim.r, Oc2Palette.TransitionScrim.g, Oc2Palette.TransitionScrim.b, 0.72f),
                 Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero).gameObject;
 
+            // Fubuki pause wood frame (UI pause art pass): a sliced wooden
+            // frame rings the navy card. Without the sprite the card keeps
+            // its gold outline exactly as before.
+            var pauseFrameSprite = _catalog != null ? _catalog.GetSprite("pause_wood_frame") : null;
+            if (pauseFrameSprite != null)
+            {
+                var frame = Oc2UiFactory.CreatePanel("PauseFrame", _pauseModal.transform, _catalog,
+                    Color.white, new Vector2(740f, 560f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
+                var frameImg = frame.GetComponent<Image>();
+                if (frameImg != null)
+                {
+                    frameImg.sprite = pauseFrameSprite;
+                    frameImg.type = Image.Type.Sliced;
+                    frameImg.color = Color.white;
+                }
+            }
+
             var card = Oc2UiFactory.CreatePanel("PauseCard", _pauseModal.transform, _catalog,
-                Oc2Palette.HudPanelNavy, new Vector2(660f, 620f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
-            card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
+                Oc2Palette.HudPanelNavy, new Vector2(660f, 480f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
+            if (pauseFrameSprite == null) card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
 
             var title = Oc2UiFactory.CreateText("PauseTitle", card, _catalog, "일시 정지 · 주방 & 캐릭터 설정", 30f, Oc2Palette.AccentGold);
-            title.rectTransform.anchorMin = new Vector2(0f, 0.87f);
-            title.rectTransform.anchorMax = new Vector2(1f, 0.97f);
+            title.rectTransform.anchorMin = new Vector2(0f, 0.85f);
+            title.rectTransform.anchorMax = new Vector2(1f, 0.965f);
             title.rectTransform.offsetMin = Vector2.zero;
             title.rectTransform.offsetMax = Vector2.zero;
 
             var resumeBtn = Oc2UiFactory.CreateButton("ResumeBtn", card, _catalog, "계속하기 (Esc)", 20f,
                 Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(240f, 48f),
-                new Vector2(0.30f, 0.80f), Vector2.zero, () => _director.SetPaused(false));
+                new Vector2(0.30f, 0.74f), Vector2.zero, () => _director.SetPaused(false));
             _resumeBtnLabel = resumeBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             Oc2UiFactory.CreateButton("RestartBtn", card, _catalog, "다시 시작", 20f,
                 Oc2Palette.AccentOrange, Oc2Palette.HudTextLight, new Vector2(240f, 48f),
-                new Vector2(0.70f, 0.80f), Vector2.zero, () => _director.RestartRound());
+                new Vector2(0.70f, 0.74f), Vector2.zero, () => _director.RestartRound());
 
-            // Full World 1, World 2 & World 3 Course Switcher Grid (19 dedicated stages)
-            (string id, string label, Color col, float ax, float ay)[] courses =
-            {
-                ("tutorial", "튜토리얼", Oc2Palette.CounterSageBody, 0.12f, 0.725f),
-                ("story-1-1", "1-1 사시미", Oc2Palette.BistroWineAwning, 0.31f, 0.725f),
-                ("story-1-2", "1-2 물가초밥", Oc2Palette.StylizedWaterDeep, 0.50f, 0.725f),
-                ("story-1-3", "1-3 두구역", Oc2Palette.HudPanelSlate, 0.69f, 0.725f),
-                ("story-1-4", "1-4 컨베이어", Oc2Palette.RoyalRunnerRed, 0.88f, 0.725f),
-                ("story-1-5", "1-5 곤돌라", Oc2Palette.CounterTimberBody, 0.12f, 0.665f),
-                ("story-1-6", "1-6 열기구", Oc2Palette.SkyHorizonTop, 0.31f, 0.665f),
-                ("story-2-1", "2-1 뗏목", Oc2Palette.StylizedWaterDeep, 0.50f, 0.665f),
-                ("story-2-2", "2-2 파스타", Oc2Palette.SkyHorizonTop, 0.69f, 0.665f),
-                ("story-2-3", "2-3 셔틀", Oc2Palette.Chef1Blue, 0.88f, 0.665f),
-                ("story-2-4", "2-4 부리또", Oc2Palette.CounterTimberBody, 0.12f, 0.605f),
-                ("story-2-5", "2-5 광차", Oc2Palette.StatusEmerald, 0.31f, 0.605f),
-                ("story-2-6", "2-6 턴테이블", Oc2Palette.AccentOrange, 0.50f, 0.605f),
-                ("story-3-1", "3-1 성 식당", Oc2Palette.AccentOrange, 0.69f, 0.605f),
-                ("story-3-2", "3-2 성 주방", Oc2Palette.SkyHorizonTop, 0.88f, 0.605f),
-                ("story-3-3", "3-3 이동 카운터", Oc2Palette.StatusEmerald, 0.20f, 0.545f),
-                ("story-3-4", "3-4 배식 해치", Oc2Palette.CounterSageBody, 0.40f, 0.545f),
-                ("story-3-5", "3-5 이동 뗏목", Oc2Palette.Chef1Blue, 0.60f, 0.545f),
-                ("story-3-6", "3-6 해적선", Oc2Palette.RoyalRunnerRed, 0.80f, 0.545f)
-            };
-            for (int i = 0; i < courses.Length; i++)
-            {
-                var c = courses[i];
-                Oc2UiFactory.CreateButton($"Switch_{c.id}", card, _catalog, c.label, 13f,
-                    c.col, Oc2Palette.HudTextLight, new Vector2(116f, 31f),
-                    new Vector2(c.ax, c.ay), Vector2.zero, () => { Time.timeScale = 1f; _director.LoadCourse(c.id); });
-            }
-
-            // World 4 course switcher strip, docked just below the pause card so the card layout above stays untouched
-            var w4Strip = Oc2UiFactory.CreatePanel("World4SwitchStrip", _pauseModal.transform, _catalog,
-                Oc2Palette.HudPanelNavy, new Vector2(660f, 48f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -340f));
-            w4Strip.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
-            var w4Hlg = w4Strip.gameObject.AddComponent<HorizontalLayoutGroup>();
-            w4Hlg.padding = new RectOffset(8, 8, 6, 6);
-            w4Hlg.spacing = 6f;
-            w4Hlg.childControlWidth = true;
-            w4Hlg.childControlHeight = true;
-            (string id, string label, Color col)[] w4Courses =
-            {
-                ("story-4-1", "4-1 스시 거리", Oc2Palette.BistroWineAwning),
-                ("story-4-2", "4-2 뗏목", Oc2Palette.StylizedWaterDeep),
-                ("story-4-3", "4-3 캠프", Oc2Palette.CounterSageBody),
-                ("story-4-4", "4-4 늪 강", Oc2Palette.StatusEmerald),
-                ("story-4-5", "4-5 스시집", Oc2Palette.RoyalRunnerRed),
-                ("story-4-6", "4-6 광산", Oc2Palette.CounterTimberBody)
-            };
-            for (int i = 0; i < w4Courses.Length; i++)
-            {
-                var c = w4Courses[i];
-                Oc2UiFactory.CreateButton($"Switch_{c.id}", w4Strip, _catalog, c.label, 13f,
-                    c.col, Oc2Palette.HudTextLight, new Vector2(100f, 34f),
-                    new Vector2(0.5f, 0.5f), Vector2.zero, () => { Time.timeScale = 1f; _director.LoadCourse(c.id); });
-            }
+            // Course switcher chips removed (user direction 2026-11-26): stage jumps
+            // belong on the world map, not in the pause menu. KitchenMatchDirector.LoadCourse stays.
 
             // Live P1/P2 Canonical FK Chef Switch Buttons
             var p1Swap = Oc2UiFactory.CreateButton("SwapP1Chef", card, _catalog, string.Empty, 17f,
                 Oc2Palette.Chef1Blue, Oc2Palette.HudTextLight, new Vector2(260f, 44f),
-                new Vector2(0.29f, 0.45f), Vector2.zero, () =>
+                new Vector2(0.29f, 0.615f), Vector2.zero, () =>
                 {
                     Oc2GameSession.CycleChefRoster(0, 1);
                     Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
@@ -306,7 +271,7 @@ namespace Overcooked
 
             var p2Swap = Oc2UiFactory.CreateButton("SwapP2Chef", card, _catalog, string.Empty, 17f,
                 Oc2Palette.Chef2Coral, Oc2Palette.HudTextLight, new Vector2(260f, 44f),
-                new Vector2(0.71f, 0.45f), Vector2.zero, () =>
+                new Vector2(0.71f, 0.615f), Vector2.zero, () =>
                 {
                     Oc2GameSession.CycleChefRoster(1, 1);
                     Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
@@ -317,7 +282,7 @@ namespace Overcooked
 
             var aiBtn = Oc2UiFactory.CreateButton("AiToggleBtn", card, _catalog, "파트너 AI: 켜짐 (H)", 18f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(540f, 42f),
-                new Vector2(0.50f, 0.37f), Vector2.zero, () =>
+                new Vector2(0.50f, 0.49f), Vector2.zero, () =>
                 {
                     Oc2GameSession.PartnerAiEnabled = !Oc2GameSession.PartnerAiEnabled;
                     RefreshState();
@@ -326,30 +291,44 @@ namespace Overcooked
             BuildAiToggleCheckbox(aiBtn);
 
             var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, "배경 음악", 18f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
-            mLbl.rectTransform.anchorMin = new Vector2(0.10f, 0.25f);
-            mLbl.rectTransform.anchorMax = new Vector2(0.32f, 0.32f);
+            mLbl.rectTransform.anchorMin = new Vector2(0.10f, 0.335f);
+            mLbl.rectTransform.anchorMax = new Vector2(0.32f, 0.415f);
             mLbl.rectTransform.offsetMin = Vector2.zero;
             mLbl.rectTransform.offsetMax = Vector2.zero;
             var mSlider = Oc2UiFactory.CreateSlider("MusicSlider", card, _catalog, -80f, 0f, Oc2AudioDirector.Instance.MusicVol,
-                v => Oc2AudioDirector.Instance.SetVolumesDb(v, Oc2AudioDirector.Instance.SfxVol));
-            mSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(74f, -130f);
+                v =>
+                {
+                    Oc2AudioDirector.Instance.SetVolumesDb(v, Oc2AudioDirector.Instance.SfxVol);
+                    RefreshVolumePips(_musicVolumePips, v);
+                });
+            mSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(74f, -60f);
+            BuildVolumePips("MusicVolumePips", card, _musicVolumePips, new Vector2(74f, -87f));
+            RefreshVolumePips(_musicVolumePips, Oc2AudioDirector.Instance.MusicVol);
 
             var sLbl = Oc2UiFactory.CreateText("SfxLbl", card, _catalog, "효과음", 18f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
-            sLbl.rectTransform.anchorMin = new Vector2(0.10f, 0.16f);
-            sLbl.rectTransform.anchorMax = new Vector2(0.32f, 0.23f);
+            sLbl.rectTransform.anchorMin = new Vector2(0.10f, 0.205f);
+            sLbl.rectTransform.anchorMax = new Vector2(0.32f, 0.285f);
             sLbl.rectTransform.offsetMin = Vector2.zero;
             sLbl.rectTransform.offsetMax = Vector2.zero;
             var sSlider = Oc2UiFactory.CreateSlider("SfxSlider", card, _catalog, -80f, 0f, Oc2AudioDirector.Instance.SfxVol,
-                v => Oc2AudioDirector.Instance.SetVolumesDb(Oc2AudioDirector.Instance.MusicVol, v));
-            sSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(74f, -184f);
+                v =>
+                {
+                    Oc2AudioDirector.Instance.SetVolumesDb(Oc2AudioDirector.Instance.MusicVol, v);
+                    RefreshVolumePips(_sfxVolumePips, v);
+                });
+            sSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(74f, -122f);
+            BuildVolumePips("SfxVolumePips", card, _sfxVolumePips, new Vector2(74f, -149f));
+            RefreshVolumePips(_sfxVolumePips, Oc2AudioDirector.Instance.SfxVol);
 
-            Oc2UiFactory.CreateButton("WorldMapBtn", card, _catalog, "월드맵으로 나가기", 20f,
+            var worldMapBtn = Oc2UiFactory.CreateButton("WorldMapBtn", card, _catalog, "월드맵으로 나가기", 20f,
                 Oc2Palette.HudPanelWarmDark, Oc2Palette.HudTextLight, new Vector2(250f, 46f),
-                new Vector2(0.28f, 0.08f), Vector2.zero, () => _director.ReturnToWorldMap());
+                new Vector2(0.28f, 0.095f), Vector2.zero, () => _director.ReturnToWorldMap());
+            ApplySettingsButtonFace(worldMapBtn);
 
-            Oc2UiFactory.CreateButton("QuitBtn", card, _catalog, "게임 종료", 20f,
+            var quitBtn = Oc2UiFactory.CreateButton("QuitBtn", card, _catalog, "게임 종료", 20f,
                 Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(250f, 46f),
-                new Vector2(0.72f, 0.08f), Vector2.zero, () => Oc2UiFactory.QuitGame());
+                new Vector2(0.72f, 0.095f), Vector2.zero, () => Oc2UiFactory.QuitGame());
+            ApplySettingsButtonFace(quitBtn);
 
             _pauseModal.SetActive(false);
         }
@@ -365,6 +344,88 @@ namespace Overcooked
         /// from the same session flag the label reads. Without either
         /// sprite the toggle keeps its plain panel face.
         /// </summary>
+        /// <summary>
+        /// Settings action artwork (UI pause art pass, mirroring the settings
+        /// modal): the Fubuki settings button plate becomes the face of the
+        /// pause modal's bottom action buttons. The plate carries its own
+        /// cream border and drop shadow, so the factory parchment outline is
+        /// removed and the panel tints are dropped — the art is the face now,
+        /// and the labels still tell the two buttons apart. The plate is
+        /// drawn whole (Simple), like the settings modal: its baked border
+        /// is far thicker than a 9-slice budget for these faces. Hover sound,
+        /// press pop and the factory focus-art overlay live on separate
+        /// components and keep working. Without the sprite the buttons keep
+        /// their tinted panel.
+        /// </summary>
+        private void ApplySettingsButtonFace(Button button)
+        {
+            if (button == null || _catalog == null) return;
+            var face = _catalog.GetSprite("settings_action_button");
+            if (face == null) return;
+            var img = button.GetComponent<Image>();
+            if (img == null) return;
+            img.sprite = face;
+            img.type = Image.Type.Simple;
+            img.color = Color.white;
+            var outline = button.GetComponent<Outline>();
+            if (outline != null) Destroy(outline);
+        }
+
+        /// <summary>
+        /// Volume pip strip (UI pause art pass, mirroring the settings
+        /// modal): ten Fubuki volume segments under a pause slider, mirroring
+        /// its value as a segmented readout alongside the continuous slider
+        /// bar. Purely a display — raycasts off, and the slider keeps owning
+        /// the value, its drag handling and the audio apply path, so volume
+        /// behaviour is unchanged. Without either sprite the strip is
+        /// skipped and the slider stands alone exactly as before.
+        /// </summary>
+        private void BuildVolumePips(string name, RectTransform card, Image[] pips, Vector2 center)
+        {
+            if (_catalog == null) return;
+            if (_catalog.GetSprite("settings_volume_pip_filled") == null) return;
+            if (_catalog.GetSprite("settings_volume_pip_empty") == null) return;
+            var row = new GameObject(name);
+            row.transform.SetParent(card, false);
+            var rowRt = row.AddComponent<RectTransform>();
+            rowRt.anchorMin = new Vector2(0.5f, 0.5f);
+            rowRt.anchorMax = new Vector2(0.5f, 0.5f);
+            rowRt.pivot = new Vector2(0.5f, 0.5f);
+            rowRt.anchoredPosition = center;
+            const float pipWidth = 11f;
+            const float pipHeight = 18f;
+            const float gap = 3f;
+            float total = pips.Length * pipWidth + (pips.Length - 1) * gap;
+            rowRt.sizeDelta = new Vector2(total, pipHeight);
+            for (int i = 0; i < pips.Length; i++)
+            {
+                var pipGo = new GameObject($"Pip{i}");
+                pipGo.transform.SetParent(row.transform, false);
+                var pipRt = pipGo.AddComponent<RectTransform>();
+                pipRt.anchorMin = new Vector2(0.5f, 0.5f);
+                pipRt.anchorMax = new Vector2(0.5f, 0.5f);
+                pipRt.pivot = new Vector2(0.5f, 0.5f);
+                pipRt.sizeDelta = new Vector2(pipWidth, pipHeight);
+                pipRt.anchoredPosition = new Vector2(-total / 2f + pipWidth / 2f + i * (pipWidth + gap), 0f);
+                var pipImg = pipGo.AddComponent<Image>();
+                pipImg.raycastTarget = false;
+                pips[i] = pipImg;
+            }
+        }
+
+        private void RefreshVolumePips(Image[] pips, float db)
+        {
+            if (_catalog == null) return;
+            var filled = _catalog.GetSprite("settings_volume_pip_filled");
+            var empty = _catalog.GetSprite("settings_volume_pip_empty");
+            if (filled == null || empty == null) return;
+            int lit = Mathf.RoundToInt(Mathf.Clamp01((db + 80f) / 80f) * pips.Length);
+            for (int i = 0; i < pips.Length; i++)
+            {
+                if (pips[i] != null) pips[i].sprite = i < lit ? filled : empty;
+            }
+        }
+
         private void BuildAiToggleCheckbox(Button aiBtn)
         {
             if (aiBtn == null || _catalog == null) return;
@@ -588,6 +649,11 @@ namespace Overcooked
                 _aiToggleLabel.text = Oc2GameSession.PartnerAiEnabled ? "파트너 AI: 켜짐 (H)" : "파트너 AI: 꺼짐 (H)";
             }
             if (_aiCheckmark != null) _aiCheckmark.SetActive(Oc2GameSession.PartnerAiEnabled);
+            if (paused)
+            {
+                RefreshVolumePips(_musicVolumePips, Oc2AudioDirector.Instance.MusicVol);
+                RefreshVolumePips(_sfxVolumePips, Oc2AudioDirector.Instance.SfxVol);
+            }
             if (_p1SwapLabel != null) _p1SwapLabel.text = $"1P: {Oc2GameSession.GetChefRosterLabel(0)} ↻";
             if (_p2SwapLabel != null) _p2SwapLabel.text = $"2P: {Oc2GameSession.GetChefRosterLabel(1)} ↻";
 
