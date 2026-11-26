@@ -199,7 +199,11 @@ namespace Overcooked
             Station("beach06_sink", Sink, 2.48f, -3.9f, 0f),
             Station("beach06_return", PlateReturn, 3.72f, -3.9f, 0f),
             Station("beach06_trash", TrashBin, -5.05f, -3.9f, 0f),
-            Station("beach06_work", Counter, 0.0f, 0.0f, 0f, extinguisher: true));
+            // Raft lever (follow-up): the centre of the raft is the joystick
+            // that drives it between the two shores; the extinguisher counter
+            // shifts one column east to make room for it.
+            Station("beach06_lever", Joystick, 0.0f, 0.0f, 0f),
+            Station("beach06_work", Counter, 1.24f, 0.0f, 0f, extinguisher: true));
 
         private static KitchenCourseSpec Beach07()
         {
@@ -321,6 +325,11 @@ namespace Overcooked
             Station("beach10_return", PlateReturn, 3.72f, -4.1f, 0f),
             Station("beach10_trash", TrashBin, -5.35f, -4.1f, 0f),
             Station("beach10_bellows", Counter, -2.48f, -4.1f, 0f, bellows: true),
+            // Environment-fire follow-up: the shared floor-fire field ignites
+            // on this deck, so the course needs an extinguisher source (the
+            // water gun keeps its dish-washing role; floor fires are sprayed
+            // through the IFloorFireRig extinguisher path, as on 5-2).
+            Station("beach10_work_s", Counter, -3.72f, -4.1f, 0f, extinguisher: true),
             Station("beach10_gun", Counter, 4.96f, -4.1f, 0f, waterGun: true));
 
         private static KitchenCourseSpec Beach11() => Course(
@@ -330,12 +339,17 @@ namespace Overcooked
             Crate("beach11_crate_beef", "beef", -5.35f, 2.6f, 90f),
             Crate("beach11_crate_chicken", "chicken", -5.35f, 1.3f, 90f),
             Crate("beach11_crate_tomato", "tomato", -5.35f, -2.6f, 90f),
-            Crate("beach11_crate_flour", "flour", -1.86f, 4.1f, 180f),
-            Crate("beach11_crate_egg", "egg", -0.62f, 4.1f, 180f),
-            Crate("beach11_crate_chocolate", "chocolate", 0.62f, 4.1f, 180f),
-            Crate("beach11_crate_strawberry", "strawberry", 1.86f, 4.1f, 180f),
-            Crate("beach11_crate_mushroom", "mushroom", -3.3f, -4.1f, 0f),
-            Crate("beach11_crate_pineapple", "pineapple", 3.3f, -4.1f, 0f),
+            // Rotating ingredient stands (follow-up): the four pancake crates
+            // ride two turntable rafts in pools at (-3.1, 0) and (3.1, 0) -
+            // flour+egg west, chocolate+strawberry east, two slots each. The
+            // rig parents them to the stand pivots; the buttons on the far
+            // north/south rows rotate both stands a quarter turn per press.
+            Crate("beach11_crate_flour", "flour", -3.72f, 0.0f, -90f),
+            Crate("beach11_crate_egg", "egg", -2.48f, 0.0f, 90f),
+            Crate("beach11_crate_chocolate", "chocolate", 2.48f, 0.0f, -90f),
+            Crate("beach11_crate_strawberry", "strawberry", 3.72f, 0.0f, 90f),
+            Crate("beach11_crate_mushroom", "mushroom", -4.34f, -4.1f, 0f),
+            Crate("beach11_crate_pineapple", "pineapple", 4.34f, -4.1f, 0f),
             Station("beach11_board1", ChoppingBoard, -5.35f, 0.0f, 90f),
             Station("beach11_board2", ChoppingBoard, -5.35f, -1.3f, 90f),
             Station("beach11_bbq", Barbecue, 5.35f, 2.6f, -90f),
@@ -346,10 +360,12 @@ namespace Overcooked
             Station("beach11_pass1", Counter, 0.0f, 1.24f, 0f, plate: true),
             Station("beach11_mix", Mixer, 0.0f, 0.0f, 0f),
             Station("beach11_pass3", Counter, 0.0f, -1.24f, 0f, plate: true),
-            Station("beach11_sink", Sink, -2f, -4.1f, 0f),
-            Station("beach11_return", PlateReturn, -0.7f, -4.1f, 0f),
-            Station("beach11_trash", TrashBin, 0.7f, -4.1f, 0f),
-            Station("beach11_work", Counter, 2f, -4.1f, 0f, extinguisher: true));
+            Station("beach11_button_n", Counter, 0.0f, 4.1f, 180f),
+            Station("beach11_sink", Sink, -2.48f, -4.1f, 0f),
+            Station("beach11_return", PlateReturn, -1.24f, -4.1f, 0f),
+            Station("beach11_button_s", Counter, 0.0f, -4.1f, 0f),
+            Station("beach11_trash", TrashBin, 1.24f, -4.1f, 0f),
+            Station("beach11_work", Counter, 2.48f, -4.1f, 0f, extinguisher: true));
 
         private static KitchenCourseSpec Beach12() => Course(
             "beach-12", "비치 대연회", 390f, 6.2f, 4.3f, (240, 540, 840, 1300), 2,
@@ -628,6 +644,7 @@ namespace Overcooked
                 PizzaOven => "화덕",
                 Mixer => "반죽기",
                 Steamer => "찜기",
+                Joystick => "조이스틱",
                 Blender => "블렌더",
                 Barbecue => "바비큐 그릴",
                 SkewerStand => "꼬치대",

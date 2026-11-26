@@ -41,10 +41,24 @@ namespace Overcooked
             Panel(root, "Sand floor", 0, 0, w + 3.2f, d + 3.2f, "#E7CF9B", 0.002f);
             Panel(root, "Sea", 0, course.halfZ + 2.6f, w + 6f, 2.6f, "#2E9BC6", 0.004f);
             Panel(root, "Foam line", 0, course.halfZ + 1.28f, w + 6f, 0.22f, "#EAFBFF", 0.006f);
-            // Deck planks under the playable room.
-            Panel(root, "Deck", 0, 0, w + 0.4f, d + 0.4f, "#B0824F", 0.008f);
-            for (int i = -4; i <= 4; i++)
-                Panel(root, "Deck joint", 0, i * (d / 9f), w + 0.3f, 0.045f, "#8A6238", 0.012f);
+            // Deck planks under the playable room. beach-06 is the raft
+            // course (follow-up): the middle band is open water that the
+            // joystick raft crosses, so only the two shore strips get deck
+            // panels and the rig draws the raft itself.
+            if (course.stageId == "beach-06")
+            {
+                Panel(root, "Channel water", 0, 0, w + 0.4f, 5.0f, "#2E9BC6", 0.004f);
+                Panel(root, "Deck N", 0, 3.3f, w + 0.4f, 1.8f, "#B0824F", 0.008f);
+                Panel(root, "Deck S", 0, -3.3f, w + 0.4f, 1.8f, "#B0824F", 0.008f);
+                Panel(root, "Deck joint", 0, 3.3f, w + 0.3f, 0.045f, "#8A6238", 0.012f);
+                Panel(root, "Deck joint", 0, -3.3f, w + 0.3f, 0.045f, "#8A6238", 0.012f);
+            }
+            else
+            {
+                Panel(root, "Deck", 0, 0, w + 0.4f, d + 0.4f, "#B0824F", 0.008f);
+                for (int i = -4; i <= 4; i++)
+                    Panel(root, "Deck joint", 0, i * (d / 9f), w + 0.3f, 0.045f, "#8A6238", 0.012f);
+            }
             // Low side sills so the room reads as a deck, not a floating slab.
             for (int side = -1; side <= 1; side += 2)
                 Block(root, "Deck sill", new Vector3(side * (course.halfX + 0.24f), 0.09f, 0),
