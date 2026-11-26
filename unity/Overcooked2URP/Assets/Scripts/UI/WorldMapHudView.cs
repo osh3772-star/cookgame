@@ -185,7 +185,7 @@ namespace Overcooked
 
             Oc2UiFactory.CreateButton("QuitBtn", cardRt, _catalog, "게임 종료", 22f,
                 Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(220f, 44f),
-                new Vector2(0.5f, 0.115f), Vector2.zero, () => Oc2UiFactory.QuitGame());
+                new Vector2(0.5f, 0.115f), Vector2.zero, () => StartCoroutine(QuitAfterClickCue()));
 
             // Brushed-metal continue strip behind the pulsing prompt text.
             var stripImg = CreateSpriteImage("TitleContinueStrip", _titleGroup.transform, "title_continue_strip",
@@ -332,6 +332,45 @@ namespace Overcooked
             Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
             RefreshChefSelectDisplay();
             RefreshChefLabels();
+            AnimateChefCycle(player, delta);
+        }
+
+        /// <summary>
+        /// The title quit button was the one silent button on the title
+        /// screen (it called QuitGame directly). Give it the standard click
+        /// cue and a beat to hear it before the process actually exits.
+        /// </summary>
+        private IEnumerator QuitAfterClickCue()
+        {
+            Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+            yield return new WaitForSecondsRealtime(0.18f);
+            Oc2UiFactory.QuitGame();
+        }
+
+        /// <summary>
+        /// Carousel transition (feedback pass): the preview model used to
+        /// swap instantly with only a click sound. The cycled player's
+        /// preview and name pop, and the 3D preview pivot swings in from the
+        /// cycle direction.
+        /// </summary>
+        private void AnimateChefCycle(int player, int delta)
+        {
+            var img = _chefPreviewImages[player];
+            if (img != null) StartCoroutine(Oc2Ease.PopTransform(img.transform, Vector3.one, 1.1f, 0.22f, true));
+            var name = _chefNameTexts[player];
+            if (name != null) StartCoroutine(Oc2Ease.PopTransform(name.transform, Vector3.one, 1.14f, 0.22f, true));
+            var pivot = _chefPreviewPivots[player];
+            if (pivot != null) StartCoroutine(ChefPivotSwingRoutine(pivot, delta));
+        }
+
+        private IEnumerator ChefPivotSwingRoutine(Transform pivot, int delta)
+        {
+            float startYaw = 180f + 55f * (delta < 0 ? -1f : 1f);
+            yield return Oc2Ease.Tween(0.3f, k =>
+            {
+                if (pivot != null) pivot.localRotation = Quaternion.Euler(0f, Mathf.Lerp(startYaw, 180f, k), 0f);
+            }, Oc2Ease.OutBack, true);
+            if (pivot != null) pivot.localRotation = Quaternion.Euler(0f, 180f, 0f);
         }
 
         /// <summary>Keyboard entry point used by WorldMapDirector while the CharacterSelect state is active.</summary>

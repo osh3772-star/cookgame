@@ -41,6 +41,7 @@ namespace Overcooked
         private float _stepAudioCooldown;
         private float _chopAudioCooldown;
         private bool _extinguisherLoopActive;
+        private bool _washLoopActive;
         private Vector3 _velocity;
         private float _yawDeg = 180f;
 
@@ -282,6 +283,7 @@ namespace Overcooked
                 {
                     IsChopping = false;
                     StopExtinguisherLoop(playStopCue: true);
+                    SetWashLoopActive(false);
                 }
             }
             else if (Oc2GameSession.PartnerAiEnabled)
@@ -291,6 +293,7 @@ namespace Overcooked
             else
             {
                 IsChopping = false;
+                SetWashLoopActive(false);
                 StepMovement(Vector2.zero, false, dt);
                 UpdateTargetStation();
             }
@@ -863,6 +866,50 @@ namespace Overcooked
             Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.55f);
         }
 
+        private string WashLoopId => $"chef{ChefIndex}:wash";
+
+        /// <summary>
+        /// Sink water loop (wash_water_loop_01): runs only while a wash step
+        /// is actually progressing at the sink. The clip shipped unused; the
+        /// scrub one-shots alone made washing sound like dry rubbing.
+        /// </summary>
+        private void SetWashLoopActive(bool on)
+        {
+            if (on == _washLoopActive) return;
+            _washLoopActive = on;
+            if (on) Oc2AudioDirector.Instance.PlayLoop(WashLoopId, "wash_water_loop_01", 0.5f);
+            else Oc2AudioDirector.Instance.StopLoop(WashLoopId);
+        }
+
+        private void OnDestroy()
+        {
+            if (_washLoopActive && Oc2AudioDirector.HasInstance)
+            {
+                _washLoopActive = false;
+                Oc2AudioDirector.Instance.StopLoop(WashLoopId);
+            }
+        }
+
+        /// <summary>
+        /// Chop timbre by ingredient: juicy produce and seafood use the wet
+        /// family, soft goods the soft family, everything else keeps the
+        /// original crisp family. The soft/wet clip sets shipped unused.
+        /// </summary>
+        private static string ChopSoundFamily(string ingredientId)
+        {
+            switch (ingredientId)
+            {
+                case "tomato": case "cucumber": case "strawberry": case "pineapple":
+                case "watermelon": case "fish": case "shrimp":
+                    return "chop_wet";
+                case "cheese": case "mushroom": case "banana": case "chocolate":
+                case "honey": case "pepperoni":
+                    return "chop_soft";
+                default:
+                    return "chop_crisp";
+            }
+        }
+
         private string ExtinguisherLoopId => $"chef{ChefIndex}:extinguisher";
 
         private void StopExtinguisherLoop(bool playStopCue)
@@ -908,6 +955,11 @@ namespace Overcooked
 
         private void HandleChopOrUse(float dt, bool justPressed)
         {
+            // The sink water loop belongs to the StepWork wash path at the
+            // bottom of this method; every other branch (tools, held items,
+            // no target) leaves it off.
+            if (HeldData != null || TargetStation == null) SetWashLoopActive(false);
+
             // Bellows (step 6): pumping at the BBQ feeds its heat model.
             if (HeldData != null && HeldData.kind == HeldItemKind.Bellows)
             {
@@ -917,8 +969,9 @@ namespace Overcooked
                     var bbq = TargetStation.GetComponent<BeachBarbecueStation>();
                     if (bbq != null)
                     {
+                        // Pump feedback (whoosh + dust + flame flare) lives
+                        // on the BBQ station itself, at the AddHeat point.
                         bbq.AddHeat(BeachBarbecueStation.BellowsPumpPerSecond * dt);
-                        if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.45f);
                     }
                 }
                 return;
@@ -1024,6 +1077,7 @@ namespace Overcooked
 
             bool didWork = TargetStation.StepWork(dt, true);
             IsChopping = didWork;
+            SetWashLoopActive(didWork && TargetStation.Spec.kind == StationKind.Sink);
             if (didWork)
             {
                 _chopAudioCooldown -= dt;
@@ -1037,7 +1091,7 @@ namespace Overcooked
                     }
                     else
                     {
-                        Oc2AudioDirector.Instance.PlaySfxVariant("chop_crisp", 0.75f);
+                        Oc2AudioDirector.Instance.PlaySfxVariant(ChopSoundFamily(TargetStation.Item != null ? TargetStation.Item.ingredientId : null), 0.75f);
                         Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ChopSlice, TargetStation.transform.position + Vector3.up * 0.9f, Oc2Palette.AccentGold);
                     }
                 }
@@ -1062,6 +1116,7 @@ namespace Overcooked
             }
 
             IsChopping = false;
+            SetWashLoopActive(false);
             var stations = _director.Stations;
             for (int i = 0; i < stations.Count; i++)
             {
@@ -1131,6 +1186,7 @@ namespace Overcooked
             if (HeldData != null || data == null) return;
             SpawnAndHold(data);
             _motion?.TriggerClip("Pickup");
+            Oc2AudioDirector.Instance.PlaySfxVariant("ingredient_catch", 0.9f);
         }
 
         /// <summary>
@@ -1179,7 +1235,7 @@ namespace Overcooked
             Destroy(HeldView.gameObject);
             HeldView = null;
             _motion?.TriggerClip("Throw");
-            Oc2AudioDirector.Instance.PlaySfx("plate_place_01", 0.7f, 0.25f);
+            Oc2AudioDirector.Instance.PlaySfxVariant("ingredient_throw", 0.85f);
             return _director.SpawnThrownItem(data, origin, target);
         }
 

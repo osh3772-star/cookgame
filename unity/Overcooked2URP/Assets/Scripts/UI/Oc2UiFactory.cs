@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Overcooked
@@ -99,6 +100,8 @@ namespace Overcooked
             outline.effectColor = Oc2Palette.HudParchmentBorder;
             outline.effectDistance = new Vector2(2f, -2f);
 
+            rt.gameObject.AddComponent<Oc2ButtonFeedback>();
+
             var btn = rt.gameObject.AddComponent<Button>();
             var cb = btn.colors;
             cb.normalColor = Color.white;
@@ -148,6 +151,46 @@ namespace Overcooked
             slider.targetGraphic = handle.GetComponent<Image>();
             if (onChanged != null) slider.onValueChanged.AddListener(onChanged);
             return slider;
+        }
+    }
+
+    /// <summary>
+    /// Pointer feedback shared by every factory-built button (feedback pass):
+    /// a hover cue on pointer enter and a scale pop on pointer down. Before
+    /// this, no button anywhere had a hover hook (IPointerEnter appeared zero
+    /// times in the codebase) and press feedback was the shared ColorBlock
+    /// tint alone.
+    /// </summary>
+    public sealed class Oc2ButtonFeedback : MonoBehaviour, IPointerEnterHandler, IPointerDownHandler
+    {
+        private RectTransform _rt;
+        private Vector3 _baseScale = Vector3.one;
+        private Coroutine _popCo;
+
+        private void Awake()
+        {
+            _rt = transform as RectTransform;
+            if (_rt != null) _baseScale = _rt.localScale;
+        }
+
+        private void OnEnable()
+        {
+            // A press pop interrupted by the host modal closing must not
+            // leave the button stuck at a mid-pop scale.
+            if (_rt != null) _rt.localScale = _baseScale;
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            Oc2AudioDirector.Instance.PlaySfx("ui_hover_01", 0.35f);
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (_rt == null) return;
+            if (_popCo != null) StopCoroutine(_popCo);
+            _rt.localScale = _baseScale;
+            _popCo = StartCoroutine(Oc2Ease.PopTransform(_rt, _baseScale, 0.9f, 0.16f, true));
         }
     }
 }

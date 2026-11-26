@@ -37,6 +37,8 @@ namespace Overcooked
         private ParticleSystem _fireLoop;
         private bool _cookLoopActive;
         private bool _mixLoopActive;
+        private float _mixAnimTime;
+        private bool _mixWobbleActive;
         private bool _fireLoopSfxActive;
         private float _burnProgress;
         // Returned plates stacked behind the visible one (FIFO of dirty flags).
@@ -505,6 +507,12 @@ namespace Overcooked
                     _mixLoopActive = false;
                     Oc2AudioDirector.Instance.StopLoop(MixLoopId);
                 }
+                if (_mixWobbleActive)
+                {
+                    _mixWobbleActive = false;
+                    _mixAnimTime = 0f;
+                    ResetWorkWobble(ItemView != null ? ItemView.transform : null);
+                }
                 return;
             }
 
@@ -514,6 +522,13 @@ namespace Overcooked
                 Oc2AudioDirector.Instance.PlaySfx("station_mixer_start_01", 0.7f);
                 Oc2AudioDirector.Instance.PlayLoop(MixLoopId, "station_mixer_loop_01", 0.55f);
             }
+
+            // The bowl visibly works while it mixes: a small rotational
+            // wobble + bob on the bowl view. The mixer used to sit perfectly
+            // still while its full start/loop/stop sound set played.
+            _mixAnimTime += dt;
+            _mixWobbleActive = true;
+            if (ItemView != null) ApplyWorkWobble(ItemView.transform, _mixAnimTime, 3.4f, 0.014f);
 
             bowl.progress01 += dt / 4.5f; // Mixer run time
             if (bowl.progress01 >= 1f)
@@ -527,10 +542,34 @@ namespace Overcooked
                 Oc2AudioDirector.Instance.StopLoop(MixLoopId);
                 Oc2AudioDirector.Instance.PlaySfx("station_mixer_stop_01", 0.7f);
                 Oc2AudioDirector.Instance.PlaySfx("station_mix_complete_01");
+                _mixWobbleActive = false;
+                _mixAnimTime = 0f;
+                ResetWorkWobble(ItemView.transform);
                 ItemView.Rebuild();
                 StartCoroutine(Oc2Ease.PopTransform(ItemView.transform, Vector3.one, 1.22f, 0.18f));
             }
             UpdateProgressUi();
+        }
+
+        /// <summary>
+        /// Procedural "machine is working" motion for a station's item view:
+        /// a quick rotational wobble with a small vertical bob. The rest pose
+        /// is the mount identity set by PlaceItemView, restored by
+        /// ResetWorkWobble when the work stops.
+        /// </summary>
+        private static void ApplyWorkWobble(Transform view, float time, float rotDeg, float bobMeters)
+        {
+            if (view == null) return;
+            view.localRotation = Quaternion.Euler(
+                Mathf.Sin(time * 27f) * rotDeg, 0f, Mathf.Cos(time * 23f) * rotDeg);
+            view.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(time * 31f)) * bobMeters, 0f);
+        }
+
+        private static void ResetWorkWobble(Transform view)
+        {
+            if (view == null) return;
+            view.localRotation = Quaternion.identity;
+            view.localPosition = Vector3.zero;
         }
 
         internal float InitialSteamProgress => _director?.Course?.theme == KitchenTheme.Kevin ? 0f : 0.05f;

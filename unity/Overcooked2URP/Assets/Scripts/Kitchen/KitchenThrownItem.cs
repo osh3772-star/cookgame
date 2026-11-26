@@ -158,7 +158,6 @@ namespace Overcooked
                 {
                     bestChef.CatchThrownData(_data);
                     Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, land + Vector3.up * 0.6f, Oc2Palette.AccentGold);
-                    Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
                     CleanupSelf();
                     return;
                 }

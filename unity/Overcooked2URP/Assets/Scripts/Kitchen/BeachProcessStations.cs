@@ -18,6 +18,8 @@ namespace Overcooked
 
         private KitchenMatchDirector _director;
         private bool _loopActive;
+        private float _blendAnimTime;
+        private bool _wobbleActive;
 
         public const float BlendSeconds = 4.0f;
 
@@ -43,6 +45,12 @@ namespace Overcooked
                     _loopActive = false;
                     Oc2AudioDirector.Instance.StopLoop(BlendLoopId);
                 }
+                if (_wobbleActive)
+                {
+                    _wobbleActive = false;
+                    _blendAnimTime = 0f;
+                    ResetJugWobble();
+                }
                 return;
             }
 
@@ -50,8 +58,15 @@ namespace Overcooked
             {
                 _loopActive = true;
                 IsBlending = true;
+                Oc2AudioDirector.Instance.PlaySfx("station_mixer_start_01", 0.45f);
                 Oc2AudioDirector.Instance.PlayLoop(BlendLoopId, "station_mixer_loop_01", 0.5f);
             }
+
+            // The jug visibly shakes while it blends; it used to sit
+            // perfectly still under the borrowed mixer loop.
+            _blendAnimTime += Time.deltaTime;
+            _wobbleActive = true;
+            ApplyJugWobble();
 
             jug.progress01 += Time.deltaTime / BlendSeconds;
             if (jug.progress01 >= 1f)
@@ -65,9 +80,30 @@ namespace Overcooked
                 _loopActive = false;
                 Oc2AudioDirector.Instance.StopLoop(BlendLoopId);
                 Oc2AudioDirector.Instance.PlaySfx("station_mix_complete_01");
+                _wobbleActive = false;
+                _blendAnimTime = 0f;
+                ResetJugWobble();
                 Station.ItemView.Rebuild();
                 StartCoroutine(Oc2Ease.PopTransform(Station.ItemView.transform, Vector3.one, 1.22f, 0.18f));
             }
+        }
+
+        private void ApplyJugWobble()
+        {
+            var view = Station != null ? Station.ItemView : null;
+            if (view == null) return;
+            var t = view.transform;
+            t.localRotation = Quaternion.Euler(
+                Mathf.Sin(_blendAnimTime * 29f) * 4.2f, 0f, Mathf.Cos(_blendAnimTime * 25f) * 4.2f);
+            t.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(_blendAnimTime * 34f)) * 0.016f, 0f);
+        }
+
+        private void ResetJugWobble()
+        {
+            var view = Station != null ? Station.ItemView : null;
+            if (view == null) return;
+            view.transform.localRotation = Quaternion.identity;
+            view.transform.localPosition = Vector3.zero;
         }
 
         private string BlendLoopId => $"blender{GetInstanceID()}:blend";
@@ -96,6 +132,8 @@ namespace Overcooked
         public bool IsCooking { get; private set; }
 
         private KitchenMatchDirector _director;
+        private float _lastPumpFxTime = -10f;
+        private float _pumpFlare;
         private Transform _flame;
         private Renderer _flameRenderer;
         private MaterialPropertyBlock _mpb;
@@ -120,6 +158,22 @@ namespace Overcooked
         public void AddHeat(float amount)
         {
             Heat01 = Mathf.Clamp01(Heat01 + amount);
+
+            // Pump feedback at the point of the act itself (feedback pass):
+            // a bellows stroke used to be pure numbers - no sound, no effect,
+            // only the flame slowly growing as an indirect hint. Throttled to
+            // one stroke cue per ~0.26 s of pumping: an air whoosh (the dash
+            // family is the closest air-push clip in the library), a dust puff
+            // at the grate, and a flame flare that Update decays.
+            if (Time.time - _lastPumpFxTime >= 0.26f)
+            {
+                _lastPumpFxTime = Time.time;
+                _pumpFlare = 1f;
+                Oc2AudioDirector.Instance.PlaySfxVariant("player_dash", 0.38f, 0.12f);
+                if (Station != null)
+                    Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust,
+                        Station.transform.position + Vector3.up * 0.95f, Oc2Palette.AccentOrange);
+            }
         }
 
         private void BuildGrillAccent()
@@ -173,10 +227,12 @@ namespace Overcooked
                 }
             }
 
+            _pumpFlare = Mathf.Max(0f, _pumpFlare - dt * 3.2f);
             if (_flame != null)
             {
-                float s = 0.12f + Heat01 * 0.38f;
-                _flame.localScale = new Vector3(s, 0.06f + Heat01 * 0.12f, s);
+                float flare = 1f + 0.5f * _pumpFlare;
+                float s = (0.12f + Heat01 * 0.38f) * flare;
+                _flame.localScale = new Vector3(s, (0.06f + Heat01 * 0.12f) * flare, s);
                 if (_flameRenderer != null && _mpb != null)
                 {
                     _flameRenderer.GetPropertyBlock(_mpb);

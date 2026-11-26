@@ -19,6 +19,7 @@ namespace Overcooked
 
         private RectTransform _ordersRow;
         private readonly List<GameObject> _orderCards = new List<GameObject>();
+        private readonly Dictionary<int, GameObject> _cardsByTicket = new Dictionary<int, GameObject>();
         private int _lastOrderHash = -1;
 
         private TextMeshProUGUI _stageTitleText;
@@ -105,6 +106,7 @@ namespace Overcooked
         {
             for (int i = transform.childCount - 1; i >= 0; i--) DestroyImmediate(transform.GetChild(i).gameObject);
             _orderCards.Clear();
+            _cardsByTicket.Clear();
 
             Oc2UiFactory.EnsureScreenCameraCanvas(gameObject, Camera.main, 25);
 
@@ -522,158 +524,218 @@ namespace Overcooked
             if (hash == _lastOrderHash) return;
             _lastOrderHash = hash;
 
-            for (int i = 0; i < _orderCards.Count; i++) Destroy(_orderCards[i]);
-            _orderCards.Clear();
+            var activeIds = new HashSet<int>();
+            for (int i = 0; i < orders.Count; i++) activeIds.Add(orders[i].ticketId);
 
+            // Tickets that left the board (delivered / expired) shrink-fade
+            // out instead of vanishing instantly (feedback pass). Content and
+            // board order logic are unchanged: surviving cards are kept and
+            // re-indexed, only their appearance/disappearance is animated.
+            var leaving = new List<int>();
+            foreach (var kv in _cardsByTicket) if (!activeIds.Contains(kv.Key)) leaving.Add(kv.Key);
+            for (int i = 0; i < leaving.Count; i++)
+            {
+                var card = _cardsByTicket[leaving[i]];
+                _cardsByTicket.Remove(leaving[i]);
+                if (card != null) StartCoroutine(TicketExitRoutine(card));
+            }
+
+            _orderCards.Clear();
             for (int i = 0; i < orders.Count; i++)
             {
                 var ord = orders[i];
-                int nIcons = ord.recipe.iconIds != null ? ord.recipe.iconIds.Length : 1;
-                float cardW = Mathf.Max(176f, nIcons * 64f + 28f);
-                const float cardH = 198f;
-
-                // Original-game ticket structure (playtest defect #13): the finished
-                // dish sits large on a plate at the top, each ingredient gets its own
-                // separated cell below, and the cook-method icon inside the cell is
-                // at least half the ingredient icon's size so it reads at a glance.
-                // Defect #13 follow-up: the step sprites' artwork filled only
-                // 33-55% of their canvas (ingredient icons fill ~99%), so the
-                // visible glyph rendered at ~0.38x the ingredient size despite the
-                // 30px box. The step/plate sprites are now trimmed to their
-                // artwork (~90% fill) and the step box is 36px, putting the
-                // visible ratio at ~0.8x.
-                var cardRt = Oc2UiFactory.CreatePanel($"Order_{ord.ticketId}", _ordersRow, _catalog,
-                    Oc2Palette.HudParchment, new Vector2(cardW, cardH), new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero);
-                var cardImg = cardRt.GetComponent<Image>();
-                var paperSprite = _catalog != null ? _catalog.GetSprite("ticket_paper") : null;
-                if (paperSprite != null && cardImg != null)
+                if (!_cardsByTicket.TryGetValue(ord.ticketId, out var card) || card == null)
                 {
-                    // Fubuki production ticket paper replaces the flat parchment fill.
-                    cardImg.sprite = paperSprite;
-                    cardImg.type = Image.Type.Simple;
-                    cardImg.color = Color.white;
+                    card = BuildOrderCard(ord);
+                    _cardsByTicket[ord.ticketId] = card;
+                    StartCoroutine(TicketEnterRoutine(card));
                 }
-                else
-                {
-                    cardRt.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
-                }
-
-                var barBg = Oc2UiFactory.CreatePanel("TimerBarBg", cardRt, _catalog,
-                    Oc2Palette.HudPanelWarmDark, new Vector2(cardW - 16f, 12f), new Vector2(0.5f, 0.945f), new Vector2(0.5f, 0.945f), Vector2.zero);
-                var fillGo = new GameObject("Fill");
-                fillGo.transform.SetParent(barBg, false);
-                var fRt = fillGo.AddComponent<RectTransform>();
-                fRt.anchorMin = Vector2.zero;
-                fRt.anchorMax = Vector2.one;
-                fRt.offsetMin = Vector2.zero;
-                fRt.offsetMax = Vector2.zero;
-                var fillImg = fillGo.AddComponent<Image>();
-                fillImg.sprite = _catalog != null ? _catalog.GetSprite("ui_solid") : null;
-                fillImg.type = Image.Type.Filled;
-                fillImg.fillMethod = Image.FillMethod.Horizontal;
-                fillImg.color = Oc2Palette.StatusEmerald;
-
-                // Dish-on-a-plate zone: big plate with the dish's ingredient icons
-                // composed on top of it, like the reference ticket header.
-                var plateGo = new GameObject("DishPlate");
-                plateGo.transform.SetParent(cardRt, false);
-                var plateRt = plateGo.AddComponent<RectTransform>();
-                plateRt.anchorMin = new Vector2(0.5f, 0.745f);
-                plateRt.anchorMax = new Vector2(0.5f, 0.745f);
-                plateRt.sizeDelta = new Vector2(84f, 84f);
-                var plateImg = plateGo.AddComponent<Image>();
-                plateImg.sprite = _catalog != null ? _catalog.GetSprite("plate") : null;
-                plateImg.color = Color.white;
-                plateImg.preserveAspect = true;
-                plateImg.raycastTarget = false;
-
-                var dishRow = new GameObject("DishIcons");
-                dishRow.transform.SetParent(cardRt, false);
-                var drRt = dishRow.AddComponent<RectTransform>();
-                drRt.anchorMin = new Vector2(0.10f, 0.60f);
-                drRt.anchorMax = new Vector2(0.90f, 0.885f);
-                drRt.offsetMin = Vector2.zero;
-                drRt.offsetMax = Vector2.zero;
-                var dh = dishRow.AddComponent<HorizontalLayoutGroup>();
-                dh.spacing = 2f;
-                dh.childAlignment = TextAnchor.MiddleCenter;
-                dh.childControlWidth = false;
-                dh.childControlHeight = false;
-                int dishIcons = Mathf.Min(nIcons, 4);
-                float dishIconSize = dishIcons > 3 ? 28f : 32f;
-                for (int k = 0; k < dishIcons; k++)
-                {
-                    var dGo = new GameObject($"DishIng_{k}");
-                    dGo.transform.SetParent(dishRow.transform, false);
-                    var dImg = dGo.AddComponent<Image>();
-                    string sid = ord.recipe.iconIds[k];
-                    dImg.sprite = _catalog != null ? (_catalog.GetSprite(sid) ?? _catalog.GetSprite("plate")) : null;
-                    dImg.color = Color.white;
-                    dImg.preserveAspect = true;
-                    dImg.raycastTarget = false;
-                    dGo.GetComponent<RectTransform>().sizeDelta = new Vector2(dishIconSize, dishIconSize);
-                }
-
-                // Separated ingredient cells: one framed cell per ingredient, with
-                // the ingredient icon on top and its cook-method icon large below.
-                var cellRow = new GameObject("CellRow");
-                cellRow.transform.SetParent(cardRt, false);
-                var crRt = cellRow.AddComponent<RectTransform>();
-                crRt.anchorMin = new Vector2(0.04f, 0.125f);
-                crRt.anchorMax = new Vector2(0.96f, 0.545f);
-                crRt.offsetMin = Vector2.zero;
-                crRt.offsetMax = Vector2.zero;
-                var ch = cellRow.AddComponent<HorizontalLayoutGroup>();
-                ch.spacing = 6f;
-                ch.childAlignment = TextAnchor.MiddleCenter;
-                ch.childControlWidth = false;
-                ch.childControlHeight = false;
-
-                for (int k = 0; k < nIcons; k++)
-                {
-                    var cellRt = Oc2UiFactory.CreatePanel($"Cell_{k}", cellRow.transform, _catalog,
-                        new Color(0.80f, 0.88f, 0.96f, 1f), new Vector2(58f, 84f),
-                        new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero);
-
-                    var iconGo = new GameObject("IngIcon");
-                    iconGo.transform.SetParent(cellRt, false);
-                    var iRt = iconGo.AddComponent<RectTransform>();
-                    iRt.anchorMin = new Vector2(0.5f, 0.68f);
-                    iRt.anchorMax = new Vector2(0.5f, 0.68f);
-                    iRt.sizeDelta = new Vector2(40f, 40f);
-                    var img = iconGo.AddComponent<Image>();
-                    string sid = ord.recipe.iconIds[k];
-                    img.sprite = _catalog != null ? (_catalog.GetSprite(sid) ?? _catalog.GetSprite("plate")) : null;
-                    img.color = Color.white;
-                    img.preserveAspect = true;
-                    img.raycastTarget = false;
-
-                    string tok = (ord.recipe.requiredTokens != null && k < ord.recipe.requiredTokens.Length)
-                        ? ord.recipe.requiredTokens[k]
-                        : null;
-                    string stepSpriteId = tok == Oc2RecipeEngine.BakedPizzaBase ? "oc2-hud-order-oven-step-icon-v01" : ResolveStepMethodSprite(tok);
-                    var stepGo = new GameObject("StepIcon");
-                    stepGo.transform.SetParent(cellRt, false);
-                    var sRt = stepGo.AddComponent<RectTransform>();
-                    sRt.anchorMin = new Vector2(0.5f, 0.25f);
-                    sRt.anchorMax = new Vector2(0.5f, 0.25f);
-                    sRt.sizeDelta = new Vector2(36f, 36f);
-                    var sImg = stepGo.AddComponent<Image>();
-                    var sp = !string.IsNullOrEmpty(stepSpriteId) && _catalog != null ? _catalog.GetSprite(stepSpriteId) : null;
-                    sImg.sprite = sp;
-                    sImg.color = sp != null ? Color.white : new Color(0f, 0f, 0f, 0f);
-                    sImg.preserveAspect = true;
-                    sImg.raycastTarget = false;
-                }
-
-                var nameTmp = Oc2UiFactory.CreateText("DishTitle", cardRt, _catalog, ord.recipe.titleKo, 15f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
-                nameTmp.rectTransform.anchorMin = new Vector2(0f, 0.005f);
-                nameTmp.rectTransform.anchorMax = new Vector2(1f, 0.115f);
-                nameTmp.rectTransform.offsetMin = Vector2.zero;
-                nameTmp.rectTransform.offsetMax = Vector2.zero;
-
-                _orderCards.Add(cardRt.gameObject);
+                card.transform.SetSiblingIndex(i);
+                _orderCards.Add(card);
             }
+        }
+
+        private IEnumerator TicketEnterRoutine(GameObject card)
+        {
+            if (card == null) yield break;
+            var rt = card.transform as RectTransform;
+            var group = card.GetComponent<CanvasGroup>();
+            if (group != null) group.alpha = 0f;
+            if (rt != null) rt.localScale = Vector3.one * 0.55f;
+            yield return Oc2Ease.Tween(0.26f, k =>
+            {
+                if (card == null) return;
+                if (group != null) group.alpha = Mathf.Clamp01(k);
+                if (rt != null) rt.localScale = Vector3.one * Mathf.Lerp(0.55f, 1f, k);
+            }, Oc2Ease.OutBack, true);
+            if (card != null)
+            {
+                if (group != null) group.alpha = 1f;
+                if (rt != null) rt.localScale = Vector3.one;
+            }
+        }
+
+        private IEnumerator TicketExitRoutine(GameObject card)
+        {
+            var rt = card != null ? card.transform as RectTransform : null;
+            var group = card != null ? card.GetComponent<CanvasGroup>() : null;
+            yield return Oc2Ease.Tween(0.2f, k =>
+            {
+                if (card == null) return;
+                if (group != null) group.alpha = 1f - k;
+                if (rt != null) rt.localScale = Vector3.one * Mathf.Lerp(1f, 0.6f, k);
+            }, Oc2Ease.OutCubic, true);
+            if (card != null) Destroy(card);
+        }
+
+        private GameObject BuildOrderCard(ActiveOrderTicket ord)
+        {
+            int nIcons = ord.recipe.iconIds != null ? ord.recipe.iconIds.Length : 1;
+            float cardW = Mathf.Max(176f, nIcons * 64f + 28f);
+            const float cardH = 198f;
+
+            // Original-game ticket structure (playtest defect #13): the finished
+            // dish sits large on a plate at the top, each ingredient gets its own
+            // separated cell below, and the cook-method icon inside the cell is
+            // at least half the ingredient icon's size so it reads at a glance.
+            // Defect #13 follow-up: the step sprites' artwork filled only
+            // 33-55% of their canvas (ingredient icons fill ~99%), so the
+            // visible glyph rendered at ~0.38x the ingredient size despite the
+            // 30px box. The step/plate sprites are now trimmed to their
+            // artwork (~90% fill) and the step box is 36px, putting the
+            // visible ratio at ~0.8x.
+            var cardRt = Oc2UiFactory.CreatePanel($"Order_{ord.ticketId}", _ordersRow, _catalog,
+                Oc2Palette.HudParchment, new Vector2(cardW, cardH), new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero);
+            cardRt.gameObject.AddComponent<CanvasGroup>();
+            var cardImg = cardRt.GetComponent<Image>();
+            var paperSprite = _catalog != null ? _catalog.GetSprite("ticket_paper") : null;
+            if (paperSprite != null && cardImg != null)
+            {
+                // Fubuki production ticket paper replaces the flat parchment fill.
+                cardImg.sprite = paperSprite;
+                cardImg.type = Image.Type.Simple;
+                cardImg.color = Color.white;
+            }
+            else
+            {
+                cardRt.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
+            }
+
+            var barBg = Oc2UiFactory.CreatePanel("TimerBarBg", cardRt, _catalog,
+                Oc2Palette.HudPanelWarmDark, new Vector2(cardW - 16f, 12f), new Vector2(0.5f, 0.945f), new Vector2(0.5f, 0.945f), Vector2.zero);
+            var fillGo = new GameObject("Fill");
+            fillGo.transform.SetParent(barBg, false);
+            var fRt = fillGo.AddComponent<RectTransform>();
+            fRt.anchorMin = Vector2.zero;
+            fRt.anchorMax = Vector2.one;
+            fRt.offsetMin = Vector2.zero;
+            fRt.offsetMax = Vector2.zero;
+            var fillImg = fillGo.AddComponent<Image>();
+            fillImg.sprite = _catalog != null ? _catalog.GetSprite("ui_solid") : null;
+            fillImg.type = Image.Type.Filled;
+            fillImg.fillMethod = Image.FillMethod.Horizontal;
+            fillImg.color = Oc2Palette.StatusEmerald;
+
+            // Dish-on-a-plate zone: big plate with the dish's ingredient icons
+            // composed on top of it, like the reference ticket header.
+            var plateGo = new GameObject("DishPlate");
+            plateGo.transform.SetParent(cardRt, false);
+            var plateRt = plateGo.AddComponent<RectTransform>();
+            plateRt.anchorMin = new Vector2(0.5f, 0.745f);
+            plateRt.anchorMax = new Vector2(0.5f, 0.745f);
+            plateRt.sizeDelta = new Vector2(84f, 84f);
+            var plateImg = plateGo.AddComponent<Image>();
+            plateImg.sprite = _catalog != null ? _catalog.GetSprite("plate") : null;
+            plateImg.color = Color.white;
+            plateImg.preserveAspect = true;
+            plateImg.raycastTarget = false;
+
+            var dishRow = new GameObject("DishIcons");
+            dishRow.transform.SetParent(cardRt, false);
+            var drRt = dishRow.AddComponent<RectTransform>();
+            drRt.anchorMin = new Vector2(0.10f, 0.60f);
+            drRt.anchorMax = new Vector2(0.90f, 0.885f);
+            drRt.offsetMin = Vector2.zero;
+            drRt.offsetMax = Vector2.zero;
+            var dh = dishRow.AddComponent<HorizontalLayoutGroup>();
+            dh.spacing = 2f;
+            dh.childAlignment = TextAnchor.MiddleCenter;
+            dh.childControlWidth = false;
+            dh.childControlHeight = false;
+            int dishIcons = Mathf.Min(nIcons, 4);
+            float dishIconSize = dishIcons > 3 ? 28f : 32f;
+            for (int k = 0; k < dishIcons; k++)
+            {
+                var dGo = new GameObject($"DishIng_{k}");
+                dGo.transform.SetParent(dishRow.transform, false);
+                var dImg = dGo.AddComponent<Image>();
+                string sid = ord.recipe.iconIds[k];
+                dImg.sprite = _catalog != null ? (_catalog.GetSprite(sid) ?? _catalog.GetSprite("plate")) : null;
+                dImg.color = Color.white;
+                dImg.preserveAspect = true;
+                dImg.raycastTarget = false;
+                dGo.GetComponent<RectTransform>().sizeDelta = new Vector2(dishIconSize, dishIconSize);
+            }
+
+            // Separated ingredient cells: one framed cell per ingredient, with
+            // the ingredient icon on top and its cook-method icon large below.
+            var cellRow = new GameObject("CellRow");
+            cellRow.transform.SetParent(cardRt, false);
+            var crRt = cellRow.AddComponent<RectTransform>();
+            crRt.anchorMin = new Vector2(0.04f, 0.125f);
+            crRt.anchorMax = new Vector2(0.96f, 0.545f);
+            crRt.offsetMin = Vector2.zero;
+            crRt.offsetMax = Vector2.zero;
+            var ch = cellRow.AddComponent<HorizontalLayoutGroup>();
+            ch.spacing = 6f;
+            ch.childAlignment = TextAnchor.MiddleCenter;
+            ch.childControlWidth = false;
+            ch.childControlHeight = false;
+
+            for (int k = 0; k < nIcons; k++)
+            {
+                var cellRt = Oc2UiFactory.CreatePanel($"Cell_{k}", cellRow.transform, _catalog,
+                    new Color(0.80f, 0.88f, 0.96f, 1f), new Vector2(58f, 84f),
+                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero);
+
+                var iconGo = new GameObject("IngIcon");
+                iconGo.transform.SetParent(cellRt, false);
+                var iRt = iconGo.AddComponent<RectTransform>();
+                iRt.anchorMin = new Vector2(0.5f, 0.68f);
+                iRt.anchorMax = new Vector2(0.5f, 0.68f);
+                iRt.sizeDelta = new Vector2(40f, 40f);
+                var img = iconGo.AddComponent<Image>();
+                string sid = ord.recipe.iconIds[k];
+                img.sprite = _catalog != null ? (_catalog.GetSprite(sid) ?? _catalog.GetSprite("plate")) : null;
+                img.color = Color.white;
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+
+                string tok = (ord.recipe.requiredTokens != null && k < ord.recipe.requiredTokens.Length)
+                    ? ord.recipe.requiredTokens[k]
+                    : null;
+                string stepSpriteId = tok == Oc2RecipeEngine.BakedPizzaBase ? "oc2-hud-order-oven-step-icon-v01" : ResolveStepMethodSprite(tok);
+                var stepGo = new GameObject("StepIcon");
+                stepGo.transform.SetParent(cellRt, false);
+                var sRt = stepGo.AddComponent<RectTransform>();
+                sRt.anchorMin = new Vector2(0.5f, 0.25f);
+                sRt.anchorMax = new Vector2(0.5f, 0.25f);
+                sRt.sizeDelta = new Vector2(36f, 36f);
+                var sImg = stepGo.AddComponent<Image>();
+                var sp = !string.IsNullOrEmpty(stepSpriteId) && _catalog != null ? _catalog.GetSprite(stepSpriteId) : null;
+                sImg.sprite = sp;
+                sImg.color = sp != null ? Color.white : new Color(0f, 0f, 0f, 0f);
+                sImg.preserveAspect = true;
+                sImg.raycastTarget = false;
+            }
+
+            var nameTmp = Oc2UiFactory.CreateText("DishTitle", cardRt, _catalog, ord.recipe.titleKo, 15f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
+            nameTmp.rectTransform.anchorMin = new Vector2(0f, 0.005f);
+            nameTmp.rectTransform.anchorMax = new Vector2(1f, 0.115f);
+            nameTmp.rectTransform.offsetMin = Vector2.zero;
+            nameTmp.rectTransform.offsetMax = Vector2.zero;
+
+            return cardRt.gameObject;
         }
 
         private void UpdateTicketBars()
