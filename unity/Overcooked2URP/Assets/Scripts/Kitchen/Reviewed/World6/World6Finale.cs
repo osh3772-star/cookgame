@@ -279,21 +279,26 @@ namespace Overcooked.Reviewed
             var trim = _art.Paint("#677884");
             var brass = _art.Paint("#B2865C");
             var glass = _art.Paint("#5C5C92", 0.28f);
-            var brightStone = _art.Paint("#67677D");
-            var dimStone = _art.Paint("#55566C");
             _art.Shape(transform, "Deep grounds", PrimitiveType.Cube, new Vector3(0f, -0.92f, 0f), new Vector3(44f, 0.28f, 42f), dark);
-            _art.Shape(transform, "Banquet terrace", PrimitiveType.Cube, new Vector3(0f, -0.29f, 0f), new Vector3(12.92f, 0.55f, 7.42f), wall);
+            var terraceSize = new Vector3(12.92f, 0.55f, 7.42f);
+            var terrace = _art.Shape(transform, "Banquet terrace", PrimitiveType.Cube, new Vector3(0f, -0.29f, 0f), terraceSize, wall);
+            ApplySlate(terrace, terraceSize, "#384253");
 
             for (int x = 0; x < 13; x++)
             for (int z = 0; z < 8; z++)
             {
                 Vector3 point = new Vector3((x - 6) * 0.962f, -0.018f, (z - 3.5f) * 0.883f);
                 bool run = x == 5 || x == 6 || x == 7;
-                var material = run ? _art.Paint((x + z) % 2 == 0 ? "#835B79" : "#765369") : (x + z) % 2 == 0 ? brightStone : dimStone;
-                _art.Shape(transform, "Slate flagstone", PrimitiveType.Cube, point, new Vector3(0.945f, 0.036f, 0.866f), material);
+                string hex = run ? ((x + z) % 2 == 0 ? "#835B79" : "#765369") : ((x + z) % 2 == 0 ? "#67677D" : "#55566C");
+                var material = _art.Paint(hex);
+                var tileSize = new Vector3(0.945f, 0.036f, 0.866f);
+                var tile = _art.Shape(transform, "Slate flagstone", PrimitiveType.Cube, point, tileSize, material);
+                ApplySlate(tile, tileSize, hex, false, TileOffset(x, z));
             }
 
-            _art.Shape(transform, "North wall", PrimitiveType.Cube, new Vector3(0f, 0.89f, 3.65f), new Vector3(12.91f, 1.83f, 0.36f), wall);
+            var northWallSize = new Vector3(12.91f, 1.83f, 0.36f);
+            var northWall = _art.Shape(transform, "North wall", PrimitiveType.Cube, new Vector3(0f, 0.89f, 3.65f), northWallSize, wall);
+            ApplySlate(northWall, northWallSize, "#384253", true);
             _art.Shape(transform, "Stone coping", PrimitiveType.Cube, new Vector3(0f, 1.89f, 3.66f), new Vector3(13.08f, 0.20f, 0.59f), trim);
             for (int i = 0; i < 6; i++)
             {
@@ -334,6 +339,23 @@ namespace Overcooked.Reviewed
                 _fog.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
         }
+
+        // B6-4: the hall's large flat surfaces (flagstone floor, terrace,
+        // north wall) take the shared slate material through the keyed
+        // route (the B6-1..B6-3 pattern); the flat paint stays as the
+        // fallback when the key/material is unavailable. Visual only —
+        // wave, fog and designated-order logic are untouched.
+        private static void ApplySlate(GameObject go, Vector3 size, string hex,
+            bool vertical = false, Vector2 offset = default)
+        {
+            var renderer = go != null ? go.GetComponent<Renderer>() : null;
+            if (renderer != null)
+                Oc2SurfaceMats.TryApplyKey(renderer, "slate", size, Oc2Palette.Hex(hex), vertical, offset);
+        }
+
+        private static Vector2 TileOffset(int ix, int iz) => new Vector2(
+            Mathf.Repeat(ix * 0.618034f + iz * 0.754878f, 1f),
+            Mathf.Repeat(ix * 0.318310f + iz * 0.569840f, 1f));
 
         private void OnDestroy()
         {

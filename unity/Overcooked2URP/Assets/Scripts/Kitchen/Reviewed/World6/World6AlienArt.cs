@@ -62,7 +62,10 @@ namespace Overcooked.Reviewed
                     float z = longX ? floor.center.y : floor.yMin + lead;
                     var baseSize = longX ? new Vector3(span / pieces - 0.025f, 0.33f, floor.height)
                         : new Vector3(floor.width, 0.33f, span / pieces - 0.025f);
-                    Box(decks[index], "Tidal platform", new Vector3(x, -0.17f, z), baseSize, i % 2 == 0 ? trim : plate);
+                    var platform = Shape(decks[index], "Tidal platform", PrimitiveType.Cube,
+                        new Vector3(x, -0.17f, z), baseSize, i % 2 == 0 ? trim : plate);
+                    ApplySlate(platform, baseSize, i % 2 == 0 ? "#594C67" : "#A389A9",
+                        false, TileOffset(i, index));
                     Vector3 stripe = longX ? new Vector3(0.24f, 0.02f, 0.08f) : new Vector3(0.08f, 0.02f, 0.24f);
                     Box(decks[index], "Path marker", new Vector3(x, 0.011f, z), stripe, tracer);
                 }
@@ -72,7 +75,8 @@ namespace Overcooked.Reviewed
 
         private void BuildFloor(Rect floor)
         {
-            var baseMat = _art.Paint(_stage == 3 ? "#483A55" : "#56435E");
+            string baseHex = _stage == 3 ? "#483A55" : "#56435E";
+            var baseMat = _art.Paint(baseHex);
             var band = _art.Paint(_stage == 5 ? "#D99A7C" : "#B17E8F", 0f, 0.36f);
             string[] tileTints = _stage switch
             {
@@ -81,8 +85,10 @@ namespace Overcooked.Reviewed
                 _ => new[] { "#655F85", "#756B8B", "#74688D", "#6A6384" }
             };
             var tiles = Array.ConvertAll(tileTints, t => _art.Paint(t));
-            Box(_root, "Basalt foundation", new Vector3(floor.center.x, -0.38f, floor.center.y),
-                new Vector3(floor.width + 0.05f, 0.67f, floor.height + 0.05f), baseMat);
+            var foundationSize = new Vector3(floor.width + 0.05f, 0.67f, floor.height + 0.05f);
+            var foundation = Shape(_root, "Basalt foundation", PrimitiveType.Cube,
+                new Vector3(floor.center.x, -0.38f, floor.center.y), foundationSize, baseMat);
+            ApplySlate(foundation, foundationSize, baseHex);
             Box(_root, "Ceramic island seam", new Vector3(floor.center.x, -0.11f, floor.center.y),
                 new Vector3(floor.width + 0.07f, 0.15f, floor.height + 0.07f), band);
             int cols = Mathf.CeilToInt(floor.width / 0.92f);
@@ -95,11 +101,29 @@ namespace Overcooked.Reviewed
                     float height = floor.height / rows;
                     var center = new Vector3(floor.xMin + (ix + 0.5f) * width, -0.028f,
                         floor.yMin + (iz + 0.5f) * height);
-                    Box(_root, "Inlaid Hex Ceramic", center,
-                        new Vector3(width - 0.014f, 0.058f, height - 0.014f), tiles[(ix * 11 + iz * 7 + ix * iz) % tiles.Length]);
+                    int tintIndex = (ix * 11 + iz * 7 + ix * iz) % tiles.Length;
+                    var tileSize = new Vector3(width - 0.014f, 0.058f, height - 0.014f);
+                    var tile = Shape(_root, "Inlaid Hex Ceramic", PrimitiveType.Cube, center,
+                        tileSize, tiles[tintIndex]);
+                    ApplySlate(tile, tileSize, tileTints[tintIndex], false, TileOffset(ix, iz));
                 }
             }
         }
+
+        // B6-4: large flat World 6 surfaces take the shared slate material
+        // through the keyed route (the B6-1..B6-3 pattern); the flat paint
+        // stays as the fallback when the key/material is unavailable.
+        private static void ApplySlate(GameObject go, Vector3 size, string hex,
+            bool vertical = false, Vector2 offset = default)
+        {
+            var renderer = go != null ? go.GetComponent<Renderer>() : null;
+            if (renderer != null)
+                Oc2SurfaceMats.TryApplyKey(renderer, "slate", size, Oc2Palette.Hex(hex), vertical, offset);
+        }
+
+        private static Vector2 TileOffset(int ix, int iz) => new Vector2(
+            Mathf.Repeat(ix * 0.618034f + iz * 0.754878f, 1f),
+            Mathf.Repeat(ix * 0.318310f + iz * 0.569840f, 1f));
 
         private void BuildBasinBorder()
         {
@@ -163,8 +187,11 @@ namespace Overcooked.Reviewed
             for (int i = 0; i < 7; i++)
             {
                 float x = -5.18f + i * 1.72f;
-                Box(_root, "Ring lab back panel", new Vector3(x, 0.64f, 3.77f),
-                    new Vector3(1.64f, 1.67f + (i % 2) * 0.16f, 0.31f), i % 2 == 0 ? shell : seal);
+                var panelSize = new Vector3(1.64f, 1.67f + (i % 2) * 0.16f, 0.31f);
+                var panel = Shape(_root, "Ring lab back panel", PrimitiveType.Cube,
+                    new Vector3(x, 0.64f, 3.77f), panelSize, i % 2 == 0 ? shell : seal);
+                ApplySlate(panel, panelSize, i % 2 == 0 ? "#667C88" : "#53626F",
+                    true, TileOffset(i, 3));
                 Box(_root, "Ring lab visor", new Vector3(x, 0.91f, 3.585f),
                     new Vector3(0.74f, 0.22f, 0.06f), bright);
             }
@@ -191,8 +218,10 @@ namespace Overcooked.Reviewed
             var wall = _art.Paint("#523F61");
             var rail = _art.Paint("#B58292");
             var bulb = _art.Paint("#F4BE8F", 0.4f);
-            Box(_root, "Freight Dining Terrace", new Vector3(-0.45f, -0.19f, 4.12f),
-                new Vector3(5.34f, 0.33f, 1.11f), wall);
+            var terraceSize = new Vector3(5.34f, 0.33f, 1.11f);
+            var terrace = Shape(_root, "Freight Dining Terrace", PrimitiveType.Cube,
+                new Vector3(-0.45f, -0.19f, 4.12f), terraceSize, wall);
+            ApplySlate(terrace, terraceSize, "#523F61");
             for (int i = 0; i < 3; i++)
             {
                 float x = -2.42f + i * 1.97f;
