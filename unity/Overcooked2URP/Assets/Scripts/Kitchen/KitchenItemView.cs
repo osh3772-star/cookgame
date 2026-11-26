@@ -75,7 +75,13 @@ namespace Overcooked
                     break;
 
                 case HeldItemKind.SteamerBasket:
-                    BuildCookwareVisual("steamer_basket_surface", 0.58f, true);
+                    // B3 (2026-11-27): there is no "steamer_basket_surface"
+                    // node in the staged libraries, so this always fell back
+                    // to the flat cylinder. The Equipment library's bamboo
+                    // steamer tier (bamboo_steamer_surface - the tier authored
+                    // on the steamer station anchor in the same set) is the
+                    // matching basket vessel; spawn it under its real name.
+                    BuildCookwareVisual("bamboo_steamer_surface", 0.58f, true);
                     break;
 
                 case HeldItemKind.FireExtinguisher:
@@ -100,7 +106,7 @@ namespace Overcooked
                     break;
 
                 case HeldItemKind.Bellows:
-                    BuildToolVisual(Oc2Palette.Hex("#B5651D"), 0.4f);
+                    BuildBellowsVisual();
                     break;
             }
         }
@@ -125,24 +131,44 @@ namespace Overcooked
             if (_catalog != null && _catalog.brushedSteelMat != null) nRen.sharedMaterial = _catalog.brushedSteelMat;
         }
 
+        private void BuildBellowsVisual()
+        {
+            // B3 (2026-11-27): real bellows model from the staged Appliances
+            // library (bellows_surface) first; the shared procedural tool
+            // block stays as fallback. Visual only - pumping, the whoosh and
+            // the BBQ flame flare all key off HeldData, never the mesh, and
+            // the BBQ station's own accent logic is untouched.
+            var model = _factory.SpawnCenteredSubmesh("bellows_surface", _visualRoot, 0.55f);
+            if (model == null) BuildToolVisual(Oc2Palette.Hex("#B5651D"), 0.4f);
+        }
+
         private void BuildCupVisual()
         {
-            var cup = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            DestroyImmediate(cup.GetComponent<Collider>());
-            cup.transform.SetParent(_visualRoot, false);
-            cup.transform.localScale = new Vector3(0.26f, 0.16f, 0.26f);
-            cup.transform.localPosition = new Vector3(0f, 0.09f, 0f);
-            var ren = cup.GetComponent<Renderer>();
-            Color glass = Data.isDirty ? Oc2Palette.Hex("#8A7F70") : Oc2Palette.Hex("#DFF3F7");
-            ren.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = glass };
+            // B3 (2026-11-27): real cup model from the staged Equipment
+            // library (cup_surface) first; the plain glass cylinder stays as
+            // fallback. A dirty cup takes the dirty-plate material override -
+            // the same treatment dirty plates get in BuildPlateVisual.
+            Material cupOverride = Data.isDirty && _catalog != null ? _catalog.dirtyPlateMat : null;
+            var model = _factory.SpawnCenteredSubmesh("cup_surface", _visualRoot, 0.28f, cupOverride);
+            if (model == null)
+            {
+                var cup = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                DestroyImmediate(cup.GetComponent<Collider>());
+                cup.transform.SetParent(_visualRoot, false);
+                cup.transform.localScale = new Vector3(0.26f, 0.16f, 0.26f);
+                cup.transform.localPosition = new Vector3(0f, 0.09f, 0f);
+                var ren = cup.GetComponent<Renderer>();
+                Color glass = Data.isDirty ? Oc2Palette.Hex("#8A7F70") : Oc2Palette.Hex("#DFF3F7");
+                ren.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = glass };
+            }
 
             if (!Data.HasDrinkInCup) return;
             string drinkId = Data.platedTokens[0].Split(':')[0];
             var liquid = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             DestroyImmediate(liquid.GetComponent<Collider>());
             liquid.transform.SetParent(_visualRoot, false);
-            liquid.transform.localScale = new Vector3(0.21f, 0.1f, 0.21f);
-            liquid.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+            liquid.transform.localScale = new Vector3(0.2f, 0.07f, 0.2f);
+            liquid.transform.localPosition = new Vector3(0f, 0.105f, 0f);
             var lRen = liquid.GetComponent<Renderer>();
             lRen.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"))
             {
@@ -157,21 +183,32 @@ namespace Overcooked
 
         private void BuildBlenderJugVisual()
         {
-            var jug = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            DestroyImmediate(jug.GetComponent<Collider>());
-            jug.transform.SetParent(_visualRoot, false);
-            jug.transform.localScale = new Vector3(0.34f, 0.3f, 0.34f);
-            jug.transform.localPosition = new Vector3(0f, 0.17f, 0f);
-            var ren = jug.GetComponent<Renderer>();
-            ren.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = Oc2Palette.Hex("#C9D6DD") };
+            // B3 (2026-11-27): real blender pitcher from the staged Appliances
+            // library (blender_pitcher_surface) first; the plain cylinder
+            // stays as fallback. Contents and the blended drink keep their
+            // procedural meshes, re-seated for the pitcher's taller body so
+            // they stay visible at its rim. The blend wobble in
+            // BeachProcessStations rotates the whole view, not the mesh, so
+            // it is unaffected.
+            var model = _factory.SpawnCenteredSubmesh("blender_pitcher_surface", _visualRoot, 0.40f);
+            if (model == null)
+            {
+                var jug = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                DestroyImmediate(jug.GetComponent<Collider>());
+                jug.transform.SetParent(_visualRoot, false);
+                jug.transform.localScale = new Vector3(0.34f, 0.3f, 0.34f);
+                jug.transform.localPosition = new Vector3(0f, 0.17f, 0f);
+                var ren = jug.GetComponent<Renderer>();
+                ren.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = Oc2Palette.Hex("#C9D6DD") };
+            }
 
             if (Data.HasBlendedDrink)
             {
                 var drink = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 DestroyImmediate(drink.GetComponent<Collider>());
                 drink.transform.SetParent(_visualRoot, false);
-                drink.transform.localScale = new Vector3(0.28f, 0.2f, 0.28f);
-                drink.transform.localPosition = new Vector3(0f, 0.18f, 0f);
+                drink.transform.localScale = new Vector3(0.27f, 0.2f, 0.27f);
+                drink.transform.localPosition = new Vector3(0f, 0.19f, 0f);
                 drink.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"))
                 {
                     color = KitchenModelFactory.ColorForIngredient("strawberry", IngredientPrepState.Chopped)
@@ -186,8 +223,8 @@ namespace Overcooked
                 var slot = new GameObject($"JugContent_{ing}").transform;
                 slot.SetParent(_visualRoot, false);
                 float angle = (i / (float)Mathf.Max(1, count)) * Mathf.PI * 2f;
-                float radius = count == 1 ? 0f : 0.08f;
-                slot.localPosition = new Vector3(Mathf.Cos(angle) * radius, 0.2f + (i % 3) * 0.05f, Mathf.Sin(angle) * radius);
+                float radius = count == 1 ? 0f : 0.07f;
+                slot.localPosition = new Vector3(Mathf.Cos(angle) * radius, 0.25f + (i % 3) * 0.045f, Mathf.Sin(angle) * radius);
                 _factory.SpawnIngredientMesh(ing, IngredientPrepState.Chopped, slot);
                 slot.localScale = Vector3.one * 0.55f;
             }
