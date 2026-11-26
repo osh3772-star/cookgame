@@ -59,6 +59,10 @@ namespace Overcooked
         private bool _padPromptsSubscribed;
 
         private GameObject _settingsModal;
+        private Slider _musicSlider;
+        private Slider _sfxSlider;
+        private readonly Image[] _musicVolumePips = new Image[10];
+        private readonly Image[] _sfxVolumePips = new Image[10];
         private Image _fadeOverlay;
 
         public void Bind(WorldMapDirector director, Oc2AssetCatalog catalog)
@@ -896,8 +900,15 @@ namespace Overcooked
             mLbl.rectTransform.offsetMax = Vector2.zero;
 
             var mSlider = Oc2UiFactory.CreateSlider("MusicSlider", card, _catalog, -80f, 0f, Oc2AudioDirector.Instance.MusicVol,
-                v => Oc2AudioDirector.Instance.SetVolumesDb(v, Oc2AudioDirector.Instance.SfxVol));
+                v =>
+                {
+                    Oc2AudioDirector.Instance.SetVolumesDb(v, Oc2AudioDirector.Instance.SfxVol);
+                    RefreshVolumePips(_musicVolumePips, v);
+                });
             mSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 22f);
+            _musicSlider = mSlider;
+            BuildVolumePips("MusicVolumePips", card, _musicVolumePips, new Vector2(0f, -4f));
+            RefreshVolumePips(_musicVolumePips, Oc2AudioDirector.Instance.MusicVol);
 
             var sLbl = Oc2UiFactory.CreateText("SfxLbl", card, _catalog, "효과음 (SFXVol)", 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             sLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.34f);
@@ -906,19 +917,110 @@ namespace Overcooked
             sLbl.rectTransform.offsetMax = Vector2.zero;
 
             var sSlider = Oc2UiFactory.CreateSlider("SfxSlider", card, _catalog, -80f, 0f, Oc2AudioDirector.Instance.SfxVol,
-                v => Oc2AudioDirector.Instance.SetVolumesDb(Oc2AudioDirector.Instance.MusicVol, v));
+                v =>
+                {
+                    Oc2AudioDirector.Instance.SetVolumesDb(Oc2AudioDirector.Instance.MusicVol, v);
+                    RefreshVolumePips(_sfxVolumePips, v);
+                });
             sSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -50f);
+            _sfxSlider = sSlider;
+            BuildVolumePips("SfxVolumePips", card, _sfxVolumePips, new Vector2(0f, -76f));
+            RefreshVolumePips(_sfxVolumePips, Oc2AudioDirector.Instance.SfxVol);
 
             var closeSettingsBtn = Oc2UiFactory.CreateButton("CloseSettingsBtn", card, _catalog, "닫기 (Esc)", 22f,
                 Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(170f, 52f),
                 new Vector2(0.28f, 0.14f), Vector2.zero, () => _director.ToggleSettings(false));
             _closeSettingsLabel = closeSettingsBtn.GetComponentInChildren<TextMeshProUGUI>();
+            ApplySettingsButtonFace(closeSettingsBtn);
 
-            Oc2UiFactory.CreateButton("QuitSettingsBtn", card, _catalog, "게임 종료", 22f,
+            var quitSettingsBtn = Oc2UiFactory.CreateButton("QuitSettingsBtn", card, _catalog, "게임 종료", 22f,
                 Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(170f, 52f),
                 new Vector2(0.72f, 0.14f), Vector2.zero, () => Oc2UiFactory.QuitGame());
+            ApplySettingsButtonFace(quitSettingsBtn);
 
             _settingsModal.SetActive(false);
+        }
+
+        /// <summary>
+        /// Settings action artwork (UI settings pass): the Fubuki settings
+        /// button plate becomes the face of the settings modal's own buttons.
+        /// The plate carries its own cream border and drop shadow, so the
+        /// factory parchment outline is removed and the emerald/danger panel
+        /// tints are dropped — the art is the face now, and the labels still
+        /// tell the two buttons apart. The plate is drawn whole (Simple),
+        /// like the pilot's focus art: its baked border is far thicker than
+        /// a 9-slice border budget for a 170x52 face, so slicing would
+        /// collapse the blue centre. Hover sound, press pop and the factory
+        /// focus-art overlay live on separate components and keep working.
+        /// Without the sprite the buttons keep their tinted panel.
+        /// </summary>
+        private void ApplySettingsButtonFace(Button button)
+        {
+            if (button == null || _catalog == null) return;
+            var face = _catalog.GetSprite("settings_action_button");
+            if (face == null) return;
+            var img = button.GetComponent<Image>();
+            if (img == null) return;
+            img.sprite = face;
+            img.type = Image.Type.Simple;
+            img.color = Color.white;
+            var outline = button.GetComponent<Outline>();
+            if (outline != null) Destroy(outline);
+        }
+
+        /// <summary>
+        /// Volume pip strip (UI settings pass): ten Fubuki volume segments
+        /// under a settings slider, mirroring its value as a segmented
+        /// readout alongside the continuous slider bar. Purely a display —
+        /// raycasts off, and the slider keeps owning the value, its drag
+        /// handling and the audio apply path, so volume behaviour is
+        /// unchanged. Without either sprite the strip is skipped and the
+        /// slider stands alone exactly as before.
+        /// </summary>
+        private void BuildVolumePips(string name, RectTransform card, Image[] pips, Vector2 center)
+        {
+            if (_catalog == null) return;
+            if (_catalog.GetSprite("settings_volume_pip_filled") == null) return;
+            if (_catalog.GetSprite("settings_volume_pip_empty") == null) return;
+            var row = new GameObject(name);
+            row.transform.SetParent(card, false);
+            var rowRt = row.AddComponent<RectTransform>();
+            rowRt.anchorMin = new Vector2(0.5f, 0.5f);
+            rowRt.anchorMax = new Vector2(0.5f, 0.5f);
+            rowRt.pivot = new Vector2(0.5f, 0.5f);
+            rowRt.anchoredPosition = center;
+            const float pipWidth = 11f;
+            const float pipHeight = 18f;
+            const float gap = 3f;
+            float total = pips.Length * pipWidth + (pips.Length - 1) * gap;
+            rowRt.sizeDelta = new Vector2(total, pipHeight);
+            for (int i = 0; i < pips.Length; i++)
+            {
+                var pipGo = new GameObject($"Pip{i}");
+                pipGo.transform.SetParent(row.transform, false);
+                var pipRt = pipGo.AddComponent<RectTransform>();
+                pipRt.anchorMin = new Vector2(0.5f, 0.5f);
+                pipRt.anchorMax = new Vector2(0.5f, 0.5f);
+                pipRt.pivot = new Vector2(0.5f, 0.5f);
+                pipRt.sizeDelta = new Vector2(pipWidth, pipHeight);
+                pipRt.anchoredPosition = new Vector2(-total / 2f + pipWidth / 2f + i * (pipWidth + gap), 0f);
+                var pipImg = pipGo.AddComponent<Image>();
+                pipImg.raycastTarget = false;
+                pips[i] = pipImg;
+            }
+        }
+
+        private void RefreshVolumePips(Image[] pips, float db)
+        {
+            if (_catalog == null) return;
+            var filled = _catalog.GetSprite("settings_volume_pip_filled");
+            var empty = _catalog.GetSprite("settings_volume_pip_empty");
+            if (filled == null || empty == null) return;
+            int lit = Mathf.RoundToInt(Mathf.Clamp01((db + 80f) / 80f) * pips.Length);
+            for (int i = 0; i < pips.Length; i++)
+            {
+                if (pips[i] != null) pips[i].sprite = i < lit ? filled : empty;
+            }
         }
 
         private void RefreshChefLabels()
@@ -937,6 +1039,8 @@ namespace Overcooked
             if (_chefSelectGroup != null) _chefSelectGroup.SetActive(isChefSelect);
             if (_exploreGroup != null) _exploreGroup.SetActive(!isTitle && !isChefSelect);
             if (_settingsModal != null) _settingsModal.SetActive(isSettings);
+            if (_musicSlider != null) RefreshVolumePips(_musicVolumePips, _musicSlider.value);
+            if (_sfxSlider != null) RefreshVolumePips(_sfxVolumePips, _sfxSlider.value);
             if (_continueBtn != null) _continueBtn.gameObject.SetActive(isTitle && Oc2GameSession.HasAnyStageRecord());
             if (_chefPreviewCamera != null) _chefPreviewCamera.enabled = isChefSelect;
             if (isChefSelect) RefreshChefSelectDisplay();

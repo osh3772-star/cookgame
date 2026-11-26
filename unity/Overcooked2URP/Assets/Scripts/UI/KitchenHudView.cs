@@ -37,6 +37,7 @@ namespace Overcooked
 
         private GameObject _pauseModal;
         private TextMeshProUGUI _aiToggleLabel;
+        private GameObject _aiCheckmark;
         private TextMeshProUGUI _p1SwapLabel;
         private TextMeshProUGUI _p2SwapLabel;
         private TextMeshProUGUI _pauseBtnLabel;
@@ -322,6 +323,7 @@ namespace Overcooked
                     RefreshState();
                 });
             _aiToggleLabel = aiBtn.GetComponentInChildren<TextMeshProUGUI>();
+            BuildAiToggleCheckbox(aiBtn);
 
             var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, "배경 음악", 18f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             mLbl.rectTransform.anchorMin = new Vector2(0.10f, 0.25f);
@@ -350,6 +352,54 @@ namespace Overcooked
                 new Vector2(0.72f, 0.08f), Vector2.zero, () => Oc2UiFactory.QuitGame());
 
             _pauseModal.SetActive(false);
+        }
+
+        /// <summary>
+        /// Settings checkbox artwork (UI settings pass): the pause modal's
+        /// partner-AI toggle is the one checkbox-style control among the
+        /// settings controls, so it gets the Fubuki settings checkbox — a
+        /// backing box pinned to the button's left edge with the checkmark
+        /// shown while the AI is enabled. The button itself (factory hover
+        /// sound, press pop, focus art, click handling) is untouched; the
+        /// checkbox is a passive readout whose state RefreshState syncs
+        /// from the same session flag the label reads. Without either
+        /// sprite the toggle keeps its plain panel face.
+        /// </summary>
+        private void BuildAiToggleCheckbox(Button aiBtn)
+        {
+            if (aiBtn == null || _catalog == null) return;
+            var backing = _catalog.GetSprite("settings_checkbox_backing");
+            var checkmark = _catalog.GetSprite("settings_checkbox_checkmark");
+            if (backing == null || checkmark == null) return;
+
+            var boxGo = new GameObject("AiCheckbox");
+            boxGo.transform.SetParent(aiBtn.transform, false);
+            var boxRt = boxGo.AddComponent<RectTransform>();
+            boxRt.anchorMin = new Vector2(0f, 0.5f);
+            boxRt.anchorMax = new Vector2(0f, 0.5f);
+            boxRt.pivot = new Vector2(0.5f, 0.5f);
+            boxRt.sizeDelta = new Vector2(30f, 30f);
+            boxRt.anchoredPosition = new Vector2(27f, 0f);
+            var boxImg = boxGo.AddComponent<Image>();
+            boxImg.sprite = backing;
+            boxImg.type = Image.Type.Simple;
+            boxImg.color = Color.white;
+            boxImg.raycastTarget = false;
+
+            var markGo = new GameObject("AiCheckboxMark");
+            markGo.transform.SetParent(boxGo.transform, false);
+            var markRt = markGo.AddComponent<RectTransform>();
+            markRt.anchorMin = new Vector2(0.5f, 0.5f);
+            markRt.anchorMax = new Vector2(0.5f, 0.5f);
+            markRt.pivot = new Vector2(0.5f, 0.5f);
+            markRt.sizeDelta = new Vector2(27f, 23f);
+            var markImg = markGo.AddComponent<Image>();
+            markImg.sprite = checkmark;
+            markImg.type = Image.Type.Simple;
+            markImg.color = Color.white;
+            markImg.raycastTarget = false;
+            _aiCheckmark = markGo;
+            _aiCheckmark.SetActive(Oc2GameSession.PartnerAiEnabled);
         }
 
         private void BuildResultModal()
@@ -537,6 +587,7 @@ namespace Overcooked
             {
                 _aiToggleLabel.text = Oc2GameSession.PartnerAiEnabled ? "파트너 AI: 켜짐 (H)" : "파트너 AI: 꺼짐 (H)";
             }
+            if (_aiCheckmark != null) _aiCheckmark.SetActive(Oc2GameSession.PartnerAiEnabled);
             if (_p1SwapLabel != null) _p1SwapLabel.text = $"1P: {Oc2GameSession.GetChefRosterLabel(0)} ↻";
             if (_p2SwapLabel != null) _p2SwapLabel.text = $"2P: {Oc2GameSession.GetChefRosterLabel(1)} ↻";
 
