@@ -357,9 +357,13 @@ namespace Overcooked.Tests
             Assert.That(rig.Phase, Is.EqualTo(Story44GustPhase.Calm));
             Assert.That(rig.VisibleStreakCount, Is.EqualTo(0));
             Vector3 p = chef.transform.position;
-            // Step 3: blown west across the west island, the chef pins at the room
-            // wall — still never into the river.
-            Assert.That(p.x, Is.EqualTo(-(Story44Geometry.HalfX - Story44Geometry.ChefRadius)).Within(1e-4f), "pinned at the west room wall");
+            // Step 3: blown west across the west island, the chef pins against the
+            // west counter (s44_counter_w3) — station footprints stop the wind like
+            // walls, so the drift ends at the counter's clearance ring and never
+            // reaches the room wall behind it; still never into the river.
+            var counterW3 = Oc2CourseData.GetCourse("story-4-4").stations.Single(s => s.stationId == "s44_counter_w3");
+            float counterPinX = counterW3.position.x + Story44Geometry.GridStep * 0.44f + Story44Geometry.ChefRadius;
+            Assert.That(p.x, Is.EqualTo(counterPinX).Within(0.05f), "pinned against the west counter");
             Assert.That(rig.IsWalkable(p), Is.True);
             Assert.That(rig.ChefDriftDistance, Is.GreaterThan(1.5f));
             Assert.That(rig.ChefRescueCount, Is.EqualTo(0));
