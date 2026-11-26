@@ -25,9 +25,9 @@ namespace Overcooked
             LightColor(keyLight, "#FFE4C3", 1.3f, new Vector3(48f, -30f, 0f));
             LightColor(fillLight, "#C3D4FF", 0.89f, new Vector3(41f, 145f, 0f));
 
-            Part(transform, "Aqueduct surrounding the kitchen", PrimitiveType.Cube,
+            PartTex(transform, "Aqueduct surrounding the kitchen", PrimitiveType.Cube,
                 new Vector3(0f, -0.64f, 0f), new Vector3(43f, 0.18f, 34f),
-                Surface(school ? "#285962" : "#3B3664", smoothness: 0.59f));
+                school ? "#285962" : "#3B3664", "slate", smoothness: 0.59f);
 
             for (int i = 0; i < floors.Length; i++)
             {
@@ -84,8 +84,8 @@ namespace Overcooked
             var rock = Surface(school ? "#374753" : "#473E59");
             var trim = Surface(school ? "#879DA2" : "#917A9D");
             var trimWarm = Surface(school ? "#B49365" : "#D1A16A", smoothness: 0.45f);
-            Part(root, "Load-bearing stone deck", PrimitiveType.Cube, Vector3.down * (baseDepth / 2f + 0.03f),
-                new Vector3(floor.width, baseDepth, floor.height), rock);
+            PartTex(root, "Load-bearing stone deck", PrimitiveType.Cube, Vector3.down * (baseDepth / 2f + 0.03f),
+                new Vector3(floor.width, baseDepth, floor.height), school ? "#374753" : "#473E59", "slate");
 
             float xEdge = floor.width * 0.5f;
             float zEdge = floor.height * 0.5f;
@@ -93,14 +93,16 @@ namespace Overcooked
             int rows = Mathf.CeilToInt(floor.height / 0.86f);
             float tileX = floor.width / cols;
             float tileZ = floor.height / rows;
-            var tileA = Surface(school ? "#687D89" : "#646078");
-            var tileB = Surface(school ? "#798C92" : "#767187");
+            string tileAHex = school ? "#687D89" : "#646078";
+            string tileBHex = school ? "#798C92" : "#767187";
             for (int col = 0; col < cols; col++)
             for (int row = 0; row < rows; row++)
             {
                 var center = new Vector3(-xEdge + tileX * (col + 0.5f), -0.018f, -zEdge + tileZ * (row + 0.5f));
-                Part(root, "Fired floor paver", PrimitiveType.Cube, center,
-                    new Vector3(tileX - 0.023f, 0.039f, tileZ - 0.023f), (col + row) % 3 == 0 ? tileA : tileB);
+                int h = ((col * 73856093) ^ (row * 19349663) ^ (level * 83492791)) & 0x7FFFFFFF;
+                PartTex(root, "Fired floor paver", PrimitiveType.Cube, center,
+                    new Vector3(tileX - 0.023f, 0.039f, tileZ - 0.023f), (col + row) % 3 == 0 ? tileAHex : tileBHex,
+                    "slate", texOffset: new Vector2((h >> 5) % 8 * 0.125f, (h >> 9) % 8 * 0.125f));
             }
 
             Part(root, "Front stone ledge", PrimitiveType.Cube, new Vector3(0f, 0.058f, -zEdge + 0.08f),
@@ -125,8 +127,9 @@ namespace Overcooked
 
         private void BuildBackWall(Transform root, float xEdge, float z, bool school, Material stone, Material trim, Material warm)
         {
-            Part(root, "Rear gallery wall", PrimitiveType.Cube, new Vector3(0f, 0.85f, z),
-                new Vector3(xEdge * 2f + 0.16f, 1.70f, 0.33f), stone);
+            PartTex(root, "Rear gallery wall", PrimitiveType.Cube, new Vector3(0f, 0.85f, z),
+                new Vector3(xEdge * 2f + 0.16f, 1.70f, 0.33f), school ? "#374753" : "#473E59", "slate",
+                vertical: true);
             Part(root, "Cornice", PrimitiveType.Cube, new Vector3(0f, 1.72f, z - 0.014f),
                 new Vector3(xEdge * 2f + 0.22f, 0.15f, 0.47f), trim);
             Part(root, "Lower wall rail", PrimitiveType.Cube, new Vector3(0f, 0.23f, z - 0.053f),
@@ -232,24 +235,23 @@ namespace Overcooked
                     new Vector3((xMin + xMax) * 0.5f, -0.055f, floors[0].center.y),
                     new Vector3(xMax - xMin, 0.03f, floors[0].height), water);
                 // Central plank bridge running the length of the canal.
-                Part(transform, "Canal plank bridge", PrimitiveType.Cube,
+                PartTex(transform, "Canal plank bridge", PrimitiveType.Cube,
                     new Vector3(0f, -0.012f, floors[0].center.y),
-                    new Vector3(0.34f, 0.03f, floors[0].height), Surface("#7A5238", smoothness: 0.4f));
+                    new Vector3(0.34f, 0.03f, floors[0].height), "#7A5238", "oak", smoothness: 0.4f);
             }
         }
 
         private void BuildSteppingStones(Rect rect)
         {
             var root = CreateRoot("Canal stepping stones", transform, new Vector3(rect.center.x, 0f, rect.center.y));
-            var stone = Surface("#879DA2");
-            var stoneDark = Surface("#687D89");
             float slabDepth = rect.height / 3f;
             for (int i = 0; i < 3; i++)
             {
                 float z = -rect.height * 0.5f + slabDepth * (i + 0.5f);
                 float x = (i % 2 == 0 ? -0.05f : 0.05f);
-                var slab = Part(root, "Stepping stone", PrimitiveType.Cube, new Vector3(x, 0.0f, z),
-                    new Vector3(rect.width * 0.94f, 0.08f, slabDepth - 0.07f), i % 2 == 0 ? stone : stoneDark);
+                var slab = PartTex(root, "Stepping stone", PrimitiveType.Cube, new Vector3(x, 0.0f, z),
+                    new Vector3(rect.width * 0.94f, 0.08f, slabDepth - 0.07f), i % 2 == 0 ? "#879DA2" : "#687D89",
+                    "slate");
                 _steppingStoneSlabs.Add(slab.GetComponent<Renderer>());
             }
         }
@@ -260,11 +262,10 @@ namespace Overcooked
             // supplies a deck pivot, the visual is built under it (centered on
             // the pivot) so the slab rides the deck.
             var root = rootOverride ?? CreateRoot("Floating canal platform", transform, new Vector3(rect.center.x, 0f, rect.center.y));
-            var slab = Surface("#3A3448");
             var rim = Surface("#584160");
             var glow = Surface("#7DE8C3", glow: true, smoothness: 0.5f);
-            Part(root, "Platform slab", PrimitiveType.Cube, new Vector3(0f, -0.02f, 0f),
-                new Vector3(rect.width, 0.12f, rect.height), slab);
+            PartTex(root, "Platform slab", PrimitiveType.Cube, new Vector3(0f, -0.02f, 0f),
+                new Vector3(rect.width, 0.12f, rect.height), "#3A3448", "slate");
             Part(root, "Platform rim", PrimitiveType.Cube, new Vector3(0f, 0.045f, 0f),
                 new Vector3(rect.width + 0.05f, 0.03f, rect.height + 0.05f), rim);
             foreach (float sx in new[] { -1f, 1f })
@@ -303,6 +304,20 @@ namespace Overcooked
             }
             _surfaces.Add(key, material);
             return material;
+        }
+
+        // B6-3: textured variant of Part — builds the part with its flat
+        // material first, then routes large flat surfaces through the
+        // shared keyed textures (flat stays as fallback on failure).
+        private Transform PartTex(Transform parent, string name, PrimitiveType primitive,
+            Vector3 center, Vector3 size, string hex, string key, bool vertical = false,
+            Vector2 texOffset = default, float smoothness = 0.22f)
+        {
+            var part = Part(parent, name, primitive, center, size, Surface(hex, smoothness: smoothness));
+            var renderer = part.GetComponent<Renderer>();
+            if (renderer != null)
+                Oc2SurfaceMats.TryApplyKey(renderer, key, size, Oc2Palette.Hex(hex), vertical, texOffset);
+            return part;
         }
 
         private static Transform Part(Transform parent, string name, PrimitiveType primitive,

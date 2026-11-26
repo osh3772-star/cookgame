@@ -52,7 +52,8 @@ namespace Overcooked
                 _fillLight.intensity = 0.52f;
             }
 
-            Part(_phase, "Backdrop", PrimitiveType.Cube, new Vector3(0f, -1.18f, 0f), new Vector3(52f, 0.16f, 44f), dark);
+            Part(_phase, "Backdrop", PrimitiveType.Cube, new Vector3(0f, -1.18f, 0f), new Vector3(52f, 0.16f, 44f), dark,
+                key: "slate");
             for (int i = 0; i < floors.Length; i++) BuildFloor(floors[i], phase, i);
             switch (phase)
             {
@@ -68,8 +69,13 @@ namespace Overcooked
             string trim = phase == 0 ? "#E19663" : phase == 1 ? "#5AAABD" : "#6BA89E";
             string first = phase == 0 ? "#B26D5D" : phase == 1 ? "#5A648D" : "#95AAAB";
             string second = phase == 0 ? "#A66051" : phase == 1 ? "#454D73" : "#839B9D";
+            // All phases take slate: the cobble bake's large round stones
+            // read as polka dots at flagstone scale (checked on captures),
+            // while slate's fine grain reads as worn stone in every tint.
+            string floorKey = "slate";
             Vector3 center = new Vector3(rect.center.x, -0.23f, rect.center.y);
-            Part(_phase, $"Deck_{index}", PrimitiveType.Cube, center, new Vector3(rect.width, 0.42f, rect.height), slab);
+            Part(_phase, $"Deck_{index}", PrimitiveType.Cube, center, new Vector3(rect.width, 0.42f, rect.height), slab,
+                key: floorKey);
             Part(_phase, $"Rim_{index}", PrimitiveType.Cube, center + Vector3.up * 0.177f,
                 new Vector3(rect.width + 0.045f, 0.06f, rect.height + 0.045f), trim);
             int cols = Mathf.CeilToInt(rect.width / (index < 2 ? 0.96f : 0.64f));
@@ -79,9 +85,12 @@ namespace Overcooked
             for (int x = 0; x < cols; x++)
             for (int z = 0; z < rows; z++)
             {
+                int h = ((x * 73856093) ^ (z * 19349663) ^ (index * 83492791)) & 0x7FFFFFFF;
                 Part(_phase, "DeckFlagstone", PrimitiveType.Cube,
                     new Vector3(rect.xMin + (x + 0.5f) * cw, -0.017f, rect.yMin + (z + 0.5f) * ch),
-                    new Vector3(cw - 0.027f, 0.034f, ch - 0.027f), (x + z) % 2 == 0 ? first : second);
+                    new Vector3(cw - 0.027f, 0.034f, ch - 0.027f), (x + z) % 2 == 0 ? first : second,
+                    key: floorKey,
+                    texOffset: new Vector2((h >> 5) % 8 * 0.125f, (h >> 9) % 8 * 0.125f));
             }
         }
 
@@ -165,16 +174,16 @@ namespace Overcooked
                 float x = wing == 0 ? -3.14f : 3.14f;
                 float z = wing == 0 ? 2.85f : 3.25f;
                 Part(_phase, "Aqueduct Keep", PrimitiveType.Cube, new Vector3(x, 0.77f, z),
-                    new Vector3(5.09f, 1.56f, 0.30f), "#586976");
+                    new Vector3(5.09f, 1.56f, 0.30f), "#586976", key: "slate", vertical: true);
                 Part(_phase, "Stone Coping", PrimitiveType.Cube, new Vector3(x, 1.57f, z),
                     new Vector3(5.25f, 0.17f, 0.51f), "#B8BEA8");
                 for (int i = 0; i < 5; i++)
                 {
                     float px = x - 2.26f + 1.13f * i;
                     Part(_phase, "Buttress", PrimitiveType.Cube, new Vector3(px, 0.80f, z - 0.13f),
-                        new Vector3(0.23f, 1.61f, 0.44f), "#8F9B93");
+                        new Vector3(0.23f, 1.61f, 0.44f), "#8F9B93", key: "slate", vertical: true);
                     Part(_phase, "Crenellation", PrimitiveType.Cube, new Vector3(px, 1.88f, z),
-                        new Vector3(0.49f, 0.49f, 0.37f), "#7E9294");
+                        new Vector3(0.49f, 0.49f, 0.37f), "#7E9294", key: "slate", vertical: true);
                     if (i % 2 == 1)
                     {
                         Part(_phase, "Keep Lantern", PrimitiveType.Cube, new Vector3(px, 1.13f, z - 0.41f),
@@ -198,7 +207,7 @@ namespace Overcooked
         }
 
         private Transform Part(Transform parent, string name, PrimitiveType type, Vector3 position, Vector3 scale, string hex,
-            bool glow = false)
+            bool glow = false, string key = null, bool vertical = false, Vector2 texOffset = default)
         {
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
@@ -207,7 +216,13 @@ namespace Overcooked
             t.SetParent(parent, false);
             t.localPosition = position;
             t.localScale = scale;
-            go.GetComponent<Renderer>().sharedMaterial = Surface(hex, glow);
+            var renderer = go.GetComponent<Renderer>();
+            renderer.sharedMaterial = Surface(hex, glow);
+            // B6-3: large flat surfaces take a shared textured material via
+            // the keyed route; the flat material above stays as fallback
+            // when the key/material is unavailable.
+            if (key != null && !glow)
+                Oc2SurfaceMats.TryApplyKey(renderer, key, scale, Oc2Palette.Hex(hex), vertical, texOffset);
             return t;
         }
 
