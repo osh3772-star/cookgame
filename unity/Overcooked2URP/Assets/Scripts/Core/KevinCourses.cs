@@ -34,7 +34,7 @@ namespace Overcooked
         };
 
         private static KitchenCourseSpec TwinKitchens() => Course(
-            "kevin-1", "쌍둥이 시식대", 250f, 5.45f, 3.90f, (160, 240, 380, 800), 1,
+            "kevin-1", "쌍둥이 시식대", 240f, 5.45f, 3.90f, (300, 380, 520, 920), 1,
             new Vector3(-2.9f, 0f, 0.5f), new Vector3(2.9f, 0f, 0.5f),
             Station("pass_plate_1", Counter, 0f, -2.48f, plate: true),
             Station("pass_plate_2", Counter, 0f, -1.24f, plate: true),
@@ -61,7 +61,7 @@ namespace Overcooked
             Crate("east_shrimp", "shrimp", 2.00f, -3.14f));
 
         private static KitchenCourseSpec MarketIslands() => Course(
-            "kevin-2", "별빛 시장 광장", 250f, 6.10f, 4.35f, (200, 300, 400, 0), 2,
+            "kevin-2", "별빛 시장 광장", 250f, 6.10f, 4.35f, (380, 480, 640, 0), 2,
             new Vector3(-0.85f, 0f, 0.55f), new Vector3(0.85f, 0f, -0.55f),
             Crate("northwest_flour", "flour", -4.10f, 2.31f, 180f),
             Crate("northwest_fish", "fish", -2.94f, 2.31f, 180f),
@@ -130,7 +130,7 @@ namespace Overcooked
         }
 
         private static KitchenCourseSpec HearthHall() => Course(
-            "kevin-4", "화로 옆 찻집", 240f, 5.70f, 4.10f, (100, 200, 300, 800), 2,
+            "kevin-4", "화로 옆 찻집", 240f, 5.70f, 4.10f, (340, 420, 580, 960), 2,
             new Vector3(-2.93f, 0f, -0.5f), new Vector3(2.93f, 0f, -0.5f),
             Station("west_chop", ChoppingBoard, -4.58f, 3.28f, 180f),
             Station("east_chop", ChoppingBoard, 4.58f, 3.28f, 180f),
@@ -156,7 +156,7 @@ namespace Overcooked
             Station("east_trash", TrashBin, 4.55f, -3.29f));
 
         private static KitchenCourseSpec Crossing() => Course(
-            "kevin-5", "두 가게 건널목", 270f, 6.00f, 4.10f, (200, 250, 450, 800), 1,
+            "kevin-5", "두 가게 건널목", 240f, 6.00f, 4.10f, (180, 240, 320, 620), 1,
             new Vector3(-3.40f, 0f, -0.65f), new Vector3(3.40f, 0f, -0.65f),
             Station("west_steam_outer", Steamer, -5.14f, 3.20f, 180f),
             Station("west_steam_inner", Steamer, -3.88f, 3.20f, 180f),
@@ -178,7 +178,9 @@ namespace Overcooked
             Crate("east_shrimp", "shrimp", 2.60f, -3.20f),
             Station("east_plate", Counter, 2.35f, 1.62f, -90f, plate: true));
 
-        private static KitchenCourseSpec Switchbacks() => Course(
+        private static KitchenCourseSpec Switchbacks()
+        {
+            var course = Course(
             "kevin-6", "굽이굽이 찜방", 240f, 6.00f, 4.20f, (160, 220, 320, 600), 0,
             new Vector3(-3.76f, 0f, -1.65f), new Vector3(3.64f, 0f, 1.86f),
             Station("north_steam_west", Steamer, -4.60f, 3.38f, 180f),
@@ -208,9 +210,35 @@ namespace Overcooked
             Station("maze_east_2", Counter, 1.54f, -1.15f),
             Station("maze_east_3", Counter, 1.54f, 0.01f),
             Station("maze_east_tip", Counter, 1.54f, 1.17f));
+            // Captured two-player score card (280/360/480/900); the solo card above
+            // stays as the fallback for player counts without an evidenced entry.
+            course.starThresholdsByPlayerCount = new[]
+            {
+                new PlayerCountStarThresholds
+                {
+                    playerCount = 2,
+                    star1Threshold = 280,
+                    star2Threshold = 360,
+                    star3Threshold = 480,
+                    star4Threshold = 900
+                }
+            };
+            // Floor conveyor loop (captures show dark ribbed bands along the south
+            // corridor, the middle passage and the north edge, returning down the
+            // west corridor). Chefs and dropped items ride the lanes through
+            // Oc2CourseData.EvaluateBeltVelocityAt; 0.85 m/s matches the 1-4 belt.
+            course.floorBelts = new[]
+            {
+                new FloorBeltSpec { beltId = "south", center = new Vector3(0f, 0f, -2.56f), halfSize = new Vector2(5.6f, 0.5f), velocity = new Vector2(0.85f, 0f) },
+                new FloorBeltSpec { beltId = "middle", center = new Vector3(0.05f, 0f, 0f), halfSize = new Vector2(0.55f, 2.6f), velocity = new Vector2(0f, 0.85f) },
+                new FloorBeltSpec { beltId = "north", center = new Vector3(0.8f, 0f, 2.9f), halfSize = new Vector2(4.2f, 0.5f), velocity = new Vector2(0.85f, 0f) },
+                new FloorBeltSpec { beltId = "west", center = new Vector3(-2.6f, 0f, 0.9f), halfSize = new Vector2(0.5f, 3.0f), velocity = new Vector2(0f, -0.85f) }
+            };
+            return course;
+        }
 
         private static KitchenCourseSpec ServiceWindow() => Course(
-            "kevin-7", "안뜰 배식창", 230f, 5.45f, 3.90f, (200, 250, 350, 700), 1,
+            "kevin-7", "안뜰 배식창", 230f, 5.45f, 3.90f, (240, 300, 420, 800), 1,
             new Vector3(-1.32f, 0f, 1.57f), new Vector3(1.32f, 0f, -1.57f),
             Station("pass_window", Counter, 0.50f, 0f),
             Crate("north_fish", "fish", -4.55f, 3.16f, 180f),
@@ -233,7 +261,7 @@ namespace Overcooked
             Station("south_trash", TrashBin, 4.27f, -3.16f));
 
         private static KitchenCourseSpec DispatchBelt() => Course(
-            "kevin-8", "교차 운반 주방", 230f, 5.75f, 4.30f, (200, 300, 400, 750), 1,
+            "kevin-8", "교차 운반 주방", 230f, 5.75f, 4.30f, (180, 220, 300, 700), 1,
             new Vector3(-2.83f, 0f, 1.78f), new Vector3(2.83f, 0f, -1.78f),
             Station("belt_junction", Counter, 0f, 0f),
             Station("belt_w1", Counter, -1.16f, 0f),

@@ -6,14 +6,14 @@ namespace Overcooked.Tests
 {
     public sealed class KevinCourseTests
     {
-        [TestCase(1, 250f, 1, 160, 240, 380, 800, 2, 2)]
-        [TestCase(2, 250f, 2, 200, 300, 400, 0, 2, 2)]
+        [TestCase(1, 240f, 1, 300, 380, 520, 920, 2, 2)]
+        [TestCase(2, 250f, 2, 380, 480, 640, 0, 2, 2)]
         [TestCase(3, 280f, 1, 500, 1000, 1200, 0, 2, 3)]
-        [TestCase(4, 240f, 2, 100, 200, 300, 800, 2, 4)]
-        [TestCase(5, 270f, 1, 200, 250, 450, 800, 2, 2)]
-        [TestCase(6, 240f, 0, 160, 220, 320, 600, 2, 2)]
-        [TestCase(7, 230f, 1, 200, 250, 350, 700, 2, 2)]
-        [TestCase(8, 230f, 1, 200, 300, 400, 750, 4, 5)]
+        [TestCase(4, 240f, 2, 340, 420, 580, 960, 2, 4)]
+        [TestCase(5, 240f, 1, 180, 240, 320, 620, 2, 2)]
+        [TestCase(6, 240f, 2, 280, 360, 480, 900, 2, 2)]
+        [TestCase(7, 230f, 1, 240, 300, 420, 800, 2, 2)]
+        [TestCase(8, 230f, 1, 180, 220, 300, 700, 4, 5)]
         public void CourseUsesNativeLayoutCraftableMenusAndConfiguredScores(
             int number, float duration, int confirmedPlayers, int one, int two, int three, int four,
             int minMixers, int minSteamers)
@@ -68,6 +68,24 @@ namespace Overcooked.Tests
             else
                 Assert.That(course.starThresholdsByPlayerCount, Is.Null.Or.Empty);
             AssertRoundStars(course, confirmedPlayers == 0 ? 1 : confirmedPlayers, new[] { one, two, three, four });
+        }
+
+        [Test]
+        public void Kevin6KeepsSoloFallbackAndFloorBeltLoop()
+        {
+            var course = Oc2CourseData.GetCourse("kevin-6");
+            Assert.That(course.GetStarThresholds(1), Is.EqualTo((160, 220, 320, 600)));
+            Assert.That(course.HasPlayerCountStarThresholds(1), Is.False);
+            Assert.That(course.GetStarThresholds(2), Is.EqualTo((280, 360, 480, 900)));
+            Assert.That(course.floorBelts, Is.Not.Null.And.Length.EqualTo(4));
+            Assert.That(Oc2CourseData.EvaluateBeltVelocityAt(course, 0f, -2.56f),
+                Is.EqualTo(new UnityEngine.Vector2(0.85f, 0f)));
+            Assert.That(Oc2CourseData.EvaluateBeltVelocityAt(course, 0.05f, 0f),
+                Is.EqualTo(new UnityEngine.Vector2(0f, 0.85f)));
+            Assert.That(Oc2CourseData.EvaluateBeltVelocityAt(course, -2.6f, 0.9f),
+                Is.EqualTo(new UnityEngine.Vector2(0f, -0.85f)));
+            Assert.That(Oc2CourseData.EvaluateBeltVelocityAt(course, -4.5f, 0.9f),
+                Is.EqualTo(UnityEngine.Vector2.zero));
         }
 
         private static void AssertRecipeCanBeMade(KitchenCourseSpec course, CourseRecipeSpec recipe)

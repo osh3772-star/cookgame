@@ -179,6 +179,47 @@ namespace Overcooked
             return (flames, signal.gameObject);
         }
 
+        internal Transform[] BuildHearthSpread(Vector3[] cells)
+        {
+            Material ember = Paint("#7A3B2A", 0.3f, 0.35f);
+            Material fire = Paint("#FF943F", 0.15f, 1.18f);
+            Material hot = Paint("#FFE19B", 0.15f, 1.50f);
+            var groups = new Transform[cells.Length];
+            for (int i = 0; i < cells.Length; i++)
+            {
+                var patch = Group(Root, "Hearth spread fire", cells[i]);
+                Box(patch, "Scorched patch", new Vector3(0f, 0.012f, 0f), new Vector3(0.86f, 0.024f, 0.86f), ember);
+                Sphere(patch, "Spread flame", new Vector3(0.08f, 0.30f, 0.05f), new Vector3(0.34f, 0.62f, 0.34f), fire);
+                Sphere(patch, "Spread core", new Vector3(-0.07f, 0.17f, -0.06f), new Vector3(0.22f, 0.36f, 0.22f), hot);
+                patch.gameObject.SetActive(false);
+                groups[i] = patch;
+            }
+            return groups;
+        }
+
+        internal Transform[] BuildCrossingTraffic()
+        {
+            Material red = Paint("#B84A3C", 0.35f);
+            Material blue = Paint("#3C6EB8", 0.35f);
+            Material cream = Paint("#E8DCC0", 0.3f);
+            Material dark = Paint("#2A2E33", 0.4f);
+            Material glass = Paint("#9FD4DE", 0.5f);
+            var cars = new Transform[4];
+            for (int i = 0; i < cars.Length; i++)
+            {
+                var car = Group(Root, "Crossing car", Vector3.zero);
+                Material body = i % 2 == 0 ? red : blue;
+                Box(car, "Car body", new Vector3(0f, 0.34f, 0f), new Vector3(0.82f, 0.34f, 1.62f), body);
+                Box(car, "Car cabin", new Vector3(0f, 0.62f, -0.08f), new Vector3(0.72f, 0.30f, 0.84f), glass);
+                Box(car, "Car nose trim", new Vector3(0f, 0.30f, 0.84f), new Vector3(0.84f, 0.16f, 0.06f), cream);
+                foreach (float sx in new[] { -1f, 1f })
+                foreach (float sz in new[] { -1f, 1f })
+                    Box(car, "Car wheel", new Vector3(sx * 0.42f, 0.16f, sz * 0.52f), new Vector3(0.10f, 0.32f, 0.32f), dark);
+                cars[i] = car;
+            }
+            return cars;
+        }
+
         internal void BuildWorkshop()
         {
             Material frame = Paint("#36474A");

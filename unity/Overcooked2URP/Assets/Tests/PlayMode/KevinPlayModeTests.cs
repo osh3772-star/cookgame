@@ -227,6 +227,10 @@ namespace Overcooked.Tests
                     AssertDividerStopsChef(match.Chefs.Single(chef => West(chef.transform.position)),
                         new Vector3(-1.2f, 0f, 0.6f), new Vector3(1.2f, 0f, 0.6f), West);
                     break;
+                case 2:
+                    yield return WaitFor(() => rig.IslandRotationCount >= 1, 500,
+                        "The market islands never rotated.");
+                    break;
                 case 3:
                     yield return CheckLift(match, rig);
                     break;
@@ -234,19 +238,28 @@ namespace Overcooked.Tests
                     yield return WaitFor(() => rig.HearthFlamesActive, 235, "The hearth did not ignite during its cycle.");
                     Assert.That(match.IsPositionWalkable(Vector3.zero), Is.False);
                     Assert.That(match.IsPositionWalkable(new Vector3(0f, 0f, 3f)), Is.True);
+                    Assert.That(rig.SpreadCellsBurning, Is.GreaterThanOrEqualTo(6),
+                        "The hearth fire did not spread to the floor cells.");
+                    Assert.That(match.IsPositionWalkable(new Vector3(1.05f, 0f, 0f)), Is.False,
+                        "A burning spread cell stayed walkable.");
                     Capture(match.Course.stageId, "hearth");
                     yield return WaitFor(() => !rig.HearthFlamesActive, 85, "The hearth fire never subsided.");
                     Assert.That(match.IsPositionWalkable(Vector3.zero), Is.True);
+                    Assert.That(rig.SpreadCellsBurning, Is.Zero);
                     break;
                 case 5:
                     CheckCrossing(match);
+                    yield return WaitFor(() => rig.GustCount >= 1, 400, "No wind gust crossed the avenue.");
                     break;
                 case 6:
                     CheckMaze(match.Chefs[0]);
+                    CheckBeltDrift(match);
                     break;
                 case 7:
                     AssertDividerStopsChef(match.Chefs.Single(chef => South(chef.transform.position)),
                         new Vector3(0.5f, 0f, -1.4f), new Vector3(0.5f, 0f, 1.4f), South);
+                    yield return WaitFor(() => rig.EquipmentSwapCount >= 1, 900,
+                        "The mixers and steamers never swapped rooms.");
                     break;
                 case 8:
                     CheckBelts(match, rig);
@@ -302,9 +315,28 @@ namespace Overcooked.Tests
             WalkTo(chef, new Vector3(2.65f, 0f, 2.12f));
         }
 
+        private static void CheckBeltDrift(KitchenMatchDirector match)
+        {
+            var chef = match.Chefs[1];
+            chef.transform.position = new Vector3(-2f, 0f, -2.56f);
+            for (int i = 0; i < 20; i++) chef.StepConveyorTick(CookFrame);
+            Assert.That(chef.transform.position.x, Is.GreaterThan(-1.2f),
+                "The floor belt did not carry the chef east.");
+        }
+
+        private static readonly string[] BeltStationIds =
+        {
+            "belt_w1", "belt_w2", "belt_w3", "belt_s1", "belt_s2", "belt_junction",
+            "belt_e1", "belt_e2", "belt_e3", "belt_n1", "belt_n2"
+        };
+
         private static void CheckBelts(KitchenMatchDirector match, KevinKitchenRig rig)
         {
             var work = new KitchenWork(match, 8);
+            // Auto supply may have stocked the belt during the cook flow; clear
+            // every belt cell and run one tick so the distributor re-homes.
+            foreach (string id in BeltStationIds) work.Find(id).SetItemData(null);
+            rig.Step(KevinKitchenRig.BeltTickSeconds, match.Chefs);
             var west = work.Find("belt_w1");
             var south = work.Find("belt_s1");
             var junction = work.Find("belt_junction");
@@ -334,6 +366,33 @@ namespace Overcooked.Tests
             Assert.That(east3.Item, Is.SameAs(blocking));
             Assert.That(east2.Item, Is.SameAs(cargoWest));
             Assert.That(east1.Item, Is.SameAs(queued));
+
+            // Step 5-B: the distributor re-homes on an empty belt, items that
+            // ride to a belt end are discarded, and the inputs restock.
+            foreach (string id in BeltStationIds) work.Find(id).SetItemData(null);
+            rig.Step(KevinKitchenRig.BeltTickSeconds, match.Chefs);
+            var probe = KitchenItemData.CreateIngredient("fish", IngredientPrepState.Whole);
+            work.Find("belt_w1").SetItemData(probe);
+            rig.Step(KevinKitchenRig.BeltTickSeconds, match.Chefs);
+            Assert.That(junction.Item, Is.SameAs(probe));
+            rig.Step(KevinKitchenRig.BeltTickSeconds, match.Chefs);
+            Assert.That(east1.Item, Is.SameAs(probe), "The distributor did not re-home to the east exit.");
+            rig.Step(KevinKitchenRig.BeltTickSeconds, match.Chefs);
+            Assert.That(east2.Item, Is.SameAs(probe));
+            rig.Step(KevinKitchenRig.BeltTickSeconds, match.Chefs);
+            Assert.That(east3.Item, Is.SameAs(probe));
+            rig.Step(KevinKitchenRig.BeltTickSeconds, match.Chefs);
+            Assert.That(east3.Item, Is.Null, "The belt end did not discard the delivered item.");
+            Assert.That(rig.BeltDisposedCount, Is.GreaterThanOrEqualTo(1));
+            int supplyBefore = rig.BeltSupplyCount;
+            bool supplied = false;
+            for (int i = 0; i < 20 && !supplied; i++)
+            {
+                rig.Step(KevinKitchenRig.BeltTickSeconds, match.Chefs);
+                supplied = rig.BeltSupplyCount > supplyBefore
+                    || work.Find("belt_w3").Item != null || work.Find("belt_s2").Item != null;
+            }
+            Assert.That(supplied, Is.True, "Auto supply never stocked the belt.");
         }
 
         private static void StepMovement(ChefController chef, Vector3 destination, int steps, float dt = 0.04f)

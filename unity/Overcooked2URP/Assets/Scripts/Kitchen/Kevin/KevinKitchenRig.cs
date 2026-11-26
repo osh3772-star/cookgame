@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Overcooked
 {
     /// <summary>Walk surfaces, handoff boundaries, and equipment motion for the bonus kitchens.</summary>
-    public sealed class KevinKitchenRig : MonoBehaviour, IKitchenDynamicRig, IWorld5Elevation
+    public sealed class KevinKitchenRig : MonoBehaviour, IKitchenDynamicRig, IWorld5Elevation, IHazardExtinguishRig
     {
         public const float RoadHalfWidth = 1.6f;
         public const float CrosswalkZ = -0.65f;
@@ -17,6 +17,30 @@ namespace Overcooked
         public const float HearthIgnitesAt = 10f;
         public const float HearthCoolsAt = 14f;
         public const float BeltTickSeconds = 0.75f;
+        public const float IslandRotationPeriodSeconds = 30f;
+        public const float StationGlideSeconds = 2.5f;
+        public const float EquipmentSwapPeriodSeconds = 60f;
+        public const float CarSpeed = 5.5f;
+        public const float WindPeriodSeconds = 12f;
+        public const float WindWarningAt = 7.5f;
+        public const float WindGustAt = 9f;
+        public const float WindSpeed = 1.7f;
+
+        private const float SpreadSecondRingDelay = 1.2f;
+        private const float SpreadExtinguishSeconds = 0.8f;
+        private const float SpreadCellHalf = 0.44f;
+
+        // Floor patches the kevin-4 hearth fire spreads to, east/west of the
+        // hearth column: inner ring (|z| <= 0.85) first, outer ring second.
+        private static readonly Vector3[] SpreadCellPositions =
+        {
+            new Vector3(-1.05f, 0f, -0.85f), new Vector3(1.05f, 0f, -0.85f),
+            new Vector3(-1.05f, 0f, 0f), new Vector3(1.05f, 0f, 0f),
+            new Vector3(-1.05f, 0f, 0.85f), new Vector3(1.05f, 0f, 0.85f),
+            new Vector3(-1.05f, 0f, -1.7f), new Vector3(1.05f, 0f, -1.7f),
+            new Vector3(-1.05f, 0f, 1.7f), new Vector3(1.05f, 0f, 1.7f)
+        };
+        private static readonly float[] CarPhases = { 0f, 0.5f, 0.25f, 0.75f };
 
         internal const float UpperDeckHeight = 1.30f;
         internal const float DeckSeam = 0.85f;
@@ -44,9 +68,37 @@ namespace Overcooked
         private GameObject _hearthWarning;
         private float _elapsed;
 
+        private readonly List<StationGlide> _glides = new List<StationGlide>();
+        private List<KitchenStation>[] _islands;
+        private Vector3[] _islandAnchors;
+        private int[] _islandAt;
+        private float _nextIslandRotation = IslandRotationPeriodSeconds;
+        private KitchenStation[] _swapStations;
+        private Vector3[] _swapHomes;
+        private Vector3[] _swapTargets;
+        private float _nextEquipmentSwap = EquipmentSwapPeriodSeconds;
+        private bool _equipmentSwapped;
+        private Transform[] _cars;
+        private readonly float[] _carHitCooldown = new float[2];
+        private Transform[] _spreadFlames;
+        private int[] _spreadState;
+        private float[] _spreadProgress;
+        private bool _spreadIgnited;
+        private bool _spreadOuterIgnited;
+        private int _windWarnedCycle = -1;
+        private int _windGustCycle = -1;
+
         public float LiftHeight { get; private set; }
         public bool HearthFlamesActive { get; private set; }
         public int BeltMoveCount => _conveyor?.MoveCount ?? 0;
+        public int BeltSupplyCount => _conveyor?.SupplyCount ?? 0;
+        public int BeltDisposedCount => _conveyor?.DisposedCount ?? 0;
+        public int IslandRotationCount { get; private set; }
+        public int EquipmentSwapCount { get; private set; }
+        public int CarHitCount { get; private set; }
+        public int GustCount { get; private set; }
+        public int SpreadCellsBurning { get; private set; }
+        public int SpreadCellsExtinguished { get; private set; }
 
         internal static KevinKitchenRig Attach(KitchenMatchDirector match, Transform environment,
             Oc2AssetCatalog catalog, Light keyLight, Light fillLight)
@@ -66,7 +118,9 @@ namespace Overcooked
                 _westMazeArm = MazeArmBounds("maze_west_");
                 _eastMazeArm = MazeArmBounds("maze_east_");
             }
-            if (_stage is not ("kevin-3" or "kevin-4" or "kevin-8")) return;
+            if (_stage == "kevin-2") BuildIslands();
+            if (_stage == "kevin-7") BuildEquipmentSwap();
+            if (_stage is not ("kevin-3" or "kevin-4" or "kevin-5" or "kevin-8")) return;
 
             _scenery = new KevinGimmickScenery(transform, _course);
             switch (_stage)
@@ -76,12 +130,141 @@ namespace Overcooked
                     break;
                 case "kevin-4":
                     (_hearthFlames, _hearthWarning) = _scenery.BuildKiln();
+                    _spreadFlames = _scenery.BuildHearthSpread(SpreadCellPositions);
+                    _spreadState = new int[SpreadCellPositions.Length];
+                    _spreadProgress = new float[SpreadCellPositions.Length];
+                    break;
+                case "kevin-5":
+                    _cars = _scenery.BuildCrossingTraffic();
+                    for (int i = 0; i < _cars.Length; i++)
+                        _cars[i].localRotation = Quaternion.Euler(0f, i / 2 == 0 ? 0f : 180f, 0f);
                     break;
                 case "kevin-8":
                     _scenery.BuildWorkshop();
                     _conveyor = new KevinIngredientConveyor(match.Stations, _scenery, catalog);
                     break;
             }
+        }
+
+        private KitchenStation FindStation(string stationId)
+        {
+            foreach (var station in _match.Stations)
+                if (station.Spec.stationId == stationId) return station;
+            return null;
+        }
+
+        // Kevin 2: the four market islands trade places clockwise (NW -> NE ->
+        // SE -> SW). Each island glides to the next island's anchor as one
+        // cluster, so its internal layout - and anything cooking on it - rides
+        // along unchanged. The plaza plinths stay behind as the market floor.
+        private void BuildIslands()
+        {
+            string[] prefixes = { "northwest_", "northeast_", "southeast_", "southwest_" };
+            _islands = new List<KitchenStation>[prefixes.Length];
+            _islandAnchors = new Vector3[prefixes.Length];
+            _islandAt = new int[prefixes.Length];
+            for (int i = 0; i < prefixes.Length; i++)
+            {
+                _islands[i] = new List<KitchenStation>();
+                Vector3 sum = Vector3.zero;
+                foreach (var station in _match.Stations)
+                {
+                    if (!station.Spec.stationId.StartsWith(prefixes[i], StringComparison.Ordinal)) continue;
+                    _islands[i].Add(station);
+                    sum += station.transform.position;
+                }
+                _islandAnchors[i] = _islands[i].Count > 0 ? sum / _islands[i].Count : Vector3.zero;
+                _islandAt[i] = i;
+            }
+        }
+
+        private void StepIslands()
+        {
+            if (_elapsed < _nextIslandRotation) return;
+            _nextIslandRotation += IslandRotationPeriodSeconds;
+            IslandRotationCount++;
+            for (int i = 0; i < _islands.Length; i++)
+            {
+                int from = _islandAt[i];
+                int to = (from + 1) % _islands.Length;
+                Vector3 delta = _islandAnchors[to] - _islandAnchors[from];
+                delta.y = 0f;
+                foreach (var station in _islands[i])
+                    AddGlide(station, station.transform.position + delta, StationGlideSeconds);
+                _islandAt[i] = to;
+            }
+        }
+
+        // Kevin 7: mid-round the west mixer pair and the east steamer pair swap
+        // rooms across the pass wall (captures show the mixers starting in the
+        // south room and later working in the north room, steamers mirrored).
+        // Targets keep one grid step clear of the wall stations in this layout.
+        private void BuildEquipmentSwap()
+        {
+            _swapStations = new[]
+            {
+                FindStation("south_mix_high"), FindStation("south_mix_low"),
+                FindStation("north_steam_high"), FindStation("north_steam_low")
+            };
+            _swapHomes = new Vector3[_swapStations.Length];
+            for (int i = 0; i < _swapStations.Length; i++)
+                _swapHomes[i] = _swapStations[i].transform.position;
+            _swapTargets = new[]
+            {
+                new Vector3(-4.63f, 0f, 2.63f), new Vector3(-4.63f, 0f, 0.45f),
+                new Vector3(4.63f, 0f, -1.95f), new Vector3(4.63f, 0f, -0.45f)
+            };
+        }
+
+        private void StepEquipmentSwap()
+        {
+            if (_elapsed < _nextEquipmentSwap) return;
+            _nextEquipmentSwap += EquipmentSwapPeriodSeconds;
+            _equipmentSwapped = !_equipmentSwapped;
+            EquipmentSwapCount++;
+            for (int i = 0; i < _swapStations.Length; i++)
+                AddGlide(_swapStations[i], _equipmentSwapped ? _swapTargets[i] : _swapHomes[i],
+                    StationGlideSeconds + 0.5f);
+        }
+
+        private void AddGlide(KitchenStation station, Vector3 to, float duration)
+        {
+            if (station == null) return;
+            _glides.RemoveAll(glide => glide.Station == station);
+            _glides.Add(new StationGlide
+            {
+                Station = station,
+                From = station.transform.position,
+                To = to,
+                Start = _elapsed,
+                Duration = duration
+            });
+        }
+
+        private void StepGlides()
+        {
+            for (int i = _glides.Count - 1; i >= 0; i--)
+            {
+                var glide = _glides[i];
+                if (glide.Station == null)
+                {
+                    _glides.RemoveAt(i);
+                    continue;
+                }
+                float t = Mathf.Clamp01((_elapsed - glide.Start) / glide.Duration);
+                float eased = t * t * (3f - 2f * t);
+                glide.Station.transform.position = Vector3.Lerp(glide.From, glide.To, eased);
+                if (t >= 1f) _glides.RemoveAt(i);
+            }
+        }
+
+        private struct StationGlide
+        {
+            public KitchenStation Station;
+            public Vector3 From;
+            public Vector3 To;
+            public float Start;
+            public float Duration;
         }
 
         private Rect MazeArmBounds(string stationIdPrefix)
@@ -108,7 +291,76 @@ namespace Overcooked
             _elapsed += Mathf.Max(0f, dt);
             if (_lift != null) StepLift(chefs);
             if (_hearthFlames != null) StepHearth(chefs);
+            if (_islands != null) StepIslands();
+            if (_swapStations != null) StepEquipmentSwap();
+            if (_cars != null) StepTraffic(chefs, dt);
+            if (_stage == "kevin-5") StepWind(chefs, dt);
+            StepGlides();
             _conveyor?.Step(dt);
+        }
+
+        // Kevin 5: two traffic lanes cross the avenue (west lane northbound,
+        // east lane southbound). A chef caught on the road is knocked to the
+        // nearest curb; the crossing itself stays the safe way over.
+        private void StepTraffic(IList<ChefController> chefs, float dt)
+        {
+            for (int i = 0; i < _carHitCooldown.Length; i++)
+                if (_carHitCooldown[i] > 0f) _carHitCooldown[i] -= dt;
+
+            float edge = _course.halfZ + 2f;
+            float cycle = edge * 2f;
+            for (int i = 0; i < _cars.Length; i++)
+            {
+                int lane = i / 2;
+                float x = lane == 0 ? -RoadHalfWidth * 0.5f : RoadHalfWidth * 0.5f;
+                float travel = Mathf.Repeat(_elapsed * CarSpeed + CarPhases[i] * cycle, cycle);
+                float z = lane == 0 ? -edge + travel : edge - travel;
+                _cars[i].localPosition = new Vector3(x, 0f, z);
+                if (chefs == null) continue;
+
+                foreach (var chef in chefs)
+                {
+                    if (chef == null) continue;
+                    Vector3 p = chef.transform.position;
+                    if (Mathf.Abs(p.x) >= RoadHalfWidth) continue;
+                    if (Mathf.Abs(p.x - x) > 0.62f || Mathf.Abs(p.z - z) > 0.98f) continue;
+                    if (chef.ChefIndex < _carHitCooldown.Length && _carHitCooldown[chef.ChefIndex] > 0f) continue;
+                    if (chef.ChefIndex < _carHitCooldown.Length) _carHitCooldown[chef.ChefIndex] = 0.8f;
+                    CarHitCount++;
+                    p.x = (p.x < 0f ? -1f : 1f) * (RoadHalfWidth + 0.35f);
+                    chef.transform.position = p;
+                    Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust,
+                        p + Vector3.up * 0.1f, Oc2Palette.CloudPuffWhite);
+                }
+            }
+        }
+
+        // Kevin 5: gusts sweep the avenue along z, alternating direction each
+        // cycle, with a banner warning before each gust (story 4-4 pattern).
+        private void StepWind(IList<ChefController> chefs, float dt)
+        {
+            float phase = Mathf.Repeat(_elapsed, WindPeriodSeconds);
+            int cycle = Mathf.FloorToInt(_elapsed / WindPeriodSeconds);
+            if (phase >= WindWarningAt && phase < WindGustAt && _windWarnedCycle != cycle)
+            {
+                _windWarnedCycle = cycle;
+                _match.hudView?.ShowBanner("돌풍이 다가옵니다", Oc2Palette.StatusAmber, 1.6f);
+            }
+            if (phase < WindGustAt || chefs == null) return;
+            if (_windGustCycle != cycle)
+            {
+                _windGustCycle = cycle;
+                GustCount++;
+            }
+            float dir = cycle % 2 == 0 ? 1f : -1f;
+            float strength = Mathf.Sin(Mathf.PI * (phase - WindGustAt) / (WindPeriodSeconds - WindGustAt));
+            foreach (var chef in chefs)
+            {
+                if (chef == null) continue;
+                Vector3 p = chef.transform.position;
+                Vector3 next = p + new Vector3(0f, 0f, dir * WindSpeed * strength * dt);
+                chef.transform.position = ClampPosition(p, next, 0.3f);
+            }
         }
 
         private void StepLift(IList<ChefController> chefs)
@@ -164,6 +416,106 @@ namespace Overcooked
                 }
             }
             HearthFlamesActive = burning;
+            if (_spreadFlames != null) StepHearthSpread(phase, burning, chefs);
+        }
+
+        // The hearth fire spreads sideways across the floor while it burns:
+        // the inner ring ignites with the gate, the outer ring shortly after,
+        // and every patch subsides when the hearth cools. A patch a player
+        // douses with an extinguisher stays out for the rest of that burn.
+        private void StepHearthSpread(float phase, bool burning, IList<ChefController> chefs)
+        {
+            if (burning && !_spreadIgnited)
+            {
+                _spreadIgnited = true;
+                IgniteSpreadRing(0, chefs);
+            }
+            if (burning && _spreadIgnited && !_spreadOuterIgnited && phase >= HearthIgnitesAt + SpreadSecondRingDelay)
+            {
+                _spreadOuterIgnited = true;
+                IgniteSpreadRing(1, chefs);
+            }
+            if (!burning && _spreadIgnited)
+            {
+                _spreadIgnited = false;
+                _spreadOuterIgnited = false;
+                for (int i = 0; i < _spreadState.Length; i++)
+                {
+                    _spreadState[i] = 0;
+                    _spreadProgress[i] = 0f;
+                    _spreadFlames[i].gameObject.SetActive(false);
+                }
+                SpreadCellsBurning = 0;
+            }
+        }
+
+        private void IgniteSpreadRing(int ring, IList<ChefController> chefs)
+        {
+            for (int i = 0; i < SpreadCellPositions.Length; i++)
+            {
+                bool outer = i >= 6;
+                if (outer != (ring == 1) || _spreadState[i] != 0) continue;
+                _spreadState[i] = 1;
+                _spreadFlames[i].gameObject.SetActive(true);
+                SpreadCellsBurning++;
+                if (chefs == null) continue;
+                Vector3 cell = SpreadCellPositions[i];
+                foreach (var chef in chefs)
+                {
+                    if (chef == null) continue;
+                    Vector3 p = chef.transform.position;
+                    if (Mathf.Abs(p.x - cell.x) < SpreadCellHalf + 0.28f && Mathf.Abs(p.z - cell.z) < SpreadCellHalf + 0.28f)
+                    {
+                        p.x = cell.x + (cell.x < 0f ? -1f : 1f) * 0.85f;
+                        chef.transform.position = p;
+                    }
+                }
+            }
+        }
+
+        private bool InBurningSpreadCell(Vector3 p)
+        {
+            if (_spreadState == null) return false;
+            for (int i = 0; i < SpreadCellPositions.Length; i++)
+            {
+                if (_spreadState[i] != 1) continue;
+                Vector3 cell = SpreadCellPositions[i];
+                if (Mathf.Abs(p.x - cell.x) < SpreadCellHalf && Mathf.Abs(p.z - cell.z) < SpreadCellHalf)
+                    return true;
+            }
+            return false;
+        }
+
+        public bool TryExtinguishHazard(Vector3 chefPosition, Vector3 facing, float dt)
+        {
+            if (_spreadFlames == null) return false;
+            Vector3 aim = chefPosition + facing * 0.55f;
+            int best = -1;
+            float bestDistance = 1.35f;
+            for (int i = 0; i < SpreadCellPositions.Length; i++)
+            {
+                if (_spreadState[i] != 1) continue;
+                float distance = Vector3.Distance(aim, SpreadCellPositions[i]);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = i;
+                }
+            }
+            if (best < 0) return false;
+
+            _spreadProgress[best] += dt;
+            if (_spreadProgress[best] >= SpreadExtinguishSeconds)
+            {
+                _spreadState[best] = 2;
+                _spreadProgress[best] = 0f;
+                _spreadFlames[best].gameObject.SetActive(false);
+                SpreadCellsBurning--;
+                SpreadCellsExtinguished++;
+                Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.WashBubbles,
+                    SpreadCellPositions[best] + Vector3.up * 0.4f);
+            }
+            return true;
         }
 
         public bool IsWalkable(Vector3 p)
@@ -173,7 +525,7 @@ namespace Overcooked
             {
                 "kevin-1" => Mathf.Abs(p.x) >= DividerHalfWidth,
                 "kevin-3" => Mathf.Abs(p.z) >= DeckSeam || InsideStairs(p) || InsideLift(p),
-                "kevin-4" => !InHearthBarrier(p),
+                "kevin-4" => !InHearthBarrier(p) && !InBurningSpreadCell(p),
                 "kevin-5" => Mathf.Abs(p.x) >= RoadHalfWidth || InCrosswalk(p.z),
                 "kevin-6" => OutsideMazeArms(new Vector2(p.x, p.z)),
                 "kevin-7" => Mathf.Abs(p.z) >= DividerHalfWidth,

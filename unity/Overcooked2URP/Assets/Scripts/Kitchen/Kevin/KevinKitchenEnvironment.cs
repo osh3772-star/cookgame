@@ -145,6 +145,26 @@ namespace Overcooked
                 if (station.kind != StationKind.Counter) continue;
                 Panel(room, "Maze cabinet threshold", station.position.x, station.position.z, 1.14f, 1.14f, "#BC9369", 0.011f);
             }
+            if (course.floorBelts != null)
+            {
+                foreach (var belt in course.floorBelts)
+                {
+                    float w = belt.halfSize.x * 2f;
+                    float d = belt.halfSize.y * 2f;
+                    Panel(room, "Floor conveyor", belt.center.x, belt.center.z, w, d, "#2E3B40", 0.016f);
+                    bool alongX = Mathf.Abs(belt.velocity.x) > Mathf.Abs(belt.velocity.y);
+                    float length = alongX ? w : d;
+                    int stripes = Mathf.Max(2, Mathf.FloorToInt(length / 0.55f));
+                    for (int i = 0; i < stripes; i++)
+                    {
+                        float t = (i / (float)(stripes - 1) - 0.5f) * (length - 0.3f);
+                        if (alongX)
+                            Panel(room, "Belt tread", belt.center.x + t, belt.center.z, 0.09f, d - 0.12f, "#4A5A5E", 0.02f);
+                        else
+                            Panel(room, "Belt tread", belt.center.x, belt.center.z + t, w - 0.12f, 0.09f, "#4A5A5E", 0.02f);
+                    }
+                }
+            }
             for (int i = -4; i <= 4; i++)
                 Window(room, i * 1.28f, course.halfZ + 0.17f, "#87C4A8", "#B08966");
         }

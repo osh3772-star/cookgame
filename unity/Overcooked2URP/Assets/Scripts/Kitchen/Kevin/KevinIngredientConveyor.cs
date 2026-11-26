@@ -3,13 +3,20 @@ using UnityEngine;
 
 namespace Overcooked
 {
-    /// <summary>One transfer at a time can occupy the crossing. Each input keeps its own exit direction.</summary>
+    /// <summary>
+    /// One transfer at a time can occupy the crossing. A rotating distributor
+    /// sends successive junction items out alternating exits, the far input
+    /// cells restock themselves, and anything that reaches a belt end is
+    /// discarded on the next tick.
+    /// </summary>
     internal sealed class KevinIngredientConveyor
     {
         private const int MaxTicksPerFrame = 6;
         private const float GlideSeconds = 0.34f;
         private const float HousingHalfWidth = 0.43f;
         private const float JunctionHalfWidth = 0.485f;
+        private const float SupplyIntervalSeconds = 6f;
+        private static readonly string[] SupplyIngredients = { "flour", "beef", "carrot", "shrimp", "fish" };
 
         private readonly KitchenStation _junction;
         private readonly KitchenStation[][] _input;
@@ -17,15 +24,20 @@ namespace Overcooked
         private readonly List<Glide> _glides = new List<Glide>();
         private readonly List<Treads> _treads = new List<Treads>();
         private readonly Rect[] _housing = new Rect[2];
+        private readonly KitchenItemView[] _endArrivals = new KitchenItemView[2];
         private int _preferredInput;
-        private int _junctionLane;
-        private KitchenItemView _routedJunctionItem;
+        private int _nextExitLane;
+        private float _supplyClock;
+        private int _supplyLane;
+        private int _supplyIndex;
         private float _elapsed;
         private float _nextTick = KevinKitchenRig.BeltTickSeconds;
         private MeshRenderer _junctionLight;
         private Material[] _laneLights;
 
         public int MoveCount { get; private set; }
+        public int SupplyCount { get; private set; }
+        public int DisposedCount { get; private set; }
 
         internal KevinIngredientConveyor(List<KitchenStation> stations, KevinGimmickScenery art, Oc2AssetCatalog catalog)
         {
@@ -73,19 +85,32 @@ namespace Overcooked
 
         private void Advance(float tickTime)
         {
-            foreach (var arm in _output)
+            DisposeEndArrivals();
+            if (IsBeltEmpty())
             {
+                // An idle belt re-homes the distributor and the input priority,
+                // so the next run starts from a known state.
+                _nextExitLane = 0;
+                _preferredInput = 0;
+            }
+
+            for (int lane = 0; lane < _output.Length; lane++)
+            {
+                var arm = _output[lane];
                 for (int i = arm.Length - 2; i >= 0; i--)
-                    Transfer(arm[i], arm[i + 1], tickTime);
+                {
+                    if (Transfer(arm[i], arm[i + 1], tickTime) && i == arm.Length - 2)
+                        _endArrivals[lane] = arm[i + 1].ItemView;
+                }
             }
 
             if (_junction.ItemView != null)
             {
-                bool routed = _junction.ItemView == _routedJunctionItem;
-                int exitLane = routed ? _junctionLane : _preferredInput;
-                if (Transfer(_junction, _output[exitLane][0], tickTime) ||
-                    (!routed && Transfer(_junction, _output[1 - exitLane][0], tickTime)))
-                    _routedJunctionItem = null;
+                int first = _nextExitLane;
+                if (Transfer(_junction, _output[first][0], tickTime))
+                    _nextExitLane = 1 - first;
+                else if (Transfer(_junction, _output[1 - first][0], tickTime))
+                    _nextExitLane = first;
             }
 
             if (_junction.ItemView == null)
@@ -103,13 +128,64 @@ namespace Overcooked
                 for (int i = 1; i < arm.Length; i++)
                     Transfer(arm[i], arm[i - 1], tickTime);
             }
+
+            StepSupply();
         }
 
-        private void RememberIncomingLane(int lane)
+        private void RememberIncomingLane(int lane) => _preferredInput = 1 - lane;
+
+        private bool IsBeltEmpty()
         {
-            _routedJunctionItem = _junction.ItemView;
-            _junctionLane = lane;
-            _preferredInput = 1 - lane;
+            if (_junction.ItemView != null) return false;
+            foreach (var arm in _input)
+                foreach (var station in arm)
+                    if (station.ItemView != null) return false;
+            foreach (var arm in _output)
+                foreach (var station in arm)
+                    if (station.ItemView != null) return false;
+            return true;
+        }
+
+        // An item the belt itself carried into the last cell of an output arm
+        // is discarded at the start of the next tick if it is still there.
+        // Items placed on the end cell by hand are never recorded, so they stay.
+        private void DisposeEndArrivals()
+        {
+            for (int lane = 0; lane < _output.Length; lane++)
+            {
+                var view = _endArrivals[lane];
+                if (view == null) continue;
+                _endArrivals[lane] = null;
+                var last = _output[lane][_output[lane].Length - 1];
+                if (last.ItemView != view) continue;
+                var taken = last.TakeItemView();
+                if (taken != null)
+                {
+                    Object.Destroy(taken.gameObject);
+                    DisposedCount++;
+                }
+            }
+        }
+
+        // Raw ingredients feed themselves onto the far end of each input arm
+        // in turn whenever that end is clear.
+        private void StepSupply()
+        {
+            _supplyClock += KevinKitchenRig.BeltTickSeconds;
+            if (_supplyClock < SupplyIntervalSeconds) return;
+            _supplyClock = 0f;
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                int lane = (_supplyLane + attempt) % 2;
+                var arm = _input[lane];
+                var far = arm[arm.Length - 1];
+                if (far.ItemView != null || far.IsOnFire) continue;
+                far.SetItemData(KitchenItemData.CreateIngredient(
+                    SupplyIngredients[_supplyIndex++ % SupplyIngredients.Length], IngredientPrepState.Whole));
+                _supplyLane = 1 - lane;
+                SupplyCount++;
+                return;
+            }
         }
 
         private bool Transfer(KitchenStation from, KitchenStation to, float tickTime)
@@ -219,8 +295,7 @@ namespace Overcooked
                     segment.Slats[i].localPosition = new Vector3(0f, 0.845f, progress * segment.RollLength);
                 }
             }
-            _junctionLight.sharedMaterial = _laneLights[_junction.ItemView == _routedJunctionItem && _routedJunctionItem != null
-                ? _junctionLane : _preferredInput];
+            _junctionLight.sharedMaterial = _laneLights[_nextExitLane];
         }
 
         private readonly struct Glide
