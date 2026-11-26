@@ -33,6 +33,30 @@ namespace Overcooked
             return cake;
         }
 
+        // B4 (2026-11-27): finished pancakes had no visual at all - the
+        // generic ingredient lookup found no pancake_* node and fell back to
+        // a tinted sphere. Two stacked discs in the same crisp-plate material
+        // family as SpawnCake read as a pancake stack at gameplay distance.
+        internal static GameObject SpawnPancake(Transform parent, IngredientPrepState state, bool chocolate, Oc2AssetCatalog catalog)
+        {
+            if (catalog == null || catalog.crispPlateMat == null) return null;
+            var pancake = new GameObject("Pancake");
+            Transform root = pancake.transform;
+            root.SetParent(parent, false);
+            Material material = catalog.crispPlateMat;
+            bool burnt = state == IngredientPrepState.Burnt;
+            string lower = burnt ? "#382826" : chocolate ? "#9A6238" : "#E0A458";
+            string upper = burnt ? "#2E2320" : chocolate ? "#A96F3E" : "#EAB677";
+            Part(root, material, "Pancake lower", PrimitiveType.Cylinder,
+                new Vector3(0f, 0.021f, 0f), new Vector3(0.30f, 0.042f, 0.30f), lower);
+            Part(root, material, "Pancake upper", PrimitiveType.Cylinder,
+                new Vector3(0.012f, 0.058f, 0.006f), new Vector3(0.27f, 0.036f, 0.27f), upper);
+            if (chocolate && !burnt)
+                Part(root, material, "Chocolate drizzle", PrimitiveType.Cylinder,
+                    new Vector3(0.012f, 0.079f, 0.006f), new Vector3(0.19f, 0.008f, 0.19f), "#503132");
+            return pancake;
+        }
+
         internal static bool TrySpawn(string ingredient, IngredientPrepState state, Transform parent,
             Oc2AssetCatalog catalog, out GameObject model)
         {

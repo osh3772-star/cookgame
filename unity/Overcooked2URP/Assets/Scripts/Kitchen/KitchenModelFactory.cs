@@ -126,7 +126,38 @@ namespace Overcooked
         public GameObject SpawnIngredientMesh(string ingredientId, IngredientPrepState state, Transform parent)
         {
             if (ingredientId == "dough") return SpawnPizzaBase(parent, state, false);
-            if (World5BakingModels.TrySpawn(ingredientId, state, parent, _catalog, out var bakingModel)) return bakingModel;
+
+            // B4 (2026-11-27): the finished batter-path products have no staged
+            // model (no cake_*/pancake_* nodes exist in either ingredient
+            // library), so they used to fall through to the tinted-sphere
+            // fallback. Route them to the World5 baking procedurals instead -
+            // the same SpawnCake the flour-base plate path already uses.
+            if (ingredientId is "cake_chocolate" or "cake_honey" or "cake_carrot")
+            {
+                var cake = World5BakingModels.SpawnCake(parent, state, ingredientId == "cake_chocolate", _catalog);
+                if (cake != null) return cake;
+            }
+            if (ingredientId is "pancake" or "pancake_chocolate")
+            {
+                var pancake = World5BakingModels.SpawnPancake(parent, state, ingredientId == "pancake_chocolate", _catalog);
+                if (pancake != null) return pancake;
+            }
+
+            // B4: flour in its baked states keeps the procedural sponge - it
+            // IS the cake base (flour:cooked / flour:burnt), and the staged
+            // flour_cooking model is a pile of raw lumps, not a baked sponge.
+            // Every other flour state, and egg / chocolate in all states but
+            // one, use the staged real models via the generic lookup below.
+            if (ingredientId == "flour" && state is IngredientPrepState.Cooked or IngredientPrepState.Burnt
+                && World5BakingModels.TrySpawn(ingredientId, state, parent, _catalog, out var bakedFlour))
+                return bakedFlour;
+
+            // B4: chopped chocolate keeps the procedural chunks. The staged
+            // chocolate_prepared model's segment tops render pale (they read
+            // as white chocolate), inconsistent with the dark whole bar.
+            if (ingredientId == "chocolate" && state == IngredientPrepState.Chopped
+                && World5BakingModels.TrySpawn(ingredientId, state, parent, _catalog, out var chocChunks))
+                return chocChunks;
 
             string suffix = state switch
             {
@@ -363,15 +394,43 @@ namespace Overcooked
 
         internal GameObject SpawnPizzaBase(Transform parent, IngredientPrepState state, bool sauced)
         {
+            var root = new GameObject("PizzaDough");
+            root.transform.SetParent(parent, false);
+            float width = sauced ? 0.36f : 0.29f;
+
+            // B4 (2026-11-27): the staged BaseIngredients set carries the pizza
+            // base under the pizza_dough prefix while every logic id (crates,
+            // recipes, plate tokens, saves) stays "dough" - the alias lives at
+            // this model lookup only. State mapping: raw -> prepared (the
+            // rolled base; pizza_dough_whole is an unrolled dough ball),
+            // baked -> cooking (golden, raised edge), burnt -> ruined. The
+            // procedural crust below stays as fallback, and the sauce disc is
+            // re-seated on the model's real top surface.
+            string node = state switch
+            {
+                IngredientPrepState.Burnt => "pizza_dough_ruined_surface",
+                IngredientPrepState.Cooked => "pizza_dough_cooking_surface",
+                _ => "pizza_dough_prepared_surface"
+            };
+            var model = SpawnCenteredSubmesh(node, root.transform, width);
+            if (model != null)
+            {
+                if (sauced)
+                {
+                    float topY = MeasureTopY(root.transform);
+                    CraftPart(root.transform, "PizzaSauce", PrimitiveType.Cylinder, new Vector3(0f, topY + 0.004f, 0f),
+                        new Vector3(width * 0.82f, 0.008f, width * 0.82f),
+                        state == IngredientPrepState.Burnt ? Oc2Palette.Hex("#483029") : Oc2Palette.Hex("#C9482C"));
+                }
+                return root;
+            }
+
             Color crust = state switch
             {
                 IngredientPrepState.Cooked => Oc2Palette.Hex("#D58839"),
                 IngredientPrepState.Burnt => Oc2Palette.Hex("#302721"),
                 _ => Oc2Palette.Hex("#EEC997")
             };
-            var root = new GameObject("PizzaDough");
-            root.transform.SetParent(parent, false);
-            float width = sauced ? 0.36f : 0.29f;
             CraftPart(root.transform, "RolledCrust", PrimitiveType.Cylinder, new Vector3(0f, 0.028f, 0f),
                 new Vector3(width, 0.022f, width), crust);
             if (sauced)
@@ -379,6 +438,16 @@ namespace Overcooked
                     new Vector3(width * 0.82f, 0.008f, width * 0.82f),
                     state == IngredientPrepState.Burnt ? Oc2Palette.Hex("#483029") : Oc2Palette.Hex("#C9482C"));
             return root;
+        }
+
+        /// <summary>
+        /// Top surface height of a built visual subtree, in the subtree root's
+        /// local space. Used to seat pizza toppings / sauce on whichever base
+        /// (real model or procedural crust) was actually spawned.
+        /// </summary>
+        public float MeasureTopY(Transform root)
+        {
+            return TryComputeLocalBoundsInWrapper(root, out var b) ? b.max.y : 0f;
         }
 
         private GameObject SpawnMixerStation(Transform parent, float width)

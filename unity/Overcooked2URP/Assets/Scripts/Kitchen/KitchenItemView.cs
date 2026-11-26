@@ -371,6 +371,11 @@ namespace Overcooked
             pizza.transform.localPosition = Vector3.up * 0.045f;
             if (state == IngredientPrepState.Burnt) return;
 
+            // B4: seat the toppings on the spawned base's real top surface -
+            // the staged pizza_dough models are not the procedural crust's
+            // height (the rolled base is thinner, the baking base thicker).
+            float toppingY = _factory.MeasureTopY(pizza.transform) + 0.004f;
+
             foreach (string token in Data.platedTokens)
             {
                 string topping = token.Split(':')[0];
@@ -380,7 +385,7 @@ namespace Overcooked
                     var slot = new GameObject($"PizzaTopping_{topping}").transform;
                     slot.SetParent(pizza.transform, false);
                     float angle = (i + (topping == "cheese" ? 0f : 0.5f)) * Mathf.PI / 2f;
-                    slot.localPosition = new Vector3(Mathf.Cos(angle) * 0.086f, 0.055f, Mathf.Sin(angle) * 0.086f);
+                    slot.localPosition = new Vector3(Mathf.Cos(angle) * 0.086f, toppingY, Mathf.Sin(angle) * 0.086f);
                     slot.localScale = Vector3.one * 0.24f;
                     _factory.SpawnIngredientMesh(topping, IngredientPrepState.Chopped, slot);
                 }
