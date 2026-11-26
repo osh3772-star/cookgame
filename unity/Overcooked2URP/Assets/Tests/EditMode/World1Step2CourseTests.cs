@@ -71,10 +71,11 @@ namespace Overcooked.Tests
         }
 
         [Test]
-        public void World1ProgressionGateCoversExactlyTheThreeRigStages()
+        public void World1ProgressionGateCoversExactlyTheFourRigStages()
         {
             Assert.IsTrue(World1Progression.IsWorld1Stage("tutorial"));
             Assert.IsTrue(World1Progression.IsWorld1Stage("story-1-2"));
+            Assert.IsTrue(World1Progression.IsWorld1Stage("story-1-3"));
             Assert.IsTrue(World1Progression.IsWorld1Stage("story-1-6"));
             Assert.IsFalse(World1Progression.IsWorld1Stage("story-1-1"));
             Assert.IsFalse(World1Progression.IsWorld1Stage("story-1-4"));

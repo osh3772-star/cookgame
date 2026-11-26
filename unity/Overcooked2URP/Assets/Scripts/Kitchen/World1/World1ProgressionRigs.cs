@@ -7,17 +7,18 @@ namespace Overcooked
 {
     /// <summary>
     /// Final QA step 2 attach points for the World 1 progression stages:
-    /// the tutorial guide, story 1-2's pedestrians and story 1-6's storm
-    /// phase transition. These rigs only steer progression and gimmicks -
-    /// the order queue, plate circulation and the round clock stay owned by
-    /// KitchenMatchDirector / Oc2RecipeEngine, which is what lets 1-6 swap
-    /// its kitchen mid-round without resetting the match (the World 5-6
-    /// phase rig is the precedent).
+    /// the tutorial guide, story 1-2's pedestrians, story 1-3's sushi
+    /// belt and story 1-6's storm phase transition. These rigs only steer
+    /// progression and gimmicks - the order queue, plate circulation and
+    /// the round clock stay owned by KitchenMatchDirector /
+    /// Oc2RecipeEngine, which is what lets 1-6 swap its kitchen mid-round
+    /// without resetting the match (the World 5-6 phase rig is the
+    /// precedent).
     /// </summary>
     public static class World1Progression
     {
         public static bool IsWorld1Stage(string stageId)
-            => stageId is "tutorial" or "story-1-2" or "story-1-6";
+            => stageId is "tutorial" or "story-1-2" or "story-1-3" or "story-1-6";
 
         public static IKitchenDynamicRig Attach(KitchenMatchDirector match, Transform root,
             Oc2AssetCatalog catalog, Light keyLight, Light fillLight)
@@ -26,6 +27,7 @@ namespace Overcooked
             {
                 "tutorial" => TutorialGuideRig.Attach(match, root),
                 "story-1-2" => Story12PedestrianRig.Attach(match, root),
+                "story-1-3" => Story13BeltRig.Attach(match, root),
                 "story-1-6" => Story16BalloonRig.Attach(match, root),
                 _ => null
             };
@@ -326,6 +328,103 @@ namespace Overcooked
                 0.80f, 0.55f, "#4E7AC6", "#E8E4DA"));
             return rig;
         }
+    }
+
+    public interface IStory13BeltRig
+    {
+        Transform BeltRoot { get; }
+    }
+
+    /// <summary>
+    /// Story 1-3 east sushi belt (final QA step 2 follow-up). Capture
+    /// review of the reference round (layout start / mid / late frames of
+    /// the same run) shows the black structure east of the right counter
+    /// column is the restaurant's kaiten-sushi belt: diners sit beyond it,
+    /// its surface stays empty for the whole round, and the level lists
+    /// no conveyor hazard (the serving window is at the bottom left).
+    /// It is furniture, not a conveyor - nothing is carried along it and
+    /// chefs never stand on it - so this rig only dresses the strip and
+    /// keeps the chefs west of its inner edge, where the reference work
+    /// floor ends. It deliberately does NOT register a floor belt: the
+    /// 1-4 belt mechanism (chefs and floor items carried) would be the
+    /// wrong behaviour here.
+    /// </summary>
+    /// <summary>
+    /// Story 1-3 sushi belt footprint. The right counter column stands at
+    /// x = 3.15 (grid step 0.63), so its east face is ~3.47; the east
+    /// wall's inner face is at ~4.29. The belt fills exactly that strip,
+    /// the full height of the room.
+    /// </summary>
+    public static class Story13BeltGeometry
+    {
+        public const float BeltWestEdgeX = 3.47f;
+        public const float BeltCenterX = 3.88f;
+        public const float BeltNorthZ = 3.05f;
+        public const float BeltSouthZ = -2.60f;
+    }
+
+    internal sealed class Story13BeltRig : World1RigBase, IStory13BeltRig
+    {
+        private World3WaterArt _art;
+        private GameObject _beltRoot;
+
+        public Transform BeltRoot => _beltRoot != null ? _beltRoot.transform : null;
+
+        public static Story13BeltRig Attach(KitchenMatchDirector match, Transform root)
+        {
+            var rig = root.gameObject.AddComponent<Story13BeltRig>();
+            rig.Init(match);
+            rig.BuildBeltScenery(root);
+            return rig;
+        }
+
+        public override bool IsWalkable(Vector3 worldPos)
+            => base.IsWalkable(worldPos) && worldPos.x <= Story13BeltGeometry.BeltWestEdgeX - 0.15f;
+
+        public override Vector3 ClampPosition(Vector3 prevPos, Vector3 nextPos, float chefRadius)
+        {
+            var p = base.ClampPosition(prevPos, nextPos, chefRadius);
+            float maxX = Story13BeltGeometry.BeltWestEdgeX - chefRadius;
+            if (p.x > maxX) p.x = maxX;
+            return p;
+        }
+
+        private void BuildBeltScenery(Transform root)
+        {
+            _art = new World3WaterArt();
+            _beltRoot = new GameObject("Story13SushiBelt");
+            _beltRoot.transform.SetParent(root, false);
+            var g = _beltRoot.transform;
+
+            var body = _art.Paint("#22252A", 0f, 0.42f);
+            var top = _art.Paint("#2C3036", 0f, 0.50f);
+            var seam = _art.Paint("#454B54", 0f, 0.35f);
+            var emblem = _art.Paint("#D9DEE4", 0f, 0.30f);
+
+            // Segmented dark panels at counter height, as in the captures.
+            float length = Story13BeltGeometry.BeltNorthZ - Story13BeltGeometry.BeltSouthZ;
+            const int segments = 4;
+            float segLen = length / segments;
+            for (int i = 0; i < segments; i++)
+            {
+                float z = Story13BeltGeometry.BeltNorthZ - segLen * (i + 0.5f);
+                _art.Shape(g, $"Sushi belt panel {i + 1}", PrimitiveType.Cube,
+                    new Vector3(Story13BeltGeometry.BeltCenterX, 0.46f, z), new Vector3(0.82f, 0.92f, segLen - 0.04f), body);
+                _art.Shape(g, $"Sushi belt top {i + 1}", PrimitiveType.Cube,
+                    new Vector3(Story13BeltGeometry.BeltCenterX, 0.935f, z), new Vector3(0.84f, 0.03f, segLen - 0.04f), top);
+            }
+            // Centre seam and the two pale fish emblems printed on the belt.
+            _art.Shape(g, "Sushi belt seam", PrimitiveType.Cube,
+                new Vector3(Story13BeltGeometry.BeltCenterX, 0.955f, (Story13BeltGeometry.BeltNorthZ + Story13BeltGeometry.BeltSouthZ) * 0.5f),
+                new Vector3(0.06f, 0.012f, length), seam);
+            foreach (float z in new[] { 1.15f, -0.85f })
+            {
+                _art.Shape(g, "Sushi belt fish emblem", PrimitiveType.Cylinder,
+                    new Vector3(Story13BeltGeometry.BeltCenterX, 0.955f, z), new Vector3(0.52f, 0.012f, 0.52f), emblem);
+            }
+        }
+
+        private void OnDestroy() => _art?.Dispose();
     }
 
     public interface IStory16PhaseRig
