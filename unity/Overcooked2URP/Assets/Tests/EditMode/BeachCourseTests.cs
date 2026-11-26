@@ -40,7 +40,10 @@ namespace Overcooked.Tests
             Assert.That(course.stations.Any(station => station.kind == StationKind.PlateReturn), Is.True);
             Assert.That(course.stations.Any(station => station.kind == StationKind.Sink), Is.True);
             Assert.That(course.stations.Any(station => station.kind == StationKind.TrashBin), Is.True);
-            Assert.That(course.stations.Any(station => station.startsWithPlate), Is.True);
+            // A course needs a serving-vessel source: plates, cups (smoothie
+            // courses) or the skewer stand (BBQ courses serve on the skewer).
+            Assert.That(course.stations.Any(station => station.startsWithPlate || station.startsWithCup
+                || station.kind == StationKind.SkewerStand), Is.True);
             Assert.That(course.recipes, Is.Not.Empty);
             // Reference R2.11: fish + flour is a rejected combination; beach-13 shares
             // the Kevin dumpling family, so no beach course offers a fish dumpling.
@@ -66,6 +69,69 @@ namespace Overcooked.Tests
         private static void AssertRecipeCanBeMade(KitchenCourseSpec course, CourseRecipeSpec recipe)
         {
             var engine = new Oc2RecipeEngine(course);
+            KitchenItemData vessel = BuildServableItem(course, recipe);
+            for (int draw = 0; draw < course.recipes.Sum(item => Math.Max(1, item.orderWeight)) + 3
+                && !engine.ActiveOrders.Any(order => order.recipe == recipe); draw++)
+            {
+                engine.SpawnNextOrder();
+            }
+            Assert.That(engine.DeliverPlate(vessel.platedTokens).accepted, Is.True, recipe.recipeId);
+        }
+
+        /// <summary>
+        /// Simulates the course's own process for one recipe and returns the
+        /// item that would be carried to the pass: a plate, a filled cup, or a
+        /// cooked skewer.
+        /// </summary>
+        private static KitchenItemData BuildServableItem(KitchenCourseSpec course, CourseRecipeSpec recipe)
+        {
+            // Smoothie (step 6-A): chopped fruit in real quantities goes into
+            // the blender jug; the finished drink is served in a cup.
+            if (recipe.requiredTokens.Any(token => token.EndsWith(BeachProcessRules.DrinkTokenSuffix, StringComparison.Ordinal)))
+            {
+                Assert.That(recipe.ingredientCounts, Is.Not.Null.And.Not.Empty, recipe.recipeId);
+                Assert.That(course.stations.Any(s => s.kind == StationKind.Blender && s.startsWithBlenderJug), Is.True, recipe.recipeId);
+                Assert.That(course.stations.Any(s => s.startsWithCup), Is.True, recipe.recipeId);
+                var jug = KitchenItemData.CreateBlenderJug();
+                foreach (var line in recipe.ingredientCounts)
+                {
+                    AssertCrate(course, line.ingredientId);
+                    Assert.That(Oc2RecipeEngine.CanChop(line.ingredientId, IngredientPrepState.Whole), Is.True, line.ingredientId);
+                    for (int n = 0; n < line.count; n++)
+                        Assert.That(BeachProcessRules.TryAddToBlenderJug(course, jug,
+                            KitchenItemData.CreateIngredient(line.ingredientId, IngredientPrepState.Chopped)), Is.True, recipe.recipeId);
+                }
+                Assert.That(BeachProcessRules.IsBlendReady(course, jug), Is.True, recipe.recipeId);
+                Assert.That(BeachProcessRules.BlendedDrinkRecipe(course, jug), Is.SameAs(recipe));
+                var cup = KitchenItemData.CreateCup();
+                cup.platedTokens.Add(BeachProcessRules.DrinkToken(recipe));
+                Assert.That(BeachProcessRules.IsServableVessel(cup), Is.True, recipe.recipeId);
+                return cup;
+            }
+
+            // Kebab (step 6-B): chopped ingredients are threaded onto a
+            // skewer and the BBQ cooks the whole skewer in place.
+            if (BeachProcessRules.IsKebabRecipe(recipe))
+            {
+                Assert.That(course.stations.Any(s => s.kind == StationKind.SkewerStand), Is.True, recipe.recipeId);
+                Assert.That(course.stations.Any(s => s.kind == StationKind.Barbecue), Is.True, recipe.recipeId);
+                Assert.That(course.stations.Any(s => s.startsWithBellows), Is.True, recipe.recipeId);
+                var skewer = KitchenItemData.CreateSkewer();
+                foreach (string token in recipe.requiredTokens)
+                {
+                    string ingredient = token.Split(':')[0];
+                    AssertCrate(course, ingredient);
+                    Assert.That(Oc2RecipeEngine.CanChop(ingredient, IngredientPrepState.Whole), Is.True, token);
+                    Assert.That(BeachProcessRules.TryAddToSkewer(course, skewer,
+                        KitchenItemData.CreateIngredient(ingredient, IngredientPrepState.Chopped)), Is.True, recipe.recipeId);
+                }
+                Assert.That(BeachProcessRules.IsSkewerRaw(skewer), Is.True, recipe.recipeId);
+                BeachProcessRules.CookSkewerContents(skewer);
+                Assert.That(BeachProcessRules.IsSkewerCooked(skewer), Is.True, recipe.recipeId);
+                Assert.That(BeachProcessRules.IsServableVessel(skewer), Is.True, recipe.recipeId);
+                return skewer;
+            }
+
             var plate = KitchenItemData.CreatePlate();
             bool hasOvenBase = false;
             Assert.That(recipe.requiredTokens, Is.Not.Empty);
@@ -89,12 +155,50 @@ namespace Overcooked.Tests
                         KitchenItemData.CreateIngredient(filling, IngredientPrepState.Chopped)), Is.True);
                     Assert.That(Oc2RecipeEngine.MixedDoughIngredientId(bowl), Is.EqualTo(ingredient));
                     Assert.That(Oc2RecipeEngine.NeedsSteaming(ingredient, IngredientPrepState.Mixed), Is.True);
-                    Assert.That(engine.TryAddIngredientToPlate(plate,
+                    var engine0 = new Oc2RecipeEngine(course);
+                    Assert.That(engine0.TryAddIngredientToPlate(plate,
                         KitchenItemData.CreateIngredient(ingredient, IngredientPrepState.Steamed)), Is.True, recipe.recipeId);
                     continue;
                 }
 
+                // Batter cakes and pancakes (shared step 4/6 batter rules):
+                // flour + egg (+ one chopped extra) mix in the bowl; oven
+                // batters bake loose and pan batters fry in the pan.
+                string batterForToken = state == "cooked"
+                    ? Oc2RecipeEngine.OvenBatterForResult(ingredient) ?? Oc2RecipeEngine.PanBatterForResult(ingredient)
+                    : null;
+                if (batterForToken != null)
+                {
+                    string batterId = batterForToken;
+                    bool ovenCake = Oc2RecipeEngine.OvenBatterForResult(ingredient) != null;
+                    Assert.That(course.stations.Any(s => s.kind == StationKind.Mixer && s.startsWithMixingBowl), Is.True, token);
+                    if (ovenCake)
+                        Assert.That(course.stations.Any(s => s.kind == StationKind.PizzaOven), Is.True, token);
+                    else
+                        Assert.That(course.stations.Any(s => s.kind == StationKind.StovePan && s.startsWithPan), Is.True, token);
+                    AssertCrate(course, "flour");
+                    AssertCrate(course, "egg");
+                    var bowl = KitchenItemData.CreateMixingBowl();
+                    Assert.That(Oc2RecipeEngine.TryAddToMixingBowl(bowl,
+                        KitchenItemData.CreateIngredient("flour", IngredientPrepState.Whole)), Is.True, token);
+                    Assert.That(Oc2RecipeEngine.TryAddToMixingBowl(bowl,
+                        KitchenItemData.CreateIngredient("egg", IngredientPrepState.Whole)), Is.True, token);
+                    string extra = batterId.Substring("batter".Length).TrimStart('_');
+                    if (extra.Length > 0)
+                    {
+                        AssertCrate(course, extra);
+                        Assert.That(Oc2RecipeEngine.TryAddToMixingBowl(bowl,
+                            KitchenItemData.CreateIngredient(extra, IngredientPrepState.Chopped)), Is.True, token);
+                    }
+                    Assert.That(Oc2RecipeEngine.MixedResultIngredientId(bowl), Is.EqualTo(batterId), token);
+                    var engine1 = new Oc2RecipeEngine(course);
+                    Assert.That(engine1.TryAddIngredientToPlate(plate,
+                        KitchenItemData.CreateIngredient(ingredient, IngredientPrepState.Cooked)), Is.True, recipe.recipeId);
+                    continue;
+                }
+
                 AssertCrate(course, ingredient);
+                var engine = new Oc2RecipeEngine(course);
                 switch (state)
                 {
                     case "chopped":
@@ -143,7 +247,8 @@ namespace Overcooked.Tests
 
             if (hasOvenBase)
             {
-                Assert.That(engine.CanBakePlate(plate), Is.True, recipe.recipeId);
+                var engine2 = new Oc2RecipeEngine(course);
+                Assert.That(engine2.CanBakePlate(plate), Is.True, recipe.recipeId);
                 for (int i = 0; i < plate.platedTokens.Count; i++)
                 {
                     if (plate.platedTokens[i] == "dough:whole") plate.platedTokens[i] = "dough:cooked";
@@ -151,13 +256,7 @@ namespace Overcooked.Tests
                 }
                 plate.platedTokens.Sort(StringComparer.Ordinal);
             }
-
-            for (int draw = 0; draw < course.recipes.Sum(item => Math.Max(1, item.orderWeight)) + 3
-                && !engine.ActiveOrders.Any(order => order.recipe == recipe); draw++)
-            {
-                engine.SpawnNextOrder();
-            }
-            Assert.That(engine.DeliverPlate(plate.platedTokens).accepted, Is.True, recipe.recipeId);
+            return plate;
         }
 
         private static void AssertCrate(KitchenCourseSpec course, string ingredient)

@@ -51,8 +51,13 @@ namespace Overcooked.Tests
                 Assert.That(match.RecipeEngine.ActiveOrders, Is.Not.Empty);
 
                 var firstRecipe = match.RecipeEngine.ActiveOrders[0].recipe;
-                Assert.That(match.RecipeEngine.DeliverPlate(firstRecipe.requiredTokens).accepted, Is.True,
-                    $"Engine delivery of {firstRecipe.recipeId} in {stageId}");
+                // Serve through the director (the real serve path): the prep
+                // courses (beach-01/05, HoldUntilFirstServe) only release the
+                // round clock on a director delivery, so an engine-direct
+                // delivery would leave the timer held forever.
+                var serveStation = match.Stations.First(station => station.Spec.kind == StationKind.ServingPass);
+                Assert.That(match.DeliverPlate(firstRecipe.requiredTokens, serveStation.transform.position).accepted, Is.True,
+                    $"Delivery of {firstRecipe.recipeId} in {stageId}");
 
                 Time.maximumDeltaTime = 1.1f;
                 Time.captureDeltaTime = 1f;
