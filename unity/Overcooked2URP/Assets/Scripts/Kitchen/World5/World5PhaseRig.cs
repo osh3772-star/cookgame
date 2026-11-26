@@ -76,6 +76,10 @@ namespace Overcooked
                 Station("exp_tomato", StationKind.Crate, -4.06f, 2.57f, "tomato"),
                 Station("exp_beef", StationKind.Crate, -2.92f, 2.57f, "beef"),
                 Station("exp_mushroom", StationKind.Crate, -1.78f, 2.57f, "mushroom"),
+                // Final QA step 4: seafood crates stand ready from the start;
+                // their orders only join the menu in the final phase (below).
+                Station("exp_fish", StationKind.Crate, -4.06f, 1.25f, "fish"),
+                Station("exp_shrimp", StationKind.Crate, -2.92f, 1.25f, "shrimp"),
                 Station("exp_chop1", StationKind.ChoppingBoard, -5.20f, 1.25f),
                 Station("exp_chop2", StationKind.ChoppingBoard, -5.20f, -0.02f),
                 Station("exp_handoff", StationKind.Counter, -2.05f, -1.70f),
@@ -140,6 +144,18 @@ namespace Overcooked
         {
             int previous = PhaseIndex;
             PhaseIndex = next;
+            // Final QA step 4: the final phase adds seafood pasta orders to
+            // the menu (tickets already issued are unaffected — SelectOrderMenu
+            // only changes what the order pool deals next).
+            if (next == 2)
+            {
+                var menu = new List<CourseRecipeSpec>(_match.Course.recipes)
+                {
+                    Pasta("pasta_fish", "생선 파스타", "fish", "fish", 95, 92f),
+                    Pasta("pasta_shrimp", "새우 파스타", "shrimp", "shrimp", 98, 92f)
+                };
+                _match.RecipeEngine.SelectOrderMenu(menu.ToArray());
+            }
             _scenery.ShowPhase(next, Floors[next]);
             foreach (var station in _match.Stations)
             {

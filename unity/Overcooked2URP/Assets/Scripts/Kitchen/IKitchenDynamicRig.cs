@@ -19,4 +19,52 @@ namespace Overcooked
     {
         float HeightAt(Vector3 position);
     }
+
+    /// <summary>
+    /// Optional rig hook: floor hazards (spread fires and the like) that a chef
+    /// holding a fire extinguisher can douse, aimed by position and facing.
+    /// Returns true while the extinguisher is actively working a hazard.
+    /// </summary>
+    public interface IHazardExtinguishRig
+    {
+        bool TryExtinguishHazard(Vector3 chefPosition, Vector3 facing, float dt);
+    }
+
+    /// <summary>
+    /// Final QA step 4: a rig with joystick-driven platforms (5-1 raft, 5-3
+    /// mine cart, 5-5 mirror platforms, 6-4 crate platform, and their reviewed
+    /// 7-x / 8-x twins). While a chef works a StationKind.Joystick station,
+    /// their movement input is routed here instead of walking: the chef stays
+    /// at the lever and the linked platform moves. Tests drive the same entry
+    /// point directly.
+    /// </summary>
+    public interface IJoystickRig
+    {
+        void DriveJoystick(ChefController chef, KitchenStation station, Vector2 input, float dt);
+    }
+
+    /// <summary>
+    /// Final QA step 4: a rig with environment floor fires (5-2 / 7-2 deck
+    /// fires). Burning zones block their floor tile until a chef sprays them
+    /// with the extinguisher; the chef controller forwards extinguisher work
+    /// that is not aimed at a burning station here.
+    /// </summary>
+    public interface IFloorFireRig
+    {
+        bool AnyBurning { get; }
+        int BurningZoneCount { get; }
+        Vector3 FirstBurningZoneCenter { get; }
+        bool TryExtinguishNear(Vector3 point, float dt);
+    }
+
+    /// <summary>
+    /// Final QA step 4: a rig whose scenery blocks thrown ingredients (6-1 /
+    /// 8-1 tall belt walls). A throw that would cross the barrier lands at the
+    /// wall base on the thrower's side instead of passing through.
+    /// </summary>
+    public interface IThrowBarrierRig
+    {
+        bool CanThrowAcross(Vector3 from, Vector3 to);
+        Vector3 ClampThrowLanding(Vector3 from, Vector3 land);
+    }
 }

@@ -50,9 +50,9 @@ namespace Overcooked.Reviewed
 
         internal static string OpeningTip(string id) => id switch
         {
-            PondCourseId => "뗏목으로 접시 옮기기",
-            BalloonCourseId => "과열 버너는 소화기로",
-            MineCourseId => "광차로 협곡 건너기",
+            PondCourseId => "조이스틱으로 뗏목 조작",
+            BalloonCourseId => "바닥 화재는 소화기로",
+            MineCourseId => "조이스틱으로 광차 조작",
             _ => null
         };
 
@@ -62,6 +62,8 @@ namespace Overcooked.Reviewed
             {
                 Dish("pond_fish_maki", "생선 김초밥", 83, "rice:cooked", "fish:chopped", "nori:prepared"),
                 Dish("pond_cucumber_maki", "오이 김초밥", 80, "rice:cooked", "cucumber:chopped", "nori:prepared"),
+                // Final QA step 4: the combined fish + cucumber maki was missing.
+                Dish("pond_fish_cucumber_maki", "생선 오이 김초밥", 95, "rice:cooked", "fish:chopped", "cucumber:chopped", "nori:prepared"),
                 Dish("pond_burger", "클래식 버거", 68, "burger_bun:prepared", "beef:cooked")
             },
             Crate("pond_rice", "rice", -5.22f, -2.41f),
@@ -81,6 +83,7 @@ namespace Overcooked.Reviewed
             Station("pond_plate_east", StationKind.Counter, 4.06f, 1.19f, plate: true),
             Station("pond_sink", StationKind.Sink, 5.17f, 1.19f),
             Station("pond_serve", StationKind.ServingPass, 5.17f, 2.41f),
+            Station("pond_joystick", StationKind.Joystick, -3.02f, 1.24f),
             Station(PondPlateStation, StationKind.PlateReturn, PondRaftWest.x, 0.31f, plate: true));
 
         private static KitchenCourseSpec Balloon() => Course("story-7-2", BalloonCourseId, "버너 열기구 갑판",
@@ -89,8 +92,12 @@ namespace Overcooked.Reviewed
             {
                 Dish("balloon_burger", "클래식 버거", 68, "burger_bun:prepared", "beef:cooked"),
                 Dish("balloon_cheeseburger", "치즈버거", 79, "burger_bun:prepared", "beef:cooked", "cheese:chopped"),
-                Dish("balloon_garden_burger", "양상추 버거", 83, "burger_bun:prepared", "beef:cooked", "lettuce:chopped")
+                Dish("balloon_garden_burger", "양상추 버거", 83, "burger_bun:prepared", "beef:cooked", "lettuce:chopped"),
+                // Final QA step 4: the two side salads were missing tickets.
+                Dish("balloon_tomato_salad", "토마토 샐러드", 62, "tomato:chopped", "lettuce:chopped"),
+                Dish("balloon_cheese_salad", "치즈 샐러드", 66, "cheese:chopped", "lettuce:chopped")
             },
+            Crate("balloon_tomato", "tomato", -0.90f, -2.42f),
             Crate("balloon_bun", "burger_bun", -1.98f, 2.49f),
             Crate("balloon_beef", "beef", -0.86f, 2.49f),
             Crate("balloon_cheese", "cheese", 0.26f, 2.49f),
@@ -127,6 +134,7 @@ namespace Overcooked.Reviewed
             Station("mine_trash", StationKind.TrashBin, -3.07f, -2.27f),
             Station(MinePlateStation, StationKind.Counter, MineCartWest.x, 0.14f, plate: true),
             Station("mine_rail_handoff", StationKind.Counter, MineCartWest.x, -1.64f),
+            Station("mine_joystick", StationKind.Joystick, -3.07f, -0.12f),
             Station("mine_pot_1", StationKind.StovePot, 3.19f, -1.98f),
             Station("mine_pot_2", StationKind.StovePot, 4.27f, -1.98f),
             Station("mine_pan_1", StationKind.StovePan, 5.34f, -1.98f),
@@ -194,6 +202,7 @@ namespace Overcooked.Reviewed
                     StationKind.StovePot => "냄비 버너",
                     StationKind.ChoppingBoard => "도마",
                     StationKind.TrashBin => "쓰레기통",
+                    StationKind.Joystick => "조이스틱",
                     _ => extinguisher ? "소화기" : "작업대"
                 }
             };

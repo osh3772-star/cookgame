@@ -15,21 +15,25 @@ namespace Overcooked.Reviewed
         }
     }
 
-    internal sealed class World5DeckRig : MonoBehaviour, IKitchenDynamicRig
+    /// <summary>
+    /// Pond / balloon / mine deck rig. Final QA step 4: the raft and the mine
+    /// cart no longer shuttle on an automatic cycle — a chef works the course
+    /// joystick lever and drives the platform (IJoystickRig), and the balloon
+    /// deck's alternating burner ignitions are replaced by the shared
+    /// environment floor-fire field (EnvironmentFireField).
+    /// </summary>
+    internal sealed class World5DeckRig : MonoBehaviour, IKitchenDynamicRig, IJoystickRig, IFloorFireRig
     {
         private const float Radius = 0.28f;
+        private const float ShuttleSpeed = 0.85f;
         private KitchenMatchDirector _match;
         private World5DeckArt _art;
         private World3WaterRig.Deck _deck;
         private Rect[] _fixedAreas;
         private Vector2 _destination;
-        private float _dockTime;
-        private float _travelTime;
+        private Vector2 _shuttlePos;
         private float _elapsed;
-        private KitchenStation[] _burners;
-        private int _nextBurner;
-        private float _nextIgnition = 28f;
-        private bool _announced;
+        private EnvironmentFireField _fires;
 
         internal void Initialize(KitchenMatchDirector match, Oc2AssetCatalog catalog, Light key, Light fill)
         {
@@ -41,22 +45,27 @@ namespace Overcooked.Reviewed
                 case World5DeckCourses.PondCourseId:
                     _fixedAreas = World5DeckCourses.PondBanks;
                     CreateShuttle("Plate raft", World5DeckCourses.PondRaftWest, World5DeckCourses.PondRaftEast,
-                        World5DeckCourses.PondRaftHalf, 6f, 4.3f, World5DeckCourses.PondPlateStation);
+                        World5DeckCourses.PondRaftHalf, World5DeckCourses.PondPlateStation);
                     _art.BuildPond(_fixedAreas, _deck.Pivot, _deck.HalfSize, key, fill);
                     break;
                 case World5DeckCourses.BalloonCourseId:
                     _fixedAreas = World5DeckCourses.BalloonDecks;
-                    _burners = new[]
-                    {
-                        FindStation(World5DeckCourses.PortBurner),
-                        FindStation(World5DeckCourses.StarboardBurner)
-                    };
+                    _fires = new EnvironmentFireField(transform,
+                        new[]
+                        {
+                            new Vector3(-0.10f, 0f, 0.42f),
+                            new Vector3(-3.11f, 0f, 0.03f),
+                            new Vector3(2.60f, 0f, -1.35f)
+                        },
+                        0.55f, 28f, 34f,
+                        position => ClosestSurface(position, Radius),
+                        message => _match.hudView?.ShowBanner(message, Oc2Palette.StatusAmber, 3f));
                     _art.BuildBalloon(_fixedAreas, key, fill);
                     break;
                 case World5DeckCourses.MineCourseId:
                     _fixedAreas = World5DeckCourses.MinePlatforms;
                     CreateShuttle("Ore-rail trolley", World5DeckCourses.MineCartWest, World5DeckCourses.MineCartEast,
-                        World5DeckCourses.MineCartHalf, 7f, 4.8f, World5DeckCourses.MinePlateStation, "mine_rail_handoff");
+                        World5DeckCourses.MineCartHalf, World5DeckCourses.MinePlateStation, "mine_rail_handoff");
                     _art.BuildMine(_fixedAreas, _deck.Pivot, _deck.HalfSize, key, fill);
                     break;
                 default:
@@ -66,26 +75,37 @@ namespace Overcooked.Reviewed
 
         private KitchenStation FindStation(string id) => _match.Stations.Find(station => station.Spec.stationId == id);
 
-        private void CreateShuttle(string name, Vector2 home, Vector2 destination, Vector2 half,
-            float dockTime, float travelTime, params string[] stationIds)
+        private void CreateShuttle(string name, Vector2 home, Vector2 destination, Vector2 half, params string[] stationIds)
         {
             _deck = new World3WaterRig.Deck(transform, name, home, half);
             _destination = destination;
-            _dockTime = dockTime;
-            _travelTime = travelTime;
+            _shuttlePos = home;
             foreach (string id in stationIds) FindStation(id).transform.SetParent(_deck.Pivot, true);
         }
+
+        // The shuttle rails run along X between the home and destination docks;
+        // the lever input's X component drives the deck toward either dock.
+        public void DriveJoystick(ChefController chef, KitchenStation station, Vector2 input, float dt)
+        {
+            if (_deck == null || station == null || station.Spec.kind != StationKind.Joystick) return;
+            float minX = Mathf.Min(_deck.Home.x, _destination.x);
+            float maxX = Mathf.Max(_deck.Home.x, _destination.x);
+            _shuttlePos.x = Mathf.Clamp(_shuttlePos.x + input.x * ShuttleSpeed * dt, minX, maxX);
+        }
+
+        public bool AnyBurning => _fires != null && _fires.AnyBurning;
+        public int BurningZoneCount => _fires != null ? _fires.BurningZoneCount : 0;
+        public Vector3 FirstBurningZoneCenter => _fires != null ? _fires.FirstBurningZoneCenter : Vector3.zero;
+        public bool TryExtinguishNear(Vector3 point, float dt) => _fires != null && _fires.TryExtinguishNear(point, dt);
 
         public void Step(float dt, IList<ChefController> chefs)
         {
             _elapsed += dt;
             _art.Animate(_elapsed);
-            if (_burners != null) StepBurners();
+            _fires?.Step(dt, chefs);
             if (_deck == null) return;
 
-            float movement = Mathf.Max(0f, _elapsed - _dockTime);
-            float x = Oc2RigMath.SampleSteppedCycle(movement, _deck.Home.x, _destination.x, _travelTime, _dockTime);
-            _deck.MoveTo(new Vector2(x, _deck.Home.y));
+            _deck.MoveTo(_shuttlePos);
 
             foreach (var chef in chefs)
             {
@@ -103,24 +123,11 @@ namespace Overcooked.Reviewed
             }
         }
 
-        private void StepBurners()
+        public bool IsWalkable(Vector3 position)
         {
-            if (!_announced && _elapsed >= _nextIgnition - 4f)
-            {
-                _announced = true;
-                string location = _nextBurner == 0 ? "왼쪽" : "오른쪽";
-                _match.hudView?.ShowBanner($"{location} 버너 과열", Oc2Palette.StatusAmber, 3f);
-                Oc2AudioDirector.Instance.PlaySfx("cook_warning_01");
-            }
-
-            if (_elapsed < _nextIgnition) return;
-            _burners[_nextBurner].IgniteBurner();
-            _nextBurner = 1 - _nextBurner;
-            _nextIgnition += 34f;
-            _announced = false;
+            if (_fires != null && _fires.IsBlocked(position)) return false;
+            return OnFixed(position) || (_deck != null && _deck.Contains(position));
         }
-
-        public bool IsWalkable(Vector3 position) => OnFixed(position) || (_deck != null && _deck.Contains(position));
 
         private bool OnFixed(Vector3 position)
         {
@@ -168,15 +175,26 @@ namespace Overcooked.Reviewed
 
         private Vector3 ClosestSurface(Vector3 p, float margin)
         {
-            Vector3 closest = _deck != null ? _deck.Inset(p, margin) : Vector3.positiveInfinity;
+            // Prefer the closest point that is not inside a burning fire zone;
+            // a plain closest-point snap can land back inside the same zone on
+            // narrow decks (the balloon bridge) and strand the chef in the fire.
+            Vector3 closest = Vector3.positiveInfinity;
+            Vector3 closestUnblocked = Vector3.positiveInfinity;
+            void Consider(Vector3 candidate)
+            {
+                if ((candidate - p).sqrMagnitude < (closest - p).sqrMagnitude) closest = candidate;
+                if ((_fires == null || !_fires.IsBlocked(candidate)) &&
+                    (candidate - p).sqrMagnitude < (closestUnblocked - p).sqrMagnitude)
+                    closestUnblocked = candidate;
+            }
+            if (_deck != null) Consider(_deck.Inset(p, margin));
             foreach (var area in _fixedAreas)
             {
-                var snapped = new Vector3(
+                Consider(new Vector3(
                     Mathf.Clamp(p.x, area.xMin + margin, area.xMax - margin), 0f,
-                    Mathf.Clamp(p.z, area.yMin + margin, area.yMax - margin));
-                if ((snapped - p).sqrMagnitude < (closest - p).sqrMagnitude) closest = snapped;
+                    Mathf.Clamp(p.z, area.yMin + margin, area.yMax - margin)));
             }
-            return closest;
+            return float.IsFinite(closestUnblocked.x) ? closestUnblocked : closest;
         }
 
         private void OnDestroy() => _art?.Dispose();

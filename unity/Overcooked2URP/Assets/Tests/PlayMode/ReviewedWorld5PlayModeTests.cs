@@ -60,20 +60,14 @@ namespace Overcooked.Reviewed.Tests
                 for (int i = 0; i < 10; i++) yield return null;
                 Capture(captureDirectory, stageId, "start");
 
-                var stationToTrack = stageNumber switch
-                {
-                    1 => match.Stations.Single(s => s.Spec.stationId == "pond_raft_plates"),
-                    3 => match.Stations.Single(s => s.Spec.stationId == "mine_rail_plate"),
-                    _ => null
-                };
-                Vector3 stationStart = stationToTrack != null ? stationToTrack.transform.position : Vector3.zero;
                 Time.captureDeltaTime = FrameSeconds;
+                if (stageNumber is 1 or 3)
+                    yield return VerifyJoystickDrive(match, stageNumber);
                 if (stageNumber is 4 or 5)
                     yield return VerifyPortal(match, climbs: stageNumber == 4);
                 yield return DeliverFirstOrder(match);
 
                 bool fireExtinguished = false;
-                float maxTravel = 0f;
                 var phases = stageNumber == 6 ? new PhaseChecks(match, captureDirectory) : null;
                 bool sampledMid = false;
                 bool sampledLate = false;
@@ -81,17 +75,18 @@ namespace Overcooked.Reviewed.Tests
                 while (match.State == KitchenMatchState.Playing && budget-- > 0)
                 {
                     float elapsed = match.Course.roundDurationSeconds - match.RemainingSeconds;
-                    if (stationToTrack != null)
-                        maxTravel = Mathf.Max(maxTravel, Vector3.Distance(stationStart, stationToTrack.transform.position));
 
                     if (stageNumber == 2 && !fireExtinguished)
                     {
-                        var burner = match.Stations.Single(s => s.Spec.stationId == "balloon_pan_port");
-                        if (burner.IsOnFire)
+                        // Step 4: the fire is an environment floor fire now, not
+                        // a burner ignition — same 28s first-ignition schedule.
+                        var fireRig = match.ActiveRig as IFloorFireRig;
+                        Assert.That(fireRig, Is.Not.Null, "The balloon rig must expose the floor-fire state.");
+                        if (fireRig.AnyBurning)
                         {
                             Assert.That(elapsed, Is.EqualTo(28f).Within(0.8f));
                             Capture(captureDirectory, stageId, "fire");
-                            Extinguish(match, burner);
+                            yield return ExtinguishFloorFire(match, fireRig);
                             fireExtinguished = true;
                         }
                     }
@@ -118,15 +113,13 @@ namespace Overcooked.Reviewed.Tests
                 Assert.That(match.State, Is.EqualTo(KitchenMatchState.Won).Or.EqualTo(KitchenMatchState.Lost));
                 Assert.That(match.RecipeEngine.ExpiredCount, Is.GreaterThan(0));
                 if (stageNumber == 2)
-                    Assert.That(fireExtinguished, Is.True, "The burner never entered the scheduled fire state.");
-                if (stationToTrack != null)
-                    Assert.That(maxTravel, Is.GreaterThan(0.4f), "The station did not ride the moving surface.");
+                    Assert.That(fireExtinguished, Is.True, "The floor fire never entered the scheduled fire state.");
                 phases?.AssertComplete();
                 yield return null;
                 Capture(captureDirectory, stageId, "result");
 
                 TestContext.Progress.WriteLine($"{stageId} finished with {match.RecipeEngine.DeliveredCount} deliveries, "
-                    + $"{match.RecipeEngine.ExpiredCount} expired orders, {match.State}, station travel {maxTravel:0.00}.");
+                    + $"{match.RecipeEngine.ExpiredCount} expired orders, {match.State}.");
                 Time.captureDeltaTime = 0.04f;
                 match.ReturnToWorldMap();
                 yield return Await(() => SceneManager.GetActiveScene().name == "WorldMapScene", 220, "The result did not return to the map.");
@@ -220,7 +213,35 @@ namespace Overcooked.Reviewed.Tests
             chef.SetExternalControl(false);
         }
 
-        private static void Extinguish(KitchenMatchDirector match, KitchenStation burner)
+        // Step 4: the pond raft (5-1) and the mine cart (5-3) no longer shuttle
+        // on their own — the joystick station drives them. Drive the lever via
+        // the rig interface and confirm the tracked station actually rides.
+        private static IEnumerator VerifyJoystickDrive(KitchenMatchDirector match, int stageNumber)
+        {
+            var rig = match.ActiveRig as IJoystickRig;
+            Assert.That(rig, Is.Not.Null, "The deck rig must expose the joystick drive.");
+            string joystickId = stageNumber == 1 ? "pond_joystick" : "mine_joystick";
+            string trackedId = stageNumber == 1 ? "pond_raft_plates" : "mine_rail_plate";
+            var joystick = match.Stations.Single(s => s.Spec.stationId == joystickId);
+            var tracked = match.Stations.Single(s => s.Spec.stationId == trackedId);
+            Vector3 start = tracked.transform.position;
+            var chef = match.Chefs[0];
+            for (int i = 0; i < 14; i++)
+            {
+                rig.DriveJoystick(chef, joystick, Vector2.right, FrameSeconds);
+                yield return null;
+            }
+            float travel = Vector3.Distance(start, tracked.transform.position);
+            Assert.That(travel, Is.GreaterThan(0.4f),
+                $"The joystick did not move the {(stageNumber == 1 ? "raft" : "cart")} (travel {travel:0.00}).");
+            for (int i = 0; i < 14; i++)
+            {
+                rig.DriveJoystick(chef, joystick, Vector2.left, FrameSeconds);
+                yield return null;
+            }
+        }
+
+        private static IEnumerator ExtinguishFloorFire(KitchenMatchDirector match, IFloorFireRig fireRig)
         {
             var chef = match.Chefs[0];
             chef.SetExternalControl(true);
@@ -229,9 +250,32 @@ namespace Overcooked.Reviewed.Tests
             FaceStation(match, chef, extinguisher);
             chef.TriggerInteract();
             Assert.That(chef.HeldData?.kind, Is.EqualTo(HeldItemKind.FireExtinguisher));
-            FaceStation(match, chef, burner);
-            chef.TriggerWork(1f);
-            Assert.That(burner.IsOnFire, Is.False, "The existing extinguishing interaction failed.");
+
+            // Two zones ignite together; re-aim at whichever zone is burning
+            // whenever the chef is not already standing next to it.
+            for (int i = 0; i < 40 && fireRig.AnyBurning; i++)
+            {
+                Vector3 zoneCenter = fireRig.FirstBurningZoneCenter;
+                Vector3 flat = chef.transform.position - zoneCenter;
+                flat.y = 0f;
+                if (flat.magnitude > 1.3f)
+                {
+                    bool placed = false;
+                    for (int direction = 0; direction < 16 && !placed; direction++)
+                    {
+                        Vector3 outward = Quaternion.Euler(0f, direction * 22.5f, 0f) * Vector3.forward;
+                        Vector3 approach = zoneCenter + outward * 1.0f;
+                        approach.y = chef.transform.position.y;
+                        if (!match.IsPositionWalkable(approach)) continue;
+                        chef.transform.SetPositionAndRotation(approach, Quaternion.LookRotation(-outward));
+                        placed = true;
+                    }
+                    Assert.That(placed, Is.True, "No playable position next to the burning zone.");
+                }
+                chef.TriggerWork(0.4f);
+                yield return null;
+            }
+            Assert.That(fireRig.AnyBurning, Is.False, "The extinguisher did not clear the floor fire.");
             FaceStation(match, chef, extinguisher);
             chef.TriggerInteract();
             Assert.That(chef.HeldData, Is.Null);

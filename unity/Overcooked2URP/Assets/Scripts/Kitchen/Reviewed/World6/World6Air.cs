@@ -9,8 +9,15 @@ namespace Overcooked.Reviewed
         private const string Diner = "world8-4";
         private const string PortBurner = "airship_burner_port";
         private const string StarboardBurner = "airship_burner_starboard";
-        private const string CannonIntake = "sky_cannon_intake";
-        private const string CannonReceiver = "sky_cannon_receiver";
+        internal const string JoystickStation = "sky_joystick";
+        internal const string DoughCrate = "sky_dough";
+        internal const string BunCrate = "sky_bun";
+
+        // The diner crate platform: a deck sliding along X between the west
+        // dock (overlapping the main floor) and its east home over the annex.
+        internal static readonly Vector2 CrateDeckHome = new Vector2(4.65f, -1.73f);
+        internal const float CrateDeckWestX = 3.30f;
+        internal static readonly Vector2 CrateDeckHalf = new Vector2(1.13f, 1.45f);
 
         private static readonly Rect[] AirshipFloors =
         {
@@ -44,10 +51,11 @@ namespace Overcooked.Reviewed
             Rect[] floors = airship ? AirshipFloors : DinerFloors;
             var scenery = environment.gameObject.AddComponent<World6AirScenery>();
             scenery.Build(floors, airship, catalog, key, fill);
-            Vector3 StationPosition(string id) => match.Stations.Find(s => s.Spec.stationId == id).transform.position;
+            var rig = new AirRig(match, environment, floors, scenery, airship);
             if (!airship)
-                scenery.BuildCannon(StationPosition(CannonIntake), StationPosition(CannonReceiver));
-            return new AirRig(match, environment, floors, scenery, airship);
+                scenery.BuildCrateDeck(rig.CrateDeck.Pivot, rig.CrateDeck.HalfSize,
+                    new Vector2(CrateDeckWestX, CrateDeckHome.x), CrateDeckHome.y);
+            return rig;
         }
 
         private static KitchenCourseSpec BuildAirship()
@@ -56,16 +64,23 @@ namespace Overcooked.Reviewed
                 (420, 520, 700, 0), new Vector3(-2.71f, 0f, -0.39f), new Vector3(2.53f, 0f, -0.40f),
                 new[]
                 {
-                    Recipe("airship_vanilla_cake", "달걀 케이크", 103, 97f, "flour:cooked", "egg:prepared"),
-                    Recipe("airship_chocolate_cake", "초콜릿 케이크", 124, 105f, "flour:cooked", "egg:prepared", "chocolate:chopped")
+                    // Final QA step 4: the bakery serves mixer-made cakes —
+                    // honey is the documented base cake, with carrot and
+                    // chocolate variants (the capture shows honey, carrot and
+                    // a mixing bowl on this deck).
+                    Recipe("airship_honey_cake", "꿀 케이크", 110, 97f, "cake_honey:cooked"),
+                    Recipe("airship_carrot_cake", "당근 케이크", 118, 105f, "cake_carrot:cooked"),
+                    Recipe("airship_chocolate_cake", "초콜릿 케이크", 124, 105f, "cake_chocolate:cooked")
                 },
                 Crate("airship_flour", "flour", -2.67f, 1.91f),
                 Crate("airship_egg", "egg", -3.83f, 1.91f),
                 Crate("airship_chocolate", "chocolate", -3.45f, -2.50f),
+                Crate("airship_honey", "honey", -1.55f, 1.91f),
+                Crate("airship_carrot", "carrot", 1.45f, 1.91f),
                 Station("airship_chop_west", StationKind.ChoppingBoard, -3.45f, 0.69f),
                 Station("airship_chop_aft", StationKind.ChoppingBoard, -2.60f, -2.50f),
                 Station("airship_trash", StationKind.TrashBin, 0.45f, -2.50f),
-                Station("airship_mix_west", StationKind.Counter, -2.53f, -1.51f, plate: true),
+                Station("airship_mix_west", StationKind.Mixer, -2.53f, -1.51f, mixer: true),
                 Station("airship_mix_aft", StationKind.Counter, -0.90f, -2.50f, plate: true),
                 Station("airship_extinguisher_port", StationKind.Counter, -1.75f, -2.50f, extinguisher: true),
                 Station(PortBurner, StationKind.PizzaOven, -6.05f, 0.74f, 90f),
@@ -78,13 +93,6 @@ namespace Overcooked.Reviewed
             course.halfX = 6.60f;
             // Prep course (reference D 3.3): round clock holds until first serve.
             course.timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe;
-            // Same captured two-player card set as story-6-1 (420/520/700,
-            // three values only): the fourth star is unconfirmed and stays a
-            // follow-up measurement item (final QA step 0-B).
-            course.starThresholdsByPlayerCount = new[]
-            {
-                new PlayerCountStarThresholds { playerCount = 2, star1Threshold = 420, star2Threshold = 520, star3Threshold = 700, star4Threshold = 0 }
-            };
             // Vertical conveyor strip between the oven annex and the main deck;
             // chefs standing on it are carried south (same FloorBeltSpec pattern as 6-5).
             course.floorBelts = new[]
@@ -106,12 +114,17 @@ namespace Overcooked.Reviewed
             {
                 Recipe("sky_burger", "스카이 버거", 78, 91f, "burger_bun:prepared", "beef:cooked"),
                 Recipe("sky_tomato_pizza", "토마토 피자", 103, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped"),
-                Recipe("sky_lettuce_burger", "양상추 버거", 87, 101f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped")
+                Recipe("sky_lettuce_burger", "양상추 버거", 87, 101f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped"),
+                // Final QA step 4: chicken pizza and the lettuce + tomato
+                // burger were missing from the menu.
+                Recipe("sky_chicken_pizza", "닭고기 피자", 108, 103f, "dough:cooked", "chicken:chopped", "cheese:chopped"),
+                Recipe("sky_garden_burger", "양상추 토마토 버거", 80, 95f, "burger_bun:prepared", "lettuce:chopped", "tomato:chopped")
             },
-            Crate("sky_dough", "dough", 4.11f, -2.36f),
-            Crate("sky_bun", "burger_bun", 5.19f, -2.36f),
-            Station(CannonIntake, StationKind.Counter, 4.87f, -0.80f, -70f),
-            Station(CannonReceiver, StationKind.Counter, -1.65f, 0.08f),
+            Crate(DoughCrate, "dough", 4.11f, -2.36f),
+            Crate(BunCrate, "burger_bun", 5.19f, -2.36f),
+            Station("sky_work_counter", StationKind.Counter, -1.65f, 0.08f),
+            Station(JoystickStation, StationKind.Joystick, -5.03f, 0.92f),
+            Crate("sky_chicken", "chicken", 1.63f, -1.85f),
             Crate("sky_tomato", "tomato", -5.02f, -1.85f),
             Crate("sky_cheese", "cheese", -3.90f, -1.85f),
             Crate("sky_beef", "beef", -2.78f, -1.85f),
@@ -134,7 +147,7 @@ namespace Overcooked.Reviewed
             (int one, int two, int three, int four) stars, Vector3 first, Vector3 second,
             CourseRecipeSpec[] recipes, params CourseStationSpec[] stations)
         {
-            return new KitchenCourseSpec
+            var spec = new KitchenCourseSpec
             {
                 stageId = stage, courseId = id, titleKo = title, theme = KitchenTheme.World6,
                 roundDurationSeconds = 240f, halfX = 6.12f, halfZ = 3.42f, gridStep = 0.82f,
@@ -142,6 +155,29 @@ namespace Overcooked.Reviewed
                 star3Threshold = stars.three, star4Threshold = stars.four,
                 chef1Spawn = first, chef2Spawn = second, recipes = recipes, stations = stations
             };
+            if (stage == "story-8-1")
+            {
+                // The captured two-player result card documents only three
+                // values (420/520/700) and which tier is missing is
+                // unconfirmed, so the two-player entry carries star4 = 0 and
+                // the fourth star stays a follow-up measurement item
+                // (final QA step 0-B).
+                spec.starThresholdsByPlayerCount = new[]
+                {
+                    new PlayerCountStarThresholds { playerCount = 2, star1Threshold = stars.one, star2Threshold = stars.two, star3Threshold = stars.three, star4Threshold = 0 }
+                };
+            }
+            if (stage == "story-8-4")
+            {
+                // Solo star set evidenced by captured screens (moved here from
+                // Oc2CourseData.ApplyPlayerCountStarOverrides when the native
+                // World 6 specs landed).
+                spec.starThresholdsByPlayerCount = new[]
+                {
+                    new PlayerCountStarThresholds { playerCount = 1, star1Threshold = stars.one, star2Threshold = stars.two, star3Threshold = stars.three, star4Threshold = stars.four }
+                };
+            }
+            return spec;
         }
 
         private static CourseRecipeSpec Recipe(string id, string label, int points, float duration, params string[] tokens)
@@ -165,13 +201,13 @@ namespace Overcooked.Reviewed
         }
 
         private static CourseStationSpec Station(string id, StationKind kind, float x, float z,
-            float yaw = 0f, bool plate = false, bool extinguisher = false)
+            float yaw = 0f, bool plate = false, bool extinguisher = false, bool mixer = false)
         {
             return new CourseStationSpec
             {
                 stationId = id, kind = kind, position = new Vector3(x, 0f, z), yawDeg = yaw,
                 startsWithPlate = plate, startsWithPan = kind == StationKind.StovePan,
-                startsWithExtinguisher = extinguisher,
+                startsWithExtinguisher = extinguisher, startsWithMixingBowl = mixer,
                 labelKo = kind switch
                 {
                     StationKind.ChoppingBoard => "도마",
@@ -181,25 +217,32 @@ namespace Overcooked.Reviewed
                     StationKind.PlateReturn => "접시 반환",
                     StationKind.Sink => "싱크대",
                     StationKind.TrashBin => "쓰레기통",
-                    _ => id == CannonIntake ? "재료 발사대" : id == CannonReceiver ? "재료 받침대" :
-                         extinguisher ? "소화기" : "작업대"
+                    StationKind.Mixer => "믹서",
+                    StationKind.Joystick => "재료판 조이스틱",
+                    _ => extinguisher ? "소화기" : "작업대"
                 }
             };
         }
 
-        private sealed class AirRig : IKitchenDynamicRig
+        private sealed class AirRig : IKitchenDynamicRig, IJoystickRig, IThrowBarrierRig
         {
+            private const float PlatformSpeed = 0.85f;
+            private const float ChefRadius = 0.28f;
+            // The tall walls flanking the airship's conveyor strip: throws may
+            // not cross either wall line inside the belt's Z span (step 4).
+            private static readonly float[] WallX = { -4.95f, -4.05f };
+            private const float WallZMin = -1.55f;
+            private const float WallZMax = 1.55f;
+
             private readonly KitchenMatchDirector _match;
             private readonly Transform _environment;
             private readonly Rect[] _floors;
             private readonly World6AirScenery _scenery;
             private readonly bool _airship;
-            private readonly KitchenStation _intake;
-            private readonly KitchenStation _receiver;
             private float _elapsed;
-            private float _charge;
-            private KitchenItemView _loadedView;
-            private KitchenThrownItem _flight;
+            private Vector2 _deckPos;
+
+            internal World3WaterRig.Deck CrateDeck { get; }
 
             public AirRig(KitchenMatchDirector match, Transform environment, Rect[] floors,
                 World6AirScenery scenery, bool airship)
@@ -210,50 +253,75 @@ namespace Overcooked.Reviewed
                 _scenery = scenery;
                 _airship = airship;
                 if (!airship)
-                    (_intake, _receiver) = (FindStation(CannonIntake), FindStation(CannonReceiver));
+                {
+                    CrateDeck = new World3WaterRig.Deck(environment, "Crate platform", CrateDeckHome, CrateDeckHalf);
+                    _deckPos = CrateDeckHome;
+                    FindStation(DoughCrate).transform.SetParent(CrateDeck.Pivot, true);
+                    FindStation(BunCrate).transform.SetParent(CrateDeck.Pivot, true);
+                }
             }
 
             private KitchenStation FindStation(string id) => _match.Stations.Find(s => s.Spec.stationId == id);
+
+            // The west lever slides the crate platform along its rail: push
+            // left and the platform comes to the main deck, push right and it
+            // returns to the annex dock.
+            public void DriveJoystick(ChefController chef, KitchenStation station, Vector2 input, float dt)
+            {
+                if (CrateDeck == null || station == null || station.Spec.stationId != JoystickStation) return;
+                _deckPos.x = Mathf.Clamp(_deckPos.x + input.x * PlatformSpeed * dt, CrateDeckWestX, CrateDeckHome.x);
+            }
+
+            public bool CanThrowAcross(Vector3 from, Vector3 to) =>
+                !_airship || !CrossesWall(from, to, out _, out _);
+
+            public Vector3 ClampThrowLanding(Vector3 from, Vector3 land)
+            {
+                if (!_airship) return land;
+                if (!CrossesWall(from, land, out float wallX, out float crossZ)) return land;
+                float dir = Mathf.Sign(land.x - from.x);
+                return new Vector3(wallX - dir * 0.35f, land.y, Mathf.Clamp(crossZ, WallZMin + 0.05f, WallZMax - 0.05f));
+            }
+
+            private static bool CrossesWall(Vector3 from, Vector3 to, out float wallX, out float crossZ)
+            {
+                wallX = 0f;
+                crossZ = 0f;
+                float bestT = float.MaxValue;
+                foreach (float wx in WallX)
+                {
+                    float dx = to.x - from.x;
+                    if (Mathf.Abs(dx) < 0.0001f) continue;
+                    float t = (wx - from.x) / dx;
+                    if (t <= 0f || t >= 1f || t >= bestT) continue;
+                    float z = Mathf.Lerp(from.z, to.z, t);
+                    if (z < WallZMin || z > WallZMax) continue;
+                    bestT = t;
+                    wallX = wx;
+                    crossZ = z;
+                }
+                return bestT != float.MaxValue;
+            }
 
             public void Step(float dt, IList<ChefController> chefs)
             {
                 _elapsed += dt;
                 _scenery.Animate(_elapsed);
-                // The airship has no scheduled burner fires; only the diner runs a device (its cannon).
-                if (!_airship) TickCannon(dt);
+                if (CrateDeck == null) return;
+
+                CrateDeck.MoveTo(_deckPos);
+                foreach (var chef in chefs)
+                {
+                    if (chef == null) continue;
+                    Vector3 position = chef.transform.position;
+                    if (!CrateDeck.ContainedBeforeStep(position)) continue;
+                    if (OnFixedFloor(position)) continue;
+                    Vector3 carried = position + new Vector3(CrateDeck.StepDelta.x, 0f, CrateDeck.StepDelta.y);
+                    chef.transform.position = IsWalkable(carried) ? carried : CrateDeck.Inset(carried, ChefRadius);
+                }
             }
 
-            private void TickCannon(float dt)
-            {
-                var candidate = _intake.ItemView;
-                if (candidate != _loadedView)
-                {
-                    _loadedView = candidate;
-                    _charge = 0f;
-                }
-                if (candidate == null || candidate.Data.kind != HeldItemKind.Ingredient ||
-                    _receiver.Item != null || (_flight != null && !_flight.IsResolved))
-                {
-                    _charge = 0f;
-                    _scenery.SetCannonCharge(0f);
-                    return;
-                }
-
-                const float chargeSeconds = 0.45f;
-                _charge += dt;
-                _scenery.SetCannonCharge(Mathf.Clamp01(_charge / chargeSeconds));
-                if (_charge < chargeSeconds) return;
-
-                var payload = _intake.TakeItemView();
-                if (payload == null) return;
-                var start = _scenery.CannonMuzzle;
-                _flight = _match.SpawnThrownItem(payload.Data, start, _receiver.transform.position);
-                Object.Destroy(payload.gameObject);
-                Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, start, Oc2Palette.CloudPuffWhite);
-                Oc2AudioDirector.Instance.PlaySfx("plate_place_01", 0.8f, 0.25f);
-            }
-
-            public bool IsWalkable(Vector3 p)
+            private bool OnFixedFloor(Vector3 p)
             {
                 foreach (Rect area in _floors)
                 {
@@ -263,7 +331,17 @@ namespace Overcooked.Reviewed
                 return false;
             }
 
-            public Transform GetSurfaceParent(Vector3 p) => IsWalkable(p) ? _environment : null;
+            public bool IsWalkable(Vector3 p)
+            {
+                if (CrateDeck != null && CrateDeck.Contains(p)) return true;
+                return OnFixedFloor(p);
+            }
+
+            public Transform GetSurfaceParent(Vector3 p)
+            {
+                if (CrateDeck != null && CrateDeck.Contains(p)) return CrateDeck.Pivot;
+                return IsWalkable(p) ? _environment : null;
+            }
 
             public Vector3 ClampPosition(Vector3 previous, Vector3 next, float radius)
             {

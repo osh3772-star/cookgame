@@ -1,0 +1,196 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Overcooked
+{
+    /// <summary>
+    /// Final QA step 4: shared environment floor-fire field (design: "통로 바닥
+    /// 화재를 환경 화재 공통 설계로"). Fixed floor zones ignite on a schedule —
+    /// two at a time, with a banner warning ahead of each ignition — and keep
+    /// burning until a chef sprays them with the fire extinguisher. A burning
+    /// zone blocks its tile: the owning rig consults IsBlocked for walkability
+    /// and hands the field a relocation callback so a chef caught on a tile
+    /// when it ignites is pushed to the nearest safe floor instead of being
+    /// left standing in the fire. This replaces the per-course approximation
+    /// of igniting a stove burner on a timer (5-2's alternating burners).
+    /// </summary>
+    public sealed class EnvironmentFireField
+    {
+        private sealed class Zone
+        {
+            public Vector3 Center;
+            public bool Burning;
+            public float SprayProgress;
+            public GameObject Root;
+            public ParticleSystem FireLoop;
+        }
+
+        private readonly List<Zone> _zones = new List<Zone>();
+        private readonly float _radius;
+        private readonly float _firstIgnition;
+        private readonly float _interval;
+        private readonly Func<Vector3, Vector3> _relocateChef;
+        private readonly Action<string> _announce;
+        private float _elapsed;
+        private int _ignitionIndex;
+        private bool _warned;
+
+        public EnvironmentFireField(Transform parent, Vector3[] centers, float radius,
+            float firstIgnition, float interval, Func<Vector3, Vector3> relocateChef, Action<string> announce)
+        {
+            _radius = radius;
+            _firstIgnition = firstIgnition;
+            _interval = interval;
+            _relocateChef = relocateChef;
+            _announce = announce;
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            foreach (var center in centers)
+            {
+                var zone = new Zone { Center = center };
+                var root = new GameObject("EnvironmentFireZone");
+                root.transform.SetParent(parent, false);
+                root.transform.position = new Vector3(center.x, 0.02f, center.z);
+                var scorch = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                scorch.name = "ScorchMark";
+                UnityEngine.Object.DestroyImmediate(scorch.GetComponent<Collider>());
+                scorch.transform.SetParent(root.transform, false);
+                scorch.transform.localPosition = Vector3.zero;
+                scorch.transform.localScale = new Vector3(radius * 2f, 0.02f, radius * 2f);
+                if (shader != null)
+                {
+                    var material = new Material(shader) { name = "Environment fire scorch" };
+                    material.SetColor("_BaseColor", Oc2Palette.Hex("#2B2320"));
+                    material.SetFloat("_Smoothness", 0.15f);
+                    scorch.GetComponent<Renderer>().sharedMaterial = material;
+                }
+                root.SetActive(false);
+                zone.Root = root;
+                _zones.Add(zone);
+            }
+        }
+
+        public bool AnyBurning => _zones.Exists(zone => zone.Burning);
+        public int BurningZoneCount => _zones.FindAll(zone => zone.Burning).Count;
+
+        public Vector3 FirstBurningZoneCenter
+        {
+            get
+            {
+                foreach (var zone in _zones)
+                    if (zone.Burning) return zone.Center;
+                return Vector3.zero;
+            }
+        }
+
+        private float NextIgnitionTime => _firstIgnition + _ignitionIndex * _interval;
+
+        public void Step(float dt, IList<ChefController> chefs)
+        {
+            _elapsed += dt;
+            if (!_warned && _elapsed >= NextIgnitionTime - 4f)
+            {
+                _warned = true;
+                _announce?.Invoke("바닥 화재 주의!");
+                Oc2AudioDirector.Instance.PlaySfx("cook_warning_01");
+            }
+            if (_elapsed >= NextIgnitionTime)
+            {
+                IgnitePair();
+                _ignitionIndex++;
+                _warned = false;
+            }
+
+            foreach (var zone in _zones)
+            {
+                if (!zone.Burning) continue;
+                foreach (var chef in chefs)
+                {
+                    if (chef == null) continue;
+                    Vector3 position = chef.transform.position;
+                    if (!Contains(zone, position)) continue;
+                    // Push the chef radially out of the burning tile, then let
+                    // the owning rig snap the landing point onto a real surface.
+                    Vector3 away = position - zone.Center;
+                    away.y = 0f;
+                    if (away.sqrMagnitude < 0.0001f) away = Vector3.right;
+                    away.Normalize();
+                    Vector3 target = zone.Center + away * (_radius + 0.35f);
+                    chef.transform.position = _relocateChef != null ? _relocateChef(target) : target;
+                }
+            }
+        }
+
+        private void IgnitePair()
+        {
+            if (_zones.Count == 0) return;
+            int first = _ignitionIndex % _zones.Count;
+            int second = (_ignitionIndex + 1) % _zones.Count;
+            Ignite(_zones[first]);
+            if (second != first) Ignite(_zones[second]);
+            Oc2AudioDirector.Instance.PlaySfx("fire_ignite_01");
+        }
+
+        private void Ignite(Zone zone)
+        {
+            if (zone.Burning) return;
+            zone.Burning = true;
+            zone.SprayProgress = 0f;
+            zone.Root.SetActive(true);
+            zone.FireLoop = Oc2VfxDirector.Instance != null
+                ? Oc2VfxDirector.Instance.AttachLoopEffect(zone.Root.transform, new Vector3(0f, 0.30f, 0f),
+                    Oc2Palette.StatusDanger, 0.42f, 18f, true)
+                : null;
+        }
+
+        public bool IsBlocked(Vector3 position)
+        {
+            foreach (var zone in _zones)
+                if (zone.Burning && Contains(zone, position)) return true;
+            return false;
+        }
+
+        private bool Contains(Zone zone, Vector3 position)
+        {
+            float dx = position.x - zone.Center.x;
+            float dz = position.z - zone.Center.z;
+            return dx * dx + dz * dz <= _radius * _radius;
+        }
+
+        /// <summary>Spray the nearest burning zone to the point; true while any spray lands.</summary>
+        public bool TryExtinguishNear(Vector3 point, float dt)
+        {
+            Zone best = null;
+            float bestDistance = 1.05f;
+            foreach (var zone in _zones)
+            {
+                if (!zone.Burning) continue;
+                float distance = Vector2.Distance(
+                    new Vector2(zone.Center.x, zone.Center.z), new Vector2(point.x, point.z));
+                if (distance <= bestDistance)
+                {
+                    bestDistance = distance;
+                    best = zone;
+                }
+            }
+            if (best == null) return false;
+
+            Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ExtinguishFoam,
+                new Vector3(best.Center.x, 0.35f, best.Center.z));
+            best.SprayProgress += dt / 1.0f;
+            if (best.SprayProgress >= 1f)
+            {
+                best.Burning = false;
+                best.SprayProgress = 0f;
+                if (best.FireLoop != null)
+                {
+                    UnityEngine.Object.Destroy(best.FireLoop.gameObject);
+                    best.FireLoop = null;
+                }
+                best.Root.SetActive(false);
+                Oc2AudioDirector.Instance.PlaySfx("fire_extinguished_01");
+            }
+            return true;
+        }
+    }
+}

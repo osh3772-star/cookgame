@@ -6,9 +6,9 @@ namespace Overcooked.Reviewed.Tests
 {
     public sealed class ReviewedWorld6CourseTests
     {
-        [TestCase(1, 420, 520, 700, 0, "flour:cooked", StationKind.PizzaOven, 240f)]
-        [TestCase(2, 180, 220, 300, 650, "flour:cooked", StationKind.PizzaOven, 210f)]
-        [TestCase(3, 280, 360, 520, 850, "flour:cooked", StationKind.PizzaOven, 240f)]
+        [TestCase(1, 420, 520, 700, 0, "cake_honey:cooked", StationKind.Mixer, 240f)]
+        [TestCase(2, 180, 220, 300, 650, "pancake:cooked", StationKind.Mixer, 210f)]
+        [TestCase(3, 280, 360, 520, 850, "pancake:cooked", StationKind.Mixer, 240f)]
         [TestCase(4, 140, 180, 260, 600, "dough:cooked", StationKind.PizzaOven, 240f)]
         [TestCase(5, 180, 220, 300, 480, "burger_bun:prepared", StationKind.StovePan, 240f)]
         [TestCase(6, 500, 1000, 1500, 1900, "flour:cooked", StationKind.PizzaOven, 1500f)]
@@ -39,8 +39,18 @@ namespace Overcooked.Reviewed.Tests
                 foreach (var token in recipe.requiredTokens)
                 {
                     string[] parts = (token is "flour:cooked" or "dough:cooked" ? token.Replace(":cooked", ":whole") : token).Split(':');
-                    Assert.That(course.stations.Any(s => s.kind == StationKind.Crate && s.crateIngredient == parts[0]),
-                        Is.True, $"{recipe.recipeId} needs a {parts[0]} crate.");
+                    // Batter results (pancakes / cakes) come out of the mixing
+                    // bowl, not a crate — the course needs a mixer instead.
+                    if (parts[0] is "pancake" or "pancake_chocolate" or "cake_chocolate" or "cake_honey" or "cake_carrot")
+                    {
+                        Assert.That(course.stations.Any(s => s.kind == StationKind.Mixer),
+                            Is.True, $"{recipe.recipeId} needs a mixing station.");
+                    }
+                    else
+                    {
+                        Assert.That(course.stations.Any(s => s.kind == StationKind.Crate && s.crateIngredient == parts[0]),
+                            Is.True, $"{recipe.recipeId} needs a {parts[0]} crate.");
+                    }
                     var prep = Enum.Parse<IngredientPrepState>(parts[1], ignoreCase: true);
                     Assert.That(engine.TryAddIngredientToPlate(plate, KitchenItemData.CreateIngredient(parts[0], prep)),
                         Is.True, $"{recipe.recipeId} rejected {token}.");
@@ -62,18 +72,12 @@ namespace Overcooked.Reviewed.Tests
             var streak = new Oc2RecipeEngine(course);
             int highestTarget = fourth > 0 ? fourth : third;
             int highestStars = fourth > 0 ? 4 : 3;
-            int playerCount = stage == 2 ? 2 : 1;
-            if (stage == 2)
-            {
-                Assert.That(course.GetStarThresholds(1), Is.EqualTo((160, 200, 280, 600)));
-                Assert.That(course.GetStarThresholds(2), Is.EqualTo((180, 220, 300, 650)));
-            }
             for (int i = 0; i < 100 && streak.Score < highestTarget; i++)
             {
-                Assert.That(streak.ComputeStars(playerCount), Is.LessThan(highestStars));
+                Assert.That(streak.ComputeStars(), Is.LessThan(highestStars));
                 Assert.That(streak.DeliverPlate(streak.ActiveOrders[0].recipe.requiredTokens).accepted, Is.True);
             }
-            Assert.That(streak.ComputeStars(playerCount), Is.EqualTo(highestStars));
+            Assert.That(streak.ComputeStars(), Is.EqualTo(highestStars));
         }
     }
 }

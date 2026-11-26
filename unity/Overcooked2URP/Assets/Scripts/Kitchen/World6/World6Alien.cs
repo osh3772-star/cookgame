@@ -12,8 +12,10 @@ namespace Overcooked
         internal const float FreightEnd = 3.74f;
         internal const float FreightVelocity = 1.75f;
         internal const string RingLoad = "ring_load";
+        internal const string RingButton = "ring_button";
         internal const string FreightLoad = "freight_load";
         internal const string FreightUnload = "freight_unload";
+        internal const float FreightLaneZ = 0.55f;
 
         // X/Z floor boundaries also drive the art, bridge deployment and movement clamp.
         private static readonly Rect[] TidalLabs =
@@ -85,8 +87,13 @@ namespace Overcooked
             Station("tidal_trash", StationKind.TrashBin, -5.27f, -1.72f),
             Crate("tidal_flour", "flour", -0.98f, 2.94f),
             Crate("tidal_egg", "egg", 0f, 2.94f),
-            Station("tidal_pantry_transfer", StationKind.Counter, 0.98f, 2.94f),
-            Crate("tidal_egg_backup", "egg", 2.76f, 2.66f),
+            // Final QA step 4: the pantry transfer counter becomes the mixing
+            // station; honey and carrot crates join the layout and the east
+            // island gains a frying pan for the pancakes.
+            Station("tidal_pantry_transfer", StationKind.Mixer, 0.98f, 2.94f, mixer: true),
+            Crate("tidal_honey", "honey", -2.94f, 1.68f),
+            Crate("tidal_carrot", "carrot", 2.76f, 2.66f),
+            Station("tidal_pan", StationKind.StovePan, 2.76f, 1.35f),
             Station("tidal_oven1", StationKind.PizzaOven, 4.01f, 2.66f),
             Station("tidal_oven2", StationKind.PizzaOven, 5.20f, 2.66f),
             Station("tidal_extinguisher", StationKind.Counter, 5.20f, 1.35f, extinguisher: true),
@@ -113,7 +120,14 @@ namespace Overcooked
             Station("ring_plate2", StationKind.Counter, 2.58f, -2.80f, plate: true),
             Station("ring_prep", StationKind.Counter, -2.55f, -2.80f),
             Station(RingLoad, StationKind.Counter, -3.55f, RingZ),
-            Station("ring_transfer", StationKind.Counter, -5.12f, 0.31f));
+            Station("ring_transfer", StationKind.Counter, -5.12f, 0.31f),
+            // Final QA step 4: honey + carrot crates, a mixing station and a
+            // frying pan join the ring lab, plus the belt direction button.
+            Crate("ring_honey", "honey", -5.12f, -1.55f),
+            Crate("ring_carrot", "carrot", -3.93f, -2.80f),
+            Station("ring_mixer", StationKind.Mixer, -1.20f, -2.80f, mixer: true),
+            Station("ring_pan", StationKind.StovePan, 0.90f, -2.80f),
+            Station(RingButton, StationKind.Counter, -3.55f, -RingZ, label: "벨트 방향 버튼"));
 
         private static KitchenCourseSpec BuildFreightLab()
         {
@@ -136,14 +150,23 @@ namespace Overcooked
                 Station("freight_sink", StationKind.Sink, -3.19f, 2.61f),
                 Station("freight_trash", StationKind.TrashBin, 5.24f, -0.65f),
                 Station("freight_extinguisher", StationKind.Counter, 5.27f, 0.65f, extinguisher: true));
+            // Final QA step 4: two counter-rotating lanes form the loop — the
+            // north lane carries east, the south lane carries back west.
             course.floorBelts = new[]
             {
                 new FloorBeltSpec
                 {
-                    beltId = "world6_freight_belt",
-                    center = Vector3.zero,
-                    halfSize = new Vector2(FreightEnd, ConveyorHalfWidth),
+                    beltId = "world6_freight_belt_north",
+                    center = new Vector3(0f, 0f, FreightLaneZ),
+                    halfSize = new Vector2(FreightEnd, 0.30f),
                     velocity = new Vector2(FreightVelocity, 0f)
+                },
+                new FloorBeltSpec
+                {
+                    beltId = "world6_freight_belt_south",
+                    center = new Vector3(0f, 0f, -FreightLaneZ),
+                    halfSize = new Vector2(FreightEnd, 0.30f),
+                    velocity = new Vector2(-FreightVelocity, 0f)
                 }
             };
             return course;
@@ -182,17 +205,24 @@ namespace Overcooked
             };
         }
 
+        // Final QA step 4: pancakes and cakes go through the mixing bowl —
+        // batter fries in the pan or bakes in the oven; the old plate-assembly
+        // cake shortcut (flour:cooked + egg on a plate) is gone.
         private static CourseRecipeSpec[] Cakes() => new[]
         {
-            Recipe("lunar_sponge", "달걀 스펀지케이크", 105, 96f, "flour:cooked", "egg:prepared"),
-            Recipe("lunar_chocolate", "초콜릿 케이크", 130, 110f, "flour:cooked", "egg:prepared", "chocolate:chopped")
+            Recipe("lunar_pancake", "팬케이크", 100, 96f, "pancake:cooked"),
+            Recipe("lunar_chocolate_pancake", "초콜릿 팬케이크", 120, 110f, "pancake_chocolate:cooked"),
+            Recipe("lunar_honey_cake", "꿀 케이크", 115, 105f, "cake_honey:cooked"),
+            Recipe("lunar_carrot_cake", "당근 케이크", 125, 110f, "cake_carrot:cooked")
         };
 
         private static CourseRecipeSpec[] Burgers() => new[]
         {
             Recipe("freight_classic", "클래식 버거", 72, 68f, "burger_bun:prepared", "beef:cooked"),
             Recipe("freight_cheeseburger", "치즈 버거", 87, 79f, "burger_bun:prepared", "beef:cooked", "cheese:chopped"),
-            Recipe("freight_green", "양상추 버거", 87, 79f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped")
+            Recipe("freight_green", "양상추 버거", 87, 79f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped"),
+            // Final QA step 4: the lettuce + cheese burger was missing.
+            Recipe("freight_garden_cheese", "양상추 치즈 버거", 95, 85f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "cheese:chopped")
         };
 
         private static CourseRecipeSpec Recipe(string id, string title, int points, float patience, params string[] tokens)
@@ -215,11 +245,11 @@ namespace Overcooked
         }
 
         private static CourseStationSpec Station(string id, StationKind kind, float x, float z, bool plate = false,
-            bool extinguisher = false, string label = null)
+            bool extinguisher = false, string label = null, bool mixer = false)
             => new CourseStationSpec
             {
                 stationId = id, kind = kind, position = new Vector3(x, 0f, z), yawDeg = z > 1.45f ? 180f : 0f,
-                startsWithPlate = plate, startsWithExtinguisher = extinguisher,
+                startsWithPlate = plate, startsWithExtinguisher = extinguisher, startsWithMixingBowl = mixer,
                 startsWithPan = kind == StationKind.StovePan,
                 labelKo = label ?? (kind switch
                 {

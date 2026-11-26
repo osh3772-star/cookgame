@@ -72,10 +72,16 @@ namespace Overcooked.Reviewed.Tests
                 if (stageNumber == 2)
                     yield return VerifyCauseway(match, bridgeProbe, captureDirectory);
 
+                if (stageNumber == 3)
+                {
+                    yield return VerifyBelt(match, true);
+                    Capture(captureDirectory, stageId, "belt");
+                }
+
                 if (stageNumber == 4)
                 {
-                    yield return VerifyCannon(match);
-                    Capture(captureDirectory, stageId, "cannon");
+                    yield return VerifyJoystickPlatform(match);
+                    Capture(captureDirectory, stageId, "joystick");
                 }
 
                 if (stageNumber == 5)
@@ -334,48 +340,44 @@ namespace Overcooked.Reviewed.Tests
 
             yield return Await(() => match.Course.roundDurationSeconds - match.RemainingSeconds >= 25f, 75,
                 "The causeway cycle did not progress.");
-            Assert.That(match.IsPositionWalkable(probe), Is.True, "The causeway fell while a chef was standing on it.");
-
-            for (int i = 0; i < 14 && chef.transform.position.x < 2.4f; i++)
-            {
-                chef.StepMoveToward(new Vector3(3f, 0f, probe.z), 0.12f);
-                yield return null;
-            }
-            Assert.That(chef.transform.position.x, Is.GreaterThanOrEqualTo(2.4f), "The chef could not reach the opposite lab.");
-            yield return Await(() => !match.IsPositionWalkable(probe), 15, "The vacated causeway did not sink.");
+            // Step 4: the tide no longer waits for the chef — the causeway sinks
+            // on schedule and the chef is washed onto the nearest dry floor.
+            yield return Await(() => !match.IsPositionWalkable(probe) && match.IsPositionWalkable(chef.transform.position), 30,
+                "The causeway did not sink under the chef, or the chef was not washed ashore.");
+            Assert.That(match.IsPositionWalkable(chef.transform.position), Is.True,
+                "The fallen chef did not land on a playable surface.");
             chef.transform.position = originalPosition;
             // Clear simulated walking velocity before returning control at the spawn.
             chef.StepMoveToward(originalPosition, 0.2f);
             chef.SetExternalControl(false);
         }
 
-        private static IEnumerator VerifyCannon(KitchenMatchDirector match)
+        // Step 4: the ingredient cannon is gone — the dough / bun crates ride a
+        // sliding deck that the west-bank joystick drives across the gap.
+        private static IEnumerator VerifyJoystickPlatform(KitchenMatchDirector match)
         {
-            var intake = match.Stations.Single(s => s.Spec.stationId == "sky_cannon_intake");
-            var receiver = match.Stations.Single(s => s.Spec.stationId == "sky_cannon_receiver");
-            var chef = match.Chefs[0];
-            var otherChef = match.Chefs[1];
-            Vector3 originalPosition = chef.transform.position;
-            Vector3 originalOtherPosition = otherChef.transform.position;
-            chef.SetExternalControl(true);
-            otherChef.SetExternalControl(true);
+            var rig = match.ActiveRig as IJoystickRig;
+            Assert.That(rig, Is.Not.Null, "The airship rig must expose the joystick drive.");
+            var joystick = match.Stations.Single(s => s.Spec.stationId == "sky_joystick");
             var crate = match.Stations.First(s => s.Spec.kind == StationKind.Crate && s.Spec.crateIngredient == "dough");
+            var chef = match.Chefs[0];
+            Vector3 originalPosition = chef.transform.position;
+            chef.SetExternalControl(true);
+            Vector3 crateStart = crate.transform.position;
+            for (int i = 0; i < 14; i++)
+            {
+                rig.DriveJoystick(chef, joystick, Vector2.left, FrameSeconds);
+                yield return null;
+            }
+            float travel = crateStart.x - crate.transform.position.x;
+            Assert.That(travel, Is.GreaterThanOrEqualTo(1.2f),
+                $"The joystick did not slide the crate deck west (travel {travel:0.00}).");
             FaceStation(match, chef, crate);
             chef.TriggerInteract();
-            var cargo = chef.HeldData;
-            Assert.That(cargo?.ingredientId, Is.EqualTo("dough"));
-            FaceStation(match, chef, intake);
-            otherChef.transform.position = chef.transform.position;
-            chef.TriggerInteract();
-            Assert.That(intake.Item, Is.SameAs(cargo));
-            Assert.That(chef.HeldData, Is.Null);
-            yield return Await(() => receiver.Item?.ingredientId == "dough", 60,
-                "The ingredient did not arrive at the cannon's receiver.");
-            Assert.That(intake.Item, Is.Null);
+            Assert.That(chef.HeldData?.ingredientId, Is.EqualTo("dough"),
+                "The chef could not take dough from the moved crate deck.");
             chef.transform.position = originalPosition;
-            otherChef.transform.position = originalOtherPosition;
             chef.SetExternalControl(false);
-            otherChef.SetExternalControl(false);
         }
 
         private static IEnumerator VerifyBelt(KitchenMatchDirector match, bool isRing)

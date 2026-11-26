@@ -51,12 +51,15 @@ namespace Overcooked.Reviewed
 
         private static KitchenCourseSpec BuildSchool()
         {
+            // Final QA step 4: these are pancakes, not oven cakes — flour + egg
+            // (plus chopped chocolate for the variant) go through the mixing
+            // bowl and fry in a pan; the old plate-and-bake shortcut is gone.
             var recipes = new[]
             {
-                Dish("vanilla_bake", "버터 케이크", 94, 100f,
-                    new[] { "flour:cooked", "egg:prepared" }, new[] { "flour", "egg" }),
-                Dish("chocolate_bake", "초콜릿 케이크", 112, 110f,
-                    new[] { "flour:cooked", "egg:prepared", "chocolate:chopped" }, new[] { "flour", "egg", "chocolate" })
+                Dish("pancake_plain", "팬케이크", 94, 100f,
+                    new[] { "pancake:cooked" }, new[] { "pancake" }),
+                Dish("pancake_chocolate", "초콜릿 팬케이크", 112, 110f,
+                    new[] { "pancake_chocolate:cooked" }, new[] { "pancake_chocolate" })
             };
             float top = MezzanineHeight;
             var spec = Course("story-7-4", SchoolId, "마법학교", 240f, (160, 200, 280, 1150),
@@ -65,18 +68,18 @@ namespace Overcooked.Reviewed
                 Station("egg", "달걀", StationKind.Crate, -3.72f, -3.10f, ingredient: "egg"),
                 Station("chocolate", "초콜릿", StationKind.Crate, -2.60f, -3.10f, ingredient: "chocolate"),
                 Station("chop", "도마", StationKind.ChoppingBoard, -1.48f, -3.10f),
-                Station("plate", "케이크 접시", StationKind.Counter, -0.36f, -3.10f, plate: true),
-                Station("plate_spare", "여분 접시", StationKind.Counter, 0.76f, -3.10f, plate: true),
+                Station("plate", "팬케이크 접시", StationKind.Counter, -0.36f, -3.10f, plate: true),
+                Station("mixer_ground", "반죽 믹서", StationKind.Mixer, 0.76f, -3.10f, mixer: true),
                 Station("wash", "싱크대", StationKind.Sink, 2.27f, -3.10f),
                 Station("return", "접시 반환", StationKind.PlateReturn, 3.39f, -3.10f),
                 Station("trash", "쓰레기통", StationKind.TrashBin, 4.76f, -3.10f),
                 Station("serve", "도서실 배식", StationKind.ServingPass, 0.20f, -1.16f),
-                Station("oven_west", "왼쪽 케이크 화덕", StationKind.PizzaOven, -4.76f, 3.15f, top),
-                Station("oven_east", "오른쪽 케이크 화덕", StationKind.PizzaOven, -2.10f, 3.15f, top),
+                Station("pan_west", "왼쪽 팬", StationKind.StovePan, -4.76f, 3.15f, top, pan: true),
+                Station("pan_east", "오른쪽 팬", StationKind.StovePan, -2.10f, 3.15f, top, pan: true),
                 Station("upper_counter", "식힘 작업대", StationKind.Counter, -0.86f, 3.15f, top),
                 Station("extinguisher", "소화기 거치대", StationKind.Counter, 0.38f, 3.15f, top, extinguisher: true),
-                Station("upper_plate", "케이크 접시", StationKind.Counter, 1.66f, 3.15f, top, plate: true),
-                Station("upper_counter_east", "빈 작업대", StationKind.Counter, 2.91f, 3.15f, top));
+                Station("upper_plate", "팬케이크 접시", StationKind.Counter, 1.66f, 3.15f, top, plate: true),
+                Station("mixer_upper", "반죽 믹서", StationKind.Mixer, 2.91f, 3.15f, top, mixer: true));
             // Prep course (reference D 3.3): round clock holds until first serve.
             spec.timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe;
             return spec;
@@ -113,23 +116,38 @@ namespace Overcooked.Reviewed
                 Station("tomato", "토마토", StationKind.Crate, 1.84f, -2.91f, ingredient: "tomato"),
                 Station("west_trash", "쓰레기통", StationKind.TrashBin, -5.22f, -1.36f),
                 Station("west_extinguisher", "소화기 거치대", StationKind.Counter, -5.22f, -0.22f, extinguisher: true),
-                Station("west_work", "빈 작업대", StationKind.Counter, -5.22f, 0.92f),
+                // Final QA step 4: each side's lever drives the OPPOSITE canal
+                // platform — your partner moves the platform you stand on.
+                Station("west_joystick", "동쪽 발판 조이스틱", StationKind.Joystick, -5.22f, 0.92f),
                 Station("east_trash", "쓰레기통", StationKind.TrashBin, 5.22f, -1.36f),
                 Station("east_extinguisher", "소화기 거치대", StationKind.Counter, 5.22f, -0.22f, extinguisher: true),
-                Station("east_work", "빈 작업대", StationKind.Counter, 5.22f, 0.92f));
+                Station("east_joystick", "서쪽 발판 조이스틱", StationKind.Joystick, 5.22f, 0.92f));
         }
 
         private static KitchenCourseSpec Course(string stage, string id, string title, float duration,
             (int first, int second, int third, int fourth) stars, Vector3 p1, Vector3 p2, CourseRecipeSpec[] menu,
             params CourseStationSpec[] stations)
         {
-            return new KitchenCourseSpec
+            var spec = new KitchenCourseSpec
             {
                 stageId = stage, courseId = id, titleKo = title, theme = KitchenTheme.World5,
                 roundDurationSeconds = duration, halfX = 6.0f, halfZ = 4.0f, gridStep = 0.94f,
                 star1Threshold = stars.first, star2Threshold = stars.second, star3Threshold = stars.third, star4Threshold = stars.fourth,
                 chef1Spawn = p1, chef2Spawn = p2, recipes = menu, stations = stations
             };
+            if (id == MirrorsId)
+            {
+                // story-7-5 solo star set documented as solo in SOURCES.md
+                // (loading card from a solo run; moved here from
+                // Oc2CourseData.ApplyPlayerCountStarOverrides when the native
+                // World 5 specs landed). The 5-4 set's player count is not
+                // documented, so the school course keeps no entry.
+                spec.starThresholdsByPlayerCount = new[]
+                {
+                    new PlayerCountStarThresholds { playerCount = 1, star1Threshold = stars.first, star2Threshold = stars.second, star3Threshold = stars.third, star4Threshold = stars.fourth }
+                };
+            }
+            return spec;
         }
 
         private static CourseRecipeSpec Dish(string id, string title, int points, float patience, string[] tokens, string[] icons)
@@ -141,12 +159,14 @@ namespace Overcooked.Reviewed
         }
 
         private static CourseStationSpec Station(string id, string label, StationKind kind, float x, float z, float y = 0f,
-            string ingredient = null, bool plate = false, bool pot = false, bool pan = false, bool extinguisher = false)
+            string ingredient = null, bool plate = false, bool pot = false, bool pan = false, bool extinguisher = false,
+            bool mixer = false)
         {
             return new CourseStationSpec
             {
                 stationId = id, labelKo = label, kind = kind, position = new Vector3(x, y, z), yawDeg = z > 2.3f ? 180f : 0f,
-                crateIngredient = ingredient, startsWithPlate = plate, startsWithPot = pot, startsWithPan = pan, startsWithExtinguisher = extinguisher
+                crateIngredient = ingredient, startsWithPlate = plate, startsWithPot = pot, startsWithPan = pan, startsWithExtinguisher = extinguisher,
+                startsWithMixingBowl = mixer
             };
         }
     }

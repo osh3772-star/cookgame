@@ -9,9 +9,12 @@ namespace Overcooked
         private readonly Dictionary<string, Material> _surfaces = new Dictionary<string, Material>();
         private readonly List<(Transform ring, float height, float phase)> _mirrorRunes =
             new List<(Transform ring, float height, float phase)>();
+        private readonly List<Transform> _portalMarkers = new List<Transform>();
+        private readonly List<Renderer> _steppingStoneSlabs = new List<Renderer>();
         private Shader _lit;
 
-        public void Build(bool school, Rect[] floors, Vector3[] portals, Light keyLight, Light fillLight)
+        public void Build(bool school, Rect[] floors, Vector3[] portals, Light keyLight, Light fillLight,
+            Transform[] platformRoots = null)
         {
             _lit = Shader.Find("Universal Render Pipeline/Lit");
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -30,7 +33,7 @@ namespace Overcooked
             {
                 float floorHeight = school && i == 1 ? World5SchoolCourses.MezzanineHeight : 0f;
                 if (i >= 2 && school) { BuildSteppingStones(floors[i]); continue; }
-                if (i >= 2) { BuildFloatingPlatform(floors[i]); continue; }
+                if (i >= 2) { BuildFloatingPlatform(floors[i], platformRoots != null ? platformRoots[i - 2] : null); continue; }
                 BuildGallery(floors[i], floorHeight, school, school ? i : 0);
             }
             BuildChannelWater(school, floors);
@@ -38,7 +41,9 @@ namespace Overcooked
             {
                 string marker = i == 0 ? "World5PortalEntry" : i == 1 ? "World5PortalExit" : $"World5UpperMirror{i}";
                 string light = i < 2 ? (school ? "#63EDDB" : "#ECA6ED") : "#F7BF70";
-                BuildMirror(CreateRoot(marker, transform, portals[i]), light, school, i);
+                var markerRoot = CreateRoot(marker, transform, portals[i]);
+                _portalMarkers.Add(markerRoot);
+                BuildMirror(markerRoot, light, school, i);
             }
 
             BuildWaterDetails(school);
@@ -51,6 +56,24 @@ namespace Overcooked
                 ring.localPosition = new Vector3(0f, height + Mathf.Sin(elapsed * 2f + phase) * 0.035f, 0f);
                 ring.localRotation = Quaternion.Euler(0f, elapsed * 30f + phase * 70f, 0f);
             }
+        }
+
+        /// <summary>Moves a portal marker root (5-4's mezzanine exits drift along X).</summary>
+        public void SetPortalMarkerPosition(int index, Vector3 position)
+        {
+            if (index < 0 || index >= _portalMarkers.Count) return;
+            _portalMarkers[index].localPosition = position;
+        }
+
+        /// <summary>
+        /// Final QA step 4: 5-4's stepping stones periodically sink. Warning
+        /// state blinks the slabs before they go under.
+        /// </summary>
+        public void SetSteppingStones(bool active, bool warning, float elapsed)
+        {
+            bool visible = active && (!warning || Mathf.Sin(elapsed * 10f) > -0.25f);
+            foreach (var slab in _steppingStoneSlabs)
+                if (slab != null) slab.enabled = visible;
         }
 
         private void BuildGallery(Rect floor, float y, bool school, int level)
@@ -225,14 +248,18 @@ namespace Overcooked
             {
                 float z = -rect.height * 0.5f + slabDepth * (i + 0.5f);
                 float x = (i % 2 == 0 ? -0.05f : 0.05f);
-                Part(root, "Stepping stone", PrimitiveType.Cube, new Vector3(x, 0.0f, z),
+                var slab = Part(root, "Stepping stone", PrimitiveType.Cube, new Vector3(x, 0.0f, z),
                     new Vector3(rect.width * 0.94f, 0.08f, slabDepth - 0.07f), i % 2 == 0 ? stone : stoneDark);
+                _steppingStoneSlabs.Add(slab.GetComponent<Renderer>());
             }
         }
 
-        private void BuildFloatingPlatform(Rect rect)
+        private void BuildFloatingPlatform(Rect rect, Transform rootOverride)
         {
-            var root = CreateRoot("Floating canal platform", transform, new Vector3(rect.center.x, 0f, rect.center.y));
+            // Step 4: 5-5's platforms are joystick-driven decks — when the rig
+            // supplies a deck pivot, the visual is built under it (centered on
+            // the pivot) so the slab rides the deck.
+            var root = rootOverride ?? CreateRoot("Floating canal platform", transform, new Vector3(rect.center.x, 0f, rect.center.y));
             var slab = Surface("#3A3448");
             var rim = Surface("#584160");
             var glow = Surface("#7DE8C3", glow: true, smoothness: 0.5f);

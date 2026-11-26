@@ -9,7 +9,7 @@ namespace Overcooked.Tests
         [TestCase(1, 240, 300, 420, 700, "rice:cooked", StationKind.StovePot)]
         [TestCase(2, 180, 220, 300, 580, "burger_bun:prepared", StationKind.StovePan)]
         [TestCase(3, 120, 140, 200, 680, "tortilla:prepared", StationKind.StovePot)]
-        [TestCase(4, 160, 200, 280, 1150, "flour:cooked", StationKind.PizzaOven)]
+        [TestCase(4, 160, 200, 280, 1150, "pancake:cooked", StationKind.Mixer)]
         [TestCase(5, 160, 200, 280, 650, "pasta:cooked", StationKind.StovePot)]
         [TestCase(6, 280, 360, 480, 950, "pasta:cooked", StationKind.StovePot)]
         public void WorldMapCoursesExposeCraftableMenusAndScoreTargets(
@@ -36,8 +36,18 @@ namespace Overcooked.Tests
                 foreach (var token in recipe.requiredTokens)
                 {
                     string[] parts = (token == "flour:cooked" ? "flour:whole" : token).Split(':');
-                    Assert.That(course.stations.Any(s => s.kind == StationKind.Crate && s.crateIngredient == parts[0]),
-                        Is.True, $"{recipe.recipeId} needs a {parts[0]} crate.");
+                    // Batter results (pancakes / cakes) come out of the mixing
+                    // bowl, not a crate — the course needs a mixer instead.
+                    if (parts[0] is "pancake" or "pancake_chocolate" or "cake_chocolate" or "cake_honey" or "cake_carrot")
+                    {
+                        Assert.That(course.stations.Any(s => s.kind == StationKind.Mixer),
+                            Is.True, $"{recipe.recipeId} needs a mixing station.");
+                    }
+                    else
+                    {
+                        Assert.That(course.stations.Any(s => s.kind == StationKind.Crate && s.crateIngredient == parts[0]),
+                            Is.True, $"{recipe.recipeId} needs a {parts[0]} crate.");
+                    }
                     var prep = Enum.Parse<IngredientPrepState>(parts[1], ignoreCase: true);
                     Assert.That(engine.TryAddIngredientToPlate(plate, KitchenItemData.CreateIngredient(parts[0], prep)),
                         Is.True, $"{recipe.recipeId} rejected {token}.");

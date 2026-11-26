@@ -11,9 +11,6 @@ namespace Overcooked
         private readonly List<Transform> _flags = new();
         private readonly List<Transform> _fans = new();
         private readonly GameObject[] _warningLights = new GameObject[2];
-        private readonly GameObject[] _chargeLights = new GameObject[3];
-
-        public Vector3 CannonMuzzle { get; private set; }
 
         internal void Build(Rect[] floors, bool airship, Oc2AssetCatalog catalog, Light key, Light fill)
         {
@@ -292,48 +289,37 @@ namespace Overcooked
             }
         }
 
-        internal void BuildCannon(Vector3 intake, Vector3 receiver)
+        /// <summary>
+        /// Final QA step 4: the diner's ingredient crates ride a sliding deck
+        /// (the cannon is gone). Draws the deck slab and planks under the deck
+        /// pivot plus the static guide rails along its travel path.
+        /// </summary>
+        internal void BuildCrateDeck(Transform pivot, Vector2 half, Vector2 travelX, float centerZ)
         {
-            Vector3 direction = (receiver - intake).normalized;
-            var brass = _art.Paint("#DFAA67", smoothness: 0.46f);
-            var enamel = _art.Paint("#587E8E", smoothness: 0.4f);
-            var dark = _art.Paint("#304A5E");
-            Vector3 barrelBase = intake + new Vector3(0.22f, 0.91f, 0.36f);
-            CannonMuzzle = barrelBase + direction * 0.72f + Vector3.up * 0.25f;
-            _art.Rod(transform, "Ingredient launcher barrel", barrelBase, CannonMuzzle, 0.21f, enamel);
-            _art.Rod(transform, "Ingredient launcher collar", CannonMuzzle - direction * 0.16f, CannonMuzzle,
-                0.27f, brass);
-            _art.Rod(transform, "Bored nose cap", CannonMuzzle, CannonMuzzle + direction * 0.045f, 0.17f, dark);
-            Box(transform, "Launcher side brace", barrelBase + new Vector3(0.26f, -0.28f, 0.04f),
-                new Vector3(0.14f, 0.70f, 0.20f), dark);
-            for (int i = 0; i < _chargeLights.Length; i++)
+            var hull = _art.Paint("#604839");
+            var trim = _art.Paint("#C58D56");
+            var plank = _art.Paint("#BF966A");
+            var rail = _art.Paint("#304A5E");
+            Box(pivot, "Crate deck slab", new Vector3(0f, -0.16f, 0f),
+                new Vector3(half.x * 2f, 0.24f, half.y * 2f), hull);
+            int planks = Mathf.Max(3, Mathf.RoundToInt(half.x * 2f / 0.3f));
+            for (int i = 0; i < planks; i++)
             {
-                var p = barrelBase + new Vector3(0.28f + 0.11f * i, 0.04f, -0.15f);
-                _chargeLights[i] = _art.Shape(transform, "Launcher gauge light", PrimitiveType.Sphere, p,
-                    new Vector3(0.077f, 0.080f, 0.077f), _art.Paint("#FFD489", 1.1f));
-                _chargeLights[i].SetActive(false);
+                float x = -half.x + (i + 0.5f) * (half.x * 2f / planks);
+                Box(pivot, "Crate deck plank", new Vector3(x, -0.02f, 0f),
+                    new Vector3(half.x * 2f / planks - 0.02f, 0.05f, half.y * 2f - 0.04f), plank);
             }
-            var inlay = _art.Paint("#7BC4C8", 0.42f);
-            for (int i = 0; i < 4; i++)
-            {
-                var tile = _art.Shape(transform, "Receiver floor inlay", PrimitiveType.Cube,
-                    receiver + Quaternion.Euler(0f, i * 90f, 0f) * new Vector3(0.0f, 0.018f, 0.55f),
-                    new Vector3(0.63f, 0.028f, 0.055f), inlay, i * 90f);
-                tile.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            }
+            foreach (float side in new[] { -1f, 1f })
+                Box(pivot, "Crate deck rail", new Vector3(0f, 0.05f, side * (half.y - 0.05f)),
+                    new Vector3(half.x * 2f, 0.12f, 0.09f), trim);
+            float pathCenter = (travelX.x + travelX.y) * 0.5f;
+            float pathLength = (travelX.y - travelX.x) + half.x * 2f;
+            foreach (float side in new[] { -1f, 1f })
+                Box(transform, "Deck guide rail", new Vector3(pathCenter, -0.06f, centerZ + side * (half.y + 0.10f)),
+                    new Vector3(pathLength, 0.07f, 0.12f), rail);
         }
 
         internal void SetWarning(int index, bool visible) => _warningLights[index].SetActive(visible);
-
-        internal void SetCannonCharge(float charge)
-        {
-            for (int i = 0; i < _chargeLights.Length; i++)
-            {
-                var lamp = _chargeLights[i];
-                bool visible = charge >= (i + 1) / 3f;
-                if (lamp.activeSelf != visible) lamp.SetActive(visible);
-            }
-        }
 
         internal void Animate(float elapsed)
         {

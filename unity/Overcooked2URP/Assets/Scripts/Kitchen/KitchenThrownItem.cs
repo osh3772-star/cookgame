@@ -127,6 +127,12 @@ namespace Overcooked
             _resolved = true;
             Vector3 land = new Vector3(_targetPos.x, _director?.SurfaceHeight(_targetPos) ?? 0f, _targetPos.z);
 
+            // Final QA step 4: barrier rigs (6-1 / 8-1 tall belt walls) stop
+            // the throw at the wall base on the thrower's side; the catch /
+            // station / floor checks below then run against the clamped point.
+            if (_director != null && _director.ActiveRig is IThrowBarrierRig barrier)
+                land = barrier.ClampThrowLanding(_startPos, land);
+
             // 1. Caught mid-air by an empty-handed chef near landing point
             if (_director != null && _director.Chefs != null)
             {
@@ -138,6 +144,7 @@ namespace Overcooked
                     if (chef == null || chef.HeldData != null) continue;
                     if (!_director.SameWorkLevel(land, chef.transform.position)) continue;
                     if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanThrowAcross(_startPos, chef.transform.position)) continue;
+                    if (_director.ActiveRig is IThrowBarrierRig chefBarrier && !chefBarrier.CanThrowAcross(_startPos, chef.transform.position)) continue;
                     float d = Vector2.Distance(
                         new Vector2(chef.transform.position.x, chef.transform.position.z),
                         new Vector2(land.x, land.z));
@@ -168,6 +175,7 @@ namespace Overcooked
                     if (st == null) continue;
                     if (!_director.SameWorkLevel(land, st.transform.position)) continue;
                     if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanThrowAcross(_startPos, st.transform.position)) continue;
+                    if (_director.ActiveRig is IThrowBarrierRig stationBarrier && !stationBarrier.CanThrowAcross(_startPos, st.transform.position)) continue;
                     float d = Vector2.Distance(
                         new Vector2(st.transform.position.x, st.transform.position.z),
                         new Vector2(land.x, land.z));

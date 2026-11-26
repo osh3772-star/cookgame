@@ -13,6 +13,13 @@ namespace Overcooked
     public sealed class KitchenStation : MonoBehaviour
     {
         public CourseStationSpec Spec { get; private set; }
+
+        /// <summary>
+        /// Optional rig hook invoked when a chef interacts with this station
+        /// empty-handed (final QA step 4: the 6-3 / 8-3 belt direction button).
+        /// When set, the hook consumes the interaction.
+        /// </summary>
+        public System.Action<ChefController> InteractHook;
         public Vector3 SurfaceLocalPos { get; private set; }
         public KitchenItemView ItemView { get; private set; }
         public KitchenItemData Item => ItemView != null ? ItemView.Data : null;
@@ -384,7 +391,10 @@ namespace Overcooked
             if (isStove && Item != null && Item.IsCookware && !string.IsNullOrEmpty(Item.ingredientId))
             {
                 bool isRawStage = (Item.kind == HeldItemKind.Pot && Item.prepState == IngredientPrepState.Whole)
-                    || ((Item.kind == HeldItemKind.Pan || Item.kind == HeldItemKind.FryBasket) && Item.prepState == IngredientPrepState.Chopped);
+                    || ((Item.kind == HeldItemKind.Pan || Item.kind == HeldItemKind.FryBasket) && Item.prepState == IngredientPrepState.Chopped)
+                    // Pancake batter fries from the Mixed state and renames to
+                    // the finished pancake when the fry completes (step 4).
+                    || (Item.kind == HeldItemKind.Pan && Oc2RecipeEngine.IsPanBatter(Item.ingredientId, Item.prepState));
                 if (isRawStage)
                 {
                     float cookSeconds = Item.kind == HeldItemKind.FryBasket ? 3.5f : (Item.kind == HeldItemKind.Pan ? 3.6f : 4.2f);
@@ -392,6 +402,8 @@ namespace Overcooked
                     if (Item.progress01 >= 1f)
                     {
                         Item.progress01 = 1f;
+                        if (Item.kind == HeldItemKind.Pan && Item.prepState == IngredientPrepState.Mixed)
+                            Item.ingredientId = Oc2RecipeEngine.PanResultForBatter(Item.ingredientId);
                         Item.prepState = IngredientPrepState.Cooked;
                         ItemView.Rebuild();
                         if (!_wasCookReadyChimed)
@@ -462,7 +474,7 @@ namespace Overcooked
             bowl.progress01 += dt / 4.5f; // Mixer run time
             if (bowl.progress01 >= 1f)
             {
-                string doughId = Oc2RecipeEngine.MixedDoughIngredientId(bowl);
+                string doughId = Oc2RecipeEngine.MixedResultIngredientId(bowl);
                 bowl.contentTokens.Clear();
                 bowl.ingredientId = doughId;
                 bowl.prepState = IngredientPrepState.Mixed;
@@ -499,6 +511,49 @@ namespace Overcooked
 
         private void TickOven(float dt)
         {
+            // Cake batter bakes as a loose load, not on a plate (step 4): the
+            // mixed batter goes in, the finished cake comes out and is plated
+            // by hand. Plain pancake batter is refused at the door (FOOD-013),
+            // so only chocolate / honey / carrot batters ever reach this tick.
+            if (Item != null && Item.kind == HeldItemKind.Ingredient)
+            {
+                if (Oc2RecipeEngine.IsOvenBatter(Item.ingredientId, Item.prepState))
+                {
+                    Item.progress01 = Mathf.Min(1f, Item.progress01 + dt / 5.5f);
+                    if (Item.progress01 >= 1f)
+                    {
+                        Item.ingredientId = Oc2RecipeEngine.OvenResultForBatter(Item.ingredientId);
+                        Item.prepState = IngredientPrepState.Cooked;
+                        Item.progress01 = 0f;
+                        ItemView.Rebuild();
+                        Oc2AudioDirector.Instance.PlaySfx("cook_ready_01");
+                        Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.CookReadySpark, _itemMount.position);
+                    }
+                    UpdateProgressUi();
+                    return;
+                }
+                if (Item.prepState == IngredientPrepState.Cooked &&
+                    Item.ingredientId != null && Item.ingredientId.StartsWith("cake_", System.StringComparison.Ordinal))
+                {
+                    _burnProgress += dt / 10.5f;
+                    if (_burnProgress >= 0.45f && !_wasWarnChimed)
+                    {
+                        _wasWarnChimed = true;
+                        _warningBadge?.gameObject.SetActive(true);
+                        Oc2AudioDirector.Instance.PlaySfx("cook_warning_01");
+                    }
+                    if (_burnProgress >= 1f)
+                    {
+                        Item.prepState = IngredientPrepState.Burnt;
+                        Item.isBurning = true;
+                        ItemView.Rebuild();
+                        SetFireActive(true);
+                        Oc2AudioDirector.Instance.PlaySfx("fire_ignite_01");
+                    }
+                }
+                return;
+            }
+
             var plate = Item;
             if (plate == null || !plate.HasFoodOnPlate) return;
             int rawIndex = plate.platedTokens.FindIndex(token => Oc2RecipeEngine.BakedOvenToken(token) != null);
@@ -647,6 +702,12 @@ namespace Overcooked
                     SetItemData(ing);
                     return true;
                 }
+                if (Spec.kind == StationKind.PizzaOven && Oc2RecipeEngine.IsOvenBatter(ing.ingredientId, ing.prepState))
+                {
+                    SetItemData(ing);
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    return true;
+                }
                 return false;
             }
             if (Item.kind == HeldItemKind.Plate && _director?.RecipeEngine != null)
@@ -673,6 +734,16 @@ namespace Overcooked
             {
                 Item.ingredientId = ing.ingredientId;
                 Item.prepState = IngredientPrepState.Chopped;
+                Item.progress01 = 0.05f;
+                ResetCookAlerts();
+                ItemView.Rebuild();
+                Oc2AudioDirector.Instance.PlaySfx("cook_sizzle_contact_01");
+                return true;
+            }
+            if (Item.IsEmptyPan && Oc2RecipeEngine.IsPanBatter(ing.ingredientId, ing.prepState))
+            {
+                Item.ingredientId = ing.ingredientId;
+                Item.prepState = IngredientPrepState.Mixed;
                 Item.progress01 = 0.05f;
                 ResetCookAlerts();
                 ItemView.Rebuild();
@@ -741,6 +812,13 @@ namespace Overcooked
             }
             else if (Spec.kind == StationKind.PizzaOven && Item != null &&
                 Item.platedTokens.Exists(token => Oc2RecipeEngine.BakedOvenToken(token) != null))
+            {
+                show = true;
+                val = Item.progress01;
+                col = Oc2Palette.StatusAmber;
+            }
+            else if (Spec.kind == StationKind.PizzaOven && Item != null && Item.kind == HeldItemKind.Ingredient &&
+                Oc2RecipeEngine.IsOvenBatter(Item.ingredientId, Item.prepState))
             {
                 show = true;
                 val = Item.progress01;
