@@ -47,6 +47,10 @@ namespace Overcooked
         private TextMeshProUGUI _resultHeadline;
         private TextMeshProUGUI _resultStars;
         private TextMeshProUGUI _resultDetails;
+        private GameObject _resultStarRow;
+        private readonly Image[] _resultStarIcons = new Image[4];
+        private Coroutine _resultRevealCo;
+        private string _resultRevealKey;
 
         private Image _fadeOverlay;
         private float _displayedScore;
@@ -354,9 +358,28 @@ namespace Overcooked
                 new Color(Oc2Palette.TransitionScrim.r, Oc2Palette.TransitionScrim.g, Oc2Palette.TransitionScrim.b, 0.78f),
                 Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero).gameObject;
 
+            // Result paper artwork (UI results pass): the Fubuki results
+            // paper becomes the card face when the sprite is available, and
+            // the card is sized to the paper's aspect so its curled corners
+            // are not stretched. Without the sprite the card keeps the
+            // parchment panel + gold outline it has always used.
+            var resultPaper = _catalog != null ? _catalog.GetSprite("results_paper") : null;
             var card = Oc2UiFactory.CreatePanel("ResultCard", _resultModal.transform, _catalog,
-                Oc2Palette.HudParchment, new Vector2(620f, 480f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
-            card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
+                Oc2Palette.HudParchment, resultPaper != null ? new Vector2(680f, 412f) : new Vector2(620f, 480f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
+            if (resultPaper != null)
+            {
+                var cardImage = card.GetComponent<Image>();
+                if (cardImage != null)
+                {
+                    cardImage.sprite = resultPaper;
+                    cardImage.type = Image.Type.Simple;
+                    cardImage.color = Color.white;
+                }
+            }
+            else
+            {
+                card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
+            }
 
             _resultHeadline = Oc2UiFactory.CreateText("Headline", card, _catalog, "영업 완료!", 32f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
             _resultHeadline.enableAutoSizing = true;
@@ -372,6 +395,34 @@ namespace Overcooked
             _resultStars.rectTransform.anchorMax = new Vector2(1f, 0.78f);
             _resultStars.rectTransform.offsetMin = Vector2.zero;
             _resultStars.rectTransform.offsetMax = Vector2.zero;
+
+            // Star row as sprites (UI results pass): the earned / unearned
+            // star artwork replaces the TMP star glyphs in the same band.
+            // The TMP text stays as the fallback for when either sprite is
+            // missing; SetResultStars picks one path or the other.
+            var starRow = new GameObject("ResultStars");
+            starRow.transform.SetParent(card, false);
+            var starRowRt = starRow.AddComponent<RectTransform>();
+            starRowRt.anchorMin = new Vector2(0f, 0.58f);
+            starRowRt.anchorMax = new Vector2(1f, 0.78f);
+            starRowRt.offsetMin = Vector2.zero;
+            starRowRt.offsetMax = Vector2.zero;
+            for (int i = 0; i < _resultStarIcons.Length; i++)
+            {
+                var starGo = new GameObject($"ResultStar{i}");
+                starGo.transform.SetParent(starRow.transform, false);
+                var starRt = starGo.AddComponent<RectTransform>();
+                starRt.anchorMin = new Vector2(0.5f, 0.5f);
+                starRt.anchorMax = new Vector2(0.5f, 0.5f);
+                starRt.pivot = new Vector2(0.5f, 0.5f);
+                starRt.sizeDelta = new Vector2(76f, 76f);
+                var starImg = starGo.AddComponent<Image>();
+                starImg.raycastTarget = false;
+                starImg.preserveAspect = true;
+                starImg.color = Color.white;
+                _resultStarIcons[i] = starImg;
+            }
+            _resultStarRow = starRow;
 
             _resultDetails = Oc2UiFactory.CreateText("ResultDetails", card, _catalog, string.Empty, 19f, Oc2Palette.CounterTimberBody, TextAlignmentOptions.Center, false);
             _resultDetails.textWrappingMode = TextWrappingModes.Normal;
@@ -389,6 +440,73 @@ namespace Overcooked
                 new Vector2(0.72f, 0.13f), Vector2.zero, () => _director.ReturnToWorldMap());
 
             _resultModal.SetActive(false);
+        }
+
+        /// <summary>
+        /// Points the result star row at the earned / unearned star artwork
+        /// (the TMP glyphs remain only as a fallback when a sprite is
+        /// missing). Layout is recomputed per call because the slot count
+        /// changes with the course (3 vs 4 with an NG+ threshold); scale is
+        /// deliberately untouched here so a reveal in flight is not snapped.
+        /// </summary>
+        private void SetResultStars(int earned, int maxStars)
+        {
+            var earnedSprite = _catalog != null ? _catalog.GetSprite("star_earned") : null;
+            var unearnedSprite = _catalog != null ? _catalog.GetSprite("results_star_unearned") : null;
+            bool useSprites = earnedSprite != null && unearnedSprite != null && _resultStarRow != null;
+            if (_resultStarRow != null) _resultStarRow.SetActive(useSprites);
+            if (_resultStars != null) _resultStars.gameObject.SetActive(!useSprites);
+            if (!useSprites)
+            {
+                if (_resultStars != null)
+                {
+                    _resultStars.text = new string('★', earned) + new string('☆', maxStars - earned);
+                    _resultStars.color = earned > 0 ? Oc2Palette.AccentGold : Oc2Palette.HudTextMuted;
+                }
+                return;
+            }
+
+            const float size = 76f;
+            const float gap = 12f;
+            float total = maxStars * size + (maxStars - 1) * gap;
+            for (int i = 0; i < _resultStarIcons.Length; i++)
+            {
+                var icon = _resultStarIcons[i];
+                if (icon == null) continue;
+                bool inRow = i < maxStars;
+                icon.gameObject.SetActive(inRow);
+                if (!inRow) continue;
+                icon.sprite = i < earned ? earnedSprite : unearnedSprite;
+                icon.rectTransform.anchoredPosition = new Vector2(-total / 2f + size / 2f + i * (size + gap), 0f);
+            }
+        }
+
+        /// <summary>
+        /// Earned stars land one by one after the card pop: each starts at
+        /// scale zero, chimes with the dedicated result-star clip, and pops
+        /// in with an OutBack overshoot. Unearned slots are already in place
+        /// (they are the dim backdrop, not a reward). Runs once per distinct
+        /// result via the RefreshState reveal key; in TMP fallback mode
+        /// there is nothing to animate and it exits immediately.
+        /// </summary>
+        private IEnumerator ResultStarRevealRoutine(int earned)
+        {
+            if (_resultStarRow == null || !_resultStarRow.activeSelf) yield break;
+            for (int i = 0; i < earned && i < _resultStarIcons.Length; i++)
+            {
+                if (_resultStarIcons[i] != null) _resultStarIcons[i].rectTransform.localScale = Vector3.zero;
+            }
+            yield return new WaitForSecondsRealtime(0.45f);
+            for (int i = 0; i < earned && i < _resultStarIcons.Length; i++)
+            {
+                var icon = _resultStarIcons[i];
+                if (icon == null) continue;
+                var rt = icon.rectTransform;
+                Oc2AudioDirector.Instance.PlaySfx("result_star_01", 0.9f);
+                yield return Oc2Ease.Tween(0.22f, k => { if (rt != null) rt.localScale = Vector3.one * k; }, Oc2Ease.OutBack, true);
+                yield return new WaitForSecondsRealtime(0.08f);
+            }
+            _resultRevealCo = null;
         }
 
         public void ShowBanner(string text, Color bgColor, float holdSeconds)
@@ -425,6 +543,15 @@ namespace Overcooked
             if (_resultModal != null)
             {
                 _resultModal.SetActive(ended);
+                if (!ended)
+                {
+                    _resultRevealKey = null;
+                    if (_resultRevealCo != null)
+                    {
+                        StopCoroutine(_resultRevealCo);
+                        _resultRevealCo = null;
+                    }
+                }
                 if (ended)
                 {
                     var c = _director.Course;
@@ -434,8 +561,14 @@ namespace Overcooked
                     int stars = _director.State == KitchenMatchState.Won ? Mathf.Max(1, eng.ComputeStars(playerCount)) : 0;
                     _resultHeadline.text = _director.State == KitchenMatchState.Won ? $"{c.titleKo} · 영업 대성공!" : "시간 종료 · 재도전!";
                     int maxStars = th.star4 > 0 ? 4 : 3;
-                    _resultStars.text = new string('★', stars) + new string('☆', maxStars - stars);
-                    _resultStars.color = stars > 0 ? Oc2Palette.AccentGold : Oc2Palette.HudTextMuted;
+                    SetResultStars(stars, maxStars);
+                    string revealKey = c.stageId + "|" + _director.State + "|" + stars;
+                    if (_resultRevealKey != revealKey)
+                    {
+                        _resultRevealKey = revealKey;
+                        if (_resultRevealCo != null) StopCoroutine(_resultRevealCo);
+                        _resultRevealCo = StartCoroutine(ResultStarRevealRoutine(stars));
+                    }
                     var rec = Oc2GameSession.GetStageRecord(c.stageId);
                     string targets = $"1★ {th.star1} / 2★ {th.star2} / 3★ {th.star3}";
                     if (maxStars == 4) targets += $" / 4★ {th.star4}";
