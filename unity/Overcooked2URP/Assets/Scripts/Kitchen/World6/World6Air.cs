@@ -12,6 +12,7 @@ namespace Overcooked
         internal const string JoystickStation = "sky_joystick";
         internal const string DoughCrate = "sky_dough";
         internal const string BunCrate = "sky_bun";
+        internal const string PepperoniCrate = "sky_pepperoni";
 
         // The diner crate platform: a deck sliding along X between the west
         // dock (overlapping the main floor) and its east home over the annex.
@@ -116,12 +117,18 @@ namespace Overcooked
                 Recipe("sky_tomato_pizza", "토마토 피자", 103, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped"),
                 Recipe("sky_lettuce_burger", "양상추 버거", 87, 101f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped"),
                 // Final QA step 4: chicken pizza and the lettuce + tomato
-                // burger were missing from the menu.
-                Recipe("sky_chicken_pizza", "닭고기 피자", 108, 103f, "dough:cooked", "chicken:chopped", "cheese:chopped"),
-                Recipe("sky_garden_burger", "양상추 토마토 버거", 80, 95f, "burger_bun:prepared", "lettuce:chopped", "tomato:chopped")
+                // burger were missing from the menu. Closing-QA follow-up:
+                // the captured tickets show the chicken pizza WITH tomato
+                // and the lettuce + tomato burger WITH beef, plus a
+                // pepperoni pizza (dough / tomato / cheese / pepperoni)
+                // that was not served at all — its crate rides the deck.
+                Recipe("sky_chicken_pizza", "닭고기 피자", 108, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped", "chicken:chopped"),
+                Recipe("sky_pepperoni_pizza", "페퍼로니 피자", 110, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped", "pepperoni:chopped"),
+                Recipe("sky_garden_burger", "양상추 토마토 버거", 80, 95f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped")
             },
             Crate(DoughCrate, "dough", 4.11f, -2.36f),
             Crate(BunCrate, "burger_bun", 5.19f, -2.36f),
+            Crate(PepperoniCrate, "pepperoni", 4.65f, -1.10f),
             Station("sky_work_counter", StationKind.Counter, -1.65f, 0.08f),
             Station(JoystickStation, StationKind.Joystick, -5.03f, 0.92f),
             Crate("sky_chicken", "chicken", 1.63f, -1.85f),
@@ -258,6 +265,7 @@ namespace Overcooked
                     _deckPos = CrateDeckHome;
                     FindStation(DoughCrate).transform.SetParent(CrateDeck.Pivot, true);
                     FindStation(BunCrate).transform.SetParent(CrateDeck.Pivot, true);
+                    FindStation(PepperoniCrate).transform.SetParent(CrateDeck.Pivot, true);
                 }
             }
 
