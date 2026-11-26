@@ -46,6 +46,13 @@ namespace Overcooked
         public int CurrentPlayerCount => Chefs.Count > 1 && Chefs[1] != null && Chefs[1].WasHumanDriven ? 2 : 1;
         public KitchenMatchState State { get; private set; } = KitchenMatchState.Ready;
         public float RemainingSeconds { get; private set; }
+
+        /// <summary>
+        /// Prep phase (reference D 3.3): true while a HoldUntilFirstServe
+        /// course is still waiting for its first accepted delivery. Only the
+        /// round clock is held - order tickets, cooking and gimmicks tick on.
+        /// </summary>
+        public bool RoundTimerHeld => Course != null && Course.ShouldHoldRoundTimer(_firstServeDone);
         public int ActiveChefIndex { get; private set; }
         public Story15GondolaRig GondolaRig { get; private set; }
         public IKitchenDynamicRig ActiveRig { get; private set; }
@@ -59,6 +66,7 @@ namespace Overcooked
         private GameObject _levelRoot;
         private World3CastleEnvironment _castleEnvironment;
         private bool _hurryTriggered;
+        private bool _firstServeDone;
 
         // Returned-plate pipeline: a served plate is owed back after a short
         // delay, then lands on any return station that can take it. Owed
@@ -108,6 +116,7 @@ namespace Overcooked
             RecipeEngine = new Oc2RecipeEngine(Course);
             RemainingSeconds = Course.roundDurationSeconds;
             _hurryTriggered = false;
+            _firstServeDone = false;
 
             _factory = new KitchenModelFactory(catalog);
             _envBuilder = new KitchenCourseBuilder(catalog);
@@ -460,6 +469,7 @@ namespace Overcooked
         public DeliveryOutcome DeliverPlate(IReadOnlyList<string> platedTokens, Vector3 worldPos)
         {
             var outcome = RecipeEngine.DeliverPlate(platedTokens);
+            if (outcome.accepted) _firstServeDone = true;
             if (ActiveRig is World3CastleRig castleRig) castleRig.OnServedAt(worldPos);
             if (outcome.accepted)
             {
@@ -572,7 +582,8 @@ namespace Overcooked
             if (ActiveRig != null) ActiveRig.Step(dt, Chefs);
             else if (GondolaRig != null) GondolaRig.Step(dt, Chefs);
             if (State != KitchenMatchState.Playing) return;
-            RemainingSeconds = Mathf.Max(0f, RemainingSeconds - dt);
+            if (!RoundTimerHeld)
+                RemainingSeconds = Mathf.Max(0f, RemainingSeconds - dt);
             RecipeEngine.Tick(dt, out bool spawned, out bool expired);
             TickPlateReturns(dt);
             if (spawned) Oc2AudioDirector.Instance.PlaySfx("order_new_01", 0.7f);

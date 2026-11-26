@@ -427,8 +427,12 @@ namespace Overcooked
             }
 
             int secTotal = Mathf.CeilToInt(_director.RemainingSeconds);
-            _timerText.text = $"{secTotal / 60:00}:{secTotal % 60:00}";
-            _timerText.color = secTotal <= 30 ? Oc2Palette.StatusDanger : Oc2Palette.HudParchment;
+            bool timerHeld = _director.RoundTimerHeld;
+            _timerText.text = timerHeld
+                ? $"준비 {secTotal / 60:00}:{secTotal % 60:00}"
+                : $"{secTotal / 60:00}:{secTotal % 60:00}";
+            _timerText.color = timerHeld ? Oc2Palette.AccentGold
+                : secTotal <= 30 ? Oc2Palette.StatusDanger : Oc2Palette.HudParchment;
 
             if (_activeChefText != null)
             {

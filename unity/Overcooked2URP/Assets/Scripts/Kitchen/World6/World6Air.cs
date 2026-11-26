@@ -76,6 +76,8 @@ namespace Overcooked
                 Station("airship_return", StationKind.PlateReturn, 4.98f, 0.69f, -90f),
                 Station("airship_sink", StationKind.Sink, 4.98f, -0.56f, -90f));
             course.halfX = 6.60f;
+            // Prep course (reference D 3.3): round clock holds until first serve.
+            course.timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe;
             // Vertical conveyor strip between the oven annex and the main deck;
             // chefs standing on it are carried south (same FloorBeltSpec pattern as 6-5).
             course.floorBelts = new[]
@@ -133,12 +135,23 @@ namespace Overcooked
                 star3Threshold = stars.three, star4Threshold = stars.four,
                 chef1Spawn = first, chef2Spawn = second, recipes = recipes, stations = stations
             };
+            if (stage == "story-6-1")
+            {
+                // The captured two-player result card documents only three
+                // values (420/520/700) and which tier is missing is
+                // unconfirmed, so the two-player entry carries star4 = 0 and
+                // the fourth star stays a follow-up measurement item
+                // (final QA step 0-B).
+                spec.starThresholdsByPlayerCount = new[]
+                {
+                    new PlayerCountStarThresholds { playerCount = 2, star1Threshold = stars.one, star2Threshold = stars.two, star3Threshold = stars.three, star4Threshold = 0 }
+                };
+            }
             if (stage == "story-6-4")
             {
                 // Solo star set evidenced by captured screens (moved here from
                 // Oc2CourseData.ApplyPlayerCountStarOverrides when the native
-                // World 6 specs landed). story-6-1 deliberately has no entry:
-                // its documented set has only three values.
+                // World 6 specs landed).
                 spec.starThresholdsByPlayerCount = new[]
                 {
                     new PlayerCountStarThresholds { playerCount = 1, star1Threshold = stars.one, star2Threshold = stars.two, star3Threshold = stars.three, star4Threshold = stars.four }

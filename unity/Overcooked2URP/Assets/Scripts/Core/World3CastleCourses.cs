@@ -23,7 +23,9 @@ namespace Overcooked
             _ => null
         };
 
-        private static KitchenCourseSpec DiningRoom() => Course(
+        private static KitchenCourseSpec DiningRoom()
+        {
+            var spec = Course(
             "story-3-1", "world3_castle_dining", "성 식당", 210f,
             (240, 340, 460, 830), new Vector3(-3.6f, 0f, -0.33f), new Vector3(-0.65f, 0f, 0.2f),
             PizzaMenu(),
@@ -44,6 +46,10 @@ namespace Overcooked
             Station("return", StationKind.PlateReturn, 0.89f, 2.78f),
             Station("table_north", StationKind.ServingPass, 2.64f, 1.32f, "북쪽 손님"),
             Station("table_south", StationKind.ServingPass, 2.64f, -1.32f, "남쪽 손님"));
+            // Prep course (reference D 3.3): round clock holds until first serve.
+            spec.timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe;
+            return spec;
+        }
 
         private static KitchenCourseSpec CastleIslands() => Course(
             "story-3-2", "world3_castle_islands", "성 주방", 240f,

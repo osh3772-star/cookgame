@@ -76,6 +76,15 @@ namespace Overcooked.Reviewed
                 Station("airship_return", StationKind.PlateReturn, 4.98f, 0.69f, -90f),
                 Station("airship_sink", StationKind.Sink, 4.98f, -0.56f, -90f));
             course.halfX = 6.60f;
+            // Prep course (reference D 3.3): round clock holds until first serve.
+            course.timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe;
+            // Same captured two-player card set as story-6-1 (420/520/700,
+            // three values only): the fourth star is unconfirmed and stays a
+            // follow-up measurement item (final QA step 0-B).
+            course.starThresholdsByPlayerCount = new[]
+            {
+                new PlayerCountStarThresholds { playerCount = 2, star1Threshold = 420, star2Threshold = 520, star3Threshold = 700, star4Threshold = 0 }
+            };
             // Vertical conveyor strip between the oven annex and the main deck;
             // chefs standing on it are carried south (same FloorBeltSpec pattern as 6-5).
             course.floorBelts = new[]

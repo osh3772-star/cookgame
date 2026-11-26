@@ -59,7 +59,7 @@ namespace Overcooked
                     new[] { "flour:cooked", "egg:prepared", "chocolate:chopped" }, new[] { "flour", "egg", "chocolate" })
             };
             float top = MezzanineHeight;
-            return Course("story-5-4", SchoolId, "마법학교", 240f, (160, 200, 280, 1150),
+            var spec = Course("story-5-4", SchoolId, "마법학교", 240f, (160, 200, 280, 1150),
                 new Vector3(-2.81f, 0f, -1.62f), new Vector3(0.67f, top, 1.83f), recipes,
                 Station("flour", "밀가루", StationKind.Crate, -4.84f, -3.10f, ingredient: "flour"),
                 Station("egg", "달걀", StationKind.Crate, -3.72f, -3.10f, ingredient: "egg"),
@@ -77,6 +77,9 @@ namespace Overcooked
                 Station("extinguisher", "소화기 거치대", StationKind.Counter, 0.38f, 3.15f, top, extinguisher: true),
                 Station("upper_plate", "케이크 접시", StationKind.Counter, 1.66f, 3.15f, top, plate: true),
                 Station("upper_counter_east", "빈 작업대", StationKind.Counter, 2.91f, 3.15f, top));
+            // Prep course (reference D 3.3): round clock holds until first serve.
+            spec.timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe;
+            return spec;
         }
 
         private static KitchenCourseSpec BuildMirrors()

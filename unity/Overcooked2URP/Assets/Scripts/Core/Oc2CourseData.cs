@@ -113,6 +113,19 @@ namespace Overcooked
         public int star4Threshold;
     }
 
+    /// <summary>
+    /// When the round clock starts (development reference D 3.3, the public
+    /// "prep_levels" list). AlwaysRunning: the clock runs from the start of
+    /// play. HoldUntilFirstServe: on prep courses the round clock stays at
+    /// the full duration until the first accepted delivery - order ticket
+    /// timers, cooking progress and gimmick steps are NOT held with it.
+    /// </summary>
+    public enum TimerStartPolicy
+    {
+        AlwaysRunning = 0,
+        HoldUntilFirstServe = 1
+    }
+
     [Serializable]
     public sealed class KitchenCourseSpec
     {
@@ -134,6 +147,8 @@ namespace Overcooked
         /// (see GetStarThresholds).
         /// </summary>
         public PlayerCountStarThresholds[] starThresholdsByPlayerCount;
+        /// <summary>Round-clock start policy; defaults to AlwaysRunning.</summary>
+        public TimerStartPolicy timerStartPolicy;
         public bool autoCleanReturnedPlates;
         public bool usesWatersideLanterns;
         public bool usesMovingGondola;
@@ -165,6 +180,14 @@ namespace Overcooked
             }
             return (star1Threshold, star2Threshold, star3Threshold, star4Threshold);
         }
+
+        /// <summary>
+        /// Prep-phase hold decision (reference D 3.3): true while a
+        /// HoldUntilFirstServe course has not yet seen its first accepted
+        /// delivery. Only the round clock is held; everything else ticks.
+        /// </summary>
+        public bool ShouldHoldRoundTimer(bool firstServeDone)
+            => timerStartPolicy == TimerStartPolicy.HoldUntilFirstServe && !firstServeDone;
 
         public bool HasPlayerCountStarThresholds(int playerCount)
         {
@@ -453,7 +476,7 @@ namespace Overcooked
                 courseId = "course_tutorial_onion_castle",
                 titleKo = "튜토리얼 · 양파 왕의 성 주방",
                 theme = KitchenTheme.Castle,
-                roundDurationSeconds = 180f,
+                roundDurationSeconds = 90f,
                 halfX = 5.5f,
                 halfZ = 3.85f,
                 gridStep = step,
@@ -501,13 +524,21 @@ namespace Overcooked
                 courseId = "course_story_1_1_sashimi",
                 titleKo = "스토리 1-1 · 사시미 비스트로",
                 theme = KitchenTheme.Bistro,
-                roundDurationSeconds = 180f,
+                roundDurationSeconds = 150f,
                 halfX = 4.5f,
                 halfZ = 3.65f,
                 gridStep = 0.80f,
-                star1Threshold = 120,
-                star2Threshold = 240,
-                star3Threshold = 420,
+                // Captured 1-player star set (final QA step 0-B); the legacy
+                // fields mirror it as the fallback for other player counts.
+                star1Threshold = 20,
+                star2Threshold = 60,
+                star3Threshold = 240,
+                star4Threshold = 1300,
+                starThresholdsByPlayerCount = new[]
+                {
+                    new PlayerCountStarThresholds { playerCount = 1, star1Threshold = 20, star2Threshold = 60, star3Threshold = 240, star4Threshold = 1300 }
+                },
+                timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe,
                 autoCleanReturnedPlates = true,
                 chef1Spawn = new Vector3(-1.35f, 0f, 1.25f),
                 chef2Spawn = new Vector3(1.35f, 0f, 1.25f),
@@ -552,13 +583,21 @@ namespace Overcooked
                 courseId = "course_story_1_2_sushi",
                 titleKo = "스토리 1-2 · 물가의 초밥 주방",
                 theme = KitchenTheme.WatersidePier,
-                roundDurationSeconds = 180f,
+                roundDurationSeconds = 150f,
                 halfX = 3.9f,
                 halfZ = 3.5f,
                 gridStep = 0.68f,
-                star1Threshold = 120,
-                star2Threshold = 220,
-                star3Threshold = 340,
+                // Captured 1-player star set (final QA step 0-B); the legacy
+                // fields mirror it as the fallback for other player counts.
+                star1Threshold = 60,
+                star2Threshold = 180,
+                star3Threshold = 300,
+                star4Threshold = 1350,
+                starThresholdsByPlayerCount = new[]
+                {
+                    new PlayerCountStarThresholds { playerCount = 1, star1Threshold = 60, star2Threshold = 180, star3Threshold = 300, star4Threshold = 1350 }
+                },
+                timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe,
                 autoCleanReturnedPlates = true,
                 usesWatersideLanterns = true,
                 chef1Spawn = new Vector3(-1.70f, 0f, 1.45f),
@@ -663,9 +702,16 @@ namespace Overcooked
                 halfX = 4.25f,
                 halfZ = 3.55f,
                 gridStep = 0.63f,
-                star1Threshold = 130,
-                star2Threshold = 250,
-                star3Threshold = 380,
+                // Captured 1-player star set (final QA step 0-B); the legacy
+                // fields mirror it as the fallback for other player counts.
+                star1Threshold = 40,
+                star2Threshold = 120,
+                star3Threshold = 160,
+                star4Threshold = 890,
+                starThresholdsByPlayerCount = new[]
+                {
+                    new PlayerCountStarThresholds { playerCount = 1, star1Threshold = 40, star2Threshold = 120, star3Threshold = 160, star4Threshold = 890 }
+                },
                 autoCleanReturnedPlates = false,
                 planterPositions = new[] { new Vector3(-1.89f, 0f, -1.26f), new Vector3(1.26f, 0f, -2.52f) },
                 chef1Spawn = new Vector3(-1.00f, 0f, 1.35f),
@@ -744,13 +790,20 @@ namespace Overcooked
                 courseId = "course_story_1_4_sushi_conveyors",
                 titleKo = "스토리 1-4 · 컨베이어 초밥 주방",
                 theme = KitchenTheme.ConveyorBistro,
-                roundDurationSeconds = 180f,
+                roundDurationSeconds = 210f,
                 halfX = 4.95f,
                 halfZ = 4.25f,
                 gridStep = 0.64f,
-                star1Threshold = 140,
-                star2Threshold = 260,
-                star3Threshold = 400,
+                // Captured 1-player star set (final QA step 0-B); the legacy
+                // fields mirror it as the fallback for other player counts.
+                star1Threshold = 80,
+                star2Threshold = 180,
+                star3Threshold = 340,
+                star4Threshold = 950,
+                starThresholdsByPlayerCount = new[]
+                {
+                    new PlayerCountStarThresholds { playerCount = 1, star1Threshold = 80, star2Threshold = 180, star3Threshold = 340, star4Threshold = 950 }
+                },
                 autoCleanReturnedPlates = false,
                 planterPositions = new[] { new Vector3(0f, 0f, 3.30f) },
                 floorBelts = new[]
@@ -793,9 +846,17 @@ namespace Overcooked
                 halfX = 4.0f,
                 halfZ = 3.55f,
                 gridStep = 0.60f,
-                star1Threshold = 140,
-                star2Threshold = 260,
-                star3Threshold = 390,
+                // Captured 1-player star set (final QA step 0-B); the legacy
+                // fields mirror it as the fallback for other player counts.
+                star1Threshold = 40,
+                star2Threshold = 100,
+                star3Threshold = 200,
+                star4Threshold = 700,
+                starThresholdsByPlayerCount = new[]
+                {
+                    new PlayerCountStarThresholds { playerCount = 1, star1Threshold = 40, star2Threshold = 100, star3Threshold = 200, star4Threshold = 700 }
+                },
+                timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe,
                 autoCleanReturnedPlates = false,
                 usesMovingGondola = true,
                 chef1Spawn = new Vector3(-0.90f, 0f, 1.15f),
@@ -847,13 +908,20 @@ namespace Overcooked
                 courseId = "oc2_standalone_story_1_6",
                 titleKo = "스토리 1-6 · 열기구 하늘 주방",
                 theme = KitchenTheme.SkyBalloon,
-                roundDurationSeconds = 180f,
+                roundDurationSeconds = 250f,
                 halfX = 3.9f,
                 halfZ = 3.85f,
                 gridStep = 0.84f,
-                star1Threshold = 150,
-                star2Threshold = 300,
-                star3Threshold = 450,
+                // Captured 1-player star set (final QA step 0-B); the legacy
+                // fields mirror it as the fallback for other player counts.
+                star1Threshold = 200,
+                star2Threshold = 240,
+                star3Threshold = 340,
+                star4Threshold = 1050,
+                starThresholdsByPlayerCount = new[]
+                {
+                    new PlayerCountStarThresholds { playerCount = 1, star1Threshold = 200, star2Threshold = 240, star3Threshold = 340, star4Threshold = 1050 }
+                },
                 autoCleanReturnedPlates = false,
                 chef1Spawn = new Vector3(-0.9f, 0f, 0.9f),
                 chef2Spawn = new Vector3(0.9f, 0f, -0.4f),
@@ -898,6 +966,7 @@ namespace Overcooked
                 star1Threshold = 120,
                 star2Threshold = 160,
                 star3Threshold = 220,
+                star4Threshold = 520,
                 autoCleanReturnedPlates = true,
                 chef1Spawn = new Vector3(-0.70f, 0f, 1.95f),
                 chef2Spawn = new Vector3(0.00f, 0f, -1.45f),
@@ -959,6 +1028,7 @@ namespace Overcooked
                 star1Threshold = 180,
                 star2Threshold = 240,
                 star3Threshold = 340,
+                star4Threshold = 750,
                 autoCleanReturnedPlates = true,
                 chef1Spawn = new Vector3(-4.00f, 0f, -0.45f),
                 chef2Spawn = new Vector3(2.45f, 0f, 0.35f),
@@ -1020,6 +1090,7 @@ namespace Overcooked
                 star1Threshold = 120,
                 star2Threshold = 180,
                 star3Threshold = 260,
+                star4Threshold = 700,
                 autoCleanReturnedPlates = false,
                 chef1Spawn = new Vector3(-3.50f, 0f, 0.35f),
                 chef2Spawn = new Vector3(3.15f, 0f, 0.70f),
@@ -1081,6 +1152,8 @@ namespace Overcooked
                 star1Threshold = 300,
                 star2Threshold = 420,
                 star3Threshold = 560,
+                star4Threshold = 1250,
+                timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe,
                 autoCleanReturnedPlates = false,
                 chef1Spawn = new Vector3(-2.80f, 0f, 0.35f),
                 chef2Spawn = new Vector3(2.80f, 0f, -0.35f),
@@ -1145,6 +1218,7 @@ namespace Overcooked
                 star1Threshold = 220,
                 star2Threshold = 300,
                 star3Threshold = 400,
+                star4Threshold = 800,
                 autoCleanReturnedPlates = false,
                 chef1Spawn = new Vector3(-3.85f, 0f, 1.40f),
                 chef2Spawn = new Vector3(3.85f, 0f, -1.40f),
@@ -1246,6 +1320,8 @@ namespace Overcooked
                 star1Threshold = 260,
                 star2Threshold = 340,
                 star3Threshold = 460,
+                star4Threshold = 1180,
+                timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe,
                 autoCleanReturnedPlates = false,
                 chef1Spawn = new Vector3(-4.20f, 0f, 1.40f),
                 chef2Spawn = new Vector3(4.20f, 0f, 1.40f),
