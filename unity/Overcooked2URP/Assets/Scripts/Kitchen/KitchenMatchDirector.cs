@@ -445,7 +445,9 @@ namespace Overcooked
             Time.timeScale = 1f;
             Oc2AudioDirector.Instance.SetPauseDucking(false);
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
-            SceneManager.LoadScene("KitchenStageScene");
+            Oc2LoadingScreen.LoadScene("KitchenStageScene",
+                Course != null ? Course.titleKo : "다시 시작",
+                Course != null ? $"목표 3★ {Course.GetStarThresholds(CurrentPlayerCount).star3}점" : null);
         }
 
         public void ReturnToWorldMap()
@@ -454,7 +456,7 @@ namespace Overcooked
             Oc2AudioDirector.Instance.SetPauseDucking(false);
             Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
             Oc2GameSession.SkipTitleOnWorldMapLoad = true;
-            SceneManager.LoadScene("WorldMapScene");
+            Oc2LoadingScreen.LoadScene("WorldMapScene", "월드맵");
         }
 
         public void SwapActiveChef()

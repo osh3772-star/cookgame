@@ -1,0 +1,316 @@
+using System;
+using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace Overcooked
+{
+    /// <summary>
+    /// Loading screen for scene transitions (UI pass S6). A persistent
+    /// overlay (DontDestroyOnLoad) that fades in over the current scene,
+    /// drives a real progress bar from <see cref="SceneManager.LoadSceneAsync"/>,
+    /// activates the destination scene, then fades out over the new scene's
+    /// own fade-in scrim. All timing runs on unscaled real time so pause
+    /// state and test time-capture cannot stall it.
+    ///
+    /// Art is the Fubuki loading set, resolved through the catalog's
+    /// Resources fallback: title ribbon, target-score chip, gold cog
+    /// spinner, progress track/fill, and the controller guide panel.
+    /// The stage-photo frame asset is intentionally not used: no stage
+    /// photo source exists in the build (audit S5), so a frame would be
+    /// an empty decoration.
+    /// </summary>
+    public static class Oc2LoadingScreen
+    {
+        public static bool IsTransitioning { get; private set; }
+        public static bool OverlayVisible { get; private set; }
+        public static float DisplayedProgress { get; private set; }
+        public static string CurrentTargetScene { get; private set; }
+
+        private static Oc2LoadingRunner _runner;
+        private static string _pendingScene;
+        private static string _pendingTitle;
+        private static string _pendingInfo;
+
+        /// <summary>
+        /// Starts an async scene load behind the loading overlay. Requests
+        /// made while a transition is already running are ignored, matching
+        /// the directors' own re-entry guards.
+        /// </summary>
+        public static void LoadScene(string sceneName, string title, string infoLine = null)
+        {
+            if (string.IsNullOrEmpty(sceneName)) return;
+            if (IsTransitioning)
+            {
+                // A caller acting during the previous transition's tail
+                // (e.g. a round that ends while the entry fade-out is still
+                // lifting) must not lose its navigation: queue the latest
+                // request and run it as soon as the current one finishes.
+                _pendingScene = sceneName;
+                _pendingTitle = title;
+                _pendingInfo = infoLine;
+                return;
+            }
+            if (_runner == null)
+            {
+                var host = new GameObject("Oc2LoadingScreen");
+                UnityEngine.Object.DontDestroyOnLoad(host);
+                _runner = host.AddComponent<Oc2LoadingRunner>();
+            }
+            IsTransitioning = true;
+            CurrentTargetScene = sceneName;
+            _runner.Begin(sceneName, title, infoLine);
+        }
+
+        internal static void NotifyProgress(float progress) => DisplayedProgress = progress;
+
+        internal static void NotifyVisibility(bool visible) => OverlayVisible = visible;
+
+        internal static void NotifyFinished()
+        {
+            IsTransitioning = false;
+            CurrentTargetScene = null;
+            if (_pendingScene != null)
+            {
+                string scene = _pendingScene, title = _pendingTitle, info = _pendingInfo;
+                _pendingScene = _pendingTitle = _pendingInfo = null;
+                LoadScene(scene, title, info);
+            }
+        }
+    }
+
+    internal sealed class Oc2LoadingRunner : MonoBehaviour
+    {
+        private const float FadeInSeconds = 0.22f;
+        private const float FadeOutSeconds = 0.30f;
+        private const float MinShowSeconds = 0.75f;
+        private const float CogSpinDegreesPerSecond = 140f;
+
+        private Oc2AssetCatalog _catalog;
+        private Canvas _canvas;
+        private GameObject _root;
+        private CanvasGroup _group;
+        private TextMeshProUGUI _titleText;
+        private GameObject _chip;
+        private TextMeshProUGUI _chipText;
+        private RectTransform _cog;
+        private TextMeshProUGUI _loadingText;
+        private Image _fillImage;
+        private TextMeshProUGUI _guideText;
+        private bool _built;
+
+        public void Begin(string sceneName, string title, string infoLine)
+        {
+            StartCoroutine(TransitionRoutine(sceneName, title, infoLine));
+        }
+
+        private void Update()
+        {
+            if (_built && _root != null && _root.activeSelf && _cog != null)
+            {
+                _cog.Rotate(0f, 0f, -CogSpinDegreesPerSecond * Time.unscaledDeltaTime);
+            }
+        }
+
+        private IEnumerator TransitionRoutine(string sceneName, string title, string infoLine)
+        {
+            BuildIfNeeded();
+            ApplyContent(title, infoLine);
+            RebindCamera();
+            _root.SetActive(true);
+            Oc2LoadingScreen.NotifyVisibility(true);
+            SetProgress(0f);
+            float startedAt = Time.realtimeSinceStartup;
+
+            yield return Oc2Ease.Tween(FadeInSeconds,
+                k => { if (_group != null) _group.alpha = k; }, Oc2Ease.OutCubic, true);
+
+            var op = SceneManager.LoadSceneAsync(sceneName);
+            if (op == null)
+            {
+                // Scene missing from the build: fall back to the old sync path
+                // rather than stranding the player on the overlay.
+                SceneManager.LoadScene(sceneName);
+                yield return FinishRoutine();
+                yield break;
+            }
+            op.allowSceneActivation = false;
+
+            while (op.progress < 0.9f || Time.realtimeSinceStartup - startedAt < MinShowSeconds)
+            {
+                SetProgress(Mathf.Clamp01(op.progress / 0.9f));
+                yield return null;
+            }
+            SetProgress(1f);
+            op.allowSceneActivation = true;
+            while (!op.isDone) yield return null;
+
+            // Let the destination scene build its HUD and start its own
+            // fade-in before this overlay lifts.
+            yield return null;
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.10f);
+            RebindCamera();
+
+            yield return FinishRoutine();
+        }
+
+        private IEnumerator FinishRoutine()
+        {
+            yield return Oc2Ease.Tween(FadeOutSeconds,
+                k => { if (_group != null) _group.alpha = 1f - k; }, Oc2Ease.OutCubic, true);
+            if (_root != null) _root.SetActive(false);
+            Oc2LoadingScreen.NotifyVisibility(false);
+            Oc2LoadingScreen.NotifyFinished();
+        }
+
+        private void SetProgress(float progress)
+        {
+            Oc2LoadingScreen.NotifyProgress(progress);
+            if (_fillImage != null) _fillImage.fillAmount = progress;
+            if (_loadingText != null)
+                _loadingText.text = $"로딩 중... {Mathf.RoundToInt(progress * 100f)}%";
+        }
+
+        private void RebindCamera()
+        {
+            if (_canvas != null) _canvas.worldCamera = Camera.main;
+        }
+
+        private void ApplyContent(string title, string infoLine)
+        {
+            if (_titleText != null) _titleText.text = string.IsNullOrEmpty(title) ? "로딩" : title;
+            bool hasInfo = !string.IsNullOrEmpty(infoLine);
+            if (_chip != null) _chip.SetActive(hasInfo);
+            if (hasInfo && _chipText != null) _chipText.text = infoLine;
+            if (_guideText != null)
+                _guideText.text = PadGuideSegment(0) + "\n" + PadGuideSegment(1);
+        }
+
+        // Mirrors KitchenHudView's bottom-bar guide so the loading screen
+        // teaches the same controls the round itself prints.
+        private static string PadGuideSegment(int slot)
+        {
+            if (Oc2PadInput.PadForPlayer(slot) != null)
+            {
+                return $"{slot + 1}P 스틱 이동 · A 집기 · Y 썰기 · B 대시";
+            }
+            return slot == 0
+                ? "1P 방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시"
+                : "2P WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시";
+        }
+
+        private void BuildIfNeeded()
+        {
+            if (_built) return;
+            _built = true;
+            _catalog = Oc2AssetCatalog.LoadDefault();
+
+            _canvas = Oc2UiFactory.EnsureScreenCameraCanvas(gameObject, Camera.main, 999);
+
+            var rootGo = new GameObject("LoadingRoot");
+            rootGo.transform.SetParent(transform, false);
+            var rootRt = rootGo.AddComponent<RectTransform>();
+            rootRt.anchorMin = Vector2.zero;
+            rootRt.anchorMax = Vector2.one;
+            rootRt.offsetMin = Vector2.zero;
+            rootRt.offsetMax = Vector2.zero;
+            _group = rootGo.AddComponent<CanvasGroup>();
+            _group.alpha = 0f;
+            _root = rootGo;
+
+            // Full-screen scrim (input-blocking while loading).
+            var scrimRt = Oc2UiFactory.CreatePanel("LoadingScrim", rootRt, _catalog,
+                Oc2Palette.TransitionScrim, Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            var scrimImg = scrimRt.GetComponent<Image>();
+            if (scrimImg != null) scrimImg.raycastTarget = true;
+
+            // Title ribbon + stage title.
+            var ribbon = CreateSpriteImage("TitleRibbon", rootRt, "loading_title_ribbon",
+                new Vector2(880f, 80f), new Vector2(0f, 300f));
+            if (ribbon != null)
+            {
+                _titleText = Oc2UiFactory.CreateText("TitleText", ribbon, _catalog, "로딩",
+                    30f, Oc2Palette.HudTextEspresso);
+            }
+
+            // Target-score chip (stage entries only).
+            var chip = CreateSpriteImage("TargetChip", rootRt, "loading_target_chip",
+                new Vector2(440f, 122f), new Vector2(0f, 182f));
+            _chip = chip != null ? chip.gameObject : null;
+            if (chip != null)
+            {
+                _chipText = Oc2UiFactory.CreateText("TargetChipText", chip, _catalog, string.Empty,
+                    23f, Oc2Palette.HudTextEspresso);
+            }
+
+            // Gold cog spinner.
+            var cog = CreateSpriteImage("LoadingCog", rootRt, "loading_gold_cog",
+                new Vector2(118f, 118f), new Vector2(0f, 44f));
+            _cog = cog;
+
+            // Loading label (carries the percentage).
+            var labelRect = CreatePlainRect("LoadingLabel", rootRt, new Vector2(520f, 44f), new Vector2(0f, -34f));
+            _loadingText = Oc2UiFactory.CreateText("LoadingText", labelRect, _catalog, "로딩 중...",
+                26f, Oc2Palette.HudTextLight);
+
+            // Progress bar: Fubuki track with the fill clipped by fillAmount.
+            CreateSpriteImage("ProgressTrack", rootRt, "loading_progress_track",
+                new Vector2(900f, 30f), new Vector2(0f, -106f));
+            var fillRt = CreatePlainRect("ProgressFill", rootRt, new Vector2(900f, 30f), new Vector2(0f, -106f));
+            _fillImage = fillRt.gameObject.AddComponent<Image>();
+            var fillSprite = _catalog != null ? _catalog.GetSprite("loading_progress_fill") : null;
+            if (fillSprite != null)
+            {
+                _fillImage.sprite = fillSprite;
+            }
+            else
+            {
+                _fillImage.color = Oc2Palette.AccentGold;
+            }
+            _fillImage.type = Image.Type.Filled;
+            _fillImage.fillMethod = Image.FillMethod.Horizontal;
+            _fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            _fillImage.fillAmount = 0f;
+            _fillImage.raycastTarget = false;
+
+            // Controller guide panel along the bottom.
+            var panel = CreateSpriteImage("GuidePanel", rootRt, "loading_controller_panel",
+                new Vector2(1000f, 274f), new Vector2(0f, -322f));
+            if (panel != null)
+            {
+                _guideText = Oc2UiFactory.CreateText("GuideText", panel, _catalog, string.Empty,
+                    21f, Oc2Palette.HudTextLight);
+            }
+
+            _root.SetActive(false);
+        }
+
+        private RectTransform CreatePlainRect(string name, Transform parent, Vector2 size, Vector2 anchoredPos)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+            rt.anchoredPosition = anchoredPos;
+            return rt;
+        }
+
+        private RectTransform CreateSpriteImage(string name, Transform parent, string spriteId, Vector2 size, Vector2 anchoredPos)
+        {
+            var sprite = _catalog != null ? _catalog.GetSprite(spriteId) : null;
+            if (sprite == null) return null;
+            var rt = CreatePlainRect(name, parent, size, anchoredPos);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.type = Image.Type.Simple;
+            img.raycastTarget = false;
+            return rt;
+        }
+    }
+}

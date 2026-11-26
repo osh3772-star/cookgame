@@ -507,14 +507,13 @@ namespace Overcooked
             Oc2GameSession.LastWorldMapStageId = chosenId;
 
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
-            if (hudView != null)
-            {
-                StartCoroutine(hudView.FadeOutAndRun(() => SceneManager.LoadScene("KitchenStageScene")));
-            }
-            else
-            {
-                SceneManager.LoadScene("KitchenStageScene");
-            }
+            var course = Oc2CourseData.GetCourse(chosenId);
+            string loadTitle = Oc2GameSession.SelectedStageTitleOverride
+                ?? (course != null ? course.titleKo : chosenId);
+            string loadInfo = course != null
+                ? $"목표 3★ {course.GetStarThresholds(1).star3}점"
+                : null;
+            Oc2LoadingScreen.LoadScene("KitchenStageScene", loadTitle, loadInfo);
         }
 
         private void ApplyCameraPriorities()
