@@ -7,14 +7,18 @@ namespace Overcooked.Tests
     /// Final QA step 0: prep-phase timer policy (0-A) and the numeric
     /// alignment pass (0-B) - World 1/2 durations, captured star sets,
     /// World 2 fourth stars, and the 6-1/8-1 two-player star entries.
-    /// Kevin and beach numbers are user-decision items and stay untouched.
+    /// Kevin and beach numbers are user-decision items and stay untouched;
+    /// the beach-01/beach-05 timer flags followed in the step 0 follow-up.
     /// </summary>
     public sealed class Step0CourseDataTests
     {
         private static readonly string[] PrepStages =
         {
             "story-1-1", "story-1-2", "story-1-5", "story-2-4", "story-2-6",
-            "story-3-1", "story-5-4", "story-6-1", "story-7-4", "story-8-1"
+            "story-3-1", "story-5-4", "story-6-1", "story-7-4", "story-8-1",
+            // beach-01/beach-05 flags landed in the step 0 follow-up, once the
+            // beach prop track had released BeachCourses.cs.
+            "beach-01", "beach-05"
         };
 
         [Test]
@@ -32,13 +36,11 @@ namespace Overcooked.Tests
         [Test]
         public void NonPrepStagesKeepAlwaysRunningPolicy()
         {
-            // beach-01/beach-05 flags are deliberately held this step (the
-            // beach track still owns those files); Kevin stages and the
-            // tutorial are not prep levels.
+            // Kevin stages and the tutorial are not prep levels.
             foreach (string id in new[]
             {
                 "tutorial", "story-1-3", "story-1-4", "story-1-6", "story-2-1",
-                "story-5-5", "kevin-1", "beach-01", "beach-05"
+                "story-5-5", "kevin-1"
             })
             {
                 var spec = Oc2CourseData.GetCourse(id);

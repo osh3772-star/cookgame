@@ -62,7 +62,9 @@ namespace Overcooked
             _ => null
         };
 
-        private static KitchenCourseSpec Beach01() => Course(
+        private static KitchenCourseSpec Beach01()
+        {
+            var spec = Course(
             "beach-01", "모래사장 주스 바", 210f, 5.45f, 3.9f, (120, 280, 460, 720), 1,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             SmoothieBasicRecipes(),
@@ -78,6 +80,10 @@ namespace Overcooked
             Station("beach01_return", PlateReturn, 3.72f, -3.9f, 0f),
             Station("beach01_trash", TrashBin, -5.05f, -3.9f, 0f),
             Station("beach01_work_s", Counter, -2.48f, -3.9f, 0f, extinguisher: true));
+            // Prep course (reference D 3.3): round clock holds until first serve.
+            spec.timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe;
+            return spec;
+        }
 
         private static KitchenCourseSpec Beach02() => Course(
             "beach-02", "부두 주스 선착장", 208f, 5.75f, 4.1f, (100, 220, 340, 540), 1,
@@ -139,7 +145,9 @@ namespace Overcooked
             Station("beach04_trash", TrashBin, -5.35f, -4.1f, 0f),
             Station("beach04_work_s", Counter, -2.48f, -4.1f, 0f, extinguisher: true));
 
-        private static KitchenCourseSpec Beach05() => Course(
+        private static KitchenCourseSpec Beach05()
+        {
+            var spec = Course(
             "beach-05", "모래뜰 피자 화덕", 180f, 5.75f, 4.1f, (160, 360, 560, 890), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             PizzaRecipes(),
@@ -159,6 +167,10 @@ namespace Overcooked
             Station("beach05_return", PlateReturn, 3.72f, -4.1f, 0f),
             Station("beach05_trash", TrashBin, -5.35f, -4.1f, 0f),
             Station("beach05_work_s", Counter, -2.48f, -4.1f, 0f, extinguisher: true));
+            // Prep course (reference D 3.3): round clock holds until first serve.
+            spec.timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe;
+            return spec;
+        }
 
         private static KitchenCourseSpec Beach06() => Course(
             "beach-06", "물 위 뗏목 피자", 239f, 5.45f, 3.9f, (120, 280, 460, 720), 2,
