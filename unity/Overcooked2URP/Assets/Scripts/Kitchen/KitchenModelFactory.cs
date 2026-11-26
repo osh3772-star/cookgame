@@ -169,8 +169,32 @@ namespace Overcooked
 
         public GameObject SpawnStationVisual(StationKind kind, KitchenTheme theme, float cellWidth, Transform parent)
         {
-            if (kind == StationKind.PizzaOven) return SpawnPizzaOven(parent, cellWidth);
-            if (kind == StationKind.Mixer) return SpawnMixerStation(parent, cellWidth);
+                        if (kind == StationKind.PizzaOven)
+            {
+                // Real oven model from the staged Equipment library (component/UI
+                // pilot 2026-11-26): the anchor was authored with the rest of the
+                // station set but never wired. The procedural copper oven stays
+                // as fallback when the anchor cannot be spawned.
+                var ovenModel = SpawnCenteredSubmesh("anchor_station_oven_surface", parent, cellWidth * 0.96f);
+                if (ovenModel != null)
+                {
+                    ApplyThemeCounterTint(ovenModel, kind, theme);
+                    return ovenModel;
+                }
+                return SpawnPizzaOven(parent, cellWidth);
+            }
+            if (kind == StationKind.Mixer)
+            {
+                // Real stand-mixer model from the same library; the procedural
+                // block mixer stays as fallback (same pilot as the oven above).
+                var mixerModel = SpawnCenteredSubmesh("anchor_station_stand_mixer_surface", parent, cellWidth * 0.96f);
+                if (mixerModel != null)
+                {
+                    ApplyThemeCounterTint(mixerModel, kind, theme);
+                    return mixerModel;
+                }
+                return SpawnMixerStation(parent, cellWidth);
+            }
             if (kind == StationKind.Steamer) return SpawnSteamerStation(parent, cellWidth);
             if (kind == StationKind.Joystick) return SpawnJoystickStation(parent, cellWidth);
 
