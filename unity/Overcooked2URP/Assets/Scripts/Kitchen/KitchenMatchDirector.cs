@@ -251,6 +251,13 @@ namespace Overcooked
             {
                 ActiveRig = World4Kit.CreateRig(Course, _levelRoot.transform, this, catalog, Stations);
             }
+            else if (World1Progression.IsWorld1Stage(Course.stageId))
+            {
+                // Final QA step 2: tutorial guide, 1-2 pedestrians, 1-6 storm
+                // phase transition. The rigs only steer progression/gimmicks;
+                // orders, dishes and the round clock stay with this director.
+                ActiveRig = World1Progression.Attach(this, env.transform, catalog, keyLight, fillLight);
+            }
 
             SetActiveChef(0);
             FrameGameplayCamera();

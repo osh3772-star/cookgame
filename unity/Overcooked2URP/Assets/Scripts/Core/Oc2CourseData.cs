@@ -489,12 +489,17 @@ namespace Overcooked
                 recipes = new[]
                 {
                     Recipe("salad_lettuce", "양상추 샐러드", new[] { "lettuce:chopped" }, new[] { "lettuce" }, 60, 58f),
-                    Recipe("salad_tomato", "토마토 샐러드", new[] { "lettuce:chopped", "tomato:chopped" }, new[] { "lettuce", "tomato" }, 90, 68f)
+                    Recipe("salad_tomato", "토마토 샐러드", new[] { "lettuce:chopped", "tomato:chopped" }, new[] { "lettuce", "tomato" }, 90, 68f),
+                    // Final QA step 2: the tutorial's guided sequence ends on the
+                    // lettuce+tomato+cucumber salad shown in the reference serve
+                    // guidance; the guide rig unlocks it after the first serve.
+                    Recipe("salad_trio", "양상추·토마토·오이 샐러드", new[] { "lettuce:chopped", "tomato:chopped", "cucumber:chopped" }, new[] { "lettuce", "tomato", "cucumber" }, 125, 76f)
                 },
                 stations = new[]
                 {
                     St("tut_crate_lettuce", "양상추 상자", StationKind.Crate, -2.55f, nz, 180f, crateIng: "lettuce"),
                     St("tut_crate_tomato", "토마토 상자", StationKind.Crate, -1.70f, nz, 180f, crateIng: "tomato"),
+                    St("tut_crate_cucumber", "오이 상자", StationKind.Crate, ex, 0.0f, -90f, crateIng: "cucumber"),
                     St("tut_prep_n1", "손질 작업대 1", StationKind.Counter, -0.85f, nz, 180f),
                     St("tut_prep_n2", "손질 작업대 2", StationKind.Counter, 0.00f, nz, 180f),
                     St("tut_board_1", "도마 1", StationKind.ChoppingBoard, 0.85f, nz, 180f),
@@ -542,12 +547,14 @@ namespace Overcooked
                 autoCleanReturnedPlates = true,
                 chef1Spawn = new Vector3(-1.35f, 0f, 1.25f),
                 chef2Spawn = new Vector3(1.35f, 0f, 1.25f),
+                // Final QA step 2: 1-1 is a sashimi-only bistro. The rice pots,
+                // rice/nori crates and the two sushi recipes that used to be
+                // here are outside the stage's reference scope and are removed;
+                // sushi starts at 1-2.
                 recipes = new[]
                 {
                     Recipe("sashimi_fish", "생선 사시미", new[] { "fish:chopped" }, new[] { "fish" }, 65, 58f),
-                    Recipe("sashimi_shrimp", "새우 사시미", new[] { "shrimp:chopped" }, new[] { "shrimp" }, 65, 58f),
-                    Recipe("sushi_fish", "연어 니기리 초밥", new[] { "rice:cooked", "nori:prepared", "fish:chopped" }, new[] { "cooked_rice", "nori", "fish" }, 115, 78f),
-                    Recipe("sushi_shrimp", "새우 마키 초밥", new[] { "rice:cooked", "nori:prepared", "shrimp:chopped" }, new[] { "cooked_rice", "nori", "shrimp" }, 115, 78f)
+                    Recipe("sashimi_shrimp", "새우 사시미", new[] { "shrimp:chopped" }, new[] { "shrimp" }, 65, 58f)
                 },
                 stations = new[]
                 {
@@ -555,10 +562,6 @@ namespace Overcooked
                     St("s11_island_l2", "좌측 섬 접시 2", StationKind.Counter, -0.90f, 0.20f, 0f, plate: true),
                     St("s11_island_r1", "우측 섬 접시 1", StationKind.Counter, 0.90f, 0.20f, 0f, plate: true),
                     St("s11_island_r2", "우측 섬 접시 2", StationKind.Counter, 1.70f, 0.20f, 0f, plate: true),
-                    St("s11_crate_nori", "김 상자", StationKind.Crate, -2.40f, 2.85f, 180f, crateIng: "nori"),
-                    St("s11_crate_rice", "쌀 상자", StationKind.Crate, -1.60f, 2.85f, 180f, crateIng: "rice"),
-                    St("s11_stove_1", "밥 냄비 1", StationKind.StovePot, 1.60f, 2.85f, 180f, pot: true),
-                    St("s11_stove_2", "밥 냄비 2", StationKind.StovePot, 2.40f, 2.85f, 180f, pot: true),
                     St("s11_trash", "쓰레기통", StationKind.TrashBin, -3.65f, 1.60f, 90f),
                     St("s11_counter_w1", "소화기 거치대", StationKind.Counter, -3.65f, 0.80f, 90f, ext: true),
                     St("s11_crate_fish", "생선 상자", StationKind.Crate, -3.65f, 0.00f, 90f, crateIng: "fish"),
@@ -929,7 +932,13 @@ namespace Overcooked
                 {
                     Recipe("salad_lettuce", "양상추 샐러드", new[] { "lettuce:chopped" }, new[] { "lettuce" }, 60, 54f),
                     Recipe("salad_lettuce_tomato", "양상추·토마토 샐러드", new[] { "lettuce:chopped", "tomato:chopped" }, new[] { "lettuce", "tomato" }, 90, 65f),
-                    Recipe("salad_lettuce_tomato_cucumber", "트리오 가든 샐러드", new[] { "lettuce:chopped", "tomato:chopped", "cucumber:chopped" }, new[] { "lettuce", "tomato", "cucumber" }, 125, 76f)
+                    Recipe("salad_lettuce_tomato_cucumber", "트리오 가든 샐러드", new[] { "lettuce:chopped", "tomato:chopped", "cucumber:chopped" }, new[] { "lettuce", "tomato", "cucumber" }, 125, 76f),
+                    // Final QA step 2: phase 2 (the sushi restaurant the balloon
+                    // crashes into) serves sushi. The Story16BalloonRig narrows
+                    // the order menu to salads in phase 1 and to sushi after the
+                    // storm transition; tickets already issued stay active.
+                    Recipe("sushi_fish", "연어 니기리 초밥", new[] { "rice:cooked", "nori:prepared", "fish:chopped" }, new[] { "cooked_rice", "nori", "fish" }, 115, 78f),
+                    Recipe("sushi_shrimp", "새우 마키 초밥", new[] { "rice:cooked", "nori:prepared", "shrimp:chopped" }, new[] { "cooked_rice", "nori", "shrimp" }, 115, 78f)
                 },
                 stations = new[]
                 {
@@ -946,7 +955,28 @@ namespace Overcooked
                     St("bal_trash", "쓰레기통", StationKind.TrashBin, -1.26f, -2.55f, 0f),
                     St("bal_sink", "싱크대", StationKind.Sink, -0.42f, -2.55f, 0f),
                     St("bal_plate_2", "접시 2", StationKind.Counter, 0.42f, -2.55f, 0f, plate: true),
-                    St("bal_plate_3", "접시 3", StationKind.Counter, 1.26f, -2.55f, 0f, plate: true)
+                    St("bal_plate_3", "접시 3", StationKind.Counter, 1.26f, -2.55f, 0f, plate: true),
+
+                    // Phase 2 sushi restaurant set (bal2_ prefix). The balloon
+                    // rig parks these off-stage during phase 1 and swaps them
+                    // in at the storm transition; bal_serving / bal_return are
+                    // shared by both phases so the plate circulation and the
+                    // serving point never move.
+                    St("bal2_crate_rice", "쌀 상자", StationKind.Crate, -2.55f, 1.30f, 90f, crateIng: "rice"),
+                    St("bal2_crate_nori", "김 상자", StationKind.Crate, -2.55f, 0.45f, 90f, crateIng: "nori"),
+                    St("bal2_crate_fish", "생선 상자", StationKind.Crate, -2.55f, -0.40f, 90f, crateIng: "fish"),
+                    St("bal2_crate_shrimp", "새우 상자", StationKind.Crate, -2.55f, -1.25f, 90f, crateIng: "shrimp"),
+                    St("bal2_board_1", "도마 R1", StationKind.ChoppingBoard, 2.55f, 1.25f, -90f),
+                    St("bal2_board_2", "도마 R2", StationKind.ChoppingBoard, 2.55f, 0.40f, -90f),
+                    St("bal2_stove_1", "밥 냄비 1", StationKind.StovePot, 2.55f, -0.45f, -90f, pot: true),
+                    St("bal2_stove_2", "밥 냄비 2", StationKind.StovePot, 2.55f, -1.30f, -90f, pot: true),
+                    St("bal2_crate_lettuce", "양상추 상자", StationKind.Crate, -1.26f, 3.15f, 180f, crateIng: "lettuce"),
+                    St("bal2_crate_tomato", "토마토 상자", StationKind.Crate, 1.26f, 3.15f, 180f, crateIng: "tomato"),
+                    St("bal2_crate_cucumber", "오이 상자", StationKind.Crate, 2.10f, 3.15f, 180f, crateIng: "cucumber"),
+                    St("bal2_trash", "쓰레기통", StationKind.TrashBin, -1.26f, -2.55f, 0f),
+                    St("bal2_plate_1", "접시 1", StationKind.Counter, -0.42f, -2.55f, 0f, plate: true),
+                    St("bal2_plate_2", "접시 2", StationKind.Counter, 0.42f, -2.55f, 0f, plate: true),
+                    St("bal2_sink", "싱크대", StationKind.Sink, 1.26f, -2.55f, 0f)
                 }
             };
         }

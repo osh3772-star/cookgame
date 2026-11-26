@@ -13,19 +13,25 @@ namespace Overcooked.Tests
         {
             var spec = Oc2CourseData.GetCourse("tutorial");
             Assert.AreEqual(KitchenTheme.Castle, spec.theme);
-            Assert.AreEqual(2, spec.recipes.Length);
+            // Final QA step 2: the guided sequence ends on the trio salad, so
+            // the tutorial menu carries all three salads.
+            Assert.AreEqual(3, spec.recipes.Length);
             Assert.IsTrue(spec.stations.Any(s => s.kind == StationKind.ServingPass));
             Assert.IsTrue(spec.stations.Any(s => s.kind == StationKind.Sink));
             Assert.IsTrue(spec.stations.Any(s => s.kind == StationKind.ChoppingBoard));
         }
 
         [Test]
-        public void Story11CourseIncludesBistroSushiRecipesAndStovePots()
+        public void Story11CourseIsSashimiOnly()
         {
+            // Final QA step 2: 1-1 is a sashimi-only bistro - the rice pots,
+            // rice/nori crates and sushi recipes are out of its scope.
             var spec = Oc2CourseData.GetCourse("story-1-1");
             Assert.AreEqual(KitchenTheme.Bistro, spec.theme);
-            Assert.AreEqual(4, spec.recipes.Length);
-            Assert.IsTrue(spec.stations.Count(s => s.kind == StationKind.StovePot && s.startsWithPot) == 2);
+            Assert.AreEqual(2, spec.recipes.Length);
+            Assert.IsTrue(spec.recipes.All(r => r.recipeId.StartsWith("sashimi_")));
+            Assert.IsFalse(spec.stations.Any(s => s.kind == StationKind.StovePot));
+            Assert.IsFalse(spec.stations.Any(s => s.crateIngredient == "rice" || s.crateIngredient == "nori"));
             Assert.IsTrue(spec.stations.Count(s => s.startsWithPlate) == 4);
         }
 
@@ -68,7 +74,8 @@ namespace Overcooked.Tests
         [Test]
         public void SushiPlatingCombinesCookedRiceNoriAndChoppedFish()
         {
-            var engine = new Oc2RecipeEngine(Oc2CourseData.GetCourse("story-1-1"));
+            // Sushi starts at 1-2 after the step-2 scope fix removed it from 1-1.
+            var engine = new Oc2RecipeEngine(Oc2CourseData.GetCourse("story-1-2"));
             var plate = KitchenItemData.CreatePlate();
             Assert.IsTrue(engine.TryAddIngredientToPlate(plate, KitchenItemData.CreateIngredient("rice", IngredientPrepState.Cooked)));
             Assert.IsTrue(engine.TryAddIngredientToPlate(plate, KitchenItemData.CreateIngredient("nori", IngredientPrepState.Prepared)));

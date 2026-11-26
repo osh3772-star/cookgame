@@ -37,6 +37,28 @@ namespace Overcooked
             Destroy(gameObject);
             return view;
         }
+
+        // Final QA step 2 (1-4): floor belts carry items resting on them, not
+        // just chefs. The chef path already adds EvaluateBeltVelocityAt to the
+        // chef velocity; a dropped/thrown ingredient on a belt lane now drifts
+        // with the same field and stops where the belt field ends. Courses
+        // without floor belts are unaffected (the field evaluates to zero),
+        // and items parented to moving decks keep riding their deck because
+        // the drift is zero off belt lanes.
+        private void Update()
+        {
+            if (_director == null || _director.State != KitchenMatchState.Playing) return;
+            if (_director.Course == null) return;
+            Vector2 belt = Oc2CourseData.EvaluateBeltVelocityAt(
+                _director.Course, transform.position.x, transform.position.z);
+            if (belt.sqrMagnitude <= 0.0001f) return;
+
+            Vector3 p = transform.position + new Vector3(belt.x, 0f, belt.y) * Time.deltaTime;
+            var c = _director.Course;
+            p.x = Mathf.Clamp(p.x, -c.halfX + 0.2f, c.halfX - 0.2f);
+            p.z = Mathf.Clamp(p.z, -c.halfZ + 0.2f, c.halfZ - 0.2f);
+            transform.position = p;
+        }
     }
 
     /// <summary>
