@@ -254,7 +254,22 @@ namespace Overcooked
                     return grillModel;
                 }
             }
-            if (kind == StationKind.Steamer) return SpawnSteamerStation(parent, cellWidth);
+            if (kind == StationKind.Steamer)
+            {
+                // Real bamboo steamer model from the staged Equipment library
+                // (component/UI batch B5 2026-11-27): the anchor was authored
+                // with the rest of the station set but never wired, so the
+                // Kevin / beach-13 steamer stations ran on the procedural
+                // tiers below. The procedural bamboo steamer stays as
+                // fallback when the anchor cannot be spawned.
+                var steamerModel = SpawnCenteredSubmesh("anchor_station_steamer_surface", parent, cellWidth * 0.96f);
+                if (steamerModel != null)
+                {
+                    ApplyThemeCounterTint(steamerModel, kind, theme);
+                    return steamerModel;
+                }
+                return SpawnSteamerStation(parent, cellWidth);
+            }
             if (kind == StationKind.Joystick) return SpawnJoystickStation(parent, cellWidth);
 
             if (kind == StationKind.ChoppingBoard)
