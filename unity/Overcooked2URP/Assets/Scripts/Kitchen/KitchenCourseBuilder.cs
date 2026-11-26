@@ -39,7 +39,7 @@ namespace Overcooked
                     KevinKitchenEnvironment.Build(root.transform, course, keyLight, fillLight);
                     break;
                 case KitchenTheme.Beach:
-                    BeachKitchenEnvironment.Build(root.transform, course, keyLight, fillLight);
+                    BeachKitchenEnvironment.Build(root.transform, course, keyLight, fillLight, _catalog);
                     break;
                 case KitchenTheme.World5:
                 case KitchenTheme.World6:

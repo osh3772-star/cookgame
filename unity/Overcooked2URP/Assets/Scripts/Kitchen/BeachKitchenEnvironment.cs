@@ -4,18 +4,20 @@ using UnityEngine.Rendering;
 namespace Overcooked
 {
     // Beach theme room shell: sand floor, a sea strip on the far side, wooden deck
-    // planks under the stations, and procedural beach props (palms, parasols,
-    // surfboards, beach balls). The Meshy GLB prop pass for this pack was blocked at
-    // sign-in on 2026-11-26, so the props are primitive-built placeholders with the
-    // same names/silhouettes the GLB set was planned with (palm-tree, beach-parasol,
-    // surfboard, beach-ball, sandcastle, beach-chair, tiki-torch, life-ring,
-    // coconut, starfish) and can be swapped for the FBX conversions later.
+    // planks under the stations, and beach props on the sand margins. The four
+    // hero props (palm-tree, beach-parasol, surfboard, beach-ball) use the
+    // converted FBX models from the asset catalog when wired: they are parented
+    // to the BeachPropSlots anchors and the procedural stand-ins below are
+    // skipped. Without a wired model the primitives stand in with the same
+    // names/silhouettes (palm-tree, beach-parasol, surfboard, beach-ball,
+    // sandcastle, beach-chair, tiki-torch, life-ring, coconut, starfish).
     internal static class BeachKitchenEnvironment
     {
         private static Material _surface;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
-        internal static void Build(Transform root, KitchenCourseSpec course, Light keyLight, Light fillLight)
+        internal static void Build(Transform root, KitchenCourseSpec course, Light keyLight, Light fillLight,
+            Oc2AssetCatalog catalog = null)
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Oc2Palette.Hex("#BFE6F5");
@@ -49,22 +51,79 @@ namespace Overcooked
                     new Vector3(0.24f, 0.3f, d + 0.6f), "#7A5230");
 
             int variant = Mathf.Abs(course.courseId.GetHashCode()) % 3;
-            Palm(root, -course.halfX - 1.1f, course.halfZ - 0.6f);
-            Palm(root, course.halfX + 1.15f, -course.halfZ + 0.8f);
-            if (variant != 1) Parasol(root, course.halfX + 1.0f, course.halfZ - 1.2f, "#E4572E");
-            if (variant != 2) Parasol(root, -course.halfX - 1.0f, -course.halfZ + 1.0f, "#2E86AB");
-            Surfboard(root, -course.halfX - 0.9f, -1.2f, "#F2C14E");
-            Surfboard(root, course.halfX + 0.95f, 1.6f, "#E4572E");
-            BeachBall(root, -course.halfX - 0.7f, 2.2f, "#E4572E");
-            BeachBall(root, course.halfX + 0.8f, -2.4f, "#2E86AB");
+            bool palmModel = catalog != null && catalog.beachPalmTreeFbx != null;
+            bool parasolModel = catalog != null && catalog.beachParasolFbx != null;
+            bool surfboardModel = catalog != null && catalog.beachSurfboardFbx != null;
+            bool ballModel = catalog != null && catalog.beachBallFbx != null;
+            if (!palmModel)
+            {
+                Palm(root, -course.halfX - 1.1f, course.halfZ - 0.6f);
+                Palm(root, course.halfX + 1.15f, -course.halfZ + 0.8f);
+            }
+            if (!parasolModel)
+            {
+                if (variant != 1) Parasol(root, course.halfX + 1.0f, course.halfZ - 1.2f, "#E4572E");
+                if (variant != 2) Parasol(root, -course.halfX - 1.0f, -course.halfZ + 1.0f, "#2E86AB");
+            }
+            if (!surfboardModel)
+            {
+                Surfboard(root, -course.halfX - 0.9f, -1.2f, "#F2C14E");
+                Surfboard(root, course.halfX + 0.95f, 1.6f, "#E4572E");
+            }
+            if (!ballModel)
+            {
+                BeachBall(root, -course.halfX - 0.7f, 2.2f, "#E4572E");
+                BeachBall(root, course.halfX + 0.8f, -2.4f, "#2E86AB");
+            }
             Sandcastle(root, -course.halfX - 0.8f, course.halfZ - 2.2f);
             LifeRing(root, course.halfX + 1.05f, 0.2f);
 
             // Finish layer: prop slot anchors/placeholders (BeachPropSlots) and
             // the shore dressing that keeps those footprints clear
             // (BeachShoreDressing). Both are additive and prop-model free.
-            BeachPropSlots.Build(root, course);
+            var slotsGroup = BeachPropSlots.Build(root, course);
             BeachShoreDressing.Build(root, course);
+            if (catalog != null && slotsGroup != null)
+                SwapSlotModels(slotsGroup, catalog);
+        }
+
+        // Parent the converted FBX hero props to their slot anchors (the slot
+        // contract in BeachPropSlots). The fit factor rescales each model from
+        // its authored height to the slot table's real-world height
+        // (BeachPropSlots.PropSizes): palm 1.899->2.00, parasol 1.899->1.65,
+        // surfboard 1.899->1.60, beach-ball 1.015->0.55.
+        private static void SwapSlotModels(Transform slotsGroup, Oc2AssetCatalog catalog)
+        {
+            for (int i = 0; i < slotsGroup.childCount; i++)
+            {
+                var anchor = slotsGroup.GetChild(i);
+                if (!anchor.name.StartsWith("slot/")) continue;
+                string prop = anchor.name.Substring(5).Split('#')[0];
+                GameObject prefab = null;
+                float fit = 1f;
+                float leanZ = 0f;
+                switch (prop)
+                {
+                    case "palm-tree": prefab = catalog.beachPalmTreeFbx; fit = 2.00f / 1.899f; break;
+                    case "beach-parasol": prefab = catalog.beachParasolFbx; fit = 1.65f / 1.899f; break;
+                    case "surfboard": prefab = catalog.beachSurfboardFbx; fit = 1.60f / 1.899f; leanZ = 8f; break;
+                    case "beach-ball": prefab = catalog.beachBallFbx; fit = 0.55f / 1.015f; break;
+                }
+                if (prefab == null) continue;
+                var go = Object.Instantiate(prefab, anchor);
+                go.name = prop + " (model)";
+                // The FBX prefabs carry their unit conversion on the root:
+                // localScale 100 and the Z-up -> Y-up rotation. Preserve both;
+                // apply only the slot fit factor on the scale, and compose
+                // the lean in anchor space ahead of the authored rotation.
+                Vector3 authoredScale = go.transform.localScale;
+                Quaternion authoredRotation = go.transform.localRotation;
+                go.transform.localPosition = Vector3.zero;
+                go.transform.localRotation = Quaternion.Euler(0f, 0f, leanZ) * authoredRotation;
+                go.transform.localScale = authoredScale * fit;
+                foreach (var col in go.GetComponentsInChildren<Collider>())
+                    Object.DestroyImmediate(col);
+            }
         }
 
         private static void Palm(Transform room, float x, float z)
@@ -144,6 +203,8 @@ namespace Overcooked
                 _surface.SetFloat("_Smoothness", 0.18f);
             }
             var renderer = shape.GetComponent<Renderer>();
+            if (type == PrimitiveType.Cube && Oc2SurfaceMats.TryApply(renderer, name, scale, color))
+                return shape;
             renderer.sharedMaterial = _surface;
             var tint = new MaterialPropertyBlock();
             tint.SetColor(BaseColor, Oc2Palette.Hex(color));

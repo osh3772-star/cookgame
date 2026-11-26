@@ -92,6 +92,10 @@ namespace Overcooked
         public GameObject minerWoodBenchFbx;
         public GameObject seatedCaramelVisitorFbx;
         public GameObject gondolaSeatsFbx;
+        public GameObject beachPalmTreeFbx;
+        public GameObject beachParasolFbx;
+        public GameObject beachSurfboardFbx;
+        public GameObject beachBallFbx;
         public GameObject[] fkChefRosterFbxs;
 
         [Header("Animation Controllers")]

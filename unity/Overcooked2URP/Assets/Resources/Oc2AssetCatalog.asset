@@ -81,6 +81,10 @@ MonoBehaviour:
   minerWoodBenchFbx: {fileID: 919132149155446097, guid: 26cda0fcc9d328243a6ce8e9492158bd, type: 3}
   seatedCaramelVisitorFbx: {fileID: 919132149155446097, guid: 9da49412f47e3dd4ebff6538f7ac65d0, type: 3}
   gondolaSeatsFbx: {fileID: 919132149155446097, guid: 52903ae2ad474a745bf9e97235b5367b, type: 3}
+  beachPalmTreeFbx: {fileID: 919132149155446097, guid: fa51c6462a8471b4bab54985f1e5358f, type: 3}
+  beachParasolFbx: {fileID: 919132149155446097, guid: cf833cab66cae4945943f9ab4ba78bb6, type: 3}
+  beachSurfboardFbx: {fileID: 919132149155446097, guid: 7bbe156a89260244ca03de45ad329942, type: 3}
+  beachBallFbx: {fileID: 919132149155446097, guid: 6141f6729a657354e97bb6a8780af3bf, type: 3}
   fkChefRosterFbxs:
   - {fileID: 919132149155446097, guid: 685e921025bd9b44e914e9912b1c6666, type: 3}
   - {fileID: 919132149155446097, guid: 5a064c39b65d4d642a0c3196b9cc2e60, type: 3}
