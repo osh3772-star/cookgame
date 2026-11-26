@@ -37,8 +37,6 @@ namespace Overcooked
         private ParticleSystem _fireLoop;
         private bool _cookLoopActive;
         private bool _mixLoopActive;
-        private float _mixAnimTime;
-        private bool _mixWobbleActive;
         private bool _fireLoopSfxActive;
         private float _burnProgress;
         // Returned plates stacked behind the visible one (FIFO of dirty flags).
@@ -95,10 +93,6 @@ namespace Overcooked
             else if (spec.startsWithExtinguisher) SetItemData(KitchenItemData.CreateExtinguisher());
             else if (spec.startsWithMixingBowl) SetItemData(KitchenItemData.CreateMixingBowl());
             else if (spec.startsWithSteamerBasket) SetItemData(KitchenItemData.CreateSteamerBasket());
-            else if (spec.startsWithCup) SetItemData(KitchenItemData.CreateCup());
-            else if (spec.startsWithBlenderJug) SetItemData(KitchenItemData.CreateBlenderJug());
-            else if (spec.startsWithWaterGun) SetItemData(KitchenItemData.CreateWaterGun());
-            else if (spec.startsWithBellows) SetItemData(KitchenItemData.CreateBellows());
         }
 
         private void BuildWorldUiOverlays()
@@ -233,12 +227,6 @@ namespace Overcooked
             {
                 SetItemData(KitchenItemData.CreatePlate(_plateStackQueue.Dequeue()));
             }
-            // Same circulation for returned smoothie cups (step 6): the next
-            // stacked cup surfaces as soon as the visible one is taken.
-            if (view != null && view.Data != null && view.Data.kind == HeldItemKind.Cup && _cupStackQueue.Count > 0)
-            {
-                SetItemData(KitchenItemData.CreateCup(_cupStackQueue.Dequeue()));
-            }
             return view;
         }
 
@@ -298,31 +286,6 @@ namespace Overcooked
             return false;
         }
 
-        private readonly Queue<bool> _cupStackQueue = new Queue<bool>();
-
-        /// <summary>Total cups held here: the visible cup plus every stacked return behind it.</summary>
-        public int CupStackTotal => (Item != null && Item.kind == HeldItemKind.Cup ? 1 : 0) + _cupStackQueue.Count;
-
-        /// <summary>
-        /// Accepts one returned smoothie cup (step 6): same contract as
-        /// AddReturnedPlate - visible cup first, then the stack behind an
-        /// empty visible cup, and never silently dropped when blocked.
-        /// </summary>
-        public bool AddReturnedCup(bool dirty)
-        {
-            if (Item == null)
-            {
-                SetItemData(KitchenItemData.CreateCup(dirty));
-                return true;
-            }
-            if (Item.kind == HeldItemKind.Cup && Item.platedTokens.Count == 0)
-            {
-                _cupStackQueue.Enqueue(dirty);
-                return true;
-            }
-            return false;
-        }
-
         public bool StepWork(float dt, bool isPlayerChoppingOrWashing)
         {
             if (Item == null) return false;
@@ -348,7 +311,7 @@ namespace Overcooked
 
             if (Spec.kind == StationKind.Sink && isPlayerChoppingOrWashing)
             {
-                if (Item != null && (Item.kind == HeldItemKind.Plate || Item.kind == HeldItemKind.Cup) && Item.isDirty)
+                if (Item != null && Item.kind == HeldItemKind.Plate && Item.isDirty)
                 {
                     Item.progress01 += dt / 1.35f;
                     if (Item.progress01 >= 1f)
@@ -403,15 +366,6 @@ namespace Overcooked
             if (Spec.kind == StationKind.Steamer)
             {
                 TickSteamer(Time.deltaTime);
-                return;
-            }
-
-            // Beach processes (step 6): the blender and BBQ ticks live on
-            // their rig-attached components; the station only mirrors the
-            // progress UI here.
-            if (Spec.kind == StationKind.Blender || Spec.kind == StationKind.Barbecue)
-            {
-                UpdateProgressUi();
                 return;
             }
 
@@ -507,12 +461,6 @@ namespace Overcooked
                     _mixLoopActive = false;
                     Oc2AudioDirector.Instance.StopLoop(MixLoopId);
                 }
-                if (_mixWobbleActive)
-                {
-                    _mixWobbleActive = false;
-                    _mixAnimTime = 0f;
-                    ResetWorkWobble(ItemView != null ? ItemView.transform : null);
-                }
                 return;
             }
 
@@ -522,13 +470,6 @@ namespace Overcooked
                 Oc2AudioDirector.Instance.PlaySfx("station_mixer_start_01", 0.7f);
                 Oc2AudioDirector.Instance.PlayLoop(MixLoopId, "station_mixer_loop_01", 0.55f);
             }
-
-            // The bowl visibly works while it mixes: a small rotational
-            // wobble + bob on the bowl view. The mixer used to sit perfectly
-            // still while its full start/loop/stop sound set played.
-            _mixAnimTime += dt;
-            _mixWobbleActive = true;
-            if (ItemView != null) ApplyWorkWobble(ItemView.transform, _mixAnimTime, 3.4f, 0.014f);
 
             bowl.progress01 += dt / 4.5f; // Mixer run time
             if (bowl.progress01 >= 1f)
@@ -542,34 +483,10 @@ namespace Overcooked
                 Oc2AudioDirector.Instance.StopLoop(MixLoopId);
                 Oc2AudioDirector.Instance.PlaySfx("station_mixer_stop_01", 0.7f);
                 Oc2AudioDirector.Instance.PlaySfx("station_mix_complete_01");
-                _mixWobbleActive = false;
-                _mixAnimTime = 0f;
-                ResetWorkWobble(ItemView.transform);
                 ItemView.Rebuild();
                 StartCoroutine(Oc2Ease.PopTransform(ItemView.transform, Vector3.one, 1.22f, 0.18f));
             }
             UpdateProgressUi();
-        }
-
-        /// <summary>
-        /// Procedural "machine is working" motion for a station's item view:
-        /// a quick rotational wobble with a small vertical bob. The rest pose
-        /// is the mount identity set by PlaceItemView, restored by
-        /// ResetWorkWobble when the work stops.
-        /// </summary>
-        private static void ApplyWorkWobble(Transform view, float time, float rotDeg, float bobMeters)
-        {
-            if (view == null) return;
-            view.localRotation = Quaternion.Euler(
-                Mathf.Sin(time * 27f) * rotDeg, 0f, Mathf.Cos(time * 23f) * rotDeg);
-            view.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(time * 31f)) * bobMeters, 0f);
-        }
-
-        private static void ResetWorkWobble(Transform view)
-        {
-            if (view == null) return;
-            view.localRotation = Quaternion.identity;
-            view.localPosition = Vector3.zero;
         }
 
         internal float InitialSteamProgress => _director?.Course?.theme == KitchenTheme.Kevin ? 0f : 0.05f;
@@ -849,20 +766,6 @@ namespace Overcooked
                 Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
                 return true;
             }
-            if (Item.kind == HeldItemKind.BlenderJug && _director != null
-                && BeachProcessRules.TryAddToBlenderJug(_director.Course, Item, ing))
-            {
-                ItemView.Rebuild();
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
-                return true;
-            }
-            if (Item.kind == HeldItemKind.Skewer && _director != null
-                && BeachProcessRules.TryAddToSkewer(_director.Course, Item, ing))
-            {
-                ItemView.Rebuild();
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
-                return true;
-            }
             if (Item.IsEmptySteamerBasket && Oc2RecipeEngine.NeedsSteaming(ing.ingredientId, ing.prepState))
             {
                 Item.ingredientId = ing.ingredientId;
@@ -901,28 +804,11 @@ namespace Overcooked
                 val = Item.progress01;
                 col = Item.progress01 >= 0.85f ? Oc2Palette.AccentGold : Oc2Palette.StatusAmber;
             }
-            else if (Spec.kind == StationKind.Sink && Item != null && (Item.kind == HeldItemKind.Plate || Item.kind == HeldItemKind.Cup) && Item.isDirty && Item.progress01 > 0.01f)
+            else if (Spec.kind == StationKind.Sink && Item != null && Item.kind == HeldItemKind.Plate && Item.isDirty && Item.progress01 > 0.01f)
             {
                 show = true;
                 val = Item.progress01;
                 col = Oc2Palette.Chef1RingCyan;
-            }
-            else if (Spec.kind == StationKind.Blender && Item != null && Item.kind == HeldItemKind.BlenderJug
-                && (Item.contentTokens.Count > 0 || Item.HasBlendedDrink))
-            {
-                // Filling / blending progress (the component drives
-                // progress01 while blending; a full-but-unblended jug shows
-                // a partial fill bar).
-                show = true;
-                val = Item.HasBlendedDrink ? 1f : Item.progress01;
-                col = Oc2Palette.StatusAmber;
-            }
-            else if (Spec.kind == StationKind.Barbecue && Item != null && Item.kind == HeldItemKind.Skewer
-                && Item.platedTokens.Count > 0 && !BeachProcessRules.IsSkewerCooked(Item))
-            {
-                show = true;
-                val = Item.progress01;
-                col = Oc2Palette.AccentGold;
             }
             else if (Spec.kind == StationKind.PizzaOven && Item != null &&
                 Item.platedTokens.Exists(token => Oc2RecipeEngine.BakedOvenToken(token) != null))

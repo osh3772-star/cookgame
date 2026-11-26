@@ -12,8 +12,7 @@ namespace Overcooked
         Prepared = 3, // instant ready like nori
         Burnt = 4,
         Mixed = 5, // mixer output (dimsum dough)
-        Steamed = 6, // steamer output (dimsum / steamed fish)
-        Blended = 7 // blender output (smoothie drink, served in a cup)
+        Steamed = 6 // steamer output (dimsum / steamed fish)
     }
 
     public enum HeldItemKind
@@ -25,14 +24,7 @@ namespace Overcooked
         Pan = 4,
         FryBasket = 5,
         MixingBowl = 6,
-        SteamerBasket = 7,
-        // Beach processes (final QA step 6): the smoothie serving cup, the
-        // blender's jug, the kebab skewer, and the two hand tools.
-        Cup = 8,
-        BlenderJug = 9,
-        Skewer = 10,
-        WaterGun = 11,
-        Bellows = 12
+        SteamerBasket = 7
     }
 
     [Serializable]
@@ -57,15 +49,6 @@ namespace Overcooked
         public bool IsEmptyMixingBowl => kind == HeldItemKind.MixingBowl && string.IsNullOrEmpty(ingredientId) && contentTokens.Count == 0;
         public bool HasMixedDough => kind == HeldItemKind.MixingBowl && !string.IsNullOrEmpty(ingredientId) && prepState == IngredientPrepState.Mixed;
         public bool IsEmptySteamerBasket => kind == HeldItemKind.SteamerBasket && string.IsNullOrEmpty(ingredientId);
-        // Beach vessels (step 6): a cup is the smoothie serving vessel (the
-        // drink rides in platedTokens as one blended token); a skewer is the
-        // kebab assembly vessel (chopped tokens in platedTokens until the BBQ
-        // flips them to cooked in place).
-        public bool IsEmptyCup => kind == HeldItemKind.Cup && !isDirty && platedTokens.Count == 0;
-        public bool HasDrinkInCup => kind == HeldItemKind.Cup && !isDirty && platedTokens.Count > 0;
-        public bool IsEmptySkewer => kind == HeldItemKind.Skewer && platedTokens.Count == 0;
-        public bool IsEmptyBlenderJug => kind == HeldItemKind.BlenderJug && string.IsNullOrEmpty(ingredientId) && contentTokens.Count == 0;
-        public bool HasBlendedDrink => kind == HeldItemKind.BlenderJug && !string.IsNullOrEmpty(ingredientId) && prepState == IngredientPrepState.Blended;
 
         public static KitchenItemData CreateIngredient(string ingredientId, IngredientPrepState state)
         {
@@ -139,48 +122,6 @@ namespace Overcooked
             };
         }
 
-        public static KitchenItemData CreateCup(bool dirty = false)
-        {
-            return new KitchenItemData
-            {
-                kind = HeldItemKind.Cup,
-                isDirty = dirty
-            };
-        }
-
-        public static KitchenItemData CreateBlenderJug()
-        {
-            return new KitchenItemData
-            {
-                kind = HeldItemKind.BlenderJug,
-                prepState = IngredientPrepState.Whole
-            };
-        }
-
-        public static KitchenItemData CreateSkewer()
-        {
-            return new KitchenItemData
-            {
-                kind = HeldItemKind.Skewer
-            };
-        }
-
-        public static KitchenItemData CreateWaterGun()
-        {
-            return new KitchenItemData
-            {
-                kind = HeldItemKind.WaterGun
-            };
-        }
-
-        public static KitchenItemData CreateBellows()
-        {
-            return new KitchenItemData
-            {
-                kind = HeldItemKind.Bellows
-            };
-        }
-
         public string CanonicalToken()
         {
             string suffix = prepState switch
@@ -191,7 +132,6 @@ namespace Overcooked
                 IngredientPrepState.Burnt => "burnt",
                 IngredientPrepState.Mixed => "mixed",
                 IngredientPrepState.Steamed => "steamed",
-                IngredientPrepState.Blended => "blended",
                 _ => "whole"
             };
             return $"{ingredientId}:{suffix}";
@@ -419,23 +359,6 @@ namespace Overcooked
             ChocolateBatterId => "cake_chocolate",
             HoneyBatterId => "cake_honey",
             CarrotBatterId => "cake_carrot",
-            _ => null
-        };
-
-        // Inverse lookups (step 6, for course-data verification): which batter
-        // produces a given finished cake / pancake id.
-        public static string OvenBatterForResult(string resultId) => resultId switch
-        {
-            "cake_chocolate" => ChocolateBatterId,
-            "cake_honey" => HoneyBatterId,
-            "cake_carrot" => CarrotBatterId,
-            _ => null
-        };
-
-        public static string PanBatterForResult(string resultId) => resultId switch
-        {
-            "pancake" => PlainBatterId,
-            "pancake_chocolate" => ChocolateBatterId,
             _ => null
         };
 
