@@ -133,8 +133,7 @@ namespace Overcooked
             labelGo.transform.localRotation = Quaternion.Euler(42f, 0f, 0f);
             var tmp = labelGo.AddComponent<TextMeshPro>();
             tmp.font = catalog != null ? catalog.malgunFont : null;
-            string starStr = bestStars > 0 ? $" {new string('★', bestStars)}" : string.Empty;
-            tmp.text = IsLocked ? $"{Label} · 잠김" : $"{Label}{starStr}";
+            tmp.text = IsLocked ? $"{Label} · 잠김" : Label;
             tmp.fontSize = IsHighlightPlayable ? 4.4f : 3.2f;
             tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.Center;
@@ -144,6 +143,40 @@ namespace Overcooked
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             var rt = tmp.rectTransform;
             rt.sizeDelta = new Vector2(3.6f, 1.0f);
+
+            // Star record as sprites above the badge (UI screen pilot),
+            // replacing the '★' glyphs the badge text used to carry.
+            var earnedSprite = catalog != null ? catalog.GetSprite("rank_star") : null;
+            var unearnedSprite = catalog != null ? catalog.GetSprite("stage-rank-star-unearned") : null;
+            if (!IsLocked && earnedSprite != null && unearnedSprite != null)
+            {
+                int slots = StarSlotCount(spec);
+                const float starWidth = 0.30f;
+                const float starGap = 0.07f;
+                float totalWidth = slots * starWidth + (slots - 1) * starGap;
+                var rowGo = new GameObject("BadgeStars");
+                rowGo.transform.SetParent(_crownTransform, false);
+                rowGo.transform.localPosition = new Vector3(0f, 0.82f, 0f);
+                rowGo.transform.localRotation = Quaternion.Euler(42f, 0f, 0f);
+                for (int i = 0; i < slots; i++)
+                {
+                    var starGo = new GameObject($"BadgeStar{i}");
+                    starGo.transform.SetParent(rowGo.transform, false);
+                    starGo.transform.localPosition = new Vector3(-totalWidth / 2f + starWidth / 2f + i * (starWidth + starGap), 0f, 0f);
+                    var renderer = starGo.AddComponent<SpriteRenderer>();
+                    renderer.sprite = i < bestStars ? earnedSprite : unearnedSprite;
+                    float nativeWidth = Mathf.Max(renderer.sprite.bounds.size.x, 0.01f);
+                    starGo.transform.localScale = Vector3.one * (starWidth / nativeWidth);
+                }
+            }
+        }
+
+        private static int StarSlotCount(WorldMapStageJson spec)
+        {
+            string key = spec != null && !string.IsNullOrEmpty(spec.courseId) ? spec.courseId : spec?.id;
+            var course = key != null ? Oc2CourseData.GetCourse(key) : null;
+            if (course == null) return 3;
+            return course.GetStarThresholds(1).star4 > 0 || course.GetStarThresholds(2).star4 > 0 ? 4 : 3;
         }
 
         public void SetFocused(bool focused)

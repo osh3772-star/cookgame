@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Overcooked
@@ -47,6 +48,7 @@ namespace Overcooked
         private GameObject _stageCard;
         private TextMeshProUGUI _cardTitle;
         private TextMeshProUGUI _cardMeta;
+        private readonly Image[] _cardStars = new Image[4];
         private string _cardStageId;
         private Button _enterStageButton;
         private TextMeshProUGUI _enterStageButtonText;
@@ -578,6 +580,31 @@ namespace Overcooked
                     tabImg.color = Color.white;
                     var ol = btn.GetComponent<Outline>();
                     if (ol != null) DestroyImmediate(ol);
+
+                    // Tabs carry their own state artwork, so the factory's
+                    // generic focus overlay would double up — remove it.
+                    var focusArt = btn.transform.Find("FocusArt");
+                    if (focusArt != null)
+                    {
+                        var fb = btn.GetComponent<Oc2ButtonFeedback>();
+                        if (fb != null) fb.SetFocusArt(null);
+                        DestroyImmediate(focusArt.gameObject);
+                    }
+
+                    // Pressed/disabled tab artwork (UI screen pilot): the
+                    // pressed sprite was catalogued but never connected, the
+                    // disabled sprite is newly imported. RefreshState keeps
+                    // owning the base sprite (default vs active-focused).
+                    var pressedSprite = _catalog.GetSprite("ui_tab_pressed");
+                    var disabledSprite = _catalog.GetSprite("ui_tab_disabled");
+                    if (pressedSprite != null || disabledSprite != null)
+                    {
+                        var stateArt = btn.gameObject.AddComponent<Oc2TabStateArt>();
+                        stateArt.Init(btn, pressedSprite, disabledSprite,
+                            () => (int)_director.ActiveTab == idx
+                                ? _catalog.GetSprite("ui_tab_focused")
+                                : _catalog.GetSprite("ui_tab_default"));
+                    }
                 }
                 _tabButtons[i] = btn;
             }
@@ -772,10 +799,36 @@ namespace Overcooked
             _cardTitle.rectTransform.offsetMax = Vector2.zero;
 
             _cardMeta = Oc2UiFactory.CreateText("StageMeta", _stageCard.transform, _catalog, "최고 기록: 0점 · 미도전", 19f, Oc2Palette.CounterTimberBody, TextAlignmentOptions.Left, false);
-            _cardMeta.rectTransform.anchorMin = new Vector2(0f, 0.14f);
+            _cardMeta.rectTransform.anchorMin = new Vector2(0f, 0.33f);
             _cardMeta.rectTransform.anchorMax = new Vector2(0.59f, 0.50f);
             _cardMeta.rectTransform.offsetMin = new Vector2(22f, 0f);
             _cardMeta.rectTransform.offsetMax = Vector2.zero;
+
+            // Star record as sprites (UI screen pilot): a row of earned /
+            // unearned star artwork under the meta line, replacing the
+            // '★' glyphs the meta line used to carry.
+            var starRow = new GameObject("CardStars");
+            starRow.transform.SetParent(_stageCard.transform, false);
+            var starRowRt = starRow.AddComponent<RectTransform>();
+            starRowRt.anchorMin = new Vector2(0f, 0f);
+            starRowRt.anchorMax = new Vector2(0f, 0f);
+            starRowRt.pivot = new Vector2(0f, 0f);
+            starRowRt.anchoredPosition = new Vector2(22f, 8f);
+            starRowRt.sizeDelta = new Vector2(140f, 32f);
+            for (int i = 0; i < _cardStars.Length; i++)
+            {
+                var starGo = new GameObject($"CardStar{i}");
+                starGo.transform.SetParent(starRow.transform, false);
+                var starRt = starGo.AddComponent<RectTransform>();
+                starRt.anchorMin = new Vector2(0f, 0.5f);
+                starRt.anchorMax = new Vector2(0f, 0.5f);
+                starRt.pivot = new Vector2(0f, 0.5f);
+                starRt.anchoredPosition = new Vector2(i * 35f, 0f);
+                starRt.sizeDelta = new Vector2(32f, 32f);
+                var starImg = starGo.AddComponent<Image>();
+                starImg.raycastTarget = false;
+                _cardStars[i] = starImg;
+            }
 
             _enterStageButton = Oc2UiFactory.CreateButton("EnterStageBtn", _stageCard.transform, _catalog, "주방 입장 (Enter)", 20f,
                 Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(204f, 68f),
@@ -892,15 +945,38 @@ namespace Overcooked
             if (beacon.IsLocked)
             {
                 _cardMeta.text = "잠김 · 이전 스테이지를 클리어하면 열립니다";
+                SetCardStars(0, 0);
             }
             else
             {
-                string stars = beacon.BestStars > 0 ? new string('★', beacon.BestStars) : "미도전";
-                _cardMeta.text = $"최고 {beacon.BestScore}점 · {stars}";
+                _cardMeta.text = beacon.BestScore > 0 ? $"최고 {beacon.BestScore}점" : "미도전";
+                SetCardStars(beacon.BestStars, StarSlotCount(beacon.StageId));
             }
             if (_enterStageButton != null) _enterStageButton.interactable = !beacon.IsLocked;
             if (_enterStageButtonText != null) _enterStageButtonText.text = beacon.IsLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
             StartCoroutine(Oc2Ease.PopTransform(_stageCard.transform, Vector3.one, 1.07f, 0.16f, true));
+        }
+
+        private void SetCardStars(int earned, int slots)
+        {
+            var earnedSprite = _catalog != null ? _catalog.GetSprite("rank_star") : null;
+            var unearnedSprite = _catalog != null ? _catalog.GetSprite("stage-rank-star-unearned") : null;
+            for (int i = 0; i < _cardStars.Length; i++)
+            {
+                var img = _cardStars[i];
+                if (img == null) continue;
+                var sprite = i < earned ? earnedSprite : unearnedSprite;
+                bool show = i < slots && sprite != null;
+                img.gameObject.SetActive(show);
+                if (show) img.sprite = sprite;
+            }
+        }
+
+        private static int StarSlotCount(string stageId)
+        {
+            var course = Oc2CourseData.GetCourse(stageId);
+            if (course == null) return 3;
+            return course.GetStarThresholds(1).star4 > 0 || course.GetStarThresholds(2).star4 > 0 ? 4 : 3;
         }
 
         public IEnumerator FadeOutAndRun(Action onDone)
@@ -945,6 +1021,71 @@ namespace Overcooked
                 // (screen up under the follow camera); uGUI Z rotation is CCW, so negate.
                 _compassNeedle.localRotation = Quaternion.Euler(0f, 0f, -_director.Truck.YawDeg);
             }
+        }
+    }
+
+    /// <summary>
+    /// Pressed/disabled artwork for the world-map tab buttons (UI screen
+    /// pilot). RefreshState owns the base sprite (default vs focused for
+    /// the active tab); this component only layers the transient states on
+    /// top: the pressed sprite while the pointer is held down, and the
+    /// disabled sprite whenever the button is not interactable.
+    /// </summary>
+    public sealed class Oc2TabStateArt : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    {
+        private Button _button;
+        private Image _image;
+        private Sprite _pressedSprite;
+        private Sprite _disabledSprite;
+        private Func<Sprite> _baseSpriteProvider;
+        private bool _pressing;
+        private bool _wasInteractable = true;
+
+        public void Init(Button button, Sprite pressedSprite, Sprite disabledSprite, Func<Sprite> baseSpriteProvider)
+        {
+            _button = button;
+            _image = button != null ? button.GetComponent<Image>() : null;
+            _pressedSprite = pressedSprite;
+            _disabledSprite = disabledSprite;
+            _baseSpriteProvider = baseSpriteProvider;
+            _wasInteractable = button == null || button.interactable;
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (_button == null || _image == null || !_button.interactable) return;
+            if (_pressedSprite == null) return;
+            _pressing = true;
+            _image.sprite = _pressedSprite;
+        }
+
+        public void OnPointerUp(PointerEventData eventData) => EndPress();
+
+        public void OnPointerExit(PointerEventData eventData) => EndPress();
+
+        private void EndPress()
+        {
+            if (!_pressing) return;
+            _pressing = false;
+            RestoreBase();
+        }
+
+        private void Update()
+        {
+            if (_button == null || _image == null) return;
+            if (_button.interactable == _wasInteractable) return;
+            _wasInteractable = _button.interactable;
+            _pressing = false;
+            if (!_button.interactable && _disabledSprite != null)
+                _image.sprite = _disabledSprite;
+            else
+                RestoreBase();
+        }
+
+        private void RestoreBase()
+        {
+            var sprite = _baseSpriteProvider != null ? _baseSpriteProvider() : null;
+            if (sprite != null) _image.sprite = sprite;
         }
     }
 }

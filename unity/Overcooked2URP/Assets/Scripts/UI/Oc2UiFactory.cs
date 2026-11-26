@@ -100,7 +100,33 @@ namespace Overcooked
             outline.effectColor = Oc2Palette.HudParchmentBorder;
             outline.effectDistance = new Vector2(2f, -2f);
 
-            rt.gameObject.AddComponent<Oc2ButtonFeedback>();
+            var feedback = rt.gameObject.AddComponent<Oc2ButtonFeedback>();
+
+            // Focus artwork (UI screen pilot): the Fubuki confirm-action
+            // button face, shown as an overlay while the button is hovered
+            // or selected. Wiring it here, in the one factory every screen
+            // builds its buttons through, restyles all screens at once. The
+            // overlay is added before the label so the label stays on top,
+            // and it never intercepts raycasts. Screens with their own
+            // state artwork (world-map tabs) remove it again.
+            var focusSprite = catalog != null ? catalog.GetSprite("ui_button_focused") : null;
+            if (focusSprite != null)
+            {
+                var focusGo = new GameObject("FocusArt");
+                focusGo.transform.SetParent(rt, false);
+                var focusRt = focusGo.AddComponent<RectTransform>();
+                focusRt.anchorMin = Vector2.zero;
+                focusRt.anchorMax = Vector2.one;
+                focusRt.offsetMin = new Vector2(-5f, -5f);
+                focusRt.offsetMax = new Vector2(5f, 5f);
+                var focusImg = focusGo.AddComponent<Image>();
+                focusImg.sprite = focusSprite;
+                focusImg.type = Image.Type.Simple;
+                focusImg.color = Color.white;
+                focusImg.raycastTarget = false;
+                focusGo.SetActive(false);
+                feedback.SetFocusArt(focusImg);
+            }
 
             var btn = rt.gameObject.AddComponent<Button>();
             var cb = btn.colors;
@@ -159,13 +185,19 @@ namespace Overcooked
     /// a hover cue on pointer enter and a scale pop on pointer down. Before
     /// this, no button anywhere had a hover hook (IPointerEnter appeared zero
     /// times in the codebase) and press feedback was the shared ColorBlock
-    /// tint alone.
+    /// tint alone. The UI screen pilot layers the focus-art overlay on top:
+    /// the overlay (wired by CreateButton via SetFocusArt) is visible while
+    /// the pointer hovers the button or the button holds EventSystem
+    /// selection, so the focused state is real artwork, not just a tint.
     /// </summary>
-    public sealed class Oc2ButtonFeedback : MonoBehaviour, IPointerEnterHandler, IPointerDownHandler
+    public sealed class Oc2ButtonFeedback : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, ISelectHandler, IDeselectHandler
     {
         private RectTransform _rt;
         private Vector3 _baseScale = Vector3.one;
         private Coroutine _popCo;
+        private Image _focusArt;
+        private bool _pointerInside;
+        private bool _selected;
 
         private void Awake()
         {
@@ -178,11 +210,56 @@ namespace Overcooked
             // A press pop interrupted by the host modal closing must not
             // leave the button stuck at a mid-pop scale.
             if (_rt != null) _rt.localScale = _baseScale;
+            _pointerInside = false;
+            _selected = false;
+            RefreshFocusArt();
+        }
+
+        private void OnDisable()
+        {
+            _pointerInside = false;
+            _selected = false;
+            RefreshFocusArt();
+        }
+
+        public void SetFocusArt(Image art)
+        {
+            _focusArt = art;
+            RefreshFocusArt();
+        }
+
+        private void RefreshFocusArt()
+        {
+            if (_focusArt == null) return;
+            var btn = GetComponent<Button>();
+            bool show = (_pointerInside || _selected) && (btn == null || btn.interactable);
+            if (_focusArt.gameObject.activeSelf != show)
+                _focusArt.gameObject.SetActive(show);
         }
 
         public void OnPointerEnter(PointerEventData eventData)
         {
             Oc2AudioDirector.Instance.PlaySfx("ui_hover_01", 0.35f);
+            _pointerInside = true;
+            RefreshFocusArt();
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            _pointerInside = false;
+            RefreshFocusArt();
+        }
+
+        public void OnSelect(BaseEventData eventData)
+        {
+            _selected = true;
+            RefreshFocusArt();
+        }
+
+        public void OnDeselect(BaseEventData eventData)
+        {
+            _selected = false;
+            RefreshFocusArt();
         }
 
         public void OnPointerDown(PointerEventData eventData)
