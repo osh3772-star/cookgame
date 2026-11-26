@@ -172,6 +172,63 @@ namespace Overcooked.Tests
             yield return AwaitSceneRealtime("WorldMapScene", "Return to the world map failed");
         }
 
+        [UnityTest]
+        public IEnumerator Beach10WaterGunDousesFloorFireInItsCone()
+        {
+            yield return LaunchStage("beach-10");
+            var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+            var fireRig = match.ActiveRig as IFloorFireRig;
+            Assert.That(fireRig, Is.Not.Null, "The beach rig must expose the floor-fire path.");
+            var chef = match.Chefs[0];
+            chef.SetExternalControl(true);
+
+            // First ignition is scheduled at 30 s; run game time faster.
+            Time.captureDeltaTime = 0.32f;
+            yield return AwaitCondition(() => fireRig.AnyBurning, 300,
+                "The beach-10 floor fire never ignited.");
+
+            var gun = match.Stations.Single(s => s.Spec.stationId == "beach10_gun");
+            FaceStation(match, chef, gun);
+            chef.TriggerInteract();
+            Assert.That(chef.HeldData?.kind, Is.EqualTo(HeldItemKind.WaterGun),
+                "The gun counter did not hand over the water gun.");
+
+            // Spray the burning zones down with the gun. The chef stands
+            // 2.2 m off the zone centre - far outside the extinguisher
+            // point path's reach, well inside the gun's 3.4 m cone - so a
+            // clear can only come through the cone path.
+            for (int i = 0; i < 60 && fireRig.AnyBurning; i++)
+            {
+                Vector3 zoneCenter = fireRig.FirstBurningZoneCenter;
+                Vector3 flat = chef.transform.position - zoneCenter;
+                flat.y = 0f;
+                if (flat.magnitude > 2.5f || flat.magnitude < 1.9f)
+                {
+                    bool placed = false;
+                    for (int direction = 0; direction < 16 && !placed; direction++)
+                    {
+                        Vector3 outward = Quaternion.Euler(0f, direction * 22.5f, 0f) * Vector3.forward;
+                        Vector3 approach = zoneCenter + outward * 2.2f;
+                        approach.y = chef.transform.position.y;
+                        if (!match.IsPositionWalkable(approach)) continue;
+                        chef.transform.SetPositionAndRotation(approach, Quaternion.LookRotation(-outward));
+                        placed = true;
+                    }
+                    Assert.That(placed, Is.True, "No playable position in cone range of the burning zone.");
+                }
+                Vector3 aim = zoneCenter - chef.transform.position;
+                aim.y = 0f;
+                if (aim.sqrMagnitude > 0.001f)
+                    chef.transform.rotation = Quaternion.LookRotation(aim.normalized);
+                chef.TriggerWork(0.4f);
+                yield return null;
+            }
+            Assert.That(fireRig.AnyBurning, Is.False, "The water gun did not clear the floor fires.");
+            Time.captureDeltaTime = 0.04f;
+            match.ReturnToWorldMap();
+            yield return AwaitSceneRealtime("WorldMapScene", "Return to the world map failed");
+        }
+
         // ---- Driving helpers (step 2 / step 6 PlayMode harness pattern) ----
 
         private static void FaceStation(KitchenMatchDirector match, ChefController chef, KitchenStation station)

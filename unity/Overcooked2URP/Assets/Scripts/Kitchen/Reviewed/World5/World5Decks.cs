@@ -98,6 +98,8 @@ namespace Overcooked.Reviewed
         public Vector3 FirstBurningZoneCenter => _fires != null ? _fires.FirstBurningZoneCenter : Vector3.zero;
         public bool TryExtinguishNear(Vector3 point, float dt) => _fires != null && _fires.TryExtinguishNear(point, dt);
 
+        public bool TryExtinguishInCone(Vector3 origin, Vector3 facing, float range, float minDot, float dt) => _fires != null && _fires.TryExtinguishInCone(origin, facing, range, minDot, dt);
+
         public void Step(float dt, IList<ChefController> chefs)
         {
             _elapsed += dt;

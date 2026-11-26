@@ -875,6 +875,7 @@ namespace Overcooked
 
         private const float WaterGunWashSeconds = 1.0f;
         private const float WaterGunRangeMeters = 3.4f;
+        private const float WaterGunConeMinDot = 0.3f;
 
         /// <summary>
         /// The nearest dirty plate or cup within water-gun range in the
@@ -895,7 +896,7 @@ namespace Overcooked
                 to.y = 0f;
                 float dist = to.magnitude;
                 if (dist > WaterGunRangeMeters || dist < 0.01f) continue;
-                if (Vector3.Dot(transform.forward, to / dist) < 0.3f) continue;
+                if (Vector3.Dot(transform.forward, to / dist) < WaterGunConeMinDot) continue;
                 if (dist < bestDist)
                 {
                     bestDist = dist;
@@ -945,6 +946,20 @@ namespace Overcooked
                     {
                         Oc2AudioDirector.Instance.PlaySfx("wash_scrub_01", 0.6f);
                     }
+                }
+                // The same cone of water also douses environment floor
+                // fires (beach-10). The wash search and the fire field
+                // each pick their own nearest target inside the cone and
+                // progress independently, so one spray works both and a
+                // dirty dish in the cone never shields a burning zone -
+                // unlike the extinguisher's single-point cascade, the
+                // gun's spray covers the whole cone at once.
+                if (_director != null && _director.ActiveRig is IFloorFireRig floorFires
+                    && floorFires.TryExtinguishInCone(transform.position, transform.forward,
+                        WaterGunRangeMeters, WaterGunConeMinDot, dt)
+                    && target == null && justPressed)
+                {
+                    Oc2AudioDirector.Instance.PlaySfx("wash_scrub_01", 0.6f);
                 }
                 return;
             }

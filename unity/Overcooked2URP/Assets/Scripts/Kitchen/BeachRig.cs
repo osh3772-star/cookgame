@@ -27,8 +27,9 @@ namespace Overcooked
     ///   beach-10: the shared environment floor-fire field (the 5-2
     ///             EnvironmentFireField + IFloorFireRig pattern) ignites
     ///             deck zones on a schedule; the extinguisher sprays them
-    ///             through the floor-fire path while the water gun keeps
-    ///             its dish-washing role, so the two never contend.
+    ///             through the floor-fire point path, and the water gun
+    ///             douses any zone inside its spray cone on top of its
+    ///             dish-washing role.
     /// </summary>
     public sealed class BeachRig : World1RigBase, IJoystickRig, IFloorFireRig
     {
@@ -394,6 +395,10 @@ namespace Overcooked
         /// <summary>IFloorFireRig (5-2 pattern): the extinguisher spray path.</summary>
         public bool TryExtinguishNear(Vector3 point, float dt) =>
             _fires != null && _fires.TryExtinguishNear(point, dt);
+
+        /// <summary>IFloorFireRig: the water gun's cone spray path.</summary>
+        public bool TryExtinguishInCone(Vector3 origin, Vector3 facing, float range, float minDot, float dt) =>
+            _fires != null && _fires.TryExtinguishInCone(origin, facing, range, minDot, dt);
 
         // ---- shared rig overrides ----
 

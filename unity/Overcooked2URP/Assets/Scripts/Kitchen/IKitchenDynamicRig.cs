@@ -46,8 +46,10 @@ namespace Overcooked
     /// <summary>
     /// Final QA step 4: a rig with environment floor fires (5-2 / 7-2 deck
     /// fires). Burning zones block their floor tile until a chef sprays them
-    /// with the extinguisher; the chef controller forwards extinguisher work
-    /// that is not aimed at a burning station here.
+    /// down; the chef controller forwards extinguisher work that is not
+    /// aimed at a burning station to TryExtinguishNear (a point at the
+    /// spray's tip), and water-gun work to TryExtinguishInCone (the gun's
+    /// facing cone, beach-10).
     /// </summary>
     public interface IFloorFireRig
     {
@@ -55,6 +57,7 @@ namespace Overcooked
         int BurningZoneCount { get; }
         Vector3 FirstBurningZoneCenter { get; }
         bool TryExtinguishNear(Vector3 point, float dt);
+        bool TryExtinguishInCone(Vector3 origin, Vector3 facing, float range, float minDot, float dt);
     }
 
     /// <summary>

@@ -326,9 +326,10 @@ namespace Overcooked
             Station("beach10_trash", TrashBin, -5.35f, -4.1f, 0f),
             Station("beach10_bellows", Counter, -2.48f, -4.1f, 0f, bellows: true),
             // Environment-fire follow-up: the shared floor-fire field ignites
-            // on this deck, so the course needs an extinguisher source (the
-            // water gun keeps its dish-washing role; floor fires are sprayed
-            // through the IFloorFireRig extinguisher path, as on 5-2).
+            // on this deck, so the course needs an extinguisher source (floor
+            // fires are sprayed through the IFloorFireRig extinguisher path,
+            // as on 5-2 - and the water gun below douses any burning zone
+            // inside its spray cone on top of washing dishes).
             Station("beach10_work_s", Counter, -3.72f, -4.1f, 0f, extinguisher: true),
             Station("beach10_gun", Counter, 4.96f, -4.1f, 0f, waterGun: true));
 

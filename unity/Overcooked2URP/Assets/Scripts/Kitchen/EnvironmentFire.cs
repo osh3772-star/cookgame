@@ -8,7 +8,9 @@ namespace Overcooked
     /// Final QA step 4: shared environment floor-fire field (design: "통로 바닥
     /// 화재를 환경 화재 공통 설계로"). Fixed floor zones ignite on a schedule —
     /// two at a time, with a banner warning ahead of each ignition — and keep
-    /// burning until a chef sprays them with the fire extinguisher. A burning
+    /// burning until a chef sprays them - with the fire extinguisher at
+    /// close range, or with the water gun inside its spray cone where a
+    /// course offers one (beach-10). A burning
     /// zone blocks its tile: the owning rig consults IsBlocked for walkability
     /// and hands the field a relocation callback so a chef caught on a tile
     /// when it ignites is pushed to the nearest safe floor instead of being
@@ -175,22 +177,57 @@ namespace Overcooked
             }
             if (best == null) return false;
 
-            Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ExtinguishFoam,
-                new Vector3(best.Center.x, 0.35f, best.Center.z));
-            best.SprayProgress += dt / 1.0f;
-            if (best.SprayProgress >= 1f)
+            SprayZone(best, dt);
+            return true;
+        }
+
+        /// <summary>
+        /// Spray the nearest burning zone inside a facing cone (the water
+        /// gun's reach on beach-10: same range and cone test as its dish
+        /// search, so a spray that would wash a plate also douses a fire
+        /// it covers); true while any spray lands.
+        /// </summary>
+        public bool TryExtinguishInCone(Vector3 origin, Vector3 facing, float range, float minDot, float dt)
+        {
+            Zone best = null;
+            float bestDistance = range;
+            foreach (var zone in _zones)
             {
-                best.Burning = false;
-                best.SprayProgress = 0f;
-                if (best.FireLoop != null)
+                if (!zone.Burning) continue;
+                Vector3 to = zone.Center - origin;
+                to.y = 0f;
+                float distance = to.magnitude;
+                if (distance > range || distance < 0.01f) continue;
+                if (Vector3.Dot(facing, to / distance) < minDot) continue;
+                if (distance < bestDistance)
                 {
-                    UnityEngine.Object.Destroy(best.FireLoop.gameObject);
-                    best.FireLoop = null;
+                    bestDistance = distance;
+                    best = zone;
                 }
-                best.Root.SetActive(false);
+            }
+            if (best == null) return false;
+
+            SprayZone(best, dt);
+            return true;
+        }
+
+        private void SprayZone(Zone zone, float dt)
+        {
+            Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ExtinguishFoam,
+                new Vector3(zone.Center.x, 0.35f, zone.Center.z));
+            zone.SprayProgress += dt / 1.0f;
+            if (zone.SprayProgress >= 1f)
+            {
+                zone.Burning = false;
+                zone.SprayProgress = 0f;
+                if (zone.FireLoop != null)
+                {
+                    UnityEngine.Object.Destroy(zone.FireLoop.gameObject);
+                    zone.FireLoop = null;
+                }
+                zone.Root.SetActive(false);
                 Oc2AudioDirector.Instance.PlaySfx("fire_extinguished_01");
             }
-            return true;
         }
     }
 }
