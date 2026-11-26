@@ -115,13 +115,17 @@ namespace Overcooked.Reviewed
             {
                 Recipe("sky_burger", "스카이 버거", 78, 91f, "burger_bun:prepared", "beef:cooked"),
                 Recipe("sky_tomato_pizza", "토마토 피자", 103, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped"),
-                Recipe("sky_lettuce_burger", "양상추 버거", 87, 101f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped"),
+                Recipe("sky_lettuce_burger", "양상추 버거", 87, 101f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "cheese:chopped"),
                 // Final QA step 4: chicken pizza and the lettuce + tomato
                 // burger were missing from the menu. Closing-QA follow-up:
                 // the captured tickets show the chicken pizza WITH tomato
                 // and the lettuce + tomato burger WITH beef, plus a
                 // pepperoni pizza (dough / tomato / cheese / pepperoni)
                 // that was not served at all — its crate rides the deck.
+                // Second follow-up: across every captured 6-4 ticket the
+                // lettuce burger only ever appears WITH cheese (bun /
+                // lettuce / beef / cheese) and never without, so the
+                // lettuce burger itself carries cheese:chopped.
                 Recipe("sky_chicken_pizza", "닭고기 피자", 108, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped", "chicken:chopped"),
                 Recipe("sky_pepperoni_pizza", "페퍼로니 피자", 110, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped", "pepperoni:chopped"),
                 Recipe("sky_garden_burger", "양상추 토마토 버거", 80, 95f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped")

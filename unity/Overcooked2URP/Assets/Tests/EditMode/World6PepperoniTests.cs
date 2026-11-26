@@ -8,7 +8,8 @@ namespace Overcooked.Tests
     /// pepperoni pizza (dough / tomato / cheese / pepperoni) that the menu
     /// never served, a chicken pizza WITH tomato, and a lettuce + tomato
     /// burger WITH beef. The pepperoni crate rides the moving crate deck
-    /// next to the dough / bun crates.
+    /// next to the dough / bun crates. A full sweep of the captured tickets
+    /// also shows the lettuce burger only ever WITH cheese, never without.
     /// </summary>
     public sealed class World6PepperoniTests
     {
@@ -60,6 +61,25 @@ namespace Overcooked.Tests
             {
                 "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped"
             }), "the captured lettuce + tomato burger ticket carries a beef icon");
+        }
+
+        [TestCase("story-6-4")]
+        [TestCase("story-8-4")]
+        public void LettuceBurgerCarriesCheeseAsCaptured(string stageId)
+        {
+            var course = Course(stageId);
+            var recipe = Recipe(course, "sky_lettuce_burger");
+            // Every captured 6-4 ticket sweep: the lettuce burger appears
+            // once, WITH cheese (bun / lettuce / beef / cheese); a
+            // cheese-less lettuce burger ticket appears in no capture, so
+            // the cheese belongs to this recipe, not a separate variant.
+            Assert.That(recipe.requiredTokens, Is.EqualTo(new[]
+            {
+                "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "cheese:chopped"
+            }), "the captured lettuce burger ticket carries a cheese icon");
+            Assert.That(recipe.basePoints, Is.EqualTo(87));
+            Assert.That(recipe.orderDuration, Is.EqualTo(101f));
+            Assert.That(HasCrate(course, "cheese"), Is.True);
         }
     }
 }
