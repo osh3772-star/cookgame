@@ -8,9 +8,16 @@ namespace Overcooked
     // customer reference pack in refs/spec (layout-start/gameplay/result-card images and
     // SPEC.md numbers). Times and star thresholds in SPEC.md (result-card measured) win
     // over the CODEX-SURF-DATA table where the two disagree by 1-2 s of display rounding;
-    // the star thresholds agreed exactly. Order pools follow the data table's per-stage
-    // recipe lists, mapped onto processes this engine can actually plate (see the build
-    // report for the per-stage mapping notes).
+    // the star thresholds agreed exactly.
+    //
+    // Final QA step 6 replaced the substitute processes with the pack's own
+    // processes: smoothies run through the blender + cup with real quantities
+    // (R3.1), kebabs are threaded onto skewers and grilled on the BBQ with a
+    // bellows-fed heat model (R3.2), the water gun washes dishes at range
+    // (beach-03/04/10), cakes and pancakes run on the shared batter rules
+    // (mixer -> oven / pan, R2.10), and the burger pools carry the full
+    // combinations. Round times and star thresholds are untouched by step 6:
+    // the beach time base is settled by step 7 measurement, not here.
     internal static class BeachCourses
     {
         internal static string NormalizeKey(string key) => key switch
@@ -51,13 +58,13 @@ namespace Overcooked
 
         internal static string OpeningTip(string key) => key switch
         {
-            "beach-01" or "beach-02" or "beach-04" => "과일을 썰어 스무디를 만드세요",
+            "beach-01" or "beach-02" or "beach-04" => "과일을 썰어 블렌더에 갈고 컵에 담으세요",
             "beach-03" or "beach-07" => "패티를 팬에 굽고 번에 올리세요",
-            "beach-05" or "beach-06" or "beach-09" => "도우를 화덕에 구워 피자를 완성하세요",
-            "beach-08" => "반죽을 화덕에 구워 케이크를 완성하세요",
-            "beach-10" => "스무디와 피자 주문이 함께 들어옵니다",
-            "beach-11" => "꼬치 재료를 팬에 구우세요",
-            "beach-12" => "모든 메뉴가 나오는 대연회입니다",
+            "beach-05" or "beach-06" or "beach-09" => "꼬치를 꿰어 바비큐에 굽고 풀무로 불을 살리세요",
+            "beach-08" => "반죽을 믹서에 섞어 화덕에 구우세요",
+            "beach-10" => "스무디와 꼬치 주문이 함께 들어옵니다",
+            "beach-11" => "꼬치와 팬케이크를 함께 만드세요",
+            "beach-12" => "스무디·버거·꼬치 대연회입니다",
             "beach-13" => "반죽을 빚어 찜기에 찌세요",
             _ => null
         };
@@ -72,9 +79,9 @@ namespace Overcooked
             Crate("beach01_crate_banana", "banana", 0.62f, 3.9f, 180f),
             Station("beach01_board1", ChoppingBoard, -5.1f, 1.24f, 90f),
             Station("beach01_board2", ChoppingBoard, -5.1f, 0.0f, 90f),
-            Station("beach01_work_w", Counter, -5.1f, -1.24f, 90f),
-            Station("beach01_plate1", Counter, -1.24f, -3.9f, 0f, plate: true),
-            Station("beach01_plate2", Counter, 0.0f, -3.9f, 0f, plate: true),
+            Station("beach01_blender", Blender, -5.1f, -1.24f, 90f),
+            Station("beach01_cup1", Counter, -1.24f, -3.9f, 0f, cup: true),
+            Station("beach01_cup2", Counter, 0.0f, -3.9f, 0f, cup: true),
             Station("beach01_serve", ServingPass, 1.24f, -3.9f, 0f),
             Station("beach01_sink", Sink, 2.48f, -3.9f, 0f),
             Station("beach01_return", PlateReturn, 3.72f, -3.9f, 0f),
@@ -95,9 +102,9 @@ namespace Overcooked
             Crate("beach02_crate_pineapple", "pineapple", 1.86f, 4.1f, 180f),
             Station("beach02_board1", ChoppingBoard, -5.4f, 1.24f, 90f),
             Station("beach02_board2", ChoppingBoard, -5.4f, 0.0f, 90f),
-            Station("beach02_work_w", Counter, -5.4f, -1.24f, 90f),
-            Station("beach02_plate1", Counter, -1.24f, -4.1f, 0f, plate: true),
-            Station("beach02_plate2", Counter, 0.0f, -4.1f, 0f, plate: true),
+            Station("beach02_blender", Blender, -5.4f, -1.24f, 90f),
+            Station("beach02_cup1", Counter, -1.24f, -4.1f, 0f, cup: true),
+            Station("beach02_cup2", Counter, 0.0f, -4.1f, 0f, cup: true),
             Station("beach02_serve", ServingPass, 1.24f, -4.1f, 0f),
             Station("beach02_sink", Sink, 2.48f, -4.1f, 0f),
             Station("beach02_return", PlateReturn, 3.72f, -4.1f, 0f),
@@ -107,7 +114,7 @@ namespace Overcooked
         private static KitchenCourseSpec Beach03() => Course(
             "beach-03", "쌍둥이 데크 버거", 209f, 5.75f, 4.1f, (220, 500, 780, 1200), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
-            BurgerBasicRecipes(),
+            BurgerBeach03Recipes(),
             Crate("beach03_crate_burger_bun", "burger_bun", -5.35f, 2f, 90f),
             Crate("beach03_crate_beef", "beef", -5.35f, 0.7f, 90f),
             Crate("beach03_crate_lettuce", "lettuce", -5.35f, -0.6f, 90f),
@@ -124,7 +131,8 @@ namespace Overcooked
             Station("beach03_sink", Sink, -2f, -4.1f, 0f),
             Station("beach03_return", PlateReturn, -0.7f, -4.1f, 0f),
             Station("beach03_trash", TrashBin, 0.7f, -4.1f, 0f),
-            Station("beach03_work", Counter, 2f, -4.1f, 0f, extinguisher: true));
+            Station("beach03_work", Counter, 2f, -4.1f, 0f, extinguisher: true),
+            Station("beach03_gun", Counter, 3.3f, -4.1f, 0f, waterGun: true));
 
         private static KitchenCourseSpec Beach04() => Course(
             "beach-04", "리조트 풀 주스 바", 208f, 5.75f, 4.1f, (180, 400, 620, 970), 2,
@@ -136,62 +144,66 @@ namespace Overcooked
             Crate("beach04_crate_pineapple", "pineapple", 1.86f, 4.1f, 180f),
             Station("beach04_board1", ChoppingBoard, -5.4f, 1.24f, 90f),
             Station("beach04_board2", ChoppingBoard, -5.4f, 0.0f, 90f),
-            Station("beach04_work_w", Counter, -5.4f, -1.24f, 90f),
-            Station("beach04_plate1", Counter, -1.24f, -4.1f, 0f, plate: true),
-            Station("beach04_plate2", Counter, 0.0f, -4.1f, 0f, plate: true),
+            Station("beach04_blender", Blender, -5.4f, -1.24f, 90f),
+            Station("beach04_cup1", Counter, -1.24f, -4.1f, 0f, cup: true),
+            Station("beach04_cup2", Counter, 0.0f, -4.1f, 0f, cup: true),
             Station("beach04_serve", ServingPass, 1.24f, -4.1f, 0f),
             Station("beach04_sink", Sink, 2.48f, -4.1f, 0f),
             Station("beach04_return", PlateReturn, 3.72f, -4.1f, 0f),
             Station("beach04_trash", TrashBin, -5.35f, -4.1f, 0f),
-            Station("beach04_work_s", Counter, -2.48f, -4.1f, 0f, extinguisher: true));
+            Station("beach04_work_s", Counter, -2.48f, -4.1f, 0f, extinguisher: true),
+            Station("beach04_gun", Counter, 4.96f, -4.1f, 0f, waterGun: true));
 
         private static KitchenCourseSpec Beach05()
         {
             var spec = Course(
-            "beach-05", "모래뜰 피자 화덕", 180f, 5.75f, 4.1f, (160, 360, 560, 890), 2,
+            "beach-05", "모래뜰 바비큐장", 180f, 5.75f, 4.1f, (160, 360, 560, 890), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
-            PizzaRecipes(),
-            Crate("beach05_crate_dough", "dough", -1.86f, 4.1f, 180f),
-            Crate("beach05_crate_tomato", "tomato", -0.62f, 4.1f, 180f),
-            Crate("beach05_crate_cheese", "cheese", 0.62f, 4.1f, 180f),
+            KebabRecipes(),
+            Crate("beach05_crate_tomato", "tomato", -1.86f, 4.1f, 180f),
+            Crate("beach05_crate_chicken", "chicken", -0.62f, 4.1f, 180f),
+            Crate("beach05_crate_beef", "beef", 0.62f, 4.1f, 180f),
             Crate("beach05_crate_mushroom", "mushroom", 1.86f, 4.1f, 180f),
+            Crate("beach05_crate_pineapple", "pineapple", -5.4f, -1.24f, 90f),
             Station("beach05_board1", ChoppingBoard, -5.4f, 1.24f, 90f),
             Station("beach05_board2", ChoppingBoard, -5.4f, 0.0f, 90f),
-            Station("beach05_work_w", Counter, -5.4f, -1.24f, 90f),
-            Station("beach05_proc1", PizzaOven, 5.4f, 1.24f, -90f),
-            Station("beach05_proc2", PizzaOven, 5.4f, 0f, -90f),
-            Station("beach05_plate1", Counter, -1.24f, -4.1f, 0f, plate: true),
-            Station("beach05_plate2", Counter, 0.0f, -4.1f, 0f, plate: true),
+            Station("beach05_bbq1", Barbecue, 5.4f, 1.24f, -90f),
+            Station("beach05_bbq2", Barbecue, 5.4f, 0f, -90f),
+            Station("beach05_skewer", SkewerStand, -1.24f, -4.1f, 0f),
+            Station("beach05_bellows", Counter, 0.0f, -4.1f, 0f, bellows: true),
             Station("beach05_serve", ServingPass, 1.24f, -4.1f, 0f),
             Station("beach05_sink", Sink, 2.48f, -4.1f, 0f),
             Station("beach05_return", PlateReturn, 3.72f, -4.1f, 0f),
-            Station("beach05_trash", TrashBin, -5.35f, -4.1f, 0f),
-            Station("beach05_work_s", Counter, -2.48f, -4.1f, 0f, extinguisher: true));
+            Station("beach05_trash", TrashBin, -5.35f, -4.1f, 0f));
             // Prep course (reference D 3.3): round clock holds until first serve.
             spec.timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe;
             return spec;
         }
 
         private static KitchenCourseSpec Beach06() => Course(
-            "beach-06", "물 위 뗏목 피자", 239f, 5.45f, 3.9f, (120, 280, 460, 720), 2,
+            "beach-06", "물 위 뗏목 바비큐", 239f, 5.45f, 3.9f, (120, 280, 460, 720), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
-            PizzaRecipes(),
-            Crate("beach06_crate_dough", "dough", -1.86f, -3.9f, 0f),
-            Crate("beach06_crate_tomato", "tomato", -0.62f, -3.9f, 0f),
-            Crate("beach06_crate_cheese", "cheese", 0.62f, -3.9f, 0f),
+            KebabRecipes(),
+            Crate("beach06_crate_pineapple", "pineapple", -3.72f, -3.9f, 0f),
+            Crate("beach06_crate_tomato", "tomato", -2.48f, -3.9f, 0f),
+            Crate("beach06_crate_chicken", "chicken", -1.24f, -3.9f, 0f),
+            Crate("beach06_crate_beef", "beef", 0.62f, -3.9f, 0f),
             Crate("beach06_crate_mushroom", "mushroom", 1.86f, -3.9f, 0f),
             Station("beach06_board1", ChoppingBoard, -5.1f, 0.6f, 90f),
             Station("beach06_board2", ChoppingBoard, 5.1f, 0.6f, -90f),
-            Station("beach06_proc1", PizzaOven, 5.1f, -0.6f, -90f),
-            Station("beach06_plate1", Counter, -1.24f, 3.9f, 180f, plate: true),
-            Station("beach06_plate2", Counter, 0.0f, 3.9f, 180f, plate: true),
+            Station("beach06_bbq", Barbecue, 5.1f, -0.6f, -90f),
+            Station("beach06_skewer", SkewerStand, -5.1f, -0.6f, 90f),
+            Station("beach06_bellows", Counter, -1.24f, 3.9f, 180f, bellows: true),
+            Station("beach06_work_n", Counter, 0.0f, 3.9f, 180f),
             Station("beach06_serve", ServingPass, 1.24f, 3.9f, 180f),
             Station("beach06_sink", Sink, 2.48f, -3.9f, 0f),
             Station("beach06_return", PlateReturn, 3.72f, -3.9f, 0f),
             Station("beach06_trash", TrashBin, -5.05f, -3.9f, 0f),
             Station("beach06_work", Counter, 0.0f, 0.0f, 0f, extinguisher: true));
 
-        private static KitchenCourseSpec Beach07() => Course(
+        private static KitchenCourseSpec Beach07()
+        {
+            var spec = Course(
             "beach-07", "섬 링 버거", 208f, 5.75f, 4.1f, (120, 260, 420, 650), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             BurgerFullRecipes(),
@@ -217,21 +229,36 @@ namespace Overcooked
             Station("beach07_sink", Sink, 2.48f, -4.1f, 0f),
             Station("beach07_return", PlateReturn, 3.72f, -4.1f, 0f),
             Station("beach07_trash", TrashBin, -5.35f, -4.1f, 0f));
+            // Ring conveyor (step 6): four belt strips form the ring around
+            // the centre counters; the rig reverses every strip on a cycle.
+            spec.floorBelts = new[]
+            {
+                Belt("beach07_belt_n", 0f, 1.55f, 1.9f, 0.5f, 0.85f, 0f),
+                Belt("beach07_belt_e", 1.86f, 0f, 0.5f, 1.55f, 0f, -0.85f),
+                Belt("beach07_belt_s", 0f, -1.55f, 1.9f, 0.5f, -0.85f, 0f),
+                Belt("beach07_belt_w", -1.86f, 0f, 0.5f, 1.55f, 0f, 0.85f)
+            };
+            return spec;
+        }
 
-        private static KitchenCourseSpec Beach08() => Course(
+        private static KitchenCourseSpec Beach08()
+        {
+            var spec = Course(
             "beach-08", "해변 케이크 미로", 268f, 6.0f, 4.2f, (200, 440, 700, 1080), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             CakeRecipes(),
+            Crate("beach08_crate_honey", "honey", -2.48f, 4.2f, 180f),
             Crate("beach08_crate_flour", "flour", -1.24f, 4.2f, 180f),
             Crate("beach08_crate_egg", "egg", 0f, 4.2f, 180f),
             Crate("beach08_crate_chocolate", "chocolate", 1.24f, 4.2f, 180f),
+            Crate("beach08_crate_carrot", "carrot", 2.48f, 4.2f, 180f),
             Station("beach08_maze_w1", Counter, -1.7f, 2.4f, 90f),
             Station("beach08_maze_w2", Counter, -1.7f, 1.2f, 90f),
-            Station("beach08_maze_w3", Counter, -1.7f, 0f, 90f),
+            Station("beach08_mix_w", Mixer, -1.7f, 0f, 90f),
             Station("beach08_maze_w4", Counter, -1.7f, -1.2f, 90f),
             Station("beach08_maze_e1", Counter, 1.7f, 1.8f, -90f),
             Station("beach08_maze_e2", Counter, 1.7f, 0.6f, -90f, plate: true),
-            Station("beach08_maze_e3", Counter, 1.7f, -0.6f, -90f),
+            Station("beach08_mix_e", Mixer, 1.7f, -0.6f, -90f),
             Station("beach08_maze_e4", Counter, 1.7f, -1.8f, -90f),
             Station("beach08_board1", ChoppingBoard, -5.65f, 0.6f, 90f),
             Station("beach08_board2", ChoppingBoard, 5.65f, -0.6f, -90f),
@@ -242,63 +269,82 @@ namespace Overcooked
             Station("beach08_return", PlateReturn, 2.48f, -4.2f, 0f),
             Station("beach08_trash", TrashBin, -1.24f, -4.2f, 0f),
             Station("beach08_plate", Counter, -2.48f, -4.2f, 0f, plate: true));
+            // Vertical belt (step 6): the west walkway column carries chefs
+            // and dropped items south, ending at the trash bin on the same
+            // column - the belt-end trash of the design.
+            spec.floorBelts = new[]
+            {
+                Belt("beach08_belt_w", -1.24f, 0.2f, 0.48f, 3.6f, 0f, -0.85f)
+            };
+            return spec;
+        }
 
         private static KitchenCourseSpec Beach09() => Course(
-            "beach-09", "긴 데크 피자", 238f, 6.0f, 4.1f, (180, 380, 600, 930), 2,
+            "beach-09", "긴 데크 바비큐", 238f, 6.0f, 4.1f, (180, 380, 600, 930), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
-            PizzaRecipes(),
-            Crate("beach09_crate_dough", "dough", -1.86f, 4.1f, 180f),
-            Crate("beach09_crate_tomato", "tomato", -0.62f, 4.1f, 180f),
-            Crate("beach09_crate_cheese", "cheese", 0.62f, 4.1f, 180f),
+            KebabRecipes(),
+            Crate("beach09_crate_tomato", "tomato", -1.86f, 4.1f, 180f),
+            Crate("beach09_crate_chicken", "chicken", -0.62f, 4.1f, 180f),
+            Crate("beach09_crate_beef", "beef", 0.62f, 4.1f, 180f),
             Crate("beach09_crate_mushroom", "mushroom", 1.86f, 4.1f, 180f),
+            Crate("beach09_crate_pineapple", "pineapple", -5.65f, -1.24f, 90f),
             Station("beach09_board1", ChoppingBoard, -5.65f, 1.24f, 90f),
             Station("beach09_board2", ChoppingBoard, -5.65f, 0.0f, 90f),
-            Station("beach09_work_w", Counter, -5.65f, -1.24f, 90f),
-            Station("beach09_proc1", PizzaOven, 5.65f, 1.24f, -90f),
-            Station("beach09_plate1", Counter, -1.24f, -4.1f, 0f, plate: true),
-            Station("beach09_plate2", Counter, 0.0f, -4.1f, 0f, plate: true),
+            Station("beach09_bbq", Barbecue, 5.65f, 1.24f, -90f),
+            Station("beach09_skewer", SkewerStand, -1.24f, -4.1f, 0f),
+            Station("beach09_bellows", Counter, 0.0f, -4.1f, 0f, bellows: true),
             Station("beach09_serve", ServingPass, 1.24f, -4.1f, 0f),
             Station("beach09_sink", Sink, 2.48f, -4.1f, 0f),
             Station("beach09_return", PlateReturn, 3.72f, -4.1f, 0f),
             Station("beach09_trash", TrashBin, -5.6f, -4.1f, 0f),
-            Station("beach09_work_s", Counter, -2.48f, -4.1f, 0f, extinguisher: true));
+            Station("beach09_work_s", Counter, -2.48f, -4.1f, 0f));
 
         private static KitchenCourseSpec Beach10() => Course(
-            "beach-10", "캠프 주스·피자", 238f, 5.75f, 4.1f, (140, 300, 480, 750), 2,
+            "beach-10", "캠프 주스·바비큐", 238f, 5.75f, 4.1f, (140, 300, 480, 750), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             CampRecipes(),
             Crate("beach10_crate_banana", "banana", -2.48f, 4.1f, 180f),
             Crate("beach10_crate_pineapple", "pineapple", -1.24f, 4.1f, 180f),
-            Crate("beach10_crate_dough", "dough", 0f, 4.1f, 180f),
+            Crate("beach10_crate_chicken", "chicken", 0f, 4.1f, 180f),
             Crate("beach10_crate_tomato", "tomato", 1.24f, 4.1f, 180f),
-            Crate("beach10_crate_cheese", "cheese", 2.48f, 4.1f, 180f),
+            Crate("beach10_crate_mushroom", "mushroom", 2.48f, 4.1f, 180f),
+            Crate("beach10_crate_beef", "beef", 3.72f, 4.1f, 180f),
             Station("beach10_board1", ChoppingBoard, -5.4f, 1.24f, 90f),
             Station("beach10_board2", ChoppingBoard, -5.4f, 0.0f, 90f),
-            Station("beach10_work_w", Counter, -5.4f, -1.24f, 90f),
-            Station("beach10_proc1", PizzaOven, 5.4f, 1.24f, -90f),
-            Station("beach10_proc2", StovePan, 5.4f, 0f, -90f),
-            Station("beach10_plate1", Counter, -1.24f, -4.1f, 0f, plate: true),
-            Station("beach10_plate2", Counter, 0.0f, -4.1f, 0f, plate: true),
+            Station("beach10_skewer", SkewerStand, -5.4f, -1.24f, 90f),
+            Station("beach10_blender", Blender, 5.4f, 1.24f, -90f),
+            Station("beach10_bbq", Barbecue, 5.4f, 0f, -90f),
+            Station("beach10_cup1", Counter, -1.24f, -4.1f, 0f, cup: true),
+            Station("beach10_cup2", Counter, 0.0f, -4.1f, 0f, cup: true),
             Station("beach10_serve", ServingPass, 1.24f, -4.1f, 0f),
             Station("beach10_sink", Sink, 2.48f, -4.1f, 0f),
             Station("beach10_return", PlateReturn, 3.72f, -4.1f, 0f),
             Station("beach10_trash", TrashBin, -5.35f, -4.1f, 0f),
-            Station("beach10_work_s", Counter, -2.48f, -4.1f, 0f, extinguisher: true));
+            Station("beach10_bellows", Counter, -2.48f, -4.1f, 0f, bellows: true),
+            Station("beach10_gun", Counter, 4.96f, -4.1f, 0f, waterGun: true));
 
         private static KitchenCourseSpec Beach11() => Course(
-            "beach-11", "고래 구경 보트 꼬치", 238f, 5.75f, 4.1f, (120, 280, 460, 720), 2,
+            "beach-11", "고래 구경 보트 주방", 238f, 5.75f, 4.1f, (120, 280, 460, 720), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
-            KebabRecipes(),
-            Crate("beach11_crate_beef", "beef", -5.35f, 2f, 90f),
-            Crate("beach11_crate_chicken", "chicken", -5.35f, 0.7f, 90f),
-            Crate("beach11_crate_shrimp", "shrimp", -5.35f, -0.6f, 90f),
-            Station("beach11_board1", ChoppingBoard, -5.35f, -1.3f, 90f),
-            Station("beach11_board2", ChoppingBoard, -5.35f, -2.6f, 90f),
-            Station("beach11_proc1", StovePan, 5.35f, 2.6f, -90f),
-            Station("beach11_proc2", StovePan, 5.35f, 1.3f, -90f),
+            BoatRecipes(),
+            Crate("beach11_crate_beef", "beef", -5.35f, 2.6f, 90f),
+            Crate("beach11_crate_chicken", "chicken", -5.35f, 1.3f, 90f),
+            Crate("beach11_crate_tomato", "tomato", -5.35f, -2.6f, 90f),
+            Crate("beach11_crate_flour", "flour", -1.86f, 4.1f, 180f),
+            Crate("beach11_crate_egg", "egg", -0.62f, 4.1f, 180f),
+            Crate("beach11_crate_chocolate", "chocolate", 0.62f, 4.1f, 180f),
+            Crate("beach11_crate_strawberry", "strawberry", 1.86f, 4.1f, 180f),
+            Crate("beach11_crate_mushroom", "mushroom", -3.3f, -4.1f, 0f),
+            Crate("beach11_crate_pineapple", "pineapple", 3.3f, -4.1f, 0f),
+            Station("beach11_board1", ChoppingBoard, -5.35f, 0.0f, 90f),
+            Station("beach11_board2", ChoppingBoard, -5.35f, -1.3f, 90f),
+            Station("beach11_bbq", Barbecue, 5.35f, 2.6f, -90f),
+            Station("beach11_proc1", StovePan, 5.35f, 1.3f, -90f),
             Station("beach11_serve", ServingPass, 5.35f, 0.0f, -90f),
+            Station("beach11_skewer", SkewerStand, 5.35f, -1.3f, -90f),
+            Station("beach11_bellows", Counter, 5.35f, -2.6f, -90f, bellows: true),
             Station("beach11_pass1", Counter, 0.0f, 1.24f, 0f, plate: true),
-            Station("beach11_pass2", Counter, 0.0f, 0.0f, 0f, plate: true),
+            Station("beach11_mix", Mixer, 0.0f, 0.0f, 0f),
             Station("beach11_pass3", Counter, 0.0f, -1.24f, 0f, plate: true),
             Station("beach11_sink", Sink, -2f, -4.1f, 0f),
             Station("beach11_return", PlateReturn, -0.7f, -4.1f, 0f),
@@ -314,24 +360,28 @@ namespace Overcooked
             Crate("beach12_crate_burger_bun", "burger_bun", -1.86f, 4.3f, 180f),
             Crate("beach12_crate_beef", "beef", -0.62f, 4.3f, 180f),
             Crate("beach12_crate_lettuce", "lettuce", 0.62f, 4.3f, 180f),
-            Crate("beach12_crate_dough", "dough", 1.86f, 4.3f, 180f),
-            Crate("beach12_crate_tomato", "tomato", 3.1f, 4.3f, 180f),
-            Crate("beach12_crate_cheese", "cheese", 4.34f, 4.3f, 180f),
+            Crate("beach12_crate_tomato", "tomato", 1.86f, 4.3f, 180f),
+            Crate("beach12_crate_chicken", "chicken", 3.1f, 4.3f, 180f),
+            Crate("beach12_crate_pineapple", "pineapple", 4.34f, 4.3f, 180f),
             Crate("beach12_crate_mushroom", "mushroom", 5.58f, 4.3f, 180f),
             Station("beach12_board1", ChoppingBoard, -5.85f, 1.24f, 90f),
             Station("beach12_board2", ChoppingBoard, -5.85f, 0.0f, 90f),
-            Station("beach12_work_w", Counter, -5.85f, -1.24f, 90f),
+            Station("beach12_skewer", SkewerStand, -5.85f, -1.24f, 90f),
             Station("beach12_proc1", StovePan, 5.85f, 1.24f, -90f),
-            Station("beach12_proc2", PizzaOven, 5.85f, 0f, -90f),
+            Station("beach12_proc2", Blender, 5.85f, 0f, -90f),
+            Station("beach12_bbq", Barbecue, 5.85f, -1.24f, -90f),
             Station("beach12_plate1", Counter, -1.24f, -4.3f, 0f, plate: true),
-            Station("beach12_plate2", Counter, 0.0f, -4.3f, 0f, plate: true),
+            Station("beach12_cup1", Counter, 0.0f, -4.3f, 0f, cup: true),
             Station("beach12_serve", ServingPass, 1.24f, -4.3f, 0f),
             Station("beach12_sink", Sink, 2.48f, -4.3f, 0f),
             Station("beach12_return", PlateReturn, 3.72f, -4.3f, 0f),
             Station("beach12_trash", TrashBin, -5.8f, -4.3f, 0f),
-            Station("beach12_work_s", Counter, -2.48f, -4.3f, 0f, extinguisher: true));
+            Station("beach12_work_s", Counter, -2.48f, -4.3f, 0f, extinguisher: true),
+            Station("beach12_bellows", Counter, 4.96f, -4.3f, 0f, bellows: true));
 
-        private static KitchenCourseSpec Beach13() => Course(
+        private static KitchenCourseSpec Beach13()
+        {
+            var spec = Course(
             "beach-13", "실내 풀 만두 찜방", 239f, 5.75f, 4.15f, (100, 220, 340, 530), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             DumplingRecipes(),
@@ -352,27 +402,44 @@ namespace Overcooked
             Station("beach13_sink", Sink, 2.48f, 4.15f, 180f),
             Station("beach13_return", PlateReturn, 3.72f, 4.15f, 180f),
             Station("beach13_trash", TrashBin, -5.35f, 4.15f, 180f));
+            // Two-way centre belt (step 6): one strip down the middle that
+            // the rig flips on a cycle, so the carry direction alternates.
+            spec.floorBelts = new[]
+            {
+                Belt("beach13_belt_c", 0f, 0f, 4.4f, 0.5f, 0.85f, 0f)
+            };
+            return spec;
+        }
+
+        // ---- Recipe pools ----
 
         private static CourseRecipeSpec[] SmoothieBasicRecipes() => new[]
         {
-            Recipe("smoothie_strawberry", "딸기 스무디", new[] { "strawberry:chopped" }, new[] { "strawberry" }, 60, 78f),
-            Recipe("smoothie_banana", "바나나 스무디", new[] { "banana:chopped" }, new[] { "banana" }, 60, 78f)
+            Smoothie("smoothie_strawberry", "딸기 스무디", 100, 90f, ("strawberry", 3)),
+            Smoothie("smoothie_banana", "바나나 스무디", 100, 90f, ("banana", 3))
         };
 
         private static CourseRecipeSpec[] SmoothieFullRecipes() => new[]
         {
-            Recipe("smoothie_strawberry", "딸기 스무디", new[] { "strawberry:chopped" }, new[] { "strawberry" }, 60, 78f),
-            Recipe("smoothie_banana", "바나나 스무디", new[] { "banana:chopped" }, new[] { "banana" }, 60, 78f),
-            Recipe("smoothie_watermelon", "수박 스무디", new[] { "watermelon:chopped" }, new[] { "watermelon" }, 65, 80f),
-            Recipe("smoothie_pineapple", "파인애플 스무디", new[] { "pineapple:chopped" }, new[] { "pineapple" }, 70, 82f),
-            Recipe("smoothie_mixed_fruit", "믹스 과일 스무디", new[] { "strawberry:chopped", "banana:chopped", "pineapple:chopped" }, new[] { "strawberry", "banana", "pineapple" }, 110, 100f)
+            Smoothie("smoothie_strawberry", "딸기 스무디", 100, 90f, ("strawberry", 3)),
+            Smoothie("smoothie_banana", "바나나 스무디", 100, 90f, ("banana", 3)),
+            Smoothie("smoothie_watermelon", "수박 스무디", 110, 95f, ("watermelon", 3)),
+            Smoothie("smoothie_pineapple", "파인애플 스무디", 115, 95f, ("pineapple", 3)),
+            Smoothie("smoothie_banana_pineapple", "바나나 파인애플 스무디", 130, 105f, ("banana", 2), ("pineapple", 2)),
+            Smoothie("smoothie_four_fruit", "네 과일 스무디", 140, 110f,
+                ("strawberry", 1), ("banana", 1), ("watermelon", 1), ("pineapple", 1))
         };
 
-        private static CourseRecipeSpec[] BurgerBasicRecipes() => new[]
+        private static CourseRecipeSpec[] BurgerBeach03Recipes() => new[]
         {
             Recipe("burger_lettuce", "양상추 버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce" }, 110, 88f),
             Recipe("burger_tomato", "토마토 버거", new[] { "burger_bun:prepared", "beef:cooked", "tomato:chopped" }, new[] { "burger_bun", "cooked_beef", "tomato" }, 115, 90f),
-            Recipe("burger_pineapple", "파인애플 버거", new[] { "burger_bun:prepared", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "pineapple" }, 120, 92f)
+            Recipe("burger_pineapple", "파인애플 버거", new[] { "burger_bun:prepared", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "pineapple" }, 120, 92f),
+            Recipe("burger_lettuce_cheese", "양상추 치즈버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "cheese:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce", "cheese" }, 135, 98f),
+            Recipe("burger_lettuce_tomato", "양상추 토마토 버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce", "tomato" }, 140, 100f),
+            // Double patty (step 6): the multiset rules already count
+            // duplicates, so two patties on one bun is a data-only recipe.
+            Recipe("burger_pineapple_double", "파인애플 더블 버거", new[] { "burger_bun:prepared", "beef:cooked", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "cooked_beef", "pineapple" }, 150, 105f)
         };
 
         private static CourseRecipeSpec[] BurgerFullRecipes() => new[]
@@ -381,46 +448,63 @@ namespace Overcooked
             Recipe("burger_cheese", "치즈버거", new[] { "burger_bun:prepared", "beef:cooked", "cheese:chopped" }, new[] { "burger_bun", "cooked_beef", "cheese" }, 120, 90f),
             Recipe("burger_lettuce", "양상추 버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce" }, 110, 88f),
             Recipe("burger_lettuce_tomato", "양상추 토마토 버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce", "tomato" }, 140, 100f),
-            Recipe("burger_pineapple", "파인애플 버거", new[] { "burger_bun:prepared", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "pineapple" }, 120, 92f)
-        };
-
-        private static CourseRecipeSpec[] PizzaRecipes() => new[]
-        {
-            Recipe("pizza_tomato", "토마토 피자", new[] { "dough:cooked", "tomato:chopped", "cheese:chopped" }, new[] { "dough", "tomato", "cheese" }, 130, 95f),
-            Recipe("pizza_mushroom", "버섯 피자", new[] { "dough:cooked", "mushroom:chopped", "cheese:chopped" }, new[] { "dough", "mushroom", "cheese" }, 135, 98f),
-            Recipe("pizza_garden", "토마토 버섯 피자", new[] { "dough:cooked", "tomato:chopped", "mushroom:chopped", "cheese:chopped" }, new[] { "dough", "tomato", "mushroom", "cheese" }, 160, 110f)
-        };
-
-        private static CourseRecipeSpec[] CakeRecipes() => new[]
-        {
-            Recipe("cake_plain", "플레인 케이크", new[] { "flour:cooked", "egg:prepared" }, new[] { "flour", "egg" }, 110, 92f),
-            Recipe("cake_chocolate", "초콜릿 케이크", new[] { "flour:cooked", "egg:prepared", "chocolate:chopped" }, new[] { "flour", "egg", "chocolate" }, 145, 105f),
-            Recipe("cake_choco_chip", "초코칩 케이크", new[] { "flour:cooked", "chocolate:chopped" }, new[] { "flour", "chocolate" }, 120, 96f)
-        };
-
-        private static CourseRecipeSpec[] CampRecipes() => new[]
-        {
-            Recipe("smoothie_banana", "바나나 스무디", new[] { "banana:chopped" }, new[] { "banana" }, 60, 78f),
-            Recipe("smoothie_pineapple", "파인애플 스무디", new[] { "pineapple:chopped" }, new[] { "pineapple" }, 70, 82f),
-            Recipe("pizza_tomato", "토마토 피자", new[] { "dough:cooked", "tomato:chopped", "cheese:chopped" }, new[] { "dough", "tomato", "cheese" }, 130, 95f)
+            Recipe("burger_pineapple", "파인애플 버거", new[] { "burger_bun:prepared", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "pineapple" }, 120, 92f),
+            Recipe("burger_pineapple_double", "파인애플 더블 버거", new[] { "burger_bun:prepared", "beef:cooked", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "cooked_beef", "pineapple" }, 150, 105f)
         };
 
         private static CourseRecipeSpec[] KebabRecipes() => new[]
         {
-            Recipe("kebab_beef", "소고기 꼬치", new[] { "beef:cooked" }, new[] { "cooked_beef" }, 85, 80f),
-            Recipe("kebab_chicken", "닭고기 꼬치", new[] { "chicken:cooked" }, new[] { "cooked_chicken" }, 85, 80f),
-            Recipe("kebab_shrimp", "새우 꼬치", new[] { "shrimp:cooked" }, new[] { "cooked_shrimp" }, 90, 82f),
-            Recipe("kebab_mixed", "모둠 꼬치", new[] { "beef:cooked", "chicken:cooked" }, new[] { "cooked_beef", "cooked_chicken" }, 130, 98f)
+            // The four documented combinations (reference R3.2): ingredients
+            // are threaded chopped and the BBQ flips them to cooked, so the
+            // served tokens are the cooked multiset.
+            Recipe("kebab_tomato_chicken", "토마토 닭 꼬치", new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
+            Recipe("kebab_tomato_chicken_beef", "토마토 닭·소 꼬치", new[] { "tomato:cooked", "chicken:cooked", "beef:cooked" }, new[] { "tomato", "chicken", "beef" }, 145, 100f),
+            Recipe("kebab_pineapple_mushroom_beef", "파인애플 버섯 소 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f),
+            Recipe("kebab_pineapple_mushroom_tomato", "파인애플 버섯 토마토 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "tomato:cooked" }, new[] { "pineapple", "mushroom", "tomato" }, 140, 98f)
+        };
+
+        private static CourseRecipeSpec[] CakeRecipes() => new[]
+        {
+            // Batter cakes (R2.10): flour + egg + one chopped extra go through
+            // the mixer, the batter bakes loose in the oven, and the finished
+            // cake is plated by hand - so the served token is the cake itself.
+            Recipe("cake_honey", "꿀 케이크", new[] { "cake_honey:cooked" }, new[] { "flour", "egg", "honey" }, 130, 100f),
+            Recipe("cake_carrot", "당근 케이크", new[] { "cake_carrot:cooked" }, new[] { "flour", "egg", "carrot" }, 135, 102f),
+            Recipe("cake_chocolate", "초콜릿 케이크", new[] { "cake_chocolate:cooked" }, new[] { "flour", "egg", "chocolate" }, 145, 105f)
+        };
+
+        private static CourseRecipeSpec[] CampRecipes() => new[]
+        {
+            Smoothie("smoothie_banana", "바나나 스무디", 100, 90f, ("banana", 3)),
+            Smoothie("smoothie_pineapple", "파인애플 스무디", 115, 95f, ("pineapple", 3)),
+            Smoothie("smoothie_banana_pineapple", "바나나 파인애플 스무디", 130, 105f, ("banana", 2), ("pineapple", 2)),
+            Recipe("kebab_tomato_chicken", "토마토 닭 꼬치", new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
+            Recipe("kebab_pineapple_mushroom_beef", "파인애플 버섯 소 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f)
+        };
+
+        private static CourseRecipeSpec[] BoatRecipes() => new[]
+        {
+            Recipe("kebab_tomato_chicken", "토마토 닭 꼬치", new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
+            Recipe("kebab_tomato_chicken_beef", "토마토 닭·소 꼬치", new[] { "tomato:cooked", "chicken:cooked", "beef:cooked" }, new[] { "tomato", "chicken", "beef" }, 145, 100f),
+            Recipe("kebab_pineapple_mushroom_beef", "파인애플 버섯 소 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f),
+            Recipe("kebab_pineapple_mushroom_tomato", "파인애플 버섯 토마토 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "tomato:cooked" }, new[] { "pineapple", "mushroom", "tomato" }, 140, 98f),
+            // Pancakes (R2.9): plain and chocolate fry from their batters; the
+            // strawberry pancake is a plain pancake topped with chopped
+            // strawberry on the plate.
+            Recipe("pancake_plain", "플레인 팬케이크", new[] { "pancake:cooked" }, new[] { "flour", "egg" }, 95, 85f),
+            Recipe("pancake_chocolate", "초콜릿 팬케이크", new[] { "pancake_chocolate:cooked" }, new[] { "flour", "egg", "chocolate" }, 120, 95f),
+            Recipe("pancake_strawberry", "딸기 팬케이크", new[] { "pancake:cooked", "strawberry:chopped" }, new[] { "flour", "egg", "strawberry" }, 125, 98f)
         };
 
         private static CourseRecipeSpec[] FinaleRecipes() => new[]
         {
-            Recipe("smoothie_strawberry", "딸기 스무디", new[] { "strawberry:chopped" }, new[] { "strawberry" }, 60, 78f),
-            Recipe("smoothie_banana", "바나나 스무디", new[] { "banana:chopped" }, new[] { "banana" }, 60, 78f),
+            Smoothie("smoothie_strawberry", "딸기 스무디", 100, 90f, ("strawberry", 3)),
+            Smoothie("smoothie_banana", "바나나 스무디", 100, 90f, ("banana", 3)),
             Recipe("burger_lettuce", "양상추 버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce" }, 110, 88f),
             Recipe("burger_basic", "클래식 버거", new[] { "burger_bun:prepared", "beef:cooked" }, new[] { "burger_bun", "cooked_beef" }, 95, 80f),
-            Recipe("pizza_tomato", "토마토 피자", new[] { "dough:cooked", "tomato:chopped", "cheese:chopped" }, new[] { "dough", "tomato", "cheese" }, 130, 95f),
-            Recipe("pizza_mushroom", "버섯 피자", new[] { "dough:cooked", "mushroom:chopped", "cheese:chopped" }, new[] { "dough", "mushroom", "cheese" }, 135, 98f)
+            Recipe("kebab_tomato_chicken", "토마토 닭 꼬치", new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
+            Recipe("kebab_tomato_chicken_beef", "토마토 닭·소 꼬치", new[] { "tomato:cooked", "chicken:cooked", "beef:cooked" }, new[] { "tomato", "chicken", "beef" }, 145, 100f),
+            Recipe("kebab_pineapple_mushroom_beef", "파인애플 버섯 소 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f)
         };
 
         private static CourseRecipeSpec[] DumplingRecipes() => new[]
@@ -451,6 +535,42 @@ namespace Overcooked
             {
                 recipeId = id, titleKo = title, requiredTokens = tokens, iconIds = icons,
                 basePoints = pts, orderDuration = dur
+            };
+
+        /// <summary>
+        /// A smoothie recipe (R3.1): the served token is the single blended
+        /// drink; the fruit enters through ingredientCounts, expanded by the
+        /// blender rules into chopped tokens with real quantities.
+        /// </summary>
+        private static CourseRecipeSpec Smoothie(string id, string title, int pts, float dur,
+            params (string ingredient, int count)[] counts)
+        {
+            var lines = new RecipeIngredientCount[counts.Length];
+            var icons = new string[counts.Length];
+            for (int i = 0; i < counts.Length; i++)
+            {
+                lines[i] = new RecipeIngredientCount { ingredientId = counts[i].ingredient, count = counts[i].count };
+                icons[i] = counts[i].ingredient;
+            }
+            return new CourseRecipeSpec
+            {
+                recipeId = id,
+                titleKo = title,
+                requiredTokens = new[] { id + BeachProcessRules.DrinkTokenSuffix },
+                iconIds = icons,
+                basePoints = pts,
+                orderDuration = dur,
+                ingredientCounts = lines
+            };
+        }
+
+        private static FloorBeltSpec Belt(string id, float cx, float cz, float hx, float hz, float vx, float vz) =>
+            new FloorBeltSpec
+            {
+                beltId = id,
+                center = new Vector3(cx, 0f, cz),
+                halfSize = new Vector2(hx, hz),
+                velocity = new Vector2(vx, vz)
             };
 
         private static KitchenCourseSpec Course(string key, string title, float duration, float halfX, float halfZ,
@@ -498,7 +618,7 @@ namespace Overcooked
         }
 
         private static CourseStationSpec Station(string id, StationKind kind, float x, float z, float yaw = 0f,
-            bool plate = false, bool extinguisher = false) => new CourseStationSpec
+            bool plate = false, bool extinguisher = false, bool cup = false, bool waterGun = false, bool bellows = false) => new CourseStationSpec
         {
             stationId = id,
             labelKo = kind switch
@@ -508,6 +628,9 @@ namespace Overcooked
                 PizzaOven => "화덕",
                 Mixer => "반죽기",
                 Steamer => "찜기",
+                Blender => "블렌더",
+                Barbecue => "바비큐 그릴",
+                SkewerStand => "꼬치대",
                 ServingPass => "배식대",
                 PlateReturn => "접시 반환대",
                 Sink => "싱크대",
@@ -518,10 +641,14 @@ namespace Overcooked
             position = new Vector3(x, 0f, z),
             yawDeg = yaw,
             startsWithPlate = plate,
+            startsWithCup = cup,
+            startsWithWaterGun = waterGun,
+            startsWithBellows = bellows,
             startsWithExtinguisher = extinguisher,
             startsWithPan = kind == StovePan,
             startsWithMixingBowl = kind == Mixer,
-            startsWithSteamerBasket = kind == Steamer
+            startsWithSteamerBasket = kind == Steamer,
+            startsWithBlenderJug = kind == Blender
         };
     }
 }
