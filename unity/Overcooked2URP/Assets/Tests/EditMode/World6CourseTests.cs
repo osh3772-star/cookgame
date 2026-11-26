@@ -70,8 +70,16 @@ namespace Overcooked.Tests
             }
 
             var streak = new Oc2RecipeEngine(course);
-            int highestTarget = fourth > 0 ? fourth : third;
-            int highestStars = fourth > 0 ? 4 : 3;
+            // ComputeStars() rates the solo (1-player) table, so the streak
+            // target must come from that same table: 6-2 documents a solo set
+            // (160/200/280/600) below the headline thresholds asserted above
+            // (180/220/300/650), and bounding the loop by the headline star 4
+            // (650) would trip the star cap as soon as the score passes the
+            // solo star 4 (600). The other stages' solo sets equal their
+            // headline sets, so their bounds are unchanged.
+            var solo = course.GetStarThresholds(1);
+            int highestTarget = solo.star4 > 0 ? solo.star4 : solo.star3;
+            int highestStars = solo.star4 > 0 ? 4 : 3;
             for (int i = 0; i < 100 && streak.Score < highestTarget; i++)
             {
                 Assert.That(streak.ComputeStars(), Is.LessThan(highestStars));
