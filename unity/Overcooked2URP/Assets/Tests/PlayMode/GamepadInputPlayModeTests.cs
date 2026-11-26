@@ -1,0 +1,663 @@
+using System;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Overcooked.Tests
+{
+    /// <summary>
+    /// Gamepad Phase A (design doc 2026-11-26) end-to-end verification with
+    /// virtual gamepads: Switch letter layout in the kitchen (A = interact,
+    /// B = dash, Y = work, X = swap, + = pause), press-to-join slot
+    /// assignment with a real second pad for player 2, disconnect fallback,
+    /// and the world map flow (A confirms/enters, B is back/boost, the
+    /// truck boost moved from A to B). Keyboard control must keep working
+    /// alongside a connected pad.
+    /// </summary>
+    public sealed class GamepadInputPlayModeTests : InputTestFixture
+    {
+        private KitchenMatchDirector _match;
+
+        public override void Setup()
+        {
+            base.Setup();
+            Oc2PadInput.ResetAll();
+        }
+
+        public override void TearDown()
+        {
+            Oc2PadInput.ResetAll();
+            base.TearDown();
+        }
+
+        // Case 1: A interacts; B does not (the pre-Phase-A layout had them swapped).
+        [UnityTest]
+        public IEnumerator PadAInteracts_PadBDoesNotInteract()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return LoadKitchen("tutorial");
+                var pad = InputSystem.AddDevice<Gamepad>();
+                var chef = _match.Chefs[0];
+                FaceStation(_match, chef, Station(_match, "tut_crate_lettuce"));
+
+                Press(pad.buttonSouth);
+                yield return Frames(3);
+                Release(pad.buttonSouth);
+                yield return Frames(2);
+                Assert.That(chef.HeldData, Is.Null, "B (south) must not interact - it is the dash button now.");
+                Assert.That(Oc2PadInput.PadForPlayer(0), Is.SameAs(pad), "The first pad input must claim slot 0.");
+
+                Press(pad.buttonEast);
+                yield return Frames(3);
+                Release(pad.buttonEast);
+                Assert.That(chef.HeldData?.ingredientId, Is.EqualTo("lettuce"), "A (east) must pick up from the faced crate.");
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // Case 2: B dashes.
+        [UnityTest]
+        public IEnumerator PadBDashes()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return LoadKitchen("tutorial");
+                var pad = InputSystem.AddDevice<Gamepad>();
+                var chef = _match.Chefs[0];
+
+                Set(pad.leftStick, new Vector2(1f, 0f));
+                Press(pad.buttonSouth);
+                bool dashed = false;
+                for (int i = 0; i < 15 && !dashed; i++)
+                {
+                    yield return null;
+                    dashed = chef.IsDashing;
+                }
+                Release(pad.buttonSouth);
+                Set(pad.leftStick, Vector2.zero);
+                Assert.That(dashed, Is.True, "B (south) while moving must trigger the dash burst.");
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // Case 3: Y held performs work (chopping) through the real input path.
+        [UnityTest]
+        public IEnumerator PadYWorkHeldChops()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return LoadKitchen("tutorial");
+                var pad = InputSystem.AddDevice<Gamepad>();
+                var chef = _match.Chefs[0];
+
+                FaceStation(_match, chef, Station(_match, "tut_crate_lettuce"));
+                Press(pad.buttonEast);
+                yield return Frames(3);
+                Release(pad.buttonEast);
+                Assert.That(chef.HeldData?.ingredientId, Is.EqualTo("lettuce"));
+
+                var board = Station(_match, "tut_board_1");
+                FaceStation(_match, chef, board);
+                Press(pad.buttonEast);
+                yield return Frames(3);
+                Release(pad.buttonEast);
+                Assert.That(board.Item, Is.Not.Null, "A must place the held ingredient on the board.");
+                Assert.That(chef.HeldData, Is.Null);
+
+                // Let the release land in its own input update before the
+                // next press: queueing a release and another button's press
+                // back-to-back makes the fixture's delta-event snapshot
+                // resurrect the released button as a fresh press (the chef
+                // would pick the item straight back up). A real pad sends
+                // separate reports, so this is test-side sequencing only.
+                yield return Frames(2);
+                Press(pad.buttonWest);
+                bool sawChopping = false;
+                for (int i = 0; i < 300 && board.Item != null && board.Item.prepState != IngredientPrepState.Chopped; i++)
+                {
+                    yield return null;
+                    sawChopping |= chef.IsChopping;
+                }
+                Release(pad.buttonWest);
+                Assert.That(sawChopping, Is.True, "Holding Y must keep the chef chopping.");
+                Assert.That(board.Item?.prepState, Is.EqualTo(IngredientPrepState.Chopped),
+                    "Holding Y must finish the chop through the real input path.");
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // Case 4: a second pad's first input joins player 2 and latches the player count.
+        [UnityTest]
+        public IEnumerator SecondPadJoinsPlayer2()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return LoadKitchen("story-1-1");
+                var pad1 = InputSystem.AddDevice<Gamepad>();
+                yield return ClaimPad(pad1);
+                Assert.That(Oc2PadInput.PadForPlayer(0), Is.SameAs(pad1));
+                Assert.That(_match.Chefs[1].WasHumanDriven, Is.False);
+                Assert.That(_match.CurrentPlayerCount, Is.EqualTo(1));
+
+                var pad2 = InputSystem.AddDevice<Gamepad>();
+                Press(pad2.buttonEast);
+                yield return Await(() => _match.Chefs[1].WasHumanDriven, 60,
+                    "The second pad's input never woke chef 2.");
+                Release(pad2.buttonEast);
+                Assert.That(Oc2PadInput.PadForPlayer(1), Is.SameAs(pad2));
+                Assert.That(_match.CurrentPlayerCount, Is.EqualTo(2),
+                    "Pad join must latch the 2-human player count via WasHumanDriven.");
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // Case 5: two pads drive separate chefs; slots never cross.
+        [UnityTest]
+        public IEnumerator TwoPadsDriveSeparateChefs()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return LoadKitchen("story-1-1");
+                var pad1 = InputSystem.AddDevice<Gamepad>();
+                yield return ClaimPad(pad1);
+                var pad2 = InputSystem.AddDevice<Gamepad>();
+                yield return ClaimPad(pad2);
+                Assert.That(Oc2PadInput.PadForPlayer(1), Is.SameAs(pad2));
+
+                Vector3 chef1Start = _match.Chefs[0].transform.position;
+                Vector3 chef2Start = _match.Chefs[1].transform.position;
+                Set(pad2.leftStick, new Vector2(0f, 1f));
+                yield return Frames(25);
+                Set(pad2.leftStick, Vector2.zero);
+
+                float chef1Move = Vector3.Distance(chef1Start, _match.Chefs[0].transform.position);
+                float chef2Move = Vector3.Distance(chef2Start, _match.Chefs[1].transform.position);
+                Assert.That(chef2Move, Is.GreaterThan(0.4f), "Pad 2's stick must move chef 2.");
+                Assert.That(chef1Move, Is.LessThan(0.05f), "Pad 2's stick must never move chef 1.");
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // Case 6: + toggles pause from a pad, both ways.
+        [UnityTest]
+        public IEnumerator PadStartTogglesPause()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return LoadKitchen("tutorial");
+                var pad = InputSystem.AddDevice<Gamepad>();
+                yield return ClaimPad(pad);
+
+                Press(pad.startButton);
+                yield return Await(() => _match.State == KitchenMatchState.Paused, 60,
+                    "+ (start) never paused the match.");
+                Release(pad.startButton);
+                yield return Frames(2);
+
+                Press(pad.startButton);
+                yield return Await(() => _match.State == KitchenMatchState.Playing, 60,
+                    "+ (start) never resumed the match.");
+                Release(pad.startButton);
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // Case 7: X swaps the focused chef only from the P1 slot's pad.
+        [UnityTest]
+        public IEnumerator PadXSwapsOnlyFromPlayer1Pad()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return LoadKitchen("tutorial");
+                var pad1 = InputSystem.AddDevice<Gamepad>();
+                yield return ClaimPad(pad1);
+                var pad2 = InputSystem.AddDevice<Gamepad>();
+                yield return ClaimPad(pad2);
+                Assert.That(_match.ActiveChefIndex, Is.EqualTo(0));
+
+                Press(pad2.buttonNorth);
+                yield return Frames(4);
+                Release(pad2.buttonNorth);
+                Assert.That(_match.ActiveChefIndex, Is.EqualTo(0), "X on the P2 pad must not swap the focus.");
+
+                Press(pad1.buttonNorth);
+                yield return Await(() => _match.ActiveChefIndex == 1, 60,
+                    "X on the P1 pad never swapped the focused chef.");
+                Release(pad1.buttonNorth);
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // Case 8: removing the P2 pad frees the slot; the human-driven latch survives the round.
+        [UnityTest]
+        public IEnumerator PadDisconnectFallsBackKeepsLatch()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return LoadKitchen("story-1-1");
+                var pad1 = InputSystem.AddDevice<Gamepad>();
+                yield return ClaimPad(pad1);
+                var pad2 = InputSystem.AddDevice<Gamepad>();
+                Press(pad2.buttonEast);
+                yield return Await(() => _match.Chefs[1].WasHumanDriven, 60,
+                    "The second pad never joined.");
+                Release(pad2.buttonEast);
+                Assert.That(_match.CurrentPlayerCount, Is.EqualTo(2));
+
+                InputSystem.RemoveDevice(pad2);
+                yield return Await(() => Oc2PadInput.PadForPlayer(1) == null, 60,
+                    "The removed pad kept its slot.");
+                Assert.That(_match.Chefs[1].WasHumanDriven, Is.True,
+                    "The WasHumanDriven latch must survive a mid-round disconnect.");
+                Assert.That(_match.CurrentPlayerCount, Is.EqualTo(2),
+                    "The player count must not change mid-round when a pad drops.");
+                Assert.That(Oc2PadInput.PadForPlayer(0), Is.SameAs(pad1), "Pad 1 must keep slot 0.");
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // Case 9: at a beacon, A enters the stage and B does not.
+        [UnityTest]
+        public IEnumerator WorldMapPadAEntersStage_PadBDoesNot()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("WorldMapScene");
+                yield return null;
+                var map = UnityEngine.Object.FindAnyObjectByType<WorldMapDirector>();
+                Assert.That(map, Is.Not.Null);
+                map.EnterExploreState(instant: true);
+                map.JumpToStage("tutorial");
+                Assert.That(map.NearestBeacon?.StageId, Is.EqualTo("tutorial"));
+
+                var pad = InputSystem.AddDevice<Gamepad>();
+                Press(pad.buttonSouth);
+                yield return Frames(5);
+                Release(pad.buttonSouth);
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("WorldMapScene"),
+                    "B (south) must not enter a stage - the old buttonSouth entry is gone.");
+                // B in Explore is the truck boost (held); it must not open
+                // settings either - the design table gives B only "back"
+                // roles (close settings, leave character select).
+                Assert.That(map.State, Is.EqualTo(WorldMapGameState.Explore),
+                    "B in Explore must stay in Explore (no stage entry, no settings).");
+
+                Press(pad.buttonEast);
+                yield return AwaitSceneRealtime("KitchenStageScene",
+                    "A (east) at a beacon never entered the kitchen.");
+                Release(pad.buttonEast);
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // Case 10: in character select, the second pad claims slot 1 by cycling the 2P carousel.
+        [UnityTest]
+        public IEnumerator CharacterSelectSecondPadCyclesSecondCarousel()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("WorldMapScene");
+                // Let the title screen render a few frames first: entering
+                // character select on the very first rendered frame of a
+                // cold URP pipeline fails RenderTexture creation under the
+                // batchmode null graphics device.
+                yield return Frames(5);
+                var map = UnityEngine.Object.FindAnyObjectByType<WorldMapDirector>();
+                Assert.That(map, Is.Not.Null);
+                map.EnterCharacterSelectState();
+                yield return null;
+
+                var pad1 = InputSystem.AddDevice<Gamepad>();
+                yield return ClaimPad(pad1);
+                Assert.That(Oc2PadInput.PadForPlayer(0), Is.SameAs(pad1));
+
+                int roster0Before = Oc2GameSession.GetChefRosterIndex(0);
+                int roster1Before = Oc2GameSession.GetChefRosterIndex(1);
+                var pad2 = InputSystem.AddDevice<Gamepad>();
+                Set(pad2.leftStick, new Vector2(1f, 0f));
+                yield return Await(() => Oc2GameSession.GetChefRosterIndex(1) != roster1Before, 60,
+                    "The second pad's carousel input never cycled the 2P carousel.");
+                Set(pad2.leftStick, Vector2.zero);
+                Assert.That(Oc2PadInput.PadForPlayer(1), Is.SameAs(pad2),
+                    "Cycling the 2P carousel must claim slot 1 for that pad.");
+                Assert.That(Oc2GameSession.GetChefRosterIndex(0), Is.EqualTo(roster0Before),
+                    "The second pad must not touch the 1P carousel.");
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // Case 11: the truck boost is B now; A no longer boosts.
+        [UnityTest]
+        public IEnumerator TruckBoostIsOnB_NotOnA()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("WorldMapScene");
+                yield return null;
+                var map = UnityEngine.Object.FindAnyObjectByType<WorldMapDirector>();
+                Assert.That(map, Is.Not.Null);
+                map.EnterExploreState(instant: true);
+                map.JumpToStage("tutorial");
+                var truck = map.Truck;
+                Assert.That(truck, Is.Not.Null);
+
+                var pad = InputSystem.AddDevice<Gamepad>();
+
+                // Phase A: stick alone settles at the unboosted top speed.
+                Set(pad.leftStick, new Vector2(0f, 1f));
+                yield return Frames(40);
+                float cruising = truck.Speed;
+                Assert.That(cruising, Is.GreaterThan(3f), "The truck never reached cruising speed on the stick alone.");
+                yield return StopTruck(map, pad);
+
+                // Phase B: holding A must not raise the top speed.
+                Set(pad.leftStick, new Vector2(1f, 0f));
+                Press(pad.buttonEast);
+                yield return Frames(40);
+                float withEast = truck.Speed;
+                Release(pad.buttonEast);
+                Assert.That(withEast, Is.LessThan(cruising * 1.12f),
+                    "A (east) must not boost - it collided with beacon entry and moved to B.");
+                yield return StopTruck(map, pad);
+
+                // Phase C: holding B boosts, unified with the kitchen dash.
+                Set(pad.leftStick, new Vector2(0f, -1f));
+                Press(pad.buttonSouth);
+                yield return Frames(40);
+                float withSouth = truck.Speed;
+                Release(pad.buttonSouth);
+                Set(pad.leftStick, Vector2.zero);
+                Assert.That(withSouth, Is.GreaterThan(cruising * 1.25f),
+                    "B (south) must boost the truck (1.48x top speed).");
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // Case 12: the keyboard sets keep working while a pad is connected.
+        [UnityTest]
+        public IEnumerator KeyboardStillWorksWithPadConnected()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            float prevScale = Time.timeScale;
+            Time.captureDeltaTime = 0.04f;
+            Time.timeScale = 1f;
+            try
+            {
+                yield return LoadKitchen("story-1-1");
+                var pad = InputSystem.AddDevice<Gamepad>();
+                yield return ClaimPad(pad);
+                var kb = InputSystem.AddDevice<Keyboard>();
+
+                var chef1 = _match.Chefs[0];
+                Vector3 start = chef1.transform.position;
+                Press(kb.rightArrowKey);
+                yield return Frames(25);
+                Release(kb.rightArrowKey);
+                Assert.That(Vector3.Distance(start, chef1.transform.position), Is.GreaterThan(0.5f),
+                    "The P1 arrow set must still drive the focused chef with a pad connected.");
+
+                Press(kb.wKey);
+                yield return Await(() => _match.Chefs[1].WasHumanDriven, 60,
+                    "The P2 WASD set must still wake chef 2 with a pad connected.");
+                Release(kb.wKey);
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+                Time.timeScale = prevScale;
+            }
+        }
+
+        // ---------------------------------------------------------------
+        // Helpers
+        // ---------------------------------------------------------------
+
+        private IEnumerator LoadKitchen(string stageId)
+        {
+            Oc2GameSession.SelectedStageId = stageId;
+            Oc2GameSession.SelectedStageTitleOverride = null;
+            yield return SceneManager.LoadSceneAsync("KitchenStageScene");
+            _match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+            Assert.That(_match, Is.Not.Null);
+            yield return Await(() => _match.State == KitchenMatchState.Playing, 300, "The round did not start.");
+            Assert.That(_match.Course.stageId, Is.EqualTo(stageId));
+        }
+
+        /// <summary>
+        /// Claims a pad's slot with a firm stick push: join-level input that
+        /// carries no button side effects. 0.6 stays under the 0.6 carousel
+        /// threshold, so claiming never cycles a menu by accident.
+        /// </summary>
+        private IEnumerator ClaimPad(Gamepad pad)
+        {
+            Set(pad.leftStick, new Vector2(0.6f, 0f));
+            yield return Frames(3);
+            Set(pad.leftStick, Vector2.zero);
+            yield return Frames(1);
+        }
+
+        private IEnumerator StopTruck(WorldMapDirector map, Gamepad pad)
+        {
+            Set(pad.leftStick, Vector2.zero);
+            for (int i = 0; i < 120 && map.Truck.Speed > 0.15f; i++) yield return null;
+            Assert.That(map.Truck.Speed, Is.LessThanOrEqualTo(0.15f), "The truck never stopped between boost phases.");
+        }
+
+        private static IEnumerator Frames(int count)
+        {
+            for (int i = 0; i < count; i++) yield return null;
+        }
+
+        private static IEnumerator Await(Func<bool> condition, int frames, string failure)
+        {
+            for (int i = 0; i < frames && !condition(); i++) yield return null;
+            Assert.That(condition(), Is.True, failure);
+        }
+
+        private static IEnumerator AwaitSceneRealtime(string sceneName, string failure)
+        {
+            float start = Time.realtimeSinceStartup;
+            while (SceneManager.GetActiveScene().name != sceneName && Time.realtimeSinceStartup - start < 20f)
+            {
+                yield return null;
+            }
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(sceneName), failure);
+        }
+
+        private static KitchenStation Station(KitchenMatchDirector match, string stationId)
+            => match.Stations.First(s => s.Spec.stationId == stationId);
+
+        // Same approach-position search the World1 step-2 suite uses: find a
+        // walkable, non-overlapping spot around the station and face it, so
+        // the chef's own UpdateTargetStation locks onto the station.
+        private static void FaceStation(KitchenMatchDirector match, ChefController chef, KitchenStation station)
+        {
+            Vector3 center = station.transform.position;
+            foreach (float radius in new[] { 0.94f, 1.12f, 0.76f })
+            {
+                for (int direction = 0; direction < 16; direction++)
+                {
+                    Vector3 outward = Quaternion.Euler(0f, direction * 22.5f, 0f) * Vector3.forward;
+                    Vector3 approach = center + outward * radius;
+                    if (!match.IsPositionWalkable(approach))
+                        continue;
+
+                    float halfStation = match.Course.gridStep * 0.44f;
+                    bool overlapsStation = match.Stations.Any(other =>
+                    {
+                        Vector3 delta = approach - other.transform.position;
+                        float dx = Mathf.Max(0f, Mathf.Abs(delta.x) - halfStation);
+                        float dz = Mathf.Max(0f, Mathf.Abs(delta.z) - halfStation);
+                        return Mathf.Abs(delta.y) < 0.5f && dx * dx + dz * dz < 0.28f * 0.28f;
+                    });
+                    if (overlapsStation)
+                        continue;
+
+                    chef.transform.SetPositionAndRotation(approach, Quaternion.LookRotation(-outward));
+                    chef.StepMoveToward(approach, 0f);
+                    if (chef.TargetStation == station)
+                        return;
+                }
+            }
+            Assert.Fail($"No playable interaction position around {station.Spec.stationId} at {center}.");
+        }
+
+        // Mirrors the save-isolation helper used by the other PlayMode suites:
+        // rounds exercise normal progress recording while keeping the active
+        // user's save and cloud profile isolated.
+        private sealed class IsolatedSession : IDisposable
+        {
+            private const string SaveKey = "oc2_urp_save_v1";
+            private const BindingFlags PrivateStatic = BindingFlags.NonPublic | BindingFlags.Static;
+            private readonly bool _hadLocalSave = PlayerPrefs.HasKey(SaveKey);
+            private readonly string _localSave = PlayerPrefs.GetString(SaveKey);
+            private readonly string _selectedStage = Oc2GameSession.SelectedStageId;
+            private readonly string _titleOverride = Oc2GameSession.SelectedStageTitleOverride;
+            private readonly bool _skipTitle = Oc2GameSession.SkipTitleOnWorldMapLoad;
+            private readonly FieldInfo _saveField = typeof(Oc2GameSession).GetField("_data", PrivateStatic);
+            private readonly FieldInfo _authField;
+            private readonly object _previousSave;
+            private readonly object _previousAuth;
+
+            public IsolatedSession()
+            {
+                var authType = AppDomain.CurrentDomain.GetAssemblies()
+                    .Select(assembly => assembly.GetType("PlayerAuthentication"))
+                    .First(type => type != null);
+                _authField = authType.GetField("signedIn", PrivateStatic);
+                Assert.That(_authField, Is.Not.Null);
+                Assert.That(_saveField, Is.Not.Null);
+
+                Oc2GameSession.EnsureLoaded();
+                _previousSave = _saveField.GetValue(null);
+                _previousAuth = _authField.GetValue(null);
+                var offline = new TaskCompletionSource<bool>();
+                offline.SetResult(false);
+                _authField.SetValue(null, offline);
+                _saveField.SetValue(null, new Oc2SavePayload { partnerAiEnabled = false });
+                Oc2GameSession.SkipTitleOnWorldMapLoad = false;
+            }
+
+            public void Dispose()
+            {
+                _authField.SetValue(null, _previousAuth);
+                _saveField.SetValue(null, _previousSave);
+                if (_hadLocalSave)
+                    PlayerPrefs.SetString(SaveKey, _localSave);
+                else
+                    PlayerPrefs.DeleteKey(SaveKey);
+                PlayerPrefs.Save();
+                Oc2GameSession.SelectedStageId = _selectedStage;
+                Oc2GameSession.SelectedStageTitleOverride = _titleOverride;
+                Oc2GameSession.SkipTitleOnWorldMapLoad = _skipTitle;
+            }
+        }
+    }
+}

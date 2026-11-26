@@ -38,6 +38,9 @@ namespace Overcooked
         private TextMeshProUGUI _aiToggleLabel;
         private TextMeshProUGUI _p1SwapLabel;
         private TextMeshProUGUI _p2SwapLabel;
+        private TextMeshProUGUI _pauseBtnLabel;
+        private TextMeshProUGUI _resumeBtnLabel;
+        private bool _padPromptsSubscribed;
 
         private GameObject _resultModal;
         private TextMeshProUGUI _resultHeadline;
@@ -56,7 +59,46 @@ namespace Overcooked
             BuildUi();
             RefreshState();
             RefreshHudNow();
+            RefreshPromptLabels();
+            if (!_padPromptsSubscribed)
+            {
+                Oc2PadInput.AssignmentsChanged += RefreshPromptLabels;
+                _padPromptsSubscribed = true;
+            }
             StartCoroutine(FadeInRoutine());
+        }
+
+        private void OnDestroy()
+        {
+            if (_padPromptsSubscribed)
+            {
+                Oc2PadInput.AssignmentsChanged -= RefreshPromptLabels;
+                _padPromptsSubscribed = false;
+            }
+        }
+
+        /// <summary>
+        /// Static prompt labels follow the active input family (gamepad
+        /// Phase A): keyboard wording by default, Switch letter wording
+        /// (A/B/Y/X/+) while a pad is the most recent input device. The
+        /// per-frame control guide in Update branches at its set site.
+        /// </summary>
+        public void RefreshPromptLabels()
+        {
+            bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
+            if (_pauseBtnLabel != null) _pauseBtnLabel.text = pad ? "메뉴 (+)" : "메뉴 (Esc)";
+            if (_resumeBtnLabel != null) _resumeBtnLabel.text = pad ? "계속하기 (+)" : "계속하기 (Esc)";
+        }
+
+        private static string PadGuideSegment(int slot)
+        {
+            if (Oc2PadInput.PadForPlayer(slot) != null)
+            {
+                return $"{slot + 1}P 스틱 이동 · A 집기 · Y 썰기 · B 대시";
+            }
+            return slot == 0
+                ? "1P 방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시"
+                : "2P WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시";
         }
 
         private void BuildUi()
@@ -133,9 +175,10 @@ namespace Overcooked
             _timerText.rectTransform.offsetMin = Vector2.zero;
             _timerText.rectTransform.offsetMax = new Vector2(-12f, 0f);
 
-            Oc2UiFactory.CreateButton("PauseBtn", rightCluster, _catalog, "메뉴 (Esc)", 16f,
+            var pauseBtn = Oc2UiFactory.CreateButton("PauseBtn", rightCluster, _catalog, "메뉴 (Esc)", 16f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(118f, 36f),
                 new Vector2(0.88f, 0.24f), Vector2.zero, () => _director.SetPaused(true));
+            _pauseBtnLabel = pauseBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             // Bottom Control & Active Chef Bar
             var bottomBar = Oc2UiFactory.CreatePanel("BottomControlBar", transform, _catalog,
@@ -176,9 +219,10 @@ namespace Overcooked
             title.rectTransform.offsetMin = Vector2.zero;
             title.rectTransform.offsetMax = Vector2.zero;
 
-            Oc2UiFactory.CreateButton("ResumeBtn", card, _catalog, "계속하기 (Esc)", 20f,
+            var resumeBtn = Oc2UiFactory.CreateButton("ResumeBtn", card, _catalog, "계속하기 (Esc)", 20f,
                 Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(240f, 48f),
                 new Vector2(0.30f, 0.80f), Vector2.zero, () => _director.SetPaused(false));
+            _resumeBtnLabel = resumeBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             Oc2UiFactory.CreateButton("RestartBtn", card, _catalog, "다시 시작", 20f,
                 Oc2Palette.AccentOrange, Oc2Palette.HudTextLight, new Vector2(240f, 48f),
@@ -438,7 +482,9 @@ namespace Overcooked
             {
                 int activeIdx = _director.ActiveChefIndex;
                 string activeLabel = Oc2GameSession.GetChefRosterLabel(activeIdx);
-                _activeChefText.text = $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  1P 방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시  |  2P WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시  |  Tab 교체 · H AI";
+                _activeChefText.text = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad
+                    ? $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  X 교체 · + 메뉴 · H AI"
+                    : $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  1P 방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시  |  2P WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시  |  Tab 교체 · H AI";
             }
 
             RebuildOrdersIfChanged();

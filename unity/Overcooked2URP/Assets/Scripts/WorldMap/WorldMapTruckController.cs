@@ -309,12 +309,15 @@ namespace Overcooked
                 if (kb.sKey.isPressed || kb.downArrowKey.isPressed) move.y -= 1f;
                 boost = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
             }
-            var gp = Gamepad.current;
-            if (gp != null)
+            // Gamepad (Phase A): the truck is a single-driver vehicle, so
+            // any assigned pad may drive it (merged read via Oc2PadInput).
+            // Boost is B (buttonSouth), unified with the kitchen dash - the
+            // old buttonEast boost collided with A = confirm at beacons -
+            // and the left trigger stays on as an auxiliary boost.
+            if (Oc2PadInput.TryReadAnyPad(out var pad))
             {
-                Vector2 stick = gp.leftStick.ReadValue();
-                if (stick.magnitude > 0.18f) move = stick;
-                boost |= gp.leftTrigger.isPressed || gp.buttonEast.isPressed;
+                if (pad.move != Vector2.zero) move = pad.move;
+                boost |= pad.dashHeld || pad.boostHeld;
             }
             return Vector2.ClampMagnitude(move, 1f);
         }

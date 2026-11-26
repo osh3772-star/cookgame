@@ -4,6 +4,8 @@
   "references": [
     "UnityEngine.TestRunner",
     "Overcooked.Runtime",
+    "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework",
     "Unity.RenderPipelines.Universal.Runtime",
     "Unity.RenderPipelines.Core.Runtime"
   ],

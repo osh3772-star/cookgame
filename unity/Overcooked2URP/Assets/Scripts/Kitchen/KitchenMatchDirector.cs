@@ -97,6 +97,23 @@ namespace Overcooked
             Application.runInBackground = true;
             Time.timeScale = 1f;
             Oc2GameSession.EnsureLoaded();
+            Oc2PadInput.PadDisconnected += OnPadDisconnected;
+        }
+
+        private void OnDestroy()
+        {
+            Oc2PadInput.PadDisconnected -= OnPadDisconnected;
+        }
+
+        private void OnPadDisconnected(int slot)
+        {
+            // The slot falls back to keyboard-only input immediately; the
+            // chef keeps its WasHumanDriven latch, so the round's player
+            // count (and star thresholds) never change mid-round.
+            if (hudView != null && (State == KitchenMatchState.Playing || State == KitchenMatchState.Paused))
+            {
+                hudView.ShowBanner("패드 연결이 끊겼어요", Oc2Palette.StatusDanger, 1.6f);
+            }
         }
 
         private void Start()
@@ -630,6 +647,14 @@ namespace Overcooked
                 else if (State == KitchenMatchState.Paused) SetPaused(false);
             }
 
+            // Gamepad (Phase A): + on any assigned pad toggles pause exactly
+            // like Esc; while paused, B resumes as well (design doc 3-1).
+            if (Oc2PadInput.TryReadAnyPad(out var anyPad))
+            {
+                if (State == KitchenMatchState.Playing && anyPad.pausePressed) SetPaused(true);
+                else if (State == KitchenMatchState.Paused && (anyPad.pausePressed || anyPad.backPressed)) SetPaused(false);
+            }
+
             if (State != KitchenMatchState.Playing) return;
 
             if (kb != null)
@@ -641,6 +666,10 @@ namespace Overcooked
                     if (hudView != null) hudView.ShowBanner(Oc2GameSession.PartnerAiEnabled ? "파트너 AI 켜짐" : "파트너 AI 꺼짐", Oc2Palette.AccentGold, 1.0f);
                 }
             }
+
+            // Gamepad chef swap: X on the P1 slot's pad only, mirroring the
+            // global Tab/Q keys (a P2 pad press must not swap the focus).
+            if (Oc2PadInput.TryReadChef(0, out var p1Pad) && p1Pad.swapPressed) SwapActiveChef();
 
             float dt = Time.deltaTime;
             if (ActiveRig != null) ActiveRig.Step(dt, Chefs);

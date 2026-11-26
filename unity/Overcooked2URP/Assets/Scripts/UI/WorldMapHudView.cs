@@ -50,6 +50,10 @@ namespace Overcooked
         private string _cardStageId;
         private Button _enterStageButton;
         private TextMeshProUGUI _enterStageButtonText;
+        private bool _cardLocked;
+        private TextMeshProUGUI _hintLabel;
+        private TextMeshProUGUI _closeSettingsLabel;
+        private bool _padPromptsSubscribed;
 
         private GameObject _settingsModal;
         private Image _fadeOverlay;
@@ -60,7 +64,35 @@ namespace Overcooked
             _catalog = catalog;
             BuildUi();
             RefreshState();
+            RefreshPromptLabels();
+            if (!_padPromptsSubscribed)
+            {
+                Oc2PadInput.AssignmentsChanged += RefreshPromptLabels;
+                _padPromptsSubscribed = true;
+            }
             StartCoroutine(FadeInRoutine());
+        }
+
+        private static string EnterStagePromptText()
+            => Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad ? "주방 입장 (A)" : "주방 입장 (Enter)";
+
+        /// <summary>
+        /// Prompt labels follow the active input family (gamepad Phase A):
+        /// keyboard wording by default, Switch letter wording while a pad
+        /// is the most recent input device.
+        /// </summary>
+        public void RefreshPromptLabels()
+        {
+            bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
+            if (_titlePrompt != null) _titlePrompt.text = pad ? "A 버튼을 눌러 시작하세요" : "ENTER 또는 SPACE를 눌러 시작하세요";
+            if (_hintLabel != null) _hintLabel.text = pad
+                ? "스틱 트럭 운전 · B 부스트 · Y 시점 전환 · A 스테이지 입장"
+                : "WASD 트럭 운전 · Shift 부스트 · C 시점 전환 · Enter 스테이지 입장";
+            if (_closeSettingsLabel != null) _closeSettingsLabel.text = pad ? "닫기 (B)" : "닫기 (Esc)";
+            if (_enterStageButtonText != null && _stageCard != null && _stageCard.activeSelf)
+            {
+                _enterStageButtonText.text = _cardLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
+            }
         }
 
         private void BuildUi()
@@ -460,6 +492,11 @@ namespace Overcooked
 
         private void OnDestroy()
         {
+            if (_padPromptsSubscribed)
+            {
+                Oc2PadInput.AssignmentsChanged -= RefreshPromptLabels;
+                _padPromptsSubscribed = false;
+            }
             if (_chefPreviewStage != null) Destroy(_chefPreviewStage.gameObject);
             if (_chefPreviewTexture != null)
             {
@@ -667,7 +704,7 @@ namespace Overcooked
             var hintPill = Oc2UiFactory.CreatePanel("DriveHintPill", _exploreGroup.transform, _catalog,
                 new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.85f),
                 new Vector2(540f, 42f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-310f, 40f));
-            Oc2UiFactory.CreateText("HintLabel", hintPill, _catalog, "WASD 트럭 운전 · Shift 부스트 · C 시점 전환 · Enter 스테이지 입장", 16f, Oc2Palette.HudTextMuted);
+            _hintLabel = Oc2UiFactory.CreateText("HintLabel", hintPill, _catalog, "WASD 트럭 운전 · Shift 부스트 · C 시점 전환 · Enter 스테이지 입장", 16f, Oc2Palette.HudTextMuted);
 
             // Brass compass (Fubuki map UI art) above the hint pill: the needle
             // tracks the truck's heading while exploring.
@@ -745,9 +782,10 @@ namespace Overcooked
                 v => Oc2AudioDirector.Instance.SetVolumesDb(Oc2AudioDirector.Instance.MusicVol, v));
             sSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -50f);
 
-            Oc2UiFactory.CreateButton("CloseSettingsBtn", card, _catalog, "닫기 (Esc)", 22f,
+            var closeSettingsBtn = Oc2UiFactory.CreateButton("CloseSettingsBtn", card, _catalog, "닫기 (Esc)", 22f,
                 Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(170f, 52f),
                 new Vector2(0.28f, 0.14f), Vector2.zero, () => _director.ToggleSettings(false));
+            _closeSettingsLabel = closeSettingsBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             Oc2UiFactory.CreateButton("QuitSettingsBtn", card, _catalog, "게임 종료", 22f,
                 Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(170f, 52f),
@@ -810,6 +848,7 @@ namespace Overcooked
             if (!show) return;
 
             _cardStageId = beacon.StageId;
+            _cardLocked = beacon.IsLocked;
             _cardTitle.text = $"{beacon.WorldTitle} · {beacon.Label}";
             if (beacon.IsLocked)
             {
@@ -821,7 +860,7 @@ namespace Overcooked
                 _cardMeta.text = $"최고 {beacon.BestScore}점 · {stars}";
             }
             if (_enterStageButton != null) _enterStageButton.interactable = !beacon.IsLocked;
-            if (_enterStageButtonText != null) _enterStageButtonText.text = beacon.IsLocked ? "잠김 (진입 불가)" : "주방 입장 (Enter)";
+            if (_enterStageButtonText != null) _enterStageButtonText.text = beacon.IsLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
             StartCoroutine(Oc2Ease.PopTransform(_stageCard.transform, Vector3.one, 1.07f, 0.16f, true));
         }
 

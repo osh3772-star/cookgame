@@ -356,6 +356,10 @@ namespace Overcooked
                 {
                     EnterCharacterSelectState();
                 }
+                else if (Oc2PadInput.TryReadAnyPad(out var titlePad) && titlePad.confirmPressed)
+                {
+                    EnterCharacterSelectState();
+                }
                 return;
             }
 
@@ -371,12 +375,30 @@ namespace Overcooked
                     if (kb.escapeKey.wasPressedThisFrame) EnterTitleState();
                     else if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) EnterExploreState();
                 }
+                // Gamepad: each slot's pad cycles only its own carousel -
+                // which carousel a pad moves is its slot declaration, and an
+                // unassigned pad is claimed by the first free slot the moment
+                // it gives input (Oc2PadInput press-to-join). A confirms,
+                // B goes back to the title.
+                for (int slot = 0; slot < 2; slot++)
+                {
+                    if (Oc2PadInput.TryReadChef(slot, out var slotPad) && slotPad.carouselStep != 0 && hudView != null)
+                    {
+                        hudView.CycleChefFromInput(slot, slotPad.carouselStep);
+                    }
+                }
+                if (Oc2PadInput.TryReadAnyPad(out var selectPad))
+                {
+                    if (selectPad.backPressed) EnterTitleState();
+                    else if (selectPad.confirmPressed) EnterExploreState();
+                }
                 return;
             }
 
             if (State == WorldMapGameState.Settings)
             {
                 if (kb != null && kb.escapeKey.wasPressedThisFrame) ToggleSettings(false);
+                else if (Oc2PadInput.TryReadAnyPad(out var settingsPad) && settingsPad.backPressed) ToggleSettings(false);
                 return;
             }
 
@@ -395,10 +417,21 @@ namespace Overcooked
                     TryLaunchStage(NearestBeacon.StageId);
                 }
             }
-            var gp = Gamepad.current;
-            if (gp != null && gp.buttonSouth.wasPressedThisFrame && NearestBeacon != null)
+            // Gamepad (Phase A, Switch layout): A enters the stage (the old
+            // buttonSouth read is gone - B is now dash/back everywhere) and
+            // Y toggles the overview camera like C. B deliberately does NOT
+            // open settings here: in Explore B is the truck boost (held),
+            // so an open-settings edge on B would fire the moment a player
+            // boosts. The design table gives B only "back" roles - closing
+            // settings and leaving character select - and settings are
+            // opened with Esc or the HUD button.
+            if (Oc2PadInput.TryReadAnyPad(out var explorePad))
             {
-                TryLaunchStage(NearestBeacon.StageId);
+                if (explorePad.workPressed) ToggleOverviewCamera();
+                if (explorePad.confirmPressed && NearestBeacon != null)
+                {
+                    TryLaunchStage(NearestBeacon.StageId);
+                }
             }
         }
 

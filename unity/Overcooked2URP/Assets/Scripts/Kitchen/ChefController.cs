@@ -1195,9 +1195,17 @@ namespace Overcooked
             // ReadMoveInput): it never includes the arrow keys, so an arrow
             // press can never wake the second chef.
             var kb = Keyboard.current;
-            return kb != null && (kb.wKey.isPressed || kb.aKey.isPressed || kb.sKey.isPressed || kb.dKey.isPressed ||
+            if (kb != null && (kb.wKey.isPressed || kb.aKey.isPressed || kb.sKey.isPressed || kb.dKey.isPressed ||
                 kb.spaceKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame ||
-                kb.fKey.isPressed || kb.cKey.isPressed || kb.leftCtrlKey.isPressed || kb.leftShiftKey.isPressed);
+                kb.fKey.isPressed || kb.cKey.isPressed || kb.leftCtrlKey.isPressed || kb.leftShiftKey.isPressed))
+            {
+                return true;
+            }
+            // Gamepad press-to-join (Phase A): input on the pad assigned to
+            // slot 1 wakes the second chef exactly like the P2 keyboard set,
+            // and the driven branch above latches WasHumanDriven so the
+            // match counts two human players.
+            return Oc2PadInput.TryReadChef(1, out var pad) && pad.anyInput;
         }
 
         private static Vector2 ReadMoveInput(bool player2Keys, out bool dash, out bool interact, out bool workHeld, out bool workPressed)
@@ -1239,18 +1247,19 @@ namespace Overcooked
                     workPressed = kb.rightCtrlKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame;
                 }
             }
-            if (!player2Keys)
+            // Gamepad (Phase A, via Oc2PadInput): the pad slot follows the
+            // same focus rule as the keyboard sets - the focused chef reads
+            // slot 0, the unfocused second chef reads slot 1, so one pad can
+            // never drive both chefs. Switch layout: A = interact,
+            // B = dash, Y = work (the pre-Phase-A merge had A/B swapped).
+            int padSlot = player2Keys ? 1 : 0;
+            if (Oc2PadInput.TryReadChef(padSlot, out var pad))
             {
-                var gp = Gamepad.current;
-                if (gp != null)
-                {
-                    Vector2 stick = gp.leftStick.ReadValue();
-                    if (stick.magnitude > 0.18f) move = stick;
-                    dash |= gp.buttonEast.wasPressedThisFrame;
-                    interact |= gp.buttonSouth.wasPressedThisFrame;
-                    workHeld |= gp.buttonWest.isPressed;
-                    workPressed |= gp.buttonWest.wasPressedThisFrame;
-                }
+                if (pad.move != Vector2.zero) move = pad.move;
+                dash |= pad.dashPressed;
+                interact |= pad.interactPressed;
+                workHeld |= pad.workHeld;
+                workPressed |= pad.workPressed;
             }
             return Vector2.ClampMagnitude(move, 1f);
         }
