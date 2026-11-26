@@ -93,6 +93,10 @@ namespace Overcooked
             else if (spec.startsWithExtinguisher) SetItemData(KitchenItemData.CreateExtinguisher());
             else if (spec.startsWithMixingBowl) SetItemData(KitchenItemData.CreateMixingBowl());
             else if (spec.startsWithSteamerBasket) SetItemData(KitchenItemData.CreateSteamerBasket());
+            else if (spec.startsWithCup) SetItemData(KitchenItemData.CreateCup());
+            else if (spec.startsWithBlenderJug) SetItemData(KitchenItemData.CreateBlenderJug());
+            else if (spec.startsWithWaterGun) SetItemData(KitchenItemData.CreateWaterGun());
+            else if (spec.startsWithBellows) SetItemData(KitchenItemData.CreateBellows());
         }
 
         private void BuildWorldUiOverlays()
@@ -227,6 +231,12 @@ namespace Overcooked
             {
                 SetItemData(KitchenItemData.CreatePlate(_plateStackQueue.Dequeue()));
             }
+            // Same circulation for returned smoothie cups (step 6): the next
+            // stacked cup surfaces as soon as the visible one is taken.
+            if (view != null && view.Data != null && view.Data.kind == HeldItemKind.Cup && _cupStackQueue.Count > 0)
+            {
+                SetItemData(KitchenItemData.CreateCup(_cupStackQueue.Dequeue()));
+            }
             return view;
         }
 
@@ -286,6 +296,31 @@ namespace Overcooked
             return false;
         }
 
+        private readonly Queue<bool> _cupStackQueue = new Queue<bool>();
+
+        /// <summary>Total cups held here: the visible cup plus every stacked return behind it.</summary>
+        public int CupStackTotal => (Item != null && Item.kind == HeldItemKind.Cup ? 1 : 0) + _cupStackQueue.Count;
+
+        /// <summary>
+        /// Accepts one returned smoothie cup (step 6): same contract as
+        /// AddReturnedPlate - visible cup first, then the stack behind an
+        /// empty visible cup, and never silently dropped when blocked.
+        /// </summary>
+        public bool AddReturnedCup(bool dirty)
+        {
+            if (Item == null)
+            {
+                SetItemData(KitchenItemData.CreateCup(dirty));
+                return true;
+            }
+            if (Item.kind == HeldItemKind.Cup && Item.platedTokens.Count == 0)
+            {
+                _cupStackQueue.Enqueue(dirty);
+                return true;
+            }
+            return false;
+        }
+
         public bool StepWork(float dt, bool isPlayerChoppingOrWashing)
         {
             if (Item == null) return false;
@@ -311,7 +346,7 @@ namespace Overcooked
 
             if (Spec.kind == StationKind.Sink && isPlayerChoppingOrWashing)
             {
-                if (Item != null && Item.kind == HeldItemKind.Plate && Item.isDirty)
+                if (Item != null && (Item.kind == HeldItemKind.Plate || Item.kind == HeldItemKind.Cup) && Item.isDirty)
                 {
                     Item.progress01 += dt / 1.35f;
                     if (Item.progress01 >= 1f)
@@ -366,6 +401,15 @@ namespace Overcooked
             if (Spec.kind == StationKind.Steamer)
             {
                 TickSteamer(Time.deltaTime);
+                return;
+            }
+
+            // Beach processes (step 6): the blender and BBQ ticks live on
+            // their rig-attached components; the station only mirrors the
+            // progress UI here.
+            if (Spec.kind == StationKind.Blender || Spec.kind == StationKind.Barbecue)
+            {
+                UpdateProgressUi();
                 return;
             }
 
@@ -766,6 +810,20 @@ namespace Overcooked
                 Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
                 return true;
             }
+            if (Item.kind == HeldItemKind.BlenderJug && _director != null
+                && BeachProcessRules.TryAddToBlenderJug(_director.Course, Item, ing))
+            {
+                ItemView.Rebuild();
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                return true;
+            }
+            if (Item.kind == HeldItemKind.Skewer && _director != null
+                && BeachProcessRules.TryAddToSkewer(_director.Course, Item, ing))
+            {
+                ItemView.Rebuild();
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                return true;
+            }
             if (Item.IsEmptySteamerBasket && Oc2RecipeEngine.NeedsSteaming(ing.ingredientId, ing.prepState))
             {
                 Item.ingredientId = ing.ingredientId;
@@ -804,11 +862,28 @@ namespace Overcooked
                 val = Item.progress01;
                 col = Item.progress01 >= 0.85f ? Oc2Palette.AccentGold : Oc2Palette.StatusAmber;
             }
-            else if (Spec.kind == StationKind.Sink && Item != null && Item.kind == HeldItemKind.Plate && Item.isDirty && Item.progress01 > 0.01f)
+            else if (Spec.kind == StationKind.Sink && Item != null && (Item.kind == HeldItemKind.Plate || Item.kind == HeldItemKind.Cup) && Item.isDirty && Item.progress01 > 0.01f)
             {
                 show = true;
                 val = Item.progress01;
                 col = Oc2Palette.Chef1RingCyan;
+            }
+            else if (Spec.kind == StationKind.Blender && Item != null && Item.kind == HeldItemKind.BlenderJug
+                && (Item.contentTokens.Count > 0 || Item.HasBlendedDrink))
+            {
+                // Filling / blending progress (the component drives
+                // progress01 while blending; a full-but-unblended jug shows
+                // a partial fill bar).
+                show = true;
+                val = Item.HasBlendedDrink ? 1f : Item.progress01;
+                col = Oc2Palette.StatusAmber;
+            }
+            else if (Spec.kind == StationKind.Barbecue && Item != null && Item.kind == HeldItemKind.Skewer
+                && Item.platedTokens.Count > 0 && !BeachProcessRules.IsSkewerCooked(Item))
+            {
+                show = true;
+                val = Item.progress01;
+                col = Oc2Palette.AccentGold;
             }
             else if (Spec.kind == StationKind.PizzaOven && Item != null &&
                 Item.platedTokens.Exists(token => Oc2RecipeEngine.BakedOvenToken(token) != null))

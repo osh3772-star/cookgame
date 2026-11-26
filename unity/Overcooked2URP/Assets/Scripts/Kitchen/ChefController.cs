@@ -501,12 +501,30 @@ namespace Overcooked
                     Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
                     return;
                 }
+                // The skewer stand hands out empty skewers like a crate (step 6).
+                if (spec.kind == StationKind.SkewerStand)
+                {
+                    SpawnAndHold(KitchenItemData.CreateSkewer());
+                    _motion?.TriggerClip("Pickup");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+                    return;
+                }
                 return;
             }
 
             // 2. Hands Full -> Serving Pass
             if (spec.kind == StationKind.ServingPass)
             {
+                // Beach vessels (step 6): a filled cup or a cooked skewer
+                // serves directly, routed apart from the plate cycle.
+                if (BeachProcessRules.IsServableVessel(HeldData) && _director.IsServingStationReady(st))
+                {
+                    _director.DeliverVessel(HeldData, st.transform.position);
+                    Destroy(HeldView.gameObject);
+                    HeldView = null;
+                    _motion?.TriggerClip("Putdown");
+                    return;
+                }
                 if (HeldData.HasFoodOnPlate && !Oc2RecipeEngine.HasUnservableOvenBase(HeldData) &&
                     _director.IsServingStationReady(st))
                 {
@@ -558,6 +576,26 @@ namespace Overcooked
                     Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
                     return;
                 }
+                // Beach vessels (step 6): a cup or skewer is emptied, not
+                // thrown away; the blender jug can be emptied the same way.
+                if ((HeldData.kind == HeldItemKind.Cup || HeldData.kind == HeldItemKind.Skewer) && HeldData.platedTokens.Count > 0)
+                {
+                    HeldData.platedTokens.Clear();
+                    HeldData.progress01 = 0f;
+                    HeldView.Rebuild();
+                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    return;
+                }
+                if (HeldData.kind == HeldItemKind.BlenderJug && (HeldData.contentTokens.Count > 0 || HeldData.HasBlendedDrink))
+                {
+                    HeldData.contentTokens.Clear();
+                    HeldData.ingredientId = null;
+                    HeldData.prepState = IngredientPrepState.Whole;
+                    HeldData.progress01 = 0f;
+                    HeldView.Rebuild();
+                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    return;
+                }
                 return;
             }
 
@@ -573,7 +611,7 @@ namespace Overcooked
                     Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.6f);
                     return;
                 }
-                if (spec.kind == StationKind.Sink && !(HeldData.kind == HeldItemKind.Plate && HeldData.isDirty))
+                if (spec.kind == StationKind.Sink && !((HeldData.kind == HeldItemKind.Plate || HeldData.kind == HeldItemKind.Cup) && HeldData.isDirty))
                 {
                     Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.6f);
                     return;
@@ -599,6 +637,66 @@ namespace Overcooked
                     StartCoroutine(Oc2Ease.PopTransform(st.ItemView.transform, Vector3.one, 1.22f, 0.16f));
                     return;
                 }
+            }
+
+            // 5-blender (step 6): Holding chopped fruit -> load the blender jug.
+            if (HeldData.kind == HeldItemKind.Ingredient && st.Item.kind == HeldItemKind.BlenderJug)
+            {
+                if (BeachProcessRules.TryAddToBlenderJug(_director.Course, st.Item, HeldData))
+                {
+                    st.ItemView.Rebuild();
+                    Destroy(HeldView.gameObject);
+                    HeldView = null;
+                    _motion?.TriggerClip("Putdown");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    return;
+                }
+            }
+
+            // 5-skewer-a (step 6): Holding a chopped ingredient -> thread it
+            // onto the skewer resting on the station.
+            if (HeldData.kind == HeldItemKind.Ingredient && st.Item.kind == HeldItemKind.Skewer)
+            {
+                if (BeachProcessRules.TryAddToSkewer(_director.Course, st.Item, HeldData))
+                {
+                    st.ItemView.Rebuild();
+                    Destroy(HeldView.gameObject);
+                    HeldView = null;
+                    _motion?.TriggerClip("Putdown");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    return;
+                }
+            }
+
+            // 5-skewer-b (step 6): Holding the skewer -> thread the chopped
+            // ingredient resting on the station.
+            if (HeldData.kind == HeldItemKind.Skewer && st.Item.kind == HeldItemKind.Ingredient)
+            {
+                if (BeachProcessRules.TryAddToSkewer(_director.Course, HeldData, st.Item))
+                {
+                    Destroy(st.TakeItemView().gameObject);
+                    HeldView.Rebuild();
+                    _motion?.TriggerClip("Putdown");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    return;
+                }
+            }
+
+            // 5-cup (step 6): Holding an empty cup at a blender whose jug
+            // holds a finished drink -> fill the cup; the jug resets.
+            if (HeldData.kind == HeldItemKind.Cup && HeldData.IsEmptyCup
+                && st.Item != null && st.Item.kind == HeldItemKind.BlenderJug && st.Item.HasBlendedDrink)
+            {
+                HeldData.platedTokens.Add(st.Item.ingredientId + BeachProcessRules.DrinkTokenSuffix);
+                st.Item.ingredientId = null;
+                st.Item.prepState = IngredientPrepState.Whole;
+                st.Item.progress01 = 0f;
+                st.Item.contentTokens.Clear();
+                st.ItemView.Rebuild();
+                HeldView.Rebuild();
+                _motion?.TriggerClip("Putdown");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                return;
             }
 
             // 5b: Holding clean plate -> scoop prepared ingredient or cooked contents from Pot/Pan!
@@ -775,8 +873,82 @@ namespace Overcooked
             if (playStopCue) Oc2AudioDirector.Instance.PlaySfx("extinguisher_stop_01", 0.6f);
         }
 
+        private const float WaterGunWashSeconds = 1.0f;
+        private const float WaterGunRangeMeters = 3.4f;
+
+        /// <summary>
+        /// The nearest dirty plate or cup within water-gun range in the
+        /// facing cone (step 6) - the gun washes dishes where they sit,
+        /// including the return station's stack top.
+        /// </summary>
+        private KitchenStation FindWaterGunTarget()
+        {
+            if (_director == null) return null;
+            KitchenStation best = null;
+            float bestDist = WaterGunRangeMeters;
+            foreach (var st in _director.Stations)
+            {
+                var item = st.Item;
+                if (item == null || !item.isDirty) continue;
+                if (item.kind != HeldItemKind.Plate && item.kind != HeldItemKind.Cup) continue;
+                Vector3 to = st.transform.position - transform.position;
+                to.y = 0f;
+                float dist = to.magnitude;
+                if (dist > WaterGunRangeMeters || dist < 0.01f) continue;
+                if (Vector3.Dot(transform.forward, to / dist) < 0.3f) continue;
+                if (dist < bestDist)
+                {
+                    bestDist = dist;
+                    best = st;
+                }
+            }
+            return best;
+        }
+
         private void HandleChopOrUse(float dt, bool justPressed)
         {
+            // Bellows (step 6): pumping at the BBQ feeds its heat model.
+            if (HeldData != null && HeldData.kind == HeldItemKind.Bellows)
+            {
+                IsChopping = false;
+                if (TargetStation != null && TargetStation.Spec.kind == StationKind.Barbecue)
+                {
+                    var bbq = TargetStation.GetComponent<BeachBarbecueStation>();
+                    if (bbq != null)
+                    {
+                        bbq.AddHeat(BeachBarbecueStation.BellowsPumpPerSecond * dt);
+                        if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.45f);
+                    }
+                }
+                return;
+            }
+
+            // Water gun (step 6): spraying washes a dirty plate or cup in
+            // place, at range, in the facing cone - no sink trip needed.
+            if (HeldData != null && HeldData.kind == HeldItemKind.WaterGun)
+            {
+                IsChopping = false;
+                var target = FindWaterGunTarget();
+                if (target != null)
+                {
+                    var item = target.Item;
+                    item.progress01 += dt / WaterGunWashSeconds;
+                    if (item.progress01 >= 1f)
+                    {
+                        item.progress01 = 0f;
+                        item.isDirty = false;
+                        target.ItemView.Rebuild();
+                        Oc2AudioDirector.Instance.PlaySfx("wash_complete_01");
+                        Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.WashBubbles, target.transform.position + Vector3.up * 0.9f);
+                    }
+                    else if (justPressed)
+                    {
+                        Oc2AudioDirector.Instance.PlaySfx("wash_scrub_01", 0.6f);
+                    }
+                }
+                return;
+            }
+
             if (HeldData != null && HeldData.kind == HeldItemKind.FireExtinguisher)
             {
                 IsChopping = false;
@@ -868,7 +1040,7 @@ namespace Overcooked
             }
             if (TargetStation != null && HeldData == null &&
                 TargetStation.Spec.kind == StationKind.Sink &&
-                TargetStation.Item != null && TargetStation.Item.kind == HeldItemKind.Plate && TargetStation.Item.isDirty)
+                TargetStation.Item != null && (TargetStation.Item.kind == HeldItemKind.Plate || TargetStation.Item.kind == HeldItemKind.Cup) && TargetStation.Item.isDirty)
             {
                 HandleChopOrUse(dt, false);
                 return;
@@ -884,7 +1056,7 @@ namespace Overcooked
                 if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanReachStation(transform.position, st)) continue;
                 bool needsWork =
                     (st.Spec.kind == StationKind.ChoppingBoard && st.Item != null && Oc2RecipeEngine.CanChop(st.Item.ingredientId, st.Item.prepState)) ||
-                    (st.Spec.kind == StationKind.Sink && st.Item != null && st.Item.kind == HeldItemKind.Plate && st.Item.isDirty);
+                    (st.Spec.kind == StationKind.Sink && st.Item != null && (st.Item.kind == HeldItemKind.Plate || st.Item.kind == HeldItemKind.Cup) && st.Item.isDirty);
                 if (!needsWork) continue;
 
                 Vector3 workSpot = st.transform.position + st.transform.forward * 0.72f;

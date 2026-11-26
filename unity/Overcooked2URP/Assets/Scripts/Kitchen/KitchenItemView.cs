@@ -82,6 +82,141 @@ namespace Overcooked
                     var ext = _factory.SpawnCenteredSubmesh("fire_extinguisher_surface", _visualRoot, 0.42f);
                     if (ext != null) ext.transform.localScale *= 1.15f;
                     break;
+
+                case HeldItemKind.Cup:
+                    BuildCupVisual();
+                    break;
+
+                case HeldItemKind.BlenderJug:
+                    BuildBlenderJugVisual();
+                    break;
+
+                case HeldItemKind.Skewer:
+                    BuildSkewerVisual();
+                    break;
+
+                case HeldItemKind.WaterGun:
+                    BuildToolVisual(Oc2Palette.Hex("#3FA7D6"), 0.34f);
+                    break;
+
+                case HeldItemKind.Bellows:
+                    BuildToolVisual(Oc2Palette.Hex("#B5651D"), 0.4f);
+                    break;
+            }
+        }
+
+        private void BuildToolVisual(Color bodyColor, float width)
+        {
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(body.GetComponent<Collider>());
+            body.transform.SetParent(_visualRoot, false);
+            body.transform.localScale = new Vector3(width, width * 0.45f, width * 0.6f);
+            body.transform.localPosition = new Vector3(0f, width * 0.3f, 0f);
+            var ren = body.GetComponent<Renderer>();
+            ren.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = bodyColor };
+
+            var nozzle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            DestroyImmediate(nozzle.GetComponent<Collider>());
+            nozzle.transform.SetParent(_visualRoot, false);
+            nozzle.transform.localScale = new Vector3(0.07f, width * 0.4f, 0.07f);
+            nozzle.transform.localPosition = new Vector3(0f, width * 0.3f, width * 0.45f);
+            nozzle.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var nRen = nozzle.GetComponent<Renderer>();
+            if (_catalog != null && _catalog.brushedSteelMat != null) nRen.sharedMaterial = _catalog.brushedSteelMat;
+        }
+
+        private void BuildCupVisual()
+        {
+            var cup = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            DestroyImmediate(cup.GetComponent<Collider>());
+            cup.transform.SetParent(_visualRoot, false);
+            cup.transform.localScale = new Vector3(0.26f, 0.16f, 0.26f);
+            cup.transform.localPosition = new Vector3(0f, 0.09f, 0f);
+            var ren = cup.GetComponent<Renderer>();
+            Color glass = Data.isDirty ? Oc2Palette.Hex("#8A7F70") : Oc2Palette.Hex("#DFF3F7");
+            ren.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = glass };
+
+            if (!Data.HasDrinkInCup) return;
+            string drinkId = Data.platedTokens[0].Split(':')[0];
+            var liquid = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            DestroyImmediate(liquid.GetComponent<Collider>());
+            liquid.transform.SetParent(_visualRoot, false);
+            liquid.transform.localScale = new Vector3(0.21f, 0.1f, 0.21f);
+            liquid.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+            var lRen = liquid.GetComponent<Renderer>();
+            lRen.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"))
+            {
+                color = KitchenModelFactory.ColorForIngredient(
+                    drinkId == "smoothie_watermelon" ? "watermelon"
+                    : drinkId == "smoothie_banana" ? "banana"
+                    : drinkId == "smoothie_pineapple" ? "pineapple" : "strawberry",
+                    IngredientPrepState.Chopped)
+            };
+            BuildMiniPlateIcons();
+        }
+
+        private void BuildBlenderJugVisual()
+        {
+            var jug = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            DestroyImmediate(jug.GetComponent<Collider>());
+            jug.transform.SetParent(_visualRoot, false);
+            jug.transform.localScale = new Vector3(0.34f, 0.3f, 0.34f);
+            jug.transform.localPosition = new Vector3(0f, 0.17f, 0f);
+            var ren = jug.GetComponent<Renderer>();
+            ren.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = Oc2Palette.Hex("#C9D6DD") };
+
+            if (Data.HasBlendedDrink)
+            {
+                var drink = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                DestroyImmediate(drink.GetComponent<Collider>());
+                drink.transform.SetParent(_visualRoot, false);
+                drink.transform.localScale = new Vector3(0.28f, 0.2f, 0.28f);
+                drink.transform.localPosition = new Vector3(0f, 0.18f, 0f);
+                drink.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"))
+                {
+                    color = KitchenModelFactory.ColorForIngredient("strawberry", IngredientPrepState.Chopped)
+                };
+                return;
+            }
+
+            int count = Data.contentTokens.Count;
+            for (int i = 0; i < count; i++)
+            {
+                string ing = Data.contentTokens[i].Split(':')[0];
+                var slot = new GameObject($"JugContent_{ing}").transform;
+                slot.SetParent(_visualRoot, false);
+                float angle = (i / (float)Mathf.Max(1, count)) * Mathf.PI * 2f;
+                float radius = count == 1 ? 0f : 0.08f;
+                slot.localPosition = new Vector3(Mathf.Cos(angle) * radius, 0.2f + (i % 3) * 0.05f, Mathf.Sin(angle) * radius);
+                _factory.SpawnIngredientMesh(ing, IngredientPrepState.Chopped, slot);
+                slot.localScale = Vector3.one * 0.55f;
+            }
+        }
+
+        private void BuildSkewerVisual()
+        {
+            var stick = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            DestroyImmediate(stick.GetComponent<Collider>());
+            stick.transform.SetParent(_visualRoot, false);
+            stick.transform.localScale = new Vector3(0.035f, 0.3f, 0.035f);
+            stick.transform.localPosition = new Vector3(0f, 0.16f, 0f);
+            stick.transform.localRotation = Quaternion.Euler(0f, 0f, 62f);
+            var sRen = stick.GetComponent<Renderer>();
+            sRen.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = Oc2Palette.Hex("#C89B6A") };
+
+            int count = Data.platedTokens.Count;
+            for (int i = 0; i < count; i++)
+            {
+                string[] parts = Data.platedTokens[i].Split(':');
+                string ing = parts.Length > 0 ? parts[0] : "beef";
+                string stateStr = parts.Length > 1 ? parts[1] : "chopped";
+                IngredientPrepState st = stateStr == "cooked" ? IngredientPrepState.Cooked : IngredientPrepState.Chopped;
+                var slot = new GameObject($"SkewerPiece_{ing}").transform;
+                slot.SetParent(_visualRoot, false);
+                float t = count == 1 ? 0f : (i - (count - 1) / 2f) * 0.11f;
+                slot.localPosition = new Vector3(t * 0.88f, 0.16f + t * 0.47f, 0f);
+                _factory.SpawnIngredientMesh(ing, st, slot);
+                slot.localScale = Vector3.one * 0.62f;
             }
         }
 

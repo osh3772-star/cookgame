@@ -78,6 +78,16 @@ namespace Overcooked
         /// <summary>Returned plates still owed to the return stations.</summary>
         public int PendingReturnedPlates => _pendingReturnedPlates;
 
+        // Returned-cup pipeline (step 6): smoothie cups cycle exactly like
+        // plates - served cups come back dirty after the same delay and land
+        // on the return stations' cup stack. Skewers are consumed on serve
+        // and never come back.
+        private readonly List<float> _cupReturnTimers = new List<float>();
+        private int _pendingReturnedCups;
+
+        /// <summary>Returned cups still owed to the return stations.</summary>
+        public int PendingReturnedCups => _pendingReturnedCups;
+
         public event Action<KitchenMatchState> StateChanged;
 
         private void Awake()
@@ -109,6 +119,8 @@ namespace Overcooked
             ThrownItems.Clear();
             _plateReturnTimers.Clear();
             _pendingReturnedPlates = 0;
+            _cupReturnTimers.Clear();
+            _pendingReturnedCups = 0;
 
             Oc2GameSession.SelectedStageId = string.IsNullOrEmpty(stageOrCourseId) ? "tutorial" : stageOrCourseId;
             Oc2GameSession.SelectedStageTitleOverride = titleOverride;
@@ -250,6 +262,13 @@ namespace Overcooked
             else if (World4Kit.IsWorld4(Course))
             {
                 ActiveRig = World4Kit.CreateRig(Course, _levelRoot.transform, this, catalog, Stations);
+            }
+            else if (Course.theme == KitchenTheme.Beach)
+            {
+                // Final QA step 6: blender/BBQ process ticks plus the beach
+                // gimmicks (pedestrian parade, reversing belts, wave swaps,
+                // floating crates) live on the beach rig.
+                ActiveRig = BeachRig.Attach(this, env.transform, catalog);
             }
             else if (World1Progression.IsWorld1Stage(Course.stageId))
             {
@@ -475,6 +494,29 @@ namespace Overcooked
 
         public DeliveryOutcome DeliverPlate(IReadOnlyList<string> platedTokens, Vector3 worldPos)
         {
+            var outcome = ServeTokens(platedTokens, worldPos);
+            _plateReturnTimers.Add(3.2f);
+            if (hudView != null) hudView.RefreshHudNow();
+            return outcome;
+        }
+
+        /// <summary>
+        /// Serves a beach vessel (step 6): a filled smoothie cup or a cooked
+        /// kebab skewer. The score/feedback path is the plate path; only the
+        /// return cycle differs - a cup comes back dirty like a plate, while
+        /// the skewer is consumed and the stand hands out a fresh one.
+        /// </summary>
+        public DeliveryOutcome DeliverVessel(KitchenItemData vessel, Vector3 worldPos)
+        {
+            var outcome = ServeTokens(vessel.platedTokens, worldPos);
+            if (outcome.accepted && vessel.kind == HeldItemKind.Cup)
+                _cupReturnTimers.Add(3.2f);
+            if (hudView != null) hudView.RefreshHudNow();
+            return outcome;
+        }
+
+        private DeliveryOutcome ServeTokens(IReadOnlyList<string> platedTokens, Vector3 worldPos)
+        {
             var outcome = RecipeEngine.DeliverPlate(platedTokens);
             if (outcome.accepted) _firstServeDone = true;
             if (ActiveRig is World3CastleRig castleRig) castleRig.OnServedAt(worldPos);
@@ -494,9 +536,6 @@ namespace Overcooked
                 Oc2AudioDirector.Instance.PlaySfx("deliver_reject_01");
                 if (hudView != null) hudView.ShowBanner("주문과 다른 요리입니다!", Oc2Palette.StatusDanger, 1.0f);
             }
-
-            _plateReturnTimers.Add(3.2f);
-            if (hudView != null) hudView.RefreshHudNow();
             return outcome;
         }
 
@@ -516,7 +555,16 @@ namespace Overcooked
                     _pendingReturnedPlates++;
                 }
             }
-            if (_pendingReturnedPlates <= 0) return;
+            for (int i = _cupReturnTimers.Count - 1; i >= 0; i--)
+            {
+                _cupReturnTimers[i] -= dt;
+                if (_cupReturnTimers[i] <= 0f)
+                {
+                    _cupReturnTimers.RemoveAt(i);
+                    _pendingReturnedCups++;
+                }
+            }
+            if (_pendingReturnedPlates <= 0 && _pendingReturnedCups <= 0) return;
 
             bool dirty = !Course.autoCleanReturnedPlates;
             for (int i = 0; i < Stations.Count && _pendingReturnedPlates > 0; i++)
@@ -525,6 +573,15 @@ namespace Overcooked
                 if (Stations[i].AddReturnedPlate(dirty))
                 {
                     _pendingReturnedPlates--;
+                    Oc2AudioDirector.Instance.PlaySfx("plate_return_01", 0.7f);
+                }
+            }
+            for (int i = 0; i < Stations.Count && _pendingReturnedCups > 0; i++)
+            {
+                if (Stations[i].Spec.kind != StationKind.PlateReturn) continue;
+                if (Stations[i].AddReturnedCup(dirty))
+                {
+                    _pendingReturnedCups--;
                     Oc2AudioDirector.Instance.PlaySfx("plate_return_01", 0.7f);
                 }
             }
