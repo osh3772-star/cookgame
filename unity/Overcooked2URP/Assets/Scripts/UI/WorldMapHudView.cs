@@ -48,6 +48,7 @@ namespace Overcooked
         private GameObject _stageCard;
         private TextMeshProUGUI _cardTitle;
         private TextMeshProUGUI _cardMeta;
+        private TextMeshProUGUI _cardKindText;
         private readonly Image[] _cardStars = new Image[4];
         private string _cardStageId;
         private Button _enterStageButton;
@@ -649,8 +650,8 @@ namespace Overcooked
             {
                 var entry = w1Quick[i];
                 Oc2UiFactory.CreateButton($"W1_{entry.id}", w1Bar, _catalog, entry.label, 15f,
-                    entry.col, Oc2Palette.HudTextLight, new Vector2(108f, 36f),
-                    new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.JumpToStage(entry.id));
+                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(108f, 36f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, () => { Oc2AudioDirector.Instance.PlaySfx("ui_click_01"); _director.JumpToStage(entry.id); });
             }
 
             // Compact World 2 Stage Quick-Select Strip directly below W1QuickStrip
@@ -678,8 +679,8 @@ namespace Overcooked
             {
                 var entry = w2Quick[i];
                 Oc2UiFactory.CreateButton($"W2_{entry.id}", w2Bar, _catalog, entry.label, 14f,
-                    entry.col, Oc2Palette.HudTextLight, new Vector2(114f, 32f),
-                    new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.JumpToStage(entry.id));
+                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(114f, 32f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, () => { Oc2AudioDirector.Instance.PlaySfx("ui_click_01"); _director.JumpToStage(entry.id); });
             }
 
             // Compact World 3 Stage Quick-Select Strip directly below W2QuickStrip
@@ -707,8 +708,8 @@ namespace Overcooked
             {
                 var entry = w3Quick[i];
                 Oc2UiFactory.CreateButton($"W3_{entry.id}", w3Bar, _catalog, entry.label, 14f,
-                    entry.col, Oc2Palette.HudTextLight, new Vector2(114f, 30f),
-                    new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.JumpToStage(entry.id));
+                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(114f, 30f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, () => { Oc2AudioDirector.Instance.PlaySfx("ui_click_01"); _director.JumpToStage(entry.id); });
             }
 
             // Compact World 4 Stage Quick-Select Strip directly below W3QuickStrip
@@ -736,8 +737,8 @@ namespace Overcooked
             {
                 var entry = w4Quick[i];
                 Oc2UiFactory.CreateButton($"W4_{entry.id}", w4Bar, _catalog, entry.label, 14f,
-                    entry.col, Oc2Palette.HudTextLight, new Vector2(114f, 30f),
-                    new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.JumpToStage(entry.id));
+                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(114f, 30f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, () => { Oc2AudioDirector.Instance.PlaySfx("ui_click_01"); _director.JumpToStage(entry.id); });
             }
 
             // Bottom-left Canonical 10-Chef FK Roster Selector Card
@@ -792,6 +793,19 @@ namespace Overcooked
             ol.effectColor = Oc2Palette.AccentGold;
             ol.effectDistance = new Vector2(3f, -3f);
 
+            // Fubuki course-paper backing instead of the flat parchment fill.
+            var paperSprite = _catalog != null ? _catalog.GetSprite("worldmap_course_paper") : null;
+            if (paperSprite != null)
+            {
+                var cardImage = _stageCard.GetComponent<Image>();
+                if (cardImage != null)
+                {
+                    cardImage.sprite = paperSprite;
+                    cardImage.type = Image.Type.Sliced;
+                    cardImage.color = Color.white;
+                }
+            }
+
             _cardTitle = Oc2UiFactory.CreateText("StageTitle", _stageCard.transform, _catalog, "튜토리얼 · 양파 왕의 성", 24f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Left, false);
             _cardTitle.rectTransform.anchorMin = new Vector2(0f, 0.52f);
             _cardTitle.rectTransform.anchorMax = new Vector2(0.59f, 0.92f);
@@ -831,9 +845,30 @@ namespace Overcooked
             }
 
             _enterStageButton = Oc2UiFactory.CreateButton("EnterStageBtn", _stageCard.transform, _catalog, "주방 입장 (Enter)", 20f,
-                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(204f, 68f),
-                new Vector2(0.79f, 0.5f), Vector2.zero, () => _director.TryLaunchStage(_cardStageId));
+                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(204f, 62f),
+                new Vector2(0.79f, 0.44f), Vector2.zero, () => _director.TryLaunchStage(_cardStageId));
             _enterStageButtonText = _enterStageButton.GetComponentInChildren<TextMeshProUGUI>();
+
+            // Kind badge: blue mode plate (Fubuki world-map art) at the card's
+            // top-right, naming the stage kind (스토리/케빈/비치…).
+            var badgeSprite = _catalog != null ? _catalog.GetSprite("worldmap_mode_badge") : null;
+            if (badgeSprite != null)
+            {
+                var badgeGo = new GameObject("StageKindBadge");
+                badgeGo.transform.SetParent(_stageCard.transform, false);
+                var badgeImage = badgeGo.AddComponent<Image>();
+                badgeImage.sprite = badgeSprite;
+                badgeImage.type = Image.Type.Sliced;
+                badgeImage.color = Color.white;
+                badgeImage.raycastTarget = false;
+                var brt = badgeGo.GetComponent<RectTransform>();
+                brt.anchorMin = new Vector2(1f, 1f);
+                brt.anchorMax = new Vector2(1f, 1f);
+                brt.pivot = new Vector2(1f, 1f);
+                brt.anchoredPosition = new Vector2(-16f, -10f);
+                brt.sizeDelta = new Vector2(150f, 28f);
+                _cardKindText = Oc2UiFactory.CreateText("StageKindText", badgeGo.transform, _catalog, "스토리", 15f, Oc2Palette.HudTextLight);
+            }
 
             _stageCard.SetActive(false);
         }
@@ -932,6 +967,18 @@ namespace Overcooked
             RefreshStageCard(_director.NearestBeacon);
         }
 
+        private static string KindLabel(string kind)
+        {
+            switch (kind)
+            {
+                case "tutorial": return "튜토리얼";
+                case "kevin": return "케빈 챌린지";
+                case "beach": return "비치 DLC";
+                case "finale": return "피날레";
+                default: return "스토리";
+            }
+        }
+
         public void RefreshStageCard(WorldMapStageBeacon beacon)
         {
             if (_stageCard == null) return;
@@ -942,6 +989,7 @@ namespace Overcooked
             _cardStageId = beacon.StageId;
             _cardLocked = beacon.IsLocked;
             _cardTitle.text = $"{beacon.WorldTitle} · {beacon.Label}";
+            if (_cardKindText != null) _cardKindText.text = KindLabel(beacon.StageKind);
             if (beacon.IsLocked)
             {
                 _cardMeta.text = "잠김 · 이전 스테이지를 클리어하면 열립니다";

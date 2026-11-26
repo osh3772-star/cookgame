@@ -45,6 +45,8 @@ namespace Overcooked
         public WorldMapTerrainSampler Sampler { get; private set; }
 
         private readonly List<WorldMapStageBeacon> _beacons = new List<WorldMapStageBeacon>();
+        private readonly List<Transform> _cloudGroups = new List<Transform>();
+        private readonly List<float> _cloudSpeeds = new List<float>();
         private Transform _worldRoot;
         private Transform _titleOrbitPivot;
         private float _titleOrbitAngle;
@@ -64,6 +66,8 @@ namespace Overcooked
             Sampler = WorldMapTerrainSampler.LoadFromResources();
             BuildWorldEnvironment();
             BuildBeacons();
+            BuildRouteDots();
+            BuildClouds();
             SpawnTruck();
             SetupCameras();
 
@@ -142,6 +146,113 @@ namespace Overcooked
                     && Oc2GameSession.IsStageLockedByProgression(i, i > 0 ? stages[i - 1].id : null);
                 beacon.Initialize(stage, catalog, stars, score, isLocked);
                 _beacons.Add(beacon);
+            }
+        }
+
+        /// <summary>
+        /// Dotted progression trail between consecutive stages of the same world
+        /// (plus tutorial → 1-1): cream dots toward unlocked stages, grey toward
+        /// locked ones. Dots follow the sampled terrain height and skip water /
+        /// void, so the trail hugs the ground instead of cutting across the sea.
+        /// Purely visual — navigation and unlock rules are untouched.
+        /// </summary>
+        private void BuildRouteDots()
+        {
+            if (catalog == null || catalog.crispPlateMat == null || Sampler == null) return;
+            var root = new GameObject("RouteDots").transform;
+            root.SetParent(_worldRoot, false);
+
+            var creamMat = new Material(catalog.crispPlateMat) { name = "RouteDotUnlocked" };
+            creamMat.SetColor("_BaseColor", new Color(1.0f, 0.88f, 0.55f));
+            var greyMat = new Material(catalog.crispPlateMat) { name = "RouteDotLocked" };
+            greyMat.SetColor("_BaseColor", new Color(0.52f, 0.54f, 0.58f));
+
+            for (int i = 0; i + 1 < _beacons.Count; i++)
+            {
+                var a = _beacons[i];
+                var b = _beacons[i + 1];
+                bool chainLink = (a.StageId == "tutorial" && b.StageId == "story-1-1")
+                    || (!string.IsNullOrEmpty(a.WorldTitle) && a.WorldTitle == b.WorldTitle);
+                if (!chainLink) continue;
+
+                Vector3 pa = a.transform.position;
+                Vector3 pb = b.transform.position;
+                float dist = Vector2.Distance(new Vector2(pa.x, pa.z), new Vector2(pb.x, pb.z));
+                if (dist < 3f || dist > 20f) continue;
+
+                var mat = b.IsLocked ? greyMat : creamMat;
+                int steps = Mathf.FloorToInt(dist / 1.15f);
+                for (int s = 1; s < steps; s++)
+                {
+                    float t = s / (float)steps;
+                    float x = Mathf.Lerp(pa.x, pb.x, t);
+                    float z = Mathf.Lerp(pa.z, pb.z, t);
+                    var sample = Sampler.Sample(x, z);
+                    if (sample.kind == 0 || sample.kind == 3) continue;
+                    var dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    dot.name = "RouteDot";
+                    DestroyImmediate(dot.GetComponent<Collider>());
+                    dot.transform.SetParent(root, false);
+                    dot.transform.position = new Vector3(x, sample.heightY + 0.07f, z);
+                    dot.transform.localScale = new Vector3(0.32f, 0.11f, 0.32f);
+                    var dotRenderer = dot.GetComponent<Renderer>();
+                    dotRenderer.sharedMaterial = mat;
+                    dotRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Stylised low-poly cloud puffs drifting slowly over the diorama so the
+        /// sky band above the map is alive instead of an empty gradient.
+        /// Deterministic placement (fixed seed) keeps captures reproducible.
+        /// </summary>
+        private void BuildClouds()
+        {
+            if (catalog == null || catalog.cloudMat == null) return;
+            var root = new GameObject("WorldMapClouds").transform;
+            root.SetParent(_worldRoot, false);
+            var rng = new System.Random(20261126);
+            for (int i = 0; i < 12; i++)
+            {
+                var group = new GameObject($"Cloud{i + 1}").transform;
+                group.SetParent(root, false);
+                group.position = new Vector3(
+                    Mathf.Lerp(-72f, 56f, (float)rng.NextDouble()),
+                    Mathf.Lerp(12.5f, 18.5f, (float)rng.NextDouble()),
+                    Mathf.Lerp(-80f, 50f, (float)rng.NextDouble()));
+                int puffs = 3 + rng.Next(3);
+                for (int p = 0; p < puffs; p++)
+                {
+                    var puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    puff.name = "CloudPuff";
+                    DestroyImmediate(puff.GetComponent<Collider>());
+                    puff.transform.SetParent(group, false);
+                    puff.transform.localPosition = new Vector3(
+                        (p - (puffs - 1) * 0.5f) * 1.35f + (float)(rng.NextDouble() - 0.5) * 0.7f,
+                        (float)(rng.NextDouble() - 0.5) * 0.5f,
+                        (float)(rng.NextDouble() - 0.5) * 1.1f);
+                    float s = 1.6f + (float)rng.NextDouble() * 1.7f;
+                    puff.transform.localScale = new Vector3(s, s * 0.52f, s * 0.82f);
+                    var puffRenderer = puff.GetComponent<Renderer>();
+                    puffRenderer.sharedMaterial = catalog.cloudMat;
+                    puffRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                _cloudGroups.Add(group);
+                _cloudSpeeds.Add(0.30f + (float)rng.NextDouble() * 0.45f);
+            }
+        }
+
+        private void UpdateClouds(float dt)
+        {
+            for (int i = 0; i < _cloudGroups.Count; i++)
+            {
+                var g = _cloudGroups[i];
+                if (g == null) continue;
+                Vector3 p = g.position;
+                p.x += _cloudSpeeds[i] * dt;
+                if (p.x > 78f) p.x = -78f;
+                g.position = p;
             }
         }
 
@@ -348,6 +459,7 @@ namespace Overcooked
         private void Update()
         {
             UpdateCameraTransforms(Time.deltaTime, snap: false);
+            UpdateClouds(Time.deltaTime);
 
             var kb = Keyboard.current;
             if (State == WorldMapGameState.Title)

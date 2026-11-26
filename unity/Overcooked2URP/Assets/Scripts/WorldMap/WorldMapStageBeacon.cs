@@ -21,6 +21,9 @@ namespace Overcooked
         private Transform _crownTransform;
         private Renderer _ringRenderer;
         private SpriteRenderer _caretRenderer;
+        private SpriteRenderer _glowRenderer;
+        private float _glowBaseScale = 1f;
+        private Color _glowColor = Color.white;
         private MaterialPropertyBlock _mpb;
         private bool _focused;
         private float _focusAnim;
@@ -66,6 +69,43 @@ namespace Overcooked
             }
             _mpb.SetColor("_BaseColor", ringColor * 1.1f);
             _ringRenderer.SetPropertyBlock(_mpb);
+
+            // Stone plinth grounding the beacon on the terrain instead of a
+            // bare floating disc.
+            var plinth = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            plinth.name = "BeaconPlinth";
+            DestroyImmediate(plinth.GetComponent<Collider>());
+            plinth.transform.SetParent(transform, false);
+            plinth.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+            float plinthRadius = IsHighlightPlayable ? 1.55f : 1.25f;
+            plinth.transform.localScale = new Vector3(plinthRadius, 0.035f, plinthRadius);
+            var plinthRenderer = plinth.GetComponent<Renderer>();
+            if (catalog != null && catalog.crispPlateMat != null)
+            {
+                plinthRenderer.sharedMaterial = catalog.crispPlateMat;
+            }
+            var plinthMpb = new MaterialPropertyBlock();
+            plinthMpb.SetColor("_BaseColor", IsLocked ? Oc2Palette.HudTextMuted : new Color(0.72f, 0.73f, 0.76f));
+            plinthRenderer.SetPropertyBlock(plinthMpb);
+
+            // Soft ground glow in the ring colour (radial ui_circle sprite laid
+            // flat just above the plinth); pulses while the beacon is focused.
+            var glowSprite = catalog != null ? catalog.GetSprite("ui_circle") : null;
+            if (glowSprite != null)
+            {
+                var glowGo = new GameObject("BeaconGlow");
+                glowGo.transform.SetParent(transform, false);
+                glowGo.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+                glowGo.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+                float glowWidth = Mathf.Max(glowSprite.bounds.size.x, 0.01f);
+                _glowBaseScale = (IsHighlightPlayable ? 4.4f : 3.4f) / glowWidth;
+                glowGo.transform.localScale = Vector3.one * _glowBaseScale;
+                _glowRenderer = glowGo.AddComponent<SpriteRenderer>();
+                _glowRenderer.sprite = glowSprite;
+                _glowColor = ringColor;
+                _glowColor.a = IsLocked ? 0.10f : 0.34f;
+                _glowRenderer.color = _glowColor;
+            }
 
             // Floating diamond/flag badge holder
             _crownTransform = new GameObject("Crown").transform;
@@ -124,6 +164,23 @@ namespace Overcooked
                 _caretRenderer = caretGo.AddComponent<SpriteRenderer>();
                 _caretRenderer.sprite = caretSprite;
                 _caretRenderer.color = new Color(1f, 1f, 1f, 0f);
+            }
+
+            // Home pin over the tutorial beacon: the "start here" house marker
+            // from the Fubuki world-map art, bobbing with the crown.
+            if (StageId == "tutorial" && catalog != null)
+            {
+                var homeSprite = catalog.GetSprite("home_marker");
+                if (homeSprite != null)
+                {
+                    var homeGo = new GameObject("HomeMarker");
+                    homeGo.transform.SetParent(_crownTransform, false);
+                    homeGo.transform.localPosition = new Vector3(0f, 1.62f, 0f);
+                    float homeWidth = Mathf.Max(homeSprite.bounds.size.x, 0.01f);
+                    homeGo.transform.localScale = Vector3.one * (0.85f / homeWidth);
+                    var hsr = homeGo.AddComponent<SpriteRenderer>();
+                    hsr.sprite = homeSprite;
+                }
             }
 
             // World-space TMP badge facing the 3/4 camera (+50° X, 0° Y)
@@ -205,6 +262,14 @@ namespace Overcooked
                 float ringPulse = _focused ? 1.18f + 0.08f * Mathf.Sin(Time.time * 6f) : 1f;
                 float baseRadius = IsHighlightPlayable ? 1.15f : 0.86f;
                 _ringRenderer.transform.localScale = new Vector3(baseRadius * ringPulse, 0.03f, baseRadius * ringPulse);
+            }
+            if (_glowRenderer != null)
+            {
+                float glowPulse = _focused ? 1.10f + 0.07f * Mathf.Sin(Time.time * 6f) : 1f;
+                _glowRenderer.transform.localScale = Vector3.one * (_glowBaseScale * glowPulse);
+                var gc = _glowColor;
+                gc.a = _glowColor.a * (0.85f + 0.30f * _focusAnim);
+                _glowRenderer.color = gc;
             }
         }
     }
