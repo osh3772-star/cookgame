@@ -243,6 +243,24 @@ namespace Overcooked
         protected Transform Box(string label, Vector3 pos, Vector3 size, Material mat, Transform parent = null)
             => Shape(PrimitiveType.Cube, label, pos, size, mat, parent);
 
+        /// <summary>
+        /// Cube on a shared textured surface (B6-2): the flat <see cref="Mat"/> material is applied
+        /// first, then <see cref="Oc2SurfaceMats.TryApplyKey"/> swaps in the textured material with
+        /// the hex kept as the surface's average color. When the key or its material is unavailable
+        /// the cube simply stays flat. <paramref name="vertical"/> tiles the front face (x/y) for
+        /// walls; <paramref name="texOffset"/> shifts the pattern per tile (UV units).
+        /// </summary>
+        protected Transform BoxTex(string label, float x, float y, float z, float w, float h, float d, string hex, string texKey, Transform parent = null, bool vertical = false, Vector2 texOffset = default)
+            => BoxTex(label, new Vector3(x, y, z), new Vector3(w, h, d), hex, texKey, parent, vertical, texOffset);
+
+        protected Transform BoxTex(string label, Vector3 pos, Vector3 size, string hex, string texKey, Transform parent = null, bool vertical = false, Vector2 texOffset = default)
+        {
+            var t = Shape(PrimitiveType.Cube, label, pos, size, Mat(hex), parent);
+            var r = t.GetComponent<Renderer>();
+            if (r != null) Oc2SurfaceMats.TryApplyKey(r, texKey, size, Oc2Palette.Hex(hex), vertical, texOffset);
+            return t;
+        }
+
         /// <summary>Cylinder: <paramref name="diameter"/> across XZ, <paramref name="height"/> along Y.</summary>
         protected Transform Cyl(string label, float x, float y, float z, float diameter, float height, string hex, Transform parent = null)
             => Shape(PrimitiveType.Cylinder, label, new Vector3(x, y, z), new Vector3(diameter, height * 0.5f, diameter), Mat(hex), parent);

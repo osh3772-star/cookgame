@@ -149,7 +149,7 @@ namespace Overcooked
         {
             // West supply rail bed (rails, ties and wagons are built by Story46Rig).
             float bedW = hx + Story46Geometry.SupplyStripMaxX;
-            B("SupplyRailBed", -hx + bedW * 0.5f, -0.03f, 0f, bedW, 0.06f, hz * 2f, _gravel);
+            BTex("SupplyRailBed", -hx + bedW * 0.5f, -0.03f, 0f, bedW, 0.06f, hz * 2f, "#4A3B30", "gravel");
             B("SupplyRailKerb", Story46Geometry.SupplyStripMaxX - 0.03f, 0.02f, 0f, 0.06f, 0.04f, hz * 2f, _darkTimber);
 
             // Cart rail bed on both ledges (north edge, from the chasm rim to the docks).
@@ -159,7 +159,7 @@ namespace Overcooked
             float depth = hz - z0;
             for (int s = -1; s <= 1; s += 2)
             {
-                B("CartRailBed", s * (rim + (sx - rim) * 0.5f), -0.026f, z0 + depth * 0.5f, sx - rim, 0.06f, depth, _gravel);
+                BTex("CartRailBed", s * (rim + (sx - rim) * 0.5f), -0.026f, z0 + depth * 0.5f, sx - rim, 0.06f, depth, "#4A3B30", "gravel");
                 B("CartRailKerbS", s * (rim + (sx - rim) * 0.5f), 0.02f, z0 - 0.03f, sx - rim, 0.04f, 0.06f, _darkTimber);
                 B("CartRailKerbSide", s * (sx + 0.03f), 0.02f, z0 + depth * 0.5f, 0.06f, 0.04f, depth, _darkTimber);
             }
@@ -178,21 +178,20 @@ namespace Overcooked
             float half = Story46Geometry.BridgeHalfLength;
             float depth = Story46Geometry.BridgeHalfDepth * 2f;
             var root = Group("StoneBridge", new Vector3(0f, 0f, cz));
-            Material[] slab = { Mat("#8E9097", 0.22f), Mat("#7F828A", 0.22f), Mat("#979AA1", 0.22f) };
+            string[] slabHex = { "#8E9097", "#7F828A", "#979AA1" };
             const int count = 5;
             float pitch = half * 2f / count;
             for (int i = 0; i < count; i++)
             {
                 float x = -half + pitch * (i + 0.5f);
-                B("DeckSlab", x, -0.058f, 0f, pitch - 0.02f, 0.14f, depth, slab[i % slab.Length], root);
+                BTex("DeckSlab", x, -0.058f, 0f, pitch - 0.02f, 0.14f, depth, slabHex[i % slabHex.Length], "slate", root);
             }
-            var dark = Mat("#5E6067", 0.15f);
             for (int s = -1; s <= 1; s += 2)
             {
-                B("DeckBeam", 0f, -0.25f, s * (depth * 0.5f - 0.12f), half * 2f - 0.1f, 0.22f, 0.18f, dark, root);
-                B("Pier", s * 0.5f, -1.45f, 0f, 0.3f, 2.4f, depth - 0.3f, dark, root);
+                BTex("DeckBeam", 0f, -0.25f, s * (depth * 0.5f - 0.12f), half * 2f - 0.1f, 0.22f, 0.18f, "#5E6067", "slate", root);
+                BTex("Pier", s * 0.5f, -1.45f, 0f, 0.3f, 2.4f, depth - 0.3f, "#5E6067", "slate", root, vertical: true);
             }
-            B("Keystone", 0f, -0.34f, 0f, 0.62f, 0.2f, depth - 0.2f, dark, root);
+            BTex("Keystone", 0f, -0.34f, 0f, 0.62f, 0.2f, depth - 0.2f, "#5E6067", "slate", root);
         }
 
         private void BuildChasmDecor(float hz)
@@ -254,7 +253,7 @@ namespace Overcooked
                 float outer = hx + 1.2f;
                 B($"NorthRock_{side}", s * (rim + (outer - rim) * 0.5f), 1.5f, hz + 0.75f, outer - rim, 3.6f, 1.3f, _rock);
                 float pw = hx - rim;
-                B($"NorthPlanks_{side}", s * (rim + pw * 0.5f), 0.95f, wallZ, pw, 1.9f, 0.06f, _darkTimber);
+                BTex($"NorthPlanks_{side}", s * (rim + pw * 0.5f), 0.95f, wallZ, pw, 1.9f, 0.06f, "#4E321D", "painted", vertical: true);
                 var seam = Mat("#36210F", 0.1f);
                 for (int k = 1; k <= 5; k++)
                 {
@@ -336,7 +335,7 @@ namespace Overcooked
 
             // Brick diner wall with wainscot, pilasters, torches and a menu board.
             float wx = hx + 0.45f;
-            B("DinerWall", wx, 1.2f, 0.1f, 0.5f, 2.4f, hz * 2f + 1.4f, Mat("#7A3E27", 0.15f));
+            BTex("DinerWall", wx, 1.2f, 0.1f, 0.5f, 2.4f, hz * 2f + 1.4f, "#7A3E27", "plaster", vertical: true);
             var mortar = Mat("#5A2C1B", 0.1f);
             for (int k = 1; k <= 9; k++)
             {
@@ -412,14 +411,12 @@ namespace Overcooked
         private void BuildSouthCurb(float hx, float hz)
         {
             float rim = Story46Geometry.ChasmHalfWidth;
-            var stone = Mat("#7D6E62", 0.15f);
-            var cap = Mat("#9A8B7D", 0.15f);
             for (int s = -1; s <= 1; s += 2)
             {
                 float w = hx - rim;
                 float cx = s * (rim + w * 0.5f);
-                B("SouthCurb", cx, 0.15f, -hz - 0.19f, w, 0.3f, 0.34f, stone);
-                B("SouthCurbCap", cx, 0.32f, -hz - 0.19f, w + 0.04f, 0.05f, 0.38f, cap);
+                BTex("SouthCurb", cx, 0.15f, -hz - 0.19f, w, 0.3f, 0.34f, "#7D6E62", "slate");
+                BTex("SouthCurbCap", cx, 0.32f, -hz - 0.19f, w + 0.04f, 0.05f, 0.38f, "#9A8B7D", "slate");
                 int blocks = Mathf.RoundToInt(w / 0.5f);
                 for (int k = 1; k < blocks; k++)
                 {
@@ -588,6 +585,19 @@ namespace Overcooked
 
         private Transform B(string n, float x, float y, float z, float w, float h, float d, Material m, Transform parent = null) =>
             Box(n, new Vector3(x, y, z), new Vector3(w, h, d), m, parent);
+
+        /// <summary>
+        /// B6-2 textured variant of <see cref="B"/>: builds the box with the flat material for the
+        /// hex first, then routes it through <see cref="Oc2SurfaceMats.TryApplyKey"/> (the hex stays
+        /// the surface's average color). Stays flat when the key/material is unavailable.
+        /// </summary>
+        private Transform BTex(string n, float x, float y, float z, float w, float h, float d, string hex, string texKey, Transform parent = null, bool vertical = false)
+        {
+            var t = B(n, x, y, z, w, h, d, Mat(hex), parent);
+            var r = t.GetComponent<Renderer>();
+            if (r != null) Oc2SurfaceMats.TryApplyKey(r, texKey, new Vector3(w, h, d), Oc2Palette.Hex(hex), vertical);
+            return t;
+        }
 
         private Transform C(string n, float x, float y, float z, float diameter, float height, Material m, Transform parent = null) =>
             Shape(PrimitiveType.Cylinder, n, new Vector3(x, y, z), new Vector3(diameter, height * 0.5f, diameter), m, parent);

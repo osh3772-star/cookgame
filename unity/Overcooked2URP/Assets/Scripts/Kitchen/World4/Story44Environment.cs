@@ -64,12 +64,12 @@ namespace Overcooked
 
         private void BuildGround()
         {
-            Box("JungleFloor", 0f, GroundY - 0.1f, 6f, 46f, 0.2f, 44f, "#16211A");
+            BoxTex("JungleFloor", 0f, GroundY - 0.1f, 6f, 46f, 0.2f, 44f, "#16211A", "ocher");
             // dark earth banks along the river beyond the kitchen (north and south)
             foreach (float side in new[] { -1f, 1f })
             {
-                Box("RiverBankNorth", side * 4.2f, -0.46f, 11.5f, 6.5f, 0.52f, 15.2f, "#202C1C");
-                Box("RiverBankSouth", side * 4.2f, -0.46f, -8.4f, 6.5f, 0.52f, 9.4f, "#202C1C");
+                BoxTex("RiverBankNorth", side * 4.2f, -0.46f, 11.5f, 6.5f, 0.52f, 15.2f, "#202C1C", "ocher");
+                BoxTex("RiverBankSouth", side * 4.2f, -0.46f, -8.4f, 6.5f, 0.52f, 9.4f, "#202C1C", "ocher");
                 Box("BankLipNorth", side * (IslandInnerX + 0.06f), -0.2f, 11.5f, 0.14f, 0.06f, 15.2f, StoneDark);
                 Box("BankLipSouth", side * (IslandInnerX + 0.06f), -0.2f, -8.4f, 0.14f, 0.06f, 9.4f, StoneDark);
             }
@@ -82,7 +82,7 @@ namespace Overcooked
             {
                 float cx = side * (IslandInnerX + IslandOuterX) * 0.5f;
                 float w = IslandOuterX - IslandInnerX;
-                Box("IslandPlinth", cx, -0.37f, (IslandNorthZ + IslandSouthZ) * 0.5f, w, 0.74f, IslandNorthZ - IslandSouthZ, "#5B604C");
+                BoxTex("IslandPlinth", cx, -0.37f, (IslandNorthZ + IslandSouthZ) * 0.5f, w, 0.74f, IslandNorthZ - IslandSouthZ, "#5B604C", "slate", vertical: true);
                 // wet, darker band where the stone meets the river
                 Box("WetBank", side * (IslandInnerX + 0.005f), -0.22f, (IslandNorthZ + IslandSouthZ) * 0.5f, 0.02f, 0.14f, IslandNorthZ - IslandSouthZ, "#2F3D29");
 
@@ -94,7 +94,8 @@ namespace Overcooked
                     {
                         float z = -3.24f + iz * 0.8f;
                         int h = (ix * 7 + iz * 13 + (side > 0f ? 5 : 0)) % flag.Length;
-                        Box("Flagstone", x, -0.006f + (h % 2) * 0.004f, z, 0.76f, 0.03f, 0.76f, flag[h]);
+                        BoxTex("Flagstone", x, -0.006f + (h % 2) * 0.004f, z, 0.76f, 0.03f, 0.76f, flag[h], "slate",
+                            texOffset: new Vector2((ix * 0.618f + h * 0.13f) % 1f, (iz * 0.754f + (side > 0f ? 0.31f : 0f)) % 1f));
                     }
                 }
 
@@ -119,10 +120,10 @@ namespace Overcooked
                     float z = IslandSouthZ + 0.48f + b * 0.95f;
                     if (z > IslandNorthZ - 0.3f) break;
                     float hgt = 0.36f + 0.1f * Story44Geometry.Frac(b * 0.618f + (side > 0f ? 0.3f : 0f));
-                    Box("SideParapet", side * 5.81f, hgt * 0.5f, z, 0.18f, hgt, 0.9f, b % 2 == 0 ? StoneA : StoneB);
+                    BoxTex("SideParapet", side * 5.81f, hgt * 0.5f, z, 0.18f, hgt, 0.9f, b % 2 == 0 ? StoneA : StoneB, "slate", vertical: true);
                 }
                 // low south ledge
-                Box("SouthLedge", cx, 0.03f, IslandSouthZ + 0.08f, w, 0.1f, 0.16f, StoneC);
+                BoxTex("SouthLedge", cx, 0.03f, IslandSouthZ + 0.08f, w, 0.1f, 0.16f, StoneC, "slate");
             }
         }
 
@@ -199,8 +200,8 @@ namespace Overcooked
                 for (int b = 0; b < blocks; b++)
                 {
                     float z = -half + pitch * (b + 0.5f);
-                    Box("BankWall", cx, (top - 0.26f) * 0.5f, z, w, top + 0.26f, pitch - 0.02f, b % 2 == 0 ? StoneA : StoneB);
-                    var cap = Box("BankWallCap", cx, top + 0.03f, z, w + 0.05f, 0.06f, pitch - 0.05f, StoneC);
+                    BoxTex("BankWall", cx, (top - 0.26f) * 0.5f, z, w, top + 0.26f, pitch - 0.02f, b % 2 == 0 ? StoneA : StoneB, "slate", vertical: true);
+                    var cap = BoxTex("BankWallCap", cx, top + 0.03f, z, w + 0.05f, 0.06f, pitch - 0.05f, StoneC, "slate");
                     cap.localRotation = Quaternion.Euler(0f, (b - 2) * 2.2f, 0f);
                     if ((b + (side > 0f ? 1 : 0)) % 2 == 0)
                     {
@@ -292,7 +293,7 @@ namespace Overcooked
                     if (x0 + w > IslandOuterX + 0.05f) w = IslandOuterX + 0.05f - x0;
                     float h = 0.7f + 0.6f * Story44Geometry.Frac(k * 0.4142f + (side > 0f ? 0.55f : 0.1f));
                     float z = IslandNorthZ - 0.12f + 0.05f * Story44Geometry.Frac(k * 0.77f);
-                    Box("RuinWall", side * (x0 + w * 0.5f), h * 0.5f - 0.02f, z, w - 0.03f, h, 0.36f, k % 3 == 0 ? StoneB : k % 3 == 1 ? StoneA : StoneC);
+                    BoxTex("RuinWall", side * (x0 + w * 0.5f), h * 0.5f - 0.02f, z, w - 0.03f, h, 0.36f, k % 3 == 0 ? StoneB : k % 3 == 1 ? StoneA : StoneC, "slate", vertical: true);
                     if (k % 2 == 0) Ball("RuinMoss", side * (x0 + w * 0.5f), h + 0.01f, z, w * 0.8f, 0.08f, 0.3f, Moss);
                     x0 += w;
                     k++;
@@ -322,9 +323,9 @@ namespace Overcooked
             {
                 float z = 2.6f - i * 2.6f;
                 float h = 2.6f - i * 0.5f;
-                var block = Box("EastRuinBlock", 7.9f + 0.3f * i, h * 0.5f - 0.7f, z, 1.3f, h, 1.5f, i % 2 == 0 ? StoneB : StoneA);
+                var block = BoxTex("EastRuinBlock", 7.9f + 0.3f * i, h * 0.5f - 0.7f, z, 1.3f, h, 1.5f, i % 2 == 0 ? StoneB : StoneA, "slate", vertical: true);
                 NoShadow(block);
-                Box("EastRuinCap", 7.9f + 0.3f * i, h - 0.65f, z, 1.45f, 0.14f, 1.65f, StoneC);
+                BoxTex("EastRuinCap", 7.9f + 0.3f * i, h - 0.65f, z, 1.45f, 0.14f, 1.65f, StoneC, "slate");
                 Ball("EastRuinMoss", 7.75f + 0.3f * i, h - 0.56f, z + 0.2f, 1.0f, 0.16f, 0.9f, Moss);
             }
 
@@ -335,20 +336,20 @@ namespace Overcooked
         private void Pillar(Vector3 basePos, float height, float width, bool broken)
         {
             var root = Group("RuinPillar", basePos);
-            Box("PillarBase", 0f, 0.12f, 0f, width + 0.14f, 0.24f, width + 0.14f, StoneB, root);
-            Box("PillarShaft", 0f, height * 0.5f, 0f, width, height - 0.2f, width, StoneA, root);
+            BoxTex("PillarBase", 0f, 0.12f, 0f, width + 0.14f, 0.24f, width + 0.14f, StoneB, "slate", root, vertical: true);
+            BoxTex("PillarShaft", 0f, height * 0.5f, 0f, width, height - 0.2f, width, StoneA, "slate", root, vertical: true);
             for (int b = 1; b < 4; b++)
             {
                 Box("PillarCourse", 0f, height * b / 4f, 0f, width + 0.03f, 0.04f, width + 0.03f, StoneDark, root);
             }
             if (broken)
             {
-                var chunk = Box("PillarTopBroken", 0.04f, height - 0.02f, 0f, width * 0.8f, 0.3f, width * 0.75f, StoneC, root);
+                var chunk = BoxTex("PillarTopBroken", 0.04f, height - 0.02f, 0f, width * 0.8f, 0.3f, width * 0.75f, StoneC, "slate", root, vertical: true);
                 chunk.localRotation = Quaternion.Euler(6f, 18f, -9f);
             }
             else
             {
-                Box("PillarCapital", 0f, height - 0.05f, 0f, width + 0.16f, 0.22f, width + 0.16f, StoneC, root);
+                BoxTex("PillarCapital", 0f, height - 0.05f, 0f, width + 0.16f, 0.22f, width + 0.16f, StoneC, "slate", root, vertical: true);
                 Ball("PillarMoss", 0f, height + 0.08f, 0f, width + 0.1f, 0.12f, width + 0.1f, Moss, root);
             }
             NoShadow(root);
@@ -376,8 +377,8 @@ namespace Overcooked
             {
                 // stone plinth rising from the jungle floor to floor level, wooden post on top
                 const float plinthTop = 0.1f;
-                Box("TorchPlinth", 0f, (GroundY + plinthTop) * 0.5f - pos.y, 0f, 0.5f, plinthTop - GroundY, 0.5f, StoneB, root);
-                Box("TorchPlinthCap", 0f, plinthTop + 0.03f - pos.y, 0f, 0.58f, 0.06f, 0.58f, StoneC, root);
+                BoxTex("TorchPlinth", 0f, (GroundY + plinthTop) * 0.5f - pos.y, 0f, 0.5f, plinthTop - GroundY, 0.5f, StoneB, "slate", root, vertical: true);
+                BoxTex("TorchPlinthCap", 0f, plinthTop + 0.03f - pos.y, 0f, 0.58f, 0.06f, 0.58f, StoneC, "slate", root);
                 Cyl("TorchPost", 0f, -(pos.y - plinthTop) * 0.5f, 0f, 0.13f, pos.y - plinthTop, "#4A3524", root);
                 Cyl("PostWrap", 0f, -0.25f, 0f, 0.16f, 0.12f, RopeHex, root);
             }

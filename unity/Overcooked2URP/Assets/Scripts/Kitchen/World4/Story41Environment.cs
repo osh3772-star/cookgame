@@ -72,18 +72,18 @@ namespace Overcooked
 
         private void BuildGround(float hz)
         {
-            Box("CityBase", 0f, -0.33f, 2f, 46f, 0.5f, 42f, "#34333A");
+            BoxTex("CityBase", 0f, -0.33f, 2f, 46f, 0.5f, 42f, "#34333A", "asphalt");
             // Main road (north-south) — runs well past both floor edges so the cars arrive/leave on asphalt.
-            Box("Road", 0f, -0.035f, 2f, Story41Geometry.RoadHalfWidth * 2f, 0.06f, 30f, Asphalt);
+            BoxTex("Road", 0f, -0.035f, 2f, Story41Geometry.RoadHalfWidth * 2f, 0.06f, 30f, Asphalt, "asphalt");
             // Cross street south of the floor.
             float southCurb = -hz - 0.85f;
-            Box("CrossStreet", 0f, -0.045f, southCurb - 2.4f, 34f, 0.06f, 4.8f, AsphaltDark);
+            BoxTex("CrossStreet", 0f, -0.045f, southCurb - 2.4f, 34f, 0.06f, 4.8f, AsphaltDark, "asphalt");
             // Sidewalks (top at y = 0) from the south curb to the north backdrop.
             float sMin = southCurb, sMax = 11f;
             float sDepth = sMax - sMin, sCenter = (sMax + sMin) * 0.5f;
             float rh = Story41Geometry.RoadHalfWidth;
-            Box("SidewalkW", -(rh + 11f) * 0.5f, -0.03f, sCenter, 11f - rh, 0.06f, sDepth, Paving);
-            Box("SidewalkE", (rh + 11f) * 0.5f, -0.03f, sCenter, 11f - rh, 0.06f, sDepth, Paving);
+            BoxTex("SidewalkW", -(rh + 11f) * 0.5f, -0.03f, sCenter, 11f - rh, 0.06f, sDepth, Paving, "cobble");
+            BoxTex("SidewalkE", (rh + 11f) * 0.5f, -0.03f, sCenter, 11f - rh, 0.06f, sDepth, Paving, "cobble");
             // Curb stones along the road and along the south cross street.
             Box("CurbW", -rh - 0.04f, 0.006f, sCenter, 0.08f, 0.024f, sDepth, CurbStone);
             Box("CurbE", rh + 0.04f, 0.006f, sCenter, 0.08f, 0.024f, sDepth, CurbStone);
@@ -179,7 +179,7 @@ namespace Overcooked
         private void BuildNorthWestShop(float hz)
         {
             float front = hz + 1.3f; // 4.7
-            Box("ShopNW_Body", -6.3f, 1.5f, front + 0.8f, 6.0f, 3.0f, 1.6f, BrickRed);
+            BoxTex("ShopNW_Body", -6.3f, 1.5f, front + 0.8f, 6.0f, 3.0f, 1.6f, BrickRed, "plaster", vertical: true);
             Box("ShopNW_Plinth", -6.3f, 0.15f, front - 0.03f, 6.04f, 0.3f, 0.08f, "#4A2422");
             Box("ShopNW_Roof", -6.3f, 3.06f, front + 0.75f, 6.3f, 0.14f, 1.9f, Trim);
 
@@ -239,7 +239,7 @@ namespace Overcooked
         private void BuildNorthEastShop(float hz)
         {
             float front = hz + 2.3f; // 5.7
-            Box("ShopNE_Body", 5.9f, 1.6f, front + 0.85f, 7.4f, 3.2f, 1.7f, NavyShop);
+            BoxTex("ShopNE_Body", 5.9f, 1.6f, front + 0.85f, 7.4f, 3.2f, 1.7f, NavyShop, "plaster", vertical: true);
             Box("ShopNE_Roof", 5.9f, 3.26f, front + 0.8f, 7.7f, 0.14f, 2.0f, Trim);
             Box("ShopNE_Plinth", 5.9f, 0.15f, front - 0.03f, 7.44f, 0.3f, 0.08f, "#232B45");
             float[] wx = { 3.3f, 4.7f, 6.1f, 7.5f };
@@ -302,7 +302,7 @@ namespace Overcooked
         {
             float face = hx + 0.05f;
             float zS = -hz - 0.85f, zN = hz + 0.6f;
-            Box("ShopE_Body", face + 1.2f, 1.25f, (zS + zN) * 0.5f, 2.4f, 2.5f, zN - zS, NavyShop);
+            BoxTex("ShopE_Body", face + 1.2f, 1.25f, (zS + zN) * 0.5f, 2.4f, 2.5f, zN - zS, NavyShop, "plaster", vertical: true);
             Box("ShopE_Roof", face + 1.15f, 2.56f, (zS + zN) * 0.5f, 2.6f, 0.12f, zN - zS + 0.2f, Trim);
             Box("ShopE_Plinth", face - 0.03f, 0.15f, (zS + zN) * 0.5f, 0.08f, 0.3f, zN - zS, "#232B45");
 
@@ -334,7 +334,7 @@ namespace Overcooked
         {
             float face = -hx - 0.05f;
             float zS = -hz - 0.85f, zN = hz + 1.3f;
-            Box("ShopW_Body", face - 1.2f, 1.15f, (zS + zN) * 0.5f, 2.4f, 2.3f, zN - zS, BrickRed);
+            BoxTex("ShopW_Body", face - 1.2f, 1.15f, (zS + zN) * 0.5f, 2.4f, 2.3f, zN - zS, BrickRed, "plaster", vertical: true);
             Box("ShopW_Roof", face - 1.15f, 2.36f, (zS + zN) * 0.5f, 2.6f, 0.12f, zN - zS + 0.2f, Trim);
             Box("ShopW_Plinth", face + 0.03f, 0.15f, (zS + zN) * 0.5f, 0.08f, 0.3f, zN - zS, "#4A2422");
             float[] wz = { 1.4f, -0.2f };

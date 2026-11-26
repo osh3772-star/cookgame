@@ -100,7 +100,7 @@ namespace Overcooked
         private void BuildPlatform()
         {
             float hx = Course.halfX, hz = Course.halfZ;
-            Box("PlatformFoundation", 0f, -0.33f, 0f, hx * 2f + 0.6f, 0.58f, hz * 2f + 0.6f, "#454A3C");
+            BoxTex("PlatformFoundation", 0f, -0.33f, 0f, hx * 2f + 0.6f, 0.58f, hz * 2f + 0.6f, "#454A3C", "slate", vertical: true);
             // Timber pilings under the platform edge (below floor level).
             for (int i = 0; i <= 8; i++)
             {
@@ -119,7 +119,7 @@ namespace Overcooked
         private void BuildFloor()
         {
             float fx = Story43Geometry.FloorHalfX, fz = Story43Geometry.FloorHalfZ;
-            Box("FloorGrout", 0f, -0.04f, 0f, fx * 2f, 0.04f, fz * 2f, "#55594A");
+            BoxTex("FloorGrout", 0f, -0.04f, 0f, fx * 2f, 0.04f, fz * 2f, "#55594A", "slate");
 
             string[] stone = { "#A3A383", "#97977A", "#ABA98B", "#8F9174" };
             float step = Course.gridStep;
@@ -132,14 +132,16 @@ namespace Overcooked
                     float z = -fz + step * 0.5f + iz * step;
                     int h = ((ix * 73856093) ^ (iz * 19349663)) & 0x7FFFFFFF;
                     float jitter = 0.02f * ((h >> 3) % 3);
-                    Box("Flagstone", x + jitter - 0.02f, -0.025f, z, step - 0.05f, 0.05f, step - 0.05f, stone[h % stone.Length]);
+                    BoxTex("Flagstone", x + jitter - 0.02f, -0.025f, z, step - 0.05f, 0.05f, step - 0.05f, stone[h % stone.Length], "slate",
+                        texOffset: new Vector2((h >> 5) % 8 * 0.125f, (h >> 9) % 8 * 0.125f));
                 }
             }
             // Passage + spine column (x = 0) in darker, worn stone.
             for (int iz = 0; iz < 6; iz++)
             {
                 float z = -fz + step * 0.5f + iz * step;
-                Box("SpineFlag", 0f, -0.024f, z, step - 0.05f, 0.05f, step - 0.05f, iz % 2 == 0 ? "#8A8B70" : "#828468");
+                BoxTex("SpineFlag", 0f, -0.024f, z, step - 0.05f, 0.05f, step - 0.05f, iz % 2 == 0 ? "#8A8B70" : "#828468", "slate",
+                    texOffset: new Vector2(iz * 0.37f % 1f, iz * 0.61f % 1f));
             }
             // East camp: plank deck running north-south with two cross battens.
             string[] planks = { "#8E6B44", "#83613D", "#9A764C" };
@@ -204,7 +206,7 @@ namespace Overcooked
 
         private void Kerb(string name, float x, float z, float w, float h, float d)
         {
-            Box(name, x, h * 0.5f - 0.02f, z, w, h, d, "#5D6354");
+            BoxTex(name, x, h * 0.5f - 0.02f, z, w, h, d, "#5D6354", "slate");
             Box(name + "_Moss", x, h - 0.005f, z, w + 0.02f, 0.05f, d + 0.02f, "#55703A");
         }
 
@@ -215,7 +217,7 @@ namespace Overcooked
             float w = Story43Geometry.SpineHalfWidth * 2f;
             float z0 = Story43Geometry.SpineSouthZ, z1 = Story43Geometry.SpineNorthZ;
             float zc = (z0 + z1) * 0.5f, d = z1 - z0;
-            Box("SpineWall", Story43Geometry.SpineX, 0.44f, zc, w, 0.88f, d, "#686E5C");
+            BoxTex("SpineWall", Story43Geometry.SpineX, 0.44f, zc, w, 0.88f, d, "#686E5C", "slate", vertical: true);
             // Stone courses.
             for (int row = 0; row < 3; row++)
             {
@@ -309,7 +311,7 @@ namespace Overcooked
                 Box("CliffMoss", cliffs[i, 0], cliffs[i, 3] - 0.58f, cliffs[i, 1] - 0.1f, cliffs[i, 2] + 0.1f, 0.12f, 2.1f, i % 2 == 0 ? "#4A6634" : "#56743A");
             }
             // Bank between the fence and the cliff.
-            Box("NorthBank", 0f, -0.2f, Course.halfZ + 1.6f, 24f, 0.5f, 2.6f, "#3F4F33");
+            BoxTex("NorthBank", 0f, -0.2f, Course.halfZ + 1.6f, 24f, 0.5f, 2.6f, "#3F4F33", "ocher");
             for (int i = 0; i < 9; i++)
             {
                 float x = -8f + i * 2f + (i % 2) * 0.4f;
@@ -359,7 +361,7 @@ namespace Overcooked
         private void BuildWestCamp()
         {
             float bankX = -Course.halfX - 2.4f;
-            Box("WestBank", bankX, -0.18f, 0.6f, 3.8f, 0.46f, 6.4f, "#46553A");
+            BoxTex("WestBank", bankX, -0.18f, 0.6f, 3.8f, 0.46f, 6.4f, "#46553A", "ocher");
             Box("WestBankMoss", bankX, 0.05f, 0.6f, 3.6f, 0.04f, 6.2f, "#4E6B35");
 
             // Ruined mossy wall on the north half of the bank.
@@ -433,7 +435,7 @@ namespace Overcooked
         private void BuildEastBank()
         {
             float bankX = Course.halfX + 1.6f;
-            Box("EastBank", bankX, -0.2f, 3.0f, 2.6f, 0.42f, 3.0f, "#46553A");
+            BoxTex("EastBank", bankX, -0.2f, 3.0f, 2.6f, 0.42f, 3.0f, "#46553A", "ocher");
             Box("EastBankMoss", bankX, 0.02f, 3.0f, 2.4f, 0.04f, 2.8f, "#4E6B35");
 
             // Fishing rack on the bank.
