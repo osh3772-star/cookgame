@@ -4,9 +4,9 @@ using UnityEngine.Rendering;
 namespace Overcooked
 {
     // Beach theme room shell: sand floor, a sea strip on the far side, wooden deck
-    // planks under the stations, and beach props on the sand margins. The four
-    // hero props (palm-tree, beach-parasol, surfboard, beach-ball) use the
-    // converted FBX models from the asset catalog when wired: they are parented
+    // planks under the stations, and beach props on the sand margins. The hero
+    // props (palm-tree, beach-parasol, surfboard, beach-ball, sandcastle) use
+    // the converted FBX models from the asset catalog when wired: they are parented
     // to the BeachPropSlots anchors and the procedural stand-ins below are
     // skipped. Without a wired model the primitives stand in with the same
     // names/silhouettes (palm-tree, beach-parasol, surfboard, beach-ball,
@@ -69,6 +69,7 @@ namespace Overcooked
             bool parasolModel = catalog != null && catalog.beachParasolFbx != null;
             bool surfboardModel = catalog != null && catalog.beachSurfboardFbx != null;
             bool ballModel = catalog != null && catalog.beachBallFbx != null;
+            bool sandcastleModel = catalog != null && catalog.beachSandcastleFbx != null;
             if (!palmModel)
             {
                 Palm(root, -course.halfX - 1.1f, course.halfZ - 0.6f);
@@ -89,7 +90,7 @@ namespace Overcooked
                 BeachBall(root, -course.halfX - 0.7f, 2.2f, "#E4572E");
                 BeachBall(root, course.halfX + 0.8f, -2.4f, "#2E86AB");
             }
-            Sandcastle(root, -course.halfX - 0.8f, course.halfZ - 2.2f);
+            Sandcastle(root, -course.halfX - 0.8f, course.halfZ - 2.2f, !sandcastleModel);
             LifeRing(root, course.halfX + 1.05f, 0.2f);
 
             // Finish layer: prop slot anchors/placeholders (BeachPropSlots) and
@@ -105,7 +106,7 @@ namespace Overcooked
         // contract in BeachPropSlots). The fit factor rescales each model from
         // its authored height to the slot table's real-world height
         // (BeachPropSlots.PropSizes): palm 1.899->2.00, parasol 1.899->1.65,
-        // surfboard 1.899->1.60, beach-ball 1.015->0.55.
+        // surfboard 1.899->1.60, beach-ball 1.015->0.55, sandcastle 0.999->0.70.
         private static void SwapSlotModels(Transform slotsGroup, Oc2AssetCatalog catalog)
         {
             for (int i = 0; i < slotsGroup.childCount; i++)
@@ -122,6 +123,7 @@ namespace Overcooked
                     case "beach-parasol": prefab = catalog.beachParasolFbx; fit = 1.65f / 1.899f; break;
                     case "surfboard": prefab = catalog.beachSurfboardFbx; fit = 1.60f / 1.899f; leanZ = 8f; break;
                     case "beach-ball": prefab = catalog.beachBallFbx; fit = 0.55f / 1.015f; break;
+                    case "sandcastle": prefab = catalog.beachSandcastleFbx; fit = 0.70f / 0.999f; break;
                 }
                 if (prefab == null) continue;
                 var go = Object.Instantiate(prefab, anchor);
@@ -180,10 +182,16 @@ namespace Overcooked
                 new Vector3(x, 0.26f, z), new Vector3(0.52f, 0.52f, 0.52f), color);
         }
 
-        private static void Sandcastle(Transform room, float x, float z)
+        private static void Sandcastle(Transform room, float x, float z, bool drawCastle)
         {
-            Block(room, "sandcastle base", new Vector3(x, 0.18f, z), new Vector3(0.8f, 0.36f, 0.8f), "#DDBE82");
-            Block(room, "sandcastle tower", new Vector3(x, 0.5f, z), new Vector3(0.4f, 0.3f, 0.4f), "#DDBE82");
+            // The starfish silhouette stands in for the neighbouring starfish
+            // slot (SlotVisual.Existing), which has no converted model yet,
+            // so it is drawn even when the castle itself is swapped out.
+            if (drawCastle)
+            {
+                Block(room, "sandcastle base", new Vector3(x, 0.18f, z), new Vector3(0.8f, 0.36f, 0.8f), "#DDBE82");
+                Block(room, "sandcastle tower", new Vector3(x, 0.5f, z), new Vector3(0.4f, 0.3f, 0.4f), "#DDBE82");
+            }
             Shape(room, "starfish", PrimitiveType.Sphere, new Vector3(x + 0.62f, 0.06f, z + 0.3f),
                 new Vector3(0.3f, 0.08f, 0.3f), "#F08A3C");
         }

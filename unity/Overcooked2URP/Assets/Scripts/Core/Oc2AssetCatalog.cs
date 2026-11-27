@@ -96,6 +96,7 @@ namespace Overcooked
         public GameObject beachParasolFbx;
         public GameObject beachSurfboardFbx;
         public GameObject beachBallFbx;
+        public GameObject beachSandcastleFbx;
         public GameObject[] fkChefRosterFbxs;
 
         [Header("Animation Controllers")]
