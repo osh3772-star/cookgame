@@ -61,7 +61,7 @@ namespace Overcooked
             Crate("east_shrimp", "shrimp", 2.00f, -3.14f));
 
         private static KitchenCourseSpec MarketIslands() => Course(
-            "kevin-2", "별빛 시장 광장", 250f, 6.10f, 4.35f, (380, 480, 640, 0), 2,
+            "kevin-2", "별빛 시장 광장", 210f, 6.10f, 4.35f, (380, 480, 640, 0), 2,
             new Vector3(-0.85f, 0f, 0.55f), new Vector3(0.85f, 0f, -0.55f),
             Crate("northwest_flour", "flour", -4.10f, 2.31f, 180f),
             Crate("northwest_fish", "fish", -2.94f, 2.31f, 180f),
@@ -238,7 +238,7 @@ namespace Overcooked
         }
 
         private static KitchenCourseSpec ServiceWindow() => Course(
-            "kevin-7", "안뜰 배식창", 230f, 5.45f, 3.90f, (240, 300, 420, 800), 1,
+            "kevin-7", "안뜰 배식창", 270f, 5.45f, 3.90f, (240, 300, 420, 800), 1,
             new Vector3(-1.32f, 0f, 1.57f), new Vector3(1.32f, 0f, -1.57f),
             Station("pass_window", Counter, 0.50f, 0f),
             Crate("north_fish", "fish", -4.55f, 3.16f, 180f),
@@ -261,7 +261,7 @@ namespace Overcooked
             Station("south_trash", TrashBin, 4.27f, -3.16f));
 
         private static KitchenCourseSpec DispatchBelt() => Course(
-            "kevin-8", "교차 운반 주방", 230f, 5.75f, 4.30f, (180, 220, 300, 700), 1,
+            "kevin-8", "교차 운반 주방", 240f, 5.75f, 4.30f, (180, 220, 300, 700), 1,
             new Vector3(-2.83f, 0f, 1.78f), new Vector3(2.83f, 0f, -1.78f),
             Station("belt_junction", Counter, 0f, 0f),
             Station("belt_w1", Counter, -1.16f, 0f),

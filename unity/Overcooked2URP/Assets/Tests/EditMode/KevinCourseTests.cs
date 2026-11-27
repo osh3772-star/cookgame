@@ -7,13 +7,13 @@ namespace Overcooked.Tests
     public sealed class KevinCourseTests
     {
         [TestCase(1, 240f, 1, 300, 380, 520, 920, 2, 2)]
-        [TestCase(2, 250f, 2, 380, 480, 640, 0, 2, 2)]
+        [TestCase(2, 210f, 2, 380, 480, 640, 0, 2, 2)]
         [TestCase(3, 280f, 1, 500, 1000, 1200, 0, 2, 3)]
         [TestCase(4, 240f, 2, 340, 420, 580, 960, 2, 4)]
         [TestCase(5, 240f, 1, 180, 240, 320, 620, 2, 2)]
         [TestCase(6, 240f, 2, 280, 360, 480, 900, 2, 2)]
-        [TestCase(7, 230f, 1, 240, 300, 420, 800, 2, 2)]
-        [TestCase(8, 230f, 1, 180, 220, 300, 700, 4, 5)]
+        [TestCase(7, 270f, 1, 240, 300, 420, 800, 2, 2)]
+        [TestCase(8, 240f, 1, 180, 220, 300, 700, 4, 5)]
         public void CourseUsesNativeLayoutCraftableMenusAndConfiguredScores(
             int number, float duration, int confirmedPlayers, int one, int two, int three, int four,
             int minMixers, int minSteamers)
