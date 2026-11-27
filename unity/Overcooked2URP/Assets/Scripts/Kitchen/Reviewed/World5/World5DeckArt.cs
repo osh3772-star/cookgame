@@ -28,7 +28,7 @@ namespace Overcooked.Reviewed
             var oak = _art.Paint("#AC7651");
             var gold = _art.Paint("#E1AB64");
             _water = _art.MakeWater(false);
-            Box(_root, "Outer terrace", new Vector3(0f, -0.79f, 0f), new Vector3(38f, 0.18f, 27f), moss);
+            BoxTex(_root, "Outer terrace", new Vector3(0f, -0.79f, 0f), new Vector3(38f, 0.18f, 27f), moss, "ocher");
             Box(_root, "Courtyard pond", new Vector3(0f, -0.33f, 0.08f), new Vector3(12.6f, 0.15f, 7.12f), _water);
 
             var westTiles = new[] { _art.Paint("#D3BC95"), _art.Paint("#D5C3A5"), _art.Paint("#BDA681"), _art.Paint("#E1C9A1") };
@@ -36,7 +36,7 @@ namespace Overcooked.Reviewed
             Tiles(_root, banks[0], clay, westTiles, 0.91f);
             Tiles(_root, banks[1], clay, eastTiles, 0.91f);
             Rect bridge = Rect.MinMaxRect(banks[0].xMax, banks[2].yMin, banks[1].xMin, banks[2].yMax);
-            Planks(_root, bridge, oak, gold, false);
+            Planks(_root, bridge, oak, gold, false, "painted", true);
             foreach (float z in new[] { bridge.yMin - 0.055f, bridge.yMax + 0.02f })
             {
                 Box(_root, "Footbridge rim", new Vector3(0f, 0.04f, z), new Vector3(bridge.width + 0.34f, 0.16f, 0.13f), lacquer);
@@ -86,9 +86,9 @@ namespace Overcooked.Reviewed
             Material cloud = _art.Paint("#C6DCEB");
             Box(_root, "Open sky", new Vector3(0f, -5.0f, 0f), new Vector3(90f, 0.10f, 80f), _art.Paint("#7CA9D1", 0.12f));
 
-            Planks(_root, slabs[0], spruce, sand, true);
-            Planks(_root, slabs[1], copper, ochre, true);
-            Planks(_root, slabs[2], navy, sand, false);
+            Planks(_root, slabs[0], spruce, sand, true, "plank");
+            Planks(_root, slabs[1], copper, ochre, true, "plank");
+            Planks(_root, slabs[2], navy, sand, false, "painted", true);
             foreach (Rect deck in new[] { slabs[0], slabs[1] })
             {
                 Vector2 c = deck.center;
@@ -144,12 +144,12 @@ namespace Overcooked.Reviewed
             Material iron = _art.Paint("#737B86", 0f, 0.45f);
             Material honey = _art.Paint("#FFCC7D", 0.38f);
             Material crystal = _art.Paint("#7CA8AC", 0.25f, 0.55f);
-            Box(_root, "Quarry bedrock", new Vector3(0f, -1.65f, 0f), new Vector3(34f, 0.25f, 23f), graphite);
+            BoxTex(_root, "Quarry bedrock", new Vector3(0f, -1.65f, 0f), new Vector3(34f, 0.25f, 23f), graphite, "slate");
             var quarry = new[] { _art.Paint("#6E6174"), _art.Paint("#89757E"), _art.Paint("#5D576A"), _art.Paint("#77667A") };
             Tiles(_root, platforms[0], ore, quarry, 0.89f);
             Tiles(_root, platforms[1], ore, quarry, 0.89f);
             Rect bridge = Rect.MinMaxRect(platforms[0].xMax, platforms[2].yMin, platforms[1].xMin, platforms[2].yMax);
-            Planks(_root, bridge, wood, copper, false);
+            Planks(_root, bridge, wood, copper, false, "painted", true);
             Box(_root, "Catwalk back beam", new Vector3(0f, 0.12f, bridge.yMax), new Vector3(bridge.width, 0.25f, 0.10f), wood);
 
             // Use the same steel rail and sleeper primitives as the existing crystal-mine carts.
@@ -240,7 +240,7 @@ namespace Overcooked.Reviewed
         private void DeckRaft(Transform root, Vector2 half, Material board, Material bed, Material metal, bool rails)
         {
             Rect area = Rect.MinMaxRect(-half.x, -half.y, half.x, half.y);
-            Planks(root, area, bed, board, true);
+            Planks(root, area, bed, board, true, "plank");
             foreach (int side in new[] { -1, 1 })
             {
                 foreach (float z in new[] { -half.y * 0.70f, half.y * 0.70f })
@@ -267,11 +267,13 @@ namespace Overcooked.Reviewed
             float wz = section.height / rows;
             for (int x = 0; x < columns; x++)
             for (int z = 0; z < rows; z++)
-                Box(parent, "Paving tile", new Vector3(section.xMin + (x + 0.5f) * wx, -0.019f, section.yMin + (z + 0.5f) * wz),
-                    new Vector3(wx - 0.023f, 0.038f, wz - 0.023f), tile[(x * 7 + z * 5 + x * z) % tile.Length]);
+                BoxTex(parent, "Paving tile", new Vector3(section.xMin + (x + 0.5f) * wx, -0.019f, section.yMin + (z + 0.5f) * wz),
+                    new Vector3(wx - 0.023f, 0.038f, wz - 0.023f), tile[(x * 7 + z * 5 + x * z) % tile.Length], "slate",
+                    texOffset: new Vector2(((x * 7 + z * 13) % 5) * 0.19f, ((x * 11 + z * 3) % 5) * 0.23f));
         }
 
-        private void Planks(Transform parent, Rect section, Material baseMaterial, Material plank, bool alongZ)
+        private void Planks(Transform parent, Rect section, Material baseMaterial, Material plank, bool alongZ,
+            string plankKey = null, bool plankRotate90 = false)
         {
             Box(parent, "Deck substrate", new Vector3(section.center.x, -0.11f, section.center.y),
                 new Vector3(section.width, 0.22f, section.height), baseMaterial);
@@ -281,13 +283,33 @@ namespace Overcooked.Reviewed
             {
                 float x = alongZ ? section.xMin + (i + 0.5f) * w : section.center.x;
                 float z = alongZ ? section.center.y : section.yMin + (i + 0.5f) * w;
-                Box(parent, "Wood plank", new Vector3(x, 0.002f, z),
-                    new Vector3(alongZ ? w - 0.018f : section.width, 0.033f, alongZ ? section.height : w - 0.018f), plank);
+                var size = new Vector3(alongZ ? w - 0.018f : section.width, 0.033f, alongZ ? section.height : w - 0.018f);
+                if (plankKey != null)
+                    BoxTex(parent, "Wood plank", new Vector3(x, 0.002f, z), size, plank, plankKey, plankRotate90);
+                else
+                    Box(parent, "Wood plank", new Vector3(x, 0.002f, z), size, plank);
             }
         }
 
         private void Box(Transform parent, string name, Vector3 p, Vector3 scale, Material material) =>
             _art.Shape(parent, name, PrimitiveType.Cube, p, scale, material);
+
+        // Residual cleanup 2: textured variant of Box — builds the part
+        // with its flat material first, then routes large flat deck
+        // surfaces through the shared keyed textures (the flat material
+        // stays as fallback when the key is unavailable). Only this deck
+        // art is routed; the shared World3WaterArt base also used by the
+        // World 3 water stages and their rigs keeps its flat path, so
+        // World 3 is untouched by construction.
+        private void BoxTex(Transform parent, string name, Vector3 p, Vector3 scale, Material material,
+            string key, bool rotate90 = false, Vector2 texOffset = default)
+        {
+            var go = _art.Shape(parent, name, PrimitiveType.Cube, p, scale, material);
+            var renderer = go.GetComponent<Renderer>();
+            if (renderer != null)
+                Oc2SurfaceMats.TryApplyKey(renderer, key, scale, material.GetColor("_BaseColor"),
+                    false, texOffset, rotate90);
+        }
 
         private GameObject Cylinder(Transform parent, string name, Vector3 p, Vector3 scale, Material material) =>
             _art.Shape(parent, name, PrimitiveType.Cylinder, p, scale, material);
