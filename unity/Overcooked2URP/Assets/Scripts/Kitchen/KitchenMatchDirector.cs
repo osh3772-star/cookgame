@@ -23,6 +23,8 @@ namespace Overcooked
     /// </summary>
     public sealed class KitchenMatchDirector : MonoBehaviour
     {
+        private const string OnlinePrototypeStage = "story-1-1";
+
         public static KitchenMatchDirector Instance { get; private set; }
 
         [Header("Scene Wiring")]
@@ -43,9 +45,13 @@ namespace Overcooked
         /// This build fields two chefs, so the count is 1 or 2; the threshold
         /// data structure itself supports 1..4.
         /// </summary>
-        public int CurrentPlayerCount => Chefs.Count > 1 && Chefs[1] != null && Chefs[1].WasHumanDriven ? 2 : 1;
+        public int CurrentPlayerCount => IsOnlinePrototype
+            ? (_onlinePeerConnected ? 2 : 1)
+            : (Chefs.Count > 1 && Chefs[1] != null && Chefs[1].WasHumanDriven ? 2 : 1);
         public KitchenMatchState State { get; private set; } = KitchenMatchState.Ready;
         public float RemainingSeconds { get; private set; }
+        public bool IsOnlinePrototype { get; private set; }
+        public bool IsOnlinePrototypeClient { get; private set; }
 
         /// <summary>
         /// Prep phase (reference D 3.3): true while a HoldUntilFirstServe
@@ -67,6 +73,8 @@ namespace Overcooked
         private World3CastleEnvironment _castleEnvironment;
         private bool _hurryTriggered;
         private bool _firstServeDone;
+        private bool _onlinePeerConnected;
+        private Func<ChefPadState> _onlineHostInputSource;
 
         // Returned-plate pipeline: a served plate is owed back after a short
         // delay, then lands on any return station that can take it. Owed
@@ -121,6 +129,39 @@ namespace Overcooked
             LoadCourse(Oc2GameSession.SelectedStageId, Oc2GameSession.SelectedStageTitleOverride, instantStart: false);
         }
 
+        public void ConfigureOnlinePrototype(bool isHost)
+        {
+            IsOnlinePrototype = true;
+            IsOnlinePrototypeClient = !isHost;
+        }
+
+        public void SetOnlineHostInputSource(Func<ChefPadState> source)
+        {
+            if (IsOnlinePrototype && !IsOnlinePrototypeClient) _onlineHostInputSource = source;
+        }
+
+        internal ChefPadState ReadOnlineHostInput()
+            => _onlineHostInputSource?.Invoke() ?? ChefController.ReadLocalOnlineInput();
+
+        public void SetOnlinePeerConnected(bool connected)
+        {
+            if (!IsOnlinePrototype || _onlinePeerConnected == connected) return;
+            _onlinePeerConnected = connected;
+
+            if (!IsOnlinePrototypeClient && Chefs.Count > 1)
+            {
+                Chefs[1].SetOnlineRemoteInputEnabled(connected);
+            }
+
+            if (connected) return;
+            if (State == KitchenMatchState.Paused)
+            {
+                Time.timeScale = 1f;
+                Oc2AudioDirector.Instance.SetPauseDucking(false);
+            }
+            SetState(KitchenMatchState.Ready);
+        }
+
         public void LoadCourse(string stageOrCourseId, string titleOverride = null, bool instantStart = false)
         {
             if (_levelRoot != null)
@@ -139,9 +180,16 @@ namespace Overcooked
             _cupReturnTimers.Clear();
             _pendingReturnedCups = 0;
 
-            Oc2GameSession.SelectedStageId = string.IsNullOrEmpty(stageOrCourseId) ? "tutorial" : stageOrCourseId;
-            Oc2GameSession.SelectedStageTitleOverride = titleOverride;
-            Course = Oc2CourseData.GetCourse(Oc2GameSession.SelectedStageId, titleOverride);
+            if (IsOnlinePrototype)
+            {
+                Course = Oc2CourseData.GetCourse(OnlinePrototypeStage);
+            }
+            else
+            {
+                Oc2GameSession.SelectedStageId = string.IsNullOrEmpty(stageOrCourseId) ? "tutorial" : stageOrCourseId;
+                Oc2GameSession.SelectedStageTitleOverride = titleOverride;
+                Course = Oc2CourseData.GetCourse(Oc2GameSession.SelectedStageId, titleOverride);
+            }
             RecipeEngine = new Oc2RecipeEngine(Course);
             RemainingSeconds = Course.roundDurationSeconds;
             _hurryTriggered = false;
@@ -175,6 +223,9 @@ namespace Overcooked
                 var chef = go.AddComponent<ChefController>();
                 Vector3 sp = i == 0 ? Course.chef1Spawn : Course.chef2Spawn;
                 chef.Initialize(i, sp, this, _factory, catalog);
+                if (IsOnlinePrototypeClient) chef.SetExternalControl(true);
+                if (IsOnlinePrototype && !IsOnlinePrototypeClient && i == 1)
+                    chef.SetOnlineRemoteInputEnabled(_onlinePeerConnected);
                 Chefs.Add(chef);
             }
 
@@ -295,7 +346,7 @@ namespace Overcooked
                 ActiveRig = World1Progression.Attach(this, env.transform, catalog, keyLight, fillLight);
             }
 
-            SetActiveChef(0);
+            SetActiveChef(IsOnlinePrototypeClient ? 1 : 0);
             FrameGameplayCamera();
 
             if (hudView == null) hudView = FindAnyObjectByType<KitchenHudView>();
@@ -309,7 +360,11 @@ namespace Overcooked
             Oc2AudioDirector.Instance.PlayBgm("bgm_kitchen_base_01");
 
             StopAllCoroutines();
-            if (instantStart)
+            if (IsOnlinePrototype)
+            {
+                SetState(KitchenMatchState.Ready);
+            }
+            else if (instantStart)
             {
                 SetState(KitchenMatchState.Playing);
             }
@@ -454,14 +509,19 @@ namespace Overcooked
 
         public void StartRunImmediately()
         {
+            if (IsOnlinePrototype && (IsOnlinePrototypeClient || !_onlinePeerConnected)) return;
+
             StopAllCoroutines();
             SetState(KitchenMatchState.Playing);
         }
 
         public void SetPaused(bool paused)
         {
+            if (IsOnlinePrototypeClient) return;
+
             if (paused && State == KitchenMatchState.Playing)
             {
+                if (IsOnlinePrototype) Chefs[1].SetOnlineRemoteInputEnabled(_onlinePeerConnected);
                 Time.timeScale = 0f;
                 Oc2AudioDirector.Instance.SetPauseDucking(true);
                 Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
@@ -478,6 +538,8 @@ namespace Overcooked
 
         public void RestartRound()
         {
+            if (IsOnlinePrototype) return;
+
             Time.timeScale = 1f;
             Oc2AudioDirector.Instance.SetPauseDucking(false);
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
@@ -486,6 +548,8 @@ namespace Overcooked
 
         public void ReturnToWorldMap()
         {
+            if (IsOnlinePrototype) return;
+
             Time.timeScale = 1f;
             Oc2AudioDirector.Instance.SetPauseDucking(false);
             Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
@@ -495,6 +559,8 @@ namespace Overcooked
 
         public void SwapActiveChef()
         {
+            if (IsOnlinePrototype) return;
+
             SetActiveChef((ActiveChefIndex + 1) % Chefs.Count);
             Oc2AudioDirector.Instance.PlaySfx("ui_hover_01", 0.65f);
             if (impulseSource != null) impulseSource.GenerateImpulse(0.06f);
@@ -606,6 +672,7 @@ namespace Overcooked
 
         public void ForceFinishRound(bool win)
         {
+            if (IsOnlinePrototypeClient) return;
             if (State == KitchenMatchState.Won || State == KitchenMatchState.Lost) return;
             RemainingSeconds = 0f;
             FinishMatch(forceWinScore: win);
@@ -618,7 +685,7 @@ namespace Overcooked
             if (forceWinScore == false) stars = 0;
 
             bool won = stars > 0;
-            Oc2GameSession.RecordStageResult(Course.stageId, stars, RecipeEngine.Score);
+            if (!IsOnlinePrototype) Oc2GameSession.RecordStageResult(Course.stageId, stars, RecipeEngine.Score);
             // Match over: reset the hurry flag so the next match can trigger the
             // 30-second hurry switch again, and silence any cooking/fire loops.
             Oc2AudioDirector.Instance.ResetKitchenHurry();
@@ -639,9 +706,15 @@ namespace Overcooked
         private void Update()
         {
             _envBuilder?.TickAmbient(Time.deltaTime);
+            if (IsOnlinePrototypeClient) return;
 
             var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            bool pausePressed = kb != null && kb.escapeKey.wasPressedThisFrame;
+            if (IsOnlinePrototype && Oc2PadInput.TryReadChef(0, out var pad))
+            {
+                pausePressed |= pad.pausePressed || (State == KitchenMatchState.Paused && pad.backPressed);
+            }
+            if (pausePressed)
             {
                 if (State == KitchenMatchState.Playing) SetPaused(true);
                 else if (State == KitchenMatchState.Paused) SetPaused(false);
@@ -649,7 +722,7 @@ namespace Overcooked
 
             // Gamepad (Phase A): + on any assigned pad toggles pause exactly
             // like Esc; while paused, B resumes as well (design doc 3-1).
-            if (Oc2PadInput.TryReadAnyPad(out var anyPad))
+            if (!IsOnlinePrototype && Oc2PadInput.TryReadAnyPad(out var anyPad))
             {
                 if (State == KitchenMatchState.Playing && anyPad.pausePressed) SetPaused(true);
                 else if (State == KitchenMatchState.Paused && (anyPad.pausePressed || anyPad.backPressed)) SetPaused(false);
@@ -657,7 +730,7 @@ namespace Overcooked
 
             if (State != KitchenMatchState.Playing) return;
 
-            if (kb != null)
+            if (kb != null && !IsOnlinePrototype)
             {
                 if (kb.tabKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame) SwapActiveChef();
                 if (kb.hKey.wasPressedThisFrame)
@@ -669,7 +742,7 @@ namespace Overcooked
 
             // Gamepad chef swap: X on the P1 slot's pad only, mirroring the
             // global Tab/Q keys (a P2 pad press must not swap the focus).
-            if (Oc2PadInput.TryReadChef(0, out var p1Pad) && p1Pad.swapPressed) SwapActiveChef();
+            if (!IsOnlinePrototype && Oc2PadInput.TryReadChef(0, out var p1Pad) && p1Pad.swapPressed) SwapActiveChef();
 
             float dt = Time.deltaTime;
             if (ActiveRig != null) ActiveRig.Step(dt, Chefs);

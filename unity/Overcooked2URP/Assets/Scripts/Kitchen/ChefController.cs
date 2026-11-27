@@ -11,6 +11,8 @@ namespace Overcooked
     /// </summary>
     public sealed class ChefController : MonoBehaviour
     {
+        private const float OnlineInputTimeoutSeconds = 0.5f;
+
         public int ChefIndex { get; private set; } // 0 = P1 (Cyan Ring), 1 = P2 (Gold Ring)
         public bool IsActivePlayerControlled { get; set; }
         /// <summary>
@@ -44,6 +46,9 @@ namespace Overcooked
         private bool _washLoopActive;
         private Vector3 _velocity;
         private float _yawDeg = 180f;
+        private bool _onlineRemoteInputEnabled;
+        private ChefPadState _onlineRemoteInput;
+        private float _onlineInputExpiresAt;
 
         public void Initialize(int chefIndex, Vector3 spawnPos, KitchenMatchDirector director, KitchenModelFactory factory, Oc2AssetCatalog catalog)
         {
@@ -81,7 +86,7 @@ namespace Overcooked
             _visualPivot = new GameObject("ChefVisualPivot").transform;
             _visualPivot.SetParent(transform, false);
 
-            int rosterIdx = Oc2GameSession.GetChefRosterIndex(ChefIndex);
+            int rosterIdx = _director?.IsOnlinePrototype == true ? ChefIndex : Oc2GameSession.GetChefRosterIndex(ChefIndex);
             bool useFkChef = _catalog != null
                 && _catalog.fkChefRosterFbxs != null
                 && rosterIdx >= 0
@@ -218,6 +223,67 @@ namespace Overcooked
 
         public void SetExternalControl(bool enabled) => ExternalControl = enabled;
 
+        public void SetOnlineRemoteInputEnabled(bool enabled)
+        {
+            _onlineRemoteInputEnabled = enabled;
+            _onlineRemoteInput = default;
+            _onlineInputExpiresAt = 0f;
+        }
+
+        public void PushOnlineRemoteInput(ChefPadState state)
+        {
+            if (!_onlineRemoteInputEnabled || _director == null || _director.State != KitchenMatchState.Playing) return;
+            if (!float.IsFinite(state.move.x) || !float.IsFinite(state.move.y)) return;
+
+            _onlineRemoteInput.move = Vector2.ClampMagnitude(state.move, 1f);
+            _onlineRemoteInput.workHeld = state.workHeld;
+            _onlineRemoteInput.dashPressed |= state.dashPressed;
+            _onlineRemoteInput.interactPressed |= state.interactPressed;
+            _onlineRemoteInput.workPressed |= state.workPressed;
+            _onlineInputExpiresAt = Time.unscaledTime + OnlineInputTimeoutSeconds;
+        }
+
+        private ChefPadState ConsumeOnlineRemoteInput()
+        {
+            if (!_onlineRemoteInputEnabled || Time.unscaledTime >= _onlineInputExpiresAt)
+            {
+                _onlineRemoteInput = default;
+                return default;
+            }
+
+            ChefPadState state = _onlineRemoteInput;
+            _onlineRemoteInput.dashPressed = false;
+            _onlineRemoteInput.interactPressed = false;
+            _onlineRemoteInput.workPressed = false;
+            return state;
+        }
+
+        public void ApplyOnlinePose(Vector3 position, float yaw)
+        {
+            if (!ExternalControl) return;
+
+            float dt = Time.unscaledDeltaTime;
+            Vector3 velocity = (position - transform.position) / Mathf.Max(dt, 0.001f);
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            _motion?.UpdateMotion(Mathf.Clamp01(velocity.magnitude / 4.5f), velocity, HeldData != null, false, false, dt);
+            UpdateTargetStation();
+        }
+
+        public void ApplyOnlineHeldItem(KitchenItemData data)
+        {
+            if (!ExternalControl) return;
+
+            bool hadItem = HeldView != null;
+            if (hadItem)
+            {
+                HeldView.gameObject.SetActive(false);
+                Destroy(HeldView.gameObject);
+                HeldView = null;
+            }
+            if (data != null) SpawnAndHold(data);
+            if (hadItem != (data != null)) _motion?.TriggerClip(hadItem ? "Putdown" : "Pickup");
+        }
+
         public void StepMoveToward(Vector3 targetPos, float dt)
         {
             Vector3 diff = targetPos - transform.position;
@@ -240,13 +306,23 @@ namespace Overcooked
             if (_dashTimer > 0f) _dashTimer -= dt;
             if (_dashCooldown > 0f) _dashCooldown -= dt;
 
-            if (IsActivePlayerControlled || (ChefIndex == 1 && HasPlayer2Input()))
+            bool online = _director.IsOnlinePrototype;
+            bool useP2Keys = !online && ChefIndex == 1 && !IsActivePlayerControlled && HasPlayer2Input();
+            if (online || IsActivePlayerControlled || useP2Keys)
             {
-                bool useP2Keys = ChefIndex == 1 && !IsActivePlayerControlled;
                 if (useP2Keys) WasHumanDriven = true;
-                Vector2 move = ReadMoveInput(useP2Keys, out bool dashPressed, out bool interactDown, out bool workHeld, out bool workPressed);
+                ChefPadState input;
+                if (online)
+                {
+                    input = ChefIndex == 0 ? _director.ReadOnlineHostInput() : ConsumeOnlineRemoteInput();
+                }
+                else
+                {
+                    input = ReadChefInput(useP2Keys);
+                }
+                Vector2 move = input.move;
 
-                if (dashPressed && _dashCooldown <= 0f)
+                if (input.dashPressed && _dashCooldown <= 0f)
                 {
                     _dashTimer = 0.16f;
                     _dashCooldown = 0.45f;
@@ -280,8 +356,8 @@ namespace Overcooked
                 }
                 UpdateTargetStation();
 
-                if (interactDown) HandleInteractOrPlace();
-                if (workPressed || workHeld) HandleChopOrUse(dt, workPressed);
+                if (input.interactPressed) HandleInteractOrPlace();
+                if (input.workPressed || input.workHeld) HandleChopOrUse(dt, input.workPressed);
                 else
                 {
                     IsChopping = false;
@@ -1221,6 +1297,7 @@ namespace Overcooked
         public KitchenThrownItem TriggerThrow(Vector3? explicitTargetWorldPos = null)
         {
             if (HeldData == null || HeldData.kind != HeldItemKind.Ingredient || _director == null) return null;
+            if (_director.IsOnlinePrototype) return null;
             Vector3 origin = _carryMount != null ? _carryMount.position : (transform.position + Vector3.up * 0.65f);
             Vector3 target = explicitTargetWorldPos ?? (transform.position + transform.forward * 3.1f);
             Vector3 delta = target - transform.position;
@@ -1266,7 +1343,7 @@ namespace Overcooked
         private static bool HasPlayer2Input()
         {
             // Player 2's set is WASD + left-hand command keys only (see
-            // ReadMoveInput): it never includes the arrow keys, so an arrow
+            // ReadChefInput): it never includes the arrow keys, so an arrow
             // press can never wake the second chef.
             var kb = Keyboard.current;
             if (kb != null && (kb.wKey.isPressed || kb.aKey.isPressed || kb.sKey.isPressed || kb.dKey.isPressed ||
@@ -1282,7 +1359,24 @@ namespace Overcooked
             return Oc2PadInput.TryReadChef(1, out var pad) && pad.anyInput;
         }
 
-        private static Vector2 ReadMoveInput(bool player2Keys, out bool dash, out bool interact, out bool workHeld, out bool workPressed)
+        public static ChefPadState ReadLocalOnlineInput() => ReadChefInput(player2Keys: false);
+
+        private static ChefPadState ReadChefInput(bool player2Keys)
+        {
+            var input = new ChefPadState();
+            input.move = ReadKeyboardInput(player2Keys, out input.dashPressed, out input.interactPressed,
+                out input.workHeld, out input.workPressed);
+            input.anyInput = input.move != Vector2.zero || input.dashPressed ||
+                input.interactPressed || input.workHeld || input.workPressed;
+
+            // The focused chef reads slot 0; the unfocused local chef reads slot 1.
+            int padSlot = player2Keys ? 1 : 0;
+            if (Oc2PadInput.TryReadChef(padSlot, out var pad)) input = ChefPadState.Merge(pad, input);
+            input.move = Vector2.ClampMagnitude(input.move, 1f);
+            return input;
+        }
+
+        private static Vector2 ReadKeyboardInput(bool player2Keys, out bool dash, out bool interact, out bool workHeld, out bool workPressed)
         {
             Vector2 move = Vector2.zero;
             dash = false;
@@ -1321,21 +1415,7 @@ namespace Overcooked
                     workPressed = kb.rightCtrlKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame;
                 }
             }
-            // Gamepad (Phase A, via Oc2PadInput): the pad slot follows the
-            // same focus rule as the keyboard sets - the focused chef reads
-            // slot 0, the unfocused second chef reads slot 1, so one pad can
-            // never drive both chefs. Switch layout: A = interact,
-            // B = dash, Y = work (the pre-Phase-A merge had A/B swapped).
-            int padSlot = player2Keys ? 1 : 0;
-            if (Oc2PadInput.TryReadChef(padSlot, out var pad))
-            {
-                if (pad.move != Vector2.zero) move = pad.move;
-                dash |= pad.dashPressed;
-                interact |= pad.interactPressed;
-                workHeld |= pad.workHeld;
-                workPressed |= pad.workPressed;
-            }
-            return Vector2.ClampMagnitude(move, 1f);
+            return move;
         }
     }
 }

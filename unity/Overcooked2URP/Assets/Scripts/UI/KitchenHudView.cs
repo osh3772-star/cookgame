@@ -188,6 +188,11 @@ namespace Overcooked
                 Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(118f, 36f),
                 new Vector2(0.88f, 0.24f), Vector2.zero, () => _director.SetPaused(true));
             _pauseBtnLabel = pauseBtn.GetComponentInChildren<TextMeshProUGUI>();
+            if (_director.IsOnlinePrototypeClient)
+            {
+                ordersGo.SetActive(false);
+                rightCluster.gameObject.SetActive(false);
+            }
 
             // Bottom Control & Active Chef Bar
             var bottomBar = Oc2UiFactory.CreatePanel("BottomControlBar", transform, _catalog,
@@ -250,7 +255,7 @@ namespace Overcooked
                 new Vector2(0.30f, 0.74f), Vector2.zero, () => _director.SetPaused(false));
             _resumeBtnLabel = resumeBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            Oc2UiFactory.CreateButton("RestartBtn", card, _catalog, "다시 시작", 20f,
+            var restartBtn = Oc2UiFactory.CreateButton("RestartBtn", card, _catalog, "다시 시작", 20f,
                 Oc2Palette.AccentOrange, Oc2Palette.HudTextLight, new Vector2(240f, 48f),
                 new Vector2(0.70f, 0.74f), Vector2.zero, () => _director.RestartRound());
 
@@ -324,6 +329,14 @@ namespace Overcooked
                 Oc2Palette.HudPanelWarmDark, Oc2Palette.HudTextLight, new Vector2(250f, 46f),
                 new Vector2(0.28f, 0.095f), Vector2.zero, () => _director.ReturnToWorldMap());
             ApplySettingsButtonFace(worldMapBtn);
+            if (_director.IsOnlinePrototype)
+            {
+                restartBtn.gameObject.SetActive(false);
+                p1Swap.gameObject.SetActive(false);
+                p2Swap.gameObject.SetActive(false);
+                aiBtn.gameObject.SetActive(false);
+                worldMapBtn.gameObject.SetActive(false);
+            }
 
             var quitBtn = Oc2UiFactory.CreateButton("QuitBtn", card, _catalog, "게임 종료", 20f,
                 Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(250f, 46f),
@@ -542,13 +555,18 @@ namespace Overcooked
             _resultDetails.rectTransform.offsetMin = Vector2.zero;
             _resultDetails.rectTransform.offsetMax = Vector2.zero;
 
-            Oc2UiFactory.CreateButton("RetryBtn", card, _catalog, "다시 도전 (Restart)", 22f,
+            var retryBtn = Oc2UiFactory.CreateButton("RetryBtn", card, _catalog, "다시 도전 (Restart)", 22f,
                 Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(230f, 56f),
                 new Vector2(0.28f, 0.13f), Vector2.zero, () => _director.RestartRound());
 
-            Oc2UiFactory.CreateButton("ResultMapBtn", card, _catalog, "월드맵으로", 22f,
+            var resultMapBtn = Oc2UiFactory.CreateButton("ResultMapBtn", card, _catalog, "월드맵으로", 22f,
                 Oc2Palette.HudPanelNavy, Oc2Palette.HudTextLight, new Vector2(230f, 56f),
                 new Vector2(0.72f, 0.13f), Vector2.zero, () => _director.ReturnToWorldMap());
+            if (_director.IsOnlinePrototype)
+            {
+                retryBtn.gameObject.SetActive(false);
+                resultMapBtn.gameObject.SetActive(false);
+            }
 
             _resultModal.SetActive(false);
         }
@@ -733,10 +751,21 @@ namespace Overcooked
             if (_activeChefText != null)
             {
                 int activeIdx = _director.ActiveChefIndex;
-                string activeLabel = Oc2GameSession.GetChefRosterLabel(activeIdx);
-                _activeChefText.text = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad
-                    ? $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  X 교체 · + 메뉴 · H AI"
-                    : $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  1P 방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시  |  2P WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시  |  Tab 교체 · H AI";
+                bool usingPad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
+                if (_director.IsOnlinePrototype)
+                {
+                    string guide = usingPad
+                        ? "스틱 이동 · A 집기/놓기 · Y 썰기 · B 대시"
+                        : "방향키 이동 · Enter 집기/놓기 · 우Ctrl 썰기 · 우Shift 대시";
+                    _activeChefText.text = $"셰프 {activeIdx + 1} 조종  |  {guide}";
+                }
+                else
+                {
+                    string activeLabel = Oc2GameSession.GetChefRosterLabel(activeIdx);
+                    _activeChefText.text = usingPad
+                        ? $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  X 교체 · + 메뉴 · H AI"
+                        : $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  1P 방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시  |  2P WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시  |  Tab 교체 · H AI";
+                }
             }
 
             RebuildOrdersIfChanged();
