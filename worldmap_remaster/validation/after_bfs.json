@@ -1,0 +1,1023 @@
+{
+  "passed": true,
+  "json_path": "c:\\Users\\eric5\\OneDrive\\Desktop\\오버쿡\\unity\\Overcooked2URP\\Assets\\Resources\\Data\\worldmap_connected.json",
+  "stage_total": 70,
+  "stage_reachable": 70,
+  "beach_total": 13,
+  "beach_on_water_lane": 13,
+  "spawn_unity": [
+    1.9298,
+    0.022,
+    -5.6612
+  ],
+  "spawn_grid_kind": 2,
+  "grid_size": [
+    117,
+    121
+  ],
+  "drivable_cells": 3941,
+  "reachable_cells": 3916,
+  "water_lane_cells_total": 1042,
+  "beach_lagoon_box_water_cells": 651,
+  "world_counts": {
+    "양파 왕국 성": 1,
+    "World 1": 7,
+    "World 2": 7,
+    "World 3": 7,
+    "World 4": 7,
+    "World 5": 8,
+    "World 6": 8,
+    "검수 월드 7": 6,
+    "검수 월드 8": 6,
+    "Beach": 13
+  },
+  "stage_kind_counts": {
+    "tutorial": 1,
+    "story": 48,
+    "kevin": 8,
+    "beach": 13
+  },
+  "unreachable_stages": [],
+  "stages": [
+    {
+      "id": "tutorial",
+      "label": "TUT",
+      "world": "양파 왕국 성",
+      "stage_kind": "tutorial",
+      "unity_pos": [
+        -7.39,
+        0.18,
+        2.22
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.18,
+      "reachable": true
+    },
+    {
+      "id": "story-1-1",
+      "label": "1-1",
+      "world": "World 1",
+      "stage_kind": "story",
+      "unity_pos": [
+        0.118,
+        0.027,
+        -0.431
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.0012,
+      "reachable": true
+    },
+    {
+      "id": "story-1-2",
+      "label": "1-2",
+      "world": "World 1",
+      "stage_kind": "story",
+      "unity_pos": [
+        2.864,
+        0.023,
+        -9.275
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.0199,
+      "reachable": true
+    },
+    {
+      "id": "story-1-3",
+      "label": "1-3",
+      "world": "World 1",
+      "stage_kind": "story",
+      "unity_pos": [
+        -4.841,
+        0.023,
+        -14.375
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.0144,
+      "reachable": true
+    },
+    {
+      "id": "story-1-4",
+      "label": "1-4",
+      "world": "World 1",
+      "stage_kind": "story",
+      "unity_pos": [
+        -17.491,
+        0.023,
+        -16.675
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.0116,
+      "reachable": true
+    },
+    {
+      "id": "story-1-5",
+      "label": "1-5",
+      "world": "World 1",
+      "stage_kind": "story",
+      "unity_pos": [
+        -10.269,
+        0.79,
+        -9.825
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.8686,
+      "reachable": true
+    },
+    {
+      "id": "story-1-6",
+      "label": "1-6",
+      "world": "World 1",
+      "stage_kind": "story",
+      "unity_pos": [
+        -3.645,
+        1.53,
+        -6.725
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 1.523,
+      "reachable": true
+    },
+    {
+      "id": "story-2-1",
+      "label": "2-1",
+      "world": "World 2",
+      "stage_kind": "story",
+      "unity_pos": [
+        -39.156,
+        -0.067,
+        -3.912
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.067,
+      "reachable": true
+    },
+    {
+      "id": "story-2-2",
+      "label": "2-2",
+      "world": "World 2",
+      "stage_kind": "story",
+      "unity_pos": [
+        -43.886,
+        0.9,
+        3.168
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.8966,
+      "reachable": true
+    },
+    {
+      "id": "story-2-3",
+      "label": "2-3",
+      "world": "World 2",
+      "stage_kind": "story",
+      "unity_pos": [
+        -50.464,
+        0.9,
+        5.616
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.946,
+      "reachable": true
+    },
+    {
+      "id": "story-2-4",
+      "label": "2-4",
+      "world": "World 2",
+      "stage_kind": "story",
+      "unity_pos": [
+        -48.11,
+        0.03,
+        -4.272
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.0259,
+      "reachable": true
+    },
+    {
+      "id": "story-2-5",
+      "label": "2-5",
+      "world": "World 2",
+      "stage_kind": "story",
+      "unity_pos": [
+        -48.924,
+        -0.25,
+        -11.472
+      ],
+      "sampled_kind": 2,
+      "sampled_height": -0.251,
+      "reachable": true
+    },
+    {
+      "id": "story-2-6",
+      "label": "2-6",
+      "world": "World 2",
+      "stage_kind": "story",
+      "unity_pos": [
+        -54.776,
+        -0.54,
+        -12.576
+      ],
+      "sampled_kind": 2,
+      "sampled_height": -0.5538,
+      "reachable": true
+    },
+    {
+      "id": "story-3-1",
+      "label": "3-1",
+      "world": "World 3",
+      "stage_kind": "story",
+      "unity_pos": [
+        16.136,
+        0.67,
+        15.8
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.665,
+      "reachable": true
+    },
+    {
+      "id": "story-3-2",
+      "label": "3-2",
+      "world": "World 3",
+      "stage_kind": "story",
+      "unity_pos": [
+        21.724,
+        1.025,
+        10.592
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.7317,
+      "reachable": true
+    },
+    {
+      "id": "story-3-3",
+      "label": "3-3",
+      "world": "World 3",
+      "stage_kind": "story",
+      "unity_pos": [
+        23.242,
+        0.17,
+        5.312
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.1712,
+      "reachable": true
+    },
+    {
+      "id": "story-3-4",
+      "label": "3-4",
+      "world": "World 3",
+      "stage_kind": "story",
+      "unity_pos": [
+        34.506,
+        0.59,
+        6.68
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.6366,
+      "reachable": true
+    },
+    {
+      "id": "story-3-5",
+      "label": "3-5",
+      "world": "World 3",
+      "stage_kind": "story",
+      "unity_pos": [
+        34.122,
+        -0.048,
+        11.513
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.0644,
+      "reachable": true
+    },
+    {
+      "id": "story-3-6",
+      "label": "3-6",
+      "world": "World 3",
+      "stage_kind": "story",
+      "unity_pos": [
+        27.903,
+        0.68,
+        16.998
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.6783,
+      "reachable": true
+    },
+    {
+      "id": "story-4-1",
+      "label": "4-1",
+      "world": "World 4",
+      "stage_kind": "story",
+      "unity_pos": [
+        -23.915,
+        0.139,
+        -16.568
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.1381,
+      "reachable": true
+    },
+    {
+      "id": "story-4-2",
+      "label": "4-2",
+      "world": "World 4",
+      "stage_kind": "story",
+      "unity_pos": [
+        -36.734,
+        0.124,
+        -22.865
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.1196,
+      "reachable": true
+    },
+    {
+      "id": "story-4-3",
+      "label": "4-3",
+      "world": "World 4",
+      "stage_kind": "story",
+      "unity_pos": [
+        -47.289,
+        0.408,
+        -26.731
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.4066,
+      "reachable": true
+    },
+    {
+      "id": "story-4-4",
+      "label": "4-4",
+      "world": "World 4",
+      "stage_kind": "story",
+      "unity_pos": [
+        -47.522,
+        0.408,
+        -36.567
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.408,
+      "reachable": true
+    },
+    {
+      "id": "story-4-5",
+      "label": "4-5",
+      "world": "World 4",
+      "stage_kind": "story",
+      "unity_pos": [
+        -36.075,
+        0.138,
+        -38.525
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.1945,
+      "reachable": true
+    },
+    {
+      "id": "story-4-6",
+      "label": "4-6",
+      "world": "World 4",
+      "stage_kind": "story",
+      "unity_pos": [
+        -43.76,
+        0.436,
+        -31.433
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.4339,
+      "reachable": true
+    },
+    {
+      "id": "story-5-1",
+      "label": "5-1",
+      "world": "World 5",
+      "stage_kind": "story",
+      "unity_pos": [
+        -7.08,
+        0.1,
+        15.52
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.0913,
+      "reachable": true
+    },
+    {
+      "id": "story-5-2",
+      "label": "5-2",
+      "world": "World 5",
+      "stage_kind": "story",
+      "unity_pos": [
+        -6.16,
+        0.74,
+        21.5
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.738,
+      "reachable": true
+    },
+    {
+      "id": "story-5-3",
+      "label": "5-3",
+      "world": "World 5",
+      "stage_kind": "story",
+      "unity_pos": [
+        2.6,
+        0.38,
+        22.06
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.3785,
+      "reachable": true
+    },
+    {
+      "id": "story-5-4",
+      "label": "5-4",
+      "world": "World 5",
+      "stage_kind": "story",
+      "unity_pos": [
+        2.85,
+        0.887,
+        28.98
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.9062,
+      "reachable": true
+    },
+    {
+      "id": "story-5-5",
+      "label": "5-5",
+      "world": "World 5",
+      "stage_kind": "story",
+      "unity_pos": [
+        -0.5,
+        0.887,
+        32.27
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.887,
+      "reachable": true
+    },
+    {
+      "id": "story-5-6",
+      "label": "5-6",
+      "world": "World 5",
+      "stage_kind": "story",
+      "unity_pos": [
+        -12.28,
+        0.86,
+        33.56
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.8451,
+      "reachable": true
+    },
+    {
+      "id": "story-6-1",
+      "label": "6-1",
+      "world": "World 6",
+      "stage_kind": "story",
+      "unity_pos": [
+        -34.475,
+        0.39,
+        38.6
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.39,
+      "reachable": true
+    },
+    {
+      "id": "story-6-2",
+      "label": "6-2",
+      "world": "World 6",
+      "stage_kind": "story",
+      "unity_pos": [
+        -45.447,
+        0.83,
+        54.123
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.83,
+      "reachable": true
+    },
+    {
+      "id": "story-6-3",
+      "label": "6-3",
+      "world": "World 6",
+      "stage_kind": "story",
+      "unity_pos": [
+        -49.455,
+        0.83,
+        54.508
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.83,
+      "reachable": true
+    },
+    {
+      "id": "story-6-4",
+      "label": "6-4",
+      "world": "World 6",
+      "stage_kind": "story",
+      "unity_pos": [
+        -46.708,
+        0.47,
+        46.825
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.4824,
+      "reachable": true
+    },
+    {
+      "id": "story-6-5",
+      "label": "6-5",
+      "world": "World 6",
+      "stage_kind": "story",
+      "unity_pos": [
+        -56.91,
+        1.12,
+        53.388
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 1.1186,
+      "reachable": true
+    },
+    {
+      "id": "story-6-6",
+      "label": "6-6",
+      "world": "World 6",
+      "stage_kind": "story",
+      "unity_pos": [
+        -61.267,
+        1.12,
+        60.947
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 1.12,
+      "reachable": true
+    },
+    {
+      "id": "kevin-1",
+      "label": "K1",
+      "world": "World 1",
+      "stage_kind": "kevin",
+      "unity_pos": [
+        6.2,
+        0,
+        -5.8
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.0,
+      "reachable": true
+    },
+    {
+      "id": "kevin-2",
+      "label": "K2",
+      "world": "World 2",
+      "stage_kind": "kevin",
+      "unity_pos": [
+        -45,
+        0.015,
+        -7.2
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.015,
+      "reachable": true
+    },
+    {
+      "id": "kevin-3",
+      "label": "K3",
+      "world": "World 3",
+      "stage_kind": "kevin",
+      "unity_pos": [
+        13.5,
+        0,
+        2.5
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.0,
+      "reachable": true
+    },
+    {
+      "id": "kevin-4",
+      "label": "K4",
+      "world": "World 4",
+      "stage_kind": "kevin",
+      "unity_pos": [
+        -33.5,
+        0.105,
+        -24.5
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.0452,
+      "reachable": true
+    },
+    {
+      "id": "kevin-5",
+      "label": "K5",
+      "world": "World 5",
+      "stage_kind": "kevin",
+      "unity_pos": [
+        5.5,
+        0.548,
+        24.5
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.5236,
+      "reachable": true
+    },
+    {
+      "id": "kevin-6",
+      "label": "K6",
+      "world": "World 5",
+      "stage_kind": "kevin",
+      "unity_pos": [
+        -8,
+        1.135,
+        34.5
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 1.245,
+      "reachable": true
+    },
+    {
+      "id": "kevin-7",
+      "label": "K7",
+      "world": "World 6",
+      "stage_kind": "kevin",
+      "unity_pos": [
+        -37.5,
+        0.312,
+        42.5
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.2582,
+      "reachable": true
+    },
+    {
+      "id": "kevin-8",
+      "label": "K8",
+      "world": "World 6",
+      "stage_kind": "kevin",
+      "unity_pos": [
+        -54.8,
+        0.79,
+        44.5
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.79,
+      "reachable": true
+    },
+    {
+      "id": "story-7-1",
+      "label": "7-1",
+      "world": "검수 월드 7",
+      "stage_kind": "story",
+      "unity_pos": [
+        -7,
+        0.162,
+        12
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.082,
+      "reachable": true
+    },
+    {
+      "id": "story-7-2",
+      "label": "7-2",
+      "world": "검수 월드 7",
+      "stage_kind": "story",
+      "unity_pos": [
+        -3,
+        0.663,
+        23
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.583,
+      "reachable": true
+    },
+    {
+      "id": "story-7-3",
+      "label": "7-3",
+      "world": "검수 월드 7",
+      "stage_kind": "story",
+      "unity_pos": [
+        1,
+        0.435,
+        25
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.355,
+      "reachable": true
+    },
+    {
+      "id": "story-7-4",
+      "label": "7-4",
+      "world": "검수 월드 7",
+      "stage_kind": "story",
+      "unity_pos": [
+        6,
+        0.967,
+        30
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.887,
+      "reachable": true
+    },
+    {
+      "id": "story-7-5",
+      "label": "7-5",
+      "world": "검수 월드 7",
+      "stage_kind": "story",
+      "unity_pos": [
+        -4,
+        1.632,
+        33
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 1.552,
+      "reachable": true
+    },
+    {
+      "id": "story-7-6",
+      "label": "7-6",
+      "world": "검수 월드 7",
+      "stage_kind": "story",
+      "unity_pos": [
+        -23,
+        0.15,
+        27
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.07,
+      "reachable": true
+    },
+    {
+      "id": "story-8-1",
+      "label": "8-1",
+      "world": "검수 월드 8",
+      "stage_kind": "story",
+      "unity_pos": [
+        -34,
+        0.43,
+        42
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.35,
+      "reachable": true
+    },
+    {
+      "id": "story-8-2",
+      "label": "8-2",
+      "world": "검수 월드 8",
+      "stage_kind": "story",
+      "unity_pos": [
+        -44,
+        0.55,
+        51
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.47,
+      "reachable": true
+    },
+    {
+      "id": "story-8-3",
+      "label": "8-3",
+      "world": "검수 월드 8",
+      "stage_kind": "story",
+      "unity_pos": [
+        -49,
+        0.87,
+        58
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.79,
+      "reachable": true
+    },
+    {
+      "id": "story-8-4",
+      "label": "8-4",
+      "world": "검수 월드 8",
+      "stage_kind": "story",
+      "unity_pos": [
+        -50,
+        0.661,
+        46
+      ],
+      "sampled_kind": 2,
+      "sampled_height": 0.581,
+      "reachable": true
+    },
+    {
+      "id": "story-8-5",
+      "label": "8-5",
+      "world": "검수 월드 8",
+      "stage_kind": "story",
+      "unity_pos": [
+        -54,
+        0.87,
+        55
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 0.79,
+      "reachable": true
+    },
+    {
+      "id": "story-8-6",
+      "label": "8-6",
+      "world": "검수 월드 8",
+      "stage_kind": "story",
+      "unity_pos": [
+        -60,
+        1.16,
+        64
+      ],
+      "sampled_kind": 1,
+      "sampled_height": 1.08,
+      "reachable": true
+    },
+    {
+      "id": "beach-01",
+      "label": "1-1",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        18,
+        0.3,
+        -24
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-02",
+      "label": "1-2",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        22,
+        0.35,
+        -28
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-03",
+      "label": "1-3",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        26,
+        0.3,
+        -24
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-04",
+      "label": "1-4",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        30,
+        0.4,
+        -28
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-05",
+      "label": "2-1",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        34,
+        0.35,
+        -24
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-06",
+      "label": "2-2",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        38,
+        0.3,
+        -28
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-07",
+      "label": "2-3",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        42,
+        0.4,
+        -24
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-08",
+      "label": "2-4",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        20,
+        0.35,
+        -34
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-09",
+      "label": "3-1",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        24,
+        0.3,
+        -38
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-10",
+      "label": "3-2",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        28,
+        0.4,
+        -34
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-11",
+      "label": "3-3",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        32,
+        0.35,
+        -38
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-12",
+      "label": "3-4",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        36,
+        0.3,
+        -34
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    },
+    {
+      "id": "beach-13",
+      "label": "K1",
+      "world": "Beach",
+      "stage_kind": "beach",
+      "unity_pos": [
+        42,
+        0.45,
+        -38
+      ],
+      "sampled_kind": 3,
+      "sampled_height": -0.13,
+      "reachable": true
+    }
+  ]
+}

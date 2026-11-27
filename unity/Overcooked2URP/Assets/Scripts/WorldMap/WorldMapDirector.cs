@@ -119,18 +119,25 @@ namespace Overcooked
                 map.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 Oc2MaterialStyler.StyleWorldMapMaterials(map);
                 ApplyHomeValleyPlacementFixes(map);
+                var animator = _worldRoot.gameObject.AddComponent<WorldMapAmbientAnimator>();
+                animator.BindWorldMap(map);
             }
 
-            // Rich turquoise-cerulean stylized water sea underneath rivers & coastlines (no empty void)
+            // Rich turquoise-cerulean animated stylized diorama sea with shoreline foam rings
             var sea = GameObject.CreatePrimitive(PrimitiveType.Quad);
             sea.name = "StylizedWorldSea";
             DestroyImmediate(sea.GetComponent<Collider>());
             sea.transform.SetParent(_worldRoot, false);
             sea.transform.localPosition = new Vector3(-8f, -0.14f, 10f);
             sea.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            sea.transform.localScale = new Vector3(260f, 260f, 1f);
+            sea.transform.localScale = new Vector3(320f, 320f, 1f);
             var seaRenderer = sea.GetComponent<Renderer>();
-            if (catalog != null && catalog.stylizedWaterMat != null)
+            var remasterWater = Oc2MaterialStyler.GetRemasterWaterMaterial();
+            if (remasterWater != null)
+            {
+                seaRenderer.sharedMaterial = remasterWater;
+            }
+            else if (catalog != null && catalog.stylizedWaterMat != null)
             {
                 seaRenderer.sharedMaterial = catalog.stylizedWaterMat;
             }

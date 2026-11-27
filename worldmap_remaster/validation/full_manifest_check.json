@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "errors": [],
+  "warnings": [],
+  "stats": {
+    "asset_meshes": 48,
+    "asset_total_tris": 205523,
+    "section_3_1_prefix_counts": {
+      "Far coral house ": 3,
+      "Blue foreground kiosk ": 3,
+      "Forest hut ": 3,
+      "Forest pennant ": 2
+    },
+    "stage_count": 70,
+    "verified_texture_files": 45,
+    "layout_instances": 91
+  }
+}

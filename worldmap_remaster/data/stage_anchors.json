@@ -1,0 +1,646 @@
+{
+  "schema_version": "1.0.0",
+  "units": "meters",
+  "source_coord_system": "Blender_RightHanded_ZUp",
+  "unity_coord_system": "Unity_LeftHanded_YUp_Via_180Y_Root",
+  "transform_rule": "Blender(X,Y,Z) -> UnityWorld(X,Z,Y) under WorldMapDirector localRotation Euler(0,180,0)",
+  "rotation_convention": "Euler_XYZ_Radians",
+  "stage_count": 70,
+  "spawn_unity": [
+    1.9298,
+    0.022,
+    -5.6612
+  ],
+  "stages": [
+    {
+      "id": "tutorial",
+      "world": "양파 왕국 성",
+      "kind": "tutorial",
+      "label": "TUT",
+      "bx": -7.39,
+      "by": 2.22,
+      "bz": 0.18
+    },
+    {
+      "id": "story-1-1",
+      "world": "World 1",
+      "kind": "story",
+      "label": "1-1",
+      "bx": 0.1176,
+      "by": -0.4307,
+      "bz": 0.027
+    },
+    {
+      "id": "story-1-2",
+      "world": "World 1",
+      "kind": "story",
+      "label": "1-2",
+      "bx": 2.864,
+      "by": -9.275,
+      "bz": 0.023
+    },
+    {
+      "id": "story-1-3",
+      "world": "World 1",
+      "kind": "story",
+      "label": "1-3",
+      "bx": -4.841,
+      "by": -14.375,
+      "bz": 0.023
+    },
+    {
+      "id": "story-1-4",
+      "world": "World 1",
+      "kind": "story",
+      "label": "1-4",
+      "bx": -17.491,
+      "by": -16.675,
+      "bz": 0.023
+    },
+    {
+      "id": "story-1-5",
+      "world": "World 1",
+      "kind": "story",
+      "label": "1-5",
+      "bx": -10.269,
+      "by": -9.825,
+      "bz": 0.79
+    },
+    {
+      "id": "story-1-6",
+      "world": "World 1",
+      "kind": "story",
+      "label": "1-6",
+      "bx": -3.645,
+      "by": -6.725,
+      "bz": 1.53
+    },
+    {
+      "id": "story-2-1",
+      "world": "World 2",
+      "kind": "story",
+      "label": "2-1",
+      "bx": -39.156,
+      "by": -3.912,
+      "bz": -0.067
+    },
+    {
+      "id": "story-2-2",
+      "world": "World 2",
+      "kind": "story",
+      "label": "2-2",
+      "bx": -43.886,
+      "by": 3.168,
+      "bz": 0.9
+    },
+    {
+      "id": "story-2-3",
+      "world": "World 2",
+      "kind": "story",
+      "label": "2-3",
+      "bx": -50.464,
+      "by": 5.616,
+      "bz": 0.9
+    },
+    {
+      "id": "story-2-4",
+      "world": "World 2",
+      "kind": "story",
+      "label": "2-4",
+      "bx": -48.11,
+      "by": -4.272,
+      "bz": 0.03
+    },
+    {
+      "id": "story-2-5",
+      "world": "World 2",
+      "kind": "story",
+      "label": "2-5",
+      "bx": -48.924,
+      "by": -11.472,
+      "bz": -0.25
+    },
+    {
+      "id": "story-2-6",
+      "world": "World 2",
+      "kind": "story",
+      "label": "2-6",
+      "bx": -54.776,
+      "by": -12.576,
+      "bz": -0.54
+    },
+    {
+      "id": "story-3-1",
+      "world": "World 3",
+      "kind": "story",
+      "label": "3-1",
+      "bx": 16.136,
+      "by": 15.8,
+      "bz": 0.67
+    },
+    {
+      "id": "story-3-2",
+      "world": "World 3",
+      "kind": "story",
+      "label": "3-2",
+      "bx": 21.724,
+      "by": 10.592,
+      "bz": 1.0249
+    },
+    {
+      "id": "story-3-3",
+      "world": "World 3",
+      "kind": "story",
+      "label": "3-3",
+      "bx": 23.242,
+      "by": 5.312,
+      "bz": 0.17
+    },
+    {
+      "id": "story-3-4",
+      "world": "World 3",
+      "kind": "story",
+      "label": "3-4",
+      "bx": 34.506,
+      "by": 6.68,
+      "bz": 0.59
+    },
+    {
+      "id": "story-3-5",
+      "world": "World 3",
+      "kind": "story",
+      "label": "3-5",
+      "bx": 34.1221,
+      "by": 11.5134,
+      "bz": -0.048
+    },
+    {
+      "id": "story-3-6",
+      "world": "World 3",
+      "kind": "story",
+      "label": "3-6",
+      "bx": 27.903,
+      "by": 16.998,
+      "bz": 0.68
+    },
+    {
+      "id": "story-4-1",
+      "world": "World 4",
+      "kind": "story",
+      "label": "4-1",
+      "bx": -23.9147,
+      "by": -16.5676,
+      "bz": 0.139
+    },
+    {
+      "id": "story-4-2",
+      "world": "World 4",
+      "kind": "story",
+      "label": "4-2",
+      "bx": -36.7343,
+      "by": -22.8654,
+      "bz": 0.124
+    },
+    {
+      "id": "story-4-3",
+      "world": "World 4",
+      "kind": "story",
+      "label": "4-3",
+      "bx": -47.2893,
+      "by": -26.7314,
+      "bz": 0.408
+    },
+    {
+      "id": "story-4-4",
+      "world": "World 4",
+      "kind": "story",
+      "label": "4-4",
+      "bx": -47.5223,
+      "by": -36.5674,
+      "bz": 0.408
+    },
+    {
+      "id": "story-4-5",
+      "world": "World 4",
+      "kind": "story",
+      "label": "4-5",
+      "bx": -36.0745,
+      "by": -38.5248,
+      "bz": 0.138
+    },
+    {
+      "id": "story-4-6",
+      "world": "World 4",
+      "kind": "story",
+      "label": "4-6",
+      "bx": -43.7601,
+      "by": -31.4326,
+      "bz": 0.436
+    },
+    {
+      "id": "story-5-1",
+      "world": "World 5",
+      "kind": "story",
+      "label": "5-1",
+      "bx": -7.08,
+      "by": 15.52,
+      "bz": 0.1
+    },
+    {
+      "id": "story-5-2",
+      "world": "World 5",
+      "kind": "story",
+      "label": "5-2",
+      "bx": -6.16,
+      "by": 21.5,
+      "bz": 0.74
+    },
+    {
+      "id": "story-5-3",
+      "world": "World 5",
+      "kind": "story",
+      "label": "5-3",
+      "bx": 2.6,
+      "by": 22.06,
+      "bz": 0.38
+    },
+    {
+      "id": "story-5-4",
+      "world": "World 5",
+      "kind": "story",
+      "label": "5-4",
+      "bx": 2.85,
+      "by": 28.98,
+      "bz": 0.887
+    },
+    {
+      "id": "story-5-5",
+      "world": "World 5",
+      "kind": "story",
+      "label": "5-5",
+      "bx": -0.5,
+      "by": 32.27,
+      "bz": 0.887
+    },
+    {
+      "id": "story-5-6",
+      "world": "World 5",
+      "kind": "story",
+      "label": "5-6",
+      "bx": -12.28,
+      "by": 33.56,
+      "bz": 0.86
+    },
+    {
+      "id": "story-6-1",
+      "world": "World 6",
+      "kind": "story",
+      "label": "6-1",
+      "bx": -34.475,
+      "by": 38.6,
+      "bz": 0.39
+    },
+    {
+      "id": "story-6-2",
+      "world": "World 6",
+      "kind": "story",
+      "label": "6-2",
+      "bx": -45.4475,
+      "by": 54.1225,
+      "bz": 0.83
+    },
+    {
+      "id": "story-6-3",
+      "world": "World 6",
+      "kind": "story",
+      "label": "6-3",
+      "bx": -49.455,
+      "by": 54.5075,
+      "bz": 0.83
+    },
+    {
+      "id": "story-6-4",
+      "world": "World 6",
+      "kind": "story",
+      "label": "6-4",
+      "bx": -46.7075,
+      "by": 46.825,
+      "bz": 0.47
+    },
+    {
+      "id": "story-6-5",
+      "world": "World 6",
+      "kind": "story",
+      "label": "6-5",
+      "bx": -56.91,
+      "by": 53.3875,
+      "bz": 1.12
+    },
+    {
+      "id": "story-6-6",
+      "world": "World 6",
+      "kind": "story",
+      "label": "6-6",
+      "bx": -61.2675,
+      "by": 60.9475,
+      "bz": 1.12
+    },
+    {
+      "id": "kevin-1",
+      "world": "World 1",
+      "kind": "kevin",
+      "label": "K1",
+      "bx": 6.2,
+      "by": -5.8,
+      "bz": 0.0
+    },
+    {
+      "id": "kevin-2",
+      "world": "World 2",
+      "kind": "kevin",
+      "label": "K2",
+      "bx": -45.0,
+      "by": -7.2,
+      "bz": 0.015
+    },
+    {
+      "id": "kevin-3",
+      "world": "World 3",
+      "kind": "kevin",
+      "label": "K3",
+      "bx": 13.5,
+      "by": 2.5,
+      "bz": 0.0
+    },
+    {
+      "id": "kevin-4",
+      "world": "World 4",
+      "kind": "kevin",
+      "label": "K4",
+      "bx": -33.5,
+      "by": -24.5,
+      "bz": 0.105
+    },
+    {
+      "id": "kevin-5",
+      "world": "World 5",
+      "kind": "kevin",
+      "label": "K5",
+      "bx": 5.5,
+      "by": 24.5,
+      "bz": 0.5483
+    },
+    {
+      "id": "kevin-6",
+      "world": "World 5",
+      "kind": "kevin",
+      "label": "K6",
+      "bx": -8.0,
+      "by": 34.5,
+      "bz": 1.135
+    },
+    {
+      "id": "kevin-7",
+      "world": "World 6",
+      "kind": "kevin",
+      "label": "K7",
+      "bx": -37.5,
+      "by": 42.5,
+      "bz": 0.3125
+    },
+    {
+      "id": "kevin-8",
+      "world": "World 6",
+      "kind": "kevin",
+      "label": "K8",
+      "bx": -54.8,
+      "by": 44.5,
+      "bz": 0.79
+    },
+    {
+      "id": "story-7-1",
+      "world": "검수 월드 7",
+      "kind": "story",
+      "label": "7-1",
+      "bx": -7.0,
+      "by": 12.0,
+      "bz": 0.162
+    },
+    {
+      "id": "story-7-2",
+      "world": "검수 월드 7",
+      "kind": "story",
+      "label": "7-2",
+      "bx": -3.0,
+      "by": 23.0,
+      "bz": 0.663
+    },
+    {
+      "id": "story-7-3",
+      "world": "검수 월드 7",
+      "kind": "story",
+      "label": "7-3",
+      "bx": 1.0,
+      "by": 25.0,
+      "bz": 0.435
+    },
+    {
+      "id": "story-7-4",
+      "world": "검수 월드 7",
+      "kind": "story",
+      "label": "7-4",
+      "bx": 6.0,
+      "by": 30.0,
+      "bz": 0.967
+    },
+    {
+      "id": "story-7-5",
+      "world": "검수 월드 7",
+      "kind": "story",
+      "label": "7-5",
+      "bx": -4.0,
+      "by": 33.0,
+      "bz": 1.632
+    },
+    {
+      "id": "story-7-6",
+      "world": "검수 월드 7",
+      "kind": "story",
+      "label": "7-6",
+      "bx": -23.0,
+      "by": 27.0,
+      "bz": 0.15
+    },
+    {
+      "id": "story-8-1",
+      "world": "검수 월드 8",
+      "kind": "story",
+      "label": "8-1",
+      "bx": -34.0,
+      "by": 42.0,
+      "bz": 0.43
+    },
+    {
+      "id": "story-8-2",
+      "world": "검수 월드 8",
+      "kind": "story",
+      "label": "8-2",
+      "bx": -44.0,
+      "by": 51.0,
+      "bz": 0.55
+    },
+    {
+      "id": "story-8-3",
+      "world": "검수 월드 8",
+      "kind": "story",
+      "label": "8-3",
+      "bx": -49.0,
+      "by": 58.0,
+      "bz": 0.87
+    },
+    {
+      "id": "story-8-4",
+      "world": "검수 월드 8",
+      "kind": "story",
+      "label": "8-4",
+      "bx": -50.0,
+      "by": 46.0,
+      "bz": 0.661
+    },
+    {
+      "id": "story-8-5",
+      "world": "검수 월드 8",
+      "kind": "story",
+      "label": "8-5",
+      "bx": -54.0,
+      "by": 55.0,
+      "bz": 0.87
+    },
+    {
+      "id": "story-8-6",
+      "world": "검수 월드 8",
+      "kind": "story",
+      "label": "8-6",
+      "bx": -60.0,
+      "by": 64.0,
+      "bz": 1.16
+    },
+    {
+      "id": "beach-01",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "1-1",
+      "bx": 18.0,
+      "by": -24.0,
+      "bz": 0.3
+    },
+    {
+      "id": "beach-02",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "1-2",
+      "bx": 22.0,
+      "by": -28.0,
+      "bz": 0.35
+    },
+    {
+      "id": "beach-03",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "1-3",
+      "bx": 26.0,
+      "by": -24.0,
+      "bz": 0.3
+    },
+    {
+      "id": "beach-04",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "1-4",
+      "bx": 30.0,
+      "by": -28.0,
+      "bz": 0.4
+    },
+    {
+      "id": "beach-05",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "2-1",
+      "bx": 34.0,
+      "by": -24.0,
+      "bz": 0.35
+    },
+    {
+      "id": "beach-06",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "2-2",
+      "bx": 38.0,
+      "by": -28.0,
+      "bz": 0.3
+    },
+    {
+      "id": "beach-07",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "2-3",
+      "bx": 42.0,
+      "by": -24.0,
+      "bz": 0.4
+    },
+    {
+      "id": "beach-08",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "2-4",
+      "bx": 20.0,
+      "by": -34.0,
+      "bz": 0.35
+    },
+    {
+      "id": "beach-09",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "3-1",
+      "bx": 24.0,
+      "by": -38.0,
+      "bz": 0.3
+    },
+    {
+      "id": "beach-10",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "3-2",
+      "bx": 28.0,
+      "by": -34.0,
+      "bz": 0.4
+    },
+    {
+      "id": "beach-11",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "3-3",
+      "bx": 32.0,
+      "by": -38.0,
+      "bz": 0.35
+    },
+    {
+      "id": "beach-12",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "3-4",
+      "bx": 36.0,
+      "by": -34.0,
+      "bz": 0.3
+    },
+    {
+      "id": "beach-13",
+      "world": "Beach",
+      "kind": "beach",
+      "label": "K1",
+      "bx": 42.0,
+      "by": -38.0,
+      "bz": 0.45
+    }
+  ]
+}

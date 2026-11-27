@@ -1,0 +1,14 @@
+{
+  "prefix": "before",
+  "resolution": "1920x1080",
+  "frames_sampled": 90,
+  "median_frame_ms": 1.103,
+  "p95_frame_ms": 1.583,
+  "diorama_renderers": 3313,
+  "diorama_unique_meshes": 2249,
+  "diorama_unique_materials": 244,
+  "diorama_total_verts": 346878,
+  "diorama_total_tris": 338755,
+  "stage_beacons_total": 70,
+  "grounding_checks": [{"group": "Far coral house", "count": 9, "center": [-9.059, 0.354, -0.907], "base_y": -0.0377, "grid_low_y": 0.0023, "gap": F4}, {"group": "Blue foreground kiosk", "count": 5, "center": [5.294, 0.222, -3.503], "base_y": -0.0400, "grid_low_y": 0.0000, "gap": F4}, {"group": "Forest hut + pennant", "count": 13, "center": [-4.677, 0.419, 4.098], "base_y": 0.0990, "grid_low_y": 0.1390, "gap": F4}]
+}

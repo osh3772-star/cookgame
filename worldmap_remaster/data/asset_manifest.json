@@ -1,0 +1,1061 @@
+{
+  "schema_version": "1.0.0",
+  "units": "meters",
+  "source_coord_system": "Blender_RightHanded_ZUp",
+  "unity_coord_system": "Unity_LeftHanded_YUp_Via_180Y_Root",
+  "transform_rule": "Blender(X,Y,Z) -> UnityWorld(X,Z,Y) under WorldMapDirector localRotation Euler(0,180,0)",
+  "rotation_convention": "Euler_XYZ_Radians",
+  "source_blend": "source/WorldMapConnected_Remaster.blend",
+  "export_fbx": "exports/fbx/WorldMapConnected.fbx",
+  "license": "Original project assets generated via deterministic bpy scripts",
+  "total_meshes": 48,
+  "total_tris": 205523,
+  "meshes": [
+    {
+      "id": "Blue foreground kiosk details",
+      "tris": 1636,
+      "verts": 890,
+      "materials": [
+        "MAT_WM_Window_Frame",
+        "MAT_WM_Window_Warm",
+        "MAT_WM_Timber_timber_warm",
+        "MAT_WM_Awning_awning_blue",
+        "MAT_WM_Awning_Cream",
+        "MAT_WM_FlowerBox_Leaf",
+        "MAT_WM_FlowerBox_Bloom",
+        "MAT_WM_Brass"
+      ],
+      "bounds_min": [
+        4.732,
+        -4.267,
+        0.061
+      ],
+      "bounds_max": [
+        5.956,
+        -3.292,
+        0.442
+      ]
+    },
+    {
+      "id": "Blue foreground kiosk house",
+      "tris": 480,
+      "verts": 256,
+      "materials": [
+        "MAT_WM_Wall_wall_plaster_warm",
+        "MAT_WM_Foundation_Stone",
+        "MAT_WM_Timber_timber_warm"
+      ],
+      "bounds_min": [
+        4.662,
+        -4.216,
+        0.0
+      ],
+      "bounds_max": [
+        5.947,
+        -2.903,
+        0.482
+      ]
+    },
+    {
+      "id": "Blue foreground kiosk roof",
+      "tris": 272,
+      "verts": 144,
+      "materials": [
+        "MAT_WM_Roof_roof_teal",
+        "MAT_WM_Timber_timber_warm",
+        "MAT_WM_Brass"
+      ],
+      "bounds_min": [
+        4.627,
+        -4.138,
+        0.448
+      ],
+      "bounds_max": [
+        5.961,
+        -2.868,
+        0.744
+      ]
+    },
+    {
+      "id": "Far coral house details",
+      "tris": 1504,
+      "verts": 818,
+      "materials": [
+        "MAT_WM_Window_Frame",
+        "MAT_WM_Window_Warm",
+        "MAT_WM_Timber_timber_oak",
+        "MAT_WM_Shutter_roof_slate",
+        "MAT_WM_FlowerBox_Leaf",
+        "MAT_WM_FlowerBox_Bloom",
+        "MAT_WM_Brass"
+      ],
+      "bounds_min": [
+        -9.717,
+        -1.556,
+        0.061
+      ],
+      "bounds_max": [
+        -8.532,
+        -0.63,
+        0.495
+      ]
+    },
+    {
+      "id": "Far coral house house",
+      "tris": 496,
+      "verts": 268,
+      "materials": [
+        "MAT_WM_Wall_wall_coral",
+        "MAT_WM_Foundation_Stone",
+        "MAT_WM_Timber_timber_oak"
+      ],
+      "bounds_min": [
+        -9.738,
+        -1.613,
+        0.0
+      ],
+      "bounds_max": [
+        -8.419,
+        -0.309,
+        0.933
+      ]
+    },
+    {
+      "id": "Far coral house roof",
+      "tris": 608,
+      "verts": 332,
+      "materials": [
+        "MAT_WM_Roof_roof_slate",
+        "MAT_WM_Timber_timber_oak",
+        "MAT_WM_Foundation_Stone"
+      ],
+      "bounds_min": [
+        -9.805,
+        -1.617,
+        0.599
+      ],
+      "bounds_max": [
+        -8.313,
+        -0.197,
+        1.295
+      ]
+    },
+    {
+      "id": "Forest hut details",
+      "tris": 1504,
+      "verts": 818,
+      "materials": [
+        "MAT_WM_Window_Frame",
+        "MAT_WM_Window_Warm",
+        "MAT_WM_Timber_timber_oak",
+        "MAT_WM_Shutter_roof_forest",
+        "MAT_WM_FlowerBox_Leaf",
+        "MAT_WM_FlowerBox_Bloom",
+        "MAT_WM_Brass"
+      ],
+      "bounds_min": [
+        -5.085,
+        1.483,
+        0.211
+      ],
+      "bounds_max": [
+        -4.148,
+        2.138,
+        0.54
+      ]
+    },
+    {
+      "id": "Forest hut house",
+      "tris": 496,
+      "verts": 268,
+      "materials": [
+        "MAT_WM_Wall_wall_cream",
+        "MAT_WM_Foundation_Stone",
+        "MAT_WM_Timber_timber_oak"
+      ],
+      "bounds_min": [
+        -5.096,
+        1.424,
+        0.15
+      ],
+      "bounds_max": [
+        -4.1,
+        2.399,
+        0.863
+      ]
+    },
+    {
+      "id": "Forest hut roof",
+      "tris": 520,
+      "verts": 284,
+      "materials": [
+        "MAT_WM_Roof_roof_forest",
+        "MAT_WM_Timber_timber_oak",
+        "MAT_WM_Foundation_Stone"
+      ],
+      "bounds_min": [
+        -5.17,
+        1.433,
+        0.589
+      ],
+      "bounds_max": [
+        -4.006,
+        2.503,
+        1.209
+      ]
+    },
+    {
+      "id": "Forest pennant fabric",
+      "tris": 44,
+      "verts": 24,
+      "materials": [
+        "MAT_WM_Roof_roof_forest"
+      ],
+      "bounds_min": [
+        -5.049,
+        2.096,
+        0.55
+      ],
+      "bounds_max": [
+        -4.669,
+        2.122,
+        0.75
+      ]
+    },
+    {
+      "id": "Forest pennant pole",
+      "tris": 112,
+      "verts": 62,
+      "materials": [
+        "MAT_WM_Timber_timber_warm",
+        "MAT_WM_Brass"
+      ],
+      "bounds_min": [
+        -5.164,
+        1.999,
+        0.15
+      ],
+      "bounds_max": [
+        -4.954,
+        2.219,
+        0.865
+      ]
+    },
+    {
+      "id": "SM_Chunk_beach_Terrain",
+      "tris": 1260,
+      "verts": 707,
+      "materials": [
+        "MAT_WM_Terrain_BeachSand"
+      ],
+      "bounds_min": [
+        9.74,
+        -46.819,
+        -0.85
+      ],
+      "bounds_max": [
+        54.358,
+        -15.502,
+        0.86
+      ]
+    },
+    {
+      "id": "SM_Chunk_world1_grassland_ArchitectureProps",
+      "tris": 98936,
+      "verts": 53794,
+      "materials": [
+        "MAT_WM_LH_White",
+        "MAT_WM_LH_Red",
+        "MAT_WM_Foundation_Stone",
+        "MAT_WM_Iron",
+        "MAT_WM_LH_Glow",
+        "MAT_WM_Wall_wall_cream",
+        "MAT_WM_Roof_roof_terracotta",
+        "MAT_WM_Timber_timber_oak",
+        "MAT_WM_Window_Warm",
+        "MAT_WM_Rock_beach_coral_pink",
+        "MAT_WM_Rock_rock_warm",
+        "MAT_WM_Awning_awning_red",
+        "MAT_WM_Awning_Cream",
+        "MAT_WM_Timber_timber_warm",
+        "MAT_WM_Awning_awning_blue",
+        "MAT_WM_Awning_awning_mint",
+        "MAT_WM_Pier_Wood",
+        "MAT_WM_Beach_Sand",
+        "MAT_WM_Window_Frame",
+        "MAT_WM_Timber_beach_pier_wood",
+        "MAT_WM_Shutter_roof_thatch",
+        "MAT_WM_FlowerBox_Leaf",
+        "MAT_WM_FlowerBox_Bloom",
+        "MAT_WM_Brass",
+        "MAT_WM_Wall_wall_coral",
+        "MAT_WM_Roof_roof_thatch",
+        "MAT_WM_Wall_wall_sky",
+        "MAT_WM_Castle_Stone",
+        "MAT_WM_Castle_Trim",
+        "MAT_WM_Roof_roof_cobalt",
+        "MAT_WM_Banner_Royal",
+        "MAT_WM_Timber_timber_dark",
+        "MAT_WM_Tree_Bark",
+        "MAT_WM_Rock_mine_rock",
+        "MAT_WM_Rock_marsh_cliff",
+        "MAT_WM_Rock_cosmos_ground",
+        "MAT_WM_Flower_Yellow",
+        "MAT_WM_Flower_Pink",
+        "MAT_WM_Flower_White",
+        "MAT_WM_Leaf_foliage_bright",
+        "MAT_WM_Shutter_roof_teal",
+        "MAT_WM_Wall_wall_ochre",
+        "MAT_WM_Roof_roof_teal",
+        "MAT_WM_Shutter_roof_terracotta",
+        "MAT_WM_Lantern_Glow",
+        "MAT_WM_Shutter_roof_cobalt",
+        "MAT_WM_Shutter_roof_slate",
+        "MAT_WM_Wall_wall_sage",
+        "MAT_WM_Roof_roof_slate",
+        "MAT_WM_Wall_wall_plaster_warm",
+        "MAT_WM_Crystal_crystal_cyan",
+        "MAT_WM_Crystal_crystal_emerald",
+        "MAT_WM_Timber_mine_timber",
+        "MAT_WM_Shutter_roof_terracotta_dark",
+        "MAT_WM_Roof_roof_terracotta_dark",
+        "MAT_WM_Mine_Timber",
+        "MAT_WM_Mine_Rock",
+        "MAT_WM_Shutter_roof_forest",
+        "MAT_WM_Roof_roof_forest",
+        "MAT_WM_Mush_Stem",
+        "MAT_WM_Mush_Cap",
+        "MAT_WM_Mush_Glow",
+        "MAT_WM_Timber_marsh_pagoda_red",
+        "MAT_WM_Shutter_marsh_pagoda_roof",
+        "MAT_WM_Roof_marsh_pagoda_roof",
+        "MAT_WM_Torii_Red",
+        "MAT_WM_Crystal_crystal_amethyst",
+        "MAT_WM_Shutter_wizard_roof",
+        "MAT_WM_Roof_wizard_roof",
+        "MAT_WM_Shutter_roof_plum",
+        "MAT_WM_Roof_roof_plum",
+        "MAT_WM_Leaf_foliage_mid",
+        "MAT_WM_Timber_brass_gold",
+        "MAT_WM_Shutter_cosmos_dome",
+        "MAT_WM_Roof_cosmos_dome",
+        "MAT_WM_Cosmos_Stone",
+        "MAT_WM_Cosmos_Dome",
+        "MAT_WM_Cosmos_Gold",
+        "MAT_WM_Cosmos_Glow"
+      ],
+      "bounds_min": [
+        -63.648,
+        -45.503,
+        -0.538
+      ],
+      "bounds_max": [
+        51.282,
+        63.605,
+        5.351
+      ]
+    },
+    {
+      "id": "SM_Chunk_world1_grassland_Clouds",
+      "tris": 10260,
+      "verts": 5320,
+      "materials": [
+        "MAT_WM_Cloud_Fluffy"
+      ],
+      "bounds_min": [
+        -71.871,
+        -26.21,
+        -0.367
+      ],
+      "bounds_max": [
+        17.509,
+        74.188,
+        1.756
+      ]
+    },
+    {
+      "id": "SM_Chunk_world1_grassland_FoliageWind",
+      "tris": 41864,
+      "verts": 23173,
+      "materials": [
+        "MAT_WM_Palm_Trunk",
+        "MAT_WM_Palm_Frond",
+        "MAT_WM_Coconut",
+        "MAT_WM_Bush_foliage_mid",
+        "MAT_WM_Flower_FFE07D",
+        "MAT_WM_Leaf_blossom_deep",
+        "MAT_WM_Leaf_blossom_pink",
+        "MAT_WM_Tree_Bark",
+        "MAT_WM_Leaf_foliage_mid",
+        "MAT_WM_Leaf_foliage_bright",
+        "MAT_WM_Pine_Bark",
+        "MAT_WM_Pine_forest_pine_mid",
+        "MAT_WM_Pine_forest_pine_tip",
+        "MAT_WM_Leaf_foliage_dark",
+        "MAT_WM_Pine_forest_pine_dark",
+        "MAT_WM_Leaf_marsh_bog",
+        "MAT_WM_Leaf_marsh_ground",
+        "MAT_WM_Pine_foliage_bright",
+        "MAT_WM_Flower_F0A6BD",
+        "MAT_WM_Flower_96D8F5",
+        "MAT_WM_Leaf_foliage_warm"
+      ],
+      "bounds_min": [
+        -68.236,
+        -82.238,
+        -0.087
+      ],
+      "bounds_max": [
+        70.111,
+        52.66,
+        2.654
+      ]
+    },
+    {
+      "id": "SM_Chunk_world1_grassland_Roads",
+      "tris": 6558,
+      "verts": 4982,
+      "materials": [
+        "MAT_WM_Road_Cobble",
+        "MAT_WM_Road_Dash",
+        "MAT_WM_Ramp_Chevron",
+        "MAT_WM_Bridge_Wood",
+        "MAT_WM_Road_Curb",
+        "MAT_WM_Road_Dirt",
+        "MAT_WM_Ramp_Arcane"
+      ],
+      "bounds_min": [
+        -62.532,
+        -40.882,
+        -0.506
+      ],
+      "bounds_max": [
+        27.71,
+        65.411,
+        3.338
+      ]
+    },
+    {
+      "id": "SM_Chunk_world1_grassland_Terrain",
+      "tris": 27367,
+      "verts": 14697,
+      "materials": [
+        "MAT_WM_Cloud_Terrace",
+        "MAT_WM_Cloud_GoldRim",
+        "MAT_WM_Terrain_Main"
+      ],
+      "bounds_min": [
+        -61.964,
+        -38.098,
+        -0.891
+      ],
+      "bounds_max": [
+        39.576,
+        65.311,
+        2.565
+      ]
+    },
+    {
+      "id": "SM_Chunk_world1_grassland_Water",
+      "tris": 1530,
+      "verts": 814,
+      "materials": [
+        "MAT_WM_Water_Pond"
+      ],
+      "bounds_min": [
+        2.943,
+        0.759,
+        -0.117
+      ],
+      "bounds_max": [
+        33.647,
+        17.81,
+        0.875
+      ]
+    },
+    {
+      "id": "SM_Chunk_world2_skymine_ArchitectureProps",
+      "tris": 201,
+      "verts": 131,
+      "materials": [
+        "MAT_WM_Wall_wall_cream"
+      ],
+      "bounds_min": [
+        -52.918,
+        -5.664,
+        0.016
+      ],
+      "bounds_max": [
+        -41.306,
+        0.671,
+        1.047
+      ]
+    },
+    {
+      "id": "SM_Chunk_world2_skymine_Roads",
+      "tris": 362,
+      "verts": 424,
+      "materials": [
+        "MAT_WM_Road_Cobble",
+        "MAT_WM_Road_Dash",
+        "MAT_WM_Bridge_Wood",
+        "MAT_WM_Ramp_Chevron"
+      ],
+      "bounds_min": [
+        -55.722,
+        -13.81,
+        -0.528
+      ],
+      "bounds_max": [
+        -25.931,
+        6.336,
+        1.654
+      ]
+    },
+    {
+      "id": "SM_Chunk_world2_skymine_Terrain",
+      "tris": 606,
+      "verts": 440,
+      "materials": [
+        "MAT_WM_Terrain_Main",
+        "MAT_WM_Cloud_Terrace",
+        "MAT_WM_Cloud_GoldRim"
+      ],
+      "bounds_min": [
+        -55.92,
+        -15.312,
+        -1.095
+      ],
+      "bounds_max": [
+        -25.494,
+        7.416,
+        1.85
+      ]
+    },
+    {
+      "id": "SM_Chunk_world2_skymine_Water",
+      "tris": 56,
+      "verts": 60,
+      "materials": [
+        "MAT_WM_Water_Pond"
+      ],
+      "bounds_min": [
+        -43.663,
+        -5.758,
+        -0.072
+      ],
+      "bounds_max": [
+        -32.714,
+        -0.893,
+        0.0
+      ]
+    },
+    {
+      "id": "SM_Chunk_world3_forest_ArchitectureProps",
+      "tris": 90,
+      "verts": 96,
+      "materials": [
+        "MAT_WM_Timber_timber_oak",
+        "MAT_WM_Wall_wall_cream"
+      ],
+      "bounds_min": [
+        -38.491,
+        -32.505,
+        -0.334
+      ],
+      "bounds_max": [
+        48.23,
+        15.099,
+        0.92
+      ]
+    },
+    {
+      "id": "SM_Chunk_world3_forest_Roads",
+      "tris": 539,
+      "verts": 556,
+      "materials": [
+        "MAT_WM_Road_Cobble",
+        "MAT_WM_Bridge_Wood",
+        "MAT_WM_Road_Curb",
+        "MAT_WM_Road_Dash"
+      ],
+      "bounds_min": [
+        -40.554,
+        -37.487,
+        -0.574
+      ],
+      "bounds_max": [
+        43.029,
+        35.2,
+        2.004
+      ]
+    },
+    {
+      "id": "SM_Chunk_world3_forest_Terrain",
+      "tris": 842,
+      "verts": 607,
+      "materials": [
+        "MAT_WM_Cloud_Terrace",
+        "MAT_WM_Cloud_GoldRim",
+        "MAT_WM_Terrain_Main"
+      ],
+      "bounds_min": [
+        -35.887,
+        -21.95,
+        -0.432
+      ],
+      "bounds_max": [
+        44.627,
+        35.9,
+        1.78
+      ]
+    },
+    {
+      "id": "SM_Chunk_world3_forest_Water",
+      "tris": 80,
+      "verts": 67,
+      "materials": [
+        "MAT_WM_Water_Pond"
+      ],
+      "bounds_min": [
+        20.074,
+        2.336,
+        -0.395
+      ],
+      "bounds_max": [
+        37.387,
+        17.15,
+        0.35
+      ]
+    },
+    {
+      "id": "SM_Chunk_world5_arcane_Roads",
+      "tris": 319,
+      "verts": 376,
+      "materials": [
+        "MAT_WM_Road_Dash",
+        "MAT_WM_Road_Cobble",
+        "MAT_WM_Bridge_Wood",
+        "MAT_WM_Road_Curb"
+      ],
+      "bounds_min": [
+        -51.404,
+        -45.046,
+        -0.388
+      ],
+      "bounds_max": [
+        -9.429,
+        20.75,
+        0.424
+      ]
+    },
+    {
+      "id": "SM_Chunk_world5_arcane_Terrain",
+      "tris": 752,
+      "verts": 510,
+      "materials": [
+        "MAT_WM_Terrain_Main",
+        "MAT_WM_Cloud_Terrace",
+        "MAT_WM_Cloud_GoldRim"
+      ],
+      "bounds_min": [
+        -57.245,
+        -39.268,
+        -0.435
+      ],
+      "bounds_max": [
+        -9.709,
+        20.986,
+        1.356
+      ]
+    },
+    {
+      "id": "SM_Chunk_world6_cosmos_Roads",
+      "tris": 128,
+      "verts": 186,
+      "materials": [
+        "MAT_WM_Ramp_Chevron",
+        "MAT_WM_Road_Cobble",
+        "MAT_WM_Ramp_Arcane"
+      ],
+      "bounds_min": [
+        -59.018,
+        20.75,
+        0.032
+      ],
+      "bounds_max": [
+        -27.003,
+        56.964,
+        1.136
+      ]
+    },
+    {
+      "id": "SM_Chunk_world6_cosmos_Terrain",
+      "tris": 387,
+      "verts": 334,
+      "materials": [
+        "MAT_WM_Cloud_Terrace",
+        "MAT_WM_Cloud_GoldRim",
+        "MAT_WM_Terrain_Main"
+      ],
+      "bounds_min": [
+        -64.4,
+        19.0,
+        -0.36
+      ],
+      "bounds_max": [
+        -22.75,
+        73.25,
+        2.03
+      ]
+    },
+    {
+      "id": "SM_Chunk_world6_cosmos_Water",
+      "tris": 20,
+      "verts": 24,
+      "materials": [
+        "MAT_WM_Water_Pond"
+      ],
+      "bounds_min": [
+        -40.986,
+        26.0,
+        0.02
+      ],
+      "bounds_max": [
+        -27.003,
+        48.865,
+        0.1
+      ]
+    },
+    {
+      "id": "W4 4-6 isolated mustard curve",
+      "tris": 16,
+      "verts": 18,
+      "materials": [
+        "MAT_WM_Wall_wall_cream"
+      ],
+      "bounds_min": [
+        -44.947,
+        -32.642,
+        0.436
+      ],
+      "bounds_max": [
+        -37.267,
+        -29.216,
+        0.436
+      ]
+    },
+    {
+      "id": "W4 water cruise lane 4-1 to 4-2",
+      "tris": 14,
+      "verts": 16,
+      "materials": [
+        "MAT_WM_Water_Pond"
+      ],
+      "bounds_min": [
+        -31.369,
+        -21.127,
+        -0.013
+      ],
+      "bounds_max": [
+        -26.108,
+        -19.21,
+        -0.013
+      ]
+    },
+    {
+      "id": "WM_Anim_ArcaneRing_W5_WizardAcademy",
+      "tris": 384,
+      "verts": 216,
+      "materials": [
+        "MAT_WM_Crystal_crystal_amethyst",
+        "MAT_WM_Brass"
+      ],
+      "bounds_min": [
+        -11.429,
+        23.853,
+        3.01
+      ],
+      "bounds_max": [
+        -8.171,
+        26.947,
+        3.496
+      ]
+    },
+    {
+      "id": "WM_Anim_Balloon_W1_SkyBalloon",
+      "tris": 1528,
+      "verts": 800,
+      "materials": [
+        "MAT_WM_Awning_awning_red",
+        "MAT_WM_Truck_Yellow",
+        "MAT_WM_Awning_awning_blue",
+        "MAT_WM_Timber_timber_warm"
+      ],
+      "bounds_min": [
+        -2.022,
+        -8.422,
+        1.628
+      ],
+      "bounds_max": [
+        -0.778,
+        -7.178,
+        3.561
+      ]
+    },
+    {
+      "id": "WM_Anim_Boat_Beach_0",
+      "tris": 224,
+      "verts": 120,
+      "materials": [
+        "MAT_WM_Boat_beach_boat_teal",
+        "MAT_WM_Timber_timber_warm",
+        "MAT_WM_Awning_Cream"
+      ],
+      "bounds_min": [
+        14.636,
+        -23.756,
+        -0.227
+      ],
+      "bounds_max": [
+        15.764,
+        -22.244,
+        0.931
+      ]
+    },
+    {
+      "id": "WM_Anim_Boat_Beach_1",
+      "tris": 224,
+      "verts": 120,
+      "materials": [
+        "MAT_WM_Boat_beach_boat_yellow",
+        "MAT_WM_Timber_timber_warm",
+        "MAT_WM_Awning_Cream"
+      ],
+      "bounds_min": [
+        43.547,
+        -27.247,
+        -0.227
+      ],
+      "bounds_max": [
+        44.853,
+        -25.753,
+        0.931
+      ]
+    },
+    {
+      "id": "WM_Anim_Boat_Beach_2",
+      "tris": 224,
+      "verts": 120,
+      "materials": [
+        "MAT_WM_Boat_awning_red",
+        "MAT_WM_Timber_timber_warm",
+        "MAT_WM_Awning_Cream"
+      ],
+      "bounds_min": [
+        20.744,
+        -41.398,
+        -0.227
+      ],
+      "bounds_max": [
+        22.256,
+        -40.202,
+        0.931
+      ]
+    },
+    {
+      "id": "WM_Anim_Boat_Beach_3",
+      "tris": 224,
+      "verts": 120,
+      "materials": [
+        "MAT_WM_Boat_beach_boat_teal",
+        "MAT_WM_Timber_timber_warm",
+        "MAT_WM_Awning_Cream"
+      ],
+      "bounds_min": [
+        38.246,
+        -41.049,
+        -0.227
+      ],
+      "bounds_max": [
+        39.754,
+        -39.951,
+        0.931
+      ]
+    },
+    {
+      "id": "WM_Anim_Boat_W3_RiverBoat",
+      "tris": 224,
+      "verts": 120,
+      "materials": [
+        "MAT_WM_Boat_beach_boat_yellow",
+        "MAT_WM_Timber_timber_warm",
+        "MAT_WM_Awning_Cream"
+      ],
+      "bounds_min": [
+        29.804,
+        12.051,
+        -0.17
+      ],
+      "bounds_max": [
+        30.996,
+        13.149,
+        0.767
+      ]
+    },
+    {
+      "id": "WM_Anim_Buoy_Channel_0",
+      "tris": 172,
+      "verts": 94,
+      "materials": [
+        "MAT_WM_LH_Red",
+        "MAT_WM_LH_White",
+        "MAT_WM_Window_Warm"
+      ],
+      "bounds_min": [
+        11.561,
+        -20.039,
+        -0.186
+      ],
+      "bounds_max": [
+        12.039,
+        -19.561,
+        0.44
+      ]
+    },
+    {
+      "id": "WM_Anim_Buoy_Channel_1",
+      "tris": 172,
+      "verts": 94,
+      "materials": [
+        "MAT_WM_LH_Red",
+        "MAT_WM_LH_White",
+        "MAT_WM_Window_Warm"
+      ],
+      "bounds_min": [
+        14.361,
+        -21.439,
+        -0.186
+      ],
+      "bounds_max": [
+        14.839,
+        -20.961,
+        0.44
+      ]
+    },
+    {
+      "id": "WM_Anim_Buoy_Channel_2",
+      "tris": 172,
+      "verts": 94,
+      "materials": [
+        "MAT_WM_LH_Red",
+        "MAT_WM_LH_White",
+        "MAT_WM_Window_Warm"
+      ],
+      "bounds_min": [
+        16.161,
+        -22.439,
+        -0.186
+      ],
+      "bounds_max": [
+        16.639,
+        -21.961,
+        0.44
+      ]
+    },
+    {
+      "id": "WM_Anim_Buoy_Channel_3",
+      "tris": 172,
+      "verts": 94,
+      "materials": [
+        "MAT_WM_LH_Red",
+        "MAT_WM_LH_White",
+        "MAT_WM_Window_Warm"
+      ],
+      "bounds_min": [
+        43.561,
+        -22.439,
+        -0.186
+      ],
+      "bounds_max": [
+        44.039,
+        -21.961,
+        0.44
+      ]
+    },
+    {
+      "id": "WM_Anim_LighthouseBeacon_Beach_Headland",
+      "tris": 36,
+      "verts": 20,
+      "materials": [
+        "MAT_WM_LH_Glow"
+      ],
+      "bounds_min": [
+        47.912,
+        -38.316,
+        3.879
+      ],
+      "bounds_max": [
+        48.888,
+        -37.169,
+        4.905
+      ]
+    },
+    {
+      "id": "WM_Anim_Orrery_W6_Observatory",
+      "tris": 780,
+      "verts": 422,
+      "materials": [
+        "MAT_WM_Cosmos_Gold",
+        "MAT_WM_Cosmos_Glow"
+      ],
+      "bounds_min": [
+        -50.348,
+        59.087,
+        3.687
+      ],
+      "bounds_max": [
+        -47.942,
+        61.548,
+        4.193
+      ]
+    },
+    {
+      "id": "WM_Anim_Waterwheel_W3_RiverMill",
+      "tris": 740,
+      "verts": 404,
+      "materials": [
+        "MAT_WM_Timber_timber_oak"
+      ],
+      "bounds_min": [
+        24.575,
+        8.697,
+        0.353
+      ],
+      "bounds_max": [
+        25.396,
+        10.074,
+        1.677
+      ]
+    },
+    {
+      "id": "WM_Anim_WindmillBlades_HomeValley",
+      "tris": 388,
+      "verts": 212,
+      "materials": [
+        "MAT_WM_Timber_timber_oak",
+        "MAT_WM_Awning_Cream"
+      ],
+      "bounds_min": [
+        4.883,
+        2.296,
+        0.904
+      ],
+      "bounds_max": [
+        6.952,
+        3.656,
+        3.226
+      ]
+    }
+  ]
+}

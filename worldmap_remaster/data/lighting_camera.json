@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0.0",
+  "units": "meters",
+  "unity_coord_system": "Unity_LeftHanded_YUp",
+  "scene": "Assets/Scenes/WorldMapScene.unity",
+  "urp_asset": "Assets/Settings/PC_RPAsset.asset",
+  "volume_profile": "Assets/Settings/OvercookedGlobalVolume.asset",
+  "lighting": {
+    "key_light": {
+      "name": "DirectionalKeyLight",
+      "color_hex": "#FFECAC",
+      "color_linear_rgb": [1.0, 0.9255, 0.7922],
+      "intensity": 1.48,
+      "shadows": "Soft",
+      "bias": 0.04,
+      "normal_bias": 0.35
+    },
+    "ambient_trilight": {
+      "mode": "Trilight",
+      "sky_rgb": [0.5608, 0.7804, 1.0],
+      "equator_rgb": [0.6588, 0.8118, 0.9020],
+      "ground_rgb": [0.3608, 0.2706, 0.2000]
+    },
+    "fog": {
+      "enabled": true,
+      "mode": "Linear",
+      "color_rgb": [0.6902, 0.8706, 0.9922],
+      "start_m": 95.0,
+      "end_m": 260.0
+    }
+  },
+  "shadows": {
+    "main_light_resolution": 2048,
+    "shadow_distance_m": 75.0,
+    "cascade_count": 2,
+    "cascade_2_split": 0.25,
+    "depth_bias": 0.06,
+    "normal_bias": 0.45,
+    "soft_shadow_quality": "High"
+  },
+  "post_processing": {
+    "tonemapping": "ACES",
+    "color_adjustments": {
+      "post_exposure": 0.08,
+      "contrast": 15.0,
+      "saturation": 18.0
+    },
+    "bloom": {
+      "threshold": 1.02,
+      "intensity": 0.26,
+      "scatter": 0.62
+    },
+    "white_balance": {
+      "temperature": 7.0,
+      "tint": 2.0
+    },
+    "depth_of_field": {
+      "mode": "Gaussian",
+      "gaussian_start_m": 88.0,
+      "gaussian_end_m": 175.0,
+      "max_radius": 0.42
+    },
+    "vignette": {
+      "intensity": 0.14,
+      "smoothness": 0.48
+    }
+  },
+  "cameras": {
+    "title_camera": { "fov_deg": 35.0, "near_m": 0.2, "far_m": 240.0, "orbit_focus": [-2.6, 0.55, -0.6] },
+    "follow_camera": { "fov_deg": 35.0, "offset": [0.0, 9.0, -8.8], "pitch_deg": 47.0 },
+    "overview_camera": { "fov_deg": 48.0, "pos": [-10.0, 56.0, -34.0], "pitch_deg": 54.0 },
+    "beach_overview_camera": { "fov_deg": 42.0, "pos": [30.0, 18.0, -50.0], "pitch_deg": 44.0 }
+  }
+}

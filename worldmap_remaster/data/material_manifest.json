@@ -1,0 +1,1493 @@
+{
+  "schema_version": "1.0.0",
+  "units": "meters",
+  "source_coord_system": "Blender_RightHanded_ZUp",
+  "unity_coord_system": "Unity_LeftHanded_YUp_Via_180Y_Root",
+  "transform_rule": "Blender(X,Y,Z) -> UnityWorld(X,Z,Y) under WorldMapDirector localRotation Euler(0,180,0)",
+  "rotation_convention": "Euler_XYZ_Radians",
+  "material_count": 114,
+  "materials": [
+    {
+      "id": "MAT_WM_Awning_awning_blue",
+      "users": 3,
+      "linear_base_color": [
+        0.0437,
+        0.2462,
+        0.4793,
+        1.0
+      ],
+      "roughness": 0.85,
+      "urp_smoothness": 0.15,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Awning_awning_mint",
+      "users": 1,
+      "linear_base_color": [
+        0.0704,
+        0.3916,
+        0.314,
+        1.0
+      ],
+      "roughness": 0.85,
+      "urp_smoothness": 0.15,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Awning_awning_red",
+      "users": 2,
+      "linear_base_color": [
+        0.6939,
+        0.0742,
+        0.0561,
+        1.0
+      ],
+      "roughness": 0.85,
+      "urp_smoothness": 0.15,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Awning_Cream",
+      "users": 8,
+      "linear_base_color": [
+        0.9647,
+        0.8963,
+        0.7454,
+        1.0
+      ],
+      "roughness": 0.85,
+      "urp_smoothness": 0.15,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Banner_Royal",
+      "users": 1,
+      "linear_base_color": [
+        0.5841,
+        0.0437,
+        0.0437,
+        1.0
+      ],
+      "roughness": 0.85,
+      "urp_smoothness": 0.15,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Beach_Sand",
+      "users": 1,
+      "linear_base_color": [
+        0.8796,
+        0.6867,
+        0.3467,
+        1.0
+      ],
+      "roughness": 0.85,
+      "urp_smoothness": 0.15,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Boat_awning_red",
+      "users": 1,
+      "linear_base_color": [
+        0.6939,
+        0.0742,
+        0.0561,
+        1.0
+      ],
+      "roughness": 0.36,
+      "urp_smoothness": 0.64,
+      "metallic": 0.05
+    },
+    {
+      "id": "MAT_WM_Boat_beach_boat_teal",
+      "users": 2,
+      "linear_base_color": [
+        0.0423,
+        0.3613,
+        0.4793,
+        1.0
+      ],
+      "roughness": 0.36,
+      "urp_smoothness": 0.64,
+      "metallic": 0.05
+    },
+    {
+      "id": "MAT_WM_Boat_beach_boat_yellow",
+      "users": 2,
+      "linear_base_color": [
+        0.8879,
+        0.5333,
+        0.0762,
+        1.0
+      ],
+      "roughness": 0.36,
+      "urp_smoothness": 0.64,
+      "metallic": 0.05
+    },
+    {
+      "id": "MAT_WM_Brass",
+      "users": 7,
+      "linear_base_color": [
+        0.7913,
+        0.4564,
+        0.0723,
+        1.0
+      ],
+      "roughness": 0.32,
+      "urp_smoothness": 0.68,
+      "metallic": 0.82
+    },
+    {
+      "id": "MAT_WM_Bridge_Wood",
+      "users": 4,
+      "linear_base_color": [
+        0.3813,
+        0.1714,
+        0.0612,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Bush_foliage_mid",
+      "users": 1,
+      "linear_base_color": [
+        0.1095,
+        0.2961,
+        0.0802,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Castle_Stone",
+      "users": 1,
+      "linear_base_color": [
+        0.5776,
+        0.624,
+        0.6724,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Castle_Trim",
+      "users": 1,
+      "linear_base_color": [
+        0.7605,
+        0.7913,
+        0.8228,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Cloud_Fluffy",
+      "users": 1,
+      "linear_base_color": [
+        0.9473,
+        0.9647,
+        0.9911,
+        1.0
+      ],
+      "roughness": 0.9,
+      "urp_smoothness": 0.1,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Cloud_GoldRim",
+      "users": 5,
+      "linear_base_color": [
+        0.7913,
+        0.5333,
+        0.1946,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Cloud_Terrace",
+      "users": 5,
+      "linear_base_color": [
+        0.9473,
+        0.9647,
+        0.9911,
+        1.0
+      ],
+      "roughness": 0.9,
+      "urp_smoothness": 0.1,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Coconut",
+      "users": 1,
+      "linear_base_color": [
+        0.1022,
+        0.0452,
+        0.0194,
+        1.0
+      ],
+      "roughness": 0.88,
+      "urp_smoothness": 0.12,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Cosmos_Dome",
+      "users": 1,
+      "linear_base_color": [
+        0.0685,
+        0.1559,
+        0.3419,
+        1.0
+      ],
+      "roughness": 0.42,
+      "urp_smoothness": 0.58,
+      "metallic": 0.35
+    },
+    {
+      "id": "MAT_WM_Cosmos_Glow",
+      "users": 2,
+      "linear_base_color": [
+        0.1746,
+        0.6584,
+        1.0,
+        1.0
+      ],
+      "roughness": 0.18,
+      "urp_smoothness": 0.82,
+      "metallic": 0.1
+    },
+    {
+      "id": "MAT_WM_Cosmos_Gold",
+      "users": 2,
+      "linear_base_color": [
+        0.8714,
+        0.5333,
+        0.1022,
+        1.0
+      ],
+      "roughness": 0.32,
+      "urp_smoothness": 0.68,
+      "metallic": 0.82
+    },
+    {
+      "id": "MAT_WM_Cosmos_Stone",
+      "users": 1,
+      "linear_base_color": [
+        0.0802,
+        0.1022,
+        0.2462,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Crystal_crystal_amethyst",
+      "users": 2,
+      "linear_base_color": [
+        0.4564,
+        0.15,
+        0.9131,
+        1.0
+      ],
+      "roughness": 0.2,
+      "urp_smoothness": 0.8,
+      "metallic": 0.05
+    },
+    {
+      "id": "MAT_WM_Crystal_crystal_cyan",
+      "users": 1,
+      "linear_base_color": [
+        0.0762,
+        0.7682,
+        0.9131,
+        1.0
+      ],
+      "roughness": 0.2,
+      "urp_smoothness": 0.8,
+      "metallic": 0.05
+    },
+    {
+      "id": "MAT_WM_Crystal_crystal_emerald",
+      "users": 1,
+      "linear_base_color": [
+        0.0723,
+        0.7454,
+        0.2542,
+        1.0
+      ],
+      "roughness": 0.2,
+      "urp_smoothness": 0.8,
+      "metallic": 0.05
+    },
+    {
+      "id": "MAT_WM_Flower_96D8F5",
+      "users": 1,
+      "linear_base_color": [
+        0.305,
+        0.6867,
+        0.9131,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Flower_F0A6BD",
+      "users": 1,
+      "linear_base_color": [
+        0.8714,
+        0.3813,
+        0.5089,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Flower_FFE07D",
+      "users": 1,
+      "linear_base_color": [
+        1.0,
+        0.7454,
+        0.2051,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Flower_Pink",
+      "users": 1,
+      "linear_base_color": [
+        0.9131,
+        0.3419,
+        0.4969,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Flower_White",
+      "users": 1,
+      "linear_base_color": [
+        1.0,
+        0.9387,
+        0.807,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Flower_Yellow",
+      "users": 1,
+      "linear_base_color": [
+        1.0,
+        0.7454,
+        0.1329,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_FlowerBox_Bloom",
+      "users": 4,
+      "linear_base_color": [
+        0.8714,
+        0.3813,
+        0.5089,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_FlowerBox_Leaf",
+      "users": 4,
+      "linear_base_color": [
+        0.1095,
+        0.2961,
+        0.0802,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Foundation_Stone",
+      "users": 6,
+      "linear_base_color": [
+        0.5776,
+        0.624,
+        0.6724,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Iron",
+      "users": 1,
+      "linear_base_color": [
+        0.0482,
+        0.0612,
+        0.0802,
+        1.0
+      ],
+      "roughness": 0.24,
+      "urp_smoothness": 0.76,
+      "metallic": 0.88
+    },
+    {
+      "id": "MAT_WM_Lantern_Glow",
+      "users": 1,
+      "linear_base_color": [
+        1.0,
+        0.4564,
+        0.0723,
+        1.0
+      ],
+      "roughness": 0.18,
+      "urp_smoothness": 0.82,
+      "metallic": 0.1
+    },
+    {
+      "id": "MAT_WM_Leaf_blossom_deep",
+      "users": 1,
+      "linear_base_color": [
+        0.6724,
+        0.1845,
+        0.3278,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Leaf_blossom_pink",
+      "users": 1,
+      "linear_base_color": [
+        0.8714,
+        0.3813,
+        0.5089,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Leaf_foliage_bright",
+      "users": 2,
+      "linear_base_color": [
+        0.2623,
+        0.552,
+        0.1221,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Leaf_foliage_dark",
+      "users": 1,
+      "linear_base_color": [
+        0.0545,
+        0.1529,
+        0.063,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Leaf_foliage_mid",
+      "users": 2,
+      "linear_base_color": [
+        0.1095,
+        0.2961,
+        0.0802,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Leaf_foliage_warm",
+      "users": 1,
+      "linear_base_color": [
+        0.4564,
+        0.5841,
+        0.1022,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Leaf_marsh_bog",
+      "users": 1,
+      "linear_base_color": [
+        0.0467,
+        0.1119,
+        0.0953,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Leaf_marsh_ground",
+      "users": 1,
+      "linear_base_color": [
+        0.1022,
+        0.2051,
+        0.1384,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_LH_Glow",
+      "users": 2,
+      "linear_base_color": [
+        1.0,
+        0.7454,
+        0.3185,
+        1.0
+      ],
+      "roughness": 0.18,
+      "urp_smoothness": 0.82,
+      "metallic": 0.1
+    },
+    {
+      "id": "MAT_WM_LH_Red",
+      "users": 5,
+      "linear_base_color": [
+        0.6939,
+        0.0612,
+        0.0482,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_LH_White",
+      "users": 5,
+      "linear_base_color": [
+        0.956,
+        0.9216,
+        0.8388,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Mine_Rock",
+      "users": 1,
+      "linear_base_color": [
+        0.3278,
+        0.1529,
+        0.0704,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Mine_Timber",
+      "users": 1,
+      "linear_base_color": [
+        0.1946,
+        0.0782,
+        0.0296,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Mush_Cap",
+      "users": 1,
+      "linear_base_color": [
+        0.6867,
+        0.1022,
+        0.0685,
+        1.0
+      ],
+      "roughness": 0.36,
+      "urp_smoothness": 0.64,
+      "metallic": 0.05
+    },
+    {
+      "id": "MAT_WM_Mush_Glow",
+      "users": 1,
+      "linear_base_color": [
+        0.2623,
+        0.8714,
+        0.6584,
+        1.0
+      ],
+      "roughness": 0.18,
+      "urp_smoothness": 0.82,
+      "metallic": 0.1
+    },
+    {
+      "id": "MAT_WM_Mush_Stem",
+      "users": 1,
+      "linear_base_color": [
+        0.8879,
+        0.7231,
+        0.4621,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Palm_Frond",
+      "users": 1,
+      "linear_base_color": [
+        0.107,
+        0.3712,
+        0.0685,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Palm_Trunk",
+      "users": 1,
+      "linear_base_color": [
+        0.3419,
+        0.1746,
+        0.0704,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Pier_Wood",
+      "users": 1,
+      "linear_base_color": [
+        0.4793,
+        0.2346,
+        0.0887,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Pine_Bark",
+      "users": 1,
+      "linear_base_color": [
+        0.1022,
+        0.0452,
+        0.0194,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Pine_foliage_bright",
+      "users": 1,
+      "linear_base_color": [
+        0.2623,
+        0.552,
+        0.1221,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Pine_forest_pine_dark",
+      "users": 1,
+      "linear_base_color": [
+        0.0284,
+        0.0976,
+        0.0529,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Pine_forest_pine_mid",
+      "users": 1,
+      "linear_base_color": [
+        0.0529,
+        0.1714,
+        0.0823,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Pine_forest_pine_tip",
+      "users": 1,
+      "linear_base_color": [
+        0.1119,
+        0.305,
+        0.1274,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Ramp_Arcane",
+      "users": 2,
+      "linear_base_color": [
+        0.314,
+        0.1746,
+        0.5776,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Ramp_Chevron",
+      "users": 3,
+      "linear_base_color": [
+        0.7913,
+        0.4564,
+        0.0723,
+        1.0
+      ],
+      "roughness": 0.36,
+      "urp_smoothness": 0.64,
+      "metallic": 0.05
+    },
+    {
+      "id": "MAT_WM_Road_Cobble",
+      "users": 5,
+      "linear_base_color": [
+        0.1301,
+        0.1683,
+        0.1946,
+        1.0
+      ],
+      "roughness": 0.8,
+      "urp_smoothness": 0.2,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Road_Curb",
+      "users": 3,
+      "linear_base_color": [
+        0.5583,
+        0.5149,
+        0.4342,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Road_Dash",
+      "users": 4,
+      "linear_base_color": [
+        0.8879,
+        0.7991,
+        0.5906,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Road_Dirt",
+      "users": 1,
+      "linear_base_color": [
+        0.5089,
+        0.2961,
+        0.1329,
+        1.0
+      ],
+      "roughness": 0.88,
+      "urp_smoothness": 0.12,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Rock_beach_coral_pink",
+      "users": 1,
+      "linear_base_color": [
+        0.8308,
+        0.1981,
+        0.1878,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Rock_cosmos_ground",
+      "users": 1,
+      "linear_base_color": [
+        0.0802,
+        0.1022,
+        0.2462,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Rock_marsh_cliff",
+      "users": 1,
+      "linear_base_color": [
+        0.1356,
+        0.0953,
+        0.1812,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Rock_mine_rock",
+      "users": 1,
+      "linear_base_color": [
+        0.3278,
+        0.1529,
+        0.0704,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Rock_rock_warm",
+      "users": 1,
+      "linear_base_color": [
+        0.2705,
+        0.2423,
+        0.2086,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Roof_cosmos_dome",
+      "users": 1,
+      "linear_base_color": [
+        0.0685,
+        0.1559,
+        0.3419,
+        1.0
+      ],
+      "roughness": 0.68,
+      "urp_smoothness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Roof_marsh_pagoda_roof",
+      "users": 1,
+      "linear_base_color": [
+        0.0437,
+        0.0685,
+        0.1119,
+        1.0
+      ],
+      "roughness": 0.68,
+      "urp_smoothness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Roof_roof_cobalt",
+      "users": 1,
+      "linear_base_color": [
+        0.0467,
+        0.1441,
+        0.305,
+        1.0
+      ],
+      "roughness": 0.68,
+      "urp_smoothness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Roof_roof_forest",
+      "users": 3,
+      "linear_base_color": [
+        0.0578,
+        0.1946,
+        0.0865,
+        1.0
+      ],
+      "roughness": 0.68,
+      "urp_smoothness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Roof_roof_plum",
+      "users": 1,
+      "linear_base_color": [
+        0.1529,
+        0.0782,
+        0.2346,
+        1.0
+      ],
+      "roughness": 0.68,
+      "urp_smoothness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Roof_roof_slate",
+      "users": 2,
+      "linear_base_color": [
+        0.0704,
+        0.1195,
+        0.1779,
+        1.0
+      ],
+      "roughness": 0.68,
+      "urp_smoothness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Roof_roof_teal",
+      "users": 2,
+      "linear_base_color": [
+        0.0423,
+        0.2307,
+        0.2705,
+        1.0
+      ],
+      "roughness": 0.68,
+      "urp_smoothness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Roof_roof_terracotta",
+      "users": 1,
+      "linear_base_color": [
+        0.5647,
+        0.1441,
+        0.0704,
+        1.0
+      ],
+      "roughness": 0.68,
+      "urp_smoothness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Roof_roof_terracotta_dark",
+      "users": 1,
+      "linear_base_color": [
+        0.3419,
+        0.0723,
+        0.0343,
+        1.0
+      ],
+      "roughness": 0.68,
+      "urp_smoothness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Roof_roof_thatch",
+      "users": 1,
+      "linear_base_color": [
+        0.6584,
+        0.4233,
+        0.1221,
+        1.0
+      ],
+      "roughness": 0.68,
+      "urp_smoothness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Roof_wizard_roof",
+      "users": 1,
+      "linear_base_color": [
+        0.0666,
+        0.063,
+        0.2423,
+        1.0
+      ],
+      "roughness": 0.68,
+      "urp_smoothness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Shutter_cosmos_dome",
+      "users": 1,
+      "linear_base_color": [
+        0.0685,
+        0.1559,
+        0.3419,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Shutter_marsh_pagoda_roof",
+      "users": 1,
+      "linear_base_color": [
+        0.0437,
+        0.0685,
+        0.1119,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_cobalt",
+      "users": 1,
+      "linear_base_color": [
+        0.0467,
+        0.1441,
+        0.305,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_forest",
+      "users": 2,
+      "linear_base_color": [
+        0.0578,
+        0.1946,
+        0.0865,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_plum",
+      "users": 1,
+      "linear_base_color": [
+        0.1529,
+        0.0782,
+        0.2346,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_slate",
+      "users": 2,
+      "linear_base_color": [
+        0.0704,
+        0.1195,
+        0.1779,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_teal",
+      "users": 1,
+      "linear_base_color": [
+        0.0423,
+        0.2307,
+        0.2705,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_terracotta",
+      "users": 1,
+      "linear_base_color": [
+        0.5647,
+        0.1441,
+        0.0704,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_terracotta_dark",
+      "users": 1,
+      "linear_base_color": [
+        0.3419,
+        0.0723,
+        0.0343,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_thatch",
+      "users": 1,
+      "linear_base_color": [
+        0.6584,
+        0.4233,
+        0.1221,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Shutter_wizard_roof",
+      "users": 1,
+      "linear_base_color": [
+        0.0666,
+        0.063,
+        0.2423,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Terrain_BeachSand",
+      "users": 1,
+      "linear_base_color": [
+        0.8796,
+        0.6867,
+        0.3467,
+        1.0
+      ],
+      "roughness": 0.85,
+      "urp_smoothness": 0.15,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Terrain_Main",
+      "users": 5,
+      "linear_base_color": [
+        0.227,
+        0.4851,
+        0.1119,
+        1.0
+      ],
+      "roughness": 0.86,
+      "urp_smoothness": 0.14,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Timber_beach_pier_wood",
+      "users": 1,
+      "linear_base_color": [
+        0.4793,
+        0.2346,
+        0.0887,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Timber_brass_gold",
+      "users": 1,
+      "linear_base_color": [
+        0.7913,
+        0.4564,
+        0.0723,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Timber_marsh_pagoda_red",
+      "users": 1,
+      "linear_base_color": [
+        0.4793,
+        0.0437,
+        0.0437,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Timber_mine_timber",
+      "users": 1,
+      "linear_base_color": [
+        0.1946,
+        0.0782,
+        0.0296,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Timber_timber_dark",
+      "users": 1,
+      "linear_base_color": [
+        0.1022,
+        0.0452,
+        0.0194,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Timber_timber_oak",
+      "users": 10,
+      "linear_base_color": [
+        0.2582,
+        0.1119,
+        0.0452,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Timber_timber_warm",
+      "users": 11,
+      "linear_base_color": [
+        0.4621,
+        0.2051,
+        0.0723,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Torii_Red",
+      "users": 1,
+      "linear_base_color": [
+        0.4793,
+        0.0437,
+        0.0437,
+        1.0
+      ],
+      "roughness": 0.36,
+      "urp_smoothness": 0.64,
+      "metallic": 0.05
+    },
+    {
+      "id": "MAT_WM_Tree_Bark",
+      "users": 2,
+      "linear_base_color": [
+        0.2582,
+        0.1119,
+        0.0452,
+        1.0
+      ],
+      "roughness": 0.74,
+      "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Truck_Yellow",
+      "users": 1,
+      "linear_base_color": [
+        0.9301,
+        0.4621,
+        0.0395,
+        1.0
+      ],
+      "roughness": 0.85,
+      "urp_smoothness": 0.15,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Wall_wall_coral",
+      "users": 2,
+      "linear_base_color": [
+        0.7305,
+        0.1946,
+        0.1195,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Wall_wall_cream",
+      "users": 5,
+      "linear_base_color": [
+        0.8879,
+        0.7231,
+        0.4621,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Wall_wall_ochre",
+      "users": 1,
+      "linear_base_color": [
+        0.7758,
+        0.4793,
+        0.1559,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Wall_wall_plaster_warm",
+      "users": 2,
+      "linear_base_color": [
+        0.8632,
+        0.7529,
+        0.5647,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Wall_wall_sage",
+      "users": 1,
+      "linear_base_color": [
+        0.3278,
+        0.4793,
+        0.3372,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Wall_wall_sky",
+      "users": 1,
+      "linear_base_color": [
+        0.3467,
+        0.5647,
+        0.7157,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Water_Pond",
+      "users": 5,
+      "linear_base_color": [
+        0.0908,
+        0.4851,
+        0.5776,
+        1.0
+      ],
+      "roughness": 0.16,
+      "urp_smoothness": 0.84,
+      "metallic": 0.05
+    },
+    {
+      "id": "MAT_WM_Window_Frame",
+      "users": 4,
+      "linear_base_color": [
+        0.9131,
+        0.8228,
+        0.6584,
+        1.0
+      ],
+      "roughness": 0.76,
+      "urp_smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Window_Warm",
+      "users": 8,
+      "linear_base_color": [
+        1.0,
+        0.7454,
+        0.3185,
+        1.0
+      ],
+      "roughness": 0.18,
+      "urp_smoothness": 0.82,
+      "metallic": 0.1
+    }
+  ]
+}

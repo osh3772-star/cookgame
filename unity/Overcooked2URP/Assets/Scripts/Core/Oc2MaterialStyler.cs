@@ -4,97 +4,302 @@ using UnityEngine;
 namespace Overcooked
 {
     /// <summary>
-    /// Restores vibrant Overcooked! 2 diorama colors onto FBX material slots whose original
-    /// Blender procedural shaders exported as pure white (1,1,1) without a base texture map.
+    /// Binds stylized miniature PBR shaders (WrmStylizedTerrain, WrmStylizedDiorama, WrmStylizedWater)
+    /// and seamless normal/albedo maps onto World Map, Food Truck, and Pontoon FBX material slots,
+    /// while preserving legacy fallback tinting for any unmatched FBX material.
     /// Runs deterministically in runtime scenes and builds without mutating source FBX assets.
     /// </summary>
     public static class Oc2MaterialStyler
     {
+        private static Material _dioramaBase;
+        private static Material _terrainMain;
+        private static Material _terrainBeach;
+        private static Material _stylizedWater;
+        private static Material _pondWater;
+        private static bool _templatesLoaded;
+        private static readonly Dictionary<string, Texture2D> _texCache = new Dictionary<string, Texture2D>();
+        private static readonly Dictionary<string, Material> _matCache = new Dictionary<string, Material>();
+
+        private static void EnsureTemplatesLoaded()
+        {
+            if (_templatesLoaded && _dioramaBase != null) return;
+            _templatesLoaded = true;
+            _dioramaBase = Resources.Load<Material>("WorldMapRemaster/Materials/WrmDioramaBase");
+            _terrainMain = Resources.Load<Material>("WorldMapRemaster/Materials/WrmTerrainMain");
+            _terrainBeach = Resources.Load<Material>("WorldMapRemaster/Materials/WrmTerrainBeachSand");
+            _stylizedWater = Resources.Load<Material>("WorldMapRemaster/Materials/WrmStylizedWater");
+            _pondWater = Resources.Load<Material>("WorldMapRemaster/Materials/WrmPondWater");
+        }
+
+        private static Texture2D LoadTex(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            if (_texCache.TryGetValue(name, out var cached) && cached != null) return cached;
+            var t = Resources.Load<Texture2D>($"WorldMapRemaster/Textures/{name}");
+            if (t != null) _texCache[name] = t;
+            return t;
+        }
+
+        public static Material GetRemasterWaterMaterial()
+        {
+            EnsureTemplatesLoaded();
+            return _stylizedWater;
+        }
+
         public static void StyleWorldMapMaterials(GameObject worldRoot)
         {
             if (worldRoot == null) return;
-            var touched = new HashSet<Material>();
+            EnsureTemplatesLoaded();
+
+            // Clear stale destroyed Unity materials from static cache across scene reloads
+            if (_matCache.Count > 0)
+            {
+                var dead = new List<string>();
+                foreach (var kv in _matCache)
+                    if (kv.Value == null) dead.Add(kv.Key);
+                for (int i = 0; i < dead.Count; i++) _matCache.Remove(dead[i]);
+            }
 
             foreach (var r in worldRoot.GetComponentsInChildren<Renderer>(true))
             {
                 var mats = r.sharedMaterials;
+                if (mats == null || mats.Length == 0) continue;
+                bool changed = false;
+
                 for (int i = 0; i < mats.Length; i++)
                 {
-                    var m = mats[i];
-                    if (m == null || !touched.Add(m)) continue;
-                    if (!m.HasProperty("_BaseColor")) continue;
+                    var src = mats[i];
+                    if (src == null) continue;
 
-                    var c = m.GetColor("_BaseColor");
-                    var tex = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : null;
-                    if (tex != null) continue;
+                    string rawName = src.name;
+                    string cleanName = rawName.Replace(" (Instance)", "").Trim();
+                    string nl = cleanName.ToLowerInvariant();
 
-                    string n = m.name.ToLowerInvariant();
-                    bool isNearlyWhite = c.r > 0.92f && c.g > 0.92f && c.b > 0.92f;
-                    if (!isNearlyWhite && !n.Contains("grass") && !n.Contains("plateau") && !n.Contains("marsh"))
-                        continue;
+                    // Route Remastered MAT_WM_*, MAT_Truck_*, MAT_Pontoon_* slots to our custom URP shaders!
+                    if (_dioramaBase != null && (cleanName.StartsWith("MAT_WM_") || cleanName.StartsWith("MAT_Truck_") || cleanName.StartsWith("MAT_Pontoon_")))
+                    {
+                        var styled = GetOrBuildStyledMaterial(cleanName, nl, src);
+                        if (styled != null)
+                        {
+                            mats[i] = styled;
+                            changed = true;
+                            continue;
+                        }
+                    }
 
-                    if (n.Contains("dash") || n.Contains("stripe"))
-                    {
-                        SetLit(m, Oc2Palette.Hex("#EFE4C6"), 0f, 0.22f);
-                    }
-                    else if (n.Contains("road") || n.Contains("tarmac") || n.Contains("asphalt") || n.Contains("perimeter"))
-                    {
-                        SetLit(m, Oc2Palette.Hex("#475161"), 0.05f, 0.30f);
-                    }
-                    else if (n.Contains("brass") || n.Contains("gold") || n.Contains("flag") && n.Contains("brass"))
-                    {
-                        SetLit(m, Oc2Palette.RoyalGoldTrim, 0.72f, 0.68f);
-                    }
-                    else if (n.Contains("violet") || n.Contains("arrow"))
-                    {
-                        SetLit(m, Oc2Palette.AccentGold, 0.1f, 0.45f);
-                    }
-                    else if (n.Contains("steel") || n.Contains("frame") || n.Contains("iron"))
-                    {
-                        SetLit(m, Oc2Palette.BrushedSteel, 0.55f, 0.55f);
-                    }
-                    else if (n.Contains("metal roof") || n.Contains("blue-green"))
-                    {
-                        SetLit(m, Oc2Palette.Hex("#2F7D8F"), 0.35f, 0.55f);
-                    }
-                    else if (n.Contains("battlement") || n.Contains("sandstone") || n.Contains("recess") || n.Contains("wall"))
-                    {
-                        SetLit(m, n.Contains("recess") ? Oc2Palette.Hex("#5B6778") : Oc2Palette.Hex("#CDD6E0"), 0f, 0.28f);
-                    }
-                    else if (n.Contains("shoreline") || n.Contains("ochre") || n.Contains("cliff") || n.Contains("dirt") || n.Contains("sand"))
-                    {
-                        SetLit(m, Oc2Palette.Hex("#C28E5C"), 0f, 0.22f);
-                    }
-                    else if (n.Contains("water") || n.Contains("ocean") || n.Contains("lake") || n.Contains("sea") || n.Contains("pond"))
-                    {
-                        SetLit(m, Oc2Palette.StylizedWaterShallow, 0.08f, 0.80f);
-                    }
-                    else if (n.Contains("ice") || n.Contains("snow") || n.Contains("glacier"))
-                    {
-                        SetLit(m, Oc2Palette.Hex("#CBEBFB"), 0.1f, 0.65f);
-                    }
-                    else if (n.Contains("lava") || n.Contains("magma"))
-                    {
-                        SetLit(m, Oc2Palette.AccentOrange, 0.05f, 0.45f);
-                    }
-                    else if (n.Contains("marsh"))
-                    {
-                        SetLit(m, Oc2Palette.Hex("#5E9E47"), 0f, 0.24f);
-                    }
-                    else if (n.Contains("spring") || n.Contains("plateau") || n.Contains("grass") || n.Contains("sod") || n.Contains("living") || n.Contains("brush"))
-                    {
-                        SetLit(m, n.Contains("plateau") ? Oc2Palette.Hex("#6FB854") : Oc2Palette.Hex("#5CA848"), 0f, 0.24f);
-                    }
-                    else if (n.Contains("vermilion") || n.Contains("buoy") || n.Contains("flotation"))
-                    {
-                        SetLit(m, Oc2Palette.Hex("#EA4E35"), 0.08f, 0.50f);
-                    }
-                    else
-                    {
-                        SetLit(m, Oc2Palette.Hex("#88A972"), 0f, 0.25f);
-                    }
+                    // Legacy fallback for untouched FBX materials (never leaves default white)
+                    ApplyLegacyTintFallback(src, nl);
+                }
+
+                if (changed) r.sharedMaterials = mats;
+            }
+        }
+
+        private static Material GetOrBuildStyledMaterial(string cleanName, string nl, Material src)
+        {
+            if (_matCache.TryGetValue(cleanName, out var cached) && cached != null)
+                return cached;
+
+            if (nl.Contains("terrain_beachsand") && _terrainBeach != null)
+            {
+                _matCache[cleanName] = _terrainBeach;
+                return _terrainBeach;
+            }
+            if (nl.Contains("terrain_main") && _terrainMain != null)
+            {
+                _matCache[cleanName] = _terrainMain;
+                return _terrainMain;
+            }
+            if (nl.Contains("water_pond"))
+            {
+                var pm = _pondWater != null ? _pondWater : _stylizedWater;
+                if (pm != null)
+                {
+                    _matCache[cleanName] = pm;
+                    return pm;
                 }
             }
+
+            var mat = new Material(_dioramaBase) { name = cleanName + "_WRM" };
+
+            Color baseCol = src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : Color.white;
+            float metallic = src.HasProperty("_Metallic") ? src.GetFloat("_Metallic") : 0f;
+            float smoothness = src.HasProperty("_Smoothness") ? src.GetFloat("_Smoothness") : 0.28f;
+
+            // Choose semantic seamless PBR texture pair + compensate neutral texture mean (~0.78) so colors stay bright & lush
+            string texPrefix = null;
+            float bumpScale = 0.55f;
+            float vcolStrength = 0.85f;
+            float rimStrength = 0.16f;
+            float windStrength = 0f;
+            float windSpeed = 1.65f;
+            float colorGain = 1.0f;
+            Color emission = Color.black;
+
+            if (nl.Contains("roof_"))
+            {
+                texPrefix = "T_WM_RoofTiles";
+                bumpScale = 0.85f;
+                smoothness = 0.34f;
+                colorGain = 1.24f;
+            }
+            else if (nl.Contains("wall_") || nl.Contains("lh_") || nl.Contains("castle_trim"))
+            {
+                texPrefix = "T_WM_Plaster";
+                bumpScale = 0.38f;
+                smoothness = 0.22f;
+                colorGain = 1.15f;
+            }
+            else if (nl.Contains("timber") || nl.Contains("bark") || nl.Contains("bridge_wood") || nl.Contains("pier_wood") || nl.Contains("truck_wood") || nl.Contains("palm_trunk"))
+            {
+                texPrefix = "T_WM_WoodPlank";
+                bumpScale = 0.68f;
+                smoothness = 0.26f;
+                colorGain = 1.26f;
+            }
+            else if (nl.Contains("stone") || nl.Contains("castle_stone") || nl.Contains("road_curb") || nl.Contains("ramp_arcane") || nl.Contains("cosmos_stone"))
+            {
+                texPrefix = "T_WM_StoneBrick";
+                bumpScale = 0.72f;
+                smoothness = 0.24f;
+                colorGain = 1.22f;
+            }
+            else if (nl.Contains("rock") || nl.Contains("mine_rock"))
+            {
+                texPrefix = "T_WM_CliffRock";
+                bumpScale = 0.82f;
+                smoothness = 0.20f;
+                colorGain = 1.22f;
+            }
+            else if (nl.Contains("road_cobble"))
+            {
+                texPrefix = "T_WM_CobbleRoad";
+                bumpScale = 0.78f;
+                smoothness = 0.22f;
+                baseCol = Color.white; // Cobble albedo already has rich warm slate tones
+                colorGain = 1.05f;
+            }
+            else if (nl.Contains("road_dirt") || nl.Contains("beach_sand"))
+            {
+                texPrefix = "T_WM_SandBeach";
+                bumpScale = 0.48f;
+                smoothness = 0.16f;
+                baseCol = nl.Contains("road_dirt") ? new Color(0.86f, 0.72f, 0.56f, 1f) : Color.white;
+            }
+            else if (nl.Contains("leaf") || nl.Contains("pine") || nl.Contains("bush") || nl.Contains("palm_frond") || nl.Contains("flower"))
+            {
+                texPrefix = "T_WM_Foliage";
+                bumpScale = 0.45f;
+                smoothness = 0.20f;
+                colorGain = 1.24f;
+                rimStrength = 0.22f;
+                windStrength = nl.Contains("flowerbox") ? 0.0f : 0.042f;
+                windSpeed = 1.55f;
+            }
+            else if (nl.Contains("banner") || nl.Contains("awning"))
+            {
+                smoothness = 0.18f;
+                windStrength = nl.Contains("banner") ? 0.032f : 0f;
+                windSpeed = 2.4f;
+            }
+            else if (nl.Contains("cloud"))
+            {
+                smoothness = 0.10f;
+                vcolStrength = 0.90f;
+                rimStrength = 0.26f;
+                mat.SetColor("_ShadowTint", new Color(0.76f, 0.84f, 0.96f, 1f));
+            }
+            else if (nl.Contains("brass") || nl.Contains("gold") || nl.Contains("copper"))
+            {
+                metallic = 0.82f;
+                smoothness = 0.68f;
+                rimStrength = 0.28f;
+            }
+            else if (nl.Contains("chrome") || nl.Contains("rim"))
+            {
+                metallic = 0.86f;
+                smoothness = 0.78f;
+                rimStrength = 0.30f;
+            }
+            else if (nl.Contains("glass"))
+            {
+                metallic = 0.12f;
+                smoothness = 0.86f;
+                rimStrength = 0.35f;
+            }
+            else if (nl.Contains("truck_") || nl.Contains("pontoon_") || nl.Contains("boat_"))
+            {
+                smoothness = nl.Contains("tire") || nl.Contains("chassis") ? 0.18f : 0.56f;
+                metallic = nl.Contains("tire") || nl.Contains("chassis") ? 0.0f : 0.06f;
+                rimStrength = 0.22f;
+                vcolStrength = 0.45f;
+            }
+
+            // Emissive warm accents (windows, lanterns, lighthouse, crystals, headlights)
+            if (nl.Contains("window_warm"))
+                emission = new Color(1.0f, 0.82f, 0.45f) * 0.55f;
+            else if (nl.Contains("lantern_glow") || nl.Contains("lh_glow") || nl.Contains("truck_headlight"))
+                emission = new Color(1.0f, 0.88f, 0.52f) * 1.45f;
+            else if (nl.Contains("truck_taillight"))
+                emission = new Color(0.95f, 0.18f, 0.12f) * 0.95f;
+            else if (nl.Contains("crystal_cyan") || nl.Contains("cosmos_glow"))
+                emission = new Color(0.24f, 0.88f, 1.0f) * 1.15f;
+            else if (nl.Contains("crystal_emerald"))
+                emission = new Color(0.22f, 0.92f, 0.50f) * 1.10f;
+            else if (nl.Contains("crystal_amethyst"))
+                emission = new Color(0.72f, 0.36f, 1.0f) * 1.15f;
+            else if (nl.Contains("mush_glow"))
+                emission = new Color(0.45f, 0.95f, 0.80f) * 0.85f;
+
+            if (texPrefix != null)
+            {
+                var bcTex = LoadTex($"{texPrefix}_BaseColor");
+                var nTex = LoadTex($"{texPrefix}_Normal");
+                if (bcTex != null) mat.SetTexture("_BaseMap", bcTex);
+                if (nTex != null) mat.SetTexture("_BumpMap", nTex);
+            }
+
+            Color tinted = new Color(
+                Mathf.Clamp(baseCol.r * colorGain, 0f, 1.45f),
+                Mathf.Clamp(baseCol.g * colorGain, 0f, 1.45f),
+                Mathf.Clamp(baseCol.b * colorGain, 0f, 1.45f),
+                1f);
+            mat.SetColor("_BaseColor", tinted);
+            mat.SetFloat("_BumpScale", bumpScale);
+            mat.SetFloat("_Metallic", metallic);
+            mat.SetFloat("_Smoothness", smoothness);
+            mat.SetColor("_EmissionColor", emission);
+            mat.SetFloat("_VertexColorStrength", vcolStrength);
+            mat.SetFloat("_RimStrength", rimStrength);
+            mat.SetFloat("_WindStrength", windStrength);
+            mat.SetFloat("_WindSpeed", windSpeed);
+
+            _matCache[cleanName] = mat;
+            return mat;
+        }
+
+        private static void ApplyLegacyTintFallback(Material m, string n)
+        {
+            if (!m.HasProperty("_BaseColor")) return;
+            var c = m.GetColor("_BaseColor");
+            var tex = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : null;
+            if (tex != null) return;
+            bool isNearlyWhite = c.r > 0.92f && c.g > 0.92f && c.b > 0.92f;
+            if (!isNearlyWhite && !n.Contains("grass") && !n.Contains("plateau") && !n.Contains("marsh"))
+                return;
+
+            if (n.Contains("dash") || n.Contains("stripe")) SetLit(m, Oc2Palette.Hex("#EFE4C6"), 0f, 0.22f);
+            else if (n.Contains("road") || n.Contains("tarmac") || n.Contains("asphalt") || n.Contains("perimeter")) SetLit(m, Oc2Palette.Hex("#65727A"), 0.05f, 0.26f);
+            else if (n.Contains("brass") || n.Contains("gold")) SetLit(m, Oc2Palette.RoyalGoldTrim, 0.72f, 0.68f);
+            else if (n.Contains("violet") || n.Contains("arrow")) SetLit(m, Oc2Palette.AccentGold, 0.1f, 0.45f);
+            else if (n.Contains("steel") || n.Contains("frame") || n.Contains("iron")) SetLit(m, Oc2Palette.BrushedSteel, 0.55f, 0.55f);
+            else if (n.Contains("metal roof") || n.Contains("blue-green")) SetLit(m, Oc2Palette.Hex("#3A848E"), 0.35f, 0.55f);
+            else if (n.Contains("battlement") || n.Contains("sandstone") || n.Contains("recess") || n.Contains("wall")) SetLit(m, n.Contains("recess") ? Oc2Palette.Hex("#5B6778") : Oc2Palette.Hex("#CDD6E0"), 0f, 0.28f);
+            else if (n.Contains("shoreline") || n.Contains("ochre") || n.Contains("cliff") || n.Contains("dirt") || n.Contains("sand")) SetLit(m, Oc2Palette.Hex("#B68C60"), 0f, 0.22f);
+            else if (n.Contains("water") || n.Contains("ocean") || n.Contains("lake") || n.Contains("sea") || n.Contains("pond")) SetLit(m, Oc2Palette.StylizedWaterShallow, 0.08f, 0.80f);
+            else if (n.Contains("cloud")) SetLit(m, Oc2Palette.Hex("#F6FAFD"), 0f, 0.12f);
+            else if (n.Contains("vermilion") || n.Contains("buoy") || n.Contains("flotation")) SetLit(m, Oc2Palette.Hex("#EA4E35"), 0.08f, 0.50f);
+            else SetLit(m, Oc2Palette.Hex("#83B95E"), 0f, 0.22f);
         }
 
         public static void StyleBalloonMaterials(GameObject balloonRoot, Oc2AssetCatalog catalog)
