@@ -56,6 +56,7 @@ namespace Overcooked
         private readonly List<Transform> _cloudGroups = new List<Transform>();
         private readonly List<float> _cloudSpeeds = new List<float>();
         private Transform _worldRoot;
+        private GameObject _titleSign;
         private Transform _titleOrbitPivot;
         private float _titleOrbitAngle;
         private bool _transitioning;
@@ -73,6 +74,7 @@ namespace Overcooked
         {
             Sampler = WorldMapTerrainSampler.LoadFromResources();
             BuildWorldEnvironment();
+            BuildTitleSign();
             BuildBeacons();
             BuildRouteDots();
             BuildClouds();
@@ -348,6 +350,17 @@ namespace Overcooked
             }
 
             return found;
+        }
+        /// <summary>
+        /// The title sign is real world geometry (see TitleSignBuilder), not a
+        /// UI sprite: it stands in the valley, is lit with the map, casts a
+        /// shadow, and yaw-faces the orbiting title camera. Visible only in
+        /// the Title state, synced in ApplyCameraPriorities like the title
+        /// overlay it replaces.
+        /// </summary>
+        private void BuildTitleSign()
+        {
+            _titleSign = TitleSignBuilder.Build(catalog, Sampler, _worldRoot);
         }
 
         private void BuildBeacons()
@@ -744,6 +757,7 @@ namespace Overcooked
             if (titleCamera != null) titleCamera.Priority.Value = titleCamActive ? 30 : 5;
             if (followCamera != null) followCamera.Priority.Value = mapCamActive && !IsOverviewCamera ? 25 : 5;
             if (overviewCamera != null) overviewCamera.Priority.Value = mapCamActive && IsOverviewCamera ? 28 : 5;
+            if (_titleSign != null) _titleSign.SetActive(State == WorldMapGameState.Title);
         }
 
         private void Update()
@@ -933,6 +947,17 @@ namespace Overcooked
                 Vector3 camPos = center + new Vector3(Mathf.Sin(rad) * 10.5f, 7.2f, -Mathf.Cos(rad) * 10.5f);
                 titleCamera.transform.position = camPos;
                 titleCamera.transform.LookAt(center + Vector3.up * 0.2f);
+
+                // Keep the physical title sign facing the orbiting camera.
+                if (_titleSign != null && _titleSign.activeSelf)
+                {
+                    Vector3 toCam = titleCamera.transform.position - _titleSign.transform.position;
+                    toCam.y = 0f;
+                    if (toCam.sqrMagnitude > 0.0001f)
+                    {
+                        _titleSign.transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up);
+                    }
+                }
             }
 
             if (followCamera != null)
