@@ -1,0 +1,11 @@
+{
+  "name": "Overcooked.Netcode.Editor",
+  "rootNamespace": "Overcooked.Editor",
+  "references": [
+    "Overcooked.Netcode",
+    "Unity.Netcode.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}
