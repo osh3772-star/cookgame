@@ -357,7 +357,7 @@ namespace Overcooked
             // leftover loop SFX from the previous match before this match starts.
             Oc2AudioDirector.Instance.ResetKitchenHurry();
             Oc2AudioDirector.Instance.StopAllLoops();
-            Oc2AudioDirector.Instance.PlayBgm("bgm_kitchen_base_01");
+            Oc2AudioDirector.Instance.PlayCourseBgm(Course.theme);
 
             StopAllCoroutines();
             if (IsOnlinePrototype)

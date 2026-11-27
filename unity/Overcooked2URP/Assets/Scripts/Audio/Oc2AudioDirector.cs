@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -33,11 +34,21 @@ namespace Overcooked
         private readonly Dictionary<string, AudioSource> _loopSources = new Dictionary<string, AudioSource>(StringComparer.Ordinal);
         private readonly Dictionary<string, float> _loopVolumeScales = new Dictionary<string, float>(StringComparer.Ordinal);
         private AudioSource _bgmSource;
+        private AudioSource _bgmFadeSource;
+        private Coroutine _bgmFadeRoutine;
+        private bool _bgmFading;
+        private float _bgmFadeT;
         private readonly List<AudioSource> _sfxPool = new List<AudioSource>();
         private int _poolCursor;
         private string _currentBgmKey;
         private bool _isDucked;
         private bool _hurryUpMode;
+        private string _courseBaseBgmKey = KitchenBaseBgmKey;
+        private string _courseUrgentBgmKey = KitchenHurryBgmKey;
+
+        public const string KitchenBaseBgmKey = "bgm_kitchen_base_01";
+        public const string KitchenHurryBgmKey = "bgm_kitchen_hurry_01";
+        private const float BgmFadeSeconds = 0.75f;
 
         public float MusicVol { get; private set; } = -4f;
         public float SfxVol { get; private set; } = -2f;
@@ -62,7 +73,7 @@ namespace Overcooked
 
         private void PreloadAllClips()
         {
-            string[] folders = { "Audio/Alerts", "Audio/Music", "Audio/UI", "Audio/Kitchen", "Audio/Foley" };
+            string[] folders = { "Audio/Alerts", "Audio/Music", "Audio/MusicThemes", "Audio/UI", "Audio/Kitchen", "Audio/Foley" };
             foreach (var f in folders)
             {
                 foreach (var clip in Resources.LoadAll<AudioClip>(f))
@@ -88,6 +99,11 @@ namespace Overcooked
             _bgmSource.loop = true;
             _bgmSource.playOnAwake = false;
             _bgmSource.spatialBlend = 0f;
+
+            _bgmFadeSource = gameObject.AddComponent<AudioSource>();
+            _bgmFadeSource.loop = true;
+            _bgmFadeSource.playOnAwake = false;
+            _bgmFadeSource.spatialBlend = 0f;
 
             for (int i = 0; i < 10; i++)
             {
@@ -131,7 +147,18 @@ namespace Overcooked
         {
             if (_bgmSource != null)
             {
-                _bgmSource.volume = EffectiveMusicLinear();
+                float target = EffectiveMusicLinear();
+                if (_bgmFading)
+                {
+                    // Mid-crossfade the pair shares the target gain: the current
+                    // source fades out while the fade source fades in.
+                    _bgmSource.volume = target * (1f - _bgmFadeT);
+                    if (_bgmFadeSource != null) _bgmFadeSource.volume = target * _bgmFadeT;
+                }
+                else
+                {
+                    _bgmSource.volume = target;
+                }
             }
             foreach (var kv in _loopSources)
             {
@@ -159,25 +186,138 @@ namespace Overcooked
             return clipName;
         }
 
+        /// <summary>
+        /// Theme -> BGM clip keys, following the audio production design doc
+        /// section 11.4 (MUS04 magic/Kevin, MUS05 water, MUS06 beach, MUS07
+        /// camp, MUS09 carnival). Themes without a dedicated track fall back
+        /// to the MUS03 kitchen pair. The MUS08 horde and MUS10 winter tracks
+        /// have no matching KitchenTheme in the game, so they stay unmapped
+        /// until such a theme exists.
+        /// </summary>
+        public static void BgmKeysForTheme(KitchenTheme theme, out string baseKey, out string urgentKey)
+        {
+            switch (theme)
+            {
+                case KitchenTheme.Beach: // MUS06 beach
+                    baseKey = "bgm_beach_01";
+                    urgentKey = "bgm_beach_urgent_01";
+                    break;
+                case KitchenTheme.Kevin: // MUS04 magic / Kevin line
+                    baseKey = "bgm_magic_01";
+                    urgentKey = "bgm_magic_urgent_01";
+                    break;
+                case KitchenTheme.World3Water: // MUS05 water / kitchens on water
+                case KitchenTheme.WatersidePier:
+                case KitchenTheme.RiverRafts:
+                case KitchenTheme.SwampRiver:
+                case KitchenTheme.SwampRafts:
+                    baseKey = "bgm_water_01";
+                    urgentKey = "bgm_water_urgent_01";
+                    break;
+                case KitchenTheme.SwampCamp: // MUS07 camp
+                    baseKey = "bgm_camp_01";
+                    urgentKey = "bgm_camp_urgent_01";
+                    break;
+                case KitchenTheme.CityMarket: // MUS09 carnival (market festival set)
+                    baseKey = "bgm_carnival_01";
+                    urgentKey = "bgm_carnival_urgent_01";
+                    break;
+                default: // MUS03 kitchen fallback
+                    baseKey = KitchenBaseBgmKey;
+                    urgentKey = KitchenHurryBgmKey;
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Selects the BGM pair for a course theme and plays the side matching
+        /// the hurry flag. Match start calls ResetKitchenHurry first, so a
+        /// fresh match plays the theme's base track; SetKitchenHurry then
+        /// switches to the same theme's urgent variant at 30 seconds left.
+        /// Falls back to the kitchen pair when a theme clip is not loaded.
+        /// </summary>
+        public void PlayCourseBgm(KitchenTheme theme)
+        {
+            BgmKeysForTheme(theme, out string baseKey, out string urgentKey);
+            if (!HasClip(baseKey)) baseKey = KitchenBaseBgmKey;
+            if (!HasClip(urgentKey)) urgentKey = KitchenHurryBgmKey;
+            _courseBaseBgmKey = baseKey;
+            _courseUrgentBgmKey = urgentKey;
+            PlayBgm(_hurryUpMode ? urgentKey : baseKey);
+        }
+
         public void PlayBgm(string clipKey)
         {
             if (string.Equals(_currentBgmKey, clipKey, StringComparison.OrdinalIgnoreCase) && _bgmSource.isPlaying)
                 return;
 
-            if (_clips.TryGetValue(clipKey, out var clip) && clip != null)
+            if (!_clips.TryGetValue(clipKey, out var clip) || clip == null)
+                return;
+
+            _currentBgmKey = clipKey;
+            FinishBgmFade();
+
+            if (!_bgmSource.isPlaying)
             {
-                _currentBgmKey = clipKey;
                 _bgmSource.clip = clip;
                 _bgmSource.volume = EffectiveMusicLinear();
                 _bgmSource.Play();
+                return;
             }
+
+            // Crossfade into the new clip on the idle second source; the
+            // coroutine swaps the pair once the fade completes.
+            _bgmFadeSource.clip = clip;
+            _bgmFadeSource.volume = 0f;
+            _bgmFadeSource.Play();
+            _bgmFading = true;
+            _bgmFadeT = 0f;
+            _bgmFadeRoutine = StartCoroutine(CrossfadeBgm());
+        }
+
+        private IEnumerator CrossfadeBgm()
+        {
+            float elapsed = 0f;
+            while (elapsed < BgmFadeSeconds)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                _bgmFadeT = Mathf.Clamp01(elapsed / BgmFadeSeconds);
+                ApplyVolumes();
+                yield return null;
+            }
+            _bgmFadeRoutine = null;
+            CompleteBgmFade();
+        }
+
+        /// <summary>Snaps an in-flight crossfade to its end state.</summary>
+        private void FinishBgmFade()
+        {
+            if (!_bgmFading) return;
+            if (_bgmFadeRoutine != null)
+            {
+                StopCoroutine(_bgmFadeRoutine);
+                _bgmFadeRoutine = null;
+            }
+            CompleteBgmFade();
+        }
+
+        private void CompleteBgmFade()
+        {
+            _bgmSource.Stop();
+            var old = _bgmSource;
+            _bgmSource = _bgmFadeSource;
+            _bgmFadeSource = old;
+            _bgmFadeSource.clip = null;
+            _bgmFading = false;
+            _bgmFadeT = 0f;
+            ApplyVolumes();
         }
 
         public void SetKitchenHurry(bool hurry)
         {
             if (_hurryUpMode == hurry) return;
             _hurryUpMode = hurry;
-            PlayBgm(hurry ? "bgm_kitchen_hurry_01" : "bgm_kitchen_base_01");
+            PlayBgm(hurry ? _courseUrgentBgmKey : _courseBaseBgmKey);
         }
 
         public bool IsKitchenHurry => _hurryUpMode;
