@@ -57,6 +57,36 @@ namespace Overcooked
             return pancake;
         }
 
+        // Residual cleanup 3 (2026-11-27): the mixed batters have no staged
+        // model either (no batter_* node exists in any staged library), and
+        // the generic ingredient fallback rendered all four variants as one
+        // pale-cream sphere - indistinguishable from each other and reading
+        // as a whole egg sitting in the bowl / floating over the pan. A
+        // squat two-tone dome in the same crisp-plate material family reads
+        // as a mound of thick batter in all three contexts it appears in
+        // (loose ingredient, mixing-bowl MixedDough, pan CookwareContents),
+        // tinted per variant toward the dish it becomes.
+        internal static GameObject SpawnBatter(Transform parent, IngredientPrepState state, string ingredientId, Oc2AssetCatalog catalog)
+        {
+            if (catalog == null || catalog.crispPlateMat == null) return null;
+            var batter = new GameObject("Batter");
+            Transform root = batter.transform;
+            root.SetParent(parent, false);
+            Material material = catalog.crispPlateMat;
+            bool burnt = state == IngredientPrepState.Burnt;
+            string mound, swirl;
+            if (burnt) { mound = "#382826"; swirl = "#2E2320"; }
+            else if (ingredientId == "batter_chocolate") { mound = "#7E4B38"; swirl = "#8E5D50"; }
+            else if (ingredientId == "batter_honey") { mound = "#E3A83B"; swirl = "#EFC25E"; }
+            else if (ingredientId == "batter_carrot") { mound = "#E58A3C"; swirl = "#F09E57"; }
+            else { mound = "#F7E3B0"; swirl = "#FBEFD2"; }
+            Part(root, material, "Batter mound", PrimitiveType.Sphere,
+                new Vector3(0f, 0.045f, 0f), new Vector3(0.35f, 0.15f, 0.35f), mound, 0.5f);
+            Part(root, material, "Batter swirl", PrimitiveType.Sphere,
+                new Vector3(0.035f, 0.105f, 0.02f), new Vector3(0.21f, 0.08f, 0.21f), swirl, 0.5f);
+            return batter;
+        }
+
         internal static bool TrySpawn(string ingredient, IngredientPrepState state, Transform parent,
             Oc2AssetCatalog catalog, out GameObject model)
         {
@@ -107,7 +137,7 @@ namespace Overcooked
         }
 
         private static void Part(Transform parent, Material material, string name, PrimitiveType primitive,
-            Vector3 point, Vector3 size, string color)
+            Vector3 point, Vector3 size, string color, float smoothness = -1f)
         {
             var go = GameObject.CreatePrimitive(primitive);
             go.name = name;
@@ -119,6 +149,7 @@ namespace Overcooked
             renderer.sharedMaterial = material;
             var properties = new MaterialPropertyBlock();
             properties.SetColor("_BaseColor", Oc2Palette.Hex(color));
+            if (smoothness >= 0f) properties.SetFloat("_Smoothness", smoothness);
             renderer.SetPropertyBlock(properties);
         }
     }

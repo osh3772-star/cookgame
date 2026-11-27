@@ -143,6 +143,17 @@ namespace Overcooked
                 if (pancake != null) return pancake;
             }
 
+            // Residual cleanup 3 (2026-11-27): the mixed batters have no
+            // staged model either, and the generic lookup below fell through
+            // to the tinted-sphere fallback - one pale sphere for all four
+            // variants, reading as a whole egg in the bowl. Route them to
+            // the dedicated procedural batter mound instead.
+            if (Oc2RecipeEngine.IsBatterId(ingredientId))
+            {
+                var batter = World5BakingModels.SpawnBatter(parent, state, ingredientId, _catalog);
+                if (batter != null) return batter;
+            }
+
             // B4: flour in its baked states keeps the procedural sponge - it
             // IS the cake base (flour:cooked / flour:burnt), and the staged
             // flour_cooking model is a pile of raw lumps, not a baked sponge.
