@@ -36,17 +36,24 @@ from wrm_mesh_lib import (
     add_cylinder,
     add_quad_sphere,
     assign_box_uvs,
+    build_arched_timber_bridge,
+    build_astrolabe_arch,
     build_beach_parasol,
     build_broadleaf_tree,
     build_bush_or_flower_cluster,
     build_crystal_cluster,
     build_lighthouse_landmark,
+    build_market_stall,
     build_moored_boat,
     build_palm_tree,
     build_pine_tree,
+    build_pond_lilies,
     build_sculpted_cloud,
+    build_stone_toro_lantern,
     build_stylized_building,
     build_stylized_rock,
+    build_tiki_torch,
+    build_village_well,
     build_windmill_landmark,
     finalize_mesh,
     get_or_create_material,
@@ -316,6 +323,7 @@ def upgrade_retained_geometry(grid, tex_dir):
     """Apply clean UVs, biome vertex colors, stylized materials, and safe z-separation to retained terrain/roads."""
     m_terrain = get_or_create_material("MAT_WM_Terrain_Main", PALETTE_HEX["grass_base"], "grass", tex_dir, "T_WM_Grass")
     m_cloud_plat = get_or_create_material("MAT_WM_Cloud_Terrace", PALETTE_HEX["cloud_top"], "cloud")
+    m_star_deck = get_or_create_material("MAT_WM_Star_Deck", "#747EC0", "rock", tex_dir, "T_WM_StarStone")
     m_cloud_gold = get_or_create_material("MAT_WM_Cloud_GoldRim", PALETTE_HEX["cloud_gold_rim"], "plaster")
     m_road_cobble = get_or_create_material("MAT_WM_Road_Cobble", PALETTE_HEX["road_asphalt"], "road", tex_dir, "T_WM_CobbleRoad")
     m_road_curb = get_or_create_material("MAT_WM_Road_Curb", PALETTE_HEX["road_curb"], "rock", tex_dir, "T_WM_StoneBrick")
@@ -401,24 +409,24 @@ def upgrade_retained_geometry(grid, tex_dir):
             upgraded_terrain += 1
 
         elif is_cloud_surf:
-            assign_box_uvs(bm, scale=0.35)
+            assign_box_uvs(bm, scale=0.22 if biome == "world6_cosmos" else 0.35)
             col_layer = bm.loops.layers.color.get("Color") or bm.loops.layers.color.new("Color")
             for f in bm.faces:
                 is_side = abs(f.normal.z) < 0.55
                 f.material_index = 1 if is_side else 0
                 if biome == "world6_cosmos":
-                    # Dreamy twilight lavender-periwinkle starlight deck so cyan beacons & golden dots pop!
-                    c = (0.72, 0.77, 0.94, 1.0) if not is_side else (0.94, 0.80, 0.48, 1.0)
+                    # Engraved StarStone twilight deck with gleaming gold edges so cyan beacons & dots shine!
+                    c = (0.86, 0.88, 1.00, 1.0) if not is_side else (0.96, 0.82, 0.46, 1.0)
                 elif biome == "world5_arcane":
-                    c = (0.86, 0.82, 0.96, 1.0) if not is_side else (0.93, 0.80, 0.56, 1.0)
+                    c = (0.82, 0.80, 0.94, 1.0) if not is_side else (0.93, 0.78, 0.52, 1.0)
                 else:
-                    c = (0.93, 0.95, 0.99, 1.0) if not is_side else (0.94, 0.84, 0.64, 1.0)
+                    c = (0.88, 0.92, 0.98, 1.0) if not is_side else (0.93, 0.82, 0.62, 1.0)
                 for loop in f.loops:
                     loop[col_layer] = c
             bm.to_mesh(me)
             bm.free()
             me.materials.clear()
-            me.materials.append(m_cloud_plat)
+            me.materials.append(m_star_deck if biome == "world6_cosmos" else m_cloud_plat)
             me.materials.append(m_cloud_gold)
             me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
             upgraded_terrain += 1
@@ -708,10 +716,20 @@ def build_home_valley_slice(grid, col_sec31, col_arch, col_foliage, col_anim, la
     build_windmill_landmark("HomeValley", col_anim, loc=(6.3, 3.6, wm_z), rot_z=-0.55, scale=1.22, tex_dir=tex_dir)
     layout_records.append({"id": "landmark_w1_windmill", "biome": "world1_grassland", "pos": [6.3, 3.6, wm_z], "rot_z": -0.55, "asset": "windmill"})
 
-    # Wooden duck pier & boulder cluster hugging the Home Valley Pond (~4.3, 2.3)
+    # Wooden duck pier, lily pads & boulder cluster hugging the Home Valley Pond (~4.3, 2.3)
     build_wooden_pier("SM_W1_PondPier", col_arch, loc=(3.2, 2.8, 0.34), rot_z=-1.35, length=1.35, width=0.58, tex_dir=tex_dir)
+    build_pond_lilies("SM_W1_PondLilies_A", col_foliage, loc=(4.2, 2.2, 0.39), seed=112, scale=0.85)
+    build_pond_lilies("SM_W1_PondLilies_B", col_foliage, loc=(4.8, 3.0, 0.39), seed=113, scale=0.78)
     for i, (rx, ry, rs) in enumerate([(4.7, 3.7, (0.48, 0.38, 0.28)), (5.2, 2.7, (0.36, 0.30, 0.22)), (2.8, 3.8, (0.42, 0.34, 0.24))]):
         build_stylized_rock(f"SM_W1_PondRock_{i}", col_foliage, loc=(rx, ry, 0.38), scale=rs, seed=100 + i, mossy=True, tex_dir=tex_dir)
+
+    # Village Wishing Well + 2 Culinary Market Stalls framing Home Valley plaza (clear of TitleSign, roads & truck!)
+    h_well = max(0.0, grid.sample_bilinear_height(-3.75, -2.55))
+    build_village_well("SM_W1_VillageWell", col_arch, loc=(-3.75, -2.55, h_well - 0.02), scale=0.95, tex_dir=tex_dir)
+    h_st1 = max(0.0, grid.sample_bilinear_height(-0.95, -3.45))
+    build_market_stall("SM_W1_MarketStall_Red", col_arch, loc=(-0.95, -3.45, h_st1 - 0.02), rot_z=0.22, scale=0.90, stripe_key="awning_red", tex_dir=tex_dir)
+    h_st2 = max(0.0, grid.sample_bilinear_height(-5.75, 0.15))
+    build_market_stall("SM_W1_MarketStall_Blue", col_arch, loc=(-5.75, 0.15, h_st2 - 0.02), rot_z=-0.55, scale=0.88, stripe_key="awning_blue", tex_dir=tex_dir)
 
     # Wooden farm fence sections framing Home Valley pasture
     m_fence = get_or_create_material("MAT_WM_Timber_timber_warm", PALETTE_HEX["timber_warm"], "timber", tex_dir, "T_WM_WoodPlank")
@@ -915,6 +933,11 @@ def build_all_other_worlds_and_beach(grid, col_arch, col_foliage, col_anim, col_
     ]
     for idx, (cx, cy, cz, sc) in enumerate(w2_clouds):
         build_sculpted_cloud(f"SM_W2_Cloud_{idx}", col_foliage, loc=(cx, cy, cz), scale=sc, seed=500 + idx)
+    # Sky Peninsula Hot Air Balloon + Golden Astrolabe Sky Beacons framing 2-2/2-3!
+    build_hot_air_balloon("W2_SkyBalloon", col_anim, loc=(-43.8, 5.4, 1.45), scale=0.95, tex_dir=tex_dir)
+    for ai, (ax, ay) in enumerate([(-43.6, 1.8), (-48.2, 5.6)]):
+        az = max(0.65, grid.sample_bilinear_height(ax, ay))
+        build_astrolabe_arch(f"SM_W2_SkyPillar_{ai}", col_arch, loc=(ax, ay, az), rot_z=ai * 0.7, scale=0.88, tex_dir=tex_dir)
 
     spot_m = find_safe_land_spot(grid, -52.2, -13.6, pad_road=1.1, pad_stage=1.8, require_footprint=0.3)
     if spot_m:
@@ -940,6 +963,10 @@ def build_all_other_worlds_and_beach(grid, col_arch, col_foliage, col_anim, col_
         build_stylized_rock(f"SM_W2_Rock_{idx}", col_foliage, loc=(sx + 0.45, sy - 0.35, cz - 0.05), scale=(0.55, 0.45, 0.36), seed=580 + idx, rock_key="mine_rock", mossy=False, tex_dir=tex_dir)
 
     # --- WORLD 3: EMERALD FOREST & WINDING RIVER ---
+    # Grand arched wooden timber bridge with guardrails & glowing bridge lanterns entering 3-1!
+    build_arched_timber_bridge("SM_W3_EntryTimberBridge", col_arch, start_xyz=(10.55, 12.60, 0.14), end_xyz=(12.65, 13.72, 0.60), width=1.48, arch_h=0.22, tex_dir=tex_dir)
+    layout_records.append({"id": "landmark_w3_entry_bridge", "biome": "world3_forest", "pos": [11.6, 13.16, 0.37], "asset": "arched_timber_bridge"})
+
     spot_mill = find_safe_land_spot(grid, 25.2, 8.6, pad_road=1.2, pad_stage=2.0, require_footprint=0.35)
     if spot_mill:
         build_waterwheel_mill("W3_RiverMill", col_anim, loc=(spot_mill[0], spot_mill[1], spot_mill[2]), rot_z=0.35, scale=1.22, tex_dir=tex_dir)
@@ -956,13 +983,24 @@ def build_all_other_worlds_and_beach(grid, col_arch, col_foliage, col_anim, col_
         if not spot:
             continue
         build_stylized_building(f"SM_W3_Cottage{idx}_", col_arch, loc=(spot[0], spot[1], spot[2]), rot_z=rot, width=1.12, depth=0.90, wall_h=0.54, roof_h=0.38, wall_key=wk, roof_key=rk, awning_key="awning_mint", roof_style=rs, base_embed=0.08, tex_dir=tex_dir)
-    # Curated emerald alpine pine grove & warm boulders framing 3-1 entrance!
-    for pi, (px, py, psc) in enumerate([(13.8, 11.4, 1.15), (16.5, 10.6, 1.25), (18.2, 16.0, 1.20), (15.0, 16.4, 1.05), (21.5, 11.5, 1.10)]):
+    # Lush alpine pine grove, mossy boulders, village well & flower bushes around 3-1..3-4!
+    for pi, (px, py, psc) in enumerate([
+        (13.8, 11.4, 1.15), (16.5, 10.6, 1.25), (18.2, 16.0, 1.20), (15.0, 16.4, 1.05),
+        (21.5, 11.5, 1.10), (12.8, 15.2, 1.12), (20.4, 15.6, 1.22), (23.8, 12.2, 1.18),
+    ]):
         spot = find_safe_land_spot(grid, px, py, max_r=3.0, pad_road=1.2, pad_stage=2.0, require_footprint=0.25)
         if spot:
             build_pine_tree(f"SM_W3_HeroPine_{pi}", col_foliage, loc=(spot[0], spot[1], spot[2] - 0.03), scale=psc, seed=610 + pi, pine_key="forest_pine_dark", tip_key="forest_pine_tip", tex_dir=tex_dir)
-    # River fishing pier & moored boat near 3-5
+    spot_w3w = find_safe_land_spot(grid, 17.5, 11.8, max_r=3.0, pad_road=1.15, pad_stage=1.8, require_footprint=0.25)
+    if spot_w3w:
+        build_village_well("SM_W3_Well", col_arch, loc=(spot_w3w[0], spot_w3w[1], spot_w3w[2] - 0.02), scale=0.92, tex_dir=tex_dir)
+    for bi, (bx, by) in enumerate([(14.2, 13.0), (18.4, 12.2), (16.8, 14.8), (21.0, 13.8)]):
+        spot = find_safe_land_spot(grid, bx, by, max_r=2.5, pad_road=1.1, pad_stage=1.7, require_footprint=0.2)
+        if spot:
+            build_bush_or_flower_cluster(f"SM_W3_Bush_{bi}", col_foliage, loc=(spot[0], spot[1], spot[2] - 0.02), scale=0.95, seed=640 + bi, with_flowers=True, flower_hex="#FFE07D", tex_dir=tex_dir)
+    # River fishing pier, lotus lily pads & moored boat near 3-5
     build_wooden_pier("SM_W3_RiverPier", col_arch, loc=(32.0, 11.4, -0.02), rot_z=0.4, length=2.2, width=0.85, tex_dir=tex_dir)
+    build_pond_lilies("SM_W3_RiverLilies", col_foliage, loc=(29.4, 11.2, -0.10), seed=649, scale=1.1)
     build_moored_boat("W3_RiverBoat", col_anim, loc=(30.4, 12.6, -0.10), rot_z=0.9, scale=0.85, hull_key="beach_boat_yellow", tex_dir=tex_dir)
 
     # --- WORLD 4: TWILIGHT MARSH & LANTERN SUSHI CITY ---
@@ -970,6 +1008,15 @@ def build_all_other_worlds_and_beach(grid, col_arch, col_foliage, col_anim, col_
     if spot_torii:
         build_sushi_torii_and_lanterns("SM_W4_ToriiGate", col_arch, loc=(spot_torii[0], spot_torii[1], spot_torii[2]), rot_z=0.45, scale=1.18, tex_dir=tex_dir)
         layout_records.append({"id": "landmark_w4_torii", "biome": "world4_marsh", "pos": [round(spot_torii[0], 2), round(spot_torii[1], 2), round(spot_torii[2], 3)], "asset": "sushi_torii"})
+
+    # Warm glowing Japanese Stone Tōrō Lanterns lining World 4 Sushi City & Marsh!
+    for li, (lx, ly) in enumerate([(-24.2, -17.5), (-37.0, -23.0), (-33.5, -24.2), (-42.2, -26.4), (-46.5, -32.0), (-38.2, -37.2)]):
+        spot = find_safe_land_spot(grid, lx, ly, max_r=3.5, pad_road=1.1, pad_stage=1.7, require_footprint=0.25)
+        if spot:
+            build_stone_toro_lantern(f"SM_W4_Toro_{li}", col_arch, loc=(spot[0], spot[1], spot[2] - 0.02), scale=1.08, tex_dir=tex_dir)
+    # Floating lotus lily pads near W4 marsh shore
+    for li, (lx, ly) in enumerate([(-34.8, -19.2), (-40.8, -28.0)]):
+        build_pond_lilies(f"SM_W4_MarshLilies_{li}", col_foliage, loc=(lx, ly, -0.11), seed=675 + li, scale=1.15)
 
     # Curved-eave Pagoda Sushi Pavilions strictly snapped onto solid kind==1 land!
     w4_pagodas = [
@@ -1056,8 +1103,30 @@ def build_all_other_worlds_and_beach(grid, col_arch, col_foliage, col_anim, col_
         if not spot:
             continue
         build_crystal_cluster(f"SM_W6_StarCrystal_{idx}", col_foliage, loc=(spot[0], spot[1], spot[2] - 0.04), scale=sc, seed=820 + idx, crystal_key="crystal_cyan")
+    # Golden Brass Astrolabe Star Pillars framing World 6 Observatory & 6-2/6-3!
+    for ai, (ax, ay) in enumerate([(-49.6, 55.2), (-45.6, 55.6), (-48.4, 51.0), (-36.0, 37.8), (-55.8, 56.5)]):
+        spot = find_safe_land_spot(grid, ax, ay, max_r=3.5, pad_road=1.30, pad_stage=1.95, require_footprint=0.30)
+        if spot:
+            build_astrolabe_arch(f"SM_W6_Astrolabe_{ai}", col_arch, loc=(spot[0], spot[1], spot[2] - 0.02), rot_z=ai * 0.6, scale=0.95, tex_dir=tex_dir)
     for idx, (cx, cy, cz, sc) in enumerate([(-39.5, 39.2, 0.45, (2.6, 1.9, 0.95)), (-42.2, 53.0, 0.78, (2.5, 1.8, 0.90)), (-53.5, 57.0, 0.95, (2.8, 2.0, 1.00)), (-61.5, 52.0, 0.85, (2.4, 1.7, 0.88))]):
         build_sculpted_cloud(f"SM_W6_Cloud_{idx}", col_foliage, loc=(cx, cy, cz), scale=sc, seed=850 + idx)
+
+    # --- INTER-WORLD CAUSEWAY FRAMING (Trees & Lantern Milestones along Castle-to-W2/W4/W6 highways!) ---
+    causeway_trees = [
+        (-13.8, 1.8, "oak"), (-17.2, 0.6, "cherry"), (-21.0, -0.4, "pine"), (-25.0, -3.5, "oak"),
+        (-13.2, 7.6, "cherry"), (-16.8, 11.4, "pine"), (-20.8, 15.6, "oak"), (-25.2, 20.5, "pine"),
+        (-13.4, -3.6, "oak"), (-16.4, -7.8, "cherry"), (-19.6, -11.5, "pine"), (-23.2, -13.8, "oak"),
+    ]
+    for ci, (cx, cy, sp) in enumerate(causeway_trees):
+        spot = find_safe_land_spot(grid, cx, cy, max_r=3.2, pad_road=1.35, pad_stage=2.0, require_footprint=0.25)
+        if not spot:
+            continue
+        if sp == "pine":
+            build_pine_tree(f"SM_Causeway_Pine_{ci}", col_foliage, loc=(spot[0], spot[1], spot[2] - 0.03), scale=1.08, seed=870 + ci, tex_dir=tex_dir)
+        elif sp == "cherry":
+            build_broadleaf_tree(f"SM_Causeway_Cherry_{ci}", col_foliage, loc=(spot[0], spot[1], spot[2] - 0.03), scale=1.02, seed=870 + ci, foliage_key="blossom_deep", foliage_hi_key="blossom_pink", tex_dir=tex_dir)
+        else:
+            build_broadleaf_tree(f"SM_Causeway_Oak_{ci}", col_foliage, loc=(spot[0], spot[1], spot[2] - 0.03), scale=1.05, seed=870 + ci, tex_dir=tex_dir)
 
     # --- BRAND-NEW BEACH ARCHIPELAGO (framing all 13 beach stages in X[18..42] Y[-38..-24]!) ---
     m_sand_terrain = get_or_create_material("MAT_WM_Terrain_BeachSand", PALETTE_HEX["beach_sand"], "sand", tex_dir, "T_WM_SandBeach")
@@ -1179,6 +1248,25 @@ def build_all_other_worlds_and_beach(grid, col_arch, col_foliage, col_anim, col_
     # Channel Buoys guiding the food truck from World 1 East Coast into the Beach Lagoon!
     for idx, (bx, by) in enumerate([(11.8, -19.8), (14.6, -21.2), (16.4, -22.2), (43.8, -22.2)]):
         build_channel_buoy(f"Channel_{idx}", col_anim, loc=(bx, by, -0.14), scale=0.92)
+
+    # Warm glowing Bamboo Tiki Torches & Tropical Hibiscus Bushes lighting the Beach Resort!
+    tiki_torches = [
+        (24.6, -19.5, 0.46), (27.0, -19.5, 0.46),
+        (37.5, -19.2, 0.48), (39.7, -19.2, 0.48),
+        (28.3, -42.4, 0.46), (30.7, -42.4, 0.46),
+        (46.8, -34.8, 0.56), (48.2, -39.0, 0.54),
+        (14.5, -28.0, 0.40), (15.2, -38.6, 0.42),
+    ]
+    for ti, (tx, ty, tz) in enumerate(tiki_torches):
+        build_tiki_torch(f"SM_Beach_TikiTorch_{ti}", col_arch, loc=(tx, ty, tz), scale=0.96)
+    hibiscus_spots = [
+        (24.2, -18.2, 0.46, "#FF6B8A"), (27.6, -18.2, 0.44, "#FFD24C"),
+        (37.2, -17.8, 0.48, "#FF6B8A"), (39.8, -17.8, 0.46, "#FFD24C"),
+        (12.8, -29.8, 0.42, "#FF6B8A"), (14.4, -40.4, 0.44, "#FFD24C"),
+        (28.0, -44.0, 0.46, "#FF6B8A"), (49.4, -35.2, 0.56, "#FFD24C"),
+    ]
+    for hi, (hx, hy, hz, hcol) in enumerate(hibiscus_spots):
+        build_bush_or_flower_cluster(f"SM_Beach_Hibiscus_{hi}", col_foliage, loc=(hx, hy, hz), scale=0.92, seed=940 + hi, foliage_key="beach_palm_frond", with_flowers=True, flower_hex=hcol, tex_dir=tex_dir)
 
 
 # ---------------------------------------------------------------------------

@@ -102,5 +102,153 @@ namespace Overcooked
                 b.t.localPosition = b.basePos + new Vector3(0f, s * 0.22f, 0f);
             }
         }
+
+        private GameObject _vfxRoot;
+
+        public void SpawnAtmosphericVfx(Transform parent)
+        {
+            if (_vfxRoot != null) Destroy(_vfxRoot);
+            _vfxRoot = new GameObject("WrmAtmosphericVfx");
+            _vfxRoot.transform.SetParent(parent, false);
+
+            var mat = CreateSoftParticleMaterial();
+            if (mat == null) return;
+
+            // 1. Drifting cherry blossom petals lazily fluttering over Home Valley & Onion Castle
+            SpawnZoneParticles(
+                "Vfx_CherryPetals",
+                new Vector3(-2.0f, 3.8f, 0.5f),
+                new Vector3(18f, 2.2f, 12f),
+                new Color(1.0f, 0.72f, 0.84f, 0.88f),
+                size: 0.14f,
+                rate: 7f,
+                lifetime: 6.5f,
+                vel: new Vector3(0.42f, -0.35f, -0.16f),
+                mat: mat);
+
+            // 2. Cozy warm chimney smoke wisps rising from Home Valley Bakery & Bistro
+            SpawnZoneParticles(
+                "Vfx_ChimneySmoke_Bakery",
+                new Vector3(-1.45f, 1.38f, -1.35f),
+                new Vector3(0.14f, 0.08f, 0.14f),
+                new Color(0.96f, 0.94f, 0.92f, 0.42f),
+                size: 0.22f,
+                rate: 2.5f,
+                lifetime: 3.2f,
+                vel: new Vector3(0.14f, 0.52f, 0.06f),
+                mat: mat);
+            SpawnZoneParticles(
+                "Vfx_ChimneySmoke_Bistro",
+                new Vector3(2.50f, 1.44f, -1.40f),
+                new Vector3(0.14f, 0.08f, 0.14f),
+                new Color(0.96f, 0.94f, 0.92f, 0.42f),
+                size: 0.22f,
+                rate: 2.2f,
+                lifetime: 3.2f,
+                vel: new Vector3(0.12f, 0.48f, 0.05f),
+                mat: mat);
+
+            // 3. Magical warm golden fireflies around World 4 Twilight Marsh & Sushi City
+            SpawnZoneParticles(
+                "Vfx_MarshFireflies",
+                new Vector3(-37.0f, 1.4f, -24.0f),
+                new Vector3(18f, 1.8f, 16f),
+                new Color(1.0f, 0.92f, 0.45f, 0.92f),
+                size: 0.16f,
+                rate: 6f,
+                lifetime: 5.0f,
+                vel: new Vector3(0.08f, 0.14f, -0.06f),
+                mat: mat);
+
+            // 4. Arcane amethyst & cosmic starlight motes over World 5 Wizard Spire & World 6 Observatory
+            SpawnZoneParticles(
+                "Vfx_ArcaneMotes",
+                new Vector3(-7.0f, 2.8f, 24.0f),
+                new Vector3(14f, 2.5f, 14f),
+                new Color(0.78f, 0.52f, 1.0f, 0.85f),
+                size: 0.18f,
+                rate: 5f,
+                lifetime: 4.5f,
+                vel: new Vector3(0.05f, 0.22f, 0.05f),
+                mat: mat);
+            SpawnZoneParticles(
+                "Vfx_CosmicStarlight",
+                new Vector3(-48.0f, 3.2f, 55.0f),
+                new Vector3(16f, 3.0f, 16f),
+                new Color(0.45f, 0.92f, 1.0f, 0.90f),
+                size: 0.20f,
+                rate: 6f,
+                lifetime: 5.0f,
+                vel: new Vector3(0.04f, 0.18f, 0.04f),
+                mat: mat);
+        }
+
+        private void SpawnZoneParticles(string name, Vector3 pos, Vector3 boxSize, Color col, float size, float rate, float lifetime, Vector3 vel, Material mat)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(_vfxRoot.transform, false);
+            go.transform.position = pos;
+
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.prewarm = true;
+            main.startLifetime = lifetime;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.7f, size * 1.25f);
+            main.startColor = col;
+            main.maxParticles = 32;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var emission = ps.emission;
+            emission.rateOverTime = rate;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = boxSize;
+
+            var vol = ps.velocityOverLifetime;
+            vol.enabled = true;
+            vol.x = new ParticleSystem.MinMaxCurve(vel.x - 0.15f, vel.x + 0.15f);
+            vol.y = new ParticleSystem.MinMaxCurve(vel.y - 0.08f, vel.y + 0.08f);
+            vol.z = new ParticleSystem.MinMaxCurve(vel.z - 0.15f, vel.z + 0.15f);
+
+            var colLife = ps.colorOverLifetime;
+            colLife.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(1f, 0.78f), new GradientAlphaKey(0f, 1f) });
+            colLife.color = grad;
+
+            var r = ps.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
+
+        private static Material CreateSoftParticleMaterial()
+        {
+            var template = Resources.Load<Material>("WorldMapRemaster/Materials/WrmSoftParticle");
+            var sh = template != null ? template.shader : Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (sh == null) return null;
+            var tex = new Texture2D(32, 32, TextureFormat.RGBA32, false);
+            var px = new Color[32 * 32];
+            for (int y = 0; y < 32; y++)
+            for (int x = 0; x < 32; x++)
+            {
+                float dx = (x + 0.5f) / 16f - 1f;
+                float dy = (y + 0.5f) / 16f - 1f;
+                float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                px[y * 32 + x] = new Color(1f, 1f, 1f, a * a);
+            }
+            tex.SetPixels(px);
+            tex.Apply(false, true);
+
+            var m = template != null ? new Material(template) : new Material(sh);
+            m.name = "WrmSoftParticleMat";
+            m.SetTexture("_BaseMap", tex);
+            return m;
+        }
     }
 }

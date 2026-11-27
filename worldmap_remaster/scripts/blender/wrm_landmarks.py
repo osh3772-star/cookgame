@@ -307,27 +307,59 @@ def build_channel_buoy(name: str, collection, loc, scale=1.0):
 
 
 def build_hot_air_balloon(name: str, collection, loc, scale=1.0, tex_dir=None):
-    """Colorful striped miniature hot-air balloon moored above World 1-6 cloud terrace!"""
+    """Silky-smooth lathed gore-ribbed miniature hot-air balloon moored above World 1-6 & World 2!"""
     m_red = get_or_create_material("MAT_WM_Awning_awning_red", PALETTE_HEX["awning_red"], "fabric")
     m_yel = get_or_create_material("MAT_WM_Truck_Yellow", PALETTE_HEX["truck_accent_yellow"], "fabric")
     m_blu = get_or_create_material("MAT_WM_Awning_awning_blue", PALETTE_HEX["awning_blue"], "fabric")
     m_wood = get_or_create_material("MAT_WM_Timber_timber_warm", PALETTE_HEX["timber_warm"], "timber", tex_dir, "T_WM_WoodPlank")
+    m_brass = get_or_create_material("MAT_WM_Brass", PALETTE_HEX["brass_gold"], "brass")
     bm = bmesh.new()
-    # Wicker basket + 4 rope struts
-    add_beveled_box(bm, (0.0, 0.0, 0.20 * scale), (0.42 * scale, 0.42 * scale, 0.34 * scale), bevel=0.03 * scale, segments=2, mat_idx=3)
+    # Braided wicker basket + brass rim + 4 rope rigging struts
+    add_beveled_box(bm, (0.0, 0.0, 0.18 * scale), (0.42 * scale, 0.42 * scale, 0.34 * scale), bevel=0.035 * scale, segments=2, mat_idx=3)
+    add_beveled_box(bm, (0.0, 0.0, 0.36 * scale), (0.46 * scale, 0.46 * scale, 0.05 * scale), bevel=0.015 * scale, segments=1, mat_idx=4)
     for sx in (-0.17, 0.17):
         for sy in (-0.17, 0.17):
-            add_cylinder(bm, (sx * scale, sy * scale, 0.56 * scale), 0.014 * scale, 0.014 * scale, 0.44 * scale, segs=6, mat_idx=3)
-    # Ribbed multicolored envelope (8 vertical lobes alternating red/yellow/blue)
-    segs = 12
-    for i in range(segs):
-        a = (i / segs) * math.pi * 2.0
-        add_quad_sphere(
-            bm,
-            (math.cos(a) * 0.26 * scale, math.sin(a) * 0.26 * scale, 1.48 * scale),
-            (0.46 * scale, 0.46 * scale, 0.72 * scale),
-            subdiv=2,
-            mat_idx=(i % 3),
-        )
-    add_cylinder(bm, (0.0, 0.0, 0.86 * scale), 0.24 * scale, 0.34 * scale, 0.26 * scale, segs=12, mat_idx=1)
-    return finalize_mesh(f"WM_Anim_Balloon_{name}", bm, [m_red, m_yel, m_blu, m_wood], collection, loc=loc)
+            add_cylinder(bm, (sx * scale, sy * scale, 0.56 * scale), 0.014 * scale, 0.014 * scale, 0.42 * scale, segs=6, mat_idx=3)
+    # Brass burner ring
+    add_cylinder(bm, (0.0, 0.0, 0.78 * scale), 0.22 * scale, 0.24 * scale, 0.09 * scale, segs=16, mat_idx=4)
+
+    # Single clean manifold lathed teardrop envelope with 18 gently ribbed gores (ZERO sphere overlap!)
+    segs = 18
+    profile = [
+        (0.82, 0.23),
+        (0.96, 0.36),
+        (1.14, 0.54),
+        (1.36, 0.69),
+        (1.60, 0.76),
+        (1.84, 0.74),
+        (2.04, 0.63),
+        (2.18, 0.45),
+        (2.26, 0.22),
+    ]
+    rings = []
+    for pz, pr in profile:
+        ring = []
+        for s in range(segs):
+            a = (s / segs) * math.pi * 2.0
+            # Subtle inflatable gore pillowing on every segment
+            rib = 1.0 + 0.035 * abs(math.sin(s * math.pi / 1.5))
+            ring.append(bm.verts.new((math.cos(a) * pr * rib * scale, math.sin(a) * pr * rib * scale, pz * scale)))
+        rings.append(ring)
+    v_bot = bm.verts.new((0.0, 0.0, 0.80 * scale))
+    v_top = bm.verts.new((0.0, 0.0, 2.30 * scale))
+    for ri in range(len(rings) - 1):
+        for s in range(segs):
+            sj = (s + 1) % segs
+            f = bm.faces.new((rings[ri][s], rings[ri][sj], rings[ri + 1][sj], rings[ri + 1][s]))
+            # Alternating 3-color vertical gores + sunny gold equator sash!
+            f.material_index = 1 if ri == 4 else ((s // 2) % 3)
+    for s in range(segs):
+        sj = (s + 1) % segs
+        ft = bm.faces.new((rings[-1][s], rings[-1][sj], v_top))
+        ft.material_index = 4
+        fb = bm.faces.new((rings[0][sj], rings[0][s], v_bot))
+        fb.material_index = 4
+    # Cute brass crown finial
+    add_quad_sphere(bm, (0.0, 0.0, 2.33 * scale), (0.06 * scale, 0.06 * scale, 0.06 * scale), subdiv=1, mat_idx=4)
+
+    return finalize_mesh(f"WM_Anim_Balloon_{name}", bm, [m_red, m_yel, m_blu, m_wood, m_brass], collection, loc=loc, sharp_angle_deg=None)

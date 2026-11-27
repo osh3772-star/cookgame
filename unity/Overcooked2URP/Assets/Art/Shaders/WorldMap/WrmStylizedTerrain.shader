@@ -122,18 +122,18 @@ Shader "Overcooked/WrmStylizedTerrain"
                 float3 posWS = IN.positionWS;
                 float3 Ngeom = normalize(IN.normalWS);
 
-                // World-space macro meadow variation (rich Tiny Glade painterly patches + elevation warmth!)
-                float macro = vnoise(posWS.xz * 0.11) * 0.55 + vnoise(posWS.xz * 0.29 + 7.3) * 0.30 + vnoise(posWS.xz * 0.65 - 3.1) * 0.15;
+                // World-space macro meadow variation (rich Tiny Glade painterly patches + elevation warmth + micro-clover detail!)
+                float macro = vnoise(posWS.xz * 0.105) * 0.52 + vnoise(posWS.xz * 0.28 + 7.3) * 0.30 + vnoise(posWS.xz * 0.72 - 3.1) * 0.18;
                 float2 uvTop = posWS.xz * _TopTile;
                 half3 grassTex = SAMPLE_TEXTURE2D(_GrassMap, sampler_GrassMap, uvTop).rgb;
 
                 // Blend base biome vertex color with warm sunlit patches & subtle height gradient
                 half3 biomeBase = lerp(_BaseColor.rgb, IN.color.rgb, (half)_VertexColorStrength);
-                half elevLift = saturate((half)(posWS.y * 0.28 + 0.15));
-                half3 meadowTint = lerp(biomeBase * 0.86h, lerp(biomeBase, _SunlitColor.rgb, 0.32h) * (1.06h + elevLift * 0.08h), (half)macro);
-                // Painterly grass brush detail around 1.0
+                half elevLift = saturate((half)(posWS.y * 0.25 + 0.12));
+                half3 meadowTint = lerp(biomeBase * 0.84h, lerp(biomeBase, _SunlitColor.rgb, 0.26h) * (1.04h + elevLift * 0.06h), (half)macro);
+                // Crisp painterly grass brushstroke modulation
                 half grassDetail = dot(grassTex, half3(0.33h, 0.52h, 0.15h)) / 0.60h;
-                half3 topAlbedo = meadowTint * lerp(0.84h, 1.15h, saturate(grassDetail * 0.55h + 0.22h));
+                half3 topAlbedo = meadowTint * lerp(0.84h, 1.14h, saturate(grassDetail * 0.58h + 0.22h));
 
                 // Triplanar cliff strata on steep sides (prevents texture stretching on cutaways!)
                 float3 an = abs(Ngeom);
@@ -144,30 +144,38 @@ Shader "Overcooked/WrmStylizedTerrain"
                     SAMPLE_TEXTURE2D(_CliffMap, sampler_CliffMap, uvSideZ).rgb,
                     SAMPLE_TEXTURE2D(_CliffMap, sampler_CliffMap, uvSideX).rgb,
                     (half)sideWeight);
-                // Subtle stylized geological strata bands along world Y
-                float strataBand = 0.88 + 0.14 * sin(posWS.y * 11.0 + vnoise(posWS.xz * 0.4) * 2.2);
-                half3 cliffAlbedo = cliffTex * (_CliffColor.rgb * 1.18h) * (half)strataBand;
+                // Stylized geological strata bands + vertical rock crevices along cliff cutaways
+                float strataBand = 0.84 + 0.18 * sin(posWS.y * 12.0 + vnoise(posWS.xz * 0.45) * 2.5);
+                float vertCrevice = 0.90 + 0.12 * vnoise(float2(posWS.x + posWS.z, posWS.y * 0.5) * 1.4);
+                half3 cliffAlbedo = cliffTex * (_CliffColor.rgb * 1.12h) * (half)(strataBand * vertCrevice);
 
-                // Smooth slope mask: flat tops = grass/biome, steep slopes = stratified cliff
+                // Smooth slope mask + earthy cliff-rim grass overhang darkening where top meets cliff!
                 half topMask = smoothstep((half)_CliffSlopeStart, (half)_CliffSlopeEnd, (half)Ngeom.y);
-                half3 albedo = lerp(cliffAlbedo, topAlbedo, topMask);
+                half rimEdge = (1.0h - abs(topMask * 2.0h - 1.0h));
+                half3 albedo = lerp(cliffAlbedo, topAlbedo, topMask) * lerp(1.0h, 0.84h, rimEdge * 0.65h);
 
-                // Subtle wet sandy shoreline rim right near water level (y <= _ShoreHeight)
-                half shoreMask = smoothstep((half)(_ShoreHeight + 0.12), (half)(_ShoreHeight - 0.16), (half)posWS.y);
-                albedo = lerp(albedo, lerp(albedo, _ShoreSandColor.rgb, 0.55h), shoreMask * 0.65h);
+                // Wet sandy shoreline rim & waterline ambient darkening right near sea level (y <= _ShoreHeight)
+                half shoreMask = smoothstep((half)(_ShoreHeight + 0.14), (half)(_ShoreHeight - 0.16), (half)posWS.y);
+                half wetBand = smoothstep((half)(_ShoreHeight - 0.02), (half)(_ShoreHeight - 0.22), (half)posWS.y);
+                albedo = lerp(albedo, lerp(albedo, _ShoreSandColor.rgb, 0.52h), shoreMask * 0.62h);
+                albedo *= lerp(1.0h, 0.78h, wetBand);
 
-                // World-space top normal perturbation for soft meadow texture depth
-                half3 gN = UnpackNormalScale(SAMPLE_TEXTURE2D(_GrassNormal, sampler_GrassNormal, uvTop), _BumpScale * topMask);
-                float3 N = normalize(Ngeom + float3(gN.x, 0.0, gN.y) * 0.45);
+                // World-space top + triplanar cliff normal perturbation for crisp miniature relief
+                half3 gN = UnpackNormalScale(SAMPLE_TEXTURE2D(_GrassNormal, sampler_GrassNormal, uvTop), _BumpScale * 1.15 * topMask);
+                half3 cN = UnpackNormalScale(
+                    lerp(SAMPLE_TEXTURE2D(_CliffNormal, sampler_CliffNormal, uvSideZ),
+                         SAMPLE_TEXTURE2D(_CliffNormal, sampler_CliffNormal, uvSideX), (half)sideWeight),
+                    _BumpScale * 0.95 * (1.0h - topMask));
+                float3 N = normalize(Ngeom + float3(gN.x + cN.x * 0.5, 0.0, gN.y + cN.y * 0.5) * 0.52);
                 float3 V = normalize(GetWorldSpaceViewDir(posWS));
 
-                // URP main directional light + shadows + SSAO
+                // URP main directional light + shadows + SSAO (energy-balanced so beach sand & sunlit hills stay rich!)
                 float4 shadowCoord = TransformWorldToShadowCoord(posWS);
                 Light mainLight = GetMainLight(shadowCoord);
-                half shadowAtten = lerp(0.36h, 1.0h, mainLight.shadowAttenuation);
+                half shadowAtten = lerp(0.38h, 1.0h, mainLight.shadowAttenuation);
 
                 half NdotL_raw = dot(N, mainLight.direction);
-                half NdotL = saturate(NdotL_raw * 0.60h + 0.40h);
+                half NdotL = saturate(NdotL_raw * 0.55h + 0.45h);
                 half litTerm = saturate(NdotL_raw) * shadowAtten;
 
                 half3 ambientSH = SampleSH(N);
@@ -175,17 +183,19 @@ Shader "Overcooked/WrmStylizedTerrain"
                     float2 screenUV = GetNormalizedScreenSpaceUV(IN.positionCS);
                     AmbientOcclusionFactor aoFactor = GetScreenSpaceAmbientOcclusion(screenUV);
                     ambientSH *= aoFactor.indirectAmbientOcclusion;
-                    litTerm *= lerp(1.0h, aoFactor.directAmbientOcclusion, 0.45h);
+                    litTerm *= lerp(1.0h, aoFactor.directAmbientOcclusion, 0.50h);
                 #endif
 
-                half3 diffuseLight = lerp(_ShadowTint.rgb * ambientSH * 0.92h, mainLight.color * 1.04h, litTerm)
-                                   + ambientSH * (0.30h + 0.15h * NdotL);
+                half3 shadowFill = _ShadowTint.rgb * (ambientSH * 0.80h + half3(0.08h, 0.11h, 0.15h));
+                half3 diffuseLight = lerp(shadowFill, mainLight.color * 0.76h, litTerm)
+                                   + ambientSH * (0.22h + 0.14h * NdotL);
 
-                // Very subtle matte velvet sheen on sunlit slopes
+                // Very subtle matte velvet sheen on sunlit slopes & wet shoreline
                 float3 H = normalize(mainLight.direction + V);
-                half spec = pow(saturate(dot(N, H)), 14.0h) * (half)_Smoothness * 0.15h * shadowAtten;
+                half specRough = lerp((half)_Smoothness, 0.55h, wetBand);
+                half spec = pow(saturate(dot(N, H)), lerp(14.0h, 36.0h, wetBand)) * specRough * 0.18h * shadowAtten;
 
-                half3 color = albedo * diffuseLight + mainLight.color * spec;
+                half3 color = albedo * diffuseLight + mainLight.color * 0.75h * spec;
                 color = MixFog(color, IN.fogFactor);
                 return half4(color, 1.0h);
             }

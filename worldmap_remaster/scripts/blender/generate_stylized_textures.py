@@ -323,6 +323,72 @@ def gen_stone_brick(res):
     return col, height_to_normal_opengl(height, 2.5), np.zeros_like(rough), rough, ao
 
 
+def gen_thatch_roof(res):
+    """Woven golden tropical straw thatch layers for Beach Tiki Cabanas."""
+    rows = 10
+    y = np.linspace(0.0, rows, res, endpoint=False, dtype=np.float32)
+    x = np.linspace(0.0, 1.0, res, endpoint=False, dtype=np.float32)
+    xx, yy = np.meshgrid(x, y)
+    v = yy - np.floor(yy)
+    # Fine vertical straw reeds + staggered overlapping bundle rows
+    reed_a = tileable_value_noise(res, 64, 941)
+    reed_b = tileable_value_noise(res, 32, 947)
+    straw = 0.55 * reed_a + 0.45 * reed_b
+    tier_edge = smoothstep(np.clip((v - 0.14 * straw) / 0.16, 0.0, 1.0))
+    n_broad = tileable_fbm(res, 6, 3, 953, 0.5)
+
+    col = lerp_rgb(hex_srgb("#B88946"), hex_srgb("#EAC478"), np.clip(straw * 0.65 + n_broad * 0.35, 0.0, 1.0))
+    col *= (0.68 + 0.32 * tier_edge)[..., None]
+    height = np.clip(tier_edge * (0.55 + 0.45 * straw), 0.0, 1.0)
+    rough = np.clip(0.86 - 0.10 * straw, 0.72, 0.96)
+    ao = np.clip(0.62 + 0.38 * tier_edge, 0.55, 1.0)
+    return col, height_to_normal_opengl(height, 2.8), np.zeros_like(rough), rough, ao
+
+
+def gen_star_stone(res):
+    """Engraved twilight celestial stone tiles with subtle golden star-chart grooves (World 5/6)."""
+    d1, edge, cid = tileable_voronoi(res, 6, 971, jitter=0.45)
+    grout = smoothstep(np.clip(edge / 0.09, 0.0, 1.0))
+    grain = tileable_fbm(res, 16, 3, 977, 0.5)
+    y = np.linspace(0.0, 1.0, res, endpoint=False, dtype=np.float32)
+    x = np.linspace(0.0, 1.0, res, endpoint=False, dtype=np.float32)
+    xx, yy = np.meshgrid(x, y)
+    # Concentric astrolabe brass inlay arcs
+    r = np.sqrt((xx - 0.5) ** 2 + (yy - 0.5) ** 2)
+    ring1 = np.exp(-((r - 0.34) / 0.012) ** 2)
+    ring2 = np.exp(-((r - 0.18) / 0.010) ** 2)
+    cross = np.exp(-((np.abs(xx - 0.5)) / 0.008) ** 2) * (r < 0.35) + np.exp(-((np.abs(yy - 0.5)) / 0.008) ** 2) * (r < 0.35)
+    inlay = np.clip(ring1 + ring2 + cross * 0.7, 0.0, 1.0)
+
+    stone = lerp_rgb(hex_srgb("#555D8E"), hex_srgb("#7C84BA"), cid * 0.55 + grain * 0.45)
+    col = lerp_rgb(hex_srgb("#373C63"), stone, grout)
+    col = lerp_rgb(col, hex_srgb("#EAC466"), inlay * 0.75)
+
+    height = np.clip(grout * (0.68 + 0.22 * cid) + inlay * 0.16, 0.0, 1.0)
+    metal = np.clip(inlay * 0.75, 0.0, 1.0)
+    rough = np.clip(0.68 - inlay * 0.38 + (1.0 - grout) * 0.20, 0.24, 0.92)
+    ao = np.clip(0.66 + 0.34 * grout, 0.58, 1.0)
+    return col, height_to_normal_opengl(height, 2.4), metal, rough, ao
+
+
+def gen_mossy_stone(res):
+    """Weathered storybook mossy stepping flagstones (World 3 Forest & World 4 Marsh)."""
+    d1, edge, cid = tileable_voronoi(res, 8, 991, jitter=0.62)
+    stone_mask = smoothstep(np.clip(edge / 0.13, 0.0, 1.0))
+    moss_noise = tileable_fbm(res, 8, 3, 997, 0.55)
+    moss_mask = np.clip((1.0 - stone_mask) * 0.85 + np.clip((moss_noise - 0.56) * 2.2, 0.0, 0.65), 0.0, 1.0)
+    grain = tileable_fbm(res, 16, 3, 1009, 0.5)
+
+    stone_col = lerp_rgb(hex_srgb("#778382"), hex_srgb("#A5B0AA"), cid * 0.6 + grain * 0.4)
+    moss_col = lerp_rgb(hex_srgb("#4A7A44"), hex_srgb("#78A85B"), moss_noise)
+    col = lerp_rgb(stone_col, moss_col, moss_mask)
+
+    height = np.clip(stone_mask * (0.65 + 0.30 * (1.0 - d1)) + moss_mask * 0.14, 0.0, 1.0)
+    rough = np.clip(0.76 + moss_mask * 0.14, 0.62, 0.94)
+    ao = np.clip(0.64 + 0.36 * stone_mask, 0.58, 1.0)
+    return col, height_to_normal_opengl(height, 2.7), np.zeros_like(rough), rough, ao
+
+
 GENERATORS = {
     "T_WM_Grass": gen_grass,
     "T_WM_CliffRock": gen_cliff_rock,
@@ -333,6 +399,9 @@ GENERATORS = {
     "T_WM_SandBeach": gen_sand_beach,
     "T_WM_Foliage": gen_foliage,
     "T_WM_StoneBrick": gen_stone_brick,
+    "T_WM_Thatch": gen_thatch_roof,
+    "T_WM_StarStone": gen_star_stone,
+    "T_WM_MossyStone": gen_mossy_stone,
 }
 
 

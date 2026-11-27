@@ -73,16 +73,17 @@ This is a **1:1 exact match** with `worldmap_connected.json` (`JsonPosToUnity`) 
 
 ### Build-Safe Template Materials (`Assets/Resources/WorldMapRemaster/Materials/`)
 Generated deterministically via `WrmCapture.GenerateWorldMapMaterials()`:
-- `WrmDioramaBase.mat` (`Overcooked/WrmStylizedDiorama`)
-- `WrmTerrainMain.mat` (`Overcooked/WrmStylizedTerrain`)
+- `WrmDioramaBase.mat` (`Overcooked/WrmStylizedDiorama` — energy-conserving wrap diffuse + vertex AO + wind sway)
+- `WrmTerrainMain.mat` (`Overcooked/WrmStylizedTerrain` — triplanar cliff normals + cliff-rim overhang + wet shoreline)
 - `WrmTerrainBeachSand.mat` (`Overcooked/WrmStylizedTerrain`)
-- `WrmStylizedWater.mat` (`Overcooked/WrmStylizedWater` — ocean, `_FoamWidth = 0.95`)
+- `WrmStylizedWater.mat` (`Overcooked/WrmStylizedWater` — Voronoi lagoon caustics + dual surf foam + Wind-Waker crests)
 - `WrmPondWater.mat` (`Overcooked/WrmStylizedWater` — inland ponds/rivers, `_FoamWidth = 0.06`)
+- `WrmSoftParticle.mat` (`Universal Render Pipeline/Particles/Unlit` — atmospheric cherry petals, chimney smoke, fireflies, starlight motes)
 
-Keeping these `.mat` assets in `Resources/` guarantees all 3 custom shaders are always compiled into Standalone Windows builds. `Oc2MaterialStyler.StyleWorldMapMaterials()` routes `MAT_WM_*`, `MAT_Truck_*`, and `MAT_Pontoon_*` FBX material slots onto cached styled instances at runtime.
+Keeping these `.mat` assets in `Resources/` guarantees all custom shaders are always compiled into Standalone Windows builds. `Oc2MaterialStyler.StyleWorldMapMaterials()` routes `MAT_WM_*`, `MAT_Truck_*`, and `MAT_Pontoon_*` FBX material slots onto cached styled instances at runtime.
 
 ### Texture Import Rules (`WrmTextureImportPostprocessor.cs`)
-All 9 seamless 512×512 stylized PBR texture sets (`T_WM_Grass`, `T_WM_CliffRock`, `T_WM_CobbleRoad`, `T_WM_RoofTiles`, `T_WM_Plaster`, `T_WM_WoodPlank`, `T_WM_SandBeach`, `T_WM_Foliage`, `T_WM_StoneBrick`) under `Assets/Resources/WorldMapRemaster/Textures/` are auto-configured on import:
+All **12 seamless 1024×1024 stylized PBR texture sets** (`T_WM_Grass`, `T_WM_CliffRock`, `T_WM_CobbleRoad`, `T_WM_RoofTiles`, `T_WM_Plaster`, `T_WM_WoodPlank`, `T_WM_SandBeach`, `T_WM_Foliage`, `T_WM_StoneBrick`, `T_WM_Thatch`, `T_WM_StarStone`, `T_WM_MossyStone`) under `Assets/Resources/WorldMapRemaster/Textures/` are auto-configured on import:
 - `*_BaseColor.png`: `sRGBTexture = true`, `Default`, Trilinear, Aniso 4, Repeat
 - `*_Normal.png`: `textureType = NormalMap`, `sRGBTexture = false` (OpenGL Y+ green channel)
 - `*_URP_MetSmooth.png` / `*_AO.png`: `sRGBTexture = false`, `Default`

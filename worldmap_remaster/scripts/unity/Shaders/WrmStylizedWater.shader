@@ -80,6 +80,31 @@ Shader "Overcooked/WrmStylizedWater"
                 return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
             }
 
+            // Fast crisp stylized Voronoi caustic web for shallow crystal-turquoise lagoon water!
+            float voronoiEdge(float2 p)
+            {
+                float2 n = floor(p);
+                float2 f = frac(p);
+                float md1 = 8.0;
+                float md2 = 8.0;
+                [unroll]
+                for (int j = -1; j <= 1; j++)
+                {
+                    [unroll]
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        float2 g = float2(i, j);
+                        float h = hash21(n + g);
+                        float2 o = 0.5 + 0.36 * sin(float2(h * 6.2831, h * 4.71 + 1.57) + _Time.y * 0.75);
+                        float2 r = g + o - f;
+                        float d = dot(r, r);
+                        if (d < md1) { md2 = md1; md1 = d; }
+                        else if (d < md2) { md2 = d; }
+                    }
+                }
+                return sqrt(md2) - sqrt(md1);
+            }
+
             // Stylized cellular caustic highlight
             float wavePattern(float2 xz, float t)
             {
@@ -114,40 +139,45 @@ Shader "Overcooked/WrmStylizedWater"
                 half3 waterCol = lerp(_ShallowColor.rgb, _MidColor.rgb, smoothstep(0.0, 0.45, depthT));
                 waterCol = lerp(waterCol, _DeepColor.rgb, smoothstep(0.35, 1.0, depthT));
 
-                // Dual-layer stylized wave ripples, caustics & Wind-Waker open-sea wave crests!
+                // Dual-layer stylized wave ripples, distance+depth-faded Voronoi underwater caustics & Wind-Waker crests!
                 float w1 = wavePattern(posWS.xz, t);
                 float w2 = wavePattern(posWS.xz * 1.65 + float2(5.2, -3.1), -t * 0.8);
-                half caustic = smoothstep(0.60, 0.82, (half)(w1 * 0.55 + w2 * 0.45));
-                waterCol += half3(0.16, 0.24, 0.26) * caustic * (1.0h - (half)depthT * 0.45h);
+                float caustEdge = voronoiEdge(posWS.xz * 0.65 + float2(t * 0.22, -t * 0.16));
+                half causticWeb = smoothstep(0.20h, 0.02h, (half)caustEdge);
+                half shallowBoost = 1.0h - (half)smoothstep(0.0, 0.78, depthT);
+                half distFade = 1.0h - (half)smoothstep(24.0, 68.0, IN.screenPos.w);
+                waterCol += half3(0.22, 0.32, 0.34) * causticWeb * (0.07h + 0.58h * shallowBoost) * (0.28h + 0.72h * distFade);
+                half softRipple = smoothstep(0.58, 0.84, (half)(w1 * 0.55 + w2 * 0.45));
+                waterCol += half3(0.07, 0.13, 0.17) * softRipple;
 
-                // Subtle painted open-ocean wave crest streaks (visible cleanly from overview too!)
-                float crestWave = vnoise(posWS.xz * float2(0.16, 0.42) + float2(t * 0.35, -t * 0.18));
-                float crestBreak = vnoise(posWS.xz * 0.32 - float2(t * 0.15, t * 0.25));
-                half openCrest = smoothstep(0.73, 0.86, (half)(crestWave * 0.72 + crestBreak * 0.28)) * (half)smoothstep(0.25, 0.85, depthT);
-                waterCol = lerp(waterCol, _FoamColor.rgb, openCrest * 0.30h);
+                // Subtle painted open-ocean Wind-Waker wave crest arcs (crisp even from overview!)
+                float crestWave = vnoise(posWS.xz * float2(0.14, 0.36) + float2(t * 0.30, -t * 0.14));
+                float crestBreak = vnoise(posWS.xz * 0.28 - float2(t * 0.12, t * 0.20));
+                half openCrest = smoothstep(0.74, 0.86, (half)(crestWave * 0.72 + crestBreak * 0.28)) * (half)smoothstep(0.22, 0.85, depthT);
+                waterCol = lerp(waterCol, _FoamColor.rgb, openCrest * 0.26h);
 
-                // Animated stylized shoreline foam ring (scaled by _FoamWidth so shallow ponds stay crystal turquoise!)
-                float shoreWave = sin(depthDiff * 10.0 - t * 4.5 + w1 * 4.5) * 0.5 + 0.5;
-                float outerRing = smoothstep(_FoamWidth, max(0.02, _FoamWidth * 0.08), depthDiff) * smoothstep(0.36, 0.72, shoreWave);
-                float innerContact = smoothstep(max(0.04, _FoamWidth * 0.28), 0.008, depthDiff);
-                half foamMask = saturate((half)max(innerContact * 0.85, outerRing * 0.82));
+                // Dual concentric animated stylized shoreline surf rings (lapping gently around every coast & sandbar!)
+                float shoreWave1 = sin(depthDiff * 11.0 - t * 4.2 + w1 * 4.0) * 0.5 + 0.5;
+                float outerRing = smoothstep(_FoamWidth * 1.25, max(0.02, _FoamWidth * 0.10), depthDiff) * smoothstep(0.46, 0.78, shoreWave1);
+                float innerContact = smoothstep(max(0.035, _FoamWidth * 0.22), 0.006, depthDiff);
+                half foamMask = saturate((half)max(innerContact * 0.92, outerRing * 0.78));
                 waterCol = lerp(waterCol, _FoamColor.rgb, foamMask);
 
-                // Soft wave-perturbed normal for gentle specular glints (no harsh white glare bands!)
+                // Soft wave-perturbed normal for gentle specular glints (no harsh white glare!)
                 float eps = 0.25;
                 float wx = wavePattern(posWS.xz + float2(eps, 0.0), t) - w1;
                 float wz = wavePattern(posWS.xz + float2(0.0, eps), t) - w1;
-                float3 N = normalize(float3(-wx * 1.4, 1.0, -wz * 1.4));
+                float3 N = normalize(float3(-wx * 1.5, 1.0, -wz * 1.5));
                 float3 V = normalize(GetWorldSpaceViewDir(posWS));
 
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(posWS));
                 float3 H = normalize(mainLight.direction + V);
-                half glint = pow(saturate(dot(N, H)), 48.0h) * (half)_SparkleStrength * (1.0h - foamMask);
-                half fresnel = pow(1.0h - saturate(dot(N, V)), 4.0h) * 0.22h;
+                half glint = pow(saturate(dot(N, H)), 56.0h) * (half)_SparkleStrength * (1.0h - foamMask);
+                half fresnel = pow(1.0h - saturate(dot(N, V)), 3.6h) * 0.24h;
 
-                half3 finalCol = waterCol * lerp(0.84h, 1.05h, mainLight.shadowAttenuation)
-                               + mainLight.color * glint
-                               + half3(0.55, 0.82, 0.96) * fresnel;
+                half3 finalCol = waterCol * lerp(0.84h, 1.02h, mainLight.shadowAttenuation)
+                               + (mainLight.color * 0.75h) * glint
+                               + half3(0.48, 0.78, 0.96) * fresnel;
                 finalCol = MixFog(finalCol, IN.fogFactor);
 
                 half alpha = lerp(0.86h, 0.98h, saturate((half)depthT * 1.5h + foamMask));

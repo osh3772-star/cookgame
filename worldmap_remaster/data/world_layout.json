@@ -6,7 +6,7 @@
   "transform_rule": "Blender(X,Y,Z) -> UnityWorld(X,Z,Y) under WorldMapDirector localRotation Euler(0,180,0)",
   "rotation_convention": "Euler_XYZ_Radians",
   "seed": 20261128,
-  "instance_count": 91,
+  "instance_count": 92,
   "instances": [
     {
       "id": "sec31_far_coral_house",
@@ -288,6 +288,16 @@
         -0.277
       ],
       "asset": "minehead"
+    },
+    {
+      "id": "landmark_w3_entry_bridge",
+      "biome": "world3_forest",
+      "pos": [
+        11.6,
+        13.16,
+        0.37
+      ],
+      "asset": "arched_timber_bridge"
     },
     {
       "id": "landmark_w3_waterwheel",

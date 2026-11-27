@@ -5,11 +5,11 @@
   "unity_coord_system": "Unity_LeftHanded_YUp_Via_180Y_Root",
   "transform_rule": "Blender(X,Y,Z) -> UnityWorld(X,Z,Y) under WorldMapDirector localRotation Euler(0,180,0)",
   "rotation_convention": "Euler_XYZ_Radians",
-  "material_count": 114,
+  "material_count": 124,
   "materials": [
     {
       "id": "MAT_WM_Awning_awning_blue",
-      "users": 3,
+      "users": 4,
       "linear_base_color": [
         0.0437,
         0.2462,
@@ -35,7 +35,7 @@
     },
     {
       "id": "MAT_WM_Awning_awning_red",
-      "users": 2,
+      "users": 3,
       "linear_base_color": [
         0.6939,
         0.0742,
@@ -126,7 +126,7 @@
     },
     {
       "id": "MAT_WM_Brass",
-      "users": 7,
+      "users": 10,
       "linear_base_color": [
         0.7913,
         0.4564,
@@ -148,6 +148,32 @@
       ],
       "roughness": 0.74,
       "urp_smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Bush_beach_palm_frond",
+      "users": 1,
+      "linear_base_color": [
+        0.107,
+        0.3712,
+        0.0685,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Bush_foliage_bright",
+      "users": 2,
+      "linear_base_color": [
+        0.2623,
+        0.552,
+        0.1221,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
       "metallic": 0.0
     },
     {
@@ -204,7 +230,7 @@
     },
     {
       "id": "MAT_WM_Cloud_GoldRim",
-      "users": 5,
+      "users": 6,
       "linear_base_color": [
         0.7913,
         0.5333,
@@ -217,7 +243,7 @@
     },
     {
       "id": "MAT_WM_Cloud_Terrace",
-      "users": 5,
+      "users": 4,
       "linear_base_color": [
         0.9473,
         0.9647,
@@ -359,12 +385,51 @@
       "metallic": 0.0
     },
     {
+      "id": "MAT_WM_Flower_FF6B8A",
+      "users": 1,
+      "linear_base_color": [
+        1.0,
+        0.147,
+        0.2542,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Flower_FFD24C",
+      "users": 1,
+      "linear_base_color": [
+        1.0,
+        0.6445,
+        0.0723,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
       "id": "MAT_WM_Flower_FFE07D",
       "users": 1,
       "linear_base_color": [
         1.0,
         0.7454,
         0.2051,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Flower_Lotus",
+      "users": 1,
+      "linear_base_color": [
+        0.9301,
+        0.3813,
+        0.552,
         1.0
       ],
       "roughness": 0.78,
@@ -464,7 +529,7 @@
     },
     {
       "id": "MAT_WM_Lantern_Glow",
-      "users": 1,
+      "users": 2,
       "linear_base_color": [
         1.0,
         0.4564,
@@ -645,6 +710,19 @@
       "metallic": 0.0
     },
     {
+      "id": "MAT_WM_Mossy_Stone",
+      "users": 2,
+      "linear_base_color": [
+        0.5776,
+        0.624,
+        0.6724,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
       "id": "MAT_WM_Mush_Cap",
       "users": 1,
       "linear_base_color": [
@@ -698,7 +776,7 @@
     },
     {
       "id": "MAT_WM_Palm_Trunk",
-      "users": 1,
+      "users": 2,
       "linear_base_color": [
         0.3419,
         0.1746,
@@ -786,6 +864,45 @@
       "roughness": 0.78,
       "urp_smoothness": 0.22,
       "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Produce_Citrus",
+      "users": 1,
+      "linear_base_color": [
+        0.9216,
+        0.4735,
+        0.0452,
+        1.0
+      ],
+      "roughness": 0.36,
+      "urp_smoothness": 0.64,
+      "metallic": 0.05
+    },
+    {
+      "id": "MAT_WM_Produce_Lettuce",
+      "users": 1,
+      "linear_base_color": [
+        0.147,
+        0.5395,
+        0.0865,
+        1.0
+      ],
+      "roughness": 0.78,
+      "urp_smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "id": "MAT_WM_Produce_Tomato",
+      "users": 1,
+      "linear_base_color": [
+        0.7835,
+        0.0648,
+        0.0423,
+        1.0
+      ],
+      "roughness": 0.36,
+      "urp_smoothness": 0.64,
+      "metallic": 0.05
     },
     {
       "id": "MAT_WM_Ramp_Arcane",
@@ -1217,6 +1334,19 @@
       "metallic": 0.0
     },
     {
+      "id": "MAT_WM_Star_Deck",
+      "users": 2,
+      "linear_base_color": [
+        0.1746,
+        0.2086,
+        0.5271,
+        1.0
+      ],
+      "roughness": 0.82,
+      "urp_smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
       "id": "MAT_WM_Terrain_BeachSand",
       "users": 1,
       "linear_base_color": [
@@ -1296,7 +1426,7 @@
     },
     {
       "id": "MAT_WM_Timber_timber_dark",
-      "users": 1,
+      "users": 2,
       "linear_base_color": [
         0.1022,
         0.0452,
@@ -1322,7 +1452,7 @@
     },
     {
       "id": "MAT_WM_Timber_timber_warm",
-      "users": 11,
+      "users": 12,
       "linear_base_color": [
         0.4621,
         0.2051,
@@ -1361,7 +1491,7 @@
     },
     {
       "id": "MAT_WM_Truck_Yellow",
-      "users": 1,
+      "users": 2,
       "linear_base_color": [
         0.9301,
         0.4621,
@@ -1452,7 +1582,7 @@
     },
     {
       "id": "MAT_WM_Water_Pond",
-      "users": 5,
+      "users": 6,
       "linear_base_color": [
         0.0908,
         0.4851,

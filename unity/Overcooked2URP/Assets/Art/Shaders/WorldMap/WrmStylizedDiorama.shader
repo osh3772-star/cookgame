@@ -129,9 +129,9 @@ Shader "Overcooked/WrmStylizedDiorama"
                 Light mainLight = GetMainLight(shadowCoord);
                 half shadowAtten = lerp(0.32h, 1.0h, mainLight.shadowAttenuation);
 
-                // Soft half-Lambert stylized wrap lighting (keeps miniature shapes plump & readable!)
+                // Energy-conserving stylized wrap lighting (prevents bright albedo / clouds from blowing out to white!)
                 half NdotL_raw = dot(N, mainLight.direction);
-                half NdotL = saturate(NdotL_raw * 0.65h + 0.35h);
+                half NdotL = saturate(NdotL_raw * 0.55h + 0.45h);
                 half litTerm = saturate(NdotL_raw) * shadowAtten;
 
                 // Cool-sky / warm-ground miniature diorama ambient + SSAO
@@ -140,25 +140,27 @@ Shader "Overcooked/WrmStylizedDiorama"
                     float2 screenUV = GetNormalizedScreenSpaceUV(IN.positionCS);
                     AmbientOcclusionFactor aoFactor = GetScreenSpaceAmbientOcclusion(screenUV);
                     ambientSH *= aoFactor.indirectAmbientOcclusion;
-                    litTerm *= lerp(1.0h, aoFactor.directAmbientOcclusion, 0.5h);
+                    litTerm *= lerp(1.0h, aoFactor.directAmbientOcclusion, 0.55h);
                 #endif
 
-                // Tinted stylized shadow fill (eliminates muddy black shadows!)
-                half3 diffuseLight = lerp(_ShadowTint.rgb * ambientSH * 0.95h, mainLight.color * 1.05h, litTerm)
-                                   + ambientSH * (0.28h + 0.16h * NdotL);
+                // Balanced stylized key + artistic sky-tinted shadow fill (preserves sculpted relief on clouds, roofs & stone!)
+                half3 shadowFill = _ShadowTint.rgb * (ambientSH * 0.78h + half3(0.08h, 0.10h, 0.15h));
+                half3 keyContrib = mainLight.color * 0.74h;
+                half3 diffuseLight = lerp(shadowFill, keyContrib, litTerm)
+                                   + ambientSH * (0.20h + 0.14h * NdotL);
 
                 // Soft Blinn-Phong specular scaled by smoothness & metallic
                 float3 H = normalize(mainLight.direction + V);
                 half NdotH = saturate(dot(N, H));
-                half specPow = exp2(2.0h + _Smoothness * 8.0h);
-                half specStrength = lerp(0.06h, 0.75h, _Smoothness) * lerp(1.0h, 1.8h, _Metallic);
-                half3 specColor = lerp(half3(1.0, 0.97, 0.92), albedo, _Metallic);
-                half3 specular = specColor * pow(NdotH, specPow) * specStrength * shadowAtten * mainLight.color;
+                half specPow = exp2(2.4h + _Smoothness * 7.5h);
+                half specStrength = lerp(0.05h, 0.65h, _Smoothness) * lerp(1.0h, 1.75h, _Metallic);
+                half3 specColor = lerp(half3(1.0, 0.96, 0.90), albedo, _Metallic);
+                half3 specular = specColor * pow(NdotH, specPow) * specStrength * shadowAtten * (mainLight.color * 0.78h);
 
                 // Subtle miniature toy rim highlight on sunlit upper edges
-                half fresnel = pow(1.0h - saturate(dot(N, V)), 3.2h);
+                half fresnel = pow(1.0h - saturate(dot(N, V)), 3.4h);
                 half upMask = saturate(N.y * 0.5h + 0.5h);
-                half3 rim = _RimColor.rgb * fresnel * _RimStrength * upMask;
+                half3 rim = _RimColor.rgb * fresnel * _RimStrength * upMask * 0.78h;
 
                 half3 color = albedo * diffuseLight + specular + rim + _EmissionColor.rgb;
                 color = MixFog(color, IN.fogFactor);

@@ -705,29 +705,29 @@ def build_pine_tree(
     # Trunk
     add_cylinder(bm, (0.0, 0.0, 0.22 * scale), 0.09 * scale, 0.04 * scale, 0.52 * scale, segs=8, mat_idx=0)
 
-    # 4 layered scalloped bough skirts (not flat smooth cones — fluted 8-lobe organic tiers!)
+    # 4 layered scalloped bough skirts (plush 14-lobe organic tiers with soft upward-biased bent normals!)
     tiers = [
-        (0.26, 0.44, 0.34, 1),
-        (0.50, 0.36, 0.30, 1),
-        (0.73, 0.27, 0.26, 2),
-        (0.94, 0.17, 0.24, 2),
+        (0.24, 0.45, 0.35, 1),
+        (0.48, 0.37, 0.31, 1),
+        (0.71, 0.28, 0.27, 2),
+        (0.92, 0.18, 0.25, 2),
     ]
     for ti, (z0, rad, h, mi) in enumerate(tiers):
-        segs = 10
+        segs = 14
         z_bot = z0 * scale
         z_top = (z0 + h) * scale
-        twist = ti * 0.35 + rng.uniform(-0.15, 0.15)
+        twist = ti * 0.32 + rng.uniform(-0.12, 0.12)
         ring_bot = []
         ring_mid = []
         for si in range(segs):
             a = (si / segs) * math.pi * 2.0 + twist
-            scallop = 1.0 + (0.16 if si % 2 == 0 else -0.10) + rng.uniform(-0.04, 0.04)
+            scallop = 1.0 + (0.14 if si % 2 == 0 else -0.08) + rng.uniform(-0.03, 0.03)
             rb = rad * scale * scallop
-            droop = -0.04 * scale if si % 2 == 0 else 0.02 * scale
+            droop = -0.035 * scale if si % 2 == 0 else 0.02 * scale
             ring_bot.append(bm.verts.new((math.cos(a) * rb, math.sin(a) * rb, z_bot + droop)))
-            ring_mid.append(bm.verts.new((math.cos(a) * rb * 0.62, math.sin(a) * rb * 0.62, z_bot + h * 0.48 * scale)))
-        v_apex = bm.verts.new((rng.uniform(-0.02, 0.02) * scale, rng.uniform(-0.02, 0.02) * scale, z_top))
-        v_under = bm.verts.new((0.0, 0.0, z_bot + 0.03 * scale))
+            ring_mid.append(bm.verts.new((math.cos(a) * rb * 0.64, math.sin(a) * rb * 0.64, z_bot + h * 0.50 * scale)))
+        v_apex = bm.verts.new((rng.uniform(-0.015, 0.015) * scale, rng.uniform(-0.015, 0.015) * scale, z_top))
+        v_under = bm.verts.new((0.0, 0.0, z_bot + 0.04 * scale))
         for si in range(segs):
             sj = (si + 1) % segs
             f1 = bm.faces.new((ring_bot[si], ring_bot[sj], ring_mid[sj], ring_mid[si]))
@@ -745,8 +745,8 @@ def build_pine_tree(
         loc=loc,
         rot_z=rng.uniform(0, 6.28),
         uv_scale=1.6,
-        bent_normal_center=(0.0, 0.0, 0.55 * scale),
-        vcol_bottom_dark=0.66,
+        bent_normal_center=(0.0, 0.0, 0.35 * scale),
+        vcol_bottom_dark=0.76,
     )
 
 
@@ -822,28 +822,32 @@ def build_palm_tree(name: str, collection, loc, scale: float = 1.0, seed: int = 
 
 
 def build_bush_or_flower_cluster(name: str, collection, loc, scale=1.0, seed=1, foliage_key="foliage_mid", with_flowers=True, flower_hex="#F0A6BD", tex_dir=None):
-    """Low sculpted shrub cluster with optional colorful blooms."""
+    """Silky-smooth sculpted multi-lobe shrub cluster with vibrant miniature blossoms & bent normals."""
     rng = random.Random(seed)
     m_leaf = get_or_create_material(f"MAT_WM_Bush_{foliage_key}", PALETTE_HEX[foliage_key], "foliage", tex_dir, "T_WM_Foliage")
+    m_leaf_hi = get_or_create_material("MAT_WM_Bush_foliage_bright", PALETTE_HEX["foliage_bright"], "foliage", tex_dir, "T_WM_Foliage")
     m_fl = get_or_create_material(f"MAT_WM_Flower_{flower_hex.lstrip('#')}", flower_hex, "foliage")
     bm = bmesh.new()
-    n_lobes = rng.randint(3, 5)
+    n_lobes = rng.randint(4, 5)
     for i in range(n_lobes):
-        a = (i / n_lobes) * 6.28 + rng.uniform(-0.3, 0.3)
-        d = rng.uniform(0.06, 0.16) * scale if i > 0 else 0.0
+        a = (i / n_lobes) * 6.28 + rng.uniform(-0.28, 0.28)
+        d = rng.uniform(0.07, 0.16) * scale if i > 0 else 0.0
         r = rng.uniform(0.14, 0.22) * scale
-        add_quad_sphere(bm, (math.cos(a) * d, math.sin(a) * d, r * 0.62), (r, r * rng.uniform(0.85, 1.15), r * 0.78), subdiv=1, mat_idx=0, noise_amp=0.10, seed=seed + i)
-        if with_flowers and i < 3:
-            add_quad_sphere(bm, (math.cos(a) * (d + r * 0.55), math.sin(a) * (d + r * 0.55), r * 1.10), (0.045 * scale, 0.045 * scale, 0.038 * scale), subdiv=1, mat_idx=1)
+        add_quad_sphere(bm, (math.cos(a) * d, math.sin(a) * d, r * 0.62), (r, r * rng.uniform(0.88, 1.12), r * 0.80), subdiv=2, mat_idx=(1 if i == 0 else 0), noise_amp=0.08, seed=seed + i)
+        if with_flowers:
+            fx = math.cos(a) * (d + r * 0.48)
+            fy = math.sin(a) * (d + r * 0.48)
+            fz = r * 1.12
+            add_quad_sphere(bm, (fx, fy, fz), (0.048 * scale, 0.048 * scale, 0.036 * scale), subdiv=1, mat_idx=2)
     return finalize_mesh(
         name,
         bm,
-        [m_leaf, m_fl],
+        [m_leaf, m_leaf_hi, m_fl],
         collection,
         loc=loc,
         rot_z=rng.uniform(0, 6.28),
-        bent_normal_center=(0.0, 0.0, 0.06 * scale),
-        vcol_bottom_dark=0.70,
+        bent_normal_center=(0.0, 0.0, 0.05 * scale),
+        vcol_bottom_dark=0.74,
     )
 
 
@@ -1053,3 +1057,156 @@ def build_beach_parasol(name: str, collection, loc, scale=1.0, stripe_key="awnin
         f1.material_index = i % 2
         f2.material_index = i % 2
     return finalize_mesh(name, bm, [m_a, m_b, m_w], collection, loc=loc, rot_z=0.3)
+
+
+# ---------------------------------------------------------------------------
+# 4. Quality Leap v2 — Handcrafted Diorama Hero Props & Bridges
+# ---------------------------------------------------------------------------
+def build_arched_timber_bridge(name: str, collection, start_xyz, end_xyz, width=1.45, arch_h=0.22, tex_dir=None):
+    """Grand curved wooden timber bridge with solid planks, arched beams, side rails & glowing bridge lanterns!"""
+    m_plank = get_or_create_material("MAT_WM_Bridge_Wood", PALETTE_HEX["road_plank"], "timber", tex_dir, "T_WM_WoodPlank")
+    m_post = get_or_create_material("MAT_WM_Timber_timber_dark", PALETTE_HEX["timber_dark"], "timber", tex_dir, "T_WM_WoodPlank")
+    m_stone = get_or_create_material("MAT_WM_Mossy_Stone", PALETTE_HEX["stone_castle"], "rock", tex_dir, "T_WM_MossyStone")
+    m_glow = get_or_create_material("MAT_WM_Lantern_Glow", PALETTE_HEX["marsh_lantern"], "glass", emission_hex=PALETTE_HEX["marsh_lantern"], emission_strength=1.65)
+    m_brass = get_or_create_material("MAT_WM_Brass", PALETTE_HEX["brass_gold"], "brass")
+
+    p0 = Vector(start_xyz)
+    p1 = Vector(end_xyz)
+    diff = p1 - p0
+    length = math.hypot(diff.x, diff.y)
+    rot_z = math.atan2(diff.y, diff.x) - math.pi * 0.5
+    dz = p1.z - p0.z
+
+    bm = bmesh.new()
+    n_planks = max(8, int(length / 0.22))
+    for i in range(n_planks):
+        u = (i + 0.5) / n_planks
+        py = u * length
+        pz = dz * u + math.sin(u * math.pi) * arch_h
+        slope_x = math.atan2(dz + math.cos(u * math.pi) * math.pi * arch_h, max(length, 0.1))
+        add_beveled_box(bm, (0.0, py, pz), (width, (length / n_planks) * 0.90, 0.08), bevel=0.010, segments=1, mat_idx=0, rot_euler=(slope_x, 0.0, 0.0))
+
+    n_posts = max(4, int(length / 0.72) + 1)
+    for sx in (-width * 0.46, width * 0.46):
+        prev_top = None
+        for pi in range(n_posts):
+            u = pi / (n_posts - 1)
+            py = u * length
+            pz = dz * u + math.sin(u * math.pi) * arch_h
+            is_end = (pi == 0 or pi == n_posts - 1)
+            ph = 0.56 if is_end else 0.42
+            add_beveled_box(bm, (sx, py, pz + ph * 0.42), (0.09, 0.09, ph), bevel=0.012, segments=1, mat_idx=1)
+            if is_end:
+                add_beveled_box(bm, (sx, py, pz - 0.18), (0.24, 0.26, 0.48), bevel=0.025, segments=1, mat_idx=2)
+                add_quad_sphere(bm, (sx, py, pz + ph * 0.92 + 0.06), (0.075, 0.075, 0.090), subdiv=1, mat_idx=3)
+                add_cylinder(bm, (sx, py, pz + ph * 0.92 + 0.15), 0.095, 0.018, 0.07, segs=8, mat_idx=4)
+            cur_top = Vector((sx, py, pz + 0.36))
+            if prev_top is not None:
+                mid = (prev_top + cur_top) * 0.5
+                seg = cur_top - prev_top
+                seg_ang = math.atan2(seg.z, max(seg.y, 1e-4))
+                add_beveled_box(bm, mid, (0.065, seg.length + 0.04, 0.065), bevel=0.008, segments=1, mat_idx=1, rot_euler=(seg_ang, 0.0, 0.0))
+                add_beveled_box(bm, mid - Vector((0.0, 0.0, 0.16)), (0.05, seg.length + 0.04, 0.05), bevel=0.006, segments=1, mat_idx=1, rot_euler=(seg_ang, 0.0, 0.0))
+            prev_top = cur_top
+
+    return finalize_mesh(name, bm, [m_plank, m_post, m_stone, m_glow, m_brass], collection, loc=p0, rot_z=rot_z, uv_scale=1.4)
+
+
+def build_market_stall(name: str, collection, loc, rot_z=0.0, scale=1.0, stripe_key="awning_red", tex_dir=None):
+    """Charming Overcooked culinary market stall with striped fabric canopy & fruit/veggie crates."""
+    m_wood = get_or_create_material("MAT_WM_Timber_timber_warm", PALETTE_HEX["timber_warm"], "timber", tex_dir, "T_WM_WoodPlank")
+    m_dark = get_or_create_material("MAT_WM_Timber_timber_oak", PALETTE_HEX["timber_oak"], "timber", tex_dir, "T_WM_WoodPlank")
+    m_a = get_or_create_material(f"MAT_WM_Awning_{stripe_key}", PALETTE_HEX[stripe_key], "fabric")
+    m_b = get_or_create_material("MAT_WM_Awning_Cream", PALETTE_HEX["awning_cream"], "fabric")
+    m_fr1 = get_or_create_material("MAT_WM_Produce_Tomato", "#E5483A", "paint")
+    m_fr2 = get_or_create_material("MAT_WM_Produce_Citrus", "#F6B73C", "paint")
+    m_fr3 = get_or_create_material("MAT_WM_Produce_Lettuce", "#6BC253", "foliage")
+
+    bm = bmesh.new()
+    add_beveled_box(bm, (0.0, 0.0, 0.16 * scale), (0.90 * scale, 0.46 * scale, 0.32 * scale), bevel=0.02 * scale, segments=2, mat_idx=0)
+    add_beveled_box(bm, (0.0, 0.0, 0.34 * scale), (0.98 * scale, 0.54 * scale, 0.05 * scale), bevel=0.01 * scale, segments=1, mat_idx=1)
+    for sx in (-0.42, 0.42):
+        for sy in (-0.20, 0.20):
+            add_beveled_box(bm, (sx * scale, sy * scale, 0.50 * scale), (0.055 * scale, 0.055 * scale, 0.68 * scale), bevel=0.008 * scale, segments=1, mat_idx=1)
+    for si in range(5):
+        px = (-0.40 + si * 0.20) * scale
+        add_beveled_box(bm, (px, -0.02 * scale, 0.86 * scale), (0.19 * scale, 0.68 * scale, 0.045 * scale), bevel=0.008 * scale, segments=1, mat_idx=(2 if si % 2 == 0 else 3), rot_euler=(math.radians(16.0), 0.0, 0.0))
+    for cx, mi in ((-0.26, 4), (0.0, 5), (0.26, 6)):
+        add_beveled_box(bm, (cx * scale, 0.0, 0.40 * scale), (0.22 * scale, 0.28 * scale, 0.08 * scale), bevel=0.01 * scale, segments=1, mat_idx=0)
+        for ox, oy in ((-0.05, -0.05), (0.05, -0.04), (0.0, 0.05)):
+            add_quad_sphere(bm, ((cx + ox) * scale, oy * scale, 0.46 * scale), (0.052 * scale, 0.052 * scale, 0.048 * scale), subdiv=1, mat_idx=mi)
+    return finalize_mesh(name, bm, [m_wood, m_dark, m_a, m_b, m_fr1, m_fr2, m_fr3], collection, loc=loc, rot_z=rot_z, uv_scale=1.8)
+
+
+def build_village_well(name: str, collection, loc, scale=1.0, tex_dir=None):
+    """Storybook stone wishing well with pitched terracotta roof & turquoise water basin."""
+    m_stone = get_or_create_material("MAT_WM_Foundation_Stone", PALETTE_HEX["stone_castle"], "rock", tex_dir, "T_WM_StoneBrick")
+    m_wood = get_or_create_material("MAT_WM_Timber_timber_oak", PALETTE_HEX["timber_oak"], "timber", tex_dir, "T_WM_WoodPlank")
+    m_roof = get_or_create_material("MAT_WM_Roof_roof_terracotta", PALETTE_HEX["roof_terracotta"], "roof_tile", tex_dir, "T_WM_RoofTiles")
+    m_water = get_or_create_material("MAT_WM_Water_Pond", PALETTE_HEX["water_shallow"], "water")
+
+    bm = bmesh.new()
+    add_cylinder(bm, (0.0, 0.0, 0.16 * scale), 0.34 * scale, 0.32 * scale, 0.34 * scale, segs=12, mat_idx=0)
+    add_cylinder(bm, (0.0, 0.0, 0.34 * scale), 0.37 * scale, 0.37 * scale, 0.06 * scale, segs=12, mat_idx=0)
+    add_cylinder(bm, (0.0, 0.0, 0.33 * scale), 0.25 * scale, 0.25 * scale, 0.04 * scale, segs=12, mat_idx=3)
+    for sx in (-0.28, 0.28):
+        add_beveled_box(bm, (sx * scale, 0.0, 0.56 * scale), (0.06 * scale, 0.06 * scale, 0.46 * scale), bevel=0.008 * scale, segments=1, mat_idx=1)
+    add_pitched_gable_roof(bm, (0.0, 0.0), 0.76 * scale, 0.68 * scale, 0.56 * scale, 0.26 * scale, overhang=0.06 * scale, thickness=0.04 * scale, mat_idx=2)
+    return finalize_mesh(name, bm, [m_stone, m_wood, m_roof, m_water], collection, loc=loc, uv_scale=1.8)
+
+
+def build_stone_toro_lantern(name: str, collection, loc, scale=1.0, tex_dir=None):
+    """Traditional Japanese stone garden lantern (tōrō) with warm glowing paper hearth (World 4)."""
+    m_stone = get_or_create_material("MAT_WM_Mossy_Stone", PALETTE_HEX["stone_castle"], "rock", tex_dir, "T_WM_MossyStone")
+    m_glow = get_or_create_material("MAT_WM_Lantern_Glow", PALETTE_HEX["marsh_lantern"], "glass", emission_hex=PALETTE_HEX["marsh_lantern"], emission_strength=1.8)
+    bm = bmesh.new()
+    add_cylinder(bm, (0.0, 0.0, 0.06 * scale), 0.20 * scale, 0.16 * scale, 0.12 * scale, segs=6, mat_idx=0)
+    add_cylinder(bm, (0.0, 0.0, 0.28 * scale), 0.09 * scale, 0.08 * scale, 0.34 * scale, segs=6, mat_idx=0)
+    add_cylinder(bm, (0.0, 0.0, 0.46 * scale), 0.18 * scale, 0.16 * scale, 0.07 * scale, segs=6, mat_idx=0)
+    add_cylinder(bm, (0.0, 0.0, 0.57 * scale), 0.11 * scale, 0.11 * scale, 0.16 * scale, segs=6, mat_idx=1)
+    add_cylinder(bm, (0.0, 0.0, 0.70 * scale), 0.24 * scale, 0.05 * scale, 0.14 * scale, segs=6, mat_idx=0)
+    add_quad_sphere(bm, (0.0, 0.0, 0.78 * scale), (0.045 * scale, 0.045 * scale, 0.055 * scale), subdiv=1, mat_idx=0)
+    return finalize_mesh(name, bm, [m_stone, m_glow], collection, loc=loc, uv_scale=2.0)
+
+
+def build_astrolabe_arch(name: str, collection, loc, rot_z=0.0, scale=1.0, tex_dir=None):
+    """World 6 Cosmic Starlight Brass Astrolabe Pillar & Glowing Star Orb."""
+    m_stone = get_or_create_material("MAT_WM_Cosmos_Stone", PALETTE_HEX["cosmos_ground"], "rock", tex_dir, "T_WM_StarStone")
+    m_gold = get_or_create_material("MAT_WM_Cosmos_Gold", PALETTE_HEX["cosmos_gold"], "brass")
+    m_glow = get_or_create_material("MAT_WM_Cosmos_Glow", PALETTE_HEX["cosmos_glow"], "glass", emission_hex=PALETTE_HEX["cosmos_glow"], emission_strength=1.9)
+    bm = bmesh.new()
+    add_cylinder(bm, (0.0, 0.0, 0.10 * scale), 0.30 * scale, 0.24 * scale, 0.22 * scale, segs=8, mat_idx=0)
+    add_cylinder(bm, (0.0, 0.0, 0.56 * scale), 0.13 * scale, 0.11 * scale, 0.74 * scale, segs=8, mat_idx=0)
+    add_cylinder(bm, (0.0, 0.0, 0.96 * scale), 0.20 * scale, 0.18 * scale, 0.08 * scale, segs=8, mat_idx=1)
+    for ri in range(8):
+        a = (ri / 8.0) * math.pi * 2.0
+        add_beveled_box(bm, (math.cos(a) * 0.26 * scale, 0.0, (1.28 + math.sin(a) * 0.26) * scale), (0.20 * scale, 0.03 * scale, 0.03 * scale), bevel=0.005 * scale, segments=1, mat_idx=1, rot_euler=(0.0, -a + 1.57, 0.0))
+    add_quad_sphere(bm, (0.0, 0.0, 1.28 * scale), (0.12 * scale, 0.12 * scale, 0.12 * scale), subdiv=2, mat_idx=2)
+    return finalize_mesh(name, bm, [m_stone, m_gold, m_glow], collection, loc=loc, rot_z=rot_z, uv_scale=1.6)
+
+
+def build_tiki_torch(name: str, collection, loc, scale=1.0):
+    """Tropical bamboo tiki torch with warm glowing flame crown (Beach Archipelago)."""
+    m_bamb = get_or_create_material("MAT_WM_Palm_Trunk", PALETTE_HEX["beach_palm_trunk"], "timber")
+    m_fire = get_or_create_material("MAT_WM_Lantern_Glow", "#FFB84D", "glass", emission_hex="#FFA834", emission_strength=2.1)
+    bm = bmesh.new()
+    add_cylinder(bm, (0.0, 0.0, 0.34 * scale), 0.036 * scale, 0.030 * scale, 0.72 * scale, segs=8, mat_idx=0)
+    add_cylinder(bm, (0.0, 0.0, 0.72 * scale), 0.040 * scale, 0.075 * scale, 0.14 * scale, segs=8, mat_idx=0)
+    add_quad_sphere(bm, (0.0, 0.0, 0.84 * scale), (0.068 * scale, 0.068 * scale, 0.11 * scale), subdiv=2, mat_idx=1)
+    return finalize_mesh(name, bm, [m_bamb, m_fire], collection, loc=loc)
+
+
+def build_pond_lilies(name: str, collection, loc, seed=1, scale=1.0):
+    """Floating emerald lily pads & pink lotus blossoms for ponds & marshes."""
+    rng = random.Random(seed)
+    m_pad = get_or_create_material("MAT_WM_Leaf_foliage_mid", PALETTE_HEX["foliage_mid"], "foliage")
+    m_lotus = get_or_create_material("MAT_WM_Flower_Lotus", "#F7A6C4", "foliage")
+    bm = bmesh.new()
+    for i in range(4):
+        ox = rng.uniform(-0.45, 0.45) * scale
+        oy = rng.uniform(-0.45, 0.45) * scale
+        r = rng.uniform(0.14, 0.22) * scale
+        add_cylinder(bm, (ox, oy, 0.015), r, r, 0.025, segs=10, mat_idx=0)
+        if i < 2:
+            add_quad_sphere(bm, (ox, oy, 0.055), (0.065 * scale, 0.065 * scale, 0.050 * scale), subdiv=1, mat_idx=1)
+    return finalize_mesh(name, bm, [m_pad, m_lotus], collection, loc=loc)

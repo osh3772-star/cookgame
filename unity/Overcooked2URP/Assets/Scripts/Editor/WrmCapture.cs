@@ -228,6 +228,23 @@ namespace Overcooked.WorldMapRemaster.Editor
                     m.SetFloat("_SparkleStrength", 0.50f);
                 });
 
+                // 6. Build-safe Soft Atmospheric Particle template (cherry petals, fireflies, smoke, starlight!)
+                var shPart = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                if (shPart != null)
+                {
+                    SaveMat($"{matDir}/WrmSoftParticle.mat", shPart, m =>
+                    {
+                        m.SetColor("_BaseColor", Color.white);
+                        m.SetFloat("_Surface", 1f);
+                        m.SetFloat("_Blend", 0f);
+                        m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                        m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                        m.SetInt("_ZWrite", 0);
+                        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                        m.renderQueue = 3100;
+                    });
+                }
+
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                 Debug.Log("[WRM] OK GenerateWorldMapMaterials");

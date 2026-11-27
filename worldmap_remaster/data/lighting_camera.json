@@ -41,14 +41,14 @@
   "post_processing": {
     "tonemapping": "ACES",
     "color_adjustments": {
-      "post_exposure": 0.08,
-      "contrast": 15.0,
+      "post_exposure": 0.04,
+      "contrast": 16.0,
       "saturation": 18.0
     },
     "bloom": {
-      "threshold": 1.02,
-      "intensity": 0.26,
-      "scatter": 0.62
+      "threshold": 1.08,
+      "intensity": 0.30,
+      "scatter": 0.64
     },
     "white_balance": {
       "temperature": 7.0,

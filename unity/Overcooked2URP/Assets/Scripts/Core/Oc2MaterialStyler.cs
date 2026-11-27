@@ -136,12 +136,36 @@ namespace Overcooked
             float colorGain = 1.0f;
             Color emission = Color.black;
 
-            if (nl.Contains("roof_"))
+            if (nl.Contains("roof_thatch"))
+            {
+                texPrefix = "T_WM_Thatch";
+                bumpScale = 0.95f;
+                smoothness = 0.16f;
+                colorGain = 1.15f;
+            }
+            else if (nl.Contains("roof_"))
             {
                 texPrefix = "T_WM_RoofTiles";
-                bumpScale = 0.85f;
+                bumpScale = 0.92f;
                 smoothness = 0.34f;
                 colorGain = 1.24f;
+            }
+            else if (nl.Contains("cosmos_stone") || nl.Contains("star_deck"))
+            {
+                texPrefix = "T_WM_StarStone";
+                bumpScale = 0.82f;
+                smoothness = 0.38f;
+                metallic = 0.18f;
+                baseCol = Color.white;
+                colorGain = 1.12f;
+            }
+            else if (nl.Contains("mossy_stone"))
+            {
+                texPrefix = "T_WM_MossyStone";
+                bumpScale = 0.86f;
+                smoothness = 0.22f;
+                baseCol = Color.white;
+                colorGain = 1.08f;
             }
             else if (nl.Contains("wall_") || nl.Contains("lh_") || nl.Contains("castle_trim"))
             {
@@ -204,10 +228,11 @@ namespace Overcooked
             }
             else if (nl.Contains("cloud"))
             {
-                smoothness = 0.10f;
-                vcolStrength = 0.90f;
-                rimStrength = 0.26f;
-                mat.SetColor("_ShadowTint", new Color(0.76f, 0.84f, 0.96f, 1f));
+                smoothness = 0.08f;
+                vcolStrength = 0.95f;
+                rimStrength = 0.18f;
+                colorGain = 0.92f;
+                mat.SetColor("_ShadowTint", new Color(0.68f, 0.78f, 0.94f, 1f));
             }
             else if (nl.Contains("brass") || nl.Contains("gold") || nl.Contains("copper"))
             {

@@ -121,6 +121,7 @@ namespace Overcooked
                 ApplyHomeValleyPlacementFixes(map);
                 var animator = _worldRoot.gameObject.AddComponent<WorldMapAmbientAnimator>();
                 animator.BindWorldMap(map);
+                animator.SpawnAtmosphericVfx(_worldRoot);
             }
 
             // Rich turquoise-cerulean animated stylized diorama sea with shoreline foam rings

@@ -1,5 +1,5 @@
 {
-  "resolution": 512,
+  "resolution": 1024,
   "normal_convention": "OpenGL_Y_Plus",
   "textures": {
     "T_WM_Grass": {
@@ -223,6 +223,81 @@
       },
       "orm_neutral": {
         "file": "T_WM_StoneBrick_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_Thatch": {
+      "base_color": {
+        "file": "T_WM_Thatch_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_Thatch_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_Thatch_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_Thatch_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_Thatch_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_StarStone": {
+      "base_color": {
+        "file": "T_WM_StarStone_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_StarStone_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_StarStone_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_StarStone_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_StarStone_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_MossyStone": {
+      "base_color": {
+        "file": "T_WM_MossyStone_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_MossyStone_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_MossyStone_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_MossyStone_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_MossyStone_ORM.png",
         "colorspace": "Non-Color",
         "channels": "R=AO,G=Roughness,B=Metallic"
       }

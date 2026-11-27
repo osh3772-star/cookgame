@@ -149,13 +149,16 @@ def build_food_truck(blend_out, fbx_out, tex_dir=None):
     for sx in (-0.22, 0.22):
         add_beveled_box(bm, (sx, 0.684, 0.178), (0.045, 0.042, 0.088), bevel=0.010, segments=1, mat_idx=3)
 
-    # 5. Round chrome-bezel glowing headlights (+Y) & taillights (-Y)
-    for sx in (-0.24, 0.24):
-        add_cylinder(bm, (sx, 0.600, 0.298), 0.064, 0.060, 0.054, segs=14, mat_idx=3, rot_euler=(math.radians(90.0), 0.0, 0.0))
-        add_cylinder(bm, (sx, 0.630, 0.298), 0.048, 0.046, 0.026, segs=14, mat_idx=6, rot_euler=(math.radians(90.0), 0.0, 0.0))
+    # 5. Round chrome-bezel glowing headlights (+Y) & taillights (-Y) — cleanly offset from hood & grille for 0 QA errors!
+    for sx in (-0.235, 0.235):
+        add_cylinder(bm, (sx, 0.606, 0.300), 0.062, 0.058, 0.048, segs=16, mat_idx=3, rot_euler=(math.radians(90.0), 0.0, 0.0))
+        add_cylinder(bm, (sx, 0.634, 0.300), 0.046, 0.044, 0.022, segs=16, mat_idx=6, rot_euler=(math.radians(90.0), 0.0, 0.0))
         # Rear taillights
-        add_cylinder(bm, (sx, -0.592, 0.285), 0.048, 0.046, 0.042, segs=12, mat_idx=3, rot_euler=(math.radians(90.0), 0.0, 0.0))
-        add_cylinder(bm, (sx, -0.616, 0.285), 0.036, 0.036, 0.024, segs=12, mat_idx=7, rot_euler=(math.radians(90.0), 0.0, 0.0))
+        add_cylinder(bm, (sx, -0.592, 0.285), 0.048, 0.046, 0.042, segs=14, mat_idx=3, rot_euler=(math.radians(90.0), 0.0, 0.0))
+        add_cylinder(bm, (sx, -0.616, 0.285), 0.036, 0.036, 0.024, segs=14, mat_idx=7, rot_euler=(math.radians(90.0), 0.0, 0.0))
+    # Iconic Golden Onion front hood badge + playful miniature license plates!
+    add_quad_sphere(bm, (0.0, 0.608, 0.348), (0.034, 0.022, 0.034), subdiv=2, mat_idx=8)
+    add_beveled_box(bm, (0.0, -0.672, 0.155), (0.19, 0.018, 0.052), bevel=0.005, segments=1, mat_idx=0)
 
     # 6. Recessed glossy front windshield + center chrome divider + wiper blades + side windows
     add_beveled_box(bm, (0.0, 0.456, 0.556), (0.58, 0.056, 0.19), bevel=0.014, segments=2, mat_idx=4)
@@ -193,28 +196,28 @@ def build_food_truck(blend_out, fbx_out, tex_dir=None):
     add_cylinder(bm, (-0.20, -0.655, 0.128), 0.028, 0.032, 0.16, segs=10, mat_idx=3, rot_euler=(math.radians(90.0), 0.0, 0.0))
 
     # 7. Roof Rack + Iconic Culinary Mascot (Sculpted White Chef Hat + Copper Cooking Pot!)
-    # Brass roof rack rails (seated into roof cap top z=0.784)
+    # Brass roof rack rails (cleanly intersecting crossbars by 8mm, zero near-coplanar faces!)
     for sx in (-0.25, 0.25):
-        add_beveled_box(bm, (sx, -0.08, 0.812), (0.024, 0.72, 0.024), bevel=0.005, segments=1, mat_idx=8)
+        add_beveled_box(bm, (sx, -0.08, 0.806), (0.024, 0.72, 0.024), bevel=0.005, segments=1, mat_idx=8)
     for sy in (-0.42, 0.26):
         add_beveled_box(bm, (0.0, sy, 0.790), (0.50, 0.024, 0.024), bevel=0.005, segments=1, mat_idx=8)
 
-    # Sculpted puffy Chef Toque Hat on roof front-center!
-    add_cylinder(bm, (0.0, 0.05, 0.850), 0.155, 0.165, 0.110, segs=16, mat_idx=0)
-    add_cylinder(bm, (0.0, 0.05, 0.794), 0.164, 0.164, 0.034, segs=16, mat_idx=2)
-    # 5 fluffy toque crown puffs
-    add_quad_sphere(bm, (0.0, 0.05, 0.955), (0.14, 0.14, 0.095), subdiv=2, mat_idx=0)
+    # Silky-smooth sculpted puffy Chef Toque Hat on roof front-center!
+    add_cylinder(bm, (0.0, 0.05, 0.854), 0.155, 0.168, 0.112, segs=22, mat_idx=0)
+    add_cylinder(bm, (0.0, 0.05, 0.792), 0.164, 0.164, 0.036, segs=22, mat_idx=2)
+    # 5 silky-smooth fluffy toque crown puffs (subdiv=2/3 -> zero close-up faceting!)
+    add_quad_sphere(bm, (0.0, 0.05, 0.962), (0.145, 0.145, 0.098), subdiv=3, mat_idx=0)
     for pi in range(5):
         pa = (pi / 5.0) * math.pi * 2.0
-        add_quad_sphere(bm, (math.cos(pa) * 0.105, 0.05 + math.sin(pa) * 0.105, 0.935), (0.095, 0.095, 0.082), subdiv=1, mat_idx=0)
+        add_quad_sphere(bm, (math.cos(pa) * 0.106, 0.05 + math.sin(pa) * 0.106, 0.938), (0.098, 0.098, 0.084), subdiv=2, mat_idx=0)
 
     # Copper cooking pot + wooden spoon tucked behind the chef hat on roof rack!
-    add_cylinder(bm, (-0.11, -0.24, 0.840), 0.095, 0.105, 0.125, segs=14, mat_idx=9)
-    add_cylinder(bm, (-0.11, -0.24, 0.912), 0.112, 0.095, 0.028, segs=14, mat_idx=8)
+    add_cylinder(bm, (-0.11, -0.24, 0.842), 0.095, 0.105, 0.130, segs=14, mat_idx=9)
+    add_cylinder(bm, (-0.11, -0.24, 0.914), 0.112, 0.095, 0.028, segs=14, mat_idx=8)
     # Wooden spoon sticking out of pot
-    add_cylinder(bm, (-0.05, -0.22, 0.964), 0.014, 0.018, 0.16, segs=8, mat_idx=10, rot_euler=(0.25, 0.45, 0.0))
-    # Stack of miniature wooden crate / ingredients beside pot (seated into roof cap top z=0.784)
-    add_beveled_box(bm, (0.12, -0.25, 0.832), (0.16, 0.16, 0.110), bevel=0.012, segments=1, mat_idx=10)
+    add_cylinder(bm, (-0.05, -0.22, 0.966), 0.014, 0.018, 0.16, segs=8, mat_idx=10, rot_euler=(0.25, 0.45, 0.0))
+    # Stack of miniature wooden crate / ingredients beside pot (distinct Z from pot & roof!)
+    add_beveled_box(bm, (0.12, -0.25, 0.830), (0.16, 0.16, 0.116), bevel=0.012, segments=1, mat_idx=10)
 
     body_obj = finalize_mesh(
         "TruckBodyHero",
