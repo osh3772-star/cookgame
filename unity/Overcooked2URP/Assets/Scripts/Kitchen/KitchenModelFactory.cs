@@ -108,6 +108,59 @@ namespace Overcooked
             return wrapper;
         }
 
+        /// <summary>
+        /// Height-fit variant of SpawnCenteredSubmesh for tall, narrow props.
+        /// Width-fitting the fire extinguisher mesh (0.35 wide x 0.60 tall)
+        /// to a plate-like width inflated it to ~0.84m tall - a column that
+        /// hid the carrying chef - so this variant fits the bounds height to
+        /// the target and lets the width follow the authored aspect ratio.
+        /// </summary>
+        public GameObject SpawnCenteredSubmeshByHeight(string nodeName, Transform parent, float targetHeight, Material overrideMaterial = null)
+        {
+            if (!_submeshCache.TryGetValue(nodeName, out var src) || src == null) return null;
+
+            var wrapper = new GameObject($"Model_{nodeName}");
+            wrapper.transform.position = Vector3.zero;
+            wrapper.transform.rotation = Quaternion.identity;
+            wrapper.transform.localScale = Vector3.one;
+
+            var inst = UnityEngine.Object.Instantiate(src.gameObject, wrapper.transform);
+            inst.name = nodeName;
+            inst.transform.localPosition = Vector3.zero;
+            inst.transform.localRotation = src.rotation;
+            inst.transform.localScale = src.lossyScale;
+
+            foreach (var c in inst.GetComponentsInChildren<Collider>(true))
+            {
+                UnityEngine.Object.DestroyImmediate(c);
+            }
+
+            if (TryComputeLocalBoundsInWrapper(wrapper.transform, out var b))
+            {
+                inst.transform.localPosition -= new Vector3(b.center.x, b.min.y, b.center.z);
+                if (targetHeight > 0f && b.size.y > 0.01f)
+                {
+                    float scale = targetHeight / b.size.y;
+                    wrapper.transform.localScale = Vector3.one * scale;
+                }
+            }
+
+            wrapper.transform.SetParent(parent, false);
+
+            foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                if (overrideMaterial != null)
+                {
+                    r.sharedMaterial = overrideMaterial;
+                }
+                else
+                {
+                    EnsureValidUrpMaterials(r);
+                }
+            }
+            return wrapper;
+        }
+
         private static bool TryComputeLocalBoundsInWrapper(Transform wrapper, out Bounds bounds)
         {
             bounds = default;

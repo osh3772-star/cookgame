@@ -144,6 +144,7 @@ namespace Overcooked.Tests
 
             // Spray down whichever zones are burning (5-2 pattern): stand
             // next to the burning zone, face it, and work the extinguisher.
+            bool sawToolPose = false;
             for (int i = 0; i < 60 && fireRig.AnyBurning; i++)
             {
                 Vector3 zoneCenter = fireRig.FirstBurningZoneCenter;
@@ -164,9 +165,15 @@ namespace Overcooked.Tests
                     Assert.That(placed, Is.True, "No playable position next to the burning zone.");
                 }
                 chef.TriggerWork(0.4f);
+                if (chef.IsUsingTool) sawToolPose = true;
                 yield return null;
             }
+            Assert.That(sawToolPose, Is.True,
+                "Spraying the extinguisher never raised the tool-use pose (IsUsingTool).");
             Assert.That(fireRig.AnyBurning, Is.False, "The extinguisher did not clear the floor fires.");
+            chef.TriggerWork(0.4f);
+            Assert.That(chef.IsUsingTool, Is.False,
+                "The tool-use pose must clear once nothing is burning.");
             Time.captureDeltaTime = 0.04f;
             match.ReturnToWorldMap();
             yield return AwaitSceneRealtime("WorldMapScene", "Return to the world map failed");
@@ -193,6 +200,7 @@ namespace Overcooked.Tests
             Assert.That(chef.HeldData?.kind, Is.EqualTo(HeldItemKind.WaterGun),
                 "The gun counter did not hand over the water gun.");
 
+            bool sawGunToolPose = false;
             // Spray the burning zones down with the gun. The chef stands
             // 2.2 m off the zone centre - far outside the extinguisher
             // point path's reach, well inside the gun's 3.4 m cone - so a
@@ -221,8 +229,11 @@ namespace Overcooked.Tests
                 if (aim.sqrMagnitude > 0.001f)
                     chef.transform.rotation = Quaternion.LookRotation(aim.normalized);
                 chef.TriggerWork(0.4f);
+                if (chef.IsUsingTool) sawGunToolPose = true;
                 yield return null;
             }
+            Assert.That(sawGunToolPose, Is.True,
+                "Spraying the water gun never raised the tool-use pose (IsUsingTool).");
             Assert.That(fireRig.AnyBurning, Is.False, "The water gun did not clear the floor fires.");
             Time.captureDeltaTime = 0.04f;
             match.ReturnToWorldMap();

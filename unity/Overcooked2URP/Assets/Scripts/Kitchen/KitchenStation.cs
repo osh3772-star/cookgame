@@ -34,7 +34,7 @@ namespace Overcooked
         private Image _progressFill;
         private GameObject _progressPanel;
         private Image _warningBadge;
-        private ParticleSystem _fireLoop;
+        private GameObject _fireLoop;
         private bool _cookLoopActive;
         private bool _mixLoopActive;
         private float _mixAnimTime;
@@ -728,11 +728,11 @@ namespace Overcooked
             }
             if (active && _fireLoop == null)
             {
-                _fireLoop = Oc2VfxDirector.Instance.AttachLoopEffect(_itemMount, new Vector3(0f, 0.25f, 0f), Oc2Palette.StatusDanger, 0.42f, 18f, true);
+                _fireLoop = Oc2VfxDirector.Instance.AttachFireEffect(_itemMount, new Vector3(0f, 0.14f, 0f), 0.30f);
             }
             else if (!active && _fireLoop != null)
             {
-                Destroy(_fireLoop.gameObject);
+                Destroy(_fireLoop);
                 _fireLoop = null;
             }
             if (active && !_fireLoopSfxActive)

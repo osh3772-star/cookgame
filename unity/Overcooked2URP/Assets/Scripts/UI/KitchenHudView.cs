@@ -789,6 +789,7 @@ namespace Overcooked
             if (low.StartsWith("tomato:cooked") || low.StartsWith("beef:cooked") || low.StartsWith("mushroom:cooked") || low.StartsWith("shrimp:cooked") || low.StartsWith("fish:cooked"))
                 return "oc2-hud-order-skillet-step-icon-v01";
             if (low.EndsWith(":chopped")) return "knife";
+            if (low.EndsWith(":blended")) return "step_blender";
             if (_director.Course.theme == KitchenTheme.Kevin && low.EndsWith(":steamed", System.StringComparison.Ordinal))
                 return low.StartsWith(Oc2RecipeEngine.MixedDoughPrefix, System.StringComparison.Ordinal)
                     ? "kevin_mixer" : "kevin_steamer";
@@ -993,6 +994,12 @@ namespace Overcooked
                 string tok = (ord.recipe.requiredTokens != null && k < ord.recipe.requiredTokens.Length)
                     ? ord.recipe.requiredTokens[k]
                     : null;
+                // Smoothies carry a single served token for several fruit
+                // cells (quantity-based recipes): every cell shares the one
+                // blend step instead of showing no method glyph at all.
+                if (tok == null && ord.recipe.ingredientCounts != null
+                    && ord.recipe.requiredTokens != null && ord.recipe.requiredTokens.Length == 1)
+                    tok = ord.recipe.requiredTokens[0];
                 string stepSpriteId = tok == Oc2RecipeEngine.BakedPizzaBase ? "oc2-hud-order-oven-step-icon-v01" : ResolveStepMethodSprite(tok);
                 var stepGo = new GameObject("StepIcon");
                 stepGo.transform.SetParent(cellRt, false);
@@ -1009,8 +1016,11 @@ namespace Overcooked
             }
 
             var nameTmp = Oc2UiFactory.CreateText("DishTitle", cardRt, _catalog, ord.recipe.titleKo, 15f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
-            nameTmp.rectTransform.anchorMin = new Vector2(0f, 0.005f);
-            nameTmp.rectTransform.anchorMax = new Vector2(1f, 0.115f);
+            // The paper sprite's artwork starts ~9% above the card's bottom
+            // edge; the old band (0.5%-11.5%) left the title straddling the
+            // paper's edge and spilling onto the scene behind the card.
+            nameTmp.rectTransform.anchorMin = new Vector2(0f, 0.030f);
+            nameTmp.rectTransform.anchorMax = new Vector2(1f, 0.140f);
             nameTmp.rectTransform.offsetMin = Vector2.zero;
             nameTmp.rectTransform.offsetMax = Vector2.zero;
 

@@ -112,6 +112,7 @@ namespace Overcooked
             if (_burstPool == null) InitPool();
             var ps = _burstPool.Get();
             ps.transform.position = worldPos;
+            ps.transform.rotation = Quaternion.identity;
             var main = ps.main;
             var shape = ps.shape;
             var ren = ps.GetComponent<ParticleSystemRenderer>();
@@ -192,6 +193,128 @@ namespace Overcooked
 
             ps.Clear(true);
             ps.Emit(count);
+            StartCoroutine(ReleaseAfter(ps, main.startLifetime.constantMax + 0.12f));
+            return ps;
+        }
+
+        /// <summary>
+        /// Dedicated two-layer fire: an additive orange/yellow flame cone
+        /// with a rising grey smoke wisp above it. Replaces the generic
+        /// steam loop tinted StatusDanger that station and floor fires used
+        /// before - a single flat red puff read as smoke, not fire.
+        /// Returns the effect root; destroy it to put the fire out.
+        /// </summary>
+        public GameObject AttachFireEffect(Transform parent, Vector3 localPos, float baseRadius = 0.3f)
+        {
+            float s = Mathf.Max(0.4f, baseRadius / 0.3f);
+            var root = new GameObject("FireEffect");
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = localPos;
+
+            var flameGo = new GameObject("Flames");
+            flameGo.transform.SetParent(root.transform, false);
+            var flame = flameGo.AddComponent<ParticleSystem>();
+            var fm = flame.main;
+            fm.loop = true;
+            fm.playOnAwake = true;
+            fm.startLifetime = new ParticleSystem.MinMaxCurve(0.34f, 0.6f);
+            fm.startSpeed = new ParticleSystem.MinMaxCurve(0.9f, 1.6f);
+            fm.startSize = new ParticleSystem.MinMaxCurve(0.20f * s, 0.36f * s);
+            fm.gravityModifier = -0.25f;
+            fm.startColor = new ParticleSystem.MinMaxGradient(
+                Oc2Palette.Hex("#FF7A1A"), Oc2Palette.Hex("#FFC93C"));
+            fm.maxParticles = 48;
+            var fEm = flame.emission;
+            fEm.enabled = true;
+            fEm.rateOverTime = 30f * s;
+            var fShape = flame.shape;
+            fShape.shapeType = ParticleSystemShapeType.Cone;
+            fShape.angle = 20f;
+            fShape.radius = 0.16f * s;
+            fShape.rotation = new Vector3(-90f, 0f, 0f);
+            var fCol = flame.colorOverLifetime;
+            fCol.enabled = true;
+            var fGrad = new Gradient();
+            fGrad.SetKeys(
+                new[] { new GradientColorKey(new Color(1f, 0.85f, 0.45f), 0f), new GradientColorKey(new Color(1f, 0.35f, 0.08f), 1f) },
+                new[] { new GradientAlphaKey(0.95f, 0f), new GradientAlphaKey(0.9f, 0.45f), new GradientAlphaKey(0f, 1f) });
+            fCol.color = fGrad;
+            var fSol = flame.sizeOverLifetime;
+            fSol.enabled = true;
+            fSol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.65f), new Keyframe(0.4f, 1f), new Keyframe(1f, 0.12f)));
+            flame.GetComponent<ParticleSystemRenderer>().material = _catalog != null && _catalog.particleAdditiveMat != null
+                ? _catalog.particleAdditiveMat
+                : new Material(Shader.Find("Sprites/Default"));
+
+            var smokeGo = new GameObject("Smoke");
+            smokeGo.transform.SetParent(root.transform, false);
+            smokeGo.transform.localPosition = new Vector3(0f, 0.30f * s, 0f);
+            var smoke = smokeGo.AddComponent<ParticleSystem>();
+            var sm = smoke.main;
+            sm.loop = true;
+            sm.playOnAwake = true;
+            sm.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.8f);
+            sm.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
+            sm.startSize = new ParticleSystem.MinMaxCurve(0.30f * s, 0.48f * s);
+            sm.gravityModifier = -0.12f;
+            sm.startColor = new Color(0.13f, 0.12f, 0.12f, 0.5f);
+            sm.maxParticles = 22;
+            var sEm = smoke.emission;
+            sEm.enabled = true;
+            sEm.rateOverTime = 9f * s;
+            var sShape = smoke.shape;
+            sShape.shapeType = ParticleSystemShapeType.Cone;
+            sShape.angle = 14f;
+            sShape.radius = 0.13f * s;
+            sShape.rotation = new Vector3(-90f, 0f, 0f);
+            var sCol = smoke.colorOverLifetime;
+            sCol.enabled = true;
+            var sGrad = new Gradient();
+            sGrad.SetKeys(
+                new[] { new GradientColorKey(new Color(0.16f, 0.15f, 0.15f), 0f), new GradientColorKey(new Color(0.35f, 0.34f, 0.34f), 1f) },
+                new[] { new GradientAlphaKey(0.55f, 0f), new GradientAlphaKey(0f, 1f) });
+            sCol.color = sGrad;
+            var sSol = smoke.sizeOverLifetime;
+            sSol.enabled = true;
+            sSol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.55f), new Keyframe(1f, 1.9f)));
+            smoke.GetComponent<ParticleSystemRenderer>().material = _catalog != null && _catalog.particleAlphaMat != null
+                ? _catalog.particleAlphaMat
+                : new Material(Shader.Find("Sprites/Default"));
+
+            return root;
+        }
+
+        /// <summary>
+        /// One short cone jet from a hand tool (extinguisher foam / water
+        /// gun stream). Spraying used to be invisible from the chef's side -
+        /// only the target fizzed - so this jet connects nozzle to target.
+        /// Callers re-emit every few frames while the spray is held.
+        /// </summary>
+        public ParticleSystem SpawnSprayJet(Vector3 origin, Vector3 dir, Color color)
+        {
+            if (_burstPool == null) InitPool();
+            var ps = _burstPool.Get();
+            ps.transform.position = origin;
+            ps.transform.rotation = dir.sqrMagnitude > 0.001f
+                ? Quaternion.LookRotation(dir.normalized)
+                : Quaternion.identity;
+            var main = ps.main;
+            main.startLifetime = 0.30f;
+            main.startSpeed = 5.6f;
+            main.startSize = 0.17f;
+            main.gravityModifier = 0.32f;
+            main.startColor = color;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 11f;
+            shape.radius = 0.045f;
+            shape.rotation = Vector3.zero;
+            var ren = ps.GetComponent<ParticleSystemRenderer>();
+            ren.material = _catalog != null && _catalog.particleAlphaMat != null ? _catalog.particleAlphaMat : ren.material;
+            ps.Clear(true);
+            ps.Emit(7);
             StartCoroutine(ReleaseAfter(ps, main.startLifetime.constantMax + 0.12f));
             return ps;
         }

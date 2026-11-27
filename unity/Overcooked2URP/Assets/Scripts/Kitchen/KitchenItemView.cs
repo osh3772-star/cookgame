@@ -85,8 +85,15 @@ namespace Overcooked
                     break;
 
                 case HeldItemKind.FireExtinguisher:
-                    var ext = _factory.SpawnCenteredSubmesh("fire_extinguisher_surface", _visualRoot, 0.42f);
-                    if (ext != null) ext.transform.localScale *= 1.15f;
+                    // Height-fit instead of the old width-fit: the authored
+                    // mesh is tall and narrow (0.35 x 0.60), so fitting its
+                    // width to 0.42m and upscaling 1.15x produced a ~0.84m
+                    // column on the 0.58m carry mount - taller than the
+                    // chef's head and hiding the whole body behind it.
+                    // Fit to 0.48m tall and lean it slightly forward so it
+                    // reads as a carried tool, not a standing totem.
+                    var ext = _factory.SpawnCenteredSubmeshByHeight("fire_extinguisher_surface", _visualRoot, 0.48f);
+                    if (ext != null) ext.transform.localRotation = Quaternion.Euler(9f, 0f, 0f);
                     break;
 
                 case HeldItemKind.Cup:
@@ -426,6 +433,15 @@ namespace Overcooked
                 string[] parts = Data.platedTokens[i].Split(':');
                 string ing = parts[0];
                 string st = parts.Length > 1 ? parts[1] : string.Empty;
+                // A smoothie cup's token is the drink id ("smoothie_banana_
+                // pineapple:blended"), which has no sprite of its own: badge
+                // it with the drink's first fruit instead of the plate
+                // fallback.
+                if (ing.StartsWith("smoothie_", System.StringComparison.Ordinal))
+                {
+                    string rest = ing.Substring("smoothie_".Length);
+                    ing = rest == "four_fruit" ? "strawberry" : rest.Split('_')[0];
+                }
                 string spriteId = (st == "cooked" && ing is "rice" or "beef" or "chicken") ? $"cooked_{ing}" : ing;
 
                 var iconGo = new GameObject($"Badge_{spriteId}");

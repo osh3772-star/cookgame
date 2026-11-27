@@ -25,7 +25,7 @@ namespace Overcooked
             public bool Burning;
             public float SprayProgress;
             public GameObject Root;
-            public ParticleSystem FireLoop;
+            public GameObject FireVisual;
         }
 
         private readonly List<Zone> _zones = new List<Zone>();
@@ -139,9 +139,8 @@ namespace Overcooked
             zone.Burning = true;
             zone.SprayProgress = 0f;
             zone.Root.SetActive(true);
-            zone.FireLoop = Oc2VfxDirector.Instance != null
-                ? Oc2VfxDirector.Instance.AttachLoopEffect(zone.Root.transform, new Vector3(0f, 0.30f, 0f),
-                    Oc2Palette.StatusDanger, 0.42f, 18f, true)
+            zone.FireVisual = Oc2VfxDirector.Instance != null
+                ? Oc2VfxDirector.Instance.AttachFireEffect(zone.Root.transform, new Vector3(0f, 0.05f, 0f), _radius)
                 : null;
         }
 
@@ -220,10 +219,10 @@ namespace Overcooked
             {
                 zone.Burning = false;
                 zone.SprayProgress = 0f;
-                if (zone.FireLoop != null)
+                if (zone.FireVisual != null)
                 {
-                    UnityEngine.Object.Destroy(zone.FireLoop.gameObject);
-                    zone.FireLoop = null;
+                    UnityEngine.Object.Destroy(zone.FireVisual);
+                    zone.FireVisual = null;
                 }
                 zone.Root.SetActive(false);
                 Oc2AudioDirector.Instance.PlaySfx("fire_extinguished_01");

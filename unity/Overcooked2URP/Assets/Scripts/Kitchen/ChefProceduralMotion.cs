@@ -52,13 +52,14 @@ namespace Overcooked
             }
         }
 
-        public void UpdateMotion(float speedNormalized, Vector3 velocity, bool isCarrying, bool isChopping, bool isDashing, float dt)
+        public void UpdateMotion(float speedNormalized, Vector3 velocity, bool isCarrying, bool isChopping, bool isDashing, float dt, bool isUsingTool = false)
         {
             if (_animator != null && _animator.runtimeAnimatorController != null)
             {
                 _animator.SetFloat("Speed", speedNormalized * 5f, 0.08f, dt);
                 _animator.SetBool("IsCarrying", isCarrying);
                 _animator.SetBool("IsChopping", isChopping);
+                _animator.SetBool("IsUsingTool", isUsingTool);
             }
 
             if (_visualPivot == null) return;
@@ -75,10 +76,14 @@ namespace Overcooked
             float idleBreathe = Mathf.Sin(Time.time * Mathf.PI) * 0.014f;
             float gaitBob = Mathf.Abs(Mathf.Sin(_phase)) * bobAmp * _blendWeight;
             float chopBounce = isChopping ? Mathf.Abs(Mathf.Sin(Time.time * 18f)) * 0.035f : 0f;
-            _visualPivot.localPosition = new Vector3(0f, idleBreathe + gaitBob + chopBounce, 0f);
+            // Spray recoil: a fine high-frequency tremor while a hand tool
+            // is discharging, so even the Animator-driven chef (whose bone
+            // layer below is skipped) does not stand statue-still.
+            float toolTremor = isUsingTool ? Mathf.Sin(Time.time * 34f) * 0.007f : 0f;
+            _visualPivot.localPosition = new Vector3(0f, idleBreathe + gaitBob + chopBounce + toolTremor, 0f);
 
             float roll = Mathf.Sin(_phase * 0.5f) * 2.5f * _blendWeight;
-            float pitch = _blendWeight * leanAngle * (isDashing ? 1.55f : 1f) + (isChopping ? 7f : 0f);
+            float pitch = _blendWeight * leanAngle * (isDashing ? 1.55f : 1f) + (isChopping ? 7f : 0f) + (isUsingTool ? 4.5f : 0f);
             _visualPivot.localRotation = Quaternion.Euler(pitch, 0f, roll);
 
             Vector3 targetScale = isDashing ? new Vector3(0.92f, 1.12f, 0.92f) : Vector3.one;
@@ -90,12 +95,16 @@ namespace Overcooked
                 float walkSwing = Mathf.Sin(_phase) * 28f * _blendWeight;
                 float carryRaise = isCarrying ? -48f : 0f;
                 float chopArm = isChopping ? (Mathf.Sin(Time.time * 20f) * 28f - 36f) : 0f;
+                // Two-handed tool pose: both arms pushed forward at the
+                // target with a discharge tremor - distinct from the
+                // one-arm chop cycle and from the static carry raise.
+                float toolArm = -44f + Mathf.Sin(Time.time * 30f) * 3.5f;
 
                 if (_thighL.t != null) _thighL.t.localRotation = _thighL.restRot * Quaternion.Euler(walkSwing, 0f, 0f);
                 if (_thighR.t != null) _thighR.t.localRotation = _thighR.restRot * Quaternion.Euler(-walkSwing, 0f, 0f);
-                if (_armL.t != null) _armL.t.localRotation = _armL.restRot * Quaternion.Euler(isCarrying ? carryRaise : -walkSwing * 0.85f, 0f, 0f);
-                if (_armR.t != null) _armR.t.localRotation = _armR.restRot * Quaternion.Euler(isChopping ? chopArm : (isCarrying ? carryRaise : walkSwing * 0.85f), 0f, 0f);
-                if (_spine.t != null) _spine.t.localRotation = _spine.restRot * Quaternion.Euler(isChopping ? 8f : 0f, 0f, roll * 0.5f);
+                if (_armL.t != null) _armL.t.localRotation = _armL.restRot * Quaternion.Euler(isUsingTool ? toolArm : (isCarrying ? carryRaise : -walkSwing * 0.85f), 0f, 0f);
+                if (_armR.t != null) _armR.t.localRotation = _armR.restRot * Quaternion.Euler(isChopping ? chopArm : (isUsingTool ? toolArm : (isCarrying ? carryRaise : walkSwing * 0.85f)), 0f, 0f);
+                if (_spine.t != null) _spine.t.localRotation = _spine.restRot * Quaternion.Euler(isChopping ? 8f : (isUsingTool ? 5f : 0f), 0f, roll * 0.5f);
             }
         }
 

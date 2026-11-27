@@ -25,6 +25,15 @@ namespace Overcooked
         public bool WasHumanDriven { get; private set; }
         public bool ExternalControl { get; private set; }
         public bool IsChopping { get; private set; }
+
+        /// <summary>
+        /// True while a hand tool is actively working: extinguisher or
+        /// water-gun spray landing, bellows pumping at a barbecue. Kept
+        /// separate from IsChopping so the motion layer can strike a
+        /// two-handed tool pose instead of the chop cycle (and, before this
+        /// existed, instead of just standing there holding the tool).
+        /// </summary>
+        public bool IsUsingTool { get; private set; }
         public bool IsDashing => _dashTimer > 0f;
         public KitchenItemView HeldView { get; private set; }
         public KitchenItemData HeldData => HeldView != null ? HeldView.Data : null;
@@ -43,6 +52,7 @@ namespace Overcooked
         private float _stepAudioCooldown;
         private float _chopAudioCooldown;
         private bool _extinguisherLoopActive;
+        private float _sprayFxCooldown;
         private bool _washLoopActive;
         private Vector3 _velocity;
         private float _yawDeg = 180f;
@@ -361,6 +371,7 @@ namespace Overcooked
                 else
                 {
                     IsChopping = false;
+                    IsUsingTool = false;
                     StopExtinguisherLoop(playStopCue: true);
                     SetWashLoopActive(false);
                 }
@@ -372,6 +383,7 @@ namespace Overcooked
             else
             {
                 IsChopping = false;
+                IsUsingTool = false;
                 SetWashLoopActive(false);
                 StepMovement(Vector2.zero, false, dt);
                 UpdateTargetStation();
@@ -411,7 +423,7 @@ namespace Overcooked
                 }
             }
 
-            _motion?.UpdateMotion(speedNorm, _velocity, HeldData != null, IsChopping, dash, dt);
+            _motion?.UpdateMotion(speedNorm, _velocity, HeldData != null, IsChopping, dash, dt, IsUsingTool);
         }
 
         private Vector3 ResolveRoomAndStationCollisions(Vector3 prev, Vector3 next)
@@ -989,6 +1001,23 @@ namespace Overcooked
             }
         }
 
+        /// <summary>
+        /// Visible stream for a held spray tool, re-emitted on a short
+        /// cadence while the spray lands. Foam white for the extinguisher,
+        /// ring cyan for the water gun (same tint as its wash bubbles).
+        /// </summary>
+        private void EmitToolSprayJet(float dt, bool water)
+        {
+            _sprayFxCooldown -= dt;
+            if (_sprayFxCooldown > 0f) return;
+            _sprayFxCooldown = 0.05f;
+            var vfx = Oc2VfxDirector.Instance;
+            if (vfx == null) return;
+            Vector3 origin = transform.position + Vector3.up * 0.66f + transform.forward * 0.45f;
+            vfx.SpawnSprayJet(origin, transform.forward,
+                water ? Oc2Palette.Chef1RingCyan : Oc2Palette.CloudPuffWhite);
+        }
+
         private string ExtinguisherLoopId => $"chef{ChefIndex}:extinguisher";
 
         private void StopExtinguisherLoop(bool playStopCue)
@@ -1034,6 +1063,10 @@ namespace Overcooked
 
         private void HandleChopOrUse(float dt, bool justPressed)
         {
+            // Tool branches below re-raise this while their spray/pump is
+            // actually landing; every other path leaves the chef unposed.
+            IsUsingTool = false;
+
             // The sink water loop belongs to the StepWork wash path at the
             // bottom of this method; every other branch (tools, held items,
             // no target) leaves it off.
@@ -1051,6 +1084,7 @@ namespace Overcooked
                         // Pump feedback (whoosh + dust + flame flare) lives
                         // on the BBQ station itself, at the AddHeat point.
                         bbq.AddHeat(BeachBarbecueStation.BellowsPumpPerSecond * dt);
+                        IsUsingTool = true;
                     }
                 }
                 return;
@@ -1061,9 +1095,11 @@ namespace Overcooked
             if (HeldData != null && HeldData.kind == HeldItemKind.WaterGun)
             {
                 IsChopping = false;
+                bool spraying = false;
                 var target = FindWaterGunTarget();
                 if (target != null)
                 {
+                    spraying = true;
                     var item = target.Item;
                     item.progress01 += dt / WaterGunWashSeconds;
                     if (item.progress01 >= 1f)
@@ -1086,12 +1122,21 @@ namespace Overcooked
                 // dirty dish in the cone never shields a burning zone -
                 // unlike the extinguisher's single-point cascade, the
                 // gun's spray covers the whole cone at once.
-                if (_director != null && _director.ActiveRig is IFloorFireRig floorFires
-                    && floorFires.TryExtinguishInCone(transform.position, transform.forward,
-                        WaterGunRangeMeters, WaterGunConeMinDot, dt)
-                    && target == null && justPressed)
+                bool coneHit = _director != null && _director.ActiveRig is IFloorFireRig gunFires
+                    && gunFires.TryExtinguishInCone(transform.position, transform.forward,
+                        WaterGunRangeMeters, WaterGunConeMinDot, dt);
+                if (coneHit)
                 {
-                    Oc2AudioDirector.Instance.PlaySfx("wash_scrub_01", 0.6f);
+                    spraying = true;
+                    if (target == null && justPressed)
+                    {
+                        Oc2AudioDirector.Instance.PlaySfx("wash_scrub_01", 0.6f);
+                    }
+                }
+                if (spraying)
+                {
+                    IsUsingTool = true;
+                    EmitToolSprayJet(dt, water: true);
                 }
                 return;
             }
@@ -1102,6 +1147,8 @@ namespace Overcooked
                 if (TargetStation != null && TargetStation.IsOnFire)
                 {
                     TargetStation.ExtinguishStep(dt);
+                    IsUsingTool = true;
+                    EmitToolSprayJet(dt, water: false);
                     if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.7f);
                     if (!_extinguisherLoopActive)
                     {
@@ -1112,6 +1159,8 @@ namespace Overcooked
                 else if (_director != null && _director.ActiveRig is IHazardExtinguishRig hazardRig
                     && hazardRig.TryExtinguishHazard(transform.position, transform.forward, dt))
                 {
+                    IsUsingTool = true;
+                    EmitToolSprayJet(dt, water: false);
                     if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.7f);
                     if (!_extinguisherLoopActive)
                     {
@@ -1124,6 +1173,8 @@ namespace Overcooked
                 {
                     // Environment floor fires (5-2 / 7-2) are sprayed the same
                     // way; the spray point is where the chef is aiming.
+                    IsUsingTool = true;
+                    EmitToolSprayJet(dt, water: false);
                     if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.7f);
                     if (!_extinguisherLoopActive)
                     {
