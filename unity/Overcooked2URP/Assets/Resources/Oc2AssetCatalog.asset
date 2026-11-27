@@ -86,6 +86,7 @@ MonoBehaviour:
   beachSurfboardFbx: {fileID: 919132149155446097, guid: 7bbe156a89260244ca03de45ad329942, type: 3}
   beachBallFbx: {fileID: 919132149155446097, guid: 6141f6729a657354e97bb6a8780af3bf, type: 3}
   beachSandcastleFbx: {fileID: 919132149155446097, guid: f334cd327259a2d42a1ff053c7211ec9, type: 3}
+  joystickFbx: {fileID: 919132149155446097, guid: 05b6db5042213024ba43a298a3a0b808, type: 3}
   fkChefRosterFbxs:
   - {fileID: 919132149155446097, guid: 685e921025bd9b44e914e9912b1c6666, type: 3}
   - {fileID: 919132149155446097, guid: 5a064c39b65d4d642a0c3196b9cc2e60, type: 3}

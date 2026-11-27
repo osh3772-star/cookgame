@@ -261,6 +261,9 @@ namespace Overcooked
                     && move.sqrMagnitude > 0.04f)
                 {
                     joystickRig.DriveJoystick(this, TargetStation, move, dt);
+                    // Visual only: tilt the lever model/fallback with the
+                    // drive input (JoystickLeverAnimator, B5 follow-up).
+                    TargetStation.GetComponent<JoystickLeverAnimator>()?.SetDrive(move);
                     Vector3 toStation = TargetStation.transform.position - transform.position;
                     if (toStation.sqrMagnitude > 0.001f)
                     {

@@ -35,6 +35,14 @@ namespace Overcooked
             {
                 _submeshCache[IngredientCrateModel] = catalog.ingredientCrateFbx.transform;
             }
+            if (catalog != null && catalog.joystickFbx != null)
+            {
+                // Standalone Tripo arcade-stick FBX (B5 follow-up): like the
+                // chopping assembly, the whole prefab root is the spawnable
+                // unit - it carries JoystickBase plus the JoystickLeverPivot
+                // the drive tilt animates.
+                _submeshCache["tripo_joystick_assembly"] = catalog.joystickFbx.transform;
+            }
         }
 
         private void IndexFbx(GameObject fbx)
@@ -281,7 +289,38 @@ namespace Overcooked
                 }
                 return SpawnSteamerStation(parent, cellWidth);
             }
-            if (kind == StationKind.Joystick) return SpawnJoystickStation(parent, cellWidth);
+            if (kind == StationKind.Joystick)
+            {
+                // Real arcade-stick model (Tripo H2.5 text generation, B5
+                // follow-up 2026-11-27): B5's full asset search found no
+                // lever/joystick in any staged library or the Fubuki handoff,
+                // so the model ships as its own catalog FBX. Its
+                // JoystickLeverPivot node (and the procedural fallback's
+                // matching pivot group) is bound to a JoystickLeverAnimator
+                // so the lever visibly tilts with the drive input; the
+                // procedural lever stays as fallback when the model cannot
+                // be spawned.
+                // The staged model is the controller unit only (no counter
+                // body), so it mounts on the same slate pedestal the
+                // procedural fallback builds, seated at the pedestal top
+                // (0.80) and scaled to the fallback's overall silhouette
+                // (ball top ~1.35).
+                var joyRoot = new GameObject("JoystickStation");
+                joyRoot.transform.SetParent(parent, false);
+                CraftPart(joyRoot.transform, "LeverPedestal", PrimitiveType.Cube, new Vector3(0f, 0.4f, 0f),
+                    new Vector3(cellWidth * 0.62f, 0.8f, cellWidth * 0.62f), Oc2Palette.Hex("#37424E"));
+                var joyModel = SpawnCenteredSubmesh("tripo_joystick_assembly", joyRoot.transform, cellWidth * 0.66f);
+                if (joyModel != null)
+                {
+                    joyModel.transform.localPosition += new Vector3(0f, 0.80f, 0f);
+                    BindJoystickAnimator(parent, joyRoot);
+                    return joyRoot;
+                }
+                UnityEngine.Object.Destroy(joyRoot);
+                var joyFallback = SpawnJoystickStation(parent, cellWidth);
+                BindJoystickAnimator(parent, joyFallback);
+                return joyFallback;
+            }
 
             if (kind == StationKind.ChoppingBoard)
             {
@@ -504,11 +543,32 @@ namespace Overcooked
                 new Vector3(width * 0.62f, 0.8f, width * 0.62f), Oc2Palette.Hex("#37424E"));
             CraftPart(t, "LeverCollar", PrimitiveType.Cylinder, new Vector3(0f, 0.83f, 0f),
                 new Vector3(width * 0.30f, 0.06f, width * 0.30f), Oc2Palette.Hex("#8A6D3B"));
-            CraftPart(t, "LeverStick", PrimitiveType.Cylinder, new Vector3(0f, 1.02f, 0f),
+            // Stick + ball grouped under a pivot at the collar top so the
+            // fallback tilts exactly like the real model (same node name,
+            // same rest pose - the parts keep their world offsets relative
+            // to the pivot).
+            var leverPivot = new GameObject("JoystickLeverPivot");
+            leverPivot.transform.SetParent(t, false);
+            leverPivot.transform.localPosition = new Vector3(0f, 0.86f, 0f);
+            CraftPart(leverPivot.transform, "LeverStick", PrimitiveType.Cylinder, new Vector3(0f, 0.16f, 0f),
                 new Vector3(0.055f, 0.42f, 0.055f), Oc2Palette.Hex("#22282B"));
-            CraftPart(t, "LeverBall", PrimitiveType.Sphere, new Vector3(0f, 1.26f, 0f),
+            CraftPart(leverPivot.transform, "LeverBall", PrimitiveType.Sphere, new Vector3(0f, 0.40f, 0f),
                 new Vector3(0.17f, 0.17f, 0.17f), Oc2Palette.Hex("#C9403D"));
             return root;
+        }
+
+        private static void BindJoystickAnimator(Transform stationParent, GameObject visual)
+        {
+            if (stationParent == null || visual == null) return;
+            Transform pivot = null;
+            foreach (var t in visual.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "JoystickLeverPivot") { pivot = t; break; }
+            }
+            if (pivot == null) return;
+            var animator = stationParent.GetComponent<JoystickLeverAnimator>();
+            if (animator == null) animator = stationParent.gameObject.AddComponent<JoystickLeverAnimator>();
+            animator.Bind(pivot);
         }
 
         private GameObject SpawnSteamerStation(Transform parent, float width)
