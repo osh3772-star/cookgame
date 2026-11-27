@@ -41,6 +41,7 @@ namespace Overcooked
         private float _stepAudioCooldown;
         private float _chopAudioCooldown;
         private bool _extinguisherLoopActive;
+        private bool _washLoopActive;
         private Vector3 _velocity;
         private float _yawDeg = 180f;
 
@@ -285,6 +286,7 @@ namespace Overcooked
                 {
                     IsChopping = false;
                     StopExtinguisherLoop(playStopCue: true);
+                    SetWashLoopActive(false);
                 }
             }
             else if (Oc2GameSession.PartnerAiEnabled)
@@ -294,6 +296,7 @@ namespace Overcooked
             else
             {
                 IsChopping = false;
+                SetWashLoopActive(false);
                 StepMovement(Vector2.zero, false, dt);
                 UpdateTargetStation();
             }
@@ -504,12 +507,30 @@ namespace Overcooked
                     Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
                     return;
                 }
+                // The skewer stand hands out empty skewers like a crate (step 6).
+                if (spec.kind == StationKind.SkewerStand)
+                {
+                    SpawnAndHold(KitchenItemData.CreateSkewer());
+                    _motion?.TriggerClip("Pickup");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+                    return;
+                }
                 return;
             }
 
             // 2. Hands Full -> Serving Pass
             if (spec.kind == StationKind.ServingPass)
             {
+                // Beach vessels (step 6): a filled cup or a cooked skewer
+                // serves directly, routed apart from the plate cycle.
+                if (BeachProcessRules.IsServableVessel(HeldData) && _director.IsServingStationReady(st))
+                {
+                    _director.DeliverVessel(HeldData, st.transform.position);
+                    Destroy(HeldView.gameObject);
+                    HeldView = null;
+                    _motion?.TriggerClip("Putdown");
+                    return;
+                }
                 if (HeldData.HasFoodOnPlate && !Oc2RecipeEngine.HasUnservableOvenBase(HeldData) &&
                     _director.IsServingStationReady(st))
                 {
@@ -561,6 +582,26 @@ namespace Overcooked
                     Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
                     return;
                 }
+                // Beach vessels (step 6): a cup or skewer is emptied, not
+                // thrown away; the blender jug can be emptied the same way.
+                if ((HeldData.kind == HeldItemKind.Cup || HeldData.kind == HeldItemKind.Skewer) && HeldData.platedTokens.Count > 0)
+                {
+                    HeldData.platedTokens.Clear();
+                    HeldData.progress01 = 0f;
+                    HeldView.Rebuild();
+                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    return;
+                }
+                if (HeldData.kind == HeldItemKind.BlenderJug && (HeldData.contentTokens.Count > 0 || HeldData.HasBlendedDrink))
+                {
+                    HeldData.contentTokens.Clear();
+                    HeldData.ingredientId = null;
+                    HeldData.prepState = IngredientPrepState.Whole;
+                    HeldData.progress01 = 0f;
+                    HeldView.Rebuild();
+                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    return;
+                }
                 return;
             }
 
@@ -576,7 +617,7 @@ namespace Overcooked
                     Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.6f);
                     return;
                 }
-                if (spec.kind == StationKind.Sink && !(HeldData.kind == HeldItemKind.Plate && HeldData.isDirty))
+                if (spec.kind == StationKind.Sink && !((HeldData.kind == HeldItemKind.Plate || HeldData.kind == HeldItemKind.Cup) && HeldData.isDirty))
                 {
                     Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.6f);
                     return;
@@ -602,6 +643,66 @@ namespace Overcooked
                     StartCoroutine(Oc2Ease.PopTransform(st.ItemView.transform, Vector3.one, 1.22f, 0.16f));
                     return;
                 }
+            }
+
+            // 5-blender (step 6): Holding chopped fruit -> load the blender jug.
+            if (HeldData.kind == HeldItemKind.Ingredient && st.Item.kind == HeldItemKind.BlenderJug)
+            {
+                if (BeachProcessRules.TryAddToBlenderJug(_director.Course, st.Item, HeldData))
+                {
+                    st.ItemView.Rebuild();
+                    Destroy(HeldView.gameObject);
+                    HeldView = null;
+                    _motion?.TriggerClip("Putdown");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    return;
+                }
+            }
+
+            // 5-skewer-a (step 6): Holding a chopped ingredient -> thread it
+            // onto the skewer resting on the station.
+            if (HeldData.kind == HeldItemKind.Ingredient && st.Item.kind == HeldItemKind.Skewer)
+            {
+                if (BeachProcessRules.TryAddToSkewer(_director.Course, st.Item, HeldData))
+                {
+                    st.ItemView.Rebuild();
+                    Destroy(HeldView.gameObject);
+                    HeldView = null;
+                    _motion?.TriggerClip("Putdown");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    return;
+                }
+            }
+
+            // 5-skewer-b (step 6): Holding the skewer -> thread the chopped
+            // ingredient resting on the station.
+            if (HeldData.kind == HeldItemKind.Skewer && st.Item.kind == HeldItemKind.Ingredient)
+            {
+                if (BeachProcessRules.TryAddToSkewer(_director.Course, HeldData, st.Item))
+                {
+                    Destroy(st.TakeItemView().gameObject);
+                    HeldView.Rebuild();
+                    _motion?.TriggerClip("Putdown");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    return;
+                }
+            }
+
+            // 5-cup (step 6): Holding an empty cup at a blender whose jug
+            // holds a finished drink -> fill the cup; the jug resets.
+            if (HeldData.kind == HeldItemKind.Cup && HeldData.IsEmptyCup
+                && st.Item != null && st.Item.kind == HeldItemKind.BlenderJug && st.Item.HasBlendedDrink)
+            {
+                HeldData.platedTokens.Add(st.Item.ingredientId + BeachProcessRules.DrinkTokenSuffix);
+                st.Item.ingredientId = null;
+                st.Item.prepState = IngredientPrepState.Whole;
+                st.Item.progress01 = 0f;
+                st.Item.contentTokens.Clear();
+                st.ItemView.Rebuild();
+                HeldView.Rebuild();
+                _motion?.TriggerClip("Putdown");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                return;
             }
 
             // 5b: Holding clean plate -> scoop prepared ingredient or cooked contents from Pot/Pan!
@@ -768,6 +869,50 @@ namespace Overcooked
             Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.55f);
         }
 
+        private string WashLoopId => $"chef{ChefIndex}:wash";
+
+        /// <summary>
+        /// Sink water loop (wash_water_loop_01): runs only while a wash step
+        /// is actually progressing at the sink. The clip shipped unused; the
+        /// scrub one-shots alone made washing sound like dry rubbing.
+        /// </summary>
+        private void SetWashLoopActive(bool on)
+        {
+            if (on == _washLoopActive) return;
+            _washLoopActive = on;
+            if (on) Oc2AudioDirector.Instance.PlayLoop(WashLoopId, "wash_water_loop_01", 0.5f);
+            else Oc2AudioDirector.Instance.StopLoop(WashLoopId);
+        }
+
+        private void OnDestroy()
+        {
+            if (_washLoopActive && Oc2AudioDirector.HasInstance)
+            {
+                _washLoopActive = false;
+                Oc2AudioDirector.Instance.StopLoop(WashLoopId);
+            }
+        }
+
+        /// <summary>
+        /// Chop timbre by ingredient: juicy produce and seafood use the wet
+        /// family, soft goods the soft family, everything else keeps the
+        /// original crisp family. The soft/wet clip sets shipped unused.
+        /// </summary>
+        private static string ChopSoundFamily(string ingredientId)
+        {
+            switch (ingredientId)
+            {
+                case "tomato": case "cucumber": case "strawberry": case "pineapple":
+                case "watermelon": case "fish": case "shrimp":
+                    return "chop_wet";
+                case "cheese": case "mushroom": case "banana": case "chocolate":
+                case "honey": case "pepperoni":
+                    return "chop_soft";
+                default:
+                    return "chop_crisp";
+            }
+        }
+
         private string ExtinguisherLoopId => $"chef{ChefIndex}:extinguisher";
 
         private void StopExtinguisherLoop(bool playStopCue)
@@ -778,8 +923,103 @@ namespace Overcooked
             if (playStopCue) Oc2AudioDirector.Instance.PlaySfx("extinguisher_stop_01", 0.6f);
         }
 
+        private const float WaterGunWashSeconds = 1.0f;
+        private const float WaterGunRangeMeters = 3.4f;
+        private const float WaterGunConeMinDot = 0.3f;
+
+        /// <summary>
+        /// The nearest dirty plate or cup within water-gun range in the
+        /// facing cone (step 6) - the gun washes dishes where they sit,
+        /// including the return station's stack top.
+        /// </summary>
+        private KitchenStation FindWaterGunTarget()
+        {
+            if (_director == null) return null;
+            KitchenStation best = null;
+            float bestDist = WaterGunRangeMeters;
+            foreach (var st in _director.Stations)
+            {
+                var item = st.Item;
+                if (item == null || !item.isDirty) continue;
+                if (item.kind != HeldItemKind.Plate && item.kind != HeldItemKind.Cup) continue;
+                Vector3 to = st.transform.position - transform.position;
+                to.y = 0f;
+                float dist = to.magnitude;
+                if (dist > WaterGunRangeMeters || dist < 0.01f) continue;
+                if (Vector3.Dot(transform.forward, to / dist) < WaterGunConeMinDot) continue;
+                if (dist < bestDist)
+                {
+                    bestDist = dist;
+                    best = st;
+                }
+            }
+            return best;
+        }
+
         private void HandleChopOrUse(float dt, bool justPressed)
         {
+            // The sink water loop belongs to the StepWork wash path at the
+            // bottom of this method; every other branch (tools, held items,
+            // no target) leaves it off.
+            if (HeldData != null || TargetStation == null) SetWashLoopActive(false);
+
+            // Bellows (step 6): pumping at the BBQ feeds its heat model.
+            if (HeldData != null && HeldData.kind == HeldItemKind.Bellows)
+            {
+                IsChopping = false;
+                if (TargetStation != null && TargetStation.Spec.kind == StationKind.Barbecue)
+                {
+                    var bbq = TargetStation.GetComponent<BeachBarbecueStation>();
+                    if (bbq != null)
+                    {
+                        // Pump feedback (whoosh + dust + flame flare) lives
+                        // on the BBQ station itself, at the AddHeat point.
+                        bbq.AddHeat(BeachBarbecueStation.BellowsPumpPerSecond * dt);
+                    }
+                }
+                return;
+            }
+
+            // Water gun (step 6): spraying washes a dirty plate or cup in
+            // place, at range, in the facing cone - no sink trip needed.
+            if (HeldData != null && HeldData.kind == HeldItemKind.WaterGun)
+            {
+                IsChopping = false;
+                var target = FindWaterGunTarget();
+                if (target != null)
+                {
+                    var item = target.Item;
+                    item.progress01 += dt / WaterGunWashSeconds;
+                    if (item.progress01 >= 1f)
+                    {
+                        item.progress01 = 0f;
+                        item.isDirty = false;
+                        target.ItemView.Rebuild();
+                        Oc2AudioDirector.Instance.PlaySfx("wash_complete_01");
+                        Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.WashBubbles, target.transform.position + Vector3.up * 0.9f);
+                    }
+                    else if (justPressed)
+                    {
+                        Oc2AudioDirector.Instance.PlaySfx("wash_scrub_01", 0.6f);
+                    }
+                }
+                // The same cone of water also douses environment floor
+                // fires (beach-10). The wash search and the fire field
+                // each pick their own nearest target inside the cone and
+                // progress independently, so one spray works both and a
+                // dirty dish in the cone never shields a burning zone -
+                // unlike the extinguisher's single-point cascade, the
+                // gun's spray covers the whole cone at once.
+                if (_director != null && _director.ActiveRig is IFloorFireRig floorFires
+                    && floorFires.TryExtinguishInCone(transform.position, transform.forward,
+                        WaterGunRangeMeters, WaterGunConeMinDot, dt)
+                    && target == null && justPressed)
+                {
+                    Oc2AudioDirector.Instance.PlaySfx("wash_scrub_01", 0.6f);
+                }
+                return;
+            }
+
             if (HeldData != null && HeldData.kind == HeldItemKind.FireExtinguisher)
             {
                 IsChopping = false;
@@ -840,6 +1080,7 @@ namespace Overcooked
 
             bool didWork = TargetStation.StepWork(dt, true);
             IsChopping = didWork;
+            SetWashLoopActive(didWork && TargetStation.Spec.kind == StationKind.Sink);
             if (didWork)
             {
                 _chopAudioCooldown -= dt;
@@ -853,7 +1094,7 @@ namespace Overcooked
                     }
                     else
                     {
-                        Oc2AudioDirector.Instance.PlaySfxVariant("chop_crisp", 0.75f);
+                        Oc2AudioDirector.Instance.PlaySfxVariant(ChopSoundFamily(TargetStation.Item != null ? TargetStation.Item.ingredientId : null), 0.75f);
                         Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ChopSlice, TargetStation.transform.position + Vector3.up * 0.9f, Oc2Palette.AccentGold);
                     }
                 }
@@ -871,13 +1112,14 @@ namespace Overcooked
             }
             if (TargetStation != null && HeldData == null &&
                 TargetStation.Spec.kind == StationKind.Sink &&
-                TargetStation.Item != null && TargetStation.Item.kind == HeldItemKind.Plate && TargetStation.Item.isDirty)
+                TargetStation.Item != null && (TargetStation.Item.kind == HeldItemKind.Plate || TargetStation.Item.kind == HeldItemKind.Cup) && TargetStation.Item.isDirty)
             {
                 HandleChopOrUse(dt, false);
                 return;
             }
 
             IsChopping = false;
+            SetWashLoopActive(false);
             var stations = _director.Stations;
             for (int i = 0; i < stations.Count; i++)
             {
@@ -887,7 +1129,7 @@ namespace Overcooked
                 if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanReachStation(transform.position, st)) continue;
                 bool needsWork =
                     (st.Spec.kind == StationKind.ChoppingBoard && st.Item != null && Oc2RecipeEngine.CanChop(st.Item.ingredientId, st.Item.prepState)) ||
-                    (st.Spec.kind == StationKind.Sink && st.Item != null && st.Item.kind == HeldItemKind.Plate && st.Item.isDirty);
+                    (st.Spec.kind == StationKind.Sink && st.Item != null && (st.Item.kind == HeldItemKind.Plate || st.Item.kind == HeldItemKind.Cup) && st.Item.isDirty);
                 if (!needsWork) continue;
 
                 Vector3 workSpot = st.transform.position + st.transform.forward * 0.72f;
@@ -947,6 +1189,7 @@ namespace Overcooked
             if (HeldData != null || data == null) return;
             SpawnAndHold(data);
             _motion?.TriggerClip("Pickup");
+            Oc2AudioDirector.Instance.PlaySfxVariant("ingredient_catch", 0.9f);
         }
 
         /// <summary>
@@ -995,7 +1238,7 @@ namespace Overcooked
             Destroy(HeldView.gameObject);
             HeldView = null;
             _motion?.TriggerClip("Throw");
-            Oc2AudioDirector.Instance.PlaySfx("plate_place_01", 0.7f, 0.25f);
+            Oc2AudioDirector.Instance.PlaySfxVariant("ingredient_throw", 0.85f);
             return _director.SpawnThrownItem(data, origin, target);
         }
 
@@ -1026,9 +1269,17 @@ namespace Overcooked
             // ReadMoveInput): it never includes the arrow keys, so an arrow
             // press can never wake the second chef.
             var kb = Keyboard.current;
-            return kb != null && (kb.wKey.isPressed || kb.aKey.isPressed || kb.sKey.isPressed || kb.dKey.isPressed ||
+            if (kb != null && (kb.wKey.isPressed || kb.aKey.isPressed || kb.sKey.isPressed || kb.dKey.isPressed ||
                 kb.spaceKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame ||
-                kb.fKey.isPressed || kb.cKey.isPressed || kb.leftCtrlKey.isPressed || kb.leftShiftKey.isPressed);
+                kb.fKey.isPressed || kb.cKey.isPressed || kb.leftCtrlKey.isPressed || kb.leftShiftKey.isPressed))
+            {
+                return true;
+            }
+            // Gamepad press-to-join (Phase A): input on the pad assigned to
+            // slot 1 wakes the second chef exactly like the P2 keyboard set,
+            // and the driven branch above latches WasHumanDriven so the
+            // match counts two human players.
+            return Oc2PadInput.TryReadChef(1, out var pad) && pad.anyInput;
         }
 
         private static Vector2 ReadMoveInput(bool player2Keys, out bool dash, out bool interact, out bool workHeld, out bool workPressed)
@@ -1070,18 +1321,19 @@ namespace Overcooked
                     workPressed = kb.rightCtrlKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame;
                 }
             }
-            if (!player2Keys)
+            // Gamepad (Phase A, via Oc2PadInput): the pad slot follows the
+            // same focus rule as the keyboard sets - the focused chef reads
+            // slot 0, the unfocused second chef reads slot 1, so one pad can
+            // never drive both chefs. Switch layout: A = interact,
+            // B = dash, Y = work (the pre-Phase-A merge had A/B swapped).
+            int padSlot = player2Keys ? 1 : 0;
+            if (Oc2PadInput.TryReadChef(padSlot, out var pad))
             {
-                var gp = Gamepad.current;
-                if (gp != null)
-                {
-                    Vector2 stick = gp.leftStick.ReadValue();
-                    if (stick.magnitude > 0.18f) move = stick;
-                    dash |= gp.buttonEast.wasPressedThisFrame;
-                    interact |= gp.buttonSouth.wasPressedThisFrame;
-                    workHeld |= gp.buttonWest.isPressed;
-                    workPressed |= gp.buttonWest.wasPressedThisFrame;
-                }
+                if (pad.move != Vector2.zero) move = pad.move;
+                dash |= pad.dashPressed;
+                interact |= pad.interactPressed;
+                workHeld |= pad.workHeld;
+                workPressed |= pad.workPressed;
             }
             return Vector2.ClampMagnitude(move, 1f);
         }

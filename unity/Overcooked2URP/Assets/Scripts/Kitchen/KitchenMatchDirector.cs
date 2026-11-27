@@ -78,6 +78,16 @@ namespace Overcooked
         /// <summary>Returned plates still owed to the return stations.</summary>
         public int PendingReturnedPlates => _pendingReturnedPlates;
 
+        // Returned-cup pipeline (step 6): smoothie cups cycle exactly like
+        // plates - served cups come back dirty after the same delay and land
+        // on the return stations' cup stack. Skewers are consumed on serve
+        // and never come back.
+        private readonly List<float> _cupReturnTimers = new List<float>();
+        private int _pendingReturnedCups;
+
+        /// <summary>Returned cups still owed to the return stations.</summary>
+        public int PendingReturnedCups => _pendingReturnedCups;
+
         public event Action<KitchenMatchState> StateChanged;
 
         private void Awake()
@@ -87,6 +97,23 @@ namespace Overcooked
             Application.runInBackground = true;
             Time.timeScale = 1f;
             Oc2GameSession.EnsureLoaded();
+            Oc2PadInput.PadDisconnected += OnPadDisconnected;
+        }
+
+        private void OnDestroy()
+        {
+            Oc2PadInput.PadDisconnected -= OnPadDisconnected;
+        }
+
+        private void OnPadDisconnected(int slot)
+        {
+            // The slot falls back to keyboard-only input immediately; the
+            // chef keeps its WasHumanDriven latch, so the round's player
+            // count (and star thresholds) never change mid-round.
+            if (hudView != null && (State == KitchenMatchState.Playing || State == KitchenMatchState.Paused))
+            {
+                hudView.ShowBanner("패드 연결이 끊겼어요", Oc2Palette.StatusDanger, 1.6f);
+            }
         }
 
         private void Start()
@@ -109,6 +136,8 @@ namespace Overcooked
             ThrownItems.Clear();
             _plateReturnTimers.Clear();
             _pendingReturnedPlates = 0;
+            _cupReturnTimers.Clear();
+            _pendingReturnedCups = 0;
 
             Oc2GameSession.SelectedStageId = string.IsNullOrEmpty(stageOrCourseId) ? "tutorial" : stageOrCourseId;
             Oc2GameSession.SelectedStageTitleOverride = titleOverride;
@@ -250,6 +279,13 @@ namespace Overcooked
             else if (World4Kit.IsWorld4(Course))
             {
                 ActiveRig = World4Kit.CreateRig(Course, _levelRoot.transform, this, catalog, Stations);
+            }
+            else if (Course.theme == KitchenTheme.Beach)
+            {
+                // Final QA step 6: blender/BBQ process ticks plus the beach
+                // gimmicks (pedestrian parade, reversing belts, wave swaps,
+                // floating crates) live on the beach rig.
+                ActiveRig = BeachRig.Attach(this, env.transform, catalog);
             }
             else if (World1Progression.IsWorld1Stage(Course.stageId))
             {
@@ -445,9 +481,7 @@ namespace Overcooked
             Time.timeScale = 1f;
             Oc2AudioDirector.Instance.SetPauseDucking(false);
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
-            Oc2LoadingScreen.LoadScene("KitchenStageScene",
-                Course != null ? Course.titleKo : "다시 시작",
-                Course != null ? $"목표 3★ {Course.GetStarThresholds(CurrentPlayerCount).star3}점" : null);
+            SceneManager.LoadScene("KitchenStageScene");
         }
 
         public void ReturnToWorldMap()
@@ -456,7 +490,7 @@ namespace Overcooked
             Oc2AudioDirector.Instance.SetPauseDucking(false);
             Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
             Oc2GameSession.SkipTitleOnWorldMapLoad = true;
-            Oc2LoadingScreen.LoadScene("WorldMapScene", "월드맵");
+            SceneManager.LoadScene("WorldMapScene");
         }
 
         public void SwapActiveChef()
@@ -477,6 +511,29 @@ namespace Overcooked
 
         public DeliveryOutcome DeliverPlate(IReadOnlyList<string> platedTokens, Vector3 worldPos)
         {
+            var outcome = ServeTokens(platedTokens, worldPos);
+            _plateReturnTimers.Add(3.2f);
+            if (hudView != null) hudView.RefreshHudNow();
+            return outcome;
+        }
+
+        /// <summary>
+        /// Serves a beach vessel (step 6): a filled smoothie cup or a cooked
+        /// kebab skewer. The score/feedback path is the plate path; only the
+        /// return cycle differs - a cup comes back dirty like a plate, while
+        /// the skewer is consumed and the stand hands out a fresh one.
+        /// </summary>
+        public DeliveryOutcome DeliverVessel(KitchenItemData vessel, Vector3 worldPos)
+        {
+            var outcome = ServeTokens(vessel.platedTokens, worldPos);
+            if (outcome.accepted && vessel.kind == HeldItemKind.Cup)
+                _cupReturnTimers.Add(3.2f);
+            if (hudView != null) hudView.RefreshHudNow();
+            return outcome;
+        }
+
+        private DeliveryOutcome ServeTokens(IReadOnlyList<string> platedTokens, Vector3 worldPos)
+        {
             var outcome = RecipeEngine.DeliverPlate(platedTokens);
             if (outcome.accepted) _firstServeDone = true;
             if (ActiveRig is World3CastleRig castleRig) castleRig.OnServedAt(worldPos);
@@ -496,9 +553,6 @@ namespace Overcooked
                 Oc2AudioDirector.Instance.PlaySfx("deliver_reject_01");
                 if (hudView != null) hudView.ShowBanner("주문과 다른 요리입니다!", Oc2Palette.StatusDanger, 1.0f);
             }
-
-            _plateReturnTimers.Add(3.2f);
-            if (hudView != null) hudView.RefreshHudNow();
             return outcome;
         }
 
@@ -518,7 +572,16 @@ namespace Overcooked
                     _pendingReturnedPlates++;
                 }
             }
-            if (_pendingReturnedPlates <= 0) return;
+            for (int i = _cupReturnTimers.Count - 1; i >= 0; i--)
+            {
+                _cupReturnTimers[i] -= dt;
+                if (_cupReturnTimers[i] <= 0f)
+                {
+                    _cupReturnTimers.RemoveAt(i);
+                    _pendingReturnedCups++;
+                }
+            }
+            if (_pendingReturnedPlates <= 0 && _pendingReturnedCups <= 0) return;
 
             bool dirty = !Course.autoCleanReturnedPlates;
             for (int i = 0; i < Stations.Count && _pendingReturnedPlates > 0; i++)
@@ -527,6 +590,15 @@ namespace Overcooked
                 if (Stations[i].AddReturnedPlate(dirty))
                 {
                     _pendingReturnedPlates--;
+                    Oc2AudioDirector.Instance.PlaySfx("plate_return_01", 0.7f);
+                }
+            }
+            for (int i = 0; i < Stations.Count && _pendingReturnedCups > 0; i++)
+            {
+                if (Stations[i].Spec.kind != StationKind.PlateReturn) continue;
+                if (Stations[i].AddReturnedCup(dirty))
+                {
+                    _pendingReturnedCups--;
                     Oc2AudioDirector.Instance.PlaySfx("plate_return_01", 0.7f);
                 }
             }
@@ -575,6 +647,14 @@ namespace Overcooked
                 else if (State == KitchenMatchState.Paused) SetPaused(false);
             }
 
+            // Gamepad (Phase A): + on any assigned pad toggles pause exactly
+            // like Esc; while paused, B resumes as well (design doc 3-1).
+            if (Oc2PadInput.TryReadAnyPad(out var anyPad))
+            {
+                if (State == KitchenMatchState.Playing && anyPad.pausePressed) SetPaused(true);
+                else if (State == KitchenMatchState.Paused && (anyPad.pausePressed || anyPad.backPressed)) SetPaused(false);
+            }
+
             if (State != KitchenMatchState.Playing) return;
 
             if (kb != null)
@@ -586,6 +666,10 @@ namespace Overcooked
                     if (hudView != null) hudView.ShowBanner(Oc2GameSession.PartnerAiEnabled ? "파트너 AI 켜짐" : "파트너 AI 꺼짐", Oc2Palette.AccentGold, 1.0f);
                 }
             }
+
+            // Gamepad chef swap: X on the P1 slot's pad only, mirroring the
+            // global Tab/Q keys (a P2 pad press must not swap the focus).
+            if (Oc2PadInput.TryReadChef(0, out var p1Pad) && p1Pad.swapPressed) SwapActiveChef();
 
             float dt = Time.deltaTime;
             if (ActiveRig != null) ActiveRig.Step(dt, Chefs);

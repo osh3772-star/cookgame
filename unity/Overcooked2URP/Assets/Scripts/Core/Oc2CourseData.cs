@@ -54,7 +54,26 @@ namespace Overcooked
         // lever drives the linked moving platform with movement input instead
         // of walking (see IJoystickRig). Appended at the end so existing
         // serialized kind values never shift.
-        Joystick = 13
+        Joystick = 13,
+        // Beach processes (final QA step 6): smoothie blender, BBQ grill and
+        // the skewer stand that hands out empty skewers like a crate.
+        Blender = 14,
+        Barbecue = 15,
+        SkewerStand = 16
+    }
+
+    /// <summary>
+    /// One ingredient line of a quantity recipe (development reference R3.1:
+    /// recipe ingredients are a Map&lt;ingredientId, count&gt;, never a set -
+    /// a strawberry smoothie needs three strawberries). Used by the blender
+    /// process, whose jug contents are matched against these counts expanded
+    /// to chopped tokens.
+    /// </summary>
+    [Serializable]
+    public sealed class RecipeIngredientCount
+    {
+        public string ingredientId;
+        public int count;
     }
 
     [Serializable]
@@ -80,6 +99,14 @@ namespace Overcooked
         // current course because per-recipe weights are not part of the reference
         // data we have; the engine's order pool reads this field.
         public int orderWeight = 1;
+        /// <summary>
+        /// Quantity definition for process recipes whose served token is a
+        /// single product (smoothies: requiredTokens is the one blended drink
+        /// token, ingredientCounts lists the fruit that must enter the
+        /// blender). Null for ordinary plate recipes, whose requiredTokens
+        /// already carry the multiset.
+        /// </summary>
+        public RecipeIngredientCount[] ingredientCounts;
     }
 
     [Serializable]
@@ -98,6 +125,13 @@ namespace Overcooked
         public bool startsWithExtinguisher;
         public bool startsWithMixingBowl;
         public bool startsWithSteamerBasket;
+        // Beach processes (final QA step 6): a clean cup on a cup counter, the
+        // blender's own jug (fixed to the blender like the mixer's bowl), and
+        // the two hand tools (water gun / bellows) resting on a counter.
+        public bool startsWithCup;
+        public bool startsWithBlenderJug;
+        public bool startsWithWaterGun;
+        public bool startsWithBellows;
     }
 
     /// <summary>
