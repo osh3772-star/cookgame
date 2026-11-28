@@ -28,6 +28,11 @@ namespace Overcooked
             }
             IndexFbx(_catalog != null ? _catalog.equipmentFbx : null);
             IndexFbx(_catalog != null ? _catalog.appliancesFbx : null);
+            // Ingredient visual overrides (KayKit/Kenney combined FBX): indexed
+            // BEFORE the base library so its {id}_*_surface nodes win the
+            // first-registered cache slots; every other node falls through to
+            // the staged libraries unchanged. Process logic is untouched.
+            IndexFbx(_catalog != null ? _catalog.ingredientOverrideFbx : null);
             IndexFbx(_catalog != null ? _catalog.baseIngredientsFbx : null);
             IndexFbx(_catalog != null ? _catalog.dlcIngredientsFbx : null);
             IndexFbx(_catalog != null ? _catalog.saladPropsFbx : null);

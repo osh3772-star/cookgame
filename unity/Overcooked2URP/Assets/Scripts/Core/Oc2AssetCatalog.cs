@@ -63,6 +63,7 @@ namespace Overcooked
         public GameObject choppingBoardKnifeFbx;
         public GameObject appliancesFbx;
         public GameObject baseIngredientsFbx;
+        public GameObject ingredientOverrideFbx;
         public GameObject dlcIngredientsFbx;
         public GameObject saladPropsFbx;
         public GameObject dlcVesselsFbx;
