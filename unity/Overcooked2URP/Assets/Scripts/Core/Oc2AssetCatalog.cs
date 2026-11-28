@@ -97,6 +97,8 @@ namespace Overcooked
         public GameObject beachSurfboardFbx;
         public GameObject beachBallFbx;
         public GameObject beachSandcastleFbx;
+        public GameObject beachChairFbx;
+        public GameObject beachTikiTorchFbx;
         public GameObject joystickFbx;
         public GameObject[] fkChefRosterFbxs;
 
