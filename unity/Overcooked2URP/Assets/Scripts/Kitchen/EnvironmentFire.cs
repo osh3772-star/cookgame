@@ -33,6 +33,7 @@ namespace Overcooked
         private readonly float _radius;
         private readonly float _firstIgnition;
         private readonly float _interval;
+        private readonly string _fireLoopId;
         private readonly Func<Vector3, Vector3> _relocateChef;
         private readonly Action<string> _announce;
         private float _elapsed;
@@ -45,6 +46,7 @@ namespace Overcooked
             _radius = radius;
             _firstIgnition = firstIgnition;
             _interval = interval;
+            _fireLoopId = $"environment-fire:{parent.GetInstanceID()}";
             _relocateChef = relocateChef;
             _announce = announce;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -129,20 +131,25 @@ namespace Overcooked
             if (_zones.Count == 0) return;
             int first = _ignitionIndex % _zones.Count;
             int second = (_ignitionIndex + 1) % _zones.Count;
-            Ignite(_zones[first]);
-            if (second != first) Ignite(_zones[second]);
-            Oc2AudioDirector.Instance.PlaySfx("fire_ignite_01");
+            bool ignited = Ignite(_zones[first]);
+            if (second != first) ignited |= Ignite(_zones[second]);
+            if (!ignited) return;
+
+            var audio = Oc2AudioDirector.Instance;
+            audio.PlaySfx("fire_ignite_01");
+            audio.PlayLoop(_fireLoopId, "fire_loop_01", 0.6f);
         }
 
-        private void Ignite(Zone zone)
+        private bool Ignite(Zone zone)
         {
-            if (zone.Burning) return;
+            if (zone.Burning) return false;
             zone.Burning = true;
             zone.SprayProgress = 0f;
             zone.Root.SetActive(true);
             zone.FireVisual = Oc2VfxDirector.Instance != null
                 ? Oc2VfxDirector.Instance.AttachFireEffect(zone.Root.transform, new Vector3(0f, 0.05f, 0f), _radius)
                 : null;
+            return true;
         }
 
         public bool IsBlocked(Vector3 position)
@@ -231,7 +238,9 @@ namespace Overcooked
                     zone.FireVisual = null;
                 }
                 zone.Root.SetActive(false);
-                Oc2AudioDirector.Instance.PlaySfx("fire_extinguished_01");
+                var audio = Oc2AudioDirector.Instance;
+                audio.PlaySfx("fire_extinguished_01");
+                if (!AnyBurning) audio.StopLoop(_fireLoopId);
             }
         }
     }

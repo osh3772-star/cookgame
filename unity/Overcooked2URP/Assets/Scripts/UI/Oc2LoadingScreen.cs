@@ -33,13 +33,13 @@ namespace Overcooked
         private static string _pendingScene;
         private static string _pendingTitle;
         private static string _pendingInfo;
+        private static Action _pendingOnBegin;
 
         /// <summary>
-        /// Starts an async scene load behind the loading overlay. Requests
-        /// made while a transition is already running are ignored, matching
-        /// the directors' own re-entry guards.
+        /// Starts an async scene load behind the loading overlay. Only the
+        /// latest request is kept while another transition is running.
         /// </summary>
-        public static void LoadScene(string sceneName, string title, string infoLine = null)
+        public static void LoadScene(string sceneName, string title, string infoLine = null, Action onBegin = null)
         {
             if (string.IsNullOrEmpty(sceneName)) return;
             if (IsTransitioning)
@@ -51,6 +51,7 @@ namespace Overcooked
                 _pendingScene = sceneName;
                 _pendingTitle = title;
                 _pendingInfo = infoLine;
+                _pendingOnBegin = onBegin;
                 return;
             }
             if (_runner == null)
@@ -61,6 +62,7 @@ namespace Overcooked
             }
             IsTransitioning = true;
             CurrentTargetScene = sceneName;
+            onBegin?.Invoke();
             _runner.Begin(sceneName, title, infoLine);
         }
 
@@ -75,8 +77,10 @@ namespace Overcooked
             if (_pendingScene != null)
             {
                 string scene = _pendingScene, title = _pendingTitle, info = _pendingInfo;
+                Action onBegin = _pendingOnBegin;
                 _pendingScene = _pendingTitle = _pendingInfo = null;
-                LoadScene(scene, title, info);
+                _pendingOnBegin = null;
+                LoadScene(scene, title, info, onBegin);
             }
         }
     }
@@ -89,7 +93,6 @@ namespace Overcooked
         private const float CogSpinDegreesPerSecond = 140f;
 
         private Oc2AssetCatalog _catalog;
-        private Canvas _canvas;
         private GameObject _root;
         private CanvasGroup _group;
         private TextMeshProUGUI _titleText;
@@ -118,7 +121,6 @@ namespace Overcooked
         {
             BuildIfNeeded();
             ApplyContent(title, infoLine);
-            RebindCamera();
             _root.SetActive(true);
             Oc2LoadingScreen.NotifyVisibility(true);
             SetProgress(0f);
@@ -152,7 +154,6 @@ namespace Overcooked
             yield return null;
             yield return null;
             yield return new WaitForSecondsRealtime(0.10f);
-            RebindCamera();
 
             yield return FinishRoutine();
         }
@@ -172,11 +173,6 @@ namespace Overcooked
             if (_fillImage != null) _fillImage.fillAmount = progress;
             if (_loadingText != null)
                 _loadingText.text = $"로딩 중... {Mathf.RoundToInt(progress * 100f)}%";
-        }
-
-        private void RebindCamera()
-        {
-            if (_canvas != null) _canvas.worldCamera = Camera.main;
         }
 
         private void ApplyContent(string title, string infoLine)
@@ -208,7 +204,7 @@ namespace Overcooked
             _built = true;
             _catalog = Oc2AssetCatalog.LoadDefault();
 
-            _canvas = Oc2UiFactory.EnsureScreenCameraCanvas(gameObject, Camera.main, 999);
+            Oc2UiFactory.EnsureOverlayCanvas(gameObject, 999);
 
             var rootGo = new GameObject("LoadingRoot");
             rootGo.transform.SetParent(transform, false);

@@ -187,7 +187,6 @@ namespace Overcooked
                 if (bestStation != null && bestStation.TryAcceptThrownIngredient(_data))
                 {
                     Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, bestStation.transform.position + Vector3.up * 0.85f, Oc2Palette.AccentGold);
-                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
                     CleanupSelf();
                     return;
                 }
@@ -198,7 +197,7 @@ namespace Overcooked
             {
                 _director.SpawnFloorItem(_data, land);
                 Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, land + Vector3.up * 0.1f, Oc2Palette.CloudPuffWhite);
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01", 0.6f);
+                Oc2AudioDirector.Instance.PlayItemPlacement(_data, 0.6f);
                 CleanupSelf();
                 return;
             }

@@ -36,6 +36,46 @@ namespace Overcooked.Tests
             base.TearDown();
         }
 
+        [UnityTest]
+        public IEnumerator TitleStartsWithAnyKeyClickOrPadConfirm()
+        {
+            using var session = new IsolatedSession();
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            var pad = InputSystem.AddDevice<Gamepad>();
+            yield return SceneManager.LoadSceneAsync("WorldMapScene");
+            yield return Frames(3);
+            var map = UnityEngine.Object.FindAnyObjectByType<WorldMapDirector>();
+            Assert.That(map.State, Is.EqualTo(WorldMapGameState.Title));
+
+            Press(keyboard.zKey);
+            yield return Frames(3);
+            Assert.That(map.State, Is.EqualTo(WorldMapGameState.MainMenu));
+            Release(keyboard.zKey);
+            yield return Frames(2);
+
+            Press(keyboard.escapeKey);
+            yield return Frames(3);
+            Assert.That(map.State, Is.EqualTo(WorldMapGameState.Title));
+            Release(keyboard.escapeKey);
+            yield return Frames(2);
+
+            // The pointer is over the story card that will appear on the next screen.
+            Set(mouse.position, new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
+            yield return Frames(2);
+            Press(mouse.leftButton);
+            yield return Frames(2);
+            Assert.That(map.State, Is.EqualTo(WorldMapGameState.Title));
+            Release(mouse.leftButton);
+            yield return Frames(3);
+            Assert.That(map.State, Is.EqualTo(WorldMapGameState.MainMenu), "The click must stop at the title.");
+
+            map.EnterTitleState();
+            Press(pad.buttonEast);
+            yield return Frames(3);
+            Assert.That(map.State, Is.EqualTo(WorldMapGameState.MainMenu));
+        }
+
         // Case 1: A interacts; B does not (the pre-Phase-A layout had them swapped).
         [UnityTest]
         public IEnumerator PadAInteracts_PadBDoesNotInteract()

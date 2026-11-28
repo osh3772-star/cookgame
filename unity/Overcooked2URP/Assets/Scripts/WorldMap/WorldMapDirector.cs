@@ -60,6 +60,7 @@ namespace Overcooked
         private Transform _titleOrbitPivot;
         private float _titleOrbitAngle;
         private bool _transitioning;
+        private Pointer _titlePressPointer;
 
         private void Awake()
         {
@@ -541,9 +542,10 @@ namespace Overcooked
         public void EnterTitleState()
         {
             State = WorldMapGameState.Title;
+            _titlePressPointer = null;
             if (Truck != null) Truck.ControlEnabled = false;
             ApplyCameraPriorities();
-            Oc2AudioDirector.Instance.PlayBgm("bgm_menu_01");
+            Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.MenuBgmKey);
             if (hudView != null) hudView.RefreshState();
         }
 
@@ -553,6 +555,7 @@ namespace Overcooked
             State = WorldMapGameState.MainMenu;
             if (Truck != null) Truck.ControlEnabled = false;
             ApplyCameraPriorities();
+            Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.MenuBgmKey);
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
             if (hudView != null) hudView.RefreshState();
         }
@@ -563,7 +566,7 @@ namespace Overcooked
             if (Truck != null) Truck.ControlEnabled = true;
             ApplyCameraPriorities();
             if (instant) UpdateCameraTransforms(1f, snap: true);
-            Oc2AudioDirector.Instance.PlayBgm("bgm_worldmap_01");
+            Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.WorldMapBgmKey);
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
             if (hudView != null) hudView.RefreshState();
         }
@@ -757,7 +760,8 @@ namespace Overcooked
             string loadInfo = course != null
                 ? $"목표 3★ {course.GetStarThresholds(1).star3}점"
                 : null;
-            Oc2LoadingScreen.LoadScene("KitchenStageScene", loadTitle, loadInfo);
+            Oc2LoadingScreen.LoadScene("KitchenStageScene", loadTitle, loadInfo,
+                onBegin: () => Oc2AudioDirector.Instance.PlayCourseBgm(course));
         }
 
         private void ApplyCameraPriorities()
@@ -782,7 +786,15 @@ namespace Overcooked
             var kb = Keyboard.current;
             if (State == WorldMapGameState.Title)
             {
-                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+                if (Oc2LoadingScreen.OverlayVisible) return;
+
+                var pointer = Pointer.current;
+                if (pointer != null && pointer.press.wasPressedThisFrame)
+                    _titlePressPointer = pointer;
+
+                // Wait for release so the click cannot also activate a menu button.
+                bool clicked = _titlePressPointer != null && _titlePressPointer.press.wasReleasedThisFrame;
+                if (clicked || (kb != null && kb.anyKey.wasPressedThisFrame))
                 {
                     EnterMainMenuState();
                 }

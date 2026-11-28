@@ -784,7 +784,7 @@ namespace Overcooked
             if (ing == null || ing.kind != HeldItemKind.Ingredient || IsOnFire) return false;
             if (Spec.kind == StationKind.TrashBin)
             {
-                Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                 return true;
             }
             if (Item == null)
@@ -792,12 +792,13 @@ namespace Overcooked
                 if (Spec.kind == StationKind.Counter || Spec.kind == StationKind.ChoppingBoard)
                 {
                     SetItemData(ing);
+                    Oc2AudioDirector.Instance.PlayItemPlacement(ing);
                     return true;
                 }
                 if (Spec.kind == StationKind.PizzaOven && Oc2RecipeEngine.IsOvenBatter(ing.ingredientId, ing.prepState))
                 {
                     SetItemData(ing);
-                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    Oc2AudioDirector.Instance.PlayItemPlacement(ing);
                     return true;
                 }
                 return false;
@@ -808,6 +809,7 @@ namespace Overcooked
                 {
                     ItemView.Rebuild();
                     StartCoroutine(Oc2Ease.PopTransform(ItemView.transform, Vector3.one, 1.22f, 0.16f));
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_combine_01");
                     return true;
                 }
                 return false;
@@ -819,7 +821,7 @@ namespace Overcooked
                 Item.progress01 = 0.05f;
                 ResetCookAlerts();
                 ItemView.Rebuild();
-                Oc2AudioDirector.Instance.PlaySfx("cook_sizzle_contact_01");
+                Oc2AudioDirector.Instance.PlayIngredientInsert(ing.ingredientId);
                 return true;
             }
             if (Item.IsEmptyPan && Oc2RecipeEngine.NeedsPanCooking(ing.ingredientId, ing.prepState))
@@ -855,21 +857,21 @@ namespace Overcooked
             if (Item.kind == HeldItemKind.MixingBowl && Oc2RecipeEngine.TryAddToMixingBowl(Item, ing))
             {
                 ItemView.Rebuild();
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                Oc2AudioDirector.Instance.PlayIngredientInsert(ing.ingredientId);
                 return true;
             }
             if (Item.kind == HeldItemKind.BlenderJug && _director != null
                 && BeachProcessRules.TryAddToBlenderJug(_director.Course, Item, ing))
             {
                 ItemView.Rebuild();
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_insert_wet_01");
                 return true;
             }
             if (Item.kind == HeldItemKind.Skewer && _director != null
                 && BeachProcessRules.TryAddToSkewer(_director.Course, Item, ing))
             {
                 ItemView.Rebuild();
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_combine_01");
                 return true;
             }
             if (Item.IsEmptySteamerBasket && Oc2RecipeEngine.NeedsSteaming(ing.ingredientId, ing.prepState))
@@ -879,7 +881,7 @@ namespace Overcooked
                 Item.progress01 = InitialSteamProgress;
                 ResetCookAlerts();
                 ItemView.Rebuild();
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                Oc2AudioDirector.Instance.PlayIngredientInsert(ing.ingredientId);
                 return true;
             }
             return false;

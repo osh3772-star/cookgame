@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -32,6 +34,81 @@ namespace Overcooked.Tests
         }
 
         private Transform Layer(string name) => _hud.transform.Find(name);
+
+        private static void AssertButtonReceivesPointer(Button button)
+        {
+            Canvas.ForceUpdateCanvases();
+            var rect = (RectTransform)button.transform;
+            var eventSystem = EventSystem.current;
+            var pointer = new PointerEventData(eventSystem)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center))
+            };
+            var hits = new List<RaycastResult>();
+            eventSystem.RaycastAll(pointer, hits);
+            Assert.That(hits, Is.Not.Empty, button.name);
+            Assert.That(ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject),
+                Is.SameAs(button.gameObject), button.name);
+        }
+
+        [UnityTest]
+        public IEnumerator WorldMapHudDrawsAfterScenePostProcessing()
+        {
+            yield return LoadWorldMap();
+            Assert.That(Camera.main.GetComponent<UniversalAdditionalCameraData>().renderPostProcessing, Is.True);
+            Assert.That(_hud.GetComponent<Canvas>().renderMode, Is.EqualTo(RenderMode.ScreenSpaceOverlay));
+        }
+
+        [UnityTest]
+        public IEnumerator MapQuickStageListIsCollapsedByDefaultAndCanBeToggled()
+        {
+            yield return LoadWorldMap();
+            _director.EnterExploreState(instant: true);
+            var list = Layer("ExploreHud/MapQuickStageList");
+            var toggle = Layer("ExploreHud/TopNavBar/MapQuickStagesToggle").GetComponent<Button>();
+            Assert.That(list.gameObject.activeInHierarchy, Is.False);
+            yield return null;
+            AssertButtonReceivesPointer(toggle);
+
+            toggle.onClick.Invoke();
+            Assert.That(list.Find("W1QuickStrip").gameObject.activeInHierarchy, Is.True);
+            Assert.That(list.Find("W4QuickStrip").gameObject.activeInHierarchy, Is.True);
+            var tutorial = list.Find("W1QuickStrip/W1_tutorial").GetComponent<Button>();
+            yield return null;
+            AssertButtonReceivesPointer(tutorial);
+            tutorial.onClick.Invoke();
+            Assert.That(_director.NearestBeacon?.StageId, Is.EqualTo("tutorial"));
+
+            toggle.onClick.Invoke();
+            Assert.That(list.gameObject.activeInHierarchy, Is.False);
+
+            toggle.onClick.Invoke();
+            _director.EnterMainMenuState();
+            _director.EnterExploreState(instant: true);
+            Assert.That(list.gameObject.activeInHierarchy, Is.False, "Re-entering the map starts collapsed.");
+        }
+
+        [UnityTest]
+        public IEnumerator WorldMapSettingsCanReturnToTheMainMenu()
+        {
+            yield return LoadWorldMap();
+            _director.EnterExploreState(instant: true);
+            Layer("ExploreHud/TopNavBar/SettingsBtn").GetComponent<Button>().onClick.Invoke();
+            var home = Layer("SettingsOverlay/SettingsCard/SettingsActions/SettingsHomeBtn").GetComponent<Button>();
+            Assert.That(home.gameObject.activeInHierarchy, Is.True);
+            Assert.That(_director.State, Is.EqualTo(WorldMapGameState.Settings));
+            yield return null;
+            AssertButtonReceivesPointer(home);
+
+            home.onClick.Invoke();
+            Assert.That(_director.State, Is.EqualTo(WorldMapGameState.MainMenu));
+            Assert.That(Layer("SettingsOverlay").gameObject.activeInHierarchy, Is.False);
+            Assert.That(Layer("MainMenuOverlay").gameObject.activeInHierarchy, Is.True);
+            Assert.That(_director.Truck.ControlEnabled, Is.False);
+
+            _director.ToggleSettings(true);
+            Assert.That(home.gameObject.activeInHierarchy, Is.False, "The main menu already is home.");
+        }
 
         [UnityTest]
         public IEnumerator TitleIsSplashOnly_MenuHidden()
@@ -126,6 +203,27 @@ namespace Overcooked.Tests
             yield return null;
             Assert.That(_director.State, Is.EqualTo(WorldMapGameState.Explore),
                 "the pre-existing explore settings round trip is unchanged");
+        }
+
+        [UnityTest]
+        public IEnumerator ChefSelectPortraitsMatchTheirTextureSlices()
+        {
+            yield return LoadWorldMap();
+            _director.EnterMainMenuState();
+            _director.EnterCharacterSelectState();
+            yield return null;
+
+            for (int player = 1; player <= 2; player++)
+            {
+                var portrait = Layer($"ChefSelectOverlay/ChefSelectContent/ChefSelectPanel{player}/ChefPortraitFrame/ChefPreview{player}");
+                Assert.That(portrait, Is.Not.Null, $"player {player} portrait exists");
+                var image = portrait.GetComponent<RawImage>();
+                Assert.That(image.texture, Is.Not.Null);
+                var viewport = image.rectTransform.rect;
+                float textureAspect = image.texture.width * image.uvRect.width / (image.texture.height * image.uvRect.height);
+                Assert.That(viewport.width / viewport.height, Is.EqualTo(textureAspect).Within(0.001f),
+                    $"player {player} portrait displays its texture slice without stretching");
+            }
         }
 
         [UnityTest]

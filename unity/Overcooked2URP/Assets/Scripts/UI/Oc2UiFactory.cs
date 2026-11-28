@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Overcooked
 {
     /// <summary>
-    /// Builds palette-styled ScreenSpaceCamera uGUI elements bound to MalgunGothicBold SDF,
+    /// Builds palette-styled uGUI elements bound to MalgunGothicBold SDF,
     /// avoiding default Unity uGUI gray skin or untinted white panels anywhere.
     /// </summary>
     public static class Oc2UiFactory
@@ -24,13 +24,13 @@ namespace Overcooked
 #endif
         }
 
-        public static Canvas EnsureScreenCameraCanvas(GameObject host, Camera cam, int sortingOrder = 10)
+        public static void EnsureOverlayCanvas(GameObject host, int sortingOrder)
         {
             var canvas = host.GetComponent<Canvas>();
             if (canvas == null) canvas = host.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = cam != null ? cam : Camera.main;
-            canvas.planeDistance = 1.0f;
+            // Draw screen UI outside the scene camera's depth and post-processing.
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.worldCamera = null;
             canvas.sortingOrder = sortingOrder;
 
             var scaler = host.GetComponent<CanvasScaler>();
@@ -41,7 +41,6 @@ namespace Overcooked
             scaler.matchWidthOrHeight = 0.5f;
 
             if (host.GetComponent<GraphicRaycaster>() == null) host.AddComponent<GraphicRaycaster>();
-            return canvas;
         }
 
         public static RectTransform CreatePanel(string name, Transform parent, Oc2AssetCatalog catalog, Color color, Vector2 size, Vector2 anchorMin, Vector2 anchorMax, Vector2 anchoredPos)

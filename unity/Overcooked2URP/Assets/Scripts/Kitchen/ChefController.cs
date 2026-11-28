@@ -344,7 +344,7 @@ namespace Overcooked
                 {
                     _dashTimer = 0.16f;
                     _dashCooldown = 0.45f;
-                    Oc2AudioDirector.Instance.PlaySfx("player_dash_01", 0.75f);
+                    Oc2AudioDirector.Instance.PlaySfxVariant("player_dash", 0.75f);
                     Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.StepDust, transform.position + Vector3.up * 0.08f, Oc2Palette.CloudPuffWhite);
                 }
 
@@ -428,7 +428,7 @@ namespace Overcooked
                 if (_stepAudioCooldown <= 0f)
                 {
                     _stepAudioCooldown = dash ? 0.12f : 0.28f;
-                    if (IsActivePlayerControlled) Oc2AudioDirector.Instance.PlaySfx("player_step_tile_01", 0.35f, 0.08f);
+                    if (IsActivePlayerControlled) Oc2AudioDirector.Instance.PlaySfxVariant("player_step_tile", 0.35f, 0.08f);
                 }
             }
 
@@ -581,7 +581,7 @@ namespace Overcooked
                     st.ItemView.Rebuild();
                     SpawnAndHold(dough);
                     _motion?.TriggerClip("Pickup");
-                    Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+                    Oc2AudioDirector.Instance.PlayItemPickup(dough);
                     return;
                 }
 
@@ -590,7 +590,7 @@ namespace Overcooked
                     var picked = st.TakeItemView();
                     AttachHeldView(picked);
                     _motion?.TriggerClip("Pickup");
-                    Oc2AudioDirector.Instance.PlaySfx(picked.Data.kind == HeldItemKind.Plate ? "plate_pickup_01" : "ingredient_pickup_01");
+                    Oc2AudioDirector.Instance.PlayItemPickup(picked.Data);
                     return;
                 }
 
@@ -601,15 +601,16 @@ namespace Overcooked
                     var fresh = KitchenItemData.CreateIngredient(spec.crateIngredient, Oc2RecipeEngine.DefaultCrateState(spec.crateIngredient));
                     SpawnAndHold(fresh);
                     _motion?.TriggerClip("Pickup");
-                    Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_take_source_01");
                     return;
                 }
                 // The skewer stand hands out empty skewers like a crate (step 6).
                 if (spec.kind == StationKind.SkewerStand)
                 {
-                    SpawnAndHold(KitchenItemData.CreateSkewer());
+                    var skewer = KitchenItemData.CreateSkewer();
+                    SpawnAndHold(skewer);
                     _motion?.TriggerClip("Pickup");
-                    Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+                    Oc2AudioDirector.Instance.PlayItemPickup(skewer);
                     return;
                 }
                 return;
@@ -648,7 +649,7 @@ namespace Overcooked
                 {
                     Destroy(HeldView.gameObject);
                     HeldView = null;
-                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
                 if (HeldData.kind == HeldItemKind.Plate && HeldData.platedTokens.Count > 0)
@@ -656,7 +657,7 @@ namespace Overcooked
                     HeldData.platedTokens.Clear();
                     HeldData.progress01 = 0f;
                     HeldView.Rebuild();
-                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
                 if (HeldData.IsCookware && !string.IsNullOrEmpty(HeldData.ingredientId))
@@ -666,7 +667,7 @@ namespace Overcooked
                     HeldData.progress01 = 0f;
                     HeldData.isBurning = false;
                     HeldView.Rebuild();
-                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
                 if (HeldData.kind == HeldItemKind.MixingBowl && (HeldData.contentTokens.Count > 0 || !string.IsNullOrEmpty(HeldData.ingredientId)))
@@ -676,7 +677,7 @@ namespace Overcooked
                     HeldData.prepState = IngredientPrepState.Whole;
                     HeldData.progress01 = 0f;
                     HeldView.Rebuild();
-                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
                 // Beach vessels (step 6): a cup or skewer is emptied, not
@@ -686,7 +687,7 @@ namespace Overcooked
                     HeldData.platedTokens.Clear();
                     HeldData.progress01 = 0f;
                     HeldView.Rebuild();
-                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
                 if (HeldData.kind == HeldItemKind.BlenderJug && (HeldData.contentTokens.Count > 0 || HeldData.HasBlendedDrink))
@@ -696,7 +697,7 @@ namespace Overcooked
                     HeldData.prepState = IngredientPrepState.Whole;
                     HeldData.progress01 = 0f;
                     HeldView.Rebuild();
-                    Oc2AudioDirector.Instance.PlaySfx("trash_food_01");
+                    Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
                 return;
@@ -723,7 +724,7 @@ namespace Overcooked
                 HeldView = null;
                 st.PlaceItemView(drop);
                 _motion?.TriggerClip("Putdown");
-                Oc2AudioDirector.Instance.PlaySfx(drop.Data.kind == HeldItemKind.Plate ? "plate_place_01" : "ingredient_place_firm_01");
+                Oc2AudioDirector.Instance.PlayItemPlacement(drop.Data);
                 return;
             }
 
@@ -736,7 +737,7 @@ namespace Overcooked
                     Destroy(HeldView.gameObject);
                     HeldView = null;
                     _motion?.TriggerClip("Putdown");
-                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_combine_01");
                     StartCoroutine(Oc2Ease.PopTransform(st.ItemView.transform, Vector3.one, 1.22f, 0.16f));
                     return;
                 }
@@ -751,7 +752,7 @@ namespace Overcooked
                     Destroy(HeldView.gameObject);
                     HeldView = null;
                     _motion?.TriggerClip("Putdown");
-                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_insert_wet_01");
                     return;
                 }
             }
@@ -766,7 +767,7 @@ namespace Overcooked
                     Destroy(HeldView.gameObject);
                     HeldView = null;
                     _motion?.TriggerClip("Putdown");
-                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_combine_01");
                     return;
                 }
             }
@@ -780,7 +781,7 @@ namespace Overcooked
                     Destroy(st.TakeItemView().gameObject);
                     HeldView.Rebuild();
                     _motion?.TriggerClip("Putdown");
-                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_combine_01");
                     return;
                 }
             }
@@ -798,7 +799,7 @@ namespace Overcooked
                 st.ItemView.Rebuild();
                 HeldView.Rebuild();
                 _motion?.TriggerClip("Putdown");
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_transfer_01");
                 return;
             }
 
@@ -811,7 +812,7 @@ namespace Overcooked
                     {
                         Destroy(st.TakeItemView().gameObject);
                         HeldView.Rebuild();
-                        Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+                        Oc2AudioDirector.Instance.PlaySfx("ingredient_combine_01");
                         return;
                     }
                 }
@@ -826,7 +827,7 @@ namespace Overcooked
                         st.ResetCookAlerts();
                         st.ItemView.Rebuild();
                         HeldView.Rebuild();
-                        Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                        Oc2AudioDirector.Instance.PlaySfx("ingredient_transfer_01");
                         return;
                     }
                 }
@@ -844,7 +845,7 @@ namespace Overcooked
                 st.ItemView.Rebuild();
                 Destroy(HeldView.gameObject);
                 HeldView = null;
-                Oc2AudioDirector.Instance.PlaySfx("cook_sizzle_contact_01");
+                Oc2AudioDirector.Instance.PlayIngredientInsert(st.Item.ingredientId);
                 return;
             }
 
@@ -904,11 +905,11 @@ namespace Overcooked
                 _director.RecipeEngine != null &&
                 Oc2RecipeEngine.TryAddToMixingBowl(st.Item, HeldData))
             {
+                Oc2AudioDirector.Instance.PlayIngredientInsert(HeldData.ingredientId);
                 st.ItemView.Rebuild();
                 Destroy(HeldView.gameObject);
                 HeldView = null;
                 _motion?.TriggerClip("Putdown");
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
                 StartCoroutine(Oc2Ease.PopTransform(st.ItemView.transform, Vector3.one, 1.22f, 0.16f));
                 return;
             }
@@ -925,7 +926,7 @@ namespace Overcooked
                 st.ItemView.Rebuild();
                 Destroy(HeldView.gameObject);
                 HeldView = null;
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                Oc2AudioDirector.Instance.PlayIngredientInsert(st.Item.ingredientId);
                 return;
             }
 
@@ -943,7 +944,7 @@ namespace Overcooked
                 HeldData.prepState = IngredientPrepState.Whole;
                 HeldData.progress01 = 0f;
                 HeldView.Rebuild();
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_transfer_01");
                 return;
             }
 
@@ -958,7 +959,7 @@ namespace Overcooked
                     HeldData.progress01 = 0f;
                     HeldView.Rebuild();
                     st.ItemView.Rebuild();
-                    Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_transfer_01");
                     return;
                 }
             }
@@ -977,8 +978,17 @@ namespace Overcooked
         {
             if (on == _washLoopActive) return;
             _washLoopActive = on;
-            if (on) Oc2AudioDirector.Instance.PlayLoop(WashLoopId, "wash_water_loop_01", 0.5f);
-            else Oc2AudioDirector.Instance.StopLoop(WashLoopId);
+            var audio = Oc2AudioDirector.Instance;
+            if (on)
+            {
+                audio.PlaySfx("wash_start_01", 0.65f);
+                audio.PlayLoop(WashLoopId, "wash_water_loop_01", 0.5f);
+            }
+            else
+            {
+                audio.StopLoop(WashLoopId);
+                audio.PlaySfx("wash_stop_01", 0.65f);
+            }
         }
 
         private void OnDestroy()
@@ -1126,7 +1136,7 @@ namespace Overcooked
                     }
                     else if (justPressed)
                     {
-                        Oc2AudioDirector.Instance.PlaySfx("wash_scrub_01", 0.6f);
+                        Oc2AudioDirector.Instance.PlaySfxVariant("wash_scrub", 0.6f);
                     }
                 }
                 // The same cone of water also douses environment floor
@@ -1144,7 +1154,7 @@ namespace Overcooked
                     spraying = true;
                     if (target == null && justPressed)
                     {
-                        Oc2AudioDirector.Instance.PlaySfx("wash_scrub_01", 0.6f);
+                        Oc2AudioDirector.Instance.PlaySfxVariant("wash_scrub", 0.6f);
                     }
                 }
                 if (spraying)
@@ -1230,7 +1240,7 @@ namespace Overcooked
                     _chopAudioCooldown = 0.28f;
                     if (TargetStation.Spec.kind == StationKind.Sink)
                     {
-                        Oc2AudioDirector.Instance.PlaySfx("wash_scrub_01", 0.7f);
+                        Oc2AudioDirector.Instance.PlaySfxVariant("wash_scrub", 0.7f);
                         Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.WashBubbles, TargetStation.transform.position + Vector3.up * 0.9f);
                     }
                     else
@@ -1321,7 +1331,7 @@ namespace Overcooked
             var view = best.TakeViewAndDestroy();
             AttachHeldView(view);
             _motion?.TriggerClip("Pickup");
-            Oc2AudioDirector.Instance.PlaySfx("ingredient_pickup_01");
+            Oc2AudioDirector.Instance.PlayItemPickup(view.Data);
             return true;
         }
 
