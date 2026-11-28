@@ -80,6 +80,7 @@ MonoBehaviour:
   minerVisitorFbx: {fileID: 919132149155446097, guid: e144b9f86e40f06439face9d0d3e9550, type: 3}
   minerWoodBenchFbx: {fileID: 919132149155446097, guid: 26cda0fcc9d328243a6ce8e9492158bd, type: 3}
   seatedCaramelVisitorFbx: {fileID: 919132149155446097, guid: 9da49412f47e3dd4ebff6538f7ac65d0, type: 3}
+  kidVisitorFbx: {fileID: 919132149155446097, guid: 17e8d214e74fe0241b7eac141e067963, type: 3}
   gondolaSeatsFbx: {fileID: 919132149155446097, guid: 52903ae2ad474a745bf9e97235b5367b, type: 3}
   beachPalmTreeFbx: {fileID: 919132149155446097, guid: fa51c6462a8471b4bab54985f1e5358f, type: 3}
   beachParasolFbx: {fileID: 919132149155446097, guid: cf833cab66cae4945943f9ab4ba78bb6, type: 3}
@@ -103,6 +104,7 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: 8445acf803630ab4d94b5e770018cdbd, type: 3}
   chefAnimatorController: {fileID: 9100000, guid: 9231bf2b2cc5f584b9a51f72910cf5e9, type: 2}
   dinerAnimatorController: {fileID: 9100000, guid: 1a2887de193a08942810a87f1332f102, type: 2}
+  kidVisitorAnimatorController: {fileID: 9100000, guid: d45fda0f16bfc7d4fb9756ce9ee7c7fe, type: 2}
   sprites:
   - id: beef
     sprite: {fileID: 21300000, guid: 3a46c6a0d6d0fb74b9ef89dbbb24eefb, type: 3}
