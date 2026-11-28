@@ -114,6 +114,32 @@ namespace Overcooked.Tests
         }
 
         [Test]
+        public void EveryWorldMapStageHasItsOwnDedicatedTrack()
+        {
+            var loaded = new HashSet<string>();
+            foreach (string folder in new[] { "Audio/Music", "Audio/MusicThemes" })
+            {
+                foreach (var clip in Resources.LoadAll<AudioClip>(folder))
+                {
+                    if (clip != null) loaded.Add(clip.name);
+                }
+            }
+
+            var stages = WorldMapTerrainSampler.LoadFromResources().Data.stages;
+            Assert.That(stages.Length, Is.EqualTo(70), "world map stage count");
+            var stageKeys = new HashSet<string>();
+            foreach (var stage in stages)
+            {
+                var course = Oc2CourseData.GetCourse(stage.id);
+                string key = Oc2AudioDirector.StageBgmKeyForCourse(course);
+                Assert.That(key, Is.Not.Null.And.Not.Empty, stage.id);
+                Assert.That(key, Is.EqualTo("bgm_stage_" + Oc2CourseData.NormalizeCourseKey(stage.id)), stage.id);
+                Assert.That(stageKeys.Add(key), Is.True, $"duplicate stage track {key}");
+                Assert.That(loaded, Does.Contain(key), stage.id);
+            }
+        }
+
+        [Test]
         public void EveryThemeReturnsADistinctUsablePair()
         {
             foreach (KitchenTheme theme in Enum.GetValues(typeof(KitchenTheme)))

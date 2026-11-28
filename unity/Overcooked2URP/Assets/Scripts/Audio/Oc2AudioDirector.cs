@@ -248,9 +248,30 @@ namespace Overcooked
             BgmKeysForTheme(musicTheme, out baseKey, out urgentKey);
         }
 
+        /// <summary>
+        /// Per-stage BGM (2026-11-28): every world-map stage has its own
+        /// dedicated track, imported as "bgm_stage_<stageKey>" under
+        /// Audio/MusicThemes/Stages. The stage key is the canonical
+        /// Oc2CourseData key for the course, so any alias course id
+        /// resolves to the same track. Returns null when the course has
+        /// no resolvable key.
+        /// </summary>
+        public static string StageBgmKeyForCourse(KitchenCourseSpec course)
+        {
+            if (course == null || string.IsNullOrEmpty(course.courseId)) return null;
+            string stageKey = Oc2CourseData.NormalizeCourseKey(course.courseId);
+            if (string.IsNullOrEmpty(stageKey)) return null;
+            return "bgm_stage_" + stageKey;
+        }
+
         public void PlayCourseBgm(KitchenCourseSpec course)
         {
             BgmKeysForCourse(course, out string baseKey, out string urgentKey);
+            // The per-stage track wins over the theme pair when imported.
+            // The theme pair stays as fallback (and still drives the
+            // hurry-up switch at the end of the match).
+            string stageBgmKey = StageBgmKeyForCourse(course);
+            if (stageBgmKey != null && HasClip(stageBgmKey)) baseKey = stageBgmKey;
             if (!HasClip(baseKey)) baseKey = KitchenBaseBgmKey;
             if (!HasClip(urgentKey)) urgentKey = KitchenHurryBgmKey;
             _courseBaseBgmKey = baseKey;
