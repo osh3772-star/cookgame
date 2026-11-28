@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -34,6 +35,22 @@ namespace Overcooked.Tests
 
         private Transform Layer(string name) => _hud.transform.Find(name);
 
+        private static void AssertButtonReceivesPointer(Button button)
+        {
+            Canvas.ForceUpdateCanvases();
+            var rect = (RectTransform)button.transform;
+            var eventSystem = EventSystem.current;
+            var pointer = new PointerEventData(eventSystem)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center))
+            };
+            var hits = new List<RaycastResult>();
+            eventSystem.RaycastAll(pointer, hits);
+            Assert.That(hits, Is.Not.Empty, button.name);
+            Assert.That(ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject),
+                Is.SameAs(button.gameObject), button.name);
+        }
+
         [UnityTest]
         public IEnumerator WorldMapHudDrawsAfterScenePostProcessing()
         {
@@ -50,11 +67,16 @@ namespace Overcooked.Tests
             var list = Layer("ExploreHud/MapQuickStageList");
             var toggle = Layer("ExploreHud/TopNavBar/MapQuickStagesToggle").GetComponent<Button>();
             Assert.That(list.gameObject.activeInHierarchy, Is.False);
+            yield return null;
+            AssertButtonReceivesPointer(toggle);
 
             toggle.onClick.Invoke();
             Assert.That(list.Find("W1QuickStrip").gameObject.activeInHierarchy, Is.True);
             Assert.That(list.Find("W4QuickStrip").gameObject.activeInHierarchy, Is.True);
-            list.Find("W1QuickStrip/W1_tutorial").GetComponent<Button>().onClick.Invoke();
+            var tutorial = list.Find("W1QuickStrip/W1_tutorial").GetComponent<Button>();
+            yield return null;
+            AssertButtonReceivesPointer(tutorial);
+            tutorial.onClick.Invoke();
             Assert.That(_director.NearestBeacon?.StageId, Is.EqualTo("tutorial"));
 
             toggle.onClick.Invoke();
@@ -75,6 +97,8 @@ namespace Overcooked.Tests
             var home = Layer("SettingsOverlay/SettingsCard/SettingsActions/SettingsHomeBtn").GetComponent<Button>();
             Assert.That(home.gameObject.activeInHierarchy, Is.True);
             Assert.That(_director.State, Is.EqualTo(WorldMapGameState.Settings));
+            yield return null;
+            AssertButtonReceivesPointer(home);
 
             home.onClick.Invoke();
             Assert.That(_director.State, Is.EqualTo(WorldMapGameState.MainMenu));
