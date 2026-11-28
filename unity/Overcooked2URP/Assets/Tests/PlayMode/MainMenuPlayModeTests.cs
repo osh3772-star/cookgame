@@ -129,6 +129,27 @@ namespace Overcooked.Tests
         }
 
         [UnityTest]
+        public IEnumerator ChefSelectPortraitsMatchTheirTextureSlices()
+        {
+            yield return LoadWorldMap();
+            _director.EnterMainMenuState();
+            _director.EnterCharacterSelectState();
+            yield return null;
+
+            for (int player = 1; player <= 2; player++)
+            {
+                var portrait = Layer($"ChefSelectOverlay/ChefSelectContent/ChefSelectPanel{player}/ChefPortraitFrame/ChefPreview{player}");
+                Assert.That(portrait, Is.Not.Null, $"player {player} portrait exists");
+                var image = portrait.GetComponent<RawImage>();
+                Assert.That(image.texture, Is.Not.Null);
+                var viewport = image.rectTransform.rect;
+                float textureAspect = image.texture.width * image.uvRect.width / (image.texture.height * image.uvRect.height);
+                Assert.That(viewport.width / viewport.height, Is.EqualTo(textureAspect).Within(0.001f),
+                    $"player {player} portrait displays its texture slice without stretching");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator BackFromMenuAndChefSelectChain()
         {
             yield return LoadWorldMap();
