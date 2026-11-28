@@ -148,14 +148,16 @@ namespace Overcooked
                 _controlsBound = _reportId != null && _buttonsRight != null && _buttonsShared != null && _buttonsLeft != null;
             }
 
-            // HARDWARE-CONFIRMATION ITEM: assumes a BYTE axis control
-            // reads back the raw byte value (0..255). If the backend
-            // normalizes differently on real hardware, this conversion
-            // is the single place to fix.
+            // Measured (EditMode probe, 2026-11-29): an Axis control
+            // over a BYTE state block returns the byte NORMALIZED to
+            // 0..1 (byte / 255), not the raw 0..255 value - so scale
+            // back before rounding. The normalization happens in the
+            // Input System control read, not in the HID backend, so
+            // this one conversion covers real hardware too.
             private static byte ReadByte(AxisControl control)
             {
                 if (control == null) return 0;
-                float v = control.ReadValue();
+                float v = control.ReadValue() * 255f;
                 if (v < 0f) v = 0f;
                 if (v > 255f) v = 255f;
                 return (byte)(v + 0.5f);
@@ -192,7 +194,7 @@ namespace Overcooked
                 {
                     byte ack, subcommand;
                     if (JoyConReportParser.TryParseSubcommandReply(_buf, 0, out ack, out subcommand)
-                        && subcommand == JoyConReportParser.SubcommandSetReportMode
+                        && subcommand == JoyConOutputPacket.SubcommandSetReportMode
                         && JoyConReportParser.IsSuccessAck(ack))
                     {
                         JoyConModeActivator.ObserveStandardMode(Device);
@@ -249,7 +251,7 @@ namespace Overcooked
                 {
                     t.CurrentRaw = raw;
                     t.HasRaw = true;
-                    if (raw.ReportId == JoyConReportParser.ReportIdStandardFull)
+                    if (raw.ReportId == JoyConReportParser.ReportIdStandard)
                     {
                         JoyConModeActivator.ObserveStandardMode(t.Device);
                     }
@@ -351,8 +353,6 @@ namespace Overcooked
                 t.Source = s;
                 _sources.Add(s);
             }
-        }
-
             // Merge unassigned opposite-side singles into a pair.
             JoyConSource singleL = null, singleR = null;
             for (int i = 0; i < _sources.Count; i++)
@@ -376,8 +376,11 @@ namespace Overcooked
                 _sources.Remove(singleR);
                 _sources.Add(pair);
             }
+        }
+
         private static void ComputeSnapshot(JoyConSource source)
         {
+            bool transitioned = false;
             JoyConActionState action;
             int carouselStep = 0;
             if (source.Mode == JoyConSourceMode.Pair)
@@ -390,6 +393,7 @@ namespace Overcooked
                 action = JoyConActionMap.MapPair(combined, source.PrevButtons);
                 if (combined.IsValid)
                 {
+                    transitioned = combined.Buttons != source.PrevButtons;
                     source.PrevButtons = combined.Buttons;
                     carouselStep = source.Carousel.Step(action.CarouselAxis, action.CarouselLeftEdge, action.CarouselRightEdge);
                 }
@@ -404,6 +408,7 @@ namespace Overcooked
                 }
                 var raw = tracker.CurrentRaw;
                 action = JoyConActionMap.MapSideways(raw, source.PrevButtons);
+                transitioned = raw.Buttons != source.PrevButtons;
                 source.PrevButtons = raw.Buttons;
                 carouselStep = source.Carousel.Step(action.CarouselAxis, false, false);
             }
@@ -426,7 +431,16 @@ namespace Overcooked
                 joinInput = action.JoinInput
             };
 
-            if (source.EdgeFrame != Time.frameCount)
+            // Edge accumulation window: edges OR-accumulate across
+            // repeated snapshots of the SAME device state (the
+            // after-update hook and a direct call can both snapshot
+            // one input update), but a button-state transition
+            // starts a fresh set - a press must not keep firing
+            // after its release has been snapshotted, and keying
+            // the window to Time.frameCount alone cannot express
+            // that where frames do not advance between input
+            // updates (EditMode, a stalled player loop).
+            if (source.EdgeFrame != Time.frameCount || transitioned)
             {
                 source.EdgeFrame = Time.frameCount;
                 source.Edges = default(ChefPadState);
