@@ -158,8 +158,8 @@ namespace Overcooked.Tests
             Assert.IsNotNull(catalog.flotationTubeVisitorFbx);
             Assert.IsNotNull(catalog.minerVisitorFbx);
             Assert.IsNotNull(catalog.fkChefRosterFbxs);
-            Assert.AreEqual(10, catalog.fkChefRosterFbxs.Length);
-            for (int i = 0; i < 10; i++) Assert.IsNotNull(catalog.fkChefRosterFbxs[i], $"Missing FK chef {i}");
+            Assert.AreEqual(11, catalog.fkChefRosterFbxs.Length);
+            for (int i = 0; i < 11; i++) Assert.IsNotNull(catalog.fkChefRosterFbxs[i], $"Missing FK chef {i}");
             Assert.IsNotNull(catalog.GetSprite("lettuce"));
             Assert.IsNotNull(catalog.GetSprite("fish"));
             Assert.IsNotNull(catalog.GetSprite("pasta"));
