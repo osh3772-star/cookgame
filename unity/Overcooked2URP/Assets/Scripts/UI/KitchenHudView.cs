@@ -793,7 +793,7 @@ namespace Overcooked
                 {
                     string guide = usingPad
                         ? "스틱 이동 · A 집기/놓기 · Y 썰기 · B 대시"
-                        : "방향키 이동 · Enter 집기/놓기 · 우Ctrl 썰기 · 우Shift 대시";
+                        : "WASD 이동 · E 집기/놓기 · F 썰기 · Shift 대시";
                     _activeChefText.text = $"셰프 {activeIdx + 1} 조종  |  {guide}";
                 }
                 else

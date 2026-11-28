@@ -128,7 +128,9 @@ namespace Overcooked
             _knifeSocket = null;
             ReleaseBoardKnifeHide();
 
-            int rosterIdx = _director?.IsOnlinePrototype == true ? ChefIndex : Oc2GameSession.GetChefRosterIndex(ChefIndex);
+            int rosterIdx = _director?.IsOnlinePrototype == true
+                ? _director.GetOnlineChefRosterIndex(ChefIndex)
+                : Oc2GameSession.GetChefRosterIndex(ChefIndex);
             // Roster slot 11 is the dedicated Tripo slot: it is wired
             // explicitly to the Tripo prefab/controller below and must never
             // be claimed by the FK array or reached only via the fallback.
@@ -1630,12 +1632,12 @@ namespace Overcooked
             return Oc2PadInput.TryReadChef(1, out var pad) && pad.anyInput;
         }
 
-        public static ChefPadState ReadLocalOnlineInput() => ReadChefInput(player2Keys: false);
+        public static ChefPadState ReadLocalOnlineInput() => ReadChefInput(player2Keys: false, onlineControls: true);
 
-        private static ChefPadState ReadChefInput(bool player2Keys)
+        private static ChefPadState ReadChefInput(bool player2Keys, bool onlineControls = false)
         {
             var input = new ChefPadState();
-            input.move = ReadKeyboardInput(player2Keys, out input.dashPressed, out input.interactPressed,
+            input.move = ReadKeyboardInput(player2Keys, onlineControls, out input.dashPressed, out input.interactPressed,
                 out input.workHeld, out input.workPressed);
             input.anyInput = input.move != Vector2.zero || input.dashPressed ||
                 input.interactPressed || input.workHeld || input.workPressed;
@@ -1647,7 +1649,7 @@ namespace Overcooked
             return input;
         }
 
-        private static Vector2 ReadKeyboardInput(bool player2Keys, out bool dash, out bool interact, out bool workHeld, out bool workPressed)
+        private static Vector2 ReadKeyboardInput(bool player2Keys, bool onlineControls, out bool dash, out bool interact, out bool workHeld, out bool workPressed)
         {
             Vector2 move = Vector2.zero;
             dash = false;
@@ -1674,16 +1676,19 @@ namespace Overcooked
                 }
                 else
                 {
-                    // Player 1 owns the arrow set (carousel: 1P = ←/→) plus the
-                    // right-hand command keys. It never reads WASD.
-                    if (kb.leftArrowKey.isPressed) move.x -= 1f;
-                    if (kb.rightArrowKey.isPressed) move.x += 1f;
-                    if (kb.upArrowKey.isPressed) move.y += 1f;
-                    if (kb.downArrowKey.isPressed) move.y -= 1f;
-                    dash = kb.rightShiftKey.wasPressedThisFrame;
-                    interact = kb.enterKey.wasPressedThisFrame;
-                    workHeld = kb.rightCtrlKey.isPressed || kb.slashKey.isPressed;
-                    workPressed = kb.rightCtrlKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame;
+                    // Online peers use their own keyboards and can use either movement set.
+                    if (kb.leftArrowKey.isPressed || (onlineControls && kb.aKey.isPressed)) move.x -= 1f;
+                    if (kb.rightArrowKey.isPressed || (onlineControls && kb.dKey.isPressed)) move.x += 1f;
+                    if (kb.upArrowKey.isPressed || (onlineControls && kb.wKey.isPressed)) move.y += 1f;
+                    if (kb.downArrowKey.isPressed || (onlineControls && kb.sKey.isPressed)) move.y -= 1f;
+                    dash = kb.rightShiftKey.wasPressedThisFrame ||
+                        (onlineControls && kb.leftShiftKey.wasPressedThisFrame);
+                    interact = kb.enterKey.wasPressedThisFrame ||
+                        (onlineControls && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame));
+                    workHeld = kb.rightCtrlKey.isPressed || kb.slashKey.isPressed ||
+                        (onlineControls && (kb.fKey.isPressed || kb.leftCtrlKey.isPressed || kb.cKey.isPressed));
+                    workPressed = kb.rightCtrlKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame ||
+                        (onlineControls && (kb.fKey.wasPressedThisFrame || kb.leftCtrlKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame));
                 }
             }
             return move;

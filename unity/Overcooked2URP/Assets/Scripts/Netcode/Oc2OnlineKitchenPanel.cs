@@ -7,110 +7,151 @@ namespace Overcooked
 {
     internal sealed class Oc2OnlineKitchenPanel
     {
-        private readonly RectTransform _panel;
-        private readonly TextMeshProUGUI _status;
-        private readonly TextMeshProUGUI _hostCode;
+        private readonly Oc2FrontMenu _menu;
+        private readonly TextMeshProUGUI _roomStatus;
         private readonly TMP_InputField _input;
         private readonly Button _host;
         private readonly Button _join;
         private readonly Button _copy;
+        private readonly TextMeshProUGUI _copyText;
+        private readonly Button _previous;
+        private readonly Button _next;
+        private readonly Button _ready;
+        private readonly Button _backButton;
+        private readonly TextMeshProUGUI _backText;
+        private readonly RawImage _portrait;
+        private readonly RectTransform _portraitFrame;
+        private readonly RectTransform _gamePanel;
+        private readonly TextMeshProUGUI _gameStatus;
         private readonly Button _leave;
+        private readonly Action _back;
 
-        public Oc2OnlineKitchenPanel(Transform parent, Action host, Action<string> join, Action copy, Action leave)
+        private bool _choosingChef;
+        private bool _gamePanelOnMap = true;
+        private bool _working;
+        private int _roster = -1;
+        private string _status;
+        private string _code;
+
+        public Oc2OnlineKitchenPanel(Transform parent, Action host, Action<string> join,
+            Action copy, Action<int> changeRoster, Action ready, Action back)
         {
-            var canvasObject = new GameObject("OnlineKitchenCanvas", typeof(RectTransform),
-                typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvasObject.transform.SetParent(parent, false);
-
-            var canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 200;
-            var scaler = canvasObject.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280f, 720f);
-            scaler.matchWidthOrHeight = 0.5f;
-
+            _back = back;
             var catalog = Oc2AssetCatalog.LoadDefault();
-            _panel = Oc2UiFactory.CreatePanel("OnlineKitchenPanel", canvasObject.transform, catalog,
-                Oc2Palette.HudPanelSlate, new Vector2(320, 138), Vector2.one, Vector2.one, Vector2.zero);
-            _status = Oc2UiFactory.CreateText("Status", _panel, catalog, string.Empty, 16,
-                Oc2Palette.HudTextLight, TextAlignmentOptions.MidlineLeft, false);
-            SetRow(_status.rectTransform, 8, 40, 0);
-            _status.overflowMode = TextOverflowModes.Ellipsis;
-            _status.raycastTarget = false;
-            _hostCode = Oc2UiFactory.CreateText("JoinCode", _panel, catalog, string.Empty, 19,
-                Oc2Palette.HudTextLight, TextAlignmentOptions.MidlineLeft, false);
-            SetRow(_hostCode.rectTransform, 52, 34, 100);
-            _hostCode.raycastTarget = false;
+            _menu = new Oc2FrontMenu("OnlinePlayMenu", parent, catalog, "온라인 2인");
+            _roomStatus = _menu.AddStatus("RoomStatus", string.Empty);
+            _host = _menu.AddAction("HostRoom", "방 만들기", host);
+            _input = _menu.AddCodeField("JoinCodeInput", "방 코드 입력");
+            _join = _menu.AddAction("JoinRoom", "코드로 참가", () => join(_input.text));
+            _copy = _menu.AddAction("CopyJoinCode", string.Empty, copy);
+            _copyText = _copy.GetComponentInChildren<TextMeshProUGUI>();
+            _previous = _menu.AddAction("PreviousChef", "이전 캐릭터", () => changeRoster(-1));
+            _next = _menu.AddAction("NextChef", "다음 캐릭터", () => changeRoster(1));
+            _ready = _menu.AddAction("Ready", "준비 완료", ready);
+            _backButton = _menu.AddAction("Back", "뒤로 가기", back);
+            _backText = _backButton.GetComponentInChildren<TextMeshProUGUI>();
 
-            var inputRect = Oc2UiFactory.CreatePanel("JoinCodeInput", _panel, catalog,
-                Oc2Palette.HudPanelNavy, new Vector2(296, 33), new Vector2(0.5f, 1f),
-                new Vector2(0.5f, 1f), new Vector2(0, -64));
-            _input = inputRect.gameObject.AddComponent<TMP_InputField>();
-            _input.targetGraphic = inputRect.GetComponent<Image>();
-            _input.textViewport = inputRect;
-            _input.textComponent = Oc2UiFactory.CreateText("Code", inputRect, catalog, string.Empty,
-                17, Oc2Palette.HudTextLight, TextAlignmentOptions.MidlineLeft, false);
-            _input.textComponent.raycastTarget = false;
-            var placeholder = Oc2UiFactory.CreateText("Placeholder", inputRect, catalog, "Join code",
-                17, new Color(0.76f, 0.81f, 0.87f), TextAlignmentOptions.MidlineLeft, false);
-            placeholder.raycastTarget = false;
-            _input.placeholder = placeholder;
-            _input.characterLimit = 16;
-
-            Vector2 top = new Vector2(0.5f, 1f);
-            _host = Oc2UiFactory.CreateButton("HostKitchen", _panel, catalog, "Host kitchen", 15,
-                Oc2Palette.AccentOrange, Oc2Palette.HudTextLight, new Vector2(141, 34), top,
-                new Vector2(-75, -108), () => host());
-            _join = Oc2UiFactory.CreateButton("JoinKitchen", _panel, catalog, "Join kitchen", 15,
-                Oc2Palette.StatusEmerald, Oc2Palette.HudPanelNavy, new Vector2(141, 34), top,
-                new Vector2(75, -108), () => join(_input.text));
-            _leave = Oc2UiFactory.CreateButton("LeaveKitchen", _panel, catalog, "Leave online kitchen", 15,
-                Oc2Palette.HudPanelNavy, Oc2Palette.HudTextLight, new Vector2(230, 34), top,
-                new Vector2(0, -64), () => leave());
-            _copy = Oc2UiFactory.CreateButton("CopyJoinCode", _panel, catalog, "Copy code", 14,
-                Oc2Palette.HudPanelNavy, Oc2Palette.HudTextLight, new Vector2(94, 30), top,
-                new Vector2(100, -69), () => copy());
-
-            _input.onValueChanged.AddListener(value => _join.interactable = !string.IsNullOrWhiteSpace(value));
+            _input.onValueChanged.AddListener(_ => RefreshJoin());
             _input.onSubmit.AddListener(value =>
             {
-                if (!string.IsNullOrWhiteSpace(value)) join(value);
+                if (_join.IsInteractable() && _join.gameObject.activeInHierarchy) join(value);
             });
-            _join.interactable = false;
+
+            var center = new Vector2(0.72f, 0.5f);
+            _portraitFrame = Oc2UiFactory.CreatePanel("OnlineChefPortrait", _menu.Root.transform, catalog,
+                Oc2Palette.HudPanelNavy, new Vector2(362f, 362f), center, center, Vector2.zero);
+            _portraitFrame.GetComponent<Image>().raycastTarget = false;
+            var picture = new GameObject("ChefModel", typeof(RectTransform), typeof(RawImage));
+            picture.transform.SetParent(_portraitFrame, false);
+            var pictureRect = (RectTransform)picture.transform;
+            pictureRect.anchorMin = Vector2.zero;
+            pictureRect.anchorMax = Vector2.one;
+            pictureRect.offsetMin = new Vector2(8f, 8f);
+            pictureRect.offsetMax = new Vector2(-8f, -8f);
+            _portrait = picture.GetComponent<RawImage>();
+            _portrait.uvRect = new Rect(0f, 0f, 0.5f, 1f);
+            _portrait.raycastTarget = false;
+
+            _gamePanel = Oc2UiFactory.CreatePanel("OnlineGameStatus", parent, catalog,
+                Oc2Palette.HudPanelNavy, new Vector2(480f, 124f), Vector2.one, Vector2.one, new Vector2(-28f, -24f));
+            _gamePanel.pivot = Vector2.one;
+            _gamePanel.GetComponent<Image>().raycastTarget = false;
+            _gameStatus = Oc2UiFactory.CreateText("CurrentStatus", _gamePanel, catalog,
+                string.Empty, 21f, Oc2Palette.HudTextLight, TextAlignmentOptions.TopLeft, false);
+            _gameStatus.textWrappingMode = TextWrappingModes.Normal;
+            _gameStatus.raycastTarget = false;
+            _gameStatus.rectTransform.offsetMin = new Vector2(16f, 46f);
+            _gameStatus.rectTransform.offsetMax = new Vector2(-16f, -13f);
+            Vector2 bottomRight = new Vector2(1f, 0f);
+            _leave = Oc2UiFactory.CreateButton("LeaveRoom", _gamePanel, catalog, "방 나가기", 20f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(150f, 34f),
+                bottomRight, new Vector2(-90f, 25f), () => back());
+            _gamePanel.gameObject.SetActive(false);
         }
 
-        public void Refresh(string status, string code, bool inKitchen, bool working, bool connected)
+        public void Refresh(bool menuVisible, bool inGame, bool onMap, bool choosingChef, bool working, bool ready,
+            string status, string code, int roster, RenderTexture portrait)
         {
-            bool showCode = !string.IsNullOrEmpty(code) && !connected;
-            _status.text = status;
-            _hostCode.text = showCode ? "Join code " + code : string.Empty;
-            _hostCode.gameObject.SetActive(showCode);
-            _copy.gameObject.SetActive(showCode);
-            _input.gameObject.SetActive(!inKitchen);
-            _host.gameObject.SetActive(!inKitchen);
-            _join.gameObject.SetActive(!inKitchen);
-            _leave.gameObject.SetActive(inKitchen && !working);
-            _host.interactable = !working;
-            _join.interactable = !working && !string.IsNullOrWhiteSpace(_input.text);
+            _gamePanel.gameObject.SetActive(inGame);
+            if (inGame && onMap != _gamePanelOnMap)
+            {
+                _gamePanelOnMap = onMap;
+                Vector2 anchor = new Vector2(1f, onMap ? 1f : 0f);
+                _gamePanel.anchorMin = _gamePanel.anchorMax = _gamePanel.pivot = anchor;
+                _gamePanel.anchoredPosition = new Vector2(-28f, onMap ? -24f : 70f);
+                _gamePanel.sizeDelta = onMap ? new Vector2(480f, 124f) : new Vector2(258f, 86f);
+            }
+            _leave.gameObject.SetActive(inGame && !working);
+            if (inGame && _gameStatus.text != status) _gameStatus.text = status;
+            if (!menuVisible)
+            {
+                _menu.SetVisible(false);
+                return;
+            }
 
-            float height = !inKitchen || showCode ? 138 : working ? 52 : 96;
-            Vector2 anchor = inKitchen ? new Vector2(1, 0) : Vector2.one;
-            _panel.anchorMin = anchor;
-            _panel.anchorMax = anchor;
-            _panel.pivot = anchor;
-            _panel.anchoredPosition = new Vector2(-14, inKitchen ? 84 : -14);
-            _panel.sizeDelta = new Vector2(320, height);
-            var leaveRect = (RectTransform)_leave.transform;
-            leaveRect.anchoredPosition = new Vector2(0, showCode ? -108 : -64);
+            bool newSelectionScreen = choosingChef && !_choosingChef;
+            _working = working;
+            if (_code != code)
+            {
+                _code = code;
+                _copyText.text = string.IsNullOrEmpty(code) ? string.Empty : $"방 코드 {code} · 복사";
+            }
+            if (_status != status || _roster != roster || choosingChef != _choosingChef)
+            {
+                _status = status;
+                _roster = roster;
+                _roomStatus.text = choosingChef ? $"내 캐릭터 · {Oc2GameSession.ChefRosterNamesKo[roster]}\n{status}" : status;
+            }
+            _choosingChef = choosingChef;
+
+            Show(_host, !choosingChef && !working);
+            Show(_input, !choosingChef && !working);
+            Show(_join, !choosingChef && !working);
+            Show(_copy, choosingChef && !string.IsNullOrEmpty(code));
+            Show(_previous, choosingChef && !ready);
+            Show(_next, choosingChef && !ready);
+            Show(_ready, choosingChef && !ready);
+            Show(_backButton, !working);
+            _backText.text = choosingChef ? "방 나가기" : "뒤로 가기";
+            RefreshJoin();
+
+            _portraitFrame.gameObject.SetActive(choosingChef && portrait != null);
+            _portrait.texture = portrait;
+            if (!_menu.Visible) _menu.SetVisible(true, choosingChef ? _next : _host);
+            else if (newSelectionScreen) _menu.RefreshFocus(_next);
+            else _menu.RefreshFocus();
         }
 
-        private static void SetRow(RectTransform rect, float top, float height, float rightMargin)
+        public void HandleInput() => _menu.HandleInput(_back);
+
+        private void RefreshJoin()
         {
-            rect.anchorMin = new Vector2(0, 1);
-            rect.anchorMax = new Vector2(1, 1);
-            rect.offsetMin = new Vector2(12, -top - height);
-            rect.offsetMax = new Vector2(-12 - rightMargin, -top);
+            _join.interactable = !_working && !string.IsNullOrWhiteSpace(_input.text);
+        }
+
+        private static void Show(Selectable item, bool visible)
+        {
+            if (item.gameObject.activeSelf != visible) item.gameObject.SetActive(visible);
         }
     }
 }

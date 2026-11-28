@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -520,6 +521,46 @@ namespace Overcooked.Tests
         }
 
         // Case 12: the keyboard sets keep working while a pad is connected.
+        [Test]
+        public void OnlineKeyboardReadsWasdAndArrowKeys()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, Key.D));
+            InputSystem.Update();
+            Assert.That(ChefController.ReadLocalOnlineInput().move, Is.EqualTo(new Vector2(1f, 1f).normalized));
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.A, Key.S));
+            InputSystem.Update();
+            Assert.That(ChefController.ReadLocalOnlineInput().move, Is.EqualTo(new Vector2(-1f, -1f).normalized));
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.UpArrow));
+            InputSystem.Update();
+            Assert.That(ChefController.ReadLocalOnlineInput().move, Is.EqualTo(Vector2.up));
+        }
+
+        [Test]
+        public void OnlineKeyboardReadsSharedActionKeys()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            Press(keyboard.eKey);
+            Assert.That(ChefController.ReadLocalOnlineInput().interactPressed, Is.True);
+            Release(keyboard.eKey);
+            Press(keyboard.spaceKey);
+            Assert.That(ChefController.ReadLocalOnlineInput().interactPressed, Is.True);
+            Release(keyboard.spaceKey);
+
+            Press(keyboard.fKey);
+            var work = ChefController.ReadLocalOnlineInput();
+            Assert.That(work.workPressed, Is.True);
+            Assert.That(work.workHeld, Is.True);
+            Release(keyboard.fKey);
+            Assert.That(ChefController.ReadLocalOnlineInput().workHeld, Is.False);
+
+            Press(keyboard.leftShiftKey);
+            Assert.That(ChefController.ReadLocalOnlineInput().dashPressed, Is.True);
+            Release(keyboard.leftShiftKey);
+        }
+
         [UnityTest]
         public IEnumerator KeyboardStillWorksWithPadConnected()
         {

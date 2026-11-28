@@ -23,7 +23,7 @@ namespace Overcooked
     /// </summary>
     public sealed class KitchenMatchDirector : MonoBehaviour
     {
-        private const string OnlinePrototypeStage = "story-1-1";
+        public const string OnlinePrototypeStage = "story-1-1";
 
         public static KitchenMatchDirector Instance { get; private set; }
 
@@ -52,6 +52,8 @@ namespace Overcooked
         public float RemainingSeconds { get; private set; }
         public bool IsOnlinePrototype { get; private set; }
         public bool IsOnlinePrototypeClient { get; private set; }
+        private int _onlineHostRoster;
+        private int _onlineGuestRoster = 1;
 
         /// <summary>
         /// Prep phase (reference D 3.3): true while a HoldUntilFirstServe
@@ -134,11 +136,15 @@ namespace Overcooked
             LoadCourse(Oc2GameSession.SelectedStageId, Oc2GameSession.SelectedStageTitleOverride, instantStart: false);
         }
 
-        public void ConfigureOnlinePrototype(bool isHost)
+        public void ConfigureOnlinePrototype(bool isHost, int hostRoster = 0, int guestRoster = 1)
         {
             IsOnlinePrototype = true;
             IsOnlinePrototypeClient = !isHost;
+            _onlineHostRoster = hostRoster;
+            _onlineGuestRoster = guestRoster;
         }
+
+        internal int GetOnlineChefRosterIndex(int slot) => slot == 0 ? _onlineHostRoster : _onlineGuestRoster;
 
         public void SetOnlineHostInputSource(Func<ChefPadState> source)
         {
