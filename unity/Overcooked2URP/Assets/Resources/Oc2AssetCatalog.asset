@@ -52,6 +52,7 @@ MonoBehaviour:
   choppingBoardKnifeFbx: {fileID: 919132149155446097, guid: 00449ab37366499e80e4099530c41287, type: 3}
   appliancesFbx: {fileID: 919132149155446097, guid: 3765d3387ac9e85428d6e8932ab83e22, type: 3}
   baseIngredientsFbx: {fileID: 919132149155446097, guid: a053df4c90161754595b20beb3131423, type: 3}
+  ingredientOverrideFbx: {fileID: 7424935409850871570, guid: c503a804d49ca694eaf4343dcf9ac515, type: 3}
   dlcIngredientsFbx: {fileID: 919132149155446097, guid: 40235467299440e4aa0d2e215ac1b6a0, type: 3}
   saladPropsFbx: {fileID: 919132149155446097, guid: c5ec0167462a43545ab19d8995009c29, type: 3}
   dlcVesselsFbx: {fileID: 919132149155446097, guid: 89955d9c77f034742ada94b64fd0e9f3, type: 3}
