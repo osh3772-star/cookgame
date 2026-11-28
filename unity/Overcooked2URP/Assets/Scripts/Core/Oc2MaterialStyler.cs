@@ -46,6 +46,23 @@ namespace Overcooked
             return _stylizedWater;
         }
 
+        public static Material GetRemasterCloudMaterial()
+        {
+            EnsureTemplatesLoaded();
+            if (_dioramaBase == null) return null;
+            if (_matCache.TryGetValue("__WRM_SkyCloud", out var cached) && cached != null)
+                return cached;
+            var mat = new Material(_dioramaBase) { name = "WRM_SkyCloud" };
+            mat.SetColor("_BaseColor", new Color(0.95f, 0.97f, 1.0f, 1f));
+            mat.SetFloat("_Smoothness", 0.06f);
+            mat.SetFloat("_Metallic", 0f);
+            mat.SetFloat("_VertexColorStrength", 0f);
+            mat.SetFloat("_RimStrength", 0.14f);
+            mat.SetColor("_ShadowTint", new Color(0.64f, 0.78f, 0.96f, 1f));
+            _matCache["__WRM_SkyCloud"] = mat;
+            return mat;
+        }
+
         public static void StyleWorldMapMaterials(GameObject worldRoot)
         {
             if (worldRoot == null) return;
@@ -150,74 +167,123 @@ namespace Overcooked
                 smoothness = 0.34f;
                 colorGain = 1.24f;
             }
+            else if (nl.Contains("road_cosmos"))
+            {
+                texPrefix = "T_WM_StoneBrick";
+                bumpScale = 0.72f;
+                smoothness = 0.36f;
+                metallic = 0.16f;
+                baseCol = new Color(0.84f, 0.82f, 1.00f, 1f); // Luminous silver-lavender path popping cleanly over deep twilight cosmos deck!
+                colorGain = 1.12f;
+            }
             else if (nl.Contains("cosmos_stone") || nl.Contains("star_deck"))
             {
                 texPrefix = "T_WM_StarStone";
-                bumpScale = 0.82f;
-                smoothness = 0.38f;
-                metallic = 0.18f;
-                baseCol = Color.white;
-                colorGain = 1.12f;
+                bumpScale = 0.78f;
+                smoothness = 0.32f;
+                metallic = 0.14f;
+                baseCol = new Color(0.76f, 0.75f, 0.90f, 1f);
+                colorGain = 1.04f;
             }
-            else if (nl.Contains("mossy_stone"))
+            else if (nl.Contains("road_skystone"))
+            {
+                texPrefix = "T_WM_StoneBrick";
+                bumpScale = 0.62f;
+                smoothness = 0.28f;
+                baseCol = new Color(0.95f, 0.96f, 0.99f, 1f);
+                colorGain = 1.08f;
+            }
+            else if (nl.Contains("road_slatedark") || nl.Contains("mossy_stone"))
             {
                 texPrefix = "T_WM_MossyStone";
-                bumpScale = 0.86f;
-                smoothness = 0.22f;
-                baseCol = Color.white;
-                colorGain = 1.08f;
+                bumpScale = 0.84f;
+                smoothness = 0.24f;
+                baseCol = nl.Contains("road_slatedark") ? new Color(0.76f, 0.80f, 0.86f, 1f) : Color.white;
+                colorGain = 1.10f;
             }
             else if (nl.Contains("wall_") || nl.Contains("lh_") || nl.Contains("castle_trim"))
             {
                 texPrefix = "T_WM_Plaster";
                 bumpScale = 0.38f;
                 smoothness = 0.22f;
-                colorGain = 1.15f;
+                colorGain = 1.14f;
+            }
+            else if (nl.Contains("bamboo_stalk"))
+            {
+                texPrefix = "T_WM_WoodPlank";
+                bumpScale = 0.55f;
+                smoothness = 0.28f;
+                colorGain = 1.18f;
+                windStrength = 0.032f;
+                windSpeed = 1.7f;
             }
             else if (nl.Contains("timber") || nl.Contains("bark") || nl.Contains("bridge_wood") || nl.Contains("pier_wood") || nl.Contains("truck_wood") || nl.Contains("palm_trunk"))
             {
                 texPrefix = "T_WM_WoodPlank";
                 bumpScale = 0.68f;
                 smoothness = 0.26f;
-                colorGain = 1.26f;
+                colorGain = 1.24f;
             }
-            else if (nl.Contains("stone") || nl.Contains("castle_stone") || nl.Contains("road_curb") || nl.Contains("ramp_arcane") || nl.Contains("cosmos_stone"))
+            else if (nl.Contains("stone") || nl.Contains("castle_stone") || nl.Contains("road_curb") || nl.Contains("ramp_arcane"))
             {
                 texPrefix = "T_WM_StoneBrick";
                 bumpScale = 0.72f;
                 smoothness = 0.24f;
-                colorGain = 1.22f;
+                colorGain = 1.20f;
             }
             else if (nl.Contains("rock") || nl.Contains("mine_rock"))
             {
                 texPrefix = "T_WM_CliffRock";
-                bumpScale = 0.82f;
+                bumpScale = 0.84f;
                 smoothness = 0.20f;
                 colorGain = 1.22f;
             }
             else if (nl.Contains("road_cobble"))
             {
                 texPrefix = "T_WM_CobbleRoad";
-                bumpScale = 0.78f;
+                bumpScale = 0.80f;
                 smoothness = 0.22f;
-                baseCol = Color.white; // Cobble albedo already has rich warm slate tones
-                colorGain = 1.05f;
+                baseCol = Color.white; // Cobble albedo already has crisp warm European cobble tones
+                colorGain = 1.06f;
             }
-            else if (nl.Contains("road_dirt") || nl.Contains("beach_sand"))
+            else if (nl.Contains("road_dirt"))
+            {
+                // Warm sunny golden-cream village cobblestone paving for Home Valley 1-1 country roads!
+                texPrefix = "T_WM_CobbleRoad";
+                bumpScale = 0.72f;
+                smoothness = 0.22f;
+                baseCol = new Color(1.00f, 0.89f, 0.66f, 1f);
+                colorGain = 1.08f;
+            }
+            else if (nl.Contains("road_foresttrail") || nl.Contains("beach_sand"))
             {
                 texPrefix = "T_WM_SandBeach";
-                bumpScale = 0.48f;
+                bumpScale = 0.52f;
                 smoothness = 0.16f;
-                baseCol = nl.Contains("road_dirt") ? new Color(0.86f, 0.72f, 0.56f, 1f) : Color.white;
+                baseCol = nl.Contains("road_foresttrail") ? new Color(0.84f, 0.68f, 0.50f, 1f) : Color.white;
+            }
+            else if (nl.Contains("cactus"))
+            {
+                texPrefix = "T_WM_Foliage";
+                bumpScale = 0.55f;
+                smoothness = 0.22f;
+                colorGain = 1.15f;
+                rimStrength = 0.20f;
+            }
+            else if (nl.Contains("planet_"))
+            {
+                smoothness = 0.48f;
+                metallic = 0.08f;
+                rimStrength = 0.32f;
             }
             else if (nl.Contains("leaf") || nl.Contains("pine") || nl.Contains("bush") || nl.Contains("palm_frond") || nl.Contains("flower"))
             {
                 texPrefix = "T_WM_Foliage";
-                bumpScale = 0.45f;
+                bumpScale = 0.48f;
                 smoothness = 0.20f;
-                colorGain = 1.24f;
+                colorGain = 1.22f;
                 rimStrength = 0.22f;
-                windStrength = nl.Contains("flowerbox") ? 0.0f : 0.042f;
+                windStrength = nl.Contains("flowerbox") ? 0.0f : 0.040f;
                 windSpeed = 1.55f;
             }
             else if (nl.Contains("banner") || nl.Contains("awning"))
@@ -231,40 +297,40 @@ namespace Overcooked
                 smoothness = 0.08f;
                 vcolStrength = 0.95f;
                 rimStrength = 0.18f;
-                colorGain = 0.92f;
-                mat.SetColor("_ShadowTint", new Color(0.68f, 0.78f, 0.94f, 1f));
+                colorGain = 0.94f;
+                mat.SetColor("_ShadowTint", new Color(0.64f, 0.76f, 0.94f, 1f));
             }
             else if (nl.Contains("brass") || nl.Contains("gold") || nl.Contains("copper"))
             {
                 metallic = 0.82f;
-                smoothness = 0.68f;
+                smoothness = 0.72f;
                 rimStrength = 0.28f;
             }
             else if (nl.Contains("chrome") || nl.Contains("rim"))
             {
-                metallic = 0.86f;
-                smoothness = 0.78f;
+                metallic = 0.88f;
+                smoothness = 0.84f;
                 rimStrength = 0.30f;
             }
             else if (nl.Contains("glass"))
             {
-                metallic = 0.12f;
-                smoothness = 0.86f;
-                rimStrength = 0.35f;
+                metallic = 0.15f;
+                smoothness = 0.92f;
+                rimStrength = 0.38f;
             }
             else if (nl.Contains("truck_") || nl.Contains("pontoon_") || nl.Contains("boat_"))
             {
-                smoothness = nl.Contains("tire") || nl.Contains("chassis") ? 0.18f : 0.56f;
-                metallic = nl.Contains("tire") || nl.Contains("chassis") ? 0.0f : 0.06f;
-                rimStrength = 0.22f;
-                vcolStrength = 0.45f;
+                smoothness = nl.Contains("tire") || nl.Contains("chassis") ? 0.18f : 0.62f;
+                metallic = nl.Contains("tire") || nl.Contains("chassis") ? 0.0f : 0.08f;
+                rimStrength = 0.24f;
+                vcolStrength = 0.42f;
             }
 
-            // Emissive warm accents (windows, lanterns, lighthouse, crystals, headlights)
+            // Emissive warm accents (windows, lanterns, lighthouse, crystals, headlights, mushroom gills)
             if (nl.Contains("window_warm"))
-                emission = new Color(1.0f, 0.82f, 0.45f) * 0.55f;
+                emission = new Color(1.0f, 0.82f, 0.45f) * 0.58f;
             else if (nl.Contains("lantern_glow") || nl.Contains("lh_glow") || nl.Contains("truck_headlight"))
-                emission = new Color(1.0f, 0.88f, 0.52f) * 1.45f;
+                emission = new Color(1.0f, 0.88f, 0.52f) * 1.48f;
             else if (nl.Contains("truck_taillight"))
                 emission = new Color(0.95f, 0.18f, 0.12f) * 0.95f;
             else if (nl.Contains("crystal_cyan") || nl.Contains("cosmos_glow"))
@@ -274,7 +340,9 @@ namespace Overcooked
             else if (nl.Contains("crystal_amethyst"))
                 emission = new Color(0.72f, 0.36f, 1.0f) * 1.15f;
             else if (nl.Contains("mush_glow"))
-                emission = new Color(0.45f, 0.95f, 0.80f) * 0.85f;
+                emission = new Color(0.45f, 0.95f, 0.80f) * 0.90f;
+            else if (nl.Contains("mush_gill"))
+                emission = new Color(0.96f, 0.80f, 0.52f) * 0.35f;
 
             if (texPrefix != null)
             {

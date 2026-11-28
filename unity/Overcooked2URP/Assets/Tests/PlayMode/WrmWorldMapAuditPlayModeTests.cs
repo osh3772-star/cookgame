@@ -91,6 +91,9 @@ namespace Overcooked.Tests
                 ("07_w5_magic_north", "story-5-2", new Vector3(0f, 9.5f, -9.2f), new Vector3(47f, 0f, 0f), 36f),
                 ("08_w6_cosmos_north", "story-6-2", new Vector3(0f, 9.5f, -9.2f), new Vector3(47f, 0f, 0f), 36f),
                 ("09_beach_lagoon", "beach-01", new Vector3(2.5f, 10.5f, -10.5f), new Vector3(45f, 0f, 0f), 38f),
+                ("15_w1_south_village", "story-1-5", new Vector3(0f, 9.6f, -9.2f), new Vector3(47f, 0f, 0f), 36f),
+                ("16_w2_canyon_mine", "story-2-5", new Vector3(0f, 9.8f, -9.4f), new Vector3(47f, 0f, 0f), 36f),
+                ("17_w3_east_island", "story-3-4", new Vector3(0f, 9.8f, -9.4f), new Vector3(47f, 0f, 0f), 36f),
             };
 
             foreach (var sh in stageShots)
@@ -145,6 +148,12 @@ namespace Overcooked.Tests
                 Quaternion.LookRotation((bp + Vector3.up * 0.45f) - (bp + new Vector3(2.8f, 2.2f, -3.2f)), Vector3.up), 36f);
             yield return null;
             CapturePng(cam, Path.Combine(outDir, $"{prefix}_14_truck_water_pontoons.png"));
+
+            // 18. NW Peninsula / Castle-to-Cosmos causeway audit (ensuring ZERO barren zones remain!)
+            SetCamera(cam, new Vector3(-26f, 16.5f, -6f),
+                Quaternion.LookRotation(new Vector3(-25f, 0.5f, 12f) - new Vector3(-26f, 16.5f, -6f), Vector3.up), 42f);
+            yield return null;
+            CapturePng(cam, Path.Combine(outDir, $"{prefix}_18_nw_peninsula_causeway.png"));
 
             if (hudCanvas != null) hudCanvas.enabled = true;
 
@@ -240,7 +249,12 @@ namespace Overcooked.Tests
                 RenderTexture.active = rt;
                 tex.ReadPixels(new Rect(0, 0, CaptureWidth, CaptureHeight), 0, 0, false);
                 tex.Apply(false);
-                File.WriteAllBytes(path, tex.EncodeToPNG());
+                var bytes = tex.EncodeToPNG();
+                for (int attempt = 0; attempt < 5; attempt++)
+                {
+                    try { File.WriteAllBytes(path, bytes); break; }
+                    catch (IOException) when (attempt < 4) { System.Threading.Thread.Sleep(150); }
+                }
                 Assert.That(new FileInfo(path).Length, Is.GreaterThan(8192), $"Captured PNG too small: {path}");
             }
             finally

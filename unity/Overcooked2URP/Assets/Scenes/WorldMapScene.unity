@@ -18,11 +18,11 @@ RenderSettings:
   m_FogColor: {r: 0.6901961, g: 0.87058824, b: 0.99215686, a: 1}
   m_FogMode: 1
   m_FogDensity: 0.01
-  m_LinearFogStart: 95
-  m_LinearFogEnd: 260
-  m_AmbientSkyColor: {r: 0.56078434, g: 0.78039217, b: 1, a: 1}
-  m_AmbientEquatorColor: {r: 0.65882355, g: 0.8117647, b: 0.9019608, a: 1}
-  m_AmbientGroundColor: {r: 0.36078432, g: 0.27058825, b: 0.2, a: 1}
+  m_LinearFogStart: 115
+  m_LinearFogEnd: 290
+  m_AmbientSkyColor: {r: 0.56, g: 0.8, b: 1, a: 1}
+  m_AmbientEquatorColor: {r: 0.7, g: 0.86, b: 0.96, a: 1}
+  m_AmbientGroundColor: {r: 0.38, g: 0.3, b: 0.22, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -515,8 +515,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 1
-  m_Color: {r: 1, g: 0.9254902, b: 0.7921569, a: 1}
-  m_Intensity: 1.48
+  m_Color: {r: 1, g: 0.945, b: 0.835, a: 1}
+  m_Intensity: 1.56
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -526,8 +526,8 @@ Light:
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
-    m_Bias: 0.04
-    m_NormalBias: 0.35
+    m_Bias: 0.02
+    m_NormalBias: 0.12
     m_NearPlane: 0.2
     m_CullingMatrixOverride:
       e00: 1

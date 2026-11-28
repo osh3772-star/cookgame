@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "units": "meters",
   "source_coord_system": "Blender_RightHanded_ZUp",
   "unity_coord_system": "Unity_LeftHanded_YUp_Via_180Y_Root",

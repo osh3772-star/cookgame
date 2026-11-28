@@ -38,9 +38,9 @@ This is a **1:1 exact match** with `worldmap_connected.json` (`JsonPosToUnity`) 
 1. **Exact Grounding Object Prefixes in `WorldMapConnected.fbx`:**
    - `"Far coral house "` (`3` objects: `house`, `roof`, `details`) at Blender `(-9.059, -0.907, 0.0)`
    - `"Blue foreground kiosk "` (`3` objects: `house`, `roof`, `details`) at Blender `(5.294, -3.503, 0.0)`
-   - `"Forest hut "` (`3` objects: `house`, `roof`, `details`) at Blender `(-4.588, 1.968, 0.15)`
-   - `"Forest pennant "` (`2` objects: `pole`, `fabric`) at Blender `(-5.059, 2.109, 0.15)`
-   - **Why:** `WorldMapDirector.ApplyHomeValleyPlacementFixes` shifts `"Forest hut "` + `"Forest pennant "` by `+2.13m` in Unity Z (`z ≈ 4.10`, on `kind == 1` grass) and seats all 3 groups onto terrain triangles with `-0.04m` embed. `WorldMapPlacementPlayModeTests` asserts `gap ∈ [-0.12, -0.01]` and `hutBounds.center.z > 3.2f`.
+   - `"Forest hut "` (`3` objects: `house`, `roof`, `details`) at Blender `(-4.588, 2.34, 0.24)`
+   - `"Forest pennant "` (`2` objects: `pole`, `fabric`) at Blender `(-5.02, 2.48, 0.24)`
+   - **Why:** `WorldMapDirector.ApplyHomeValleyPlacementFixes` shifts `"Forest hut "` + `"Forest pennant "` by `+2.13m` in Unity Z (`z ≈ 4.47`, centered squarely on `kind == 1` `0.18m` grass shelf) and seats all 3 groups onto terrain triangles with exact `-0.040m` embed. `WorldMapPlacementPlayModeTests` asserts `gap ∈ [-0.12, -0.01]` and `hutBounds.center.z > 3.2f`.
    - **Rule:** Never merge these prefixed objects into biome chunks! `merge_static_chunks(protected)` explicitly skips them.
 
 2. **Navigation Grid & Stage Count (`Assets/Resources/Data/worldmap_connected.json`):**

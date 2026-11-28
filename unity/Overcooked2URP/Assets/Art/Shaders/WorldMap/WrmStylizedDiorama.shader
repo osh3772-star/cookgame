@@ -10,9 +10,9 @@ Shader "Overcooked/WrmStylizedDiorama"
         _Smoothness ("Smoothness", Range(0, 1)) = 0.28
         _EmissionColor ("Emission Color", Color) = (0, 0, 0, 1)
         _VertexColorStrength ("Vertex Color Strength", Range(0, 1)) = 0.85
-        _RimColor ("Stylized Rim Color", Color) = (1.0, 0.96, 0.88, 1)
+        _RimColor ("Stylized Rim Color", Color) = (1.0, 0.97, 0.88, 1)
         _RimStrength ("Rim Strength", Range(0, 1)) = 0.16
-        _ShadowTint ("Warm/Cool Shadow Tint", Color) = (0.64, 0.72, 0.86, 1)
+        _ShadowTint ("Warm/Cool Shadow Tint", Color) = (0.54, 0.66, 0.86, 1)
         _WindStrength ("Wind Sway Amplitude", Range(0, 0.3)) = 0.0
         _WindSpeed ("Wind Sway Speed", Range(0, 5)) = 1.8
     }
@@ -88,10 +88,10 @@ Shader "Overcooked/WrmStylizedDiorama"
                 float3 posOS = IN.positionOS.xyz;
                 float3 posWS = TransformObjectToWorld(posOS);
 
-                // Subtle vertex-color-masked wind sway for canopies/pennants (works cleanly inside merged chunks!)
+                // Subtle vertex-color-masked wind sway for canopies/bamboo/banners
                 if (_WindStrength > 0.0001)
                 {
-                    float heightMask = saturate((IN.color.g - 0.68) * 3.1);
+                    float heightMask = saturate((IN.color.g - 0.65) * 3.0);
                     float phase = _Time.y * _WindSpeed + posWS.x * 0.45 + posWS.z * 0.37;
                     float sway = sin(phase) * 0.7 + sin(phase * 2.13 + 1.1) * 0.3;
                     posWS.x += sway * _WindStrength * heightMask;
@@ -118,51 +118,54 @@ Shader "Overcooked/WrmStylizedDiorama"
                 half3 vcol = lerp(half3(1.0, 1.0, 1.0), IN.color.rgb, (half)_VertexColorStrength);
                 half3 albedo = texCol.rgb * _BaseColor.rgb * vcol;
 
-                // Normal map
+                // Tangent-space normal map
                 half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, IN.uv), _BumpScale);
                 float3 bitangent = cross(IN.normalWS, IN.tangentWS.xyz) * IN.tangentWS.w;
                 float3 N = normalize(normalTS.x * IN.tangentWS.xyz + normalTS.y * bitangent + normalTS.z * IN.normalWS);
                 float3 V = normalize(GetWorldSpaceViewDir(IN.positionWS));
 
-                // Main directional light + URP shadows
+                // Crisp warm-key vs cool-sky-shadow miniature diorama lighting + SSAO
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
-                half shadowAtten = lerp(0.32h, 1.0h, mainLight.shadowAttenuation);
+                half shadowAtten = lerp(0.22h, 1.0h, mainLight.shadowAttenuation);
 
-                // Energy-conserving stylized wrap lighting (prevents bright albedo / clouds from blowing out to white!)
                 half NdotL_raw = dot(N, mainLight.direction);
-                half NdotL = saturate(NdotL_raw * 0.55h + 0.45h);
+                half NdotL = saturate(NdotL_raw * 0.56h + 0.44h);
                 half litTerm = saturate(NdotL_raw) * shadowAtten;
 
-                // Cool-sky / warm-ground miniature diorama ambient + SSAO
                 half3 ambientSH = SampleSH(N);
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                     float2 screenUV = GetNormalizedScreenSpaceUV(IN.positionCS);
                     AmbientOcclusionFactor aoFactor = GetScreenSpaceAmbientOcclusion(screenUV);
                     ambientSH *= aoFactor.indirectAmbientOcclusion;
-                    litTerm *= lerp(1.0h, aoFactor.directAmbientOcclusion, 0.55h);
+                    litTerm *= lerp(1.0h, aoFactor.directAmbientOcclusion, 0.62h);
                 #endif
 
-                // Balanced stylized key + artistic sky-tinted shadow fill (preserves sculpted relief on clouds, roofs & stone!)
-                half3 shadowFill = _ShadowTint.rgb * (ambientSH * 0.78h + half3(0.08h, 0.10h, 0.15h));
-                half3 keyContrib = mainLight.color * 0.74h;
+                half3 shadowFill = _ShadowTint.rgb * (ambientSH * 0.72h + half3(0.06h, 0.09h, 0.16h));
+                half3 keyContrib = mainLight.color * 0.84h;
                 half3 diffuseLight = lerp(shadowFill, keyContrib, litTerm)
-                                   + ambientSH * (0.20h + 0.14h * NdotL);
+                                   + ambientSH * (0.18h + 0.14h * NdotL);
 
-                // Soft Blinn-Phong specular scaled by smoothness & metallic
+                // Soft Blinn-Phong specular + stylized sky-dome sheen on glossy glass/chrome/brass!
                 float3 H = normalize(mainLight.direction + V);
                 half NdotH = saturate(dot(N, H));
-                half specPow = exp2(2.4h + _Smoothness * 7.5h);
-                half specStrength = lerp(0.05h, 0.65h, _Smoothness) * lerp(1.0h, 1.75h, _Metallic);
-                half3 specColor = lerp(half3(1.0, 0.96, 0.90), albedo, _Metallic);
-                half3 specular = specColor * pow(NdotH, specPow) * specStrength * shadowAtten * (mainLight.color * 0.78h);
+                half specPow = exp2(2.6h + _Smoothness * 7.6h);
+                half specStrength = lerp(0.05h, 0.72h, _Smoothness) * lerp(1.0h, 1.85h, _Metallic);
+                half3 specColor = lerp(half3(1.0, 0.97, 0.90), albedo, _Metallic);
+                half3 specular = specColor * pow(NdotH, specPow) * specStrength * shadowAtten * (mainLight.color * 0.84h);
+
+                half fresnel = pow(1.0h - saturate(dot(N, V)), 3.2h);
+                half glossMask = smoothstep(0.55h, 0.90h, (half)_Smoothness);
+                float3 R = reflect(-V, N);
+                half skyBand = smoothstep(0.05h, 0.48h, (half)R.y) * 0.34h + smoothstep(0.54h, 0.66h, (half)R.y) * 0.48h;
+                half3 skyRefl = lerp(half3(0.58, 0.84, 1.0), half3(1.0, 0.99, 0.95), smoothstep(0.45h, 0.72h, (half)R.y))
+                              * skyBand * glossMask * lerp(0.28h, 0.78h, fresnel);
 
                 // Subtle miniature toy rim highlight on sunlit upper edges
-                half fresnel = pow(1.0h - saturate(dot(N, V)), 3.4h);
                 half upMask = saturate(N.y * 0.5h + 0.5h);
-                half3 rim = _RimColor.rgb * fresnel * _RimStrength * upMask * 0.78h;
+                half3 rim = _RimColor.rgb * fresnel * _RimStrength * upMask * 0.82h;
 
-                half3 color = albedo * diffuseLight + specular + rim + _EmissionColor.rgb;
+                half3 color = albedo * diffuseLight + specular + skyRefl + rim + _EmissionColor.rgb;
                 color = MixFog(color, IN.fogFactor);
                 return half4(color, 1.0h);
             }
@@ -236,18 +239,30 @@ Shader "Overcooked/WrmStylizedDiorama"
             #pragma vertex DNVert
             #pragma fragment DNFrag
             #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings   { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; };
+            struct Varyings   { float4 positionCS : SV_POSITION; half3 normalWS : TEXCOORD0; };
             Varyings DNVert(Attributes IN)
             {
                 Varyings OUT;
                 UNITY_SETUP_INSTANCE_ID(IN);
                 OUT.positionCS = TransformObjectToHClip(IN.positionOS.xyz);
-                OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
+                OUT.normalWS = half3(TransformObjectToWorldNormal(IN.normalOS));
                 return OUT;
             }
-            half4 DNFrag(Varyings IN) : SV_Target { return half4(normalize(IN.normalWS), 0.0); }
+            half4 DNFrag(Varyings IN) : SV_Target
+            {
+                #if defined(_GBUFFER_NORMALS_OCT)
+                    float3 nWS = normalize(IN.normalWS);
+                    float2 octN = PackNormalOctQuadEncode(nWS);
+                    float2 remapOct = saturate(octN * 0.5 + 0.5);
+                    return half4(PackFloat2To888(remapOct), 0.0);
+                #else
+                    return half4(NormalizeNormalPerPixel(IN.normalWS), 0.0);
+                #endif
+            }
             ENDHLSL
         }
     }

@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "units": "meters",
   "source_coord_system": "Blender_RightHanded_ZUp",
   "unity_coord_system": "Unity_LeftHanded_YUp_Via_180Y_Root",
@@ -17,5 +17,5 @@
   "drivable_cells": 3941,
   "road_cells": 658,
   "water_lane_cells": 1042,
-  "shader_spec": "Overcooked/WrmStylizedTerrain (slope triplanar cliffs + world macro meadow + shore wet sand + vertex-color biome tint)"
+  "shader_spec": "Overcooked/WrmStylizedTerrain v3 (sculpted hills + deep submerged cliffs + coastal boulders + painterly grass)"
 }

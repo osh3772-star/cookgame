@@ -455,18 +455,24 @@ namespace Overcooked
         /// </summary>
         private void BuildClouds()
         {
-            if (catalog == null || catalog.cloudMat == null) return;
+            var cloudMat = Oc2MaterialStyler.GetRemasterCloudMaterial();
+            if (cloudMat == null && catalog != null) cloudMat = catalog.cloudMat;
+            if (cloudMat == null) return;
             var root = new GameObject("WorldMapClouds").transform;
             root.SetParent(_worldRoot, false);
             var rng = new System.Random(20261126);
+            // Frame the outer sky perimeter so high clouds add depth without photobombing center landmarks!
+            Vector2 center = new Vector2(-8f, 4f);
             for (int i = 0; i < 12; i++)
             {
+                float angle = (i / 12f) * Mathf.PI * 2f + (float)(rng.NextDouble() - 0.5) * 0.35f;
+                float radius = Mathf.Lerp(44f, 70f, (float)rng.NextDouble());
                 var group = new GameObject($"Cloud{i + 1}").transform;
                 group.SetParent(root, false);
                 group.position = new Vector3(
-                    Mathf.Lerp(-72f, 56f, (float)rng.NextDouble()),
-                    Mathf.Lerp(12.5f, 18.5f, (float)rng.NextDouble()),
-                    Mathf.Lerp(-80f, 50f, (float)rng.NextDouble()));
+                    center.x + Mathf.Cos(angle) * radius,
+                    Mathf.Lerp(13.5f, 19.5f, (float)rng.NextDouble()),
+                    center.y + Mathf.Sin(angle) * radius);
                 int puffs = 3 + rng.Next(3);
                 for (int p = 0; p < puffs; p++)
                 {
@@ -481,11 +487,11 @@ namespace Overcooked
                     float s = 1.6f + (float)rng.NextDouble() * 1.7f;
                     puff.transform.localScale = new Vector3(s, s * 0.52f, s * 0.82f);
                     var puffRenderer = puff.GetComponent<Renderer>();
-                    puffRenderer.sharedMaterial = catalog.cloudMat;
+                    puffRenderer.sharedMaterial = cloudMat;
                     puffRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
                 _cloudGroups.Add(group);
-                _cloudSpeeds.Add(0.30f + (float)rng.NextDouble() * 0.45f);
+                _cloudSpeeds.Add(0.28f + (float)rng.NextDouble() * 0.40f);
             }
         }
 

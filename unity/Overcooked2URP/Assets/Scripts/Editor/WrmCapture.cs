@@ -173,13 +173,13 @@ namespace Overcooked.WorldMapRemaster.Editor
                     m.SetTexture("_GrassNormal", AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/T_WM_Grass_Normal.png"));
                     m.SetTexture("_CliffMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/T_WM_CliffRock_BaseColor.png"));
                     m.SetTexture("_CliffNormal", AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/T_WM_CliffRock_Normal.png"));
-                    m.SetColor("_BaseColor", new Color(0.514f, 0.725f, 0.369f, 1f));
-                    m.SetColor("_SunlitColor", new Color(0.690f, 0.831f, 0.486f, 1f));
-                    m.SetColor("_CliffColor", new Color(0.714f, 0.549f, 0.376f, 1f));
-                    m.SetColor("_ShoreSandColor", new Color(0.945f, 0.847f, 0.624f, 1f));
-                    m.SetFloat("_TopTile", 0.24f);
+                    m.SetColor("_BaseColor", new Color(0.48f, 0.77f, 0.34f, 1f));
+                    m.SetColor("_SunlitColor", new Color(0.72f, 0.89f, 0.44f, 1f));
+                    m.SetColor("_CliffColor", new Color(0.73f, 0.55f, 0.36f, 1f));
+                    m.SetColor("_ShoreSandColor", new Color(0.96f, 0.86f, 0.62f, 1f));
+                    m.SetFloat("_TopTile", 0.28f);
                     m.SetFloat("_CliffTile", 0.36f);
-                    m.SetFloat("_BumpScale", 0.55f);
+                    m.SetFloat("_BumpScale", 0.72f);
                     m.SetFloat("_VertexColorStrength", 0.92f);
                 });
 
@@ -190,26 +190,26 @@ namespace Overcooked.WorldMapRemaster.Editor
                     m.SetTexture("_GrassNormal", AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/T_WM_SandBeach_Normal.png"));
                     m.SetTexture("_CliffMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/T_WM_SandBeach_BaseColor.png"));
                     m.SetTexture("_CliffNormal", AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/T_WM_SandBeach_Normal.png"));
-                    m.SetColor("_BaseColor", new Color(0.945f, 0.847f, 0.624f, 1f));
-                    m.SetColor("_SunlitColor", new Color(0.985f, 0.915f, 0.720f, 1f));
-                    m.SetColor("_CliffColor", new Color(0.840f, 0.700f, 0.480f, 1f));
-                    m.SetColor("_ShoreSandColor", new Color(0.840f, 0.700f, 0.480f, 1f));
-                    m.SetFloat("_TopTile", 0.32f);
-                    m.SetFloat("_CliffTile", 0.32f);
-                    m.SetFloat("_BumpScale", 0.45f);
+                    m.SetColor("_BaseColor", new Color(0.96f, 0.86f, 0.62f, 1f));
+                    m.SetColor("_SunlitColor", new Color(0.99f, 0.92f, 0.72f, 1f));
+                    m.SetColor("_CliffColor", new Color(0.86f, 0.72f, 0.49f, 1f));
+                    m.SetColor("_ShoreSandColor", new Color(0.86f, 0.72f, 0.49f, 1f));
+                    m.SetFloat("_TopTile", 0.34f);
+                    m.SetFloat("_CliffTile", 0.34f);
+                    m.SetFloat("_BumpScale", 0.52f);
                     m.SetFloat("_VertexColorStrength", 0.95f);
                 });
 
-                // 4. Animated Diorama Stylized Ocean Water template (depth-faded + shoreline foam!)
+                // 4. Animated Diorama Stylized Ocean Water template (vibrant Link's Awakening / OC2 turquoise!)
                 SaveMat($"{matDir}/WrmStylizedWater.mat", shWater, m =>
                 {
-                    m.SetColor("_ShallowColor", new Color(0.28f, 0.80f, 0.86f, 1f));
-                    m.SetColor("_MidColor", new Color(0.15f, 0.56f, 0.74f, 1f));
-                    m.SetColor("_DeepColor", new Color(0.09f, 0.36f, 0.58f, 1f));
-                    m.SetColor("_FoamColor", new Color(0.95f, 0.99f, 1.00f, 1f));
-                    m.SetFloat("_DepthMax", 2.8f);
-                    m.SetFloat("_FoamWidth", 0.95f);
-                    m.SetFloat("_WaveSpeed", 0.36f);
+                    m.SetColor("_ShallowColor", new Color(0.35f, 0.89f, 0.91f, 1f));
+                    m.SetColor("_MidColor", new Color(0.16f, 0.65f, 0.86f, 1f));
+                    m.SetColor("_DeepColor", new Color(0.10f, 0.46f, 0.74f, 1f));
+                    m.SetColor("_FoamColor", new Color(0.97f, 0.995f, 1.00f, 1f));
+                    m.SetFloat("_DepthMax", 2.3f);
+                    m.SetFloat("_FoamWidth", 0.44f);
+                    m.SetFloat("_WaveSpeed", 0.34f);
                     m.SetFloat("_WaveScale", 0.26f);
                     m.SetFloat("_SparkleStrength", 0.42f);
                 });
@@ -217,15 +217,15 @@ namespace Overcooked.WorldMapRemaster.Editor
                 // 5. Sparkling Inland Pond / River Water template (thin crisp shore foam, vivid turquoise!)
                 SaveMat($"{matDir}/WrmPondWater.mat", shWater, m =>
                 {
-                    m.SetColor("_ShallowColor", new Color(0.26f, 0.78f, 0.85f, 1f));
-                    m.SetColor("_MidColor", new Color(0.14f, 0.58f, 0.74f, 1f));
-                    m.SetColor("_DeepColor", new Color(0.10f, 0.44f, 0.64f, 1f));
-                    m.SetColor("_FoamColor", new Color(0.93f, 0.99f, 1.00f, 1f));
+                    m.SetColor("_ShallowColor", new Color(0.34f, 0.87f, 0.90f, 1f));
+                    m.SetColor("_MidColor", new Color(0.18f, 0.66f, 0.84f, 1f));
+                    m.SetColor("_DeepColor", new Color(0.12f, 0.50f, 0.72f, 1f));
+                    m.SetColor("_FoamColor", new Color(0.96f, 0.995f, 1.00f, 1f));
                     m.SetFloat("_DepthMax", 0.85f);
-                    m.SetFloat("_FoamWidth", 0.06f);
-                    m.SetFloat("_WaveSpeed", 0.42f);
-                    m.SetFloat("_WaveScale", 0.55f);
-                    m.SetFloat("_SparkleStrength", 0.50f);
+                    m.SetFloat("_FoamWidth", 0.10f);
+                    m.SetFloat("_WaveSpeed", 0.40f);
+                    m.SetFloat("_WaveScale", 0.52f);
+                    m.SetFloat("_SparkleStrength", 0.48f);
                 });
 
                 // 6. Build-safe Soft Atmospheric Particle template (cherry petals, fireflies, smoke, starlight!)
