@@ -543,7 +543,7 @@ namespace Overcooked
             State = WorldMapGameState.Title;
             if (Truck != null) Truck.ControlEnabled = false;
             ApplyCameraPriorities();
-            Oc2AudioDirector.Instance.PlayBgm("bgm_menu_01");
+            Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.MenuBgmKey);
             if (hudView != null) hudView.RefreshState();
         }
 
@@ -553,6 +553,7 @@ namespace Overcooked
             State = WorldMapGameState.MainMenu;
             if (Truck != null) Truck.ControlEnabled = false;
             ApplyCameraPriorities();
+            Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.MenuBgmKey);
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
             if (hudView != null) hudView.RefreshState();
         }
@@ -563,7 +564,7 @@ namespace Overcooked
             if (Truck != null) Truck.ControlEnabled = true;
             ApplyCameraPriorities();
             if (instant) UpdateCameraTransforms(1f, snap: true);
-            Oc2AudioDirector.Instance.PlayBgm("bgm_worldmap_01");
+            Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.WorldMapBgmKey);
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
             if (hudView != null) hudView.RefreshState();
         }
@@ -757,7 +758,8 @@ namespace Overcooked
             string loadInfo = course != null
                 ? $"목표 3★ {course.GetStarThresholds(1).star3}점"
                 : null;
-            Oc2LoadingScreen.LoadScene("KitchenStageScene", loadTitle, loadInfo);
+            Oc2LoadingScreen.LoadScene("KitchenStageScene", loadTitle, loadInfo,
+                onBegin: () => Oc2AudioDirector.Instance.PlayCourseBgm(course));
         }
 
         private void ApplyCameraPriorities()

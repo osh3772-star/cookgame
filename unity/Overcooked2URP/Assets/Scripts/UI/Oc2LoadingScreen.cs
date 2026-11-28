@@ -33,13 +33,13 @@ namespace Overcooked
         private static string _pendingScene;
         private static string _pendingTitle;
         private static string _pendingInfo;
+        private static Action _pendingOnBegin;
 
         /// <summary>
-        /// Starts an async scene load behind the loading overlay. Requests
-        /// made while a transition is already running are ignored, matching
-        /// the directors' own re-entry guards.
+        /// Starts an async scene load behind the loading overlay. Only the
+        /// latest request is kept while another transition is running.
         /// </summary>
-        public static void LoadScene(string sceneName, string title, string infoLine = null)
+        public static void LoadScene(string sceneName, string title, string infoLine = null, Action onBegin = null)
         {
             if (string.IsNullOrEmpty(sceneName)) return;
             if (IsTransitioning)
@@ -51,6 +51,7 @@ namespace Overcooked
                 _pendingScene = sceneName;
                 _pendingTitle = title;
                 _pendingInfo = infoLine;
+                _pendingOnBegin = onBegin;
                 return;
             }
             if (_runner == null)
@@ -61,6 +62,7 @@ namespace Overcooked
             }
             IsTransitioning = true;
             CurrentTargetScene = sceneName;
+            onBegin?.Invoke();
             _runner.Begin(sceneName, title, infoLine);
         }
 
@@ -75,8 +77,10 @@ namespace Overcooked
             if (_pendingScene != null)
             {
                 string scene = _pendingScene, title = _pendingTitle, info = _pendingInfo;
+                Action onBegin = _pendingOnBegin;
                 _pendingScene = _pendingTitle = _pendingInfo = null;
-                LoadScene(scene, title, info);
+                _pendingOnBegin = null;
+                LoadScene(scene, title, info, onBegin);
             }
         }
     }

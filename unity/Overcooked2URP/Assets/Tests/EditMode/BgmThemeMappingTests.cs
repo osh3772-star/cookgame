@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Overcooked.Tests
 {
@@ -49,17 +51,18 @@ namespace Overcooked.Tests
             AssertPair(KitchenTheme.SwampCamp, "bgm_camp_01", "bgm_camp_urgent_01");
         }
 
-        [Test]
-        public void CityMarketPlaysCarnivalPair()
+        [TestCase(KitchenTheme.CityMarket)]
+        [TestCase(KitchenTheme.NightSushiMarket)]
+        [TestCase(KitchenTheme.CityRoadSushi)]
+        public void MarketThemesPlayCarnivalPair(KitchenTheme theme)
         {
-            AssertPair(KitchenTheme.CityMarket, "bgm_carnival_01", "bgm_carnival_urgent_01");
+            AssertPair(theme, "bgm_carnival_01", "bgm_carnival_urgent_01");
         }
 
         [TestCase(KitchenTheme.Castle)]
         [TestCase(KitchenTheme.Bistro)]
         [TestCase(KitchenTheme.SkyBalloon)]
         [TestCase(KitchenTheme.SkyGondola)]
-        [TestCase(KitchenTheme.NightSushiMarket)]
         [TestCase(KitchenTheme.MineChasm)]
         [TestCase(KitchenTheme.World3Castle)]
         [TestCase(KitchenTheme.World5)]
@@ -67,6 +70,47 @@ namespace Overcooked.Tests
         public void UnthemedThemesFallBackToKitchenPair(KitchenTheme theme)
         {
             AssertPair(theme, Oc2AudioDirector.KitchenBaseBgmKey, Oc2AudioDirector.KitchenHurryBgmKey);
+        }
+
+        [TestCase("story-5-1", "bgm_water_01", "bgm_water_urgent_01")]
+        [TestCase("story-7-1", "bgm_water_01", "bgm_water_urgent_01")]
+        [TestCase("story-5-4", "bgm_magic_01", "bgm_magic_urgent_01")]
+        [TestCase("story-5-5", "bgm_magic_01", "bgm_magic_urgent_01")]
+        [TestCase("story-5-6", "bgm_magic_01", "bgm_magic_urgent_01")]
+        [TestCase("story-7-4", "bgm_magic_01", "bgm_magic_urgent_01")]
+        [TestCase("story-7-5", "bgm_magic_01", "bgm_magic_urgent_01")]
+        [TestCase("story-7-6", "bgm_magic_01", "bgm_magic_urgent_01")]
+        public void SharedGameplayThemesCanUseSpecificMusic(string stageId, string baseKey, string urgentKey)
+        {
+            Oc2AudioDirector.BgmKeysForCourse(Oc2CourseData.GetCourse(stageId), out string actualBase, out string actualUrgent);
+            Assert.That(actualBase, Is.EqualTo(baseKey));
+            Assert.That(actualUrgent, Is.EqualTo(urgentKey));
+        }
+
+        [Test]
+        public void EveryWorldMapStageHasBothImportedTracks()
+        {
+            var loaded = new HashSet<string>();
+            foreach (string folder in new[] { "Audio/Music", "Audio/MusicThemes" })
+            {
+                foreach (var clip in Resources.LoadAll<AudioClip>(folder))
+                {
+                    Assert.That(clip.samples, Is.GreaterThan(0), clip.name);
+                    Assert.That(loaded.Add(clip.name), Is.True, $"Duplicate clip key {clip.name}");
+                }
+            }
+            Assert.That(loaded, Does.Contain(Oc2AudioDirector.MenuBgmKey));
+            Assert.That(loaded, Does.Contain(Oc2AudioDirector.WorldMapBgmKey));
+
+            var stages = WorldMapTerrainSampler.LoadFromResources().Data.stages;
+            foreach (var stage in stages)
+            {
+                var course = Oc2CourseData.GetCourse(stage.id);
+                Oc2AudioDirector.BgmKeysForCourse(course, out string baseKey, out string urgentKey);
+                Assert.That(loaded, Does.Contain(baseKey), stage.id);
+                Assert.That(loaded, Does.Contain(urgentKey), stage.id);
+                TestContext.WriteLine($"AUDIO_STAGE {stage.id} {course.theme} {baseKey} {urgentKey}");
+            }
         }
 
         [Test]

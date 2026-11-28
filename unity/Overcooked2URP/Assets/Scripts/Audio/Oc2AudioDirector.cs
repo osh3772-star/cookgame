@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Overcooked
 {
     /// <summary>
-    /// Audio controller managing the 45 staged WAV assets under Resources/Audio/.
+    /// Audio controller for the clips under Resources/Audio/.
     /// Provides MusicVol and SFXVol gain controls in dB plus -6 dB pause ducking.
     /// </summary>
     public sealed class Oc2AudioDirector : MonoBehaviour
@@ -43,9 +43,11 @@ namespace Overcooked
         private string _currentBgmKey;
         private bool _isDucked;
         private bool _hurryUpMode;
-        private string _courseBaseBgmKey = KitchenBaseBgmKey;
-        private string _courseUrgentBgmKey = KitchenHurryBgmKey;
+        private string _courseBaseBgmKey;
+        private string _courseUrgentBgmKey;
 
+        public const string MenuBgmKey = "bgm_menu_01";
+        public const string WorldMapBgmKey = "bgm_worldmap_01";
         public const string KitchenBaseBgmKey = "bgm_kitchen_base_01";
         public const string KitchenHurryBgmKey = "bgm_kitchen_hurry_01";
         private const float BgmFadeSeconds = 0.75f;
@@ -219,6 +221,8 @@ namespace Overcooked
                     urgentKey = "bgm_camp_urgent_01";
                     break;
                 case KitchenTheme.CityMarket: // MUS09 carnival (market festival set)
+                case KitchenTheme.NightSushiMarket:
+                case KitchenTheme.CityRoadSushi:
                     baseKey = "bgm_carnival_01";
                     urgentKey = "bgm_carnival_urgent_01";
                     break;
@@ -229,26 +233,47 @@ namespace Overcooked
             }
         }
 
-        /// <summary>
-        /// Selects the BGM pair for a course theme and plays the side matching
-        /// the hurry flag. Match start calls ResetKitchenHurry first, so a
-        /// fresh match plays the theme's base track; SetKitchenHurry then
-        /// switches to the same theme's urgent variant at 30 seconds left.
-        /// Falls back to the kitchen pair when a theme clip is not loaded.
-        /// </summary>
-        public void PlayCourseBgm(KitchenTheme theme)
+        public static void BgmKeysForCourse(KitchenCourseSpec course, out string baseKey, out string urgentKey)
         {
-            BgmKeysForTheme(theme, out string baseKey, out string urgentKey);
+            // Both sets of World 5 kitchens share one gameplay theme even
+            // though the pond and magic kitchens have different settings.
+            KitchenTheme musicTheme = course.courseId switch
+            {
+                World5DeckCourses.PondCourseId or Reviewed.World5DeckCourses.PondCourseId => KitchenTheme.World3Water,
+                World5SchoolCourses.SchoolId or World5SchoolCourses.MirrorsId or World5PhaseRig.CourseId
+                    or Reviewed.World5SchoolCourses.SchoolId or Reviewed.World5SchoolCourses.MirrorsId
+                    or Reviewed.World5PhaseRig.CourseId => KitchenTheme.Kevin,
+                _ => course.theme
+            };
+            BgmKeysForTheme(musicTheme, out baseKey, out urgentKey);
+        }
+
+        public void PlayCourseBgm(KitchenCourseSpec course)
+        {
+            BgmKeysForCourse(course, out string baseKey, out string urgentKey);
             if (!HasClip(baseKey)) baseKey = KitchenBaseBgmKey;
             if (!HasClip(urgentKey)) urgentKey = KitchenHurryBgmKey;
             _courseBaseBgmKey = baseKey;
             _courseUrgentBgmKey = urgentKey;
-            PlayBgm(_hurryUpMode ? urgentKey : baseKey);
+            ResetKitchenHurry();
+            StopAllLoops();
+            PlayBgm(baseKey);
+        }
+
+        public void PlayFrontendBgm(string clipKey)
+        {
+            _courseBaseBgmKey = null;
+            _courseUrgentBgmKey = null;
+            ResetKitchenHurry();
+            StopAllLoops();
+            SetPauseDucking(false);
+            PlayBgm(clipKey);
         }
 
         public void PlayBgm(string clipKey)
         {
-            if (string.Equals(_currentBgmKey, clipKey, StringComparison.OrdinalIgnoreCase) && _bgmSource.isPlaying)
+            var requestedSource = _bgmFading ? _bgmFadeSource : _bgmSource;
+            if (string.Equals(_currentBgmKey, clipKey, StringComparison.OrdinalIgnoreCase) && requestedSource.isPlaying)
                 return;
 
             if (!_clips.TryGetValue(clipKey, out var clip) || clip == null)
@@ -315,7 +340,7 @@ namespace Overcooked
 
         public void SetKitchenHurry(bool hurry)
         {
-            if (_hurryUpMode == hurry) return;
+            if (_courseBaseBgmKey == null || _hurryUpMode == hurry) return;
             _hurryUpMode = hurry;
             PlayBgm(hurry ? _courseUrgentBgmKey : _courseBaseBgmKey);
         }
@@ -332,6 +357,35 @@ namespace Overcooked
         public void ResetKitchenHurry()
         {
             _hurryUpMode = false;
+        }
+
+        public void PlayItemPickup(KitchenItemData item)
+        {
+            string family = item.kind switch
+            {
+                HeldItemKind.Ingredient => "ingredient_pickup",
+                HeldItemKind.Plate => "plate_pickup",
+                _ => "container_pickup"
+            };
+            PlaySfxVariant(family);
+        }
+
+        public void PlayItemPlacement(KitchenItemData item, float volumeScale = 1f)
+        {
+            string family = item.kind switch
+            {
+                HeldItemKind.Ingredient when item.prepState == IngredientPrepState.Mixed ||
+                    item.ingredientId is "banana" or "cheese" or "mushroom" or "honey" => "ingredient_place_soft",
+                HeldItemKind.Ingredient => "ingredient_place_firm",
+                HeldItemKind.Plate => "plate_place",
+                _ => "container_place"
+            };
+            PlaySfxVariant(family, volumeScale);
+        }
+
+        public void PlayIngredientInsert(string ingredientId)
+        {
+            PlaySfx(ingredientId is "rice" or "flour" ? "ingredient_insert_dry_01" : "ingredient_insert_wet_01");
         }
 
         public bool PlaySfx(string clipKey, float volumeScale = 1f, float pitchJitter = 0.05f)

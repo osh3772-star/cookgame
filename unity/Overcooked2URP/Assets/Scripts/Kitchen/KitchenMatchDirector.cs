@@ -358,11 +358,7 @@ namespace Overcooked
             if (hudView != null) hudView.Bind(this, catalog);
 
             Oc2AudioDirector.Instance.SetPauseDucking(false);
-            // The audio director survives scene loads: clear any stale hurry flag and
-            // leftover loop SFX from the previous match before this match starts.
-            Oc2AudioDirector.Instance.ResetKitchenHurry();
-            Oc2AudioDirector.Instance.StopAllLoops();
-            Oc2AudioDirector.Instance.PlayCourseBgm(Course.theme);
+            Oc2AudioDirector.Instance.PlayCourseBgm(Course);
 
             StopAllCoroutines();
             if (IsOnlinePrototype)
@@ -548,9 +544,11 @@ namespace Overcooked
             Time.timeScale = 1f;
             Oc2AudioDirector.Instance.SetPauseDucking(false);
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
+            var course = Course;
             Oc2LoadingScreen.LoadScene("KitchenStageScene",
-                Course != null ? Course.titleKo : "다시 시작",
-                Course != null ? $"목표 3★ {Course.GetStarThresholds(CurrentPlayerCount).star3}점" : null);
+                course != null ? course.titleKo : "다시 시작",
+                course != null ? $"목표 3★ {course.GetStarThresholds(CurrentPlayerCount).star3}점" : null,
+                onBegin: course == null ? null : () => Oc2AudioDirector.Instance.PlayCourseBgm(course));
         }
 
         public void ReturnToWorldMap()
@@ -561,7 +559,8 @@ namespace Overcooked
             Oc2AudioDirector.Instance.SetPauseDucking(false);
             Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
             Oc2GameSession.SkipTitleOnWorldMapLoad = true;
-            Oc2LoadingScreen.LoadScene("WorldMapScene", "월드맵");
+            Oc2LoadingScreen.LoadScene("WorldMapScene", "월드맵",
+                onBegin: () => Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.WorldMapBgmKey));
         }
 
         public void SwapActiveChef()
@@ -673,7 +672,7 @@ namespace Overcooked
                 if (Stations[i].AddReturnedPlate(dirty))
                 {
                     _pendingReturnedPlates--;
-                    Oc2AudioDirector.Instance.PlaySfx("plate_return_01", 0.7f);
+                    Oc2AudioDirector.Instance.PlaySfx(Stations[i].PlateStackTotal > 1 ? "plate_stack_01" : "plate_return_01", 0.7f);
                 }
             }
             for (int i = 0; i < Stations.Count && _pendingReturnedCups > 0; i++)

@@ -24,6 +24,129 @@ namespace Overcooked.Tests
     public sealed class FeedbackPlayModeTests
     {
         [UnityTest]
+        public IEnumerator AllPlacedStagesPlayTheirBaseAndUrgentClips()
+        {
+            yield return SceneManager.LoadSceneAsync("WorldMapScene");
+            yield return null;
+            var audio = Oc2AudioDirector.Instance;
+            var bank = Resources.LoadAll<AudioClip>("Audio");
+            Assert.That(bank, Is.Not.Empty);
+            Assert.That(audio.LoadedClipCount, Is.EqualTo(bank.Length));
+            foreach (var clip in bank)
+            {
+                Assert.That(clip.samples, Is.GreaterThan(0), clip.name);
+                Assert.That(audio.HasClip(clip.name), Is.True, clip.name);
+            }
+
+            foreach (var stage in WorldMapTerrainSampler.LoadFromResources().Data.stages)
+            {
+                var course = Oc2CourseData.GetCourse(stage.id);
+                Oc2AudioDirector.BgmKeysForCourse(course, out string baseKey, out string urgentKey);
+                audio.PlayCourseBgm(course);
+                Assert.That(IsMusicPlaying(audio, baseKey), Is.True, $"{stage.id} base");
+                audio.SetKitchenHurry(true);
+                Assert.That(IsMusicPlaying(audio, urgentKey), Is.True, $"{stage.id} urgent");
+                yield return null;
+            }
+            audio.PlayFrontendBgm(Oc2AudioDirector.MenuBgmKey);
+        }
+
+        [UnityTest]
+        public IEnumerator FloorFireLoopStopsAfterTheLastZoneIsExtinguished()
+        {
+            yield return SceneManager.LoadSceneAsync("WorldMapScene");
+            yield return null;
+
+            var parent = new GameObject("TestFloorFire");
+            string loopId = $"environment-fire:{parent.transform.GetInstanceID()}";
+            var fire = new EnvironmentFireField(parent.transform, new[] { Vector3.zero, Vector3.right * 3f },
+                0.6f, 1f, 30f, null, null);
+            try
+            {
+                fire.Step(1f, Array.Empty<ChefController>());
+                Assert.That(LoopIsPlaying(loopId), Is.True);
+                Assert.That(fire.TryExtinguishNear(Vector3.zero, 1f), Is.True);
+                Assert.That(LoopIsPlaying(loopId), Is.True, "Another zone is still burning.");
+                Assert.That(fire.TryExtinguishNear(Vector3.right * 3f, 1f), Is.True);
+                Assert.That(LoopIsPlaying(loopId), Is.False);
+            }
+            finally
+            {
+                Oc2AudioDirector.Instance.StopLoop(loopId);
+                UnityEngine.Object.Destroy(parent);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator StageSelectionAndReturnReplaceMusicDuringLoading()
+        {
+            yield return LaunchStage("story-1-2");
+            var audio = Oc2AudioDirector.Instance;
+            yield return AwaitMusic(audio, "bgm_water_01");
+            audio.SetKitchenHurry(true);
+            yield return AwaitMusic(audio, "bgm_water_urgent_01");
+
+            var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+            Assert.That(audio.PlayLoop("test:wash", "wash_water_loop_01"), Is.True);
+            yield return AwaitLoadingFinished();
+            match.ReturnToWorldMap();
+            Assert.That(IsMusicPlaying(audio, "bgm_worldmap_01"), Is.True, "Map music should start as soon as the return load begins.");
+            Assert.That(LoopIsPlaying("test:wash"), Is.False, "Kitchen loops should stop when leaving the kitchen.");
+
+            audio.SetKitchenHurry(true);
+            Assert.That(audio.IsKitchenHurry, Is.False, "A stale kitchen event must not replace frontend music.");
+            yield return AwaitSceneRealtime("WorldMapScene", "Return to the world map failed");
+            yield return AwaitMusic(audio, "bgm_worldmap_01");
+            yield return AwaitLoadingFinished();
+
+            var map = UnityEngine.Object.FindAnyObjectByType<WorldMapDirector>();
+            map.LaunchStage("story-4-3");
+            Assert.That(IsMusicPlaying(audio, "bgm_camp_01"), Is.True, "The selected stage's base track should start during its load.");
+            yield return AwaitSceneRealtime("KitchenStageScene", "The second stage did not load");
+            yield return AwaitMusic(audio, "bgm_camp_01");
+            audio.SetKitchenHurry(true);
+            yield return AwaitMusic(audio, "bgm_camp_urgent_01");
+            Assert.That(IsMusicPlaying(audio, "bgm_water_urgent_01"), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator RestartStartsTheBaseTrackDuringLoading()
+        {
+            yield return LaunchStage("story-1-2");
+            var audio = Oc2AudioDirector.Instance;
+            yield return AwaitMusic(audio, "bgm_water_01");
+            audio.SetKitchenHurry(true);
+            yield return AwaitMusic(audio, "bgm_water_urgent_01");
+            yield return AwaitLoadingFinished();
+
+            var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+            match.RestartRound();
+            Assert.That(IsMusicPlaying(audio, "bgm_water_01"), Is.True, "Restart should replace the urgent track during the load.");
+            yield return AwaitMusic(audio, "bgm_water_01");
+            Assert.That(audio.IsKitchenHurry, Is.False);
+        }
+
+        private static bool IsMusicPlaying(Oc2AudioDirector audio, string clipName) =>
+            audio.GetComponents<AudioSource>().Any(source => source.loop && source.isPlaying && source.clip?.name == clipName);
+
+        private static IEnumerator AwaitMusic(Oc2AudioDirector audio, string clipName)
+        {
+            double deadline = Time.realtimeSinceStartupAsDouble + 8d;
+            while (audio.BgmSource.clip?.name != clipName && Time.realtimeSinceStartupAsDouble < deadline)
+                yield return null;
+            Assert.That(audio.BgmSource.clip?.name, Is.EqualTo(clipName));
+            Assert.That(audio.BgmSource.isPlaying, Is.True);
+        }
+
+        private static IEnumerator AwaitLoadingFinished()
+        {
+            double deadline = Time.realtimeSinceStartupAsDouble + 15d;
+            while (Oc2LoadingScreen.IsTransitioning && Time.realtimeSinceStartupAsDouble < deadline)
+                yield return null;
+            Assert.That(Oc2LoadingScreen.IsTransitioning, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator ThrowAndCatchPlayTheirClips()
         {
             yield return LaunchStage("story-1-1");
@@ -37,6 +160,7 @@ namespace Overcooked.Tests
             FaceStation(match, chef, crate);
             chef.TriggerInteract();
             Assert.That(chef.HeldData?.ingredientId, Is.EqualTo("fish"), "Crate hands over the fish.");
+            Assert.That(SfxPoolHasClipPrefix("ingredient_take_source"), Is.True, "A crate uses the source-specific cue.");
 
             // Park the partner right beside the thrower, hands empty.
             partner.transform.SetPositionAndRotation(
@@ -67,6 +191,8 @@ namespace Overcooked.Tests
             chef.TriggerWork(0.3f);
             Assert.That(LoopIsPlaying("chef0:wash"), Is.True,
                 "Washing at the sink must run the wash_water_loop_01 loop (it shipped unconnected).");
+            Assert.That(SfxPoolHasClipPrefix("wash_start"), Is.True);
+            Assert.That(SfxPoolHasClipPrefix("wash_scrub"), Is.True);
 
             for (int i = 0; i < 14 && sink.Item is { isDirty: true }; i++)
             {
@@ -80,6 +206,7 @@ namespace Overcooked.Tests
             chef.TriggerWork(0.3f);
             Assert.That(LoopIsPlaying("chef0:wash"), Is.False,
                 "The water loop must stop when washing stops progressing.");
+            Assert.That(SfxPoolHasClipPrefix("wash_stop"), Is.True);
             match.ReturnToWorldMap();
             yield return AwaitSceneRealtime("WorldMapScene", "Return to the world map failed");
         }
