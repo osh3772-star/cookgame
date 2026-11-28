@@ -325,9 +325,12 @@ namespace Overcooked
             BuildVolumePips("SfxVolumePips", card, _sfxVolumePips, new Vector2(74f, -149f));
             RefreshVolumePips(_sfxVolumePips, Oc2AudioDirector.Instance.SfxVol);
 
+            bool supportsFullscreen = Oc2FullscreenButton.IsSupported;
+            float actionInset = supportsFullscreen ? 0.18f : 0.28f;
+            var actionSize = new Vector2(supportsFullscreen ? 194f : 250f, 46f);
             var worldMapBtn = Oc2UiFactory.CreateButton("WorldMapBtn", card, _catalog, "월드맵으로 나가기", 20f,
-                Oc2Palette.HudPanelWarmDark, Oc2Palette.HudTextLight, new Vector2(250f, 46f),
-                new Vector2(0.28f, 0.095f), Vector2.zero, () => _director.ReturnToWorldMap());
+                Oc2Palette.HudPanelWarmDark, Oc2Palette.HudTextLight, actionSize,
+                new Vector2(actionInset, 0.095f), Vector2.zero, () => _director.ReturnToWorldMap());
             ApplySettingsButtonFace(worldMapBtn);
             if (_director.IsOnlinePrototype)
             {
@@ -338,9 +341,15 @@ namespace Overcooked
                 worldMapBtn.gameObject.SetActive(false);
             }
 
+            if (supportsFullscreen)
+            {
+                var fullscreenBtn = Oc2FullscreenButton.Create(card, _catalog, actionSize, new Vector2(0.5f, 0.095f), 20f);
+                ApplySettingsButtonFace(fullscreenBtn);
+            }
+
             var quitBtn = Oc2UiFactory.CreateButton("QuitBtn", card, _catalog, "게임 종료", 20f,
-                Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(250f, 46f),
-                new Vector2(0.72f, 0.095f), Vector2.zero, () => Oc2UiFactory.QuitGame());
+                Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, actionSize,
+                new Vector2(1f - actionInset, 0.095f), Vector2.zero, () => Oc2UiFactory.QuitGame());
             ApplySettingsButtonFace(quitBtn);
 
             _pauseModal.SetActive(false);

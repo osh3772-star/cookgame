@@ -1435,8 +1435,10 @@ namespace Overcooked
                 new Color(Oc2Palette.TransitionScrim.r, Oc2Palette.TransitionScrim.g, Oc2Palette.TransitionScrim.b, 0.72f),
                 Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero).gameObject;
 
+            bool supportsFullscreen = Oc2FullscreenButton.IsSupported;
             var card = Oc2UiFactory.CreatePanel("SettingsCard", _settingsModal.transform, _catalog,
-                Oc2Palette.HudPanelNavy, new Vector2(480f, 340f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
+                Oc2Palette.HudPanelNavy, new Vector2(supportsFullscreen ? 600f : 480f, 340f),
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
             card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
 
             var title = Oc2UiFactory.CreateText("SettingsTitle", card, _catalog, "오디오 · 게임 설정", 30f, Oc2Palette.AccentGold);
@@ -1479,15 +1481,23 @@ namespace Overcooked
             BuildVolumePips("SfxVolumePips", card, _sfxVolumePips, new Vector2(0f, -76f));
             RefreshVolumePips(_sfxVolumePips, Oc2AudioDirector.Instance.SfxVol);
 
+            float actionInset = supportsFullscreen ? 0.18f : 0.28f;
+            var actionSize = new Vector2(170f, 52f);
             var closeSettingsBtn = Oc2UiFactory.CreateButton("CloseSettingsBtn", card, _catalog, "닫기 (Esc)", 22f,
-                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(170f, 52f),
-                new Vector2(0.28f, 0.14f), Vector2.zero, () => _director.ToggleSettings(false));
+                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, actionSize,
+                new Vector2(actionInset, 0.14f), Vector2.zero, () => _director.ToggleSettings(false));
             _closeSettingsLabel = closeSettingsBtn.GetComponentInChildren<TextMeshProUGUI>();
             ApplySettingsButtonFace(closeSettingsBtn);
 
+            if (supportsFullscreen)
+            {
+                var fullscreenBtn = Oc2FullscreenButton.Create(card, _catalog, actionSize, new Vector2(0.5f, 0.14f), 20f);
+                ApplySettingsButtonFace(fullscreenBtn);
+            }
+
             var quitSettingsBtn = Oc2UiFactory.CreateButton("QuitSettingsBtn", card, _catalog, "게임 종료", 22f,
-                Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, new Vector2(170f, 52f),
-                new Vector2(0.72f, 0.14f), Vector2.zero, () => Oc2UiFactory.QuitGame());
+                Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, actionSize,
+                new Vector2(1f - actionInset, 0.14f), Vector2.zero, () => Oc2UiFactory.QuitGame());
             ApplySettingsButtonFace(quitSettingsBtn);
 
             _settingsModal.SetActive(false);
