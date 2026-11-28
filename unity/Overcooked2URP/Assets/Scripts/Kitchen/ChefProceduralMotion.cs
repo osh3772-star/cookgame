@@ -52,7 +52,7 @@ namespace Overcooked
             }
         }
 
-        public void UpdateMotion(float speedNormalized, Vector3 velocity, bool isCarrying, bool isChopping, bool isDashing, float dt, bool isUsingTool = false)
+        public void UpdateMotion(float speedNormalized, Vector3 velocity, bool isCarrying, bool isChopping, bool isDashing, float dt, bool isUsingTool = false, ChefToolPose toolPose = ChefToolPose.None, bool isWashing = false)
         {
             if (_animator != null && _animator.runtimeAnimatorController != null)
             {
@@ -60,6 +60,11 @@ namespace Overcooked
                 _animator.SetBool("IsCarrying", isCarrying);
                 _animator.SetBool("IsChopping", isChopping);
                 _animator.SetBool("IsUsingTool", isUsingTool);
+                // Split tool/wash params exist only on the Tripo chef
+                // controller; the legacy controller never declared them,
+                // so probe once per controller instead of warning per frame.
+                if (AnimatorHasParam("ToolKind")) _animator.SetInteger("ToolKind", (int)toolPose);
+                if (AnimatorHasParam("IsWashing")) _animator.SetBool("IsWashing", isWashing);
             }
 
             if (_visualPivot == null) return;
@@ -106,6 +111,28 @@ namespace Overcooked
                 if (_armR.t != null) _armR.t.localRotation = _armR.restRot * Quaternion.Euler(isChopping ? chopArm : (isUsingTool ? toolArm : (isCarrying ? carryRaise : walkSwing * 0.85f)), 0f, 0f);
                 if (_spine.t != null) _spine.t.localRotation = _spine.restRot * Quaternion.Euler(isChopping ? 8f : (isUsingTool ? 5f : 0f), 0f, roll * 0.5f);
             }
+        }
+
+        private RuntimeAnimatorController _paramCheckedController;
+        private bool _hasToolKindParam;
+        private bool _hasIsWashingParam;
+
+        private bool AnimatorHasParam(string paramName)
+        {
+            var ctrl = _animator != null ? _animator.runtimeAnimatorController : null;
+            if (ctrl == null) return false;
+            if (!ReferenceEquals(ctrl, _paramCheckedController))
+            {
+                _paramCheckedController = ctrl;
+                _hasToolKindParam = false;
+                _hasIsWashingParam = false;
+                foreach (var p in _animator.parameters)
+                {
+                    if (p.name == "ToolKind") _hasToolKindParam = true;
+                    else if (p.name == "IsWashing") _hasIsWashingParam = true;
+                }
+            }
+            return paramName == "ToolKind" ? _hasToolKindParam : _hasIsWashingParam;
         }
 
         public void TriggerClip(string triggerName)

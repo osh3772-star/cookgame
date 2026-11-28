@@ -3,7 +3,12 @@ guid: 864fa2c350607534291c0268341be021
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Chef_Reduced_Mat
+    second: {fileID: 2100000, guid: 4503a42d07893e64da7ba49d9abb455b, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
