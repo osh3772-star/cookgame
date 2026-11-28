@@ -49,13 +49,14 @@ namespace Overcooked
         };
 
         /// <summary>
-        /// Roster entries backed by a dedicated FK FBX (indices 0..9). Index 10
-        /// ("클래식 셰프") has no dedicated model yet and renders through the
-        /// generic chefAnimatedFbx fallback in ChefController.RebuildChefVisual.
-        /// When the classic chef model lands, assign it to fkChefRosterFbxs[10]
-        /// and raise this count — no other code needs to change.
+        /// Roster entries backed by a dedicated FK FBX (indices 0..10). Index 10
+        /// ("클래식 셰프") carries the FK rig transplanted onto ChefClassic.fbx
+        /// (bone names identical to the other roster chefs), so it is driven by
+        /// the same procedural motion path. Indices at or past this count render
+        /// through the generic chefAnimatedFbx fallback in
+        /// ChefController.RebuildChefVisual.
         /// </summary>
-        public const int DedicatedChefModelCount = 10;
+        public const int DedicatedChefModelCount = 11;
 
         public static bool IsFallbackChefIndex(int rosterIndex)
         {
