@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-27 15:47:38Z" end-time="2026-11-27 15:47:46Z" duration="8.4549814">
+  <test-suite type="TestSuite" id="1149" name="Overcooked2URP" fullname="Overcooked2URP" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-11-27 15:47:38Z" end-time="2026-11-27 15:47:46Z" duration="8.454981" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1141" name="Overcooked.PlayModeTests.dll" fullname="C:/Users/eric5/OneDrive/Desktop/오버쿡/unity/Overcooked2URP/Library/ScriptAssemblies/Overcooked.PlayModeTests.dll" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-11-27 15:47:38Z" end-time="2026-11-27 15:47:46Z" duration="8.447280" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="39488" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1142" name="Overcooked" fullname="Overcooked" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-11-27 15:47:38Z" end-time="2026-11-27 15:47:46Z" duration="8.445694" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1145" name="Tests" fullname="Overcooked.Tests" runstate="Runnable" testcasecount="97" result="Passed" start-time="2026-11-27 15:47:38Z" end-time="2026-11-27 15:47:46Z" duration="8.444502" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1136" name="WorldMapPlacementPlayModeTests" fullname="Overcooked.Tests.WorldMapPlacementPlayModeTests" classname="Overcooked.Tests.WorldMapPlacementPlayModeTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-27 15:47:38Z" end-time="2026-11-27 15:47:43Z" duration="5.569470" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1137" name="HomeValleyHousesAreGroundedAndHutIsOffTheRoad" fullname="Overcooked.Tests.WorldMapPlacementPlayModeTests.HomeValleyHousesAreGroundedAndHutIsOffTheRoad" methodname="HomeValleyHousesAreGroundedAndHutIsOffTheRoad" classname="Overcooked.Tests.WorldMapPlacementPlayModeTests" runstate="Runnable" seed="1348556903" result="Passed" start-time="2026-11-27 15:47:38Z" end-time="2026-11-27 15:47:42Z" duration="4.779236" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="600000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[WMFIXTEST grounded 'Far coral house ' base=-0.038 surfaceLow=0.002 gap=-0.040
+WMFIXTEST grounded 'Blue foreground kiosk ' base=-0.040 surfaceLow=0.000 gap=-0.040
+WMFIXTEST grounded 'Forest hut ' base=0.099 surfaceLow=0.139 gap=-0.040
+]]></output>
+            </test-case>
+            <test-case id="1138" name="TruckDrivesFromCoastToBeachBeacons" fullname="Overcooked.Tests.WorldMapPlacementPlayModeTests.TruckDrivesFromCoastToBeachBeacons" methodname="TruckDrivesFromCoastToBeachBeacons" classname="Overcooked.Tests.WorldMapPlacementPlayModeTests" runstate="Runnable" seed="2012045731" result="Passed" start-time="2026-11-27 15:47:42Z" end-time="2026-11-27 15:47:43Z" duration="0.778388" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="600000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1139" name="WrmWorldMapAuditPlayModeTests" fullname="Overcooked.Tests.WrmWorldMapAuditPlayModeTests" classname="Overcooked.Tests.WrmWorldMapAuditPlayModeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-27 15:47:43Z" end-time="2026-11-27 15:47:46Z" duration="2.871953" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties>
+              <property name="Category" value="WrmAudit" />
+            </properties>
+            <test-case id="1140" name="CaptureWorldMapAndMeasurePerformance" fullname="Overcooked.Tests.WrmWorldMapAuditPlayModeTests.CaptureWorldMapAndMeasurePerformance" methodname="CaptureWorldMapAndMeasurePerformance" classname="Overcooked.Tests.WrmWorldMapAuditPlayModeTests" runstate="Runnable" seed="12039180" result="Passed" start-time="2026-11-27 15:47:43Z" end-time="2026-11-27 15:47:46Z" duration="2.869587" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="600000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[WRM] OK Runtime Audit Report: C:\Users\eric5\OneDrive\Desktop\오버쿡\worldmap_remaster\validation\captures_before\before_runtime_report.json (median=1.10ms p95=1.58ms tris=338755 renderers=3313)
+Saving results to: C:/Users/eric5/AppData/LocalLow/DefaultCompany/Overcooked2URP\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

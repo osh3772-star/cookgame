@@ -1,0 +1,306 @@
+{
+  "resolution": 1024,
+  "normal_convention": "OpenGL_Y_Plus",
+  "textures": {
+    "T_WM_Grass": {
+      "base_color": {
+        "file": "T_WM_Grass_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_Grass_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_Grass_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_Grass_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_Grass_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_CliffRock": {
+      "base_color": {
+        "file": "T_WM_CliffRock_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_CliffRock_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_CliffRock_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_CliffRock_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_CliffRock_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_CobbleRoad": {
+      "base_color": {
+        "file": "T_WM_CobbleRoad_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_CobbleRoad_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_CobbleRoad_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_CobbleRoad_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_CobbleRoad_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_RoofTiles": {
+      "base_color": {
+        "file": "T_WM_RoofTiles_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_RoofTiles_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_RoofTiles_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_RoofTiles_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_RoofTiles_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_Plaster": {
+      "base_color": {
+        "file": "T_WM_Plaster_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_Plaster_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_Plaster_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_Plaster_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_Plaster_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_WoodPlank": {
+      "base_color": {
+        "file": "T_WM_WoodPlank_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_WoodPlank_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_WoodPlank_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_WoodPlank_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_WoodPlank_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_SandBeach": {
+      "base_color": {
+        "file": "T_WM_SandBeach_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_SandBeach_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_SandBeach_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_SandBeach_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_SandBeach_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_Foliage": {
+      "base_color": {
+        "file": "T_WM_Foliage_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_Foliage_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_Foliage_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_Foliage_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_Foliage_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_StoneBrick": {
+      "base_color": {
+        "file": "T_WM_StoneBrick_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_StoneBrick_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_StoneBrick_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_StoneBrick_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_StoneBrick_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_Thatch": {
+      "base_color": {
+        "file": "T_WM_Thatch_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_Thatch_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_Thatch_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_Thatch_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_Thatch_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_StarStone": {
+      "base_color": {
+        "file": "T_WM_StarStone_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_StarStone_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_StarStone_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_StarStone_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_StarStone_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    },
+    "T_WM_MossyStone": {
+      "base_color": {
+        "file": "T_WM_MossyStone_BaseColor.png",
+        "colorspace": "sRGB"
+      },
+      "normal": {
+        "file": "T_WM_MossyStone_Normal.png",
+        "colorspace": "Non-Color",
+        "convention": "OpenGL"
+      },
+      "urp_metallic_smoothness": {
+        "file": "T_WM_MossyStone_URP_MetSmooth.png",
+        "colorspace": "Non-Color",
+        "channels": "R=Metallic,A=Smoothness"
+      },
+      "ao": {
+        "file": "T_WM_MossyStone_AO.png",
+        "colorspace": "Non-Color"
+      },
+      "orm_neutral": {
+        "file": "T_WM_MossyStone_ORM.png",
+        "colorspace": "Non-Color",
+        "channels": "R=AO,G=Roughness,B=Metallic"
+      }
+    }
+  }
+}

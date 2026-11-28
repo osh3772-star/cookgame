@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.1.0",
+  "units": "meters",
+  "source_coord_system": "Blender_RightHanded_ZUp",
+  "unity_coord_system": "Unity_LeftHanded_YUp_Via_180Y_Root",
+  "transform_rule": "Blender(X,Y,Z) -> UnityWorld(X,Z,Y) under WorldMapDirector localRotation Euler(0,180,0)",
+  "rotation_convention": "Euler_XYZ_Radians",
+  "grid_nx": 117,
+  "grid_ny": 121,
+  "step_m": 1,
+  "bounds_xy_m": [
+    -66,
+    50,
+    -46,
+    74
+  ],
+  "drivable_cells": 3941,
+  "road_cells": 658,
+  "water_lane_cells": 1042,
+  "shader_spec": "Overcooked/WrmStylizedTerrain v3 (sculpted hills + deep submerged cliffs + coastal boulders + painterly grass)"
+}

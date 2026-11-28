@@ -1,0 +1,12 @@
+# Exclude heavy temporary Unity batchmode logs and 475MB standalone player output from git commits
+validation/*.log
+validation/windows_build/
+# Exclude read-only copies of original master .blend files already archived under handoff/fubuki/
+source/Overcooked2_Story_World_Connected_v05_2.blend
+source/02_Base_World_Drive.blend
+source/04_Extras_Seasonal_Drive.blend
+source/01_Story_1-1_Drive.blend
+source/*.blend1
+# Exclude intermediate vertical slice binaries (full remaster sources & exports remain tracked)
+source/WorldMap_VerticalSlice.blend
+exports/fbx/WorldMap_VerticalSlice.fbx

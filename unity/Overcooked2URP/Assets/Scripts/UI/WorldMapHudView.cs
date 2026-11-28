@@ -178,19 +178,14 @@ namespace Overcooked
             rootRt.offsetMin = Vector2.zero;
             rootRt.offsetMax = Vector2.zero;
 
-            // Fubuki production title logo (metal-shutter artwork) replaces the old
-            // navy text card (playtest defects #11/#12: the title screen was built
-            // from plain boxes and text without the reference art).
-            var logoImg = CreateSpriteImage("TitleLogo", _titleGroup.transform, "title_logo",
-                new Vector2(900f, 300f), new Vector2(0.5f, 0.80f), Vector2.zero);
-            if (logoImg == null)
-            {
-                var fallbackTitle = Oc2UiFactory.CreateText("GameTitle", _titleGroup.transform, _catalog, "오버쿡! 2", 74f, Oc2Palette.AccentGold);
-                fallbackTitle.rectTransform.anchorMin = new Vector2(0.2f, 0.70f);
-                fallbackTitle.rectTransform.anchorMax = new Vector2(0.8f, 0.90f);
-                fallbackTitle.rectTransform.offsetMin = Vector2.zero;
-                fallbackTitle.rectTransform.offsetMax = Vector2.zero;
-            }
+            // The title logo is no longer a UI sprite. The old "title_logo"
+            // image was a reference title-screen picture (planks, logo and
+            // decorations baked into one flat image) pasted onto the canvas;
+            // it has been retired. The logo now lives in the world as the
+            // physical wooden sign built by TitleSignBuilder (planks, posts,
+            // raised plaque, our own extruded Jua lettering), which
+            // WorldMapDirector shows only in the Title state - the same
+            // visibility this overlay group gets in RefreshState.
 
             var sub = Oc2UiFactory.CreateText("Subtitle", _titleGroup.transform, _catalog, "어니언 킹덤 · Unity 6.3 URP 3D 에디션", 24f, Oc2Palette.HudParchment);
             sub.rectTransform.anchorMin = new Vector2(0.2f, 0.615f);

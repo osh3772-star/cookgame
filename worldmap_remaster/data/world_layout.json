@@ -1,0 +1,485 @@
+{
+  "schema_version": "1.1.0",
+  "units": "meters",
+  "source_coord_system": "Blender_RightHanded_ZUp",
+  "unity_coord_system": "Unity_LeftHanded_YUp_Via_180Y_Root",
+  "transform_rule": "Blender(X,Y,Z) -> UnityWorld(X,Z,Y) under WorldMapDirector localRotation Euler(0,180,0)",
+  "rotation_convention": "Euler_XYZ_Radians",
+  "seed": 20261128,
+  "instance_count": 45,
+  "instances": [
+    {
+      "id": "sec31_far_coral_house",
+      "biome": "world1_grassland",
+      "pos": [
+        -9.059,
+        -0.907,
+        0.0
+      ],
+      "rot_z": -0.34,
+      "asset": "building_gable_dormer_coral"
+    },
+    {
+      "id": "sec31_blue_kiosk",
+      "biome": "world1_grassland",
+      "pos": [
+        5.294,
+        -3.503,
+        0.0
+      ],
+      "rot_z": 0.18,
+      "asset": "building_cafe_blue"
+    },
+    {
+      "id": "sec31_forest_hut",
+      "biome": "world1_grassland",
+      "pos": [
+        -4.588,
+        2.34,
+        0.24
+      ],
+      "rot_z": -0.18,
+      "asset": "building_lodge_forest_hut"
+    },
+    {
+      "id": "landmark_onion_castle",
+      "biome": "world1_grassland",
+      "pos": [
+        -7.45,
+        4.45,
+        0.14
+      ],
+      "rot_z": 0.05,
+      "asset": "onion_kingdom_castle"
+    },
+    {
+      "id": "landmark_w1_windmill",
+      "biome": "world1_grassland",
+      "pos": [
+        6.4,
+        3.6,
+        0.4662400000000007
+      ],
+      "rot_z": -0.55,
+      "asset": "windmill"
+    },
+    {
+      "id": "w1_tree_0",
+      "biome": "world1_grassland",
+      "pos": [
+        -10.8,
+        1.2,
+        0.124
+      ],
+      "scale": 1.22,
+      "asset": "oak"
+    },
+    {
+      "id": "w1_tree_1",
+      "biome": "world1_grassland",
+      "pos": [
+        -10.4,
+        3.8,
+        0.176
+      ],
+      "scale": 1.28,
+      "asset": "pine"
+    },
+    {
+      "id": "w1_tree_2",
+      "biome": "world1_grassland",
+      "pos": [
+        -9.5,
+        5.8,
+        0.18
+      ],
+      "scale": 1.15,
+      "asset": "oak"
+    },
+    {
+      "id": "w1_tree_3",
+      "biome": "world1_grassland",
+      "pos": [
+        -5.7,
+        5.5,
+        0.18
+      ],
+      "scale": 1.18,
+      "asset": "cherry"
+    },
+    {
+      "id": "w1_tree_4",
+      "biome": "world1_grassland",
+      "pos": [
+        -3.0,
+        5.7,
+        0.18
+      ],
+      "scale": 1.24,
+      "asset": "pine"
+    },
+    {
+      "id": "w1_tree_5",
+      "biome": "world1_grassland",
+      "pos": [
+        -2.1,
+        4.8,
+        0.085
+      ],
+      "scale": 1.04,
+      "asset": "oak"
+    },
+    {
+      "id": "w1_tree_6",
+      "biome": "world1_grassland",
+      "pos": [
+        0.7,
+        5.6,
+        0.097
+      ],
+      "scale": 1.16,
+      "asset": "cherry"
+    },
+    {
+      "id": "w1_tree_7",
+      "biome": "world1_grassland",
+      "pos": [
+        1.8,
+        4.9,
+        0.083
+      ],
+      "scale": 1.18,
+      "asset": "pine"
+    },
+    {
+      "id": "w1_tree_8",
+      "biome": "world1_grassland",
+      "pos": [
+        7.8,
+        4.3,
+        0.59
+      ],
+      "scale": 1.28,
+      "asset": "oak"
+    },
+    {
+      "id": "w1_tree_9",
+      "biome": "world1_grassland",
+      "pos": [
+        8.6,
+        2.0,
+        0.42
+      ],
+      "scale": 1.26,
+      "asset": "pine"
+    },
+    {
+      "id": "w1_tree_10",
+      "biome": "world1_grassland",
+      "pos": [
+        7.6,
+        -1.6,
+        0.0
+      ],
+      "scale": 1.15,
+      "asset": "oak"
+    },
+    {
+      "id": "w1_tree_11",
+      "biome": "world1_grassland",
+      "pos": [
+        6.9,
+        -4.6,
+        0.0
+      ],
+      "scale": 1.1,
+      "asset": "cherry"
+    },
+    {
+      "id": "w1_tree_12",
+      "biome": "world1_grassland",
+      "pos": [
+        -4.3,
+        -3.9,
+        0.0
+      ],
+      "scale": 1.2,
+      "asset": "oak"
+    },
+    {
+      "id": "w1_tree_13",
+      "biome": "world1_grassland",
+      "pos": [
+        -6.4,
+        -4.5,
+        0.0
+      ],
+      "scale": 1.12,
+      "asset": "oak"
+    },
+    {
+      "id": "w1_tree_14",
+      "biome": "world1_grassland",
+      "pos": [
+        -9.8,
+        -3.2,
+        0.014
+      ],
+      "scale": 1.22,
+      "asset": "pine"
+    },
+    {
+      "id": "w1_tree_15",
+      "biome": "world1_grassland",
+      "pos": [
+        3.8,
+        -5.8,
+        0.0
+      ],
+      "scale": 1.14,
+      "asset": "oak"
+    },
+    {
+      "id": "w1_tree_16",
+      "biome": "world1_grassland",
+      "pos": [
+        5.9,
+        1.5,
+        0.0
+      ],
+      "scale": 1.05,
+      "asset": "oak"
+    },
+    {
+      "id": "w1_tree_17",
+      "biome": "world1_grassland",
+      "pos": [
+        2.6,
+        5.8,
+        0.305
+      ],
+      "scale": 1.12,
+      "asset": "oak"
+    },
+    {
+      "id": "landmark_w1_balloon",
+      "biome": "world1_grassland",
+      "pos": [
+        -6.2,
+        -10.4,
+        1.52
+      ],
+      "asset": "hot_air_balloon"
+    },
+    {
+      "id": "scatter_world4_marsh_1",
+      "biome": "world4_marsh",
+      "pos": [
+        -54.9,
+        -24.4,
+        0.63
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "scatter_world4_marsh_2",
+      "biome": "world4_marsh",
+      "pos": [
+        -52.65,
+        -22.87,
+        0.63
+      ],
+      "scale": 1.23
+    },
+    {
+      "id": "scatter_world4_marsh_3",
+      "biome": "world4_marsh",
+      "pos": [
+        -55.34,
+        -20.77,
+        0.63
+      ],
+      "scale": 1.28
+    },
+    {
+      "id": "scatter_world1_grassland_4",
+      "biome": "world1_grassland",
+      "pos": [
+        -18.96,
+        -21.05,
+        0.5
+      ],
+      "scale": 1.13
+    },
+    {
+      "id": "scatter_world1_grassland_5",
+      "biome": "world1_grassland",
+      "pos": [
+        -4.88,
+        -20.74,
+        0.5
+      ],
+      "scale": 0.95
+    },
+    {
+      "id": "scatter_world1_grassland_6",
+      "biome": "world1_grassland",
+      "pos": [
+        -5.46,
+        -17.01,
+        -0.04
+      ],
+      "scale": 0.94
+    },
+    {
+      "id": "scatter_world4_marsh_7",
+      "biome": "world4_marsh",
+      "pos": [
+        -32.67,
+        -15.03,
+        0.08
+      ],
+      "scale": 1.26
+    },
+    {
+      "id": "scatter_world1_grassland_8",
+      "biome": "world1_grassland",
+      "pos": [
+        0.68,
+        -14.58,
+        -0.04
+      ],
+      "scale": 1.07
+    },
+    {
+      "id": "scatter_world1_grassland_9",
+      "biome": "world1_grassland",
+      "pos": [
+        5.19,
+        -14.42,
+        0.58
+      ],
+      "scale": 1.26
+    },
+    {
+      "id": "scatter_world2_skymine_10",
+      "biome": "world2_skymine",
+      "pos": [
+        -30.8,
+        -12.48,
+        0.08
+      ],
+      "scale": 1.2
+    },
+    {
+      "id": "scatter_world1_grassland_11",
+      "biome": "world1_grassland",
+      "pos": [
+        8.51,
+        -7.32,
+        -0.04
+      ],
+      "scale": 1.06
+    },
+    {
+      "id": "scatter_world1_grassland_12",
+      "biome": "world1_grassland",
+      "pos": [
+        11.46,
+        -4.54,
+        -0.04
+      ],
+      "scale": 1.11
+    },
+    {
+      "id": "scatter_world1_grassland_13",
+      "biome": "world1_grassland",
+      "pos": [
+        8.97,
+        -3.13,
+        -0.04
+      ],
+      "scale": 1.03
+    },
+    {
+      "id": "scatter_world1_grassland_14",
+      "biome": "world1_grassland",
+      "pos": [
+        9.32,
+        0.48,
+        0.38
+      ],
+      "scale": 1.12
+    },
+    {
+      "id": "scatter_world3_forest_15",
+      "biome": "world3_forest",
+      "pos": [
+        10.98,
+        3.34,
+        0.55
+      ],
+      "scale": 1.16
+    },
+    {
+      "id": "scatter_world1_grassland_16",
+      "biome": "world1_grassland",
+      "pos": [
+        7.61,
+        7.39,
+        0.32
+      ],
+      "scale": 0.97
+    },
+    {
+      "id": "scatter_world3_forest_17",
+      "biome": "world3_forest",
+      "pos": [
+        11.28,
+        6.79,
+        0.51
+      ],
+      "scale": 1.18
+    },
+    {
+      "id": "scatter_world5_arcane_18",
+      "biome": "world5_arcane",
+      "pos": [
+        2.69,
+        12.59,
+        -0.04
+      ],
+      "scale": 1.11
+    },
+    {
+      "id": "scatter_world3_forest_19",
+      "biome": "world3_forest",
+      "pos": [
+        47.45,
+        12.73,
+        0.88
+      ],
+      "scale": 0.96
+    },
+    {
+      "id": "scatter_world3_forest_20",
+      "biome": "world3_forest",
+      "pos": [
+        23.64,
+        21.63,
+        0.62
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "scatter_world5_arcane_21",
+      "biome": "world5_arcane",
+      "pos": [
+        -25.0,
+        28.93,
+        0.03
+      ],
+      "scale": 1.26
+    }
+  ]
+}

@@ -1,0 +1,1787 @@
+{
+  "schema_version": "1.1.0",
+  "units": "meters",
+  "source_coord_system": "Blender_RightHanded_ZUp",
+  "unity_coord_system": "Unity_LeftHanded_YUp_Via_180Y_Root",
+  "transform_rule": "Blender(X,Y,Z) -> UnityWorld(X,Z,Y) under WorldMapDirector localRotation Euler(0,180,0)",
+  "rotation_convention": "Euler_XYZ_Radians",
+  "material_count": 148,
+  "materials": [
+    {
+      "id": "HUD · Ink muted navy",
+      "base_color_linear": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.75,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "HUD · Warm paper white",
+      "base_color_linear": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.75,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Awning_Cream",
+      "base_color_linear": [
+        1.0,
+        0.9216,
+        0.7682,
+        1.0
+      ],
+      "roughness": 0.84,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Awning_awning_blue",
+      "base_color_linear": [
+        0.0319,
+        0.2623,
+        0.5776,
+        1.0
+      ],
+      "roughness": 0.84,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Awning_awning_cream",
+      "base_color_linear": [
+        1.0,
+        0.9216,
+        0.7682,
+        1.0
+      ],
+      "roughness": 0.84,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Awning_awning_gold",
+      "base_color_linear": [
+        0.8879,
+        0.5089,
+        0.0545,
+        1.0
+      ],
+      "roughness": 0.84,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Awning_awning_mint",
+      "base_color_linear": [
+        0.0452,
+        0.4508,
+        0.3419,
+        1.0
+      ],
+      "roughness": 0.84,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Awning_awning_red",
+      "base_color_linear": [
+        0.7605,
+        0.0612,
+        0.0437,
+        1.0
+      ],
+      "roughness": 0.84,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Bamboo_Stalk",
+      "base_color_linear": [
+        0.15,
+        0.4564,
+        0.0844,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Banner_Royal",
+      "base_color_linear": [
+        0.6867,
+        0.0343,
+        0.0395,
+        1.0
+      ],
+      "roughness": 0.84,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Beach_Sand",
+      "base_color_linear": [
+        0.9387,
+        0.7454,
+        0.3613,
+        1.0
+      ],
+      "roughness": 0.84,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Boat_awning_red",
+      "base_color_linear": [
+        0.7605,
+        0.0612,
+        0.0437,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Boat_beach_boat_teal",
+      "base_color_linear": [
+        0.0319,
+        0.4342,
+        0.5647,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Boat_beach_boat_yellow",
+      "base_color_linear": [
+        0.9387,
+        0.5776,
+        0.0648,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Brass",
+      "base_color_linear": [
+        0.8879,
+        0.5029,
+        0.0612,
+        1.0
+      ],
+      "roughness": 0.26,
+      "metallic": 0.86,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Bridge_Wood",
+      "base_color_linear": [
+        0.4233,
+        0.1746,
+        0.0513,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Bush_Dark",
+      "base_color_linear": [
+        0.0284,
+        0.147,
+        0.0482,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Bush_beach_palm_frond",
+      "base_color_linear": [
+        0.0887,
+        0.4233,
+        0.0578,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Bush_foliage_bright",
+      "base_color_linear": [
+        0.2462,
+        0.624,
+        0.0844,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Bush_foliage_mid",
+      "base_color_linear": [
+        0.0762,
+        0.3231,
+        0.0648,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Cactus",
+      "base_color_linear": [
+        0.107,
+        0.3515,
+        0.0762,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Castle_Stone",
+      "base_color_linear": [
+        0.7157,
+        0.7529,
+        0.7913,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Castle_Trim",
+      "base_color_linear": [
+        0.9047,
+        0.8632,
+        0.7913,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Cloud_Fluffy",
+      "base_color_linear": [
+        0.9734,
+        0.9911,
+        1.0,
+        1.0
+      ],
+      "roughness": 0.9,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Cloud_GoldRim",
+      "base_color_linear": [
+        0.8714,
+        0.5711,
+        0.147,
+        1.0
+      ],
+      "roughness": 0.26,
+      "metallic": 0.86,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Cloud_Terrace",
+      "base_color_linear": [
+        0.9734,
+        0.9911,
+        1.0,
+        1.0
+      ],
+      "roughness": 0.9,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Coconut",
+      "base_color_linear": [
+        0.0887,
+        0.0343,
+        0.013,
+        1.0
+      ],
+      "roughness": 0.88,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Cosmos_Dome",
+      "base_color_linear": [
+        0.0452,
+        0.147,
+        0.3916,
+        1.0
+      ],
+      "roughness": 0.36,
+      "metallic": 0.42,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Cosmos_Glow",
+      "base_color_linear": [
+        0.1274,
+        0.7157,
+        1.0,
+        1.0
+      ],
+      "roughness": 0.1,
+      "metallic": 0.12,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Cosmos_Gold",
+      "base_color_linear": [
+        0.9216,
+        0.5776,
+        0.1022,
+        1.0
+      ],
+      "roughness": 0.26,
+      "metallic": 0.86,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Cosmos_Stone",
+      "base_color_linear": [
+        0.0666,
+        0.0887,
+        0.2462,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Crystal_crystal_amethyst",
+      "base_color_linear": [
+        0.5149,
+        0.15,
+        1.0,
+        1.0
+      ],
+      "roughness": 0.16,
+      "metallic": 0.08,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Crystal_crystal_cyan",
+      "base_color_linear": [
+        0.0545,
+        0.8228,
+        1.0,
+        1.0
+      ],
+      "roughness": 0.16,
+      "metallic": 0.08,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_FlowerBox_Bloom",
+      "base_color_linear": [
+        0.9734,
+        0.4233,
+        0.5776,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_FlowerBox_Leaf",
+      "base_color_linear": [
+        0.0762,
+        0.3231,
+        0.0648,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Flower_8AD8FA",
+      "base_color_linear": [
+        0.2542,
+        0.6867,
+        0.956,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Flower_F798B8",
+      "base_color_linear": [
+        0.9301,
+        0.314,
+        0.4793,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Flower_FF6688",
+      "base_color_linear": [
+        1.0,
+        0.1329,
+        0.2462,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Flower_FF8A5C",
+      "base_color_linear": [
+        1.0,
+        0.2542,
+        0.107,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Flower_FFD446",
+      "base_color_linear": [
+        1.0,
+        0.6584,
+        0.0612,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Flower_FFE066",
+      "base_color_linear": [
+        1.0,
+        0.7454,
+        0.1329,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Flower_Lotus",
+      "base_color_linear": [
+        0.9387,
+        0.3813,
+        0.5776,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Flower_Pink",
+      "base_color_linear": [
+        0.956,
+        0.3231,
+        0.5271,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Flower_Pollen",
+      "base_color_linear": [
+        1.0,
+        0.7682,
+        0.1559,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Flower_Yellow",
+      "base_color_linear": [
+        1.0,
+        0.7682,
+        0.1022,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Foundation_Stone",
+      "base_color_linear": [
+        0.7157,
+        0.7529,
+        0.7913,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Iron",
+      "base_color_linear": [
+        0.0369,
+        0.0482,
+        0.0685,
+        1.0
+      ],
+      "roughness": 0.18,
+      "metallic": 0.92,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_LH_Glow",
+      "base_color_linear": [
+        1.0,
+        0.7605,
+        0.2874,
+        1.0
+      ],
+      "roughness": 0.1,
+      "metallic": 0.12,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_LH_Red",
+      "base_color_linear": [
+        0.7605,
+        0.0513,
+        0.0395,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_LH_White",
+      "base_color_linear": [
+        0.9734,
+        0.9387,
+        0.855,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Lantern_Glow",
+      "base_color_linear": [
+        1.0,
+        0.4564,
+        0.0578,
+        1.0
+      ],
+      "roughness": 0.1,
+      "metallic": 0.12,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_blossom_deep",
+      "base_color_linear": [
+        0.7605,
+        0.1683,
+        0.3325,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_blossom_pink",
+      "base_color_linear": [
+        0.9734,
+        0.4233,
+        0.5776,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_dk_blossom_deep",
+      "base_color_linear": [
+        0.7605,
+        0.1683,
+        0.3325,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_dk_foliage_autumn",
+      "base_color_linear": [
+        0.7913,
+        0.2542,
+        0.0482,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_dk_foliage_dark",
+      "base_color_linear": [
+        0.0284,
+        0.147,
+        0.0482,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_dk_foliage_mid",
+      "base_color_linear": [
+        0.0284,
+        0.147,
+        0.0482,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_foliage_autumn",
+      "base_color_linear": [
+        0.7913,
+        0.2542,
+        0.0482,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_foliage_bright",
+      "base_color_linear": [
+        0.2462,
+        0.624,
+        0.0844,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_foliage_dark",
+      "base_color_linear": [
+        0.0284,
+        0.147,
+        0.0482,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_foliage_gold",
+      "base_color_linear": [
+        0.8714,
+        0.4851,
+        0.0545,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_foliage_mid",
+      "base_color_linear": [
+        0.0762,
+        0.3231,
+        0.0648,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_foliage_warm",
+      "base_color_linear": [
+        0.5395,
+        0.6867,
+        0.0762,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_marsh_bog",
+      "base_color_linear": [
+        0.0343,
+        0.1413,
+        0.1022,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Leaf_marsh_ground",
+      "base_color_linear": [
+        0.0762,
+        0.2582,
+        0.1559,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Mine_Rock",
+      "base_color_linear": [
+        0.4564,
+        0.1779,
+        0.0648,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Mine_Timber",
+      "base_color_linear": [
+        0.2016,
+        0.0723,
+        0.0212,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Mossy_Stone",
+      "base_color_linear": [
+        0.7157,
+        0.7529,
+        0.7913,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Mush_Cap",
+      "base_color_linear": [
+        0.7605,
+        0.0762,
+        0.0545,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Mush_Gill",
+      "base_color_linear": [
+        0.807,
+        0.5776,
+        0.3515,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Mush_Glow",
+      "base_color_linear": [
+        0.2016,
+        0.9301,
+        0.7157,
+        1.0
+      ],
+      "roughness": 0.1,
+      "metallic": 0.12,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Mush_Stem",
+      "base_color_linear": [
+        0.9387,
+        0.807,
+        0.5776,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Palm_Frond",
+      "base_color_linear": [
+        0.0887,
+        0.4233,
+        0.0578,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Palm_FrondHi",
+      "base_color_linear": [
+        0.2307,
+        0.624,
+        0.0844,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Palm_Trunk",
+      "base_color_linear": [
+        0.3813,
+        0.1812,
+        0.0612,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Pier_Wood",
+      "base_color_linear": [
+        0.5149,
+        0.2462,
+        0.0844,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Pine_Bark",
+      "base_color_linear": [
+        0.2582,
+        0.0953,
+        0.0331,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Pine_Dark",
+      "base_color_linear": [
+        0.0194,
+        0.1119,
+        0.0497,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Pine_foliage_bright",
+      "base_color_linear": [
+        0.2462,
+        0.624,
+        0.0844,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Pine_forest_pine_mid",
+      "base_color_linear": [
+        0.0409,
+        0.2232,
+        0.0823,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Pine_forest_pine_tip",
+      "base_color_linear": [
+        0.1356,
+        0.4793,
+        0.1329,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Planet_4E82D8",
+      "base_color_linear": [
+        0.0762,
+        0.2232,
+        0.6867,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Planet_4EC4B8",
+      "base_color_linear": [
+        0.0762,
+        0.552,
+        0.4793,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Planet_926AE2",
+      "base_color_linear": [
+        0.2874,
+        0.1441,
+        0.7605,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Planet_C86A9C",
+      "base_color_linear": [
+        0.5776,
+        0.1441,
+        0.3325,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Planet_E89C4E",
+      "base_color_linear": [
+        0.807,
+        0.3325,
+        0.0762,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Produce_Citrus",
+      "base_color_linear": [
+        0.9734,
+        0.5271,
+        0.0395,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Produce_Lettuce",
+      "base_color_linear": [
+        0.147,
+        0.5776,
+        0.0723,
+        1.0
+      ],
+      "roughness": 0.76,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Produce_Tomato",
+      "base_color_linear": [
+        0.8308,
+        0.0612,
+        0.0395,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Ramp_Arcane",
+      "base_color_linear": [
+        0.3278,
+        0.1746,
+        0.6584,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Ramp_Chevron",
+      "base_color_linear": [
+        0.8879,
+        0.5029,
+        0.0612,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Road_Cobble",
+      "base_color_linear": [
+        0.2016,
+        0.2384,
+        0.2705,
+        1.0
+      ],
+      "roughness": 0.78,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Road_Cosmos",
+      "base_color_linear": [
+        0.1812,
+        0.2232,
+        0.5776,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Road_Curb",
+      "base_color_linear": [
+        0.7231,
+        0.6584,
+        0.5395,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Road_Dash",
+      "base_color_linear": [
+        1.0,
+        0.9047,
+        0.6867,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Road_Dirt",
+      "base_color_linear": [
+        0.5841,
+        0.3231,
+        0.1274,
+        1.0
+      ],
+      "roughness": 0.88,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Road_ForestTrail",
+      "base_color_linear": [
+        0.4793,
+        0.2582,
+        0.0976,
+        1.0
+      ],
+      "roughness": 0.88,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Road_SkyStone",
+      "base_color_linear": [
+        0.7157,
+        0.7758,
+        0.8879,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Road_SlateDark",
+      "base_color_linear": [
+        0.0931,
+        0.1221,
+        0.1683,
+        1.0
+      ],
+      "roughness": 0.78,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Rock_beach_coral_orange",
+      "base_color_linear": [
+        0.9301,
+        0.3278,
+        0.0723,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Rock_beach_coral_pink",
+      "base_color_linear": [
+        0.8879,
+        0.1981,
+        0.1981,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Rock_cosmos_ground",
+      "base_color_linear": [
+        0.0666,
+        0.0887,
+        0.2462,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Rock_marsh_cliff",
+      "base_color_linear": [
+        0.1441,
+        0.107,
+        0.2086,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Rock_mine_rock",
+      "base_color_linear": [
+        0.4564,
+        0.1779,
+        0.0648,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Rock_rock_warm",
+      "base_color_linear": [
+        0.3185,
+        0.2747,
+        0.2232,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Roof_marsh_pagoda_roof",
+      "base_color_linear": [
+        0.0331,
+        0.063,
+        0.1119,
+        1.0
+      ],
+      "roughness": 0.64,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Roof_roof_cobalt",
+      "base_color_linear": [
+        0.0319,
+        0.15,
+        0.3712,
+        1.0
+      ],
+      "roughness": 0.64,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Roof_roof_forest",
+      "base_color_linear": [
+        0.0452,
+        0.2122,
+        0.0802,
+        1.0
+      ],
+      "roughness": 0.64,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Roof_roof_plum",
+      "base_color_linear": [
+        0.159,
+        0.0685,
+        0.2874,
+        1.0
+      ],
+      "roughness": 0.64,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Roof_roof_slate",
+      "base_color_linear": [
+        0.0595,
+        0.1119,
+        0.1878,
+        1.0
+      ],
+      "roughness": 0.64,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Roof_roof_teal",
+      "base_color_linear": [
+        0.0252,
+        0.2542,
+        0.2961,
+        1.0
+      ],
+      "roughness": 0.64,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Roof_roof_terracotta",
+      "base_color_linear": [
+        0.6584,
+        0.1274,
+        0.0545,
+        1.0
+      ],
+      "roughness": 0.64,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Roof_roof_terracotta_dark",
+      "base_color_linear": [
+        0.3916,
+        0.0595,
+        0.0252,
+        1.0
+      ],
+      "roughness": 0.64,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Roof_roof_thatch",
+      "base_color_linear": [
+        0.7305,
+        0.5271,
+        0.1559,
+        1.0
+      ],
+      "roughness": 0.64,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Roof_wizard_roof",
+      "base_color_linear": [
+        0.0666,
+        0.0545,
+        0.2961,
+        1.0
+      ],
+      "roughness": 0.64,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_cobalt",
+      "base_color_linear": [
+        0.0319,
+        0.15,
+        0.3712,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_forest",
+      "base_color_linear": [
+        0.0452,
+        0.2122,
+        0.0802,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_plum",
+      "base_color_linear": [
+        0.159,
+        0.0685,
+        0.2874,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_slate",
+      "base_color_linear": [
+        0.0595,
+        0.1119,
+        0.1878,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_teal",
+      "base_color_linear": [
+        0.0252,
+        0.2542,
+        0.2961,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_terracotta",
+      "base_color_linear": [
+        0.6584,
+        0.1274,
+        0.0545,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Shutter_roof_terracotta_dark",
+      "base_color_linear": [
+        0.3916,
+        0.0595,
+        0.0252,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Star_Deck",
+      "base_color_linear": [
+        0.1274,
+        0.1559,
+        0.4564,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Terrain_BeachSand",
+      "base_color_linear": [
+        0.9387,
+        0.7454,
+        0.3613,
+        1.0
+      ],
+      "roughness": 0.84,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedTerrain"
+    },
+    {
+      "id": "MAT_WM_Terrain_Main",
+      "base_color_linear": [
+        0.2016,
+        0.5271,
+        0.0844,
+        1.0
+      ],
+      "roughness": 0.86,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedTerrain"
+    },
+    {
+      "id": "MAT_WM_Timber_beach_pier_wood",
+      "base_color_linear": [
+        0.5149,
+        0.2462,
+        0.0844,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Timber_marsh_pagoda_red",
+      "base_color_linear": [
+        0.6172,
+        0.0356,
+        0.0356,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Timber_mine_timber",
+      "base_color_linear": [
+        0.2016,
+        0.0723,
+        0.0212,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Timber_timber_dark",
+      "base_color_linear": [
+        0.0887,
+        0.0343,
+        0.013,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Timber_timber_oak",
+      "base_color_linear": [
+        0.2582,
+        0.0953,
+        0.0331,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Timber_timber_warm",
+      "base_color_linear": [
+        0.5089,
+        0.2232,
+        0.0648,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Torii_Red",
+      "base_color_linear": [
+        0.6172,
+        0.0356,
+        0.0356,
+        1.0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.06,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Tree_Bark",
+      "base_color_linear": [
+        0.2582,
+        0.0953,
+        0.0331,
+        1.0
+      ],
+      "roughness": 0.72,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Truck_Yellow",
+      "base_color_linear": [
+        0.9734,
+        0.5271,
+        0.0395,
+        1.0
+      ],
+      "roughness": 0.84,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Wall_wall_coral",
+      "base_color_linear": [
+        0.7835,
+        0.1845,
+        0.1046,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Wall_wall_cream",
+      "base_color_linear": [
+        0.9387,
+        0.807,
+        0.5776,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Wall_wall_lavender",
+      "base_color_linear": [
+        0.6867,
+        0.6038,
+        0.8714,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Wall_wall_ochre",
+      "base_color_linear": [
+        0.855,
+        0.5149,
+        0.1384,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Wall_wall_plaster_warm",
+      "base_color_linear": [
+        0.9131,
+        0.7758,
+        0.5457,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Wall_wall_sage",
+      "base_color_linear": [
+        0.305,
+        0.5089,
+        0.3005,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Wall_wall_sky",
+      "base_color_linear": [
+        0.3185,
+        0.5841,
+        0.7758,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Water_Pond",
+      "base_color_linear": [
+        0.1046,
+        0.7682,
+        0.807,
+        1.0
+      ],
+      "roughness": 0.14,
+      "metallic": 0.04,
+      "unity_shader_route": "Overcooked/WrmStylizedWater"
+    },
+    {
+      "id": "MAT_WM_Window_Frame",
+      "base_color_linear": [
+        0.9647,
+        0.8879,
+        0.7379,
+        1.0
+      ],
+      "roughness": 0.74,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "MAT_WM_Window_Warm",
+      "base_color_linear": [
+        1.0,
+        0.7605,
+        0.2874,
+        1.0
+      ],
+      "roughness": 0.1,
+      "metallic": 0.12,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "W1 billowing pearl mist",
+      "base_color_linear": [
+        0.71,
+        0.87,
+        0.93,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "W1 worn road dashes",
+      "base_color_linear": [
+        0.44,
+        0.475,
+        0.485,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "W6 cloud puffs",
+      "base_color_linear": [
+        0.88,
+        0.93,
+        0.96,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    },
+    {
+      "id": "white",
+      "base_color_linear": [
+        0.6939,
+        0.7991,
+        0.7758,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "unity_shader_route": "Overcooked/WrmStylizedDiorama"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "xml": "C:\\Users\\eric5\\OneDrive\\Desktop\\오버쿡\\worldmap_remaster\\validation\\baseline_editmode_results.xml",
+  "total": 245,
+  "passed": 245,
+  "failed": 0,
+  "skipped": 0,
+  "inconclusive": 0,
+  "duration_s": 5.48,
+  "failures": []
+}

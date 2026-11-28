@@ -21,11 +21,16 @@ namespace Overcooked
         private Rigidbody _rb;
         private WorldMapTerrainSampler _sampler;
         private GameObject _pontoonGroup;
+        private Transform _visualRoot;
         private readonly List<Transform> _wheels = new List<Transform>();
         private Vector2 _externalMoveInput;
         private bool _externalBoost;
         private float _wheelAngle;
         private float _stepDustTimer;
+        private float _prevSpeed;
+        private float _prevYawDeg;
+        private float _visualPitch;
+        private float _visualRoll;
 
         public void Initialize(WorldMapTerrainSampler sampler, Oc2AssetCatalog catalog)
         {
@@ -48,16 +53,21 @@ namespace Overcooked
             visualRoot.transform.SetParent(transform, false);
             visualRoot.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             visualRoot.transform.localScale = Vector3.one * 1.18f;
+            _visualRoot = visualRoot.transform;
 
             if (catalog != null && catalog.foodTruckFbx != null)
             {
                 var inst = Instantiate(catalog.foodTruckFbx, visualRoot.transform);
                 inst.name = "FoodTruckMesh";
+                Oc2MaterialStyler.StyleWorldMapMaterials(inst);
+                bool hasRemasteredWheels = false;
                 foreach (var t in inst.GetComponentsInChildren<Transform>(true))
                 {
+                    if (t.name == "TruckBodyHero") hasRemasteredWheels = true;
                     if (t.name.StartsWith("Wheel_")) _wheels.Add(t);
                 }
-                ReplaceWheelsWithFullWheels(catalog);
+                // Only apply legacy primitive-cylinder patch if loading the old broken half-disc FBX
+                if (!hasRemasteredWheels) ReplaceWheelsWithFullWheels(catalog);
             }
 
             BuildPontoons(catalog);
@@ -135,14 +145,32 @@ namespace Overcooked
                 int sideIdx = 0;
                 foreach (var r in catalog.truckPontoonsFbx.GetComponentsInChildren<Renderer>(true))
                 {
-                    var clone = Instantiate(r.gameObject, _pontoonGroup.transform);
-                    clone.name = $"Pontoon_{sideIdx}";
-                    Oc2MaterialStyler.StyleWorldMapMaterials(clone);
-                    var mf = clone.GetComponent<MeshFilter>();
-                    Vector3 offset = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.center : Vector3.zero;
-                    float sideX = sideIdx == 0 ? -0.44f : 0.44f;
-                    clone.transform.localPosition = new Vector3(sideX - offset.x, 0.05f - offset.y, -offset.z);
-                    clone.transform.localScale = Vector3.one * 1.05f;
+                    var mf = r.GetComponent<MeshFilter>();
+                    bool isRemasteredPontoon = r.name.Contains("flotation pontoon") && mf != null && mf.sharedMesh != null && mf.sharedMesh.vertexCount >= 200;
+                    float sideX = sideIdx == 0 ? -0.62f : 0.62f;
+                    if (isRemasteredPontoon)
+                    {
+                        // Wrap in slot pivot so FBX child keeps its exact centimeter->meter import localScale & rotation!
+                        var slot = new GameObject($"PontoonSlot_{sideIdx}");
+                        slot.transform.SetParent(_pontoonGroup.transform, false);
+                        slot.transform.localPosition = new Vector3(sideX, 0.15f, -0.02f);
+                        slot.transform.localRotation = Quaternion.identity;
+                        slot.transform.localScale = Vector3.one * 1.12f;
+
+                        var clone = Instantiate(r.gameObject, slot.transform);
+                        clone.name = $"Pontoon_{sideIdx}";
+                        clone.transform.localPosition = Vector3.zero;
+                        Oc2MaterialStyler.StyleWorldMapMaterials(clone);
+                    }
+                    else
+                    {
+                        var clone = Instantiate(r.gameObject, _pontoonGroup.transform);
+                        clone.name = $"Pontoon_{sideIdx}";
+                        Oc2MaterialStyler.StyleWorldMapMaterials(clone);
+                        Vector3 offset = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.center : Vector3.zero;
+                        clone.transform.localPosition = new Vector3((sideIdx == 0 ? -0.49f : 0.49f) - offset.x, 0.05f - offset.y, -offset.z);
+                        clone.transform.localScale = Vector3.one * 1.05f;
+                    }
                     sideIdx++;
                     if (sideIdx >= 2) break;
                 }
@@ -274,17 +302,31 @@ namespace Overcooked
                 _stepDustTimer -= dt;
                 if (_stepDustTimer <= 0f)
                 {
-                    _stepDustTimer = s.IsWaterLane ? 0.14f : 0.22f;
+                    _stepDustTimer = s.IsWaterLane ? 0.14f : (boost ? 0.11f : 0.22f);
                     var vfx = Oc2VfxDirector.Instance;
                     if (vfx != null)
                     {
                         vfx.SpawnBurst(
                             Oc2VfxKind.StepDust,
                             transform.position - fwd * 0.45f + Vector3.up * 0.1f,
-                            s.IsWaterLane ? Oc2Palette.Chef1RingCyan : Oc2Palette.CloudPuffWhite);
+                            s.IsWaterLane ? Oc2Palette.Chef1RingCyan : (boost ? Oc2Palette.AccentGold : Oc2Palette.CloudPuffWhite));
                     }
                 }
             }
+
+            // Subtle tactile toy-truck suspension tilt & idle bounce (visual only, physics untouched)
+            if (_visualRoot != null)
+            {
+                float accelRate = (Speed - _prevSpeed) / Mathf.Max(dt, 0.005f);
+                float yawRate = Mathf.DeltaAngle(_prevYawDeg, YawDeg) / Mathf.Max(dt, 0.005f);
+                float targetPitch = Mathf.Clamp(accelRate * 0.28f, -5.5f, 5.5f) + (Speed > 0.2f ? Mathf.Sin(Time.time * 18f) * 1.1f : 0f);
+                float targetRoll = Mathf.Clamp(-yawRate * 0.025f, -7.5f, 7.5f);
+                _visualPitch = Mathf.Lerp(_visualPitch, targetPitch, Mathf.Clamp01(dt * 12f));
+                _visualRoll = Mathf.Lerp(_visualRoll, targetRoll, Mathf.Clamp01(dt * 12f));
+                _visualRoot.localRotation = Quaternion.Euler(_visualPitch, 180f, _visualRoll);
+            }
+            _prevSpeed = Speed;
+            _prevYawDeg = YawDeg;
         }
 
         private void UpdateWaterState(WorldMapTerrainSample s)

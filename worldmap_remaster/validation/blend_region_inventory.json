@@ -1,0 +1,4682 @@
+{
+  "collection_summary": {
+    "CASTLE · east approach between home and W3": {
+      "mesh_count": 61,
+      "tris": 834,
+      "categories": {
+        "architecture": 61
+      },
+      "bounds_min": [
+        -9.32,
+        1.63,
+        -0.52
+      ],
+      "bounds_max": [
+        4.89,
+        10.28,
+        1.93
+      ]
+    },
+    "CASTLE · observed north road to W5": {
+      "mesh_count": 10,
+      "tris": 20,
+      "categories": {
+        "architecture": 10
+      },
+      "bounds_min": [
+        -9.55,
+        2.34,
+        0.11
+      ],
+      "bounds_max": [
+        -7.09,
+        11.44,
+        0.22
+      ]
+    },
+    "CASTLE · seen northwest sea approach to W6": {
+      "mesh_count": 24,
+      "tris": 126,
+      "categories": {
+        "architecture": 24
+      },
+      "bounds_min": [
+        -30.36,
+        1.09,
+        0.07
+      ],
+      "bounds_max": [
+        -9.49,
+        20.99,
+        0.23
+      ]
+    },
+    "CASTLE · south Home asphalt to 4-1": {
+      "mesh_count": 19,
+      "tris": 38,
+      "categories": {
+        "architecture": 19
+      },
+      "bounds_min": [
+        -22.13,
+        -14.04,
+        0.04
+      ],
+      "bounds_max": [
+        -7.38,
+        2.14,
+        0.15
+      ]
+    },
+    "CASTLE · west shore 2-1 approach": {
+      "mesh_count": 38,
+      "tris": 794,
+      "categories": {
+        "architecture": 30,
+        "vegetation": 1,
+        "water": 7
+      },
+      "bounds_min": [
+        -26.39,
+        -8.24,
+        -0.66
+      ],
+      "bounds_max": [
+        -7.49,
+        3.99,
+        0.76
+      ]
+    },
+    "MAP_Clouds": {
+      "mesh_count": 44,
+      "tris": 3520,
+      "categories": {
+        "cloud": 44
+      },
+      "bounds_min": [
+        -11.57,
+        -8.74,
+        0.67
+      ],
+      "bounds_max": [
+        -2.16,
+        -3.92,
+        1.73
+      ]
+    },
+    "MAP_Landmarks": {
+      "mesh_count": 40,
+      "tris": 1042,
+      "categories": {
+        "rock_cliff": 25,
+        "architecture": 14,
+        "prop_other": 1
+      },
+      "bounds_min": [
+        -8.34,
+        -3.71,
+        -0.08
+      ],
+      "bounds_max": [
+        9.95,
+        6.17,
+        1.09
+      ]
+    },
+    "MAP_Roads": {
+      "mesh_count": 228,
+      "tris": 3108,
+      "categories": {
+        "road": 167,
+        "cloud": 15,
+        "rock_cliff": 2,
+        "prop_other": 24,
+        "terrain": 7,
+        "architecture": 10,
+        "water": 2,
+        "vegetation": 1
+      },
+      "bounds_min": [
+        -63.24,
+        -44.36,
+        -0.54
+      ],
+      "bounds_max": [
+        43.1,
+        63.97,
+        1.53
+      ]
+    },
+    "MAP_Terrain": {
+      "mesh_count": 56,
+      "tris": 3042,
+      "categories": {
+        "terrain": 22,
+        "water": 11,
+        "rock_cliff": 3,
+        "cloud": 5,
+        "road": 8,
+        "prop_other": 3,
+        "architecture": 4
+      },
+      "bounds_min": [
+        -55.92,
+        -45.9,
+        -1.1
+      ],
+      "bounds_max": [
+        44.63,
+        37.7,
+        1.51
+      ]
+    },
+    "MAP_Village": {
+      "mesh_count": 58,
+      "tris": 696,
+      "categories": {
+        "vegetation": 18,
+        "architecture": 40
+      },
+      "bounds_min": [
+        -9.59,
+        -4.05,
+        0.0
+      ],
+      "bounds_max": [
+        5.86,
+        5.3,
+        1.01
+      ]
+    },
+    "MAP_Woods": {
+      "mesh_count": 317,
+      "tris": 8972,
+      "categories": {
+        "rock_cliff": 9,
+        "vegetation": 296,
+        "prop_other": 12
+      },
+      "bounds_min": [
+        -11.19,
+        -6.61,
+        -0.59
+      ],
+      "bounds_max": [
+        10.63,
+        6.39,
+        2.05
+      ]
+    },
+    "WORLD 1 · cloud terraces 1-5 & 1-6": {
+      "mesh_count": 120,
+      "tris": 7084,
+      "categories": {
+        "cloud": 106,
+        "prop_other": 12,
+        "architecture": 2
+      },
+      "bounds_min": [
+        -18.83,
+        -16.62,
+        0.04
+      ],
+      "bounds_max": [
+        -0.06,
+        -3.85,
+        3.31
+      ]
+    },
+    "WORLD 1 · evidence and missing seam": {
+      "mesh_count": 1,
+      "tris": 52,
+      "categories": {
+        "prop_other": 1
+      },
+      "bounds_min": [
+        -52.4,
+        -7.39,
+        -0.21
+      ],
+      "bounds_max": [
+        -45.56,
+        2.18,
+        0.41
+      ]
+    },
+    "WORLD 1 · new visible geography": {
+      "mesh_count": 47,
+      "tris": 1208,
+      "categories": {
+        "architecture": 39,
+        "vegetation": 4,
+        "prop_other": 4
+      },
+      "bounds_min": [
+        -17.22,
+        -19.59,
+        -0.0
+      ],
+      "bounds_max": [
+        4.76,
+        -6.95,
+        0.98
+      ]
+    },
+    "WORLD 2 · cloud curve and mine approach 2-3 and 2-4": {
+      "mesh_count": 86,
+      "tris": 4958,
+      "categories": {
+        "terrain": 5,
+        "prop_other": 25,
+        "cloud": 54,
+        "architecture": 2
+      },
+      "bounds_min": [
+        -56.28,
+        -4.45,
+        0.02
+      ],
+      "bounds_max": [
+        -43.28,
+        7.86,
+        1.88
+      ]
+    },
+    "WORLD 2 · observed water route 2-1 and cloud 2-2": {
+      "mesh_count": 88,
+      "tris": 5265,
+      "categories": {
+        "prop_other": 37,
+        "road": 3,
+        "water": 9,
+        "vegetation": 1,
+        "cloud": 36,
+        "architecture": 2
+      },
+      "bounds_min": [
+        -50.37,
+        -7.24,
+        -1.0
+      ],
+      "bounds_max": [
+        0.95,
+        6.12,
+        1.87
+      ]
+    },
+    "WORLD 2 · shared wood ramp and 2-5 to 2-6 mine terraces": {
+      "mesh_count": 55,
+      "tris": 1538,
+      "categories": {
+        "water": 18,
+        "prop_other": 23,
+        "rock_cliff": 10,
+        "terrain": 2,
+        "architecture": 2
+      },
+      "bounds_min": [
+        -55.15,
+        -14.89,
+        -0.91
+      ],
+      "bounds_max": [
+        -44.92,
+        -7.57,
+        0.74
+      ]
+    },
+    "WORLD 3 · evidenced north shoreline 3-5 to 3-6": {
+      "mesh_count": 13,
+      "tris": 86,
+      "categories": {
+        "water": 7,
+        "prop_other": 6
+      },
+      "bounds_min": [
+        31.71,
+        11.8,
+        0.15
+      ],
+      "bounds_max": [
+        33.92,
+        13.63,
+        0.89
+      ]
+    },
+    "WORLD 3 · forest terraces and crossing 3-1 to 3-4": {
+      "mesh_count": 139,
+      "tris": 5358,
+      "categories": {
+        "prop_other": 28,
+        "vegetation": 92,
+        "water": 11,
+        "terrain": 4,
+        "architecture": 4
+      },
+      "bounds_min": [
+        10.64,
+        0.74,
+        -0.33
+      ],
+      "bounds_max": [
+        35.6,
+        17.63,
+        1.64
+      ]
+    },
+    "WORLD 3 · late sectors 3-5 and 3-6": {
+      "mesh_count": 33,
+      "tris": 1774,
+      "categories": {
+        "prop_other": 18,
+        "terrain": 3,
+        "architecture": 2,
+        "rock_cliff": 10
+      },
+      "bounds_min": [
+        25.42,
+        8.06,
+        -0.26
+      ],
+      "bounds_max": [
+        48.23,
+        22.13,
+        1.59
+      ]
+    },
+    "WORLD 3 · verified 3-4 to 3-5 land turn": {
+      "mesh_count": 1,
+      "tris": 26,
+      "categories": {
+        "terrain": 1
+      },
+      "bounds_min": [
+        34.51,
+        3.63,
+        0.06
+      ],
+      "bounds_max": [
+        43.61,
+        8.69,
+        0.53
+      ]
+    },
+    "WORLD 4 · lake and marsh core 4-1 to 4-3": {
+      "mesh_count": 94,
+      "tris": 5137,
+      "categories": {
+        "terrain": 1,
+        "prop_other": 47,
+        "road": 21,
+        "water": 17,
+        "architecture": 3,
+        "vegetation": 5
+      },
+      "bounds_min": [
+        -58.28,
+        -34.38,
+        -0.42
+      ],
+      "bounds_max": [
+        -23.15,
+        -14.38,
+        1.34
+      ]
+    },
+    "WORLD 4 · marsh city curve and isolated 4-6": {
+      "mesh_count": 102,
+      "tris": 2573,
+      "categories": {
+        "prop_other": 56,
+        "road": 12,
+        "architecture": 19,
+        "vegetation": 15
+      },
+      "bounds_min": [
+        -50.57,
+        -42.71,
+        0.11
+      ],
+      "bounds_max": [
+        -34.15,
+        -30.56,
+        1.37
+      ]
+    },
+    "WORLD 5 · cloud bridge and red landing 5-4 to 5-6": {
+      "mesh_count": 96,
+      "tris": 4977,
+      "categories": {
+        "prop_other": 31,
+        "water": 16,
+        "vegetation": 7,
+        "rock_cliff": 12,
+        "cloud": 21,
+        "road": 3,
+        "terrain": 3,
+        "architecture": 3
+      },
+      "bounds_min": [
+        -15.65,
+        27.08,
+        0.22
+      ],
+      "bounds_max": [
+        6.03,
+        36.91,
+        2.81
+      ]
+    },
+    "WORLD 5 · grass, purple ramps, cloud and mine 5-1 to 5-3": {
+      "mesh_count": 109,
+      "tris": 4153,
+      "categories": {
+        "road": 24,
+        "prop_other": 37,
+        "cloud": 26,
+        "architecture": 13,
+        "vegetation": 6,
+        "terrain": 3
+      },
+      "bounds_min": [
+        -10.43,
+        12.0,
+        0.08
+      ],
+      "bounds_max": [
+        4.27,
+        24.17,
+        2.5
+      ]
+    },
+    "WORLD 6 · continuation across cloud and red plateau": {
+      "mesh_count": 51,
+      "tris": 2871,
+      "categories": {
+        "cloud": 22,
+        "terrain": 2,
+        "road": 6,
+        "prop_other": 21
+      },
+      "bounds_min": [
+        -64.4,
+        40.7,
+        -0.07
+      ],
+      "bounds_max": [
+        -45.56,
+        65.2,
+        2.03
+      ]
+    },
+    "WORLD 6 · independent cloud to space core": {
+      "mesh_count": 77,
+      "tris": 4608,
+      "categories": {
+        "prop_other": 17,
+        "cloud": 45,
+        "terrain": 4,
+        "road": 9,
+        "rock_cliff": 2
+      },
+      "bounds_min": [
+        -63.0,
+        19.0,
+        -0.36
+      ],
+      "bounds_max": [
+        -21.0,
+        73.25,
+        1.86
+      ]
+    }
+  },
+  "beach_region_objects_count": 0,
+  "beach_region_objects": [],
+  "home_valley_objects_count": 700,
+  "map_village_objects": [
+    {
+      "name": "Red canopy shop house",
+      "loc": [
+        -1.765,
+        -1.469,
+        0.23
+      ],
+      "mats": [
+        "accent"
+      ]
+    },
+    {
+      "name": "Red canopy shop fascia",
+      "loc": [
+        -1.761,
+        -1.48,
+        0.419
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Red canopy shop shadow roof edge",
+      "loc": [
+        -1.765,
+        -1.469,
+        0.522
+      ],
+      "mats": [
+        "roof"
+      ]
+    },
+    {
+      "name": "Red canopy shop roof inset",
+      "loc": [
+        -1.765,
+        -1.469,
+        0.586
+      ],
+      "mats": [
+        "roof"
+      ]
+    },
+    {
+      "name": "Red canopy shop window frame",
+      "loc": [
+        -2.055,
+        -2.02,
+        0.258
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Red canopy shop glass",
+      "loc": [
+        -2.048,
+        -2.043,
+        0.258
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Red canopy shop window frame.001",
+      "loc": [
+        -1.202,
+        -1.737,
+        0.258
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Red canopy shop glass.001",
+      "loc": [
+        -1.195,
+        -1.76,
+        0.258
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Red canopy shop entrance",
+      "loc": [
+        -1.623,
+        -1.896,
+        0.11
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Red canopy shop striped canopy",
+      "loc": [
+        -2.099,
+        -2.09,
+        0.385
+      ],
+      "mats": [
+        "accent"
+      ]
+    },
+    {
+      "name": "Red canopy shop striped canopy.001",
+      "loc": [
+        -1.937,
+        -2.036,
+        0.385
+      ],
+      "mats": [
+        "white"
+      ]
+    },
+    {
+      "name": "Red canopy shop striped canopy.002",
+      "loc": [
+        -1.774,
+        -1.983,
+        0.385
+      ],
+      "mats": [
+        "accent"
+      ]
+    },
+    {
+      "name": "Red canopy shop striped canopy.003",
+      "loc": [
+        -1.612,
+        -1.929,
+        0.385
+      ],
+      "mats": [
+        "white"
+      ]
+    },
+    {
+      "name": "Red canopy shop striped canopy.004",
+      "loc": [
+        -1.45,
+        -1.875,
+        0.385
+      ],
+      "mats": [
+        "accent"
+      ]
+    },
+    {
+      "name": "Red canopy shop striped canopy.005",
+      "loc": [
+        -1.288,
+        -1.821,
+        0.385
+      ],
+      "mats": [
+        "white"
+      ]
+    },
+    {
+      "name": "Red canopy shop striped canopy.006",
+      "loc": [
+        -1.125,
+        -1.768,
+        0.385
+      ],
+      "mats": [
+        "accent"
+      ]
+    },
+    {
+      "name": "Red canopy shop rooftop warm trim",
+      "loc": [
+        -1.765,
+        -1.469,
+        0.606
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Red canopy shop rooftop inset panel",
+      "loc": [
+        -1.765,
+        -1.469,
+        0.619
+      ],
+      "mats": [
+        "roof"
+      ]
+    },
+    {
+      "name": "Orange shop house",
+      "loc": [
+        2.235,
+        -1.539,
+        0.315
+      ],
+      "mats": [
+        "yellow"
+      ]
+    },
+    {
+      "name": "Orange shop fascia",
+      "loc": [
+        2.234,
+        -1.551,
+        0.573
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Orange shop shadow roof edge",
+      "loc": [
+        2.235,
+        -1.539,
+        0.692
+      ],
+      "mats": [
+        "roof"
+      ]
+    },
+    {
+      "name": "Orange shop roof inset",
+      "loc": [
+        2.235,
+        -1.539,
+        0.756
+      ],
+      "mats": [
+        "dark"
+      ]
+    },
+    {
+      "name": "Orange shop window frame",
+      "loc": [
+        1.855,
+        -1.906,
+        0.353
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Orange shop glass",
+      "loc": [
+        1.851,
+        -1.93,
+        0.353
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Orange shop window frame.001",
+      "loc": [
+        2.499,
+        -1.997,
+        0.353
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Orange shop glass.001",
+      "loc": [
+        2.496,
+        -2.021,
+        0.353
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Orange shop entrance",
+      "loc": [
+        2.175,
+        -1.969,
+        0.151
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Orange shop short roof chimney",
+      "loc": [
+        2.013,
+        -1.396,
+        0.883
+      ],
+      "mats": [
+        "roof"
+      ]
+    },
+    {
+      "name": "Orange shop blue shop front",
+      "loc": [
+        2.267,
+        -1.957,
+        0.31
+      ],
+      "mats": [
+        "cyan"
+      ]
+    },
+    {
+      "name": "Orange shop stacked top vent",
+      "loc": [
+        2.496,
+        -1.55,
+        0.797
+      ],
+      "mats": [
+        "ochre"
+      ]
+    },
+    {
+      "name": "Orange shop top cover",
+      "loc": [
+        2.496,
+        -1.55,
+        0.842
+      ],
+      "mats": [
+        "roof"
+      ]
+    },
+    {
+      "name": "Blue foreground kiosk house",
+      "loc": [
+        5.294,
+        -3.503,
+        0.18
+      ],
+      "mats": [
+        "white"
+      ]
+    },
+    {
+      "name": "Blue foreground kiosk fascia",
+      "loc": [
+        5.299,
+        -3.508,
+        0.328
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Blue foreground kiosk shadow roof edge",
+      "loc": [
+        5.294,
+        -3.503,
+        0.422
+      ],
+      "mats": [
+        "roof"
+      ]
+    },
+    {
+      "name": "Blue foreground kiosk roof inset",
+      "loc": [
+        5.294,
+        -3.503,
+        0.486
+      ],
+      "mats": [
+        "cyan"
+      ]
+    },
+    {
+      "name": "Blue foreground kiosk double upright roof stripe",
+      "loc": [
+        5.294,
+        -3.503,
+        0.507
+      ],
+      "mats": [
+        "white"
+      ]
+    },
+    {
+      "name": "Far coral house house",
+      "loc": [
+        -9.059,
+        -0.907,
+        0.31
+      ],
+      "mats": [
+        "accent"
+      ]
+    },
+    {
+      "name": "Far coral house fascia",
+      "loc": [
+        -9.056,
+        -0.916,
+        0.564
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Far coral house shadow roof edge",
+      "loc": [
+        -9.059,
+        -0.907,
+        0.682
+      ],
+      "mats": [
+        "roof"
+      ]
+    },
+    {
+      "name": "Far coral house roof inset",
+      "loc": [
+        -9.059,
+        -0.907,
+        0.746
+      ],
+      "mats": [
+        "dark"
+      ]
+    },
+    {
+      "name": "Far coral house window frame",
+      "loc": [
+        -9.194,
+        -1.286,
+        0.347
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Far coral house glass",
+      "loc": [
+        -9.186,
+        -1.309,
+        0.347
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Far coral house window frame.001",
+      "loc": [
+        -8.715,
+        -1.117,
+        0.347
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Far coral house glass.001",
+      "loc": [
+        -8.707,
+        -1.139,
+        0.347
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Far coral house entrance",
+      "loc": [
+        -8.949,
+        -1.219,
+        0.149
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Forest hut house",
+      "loc": [
+        -4.588,
+        1.968,
+        0.195
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Forest hut fascia",
+      "loc": [
+        -4.587,
+        1.96,
+        0.355
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Forest hut shadow roof edge",
+      "loc": [
+        -4.588,
+        1.968,
+        0.452
+      ],
+      "mats": [
+        "roof"
+      ]
+    },
+    {
+      "name": "Forest hut roof inset",
+      "loc": [
+        -4.588,
+        1.968,
+        0.516
+      ],
+      "mats": [
+        "green"
+      ]
+    },
+    {
+      "name": "Forest hut window frame",
+      "loc": [
+        -4.755,
+        1.637,
+        0.218
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Forest hut glass",
+      "loc": [
+        -4.75,
+        1.613,
+        0.218
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Forest hut window frame.001",
+      "loc": [
+        -4.305,
+        1.728,
+        0.218
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Forest hut glass.001",
+      "loc": [
+        -4.301,
+        1.704,
+        0.218
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Forest hut entrance",
+      "loc": [
+        -4.527,
+        1.664,
+        0.094
+      ],
+      "mats": [
+        "window"
+      ]
+    },
+    {
+      "name": "Upper blue kiosk house",
+      "loc": [
+        -0.824,
+        5.054,
+        0.15
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Upper blue kiosk fascia",
+      "loc": [
+        -0.825,
+        5.049,
+        0.273
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Upper blue kiosk shadow roof edge",
+      "loc": [
+        -0.824,
+        5.054,
+        0.362
+      ],
+      "mats": [
+        "roof"
+      ]
+    },
+    {
+      "name": "Upper blue kiosk roof inset",
+      "loc": [
+        -0.824,
+        5.054,
+        0.426
+      ],
+      "mats": [
+        "cyan"
+      ]
+    }
+  ],
+  "map_landmarks_objects": [
+    {
+      "name": "Angular stone",
+      "loc": [
+        -4.765,
+        1.828,
+        0.048
+      ],
+      "mats": [
+        "peak"
+      ]
+    },
+    {
+      "name": "Angular stone.001",
+      "loc": [
+        -4.118,
+        1.968,
+        0.069
+      ],
+      "mats": [
+        "stone"
+      ]
+    },
+    {
+      "name": "Angular stone.002",
+      "loc": [
+        -4.0,
+        2.109,
+        0.055
+      ],
+      "mats": [
+        "stone"
+      ]
+    },
+    {
+      "name": "Angular stone.003",
+      "loc": [
+        -0.176,
+        5.851,
+        0.125
+      ],
+      "mats": [
+        "rockshade"
+      ]
+    },
+    {
+      "name": "Angular stone.004",
+      "loc": [
+        0.176,
+        5.57,
+        0.117
+      ],
+      "mats": [
+        "peak"
+      ]
+    },
+    {
+      "name": "Angular stone.005",
+      "loc": [
+        0.294,
+        6.061,
+        0.133
+      ],
+      "mats": [
+        "rockshade"
+      ]
+    },
+    {
+      "name": "Angular stone.006",
+      "loc": [
+        -8.235,
+        -1.398,
+        0.056
+      ],
+      "mats": [
+        "peak"
+      ]
+    },
+    {
+      "name": "Angular stone.007",
+      "loc": [
+        -2.647,
+        -1.749,
+        0.043
+      ],
+      "mats": [
+        "stone"
+      ]
+    },
+    {
+      "name": "Angular stone.008",
+      "loc": [
+        -1.118,
+        -3.362,
+        0.067
+      ],
+      "mats": [
+        "stone"
+      ]
+    },
+    {
+      "name": "Angular stone.009",
+      "loc": [
+        -0.765,
+        -3.573,
+        0.071
+      ],
+      "mats": [
+        "peak"
+      ]
+    },
+    {
+      "name": "Angular stone.010",
+      "loc": [
+        5.647,
+        -1.749,
+        0.06
+      ],
+      "mats": [
+        "rockshade"
+      ]
+    },
+    {
+      "name": "Angular stone.011",
+      "loc": [
+        6.059,
+        -1.609,
+        0.062
+      ],
+      "mats": [
+        "peak"
+      ]
+    },
+    {
+      "name": "Angular stone.012",
+      "loc": [
+        6.0,
+        -2.38,
+        0.05
+      ],
+      "mats": [
+        "stone"
+      ]
+    },
+    {
+      "name": "Angular stone.013",
+      "loc": [
+        6.765,
+        -0.066,
+        0.05
+      ],
+      "mats": [
+        "peak"
+      ]
+    },
+    {
+      "name": "Angular stone.014",
+      "loc": [
+        6.647,
+        0.215,
+        0.056
+      ],
+      "mats": [
+        "rockshade"
+      ]
+    },
+    {
+      "name": "Angular stone.015",
+      "loc": [
+        5.353,
+        0.916,
+        0.046
+      ],
+      "mats": [
+        "rockshade"
+      ]
+    },
+    {
+      "name": "Angular stone.016",
+      "loc": [
+        4.882,
+        1.197,
+        0.075
+      ],
+      "mats": [
+        "rockshade"
+      ]
+    },
+    {
+      "name": "Angular stone.017",
+      "loc": [
+        4.647,
+        1.197,
+        0.054
+      ],
+      "mats": [
+        "stone"
+      ]
+    },
+    {
+      "name": "Angular stone.018",
+      "loc": [
+        7.706,
+        3.27,
+        0.536
+      ],
+      "mats": [
+        "rockshade"
+      ]
+    },
+    {
+      "name": "Angular stone.019",
+      "loc": [
+        7.059,
+        2.906,
+        0.546
+      ],
+      "mats": [
+        "rockshade"
+      ]
+    },
+    {
+      "name": "Angular stone.020",
+      "loc": [
+        7.353,
+        2.581,
+        0.533
+      ],
+      "mats": [
+        "rockshade"
+      ]
+    },
+    {
+      "name": "Angular stone.021",
+      "loc": [
+        7.706,
+        2.906,
+        0.543
+      ],
+      "mats": [
+        "peak"
+      ]
+    },
+    {
+      "name": "Angular stone.022",
+      "loc": [
+        8.706,
+        1.88,
+        0.52
+      ],
+      "mats": [
+        "peak"
+      ]
+    },
+    {
+      "name": "Angular stone.023",
+      "loc": [
+        9.118,
+        1.88,
+        0.513
+      ],
+      "mats": [
+        "rockshade"
+      ]
+    },
+    {
+      "name": "Angular stone.024",
+      "loc": [
+        9.824,
+        2.161,
+        0.528
+      ],
+      "mats": [
+        "rockshade"
+      ]
+    },
+    {
+      "name": "Selected green pennant base",
+      "loc": [
+        0.706,
+        -0.416,
+        0.041
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Selected green pennant pole",
+      "loc": [
+        0.706,
+        -0.416,
+        0.3
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Selected green pennant finial",
+      "loc": [
+        0.706,
+        -0.416,
+        0.571
+      ],
+      "mats": [
+        "dark"
+      ]
+    },
+    {
+      "name": "Selected green pennant fabric",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mats": [
+        "living"
+      ]
+    },
+    {
+      "name": "Forest pennant base",
+      "loc": [
+        -5.059,
+        2.109,
+        0.041
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Forest pennant pole",
+      "loc": [
+        -5.059,
+        2.109,
+        0.3
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Forest pennant finial",
+      "loc": [
+        -5.059,
+        2.109,
+        0.571
+      ],
+      "mats": [
+        "dark"
+      ]
+    },
+    {
+      "name": "Forest pennant fabric",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mats": [
+        "green"
+      ]
+    },
+    {
+      "name": "Far yellow pennant base",
+      "loc": [
+        6.235,
+        2.66,
+        0.488
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Far yellow pennant pole",
+      "loc": [
+        6.235,
+        2.66,
+        0.747
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Far yellow pennant finial",
+      "loc": [
+        6.235,
+        2.66,
+        1.018
+      ],
+      "mats": [
+        "dark"
+      ]
+    },
+    {
+      "name": "Far yellow pennant fabric",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Home sign support",
+      "loc": [
+        -7.765,
+        1.107,
+        0.25
+      ],
+      "mats": [
+        "cream"
+      ]
+    },
+    {
+      "name": "Home world pin",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mats": [
+        "ochre"
+      ]
+    },
+    {
+      "name": "Home pictogram door and roof",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mats": [
+        "white"
+      ]
+    }
+  ],
+  "map_terrain_objects": [
+    {
+      "name": "Foreground spring-green landmass",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 80,
+      "mats": [
+        "grass",
+        "soil"
+      ]
+    },
+    {
+      "name": "Elevated right woodland shelf",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 76,
+      "mats": [
+        "brush",
+        "ochre"
+      ]
+    },
+    {
+      "name": "Dark upper left base",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 44,
+      "mats": [
+        "brush",
+        "sod"
+      ]
+    },
+    {
+      "name": "North saddle behind selected node",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 36,
+      "mats": [
+        "living",
+        "soil"
+      ]
+    },
+    {
+      "name": "Right elevated rear glen",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 24,
+      "mats": [
+        "sod",
+        "soil"
+      ]
+    },
+    {
+      "name": "Faint pond",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 40,
+      "mats": [
+        "water",
+        "rim"
+      ]
+    },
+    {
+      "name": "W1 low green plateau · observed shoreline near 1-3",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 94,
+      "mats": [
+        "W1 spring plateau",
+        "W1 ochre cliff side"
+      ]
+    },
+    {
+      "name": "W1 upper brown cliff shelf · east of 1-2",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 55,
+      "mats": [
+        "W1 weathered cliff cap",
+        "W1 ochre cliff side"
+      ]
+    },
+    {
+      "name": "W1 foreground brown cliff shelf",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 55,
+      "mats": [
+        "W1 weathered cliff cap",
+        "W1 ochre cliff side"
+      ]
+    },
+    {
+      "name": "W1 shoreline pond · collision water",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 8,
+      "mats": [
+        "W1 water"
+      ]
+    },
+    {
+      "name": "W1 lower blue cloud platform 1-5",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 76,
+      "mats": [
+        "W1 cloud plateau light blue",
+        "W1 cloud gold cutaway"
+      ]
+    },
+    {
+      "name": "W1 upper blue cloud platform 1-6",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 70,
+      "mats": [
+        "W1 cloud plateau light blue",
+        "W1 cloud gold cutaway"
+      ]
+    },
+    {
+      "name": "W2 pond lake non-driveable",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 157,
+      "mats": [
+        "W2 vivid royal blue water",
+        "W2 teal offshore edge"
+      ]
+    },
+    {
+      "name": "W2 east grassy shoreline plateau",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 49,
+      "mats": [
+        "W1 spring plateau",
+        "W1 ochre cliff side"
+      ]
+    },
+    {
+      "name": "W2 2-2 sky plateau shape",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 76,
+      "mats": [
+        "W1 cloud plateau light blue",
+        "W1 cloud gold cutaway"
+      ]
+    },
+    {
+      "name": "W2 2-2 to 2-3 cloud peninsula",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 118,
+      "mats": [
+        "W1 cloud plateau light blue",
+        "W1 cloud gold cutaway"
+      ]
+    },
+    {
+      "name": "W2 upper ochre terrain immediately below second green ramp",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 58,
+      "mats": [
+        "W2 tan hex desert shelves",
+        "W1 cloud gold cutaway"
+      ]
+    },
+    {
+      "name": "W2 2-4 desert foreground terrace",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 73,
+      "mats": [
+        "W2 tan hex desert shelves",
+        "W1 cloud gold cutaway"
+      ]
+    },
+    {
+      "name": "W2 dry mine upper shelf 2-5",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 55,
+      "mats": [
+        "W2 sunlit lower sand bench",
+        "W1 cloud gold cutaway"
+      ]
+    },
+    {
+      "name": "W2 low crystal mine shelf 2-6",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 52,
+      "mats": [
+        "W2 tan hex desert shelves",
+        "W1 cloud gold cutaway"
+      ]
+    },
+    {
+      "name": "W3 grassy tarmac foothill",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 52,
+      "mats": [
+        "W3 brighter plateau edge",
+        "W3 yellow-brown sliced cliff side"
+      ]
+    },
+    {
+      "name": "W3 high green woodland shelf",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 127,
+      "mats": [
+        "W3 deep green forest path bank",
+        "W3 yellow-brown sliced cliff side"
+      ]
+    },
+    {
+      "name": "W3 green low west riverbank",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 61,
+      "mats": [
+        "W3 deep green forest path bank",
+        "W3 yellow-brown sliced cliff side"
+      ]
+    },
+    {
+      "name": "W3 pond main flowing river unreached",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 103,
+      "mats": [
+        "W3 deep blue winding river",
+        "W3 teal rocky immediate water edge"
+      ]
+    },
+    {
+      "name": "W3 warm lower east bank",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 46,
+      "mats": [
+        "W3 deep green forest path bank",
+        "W3 yellow-brown sliced cliff side"
+      ]
+    },
+    {
+      "name": "W3 higher 3-4 woodland bank",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 52,
+      "mats": [
+        "W3 brighter plateau edge",
+        "W3 yellow-brown sliced cliff side"
+      ]
+    },
+    {
+      "name": "W3 provisional grass shoulder under occluded segment",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 8,
+      "mats": [
+        "W3 deep green forest path bank"
+      ]
+    },
+    {
+      "name": "W3 3-5 pond navigable only on blue strip",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 18,
+      "mats": [
+        "W3 deep blue winding river"
+      ]
+    },
+    {
+      "name": "W3 3-5 southeast bank, independent",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 40,
+      "mats": [
+        "W3 deep green forest path bank",
+        "W3 yellow-brown sliced cliff side"
+      ]
+    },
+    {
+      "name": "W3 3-6 mustard mine shelf top",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 79,
+      "mats": [
+        "W3 tail mustard shelf",
+        "W3 yellow-brown sliced cliff side"
+      ]
+    },
+    {
+      "name": "W3 3-6 local lower green grade",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 46,
+      "mats": [
+        "W3 deep green forest path bank",
+        "W3 yellow-brown sliced cliff side"
+      ]
+    },
+    {
+      "name": "W3 3-6 pond beside stop not traversable",
+      "loc": [
+        -13.25,
+        7.0,
+        0.0
+      ],
+      "tris": 14,
+      "mats": [
+        "W3 deep blue winding river"
+      ]
+    },
+    {
+      "name": "Castle grass under screen-registered road edge",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 10,
+      "mats": [
+        "W1 spring plateau"
+      ]
+    },
+    {
+      "name": "W4 pond lake only tracked lane navigable",
+      "loc": [
+        -16.455,
+        -66.552,
+        0.0
+      ],
+      "tris": 35,
+      "mats": [
+        "W4 blue buoy lake"
+      ]
+    },
+    {
+      "name": "W4 eastern green 4-1 mainland isolated edge",
+      "loc": [
+        -16.455,
+        -66.552,
+        0.0
+      ],
+      "tris": 79,
+      "mats": [
+        "W4 bright marsh peninsula grass",
+        "W4 moss-cut peninsula side"
+      ]
+    },
+    {
+      "name": "W4 bright green 4-2 peninsula",
+      "loc": [
+        -16.455,
+        -66.552,
+        0.0
+      ],
+      "tris": 64,
+      "mats": [
+        "W4 bright marsh peninsula grass",
+        "W4 moss-cut peninsula side"
+      ]
+    },
+    {
+      "name": "W4 deep green bog 4-3 shelf",
+      "loc": [
+        -16.455,
+        -66.552,
+        0.0
+      ],
+      "tris": 97,
+      "mats": [
+        "W4 bog muted teal ground",
+        "W4 cut bog violet shelf"
+      ]
+    },
+    {
+      "name": "W4 west bog continuation shelf",
+      "loc": [
+        -16.455,
+        -66.552,
+        0.0
+      ],
+      "tris": 28,
+      "mats": [
+        "W4 bog muted teal ground",
+        "W4 cut bog violet shelf"
+      ]
+    },
+    {
+      "name": "Castle green shore western underlying land",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 48,
+      "mats": [
+        "W1 spring plateau"
+      ]
+    },
+    {
+      "name": "W4 extension late marsh lower shelf",
+      "loc": [
+        -16.455,
+        -66.552,
+        0.0
+      ],
+      "tris": 79,
+      "mats": [
+        "W4 bog muted teal ground",
+        "W4 cut bog violet shelf"
+      ]
+    },
+    {
+      "name": "W4 green city shelf from 4-4 plank",
+      "loc": [
+        -16.455,
+        -66.552,
+        0.0
+      ],
+      "tris": 79,
+      "mats": [
+        "W4 bright marsh peninsula grass",
+        "W4 moss-cut peninsula side"
+      ]
+    },
+    {
+      "name": "W4 4-6 separate green approach shelf",
+      "loc": [
+        -32.656,
+        -67.238,
+        0.0
+      ],
+      "tris": 46,
+      "mats": [
+        "W4 bright marsh peninsula grass",
+        "W4 moss-cut peninsula side"
+      ]
+    },
+    {
+      "name": "W4 4-6 bounded mustard terrace",
+      "loc": [
+        -32.656,
+        -67.238,
+        0.0
+      ],
+      "tris": 52,
+      "mats": [
+        "W4 surrounding visible distant mine ledges non route",
+        "W4 surrounding ledge cliff"
+      ]
+    },
+    {
+      "name": "W5 5-1 grass waterfront with ochre edge",
+      "loc": [
+        -66.127,
+        38.0,
+        0.0
+      ],
+      "tris": 40,
+      "mats": [
+        "W5 grass entrance green",
+        "W5 layered gold cliff"
+      ]
+    },
+    {
+      "name": "W5 5-2 cloud shelf and glittering face",
+      "loc": [
+        -66.127,
+        38.0,
+        0.0
+      ],
+      "tris": 52,
+      "mats": [
+        "W1 cloud plateau light blue",
+        "W5 layered gold cliff"
+      ]
+    },
+    {
+      "name": "W5 5-3 ochre mine terrace",
+      "loc": [
+        -66.127,
+        38.0,
+        0.0
+      ],
+      "tris": 49,
+      "mats": [
+        "W2 tan hex desert shelves",
+        "W5 layered gold cliff"
+      ]
+    },
+    {
+      "name": "W5 visible pond inlet off roadway",
+      "loc": [
+        -66.127,
+        38.0,
+        0.0
+      ],
+      "tris": 8,
+      "mats": [
+        "W5 blue inlet not drivable here"
+      ]
+    },
+    {
+      "name": "W5 ochre transition shelf beyond 5-3",
+      "loc": [
+        -66.127,
+        38.0,
+        0.0
+      ],
+      "tris": 25,
+      "mats": [
+        "W2 tan hex desert shelves",
+        "W5 layered gold cliff"
+      ]
+    },
+    {
+      "name": "W5 raised hillside terraced grass embracing 5-4 and 5-5",
+      "loc": [
+        -66.127,
+        38.0,
+        0.0
+      ],
+      "tris": 70,
+      "mats": [
+        "W5 grass entrance green",
+        "W5 layered gold cliff"
+      ]
+    },
+    {
+      "name": "W5 pale high cloud plateau between two planks",
+      "loc": [
+        -66.127,
+        38.0,
+        0.0
+      ],
+      "tris": 52,
+      "mats": [
+        "W1 cloud plateau light blue",
+        "W5 layered gold cliff"
+      ]
+    },
+    {
+      "name": "W5 red cracked space ledge at 5-6",
+      "loc": [
+        -66.127,
+        38.0,
+        0.0
+      ],
+      "tris": 55,
+      "mats": [
+        "W5 red endgame layered ledge",
+        "W5 fractured dark red cliff"
+      ]
+    },
+    {
+      "name": "W5 space pond terrain void blocker",
+      "loc": [
+        -66.127,
+        38.0,
+        0.0
+      ],
+      "tris": 7,
+      "mats": [
+        "W5 dark starry void not driveable"
+      ]
+    },
+    {
+      "name": "Castle W5 green shelf below road",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 16,
+      "mats": [
+        "W1 spring plateau"
+      ]
+    },
+    {
+      "name": "Castle south low grass support around visible road",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 38,
+      "mats": [
+        "W4 bright marsh peninsula grass"
+      ]
+    },
+    {
+      "name": "W3 north exit green bank profile from retailer view",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 40,
+      "mats": [
+        "W3 deep green forest path bank",
+        "W3 yellow-brown sliced cliff side"
+      ]
+    },
+    {
+      "name": "W3 stone ledge left of upper joining road",
+      "loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 31,
+      "mats": [
+        "W3 deep green forest path bank",
+        "W3 yellow-brown sliced cliff side"
+      ]
+    }
+  ],
+  "materials_count": 195,
+  "procedural_materials_count": 4,
+  "materials": {
+    "accent": {
+      "linear_rgba": [
+        0.6514,
+        0.0782,
+        0.0382,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "brush": {
+      "linear_rgba": [
+        0.0752,
+        0.1743,
+        0.0242,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": true,
+      "users": 18
+    },
+    "Castle blue-green metal roof": {
+      "linear_rgba": [
+        0.066,
+        0.316,
+        0.332,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "Castle front recess": {
+      "linear_rgba": [
+        0.064,
+        0.08,
+        0.079,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "Castle light battlements": {
+      "linear_rgba": [
+        0.464,
+        0.492,
+        0.469,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 33
+    },
+    "Castle sandstone grey wall": {
+      "linear_rgba": [
+        0.285,
+        0.33,
+        0.339,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 5
+    },
+    "Castle W2 shoreline pale stones": {
+      "linear_rgba": [
+        0.57,
+        0.59,
+        0.57,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "cloud": {
+      "linear_rgba": [
+        0.3968,
+        0.5972,
+        0.6584,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 22
+    },
+    "cloudshadow": {
+      "linear_rgba": [
+        0.2384,
+        0.4125,
+        0.5029,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 22
+    },
+    "cream": {
+      "linear_rgba": [
+        0.6867,
+        0.491,
+        0.1946,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 26
+    },
+    "cyan": {
+      "linear_rgba": [
+        0.0561,
+        0.3185,
+        0.5029,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "dark": {
+      "linear_rgba": [
+        0.0203,
+        0.0331,
+        0.0369,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 9
+    },
+    "dash": {
+      "linear_rgba": [
+        0.3813,
+        0.3813,
+        0.3231,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 61
+    },
+    "dirt": {
+      "linear_rgba": [
+        0.2462,
+        0.1329,
+        0.0545,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "grass": {
+      "linear_rgba": [
+        0.1226,
+        0.2643,
+        0.0355,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": true,
+      "users": 1
+    },
+    "green": {
+      "linear_rgba": [
+        0.1878,
+        0.3763,
+        0.0545,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 14
+    },
+    "HUD · Authored S11 illustration": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Card frame north west": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "HUD · Card frame south east": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "HUD · Card mid blue": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Card outer icy blue": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Compass brass gold": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Compass bright inset": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Compass lit side": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 8
+    },
+    "HUD · Compass parchment edge": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Compass recessed center": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Compass shadow fold": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "HUD · Compass small shade": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "HUD · Compass stud face": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Compass stud shadow": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Contact shadow": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 9
+    },
+    "HUD · Cumulative banner": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Cumulative banner upper": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Dark photo lining": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Divider paleblue": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Gold star facet bright": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "HUD · Gold star facet edge": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "HUD · Gold star facet face": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "HUD · Gold star facet tinted": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "HUD · Ink muted navy": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 7
+    },
+    "HUD · Needle red dark": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Needle red light": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Outer contact haze": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Record rows blue": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Record rows highlight": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Unearned facet edge": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Unearned facet face": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Unearned facet glow": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Unearned facet shade": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "HUD · Warm paper white": {
+      "linear_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "living": {
+      "linear_rgba": [
+        0.1775,
+        0.3768,
+        0.0606,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": true,
+      "users": 16
+    },
+    "ochre": {
+      "linear_rgba": [
+        0.402,
+        0.1845,
+        0.0409,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 19
+    },
+    "peak": {
+      "linear_rgba": [
+        0.0865,
+        0.1274,
+        0.1384,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 12
+    },
+    "pine": {
+      "linear_rgba": [
+        0.0976,
+        0.1912,
+        0.0612,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 59
+    },
+    "pink": {
+      "linear_rgba": [
+        0.5841,
+        0.0395,
+        0.1356,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 7
+    },
+    "pink2": {
+      "linear_rgba": [
+        0.3663,
+        0.0212,
+        0.0802,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 5
+    },
+    "rim": {
+      "linear_rgba": [
+        0.1812,
+        0.3005,
+        0.3185,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "road": {
+      "linear_rgba": [
+        0.0976,
+        0.1195,
+        0.1329,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "rockshade": {
+      "linear_rgba": [
+        0.0409,
+        0.0666,
+        0.0704,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 14
+    },
+    "roof": {
+      "linear_rgba": [
+        0.1274,
+        0.147,
+        0.1301,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 11
+    },
+    "sod": {
+      "linear_rgba": [
+        0.0394,
+        0.0896,
+        0.0213,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": true,
+      "users": 2
+    },
+    "soil": {
+      "linear_rgba": [
+        0.1301,
+        0.0685,
+        0.0252,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "stone": {
+      "linear_rgba": [
+        0.1274,
+        0.1746,
+        0.1779,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 8
+    },
+    "tier": {
+      "linear_rgba": [
+        0.0595,
+        0.147,
+        0.0452,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 59
+    },
+    "tree": {
+      "linear_rgba": [
+        0.0437,
+        0.0976,
+        0.0284,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 59
+    },
+    "trunk": {
+      "linear_rgba": [
+        0.1195,
+        0.0595,
+        0.0242,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 62
+    },
+    "verge": {
+      "linear_rgba": [
+        0.0561,
+        0.0723,
+        0.0666,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W1 balloon red": {
+      "linear_rgba": [
+        0.65,
+        0.1,
+        0.07,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W1 billowing pearl mist": {
+      "linear_rgba": [
+        0.71,
+        0.87,
+        0.93,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 232
+    },
+    "W1 cloud flag brass": {
+      "linear_rgba": [
+        0.74,
+        0.5,
+        0.076,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 73
+    },
+    "W1 cloud flag green": {
+      "linear_rgba": [
+        0.28,
+        0.59,
+        0.085,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 26
+    },
+    "W1 cloud gold cutaway": {
+      "linear_rgba": [
+        0.67,
+        0.39,
+        0.076,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 9
+    },
+    "W1 cloud plateau light blue": {
+      "linear_rgba": [
+        0.32,
+        0.66,
+        0.83,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "W1 grey perimeter": {
+      "linear_rgba": [
+        0.146,
+        0.171,
+        0.207,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 5
+    },
+    "W1 grey road": {
+      "linear_rgba": [
+        0.096,
+        0.116,
+        0.145,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 20
+    },
+    "W1 lower mist shade": {
+      "linear_rgba": [
+        0.43,
+        0.7,
+        0.84,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 27
+    },
+    "W1 ochre cliff side": {
+      "linear_rgba": [
+        0.39,
+        0.2,
+        0.062,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "W1 pink canopy": {
+      "linear_rgba": [
+        0.52,
+        0.06,
+        0.21,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 7
+    },
+    "W1 ramp highlight arrow": {
+      "linear_rgba": [
+        0.99,
+        0.84,
+        0.28,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "W1 ramp steel frame": {
+      "linear_rgba": [
+        0.44,
+        0.46,
+        0.45,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "W1 sky road ice blue": {
+      "linear_rgba": [
+        0.52,
+        0.74,
+        0.84,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W1 spring plateau": {
+      "linear_rgba": [
+        0.3,
+        0.53,
+        0.085,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 7
+    },
+    "W1 timber": {
+      "linear_rgba": [
+        0.19,
+        0.09,
+        0.037,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 163
+    },
+    "W1 water": {
+      "linear_rgba": [
+        0.02,
+        0.19,
+        0.38,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W1 weathered cliff cap": {
+      "linear_rgba": [
+        0.225,
+        0.151,
+        0.089,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W1 worn road dashes": {
+      "linear_rgba": [
+        0.44,
+        0.475,
+        0.485,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 204
+    },
+    "W1 yellow booster ramp": {
+      "linear_rgba": [
+        0.94,
+        0.63,
+        0.073,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W2 cyan quartz visible cluster": {
+      "linear_rgba": [
+        0.055,
+        0.57,
+        0.73,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 20
+    },
+    "W2 dark blue track boundary": {
+      "linear_rgba": [
+        0.019,
+        0.093,
+        0.233,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W2 dark grass-shore evergreen": {
+      "linear_rgba": [
+        0.12,
+        0.25,
+        0.105,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W2 discarded iron mining rails": {
+      "linear_rgba": [
+        0.26,
+        0.26,
+        0.25,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 25
+    },
+    "W2 grass-green ramp": {
+      "linear_rgba": [
+        0.08,
+        0.32,
+        0.031,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W2 ochre motor track": {
+      "linear_rgba": [
+        0.54,
+        0.37,
+        0.154,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 9
+    },
+    "W2 orange succulent": {
+      "linear_rgba": [
+        0.63,
+        0.24,
+        0.046,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W2 painted submerged blue route face": {
+      "linear_rgba": [
+        0.023,
+        0.151,
+        0.365,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W2 pale blue cloud path": {
+      "linear_rgba": [
+        0.49,
+        0.74,
+        0.83,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W2 plank ramp worn spruce": {
+      "linear_rgba": [
+        0.59,
+        0.405,
+        0.21,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W2 provisional HUD seam muted ochre": {
+      "linear_rgba": [
+        0.56,
+        0.398,
+        0.18,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W2 quartz dark facets": {
+      "linear_rgba": [
+        0.033,
+        0.32,
+        0.45,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 8
+    },
+    "W2 rainbow 0": {
+      "linear_rgba": [
+        0.68,
+        0.034,
+        0.068,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W2 rainbow 1": {
+      "linear_rgba": [
+        0.86,
+        0.22,
+        0.03,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W2 rainbow 2": {
+      "linear_rgba": [
+        0.88,
+        0.67,
+        0.038,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W2 rainbow 3": {
+      "linear_rgba": [
+        0.14,
+        0.51,
+        0.098,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W2 rainbow 4": {
+      "linear_rgba": [
+        0.059,
+        0.27,
+        0.66,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W2 shoreline rocks": {
+      "linear_rgba": [
+        0.31,
+        0.35,
+        0.38,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "W2 sunlit lower sand bench": {
+      "linear_rgba": [
+        0.68,
+        0.47,
+        0.205,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W2 tan hex desert shelves": {
+      "linear_rgba": [
+        0.44,
+        0.285,
+        0.097,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "W2 teal offshore edge": {
+      "linear_rgba": [
+        0.04,
+        0.41,
+        0.55,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W2 vermilion buoy and flotation": {
+      "linear_rgba": [
+        0.61,
+        0.091,
+        0.043,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 10
+    },
+    "W2 vivid green ramp arrow": {
+      "linear_rgba": [
+        0.4,
+        0.66,
+        0.085,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "W2 vivid royal blue water": {
+      "linear_rgba": [
+        0.016,
+        0.185,
+        0.565,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W3 beige boarding slope": {
+      "linear_rgba": [
+        0.62,
+        0.48,
+        0.25,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 5
+    },
+    "W3 brighter plateau edge": {
+      "linear_rgba": [
+        0.235,
+        0.41,
+        0.132,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W3 burnt maple dirt lane": {
+      "linear_rgba": [
+        0.33,
+        0.148,
+        0.052,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 11
+    },
+    "W3 crossing paint edge": {
+      "linear_rgba": [
+        0.074,
+        0.251,
+        0.429,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 7
+    },
+    "W3 deep blue winding river": {
+      "linear_rgba": [
+        0.025,
+        0.215,
+        0.5,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W3 deep green forest path bank": {
+      "linear_rgba": [
+        0.144,
+        0.355,
+        0.108,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 8
+    },
+    "W3 light teal-blue low crossing": {
+      "linear_rgba": [
+        0.062,
+        0.321,
+        0.58,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "W3 mottled granite monolith": {
+      "linear_rgba": [
+        0.3,
+        0.36,
+        0.4,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 25
+    },
+    "W3 Spruce needle 0": {
+      "linear_rgba": [
+        0.092,
+        0.254,
+        0.159,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 23
+    },
+    "W3 Spruce needle 1": {
+      "linear_rgba": [
+        0.122,
+        0.311,
+        0.173,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 23
+    },
+    "W3 Spruce needle 2": {
+      "linear_rgba": [
+        0.151,
+        0.365,
+        0.211,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 23
+    },
+    "W3 tail drowned cobalt blue road": {
+      "linear_rgba": [
+        0.012,
+        0.101,
+        0.335,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W3 tail mustard road": {
+      "linear_rgba": [
+        0.43,
+        0.277,
+        0.091,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W3 tail mustard shelf": {
+      "linear_rgba": [
+        0.58,
+        0.4,
+        0.113,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W3 tail ochre stepped cliff": {
+      "linear_rgba": [
+        0.385,
+        0.203,
+        0.087,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "W3 tail turquoise mine crystal": {
+      "linear_rgba": [
+        0.065,
+        0.57,
+        0.71,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "W3 teal rocky immediate water edge": {
+      "linear_rgba": [
+        0.058,
+        0.35,
+        0.45,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W3 yellow-brown sliced cliff side": {
+      "linear_rgba": [
+        0.55,
+        0.31,
+        0.079,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 24
+    },
+    "W4 4-5 grey roof shop": {
+      "linear_rgba": [
+        0.28,
+        0.29,
+        0.29,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 10
+    },
+    "W4 4-5 red shop sign and canopy": {
+      "linear_rgba": [
+        0.66,
+        0.086,
+        0.19,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W4 4-5 yellow shop wall": {
+      "linear_rgba": [
+        0.77,
+        0.54,
+        0.1,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W4 4-6 honey dirt lane": {
+      "linear_rgba": [
+        0.39,
+        0.255,
+        0.07,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W4 blue buoy lake": {
+      "linear_rgba": [
+        0.028,
+        0.22,
+        0.57,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W4 bog muted teal ground": {
+      "linear_rgba": [
+        0.1,
+        0.24,
+        0.185,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W4 bright marsh peninsula grass": {
+      "linear_rgba": [
+        0.23,
+        0.44,
+        0.092,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 5
+    },
+    "W4 buoy red": {
+      "linear_rgba": [
+        0.73,
+        0.095,
+        0.057,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 10
+    },
+    "W4 cut bog violet shelf": {
+      "linear_rgba": [
+        0.197,
+        0.085,
+        0.15,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W4 dark blue navigation strip": {
+      "linear_rgba": [
+        0.018,
+        0.126,
+        0.4,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W4 dark blue navigation strip edge": {
+      "linear_rgba": [
+        0.012,
+        0.085,
+        0.26,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W4 deadwood": {
+      "linear_rgba": [
+        0.3,
+        0.249,
+        0.13,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 56
+    },
+    "W4 downtown fuchsia leaves": {
+      "linear_rgba": [
+        0.63,
+        0.072,
+        0.29,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 12
+    },
+    "W4 moss-cut peninsula side": {
+      "linear_rgba": [
+        0.19,
+        0.305,
+        0.075,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "W4 purple driving lane": {
+      "linear_rgba": [
+        0.207,
+        0.105,
+        0.175,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W4 sage peninsula track": {
+      "linear_rgba": [
+        0.18,
+        0.32,
+        0.089,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W4 surrounding ledge cliff": {
+      "linear_rgba": [
+        0.32,
+        0.194,
+        0.056,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W4 surrounding visible distant mine ledges non route": {
+      "linear_rgba": [
+        0.48,
+        0.34,
+        0.116,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W4 violet stones": {
+      "linear_rgba": [
+        0.265,
+        0.18,
+        0.257,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 17
+    },
+    "W5 beige plank": {
+      "linear_rgba": [
+        0.63,
+        0.45,
+        0.22,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W5 blue balloon shell": {
+      "linear_rgba": [
+        0.14,
+        0.44,
+        0.66,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W5 blue inlet not drivable here": {
+      "linear_rgba": [
+        0.038,
+        0.233,
+        0.5,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W5 dark starry void not driveable": {
+      "linear_rgba": [
+        0.025,
+        0.036,
+        0.055,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W5 fractured dark red cliff": {
+      "linear_rgba": [
+        0.236,
+        0.027,
+        0.032,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W5 grass entrance green": {
+      "linear_rgba": [
+        0.17,
+        0.36,
+        0.082,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 16
+    },
+    "W5 gray standing stone": {
+      "linear_rgba": [
+        0.31,
+        0.36,
+        0.38,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 10
+    },
+    "W5 layered gold cliff": {
+      "linear_rgba": [
+        0.53,
+        0.315,
+        0.085,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "W5 mine cactus lime": {
+      "linear_rgba": [
+        0.32,
+        0.47,
+        0.098,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W5 paired golden roof decoration": {
+      "linear_rgba": [
+        0.71,
+        0.39,
+        0.08,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "W5 pale cloud path": {
+      "linear_rgba": [
+        0.43,
+        0.695,
+        0.84,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W5 purple ramp deck": {
+      "linear_rgba": [
+        0.275,
+        0.11,
+        0.58,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 5
+    },
+    "W5 rainbow strip 0": {
+      "linear_rgba": [
+        0.64,
+        0.04,
+        0.09,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W5 rainbow strip 1": {
+      "linear_rgba": [
+        0.85,
+        0.22,
+        0.03,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W5 rainbow strip 2": {
+      "linear_rgba": [
+        0.85,
+        0.68,
+        0.07,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W5 rainbow strip 3": {
+      "linear_rgba": [
+        0.16,
+        0.63,
+        0.11,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W5 rainbow strip 4": {
+      "linear_rgba": [
+        0.08,
+        0.31,
+        0.76,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W5 ramp distressed side rails": {
+      "linear_rgba": [
+        0.42,
+        0.415,
+        0.475,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 8
+    },
+    "W5 red endgame layered ledge": {
+      "linear_rgba": [
+        0.49,
+        0.035,
+        0.071,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W5 reflective golden celestial prop": {
+      "linear_rgba": [
+        0.77,
+        0.51,
+        0.11,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W5 restaurant dark HVAC slabs": {
+      "linear_rgba": [
+        0.24,
+        0.29,
+        0.31,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W5 russet lane on raised grass": {
+      "linear_rgba": [
+        0.43,
+        0.21,
+        0.083,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "W5 rust red balloon panels": {
+      "linear_rgba": [
+        0.64,
+        0.055,
+        0.062,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W5 turquoise front restaurant": {
+      "linear_rgba": [
+        0.035,
+        0.42,
+        0.55,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W5 violet ramp arrows": {
+      "linear_rgba": [
+        0.61,
+        0.405,
+        0.93,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 9
+    },
+    "W5 vivid pink promenade tree": {
+      "linear_rgba": [
+        0.54,
+        0.035,
+        0.23,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W6 bright lunar green": {
+      "linear_rgba": [
+        0.36,
+        0.63,
+        0.1,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 8
+    },
+    "W6 cloud deck ochre band": {
+      "linear_rgba": [
+        0.57,
+        0.39,
+        0.15,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 9
+    },
+    "W6 cloud lane": {
+      "linear_rgba": [
+        0.7,
+        0.87,
+        0.96,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 4
+    },
+    "W6 cloud puffs": {
+      "linear_rgba": [
+        0.88,
+        0.93,
+        0.96,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 63
+    },
+    "W6 cloud shelf cloudy cyan": {
+      "linear_rgba": [
+        0.5,
+        0.76,
+        0.88,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "W6 distant dark red high ground": {
+      "linear_rgba": [
+        0.35,
+        0.08,
+        0.12,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W6 flag brass": {
+      "linear_rgba": [
+        0.8,
+        0.56,
+        0.12,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 18
+    },
+    "W6 gold space trail": {
+      "linear_rgba": [
+        0.92,
+        0.54,
+        0.055,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 7
+    },
+    "W6 green coastal shelf": {
+      "linear_rgba": [
+        0.24,
+        0.47,
+        0.12,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W6 grey approach": {
+      "linear_rgba": [
+        0.26,
+        0.29,
+        0.33,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W6 open ocean not drivable": {
+      "linear_rgba": [
+        0.04,
+        0.2,
+        0.49,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "W6 purple entrance board": {
+      "linear_rgba": [
+        0.37,
+        0.08,
+        0.53,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 8
+    },
+    "W6 red chevron": {
+      "linear_rgba": [
+        0.97,
+        0.13,
+        0.2,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 19
+    },
+    "W6 red direction marker": {
+      "linear_rgba": [
+        0.5,
+        0.05,
+        0.14,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 7
+    },
+    "W6 starfield basalt": {
+      "linear_rgba": [
+        0.075,
+        0.1,
+        0.16,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 2
+    },
+    "W6 stop pennant green": {
+      "linear_rgba": [
+        0.14,
+        0.52,
+        0.21,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 6
+    },
+    "W6 water channel indigo": {
+      "linear_rgba": [
+        0.04,
+        0.34,
+        0.6,
+        1.0
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    },
+    "water": {
+      "linear_rgba": [
+        0.0782,
+        0.1845,
+        0.3372,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 1
+    },
+    "white": {
+      "linear_rgba": [
+        0.6939,
+        0.7991,
+        0.7758,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 9
+    },
+    "window": {
+      "linear_rgba": [
+        0.0212,
+        0.0482,
+        0.0612,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 13
+    },
+    "yellow": {
+      "linear_rgba": [
+        0.7379,
+        0.3278,
+        0.0203,
+        1.0
+      ],
+      "roughness": 0.8,
+      "metallic": 0.0,
+      "procedural_linked": false,
+      "users": 3
+    }
+  }
+}

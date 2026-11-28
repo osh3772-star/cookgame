@@ -1,0 +1,766 @@
+VBCSCompilerServerWatchdog: watching VBCSCompiler (PID 31904)
+[Licensing::Module] Trying to connect to existing licensing client channel...
+Built from '6000.3/staging' branch; Version is '6000.3.29f1 (96d2fe17529c) revision 9884414'; Using compiler version '194234433'; Build Type 'Release'
+[Licensing::IpcConnector] Channel LicenseClient-eric5 doesn't exist
+OS: 'Windows 11  (10.0.26200) Professional' Language: 'ko' Physical Memory: 15649 MB
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1
+System  architecture: x64
+Process architecture: x64
+Date: 2026-11-27T15:38:52Z
+[Licensing::Module] Successfully launched the LicensingClient (PId: 27328)
+
+COMMAND LINE ARGUMENTS:
+C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe
+-batchmode
+-nographics
+-projectPath
+C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP
+-runTests
+-testPlatform
+EditMode
+-testResults
+C:\Users\eric5\OneDrive\Desktop\오버쿡\worldmap_remaster\validation\baseline_editmode_results.xml
+-logFile
+C:\Users\eric5\OneDrive\Desktop\오버쿡\worldmap_remaster\logs\unity_baseline_editmode.log
+Successfully changed project path to: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP
+C:/Users/eric5/OneDrive/Desktop/오버쿡/unity/Overcooked2URP
+[UnityMemory] Configuration Parameters - Can be set up in boot.config
+    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+    "memorysetup-temp-allocator-size-audio-worker=65536"
+    "memorysetup-temp-allocator-size-gfx=262144"
+    "memorysetup-allocator-temp-initial-block-size-main=262144"
+    "memorysetup-allocator-temp-initial-block-size-worker=262144"
+    "memorysetup-temp-allocator-size-background-worker=32768"
+    "memorysetup-temp-allocator-size-job-worker=262144"
+    "memorysetup-temp-allocator-size-preload-manager=33554432"
+    "memorysetup-remapper-allocator-initial-capacity=32768"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-bucket-allocator-granularity=16"
+    "memorysetup-bucket-allocator-bucket-count=8"
+    "memorysetup-bucket-allocator-block-size=33554432"
+    "memorysetup-bucket-allocator-block-count=8"
+    "memorysetup-main-allocator-block-size=16777216"
+    "memorysetup-thread-allocator-block-size=16777216"
+    "memorysetup-gfx-main-allocator-block-size=16777216"
+    "memorysetup-gfx-thread-allocator-block-size=16777216"
+    "memorysetup-cache-allocator-block-size=4194304"
+    "memorysetup-typetree-allocator-block-size=2097152"
+    "memorysetup-profiler-bucket-allocator-granularity=16"
+    "memorysetup-profiler-bucket-allocator-bucket-count=8"
+    "memorysetup-profiler-bucket-allocator-block-size=33554432"
+    "memorysetup-profiler-bucket-allocator-block-count=8"
+    "memorysetup-profiler-allocator-block-size=16777216"
+    "memorysetup-profiler-editor-allocator-block-size=1048576"
+    "memorysetup-temp-allocator-size-main=16777216"
+    "memorysetup-job-temp-allocator-block-size=2097152"
+    "memorysetup-job-temp-allocator-block-size-background=1048576"
+    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+    "memorysetup-temp-allocator-size-cloud-worker=32768"
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-eric5" at "2026-11-27T15:38:52.8900832Z"
+Player connection [24500]  Target information:
+
+Player connection [24500]  * "[IP] 192.168.45.248 [Port] 55504 [Flags] 2 [Guid] 1083836877 [EditorId] 1083836877 [Version] 1048832 [Id] WindowsEditor(7,������pc) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [24500]  * "[IP] 100.82.121.55 [Port] 55504 [Flags] 2 [Guid] 1083836877 [EditorId] 1083836877 [Version] 1048832 [Id] WindowsEditor(7,������pc) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [24500] Host joined multi-casting on [225.0.0.222:54997]...
+Player connection [24500] Host joined alternative multi-casting on [225.0.0.222:34997]...
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+[Licensing::Client] Code 10 while verifying Licensing Client signature (process Id: 27328, path: "C:/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client.exe")
+[Licensing::Module] LicensingClient has failed validation; ignoring
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.19.0+4cc3dda
+  Session Id:              6bd2112499f1448bb69b968192699e4c
+  Correlation Id:          9266bfe306d9bee892741a1f5c07efc2
+  External correlation Id: 2791475735403880903
+  Machine Id:              fEuArTz7quC7yKADQomqmLzdKKY=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-eric5" (connect: 0.25s, validation: 0.02s, handshake: 0.14s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-eric5-notifications" at "2026-11-27T15:38:53.054301Z"
+[Licensing::Module] Connected to LicensingClient (PId: 27328, launch time: 0.01, total connection time: 0.41s)
+[Licensing::Module] Error: Access token is unavailable; failed to update
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: 14569841223775-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+[Licensing::Client] Successfully updated license, isAsync: True, time: 0.00
+[Licensing::Module] Licensing Background thread has ended after 0.42s
+[Package Manager] Connected to IPC stream "Upm-30572" after 0.2 seconds.
+[Licensing::Client] Successfully resolved entitlement details
+Library Redirect Path: Library/
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+Refreshing native plugins compatible for Editor in 0.87 ms, found 0 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Initialize engine version: 6000.3.29f1 (96d2fe17529c)
+[Subsystems] Discovering subsystems at path C:/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Data/Resources/UnitySubsystems
+[Subsystems] Discovering subsystems at path C:/Users/eric5/OneDrive/Desktop/오버쿡/unity/Overcooked2URP/Assets
+Forcing GfxDevice: Null
+GfxDevice: creating device client; kGfxThreadingModeNonThreaded
+NullGfxDevice:
+    Version:  NULL 1.0 [1.0]
+    Renderer: Null Device
+    Vendor:   Unity Technologies
+Initialize mono
+Mono path[0] = 'C:/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Data/Managed'
+Mono path[1] = 'C:/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Data/MonoBleedingEdge/lib/mono/unityjit-win32'
+Mono config path = 'C:/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Data/MonoBleedingEdge/etc'
+Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56572
+Using cacheserver namespaces - metadata:defaultmetadata, artifacts:defaultartifacts
+Using cacheserver namespaces - metadata:defaultmetadata, artifacts:defaultartifacts
+ImportWorker Server TCP listen port: 0
+AcceleratorClientConnectionCallback - disconnected - :0
+Begin MonoManager ReloadAssembly
+Registering precompiled unity dll's ...
+Register platform support module: C:/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Data/PlaybackEngines/WindowsStandaloneSupport/UnityEditor.WindowsStandalone.Extensions.dll
+Registered in 0.210930 seconds.
+- Loaded All Assemblies, in  7.292 seconds
+Native extension for WindowsStandalone target not found
+Package Manager log level set to [2]
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  0.383 seconds
+Domain Reload Profiling: 7674ms
+	BeginReloadAssembly (6782ms)
+		ExecutionOrderSort (0ms)
+		DisableScriptedObjects (0ms)
+		BackupInstance (0ms)
+		ReleaseScriptingObjects (0ms)
+		CreateAndSetChildDomain (19ms)
+	RebuildCommonClasses (38ms)
+	RebuildNativeTypeToScriptingClass (11ms)
+	initialDomainReloadingComplete (259ms)
+	LoadAllAssembliesAndSetupDomain (200ms)
+		LoadAssemblies (6760ms)
+		RebuildTransferFunctionScriptingTraits (0ms)
+		AnalyzeDomain (198ms)
+			TypeCache.Refresh (195ms)
+				TypeCache.ScanAssembly (182ms)
+			BuildScriptInfoCaches (1ms)
+			ResolveRequiredComponents (1ms)
+	FinalizeReload (384ms)
+		ReleaseScriptCaches (0ms)
+		RebuildScriptCaches (0ms)
+		SetupLoadedEditorAssemblies (352ms)
+			LogAssemblyErrors (0ms)
+			InitializePlatformSupportModulesInManaged (37ms)
+			SetLoadedEditorAssemblies (4ms)
+			BeforeProcessingInitializeOnLoad (63ms)
+			ProcessInitializeOnLoadAttributes (143ms)
+			ProcessInitializeOnLoadMethodAttributes (105ms)
+			AfterProcessingInitializeOnLoad (0ms)
+			EditorAssembliesLoaded (0ms)
+		ExecutionOrderSort2 (0ms)
+		AwakeInstancesAfterBackupRestoration (0ms)
+[Licensing::Client] Successfully resolved entitlement details
+Application.AssetDatabase Initial Refresh Start
+[Package Manager] Restoring resolved packages state from cache
+[Licensing::Client] Successfully resolved entitlement details
+[Package Manager] Registered 74 packages:
+  Packages from [https://packages.unity.com]:
+    com.unity.ai.navigation@2.0.16 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.ai.navigation@d0cf77b009bb)
+    com.unity.collab-proxy@2.14.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.collab-proxy@ac5a9def1e96)
+    com.unity.ide.rider@3.1.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.ide.rider@570989d4a882)
+    com.unity.ide.visualstudio@2.0.26 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.ide.visualstudio@a99d56dec63f)
+    com.unity.inputsystem@1.20.1 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.inputsystem@2436e68c60c4)
+    com.unity.timeline@1.8.13 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.timeline@3a22918286f5)
+    com.unity.visualscripting@1.9.13 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.visualscripting@f7fc8a0b602c)
+    com.unity.pipeline@1.0.1 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.pipeline@c0af79690db1)
+    com.unity.cinemachine@3.1.8 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.cinemachine@f2cd014d716e)
+    com.unity.services.authentication@3.9.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.services.authentication@752f672164bb)
+    com.unity.remote-config@4.3.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.remote-config@6750c33a8e8a)
+    com.unity.services.cloudsave@3.4.2 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.services.cloudsave@40b3ed23bb82)
+    com.unity.netcode.gameobjects@2.14.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.netcode.gameobjects@297aac4ac093)
+    com.unity.services.multiplayer@2.5.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.services.multiplayer@4e5fd64c7ec7)
+    com.unity.transport@2.7.4 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.transport@98ef8bfec34d)
+    com.unity.collections@2.7.1 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.collections@88d5bf65ce66)
+    com.unity.services.qos@1.5.1 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.services.qos@49c69eeeb35e)
+    com.unity.services.core@1.19.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.services.core@7d9f0969b334)
+    com.unity.services.wire@1.6.2 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.services.wire@2681a6cbc3fb)
+    com.unity.services.deployment@1.8.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.services.deployment@411306f56340)
+    com.unity.nuget.newtonsoft-json@3.2.2 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.nuget.newtonsoft-json@4dfd81071c64)
+    com.unity.nuget.mono-cecil@1.11.6 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.nuget.mono-cecil@ecb9724e46ff)
+    com.unity.remote-config-runtime@4.0.4 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.remote-config-runtime@06ad4d20f49e)
+    com.unity.splines@2.9.2 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.splines@c3dd4719f1ee)
+    com.unity.services.deployment.api@1.1.3 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.services.deployment.api@9becf6da0f1a)
+    com.unity.burst@1.8.31 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.burst@bfa84123c21a)
+    com.unity.mathematics@1.3.3 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.mathematics@19a9377c4ffa)
+    com.unity.test-framework.performance@3.7.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.test-framework.performance@abb028105431)
+    com.unity.settings-manager@2.1.1 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.settings-manager@0b8638c5ce86)
+    com.unity.searcher@4.9.5 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.searcher@a463122f2c00)
+  Built-in packages:
+    com.unity.multiplayer.center@1.0.1 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.multiplayer.center@f01f4ba8d00a)
+    com.unity.render-pipelines.universal@17.3.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.render-pipelines.universal@04369b574bc4)
+    com.unity.test-framework@1.6.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.test-framework@bd7f943e9647)
+    com.unity.ugui@2.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.ugui@a4256ae5f4a6)
+    com.unity.modules.accessibility@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.accessibility)
+    com.unity.modules.adaptiveperformance@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.adaptiveperformance)
+    com.unity.modules.ai@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.ai)
+    com.unity.modules.androidjni@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.androidjni)
+    com.unity.modules.animation@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.animation)
+    com.unity.modules.assetbundle@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.assetbundle)
+    com.unity.modules.audio@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.audio)
+    com.unity.modules.cloth@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.cloth)
+    com.unity.modules.director@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.director)
+    com.unity.modules.imageconversion@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.imageconversion)
+    com.unity.modules.imgui@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.imgui)
+    com.unity.modules.jsonserialize@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.jsonserialize)
+    com.unity.modules.particlesystem@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.particlesystem)
+    com.unity.modules.physics@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.physics)
+    com.unity.modules.physics2d@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.physics2d)
+    com.unity.modules.screencapture@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.screencapture)
+    com.unity.modules.terrain@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.terrain)
+    com.unity.modules.terrainphysics@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.terrainphysics)
+    com.unity.modules.tilemap@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.tilemap)
+    com.unity.modules.ui@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.ui)
+    com.unity.modules.uielements@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.uielements)
+    com.unity.modules.umbra@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.umbra)
+    com.unity.modules.unityanalytics@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.unityanalytics)
+    com.unity.modules.unitywebrequest@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.unitywebrequest)
+    com.unity.modules.unitywebrequestassetbundle@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.unitywebrequestassetbundle)
+    com.unity.modules.unitywebrequestaudio@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.unitywebrequestaudio)
+    com.unity.modules.unitywebrequesttexture@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.unitywebrequesttexture)
+    com.unity.modules.unitywebrequestwww@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.unitywebrequestwww)
+    com.unity.modules.vectorgraphics@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.vectorgraphics)
+    com.unity.modules.vehicles@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.vehicles)
+    com.unity.modules.video@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.video)
+    com.unity.modules.vr@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.vr)
+    com.unity.modules.wind@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.wind)
+    com.unity.modules.xr@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.xr)
+    com.unity.modules.subsystems@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.subsystems)
+    com.unity.modules.hierarchycore@1.0.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.modules.hierarchycore)
+    com.unity.ext.nunit@2.0.5 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.ext.nunit@d8c07649098d)
+    com.unity.render-pipelines.core@17.3.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.render-pipelines.core@de95b9a65fe5)
+    com.unity.shadergraph@17.3.0 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.shadergraph@d526115bb944)
+    com.unity.render-pipelines.universal-config@17.0.3 (location: C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\PackageCache\com.unity.render-pipelines.universal-config@8dc1aab4af1d)
+[Subsystems] No new subsystems found in resolved package list.
+[Package Manager] Done registering packages in 0.02 seconds
+Assembly reference Packages/com.unity.cinemachine/Editor/Samples/ExposeHDRPInternals/HDRP-Editor-ref.asmref has no target assembly definition
+Assembly reference Packages/com.unity.cinemachine/Editor/Samples/ExposeHDRPInternals/HDRP-Editor-ref.asmref has no target assembly definition
+[ScriptCompilation] Requested script compilation because: Assembly Definition File(s) changed
+[ScriptCompilation] Requested script compilation because: Assetdatabase observed changes in script compilation related files
+Starting: C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Data\Tools\BuildPipeline\bee_backend.exe --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: C:/Users/eric5/OneDrive/Desktop/오버쿡/unity/Overcooked2URP
+DisplayProgressbar: Compiling Scripts
+ExitCode: 4 Duration: 0s626ms
+Rebuilding DAG because FileSignature timestamp changed: Library/Bee/1900b0aE-inputdata.json
+*** Tundra requires additional run (0.54 seconds), 0 items updated, 877 evaluated
+Starting: C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Data\netcorerun\netcorerun.exe "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Data\Tools\BuildPipeline\ScriptCompilationBuildProgram.exe" "Library/Bee/1900b0aE.dag.json" "Library/Bee/1900b0aE-inputdata.json" "Library\Bee\buildprogram0.traceevents"
+WorkingDir: C:/Users/eric5/OneDrive/Desktop/오버쿡/unity/Overcooked2URP
+ExitCode: 0 Duration: 2s800ms
+Starting: C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Data\Tools\BuildPipeline\bee_backend.exe --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aE.dag" --continue-on-failure --dagfilejson="Library\Bee\1900b0aE.dag.json" --profile="Library/Bee/backend2.traceevents" ScriptAssemblies
+WorkingDir: C:/Users/eric5/OneDrive/Desktop/오버쿡/unity/Overcooked2URP
+ExitCode: 0 Duration: 8s878ms
+Finished compiling graph: 1702 nodes, 36997 flattened edges (29035 ToBuild, 288 ToUse), maximum node priority 2130
+[ 745/1698  0s] WriteText Library/Bee/artifacts/1900b0aE.dag/Overcooked.Runtime.rsp
+[ 761/1698  0s] WriteText Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.rsp
+[ 791/1698  0s] WriteText Library/Bee/artifacts/1900b0aE.dag/Overcooked.PlayModeTests.rsp
+[ 809/1698  0s] WriteText Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.dll.mvfrm.rsp
+[ 825/1698  0s] WriteText Library/Bee/artifacts/1900b0aE.dag/Overcooked.EditModeTests.rsp
+[ 831/1698  0s] WriteText Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.Editor.rsp2
+[ 837/1698  0s] WriteText Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp-Editor.rsp
+[ 868/1698  0s] WriteResponseFile Library/Bee/artifacts/rsp/10678863128556690338.rsp
+[ 869/1698  0s] WriteResponseFile Library/Bee/artifacts/rsp/5872597918929424521.rsp
+[ 870/1698  0s] WriteResponseFile Library/Bee/artifacts/rsp/9471562323848507580.rsp
+[ 871/1698  0s] WriteResponseFile Library/Bee/artifacts/rsp/2781082588993088484.rsp
+[ 872/1698  0s] WriteText Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.Editor.UnityAdditionalFile.txt
+[ 873/1698  0s] WriteText Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.rsp
+[ 879/1698  0s] WriteText Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.Editor.dll.mvfrm.rsp
+[ 880/1698  0s] WriteText Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.Editor.rsp
+[1280/1698  0s] MovedFromExtractor-Combine Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.Editor.dll.mvfrm
+[1281/1698  0s] MovedFromExtractor-Combine Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.dll.mvfrm
+[1282/1698  1s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+[1670/1698  2s] Csc Library/Bee/artifacts/1900b0aE.dag/Overcooked.Runtime.dll (+2 others)
+[1671/1698  0s] Csc Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.dll (+2 others)
+[1672/1698  0s] Csc Library/Bee/artifacts/1900b0aE.dag/Overcooked.PlayModeTests.dll (+2 others)
+[1673/1698  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Overcooked.Runtime.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Overcooked.Runtime.dll, with 139 defines and 288 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[1674/1698  0s] CopyFiles Library/ScriptAssemblies/Overcooked.Runtime.pdb
+[1675/1698  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Overcooked.PlayModeTests.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Overcooked.PlayModeTests.dll, with 139 defines and 264 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[1676/1698  0s] CopyFiles Library/ScriptAssemblies/Overcooked.PlayModeTests.pdb
+[1677/1698  0s] CopyFiles Library/ScriptAssemblies/Overcooked.PlayModeTests.dll
+[1678/1698  0s] CopyFiles Library/ScriptAssemblies/Overcooked.Runtime.dll
+[1679/1698  1s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Overcooked.Netcode.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.dll, with 139 defines and 289 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[1680/1698  0s] CopyFiles Library/ScriptAssemblies/Overcooked.Netcode.pdb
+[1681/1698  0s] CopyFiles Library/ScriptAssemblies/Overcooked.Netcode.dll
+[1682/1698  2s] Csc Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.Editor.dll (+2 others)
+[1683/1698  2s] Csc Library/Bee/artifacts/1900b0aE.dag/Overcooked.EditModeTests.dll (+2 others)
+[1684/1698  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Overcooked.Netcode.Editor.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Overcooked.Netcode.Editor.dll, with 137 defines and 291 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[1685/1698  0s] CopyFiles Library/ScriptAssemblies/Overcooked.Netcode.Editor.dll
+[1686/1698  0s] CopyFiles Library/ScriptAssemblies/Overcooked.Netcode.Editor.pdb
+[1687/1698  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Overcooked.EditModeTests.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Overcooked.EditModeTests.dll, with 137 defines and 274 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[1688/1698  0s] CopyFiles Library/ScriptAssemblies/Overcooked.EditModeTests.pdb
+[1689/1698  0s] CopyFiles Library/ScriptAssemblies/Overcooked.EditModeTests.dll
+[1690/1698  1s] Csc Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.dll (+2 others)
+[1691/1698  0s] Csc Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp-Editor.dll (+2 others)
+[1692/1698  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Assembly-CSharp.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.dll, with 139 defines and 358 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[1693/1698  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.dll
+[1694/1698  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.pdb
+[1695/1698  0s] ILPostProcess Library/Bee/artifacts/1900b0aE.dag/post-processed/Assembly-CSharp-Editor.dll (+pdb)
+Processing assembly Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp-Editor.dll, with 137 defines and 380 references
+
+processors: Unity.Jobs.CodeGen.JobsILPostProcessor, Unity.Netcode.Editor.CodeGen.INetworkMessageILPP, Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP, Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP, Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP, Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor, zzzUnity.Burst.CodeGen.BurstILPostProcessor
+
+running Unity.Jobs.CodeGen.JobsILPostProcessor
+
+running Unity.Netcode.Editor.CodeGen.INetworkMessageILPP
+
+running Unity.Netcode.Editor.CodeGen.INetworkSerializableILPP
+
+running Unity.Netcode.Editor.CodeGen.NetworkBehaviourILPP
+
+running Unity.Netcode.Editor.CodeGen.RuntimeAccessModifiersILPP
+
+running Unity.Pipeline.CodeGen.MethodReloadInPlaceILPostProcessor
+
+running zzzUnity.Burst.CodeGen.BurstILPostProcessor
+[1696/1698  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.pdb
+[1697/1698  0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.dll
+*** Tundra build success (8.85 seconds), 46 items updated, 1698 evaluated
+AssetDatabase: script compilation time: 12.958672s
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in 12.440 seconds
+'Packages/com.unity.cinemachine/Editor/Editors/CinemachineVirtualCameraBaseEditor.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+'Packages/com.unity.cinemachine/Editor/Obsolete/CinemachineVirtualCameraBaseEditor.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+Start importing Assets/Resources/Textures using Guid(5f3468615152e2a4d9db0c66b9fe4497) (DefaultImporter) -> (artifact id: '18dc0b7e74ff894c9c229567b1e7e3a2') in 0.0250909 seconds
+Start importing Assets/Scripts/Netcode/Editor using Guid(1b7b0508e8324b6ebd5eb803603d4868) (DefaultImporter) -> (artifact id: '0c03821a6dd1e23c4e56e009aae66bb0') in 0.0070617 seconds
+Start importing Assets/Scripts/Netcode/Editor/Overcooked.Netcode.Editor.asmdef using Guid(c6caa418c3ac4d5abf5d0f5845ca6497) (AssemblyDefinitionImporter) -> (artifact id: 'c1a837e0999d4e8fb7171318fd7a553d') in 0.0036062 seconds
+Start importing Assets/Scripts/Netcode/Overcooked.Netcode.asmdef using Guid(f91122659e8d3fb4e8f06fa4837e46d6) (AssemblyDefinitionImporter) -> (artifact id: 'a994483c28834a80a61e91c98f8c6f5c') in 0.008484 seconds
+Refreshing native plugins compatible for Editor in 128.17 ms, found 4 plugins.
+Native extension for WindowsStandalone target not found
+Assembly reference Packages/com.unity.cinemachine/Editor/Samples/ExposeHDRPInternals/HDRP-Editor-ref.asmref has no target assembly definition
+Refreshing native plugins compatible for Editor in 10.62 ms, found 4 plugins.
+Start HTTP server: port:7800
+Pipeline: Descriptor written to C:\Users\eric5\OneDrive\Desktop\오버쿡\unity\Overcooked2URP\Library\Pipeline\.unity-pipeline-port
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  6.535 seconds
+Domain Reload Profiling: 18971ms
+	BeginReloadAssembly (308ms)
+		ExecutionOrderSort (0ms)
+		DisableScriptedObjects (32ms)
+		BackupInstance (0ms)
+		ReleaseScriptingObjects (0ms)
+		CreateAndSetChildDomain (158ms)
+	RebuildCommonClasses (29ms)
+	RebuildNativeTypeToScriptingClass (10ms)
+	initialDomainReloadingComplete (45ms)
+	LoadAllAssembliesAndSetupDomain (12044ms)
+		LoadAssemblies (11688ms)
+		RebuildTransferFunctionScriptingTraits (0ms)
+		AnalyzeDomain (438ms)
+			TypeCache.Refresh (312ms)
+				TypeCache.ScanAssembly (280ms)
+			BuildScriptInfoCaches (110ms)
+			ResolveRequiredComponents (11ms)
+	FinalizeReload (6535ms)
+		ReleaseScriptCaches (0ms)
+		RebuildScriptCaches (0ms)
+		SetupLoadedEditorAssemblies (5180ms)
+			LogAssemblyErrors (0ms)
+			InitializePlatformSupportModulesInManaged (14ms)
+			SetLoadedEditorAssemblies (6ms)
+			BeforeProcessingInitializeOnLoad (182ms)
+			ProcessInitializeOnLoadAttributes (4074ms)
+			ProcessInitializeOnLoadMethodAttributes (896ms)
+			AfterProcessingInitializeOnLoad (5ms)
+			EditorAssembliesLoaded (2ms)
+		ExecutionOrderSort2 (0ms)
+		AwakeInstancesAfterBackupRestoration (18ms)
+Start importing Assets/Resources/Textures/KevinPlaster.png using Guid(0073fbcb2397405782e4689411442d44) (TextureImporter) -> (artifact id: 'c5d36a35d6947fc8c90032e277b1bc31') in 0.0615253 seconds
+Start importing Assets/Resources/Sprites/watermelon.png using Guid(10b22fbf9e4b45fc81706ea9257d66c6) (TextureImporter) -> (artifact id: 'd11db17adaddf92ed5a03ea2a0fd1932') in 0.0200001 seconds
+Start importing Assets/Resources/Textures/title_logo_ours.png using Guid(b0c63d3ea04b98b41b748d26f95ae39e) (TextureImporter) -> (artifact id: '50959761bb0d3bf77199e70bb3f65732') in 0.0544367 seconds
+Start importing Assets/Resources/Sprites/save_slot_default.png using Guid(b1c14e9156e4166c78344cf451311cad) (TextureImporter) -> (artifact id: '3e55b74014e8fc3fb11d9c10b688fc62') in 0.0564898 seconds
+Start importing Assets/Resources/Sprites/loading_gold_cog.png using Guid(d13b06901b0a4d26a0daac64cd5d9841) (TextureImporter) -> (artifact id: '9ed23a5a03d933b3980d2dd461781b44') in 0.0239733 seconds
+Start importing Assets/Resources/Sprites/story_submenu_paper.png using Guid(c281d083ff8f5817e6823af45cd52585) (TextureImporter) -> (artifact id: '2484dea3c335fc26353d4a8bf965ee97') in 0.0511042 seconds
+Start importing Assets/Resources/Textures/World4PaintedNormal.png using Guid(03a8c6a1831b74626d1791c8639edf48) (TextureImporter) -> (artifact id: '2fbcb770baa386bc68875a757ce6c2d7') in 0.0330134 seconds
+Start importing Assets/Resources/Textures/KevinSlateNormal.png using Guid(23ad5a087b844d4989d5a62ee95f60e7) (TextureImporter) -> (artifact id: 'e1570369e448d040137e8476a319a714') in 0.0269253 seconds
+Start importing Assets/Resources/Sprites/step_blender.png using Guid(63387b989d454f1e8d16120222ca6ed1) (TextureImporter) -> (artifact id: '223cb7831ccb967ce39e8edd5d3d803b') in 0.0080285 seconds
+Start importing Assets/Resources/Sprites/loading_progress_track.png using Guid(a3724cbb109404cdea7a98a61cebdc07) (TextureImporter) -> (artifact id: '6e0b94b96d2f012afbc4776eac5844a3') in 0.0076881 seconds
+Start importing Assets/Resources/Textures/DeckPlankRotNormal.png using Guid(c3300247b04146cbbea977f6a5d615d2) (TextureImporter) -> (artifact id: '3852a0f920e6c93f21df991e195530d2') in 0.0246694 seconds
+Start importing Assets/Resources/Textures/KevinSlate.png using Guid(c3d45d0303e34eb5bcf3fc24d55870e1) (TextureImporter) -> (artifact id: 'cc96156990419a3a56c0efe878d7c58f') in 0.0436589 seconds
+Start importing Assets/Resources/Textures/KevinCobbleNormal.png using Guid(34b22a8b4ebb4d77ba323d0fa9ff60b4) (TextureImporter) -> (artifact id: 'dbb1434322dc3459fd751117d03a1b45') in 0.0267096 seconds
+Start importing Assets/Resources/Sprites/ui_tab_disabled.png using Guid(3455977f6cce4eb2beb2a43f899b442e) (TextureImporter) -> (artifact id: '8e19ce678b43bfc63d0b00b1640b2463') in 0.0186563 seconds
+Start importing Assets/Resources/Sprites/story_submenu_divider.png using Guid(a517419fbe8c4d129069cd0600a7a4e8) (TextureImporter) -> (artifact id: '5e9483adfc6887246012b42b84776cd6') in 0.0061831 seconds
+Start importing Assets/Resources/Textures/World4Painted.png using Guid(36d41a204aae4b6214a3e70af37f83de) (TextureImporter) -> (artifact id: '6ffebe52474f9de403d23ac2b2f59487') in 0.0405024 seconds
+Start importing Assets/Resources/Sprites/story_submenu_row.png using Guid(f63d46f834d337fdf69390584b4d069d) (TextureImporter) -> (artifact id: '5a031be048b69f65ab92861e2888a0a6') in 0.0626278 seconds
+Start importing Assets/Resources/Sprites/pineapple.png using Guid(57562f922b634ba0a60c31bff4f496a1) (TextureImporter) -> (artifact id: 'eba234831d6ac9113fc505576fe7e415') in 0.0963047 seconds
+Start importing Assets/Resources/Textures/DeckPlankRot.png using Guid(67204dca0b14491086239b199ad72a28) (TextureImporter) -> (artifact id: '5e2352a0c14693d9db28c0ceeae18b93') in 0.0303235 seconds
+Start importing Assets/Resources/Sprites/loading_progress_fill.png using Guid(08a3de0d0bf17c593c3f404221bc180d) (TextureImporter) -> (artifact id: 'f27c99c416dff8af615f7ae41dc414d1') in 0.0054174 seconds
+Start importing Assets/Resources/Textures/World4Gravel.png using Guid(080a80b298682408201b28cd334b60e7) (TextureImporter) -> (artifact id: '33c36d3e7acc7d7d864668c477ec3aae') in 0.0224909 seconds
+Start importing Assets/Resources/Textures/World4OcherNormal.png using Guid(98d4964792ee63f8ef310a1375a7d4d4) (TextureImporter) -> (artifact id: 'dfc0455888e986dd2d5055a2c98bc395') in 0.0103389 seconds
+Start importing Assets/Resources/Sprites/ui_button_focused.png using Guid(f854fff14ea14c8c98faad4af459b0b6) (TextureImporter) -> (artifact id: '77d32a79c7d628711aa512b234d0a0ec') in 0.0211818 seconds
+Start importing Assets/Resources/Textures/KevinOctagon.png using Guid(395c94e020fc46babafe938786b58045) (TextureImporter) -> (artifact id: '47cd6f4c30fc96c455e8cab3ca2d90fd') in 0.0082021 seconds
+Start importing Assets/Resources/Sprites/loading_target_chip.png using Guid(49aab9b660b8687f218d3b21ed953a14) (TextureImporter) -> (artifact id: '21f13a7f3f7d9cacd09377e7a419d815') in 0.018248 seconds
+Start importing Assets/Resources/Textures/KevinOctagonNormal.png using Guid(795746a3ea6a49c1ba08c2d0ed8ffe60) (TextureImporter) -> (artifact id: '1e65ddba3001838e1be7b95ac3fbe3d0') in 0.0081832 seconds
+Start importing Assets/Resources/Textures/KevinOakNormal.png using Guid(6a9d2583ab44426cbf7c84acf5c7c106) (TextureImporter) -> (artifact id: '1924886d8d91320b4af889e8eb0a5df5') in 0.009844 seconds
+Start importing Assets/Resources/Textures/title_sign_wood.png using Guid(7b92443eae5f70b498e027e9990c6657) (TextureImporter) -> (artifact id: '43203bba7c5ad7335583854426027370') in 0.0183011 seconds
+Start importing Assets/Resources/Sprites/stage-rank-star-unearned.png using Guid(ab99cbf74822484a93c5dc32956c566c) (TextureImporter) -> (artifact id: '96ea736733f7fa2a9d2fc1b933a0ab16') in 0.0120087 seconds
+Start importing Assets/Resources/Sprites/save_slot_focused.png using Guid(fbe202ec86a86d618f203b6141014f27) (TextureImporter) -> (artifact id: '7f12fce975b26fce76908f666cdfff48') in 0.0581449 seconds
+Start importing Assets/Resources/Textures/KevinPlasterNormal.png using Guid(1ce4d3434c5b4dc4b7d574a36c1d8923) (TextureImporter) -> (artifact id: '32756cda43c4f91330c1a743790e9253') in 0.0265671 seconds
+Start importing Assets/Resources/Sprites/banana.png using Guid(1cae0d24d2d0425badd80fab9452cd7c) (TextureImporter) -> (artifact id: 'decc9ff9eb0aa4eb6831414913e18828') in 0.0184854 seconds
+Start importing Assets/Resources/Textures/World4Ocher.png using Guid(3c0c81cd77f72744b97a0c3a567dcd9d) (TextureImporter) -> (artifact id: 'a789bb67698c1f08c96ebb6c8a2675b7') in 0.0194719 seconds
+Start importing Assets/Resources/Textures/KevinCobble.png using Guid(acf3a720a5fa4b9999adf2546350d10e) (TextureImporter) -> (artifact id: '30d652ee13f41fac171bdfc873591d83') in 0.0226687 seconds
+Start importing Assets/Resources/Sprites/honey.png using Guid(ac5f986fca614547a13e8b8b7abea0b6) (TextureImporter) -> (artifact id: '13989fafefeda92a917a601b9c2928e3') in 0.0180041 seconds
+Start importing Assets/Resources/Sprites/loading_title_ribbon.png using Guid(7d4ef58c36189282edea0756a897f4d2) (TextureImporter) -> (artifact id: 'eb234369d1f5bf3fac42063257526bef') in 0.0345927 seconds
+Start importing Assets/Resources/Textures/World4GravelNormal.png using Guid(9ed7dbcdc5c3370f88dedb25392d9eae) (TextureImporter) -> (artifact id: '7c5bbcb6c76bebd746039b32b7bd9450') in 0.0615596 seconds
+Start importing Assets/Resources/Sprites/loading_controller_panel.png using Guid(5faa8b1855693ea6e985478a169811a9) (TextureImporter) -> (artifact id: 'c0edcd32e0448f8b22dc627e9fbf683e') in 0.0594696 seconds
+Start importing Assets/Resources/Sprites/strawberry.png using Guid(5f8e7136906a4f63b35796615f6b04d3) (TextureImporter) -> (artifact id: 'dbf044c14f6d42b78f152d0d64444019') in 0.0241529 seconds
+Start importing Assets/Resources/Textures/KevinOak.png using Guid(bf4050462313453ca5e5cab2660c1955) (TextureImporter) -> (artifact id: '2f39c4beeb1e9addb90060f54fd0d2a0') in 0.0109985 seconds
+Start importing Assets/Resources/Materials/World4Ocher.mat using Guid(8093db6a8b95350c54fb33e42ee85848) (NativeFormatImporter) -> (artifact id: 'b99cc3565eb1d3eda4ace11922c3d07b') in 0.0051393 seconds
+Start importing Assets/Art/Models/Props/JoystickYellow.mat using Guid(013676c045a172c43b361dbaaa1aa851) (NativeFormatImporter) -> (artifact id: 'a18701fa9eb252153b434b9bf7639447') in 0.0030889 seconds
+Start importing Assets/Art/Models/Props/JoystickWhite.mat using Guid(71a397ebe39928340822f4be0b1438d8) (NativeFormatImporter) -> (artifact id: '05ffc18cbba329b8461364964605f9f2') in 0.0046519 seconds
+Start importing Assets/Art/Materials/CounterSage.mat using Guid(341c2eb2361f5e74c82917ea9a3a6023) (NativeFormatImporter) -> (artifact id: '9209eb515ae9f117c3e0f9a52f0d1ecc') in 0.0167693 seconds
+Start importing Assets/Resources/Materials/KevinSlate.mat using Guid(05ce758b3c4b40198db0632704979925) (NativeFormatImporter) -> (artifact id: '1e63c20e38d3e41499cbf70dd85de9b1') in 0.0026676 seconds
+Start importing Assets/Resources/Materials/KevinOctagon.mat using Guid(158a434dc7574c3b8b6c7ce29065f8dd) (NativeFormatImporter) -> (artifact id: '592d77d0da0ceb2e04f8d159f3943f68') in 0.0021761 seconds
+Start importing Assets/Resources/Materials/World4Gravel.mat using Guid(8557df8153dca2a9137336790ce9cbf5) (NativeFormatImporter) -> (artifact id: 'b8eae340a75ce9cdcc9960718492652c') in 0.0028244 seconds
+Start importing Assets/Resources/Materials/DeckPlankRot.mat using Guid(a6b44a0df860442283652414f09b37ac) (NativeFormatImporter) -> (artifact id: 'bdab6f8931c9fa689a5101fc70089783') in 0.0022133 seconds
+Start importing Assets/Resources/Materials/KevinCobble.mat using Guid(e6b5ea61e7e34b15abf0f931f33365bb) (NativeFormatImporter) -> (artifact id: '2e3fdcee0e04b93ee4cecc75ed7e9ea8') in 0.0027546 seconds
+Start importing Assets/Art/Models/Props/JoystickGrey.mat using Guid(a7b2a629726dc7649a872720567f1b56) (NativeFormatImporter) -> (artifact id: '70614f0484eeea5d4e1febda1062ab77') in 0.0020057 seconds
+Start importing Assets/Resources/Materials/World4Painted.mat using Guid(f79e04a0fdb1c15e25d6bd442e7c0190) (NativeFormatImporter) -> (artifact id: 'a2e45d60edf98a67734cfcaab2821cd2') in 0.0023353 seconds
+Start importing Assets/Resources/Materials/KevinPlaster.mat using Guid(0cac1171142a4a0f9ed10515e77107d2) (NativeFormatImporter) -> (artifact id: 'e984b20a01414e80ac9ff7a6b56671b8') in 0.0018525 seconds
+Start importing Assets/Art/Models/Props/JoystickBlack.mat using Guid(1f526d3add2c0f64db546550514c4238) (NativeFormatImporter) -> (artifact id: 'f9de558f9a40af876e7b9c8e959f9a09') in 0.0021717 seconds
+Start importing Assets/Art/Models/Props/JoystickPink.mat using Guid(4f785cb718f3fac4cb69fa099e0ee2f6) (NativeFormatImporter) -> (artifact id: 'a33ffed03093417eec5be841d1fc5f1d') in 0.0021565 seconds
+Start importing Assets/Resources/Materials/KevinOak.mat using Guid(ffe5cd0671a446948a41a5a03ca09bd5) (NativeFormatImporter) -> (artifact id: 'a82f41e220740a6aede1f5142744d980') in 0.00207 seconds
+Start importing Assets/Resources/Prefabs/TitleLogoLetters.fbx using Guid(819bdb552f343ea45bf6026775bd9826) (FBXImporter)Launched and connected shader compiler UnityShaderCompiler.exe after 0.03 seconds
+ -> (artifact id: 'bd0a4b58f138d9fd83837ad6b51dfef3') in 0.3130215 seconds
+Start importing Assets/Art/Models/Props/Sandcastle.fbx using Guid(f334cd327259a2d42a1ff053c7211ec9) (FBXImporter) -> (artifact id: 'bb6cc28c1a1396174082d562e727bbe5') in 0.1063716 seconds
+Start importing Assets/Art/Models/Props/Joystick.fbx using Guid(05b6db5042213024ba43a298a3a0b808) (FBXImporter) -> (artifact id: '5ce4a2411564936ff6ee533ad6118711') in 0.139898 seconds
+Start importing Assets/Art/Animations/ChefAnimator.controller using Guid(9b407d793f792114baa5e68941d5fca7) (NativeFormatImporter) -> (artifact id: '5cf674b7446ac9c11b76b6b7332fb38b') in 0.0620728 seconds
+Start importing Assets/Resources/Oc2AssetCatalog.asset using Guid(d0e554b4525b2f842bd81626da765b40) (NativeFormatImporter) -> (artifact id: 'f972187c1c55332b9a5032b3a9274d1c') in 5.8775947 seconds
+Start importing Assets/Fonts/MalgunGothicBold SDF.asset using Guid(44363566f3a83f3418f70ea142c97127) (NativeFormatImporter) -> (artifact id: '24a8d6fe0b1451c699faeb7119c592ed') in 0.010403 seconds
+Start importing Packages/com.unity.render-pipelines.core/Tests/Editor/UnifiedRayTracing/TraceRays.urtshader using Guid(1142bbad8b9e8c44c83a9775ff120d37) (ScriptedImporter)
+Compiling Ray Tracing Shader "TraceRays.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+ -> (artifact id: '488f1fa279908b22ccf0712b57e157d7') in 0.1138664 seconds
+Start importing Packages/com.unity.render-pipelines.universal/Runtime/RendererFeatures/SurfaceCacheGI/SurfaceCacheCore/RisEstimation.urtshader using Guid(713f6141bd66a134383b787f2eaa7c11) (ScriptedImporter)
+Compiling Ray Tracing Shader "RisEstimation.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+ -> (artifact id: '7c18010c87151d7c1894e9e20b167663') in 0.1573836 seconds
+Start importing Assets/Resources/Data/worldmap_connected.json using Guid(c3374e50a55e4504fbaebc65cea640da) (TextScriptImporter) -> (artifact id: '64844d8b50ad08d1f59f1315386b45b6') in 0.0161905 seconds
+Start importing Packages/com.unity.render-pipelines.core/Editor/Lighting/ProbeVolume/RenderingLayerMask/TraceRenderingLayerMask.urtshader using Guid(94a070d33e408384bafc1dea4a565df9) (ScriptedImporter)
+Compiling Ray Tracing Shader "TraceRenderingLayerMask.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+ -> (artifact id: '001474a49470fc23816ae4a33f213121') in 0.1181656 seconds
+Start importing Packages/com.unity.render-pipelines.universal/Runtime/RendererFeatures/SurfaceCacheGI/SurfaceCacheCore/UniformEstimation.urtshader using Guid(94a39d12848d8d64ca962a72b74e7c50) (ScriptedImporter)
+Compiling Ray Tracing Shader "UniformEstimation.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+ -> (artifact id: 'e3d036e8717c9dc3a3771c863ad27682') in 0.0452758 seconds
+Start importing Packages/com.unity.render-pipelines.core/Tests/Editor/UnifiedRayTracing/TraceTransparentRays.urtshader using Guid(6513c3b892e933c4f8d00c19d5c47532) (ScriptedImporter)
+Compiling Ray Tracing Shader "TraceTransparentRays.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+ -> (artifact id: 'ca58980c3b604796b728d1cb3c92f61a') in 0.0171376 seconds
+Start importing Packages/com.unity.render-pipelines.core/Editor/Lighting/ProbeVolume/DynamicGI/DynamicGISkyOcclusion.urtshader using Guid(5a2a534753fbdb44e96c3c78b5a6999d) (ScriptedImporter)
+Compiling Ray Tracing Shader "DynamicGISkyOcclusion.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+ -> (artifact id: '0dc1f800bcbac359df7a7fc6400f16e4') in 0.0482015 seconds
+Start importing Packages/com.unity.render-pipelines.core/Tests/Editor/UnifiedRayTracing/TraceRaysAndFetchAttributes.urtshader using Guid(fbc59f55df2416344b008dc23753cae2) (ScriptedImporter)
+Compiling Ray Tracing Shader "TraceRaysAndFetchAttributes.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+ -> (artifact id: '9216d50ef0b1f8b055fdf5822a1034ab') in 0.0315942 seconds
+Start importing Packages/com.unity.render-pipelines.universal/Runtime/RendererFeatures/SurfaceCacheGI/SurfaceCacheCore/RestirCandidateTemporal.urtshader using Guid(ad3a9f9982f8c4f4a839a78955e78458) (ScriptedImporter)
+Compiling Ray Tracing Shader "RestirCandidateTemporal.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+ -> (artifact id: 'a74e36afa7e0348669da39ff317b43e7') in 0.0668984 seconds
+Start importing Packages/com.unity.render-pipelines.core/Editor/Lighting/ProbeVolume/VirtualOffset/TraceVirtualOffset.urtshader using Guid(ff2cbab5da58bf04d82c5f34037ed123) (ScriptedImporter)
+Compiling Ray Tracing Shader "TraceVirtualOffset.urtshader", keywords = <no keywords>
+    finished in 0.01 seconds. Local cache hits 1, remote cache hits 0, compiled 0 platform variants
+ -> (artifact id: '0bd3f4e2de6ac2fed692072d6cfa1b42') in 0.0647733 seconds
+Start importing Assets/Resources/Audio/MusicThemes/bgm_magic_urgent_01.wav using Guid(00b9f21981de63e4b9328f8ffb96fee1) (AudioImporter) -> (artifact id: '076e5ec1aa2eb61ab62458a92b1274b6') in 0.472626 seconds
+Start importing Assets/Resources/Audio/Music/bgm_kitchen_base_01.wav using Guid(1141e659510d1304b8bb3e88ef25ef51) (AudioImporter) -> (artifact id: 'a80fe4134d465e588cf8dd7d88bb7072') in 0.4043041 seconds
+Start importing Assets/Resources/Audio/MusicThemes/bgm_carnival_urgent_01.wav using Guid(024128d396d54a74c80c9a7f4f9ef5fa) (AudioImporter) -> (artifact id: '3d53f338cabb95f24f009206b82d0ae0') in 0.3658843 seconds
+Start importing Assets/Resources/Audio/MusicThemes/bgm_water_01.wav using Guid(05fbdb92d6c16244c8a39790c02af197) (AudioImporter) -> (artifact id: '588e980a9a088f55f3947ae0e2d7fc49') in 0.3747224 seconds
+Start importing Assets/Resources/Audio/Music/bgm_kitchen_hurry_01.wav using Guid(46e91667c450fb2498bf1c74d182d8c9) (AudioImporter) -> (artifact id: '74bdb411c0bb399fea61546de5a0b909') in 0.4068477 seconds
+Start importing Assets/Resources/Audio/MusicThemes/bgm_magic_01.wav using Guid(774961728d6fd6347864f106b7816c62) (AudioImporter) -> (artifact id: '88edec63541fca8ca1762a09ca1105c2') in 0.3510722 seconds
+Start importing Assets/Resources/Audio/Music/bgm_menu_01.wav using Guid(88b15ee790fb8e0458ba95f90e170c48) (AudioImporter) -> (artifact id: '8135b2d4d040acc6c6521e8a72d47143') in 0.4214719 seconds
+Start importing Assets/Resources/Audio/MusicThemes/bgm_water_urgent_01.wav using Guid(c82b30dc268c8bc48a2be3c0b0fe9ccd) (AudioImporter) -> (artifact id: 'd5edf63f0c1f2fe0e4766cd8a45ba1ad') in 0.4051865 seconds
+Start importing Assets/Resources/Audio/MusicThemes/bgm_camp_01.wav using Guid(096385aa6fde24242a8e5d2d9b9f50d0) (AudioImporter) -> (artifact id: 'fa07706c5153743fd679c7ecfc88684c') in 0.3630871 seconds
+Start importing Assets/Resources/Audio/MusicThemes/bgm_camp_urgent_01.wav using Guid(aa7e90a0e91314647b1b4778fa890bea) (AudioImporter) -> (artifact id: '94b076fd97f96f90c96dea0e25ffd098') in 0.3931845 seconds
+Start importing Assets/Resources/Audio/MusicThemes/bgm_beach_01.wav using Guid(baa94b03af56ab947ad8c1b521f54294) (AudioImporter) -> (artifact id: '2961decdd7f58e93e86cfe8799326769') in 0.4087856 seconds
+Start importing Assets/Resources/Audio/MusicThemes/bgm_carnival_01.wav using Guid(cd0fbf22fab89b849aca8082cdc841cf) (AudioImporter) -> (artifact id: '0147b01112949cb4df6fb1dfa30da9ab') in 0.3802262 seconds
+Start importing Assets/Resources/Audio/MusicThemes/bgm_beach_urgent_01.wav using Guid(dd895c9f24484694da0ece85c5730855) (AudioImporter) -> (artifact id: '97ac45ba29347ea074ac1eb00cd787e0') in 0.4347742 seconds
+Start importing Assets/Resources/Oc2OnlineChefProxy.prefab using Guid(77ac81f83b7b4959b31eb7664d0d23ef) (PrefabImporter) -> (artifact id: '0cdb7578fe62967fee9558eb1ffd62c9') in 0.0201224 seconds
+Refreshing native plugins compatible for Editor in 51.91 ms, found 4 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=8d943178ada83f94b9fc8e9e8cfeb16d): Total: 52.168 seconds - Initiated by InitialRefreshV2(ForceSynchronousImport)
+	Summary:
+		Imports: total=89 (actual=89, local cache=0, cache server=0)
+		Asset DB Process Time: managed=138 ms, native=25280 ms
+		Asset DB Callback time: managed=824 ms, native=441 ms
+		Scripting: domain reloads=1, domain reload time=12441 ms, compile time=12960 ms, other=81 ms
+		Project Asset Count: scripts=2136, non-scripts=3189
+		Asset File Changes: new=77, changed=138, moved=0, deleted=1
+		Scan Filter Count: 0
+	InvokeCustomDependenciesCallbacks: 0.002ms
+	InvokePackagesCallback: 53.444ms
+	ApplyChangesToAssetFolders: 1.249ms
+	Scan: 417.520ms
+	OnSourceAssetsModified: 1.992ms
+	CategorizeAssetsWithTransientArtifact: 2607.539ms
+	ProcessAssetsWithTransientArtifactChanges: 113.230ms
+	UnregisterDeletedAssets: 0.002ms
+	CategorizeAssets: 167.522ms
+	ImportOutOfDateAssets: 20654.755ms (-6285.281ms without children)
+		ImportManagerImport: 13956.263ms (80.613ms without children)
+			ImportInProcess: 13865.236ms
+			UpdateCategorizedAssets: 10.414ms
+		CompileScripts: 12960.205ms
+		ReloadNativeAssets: 0.050ms
+		UnloadImportedAssets: 2.039ms
+		ReloadImportedAssets: 18.956ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.935ms
+		InitializingProgressBar: 0.011ms
+		PostProcessAllAssetNotificationsAddChangedAssets: 0.001ms
+		OnDemandSchedulerStart: 1.577ms
+	PostProcessAllAssets: 1050.373ms
+	Hotreload: 164.766ms
+	GatherAllCurrentPrimaryArtifactRevisions: 0.004ms
+	UnloadStreamsBegin: 1.659ms
+	PersistCurrentRevisions: 0.662ms
+	UnloadStreamsEnd: 0.002ms
+	GenerateScriptTypeHashes: 3.902ms
+	Untracked: 26933.515ms
+
+Application.AssetDatabase Initial Refresh End
+Scanning for USB devices : 7.313ms
+Initializing Unity extensions:
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+[MODES] Loading mode Default (0) for mode-current-id-Overcooked2URP
+Unloading 96 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 10274 unused Assets / (8.5 MB). Loaded Objects now: 10916.
+Memory consumption went from 308.8 MB to 300.3 MB.
+Total: 69.681600 ms (FindLiveObjects: 1.213400 ms CreateObjectMapping: 1.184400 ms MarkObjects: 56.986300 ms  DeleteObjects: 10.296200 ms)
+
+Microsoft Media Foundation video decoding to texture disabled: graphics device is Null, only Direct3D 11 and Direct3D 12 (only on desktop) are supported for hardware-accelerated video decoding.
+[Project] Loading completed in 63.791 seconds
+	Project init time: 				62.860 seconds
+		Template init time: 		0.000 seconds
+		Package Manager init time: 		0.230 seconds
+		Asset Database init time: 		1.285 seconds
+		Global illumination init time: 	0.008 seconds
+		Assemblies load time: 			7.721 seconds
+		Unity extensions init time: 	0.086 seconds
+		Asset Database refresh time: 	52.170 seconds
+	Scene opening time: 			0.458 seconds
+##utp:{"type":"ProjectInfo","version":2,"phase":"Immediate","time":1795793996183,"processId":30572,"projectLoad":63.7913627,"projectInit":62.8597164,"templateInit":0.0,"packageManagerInit":0.2299178,"assetDatabaseInit":1.2846603,"globalIlluminationInit":0.0076522,"assembliesLoad":7.7213163,"unityExtensionsInit":0.0856675,"assetDatabaseRefresh":52.1699643,"sceneOpening":0.458215}
+##utp:{"type":"EditorInfo","version":2,"phase":"Immediate","time":1795793996183,"processId":30572,"editorVersion":"6000.3.29f1 (96d2fe17529c)","branch":"6000.3/staging","buildType":"Release","platform":"Windows"}
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully resolved entitlement details
+Running tests for ExecutionSettings with details:
+targetPlatform = 
+playerHeartbeatTimeout = 600
+filters[0] = 
+   Filter with settings:
+   testMode = EditMode
+   targetPlatform = 
+   testNames = null
+   groupNames = null
+   categoryNames = null
+   assemblyNames = null
+ignoreTests = {}
+featureFlags = null
+
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.CommandLineTest.Executer:InitializeAndExecuteRun (string[]) (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/CommandLineTest/Executer.cs:53)
+UnityEditor.TestTools.TestRunner.CommandLineTest.TestStarter:InitializeAndExecuteRun () (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/CommandLineTest/TestStarter.cs:64)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/CommandLineTest/Executer.cs Line: 53)
+
+Start Indexing on Editor startup
+[Indexing] Starting Initial Indexing for Assets
+[UnityConnectServicesConfig] config is NOT valid, switching to default
+Created GICache directory at C:/Users/eric5/AppData/LocalLow/Unity/Caches/GiCache. Took: 0.037s, timestamps: [63.805 - 63.842]
+[Licensing::Client] Successfully resolved entitlement details
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 4 unused Assets / (46.0 KB). Loaded Objects now: 10940.
+Memory consumption went from 245.0 MB to 244.9 MB.
+Total: 12.152100 ms (FindLiveObjects: 0.637400 ms CreateObjectMapping: 0.293200 ms MarkObjects: 11.146800 ms  DeleteObjects: 0.073300 ms)
+
+Executing IPrebuildSetup for: Unity.PerformanceTesting.Editor.TestRunBuilder.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<ExecuteMethods>d__8<UnityEngine.TestTools.IPrebuildSetup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:48)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<Execute>d__7<UnityEngine.TestTools.IPrebuildSetup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:34)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteStep () (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:173)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteCallback () (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:108)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs Line: 48)
+
+Saving results to: C:/Users/eric5/AppData/LocalLow/DefaultCompany/Overcooked2URP\TestResults.xml
+Saving results to: C:\Users\eric5\OneDrive\Desktop\오버쿡\worldmap_remaster\validation\baseline_editmode_results.xml
+Executing IPostBuildCleanup for: Unity.PerformanceTesting.Editor.TestRunBuilder.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<ExecuteMethods>d__8<UnityEngine.TestTools.IPostBuildCleanup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:48)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<Execute>d__7<UnityEngine.TestTools.IPostBuildCleanup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:34)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteStep () (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:173)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteCallback () (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:108)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs Line: 48)
+
+Unloading 158 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 20599 unused Assets / (87.8 MB). Loaded Objects now: 10948.
+Memory consumption went from 369.7 MB to 281.8 MB.
+Total: 33.052400 ms (FindLiveObjects: 1.606100 ms CreateObjectMapping: 1.177900 ms MarkObjects: 10.876600 ms  DeleteObjects: 19.389800 ms)
+
+DisplayProgressbar: Undo
+Test run completed. Exiting with code 0 (Ok). Run completed.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.CommandLineTest.Executer:ExitApplication (UnityEditor.TestTools.TestRunner.CommandLineTest.Executer/ReturnCodes,string) (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/CommandLineTest/Executer.cs:81)
+UnityEditor.TestTools.TestRunner.CommandLineTest.Executer:ExitIfRunIsCompleted () (at ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/CommandLineTest/Executer.cs:74)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@bd7f943e9647/UnityEditor.TestRunner/CommandLineTest/Executer.cs Line: 81)
+
+Pipeline Server stopped
+Start importing Assets/DefaultNetworkPrefabs.asset using Guid(32005f4ab1fc1dd4097001c3eba381fe) (NativeFormatImporter) -> (artifact id: '0c151db5ab8c7c438189370f3c2dcada') in 0.0109521 seconds
+Refreshing native plugins compatible for Editor in 4.00 ms, found 4 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=d424f50c2e2e46b4d941c4622634c383): Total: 0.288 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.
+[Licensing::IpcConnector] LicenseClient-eric5-notifications channel disconnected successfully.
+[Licensing::IpcConnector] LicenseClient-eric5 channel disconnected successfully.
+AcceleratorClientConnectionCallback - disconnected - :0
+Cleanup mono
+Checking for leaked weakptr:
+  Found no leaked weakptrs.
+[Package Manager] Server process was shutdown
+##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1795794007766,"processId":30572,"allocatedMemory":14875973,"memoryLabels":[{"Default":14409},{"Permanent":15236},{"NewDelete":69099},{"Thread":4230344},{"Manager":34237},{"VertexData":8},{"Geometry":816},{"Texture":296},{"Shader":81461},{"Material":24},{"GfxDevice":55880},{"Animation":392},{"Audio":3040},{"FreeType":8},{"FontEngine":736},{"Physics":1970},{"Physics2D":16},{"Serialization":552},{"Input":14984},{"JobScheduler":33024},{"TextLib":280},{"Mono":32},{"MonoCode":64},{"ScriptingNativeRuntime":155060},{"BaseObject":1629488},{"Resource":1336},{"Renderer":3000},{"Transform":4685},{"File":1016},{"WebCam":616},{"Culling":32},{"Terrain":11394},{"Wind":24},{"STL":40},{"String":13777},{"DynamicArray":127317},{"HashMap":87942},{"Utility":2660854},{"Curl":2676},{"PoolAlloc":2200},{"AI":80},{"TypeTree":11341},{"ScriptManager":512},{"RuntimeInitializeOnLoadManager":64},{"SpriteAtlas":112},{"GI":7792},{"Director":8240},{"CloudService":288},{"WebRequest":552},{"VR":48034},{"SceneManager":504},{"Video":64},{"LazyScriptCache":32},{"Camera":17},{"Secure":2377},{"SerializationCache":1576},{"APIUpdating":10320},{"Subsystems":336},{"VirtualTexturing":57888},{"StaticSafetyDebugInfo":278528},{"Analytics":336},{"Hierarchy":608},{"CoreStats":13192},{"Identifiers":6480},{"Gui":96},{"EditorUtility":124462},{"VersionControl":4},{"Undo":947},{"AssetDatabase":4996529},{"EditorGi":328},{"UnityConnect":29232},{"Upm":1896},{"AssetCompliance":96},{"DrivenProperties":72},{"LocalIPC":211},{"ProfilerEditor":9746},{"CoreBusinessMetrics":3244},{"Licensing":1408},{"AssetReference":32},{"IPCStream":32}]}

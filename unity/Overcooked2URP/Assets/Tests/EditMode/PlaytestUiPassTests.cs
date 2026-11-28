@@ -54,7 +54,10 @@ namespace Overcooked.Tests
             Assert.That(catalog, Is.Not.Null, "default asset catalog loads");
             string[] ids =
             {
-                "title_logo", "title_continue_strip",
+                // "title_logo" is intentionally absent: the pasted reference
+                // title image was retired in favour of the physical title
+                // sign (TitleSignBuilder). TitleSignPassTests locks that in.
+                "title_continue_strip",
                 "ui_tab_default", "ui_tab_focused", "ui_tab_pressed",
                 "ticket_paper", "map_compass_base", "map_compass_needle",
                 "chef_arrow_next", "chef_arrow_prev", "chef_arrow_red_next", "chef_arrow_red_prev",

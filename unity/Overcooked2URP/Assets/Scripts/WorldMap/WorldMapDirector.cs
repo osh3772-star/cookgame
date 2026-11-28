@@ -56,6 +56,7 @@ namespace Overcooked
         private readonly List<Transform> _cloudGroups = new List<Transform>();
         private readonly List<float> _cloudSpeeds = new List<float>();
         private Transform _worldRoot;
+        private GameObject _titleSign;
         private Transform _titleOrbitPivot;
         private float _titleOrbitAngle;
         private bool _transitioning;
@@ -73,6 +74,7 @@ namespace Overcooked
         {
             Sampler = WorldMapTerrainSampler.LoadFromResources();
             BuildWorldEnvironment();
+            BuildTitleSign();
             BuildBeacons();
             BuildRouteDots();
             BuildClouds();
@@ -116,21 +118,257 @@ namespace Overcooked
                 map.transform.localPosition = Vector3.zero;
                 map.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 Oc2MaterialStyler.StyleWorldMapMaterials(map);
+                ApplyHomeValleyPlacementFixes(map);
+                var animator = _worldRoot.gameObject.AddComponent<WorldMapAmbientAnimator>();
+                animator.BindWorldMap(map);
+                animator.SpawnAtmosphericVfx(_worldRoot);
             }
 
-            // Rich turquoise-cerulean stylized water sea underneath rivers & coastlines (no empty void)
+            // Rich turquoise-cerulean animated stylized diorama sea with shoreline foam rings
             var sea = GameObject.CreatePrimitive(PrimitiveType.Quad);
             sea.name = "StylizedWorldSea";
             DestroyImmediate(sea.GetComponent<Collider>());
             sea.transform.SetParent(_worldRoot, false);
             sea.transform.localPosition = new Vector3(-8f, -0.14f, 10f);
             sea.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            sea.transform.localScale = new Vector3(260f, 260f, 1f);
+            sea.transform.localScale = new Vector3(320f, 320f, 1f);
             var seaRenderer = sea.GetComponent<Renderer>();
-            if (catalog != null && catalog.stylizedWaterMat != null)
+            var remasterWater = Oc2MaterialStyler.GetRemasterWaterMaterial();
+            if (remasterWater != null)
+            {
+                seaRenderer.sharedMaterial = remasterWater;
+            }
+            else if (catalog != null && catalog.stylizedWaterMat != null)
             {
                 seaRenderer.sharedMaterial = catalog.stylizedWaterMat;
             }
+        }
+
+        // ------------------------------------------------------------------
+        // Home-valley placement fixes (stage-7 close-up verdicts, 2026-11-27).
+        // Three building groups in the baked WorldMapConnected FBX are
+        // mis-seated around the home valley:
+        //  * "Far coral house" (tutorial south-west dead end) and
+        //    "Blue foreground kiosk" (foreground of the spawn valley) sit
+        //    exactly on the y=0 plane with zero embed while the terrain
+        //    undulates a few centimetres around them, so their beveled
+        //    box bottoms read as hovering and the contact shadow detaches.
+        //  * "Forest hut" (east of the tutorial beacon) sits in the middle
+        //    of the west-branch road: the road surface runs underneath it,
+        //    which reads as floating from a distance.
+        // The FBX is baked art, so the named groups are corrected
+        // procedurally at build time instead of re-exporting it: the hut
+        // (with its pennant sign) is shifted north onto the grass plot
+        // above the road, then every listed group is seated onto the
+        // actual terrain surface measured from the map meshes' triangles,
+        // the same runtime-correction pattern as the truck wheel fix.
+        // Road / route-dot / truck logic is grid-based and untouched.
+        private void ApplyHomeValleyPlacementFixes(GameObject map)
+        {
+            if (map == null)
+            {
+                return;
+            }
+
+            var hutParts = CollectNamedParts(map.transform, "Forest hut ", "Forest pennant ");
+            foreach (var part in hutParts)
+            {
+                part.position += new Vector3(0f, 0f, 2.13f);
+            }
+
+            GroundGroupOnTerrain(map.transform, CollectNamedParts(map.transform, "Far coral house "));
+            GroundGroupOnTerrain(map.transform, CollectNamedParts(map.transform, "Blue foreground kiosk "));
+            GroundGroupOnTerrain(map.transform, hutParts);
+        }
+
+        private static Transform[] CollectNamedParts(Transform root, params string[] prefixes)
+        {
+            var parts = new List<Transform>();
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t == root)
+                {
+                    continue;
+                }
+
+                for (int i = 0; i < prefixes.Length; i++)
+                {
+                    if (t.name.StartsWith(prefixes[i], StringComparison.Ordinal))
+                    {
+                        parts.Add(t);
+                        break;
+                    }
+                }
+            }
+
+            return parts.ToArray();
+        }
+
+        // Seats a group of FBX parts onto the terrain surface measured
+        // under its own footprint. The surface height is sampled from the
+        // map meshes' triangles (world-space barycentric interpolation);
+        // the lowest contact under the footprint wins, and the group is
+        // embedded a few centimetres so the beveled box bottoms meet the
+        // ground with the contact shadow attached. Falls back to the
+        // baked terrain-grid heights if no mesh data is readable.
+        private void GroundGroupOnTerrain(Transform mapRoot, Transform[] group)
+        {
+            if (group == null || group.Length == 0)
+            {
+                return;
+            }
+
+            var groupSet = new HashSet<Transform>(group);
+            Bounds bounds = default;
+            bool hasBounds = false;
+            foreach (var t in group)
+            {
+                var r = t.GetComponent<Renderer>();
+                if (r == null)
+                {
+                    continue;
+                }
+
+                if (!hasBounds)
+                {
+                    bounds = r.bounds;
+                    hasBounds = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(r.bounds);
+                }
+            }
+
+            if (!hasBounds)
+            {
+                return;
+            }
+
+            // World-space triangles of the map meshes near the footprint.
+            var tris = new List<Vector3>();
+            var expanded = bounds;
+            expanded.Expand(new Vector3(0.6f, 2.0f, 0.6f));
+            foreach (var mf in mapRoot.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (groupSet.Contains(mf.transform) || mf.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                var r = mf.GetComponent<Renderer>();
+                if (r == null || !r.bounds.Intersects(expanded) || !mf.sharedMesh.isReadable)
+                {
+                    continue;
+                }
+
+                Vector3[] verts = mf.sharedMesh.vertices;
+                int[] indices = mf.sharedMesh.triangles;
+
+                var m = mf.transform.localToWorldMatrix;
+                for (int i = 0; i + 2 < indices.Length; i += 3)
+                {
+                    tris.Add(m.MultiplyPoint3x4(verts[indices[i]]));
+                    tris.Add(m.MultiplyPoint3x4(verts[indices[i + 1]]));
+                    tris.Add(m.MultiplyPoint3x4(verts[indices[i + 2]]));
+                }
+            }
+
+            const int gridN = 4;
+            float lowest = float.PositiveInfinity;
+            for (int i = 0; i <= gridN; i++)
+            {
+                for (int j = 0; j <= gridN; j++)
+                {
+                    float x = Mathf.Lerp(bounds.min.x + 0.05f, bounds.max.x - 0.05f, i / (float)gridN);
+                    float z = Mathf.Lerp(bounds.min.z + 0.05f, bounds.max.z - 0.05f, j / (float)gridN);
+                    if (TrySurfaceHeight(tris, x, z, bounds.min.y + 0.02f, out float y) && y < lowest)
+                    {
+                        lowest = y;
+                    }
+                }
+            }
+
+            if (float.IsPositiveInfinity(lowest) && Sampler != null)
+            {
+                for (int i = 0; i <= gridN; i++)
+                {
+                    for (int j = 0; j <= gridN; j++)
+                    {
+                        float x = Mathf.Lerp(bounds.min.x + 0.05f, bounds.max.x - 0.05f, i / (float)gridN);
+                        float z = Mathf.Lerp(bounds.min.z + 0.05f, bounds.max.z - 0.05f, j / (float)gridN);
+                        float gy = Sampler.Sample(x, z).heightY;
+                        if (gy < lowest)
+                        {
+                            lowest = gy;
+                        }
+                    }
+                }
+            }
+
+            if (float.IsPositiveInfinity(lowest))
+            {
+                return;
+            }
+
+            float dy = lowest - bounds.min.y - 0.04f;
+            if (Mathf.Abs(dy) < 0.005f)
+            {
+                return;
+            }
+
+            foreach (var t in group)
+            {
+                t.position += new Vector3(0f, dy, 0f);
+            }
+        }
+
+        // Highest surface height at (x, z) among the given world-space
+        // triangles that does not exceed maxY (surfaces above the group's
+        // base are overhanging props, not ground).
+        private static bool TrySurfaceHeight(List<Vector3> tris, float x, float z, float maxY, out float height)
+        {
+            height = float.NegativeInfinity;
+            bool found = false;
+            for (int i = 0; i + 2 < tris.Count; i += 3)
+            {
+                var a = tris[i];
+                var b = tris[i + 1];
+                var c = tris[i + 2];
+                float denom = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+                if (Mathf.Abs(denom) < 1e-9f)
+                {
+                    continue;
+                }
+
+                float w0 = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / denom;
+                float w1 = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / denom;
+                float w2 = 1f - w0 - w1;
+                if (w0 < -1e-4f || w1 < -1e-4f || w2 < -1e-4f)
+                {
+                    continue;
+                }
+
+                float y = w0 * a.y + w1 * b.y + w2 * c.y;
+                if (y <= maxY && y > height)
+                {
+                    height = y;
+                    found = true;
+                }
+            }
+
+            return found;
+        }
+        /// <summary>
+        /// The title sign is real world geometry (see TitleSignBuilder), not a
+        /// UI sprite: it stands in the valley, is lit with the map, casts a
+        /// shadow, and yaw-faces the orbiting title camera. Visible only in
+        /// the Title state, synced in ApplyCameraPriorities like the title
+        /// overlay it replaces.
+        /// </summary>
+        private void BuildTitleSign()
+        {
+            _titleSign = TitleSignBuilder.Build(catalog, Sampler, _worldRoot);
         }
 
         private void BuildBeacons()
@@ -217,18 +455,24 @@ namespace Overcooked
         /// </summary>
         private void BuildClouds()
         {
-            if (catalog == null || catalog.cloudMat == null) return;
+            var cloudMat = Oc2MaterialStyler.GetRemasterCloudMaterial();
+            if (cloudMat == null && catalog != null) cloudMat = catalog.cloudMat;
+            if (cloudMat == null) return;
             var root = new GameObject("WorldMapClouds").transform;
             root.SetParent(_worldRoot, false);
             var rng = new System.Random(20261126);
+            // Frame the outer sky perimeter so high clouds add depth without photobombing center landmarks!
+            Vector2 center = new Vector2(-8f, 4f);
             for (int i = 0; i < 12; i++)
             {
+                float angle = (i / 12f) * Mathf.PI * 2f + (float)(rng.NextDouble() - 0.5) * 0.35f;
+                float radius = Mathf.Lerp(44f, 70f, (float)rng.NextDouble());
                 var group = new GameObject($"Cloud{i + 1}").transform;
                 group.SetParent(root, false);
                 group.position = new Vector3(
-                    Mathf.Lerp(-72f, 56f, (float)rng.NextDouble()),
-                    Mathf.Lerp(12.5f, 18.5f, (float)rng.NextDouble()),
-                    Mathf.Lerp(-80f, 50f, (float)rng.NextDouble()));
+                    center.x + Mathf.Cos(angle) * radius,
+                    Mathf.Lerp(13.5f, 19.5f, (float)rng.NextDouble()),
+                    center.y + Mathf.Sin(angle) * radius);
                 int puffs = 3 + rng.Next(3);
                 for (int p = 0; p < puffs; p++)
                 {
@@ -243,11 +487,11 @@ namespace Overcooked
                     float s = 1.6f + (float)rng.NextDouble() * 1.7f;
                     puff.transform.localScale = new Vector3(s, s * 0.52f, s * 0.82f);
                     var puffRenderer = puff.GetComponent<Renderer>();
-                    puffRenderer.sharedMaterial = catalog.cloudMat;
+                    puffRenderer.sharedMaterial = cloudMat;
                     puffRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
                 _cloudGroups.Add(group);
-                _cloudSpeeds.Add(0.30f + (float)rng.NextDouble() * 0.45f);
+                _cloudSpeeds.Add(0.28f + (float)rng.NextDouble() * 0.40f);
             }
         }
 
@@ -527,6 +771,7 @@ namespace Overcooked
             if (titleCamera != null) titleCamera.Priority.Value = titleCamActive ? 30 : 5;
             if (followCamera != null) followCamera.Priority.Value = mapCamActive && !IsOverviewCamera ? 25 : 5;
             if (overviewCamera != null) overviewCamera.Priority.Value = mapCamActive && IsOverviewCamera ? 28 : 5;
+            if (_titleSign != null) _titleSign.SetActive(State == WorldMapGameState.Title);
         }
 
         private void Update()
@@ -716,6 +961,17 @@ namespace Overcooked
                 Vector3 camPos = center + new Vector3(Mathf.Sin(rad) * 10.5f, 7.2f, -Mathf.Cos(rad) * 10.5f);
                 titleCamera.transform.position = camPos;
                 titleCamera.transform.LookAt(center + Vector3.up * 0.2f);
+
+                // Keep the physical title sign facing the orbiting camera.
+                if (_titleSign != null && _titleSign.activeSelf)
+                {
+                    Vector3 toCam = titleCamera.transform.position - _titleSign.transform.position;
+                    toCam.y = 0f;
+                    if (toCam.sqrMagnitude > 0.0001f)
+                    {
+                        _titleSign.transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up);
+                    }
+                }
             }
 
             if (followCamera != null)

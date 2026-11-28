@@ -1,0 +1,10 @@
+{
+  "xml": "C:\\Users\\eric5\\OneDrive\\Desktop\\오버쿡\\worldmap_remaster\\validation\\baseline_playmode_results.xml",
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "skipped": 0,
+  "inconclusive": 0,
+  "duration_s": 8.45,
+  "failures": []
+}
