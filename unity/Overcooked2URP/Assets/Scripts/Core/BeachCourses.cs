@@ -224,7 +224,11 @@ namespace Overcooked
             Station("beach07_ring_n3", Counter, 1.24f, 1.55f, 180f),
             Station("beach07_ring_s3", Counter, 1.24f, -1.55f, 0f),
             Station("beach07_ring_w", Counter, -1.86f, 0.0f, 90f),
-            Station("beach07_ring_e", Counter, 1.86f, 0.0f, -90f),
+            // The two pans share the stove burn timeline, so a burnt patty
+            // sets the station on fire - and a station fire is only cleared
+            // by the extinguisher spray. The east ring counter carries the
+            // course's extinguisher source, on the same side as the pans.
+            Station("beach07_ring_e", Counter, 1.86f, 0.0f, -90f, extinguisher: true),
             Station("beach07_board1", ChoppingBoard, -5.4f, 1.24f, 90f),
             Station("beach07_board2", ChoppingBoard, -5.4f, -1.24f, 90f),
             Station("beach07_proc1", StovePan, 5.4f, 1.24f, -90f),
@@ -257,7 +261,11 @@ namespace Overcooked
             Crate("beach08_crate_chocolate", "chocolate", 1.24f, 4.2f, 180f),
             Crate("beach08_crate_carrot", "carrot", 2.48f, 4.2f, 180f),
             Station("beach08_maze_w1", Counter, -1.7f, 2.4f, 90f),
-            Station("beach08_maze_w2", Counter, -1.7f, 1.2f, 90f),
+            // The two ovens share the burn timeline, so a cake left inside
+            // sets the oven on fire - and a station fire is only cleared by
+            // the extinguisher spray. The maze counter by the belt column
+            // carries the course's extinguisher source, central to both.
+            Station("beach08_maze_w2", Counter, -1.7f, 1.2f, 90f, extinguisher: true),
             Station("beach08_mix_w", Mixer, -1.7f, 0f, 90f),
             Station("beach08_maze_w4", Counter, -1.7f, -1.2f, 90f),
             Station("beach08_maze_e1", Counter, 1.7f, 1.8f, -90f),

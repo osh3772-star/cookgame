@@ -9,6 +9,10 @@ namespace Overcooked.Tests
     /// beach-06's raft lever, beach-10's extinguisher source for the shared
     /// floor-fire field, and beach-11's rotating-stand crate layout. The
     /// behaviours themselves are verified in BeachFollowUpPlayModeTests.
+    /// Also covers the extinguisher-source audit for the two courses whose
+    /// cooking stations share the burn timeline (beach-07's pans, beach-08's
+    /// ovens): a station fire is only cleared by the extinguisher spray, so
+    /// a fire-capable course without an extinguisher source cannot recover.
     /// </summary>
     public sealed class BeachFollowUpCourseTests
     {
@@ -39,6 +43,26 @@ namespace Overcooked.Tests
                 "beach-10 needs an extinguisher source for its floor fires.");
             Assert.That(course.stations.Any(s => s.startsWithWaterGun), Is.True,
                 "beach-10 keeps its water gun for dishes.");
+        }
+
+        [Test]
+        public void Beach07HasExtinguisherForItsPans()
+        {
+            var course = Oc2CourseData.GetCourse("beach-07");
+            Assert.That(course.stations.Any(s => s.kind == StationKind.StovePan), Is.True,
+                "beach-07's pans are the fire-capable stations under audit.");
+            Assert.That(course.stations.Any(s => s.startsWithExtinguisher), Is.True,
+                "beach-07 needs an extinguisher source: a burnt patty sets the pan station on fire.");
+        }
+
+        [Test]
+        public void Beach08HasExtinguisherForItsOvens()
+        {
+            var course = Oc2CourseData.GetCourse("beach-08");
+            Assert.That(course.stations.Any(s => s.kind == StationKind.PizzaOven), Is.True,
+                "beach-08's ovens are the fire-capable stations under audit.");
+            Assert.That(course.stations.Any(s => s.startsWithExtinguisher), Is.True,
+                "beach-08 needs an extinguisher source: a cake left in the oven sets it on fire.");
         }
 
         [Test]
