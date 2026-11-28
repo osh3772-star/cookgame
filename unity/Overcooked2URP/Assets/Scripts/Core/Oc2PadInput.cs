@@ -71,10 +71,13 @@ namespace Overcooked
     /// no settings screen and no persistence; unplugging returns the slot
     /// to keyboard-only immediately. Assignments survive scene loads.
     ///
-    /// Phase B note: Joy-Con L/R surface as generic HID joysticks on
-    /// Windows, never as <see cref="Gamepad"/>, so they are invisible here.
-    /// A future Joy-Con source only has to produce <see cref="ChefPadState"/>
-    /// values and feed the same slots; consumers do not change.
+    /// Phase B (implemented): Joy-Con L/R surface as generic HID devices
+    /// on Windows, never as <see cref="Gamepad"/>, so they are tracked by
+    /// <see cref="JoyConPadSource"/> instead - a pair combined into one
+    /// virtual pad, or a single Joy-Con held sideways. Joy-Con sources
+    /// claim the same two player slots through the same press-to-join
+    /// rule and merge into the same <see cref="ChefPadState"/> reads, so
+    /// consumers do not change.
     /// </summary>
     public static class Oc2PadInput
     {
@@ -83,6 +86,7 @@ namespace Overcooked
         private const float CarouselThreshold = 0.6f;
 
         private static readonly Gamepad[] _slots = new Gamepad[2];
+        private static readonly JoyConSource[] _joyconSlots = new JoyConSource[2];
         private static readonly Dictionary<Gamepad, FrameCache> _frames = new Dictionary<Gamepad, FrameCache>();
         private static readonly HashSet<int> _warmedDevices = new HashSet<int>();
         private static PromptMode _promptMode = PromptMode.Keyboard;
@@ -95,7 +99,8 @@ namespace Overcooked
         public static event Action<int> PadDisconnected;
 
         public static PromptMode CurrentPromptMode => _promptMode;
-        public static bool AnyPadAssigned => _slots[0] != null || _slots[1] != null;
+        public static bool AnyPadAssigned => _slots[0] != null || _slots[1] != null
+            || _joyconSlots[0] != null || _joyconSlots[1] != null;
 
         private sealed class FrameCache
         {
@@ -227,6 +232,11 @@ namespace Overcooked
 
                 cache.lastSnap = snap;
             }
+
+            // Joy-Con Phase B: HID devices never appear in Gamepad.all,
+            // so their snapshots are produced by the same after-update
+            // hook through the Joy-Con source layer.
+            JoyConPadSource.SnapshotDevices();
         }
 
         // ------------------------------------------------------------------
@@ -353,6 +363,12 @@ namespace Overcooked
         {
             _slots[0] = null;
             _slots[1] = null;
+            for (int i = 0; i < 2; i++)
+            {
+                if (_joyconSlots[i] != null) _joyconSlots[i].Assigned = false;
+                _joyconSlots[i] = null;
+            }
+            JoyConPadSource.ResetAll();
             _frames.Clear();
             _warmedDevices.Clear();
             if (_promptMode != PromptMode.Keyboard)
@@ -378,6 +394,49 @@ namespace Overcooked
             _slots[slot] = null;
             AssignmentsChanged?.Invoke();
             if (notify) PadDisconnected?.Invoke(slot);
+        }
+
+        private static int JoyconSlotOf(JoyConSource src)
+        {
+            if (src == null) return -1;
+            if (_joyconSlots[0] == src) return 0;
+            if (_joyconSlots[1] == src) return 1;
+            return -1;
+        }
+
+        private static void AssignJoycon(JoyConSource src, int playerIndex)
+        {
+            if (src == null || playerIndex < 0 || playerIndex > 1) return;
+            if (JoyconSlotOf(src) == playerIndex) return;
+            int existing = JoyconSlotOf(src);
+            if (existing >= 0) _joyconSlots[existing] = null;
+            _joyconSlots[playerIndex] = src;
+            src.Assigned = true;
+            AssignmentsChanged?.Invoke();
+        }
+
+        private static void PruneJoyconSlots()
+        {
+            for (int slot = 0; slot < 2; slot++)
+            {
+                var src = _joyconSlots[slot];
+                if (src != null && !src.IsConnected)
+                {
+                    _joyconSlots[slot] = null;
+                    src.Assigned = false;
+                    AssignmentsChanged?.Invoke();
+                    PadDisconnected?.Invoke(slot);
+                }
+            }
+        }
+
+        private static int FirstFreeSlot()
+        {
+            for (int slot = 0; slot < 2; slot++)
+            {
+                if (_slots[slot] == null && _joyconSlots[slot] == null) return slot;
+            }
+            return -1;
         }
 
         private static void PruneDisconnected()
@@ -419,15 +478,26 @@ namespace Overcooked
         private static void ScanAssignments()
         {
             PruneDisconnected();
+            PruneJoyconSlots();
             var all = Gamepad.all;
             for (int i = 0; i < all.Count; i++)
             {
                 var gp = all[i];
                 if (gp == null || SlotOf(gp) >= 0) continue;
                 if (!ReadDevice(gp).joinInput) continue;
-                int free = _slots[0] == null ? 0 : _slots[1] == null ? 1 : -1;
+                int free = FirstFreeSlot();
                 if (free < 0) return;
                 Assign(gp, free);
+            }
+            var sources = JoyConPadSource.Sources;
+            for (int i = 0; i < sources.Count; i++)
+            {
+                var src = sources[i];
+                if (src == null || JoyconSlotOf(src) >= 0) continue;
+                if (!src.JoinInput) continue;
+                int free = FirstFreeSlot();
+                if (free < 0) return;
+                AssignJoycon(src, free);
             }
         }
 
@@ -440,10 +510,21 @@ namespace Overcooked
             state = default;
             if (playerIndex < 0 || playerIndex > 1) return false;
             ScanAssignments();
+            bool any = false;
             var gp = _slots[playerIndex];
-            if (gp == null) return false;
-            state = ReadDevice(gp);
-            return true;
+            if (gp != null)
+            {
+                state = ReadDevice(gp);
+                any = true;
+            }
+            var src = _joyconSlots[playerIndex];
+            if (src != null && src.IsConnected)
+            {
+                var joyconState = src.ReadState();
+                state = any ? ChefPadState.Merge(state, joyconState) : joyconState;
+                any = true;
+            }
+            return any;
         }
 
         /// <summary>Merged read across both assigned pads (menus, pause, the single-driver truck).</summary>
@@ -477,7 +558,7 @@ namespace Overcooked
         {
             var all = Gamepad.all;
             PromptMode next = _promptMode;
-            if (all.Count == 0)
+            if (all.Count == 0 && !JoyConPadSource.HasAnyDevice)
             {
                 next = PromptMode.Keyboard;
             }
@@ -490,6 +571,18 @@ namespace Overcooked
                     {
                         padInput = true;
                         break;
+                    }
+                }
+                if (!padInput)
+                {
+                    var sources = JoyConPadSource.Sources;
+                    for (int i = 0; i < sources.Count; i++)
+                    {
+                        if (sources[i] != null && sources[i].AnyInput)
+                        {
+                            padInput = true;
+                            break;
+                        }
                     }
                 }
                 var kb = Keyboard.current;
