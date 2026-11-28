@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -6,9 +7,32 @@ namespace Overcooked
     [RequireComponent(typeof(UnityEngine.UI.Button))]
     public sealed class Oc2FullscreenButton : MonoBehaviour
     {
+        private const string DisplayInitializedKey = "oc2_windows_display_initialized_v1";
+
         public static bool IsSupported => Application.platform == RuntimePlatform.WindowsPlayer;
 
         private TextMeshProUGUI _label;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
+        private static void ApplyFirstLaunchMode()
+        {
+            if (!IsSupported || Application.isBatchMode || PlayerPrefs.HasKey(DisplayInitializedKey)) return;
+
+            // Honor explicit Unity window overrides and leave the normal first launch pending.
+            if (Array.Exists(Environment.GetCommandLineArgs(), arg =>
+                string.Equals(arg, "-screen-fullscreen", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(arg, "-window-mode", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(arg, "-popupwindow", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(arg, "-parentHWND", StringComparison.OrdinalIgnoreCase))) return;
+
+            // Unity remembers later mode changes. Apply the default once, even if a
+            // previous build of the game saved windowed mode before this option existed.
+            if (Screen.fullScreenMode != FullScreenMode.FullScreenWindow)
+                Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
+
+            PlayerPrefs.SetInt(DisplayInitializedKey, 1);
+            PlayerPrefs.Save();
+        }
 
         public static UnityEngine.UI.Button Create(Transform parent, Oc2AssetCatalog catalog, Vector2 size,
             Vector2 anchor, float fontSize)
