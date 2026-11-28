@@ -784,7 +784,7 @@ namespace Overcooked
             var kb = Keyboard.current;
             if (State == WorldMapGameState.Title)
             {
-                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+                if (kb != null && kb.anyKey.wasPressedThisFrame)
                 {
                     EnterMainMenuState();
                 }

@@ -15,6 +15,8 @@ namespace Overcooked
     /// </summary>
     public sealed class WorldMapHudView : MonoBehaviour
     {
+        private const string TitleStartPrompt = "아무 키를 누르거나 화면을 클릭하세요";
+
         private WorldMapDirector _director;
         private Oc2AssetCatalog _catalog;
         private Canvas _canvas;
@@ -114,7 +116,7 @@ namespace Overcooked
         public void RefreshPromptLabels()
         {
             bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
-            if (_titlePrompt != null) _titlePrompt.text = pad ? "A 버튼을 눌러 시작하세요" : "ENTER 또는 SPACE를 눌러 시작하세요";
+            if (_titlePrompt != null) _titlePrompt.text = pad ? "A 버튼을 눌러 시작하세요" : TitleStartPrompt;
             if (_hintLabel != null) _hintLabel.text = pad
                 ? "스틱 트럭 운전 · B 부스트 · Y 시점 전환 · A 스테이지 입장"
                 : "WASD 트럭 운전 · Shift 부스트 · C 시점 전환 · Enter 스테이지 입장";
@@ -203,7 +205,7 @@ namespace Overcooked
                 new Vector2(680f, 74f), new Vector2(0.5f, 0.105f), Vector2.zero);
             Transform promptParent = stripImg != null ? stripImg.transform : _titleGroup.transform;
             _titlePrompt = Oc2UiFactory.CreateText("PressAnyKeyPrompt", promptParent, _catalog,
-                "ENTER 또는 SPACE를 눌러 시작하세요", 24f, Oc2Palette.HudTextLight);
+                TitleStartPrompt, 24f, Oc2Palette.HudTextLight);
             if (stripImg == null)
             {
                 _titlePrompt.rectTransform.anchorMin = new Vector2(0.2f, 0.07f);
@@ -211,6 +213,14 @@ namespace Overcooked
                 _titlePrompt.rectTransform.offsetMin = Vector2.zero;
                 _titlePrompt.rectTransform.offsetMax = Vector2.zero;
             }
+
+            // Let the title receive the complete click before the menu is enabled.
+            var startSurface = Oc2UiFactory.CreatePanel("TitleStartSurface", rootRt, null,
+                Color.clear, Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
+            var startButton = startSurface.gameObject.AddComponent<Button>();
+            startButton.transition = Selectable.Transition.None;
+            startButton.navigation = new Navigation { mode = Navigation.Mode.None };
+            startButton.onClick.AddListener(_director.EnterMainMenuState);
         }
 
         /// <summary>
