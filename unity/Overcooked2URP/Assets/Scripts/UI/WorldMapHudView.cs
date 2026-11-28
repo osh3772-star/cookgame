@@ -784,41 +784,41 @@ namespace Overcooked
             var content = new GameObject("ChefSelectContent", typeof(RectTransform));
             _chefSelectContent = content.GetComponent<RectTransform>();
             _chefSelectContent.SetParent(rootRt, false);
-            PlaceChefSelectElement(_chefSelectContent, new Vector2(1040f, 820f), Vector2.zero);
+            PlaceChefSelectElement(_chefSelectContent, new Vector2(1300f, 1020f), Vector2.zero);
             FitChefSelectContent();
 
             var center = new Vector2(0.5f, 0.5f);
             var titlePlaque = Oc2UiFactory.CreatePanel("ChefSelectTitlePlaque", content.transform, _catalog,
-                Oc2Palette.HudPanelWarmDark, new Vector2(304f, 66f), center, center, new Vector2(0f, 365f));
+                Oc2Palette.HudPanelWarmDark, new Vector2(400f, 82f), center, center, new Vector2(0f, 460f));
             titlePlaque.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
-            Oc2UiFactory.CreateText("ChefSelectTitle", titlePlaque, _catalog, "셰프 선택", 36f, Oc2Palette.AccentGold);
+            Oc2UiFactory.CreateText("ChefSelectTitle", titlePlaque, _catalog, "셰프 선택", 46f, Oc2Palette.AccentGold);
 
             var paperInk = Oc2Palette.HudTextEspresso;
             Color[] playerColors = { Oc2Palette.Chef1Blue, Oc2Palette.Chef2Coral };
             for (int p = 0; p < 2; p++)
             {
                 int player = p;
-                var cardSize = new Vector2(434f, 554f);
-                var cardPosition = new Vector2(p == 0 ? -240f : 240f, 28f);
+                var cardSize = new Vector2(586f, 748f);
+                var cardPosition = new Vector2(p == 0 ? -323f : 323f, 30f);
                 var panel = Oc2UiFactory.CreatePanel($"ChefSelectPanel{player + 1}", content.transform, _catalog,
                     Oc2Palette.HudPanelWarmDark, cardSize, center, center, cardPosition);
                 Oc2UiFactory.CreatePanel("ChefCardPaper", panel, _catalog, Oc2Palette.HudParchment,
-                    new Vector2(372f, 478f), center, center, Vector2.zero);
+                    new Vector2(502f, 645f), center, center, Vector2.zero);
                 CreateSpriteImage("ChefCardWoodFrame", panel, "pause_wood_frame", cardSize, center, Vector2.zero);
 
                 var playerTint = Color.Lerp(playerColors[p], paperInk, 0.25f);
                 var badge = Oc2UiFactory.CreatePanel("PlayerBadge", panel, _catalog, playerTint,
-                    new Vector2(132f, 40f), center, center, new Vector2(0f, 205f));
-                Oc2UiFactory.CreateText($"ChefSelectP{player + 1}Title", badge, _catalog, $"{player + 1}P 셰프", 22f, Oc2Palette.HudTextLight);
+                    new Vector2(180f, 54f), center, center, new Vector2(0f, 278f));
+                Oc2UiFactory.CreateText($"ChefSelectP{player + 1}Title", badge, _catalog, $"{player + 1}P 셰프", 28f, Oc2Palette.HudTextLight);
 
                 // Each half of the shared render texture is square. Keep the display
                 // square as well so the model keeps its proportions at every resolution.
                 var portrait = Oc2UiFactory.CreatePanel("ChefPortraitFrame", panel, _catalog, Oc2Palette.HudParchmentBorder,
-                    new Vector2(244f, 244f), center, center, new Vector2(0f, 58f));
+                    new Vector2(344f, 344f), center, center, new Vector2(0f, 58f));
                 var previewGo = new GameObject($"ChefPreview{player + 1}");
                 previewGo.transform.SetParent(portrait, false);
                 var previewRt = previewGo.AddComponent<RectTransform>();
-                PlaceChefSelectElement(previewRt, new Vector2(232f, 232f), Vector2.zero);
+                PlaceChefSelectElement(previewRt, new Vector2(328f, 328f), Vector2.zero);
                 var previewImg = previewGo.AddComponent<RawImage>();
                 previewImg.uvRect = new Rect(player * 0.5f, 0f, 0.5f, 1f);
                 previewImg.raycastTarget = false;
@@ -826,31 +826,31 @@ namespace Overcooked
 
                 // The currently picked chef's name, beneath the model preview.
                 var nameText = Oc2UiFactory.CreateText($"ChefCarouselName{player + 1}", panel, _catalog,
-                    Oc2GameSession.ChefRosterNamesKo[Oc2GameSession.GetChefRosterIndex(player)], 36f, paperInk,
+                    Oc2GameSession.ChefRosterNamesKo[Oc2GameSession.GetChefRosterIndex(player)], 46f, paperInk,
                     TextAlignmentOptions.Center, false);
-                PlaceChefSelectElement(nameText.rectTransform, new Vector2(336f, 48f), new Vector2(0f, -98f));
+                PlaceChefSelectElement(nameText.rectTransform, new Vector2(452f, 60f), new Vector2(0f, -152f));
                 _chefNameTexts[player] = nameText;
 
                 var indexText = Oc2UiFactory.CreateText($"ChefCarouselIndex{player + 1}", panel, _catalog,
                     $"{Oc2GameSession.GetChefRosterIndex(player) + 1} / {Oc2GameSession.ChefRosterNamesKo.Length}",
-                    19f, new Color32(114, 77, 47, 255), TextAlignmentOptions.Center, false);
-                PlaceChefSelectElement(indexText.rectTransform, new Vector2(180f, 28f), new Vector2(0f, -139f));
+                    25f, new Color32(114, 77, 47, 255), TextAlignmentOptions.Center, false);
+                PlaceChefSelectElement(indexText.rectTransform, new Vector2(250f, 38f), new Vector2(0f, -204f));
                 _chefIndexTexts[player] = indexText;
 
-                var prevBtn = Oc2UiFactory.CreateButton($"ChefPrev{player + 1}", panel, _catalog, "◀", 26f,
-                    Oc2Palette.HudCardCream, playerTint, new Vector2(80f, 48f),
-                    center, new Vector2(-52f, -193f), () => CycleChef(player, -1));
-                var nextBtn = Oc2UiFactory.CreateButton($"ChefNext{player + 1}", panel, _catalog, "▶", 26f,
-                    Oc2Palette.HudCardCream, playerTint, new Vector2(80f, 48f),
-                    center, new Vector2(52f, -193f), () => CycleChef(player, 1));
+                var prevBtn = Oc2UiFactory.CreateButton($"ChefPrev{player + 1}", panel, _catalog, "◀", 32f,
+                    Oc2Palette.HudCardCream, playerTint, new Vector2(112f, 66f),
+                    center, new Vector2(-74f, -278f), () => CycleChef(player, -1));
+                var nextBtn = Oc2UiFactory.CreateButton($"ChefNext{player + 1}", panel, _catalog, "▶", 32f,
+                    Oc2Palette.HudCardCream, playerTint, new Vector2(112f, 66f),
+                    center, new Vector2(74f, -278f), () => CycleChef(player, 1));
                 string prevSpriteId = player == 0 ? "chef_arrow_prev" : "chef_arrow_red_prev";
                 string nextSpriteId = player == 0 ? "chef_arrow_next" : "chef_arrow_red_next";
-                if (CreateSpriteImage("ArrowArt", prevBtn.transform, prevSpriteId, new Vector2(60f, 60f), center, Vector2.zero) != null)
+                if (CreateSpriteImage("ArrowArt", prevBtn.transform, prevSpriteId, new Vector2(84f, 84f), center, Vector2.zero) != null)
                 {
                     var lbl = prevBtn.GetComponentInChildren<TextMeshProUGUI>();
                     if (lbl != null) lbl.text = string.Empty;
                 }
-                if (CreateSpriteImage("ArrowArt", nextBtn.transform, nextSpriteId, new Vector2(60f, 60f), center, Vector2.zero) != null)
+                if (CreateSpriteImage("ArrowArt", nextBtn.transform, nextSpriteId, new Vector2(84f, 84f), center, Vector2.zero) != null)
                 {
                     var lbl = nextBtn.GetComponentInChildren<TextMeshProUGUI>();
                     if (lbl != null) lbl.text = string.Empty;
@@ -858,23 +858,23 @@ namespace Overcooked
             }
 
             var footer = Oc2UiFactory.CreatePanel("ChefSelectFooter", content.transform, _catalog,
-                Oc2Palette.HudPanelWarmDark, new Vector2(660f, 132f), center, center, new Vector2(0f, -333f));
+                Oc2Palette.HudPanelWarmDark, new Vector2(880f, 144f), center, center, new Vector2(0f, -430f));
             footer.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
 
             var note = Oc2UiFactory.CreateText("ChefSelectNote", footer, _catalog,
                 Oc2GameSession.DedicatedChefModelCount < Oc2GameSession.ChefRosterNamesKo.Length
                     ? "클래식 셰프는 전용 모델 준비 중이라 기본 모델로 표시됩니다"
                     : string.Empty,
-                17f, Oc2Palette.HudTextLight);
-            PlaceChefSelectElement(note.rectTransform, new Vector2(620f, 25f), new Vector2(0f, 44f));
+                21f, Oc2Palette.HudTextLight);
+            PlaceChefSelectElement(note.rectTransform, new Vector2(820f, 30f), new Vector2(0f, 46f));
 
-            Oc2UiFactory.CreateButton("ChefSelectDoneBtn", footer, _catalog, "선택 완료 · 월드맵으로", 25f,
-                new Color32(56, 107, 58, 255), Oc2Palette.HudTextLight, new Vector2(330f, 50f),
+            Oc2UiFactory.CreateButton("ChefSelectDoneBtn", footer, _catalog, "선택 완료 · 월드맵으로", 30f,
+                new Color32(56, 107, 58, 255), Oc2Palette.HudTextLight, new Vector2(430f, 58f),
                 center, Vector2.zero, () => _director.EnterExploreState());
 
             var prompt = Oc2UiFactory.CreateText("ChefSelectPrompt", footer, _catalog,
-                "ENTER 확정 · ESC 취소 · 1P ←→ · 2P A/D", 17f, Oc2Palette.HudTextLight, TextAlignmentOptions.Center, false);
-            PlaceChefSelectElement(prompt.rectTransform, new Vector2(620f, 24f), new Vector2(0f, -44f));
+                "ENTER 확정 · ESC 취소 · 1P ←→ · 2P A/D", 21f, Oc2Palette.HudTextLight, TextAlignmentOptions.Center, false);
+            PlaceChefSelectElement(prompt.rectTransform, new Vector2(820f, 28f), new Vector2(0f, -47f));
 
             EnsureChefPreviewStage();
             RefreshChefPreviewModels();
@@ -984,7 +984,7 @@ namespace Overcooked
             _chefPreviewCamera.targetTexture = _chefPreviewTexture;
             _chefPreviewCamera.clearFlags = CameraClearFlags.SolidColor;
             _chefPreviewCamera.backgroundColor = new Color32(138, 105, 72, 255);
-            _chefPreviewCamera.fieldOfView = 30f;
+            _chefPreviewCamera.fieldOfView = 22f;
             _chefPreviewCamera.aspect = 2f;
             _chefPreviewCamera.nearClipPlane = 0.1f;
             _chefPreviewCamera.farClipPlane = 30f;
@@ -994,7 +994,7 @@ namespace Overcooked
             {
                 var pivot = new GameObject($"ChefPreviewPivot{p + 1}").transform;
                 pivot.SetParent(_chefPreviewStage, false);
-                pivot.localPosition = new Vector3(p == 0 ? -1.23f : 1.23f, 0f, 0f);
+                pivot.localPosition = new Vector3(p == 0 ? -0.90f : 0.90f, 0f, 0f);
                 // Same facing as a freshly spawned kitchen chef (yaw 180: front toward the southern camera).
                 pivot.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 _chefPreviewPivots[p] = pivot;
