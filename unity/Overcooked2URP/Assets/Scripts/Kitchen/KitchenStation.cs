@@ -366,11 +366,20 @@ namespace Overcooked
             return false;
         }
 
+        private float _foamFxCooldown;
+
         public void ExtinguishStep(float dt)
         {
             if (!IsOnFire) return;
             _burnProgress -= dt * 1.4f;
-            Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ExtinguishFoam, _itemMount.position);
+            // One foam burst per 1/60 s instead of per rendered frame: same
+            // look at 60 fps, no extra particle systems at higher rates.
+            _foamFxCooldown -= dt;
+            if (_foamFxCooldown <= 0f)
+            {
+                _foamFxCooldown = 1f / 60f;
+                Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ExtinguishFoam, _itemMount.position);
+            }
             if (_burnProgress <= 0f)
             {
                 SetFireActive(false);

@@ -140,13 +140,21 @@ namespace Overcooked
         }
 
         /// <summary>True once every threaded token has been flipped to cooked by the BBQ.</summary>
+        // Plain loops: these run every frame for a skewer on the BBQ, and
+        // LINQ All() boxed the list enumerator each call.
         public static bool IsSkewerCooked(KitchenItemData skewer)
-            => skewer != null && skewer.kind == HeldItemKind.Skewer && skewer.platedTokens.Count > 0
-               && skewer.platedTokens.All(token => token.EndsWith(":cooked", StringComparison.OrdinalIgnoreCase));
+            => skewer != null && skewer.kind == HeldItemKind.Skewer && AllTokensEndWith(skewer.platedTokens, ":cooked");
 
         public static bool IsSkewerRaw(KitchenItemData skewer)
-            => skewer != null && skewer.kind == HeldItemKind.Skewer && skewer.platedTokens.Count > 0
-               && skewer.platedTokens.All(token => token.EndsWith(":chopped", StringComparison.OrdinalIgnoreCase));
+            => skewer != null && skewer.kind == HeldItemKind.Skewer && AllTokensEndWith(skewer.platedTokens, ":chopped");
+
+        private static bool AllTokensEndWith(List<string> tokens, string suffix)
+        {
+            if (tokens == null || tokens.Count == 0) return false;
+            for (int i = 0; i < tokens.Count; i++)
+                if (!tokens[i].EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return false;
+            return true;
+        }
 
         /// <summary>Flips every threaded token to its cooked form (the BBQ finishing step).</summary>
         public static void CookSkewerContents(KitchenItemData skewer)

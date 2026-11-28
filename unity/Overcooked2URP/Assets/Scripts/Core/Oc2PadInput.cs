@@ -129,12 +129,17 @@ namespace Overcooked
             UnityEngine.Object.DontDestroyOnLoad(go);
         }
 
+        // Cached once: a method-group conversion allocates a new delegate on
+        // every += / -=, and ReassertHooks runs every frame.
+        private static readonly Action<InputDevice, InputDeviceChange> s_OnDeviceChange = OnDeviceChange;
+        private static readonly Action s_OnAfterInputUpdate = OnAfterInputUpdate;
+
         private static void EnsureDeviceHook()
         {
             if (_deviceHooked) return;
             _deviceHooked = true;
-            InputSystem.onDeviceChange += OnDeviceChange;
-            InputSystem.onAfterUpdate += OnAfterInputUpdate;
+            InputSystem.onDeviceChange += s_OnDeviceChange;
+            InputSystem.onAfterUpdate += s_OnAfterInputUpdate;
         }
 
         // The static InputSystem events forward to whichever manager
@@ -145,10 +150,13 @@ namespace Overcooked
         // subscription on the live manager in both the player and tests.
         private static void ReassertHooks()
         {
-            InputSystem.onDeviceChange -= OnDeviceChange;
-            InputSystem.onDeviceChange += OnDeviceChange;
-            InputSystem.onAfterUpdate -= OnAfterInputUpdate;
-            InputSystem.onAfterUpdate += OnAfterInputUpdate;
+            // Only the editor's test fixture swaps the input manager; a
+            // player keeps the one subscription made by EnsureDeviceHook.
+            if (!Application.isEditor) return;
+            InputSystem.onDeviceChange -= s_OnDeviceChange;
+            InputSystem.onDeviceChange += s_OnDeviceChange;
+            InputSystem.onAfterUpdate -= s_OnAfterInputUpdate;
+            InputSystem.onAfterUpdate += s_OnAfterInputUpdate;
         }
 
         private static void OnDeviceChange(InputDevice device, InputDeviceChange change)

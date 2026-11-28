@@ -98,13 +98,13 @@ namespace Overcooked
         public static float MusicDb
         {
             get { EnsureLoaded(); return _data.musicDb; }
-            set { EnsureLoaded(); _data.musicDb = Mathf.Clamp(value, -80f, 0f); SaveLocal(); }
+            set { EnsureLoaded(); float v = Mathf.Clamp(value, -80f, 0f); if (v == _data.musicDb) return; _data.musicDb = v; SaveLocal(); }
         }
 
         public static float SfxDb
         {
             get { EnsureLoaded(); return _data.sfxDb; }
-            set { EnsureLoaded(); _data.sfxDb = Mathf.Clamp(value, -80f, 0f); SaveLocal(); }
+            set { EnsureLoaded(); float v = Mathf.Clamp(value, -80f, 0f); if (v == _data.sfxDb) return; _data.sfxDb = v; SaveLocal(); }
         }
 
         public static bool PartnerAiEnabled

@@ -24,6 +24,7 @@ namespace Overcooked
             public Vector3 Center;
             public bool Burning;
             public float SprayProgress;
+            public float FoamCooldown;
             public GameObject Root;
             public GameObject FireVisual;
         }
@@ -212,8 +213,13 @@ namespace Overcooked
 
         private void SprayZone(Zone zone, float dt)
         {
-            Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ExtinguishFoam,
-                new Vector3(zone.Center.x, 0.35f, zone.Center.z));
+            zone.FoamCooldown -= dt;
+            if (zone.FoamCooldown <= 0f)
+            {
+                zone.FoamCooldown = 1f / 60f;
+                Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ExtinguishFoam,
+                    new Vector3(zone.Center.x, 0.35f, zone.Center.z));
+            }
             zone.SprayProgress += dt / 1.0f;
             if (zone.SprayProgress >= 1f)
             {

@@ -129,6 +129,9 @@ namespace Overcooked
             }
 
             var btn = rt.gameObject.AddComponent<Button>();
+            // No selection on click: a selected widget would also receive gameplay
+            // Enter / pad A as UI Submit (pausing on a 1P grab, re-cycling chefs).
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
             var cb = btn.colors;
             cb.normalColor = Color.white;
             cb.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
@@ -169,6 +172,9 @@ namespace Overcooked
             var handle = CreatePanel("Handle", handleSlideArea.transform, catalog, Oc2Palette.HudParchment, new Vector2(24f, 24f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
 
             var slider = root.AddComponent<Slider>();
+            // No selection on click: a selected widget would also receive gameplay
+            // Enter / pad A as UI Submit (pausing on a 1P grab, re-cycling chefs).
+            slider.navigation = new Navigation { mode = Navigation.Mode.None };
             slider.minValue = min;
             slider.maxValue = max;
             slider.value = value;

@@ -672,8 +672,8 @@ namespace Overcooked
                 RefreshVolumePips(_musicVolumePips, Oc2AudioDirector.Instance.MusicVol);
                 RefreshVolumePips(_sfxVolumePips, Oc2AudioDirector.Instance.SfxVol);
             }
-            if (_p1SwapLabel != null) _p1SwapLabel.text = $"1P: {Oc2GameSession.GetChefRosterLabel(0)} ↻";
-            if (_p2SwapLabel != null) _p2SwapLabel.text = $"2P: {Oc2GameSession.GetChefRosterLabel(1)} ↻";
+            if (_p1SwapLabel != null) _p1SwapLabel.text = $"1P: {Oc2GameSession.GetChefRosterLabel(0)} ↔";
+            if (_p2SwapLabel != null) _p2SwapLabel.text = $"2P: {Oc2GameSession.GetChefRosterLabel(1)} ↔";
 
             if (_resultModal != null)
             {
@@ -728,10 +728,25 @@ namespace Overcooked
         {
             if (_director == null || _director.RecipeEngine == null) return;
 
+            // Texts are rebuilt only when what they show changes: formatting
+            // them every frame allocated several strings per frame for the
+            // whole round, and TMP compares the full string before skipping.
             _displayedScore = Mathf.MoveTowards(_displayedScore, _director.RecipeEngine.Score, Time.unscaledDeltaTime * 360f);
-            _scoreText.text = $"{Mathf.RoundToInt(_displayedScore)}점";
-            _tipText.text = $"팁 ×{_director.RecipeEngine.TipMultiplier}";
-            _tipText.color = _director.RecipeEngine.TipMultiplier >= 3 ? Oc2Palette.AccentGold : Oc2Palette.AccentOrange;
+            int shownScore = Mathf.RoundToInt(_displayedScore);
+            if (shownScore != _shownScore || _shownScoreText != _scoreText)
+            {
+                _shownScore = shownScore;
+                _shownScoreText = _scoreText;
+                _scoreText.text = $"{shownScore}점";
+            }
+            int tip = _director.RecipeEngine.TipMultiplier;
+            if (tip != _shownTip || _shownTipText != _tipText)
+            {
+                _shownTip = tip;
+                _shownTipText = _tipText;
+                _tipText.text = $"팁 ×{tip}";
+                _tipText.color = tip >= 3 ? Oc2Palette.AccentGold : Oc2Palette.AccentOrange;
+            }
 
             var gaugeTh = _director.Course.GetStarThresholds(_director.CurrentPlayerCount);
             if (_starGaugeFill != null && gaugeTh.star3 > 0)
@@ -742,17 +757,30 @@ namespace Overcooked
 
             int secTotal = Mathf.CeilToInt(_director.RemainingSeconds);
             bool timerHeld = _director.RoundTimerHeld;
-            _timerText.text = timerHeld
-                ? $"준비 {secTotal / 60:00}:{secTotal % 60:00}"
-                : $"{secTotal / 60:00}:{secTotal % 60:00}";
-            _timerText.color = timerHeld ? Oc2Palette.AccentGold
-                : secTotal <= 30 ? Oc2Palette.StatusDanger : Oc2Palette.HudParchment;
+            if (secTotal != _shownSec || timerHeld != _shownTimerHeld || _shownTimerText != _timerText)
+            {
+                _shownSec = secTotal;
+                _shownTimerHeld = timerHeld;
+                _shownTimerText = _timerText;
+                _timerText.text = timerHeld
+                    ? $"준비 {secTotal / 60:00}:{secTotal % 60:00}"
+                    : $"{secTotal / 60:00}:{secTotal % 60:00}";
+                _timerText.color = timerHeld ? Oc2Palette.AccentGold
+                    : secTotal <= 30 ? Oc2Palette.StatusDanger : Oc2Palette.HudParchment;
+            }
 
             if (_activeChefText != null)
             {
                 int activeIdx = _director.ActiveChefIndex;
                 bool usingPad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
-                if (_director.IsOnlinePrototype)
+                int guideKey = (activeIdx & 0xF)
+                    | (usingPad ? 0x10 : 0)
+                    | (_director.IsOnlinePrototype ? 0x20 : 0)
+                    | (usingPad && Oc2PadInput.PadForPlayer(0) != null ? 0x40 : 0)
+                    | (usingPad && Oc2PadInput.PadForPlayer(1) != null ? 0x80 : 0)
+                    | ((Oc2GameSession.GetChefRosterIndex(activeIdx) & 0xFFFF) << 8);
+                if (guideKey == _shownGuideKey && _shownGuideText == _activeChefText) { }
+                else if (_director.IsOnlinePrototype)
                 {
                     string guide = usingPad
                         ? "스틱 이동 · A 집기/놓기 · Y 썰기 · B 대시"
@@ -766,6 +794,8 @@ namespace Overcooked
                         ? $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  X 교체 · + 메뉴 · H AI"
                         : $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  1P 방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시  |  2P WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시  |  Tab 교체 · H AI";
                 }
+                _shownGuideKey = guideKey;
+                _shownGuideText = _activeChefText;
             }
 
             RebuildOrdersIfChanged();
@@ -1031,16 +1061,36 @@ namespace Overcooked
         {
             var orders = _director.RecipeEngine.ActiveOrders;
             int count = Mathf.Min(orders.Count, _orderCards.Count);
+            if (_ticketFillCache.Count > 32) _ticketFillCache.Clear();
             for (int i = 0; i < count; i++)
             {
-                var fillT = _orderCards[i].transform.Find("TimerBarBg/Fill");
-                if (fillT == null) continue;
-                var img = fillT.GetComponent<Image>();
+                var card = _orderCards[i];
+                if (card == null) continue;
+                // Cached per card: Transform.Find + GetComponent ran for every
+                // ticket every frame.
+                if (!_ticketFillCache.TryGetValue(card, out var img) || img == null)
+                {
+                    var fillT = card.transform.Find("TimerBarBg/Fill");
+                    img = fillT != null ? fillT.GetComponent<Image>() : null;
+                    _ticketFillCache[card] = img;
+                }
+                if (img == null) continue;
                 float r = orders[i].Ratio;
-                img.fillAmount = r;
+                // Each fill write re-batches the HUD canvas; skip sub-pixel changes.
+                if (Mathf.Abs(img.fillAmount - r) >= TicketFillStep || (r <= 0f && img.fillAmount > 0f))
+                    img.fillAmount = r;
                 img.color = r > 0.5f ? Oc2Palette.StatusEmerald : (r > 0.25f ? Oc2Palette.StatusAmber : Oc2Palette.StatusDanger);
             }
         }
+
+        private const float TicketFillStep = 1f / 512f;
+        private readonly Dictionary<GameObject, Image> _ticketFillCache = new Dictionary<GameObject, Image>();
+        private int _shownScore = int.MinValue;
+        private int _shownTip = int.MinValue;
+        private int _shownSec = int.MinValue;
+        private bool _shownTimerHeld;
+        private int _shownGuideKey = int.MinValue;
+        private TMPro.TMP_Text _shownScoreText, _shownTipText, _shownTimerText, _shownGuideText;
 
         private IEnumerator FadeInRoutine()
         {

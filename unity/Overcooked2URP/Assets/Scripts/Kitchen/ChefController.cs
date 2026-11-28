@@ -310,7 +310,15 @@ namespace Overcooked
 
         private void Update()
         {
-            if (_director == null || _director.State != KitchenMatchState.Playing || ExternalControl) return;
+            if (_director == null || ExternalControl) return;
+            if (_director.State != KitchenMatchState.Playing)
+            {
+                // Paused or round over: no tool/wash loop may keep hissing.
+                IsUsingTool = false;
+                StopExtinguisherLoop(playStopCue: false);
+                SetWashLoopActive(false);
+                return;
+            }
 
             float dt = Time.deltaTime;
             if (_dashTimer > 0f) _dashTimer -= dt;
@@ -384,6 +392,7 @@ namespace Overcooked
             {
                 IsChopping = false;
                 IsUsingTool = false;
+                StopExtinguisherLoop(playStopCue: true);
                 SetWashLoopActive(false);
                 StepMovement(Vector2.zero, false, dt);
                 UpdateTargetStation();
@@ -979,6 +988,11 @@ namespace Overcooked
                 _washLoopActive = false;
                 Oc2AudioDirector.Instance.StopLoop(WashLoopId);
             }
+            if (_extinguisherLoopActive && Oc2AudioDirector.HasInstance)
+            {
+                _extinguisherLoopActive = false;
+                Oc2AudioDirector.Instance.StopLoop(ExtinguisherLoopId);
+            }
         }
 
         /// <summary>
@@ -1341,6 +1355,24 @@ namespace Overcooked
         public void DropHeldItemIntoVoid()
         {
             if (HeldView == null) return;
+            var kind = HeldData != null ? HeldData.kind : HeldItemKind.Ingredient;
+            switch (kind)
+            {
+                case HeldItemKind.Ingredient:
+                case HeldItemKind.Skewer:
+                    break; // food is lost to the water, as before
+                case HeldItemKind.Plate:
+                case HeldItemKind.Cup:
+                    // Comes back through the normal dirty-return cycle so the
+                    // stage cannot run out of plates/cups.
+                    if (_director != null) _director.ScheduleVesselReturn(kind);
+                    break;
+                default:
+                    // Cookware and tools (pot, pan, bowl, extinguisher, ...)
+                    // have no respawn: keep them in hand instead of destroying
+                    // the stage's only copy, which used to soft-lock the round.
+                    return;
+            }
             Destroy(HeldView.gameObject);
             HeldView = null;
         }

@@ -241,11 +241,46 @@ namespace Overcooked
             _focused = focused;
         }
 
+        // ~70 beacons tick every frame on the title/world map and at most one
+        // is focused. A resting beacon only bobs its crown; its caret, ring,
+        // glow and crown scale are written once and then left alone instead
+        // of being re-dirtied every frame with identical values.
+        private bool _idleApplied;
+        private float _idleRingRadius = -1f;
+
         private void Update()
         {
             if (_crownTransform == null) return;
             float target = _focused ? 1f : 0f;
             _focusAnim = Mathf.MoveTowards(_focusAnim, target, Time.deltaTime * 6f);
+
+            if (!_focused && _focusAnim <= 0f)
+            {
+                float idleBob = Mathf.Sin(Time.time * 2.6f + transform.position.x * 0.4f) * 0.08f;
+                _crownTransform.localPosition = new Vector3(0f, 0.88f + idleBob, 0f);
+                float radius = IsHighlightPlayable ? 1.15f : 0.86f;
+                if (_idleApplied && radius == _idleRingRadius) return;
+                _idleApplied = true;
+                _idleRingRadius = radius;
+                _crownTransform.localScale = Vector3.one;
+                if (_caretRenderer != null)
+                {
+                    var restCaret = _caretRenderer.color;
+                    restCaret.a = 0f;
+                    _caretRenderer.color = restCaret;
+                }
+                if (_ringRenderer != null)
+                    _ringRenderer.transform.localScale = new Vector3(radius, 0.03f, radius);
+                if (_glowRenderer != null)
+                {
+                    _glowRenderer.transform.localScale = Vector3.one * _glowBaseScale;
+                    var restGlow = _glowColor;
+                    restGlow.a = _glowColor.a * 0.85f;
+                    _glowRenderer.color = restGlow;
+                }
+                return;
+            }
+            _idleApplied = false;
             float ease = Oc2Ease.OutBack(_focusAnim);
 
             if (_caretRenderer != null)

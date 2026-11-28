@@ -21,6 +21,8 @@ namespace Overcooked
 
         private GameObject _titleGroup;
         private TextMeshProUGUI _titlePrompt;
+        private CanvasGroup _titlePromptGroup;
+        private float _shownNeedleYaw = float.NaN;
         private Button _continueBtn;
 
         private GameObject _mainMenuGroup;
@@ -344,6 +346,9 @@ namespace Overcooked
             go.AddComponent<Oc2ButtonFeedback>();
 
             var btn = go.AddComponent<Button>();
+            // No selection on click: a selected widget would also receive gameplay
+            // Enter / pad A as UI Submit (pausing on a 1P grab, re-cycling chefs).
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
             btn.targetGraphic = img;
             btn.transition = Selectable.Transition.None;
             if (onClick != null) btn.onClick.AddListener(onClick);
@@ -484,6 +489,9 @@ namespace Overcooked
 
             go.AddComponent<Oc2ButtonFeedback>();
             var btn = go.AddComponent<Button>();
+            // No selection on click: a selected widget would also receive gameplay
+            // Enter / pad A as UI Submit (pausing on a 1P grab, re-cycling chefs).
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
             btn.targetGraphic = face;
             btn.transition = Selectable.Transition.None;
             if (onClick != null) btn.onClick.AddListener(onClick);
@@ -623,6 +631,9 @@ namespace Overcooked
 
                 go.AddComponent<Oc2ButtonFeedback>();
                 var btn = go.AddComponent<Button>();
+                // No selection on click: a selected widget would also receive gameplay
+                // Enter / pad A as UI Submit (pausing on a 1P grab, re-cycling chefs).
+                btn.navigation = new Navigation { mode = Navigation.Mode.None };
                 btn.targetGraphic = face;
                 btn.transition = Selectable.Transition.None;
                 btn.onClick.AddListener(() =>
@@ -1331,7 +1342,7 @@ namespace Overcooked
             {
                 var needle = CreateSpriteImage("CompassNeedle", compassBase.transform, "map_compass_needle",
                     new Vector2(108f, 108f), new Vector2(0.5f, 0.5f), Vector2.zero);
-                if (needle != null) _compassNeedle = needle.GetComponent<RectTransform>();
+                if (needle != null) { _compassNeedle = needle.GetComponent<RectTransform>(); _shownNeedleYaw = float.NaN; }
             }
         }
 
@@ -1719,10 +1730,17 @@ namespace Overcooked
         {
             if (_titleGroup != null && _titleGroup.activeSelf && _titlePrompt != null)
             {
-                float alpha = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 3.8f);
-                var c = Oc2Palette.HudTextLight;
-                c.a = alpha;
-                _titlePrompt.color = c;
+                // Pulse through a CanvasGroup: setting TMP color every frame
+                // re-parses and re-meshes the whole prompt; group alpha only
+                // scales vertex alpha. Same visible result (text alpha 1 x pulse).
+                if (_titlePromptGroup == null)
+                {
+                    _titlePromptGroup = _titlePrompt.gameObject.AddComponent<CanvasGroup>();
+                    _titlePromptGroup.interactable = false;
+                    _titlePromptGroup.blocksRaycasts = false;
+                    _titlePrompt.color = Oc2Palette.HudTextLight;
+                }
+                _titlePromptGroup.alpha = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 3.8f);
             }
 
             if (_compassNeedle != null && _exploreGroup != null && _exploreGroup.activeSelf
@@ -1730,7 +1748,13 @@ namespace Overcooked
             {
                 // The needle points along the truck's heading: yaw 0 faces map-north
                 // (screen up under the follow camera); uGUI Z rotation is CCW, so negate.
-                _compassNeedle.localRotation = Quaternion.Euler(0f, 0f, -_director.Truck.YawDeg);
+                // Only re-dirty the explore canvas when the heading changed.
+                float yaw = _director.Truck.YawDeg;
+                if (yaw != _shownNeedleYaw)
+                {
+                    _shownNeedleYaw = yaw;
+                    _compassNeedle.localRotation = Quaternion.Euler(0f, 0f, -yaw);
+                }
             }
         }
     }

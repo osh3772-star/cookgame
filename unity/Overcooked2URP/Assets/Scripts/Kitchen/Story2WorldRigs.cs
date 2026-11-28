@@ -536,6 +536,7 @@ namespace Overcooked
             _rightChassis = Oc2RigMath.CreateSlab(CartRightPivot, "CartRightChassis", new Vector3(3.15f, 0.04f, 0.35f), new Vector3(3.48f, 0.08f, 0.66f), catalog?.brushedSteelMat);
 
             _cartStations.Clear();
+            _cartShown = null;
             if (stations != null)
             {
                 for (int i = 0; i < stations.Count; i++)
@@ -582,15 +583,38 @@ namespace Overcooked
                 _leftChassis.SetActive(CartLeftPivot.localPosition.x > -3.5f);
             if (_rightChassis != null && CartRightPivot != null)
                 _rightChassis.SetActive(CartRightPivot.localPosition.x < 3.5f);
+            if (_cartShown == null || _cartShown.Length != _cartStations.Count)
+            {
+                _cartShown = new bool[_cartStations.Count];
+                _cartShownView = new KitchenItemView[_cartStations.Count];
+                _cartShownValid = new bool[_cartStations.Count];
+            }
             for (int i = 0; i < _cartStations.Count; i++)
             {
                 var st = _cartStations[i];
                 if (st == null) continue;
                 bool onStage = Mathf.Abs(st.transform.position.x) <= 5.28f;
-                foreach (var r in st.GetComponentsInChildren<Renderer>(true)) r.enabled = onStage;
-                foreach (var cv in st.GetComponentsInChildren<Canvas>(true)) cv.enabled = onStage;
+                // A cart that stays on stage with the same item needs no rescan;
+                // off-stage carts keep rescanning so anything placed there stays
+                // hidden. List overloads: no per-frame array allocation (this
+                // used to be 20 GetComponentsInChildren arrays every frame).
+                var view = st.ItemView;
+                if (onStage && _cartShownValid[i] && _cartShown[i] && _cartShownView[i] == view) continue;
+                st.GetComponentsInChildren(true, s_cartRenderers);
+                for (int k = 0; k < s_cartRenderers.Count; k++) s_cartRenderers[k].enabled = onStage;
+                st.GetComponentsInChildren(true, s_cartCanvases);
+                for (int k = 0; k < s_cartCanvases.Count; k++) s_cartCanvases[k].enabled = onStage;
+                _cartShown[i] = onStage;
+                _cartShownView[i] = view;
+                _cartShownValid[i] = true;
             }
         }
+
+        private bool[] _cartShown;
+        private bool[] _cartShownValid;
+        private KitchenItemView[] _cartShownView;
+        private static readonly List<Renderer> s_cartRenderers = new List<Renderer>(64);
+        private static readonly List<Canvas> s_cartCanvases = new List<Canvas>(8);
 
         public void Step(float dt, IList<ChefController> chefs)
         {

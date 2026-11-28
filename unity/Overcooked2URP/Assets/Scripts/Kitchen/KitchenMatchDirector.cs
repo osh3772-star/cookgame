@@ -111,6 +111,11 @@ namespace Overcooked
         private void OnDestroy()
         {
             Oc2PadInput.PadDisconnected -= OnPadDisconnected;
+            // Cook/mix/fire/tool loops live on the DontDestroyOnLoad audio
+            // director; make sure none outlives the kitchen.
+            if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.StopAllLoops();
+            // Do not pin the destroyed kitchen's object graph from a static.
+            if (Instance == this) Instance = null;
         }
 
         private void OnPadDisconnected(int slot)
@@ -577,6 +582,13 @@ namespace Overcooked
             }
         }
 
+        /// <summary>A plate or cup lost off the stage returns dirty like a served one.</summary>
+        public void ScheduleVesselReturn(HeldItemKind kind)
+        {
+            if (kind == HeldItemKind.Plate) _plateReturnTimers.Add(3.2f);
+            else if (kind == HeldItemKind.Cup) _cupReturnTimers.Add(3.2f);
+        }
+
         public DeliveryOutcome DeliverPlate(IReadOnlyList<string> platedTokens, Vector3 worldPos)
         {
             var outcome = ServeTokens(platedTokens, worldPos);
@@ -594,7 +606,10 @@ namespace Overcooked
         public DeliveryOutcome DeliverVessel(KitchenItemData vessel, Vector3 worldPos)
         {
             var outcome = ServeTokens(vessel.platedTokens, worldPos);
-            if (outcome.accepted && vessel.kind == HeldItemKind.Cup)
+            // A cup comes back whatever the outcome, like a plate: the
+            // chef's held cup is destroyed on every serve, so a rejected
+            // drink used to cost the stage a cup for good (beach-12 has one).
+            if (vessel.kind == HeldItemKind.Cup)
                 _cupReturnTimers.Add(3.2f);
             if (hudView != null) hudView.RefreshHudNow();
             return outcome;

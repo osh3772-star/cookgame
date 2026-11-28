@@ -31,12 +31,31 @@ namespace Overcooked
             return tick;
         }
 
+        // The recipe match builds token lists for every smoothie recipe; jug
+        // contents only change by adding fruit (count grows) or emptying, so
+        // the answer is reused until the jug or its fruit count changes.
+        private KitchenItemData _readyJug;
+        private int _readyCount = -1;
+        private bool _readyResult;
+
+        private bool IsBlendReadyCached(KitchenItemData jug)
+        {
+            int count = jug.contentTokens.Count;
+            if (!ReferenceEquals(jug, _readyJug) || count != _readyCount)
+            {
+                _readyJug = jug;
+                _readyCount = count;
+                _readyResult = BeachProcessRules.IsBlendReady(_director.Course, jug);
+            }
+            return _readyResult;
+        }
+
         private void Update()
         {
             if (_director == null || _director.State != KitchenMatchState.Playing || Station == null) return;
             var jug = Station.Item;
             bool ready = jug != null && jug.kind == HeldItemKind.BlenderJug && !jug.HasBlendedDrink
-                && BeachProcessRules.IsBlendReady(_director.Course, jug);
+                && IsBlendReadyCached(jug);
             if (!ready)
             {
                 IsBlending = false;
