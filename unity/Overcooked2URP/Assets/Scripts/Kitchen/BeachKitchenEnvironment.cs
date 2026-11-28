@@ -5,8 +5,9 @@ namespace Overcooked
 {
     // Beach theme room shell: sand floor, a sea strip on the far side, wooden deck
     // planks under the stations, and beach props on the sand margins. The hero
-    // props (palm-tree, beach-parasol, surfboard, beach-ball, sandcastle) use
-    // the converted FBX models from the asset catalog when wired: they are parented
+    // props (palm-tree, beach-parasol, surfboard, beach-ball, sandcastle,
+    // beach-chair, tiki-torch) use the converted FBX models from the asset
+    // catalog when wired: they are parented
     // to the BeachPropSlots anchors and the procedural stand-ins below are
     // skipped. Without a wired model the primitives stand in with the same
     // names/silhouettes (palm-tree, beach-parasol, surfboard, beach-ball,
@@ -106,7 +107,8 @@ namespace Overcooked
         // contract in BeachPropSlots). The fit factor rescales each model from
         // its authored height to the slot table's real-world height
         // (BeachPropSlots.PropSizes): palm 1.899->2.00, parasol 1.899->1.65,
-        // surfboard 1.899->1.60, beach-ball 1.015->0.55, sandcastle 0.999->0.70.
+        // surfboard 1.899->1.60, beach-ball 1.015->0.55, sandcastle 0.999->0.70,
+        // beach-chair 1.004->0.90, tiki-torch 1.006->1.60.
         private static void SwapSlotModels(Transform slotsGroup, Oc2AssetCatalog catalog)
         {
             for (int i = 0; i < slotsGroup.childCount; i++)
@@ -124,8 +126,15 @@ namespace Overcooked
                     case "surfboard": prefab = catalog.beachSurfboardFbx; fit = 1.60f / 1.899f; leanZ = 8f; break;
                     case "beach-ball": prefab = catalog.beachBallFbx; fit = 0.55f / 1.015f; break;
                     case "sandcastle": prefab = catalog.beachSandcastleFbx; fit = 0.70f / 0.999f; break;
+                    case "beach-chair": prefab = catalog.beachChairFbx; fit = 0.90f / 1.004f; break;
+                    case "tiki-torch": prefab = catalog.beachTikiTorchFbx; fit = 1.60f / 1.006f; break;
                 }
                 if (prefab == null) continue;
+                // Placeholder slots (beach-chair, tiki-torch, coconut) carry a
+                // primitive silhouette child under the anchor; the converted
+                // model replaces it (the BeachPropSlots swap contract).
+                var placeholder = anchor.Find("placeholder");
+                if (placeholder != null) Object.DestroyImmediate(placeholder.gameObject);
                 var go = Object.Instantiate(prefab, anchor);
                 go.name = prop + " (model)";
                 // The FBX prefabs carry their unit conversion on the root:
