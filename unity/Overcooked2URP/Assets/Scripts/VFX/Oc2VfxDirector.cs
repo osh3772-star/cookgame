@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -193,7 +194,7 @@ namespace Overcooked
 
             ps.Clear(true);
             ps.Emit(count);
-            StartCoroutine(ReleaseAfter(ps, main.startLifetime.constantMax + 0.12f));
+            ScheduleRelease(ps, main.startLifetime.constantMax + 0.12f);
             return ps;
         }
 
@@ -315,7 +316,7 @@ namespace Overcooked
             ren.material = _catalog != null && _catalog.particleAlphaMat != null ? _catalog.particleAlphaMat : ren.material;
             ps.Clear(true);
             ps.Emit(7);
-            StartCoroutine(ReleaseAfter(ps, main.startLifetime.constantMax + 0.12f));
+            ScheduleRelease(ps, main.startLifetime.constantMax + 0.12f);
             return ps;
         }
 
@@ -367,12 +368,34 @@ namespace Overcooked
             return ps;
         }
 
-        private System.Collections.IEnumerator ReleaseAfter(ParticleSystem ps, float delay)
+        // Bursts are released from one list instead of a coroutine plus a
+        // WaitForSeconds per burst (truck dust, chef steps, chops and spray
+        // jets spawn many per second). Scaled time, like WaitForSeconds.
+        private readonly List<ParticleSystem> _pendingRelease = new List<ParticleSystem>();
+        private readonly List<float> _pendingReleaseAt = new List<float>();
+
+        private void ScheduleRelease(ParticleSystem ps, float delay)
         {
-            yield return new WaitForSeconds(delay);
-            if (_burstPool != null && ps != null && ps.gameObject.activeSelf)
+            _pendingRelease.Add(ps);
+            _pendingReleaseAt.Add(Time.time + delay);
+        }
+
+        private void Update()
+        {
+            int count = _pendingRelease.Count;
+            if (count == 0) return;
+            float now = Time.time;
+            for (int i = count - 1; i >= 0; i--)
             {
-                _burstPool.Release(ps);
+                if (_pendingReleaseAt[i] > now) continue;
+                var ps = _pendingRelease[i];
+                int last = _pendingRelease.Count - 1;
+                _pendingRelease[i] = _pendingRelease[last];
+                _pendingReleaseAt[i] = _pendingReleaseAt[last];
+                _pendingRelease.RemoveAt(last);
+                _pendingReleaseAt.RemoveAt(last);
+                if (_burstPool != null && ps != null && ps.gameObject.activeSelf)
+                    _burstPool.Release(ps);
             }
         }
     }

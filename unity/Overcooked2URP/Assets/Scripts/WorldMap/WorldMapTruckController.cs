@@ -37,7 +37,11 @@ namespace Overcooked
             _sampler = sampler;
             _rb = GetComponent<Rigidbody>();
             _rb.useGravity = false;
-            _rb.isKinematic = false;
+            // Kinematic + MovePosition so Interpolate actually smooths the
+            // 50 Hz physics steps; the truck was teleported every fixed step
+            // (transform/rb.position writes), which cancels interpolation and
+            // made it move in visible 20 ms steps on 60+ Hz displays.
+            _rb.isKinematic = true;
             _rb.interpolation = RigidbodyInterpolation.Interpolate;
             _rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             _rb.linearDamping = 6f;
@@ -205,11 +209,7 @@ namespace Overcooked
             var s = _sampler.Sample(clamped.x, clamped.y);
             Vector3 p = new Vector3(clamped.x, s.heightY, clamped.y);
             transform.position = p;
-            if (_rb != null)
-            {
-                _rb.position = p;
-                _rb.linearVelocity = Vector3.zero;
-            }
+            if (_rb != null) _rb.position = p;
             Speed = 0f;
             YawDeg = yawDeg;
             transform.rotation = Quaternion.Euler(0f, YawDeg, 0f);
@@ -218,18 +218,17 @@ namespace Overcooked
 
         private void FixedUpdate()
         {
-            if (!ControlEnabled || ExternalControl || _sampler == null)
-            {
-                if (_rb != null) _rb.linearVelocity = Vector3.zero;
-                return;
-            }
+            if (!ControlEnabled || ExternalControl || _sampler == null) return;
 
             var input = ReadPlayerMoveInput(out bool boost);
-            StepPhysics(Time.fixedDeltaTime, input, boost);
+            StepPhysics(Time.fixedDeltaTime, input, boost, interpolated: true);
         }
 
-        private void StepPhysics(float dt, Vector2 input, bool boost)
+        private void StepPhysics(float dt, Vector2 input, bool boost, bool interpolated = false)
         {
+            // Player driving runs in FixedUpdate through the interpolated body;
+            // automation (EvalStepTowards) keeps snapping the transform.
+            bool viaBody = interpolated && _rb != null;
             if (_sampler == null || dt <= 0f) return;
 
             float maxSpeed = (_sampler.Data.topSpeed > 1f ? _sampler.Data.topSpeed : 7.4f) * (boost ? 1.48f : 1f);
@@ -245,7 +244,7 @@ namespace Overcooked
             }
 
             Vector3 fwd = Quaternion.Euler(0f, YawDeg, 0f) * Vector3.forward;
-            Vector3 cur = transform.position;
+            Vector3 cur = viaBody ? _rb.position : transform.position;
             Vector3 next = cur + fwd * (Speed * dt);
             var clamped = _sampler.ClampXZ(next.x, next.z);
             var s = _sampler.Sample(clamped.x, clamped.y);
@@ -281,12 +280,16 @@ namespace Overcooked
             float waterBob = s.IsWaterLane ? Mathf.Sin(Time.time * 4.5f) * 0.045f : 0f;
             next.y += waterBob;
 
-            transform.position = next;
-            transform.rotation = Quaternion.Euler(0f, YawDeg, 0f);
-            if (_rb != null)
+            if (viaBody)
             {
-                _rb.position = next;
-                _rb.linearVelocity = Vector3.zero;
+                _rb.MovePosition(next);
+                _rb.MoveRotation(Quaternion.Euler(0f, YawDeg, 0f));
+            }
+            else
+            {
+                transform.position = next;
+                transform.rotation = Quaternion.Euler(0f, YawDeg, 0f);
+                if (_rb != null) _rb.position = next;
             }
 
             UpdateWaterState(s);

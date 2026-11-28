@@ -99,3 +99,28 @@
 - 컴파일: Win64 빌드 성공(Unity 6000.3.29f1). EditMode 241/241 통과. PlayMode 관련 묶음(비치 3종·World6·Reviewed World6·메인메뉴·World1 2단계) 46개 중 45개 통과. 실패 1개는 `-nographics`에서 RenderTexture를 만들 수 없어 생기는 환경 문제다(MainMenu 셰프 선택 미리보기). World6/Reviewed World6의 "월드맵 복귀" 대기는 220프레임에서 실시간 마감으로 바꿨다. 수정 후 프레임이 빨라져 페이드(실시간 0.24초)보다 먼저 시간이 끝났기 때문이다(11-25에 W3~W6에서 고친 것과 같은 경합). 바꾼 뒤 16/16 통과.
 - 수정 후 재진입 검사: 1-3 재진입 12회: 머티리얼 1,334~1,338개·메시·텍스처 개수가 일정하다. 엔진 할당량은 월드맵 기준 약 195 MB로, 수정 전(약 203 MB)보다 8 MB 적다. Player.log에 예외와 글꼴 누락 경고가 없다.
 - 테스트: 사용량 한도 때문에 EditMode·PlayMode 전체 실행은 뮤즈 검증에 맡긴다. 인수인계 문서 `HANDOFF.md`를 참고.
+
+## 7. 후속 작업 (2026-11-28 오후, main 병합 뒤)
+
+### 남은 매 프레임 할당 정리 (4장 5번)
+| 파일 | 내용 |
+|---|---|
+| `Core/Oc2RecipeEngine.cs` | 믹서 판정: 토큰마다 Split·ToLowerInvariant·Enum.TryParse를 매 프레임 하던 것을 토큰별 1회 파싱 캐시로 바꿨다. 결과 반죽 id 문자열도 캐시한다. `CanonicalTokenEquals`(문자열을 만들지 않고 비교)를 추가했다. |
+| `Kitchen/World1/World1ProgressionRigs.cs` | 튜토리얼 1단계 판정이 재료마다 토큰 문자열을 만들던 것을 `CanonicalTokenEquals`로 바꿨다. |
+| `Kitchen/World6/World6AlienRig.cs` (+Reviewed 사본) | 링 벨트가 매 프레임 List 2개를 할당하던 것을 재사용 컬렉션으로 바꿨다. O(n²) `Contains`는 HashSet으로 바꿨다. 이동 판정 클로저도 없앴다. |
+| `Kitchen/World6/World6Air.cs`, `Kitchen/World5/World5PhaseRig.cs` (+Reviewed 사본) | `ClampPosition`이 호출마다 클로저를, 샘플마다 델리게이트를 만들던 것을 캐시된 델리게이트 하나로 바꿨다. |
+| `VFX/Oc2VfxDirector.cs` | 버스트마다 코루틴과 WaitForSeconds를 할당하던 것을 해제 목록 하나로 바꿨다(시간 기준은 이전과 같은 scaled time). |
+
+### 버그 (5장에 있던 것)
+| 파일 | 증상 | 수정 |
+|---|---|---|
+| `World6AlienRig.cs` (+사본) | 6-5/8-5: 레인 끝 판정이 사분면 전체를 덮어서, 끝 상자 근처에 던진 재료가 버려지거나 반환 레인으로 순간이동했다. | 레인 폭(±0.30)과 끝 구간 안에 있는 것만 처리한다. 벨트 화물의 동작은 이전과 같다. |
+| `World6AlienRig.cs` (+사본) | 6-3/8-3: 벨트가 역회전할 때 생긴 재료는 첫 프레임에 한 바퀴로 세어져, 한 바퀴 만에 사라졌다. | 펼친 호 길이가 공급 지점을 실제로 지날 때만 센다. |
+| `WorldMap/WorldMapTruckController.cs` | 트럭이 매 물리 스텝마다 위치를 직접 덮어써서 Rigidbody 보간이 꺼졌고, 50Hz로 끊겨 움직였다. | 키네마틱 바디로 바꾸고, 플레이어 주행은 MovePosition/MoveRotation을 쓴다. 자동 이동과 순간이동은 이전처럼 바로 놓는다. |
+
+### 검증 (후속 작업)
+- EditMode 245/245 통과.
+- PlayMode World5·World6과 Reviewed 사본: 28/28 통과(-nographics).
+- PlayMode 게임패드·월드맵 배치(트럭 주행 포함)·메인메뉴·세이브 슬롯: 25/25 통과. 그래픽 모드로 돌렸다. main에서 병합된 새 월드맵이 RenderTexture를 쓰기 때문에, 이 묶음은 -nographics에서는 환경 문제로 실패한다.
+- World5 두 테스트의 "월드맵 복귀" 대기도 220프레임에서 실시간 마감으로 바꿨다(World6과 같은 경합).
+- 처음에는 6-5 레인 끝 x 허용 범위를 +0.15로 잡았다. 그러자 벨트 화물이 끝을 조금 지나서 멈추는 바람에 넘겨주기 테스트가 실패해서, +0.60으로 넓혔다(끝 상자 x=±5.2는 여전히 제외된다).

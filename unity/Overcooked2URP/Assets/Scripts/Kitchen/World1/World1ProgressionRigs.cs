@@ -287,7 +287,7 @@ namespace Overcooked
 
         private static bool HasToken(KitchenItemData d, string token)
         {
-            if (d.kind == HeldItemKind.Ingredient) return d.CanonicalToken() == token;
+            if (d.kind == HeldItemKind.Ingredient) return d.CanonicalTokenEquals(token);
             if (d.kind == HeldItemKind.Plate) return d.platedTokens.Contains(token);
             return false;
         }

@@ -181,9 +181,26 @@ namespace Overcooked
             };
         }
 
-        public string CanonicalToken()
+        /// <summary>
+        /// CanonicalToken() == token without building the string (used by
+        /// per-frame scans over every item in the kitchen).
+        /// </summary>
+        public bool CanonicalTokenEquals(string token)
         {
-            string suffix = prepState switch
+            if (token == null || ingredientId == null) return false;
+            string suffix = PrepSuffix(prepState);
+            int idLen = ingredientId.Length;
+            return token.Length == idLen + 1 + suffix.Length
+                && string.CompareOrdinal(token, 0, ingredientId, 0, idLen) == 0
+                && token[idLen] == ':'
+                && string.CompareOrdinal(token, idLen + 1, suffix, 0, suffix.Length) == 0;
+        }
+
+        public string CanonicalToken() => $"{ingredientId}:{PrepSuffix(prepState)}";
+
+        private static string PrepSuffix(IngredientPrepState prepState)
+        {
+            return prepState switch
             {
                 IngredientPrepState.Chopped => "chopped",
                 IngredientPrepState.Cooked => "cooked",
@@ -194,7 +211,6 @@ namespace Overcooked
                 IngredientPrepState.Blended => "blended",
                 _ => "whole"
             };
-            return $"{ingredientId}:{suffix}";
         }
     }
 
@@ -528,23 +544,21 @@ namespace Overcooked
             if (bowl.contentTokens.Count < 2 || bowl.contentTokens.Count > 3) return null;
             bool hasBinder = false, hasEgg = false;
             string fillingId = null, extraId = null;
-            foreach (var token in bowl.contentTokens)
+            for (int t = 0; t < bowl.contentTokens.Count; t++)
             {
-                var parts = token.Split(':');
-                if (parts.Length != 2) return null;
-                var prep = Enum.TryParse<IngredientPrepState>(parts[1], ignoreCase: true, out var parsed)
-                    ? parsed : IngredientPrepState.Whole;
-                switch (BowlSlotOf(parts[0], prep))
+                // Parsed once per distinct token: the mixer asks this every frame.
+                if (!TryParseBowlToken(bowl.contentTokens[t], out var slot, out var idLower)) return null;
+                switch (slot)
                 {
                     case BowlSlot.Binder: hasBinder = true; break;
                     case BowlSlot.Egg: hasEgg = true; break;
-                    case BowlSlot.Filling: fillingId = parts[0].ToLowerInvariant(); break;
+                    case BowlSlot.Filling: fillingId = idLower; break;
                     case BowlSlot.Carrot:
                         // Carrot fills whichever family the bowl is in.
                         if (fillingId == null) fillingId = "carrot";
                         else extraId = "carrot";
                         break;
-                    case BowlSlot.Extra: extraId = parts[0].ToLowerInvariant(); break;
+                    case BowlSlot.Extra: extraId = idLower; break;
                     default: return null;
                 }
             }
@@ -563,7 +577,44 @@ namespace Overcooked
                 };
             }
             if (extraId != null) return null; // an extra without egg never sets
-            return fillingId != null ? MixedDoughPrefix + fillingId : null;
+            if (fillingId == null) return null;
+            if (!s_mixedDoughIds.TryGetValue(fillingId, out var doughId))
+                s_mixedDoughIds[fillingId] = doughId = MixedDoughPrefix + fillingId;
+            return doughId;
+        }
+
+        private readonly struct ParsedBowlToken
+        {
+            public readonly bool Ok;
+            public readonly BowlSlot Slot;
+            public readonly string IdLower;
+            public ParsedBowlToken(bool ok, BowlSlot slot, string idLower) { Ok = ok; Slot = slot; IdLower = idLower; }
+        }
+
+        private static readonly Dictionary<string, ParsedBowlToken> s_bowlTokens = new Dictionary<string, ParsedBowlToken>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, string> s_mixedDoughIds = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        private static bool TryParseBowlToken(string token, out BowlSlot slot, out string idLower)
+        {
+            if (token == null) { slot = default; idLower = null; return false; }
+            if (!s_bowlTokens.TryGetValue(token, out var parsed))
+            {
+                var parts = token.Split(':');
+                if (parts.Length != 2)
+                {
+                    parsed = new ParsedBowlToken(false, default, null);
+                }
+                else
+                {
+                    var prep = Enum.TryParse<IngredientPrepState>(parts[1], ignoreCase: true, out var p)
+                        ? p : IngredientPrepState.Whole;
+                    parsed = new ParsedBowlToken(true, BowlSlotOf(parts[0], prep), parts[0].ToLowerInvariant());
+                }
+                if (s_bowlTokens.Count < 512) s_bowlTokens[token] = parsed;
+            }
+            slot = parsed.Slot;
+            idLower = parsed.IdLower;
+            return parsed.Ok;
         }
 
         public static string MixedDoughIngredientId(KitchenItemData bowl)

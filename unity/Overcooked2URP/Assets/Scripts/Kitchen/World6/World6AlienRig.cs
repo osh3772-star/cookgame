@@ -245,10 +245,14 @@ namespace Overcooked
             }
 
             // Adopt anything resting on the belt path, then advance the loop.
-            var dead = new List<KitchenFloorItem>();
+            // (Reused collections: these lists were allocated every frame.)
+            var dead = _ringDead;
+            dead.Clear();
+            _ringLive.Clear();
             foreach (var item in _match.FloorItems)
             {
                 if (item == null) continue;
+                _ringLive.Add(item);
                 if (!_ringCargo.TryGetValue(item, out var cargoState))
                 {
                     float s = NearestRingS(item.transform.position);
@@ -258,8 +262,13 @@ namespace Overcooked
                 }
                 float before = cargoState.S;
                 cargoState.S += _ringDirection * RingSpeed * dt;
-                if (Mathf.Repeat(cargoState.S, RingPerimeter) < Mathf.Repeat(before, RingPerimeter) && _ringDirection > 0f
-                    || Mathf.Repeat(cargoState.S, RingPerimeter) > Mathf.Repeat(before, RingPerimeter) && _ringDirection < 0f)
+                // Count a pass only when the unwrapped arc length really crosses
+                // the supply point. The old wrapped comparison counted a lap on
+                // the very first reversed step from S = 0, so cargo spawned while
+                // the belt ran backwards was disposed after one lap, not two.
+                float lapBefore = before / RingPerimeter, lapAfter = cargoState.S / RingPerimeter;
+                if ((lapAfter > lapBefore && Mathf.Floor(lapAfter) > Mathf.Floor(lapBefore))
+                    || (lapAfter < lapBefore && Mathf.Ceil(lapAfter) < Mathf.Ceil(lapBefore)))
                 {
                     cargoState.Laps++;
                 }
@@ -279,11 +288,16 @@ namespace Overcooked
                 Oc2AudioDirector.Instance.PlaySfx("trash_food_01", 0.5f);
             }
             // Forget items that were picked up or destroyed elsewhere.
-            var stale = new List<KitchenFloorItem>();
+            var stale = _ringStale;
+            stale.Clear();
             foreach (var entry in _ringCargo)
-                if (entry.Key == null || !_match.FloorItems.Contains(entry.Key)) stale.Add(entry.Key);
+                if (entry.Key == null || !_ringLive.Contains(entry.Key)) stale.Add(entry.Key);
             foreach (var item in stale) _ringCargo.Remove(item);
         }
+
+        private readonly List<KitchenFloorItem> _ringDead = new List<KitchenFloorItem>();
+        private readonly List<KitchenFloorItem> _ringStale = new List<KitchenFloorItem>();
+        private readonly HashSet<KitchenFloorItem> _ringLive = new HashSet<KitchenFloorItem>();
 
         // ---- 6-5 freight loop + annex floods ----
 
@@ -311,7 +325,15 @@ namespace Overcooked
                 var item = _match.FloorItems[i];
                 if (item == null) continue;
                 Vector3 position = item.transform.position;
-                if (position.z > 0f && position.x >= World6Alien.FreightEnd - 0.06f)
+                // Only items actually at a lane end: the old test covered the
+                // whole quadrant, so ingredients thrown or dropped near the end
+                // crates were trashed or teleported onto the return lane.
+                const float LaneHalf = 0.30f;
+                bool northEnd = Mathf.Abs(position.z - World6Alien.FreightLaneZ) <= LaneHalf
+                    && position.x >= World6Alien.FreightEnd - 0.06f && position.x <= World6Alien.FreightEnd + 0.60f;
+                bool southEnd = Mathf.Abs(position.z + World6Alien.FreightLaneZ) <= LaneHalf
+                    && position.x <= World6Alien.FreightStart + 0.06f && position.x >= World6Alien.FreightStart - 0.60f;
+                if (northEnd)
                 {
                     // East end of the loop: hand over to the receiving counter,
                     // or loop back onto the westbound lane when it is occupied.
@@ -320,7 +342,7 @@ namespace Overcooked
                     else
                         item.transform.position = new Vector3(World6Alien.FreightEnd - 0.10f, position.y, -World6Alien.FreightLaneZ);
                 }
-                else if (position.z < 0f && position.x <= World6Alien.FreightStart + 0.06f)
+                else if (southEnd)
                 {
                     // West end of the return lane: unclaimed cargo is disposed.
                     var view = item.TakeViewAndDestroy();
@@ -376,17 +398,26 @@ namespace Overcooked
 
         public Transform GetSurfaceParent(Vector3 worldPos) => IsWalkable(worldPos) ? transform : null;
 
+        // One cached delegate; the radius goes through a field. The local
+        // function used to allocate a closure per call and a delegate per sample.
+        private float _clampRadius;
+        private System.Func<float, float, bool> _fits;
+
+        private bool FitsXZ(float x, float z)
+        {
+            var point = new Vector3(x, 0f, z);
+            float r = _clampRadius;
+            return IsWalkable(point)
+                && IsWalkable(point + Vector3.right * r)
+                && IsWalkable(point - Vector3.right * r)
+                && IsWalkable(point + Vector3.forward * r)
+                && IsWalkable(point - Vector3.forward * r);
+        }
+
         public Vector3 ClampPosition(Vector3 prevPos, Vector3 nextPos, float chefRadius)
         {
-            bool Fits(float x, float z)
-            {
-                var point = new Vector3(x, 0f, z);
-                return IsWalkable(point)
-                    && IsWalkable(point + Vector3.right * chefRadius)
-                    && IsWalkable(point - Vector3.right * chefRadius)
-                    && IsWalkable(point + Vector3.forward * chefRadius)
-                    && IsWalkable(point - Vector3.forward * chefRadius);
-            }
+            _clampRadius = chefRadius;
+            var Fits = _fits ??= FitsXZ;
 
             int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(prevPos, nextPos) / 0.22f));
             Vector3 position = prevPos;

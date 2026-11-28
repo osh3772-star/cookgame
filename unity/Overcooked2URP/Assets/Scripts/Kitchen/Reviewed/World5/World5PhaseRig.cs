@@ -232,9 +232,15 @@ namespace Overcooked.Reviewed
             => IsWalkable(p) && IsWalkable(p + Vector3.right * radius) && IsWalkable(p - Vector3.right * radius)
                 && IsWalkable(p + Vector3.forward * radius) && IsWalkable(p - Vector3.forward * radius);
 
+        // Cached delegate + radius field (no per-call closure / per-sample delegate).
+        private float _clampRadius;
+        private System.Func<float, float, bool> _footprint;
+        private bool FootprintXZ(float x, float z) => ContainsFootprint(new Vector3(x, 0f, z), _clampRadius);
+
         public Vector3 ClampPosition(Vector3 prev, Vector3 next, float radius)
         {
-            bool Walkable(float x, float z) => ContainsFootprint(new Vector3(x, 0f, z), radius);
+            _clampRadius = radius;
+            var Walkable = _footprint ??= FootprintXZ;
             // Sample long dash steps so movement never jumps the canal or a broken edge.
             int samples = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(prev, next) / 0.20f));
             Vector3 safe = prev;

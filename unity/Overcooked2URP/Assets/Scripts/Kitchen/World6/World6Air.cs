@@ -355,15 +355,24 @@ namespace Overcooked
                 return IsWalkable(p) ? _environment : null;
             }
 
+            // Cached delegate + radius field: the local function allocated a
+            // closure per call and a delegate per sample, every frame per chef.
+            private float _clampRadius;
+            private System.Func<float, float, bool> _walkable;
+
+            private bool WalkableXZ(float x, float z)
+            {
+                var p = new Vector3(x, 0f, z);
+                float radius = _clampRadius;
+                return IsWalkable(p) && IsWalkable(p + Vector3.right * radius) &&
+                    IsWalkable(p - Vector3.right * radius) && IsWalkable(p + Vector3.forward * radius) &&
+                    IsWalkable(p - Vector3.forward * radius);
+            }
+
             public Vector3 ClampPosition(Vector3 previous, Vector3 next, float radius)
             {
-                bool Walkable(float x, float z)
-                {
-                    var p = new Vector3(x, 0f, z);
-                    return IsWalkable(p) && IsWalkable(p + Vector3.right * radius) &&
-                        IsWalkable(p - Vector3.right * radius) && IsWalkable(p + Vector3.forward * radius) &&
-                        IsWalkable(p - Vector3.forward * radius);
-                }
+                _clampRadius = radius;
+                var Walkable = _walkable ??= WalkableXZ;
 
                 int samples = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(previous, next) / 0.18f));
                 Vector3 safe = previous;

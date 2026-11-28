@@ -118,7 +118,7 @@ namespace Overcooked.Tests
                     + $"{match.RecipeEngine.ExpiredCount} expired orders, {match.State}.");
                 Time.captureDeltaTime = 0.04f;
                 match.ReturnToWorldMap();
-                yield return Await(() => SceneManager.GetActiveScene().name == "WorldMapScene", 220, "The result did not return to the map.");
+                yield return AwaitSceneRealtime("WorldMapScene", "The result did not return to the map.");
                 yield return null;
                 Assert.That(Oc2GameSession.LastWorldMapStageId, Is.EqualTo(stageId));
             }
