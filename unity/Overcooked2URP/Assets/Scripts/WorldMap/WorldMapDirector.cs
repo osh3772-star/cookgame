@@ -15,7 +15,9 @@ namespace Overcooked
         CharacterSelect = 3,
         MainMenu = 4,
         StorySubmenu = 5,
-        SaveSlot = 6
+        SaveSlot = 6,
+        OnlineMenu = 7,
+        OnlineMap = 8
     }
 
     public enum WorldMapTabId
@@ -32,6 +34,11 @@ namespace Overcooked
     public sealed class WorldMapDirector : MonoBehaviour
     {
         public static WorldMapDirector Instance { get; private set; }
+        public static event Action OnlineMenuOpened;
+        internal static bool OnlineMenuAvailable => OnlineMenuOpened != null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnlineMenu() => OnlineMenuOpened = null;
 
         [Header("Scene References")]
         public Oc2AssetCatalog catalog;
@@ -61,6 +68,11 @@ namespace Overcooked
         private float _titleOrbitAngle;
         private bool _transitioning;
         private Pointer _titlePressPointer;
+        private string _onlineStageId;
+        private Action _launchOnlineStage;
+        private Transform _onlineCameraTarget;
+        private int _onlineMapOpenedFrame;
+        internal bool CanLaunchOnlineStage => _launchOnlineStage != null;
 
         private void Awake()
         {
@@ -560,6 +572,46 @@ namespace Overcooked
             if (hudView != null) hudView.RefreshState();
         }
 
+        public void EnterOnlineMenuState()
+        {
+            if (_transitioning || OnlineMenuOpened == null) return;
+
+            State = WorldMapGameState.OnlineMenu;
+            _launchOnlineStage = null;
+            _onlineCameraTarget = null;
+            if (Truck != null) Truck.ControlEnabled = false;
+            ApplyCameraPriorities();
+            Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.MenuBgmKey);
+            hudView?.RefreshState();
+            OnlineMenuOpened.Invoke();
+        }
+
+        public void EnterOnlineMap(string stageId, Action launchStage)
+        {
+            if (Truck == null || State == WorldMapGameState.OnlineMap) return;
+
+            State = WorldMapGameState.OnlineMap;
+            _onlineStageId = stageId;
+            _launchOnlineStage = launchStage;
+            _onlineCameraTarget = Truck.transform;
+            IsOverviewCamera = false;
+            _onlineMapOpenedFrame = Time.frameCount;
+            Truck.ControlEnabled = launchStage != null;
+            if (Truck.ControlEnabled) Truck.SetSharedDrivingInput(Vector2.zero, false);
+            else Truck.EnableOnlineReplica();
+
+            JumpToStage(stageId);
+            ApplyCameraPriorities();
+            Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.WorldMapBgmKey);
+            hudView?.RefreshState();
+        }
+
+        public void SetOnlineCameraTarget(Transform target)
+        {
+            if (State == WorldMapGameState.OnlineMap)
+                _onlineCameraTarget = target;
+        }
+
         public void EnterExploreState(bool instant = false)
         {
             State = WorldMapGameState.Explore;
@@ -654,6 +706,13 @@ namespace Overcooked
             string chosenId = !string.IsNullOrEmpty(stageId)
                 ? stageId
                 : (NearestBeacon != null ? NearestBeacon.StageId : null);
+            if (State == WorldMapGameState.OnlineMap)
+            {
+                if (chosenId == _onlineStageId && NearestBeacon?.StageId == _onlineStageId)
+                    _launchOnlineStage?.Invoke();
+                return;
+            }
+
             if (chosenId != null && IsStageLocked(chosenId))
             {
                 Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
@@ -767,10 +826,10 @@ namespace Overcooked
         private void ApplyCameraPriorities()
         {
             bool titleCamActive = State == WorldMapGameState.Title || State == WorldMapGameState.CharacterSelect
-                || State == WorldMapGameState.MainMenu
+                || State == WorldMapGameState.MainMenu || State == WorldMapGameState.OnlineMenu
                 || State == WorldMapGameState.StorySubmenu || State == WorldMapGameState.SaveSlot
                 || (State == WorldMapGameState.Settings && _settingsReturnState == WorldMapGameState.MainMenu);
-            bool mapCamActive = State == WorldMapGameState.Explore
+            bool mapCamActive = State == WorldMapGameState.Explore || State == WorldMapGameState.OnlineMap
                 || (State == WorldMapGameState.Settings && _settingsReturnState == WorldMapGameState.Explore);
             if (titleCamera != null) titleCamera.Priority.Value = titleCamActive ? 30 : 5;
             if (followCamera != null) followCamera.Priority.Value = mapCamActive && !IsOverviewCamera ? 25 : 5;
@@ -807,32 +866,25 @@ namespace Overcooked
 
             if (State == WorldMapGameState.MainMenu)
             {
-                // A confirms the story card (the menu's primary entry - it
-                // opens the story submenu now), B / Esc backs out to the
-                // title splash - the same confirm/back split the other
-                // front-end screens use.
-                if (kb != null && kb.escapeKey.wasPressedThisFrame)
-                {
-                    EnterTitleState();
-                }
-                else if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
-                {
-                    EnterStorySubmenuState();
-                }
-                else if (Oc2PadInput.TryReadAnyPad(out var menuPad))
-                {
-                    if (menuPad.backPressed) EnterTitleState();
-                    else if (menuPad.confirmPressed) EnterStorySubmenuState();
-                }
+                hudView?.HandleMainMenuInput();
                 return;
             }
 
             if (State == WorldMapGameState.StorySubmenu)
             {
-                // Back returns to the main menu; the rows themselves are
-                // buttons, so there is no single confirm shortcut here.
-                if (kb != null && kb.escapeKey.wasPressedThisFrame) EnterMainMenuState();
-                else if (Oc2PadInput.TryReadAnyPad(out var submenuPad) && submenuPad.backPressed) EnterMainMenuState();
+                hudView?.HandleStoryMenuInput();
+                return;
+            }
+
+            if (State == WorldMapGameState.OnlineMenu) return;
+
+            if (State == WorldMapGameState.OnlineMap)
+            {
+                UpdateNearestBeacon();
+                Oc2PadInput.TryReadAnyPad(out var mapPad);
+                if (_launchOnlineStage != null && Time.frameCount > _onlineMapOpenedFrame &&
+                    ((kb != null && kb.enterKey.wasPressedThisFrame) || mapPad.confirmPressed))
+                    TryLaunchStage();
                 return;
             }
 
@@ -936,13 +988,15 @@ namespace Overcooked
             float enterRadius = Mathf.Max(Sampler.Data.enterRadius > 0.2f ? Sampler.Data.enterRadius + 0.55f : 1.95f, 2.35f);
             float bestDist = float.MaxValue;
             WorldMapStageBeacon best = null;
-            Vector3 truckPos = Truck.transform.position;
+            Vector3 focusPosition = GetMapFocusPosition();
+            var mapPosition = new Vector2(focusPosition.x, focusPosition.z);
 
             for (int i = 0; i < _beacons.Count; i++)
             {
                 var b = _beacons[i];
-                float d = Vector2.Distance(new Vector2(b.transform.position.x, b.transform.position.z), new Vector2(truckPos.x, truckPos.z));
-                bool hit = d <= enterRadius && d < bestDist;
+                float d = Vector2.Distance(new Vector2(b.transform.position.x, b.transform.position.z), mapPosition);
+                bool available = State != WorldMapGameState.OnlineMap || b.StageId == _onlineStageId;
+                bool hit = available && d <= enterRadius && d < bestDist;
                 b.SetFocused(false);
                 if (hit)
                 {
@@ -960,9 +1014,16 @@ namespace Overcooked
             }
         }
 
+        private Vector3 GetMapFocusPosition()
+        {
+            if (State == WorldMapGameState.OnlineMap && _onlineCameraTarget != null)
+                return _onlineCameraTarget.position;
+            return Truck != null ? Truck.transform.position : Vector3.zero;
+        }
+
         private void UpdateCameraTransforms(float dt, bool snap)
         {
-            Vector3 truckPos = Truck != null ? Truck.transform.position : Vector3.zero;
+            Vector3 truckPos = GetMapFocusPosition();
 
             if (titleCamera != null)
             {

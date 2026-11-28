@@ -10,14 +10,7 @@ using UnityEngine.UI;
 
 namespace Overcooked.Tests
 {
-    /// <summary>
-    /// Main menu screen (UI main-menu pass): the title is a splash and the
-    /// menu is its own screen/state between Title and CharacterSelect.
-    /// Probes cover the layer visibility per state, the story mode card
-    /// (Fubuki card faces, focused swap on hover), the card click-through
-    /// into the story submenu, back-navigation to the title, and the
-    /// settings modal returning to whichever screen opened it.
-    /// </summary>
+    /// <summary>Checks the front-end menus, pointer targets, and state transitions.</summary>
     public sealed class MainMenuPlayModeTests
     {
         private WorldMapDirector _director;
@@ -123,51 +116,51 @@ namespace Overcooked.Tests
         }
 
         [UnityTest]
-        public IEnumerator MainMenuShowsStoryCardWithFubukiFaces()
+        public IEnumerator MainMenuOffersStoryAndOnlinePlay()
         {
             yield return LoadWorldMap();
             _director.EnterMainMenuState();
             yield return null;
             Assert.That(_director.State, Is.EqualTo(WorldMapGameState.MainMenu));
-            Assert.That(Layer("MainMenuOverlay").gameObject.activeSelf, Is.True, "main menu shows");
-            Assert.That(Layer("TitleOverlay").gameObject.activeSelf, Is.False, "title splash hides behind the menu");
+            Assert.That(Layer("MainMenuOverlay").gameObject.activeSelf, Is.True);
+            Assert.That(Layer("TitleOverlay").gameObject.activeSelf, Is.False);
 
-            var catalog = Oc2AssetCatalog.LoadDefault();
-            var card = Layer("MainMenuOverlay/StoryModeCard");
-            Assert.That(card, Is.Not.Null, "story mode card exists");
-            var img = card.GetComponent<Image>();
-            Assert.That(img, Is.Not.Null);
-            Assert.That(img.sprite, Is.SameAs(catalog.GetSprite("game_mode_card_default")),
-                "the card face is the Fubuki default game-mode card");
-            Assert.That(card.GetComponent<Button>(), Is.Not.Null, "the card is a button");
-            Assert.That(card.GetComponent<Oc2ButtonFeedback>(), Is.Not.Null, "hover sound / press pop feedback is wired");
+            var story = Layer("MainMenuOverlay/MenuPanel/Actions/StoryModeBtn");
+            var online = Layer("MainMenuOverlay/MenuPanel/Actions/OnlineModeBtn");
+            AssertButtonReceivesPointer(story.GetComponent<Button>());
+            AssertButtonReceivesPointer(online.GetComponent<Button>());
+            Assert.That(story.GetComponent<Oc2ButtonFeedback>(), Is.Not.Null);
 
-            // Hover swaps the face to the focused variant; leaving restores it.
             var data = new PointerEventData(EventSystem.current);
-            ExecuteEvents.Execute(card.gameObject, data, ExecuteEvents.pointerEnterHandler);
-            Assert.That(img.sprite, Is.SameAs(catalog.GetSprite("game_mode_card_focused")),
-                "hover shows the focused card face");
-            ExecuteEvents.Execute(card.gameObject, data, ExecuteEvents.pointerExitHandler);
-            Assert.That(img.sprite, Is.SameAs(catalog.GetSprite("game_mode_card_default")),
-                "pointer exit restores the default card face");
+            ExecuteEvents.Execute(story.gameObject, data, ExecuteEvents.pointerEnterHandler);
+            ExecuteEvents.Execute(online.gameObject, data, ExecuteEvents.pointerEnterHandler);
+            Assert.That(story.Find("FocusMarker").gameObject.activeSelf, Is.False);
+            Assert.That(online.Find("FocusMarker").gameObject.activeSelf, Is.True);
 
-            var continueBtn = Layer("MainMenuOverlay/MainMenuStrip/ContinueBtn");
-            Assert.That(continueBtn, Is.Not.Null, "continue entry lives on the main menu now");
-            Assert.That(continueBtn.gameObject.activeSelf, Is.EqualTo(Oc2GameSession.HasAnyStageRecord()),
-                "continue is only offered when a save with progress exists");
+            var continueBtn = Layer("MainMenuOverlay/MenuPanel/Actions/ContinueBtn");
+            Assert.That(continueBtn.gameObject.activeSelf, Is.EqualTo(Oc2GameSession.HasAnyStageRecord()));
+            Assert.That(Layer("MainMenuOverlay/MenuPanel/Actions/QuickPlayBtn"), Is.Null);
+
+            online.GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            Assert.That(_director.State, Is.EqualTo(WorldMapGameState.OnlineMenu));
+            var host = GameObject.Find("HostRoom").GetComponent<Button>();
+            var join = GameObject.Find("JoinRoom").GetComponent<Button>();
+            AssertButtonReceivesPointer(host);
+            Assert.That(join.interactable, Is.False, "Joining requires a code.");
         }
 
         [UnityTest]
-        public IEnumerator StoryCardClickOpensStorySubmenu()
+        public IEnumerator StoryButtonOpensStorySubmenu()
         {
             yield return LoadWorldMap();
             _director.EnterMainMenuState();
             yield return null;
-            var card = Layer("MainMenuOverlay/StoryModeCard");
-            card.GetComponent<Button>().onClick.Invoke();
+            var story = Layer("MainMenuOverlay/MenuPanel/Actions/StoryModeBtn");
+            story.GetComponent<Button>().onClick.Invoke();
             yield return null;
             Assert.That(_director.State, Is.EqualTo(WorldMapGameState.StorySubmenu),
-                "the story card opens the story submenu now; character select is one row deeper");
+                "the story button reaches the story submenu");
             Assert.That(Layer("StorySubmenuOverlay").gameObject.activeSelf, Is.True);
             Assert.That(Layer("MainMenuOverlay").gameObject.activeSelf, Is.False);
         }

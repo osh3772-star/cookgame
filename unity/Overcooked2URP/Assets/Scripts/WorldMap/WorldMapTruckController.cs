@@ -25,6 +25,9 @@ namespace Overcooked
         private readonly List<Transform> _wheels = new List<Transform>();
         private Vector2 _externalMoveInput;
         private bool _externalBoost;
+        private bool _sharedDriving;
+        private Vector2 _sharedMove;
+        private bool _sharedBoost;
         private float _wheelAngle;
         private float _stepDustTimer;
         private float _prevSpeed;
@@ -216,11 +219,41 @@ namespace Overcooked
             UpdateWaterState(s);
         }
 
+        public void SetSharedDrivingInput(Vector2 move, bool boost)
+        {
+            _sharedDriving = true;
+            _sharedMove = Vector2.ClampMagnitude(move, 1f);
+            _sharedBoost = boost;
+        }
+
+        public void EnableOnlineReplica()
+        {
+            ControlEnabled = false;
+            if (_rb != null) _rb.interpolation = RigidbodyInterpolation.None;
+        }
+
+        public void ApplyOnlinePose(Vector3 position, float yaw, float speed, bool onWaterLane, float blend)
+        {
+            var shownPosition = Vector3.Lerp(transform.position, position, blend);
+            YawDeg = Mathf.LerpAngle(YawDeg, yaw, blend);
+            var rotation = Quaternion.Euler(0f, YawDeg, 0f);
+            if (_rb != null)
+            {
+                _rb.position = shownPosition;
+                _rb.rotation = rotation;
+            }
+            transform.SetPositionAndRotation(shownPosition, rotation);
+            Speed = speed;
+            SetWaterLane(onWaterLane);
+            if (Speed > 0.1f) SpinWheels(Time.unscaledDeltaTime);
+        }
+
         private void FixedUpdate()
         {
             if (!ControlEnabled || ExternalControl || _sampler == null) return;
 
-            var input = ReadPlayerMoveInput(out bool boost);
+            bool boost = _sharedBoost;
+            Vector2 input = _sharedDriving ? _sharedMove : ReadPlayerMoveInput(out boost);
             StepPhysics(Time.fixedDeltaTime, input, boost, interpolated: true);
         }
 
@@ -296,11 +329,7 @@ namespace Overcooked
 
             if (Speed > 0.1f)
             {
-                _wheelAngle = (_wheelAngle + Speed * dt * 210f) % 360f;
-                for (int i = 0; i < _wheels.Count; i++)
-                {
-                    if (_wheels[i] != null) _wheels[i].localRotation = Quaternion.Euler(-_wheelAngle, 0f, 0f);
-                }
+                SpinWheels(dt);
 
                 _stepDustTimer -= dt;
                 if (_stepDustTimer <= 0f)
@@ -332,16 +361,28 @@ namespace Overcooked
             _prevYawDeg = YawDeg;
         }
 
-        private void UpdateWaterState(WorldMapTerrainSample s)
+        private void SpinWheels(float dt)
         {
-            OnWaterLane = s.IsWaterLane;
+            _wheelAngle = (_wheelAngle + Speed * dt * 210f) % 360f;
+            var rotation = Quaternion.Euler(-_wheelAngle, 0f, 0f);
+            for (int i = 0; i < _wheels.Count; i++)
+            {
+                if (_wheels[i] != null) _wheels[i].localRotation = rotation;
+            }
+        }
+
+        private void UpdateWaterState(WorldMapTerrainSample sample) => SetWaterLane(sample.IsWaterLane);
+
+        private void SetWaterLane(bool onWaterLane)
+        {
+            OnWaterLane = onWaterLane;
             if (_pontoonGroup != null && _pontoonGroup.activeSelf != OnWaterLane)
             {
                 _pontoonGroup.SetActive(OnWaterLane);
             }
         }
 
-        private static Vector2 ReadPlayerMoveInput(out bool boost)
+        public static Vector2 ReadPlayerMoveInput(out bool boost)
         {
             boost = false;
             Vector2 move = Vector2.zero;

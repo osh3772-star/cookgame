@@ -8,17 +8,7 @@ using UnityEngine.UI;
 
 namespace Overcooked.Tests
 {
-    /// <summary>
-    /// Story submenu + save slot screens (UI save/submenu pass): the story
-    /// mode card opens a paper submenu (continue / chef select / stage
-    /// select / load game / back) instead of dropping straight into
-    /// character select, and load game opens a save slot screen whose
-    /// slot 1 is the build's single autosave with its real progress.
-    /// Probes cover layer visibility per state, the brush-row highlight
-    /// on hover, the continue gate (no save = greyed out), row/button
-    /// navigation, the slot face swap on hover, and that everything the
-    /// slot prints matches the live Oc2GameSession payload.
-    /// </summary>
+    /// <summary>Checks the story submenu and the single autosave slot.</summary>
     public sealed class SaveSlotStoryPlayModeTests
     {
         private WorldMapDirector _director;
@@ -44,11 +34,8 @@ namespace Overcooked.Tests
         private static string TmpText(Transform node) =>
             (string)TmpType.GetProperty("text").GetValue(node.GetComponent(TmpType));
 
-        private static Color TmpColor(Transform node) =>
-            (Color)TmpType.GetProperty("color").GetValue(node.GetComponent(TmpType));
-
         [UnityTest]
-        public IEnumerator StorySubmenuShowsPaperRowsAndContinueGate()
+        public IEnumerator StorySubmenuShowsActionsAndContinueGate()
         {
             yield return LoadWorldMap();
             _director.EnterStorySubmenuState();
@@ -57,43 +44,38 @@ namespace Overcooked.Tests
             Assert.That(Layer("StorySubmenuOverlay").gameObject.activeSelf, Is.True, "story submenu shows");
             Assert.That(Layer("MainMenuOverlay").gameObject.activeSelf, Is.False, "main menu hides behind the submenu");
 
-            var catalog = Oc2AssetCatalog.LoadDefault();
-            var paper = Layer("StorySubmenuOverlay/SubmenuPaper");
-            Assert.That(paper, Is.Not.Null, "submenu paper exists");
-            Assert.That(paper.GetComponent<Image>().sprite, Is.SameAs(catalog.GetSprite("story_submenu_paper")),
-                "the sheet is the Fubuki story paper");
-
-            string[] rows = { "ContinueRow", "ChefSelectRow", "StageSelectRow", "LoadGameRow", "BackRow" };
+            string[] rows = { "ContinueRow", "ChefSelectRow", "StageSelectRow", "LoadGameRow", "QuickPlayBtn", "BackRow" };
             foreach (var row in rows)
             {
-                var found = Layer($"StorySubmenuOverlay/SubmenuPaper/{row}");
+                var found = Layer($"StorySubmenuOverlay/MenuPanel/Actions/{row}");
                 Assert.That(found, Is.Not.Null, $"submenu row {row} exists");
                 Assert.That(found.GetComponent<Button>(), Is.Not.Null, $"submenu row {row} is a button");
                 Assert.That(found.GetComponent<Oc2ButtonFeedback>(), Is.Not.Null, $"submenu row {row} has hover/press feedback");
             }
 
-            var continueBtn = Layer("StorySubmenuOverlay/SubmenuPaper/ContinueRow").GetComponent<Button>();
-            Assert.That(continueBtn.interactable, Is.EqualTo(Oc2GameSession.HasAnyStageRecord()),
+            var continueBtn = Layer("StorySubmenuOverlay/MenuPanel/Actions/ContinueRow").GetComponent<Button>();
+            Assert.That(continueBtn.gameObject.activeSelf, Is.EqualTo(Oc2GameSession.HasAnyStageRecord()),
                 "continue is only a real entry while a save with progress exists");
         }
 
         [UnityTest]
-        public IEnumerator SubmenuRowHoverShowsBrushHighlight()
+        public IEnumerator SubmenuPointerMovesFocusMarker()
         {
             yield return LoadWorldMap();
             _director.EnterStorySubmenuState();
             yield return null;
-            var row = Layer("StorySubmenuOverlay/SubmenuPaper/ChefSelectRow");
-            var highlight = row.Find("RowHighlight");
-            Assert.That(highlight, Is.Not.Null, "row carries the brush highlight");
+            var row = Layer("StorySubmenuOverlay/MenuPanel/Actions/ChefSelectRow");
+            var highlight = row.Find("FocusMarker");
+            Assert.That(highlight, Is.Not.Null, "row carries a focus marker");
             Assert.That(highlight.gameObject.activeSelf, Is.False, "highlight starts hidden");
 
             var data = new PointerEventData(EventSystem.current);
             ExecuteEvents.Execute(row.gameObject, data, ExecuteEvents.pointerEnterHandler);
-            Assert.That(highlight.gameObject.activeSelf, Is.True, "hover shows the brush row");
-            Assert.That(TmpColor(row.Find("Label")), Is.EqualTo(Oc2Palette.HudTextLight), "label ink flips to white on the orange stroke");
-            ExecuteEvents.Execute(row.gameObject, data, ExecuteEvents.pointerExitHandler);
-            Assert.That(highlight.gameObject.activeSelf, Is.False, "pointer exit hides the brush row again");
+            Assert.That(highlight.gameObject.activeSelf, Is.True, "hover focuses the chef select row");
+            var stage = Layer("StorySubmenuOverlay/MenuPanel/Actions/StageSelectRow");
+            ExecuteEvents.Execute(stage.gameObject, data, ExecuteEvents.pointerEnterHandler);
+            Assert.That(highlight.gameObject.activeSelf, Is.False);
+            Assert.That(stage.Find("FocusMarker").gameObject.activeSelf, Is.True);
         }
 
         [UnityTest]
@@ -103,7 +85,7 @@ namespace Overcooked.Tests
             _director.EnterStorySubmenuState();
             yield return null;
 
-            Layer("StorySubmenuOverlay/SubmenuPaper/LoadGameRow").GetComponent<Button>().onClick.Invoke();
+            Layer("StorySubmenuOverlay/MenuPanel/Actions/LoadGameRow").GetComponent<Button>().onClick.Invoke();
             yield return null;
             Assert.That(_director.State, Is.EqualTo(WorldMapGameState.SaveSlot), "load game row opens the save slot screen");
             Assert.That(Layer("SaveSlotOverlay").gameObject.activeSelf, Is.True);
@@ -112,20 +94,20 @@ namespace Overcooked.Tests
             yield return null;
             Assert.That(_director.State, Is.EqualTo(WorldMapGameState.StorySubmenu), "slot back returns to the submenu");
 
-            Layer("StorySubmenuOverlay/SubmenuPaper/BackRow").GetComponent<Button>().onClick.Invoke();
+            Layer("StorySubmenuOverlay/MenuPanel/Actions/BackRow").GetComponent<Button>().onClick.Invoke();
             yield return null;
             Assert.That(_director.State, Is.EqualTo(WorldMapGameState.MainMenu), "submenu back returns to the main menu");
 
             _director.EnterStorySubmenuState();
             yield return null;
-            Layer("StorySubmenuOverlay/SubmenuPaper/ChefSelectRow").GetComponent<Button>().onClick.Invoke();
+            Layer("StorySubmenuOverlay/MenuPanel/Actions/ChefSelectRow").GetComponent<Button>().onClick.Invoke();
             yield return null;
             Assert.That(_director.State, Is.EqualTo(WorldMapGameState.CharacterSelect),
-                "chef select row reaches character select, the story card's old destination");
+                "chef select row reaches character select");
 
             _director.EnterStorySubmenuState();
             yield return null;
-            Layer("StorySubmenuOverlay/SubmenuPaper/StageSelectRow").GetComponent<Button>().onClick.Invoke();
+            Layer("StorySubmenuOverlay/MenuPanel/Actions/StageSelectRow").GetComponent<Button>().onClick.Invoke();
             yield return null;
             Assert.That(_director.State, Is.EqualTo(WorldMapGameState.Explore), "stage select row enters the world map");
         }

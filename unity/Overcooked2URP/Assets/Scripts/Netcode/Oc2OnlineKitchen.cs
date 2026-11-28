@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace Overcooked
@@ -11,41 +12,74 @@ namespace Overcooked
         private const string WorldMapScene = "WorldMapScene";
         private const string KitchenScene = "KitchenStageScene";
         private const string ProxyResource = "Oc2OnlineChefProxy";
+        private const double MapSyncInterval = 1.0 / 25.0;
+        private const string MenuHint = "방을 만들거나 친구에게 받은 코드로 참가하세요.";
+
+        private enum Phase { Menu, Lobby, Map, LoadingKitchen, Kitchen }
 
         private NetworkManager _manager;
         private GameObject _proxyPrefab;
         private Oc2OnlineKitchenProbe _probe;
+        private Oc2OnlineRoom _room;
+        private Oc2OnlineMap _map;
+        private Phase _phase;
         private bool _hostRole;
-        private bool _roleSelected;
         private bool _working;
-        private bool _peerReady;
+        private bool _leaving;
+        private bool _disconnectedWhileWorking;
+        private bool _autoReady;
+        private bool _directKitchen;
+        private bool _localReady;
+        private bool _otherReady;
+        private bool _guestSceneReady;
+        private bool _kitchenPeerReady;
+        private bool _proxiesSpawned;
+        private int _localRoster;
+        private int _otherRoster;
         private ulong? _guestId;
         private string _hostCode;
-        private string _status = "Host a kitchen or enter a join code.";
+        private string _status = MenuHint;
         private Oc2OnlineKitchenPanel _panel;
-        private string _displayedStatus;
-        private string _displayedCode;
-        private bool _displayedRoleSelected;
-        private bool _displayedWorking;
-        private bool _displayedConnected;
+        private Transform _panelParent;
+        private double _nextMapSync;
+        private Vector3 _truckPosition;
+        private float _truckYaw;
+        private float _truckSpeed;
+        private bool _truckOnWater;
+        private Oc2MapRiderPose _hostRider;
+        private Oc2MapRiderPose _guestRider;
+        private bool _hasMapSnapshot;
 
         internal static Oc2OnlineKitchen Instance { get; private set; }
         internal KitchenMatchDirector Director { get; private set; }
-        internal bool ClientJoined { get; private set; }
+        internal bool ClientJoined => _phase == Phase.Kitchen && !_hostRole && _manager != null && _manager.IsConnectedClient;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void RegisterMenu()
+        {
+            Oc2OnlineFeature.MenuSessionActive = false;
+            WorldMapDirector.OnlineMenuOpened += OpenMenu;
+        }
+
+        private static void OpenMenu() => EnsureInstance().RefreshPanel();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Install()
+        private static void InstallDevelopmentEntry()
         {
-            if (!Oc2OnlineFeature.Enabled || Instance != null) return;
+            if (!Oc2OnlineFeature.LaunchEnabled) return;
 
-            // Other development players such as the dedicated Relay smoke scene
-            // own their own lifecycle.
             string scene = SceneManager.GetActiveScene().name;
             if (scene != WorldMapScene && scene != KitchenScene) return;
+            var kitchen = EnsureInstance();
+            _ = kitchen.EnterDevelopmentSessionAsync();
+        }
 
+        private static Oc2OnlineKitchen EnsureInstance()
+        {
+            if (Instance != null) return Instance;
             var root = new GameObject("Oc2OnlineKitchen");
             DontDestroyOnLoad(root);
-            Instance = root.AddComponent<Oc2OnlineKitchen>();
+            return Instance = root.AddComponent<Oc2OnlineKitchen>();
         }
 
         private void OnEnable() => SceneManager.sceneLoaded += ConfigureKitchen;
@@ -55,86 +89,89 @@ namespace Overcooked
         {
             if (_manager != null)
                 _manager.OnClientDisconnectCallback -= HandleDisconnect;
+            _room?.Dispose();
             if (Instance == this)
+            {
                 Instance = null;
+                Oc2OnlineFeature.MenuSessionActive = false;
+            }
         }
 
-        private void Start()
+        private void EnsurePanel(Transform parent)
         {
-            Application.runInBackground = true;
-            _panel = new Oc2OnlineKitchenPanel(transform,
+            if (_panelParent == parent) return;
+            _panelParent = parent;
+            _panel = new Oc2OnlineKitchenPanel(parent,
                 () => _ = EnterAsync(true, null),
                 code => _ = EnterAsync(false, code),
                 () => GUIUtility.systemCopyBuffer = _hostCode ?? string.Empty,
-                () => _ = ReturnToMenuAsync("Left the online kitchen."));
-            string[] args = Environment.GetCommandLineArgs();
-            if (Array.IndexOf(args, "-oc2host") >= 0)
-            {
-                _ = EnterAsync(true, null);
-                return;
-            }
+                ChangeRoster, Ready, Back);
+        }
 
-            int joinIndex = Array.IndexOf(args, "-oc2join");
-            if (joinIndex >= 0 && joinIndex + 1 < args.Length && !args[joinIndex + 1].StartsWith("-"))
-                _ = EnterAsync(false, args[joinIndex + 1]);
+        private async Task EnterDevelopmentSessionAsync()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            bool host = Array.IndexOf(args, "-oc2host") >= 0;
+            int join = Array.IndexOf(args, "-oc2join");
+            bool guest = join >= 0 && join + 1 < args.Length && !args[join + 1].StartsWith("-", StringComparison.Ordinal);
+            if (!host && !guest) return;
+
+            _autoReady = true;
+            _directKitchen = Array.IndexOf(args, "-oc2map") < 0;
+            await Awaitable.NextFrameAsync();
+            await EnterAsync(host, host ? null : args[join + 1]);
         }
 
         private async Task EnterAsync(bool host, string joinCode)
         {
-            if (_working || _roleSelected || (!host && string.IsNullOrWhiteSpace(joinCode))) return;
+            if (_working || _phase != Phase.Menu || (!host && string.IsNullOrWhiteSpace(joinCode))) return;
 
+            Application.runInBackground = true;
             _working = true;
-            _roleSelected = true;
+            _phase = Phase.Lobby;
             _hostRole = host;
-            _hostCode = null;
-            _status = "Opening the kitchen…";
+            _localRoster = host ? 0 : 1;
+            _otherRoster = host ? 1 : 0;
+            _status = host ? "방을 만드는 중…" : "방에 참가하는 중…";
             _probe = Oc2OnlineKitchenProbe.TryCreate(host);
+            Oc2OnlineFeature.MenuSessionActive = true;
 
             try
             {
-                if (!EnsureManager())
-                    throw new InvalidOperationException("The two-player kitchen network prefab is unavailable.");
+                if (SceneManager.GetActiveScene().name != WorldMapScene)
+                {
+                    await Awaitable.FromAsyncOperation(SceneManager.LoadSceneAsync(WorldMapScene));
+                    await Awaitable.NextFrameAsync();
+                }
 
-                await Awaitable.FromAsyncOperation(SceneManager.LoadSceneAsync(KitchenScene));
-                await Awaitable.NextFrameAsync();
-                if (Director == null || Director.Chefs.Count != 2)
-                    throw new InvalidOperationException("The online kitchen requires two chef slots.");
+                WorldMapDirector.Instance.EnterOnlineMenuState();
+                if (!EnsureManager()) throw new InvalidOperationException("The kitchen network prefab is unavailable.");
 
-                // Wait for the game's automatic sign-in before the session
-                // bootstrap tries to use or retry that authentication.
                 await PlayerAuthentication.SignedIn;
                 if (host)
                 {
-                    if (_probe != null)
-                        Director.SetOnlineHostInputSource(ReadLocalInput);
-
-                    _status = "Creating the Relay session…";
                     _hostCode = await Oc2NetSession.CreateHostAsync(2);
                     if (string.IsNullOrEmpty(_hostCode) || !_manager.IsHost)
-                        throw new InvalidOperationException("The Relay session could not be created.");
-
-                    _probe?.WriteJoinCode(_hostCode);
-                    _status = "Waiting for the second chef.";
+                        throw new InvalidOperationException("Relay could not create the session.");
                 }
-                else
-                {
-                    _status = "Joining the Relay session…";
-                    if (!await Oc2NetSession.JoinAsync(joinCode) || !_manager.IsConnectedClient)
-                        throw new InvalidOperationException("Could not join this kitchen. Check the code and try again.");
+                else if (!await Oc2NetSession.JoinAsync(joinCode) || !_manager.IsConnectedClient)
+                    throw new InvalidOperationException("Relay could not join the session.");
 
-                    ClientJoined = true;
-                    Director.SetOnlinePeerConnected(true);
-                    _status = "Chef 2 connected.";
-                }
+                if (_disconnectedWhileWorking)
+                    throw new InvalidOperationException("The guest lost its connection during setup.");
+
+                _room = new Oc2OnlineRoom(_manager, this);
+                _working = false;
+                if (host) _probe?.WriteJoinCode(_hostCode);
+                else _room.SendSignal(NetworkManager.ServerClientId, Oc2RoomSignal.GuestHello);
+                RefreshLobbyStatus();
+                if (_autoReady) Ready();
             }
             catch (Exception ex)
             {
                 Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
-                await ReturnToMenuAsync(ex.Message);
-            }
-            finally
-            {
-                _working = false;
+                await ReturnToMenuAsync(host ? "방을 만들지 못했습니다. 다시 시도해 주세요."
+                    : "참가하지 못했습니다. 방 코드와 연결을 확인해 주세요.");
             }
         }
 
@@ -150,51 +187,187 @@ namespace Overcooked
             _manager = Oc2NetBootstrap.EnsureNetworkManager();
             if (_manager == null) return false;
 
-            // Both players load the same fixed scene before starting the session.
-            // NGO only spawns the registered chef proxies in this proof of concept.
+            // Both players finish loading the kitchen before the host spawns the chef proxies.
             _manager.NetworkConfig.EnableSceneManagement = false;
             _manager.AddNetworkPrefab(_proxyPrefab);
             _manager.OnClientDisconnectCallback += HandleDisconnect;
             return true;
         }
 
+        private void ChangeRoster(int delta)
+        {
+            if (_phase != Phase.Lobby || _working || _localReady) return;
+            int count = Oc2GameSession.ChefRosterNamesKo.Length;
+            _localRoster = (_localRoster + delta + count) % count;
+        }
+
+        private void Ready()
+        {
+            if (_phase != Phase.Lobby || _working || _localReady || _room == null) return;
+
+            _localReady = true;
+            RefreshLobbyStatus();
+            if (_hostRole)
+            {
+                if (_guestId.HasValue) _room.SendSignal(_guestId.Value, Oc2RoomSignal.HostReady);
+                TryOpenMap();
+            }
+            else _room.SendSignal(NetworkManager.ServerClientId, Oc2RoomSignal.GuestReady, _localRoster);
+        }
+
+        private void RefreshLobbyStatus()
+        {
+            if (_localReady)
+                _status = _hostRole && !_guestId.HasValue ? "친구가 참가하면 함께 출발합니다." : "다른 셰프가 준비하기를 기다리는 중";
+            else
+                _status = _otherReady ? "친구가 준비했습니다." : "캐릭터를 고른 뒤 준비를 눌러 주세요.";
+        }
+
+        internal void OnGuestSignal(ulong sender, Oc2RoomSignal signal, int value)
+        {
+            if (_guestId.HasValue && _guestId.Value != sender) return;
+
+            switch (signal)
+            {
+                case Oc2RoomSignal.GuestHello when _phase == Phase.Lobby:
+                    _guestId = sender;
+                    if (_localReady) _room.SendSignal(sender, Oc2RoomSignal.HostReady);
+                    RefreshLobbyStatus();
+                    break;
+                case Oc2RoomSignal.GuestReady when _phase == Phase.Lobby && !_otherReady &&
+                    (uint)value < (uint)Oc2GameSession.ChefRosterNamesKo.Length:
+                    _guestId = sender;
+                    _otherRoster = value;
+                    _otherReady = true;
+                    RefreshLobbyStatus();
+                    TryOpenMap();
+                    break;
+                case Oc2RoomSignal.KitchenReady when _guestId == sender &&
+                    (_phase == Phase.LoadingKitchen || _phase == Phase.Kitchen):
+                    _guestSceneReady = true;
+                    TrySpawnChefs();
+                    break;
+                case Oc2RoomSignal.SetRiding when _guestId == sender && _phase == Phase.Map && (uint)value <= 1:
+                    _map.SetRiding(1, value == 1);
+                    break;
+            }
+        }
+
+        private int PackRoster() => _localRoster | (_otherRoster << 8);
+
+        internal void OnHostSignal(Oc2RoomSignal signal, int value)
+        {
+            if (signal == Oc2RoomSignal.HostReady && _phase == Phase.Lobby)
+            {
+                _otherReady = true;
+                RefreshLobbyStatus();
+                return;
+            }
+
+            if (!_localReady || value < 0 || value > ushort.MaxValue) return;
+            int host = value & byte.MaxValue;
+            int guest = value >> 8;
+            if (host >= Oc2GameSession.ChefRosterNamesKo.Length || guest != _localRoster) return;
+
+            switch (signal)
+            {
+                case Oc2RoomSignal.OpenMap when _phase == Phase.Lobby:
+                    _otherRoster = host;
+                    OpenMap();
+                    break;
+                case Oc2RoomSignal.LoadKitchen when _phase == Phase.Lobby || _phase == Phase.Map:
+                    _otherRoster = host;
+                    _ = LoadKitchenAsync();
+                    break;
+            }
+        }
+
+        private void TryOpenMap()
+        {
+            if (!_localReady || !_otherReady || !_guestId.HasValue) return;
+            if (_directKitchen)
+            {
+                StartKitchen();
+                return;
+            }
+
+            OpenMap();
+            _room.SendSignal(_guestId.Value, Oc2RoomSignal.OpenMap, PackRoster());
+        }
+
+        private void OpenMap()
+        {
+            var world = WorldMapDirector.Instance;
+            world.EnterOnlineMap(KitchenMatchDirector.OnlinePrototypeStage, _hostRole ? StartKitchen : null);
+            _map = new Oc2OnlineMap(world, _hostRole,
+                _hostRole ? _localRoster : _otherRoster, _hostRole ? _otherRoster : _localRoster);
+            _phase = Phase.Map;
+            _nextMapSync = 0;
+            _hasMapSnapshot = false;
+        }
+
+        private void StartKitchen()
+        {
+            if (!_hostRole || !_guestId.HasValue || _working) return;
+            _ = LoadKitchenAsync();
+            if (_phase == Phase.LoadingKitchen)
+                _room.SendSignal(_guestId.Value, Oc2RoomSignal.LoadKitchen, PackRoster());
+        }
+
+        private async Task LoadKitchenAsync()
+        {
+            _phase = Phase.LoadingKitchen;
+            _working = true;
+            _status = "주방을 불러오는 중…";
+            if (_map != null) _map.Truck.ControlEnabled = false;
+
+            try
+            {
+                await Awaitable.FromAsyncOperation(SceneManager.LoadSceneAsync(KitchenScene));
+                await Awaitable.NextFrameAsync();
+                if (_disconnectedWhileWorking || Director == null || Director.Chefs.Count != 2)
+                    throw new InvalidOperationException("The online kitchen did not finish loading with two players.");
+
+                _map = null;
+                _phase = Phase.Kitchen;
+                _working = false;
+                _status = "두 셰프가 주방에 들어오는 중…";
+                if (_hostRole)
+                {
+                    if (_probe != null) Director.SetOnlineHostInputSource(ReadLocalInput);
+                    TrySpawnChefs();
+                }
+                else
+                {
+                    Director.SetOnlinePeerConnected(true);
+                    _room.SendSignal(NetworkManager.ServerClientId, Oc2RoomSignal.KitchenReady);
+                    _status = "온라인 2인 · 스토리 1-1";
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
+                await ReturnToMenuAsync("주방에 들어가지 못했습니다.");
+            }
+        }
+
         private void ConfigureKitchen(Scene scene, LoadSceneMode mode)
         {
-            if (!_roleSelected || scene.name != KitchenScene) return;
+            if (_phase != Phase.LoadingKitchen || scene.name != KitchenScene) return;
 
             Director = FindFirstObjectByType<KitchenMatchDirector>();
             if (Director != null)
-                Director.ConfigureOnlinePrototype(_hostRole);
+                Director.ConfigureOnlinePrototype(_hostRole,
+                    _hostRole ? _localRoster : _otherRoster, _hostRole ? _otherRoster : _localRoster);
         }
 
-        private void Update()
+        private void TrySpawnChefs()
         {
-            if (_roleSelected && _hostRole && _hostCode != null && !_guestId.HasValue &&
-                _manager != null && _manager.IsHost)
-            {
-                foreach (ulong clientId in _manager.ConnectedClientsIds)
-                {
-                    if (clientId == NetworkManager.ServerClientId) continue;
-                    _guestId = clientId;
-                    SpawnChefProxy(0, NetworkManager.ServerClientId);
-                    SpawnChefProxy(1, clientId);
-                    break;
-                }
-            }
+            if (_phase != Phase.Kitchen || !_guestSceneReady || _proxiesSpawned || !_guestId.HasValue) return;
 
-            bool connected = _hostRole ? _peerReady : ClientJoined;
-            _probe?.Tick(Director, connected, _status);
-            if (_displayedStatus == _status && _displayedCode == _hostCode &&
-                _displayedRoleSelected == _roleSelected && _displayedWorking == _working &&
-                _displayedConnected == connected)
-                return;
-
-            _displayedStatus = _status;
-            _displayedCode = _hostCode;
-            _displayedRoleSelected = _roleSelected;
-            _displayedWorking = _working;
-            _displayedConnected = connected;
-            _panel.Refresh(_status, _hostCode, _roleSelected, _working, connected);
+            _proxiesSpawned = true;
+            SpawnChefProxy(0, NetworkManager.ServerClientId);
+            SpawnChefProxy(1, _guestId.Value);
         }
 
         private void SpawnChefProxy(int index, ulong owner)
@@ -207,52 +380,177 @@ namespace Overcooked
 
         internal void OnPeerReady(ulong clientId)
         {
-            if (!_hostRole || _peerReady || _guestId != clientId || Director == null) return;
+            if (!_hostRole || _kitchenPeerReady || _guestId != clientId || Director == null) return;
 
-            _peerReady = true;
+            _kitchenPeerReady = true;
             Director.SetOnlinePeerConnected(true);
             Director.StartRunImmediately();
-            _status = "Two chefs connected.";
+            _status = "온라인 2인 · 스토리 1-1";
         }
 
         internal ChefPadState ReadLocalInput() =>
             _probe?.ReadInput() ?? ChefController.ReadLocalOnlineInput();
 
+        private void Update()
+        {
+            _probe?.Tick(Director, _hostRole ? _kitchenPeerReady : ClientJoined, _status);
+            if (_phase == Phase.Map && !_working) UpdateMap();
+            if (RefreshPanel()) _panel.HandleInput();
+        }
+
+        private bool RefreshPanel()
+        {
+            var world = WorldMapDirector.Instance;
+            bool menuVisible = world != null && world.State == WorldMapGameState.OnlineMenu;
+            bool inGame = _phase == Phase.Map || _phase == Phase.LoadingKitchen || _phase == Phase.Kitchen;
+            if (menuVisible || inGame)
+            {
+                if (world != null && world.hudView != null) EnsurePanel(world.hudView.transform);
+                else if (Director != null && Director.hudView != null) EnsurePanel(Director.hudView.transform);
+            }
+
+            if (_panelParent == null) return false;
+            bool choosingChef = _phase == Phase.Lobby && _room != null && !_working;
+            RenderTexture preview = menuVisible ? world.hudView?.ShowOnlineChefPreview(choosingChef ? _localRoster : null) : null;
+            _panel.Refresh(menuVisible, inGame, _phase == Phase.Map, choosingChef, _working, _localReady, _status,
+                _phase == Phase.Lobby && !_guestId.HasValue ? _hostCode : null, _localRoster, preview);
+            return menuVisible;
+        }
+
+        private void UpdateMap()
+        {
+            var keyboard = Keyboard.current;
+            Oc2PadInput.TryReadAnyPad(out var pad);
+            if (pad.pausePressed || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame))
+            {
+                Back();
+                return;
+            }
+            if ((keyboard != null && keyboard.eKey.wasPressedThisFrame) || pad.swapPressed)
+            {
+                if (_hostRole) _map.ToggleRide(0);
+                else _room.SendSignal(NetworkManager.ServerClientId, Oc2RoomSignal.SetRiding, _map.LocalRiding ? 0 : 1);
+            }
+
+            Vector2 move = WorldMapTruckController.ReadPlayerMoveInput(out bool boost);
+            bool send = Time.unscaledTimeAsDouble >= _nextMapSync;
+            if (send) _nextMapSync = Time.unscaledTimeAsDouble + MapSyncInterval;
+            if (_hostRole)
+            {
+                _map.StepHost(Time.deltaTime, move, boost);
+                if (send && _guestId.HasValue) _room.SendPose(_guestId.Value, _map);
+            }
+            else
+            {
+                if (send) _room.SendMove(move, boost);
+                if (_hasMapSnapshot)
+                {
+                    float blend = 1f - Mathf.Exp(-22f * Time.unscaledDeltaTime);
+                    _map.ApplyReplica(_truckPosition, _truckYaw, _truckSpeed, _truckOnWater, _hostRider, _guestRider, blend);
+                }
+            }
+
+            _map.AnimateRiders(Time.unscaledDeltaTime);
+            _status = MapPrompt();
+        }
+
+        private string MapPrompt()
+        {
+            bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
+            string interact = pad ? "X" : "E";
+            string hint = _map.LocalRiding
+                ? (_map.CanExit ? $"탑승 중  ·  {interact} 내리기" : "탑승 중  ·  육지에 정차하면 내릴 수 있습니다")
+                : (_map.CanBoard ? $"도보  ·  {interact} 타기" : "도보  ·  정차한 키친카에 다가가면 탈 수 있습니다");
+            return _hostRole ? hint + (pad ? "\n1-1 근처에서 A로 시작" : "\n1-1 근처에서 Enter로 시작") : hint;
+        }
+
+        internal void OnGuestMove(ulong sender, Vector2 move, bool boost)
+        {
+            if (_phase == Phase.Map && _guestId == sender)
+                _map.ReceiveGuestMove(move, boost);
+        }
+
+        internal void OnSharedTruckPose(Vector3 position, float yaw, float speed, bool onWater,
+            Oc2MapRiderPose host, Oc2MapRiderPose guest)
+        {
+            if (_phase != Phase.Map) return;
+            _truckPosition = position;
+            _truckYaw = yaw;
+            _truckSpeed = speed;
+            _truckOnWater = onWater;
+            _hostRider = host;
+            _guestRider = guest;
+            _hasMapSnapshot = true;
+        }
+
+        private void Back()
+        {
+            if (_working) return;
+            if (_phase == Phase.Menu)
+            {
+                _status = MenuHint;
+                WorldMapDirector.Instance?.EnterMainMenuState();
+            }
+            else
+                _ = ReturnToMenuAsync("방에서 나왔습니다.");
+        }
+
         private void HandleDisconnect(ulong clientId)
         {
-            if (_working || !_roleSelected) return;
+            if (_phase == Phase.Menu || _leaving || (_hostRole && _guestId != clientId)) return;
 
-            if (_hostRole && _guestId != clientId) return;
-            _ = ReturnToMenuAsync("The other chef disconnected.");
+            if (_working) _disconnectedWhileWorking = true;
+            else if (_hostRole && _phase == Phase.Lobby)
+            {
+                _guestId = null;
+                _otherReady = false;
+                RefreshLobbyStatus();
+            }
+            else _ = ReturnToMenuAsync("친구와 연결이 끊겼습니다.");
         }
 
         private async Task ReturnToMenuAsync(string message)
         {
-            _working = true;
+            if (_leaving) return;
+            _working = _leaving = true;
+            bool reloadMap = _map != null || SceneManager.GetActiveScene().name != WorldMapScene;
+            if (_map != null && _map.Truck != null) _map.Truck.ControlEnabled = false;
+            _phase = Phase.Menu;
             _hostCode = null;
-            ClientJoined = false;
-            _peerReady = false;
-            _guestId = null;
             _status = message;
             Director?.SetOnlinePeerConnected(false);
             _probe?.Tick(Director, false, _status);
+            _probe = null;
+            _room?.Dispose();
+            _room = null;
+
             try
             {
                 await Oc2NetSession.LeaveAsync();
-            }
-            finally
-            {
                 if (_manager != null && _manager.IsListening)
                     _manager.Shutdown();
 
                 while (_manager != null && _manager.ShutdownInProgress)
                     await Awaitable.NextFrameAsync();
 
-                Director = null;
-                _roleSelected = false;
-                if (SceneManager.GetActiveScene().name != WorldMapScene)
+                if (reloadMap)
+                {
                     await Awaitable.FromAsyncOperation(SceneManager.LoadSceneAsync(WorldMapScene));
-                _working = false;
+                    await Awaitable.NextFrameAsync();
+                }
+                WorldMapDirector.Instance?.EnterOnlineMenuState();
+            }
+            finally
+            {
+                Director = null;
+                _map = null;
+                _guestId = null;
+                _localReady = _otherReady = false;
+                _guestSceneReady = _kitchenPeerReady = _proxiesSpawned = false;
+                _disconnectedWhileWorking = false;
+                _autoReady = _directKitchen = false;
+                _working = _leaving = false;
+                Oc2OnlineFeature.MenuSessionActive = false;
             }
         }
     }
