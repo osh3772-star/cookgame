@@ -2,6 +2,7 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -32,6 +33,58 @@ namespace Overcooked.Tests
         }
 
         private Transform Layer(string name) => _hud.transform.Find(name);
+
+        [UnityTest]
+        public IEnumerator WorldMapHudDrawsAfterScenePostProcessing()
+        {
+            yield return LoadWorldMap();
+            Assert.That(Camera.main.GetComponent<UniversalAdditionalCameraData>().renderPostProcessing, Is.True);
+            Assert.That(_hud.GetComponent<Canvas>().renderMode, Is.EqualTo(RenderMode.ScreenSpaceOverlay));
+        }
+
+        [UnityTest]
+        public IEnumerator MapQuickStageListIsCollapsedByDefaultAndCanBeToggled()
+        {
+            yield return LoadWorldMap();
+            _director.EnterExploreState(instant: true);
+            var list = Layer("ExploreHud/MapQuickStageList");
+            var toggle = Layer("ExploreHud/TopNavBar/MapQuickStagesToggle").GetComponent<Button>();
+            Assert.That(list.gameObject.activeInHierarchy, Is.False);
+
+            toggle.onClick.Invoke();
+            Assert.That(list.Find("W1QuickStrip").gameObject.activeInHierarchy, Is.True);
+            Assert.That(list.Find("W4QuickStrip").gameObject.activeInHierarchy, Is.True);
+            list.Find("W1QuickStrip/W1_tutorial").GetComponent<Button>().onClick.Invoke();
+            Assert.That(_director.NearestBeacon?.StageId, Is.EqualTo("tutorial"));
+
+            toggle.onClick.Invoke();
+            Assert.That(list.gameObject.activeInHierarchy, Is.False);
+
+            toggle.onClick.Invoke();
+            _director.EnterMainMenuState();
+            _director.EnterExploreState(instant: true);
+            Assert.That(list.gameObject.activeInHierarchy, Is.False, "Re-entering the map starts collapsed.");
+        }
+
+        [UnityTest]
+        public IEnumerator WorldMapSettingsCanReturnToTheMainMenu()
+        {
+            yield return LoadWorldMap();
+            _director.EnterExploreState(instant: true);
+            Layer("ExploreHud/TopNavBar/SettingsBtn").GetComponent<Button>().onClick.Invoke();
+            var home = Layer("SettingsOverlay/SettingsCard/SettingsActions/SettingsHomeBtn").GetComponent<Button>();
+            Assert.That(home.gameObject.activeInHierarchy, Is.True);
+            Assert.That(_director.State, Is.EqualTo(WorldMapGameState.Settings));
+
+            home.onClick.Invoke();
+            Assert.That(_director.State, Is.EqualTo(WorldMapGameState.MainMenu));
+            Assert.That(Layer("SettingsOverlay").gameObject.activeInHierarchy, Is.False);
+            Assert.That(Layer("MainMenuOverlay").gameObject.activeInHierarchy, Is.True);
+            Assert.That(_director.Truck.ControlEnabled, Is.False);
+
+            _director.ToggleSettings(true);
+            Assert.That(home.gameObject.activeInHierarchy, Is.False, "The main menu already is home.");
+        }
 
         [UnityTest]
         public IEnumerator TitleIsSplashOnly_MenuHidden()

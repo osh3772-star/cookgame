@@ -60,6 +60,7 @@ namespace Overcooked
         private Transform _titleOrbitPivot;
         private float _titleOrbitAngle;
         private bool _transitioning;
+        private Pointer _titlePressPointer;
 
         private void Awake()
         {
@@ -541,6 +542,7 @@ namespace Overcooked
         public void EnterTitleState()
         {
             State = WorldMapGameState.Title;
+            _titlePressPointer = null;
             if (Truck != null) Truck.ControlEnabled = false;
             ApplyCameraPriorities();
             Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.MenuBgmKey);
@@ -784,7 +786,15 @@ namespace Overcooked
             var kb = Keyboard.current;
             if (State == WorldMapGameState.Title)
             {
-                if (kb != null && kb.anyKey.wasPressedThisFrame)
+                if (Oc2LoadingScreen.OverlayVisible) return;
+
+                var pointer = Pointer.current;
+                if (pointer != null && pointer.press.wasPressedThisFrame)
+                    _titlePressPointer = pointer;
+
+                // Wait for release so the click cannot also activate a menu button.
+                bool clicked = _titlePressPointer != null && _titlePressPointer.press.wasReleasedThisFrame;
+                if (clicked || (kb != null && kb.anyKey.wasPressedThisFrame))
                 {
                     EnterMainMenuState();
                 }

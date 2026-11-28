@@ -78,7 +78,12 @@ namespace Overcooked.Tests
             Assert.That(director, Is.Not.Null, "world map director exists");
             yield return new WaitForSecondsRealtime(0.5f);
 
+            var mapCanvas = UnityEngine.Object.FindAnyObjectByType<WorldMapHudView>().GetComponent<Canvas>();
+            int mapSortingOrder = mapCanvas.sortingOrder;
             director.LaunchStage("story-1-1");
+            var loadingCanvas = GameObject.Find("Oc2LoadingScreen").GetComponent<Canvas>();
+            Assert.That(loadingCanvas.renderMode, Is.EqualTo(RenderMode.ScreenSpaceOverlay));
+            Assert.That(loadingCanvas.sortingOrder, Is.GreaterThan(mapSortingOrder));
 
             var watch = new TransitionWatch();
             yield return WatchTransition("KitchenStageScene", watch);
@@ -88,6 +93,9 @@ namespace Overcooked.Tests
             AssertCleanLanding("KitchenStageScene");
             Assert.That(UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>(), Is.Not.Null,
                 "kitchen director booted");
+            var kitchenCanvas = UnityEngine.Object.FindAnyObjectByType<KitchenHudView>().GetComponent<Canvas>();
+            Assert.That(kitchenCanvas.renderMode, Is.EqualTo(RenderMode.ScreenSpaceOverlay));
+            Assert.That(loadingCanvas.sortingOrder, Is.GreaterThan(kitchenCanvas.sortingOrder));
         }
 
         [UnityTest]

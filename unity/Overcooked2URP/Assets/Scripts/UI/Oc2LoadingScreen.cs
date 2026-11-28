@@ -93,7 +93,6 @@ namespace Overcooked
         private const float CogSpinDegreesPerSecond = 140f;
 
         private Oc2AssetCatalog _catalog;
-        private Canvas _canvas;
         private GameObject _root;
         private CanvasGroup _group;
         private TextMeshProUGUI _titleText;
@@ -122,7 +121,6 @@ namespace Overcooked
         {
             BuildIfNeeded();
             ApplyContent(title, infoLine);
-            RebindCamera();
             _root.SetActive(true);
             Oc2LoadingScreen.NotifyVisibility(true);
             SetProgress(0f);
@@ -156,7 +154,6 @@ namespace Overcooked
             yield return null;
             yield return null;
             yield return new WaitForSecondsRealtime(0.10f);
-            RebindCamera();
 
             yield return FinishRoutine();
         }
@@ -176,11 +173,6 @@ namespace Overcooked
             if (_fillImage != null) _fillImage.fillAmount = progress;
             if (_loadingText != null)
                 _loadingText.text = $"로딩 중... {Mathf.RoundToInt(progress * 100f)}%";
-        }
-
-        private void RebindCamera()
-        {
-            if (_canvas != null) _canvas.worldCamera = Camera.main;
         }
 
         private void ApplyContent(string title, string infoLine)
@@ -212,7 +204,7 @@ namespace Overcooked
             _built = true;
             _catalog = Oc2AssetCatalog.LoadDefault();
 
-            _canvas = Oc2UiFactory.EnsureScreenCameraCanvas(gameObject, Camera.main, 999);
+            Oc2UiFactory.EnsureOverlayCanvas(gameObject, 999);
 
             var rootGo = new GameObject("LoadingRoot");
             rootGo.transform.SetParent(transform, false);

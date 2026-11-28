@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace Overcooked
 {
     /// <summary>
-    /// ScreenSpaceCamera (planeDistance = 1m) HUD for the Title overlay, Main Menu overlay, Story Submenu
+    /// Screen overlay HUD for the Title overlay, Main Menu overlay, Story Submenu
     /// and Save Slot overlays, 3-Tab Overworld bar,
     /// World 1 stage quick-strip, P1/P2 canonical FK Chef roster selector, Stage Entry card,
     /// Settings modal, and 0.25s transition fade scrim.
@@ -19,7 +19,6 @@ namespace Overcooked
 
         private WorldMapDirector _director;
         private Oc2AssetCatalog _catalog;
-        private Canvas _canvas;
 
         private GameObject _titleGroup;
         private TextMeshProUGUI _titlePrompt;
@@ -63,6 +62,8 @@ namespace Overcooked
         private Transform _chefPreviewStage;
 
         private GameObject _exploreGroup;
+        private GameObject _mapQuickStageList;
+        private TextMeshProUGUI _mapQuickStageListLabel;
         private Button[] _tabButtons;
         private RectTransform _compassNeedle;
         private TextMeshProUGUI _starsText;
@@ -84,6 +85,7 @@ namespace Overcooked
         private bool _padPromptsSubscribed;
 
         private GameObject _settingsModal;
+        private Button _settingsHomeButton;
         private Slider _musicSlider;
         private Slider _sfxSlider;
         private readonly Image[] _musicVolumePips = new Image[10];
@@ -134,7 +136,7 @@ namespace Overcooked
         {
             for (int i = transform.childCount - 1; i >= 0; i--) DestroyImmediate(transform.GetChild(i).gameObject);
 
-            _canvas = Oc2UiFactory.EnsureScreenCameraCanvas(gameObject, Camera.main, 20);
+            Oc2UiFactory.EnsureOverlayCanvas(gameObject, 20);
             BuildTitleLayer();
             BuildMainMenuLayer();
             BuildStorySubmenuLayer();
@@ -214,13 +216,6 @@ namespace Overcooked
                 _titlePrompt.rectTransform.offsetMax = Vector2.zero;
             }
 
-            // Let the title receive the complete click before the menu is enabled.
-            var startSurface = Oc2UiFactory.CreatePanel("TitleStartSurface", rootRt, null,
-                Color.clear, Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero);
-            var startButton = startSurface.gameObject.AddComponent<Button>();
-            startButton.transition = Selectable.Transition.None;
-            startButton.navigation = new Navigation { mode = Navigation.Mode.None };
-            startButton.onClick.AddListener(_director.EnterMainMenuState);
         }
 
         /// <summary>
@@ -1187,6 +1182,12 @@ namespace Overcooked
                 _tabButtons[i] = btn;
             }
 
+            var mapListToggle = Oc2UiFactory.CreateButton("MapQuickStagesToggle", topBar, _catalog, "맵 펼치기", 18f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(136f, 44f),
+                new Vector2(1f, 0.5f), new Vector2(-366f, 0f),
+                () => SetMapQuickStageListExpanded(!_mapQuickStageList.activeSelf));
+            _mapQuickStageListLabel = mapListToggle.GetComponentInChildren<TextMeshProUGUI>();
+
             var camBtn = Oc2UiFactory.CreateButton("CamToggleBtn", topBar, _catalog, "C 전체시점", 18f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(146f, 44f),
                 new Vector2(1f, 0.5f), new Vector2(-212f, 0f), () => _director.ToggleOverviewCamera());
@@ -1201,8 +1202,17 @@ namespace Overcooked
                 Oc2Palette.HudPanelWarmDark, new Vector2(170f, 44f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(124f, -108f));
             _starsText = Oc2UiFactory.CreateText("StarsCount", starPill, _catalog, $"★ {Oc2GameSession.TotalStars()} 획득", 20f, Oc2Palette.AccentGold);
 
+            _mapQuickStageList = new GameObject("MapQuickStageList", typeof(RectTransform));
+            var quickListRect = (RectTransform)_mapQuickStageList.transform;
+            quickListRect.SetParent(rt, false);
+            quickListRect.anchorMin = Vector2.zero;
+            quickListRect.anchorMax = Vector2.one;
+            quickListRect.offsetMin = Vector2.zero;
+            quickListRect.offsetMax = Vector2.zero;
+            SetMapQuickStageListExpanded(false);
+
             // Compact World 1 Stage Quick-Select Strip (Top-right below TopNavBar)
-            var w1Bar = Oc2UiFactory.CreatePanel("W1QuickStrip", _exploreGroup.transform, _catalog,
+            var w1Bar = Oc2UiFactory.CreatePanel("W1QuickStrip", quickListRect, _catalog,
                 new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
                 new Vector2(820f, 46f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-446f, -108f));
             w1Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
@@ -1232,7 +1242,7 @@ namespace Overcooked
             }
 
             // Compact World 2 Stage Quick-Select Strip directly below W1QuickStrip
-            var w2Bar = Oc2UiFactory.CreatePanel("W2QuickStrip", _exploreGroup.transform, _catalog,
+            var w2Bar = Oc2UiFactory.CreatePanel("W2QuickStrip", quickListRect, _catalog,
                 new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
                 new Vector2(740f, 42f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-406f, -156f));
             w2Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentOrange;
@@ -1261,7 +1271,7 @@ namespace Overcooked
             }
 
             // Compact World 3 Stage Quick-Select Strip directly below W2QuickStrip
-            var w3Bar = Oc2UiFactory.CreatePanel("W3QuickStrip", _exploreGroup.transform, _catalog,
+            var w3Bar = Oc2UiFactory.CreatePanel("W3QuickStrip", quickListRect, _catalog,
                 new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
                 new Vector2(740f, 40f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-406f, -200f));
             w3Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.StatusEmerald;
@@ -1290,7 +1300,7 @@ namespace Overcooked
             }
 
             // Compact World 4 Stage Quick-Select Strip directly below W3QuickStrip
-            var w4Bar = Oc2UiFactory.CreatePanel("W4QuickStrip", _exploreGroup.transform, _catalog,
+            var w4Bar = Oc2UiFactory.CreatePanel("W4QuickStrip", quickListRect, _catalog,
                 new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
                 new Vector2(740f, 40f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-406f, -244f));
             w4Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.BistroWineAwning;
@@ -1450,6 +1460,12 @@ namespace Overcooked
             _stageCard.SetActive(false);
         }
 
+        private void SetMapQuickStageListExpanded(bool expanded)
+        {
+            _mapQuickStageList.SetActive(expanded);
+            _mapQuickStageListLabel.text = expanded ? "맵 접기" : "맵 펼치기";
+        }
+
         private void BuildSettingsModal()
         {
             _settingsModal = Oc2UiFactory.CreatePanel("SettingsOverlay", transform, _catalog,
@@ -1458,7 +1474,7 @@ namespace Overcooked
 
             bool supportsFullscreen = Oc2FullscreenButton.IsSupported;
             var card = Oc2UiFactory.CreatePanel("SettingsCard", _settingsModal.transform, _catalog,
-                Oc2Palette.HudPanelNavy, new Vector2(supportsFullscreen ? 600f : 480f, 340f),
+                Oc2Palette.HudPanelNavy, new Vector2(supportsFullscreen ? 750f : 570f, 340f),
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
             card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
 
@@ -1502,26 +1518,52 @@ namespace Overcooked
             BuildVolumePips("SfxVolumePips", card, _sfxVolumePips, new Vector2(0f, -76f));
             RefreshVolumePips(_sfxVolumePips, Oc2AudioDirector.Instance.SfxVol);
 
-            float actionInset = supportsFullscreen ? 0.18f : 0.28f;
+            var actions = new GameObject("SettingsActions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            var actionRow = (RectTransform)actions.transform;
+            actionRow.SetParent(card, false);
+            actionRow.anchorMin = new Vector2(0f, 0f);
+            actionRow.anchorMax = new Vector2(1f, 0f);
+            actionRow.sizeDelta = new Vector2(0f, 52f);
+            actionRow.anchoredPosition = new Vector2(0f, 48f);
+            var actionLayout = actions.GetComponent<HorizontalLayoutGroup>();
+            actionLayout.childAlignment = TextAnchor.MiddleCenter;
+            actionLayout.spacing = 14f;
+            actionLayout.childControlWidth = true;
+            actionLayout.childControlHeight = true;
+            actionLayout.childForceExpandWidth = false;
+            actionLayout.childForceExpandHeight = false;
+
             var actionSize = new Vector2(170f, 52f);
-            var closeSettingsBtn = Oc2UiFactory.CreateButton("CloseSettingsBtn", card, _catalog, "닫기 (Esc)", 22f,
+            var center = new Vector2(0.5f, 0.5f);
+            var closeSettingsBtn = Oc2UiFactory.CreateButton("CloseSettingsBtn", actionRow, _catalog, "닫기 (Esc)", 22f,
                 Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, actionSize,
-                new Vector2(actionInset, 0.14f), Vector2.zero, () => _director.ToggleSettings(false));
+                center, Vector2.zero, () => _director.ToggleSettings(false));
             _closeSettingsLabel = closeSettingsBtn.GetComponentInChildren<TextMeshProUGUI>();
-            ApplySettingsButtonFace(closeSettingsBtn);
+            ConfigureSettingsAction(closeSettingsBtn, actionSize);
+
+            _settingsHomeButton = Oc2UiFactory.CreateButton("SettingsHomeBtn", actionRow, _catalog, "메인 메뉴", 22f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, actionSize,
+                center, Vector2.zero, _director.EnterMainMenuState);
+            ConfigureSettingsAction(_settingsHomeButton, actionSize);
 
             if (supportsFullscreen)
             {
-                var fullscreenBtn = Oc2FullscreenButton.Create(card, _catalog, actionSize, new Vector2(0.5f, 0.14f), 20f);
-                ApplySettingsButtonFace(fullscreenBtn);
+                var fullscreenBtn = Oc2FullscreenButton.Create(actionRow, _catalog, actionSize, center, 20f);
+                ConfigureSettingsAction(fullscreenBtn, actionSize);
             }
 
-            var quitSettingsBtn = Oc2UiFactory.CreateButton("QuitSettingsBtn", card, _catalog, "게임 종료", 22f,
+            var quitSettingsBtn = Oc2UiFactory.CreateButton("QuitSettingsBtn", actionRow, _catalog, "게임 종료", 22f,
                 Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, actionSize,
-                new Vector2(1f - actionInset, 0.14f), Vector2.zero, () => Oc2UiFactory.QuitGame());
-            ApplySettingsButtonFace(quitSettingsBtn);
+                center, Vector2.zero, Oc2UiFactory.QuitGame);
+            ConfigureSettingsAction(quitSettingsBtn, actionSize);
 
             _settingsModal.SetActive(false);
+        }
+
+        private void ConfigureSettingsAction(Button button, Vector2 size)
+        {
+            SetLayoutSize(button, size.x, size.y);
+            ApplySettingsButtonFace(button);
         }
 
         /// <summary>
@@ -1634,6 +1676,10 @@ namespace Overcooked
             if (isSaveSlot) RefreshSaveSlotDisplay();
             if (_chefSelectGroup != null) _chefSelectGroup.SetActive(isChefSelect);
             if (_exploreGroup != null) _exploreGroup.SetActive(exploreVisible);
+            if (!exploreVisible && _mapQuickStageList != null && _mapQuickStageList.activeSelf)
+                SetMapQuickStageListExpanded(false);
+            if (isSettings && _settingsHomeButton != null)
+                _settingsHomeButton.gameObject.SetActive(_director.SettingsReturnState == WorldMapGameState.Explore);
             if (_settingsModal != null) _settingsModal.SetActive(isSettings);
             if (_musicSlider != null) RefreshVolumePips(_musicVolumePips, _musicSlider.value);
             if (_sfxSlider != null) RefreshVolumePips(_sfxVolumePips, _sfxSlider.value);

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Overcooked
 {
     /// <summary>
-    /// ScreenSpaceCamera (planeDistance = 1m) Kitchen HUD aligned with hires UI/HUD references:
+    /// Screen overlay Kitchen HUD aligned with hires UI/HUD references:
     /// Animated Order Tickets with Ingredient + Cook-Method Step sub-badges,
     /// Score / Tip ×1..×4 / Star Gauge / Match Countdown, Control Bar with active FK Chef name,
     /// Pause Modal (P1/P2 FK Chef live swap, partner-AI toggle, volume sliders), and 3-Star Receipt Result Modal.
@@ -115,7 +115,7 @@ namespace Overcooked
             _orderCards.Clear();
             _cardsByTicket.Clear();
 
-            Oc2UiFactory.EnsureScreenCameraCanvas(gameObject, Camera.main, 25);
+            Oc2UiFactory.EnsureOverlayCanvas(gameObject, 25);
 
             // Top-Left Order Tickets Row
             var ordersGo = new GameObject("OrdersRow");

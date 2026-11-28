@@ -107,6 +107,7 @@ namespace Overcooked.Tests
             audio.SetKitchenHurry(true);
             yield return AwaitMusic(audio, "bgm_camp_urgent_01");
             Assert.That(IsMusicPlaying(audio, "bgm_water_urgent_01"), Is.False);
+            yield return AwaitLoadingFinished();
         }
 
         [UnityTest]
@@ -124,6 +125,7 @@ namespace Overcooked.Tests
             Assert.That(IsMusicPlaying(audio, "bgm_water_01"), Is.True, "Restart should replace the urgent track during the load.");
             yield return AwaitMusic(audio, "bgm_water_01");
             Assert.That(audio.IsKitchenHurry, Is.False);
+            yield return AwaitLoadingFinished();
         }
 
         private static bool IsMusicPlaying(Oc2AudioDirector audio, string clipName) =>
