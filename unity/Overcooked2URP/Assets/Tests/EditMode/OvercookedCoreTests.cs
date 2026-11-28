@@ -160,6 +160,10 @@ namespace Overcooked.Tests
             Assert.IsNotNull(catalog.fkChefRosterFbxs);
             Assert.AreEqual(11, catalog.fkChefRosterFbxs.Length);
             for (int i = 0; i < 11; i++) Assert.IsNotNull(catalog.fkChefRosterFbxs[i], $"Missing FK chef {i}");
+            Assert.IsNotNull(catalog.tripoChefFbx);
+            Assert.IsNotNull(catalog.tripoChefAnimatorController);
+            Assert.IsNotNull(catalog.chefKnifeFbx);
+            Assert.IsNotNull(catalog.kidVisitorFbx);
             Assert.IsNotNull(catalog.GetSprite("lettuce"));
             Assert.IsNotNull(catalog.GetSprite("fish"));
             Assert.IsNotNull(catalog.GetSprite("pasta"));
@@ -243,7 +247,11 @@ namespace Overcooked.Tests
         [Test]
         public void ChefRosterDefaultsIncludeCanonicalTenFkChefs()
         {
-            Assert.AreEqual(11, Oc2GameSession.ChefRosterNamesKo.Length);
+            Assert.AreEqual(12, Oc2GameSession.ChefRosterNamesKo.Length);
+            Assert.AreEqual(12, Oc2GameSession.DedicatedChefModelCount);
+            Assert.IsFalse(Oc2GameSession.IsFallbackChefIndex(Oc2GameSession.ClassicChefRosterIndex));
+            Assert.IsFalse(Oc2GameSession.IsFallbackChefIndex(Oc2GameSession.TripoChefRosterIndex));
+            Assert.IsTrue(Oc2GameSession.IsFallbackChefIndex(Oc2GameSession.DedicatedChefModelCount));
             Assert.AreEqual(0, Oc2GameSession.GetChefRosterIndex(0) >= 0 ? Oc2GameSession.GetChefRosterIndex(0) : -1);
             int before = Oc2GameSession.GetChefRosterIndex(0);
             int next = Oc2GameSession.CycleChefRoster(0, 1);

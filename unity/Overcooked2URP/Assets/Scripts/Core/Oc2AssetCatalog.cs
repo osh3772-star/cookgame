@@ -102,11 +102,14 @@ namespace Overcooked
         public GameObject beachTikiTorchFbx;
         public GameObject joystickFbx;
         public GameObject[] fkChefRosterFbxs;
+        public GameObject tripoChefFbx;
+        public GameObject chefKnifeFbx;
 
         [Header("Animation Controllers")]
         public RuntimeAnimatorController chefAnimatorController;
         public RuntimeAnimatorController dinerAnimatorController;
         public RuntimeAnimatorController kidVisitorAnimatorController;
+        public RuntimeAnimatorController tripoChefAnimatorController;
 
         [Header("UI & HUD Sprites")]
         public List<Oc2SpriteEntry> sprites = new List<Oc2SpriteEntry>();

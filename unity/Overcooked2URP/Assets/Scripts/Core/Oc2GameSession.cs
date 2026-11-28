@@ -45,18 +45,28 @@ namespace Overcooked
             "원숭이 셰프",
             "바다코끼리 셰프",
             "유니콘 셰프",
-            "클래식 셰프"
+            "클래식 셰프",
+            "트리포 셰프"
         };
 
         /// <summary>
-        /// Roster entries backed by a dedicated FK FBX (indices 0..10). Index 10
-        /// ("클래식 셰프") carries the FK rig transplanted onto ChefClassic.fbx
-        /// (bone names identical to the other roster chefs), so it is driven by
-        /// the same procedural motion path. Indices at or past this count render
-        /// through the generic chefAnimatedFbx fallback in
-        /// ChefController.RebuildChefVisual.
+        /// Every roster entry is backed by a dedicated model: indices 0..10 by
+        /// a dedicated FK FBX in fkChefRosterFbxs (index 10 "클래식 셰프"
+        /// carries the FK rig transplanted onto ChefClassic.fbx, bone names
+        /// identical to the other roster chefs, so it is driven by the same
+        /// procedural motion path), and index 11 ("트리포 셰프") by the rigged
+        /// Tripo prefab with its own animator controller (catalog tripoChefFbx
+        /// / tripoChefAnimatorController), wired explicitly in
+        /// ChefController.RebuildChefVisual. The generic chefAnimatedFbx
+        /// fallback now only covers out-of-roster indices.
         /// </summary>
-        public const int DedicatedChefModelCount = 11;
+        public const int DedicatedChefModelCount = 12;
+
+        /// <summary>Roster index of the classic chef (FK roster slot 10).</summary>
+        public const int ClassicChefRosterIndex = 10;
+
+        /// <summary>Roster index of the rigged Tripo chef (dedicated slot 11).</summary>
+        public const int TripoChefRosterIndex = 11;
 
         public static bool IsFallbackChefIndex(int rosterIndex)
         {

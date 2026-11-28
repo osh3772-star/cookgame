@@ -862,7 +862,7 @@ namespace Overcooked
             footer.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
 
             var note = Oc2UiFactory.CreateText("ChefSelectNote", footer, _catalog,
-                Oc2GameSession.IsFallbackChefIndex(Oc2GameSession.DedicatedChefModelCount)
+                Oc2GameSession.DedicatedChefModelCount < Oc2GameSession.ChefRosterNamesKo.Length
                     ? "클래식 셰프는 전용 모델 준비 중이라 기본 모델로 표시됩니다"
                     : string.Empty,
                 17f, Oc2Palette.HudTextLight);
@@ -1035,8 +1035,9 @@ namespace Overcooked
         }
 
         /// <summary>
-        /// Instantiates the roster model for a carousel preview (FK roster first,
-        /// the animated house chef as fallback), normalized to stand on the pivot
+        /// Instantiates the roster model for a carousel preview (dedicated
+        /// Tripo slot first, then the FK roster, the animated house chef as
+        /// fallback), normalized to stand on the pivot
         /// at a fixed display height. Mirrors ChefController's in-kitchen visual
         /// selection so the preview matches the chef that spawns in a match.
         /// </summary>
@@ -1044,7 +1045,13 @@ namespace Overcooked
         {
             if (catalog == null || parent == null) return null;
             GameObject prefab = null;
-            if (catalog.fkChefRosterFbxs != null && rosterIndex >= 0 && rosterIndex < catalog.fkChefRosterFbxs.Length)
+            if (rosterIndex == Oc2GameSession.TripoChefRosterIndex && catalog.tripoChefFbx != null)
+            {
+                // Dedicated Tripo slot (11): wired explicitly, never reached
+                // only through the generic fallback below.
+                prefab = catalog.tripoChefFbx;
+            }
+            else if (catalog.fkChefRosterFbxs != null && rosterIndex >= 0 && rosterIndex < catalog.fkChefRosterFbxs.Length)
             {
                 prefab = catalog.fkChefRosterFbxs[rosterIndex];
             }

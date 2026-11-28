@@ -102,9 +102,12 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: 21b61a0d83856284abd1e48d76db2c19, type: 3}
   - {fileID: 919132149155446097, guid: 8c69b7af3fcb2164e8e32a67293843ec, type: 3}
   - {fileID: 919132149155446097, guid: 8445acf803630ab4d94b5e770018cdbd, type: 3}
+  tripoChefFbx: {fileID: 7298615552114593479, guid: a3b121cf0d5d9554eb3e4b5e34d185e4, type: 3}
+  chefKnifeFbx: {fileID: 919132149155446097, guid: 83bfcc8b0bf900a469820a384e57f8f9, type: 3}
   chefAnimatorController: {fileID: 9100000, guid: 9231bf2b2cc5f584b9a51f72910cf5e9, type: 2}
   dinerAnimatorController: {fileID: 9100000, guid: 1a2887de193a08942810a87f1332f102, type: 2}
   kidVisitorAnimatorController: {fileID: 9100000, guid: d45fda0f16bfc7d4fb9756ce9ee7c7fe, type: 2}
+  tripoChefAnimatorController: {fileID: 9100000, guid: 9231bf2b2cc5f584b9a51f72910cf5e9, type: 2}
   sprites:
   - id: beef
     sprite: {fileID: 21300000, guid: 3a46c6a0d6d0fb74b9ef89dbbb24eefb, type: 3}

@@ -30,6 +30,8 @@ namespace Overcooked
         private KitchenModelFactory _factory;
         private KitchenMatchDirector _director;
         private GameObject _visualRoot;
+        private List<GameObject> _boardKnifeNodes;
+        private int _boardKnifeHideCount;
         private Transform _itemMount;
         private Image _progressFill;
         private GameObject _progressPanel;
@@ -68,6 +70,7 @@ namespace Overcooked
 
             KitchenTheme theme = director != null ? director.Course.theme : KitchenTheme.Castle;
             _visualRoot = _factory.SpawnStationVisual(spec.kind, theme, w, transform);
+            if (spec.kind == StationKind.ChoppingBoard) CollectBoardKnifeNodes();
 
             float surfaceY = spec.kind is StationKind.ServingPass or StationKind.PizzaOven ? 0.86f : 0.81f;
             SurfaceLocalPos = new Vector3(0f, surfaceY, 0f);
@@ -99,6 +102,57 @@ namespace Overcooked
             else if (spec.startsWithBlenderJug) SetItemData(KitchenItemData.CreateBlenderJug());
             else if (spec.startsWithWaterGun) SetItemData(KitchenItemData.CreateWaterGun());
             else if (spec.startsWithBellows) SetItemData(KitchenItemData.CreateBellows());
+        }
+
+        /// <summary>
+        /// The chopping-board visual carries its own resting knife (the
+        /// BoardKnifeRest node of the Fubuki assembly, or the procedural
+        /// ChoppingKnife fallback). While a chef chops at this board that
+        /// resting knife is hidden so the board never shows two knives;
+        /// ChefController acquires/releases the hide around its chop.
+        /// </summary>
+        private void CollectBoardKnifeNodes()
+        {
+            _boardKnifeNodes = new List<GameObject>();
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t == transform) continue;
+                if (t.name == "BoardKnifeRest" || t.name == "ChoppingKnife")
+                    _boardKnifeNodes.Add(t.gameObject);
+            }
+        }
+
+        public void AcquireBoardKnifeHide()
+        {
+            _boardKnifeHideCount++;
+            ApplyBoardKnifeVisibility();
+        }
+
+        public void ReleaseBoardKnifeHide()
+        {
+            if (_boardKnifeHideCount > 0) _boardKnifeHideCount--;
+            ApplyBoardKnifeVisibility();
+        }
+
+        /// <summary>
+        /// Bookkeeping-only release for teardown paths (chef OnDestroy):
+        /// adjusting counts is safe while the scene is being destroyed,
+        /// but SetActive on the knife nodes is not.
+        /// </summary>
+        public void ReleaseBoardKnifeHideSilent()
+        {
+            if (_boardKnifeHideCount > 0) _boardKnifeHideCount--;
+        }
+
+        private void ApplyBoardKnifeVisibility()
+        {
+            if (_boardKnifeNodes == null) return;
+            bool visible = _boardKnifeHideCount == 0;
+            for (int i = 0; i < _boardKnifeNodes.Count; i++)
+            {
+                var node = _boardKnifeNodes[i];
+                if (node != null && node.activeSelf != visible) node.SetActive(visible);
+            }
         }
 
         private void BuildWorldUiOverlays()

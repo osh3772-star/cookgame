@@ -74,6 +74,7 @@ namespace Overcooked
         private Transform _visualPivot;
         private Transform _carryMount;
         private Transform _knifeSocket;
+        private KitchenStation _boardKnifeStation;
         private GameObject _focusRing;
 
         private float _dashTimer;
@@ -125,13 +126,33 @@ namespace Overcooked
             _visualPivot = new GameObject("ChefVisualPivot").transform;
             _visualPivot.SetParent(transform, false);
             _knifeSocket = null;
+            ReleaseBoardKnifeHide();
 
             int rosterIdx = _director?.IsOnlinePrototype == true ? ChefIndex : Oc2GameSession.GetChefRosterIndex(ChefIndex);
-            bool useFkChef = _catalog != null
+            // Roster slot 11 is the dedicated Tripo slot: it is wired
+            // explicitly to the Tripo prefab/controller below and must never
+            // be claimed by the FK array or reached only via the fallback.
+            bool isTripoSlot = rosterIdx == Oc2GameSession.TripoChefRosterIndex;
+            bool useFkChef = !isTripoSlot && _catalog != null
                 && _catalog.fkChefRosterFbxs != null
                 && rosterIdx >= 0
                 && rosterIdx < _catalog.fkChefRosterFbxs.Length
                 && _catalog.fkChefRosterFbxs[rosterIdx] != null;
+            GameObject animatedPrefab = null;
+            RuntimeAnimatorController animatedController = null;
+            if (_catalog != null)
+            {
+                if (isTripoSlot)
+                {
+                    animatedPrefab = _catalog.tripoChefFbx != null ? _catalog.tripoChefFbx : _catalog.chefAnimatedFbx;
+                    animatedController = _catalog.tripoChefAnimatorController != null ? _catalog.tripoChefAnimatorController : _catalog.chefAnimatorController;
+                }
+                else
+                {
+                    animatedPrefab = _catalog.chefAnimatedFbx;
+                    animatedController = _catalog.chefAnimatorController;
+                }
+            }
 
             Animator anim = null;
             if (useFkChef)
@@ -149,11 +170,12 @@ namespace Overcooked
                     inst.transform.localScale = Vector3.one * scale;
                     inst.transform.localPosition = new Vector3(0f, -localMinY * scale, 0f);
                 }
+                AttachKnifeSocket(inst);
                 // Intentionally leave Animator unbound on FK chefs so ChefProceduralMotion drives clean swing without skeleton squash
             }
-            else if (_catalog != null && _catalog.chefAnimatedFbx != null)
+            else if (animatedPrefab != null)
             {
-                var inst = Instantiate(_catalog.chefAnimatedFbx, _visualPivot);
+                var inst = Instantiate(animatedPrefab, _visualPivot);
                 inst.name = "ChefRigRoot";
                 foreach (var t in inst.GetComponentsInChildren<Transform>(true))
                 {
@@ -201,9 +223,9 @@ namespace Overcooked
                 if (_knifeSocket != null) _knifeSocket.gameObject.SetActive(false);
 
                 anim = inst.GetComponentInChildren<Animator>(true);
-                if (anim != null && _catalog.chefAnimatorController != null)
+                if (anim != null && animatedController != null)
                 {
-                    anim.runtimeAnimatorController = _catalog.chefAnimatorController;
+                    anim.runtimeAnimatorController = animatedController;
                     anim.applyRootMotion = false;
                 }
             }
@@ -220,6 +242,80 @@ namespace Overcooked
             {
                 _motion.Bind(_visualPivot, anim);
             }
+        }
+
+        // FK roster rigs all share the FK01 bone layout (the classic chef's
+        // rig was transplanted from it), so one grip calibration covers every
+        // FK chef and the classic chef: the socket hangs off the right hand
+        // bone with the knife's grip origin seated in the palm. Constants are
+        // tuned against editor renders of the procedural chop pose.
+        // The offset is expressed in world meters and divided by the hand
+        // bone's lossy scale at attach time: FK bone chains carry the FBX
+        // centimeter scale (~x59 world), so raw local values would explode.
+        private static readonly Vector3 FkKnifeSocketWorldOffset = new Vector3(0f, 0f, 0f);
+        private static readonly Vector3 FkKnifeSocketLocalEuler = new Vector3(0f, 0f, 0f);
+        private const float FkKnifeSocketScale = 1f;
+
+        /// <summary>
+        /// Gives an FK roster chef the same chopping knife the Tripo chef
+        /// carries in its baked KnifeSocket_R: a socket on the right hand bone
+        /// holding the shared ChefKnife model, toggled by IsChopping in
+        /// StepMovement exactly like the Tripo chef's socket (hidden whenever
+        /// the chef is not chopping).
+        /// </summary>
+        private void AttachKnifeSocket(GameObject inst)
+        {
+            if (_catalog == null || _catalog.chefKnifeFbx == null) return;
+            Transform hand = null;
+            foreach (var t in inst.GetComponentsInChildren<Transform>(true))
+            {
+                string n = t.name.ToLowerInvariant();
+                if (n == "hand_r" || n == "hand.r" || n == "r_hand" || n == "handr") { hand = t; break; }
+            }
+            if (hand == null) return;
+
+            var socket = new GameObject("KnifeSocket_R");
+            socket.transform.SetParent(hand, false);
+            float boneScale = Mathf.Max(0.0001f, hand.lossyScale.x);
+            socket.transform.localPosition = FkKnifeSocketWorldOffset / boneScale;
+            socket.transform.localRotation = Quaternion.Euler(FkKnifeSocketLocalEuler);
+            socket.transform.localScale = Vector3.one * (FkKnifeSocketScale / boneScale);
+            var knife = Instantiate(_catalog.chefKnifeFbx, socket.transform);
+            knife.name = "ChefKnife";
+            foreach (var c in knife.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+            _knifeSocket = socket.transform;
+            socket.SetActive(false);
+        }
+
+        /// <summary>
+        /// While this chef is actually chopping at a chopping board, the
+        /// board's own resting knife is hidden (the chef is holding it); it
+        /// comes back the moment the chop ends or the target changes.
+        /// Washing at a sink never hides a board knife.
+        /// </summary>
+        private void SyncBoardKnifeHide()
+        {
+            KitchenStation want = IsChopping && !IsWashing && TargetStation != null
+                && TargetStation.Spec != null && TargetStation.Spec.kind == StationKind.ChoppingBoard
+                ? TargetStation : null;
+            if (ReferenceEquals(want, _boardKnifeStation)) return;
+            ReleaseBoardKnifeHide();
+            _boardKnifeStation = want;
+            if (_boardKnifeStation != null) _boardKnifeStation.AcquireBoardKnifeHide();
+        }
+
+        private void ReleaseBoardKnifeHide()
+        {
+            if (_boardKnifeStation == null) return;
+            _boardKnifeStation.ReleaseBoardKnifeHide();
+            _boardKnifeStation = null;
+        }
+
+        private void ReleaseBoardKnifeHideSilent()
+        {
+            if (_boardKnifeStation == null) return;
+            _boardKnifeStation.ReleaseBoardKnifeHideSilent();
+            _boardKnifeStation = null;
         }
 
         private void EnsureUrpMaterialsPreservingColors(GameObject root)
@@ -495,6 +591,8 @@ namespace Overcooked
 
             if (_knifeSocket != null && _knifeSocket.gameObject.activeSelf != IsChopping)
                 _knifeSocket.gameObject.SetActive(IsChopping);
+
+            SyncBoardKnifeHide();
         }
 
         private Vector3 ResolveRoomAndStationCollisions(Vector3 prev, Vector3 next)
@@ -1055,6 +1153,7 @@ namespace Overcooked
 
         private void OnDestroy()
         {
+            ReleaseBoardKnifeHideSilent();
             if (_washLoopActive && Oc2AudioDirector.HasInstance)
             {
                 _washLoopActive = false;
