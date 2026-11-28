@@ -1006,7 +1006,13 @@ namespace Overcooked
 
             if (overviewCamera != null)
             {
-                Vector3 targetPos = new Vector3(Mathf.Clamp(truckPos.x * 0.5f, -35f, 20f), 32f, Mathf.Clamp(truckPos.z * 0.5f - 22f, -32f, 30f));
+                // The widened view stays centred on the truck being driven:
+                // at a 54-degree pitch from 32 m up, the centre ray meets the
+                // ground 32 / tan(54) ~ 23.3 m ahead of the camera, so the
+                // camera sits that far behind the truck (the same
+                // construction the follow camera uses).
+                float groundOffset = 32f / Mathf.Tan(54f * Mathf.Deg2Rad);
+                Vector3 targetPos = truckPos + new Vector3(0f, 32f, -groundOffset);
                 Quaternion targetRot = Quaternion.Euler(54f, 0f, 0f);
                 if (snap)
                 {
