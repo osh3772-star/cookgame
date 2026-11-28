@@ -5,6 +5,20 @@ using UnityEngine.InputSystem;
 namespace Overcooked
 {
     /// <summary>
+    /// Which hand tool a chef is actively working with. Splits the old
+    /// single IsUsingTool pose so the Animator layer can pick the matching
+    /// clip per held tool (extinguisher spray / water-gun spray / bellows
+    /// pump) instead of one shared pose for all three.
+    /// </summary>
+    public enum ChefToolPose
+    {
+        None = 0,
+        Extinguisher = 1,
+        WaterGun = 2,
+        Bellows = 3,
+    }
+
+    /// <summary>
     /// Playable Overcooked! 2 chef controller supporting all 10 canonical FK chefs + Classic rig,
     /// Item carrying/combining (Pot & Pan cooking), Chopping/Washing/Extinguishing, Dash burst,
     /// Story 1-4 floor conveyor belt traction, Story 1-5 gondola bridge clamping, Partner AI, and E2E hooks.
@@ -34,6 +48,20 @@ namespace Overcooked
         /// existed, instead of just standing there holding the tool).
         /// </summary>
         public bool IsUsingTool { get; private set; }
+
+        /// <summary>
+        /// The specific tool behind IsUsingTool (None whenever IsUsingTool
+        /// is false). Driven through SetToolPose so the two never disagree.
+        /// </summary>
+        public ChefToolPose ActiveToolPose { get; private set; }
+
+        /// <summary>
+        /// True while scrubbing a dirty item at a sink. Kept separate from
+        /// IsChopping (which still reports sink work for the procedural FK
+        /// layer) so the Animator can play the wash clip instead of the
+        /// chop cycle at the sink.
+        /// </summary>
+        public bool IsWashing { get; private set; }
         public bool IsDashing => _dashTimer > 0f;
         public KitchenItemView HeldView { get; private set; }
         public KitchenItemData HeldData => HeldView != null ? HeldView.Data : null;
@@ -45,6 +73,7 @@ namespace Overcooked
         private ChefProceduralMotion _motion;
         private Transform _visualPivot;
         private Transform _carryMount;
+        private Transform _knifeSocket;
         private GameObject _focusRing;
 
         private float _dashTimer;
@@ -95,6 +124,7 @@ namespace Overcooked
 
             _visualPivot = new GameObject("ChefVisualPivot").transform;
             _visualPivot.SetParent(transform, false);
+            _knifeSocket = null;
 
             int rosterIdx = _director?.IsOnlinePrototype == true ? ChefIndex : Oc2GameSession.GetChefRosterIndex(ChefIndex);
             bool useFkChef = _catalog != null
@@ -125,21 +155,50 @@ namespace Overcooked
             {
                 var inst = Instantiate(_catalog.chefAnimatedFbx, _visualPivot);
                 inst.name = "ChefRigRoot";
-                _visualPivot.localScale = Vector3.one * 0.96f;
                 foreach (var t in inst.GetComponentsInChildren<Transform>(true))
                 {
                     if (t.name.Contains("forward_arrow_gizmo")) t.gameObject.SetActive(false);
                 }
 
-                Color coatColor = ChefIndex == 0 ? Oc2Palette.Chef1Blue : Oc2Palette.Chef2Coral;
-                Color hatWarmTint = Oc2Palette.Hex("#F4E6D6");
+                // The legacy ChefAnimated model is flat-tinted per player
+                // through its ChefJacketTint renderers. The rigged Tripo
+                // chef (the current chefAnimatedFbx) carries baked
+                // textures instead, so tinting it would wash the model
+                // out; it is normalized like an FK roster chef instead.
+                bool legacyTint = false;
                 foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
                 {
-                    var mpb = new MaterialPropertyBlock();
-                    r.GetPropertyBlock(mpb);
-                    mpb.SetColor("_BaseColor", r.name.Contains("ChefJacketTint") ? coatColor : hatWarmTint);
-                    r.SetPropertyBlock(mpb);
+                    if (r.name.Contains("ChefJacketTint")) { legacyTint = true; break; }
                 }
+                if (legacyTint)
+                {
+                    _visualPivot.localScale = Vector3.one * 0.96f;
+                    Color coatColor = ChefIndex == 0 ? Oc2Palette.Chef1Blue : Oc2Palette.Chef2Coral;
+                    Color hatWarmTint = Oc2Palette.Hex("#F4E6D6");
+                    foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+                    {
+                        var mpb = new MaterialPropertyBlock();
+                        r.GetPropertyBlock(mpb);
+                        mpb.SetColor("_BaseColor", r.name.Contains("ChefJacketTint") ? coatColor : hatWarmTint);
+                        r.SetPropertyBlock(mpb);
+                    }
+                }
+                else if (TryComputeRendererBounds(inst, out var b) && b.size.y > 0.1f)
+                {
+                    float scale = 1.24f / b.size.y;
+                    float localMinY = _visualPivot.InverseTransformPoint(b.min).y;
+                    inst.transform.localScale = Vector3.one * scale;
+                    inst.transform.localPosition = new Vector3(0f, -localMinY * scale, 0f);
+                }
+
+                // The rigged chef's knife lives in its right-hand socket;
+                // it is only drawn while actually chopping (toggled in
+                // StepMovement), not carried around all match.
+                foreach (var t in inst.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name == "KnifeSocket_R") { _knifeSocket = t; break; }
+                }
+                if (_knifeSocket != null) _knifeSocket.gameObject.SetActive(false);
 
                 anim = inst.GetComponentInChildren<Animator>(true);
                 if (anim != null && _catalog.chefAnimatorController != null)
@@ -315,6 +374,8 @@ namespace Overcooked
             {
                 // Paused or round over: no tool/wash loop may keep hissing.
                 IsUsingTool = false;
+                ActiveToolPose = ChefToolPose.None;
+                IsWashing = false;
                 StopExtinguisherLoop(playStopCue: false);
                 SetWashLoopActive(false);
                 return;
@@ -378,8 +439,7 @@ namespace Overcooked
                 if (input.workPressed || input.workHeld) HandleChopOrUse(dt, input.workPressed);
                 else
                 {
-                    IsChopping = false;
-                    IsUsingTool = false;
+                    ResetWorkPoses();
                     StopExtinguisherLoop(playStopCue: true);
                     SetWashLoopActive(false);
                 }
@@ -390,8 +450,7 @@ namespace Overcooked
             }
             else
             {
-                IsChopping = false;
-                IsUsingTool = false;
+                ResetWorkPoses();
                 StopExtinguisherLoop(playStopCue: true);
                 SetWashLoopActive(false);
                 StepMovement(Vector2.zero, false, dt);
@@ -432,7 +491,10 @@ namespace Overcooked
                 }
             }
 
-            _motion?.UpdateMotion(speedNorm, _velocity, HeldData != null, IsChopping, dash, dt, IsUsingTool);
+            _motion?.UpdateMotion(speedNorm, _velocity, HeldData != null, IsChopping, dash, dt, IsUsingTool, ActiveToolPose, IsWashing);
+
+            if (_knifeSocket != null && _knifeSocket.gameObject.activeSelf != IsChopping)
+                _knifeSocket.gameObject.SetActive(IsChopping);
         }
 
         private Vector3 ResolveRoomAndStationCollisions(Vector3 prev, Vector3 next)
@@ -1085,11 +1147,27 @@ namespace Overcooked
             return best;
         }
 
+        private void SetToolPose(ChefToolPose pose)
+        {
+            ActiveToolPose = pose;
+            IsUsingTool = pose != ChefToolPose.None;
+        }
+
+        private void ResetWorkPoses()
+        {
+            IsChopping = false;
+            IsUsingTool = false;
+            ActiveToolPose = ChefToolPose.None;
+            IsWashing = false;
+        }
+
         private void HandleChopOrUse(float dt, bool justPressed)
         {
             // Tool branches below re-raise this while their spray/pump is
             // actually landing; every other path leaves the chef unposed.
             IsUsingTool = false;
+            ActiveToolPose = ChefToolPose.None;
+            IsWashing = false;
 
             // The sink water loop belongs to the StepWork wash path at the
             // bottom of this method; every other branch (tools, held items,
@@ -1108,7 +1186,7 @@ namespace Overcooked
                         // Pump feedback (whoosh + dust + flame flare) lives
                         // on the BBQ station itself, at the AddHeat point.
                         bbq.AddHeat(BeachBarbecueStation.BellowsPumpPerSecond * dt);
-                        IsUsingTool = true;
+                        SetToolPose(ChefToolPose.Bellows);
                     }
                 }
                 return;
@@ -1159,7 +1237,7 @@ namespace Overcooked
                 }
                 if (spraying)
                 {
-                    IsUsingTool = true;
+                    SetToolPose(ChefToolPose.WaterGun);
                     EmitToolSprayJet(dt, water: true);
                 }
                 return;
@@ -1171,7 +1249,7 @@ namespace Overcooked
                 if (TargetStation != null && TargetStation.IsOnFire)
                 {
                     TargetStation.ExtinguishStep(dt);
-                    IsUsingTool = true;
+                    SetToolPose(ChefToolPose.Extinguisher);
                     EmitToolSprayJet(dt, water: false);
                     if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.7f);
                     if (!_extinguisherLoopActive)
@@ -1183,7 +1261,7 @@ namespace Overcooked
                 else if (_director != null && _director.ActiveRig is IHazardExtinguishRig hazardRig
                     && hazardRig.TryExtinguishHazard(transform.position, transform.forward, dt))
                 {
-                    IsUsingTool = true;
+                    SetToolPose(ChefToolPose.Extinguisher);
                     EmitToolSprayJet(dt, water: false);
                     if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.7f);
                     if (!_extinguisherLoopActive)
@@ -1197,7 +1275,7 @@ namespace Overcooked
                 {
                     // Environment floor fires (5-2 / 7-2) are sprayed the same
                     // way; the spray point is where the chef is aiming.
-                    IsUsingTool = true;
+                    SetToolPose(ChefToolPose.Extinguisher);
                     EmitToolSprayJet(dt, water: false);
                     if (justPressed) Oc2AudioDirector.Instance.PlaySfx("extinguisher_start_01", 0.7f);
                     if (!_extinguisherLoopActive)
@@ -1231,6 +1309,7 @@ namespace Overcooked
 
             bool didWork = TargetStation.StepWork(dt, true);
             IsChopping = didWork;
+            IsWashing = didWork && TargetStation.Spec.kind == StationKind.Sink;
             SetWashLoopActive(didWork && TargetStation.Spec.kind == StationKind.Sink);
             if (didWork)
             {

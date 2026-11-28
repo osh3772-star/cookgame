@@ -42,7 +42,7 @@ MonoBehaviour:
   crystalGreenGlowMat: {fileID: 2100000, guid: 1f6aff67daa1c644eb66eb2312aa2367, type: 2}
   particleAlphaMat: {fileID: 2100000, guid: b70a46efb71d9b543965fb4abee930d7, type: 2}
   particleAdditiveMat: {fileID: 2100000, guid: 176308d1918017d4880f7217fdb77b86, type: 2}
-  chefAnimatedFbx: {fileID: 919132149155446097, guid: f83812adacd670148b17f87b33369f26, type: 3}
+  chefAnimatedFbx: {fileID: 7298615552114593479, guid: a3b121cf0d5d9554eb3e4b5e34d185e4, type: 3}
   chefHero01Fbx: {fileID: 919132149155446097, guid: ed6e98d059fed304a9d84e08a6677ef5, type: 3}
   chefHero02Fbx: {fileID: 919132149155446097, guid: 37b5c74a0e6ccda4cabf6692b5e8e1ab, type: 3}
   worldMapConnectedFbx: {fileID: 919132149155446097, guid: ef8388d7ddba873459ebcfdec1d064c5, type: 3}
@@ -100,7 +100,7 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: beb90fc2b2220eb4a82f901098f8d8de, type: 3}
   - {fileID: 919132149155446097, guid: 21b61a0d83856284abd1e48d76db2c19, type: 3}
   - {fileID: 919132149155446097, guid: 8c69b7af3fcb2164e8e32a67293843ec, type: 3}
-  chefAnimatorController: {fileID: 9100000, guid: 9b407d793f792114baa5e68941d5fca7, type: 2}
+  chefAnimatorController: {fileID: 9100000, guid: 9231bf2b2cc5f584b9a51f72910cf5e9, type: 2}
   dinerAnimatorController: {fileID: 9100000, guid: 1a2887de193a08942810a87f1332f102, type: 2}
   sprites:
   - id: beef
