@@ -91,6 +91,7 @@ namespace Overcooked
         public GameObject minerVisitorFbx;
         public GameObject minerWoodBenchFbx;
         public GameObject seatedCaramelVisitorFbx;
+        public GameObject kidVisitorFbx;
         public GameObject gondolaSeatsFbx;
         public GameObject beachPalmTreeFbx;
         public GameObject beachParasolFbx;
@@ -105,6 +106,7 @@ namespace Overcooked
         [Header("Animation Controllers")]
         public RuntimeAnimatorController chefAnimatorController;
         public RuntimeAnimatorController dinerAnimatorController;
+        public RuntimeAnimatorController kidVisitorAnimatorController;
 
         [Header("UI & HUD Sprites")]
         public List<Oc2SpriteEntry> sprites = new List<Oc2SpriteEntry>();
