@@ -226,6 +226,7 @@ namespace Overcooked.Tests
                 case 1:
                     AssertDividerStopsChef(match.Chefs.Single(chef => West(chef.transform.position)),
                         new Vector3(-1.2f, 0f, 0.6f), new Vector3(1.2f, 0f, 0.6f), West);
+                    yield return CheckKevin1ThrowAcross(match);
                     break;
                 case 2:
                     yield return WaitFor(() => rig.IslandRotationCount >= 1, 500,
@@ -266,6 +267,33 @@ namespace Overcooked.Tests
                     Capture(match.Course.stageId, "belt");
                     break;
             }
+        }
+
+        // 2026-11-29 playtest fix: kevin-1 partners must be able to throw an
+        // ingredient straight across the center line (the walking divider
+        // above still applies, and the round flow already proved the pass
+        // counter handoff still works).
+        private static IEnumerator CheckKevin1ThrowAcross(KitchenMatchDirector match)
+        {
+            var west = match.Chefs.Single(chef => West(chef.transform.position));
+            var east = match.Chefs.Single(chef => East(chef.transform.position));
+            Assert.That(west.HeldData, Is.Null, "West chef must start the throw check empty-handed.");
+            Assert.That(east.HeldData, Is.Null, "East chef must start the throw check empty-handed.");
+
+            west.transform.position = new Vector3(-1.0f, 0f, 0.6f);
+            east.transform.position = new Vector3(1.0f, 0f, 0.6f);
+            west.StepMoveToward(west.transform.position, 0f);
+            east.StepMoveToward(east.transform.position, 0f);
+            var cargo = KitchenItemData.CreateIngredient("flour", IngredientPrepState.Whole);
+            west.CatchThrownData(cargo);
+            Assert.That(west.HeldData, Is.SameAs(cargo));
+
+            var thrown = west.TriggerThrow(east.transform.position);
+            Assert.That(thrown, Is.Not.Null, "The kevin-1 center-line throw was still blocked.");
+            yield return WaitFor(() => thrown.IsResolved, 60, "The cross-divider throw never landed.");
+            Assert.That(east.HeldData, Is.SameAs(cargo),
+                "The east partner did not catch the ingredient thrown across the divider.");
+            Assert.That(west.HeldData, Is.Null);
         }
 
         private static void AssertDividerStopsChef(ChefController chef, Vector3 from, Vector3 to,
@@ -469,6 +497,7 @@ namespace Overcooked.Tests
         private sealed class KitchenWork
         {
             private readonly KitchenMatchDirector _match;
+            private readonly int _number;
             internal readonly ChefController Prep;
             internal readonly ChefController Finisher;
             internal readonly Func<Vector3, bool> PrepSide;
@@ -478,6 +507,7 @@ namespace Overcooked.Tests
             internal KitchenWork(KitchenMatchDirector match, int number)
             {
                 _match = match;
+                _number = number;
                 PrepSide = number == 1 ? West : number == 7 ? South : Anywhere;
                 FinisherSide = number == 1 ? East : number == 7 ? North : Anywhere;
                 Prep = match.Chefs.First(chef => PrepSide(chef.transform.position));
@@ -518,7 +548,13 @@ namespace Overcooked.Tests
                 ChefController to, Func<Vector3, bool> toSide)
             {
                 var cargo = from.HeldData;
-                if (cargo.kind == HeldItemKind.Ingredient)
+                // kevin-7 keeps its z-divider throw block, so a handoff there
+                // must go through the pass window. kevin-1 throws across the
+                // center line are legal since the 2026-11-29 playtest fix
+                // (verified in CheckKevin1ThrowAcross), so no block is
+                // asserted for it here; the pass counter route below is the
+                // behavior under test for both stages.
+                if (cargo.kind == HeldItemKind.Ingredient && _number == 7)
                 {
                     Face(from, Pass, fromSide);
                     Vector3 acrossDivider = Pass.transform.position * 2f - from.transform.position;

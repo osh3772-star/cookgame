@@ -91,6 +91,7 @@ MonoBehaviour:
   beachChairFbx: {fileID: 919132149155446097, guid: 61377a41a65c2f7458c36e2d83840006, type: 3}
   beachTikiTorchFbx: {fileID: 919132149155446097, guid: 2cb65de9284891247b47fcd9c1ff8811, type: 3}
   beachCoconutFbx: {fileID: 919132149155446097, guid: 667c39eb1fe69e84a84ee37648e656bd, type: 3}
+  beachLifeRingFbx: {fileID: 919132149155446097, guid: 4ef59d8b3ea285341bbd68b7cebdeb50, type: 3}
   joystickFbx: {fileID: 919132149155446097, guid: 05b6db5042213024ba43a298a3a0b808, type: 3}
   fkChefRosterFbxs:
   - {fileID: 919132149155446097, guid: 685e921025bd9b44e914e9912b1c6666, type: 3}

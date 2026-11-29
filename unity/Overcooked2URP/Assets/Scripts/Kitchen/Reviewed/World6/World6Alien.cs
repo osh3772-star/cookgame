@@ -18,17 +18,31 @@ namespace Overcooked.Reviewed
         internal const float FreightLaneZ = 0.55f;
 
         // X/Z floor boundaries also drive the art, bridge deployment and movement clamp.
+        // 2026-11-29 playtest fix: the two inner ledges narrow the direct
+        // west-east channel so a thrown ingredient can cross it. The channel
+        // was 4.08m edge-to-edge (4.64m between the closest chef centers,
+        // which stop a 0.28m radius short of each edge) against a measured
+        // maximum throw reach of 3.98m, leaving the direct route 0.66m
+        // short. The ledges bring the edges to |x| = 1.41: 2.82m
+        // edge-to-edge, 3.38m center-to-center. They stop at z = 1.30,
+        // short of the north island (z >= 1.58), so the island stays
+        // reachable only via the third causeway, exactly as before.
         private static readonly Rect[] TidalLabs =
         {
             Area(-6.05f, -3.40f, -2.04f, 2.48f),
             Area(2.04f, -2.73f, 6.05f, 3.36f),
-            Area(-1.67f, 1.58f, 1.67f, 3.56f)
+            Area(-1.67f, 1.58f, 1.67f, 3.56f),
+            Area(-2.04f, -2.73f, -1.41f, 1.30f),
+            Area(1.41f, -2.73f, 2.04f, 1.30f)
         };
 
         internal static readonly Rect[] Causeways =
         {
-            Area(-2.30f, -2.32f, 2.30f, -1.04f),
-            Area(-2.30f, -0.47f, 2.30f, 0.79f),
+            // The two channel causeways keep their 0.26m tuck under the
+            // banks; the banks are the new ledges now, so their span
+            // narrows from |x| <= 2.30 to |x| <= 1.67.
+            Area(-1.67f, -2.32f, 1.67f, -1.04f),
+            Area(-1.67f, -0.47f, 1.67f, 0.79f),
             Area(-0.71f, 0.60f, 0.71f, 1.81f)
         };
 
@@ -210,10 +224,18 @@ namespace Overcooked.Reviewed
         // cake shortcut (flour:cooked + egg on a plate) is gone.
         private static CourseRecipeSpec[] Cakes() => new[]
         {
-            Recipe("lunar_pancake", "팬케이크", 100, 96f, "pancake:cooked"),
-            Recipe("lunar_chocolate_pancake", "초콜릿 팬케이크", 120, 110f, "pancake_chocolate:cooked"),
-            Recipe("lunar_honey_cake", "꿀 케이크", 115, 105f, "cake_honey:cooked"),
-            Recipe("lunar_carrot_cake", "당근 케이크", 125, 110f, "cake_carrot:cooked")
+            // Ticket icons are the batter ingredients (the beach cake pass
+            // pattern): the served dish ids (pancake / cake_*) have no sprite
+            // artwork, so deriving the icons from the tokens made every
+            // ticket fall back to the pale plate sprite in every cell.
+            Recipe("lunar_pancake", "팬케이크", 100, 96f,
+                new[] { "pancake:cooked" }, new[] { "flour", "egg" }),
+            Recipe("lunar_chocolate_pancake", "초콜릿 팬케이크", 120, 110f,
+                new[] { "pancake_chocolate:cooked" }, new[] { "flour", "egg", "chocolate" }),
+            Recipe("lunar_honey_cake", "꿀 케이크", 115, 105f,
+                new[] { "cake_honey:cooked" }, new[] { "flour", "egg", "honey" }),
+            Recipe("lunar_carrot_cake", "당근 케이크", 125, 110f,
+                new[] { "cake_carrot:cooked" }, new[] { "flour", "egg", "carrot" })
         };
 
         private static CourseRecipeSpec[] Burgers() => new[]
@@ -236,6 +258,14 @@ namespace Overcooked.Reviewed
                 requiredTokens = tokens, iconIds = icons
             };
         }
+
+        private static CourseRecipeSpec Recipe(string id, string title, int points, float patience,
+            string[] tokens, string[] icons)
+            => new CourseRecipeSpec
+            {
+                recipeId = id, titleKo = title, basePoints = points, orderDuration = patience,
+                requiredTokens = tokens, iconIds = icons
+            };
 
         private static CourseStationSpec Crate(string id, string ingredient, float x, float z)
         {

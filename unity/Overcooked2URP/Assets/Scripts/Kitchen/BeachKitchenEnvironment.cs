@@ -6,7 +6,7 @@ namespace Overcooked
     // Beach theme room shell: sand floor, a sea strip on the far side, wooden deck
     // planks under the stations, and beach props on the sand margins. The hero
     // props (palm-tree, beach-parasol, surfboard, beach-ball, sandcastle,
-    // beach-chair, tiki-torch, coconut) use the converted FBX models from the asset
+    // beach-chair, tiki-torch, coconut, life-ring) use the converted FBX models from the asset
     // catalog when wired: they are parented
     // to the BeachPropSlots anchors and the procedural stand-ins below are
     // skipped. Without a wired model the primitives stand in with the same
@@ -71,6 +71,7 @@ namespace Overcooked
             bool surfboardModel = catalog != null && catalog.beachSurfboardFbx != null;
             bool ballModel = catalog != null && catalog.beachBallFbx != null;
             bool sandcastleModel = catalog != null && catalog.beachSandcastleFbx != null;
+            bool lifeRingModel = catalog != null && catalog.beachLifeRingFbx != null;
             if (!palmModel)
             {
                 Palm(root, -course.halfX - 1.1f, course.halfZ - 0.6f);
@@ -92,7 +93,8 @@ namespace Overcooked
                 BeachBall(root, course.halfX + 0.8f, -2.4f, "#2E86AB");
             }
             Sandcastle(root, -course.halfX - 0.8f, course.halfZ - 2.2f, !sandcastleModel);
-            LifeRing(root, course.halfX + 1.05f, 0.2f);
+            if (!lifeRingModel)
+                LifeRing(root, course.halfX + 1.05f, 0.2f);
 
             // Finish layer: prop slot anchors/placeholders (BeachPropSlots) and
             // the shore dressing that keeps those footprints clear
@@ -108,7 +110,8 @@ namespace Overcooked
         // its authored height to the slot table's real-world height
         // (BeachPropSlots.PropSizes): palm 1.899->2.00, parasol 1.899->1.65,
         // surfboard 1.899->1.60, beach-ball 1.015->0.55, sandcastle 0.999->0.70,
-        // beach-chair 1.004->0.90, tiki-torch 1.006->1.60, coconut 1.000->0.28.
+        // beach-chair 1.004->0.90, tiki-torch 1.006->1.60, coconut 1.000->0.28,
+        // life-ring 1.000->0.95.
         private static void SwapSlotModels(Transform slotsGroup, Oc2AssetCatalog catalog)
         {
             for (int i = 0; i < slotsGroup.childCount; i++)
@@ -129,6 +132,7 @@ namespace Overcooked
                     case "beach-chair": prefab = catalog.beachChairFbx; fit = 0.90f / 1.004f; break;
                     case "tiki-torch": prefab = catalog.beachTikiTorchFbx; fit = 1.60f / 1.006f; break;
                     case "coconut": prefab = catalog.beachCoconutFbx; fit = 0.28f / 1.000f; break;
+                    case "life-ring": prefab = catalog.beachLifeRingFbx; fit = 0.95f / 1.000f; break;
                 }
                 if (prefab == null) continue;
                 // Placeholder slots (beach-chair, tiki-torch, coconut) carry a

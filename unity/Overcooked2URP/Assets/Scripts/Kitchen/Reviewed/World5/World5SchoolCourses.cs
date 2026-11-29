@@ -57,9 +57,9 @@ namespace Overcooked.Reviewed
             var recipes = new[]
             {
                 Dish("pancake_plain", "팬케이크", 94, 100f,
-                    new[] { "pancake:cooked" }, new[] { "pancake" }),
+                    new[] { "pancake:cooked" }, new[] { "flour", "egg" }),
                 Dish("pancake_chocolate", "초콜릿 팬케이크", 112, 110f,
-                    new[] { "pancake_chocolate:cooked" }, new[] { "pancake_chocolate" })
+                    new[] { "pancake_chocolate:cooked" }, new[] { "flour", "egg", "chocolate" })
             };
             float top = MezzanineHeight;
             var spec = Course("story-7-4", SchoolId, "마법학교", 240f, (160, 200, 280, 1150),
