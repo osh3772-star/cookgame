@@ -31,7 +31,8 @@ namespace Overcooked.Tests
             var audio = Oc2AudioDirector.Instance;
             var bank = Resources.LoadAll<AudioClip>("Audio");
             Assert.That(bank, Is.Not.Empty);
-            Assert.That(audio.LoadedClipCount, Is.EqualTo(bank.Length));
+            int nonStageCount = bank.Count(c => !Oc2AudioDirector.IsStageBgmKey(c.name));
+            Assert.That(audio.LoadedClipCount, Is.EqualTo(nonStageCount));
             foreach (var clip in bank)
             {
                 Assert.That(clip.samples, Is.GreaterThan(0), clip.name);

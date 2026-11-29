@@ -77,6 +77,7 @@ namespace Overcooked
         private void Awake()
         {
             Instance = this;
+            if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.FlushPendingStageBgmRelease();
             if (catalog == null) catalog = Oc2AssetCatalog.LoadDefault();
             Application.runInBackground = true;
             Time.timeScale = 1f;

@@ -30,6 +30,7 @@ namespace Overcooked
         }
 
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _loadedStageKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, List<string>> _clipFamilies = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, AudioSource> _loopSources = new Dictionary<string, AudioSource>(StringComparer.Ordinal);
         private readonly Dictionary<string, float> _loopVolumeScales = new Dictionary<string, float>(StringComparer.Ordinal);
@@ -37,6 +38,7 @@ namespace Overcooked
         private AudioSource _bgmFadeSource;
         private Coroutine _bgmFadeRoutine;
         private bool _bgmFading;
+        private bool _releaseStageBgmOnFadeEnd;
         private float _bgmFadeT;
         private float _bgmFadeDuration = BgmFadeSeconds;
         private readonly List<AudioSource> _sfxPool = new List<AudioSource>();
@@ -51,6 +53,50 @@ namespace Overcooked
         public const string WorldMapBgmKey = "bgm_worldmap_01";
         public const string KitchenBaseBgmKey = "bgm_kitchen_base_01";
         public const string KitchenHurryBgmKey = "bgm_kitchen_hurry_01";
+        private const string StageBgmPrefix = "bgm_stage_";
+        private const string StageBgmResourcePrefix = "Audio/MusicThemes/Stages/";
+
+        /// <summary>
+        /// Top-level theme BGM clips under Resources/Audio/MusicThemes (excluding the
+        /// Stages/ subfolder, which is loaded strictly on demand per stage).
+        /// </summary>
+        public static readonly string[] PreloadedMusicThemeClipNames =
+        {
+            "bgm_beach_01",
+            "bgm_beach_urgent_01",
+            "bgm_camp_01",
+            "bgm_camp_urgent_01",
+            "bgm_carnival_01",
+            "bgm_carnival_urgent_01",
+            "bgm_horde_01",
+            "bgm_horde_urgent_01",
+            "bgm_magic_01",
+            "bgm_magic_urgent_01",
+            "bgm_water_01",
+            "bgm_water_urgent_01",
+            "bgm_winter_01",
+            "bgm_winter_urgent_01",
+            "bgm_xmas_finale",
+            "bgm_xmas_market",
+            "bgm_xmas_wonderland"
+        };
+
+        private static readonly HashSet<string> KnownStageBgmKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "bgm_stage_tutorial",
+            "bgm_stage_story-1-1", "bgm_stage_story-1-2", "bgm_stage_story-1-3", "bgm_stage_story-1-4", "bgm_stage_story-1-5", "bgm_stage_story-1-6",
+            "bgm_stage_story-2-1", "bgm_stage_story-2-2", "bgm_stage_story-2-3", "bgm_stage_story-2-4", "bgm_stage_story-2-5", "bgm_stage_story-2-6",
+            "bgm_stage_story-3-1", "bgm_stage_story-3-2", "bgm_stage_story-3-3", "bgm_stage_story-3-4", "bgm_stage_story-3-5", "bgm_stage_story-3-6",
+            "bgm_stage_story-4-1", "bgm_stage_story-4-2", "bgm_stage_story-4-3", "bgm_stage_story-4-4", "bgm_stage_story-4-5", "bgm_stage_story-4-6",
+            "bgm_stage_story-5-1", "bgm_stage_story-5-2", "bgm_stage_story-5-3", "bgm_stage_story-5-4", "bgm_stage_story-5-5", "bgm_stage_story-5-6",
+            "bgm_stage_story-6-1", "bgm_stage_story-6-2", "bgm_stage_story-6-3", "bgm_stage_story-6-4", "bgm_stage_story-6-5", "bgm_stage_story-6-6",
+            "bgm_stage_story-7-1", "bgm_stage_story-7-2", "bgm_stage_story-7-3", "bgm_stage_story-7-4", "bgm_stage_story-7-5", "bgm_stage_story-7-6",
+            "bgm_stage_story-8-1", "bgm_stage_story-8-2", "bgm_stage_story-8-3", "bgm_stage_story-8-4", "bgm_stage_story-8-5", "bgm_stage_story-8-6",
+            "bgm_stage_kevin-1", "bgm_stage_kevin-2", "bgm_stage_kevin-3", "bgm_stage_kevin-4", "bgm_stage_kevin-5", "bgm_stage_kevin-6", "bgm_stage_kevin-7", "bgm_stage_kevin-8",
+            "bgm_stage_beach-01", "bgm_stage_beach-02", "bgm_stage_beach-03", "bgm_stage_beach-04", "bgm_stage_beach-05", "bgm_stage_beach-06", "bgm_stage_beach-07",
+            "bgm_stage_beach-08", "bgm_stage_beach-09", "bgm_stage_beach-10", "bgm_stage_beach-11", "bgm_stage_beach-12", "bgm_stage_beach-13",
+            "bgm_stage_xmas-01", "bgm_stage_xmas-02", "bgm_stage_xmas-03", "bgm_stage_xmas-04", "bgm_stage_xmas-05", "bgm_stage_xmas-06", "bgm_stage_xmas-08", "bgm_stage_xmas-10"
+        };
         private const float BgmFadeSeconds = 0.75f;
         // Loop-point crossfade for the per-stage tracks (2026-11-29,
         // measured): the 32.768 s stage WAVs wrap with a sample step of
@@ -85,24 +131,35 @@ namespace Overcooked
 
         private void PreloadAllClips()
         {
-            string[] folders = { "Audio/Alerts", "Audio/Music", "Audio/MusicThemes", "Audio/UI", "Audio/Kitchen", "Audio/Foley" };
+            string[] folders = { "Audio/Alerts", "Audio/Music", "Audio/UI", "Audio/Kitchen", "Audio/Foley" };
             foreach (var f in folders)
             {
                 foreach (var clip in Resources.LoadAll<AudioClip>(f))
                 {
-                    if (clip != null)
-                    {
-                        _clips[clip.name] = clip;
-                        string family = FamilyKeyOf(clip.name);
-                        if (!_clipFamilies.TryGetValue(family, out var members))
-                        {
-                            members = new List<string>();
-                            _clipFamilies[family] = members;
-                        }
-                        if (!members.Contains(clip.name)) members.Add(clip.name);
-                    }
+                    RegisterPreloadedClip(clip);
                 }
             }
+
+            // Exclude Audio/MusicThemes/Stages (~500 MB of DecompressOnLoad PCM):
+            // Resources.LoadAll("Audio/MusicThemes") recurses into subfolders, so
+            // load only the top-level theme tracks individually.
+            foreach (var name in PreloadedMusicThemeClipNames)
+            {
+                RegisterPreloadedClip(Resources.Load<AudioClip>("Audio/MusicThemes/" + name));
+            }
+        }
+
+        private void RegisterPreloadedClip(AudioClip clip)
+        {
+            if (clip == null) return;
+            _clips[clip.name] = clip;
+            string family = FamilyKeyOf(clip.name);
+            if (!_clipFamilies.TryGetValue(family, out var members))
+            {
+                members = new List<string>();
+                _clipFamilies[family] = members;
+            }
+            if (!members.Contains(clip.name)) members.Add(clip.name);
         }
 
         private void BuildSources()
@@ -288,14 +345,33 @@ namespace Overcooked
             return "bgm_stage_" + stageKey;
         }
 
+        public static bool IsStageBgmKey(string clipKey)
+            => !string.IsNullOrEmpty(clipKey) && clipKey.StartsWith(StageBgmPrefix, StringComparison.OrdinalIgnoreCase);
+
+        private AudioClip TryLoadStageClip(string stageBgmKey)
+        {
+            if (string.IsNullOrEmpty(stageBgmKey)) return null;
+            if (_clips.TryGetValue(stageBgmKey, out var existing) && existing != null)
+                return existing;
+
+            var clip = Resources.Load<AudioClip>(StageBgmResourcePrefix + stageBgmKey);
+            if (clip == null) return null;
+
+            _clips[clip.name] = clip;
+            _clips[stageBgmKey] = clip;
+            _loadedStageKeys.Add(clip.name);
+            return clip;
+        }
+
         public void PlayCourseBgm(KitchenCourseSpec course)
         {
+            _releaseStageBgmOnFadeEnd = false;
             BgmKeysForCourse(course, out string baseKey, out string urgentKey);
-            // The per-stage track wins over the theme pair when imported.
-            // The theme pair stays as fallback (and still drives the
-            // hurry-up switch at the end of the match).
+            // The per-stage track wins over the theme pair when imported, loaded strictly on demand.
+            // The theme pair stays as fallback (and still drives the hurry-up switch at match end).
             string stageBgmKey = StageBgmKeyForCourse(course);
-            if (stageBgmKey != null && HasClip(stageBgmKey)) baseKey = stageBgmKey;
+            if (stageBgmKey != null && TryLoadStageClip(stageBgmKey) != null)
+                baseKey = stageBgmKey;
             if (!HasClip(baseKey)) baseKey = KitchenBaseBgmKey;
             if (!HasClip(urgentKey)) urgentKey = KitchenHurryBgmKey;
             _courseBaseBgmKey = baseKey;
@@ -303,6 +379,7 @@ namespace Overcooked
             ResetKitchenHurry();
             StopAllLoops();
             PlayBgm(baseKey);
+            UnloadInactiveStageClips();
         }
 
         public void PlayFrontendBgm(string clipKey)
@@ -313,6 +390,7 @@ namespace Overcooked
             StopAllLoops();
             SetPauseDucking(false);
             PlayBgm(clipKey);
+            ReleaseStageBgm();
         }
 
         public void PlayBgm(string clipKey)
@@ -322,7 +400,12 @@ namespace Overcooked
                 return;
 
             if (!_clips.TryGetValue(clipKey, out var clip) || clip == null)
-                return;
+            {
+                if (IsStageBgmKey(clipKey))
+                    clip = TryLoadStageClip(clipKey);
+                if (clip == null)
+                    return;
+            }
 
             _currentBgmKey = clipKey;
             FinishBgmFade();
@@ -332,6 +415,7 @@ namespace Overcooked
                 _bgmSource.clip = clip;
                 _bgmSource.volume = EffectiveMusicLinear();
                 _bgmSource.Play();
+                UnloadInactiveStageClips();
                 return;
             }
 
@@ -344,6 +428,103 @@ namespace Overcooked
             _bgmFadeT = 0f;
             _bgmFadeDuration = BgmFadeSeconds;
             _bgmFadeRoutine = StartCoroutine(CrossfadeBgm());
+        }
+
+        /// <summary>
+        /// Releases any on-demand per-stage BGM clip from _clips and native PCM memory.
+        /// If a crossfade out of the stage track into a frontend/non-stage track is currently
+        /// running, defers Resources.UnloadAsset until CompleteBgmFade finishes so the 0.75 s
+        /// crossfade stays audible without clicks.
+        /// </summary>
+        public void ReleaseStageBgm()
+        {
+            _courseBaseBgmKey = null;
+            _courseUrgentBgmKey = null;
+            _hurryUpMode = false;
+
+            bool fadingToNonStage = _bgmFading
+                && _bgmFadeSource != null && _bgmFadeSource.isPlaying
+                && (_bgmFadeSource.clip == null || !IsStageBgmKey(_bgmFadeSource.clip.name));
+
+            if (fadingToNonStage && _bgmSource != null && _bgmSource.isPlaying
+                && _bgmSource.clip != null && IsStageBgmKey(_bgmSource.clip.name))
+            {
+                _releaseStageBgmOnFadeEnd = true;
+                UnloadInactiveStageClips();
+                return;
+            }
+
+            _releaseStageBgmOnFadeEnd = false;
+            if (_bgmFading && _bgmFadeSource != null && _bgmFadeSource.clip != null && IsStageBgmKey(_bgmFadeSource.clip.name))
+            {
+                FinishBgmFade();
+            }
+            if (_bgmSource != null && _bgmSource.clip != null && IsStageBgmKey(_bgmSource.clip.name))
+            {
+                _bgmSource.Stop();
+                _bgmSource.clip = null;
+                if (IsStageBgmKey(_currentBgmKey)) _currentBgmKey = null;
+            }
+            if (_bgmFadeSource != null && _bgmFadeSource.clip != null && IsStageBgmKey(_bgmFadeSource.clip.name))
+            {
+                _bgmFadeSource.Stop();
+                _bgmFadeSource.clip = null;
+            }
+            UnloadInactiveStageClips();
+        }
+
+        /// <summary>
+        /// Finalizes any pending post-crossfade stage BGM release (called on WorldMap scene
+        /// activation after the 0.75 s loading screen fade has elapsed).
+        /// </summary>
+        public void FlushPendingStageBgmRelease()
+        {
+            if (!_releaseStageBgmOnFadeEnd && (_courseBaseBgmKey != null || _loadedStageKeys.Count == 0))
+                return;
+            _releaseStageBgmOnFadeEnd = false;
+            if (_bgmFading) FinishBgmFade();
+            if (_bgmSource != null && _bgmSource.clip != null && IsStageBgmKey(_bgmSource.clip.name))
+            {
+                _bgmSource.Stop();
+                _bgmSource.clip = null;
+                if (IsStageBgmKey(_currentBgmKey)) _currentBgmKey = null;
+            }
+            UnloadInactiveStageClips();
+        }
+
+        private void UnloadInactiveStageClips()
+        {
+            if (_loadedStageKeys.Count == 0) return;
+
+            string activeSrcName = _bgmSource != null && _bgmSource.clip != null ? _bgmSource.clip.name : null;
+            string fadeSrcName = _bgmFadeSource != null && _bgmFadeSource.clip != null ? _bgmFadeSource.clip.name : null;
+
+            List<string> toUnload = null;
+            foreach (var key in _loadedStageKeys)
+            {
+                if (string.Equals(key, _courseBaseBgmKey, StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.Equals(key, _currentBgmKey, StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.Equals(key, activeSrcName, StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.Equals(key, fadeSrcName, StringComparison.OrdinalIgnoreCase)) continue;
+                toUnload ??= new List<string>(2);
+                toUnload.Add(key);
+            }
+            if (toUnload == null) return;
+
+            for (int i = 0; i < toUnload.Count; i++)
+            {
+                string key = toUnload[i];
+                _loadedStageKeys.Remove(key);
+                if (_clips.TryGetValue(key, out var clip))
+                {
+                    _clips.Remove(key);
+                    if (clip != null)
+                    {
+                        clip.UnloadAudioData();
+                        Resources.UnloadAsset(clip);
+                    }
+                }
+            }
         }
 
         private IEnumerator CrossfadeBgm()
@@ -383,6 +564,12 @@ namespace Overcooked
             _bgmFading = false;
             _bgmFadeT = 0f;
             ApplyVolumes();
+
+            if (_releaseStageBgmOnFadeEnd)
+            {
+                _releaseStageBgmOnFadeEnd = false;
+            }
+            UnloadInactiveStageClips();
         }
 
         private void Update()
@@ -561,8 +748,12 @@ namespace Overcooked
             _loopVolumeScales.Clear();
         }
 
-        public bool HasClip(string clipKey) => _clips.ContainsKey(clipKey);
+        public bool HasClip(string clipKey)
+            => !string.IsNullOrEmpty(clipKey) && (_clips.ContainsKey(clipKey) || KnownStageBgmKeys.Contains(clipKey));
+        public bool IsClipLoaded(string clipKey)
+            => !string.IsNullOrEmpty(clipKey) && _clips.TryGetValue(clipKey, out var clip) && clip != null;
         public int LoadedClipCount => _clips.Count;
+        public int LoadedStageClipCount => _loadedStageKeys.Count;
         public AudioSource BgmSource => _bgmSource;
     }
 }

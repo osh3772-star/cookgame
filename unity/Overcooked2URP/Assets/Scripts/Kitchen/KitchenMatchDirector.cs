@@ -602,7 +602,11 @@ namespace Overcooked
             Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
             Oc2GameSession.SkipTitleOnWorldMapLoad = true;
             Oc2LoadingScreen.LoadScene("WorldMapScene", "월드맵",
-                onBegin: () => Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.WorldMapBgmKey));
+                onBegin: () =>
+                {
+                    Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.WorldMapBgmKey);
+                    Oc2AudioDirector.Instance.ReleaseStageBgm();
+                });
         }
 
         public void SwapActiveChef()
