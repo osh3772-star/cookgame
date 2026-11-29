@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -73,6 +73,24 @@ namespace Overcooked
             if (spec.kind == StationKind.ChoppingBoard) CollectBoardKnifeNodes();
 
             float surfaceY = spec.kind is StationKind.ServingPass or StationKind.PizzaOven ? 0.86f : 0.81f;
+            if (_visualRoot != null && (spec.kind == StationKind.Counter
+                    || spec.kind == StationKind.StovePot || spec.kind == StationKind.StovePan))
+            {
+                // The FBX anchor models are uniformly scaled to the course grid
+                // step, so on compact stages (story-1-5 gridStep 0.60) their
+                // tops land well below the fixed surface height and items float
+                // (measured gap 0.36 there vs 0.21 at gridStep 0.80). Seat items
+                // on the spawned visual's real top instead; never raise above
+                // the default, and ignore implausible bounds.
+                float visualTop = float.MinValue;
+                foreach (var r in _visualRoot.GetComponentsInChildren<Renderer>())
+                    if (r.enabled && r.bounds.max.y > visualTop) visualTop = r.bounds.max.y;
+                if (visualTop != float.MinValue)
+                {
+                    float localTop = visualTop - transform.position.y;
+                    if (localTop > 0.40f && localTop < surfaceY) surfaceY = localTop;
+                }
+            }
             SurfaceLocalPos = new Vector3(0f, surfaceY, 0f);
 
             var mountGo = new GameObject("SurfaceMount");
