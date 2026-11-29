@@ -128,7 +128,6 @@ namespace Overcooked
             Material iron = Paint("#443938", 0.50f);
             Material copper = Paint("#B77344", 0.40f);
             Material ember = Paint("#E77939", 0.15f, 0.75f);
-            Material fire = Paint("#FF943F", 0.15f, 1.18f);
             Material hot = Paint("#FFE19B", 0.15f, 1.50f);
             Material[] slabs = { Paint("#E5B99A"), Paint("#CDA38E"), Paint("#E2A68F") };
             BuildRoom(coal, brick, sand, cerulean, slabs, "Kiln courtyard");
@@ -155,17 +154,12 @@ namespace Overcooked
                 Box(Root, "Cooling gate grate", new Vector3(0f, 0.022f, (i - 3) * 0.21f), new Vector3(0.80f, 0.022f, 0.068f), copper);
             }
 
+            // Case-5 fix (2026-11-29 playtest): the flame barrier used to
+            // be thirteen static emissive spheres - a placeholder look.
+            // The group stays as the toggle root; KevinKitchenRig now
+            // fills it with real particle fire (Oc2VfxDirector.
+            // AttachFireEffect), the same fire the cooking stations use.
             var flames = Group(Root, "Flame barrier", Vector3.zero);
-            for (int i = 0; i < 13; i++)
-            {
-                float flameZ = Mathf.Lerp(-length + 0.14f, length - 0.14f, i / 12f);
-                float fireBase = Mathf.Abs(flameZ) < gate ? 0.04f : 0.58f;
-                var lick = Sphere(flames, "Outer flame", new Vector3(Mathf.Sin(i * 2f) * 0.10f, fireBase + 0.31f, flameZ),
-                    new Vector3(0.29f, 0.66f + Mathf.Cos(i * 1.7f) * 0.23f, 0.36f), fire);
-                lick.localRotation = Quaternion.Euler(0f, 0f, 7f + Mathf.Sin(i * 1.2f) * 21f);
-                Sphere(flames, "Bright core", new Vector3(0.11f, fireBase + 0.18f, flameZ),
-                    new Vector3(0.20f, 0.36f, 0.26f), hot);
-            }
             flames.gameObject.SetActive(false);
 
             var signal = Group(Root, "Gate warning lamps", Vector3.zero);
@@ -182,15 +176,14 @@ namespace Overcooked
         internal Transform[] BuildHearthSpread(Vector3[] cells)
         {
             Material ember = Paint("#7A3B2A", 0.3f, 0.35f);
-            Material fire = Paint("#FF943F", 0.15f, 1.18f);
-            Material hot = Paint("#FFE19B", 0.15f, 1.50f);
             var groups = new Transform[cells.Length];
             for (int i = 0; i < cells.Length; i++)
             {
+                // Scorched patch only: the particle fire emitter is
+                // attached by KevinKitchenRig (case-5 fix) - the old
+                // static "Spread flame" spheres are gone.
                 var patch = Group(Root, "Hearth spread fire", cells[i]);
                 Box(patch, "Scorched patch", new Vector3(0f, 0.012f, 0f), new Vector3(0.86f, 0.024f, 0.86f), ember);
-                Sphere(patch, "Spread flame", new Vector3(0.08f, 0.30f, 0.05f), new Vector3(0.34f, 0.62f, 0.34f), fire);
-                Sphere(patch, "Spread core", new Vector3(-0.07f, 0.17f, -0.06f), new Vector3(0.22f, 0.36f, 0.22f), hot);
                 patch.gameObject.SetActive(false);
                 groups[i] = patch;
             }

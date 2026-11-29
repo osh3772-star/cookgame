@@ -133,6 +133,7 @@ namespace Overcooked
                     _spreadFlames = _scenery.BuildHearthSpread(SpreadCellPositions);
                     _spreadState = new int[SpreadCellPositions.Length];
                     _spreadProgress = new float[SpreadCellPositions.Length];
+                    AttachHearthFireEffects();
                     break;
                 case "kevin-5":
                     _cars = _scenery.BuildCrossingTraffic();
@@ -383,6 +384,32 @@ namespace Overcooked
 
             LiftHeight = nextHeight;
             _lift.localPosition = new Vector3(LiftX, LiftHeight, 0f);
+        }
+
+        // Case-5 fix (2026-11-29 playtest): real particle fire for the
+        // kevin-4 hearth, parented under the same groups the burn cycle
+        // toggles with SetActive - five emitters along the hearth (the
+        // gate emitter sits on the drain, the rest on the coal beds)
+        // and one per spread patch. Uses the shared station fire
+        // (Oc2VfxDirector.AttachFireEffect) so the hearth burns with
+        // the same flames + smoke as a burning pan.
+        private void AttachHearthFireEffects()
+        {
+            var vfx = Oc2VfxDirector.Instance;
+            if (vfx == null) return;
+            if (_hearthFlames != null)
+            {
+                foreach (float z in new[] { -1.90f, -1.20f, 0f, 1.20f, 1.90f })
+                {
+                    float baseY = Mathf.Abs(z) < HearthGateHalfDepth ? 0.05f : 0.60f;
+                    vfx.AttachFireEffect(_hearthFlames, new Vector3(0f, baseY, z), 0.34f);
+                }
+            }
+            if (_spreadFlames != null)
+            {
+                for (int i = 0; i < _spreadFlames.Length; i++)
+                    vfx.AttachFireEffect(_spreadFlames[i], new Vector3(0f, 0.05f, 0f), 0.30f);
+            }
         }
 
         private void StepHearth(IList<ChefController> chefs)
