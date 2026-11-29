@@ -868,16 +868,59 @@ namespace Overcooked
             // 4. Hands Full -> Station Empty
             if (st.Item == null)
             {
-                // Cake batter loads into the oven as a loose ingredient, not
-                // on a plate; every other oven load must be a bakeable plate.
+                // Station acceptance matrix (case-10 audit, 2026-11-29): an
+                // empty station only accepts the items that belong on it.
+                // This branch used to place ANY held item on ANY empty
+                // station, so cookware and hand tools could be parked on a
+                // chopping board. Counters are the generic surface; the
+                // oven keeps its batter/bakeable-plate rule and the sink
+                // its dirty-vessel rule (both predate this matrix).
+                // Cake batter loads into the oven as a loose ingredient,
+                // not on a plate; every other oven load must be a
+                // bakeable plate.
                 bool ovenBatterLoad = HeldData.kind == HeldItemKind.Ingredient
                     && Oc2RecipeEngine.IsOvenBatter(HeldData.ingredientId, HeldData.prepState);
-                if (spec.kind == StationKind.PizzaOven && !ovenBatterLoad && !_director.RecipeEngine.CanBakePlate(HeldData))
+                bool placeOk;
+                switch (spec.kind)
                 {
-                    Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.6f);
-                    return;
+                    case StationKind.Counter:
+                        placeOk = true;
+                        break;
+                    case StationKind.ChoppingBoard:
+                        placeOk = HeldData.kind == HeldItemKind.Ingredient;
+                        break;
+                    case StationKind.StovePot:
+                    case StationKind.StovePan:
+                        placeOk = HeldData.kind == HeldItemKind.Pot || HeldData.kind == HeldItemKind.Pan;
+                        break;
+                    case StationKind.Fryer:
+                        placeOk = HeldData.kind == HeldItemKind.FryBasket;
+                        break;
+                    case StationKind.Mixer:
+                        placeOk = HeldData.kind == HeldItemKind.MixingBowl;
+                        break;
+                    case StationKind.Steamer:
+                        placeOk = HeldData.kind == HeldItemKind.SteamerBasket;
+                        break;
+                    case StationKind.Blender:
+                        placeOk = HeldData.kind == HeldItemKind.BlenderJug;
+                        break;
+                    case StationKind.Barbecue:
+                        placeOk = HeldData.kind == HeldItemKind.Skewer;
+                        break;
+                    case StationKind.PizzaOven:
+                        placeOk = ovenBatterLoad || _director.RecipeEngine.CanBakePlate(HeldData);
+                        break;
+                    case StationKind.Sink:
+                        placeOk = (HeldData.kind == HeldItemKind.Plate || HeldData.kind == HeldItemKind.Cup) && HeldData.isDirty;
+                        break;
+                    default:
+                        // Crate, ServingPass, PlateReturn, TrashBin,
+                        // Joystick, SkewerStand: no placement.
+                        placeOk = false;
+                        break;
                 }
-                if (spec.kind == StationKind.Sink && !((HeldData.kind == HeldItemKind.Plate || HeldData.kind == HeldItemKind.Cup) && HeldData.isDirty))
+                if (!placeOk)
                 {
                     Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.6f);
                     return;
@@ -1434,59 +1477,20 @@ namespace Overcooked
 
         private void StepGentlePartnerAi(float dt)
         {
-            if (TargetStation != null && HeldData == null &&
-                TargetStation.Spec.kind == StationKind.ChoppingBoard &&
-                TargetStation.Item != null && Oc2RecipeEngine.CanChop(TargetStation.Item.ingredientId, TargetStation.Item.prepState))
-            {
-                HandleChopOrUse(dt, false);
-                return;
-            }
-            if (TargetStation != null && HeldData == null &&
-                TargetStation.Spec.kind == StationKind.Sink &&
-                TargetStation.Item != null && (TargetStation.Item.kind == HeldItemKind.Plate || TargetStation.Item.kind == HeldItemKind.Cup) && TargetStation.Item.isDirty)
-            {
-                HandleChopOrUse(dt, false);
-                return;
-            }
-
-            IsChopping = false;
+            // Case-4 fix (2026-11-29 playtest): this AI used to walk to
+            // boards and sinks and call HandleChopOrUse with no input at
+            // all, so chopping and washing progressed while the player
+            // did nothing. The legacy work rule (WorkHoldInputMux)
+            // advances work ONLY while the work input is held, and the
+            // legacy has no partner AI - the auto-work was a porting
+            // artifact. The partner now idles like a chef with no input:
+            // work is player-input-only.
+            ResetWorkPoses();
+            StopExtinguisherLoop(playStopCue: true);
             SetWashLoopActive(false);
-            var stations = _director.Stations;
-            for (int i = 0; i < stations.Count; i++)
-            {
-                var st = stations[i];
-                if (Mathf.Abs(st.transform.position.x) > _director.Course.halfX + 0.25f) continue;
-                if (!_director.SameWorkLevel(transform.position, st.transform.position)) continue;
-                if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanReachStation(transform.position, st)) continue;
-                bool needsWork =
-                    (st.Spec.kind == StationKind.ChoppingBoard && st.Item != null && Oc2RecipeEngine.CanChop(st.Item.ingredientId, st.Item.prepState)) ||
-                    (st.Spec.kind == StationKind.Sink && st.Item != null && (st.Item.kind == HeldItemKind.Plate || st.Item.kind == HeldItemKind.Cup) && st.Item.isDirty);
-                if (!needsWork) continue;
-
-                Vector3 workSpot = st.transform.position + st.transform.forward * 0.72f;
-                if (_director.ActiveRig != null && !_director.ActiveRig.IsWalkable(workSpot)) continue;
-                Vector3 to = workSpot - transform.position;
-                to.y = 0f;
-                if (to.magnitude > 4.2f) continue;
-                if (to.magnitude > 0.25f)
-                {
-                    StepMovement(new Vector2(to.x, to.z).normalized * 0.72f, false, dt);
-                    UpdateTargetStation();
-                }
-                else
-                {
-                    Vector3 face = st.transform.position - transform.position;
-                    _yawDeg = Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg;
-                    transform.rotation = Quaternion.Euler(0f, _yawDeg, 0f);
-                    UpdateTargetStation();
-                    StepMovement(Vector2.zero, false, dt);
-                }
-                return;
-            }
             StepMovement(Vector2.zero, false, dt);
             UpdateTargetStation();
         }
-
         public bool TryPickupNearestFloorItem()
         {
             if (HeldData != null || _director == null || _director.FloorItems == null) return false;
