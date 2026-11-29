@@ -1,6 +1,0 @@
-- 상태: 구현 완료 / 검증 대기 (Kevin 이동 발판 개발 코스이며 원작 Kevin 1/전체 완성·실측 아님)
-- 소유 파일: `src/visual/levels/ShuttleKitchenCourse.ts`, `src/visual/levels/ShuttlePlatformVisual.ts`, `src/visual/kitchen/Kitchen34PlayController.ts`, `src/visual/kitchen/Kitchen34InteractiveScene.ts`, `src/visual/kitchen/FubukiVerificationPanel.ts`
-- 코스·조리 연결: `course_dlc_kevin_shuttle`('이동 발판 만두 · 개발 코스', `base.dumpling.beef`/`carrot`, `base.steam.fish`), 북쪽 찜기2·배식·접시2·반납·밀가루·북레버, 남쪽 믹서2·폐기구·당근/소고기/생선·남레버, 4.4×2.4 발판 싱크·도마2·상반방향 벨트2 연결
-- 벨트·셔틀·라이더: OMH `ConveyorLaneState` 고정 API 연결(`kvn_belt_*#0..3` 원자 이동, 출구 정체 정지 개발정책), `ShuttlePlatformState` 레버 Space 왕복(이동 중 재입력 거부)·`IslandRiderTransport` 발판 탑승자 운반
-- 앱 통합 API: `isMovingPlatformCourseActive()`, `isCoursePositionWalkable(x,z)`, `consumePlatformRiderPoses()`(`consumeIslandRiderPoses()` 공통 큐 별칭), `getCourseSpawnPose(actorId)`, `getCourseObstacles()` 제공(`Story16PlayableApp.ts` 미수정)
-- 남은 사항·미실행: OpenCode 앱 코스 전환·스폰/통합 연결 및 Astra Blender 후보 교체가 남아 있으며, 타입체크·빌드·린트·테스트·브라우저 QA는 미실행

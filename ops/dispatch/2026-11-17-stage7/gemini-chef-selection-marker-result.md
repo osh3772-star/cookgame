@@ -1,7 +1,0 @@
-- 상태: 구현 완료 / 검증 대기
-- 생성 파일: `src/visual/fx/ChefSelectionMarker.ts`
-- 공개 API: `ChefSelectionMarker` (`readonly root: THREE.Group`, `constructor()`, `setTarget(target: THREE.Object3D | null): void`, `update(deltaSeconds: number): void`, `dispose(): void`)
-- 시각 구성: 발밑 청록/어두운 외곽 링(`y ≈ 0.02~0.024`)과 머리 위 하향 포인터(`y ≈ 1.32u` 기준 상하 움직임)를 1u 셰프 기준 설계치로 구성(조명·과도한 발광 없음)
-- 추적·비간섭: `target.getWorldPosition` 후 `root.parent` 로컬 좌표로 변환 추적, `target=null`·조상 `invisible` 시 즉시 숨김, 대상 미수정, 그림자 비활성·`raycast` no-op 적용
-- 자원·안전성: 생성자에서 지오메트리·재질·`Vector3` 선할당, 잘못된 `dt` 미진행, `dispose()` 시 `root.removeFromParent()` 후 자체 자원만 1회 해제(이후 `setTarget`/`update` 무시)
-- 미실행 항목: 타입체크, 빌드, 테스트, 브라우저/렌더 QA 미실행 (후부키 검수 대상)

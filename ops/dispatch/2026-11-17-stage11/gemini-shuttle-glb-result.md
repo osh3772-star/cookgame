@@ -1,6 +1,0 @@
-- 상태: 구현 완료 / 검증 대기 (Astra Blender 후보 v1 `HERO_KevinPlatform` 반입 구현; 원작 실측·접촉 검수 완료 아님)
-- 소유 변경·추가: `public/assets/astra/kevin-platform-v1.glb`(원본 복사), `src/visual/levels/ShuttlePlatformAsset.ts`, `src/visual/levels/ShuttlePlatformVisual.ts`, `src/visual/levels/ShuttleKitchenCourse.ts`, `src/visual/kitchen/Kitchen34InteractiveScene.ts` (원본 `build/submissions/**`·앱·메뉴·controller·simulation 미수정)
-- GLB 로딩·교체: `/assets/astra/kevin-platform-v1.glb`를 `GLTFLoader`로 비동기 로드해 카메라/조명 제외 `HERO_KevinPlatform`만 `shuttleGroup`에 부착(추가 90도 회전 없음), 로드 성공 시 겹치는 발판/벨트/이동장비 fallback만 숨기고 고정 주방·물·레버·앵커·동적 음식 렌더는 유지
-- 실패·해제 안전성: 로딩 전/실패 시 즉시 procedural fallback 유지, `dispose()` 이후 늦게 완료된 로드는 미부착 즉시 해제, self-owned 자원만 중복 제거 `dispose`해 외부 라이브러리 공유 재료 보호
-- 개발 좌표·경로: glTF Y-up 기준 싱크(`x=-1.45, z=0, y=0.90`), 도마(`x=1.43, z=±0.52, y=0.79`), 벨트(`x=±0.37`, 롤러 `±0.86` 제외 `z=±0.72`, `length=1.44`, `y=0.83`, 좌 `-Z`/우 `+Z`) 및 의미별 4종 collider 갱신, 물(`y=-0.10`)·고정 도크(`y=0`) 높이 정렬
-- 알려진 한계·미실행: 작업점·표시 높이·실제 접촉·프레임 비용은 후부키 QA 검증 대상이며, 지침상 타입체크·빌드·테스트·브라우저/렌더 QA 미실행 (앱/메뉴 연동은 Copilot 소유)

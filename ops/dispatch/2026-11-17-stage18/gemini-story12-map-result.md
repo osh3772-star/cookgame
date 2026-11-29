@@ -1,6 +1,0 @@
-- 상태: 구현 완료 / 검증 대기 (AGENTS.md·작업서 지침에 따라 tsc/테스트/린트/빌드/브라우저 QA 미실행)
-- 수정/생성 파일: `src/visual/levels/Story12KitchenCourse.ts`, `src/visual/levels/Story12KitchenVisual.ts`, `src/visual/kitchen/Kitchen34InteractiveScene.ts`, `src/visual/kitchen/Kitchen34PlayController.ts` (`Story11KitchenVisual.ts`·앱·캠페인·라운드·로더 미수정)
-- `course_story_1_2_sushi` (`스토리 1-2 · 물가의 초밥 주방`): `recipeIds: ['base.sushi.fish']`, 중앙 섬 좌→우 `rice`·`fish`·`nori` 상자 고정(`defaultCrateIngredientId`), 상단 도마 3·접시 2·`s12_plate_return`·배식대, 하단 쓰레기통·접시 2·냄비화구 3(`pot_1..3`), 순환 동선·모든 치수/스폰 `_DEV`
-- 접시/소화기 정책: 영상 내 세척대 미확인으로 이 맵만 `requiresWashOnReturn: false`/`returnDelayTicks: 4`(`_DEV`) 적용(타 맵 dirty 정책 보존·접시4 보존 큐, 정확한 반환 규칙/지연은 후부키·원본 실기 확인 대기); 좌상단 소화기는 시각 prop 전용(`decorative_only`, 가짜 픽업 station 미생성, 기존 탄 냄비 C 자동 소화 유지)
-- Three 물/석벽/좌우 외부 목교(비연결)/기와 처마/배수구/낮은 전경 구현, `isCustomLayoutCourseActive()`/`getCourseObstacles()`/`isCoursePositionWalkable()`/`getCourseSpawnPose()`/`getStory12Snapshot()` 및 투척·코스 전환 정리 연결
-- 후부키 검수 항목: 중앙 상자 `쌀·생선·김` 순서/라벨, 위 도마3·아래 냄비3·접시4 시인성, 생선 썰기+쌀 삶기+김 조합→배식→깨끗한 반환(점유 대기 포함) 루프, 물 경계 및 전경 가림 없음 확인

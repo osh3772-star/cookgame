@@ -1,7 +1,0 @@
-- 상태: 구현 완료 / 검증 대기
-- 생성 파일: `src/visual/fx/KitchenWoodChopFx.ts`
-- 공개 API: `KitchenWoodChopFx` (`constructor(anchor: THREE.Object3D)`, `emit(): void`, `update(deltaSeconds: number): void`, `dispose(): void`)
-- 풀·모션 구성: 생성 시 `InstancedMesh` 기반 갈색/밝은나무색 칩·톱밥 `18`개 슬롯(`POOL_SIZE = 18`)을 1회 선할당하며, `emit()` 1회당 `12`개(`BURST_CHIP_COUNT = 12`)를 빈 슬롯 우선·가장 오래된 슬롯 순으로 재사용
-- 물리·소멸: 위·바깥 속도 분산 및 중력(`5.4`) 하강 후 `0.24~0.44초` 내 축소 소멸하며, 조명·흰 연기·외부 에셋·자체 타이머 없음
-- 자원 해제: `dispose()`는 `group.removeFromParent()` 후 자체 `chipMesh`/`chipGeometry`/`chipMaterial`만 1회 해제하며 외부 `anchor` 유지
-- 미실행 항목: 타입체크, 빌드, 린트, 테스트, 렌더/QA 검증 미실행 (후부키 검수 대상)

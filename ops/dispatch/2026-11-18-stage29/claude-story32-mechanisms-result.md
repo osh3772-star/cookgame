@@ -1,4 +1,0 @@
-`Story32BridgeMotion.ts`: `getStory32BridgeSnapshot(simSeconds, config?)` returns continuous alternating bridge extensions/phases, walkability, and cycle index; timing is DEV.
-`Story32PortalTransit.ts`: `new Story32PortalTransit(config?)`, `update(dt, actorPoses)`, then host `commit(transfer)` or `reject(transfer)`; `reset()` and `removeActor(id)` clear state. DEV radius/cooldown remain policy, not measured original behavior.
-Central integration maps bridge extensions to four stepping stones, gates bridge traversal/fall handling, resolves occupied portal exits before commit, applies returned pose while retaining actor-held items, and calls removal/reset lifecycle methods.
-Changed files: `src/visual/levels/Story32BridgeMotion.ts`, `src/visual/levels/Story32PortalTransit.ts`, this report. Implementation complete / verification pending; no QA commands were run.

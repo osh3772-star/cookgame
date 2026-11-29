@@ -1,7 +1,0 @@
-# Hermes — Story 3-2 portal visual
-
-After finishing the Story2-6 notch report, implement only NEW src/visual/levels/Story32PortalVisual.ts and ops/dispatch/2026-11-18-stage29/hermes-story32-portal-visual-result.md. All other files belong to other workers. No tests/typecheck/lint/build/browser QA, no git commit/push. Implementation only.
-
-Small reusable Three.js portal visual, based on the gold rim and cyan oval seen in Story3-2 frames 04 and 10 at C:/Users/eric5/.aside/u/0/sessions/2026-11-18_4vx8p9HBvJdXCyUg/artifacts/overcooked2_story_3-2 . It is purely decorative; Gemini owns scene placement and Copilot owns teleport mechanics. Export class Story32PortalVisual with constructor(), readonly root: THREE.Group, setSimulationTime(seconds:number):void, flashTransit(seconds:number):void, dispose():void. Face +Z, origin at floor Y0; DEV width 0.8 and height 1.2. Gold oval frame, dark inset, layered cyan/teal swirl or rings, gentle sim-time animation and short sim-time transit flash. Build with standard Three geometry/materials; no asset download, no shader complexity, no RAF, interval, Date.now or extra timers. Each instance owns/disposes its own geometry/materials, dispose idempotently. Handle non-finite seconds safely. Host calls time methods, so pause stays frozen. Do not add gameplay or lights. About one file is enough; avoid extra documentation/review loops.
-
-Finish with exact file/API and implemented / verification pending; worker_done through Orca.
