@@ -1086,6 +1086,37 @@ namespace Overcooked
                     new Vector2(0.5f, 0.5f), Vector2.zero, () => { Oc2AudioDirector.Instance.PlaySfx("ui_click_01"); _director.JumpToStage(entry.id); });
             }
 
+            // Compact Winter Seasonal Quick-Select Strip directly below W4QuickStrip
+            var winterBar = Oc2UiFactory.CreatePanel("WinterQuickStrip", quickListRect, _catalog,
+                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.92f),
+                new Vector2(860f, 40f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-466f, -288f));
+            winterBar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.Chef1RingCyan;
+
+            var stripWinterHlg = winterBar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            stripWinterHlg.padding = new RectOffset(8, 8, 4, 4);
+            stripWinterHlg.spacing = 5f;
+            stripWinterHlg.childControlWidth = true;
+            stripWinterHlg.childControlHeight = true;
+
+            (string id, string label)[] winterQuick =
+            {
+                ("xmas-01", "W1-1 광장"),
+                ("xmas-02", "W1-2 눈다리"),
+                ("xmas-03", "W1-3 웅덩이"),
+                ("xmas-04", "W1-4 분리벽"),
+                ("xmas-05", "W1-5 돌풍다리"),
+                ("xmas-06", "W2-1 버튼교대"),
+                ("xmas-08", "W2-2 백팩샬레"),
+                ("xmas-10", "W2-3 대포피날레")
+            };
+            for (int i = 0; i < winterQuick.Length; i++)
+            {
+                var entry = winterQuick[i];
+                Oc2UiFactory.CreateButton($"Win_{entry.id}", winterBar, _catalog, entry.label, 13f,
+                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(98f, 30f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, () => { Oc2AudioDirector.Instance.PlaySfx("ui_click_01"); _director.JumpToStage(entry.id); });
+            }
+
             // Bottom-left Canonical 10-Chef FK Roster Selector Card
             var chefCard = Oc2UiFactory.CreatePanel("ChefRosterCard", _exploreGroup.transform, _catalog,
                 new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.92f),
@@ -1481,6 +1512,7 @@ namespace Overcooked
                 case "tutorial": return "튜토리얼";
                 case "kevin": return "케빈 챌린지";
                 case "beach": return "비치 DLC";
+                case "winter": return "윈터 스페셜";
                 case "finale": return "피날레";
                 default: return "스토리";
             }

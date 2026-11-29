@@ -150,6 +150,45 @@ namespace Overcooked
             return true;
         }
 
+        internal static Texture2D GetWaterNormalTexture()
+        {
+            Load();
+            if (_sea != null && _sea.HasProperty("_BumpMap"))
+                return _sea.GetTexture("_BumpMap") as Texture2D;
+            return null;
+        }
+
+        internal static bool TryApplySea(Renderer renderer, Vector3 scale, Color target, float tile = 5f, Vector2? scrollSpeed = null)
+        {
+            Load();
+            if (_sea == null || renderer == null) return false;
+            renderer.sharedMaterial = _sea;
+            // Preserve deep jewel-toned moat/canal colors without blowing out highlights
+            var tint = new Color(
+                Mathf.Clamp(target.r * 1.15f, 0.06f, 0.95f),
+                Mathf.Clamp(target.g * 1.18f, 0.14f, 0.98f),
+                Mathf.Clamp(target.b * 1.18f, 0.18f, 1.00f),
+                1f);
+            float sx = Mathf.Max(0.5f, Mathf.Abs(scale.x) / tile);
+            float sz = Mathf.Max(0.5f, Mathf.Abs(scale.z) / tile);
+            var mpb = new MaterialPropertyBlock();
+            mpb.SetColor(BaseColorId, tint);
+            var st = new Vector4(sx, sz, 0f, 0f);
+            mpb.SetVector(BaseMapStId, st);
+            mpb.SetVector(BumpMapStId, st);
+            renderer.SetPropertyBlock(mpb);
+            AttachWaterRipple(renderer, sx, sz, scrollSpeed ?? new Vector2(0.022f, -0.028f), tint);
+            return true;
+        }
+
+        internal static void AttachWaterRipple(Renderer renderer, float tileX, float tileZ, Vector2 speed, Color? baseTint = null)
+        {
+            if (renderer == null) return;
+            var scroller = renderer.gameObject.GetComponent<Oc2WaterRippleScroller>()
+                ?? renderer.gameObject.AddComponent<Oc2WaterRippleScroller>();
+            scroller.Configure(renderer, new Vector2(tileX, tileZ), speed, baseTint);
+        }
+
         // Routes a primitive by name: returns true when a textured material
         // was applied (caller then skips its flat material path).
         internal static bool TryApply(Renderer renderer, string name, Vector3 scale, string hex)
@@ -158,13 +197,14 @@ namespace Overcooked
             Material mat;
             Color avg;
             float tile;
+            bool isSea = false;
             if (name.Contains("sand") || name.Contains("Sand") || name.Contains("berm"))
             {
                 mat = _sand; avg = SandAvg; tile = 3f;
             }
             else if (name.Contains("Sea") || name.Contains("sea") || name.Contains("water") || name.Contains("Pool lane"))
             {
-                mat = _sea; avg = SeaAvg; tile = 5f;
+                mat = _sea; avg = SeaAvg; tile = 5f; isSea = true;
             }
             else if (name.Contains("Deck") || name.Contains("Boardwalk") || name.Contains("walkway"))
             {
@@ -185,11 +225,57 @@ namespace Overcooked
                 1f);
             var mpb = new MaterialPropertyBlock();
             mpb.SetColor(BaseColorId, tint);
-            var st = new Vector4(Mathf.Abs(scale.x) / tile, Mathf.Abs(scale.z) / tile, 0f, 0f);
+            float sx = Mathf.Abs(scale.x) / tile;
+            float sz = Mathf.Abs(scale.z) / tile;
+            var st = new Vector4(sx, sz, 0f, 0f);
             mpb.SetVector(BaseMapStId, st);
             mpb.SetVector(BumpMapStId, st);
             renderer.SetPropertyBlock(mpb);
+            if (isSea) AttachWaterRipple(renderer, sx, sz, new Vector2(0.020f, -0.026f), tint);
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Zero-allocation MPB UV scroller giving all stylized water planes (World 1-3 moats/lagoons/rivers,
+    /// Beach ocean & pools, World 5 canals) living flowing ripples without mutating shared .mat assets.
+    /// </summary>
+    internal sealed class Oc2WaterRippleScroller : MonoBehaviour
+    {
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int BaseMapStId = Shader.PropertyToID("_BaseMap_ST");
+        private static readonly int BumpMapStId = Shader.PropertyToID("_BumpMap_ST");
+
+        private Renderer _renderer;
+        private Vector2 _tiling = Vector2.one;
+        private Vector2 _speed = new Vector2(0.020f, -0.026f);
+        private Vector2 _offset;
+        private bool _hasTint;
+        private Color _tint;
+        private MaterialPropertyBlock _mpb;
+
+        internal void Configure(Renderer renderer, Vector2 tiling, Vector2 speed, Color? tint = null)
+        {
+            _renderer = renderer;
+            _tiling = tiling;
+            _speed = speed;
+            _hasTint = tint.HasValue;
+            if (tint.HasValue) _tint = tint.Value;
+            _mpb ??= new MaterialPropertyBlock();
+        }
+
+        private void Update()
+        {
+            if (_renderer == null) return;
+            float dt = Time.deltaTime;
+            _offset.x = (_offset.x + _speed.x * dt) % 1f;
+            _offset.y = (_offset.y + _speed.y * dt) % 1f;
+            _mpb ??= new MaterialPropertyBlock();
+            _renderer.GetPropertyBlock(_mpb);
+            if (_hasTint) _mpb.SetColor(BaseColorId, _tint);
+            _mpb.SetVector(BaseMapStId, new Vector4(_tiling.x, _tiling.y, _offset.x, _offset.y));
+            _mpb.SetVector(BumpMapStId, new Vector4(_tiling.x, _tiling.y, _offset.x * 1.18f, _offset.y * 0.86f));
+            _renderer.SetPropertyBlock(_mpb);
         }
     }
 }

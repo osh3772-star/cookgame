@@ -103,7 +103,7 @@ namespace Overcooked
                 float z = i < 22 ? Mathf.Lerp(4.2f, 7.7f, (float)random.NextDouble()) : Mathf.Lerp(-7.7f, -3.95f, (float)random.NextDouble());
                 float size = Mathf.Lerp(0.29f, 1.55f, (float)random.NextDouble());
                 Part(_phase, "Basalt", PrimitiveType.Sphere, new Vector3(x, -0.83f, z),
-                    new Vector3(size * 1.25f, size * 0.68f, size), i % 3 == 0 ? "#974D55" : "#523C4B");
+                    new Vector3(size * 1.25f, size * 0.68f, size), i % 3 == 0 ? "#974D55" : "#523C4B", key: "slate");
                 if (i % 3 == 0)
                 {
                     var shard = Part(_phase, "Verdigris Crystal", PrimitiveType.Cube, new Vector3(x, -0.34f, z),

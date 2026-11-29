@@ -108,7 +108,12 @@ namespace Overcooked
         private void Update()
         {
             _time += Time.deltaTime;
-            if (_water != null) _water.SetTextureOffset("_BaseMap", new Vector2(-_time * 0.045f, _time * 0.028f));
+            if (_water != null)
+            {
+                _water.SetTextureOffset("_BaseMap", new Vector2(-_time * 0.045f, _time * 0.028f));
+                if (_water.HasProperty("_BumpMap"))
+                    _water.SetTextureOffset("_BumpMap", new Vector2(-_time * 0.056f, _time * 0.019f));
+            }
         }
 
         private void OnDestroy() => _art?.Dispose();
@@ -166,9 +171,17 @@ namespace Overcooked
             }
             waterMap.SetPixels32(pixels);
             waterMap.Apply(true, true);
-            Material material = Paint("#FFFFFF", 0f, 0.36f);
+            Material material = Paint("#FFFFFF", 0f, 0.44f);
             material.SetTexture("_BaseMap", waterMap);
             material.SetTextureScale("_BaseMap", new Vector2(6f, 6f));
+            var waterNormal = Oc2SurfaceMats.GetWaterNormalTexture();
+            if (waterNormal != null)
+            {
+                material.SetTexture("_BumpMap", waterNormal);
+                material.SetTextureScale("_BumpMap", new Vector2(6f, 6f));
+                material.SetFloat("_BumpScale", 0.78f);
+                material.EnableKeyword("_NORMALMAP");
+            }
             return material;
         }
 
@@ -183,7 +196,31 @@ namespace Overcooked
             shape.transform.SetParent(parent, false);
             shape.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             shape.transform.localScale = scale;
-            shape.GetComponent<Renderer>().sharedMaterial = material;
+            var ren = shape.GetComponent<Renderer>();
+            ren.sharedMaterial = material;
+
+            // Enrich shoreline rocks/shoals, harbor stone, and raft/ship timber planks with shared PBR relief
+            if (material != null)
+            {
+                Color c = material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : Color.white;
+                if (name == "Timber plank")
+                {
+                    int h = Mathf.RoundToInt(position.x * 100f) & 0x7FFFFFFF;
+                    Oc2SurfaceMats.TryApplyKey(ren, "oak", scale, c, false, new Vector2((h % 7) * 0.14f, 0f));
+                }
+                else if (name == "Deck slab" || name == "Hull band" || name == "Painted river side beam")
+                {
+                    Oc2SurfaceMats.TryApplyKey(ren, "painted", scale, c, vertical: scale.y > Mathf.Min(scale.x, scale.z));
+                }
+                else if (name == "Shoreline shoal")
+                {
+                    Oc2SurfaceMats.TryApplyKey(ren, "ocher", scale, c);
+                }
+                else if (name == "Shoreline boulder" || name == "Harbor beacon stand" || name == "Beacon cap")
+                {
+                    Oc2SurfaceMats.TryApplyKey(ren, "slate", scale, c, vertical: name == "Harbor beacon stand");
+                }
+            }
             return shape;
         }
 

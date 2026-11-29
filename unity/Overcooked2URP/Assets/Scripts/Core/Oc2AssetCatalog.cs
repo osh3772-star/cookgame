@@ -104,6 +104,51 @@ namespace Overcooked
         public GameObject beachCoconutFbx;
         public GameObject beachLifeRingFbx;
         public GameObject joystickFbx;
+
+        [Header("Winter Seasonal Kit (Blender 5.3 FBXs)")]
+        public GameObject winterSantaHatFbx;
+        public GameObject winterIceBlockFbx;
+        public GameObject winterIcicleClusterFbx;
+        public GameObject winterMarketStallFbx;
+        public GameObject winterCabinSmallFbx;
+        public GameObject winterPineTreeSnowFbx;
+        public GameObject winterDecoratedTreeFbx;
+        public GameObject winterSnowmanFbx;
+        public GameObject winterGiftBoxSetFbx;
+        public GameObject winterSantaToySackFbx;
+        public GameObject winterSantaNpcFbx;
+        public GameObject winterReindeerFbx;
+        public GameObject winterCandyCaneFbx;
+        public GameObject winterStreetLampFbx;
+        public GameObject winterWreathAndSockFbx;
+        public GameObject winterToyTrainFbx;
+        public GameObject winterSnowBunkerFbx;
+        public GameObject winterCannonFbx;
+        public GameObject winterPortalArchFbx;
+        public GameObject winterBackpackFbx;
+        public GameObject winterButtonPedestalFbx;
+        public GameObject winterMugFbx;
+        public GameObject winterFoodPackFbx;
+        public GameObject winterWorldMapIslandFbx;
+
+        [Header("Winter PBR Surface Textures (512x512 Seamless)")]
+        public Texture2D winterCobbleAlbedo;
+        public Texture2D winterCobbleNormal;
+        public Texture2D winterTimberPlankAlbedo;
+        public Texture2D winterTimberPlankNormal;
+        public Texture2D winterSnowAlbedo;
+        public Texture2D winterSnowNormal;
+        public Texture2D winterIceCrystalAlbedo;
+        public Texture2D winterIceCrystalNormal;
+        public Texture2D winterArcticWaterAlbedo;
+        public Texture2D winterArcticWaterNormal;
+        public Texture2D winterMarketWoodAlbedo;
+        public Texture2D winterMarketWoodNormal;
+        public Texture2D winterFabricFeltAlbedo;
+        public Texture2D winterFabricFeltNormal;
+        public Texture2D winterPineNeedlesAlbedo;
+        public Texture2D winterPineNeedlesNormal;
+
         public GameObject[] fkChefRosterFbxs;
         public GameObject tripoChefFbx;
         public GameObject chefKnifeFbx;

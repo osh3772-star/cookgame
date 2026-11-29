@@ -49,7 +49,7 @@ namespace Overcooked
 
         public bool IsEmptyPlate => kind == HeldItemKind.Plate && !isDirty && platedTokens.Count == 0;
         public bool HasFoodOnPlate => kind == HeldItemKind.Plate && !isDirty && platedTokens.Count > 0;
-        public bool IsEmptyPot => kind == HeldItemKind.Pot && string.IsNullOrEmpty(ingredientId);
+        public bool IsEmptyPot => kind == HeldItemKind.Pot && string.IsNullOrEmpty(ingredientId) && contentTokens.Count == 0;
         public bool IsEmptyPan => kind == HeldItemKind.Pan && string.IsNullOrEmpty(ingredientId);
         public bool IsEmptyFryBasket => kind == HeldItemKind.FryBasket && string.IsNullOrEmpty(ingredientId);
         public bool IsCookware => kind == HeldItemKind.Pot || kind == HeldItemKind.Pan || kind == HeldItemKind.FryBasket || kind == HeldItemKind.SteamerBasket;
@@ -350,7 +350,8 @@ namespace Overcooked
         {
             return ingredientId?.ToLowerInvariant() switch
             {
-                "nori" or "tortilla" or "burger_bun" or "egg" => IngredientPrepState.Prepared,
+                "nori" or "tortilla" or "burger_bun" or "egg"
+                    or "whipped_cream" or "marshmallow" => IngredientPrepState.Prepared,
                 _ => IngredientPrepState.Whole
             };
         }
@@ -361,7 +362,8 @@ namespace Overcooked
             return ingredientId is "lettuce" or "tomato" or "cucumber" or "fish" or "shrimp"
                 or "beef" or "chicken" or "potato" or "mushroom" or "cheese" or "carrot" or "chocolate"
                 or "honey"
-                or "strawberry" or "banana" or "pineapple" or "watermelon" or "pepperoni";
+                or "strawberry" or "banana" or "pineapple" or "watermelon" or "pepperoni"
+                or "dried_fruit" or "orange";
         }
 
         public static bool NeedsPotCooking(string ingredientId, IngredientPrepState state)
@@ -415,13 +417,19 @@ namespace Overcooked
         public const string CarrotBatterId = "batter_carrot";
 
         public static bool IsBatterId(string ingredientId) =>
-            ingredientId is PlainBatterId or ChocolateBatterId or HoneyBatterId or CarrotBatterId;
+            ingredientId is PlainBatterId or ChocolateBatterId or HoneyBatterId or CarrotBatterId
+                or WinterProcessRules.CookieBatterId or WinterProcessRules.PuddingBatterId;
 
         public static bool IsPanBatter(string ingredientId, IngredientPrepState state) =>
             state == IngredientPrepState.Mixed && ingredientId is PlainBatterId or ChocolateBatterId;
 
         public static bool IsOvenBatter(string ingredientId, IngredientPrepState state) =>
-            state == IngredientPrepState.Mixed && ingredientId is ChocolateBatterId or HoneyBatterId or CarrotBatterId;
+            state == IngredientPrepState.Mixed && ingredientId is ChocolateBatterId or HoneyBatterId or CarrotBatterId
+                or WinterProcessRules.CookieBatterId or WinterProcessRules.PuddingBatterId;
+
+        public static bool IsBakedOvenDessert(string ingredientId) =>
+            ingredientId != null && (ingredientId.StartsWith("cake_", StringComparison.Ordinal)
+                || WinterProcessRules.IsWinterDessertResult(ingredientId));
 
         public static string PanResultForBatter(string ingredientId) => ingredientId switch
         {
@@ -435,6 +443,8 @@ namespace Overcooked
             ChocolateBatterId => "cake_chocolate",
             HoneyBatterId => "cake_honey",
             CarrotBatterId => "cake_carrot",
+            WinterProcessRules.CookieBatterId => WinterProcessRules.CookieResultId,
+            WinterProcessRules.PuddingBatterId => WinterProcessRules.PuddingResultId,
             _ => null
         };
 
@@ -445,6 +455,8 @@ namespace Overcooked
             "cake_chocolate" => ChocolateBatterId,
             "cake_honey" => HoneyBatterId,
             "cake_carrot" => CarrotBatterId,
+            WinterProcessRules.CookieResultId => WinterProcessRules.CookieBatterId,
+            WinterProcessRules.PuddingResultId => WinterProcessRules.PuddingBatterId,
             _ => null
         };
 
@@ -455,7 +467,7 @@ namespace Overcooked
             _ => null
         };
 
-        private enum BowlSlot { None, Binder, Egg, Filling, Carrot, Extra }
+        private enum BowlSlot { None, Binder, Egg, Filling, Carrot, Extra, DriedFruit, Orange }
 
         private static BowlSlot BowlSlotOf(string ingredientId, IngredientPrepState state)
         {
@@ -470,6 +482,8 @@ namespace Overcooked
                 // extra with egg. The bowl contents decide which role it plays.
                 "carrot" => BowlSlot.Carrot,
                 "chocolate" or "honey" => BowlSlot.Extra,
+                "dried_fruit" => BowlSlot.DriedFruit,
+                "orange" => BowlSlot.Orange,
                 _ => BowlSlot.None
             };
         }
@@ -478,8 +492,15 @@ namespace Overcooked
         {
             if (bowl == null || ingredient == null) return false;
             if (bowl.kind != HeldItemKind.MixingBowl || ingredient.kind != HeldItemKind.Ingredient) return false;
-            if (!string.IsNullOrEmpty(bowl.ingredientId)) return false; // dough already mixed
-            if (bowl.contentTokens.Count >= 3) return false;
+            // Allow upgrading an already-mixed Christmas Cookie batter with chopped orange into Pudding batter!
+            if (!string.IsNullOrEmpty(bowl.ingredientId))
+            {
+                return bowl.ingredientId == WinterProcessRules.CookieBatterId
+                    && bowl.prepState == IngredientPrepState.Mixed
+                    && string.Equals(ingredient.ingredientId, "orange", StringComparison.OrdinalIgnoreCase)
+                    && ingredient.prepState == IngredientPrepState.Chopped;
+            }
+            if (bowl.contentTokens.Count >= 4) return false;
 
             string token = ingredient.CanonicalToken();
             if (bowl.contentTokens.Contains(token)) return false;
@@ -488,6 +509,7 @@ namespace Overcooked
             if (candidate == BowlSlot.None) return false;
 
             bool hasBinder = false, hasEgg = false, hasFilling = false, hasCarrot = false, hasExtra = false;
+            bool hasDriedFruit = false, hasOrange = false;
             foreach (var existing in bowl.contentTokens)
             {
                 var parts = existing.Split(':');
@@ -501,19 +523,25 @@ namespace Overcooked
                     case BowlSlot.Filling: hasFilling = true; break;
                     case BowlSlot.Carrot: hasCarrot = true; break;
                     case BowlSlot.Extra: hasExtra = true; break;
+                    case BowlSlot.DriedFruit: hasDriedFruit = true; break;
+                    case BowlSlot.Orange: hasOrange = true; break;
                     default: return false;
                 }
             }
 
-            // The dimsum family (binder + one filling) and the batter family
-            // (binder + egg + at most one extra) never blend into each other.
+            bool hasWinterFruit = hasDriedFruit || hasOrange;
+            // The dimsum family (binder + one filling), the batter family
+            // (binder + egg + at most one extra), and the winter dessert family
+            // (binder + egg + dried_fruit [+ orange]) never blend into each other.
             return candidate switch
             {
                 BowlSlot.Binder => !hasBinder,
                 BowlSlot.Egg => !hasEgg && !hasFilling,
-                BowlSlot.Filling => !hasFilling && !hasCarrot && !hasExtra && !hasEgg,
-                BowlSlot.Carrot => !hasCarrot && !hasFilling && !hasExtra,
-                BowlSlot.Extra => !hasExtra && !hasCarrot && !hasFilling,
+                BowlSlot.Filling => !hasFilling && !hasCarrot && !hasExtra && !hasEgg && !hasWinterFruit,
+                BowlSlot.Carrot => !hasCarrot && !hasFilling && !hasExtra && !hasWinterFruit,
+                BowlSlot.Extra => !hasExtra && !hasCarrot && !hasFilling && !hasWinterFruit,
+                BowlSlot.DriedFruit => !hasDriedFruit && !hasFilling && !hasCarrot && !hasExtra,
+                BowlSlot.Orange => !hasOrange && !hasFilling && !hasCarrot && !hasExtra,
                 _ => false
             };
         }
@@ -521,6 +549,20 @@ namespace Overcooked
         public static bool TryAddToMixingBowl(KitchenItemData bowl, KitchenItemData ingredient)
         {
             if (!CanAddToMixingBowl(bowl, ingredient)) return false;
+            // Upgrade mixed cookie batter -> re-enter mixing as 4-ingredient pudding bowl
+            if (bowl.ingredientId == WinterProcessRules.CookieBatterId && bowl.prepState == IngredientPrepState.Mixed)
+            {
+                bowl.ingredientId = null;
+                bowl.prepState = IngredientPrepState.Whole;
+                bowl.progress01 = 0.5f;
+                bowl.contentTokens.Clear();
+                bowl.contentTokens.Add("dried_fruit:chopped");
+                bowl.contentTokens.Add("egg:prepared");
+                bowl.contentTokens.Add("flour:whole");
+                bowl.contentTokens.Add("orange:chopped");
+                bowl.contentTokens.Sort(StringComparer.Ordinal);
+                return true;
+            }
             bowl.contentTokens.Add(ingredient.CanonicalToken());
             bowl.contentTokens.Sort(StringComparer.Ordinal);
             return true;
@@ -533,16 +575,14 @@ namespace Overcooked
 
         /// <summary>
         /// The finished mix for the bowl's current contents: a dumpling dough
-        /// (dimsum family) or a batter (pancake / cake family), or null while
-        /// the combination is incomplete or invalid. Egg presence selects the
-        /// batter family, which is what keeps flour + carrot a dumpling in the
-        /// Kevin courses but a cake batter once an egg joins it.
+        /// (dimsum family), a batter (pancake / cake family), or a winter dessert
+        /// batter (cookie / pudding), or null while incomplete or invalid.
         /// </summary>
         public static string MixedResultIngredientId(KitchenItemData bowl)
         {
             if (bowl == null || bowl.kind != HeldItemKind.MixingBowl) return null;
-            if (bowl.contentTokens.Count < 2 || bowl.contentTokens.Count > 3) return null;
-            bool hasBinder = false, hasEgg = false;
+            if (bowl.contentTokens.Count < 2 || bowl.contentTokens.Count > 4) return null;
+            bool hasBinder = false, hasEgg = false, hasDriedFruit = false, hasOrange = false;
             string fillingId = null, extraId = null;
             for (int t = 0; t < bowl.contentTokens.Count; t++)
             {
@@ -559,10 +599,18 @@ namespace Overcooked
                         else extraId = "carrot";
                         break;
                     case BowlSlot.Extra: extraId = idLower; break;
+                    case BowlSlot.DriedFruit: hasDriedFruit = true; break;
+                    case BowlSlot.Orange: hasOrange = true; break;
                     default: return null;
                 }
             }
             if (!hasBinder) return null;
+            if (hasDriedFruit || hasOrange)
+            {
+                // Winter desserts require flour + egg + dried_fruit (Cookie) and optionally + orange (Pudding).
+                if (!hasEgg || !hasDriedFruit || fillingId != null || extraId != null) return null;
+                return hasOrange ? WinterProcessRules.PuddingBatterId : WinterProcessRules.CookieBatterId;
+            }
             if (hasEgg)
             {
                 if (fillingId != null && fillingId != "carrot") return null;

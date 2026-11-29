@@ -201,10 +201,15 @@ namespace Overcooked
             _activeChefText = Oc2UiFactory.CreateText("ControlGuideText", bottomBar, _catalog, string.Empty, 17f, Oc2Palette.HudTextLight);
 
             _bannerCard = Oc2UiFactory.CreatePanel("BannerCard", transform, _catalog,
-                Oc2Palette.StatusEmerald, new Vector2(540f, 74f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f)).gameObject;
+                Oc2Palette.StatusEmerald, new Vector2(580f, 74f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f)).gameObject;
             _bannerCard.AddComponent<Outline>().effectColor = Oc2Palette.HudParchment;
             _bannerBg = _bannerCard.GetComponent<Image>();
-            _bannerText = Oc2UiFactory.CreateText("BannerLabel", _bannerCard.transform, _catalog, string.Empty, 30f, Oc2Palette.HudTextLight);
+            _bannerText = Oc2UiFactory.CreateText("BannerLabel", _bannerCard.transform, _catalog, string.Empty, 28f, Oc2Palette.HudTextLight);
+            _bannerText.enableAutoSizing = true;
+            _bannerText.fontSizeMin = 17f;
+            _bannerText.fontSizeMax = 28f;
+            _bannerText.rectTransform.offsetMin = new Vector2(20f, 4f);
+            _bannerText.rectTransform.offsetMax = new Vector2(-20f, -4f);
             _bannerCard.SetActive(false);
 
             BuildPauseModal();
@@ -836,7 +841,10 @@ namespace Overcooked
             // pancakes fry in the pan, cakes bake in the oven. Without these
             // the dish-token cells rendered no method glyph at all.
             if (low.StartsWith("pancake")) return "oc2-hud-order-skillet-step-icon-v01";
-            if (low.StartsWith("cake_")) return "oc2-hud-order-oven-step-icon-v01";
+            if (low.StartsWith("cake_") || low.StartsWith("xmas_cookie") || low.StartsWith("xmas_pudding"))
+                return "oc2-hud-order-oven-step-icon-v01";
+            if (low.StartsWith("hot_chocolate"))
+                return "oc2-hud-order-pot-step-icon-v01";
             return null;
         }
 
@@ -969,7 +977,13 @@ namespace Overcooked
             plateRt.anchorMax = new Vector2(0.5f, 0.745f);
             plateRt.sizeDelta = new Vector2(84f, 84f);
             var plateImg = plateGo.AddComponent<Image>();
-            plateImg.sprite = _catalog != null ? _catalog.GetSprite("plate") : null;
+            bool isHotChocoOrder = WinterProcessRules.IsHotChocolateRecipe(ord.recipe);
+            bool isWinterCookie = string.Equals(ord.recipe.recipeId, WinterProcessRules.CookieResultId, System.StringComparison.Ordinal);
+            bool isWinterPudding = string.Equals(ord.recipe.recipeId, WinterProcessRules.PuddingResultId, System.StringComparison.Ordinal);
+            string headerVesselSprite = isHotChocoOrder ? "hot_chocolate" : "plate";
+            plateImg.sprite = _catalog != null
+                ? (_catalog.GetSprite(headerVesselSprite) ?? _catalog.GetSprite(isHotChocoOrder ? "mug" : "plate") ?? _catalog.GetSprite("plate"))
+                : null;
             plateImg.color = Color.white;
             plateImg.preserveAspect = true;
             plateImg.raycastTarget = false;
@@ -977,8 +991,8 @@ namespace Overcooked
             var dishRow = new GameObject("DishIcons");
             dishRow.transform.SetParent(cardRt, false);
             var drRt = dishRow.AddComponent<RectTransform>();
-            drRt.anchorMin = new Vector2(0.10f, 0.60f);
-            drRt.anchorMax = new Vector2(0.90f, 0.885f);
+            drRt.anchorMin = isHotChocoOrder ? new Vector2(0.12f, 0.72f) : new Vector2(0.10f, 0.60f);
+            drRt.anchorMax = isHotChocoOrder ? new Vector2(0.88f, 0.92f) : new Vector2(0.90f, 0.885f);
             drRt.offsetMin = Vector2.zero;
             drRt.offsetMax = Vector2.zero;
             var dh = dishRow.AddComponent<HorizontalLayoutGroup>();
@@ -986,19 +1000,52 @@ namespace Overcooked
             dh.childAlignment = TextAnchor.MiddleCenter;
             dh.childControlWidth = false;
             dh.childControlHeight = false;
-            int dishIcons = Mathf.Min(nIcons, 4);
-            float dishIconSize = dishIcons > 3 ? 28f : 32f;
-            for (int k = 0; k < dishIcons; k++)
+            if (isHotChocoOrder)
             {
-                var dGo = new GameObject($"DishIng_{k}");
+                // Steaming cocoa mug is already the header vessel; float only optional topping badges cleanly on top!
+                for (int k = 0; k < nIcons; k++)
+                {
+                    string sid = ord.recipe.iconIds[k];
+                    if (sid != "whipped_cream" && sid != "marshmallow") continue;
+                    var dGo = new GameObject($"DishTop_{k}");
+                    dGo.transform.SetParent(dishRow.transform, false);
+                    var dImg = dGo.AddComponent<Image>();
+                    dImg.sprite = _catalog != null ? _catalog.GetSprite(sid) : null;
+                    dImg.color = Color.white;
+                    dImg.preserveAspect = true;
+                    dImg.raycastTarget = false;
+                    dGo.GetComponent<RectTransform>().sizeDelta = new Vector2(30f, 30f);
+                }
+            }
+            else if (isWinterCookie || isWinterPudding)
+            {
+                // Show the finished baked dessert icon centered cleanly on the plate header!
+                var dGo = new GameObject("DishDessert");
                 dGo.transform.SetParent(dishRow.transform, false);
                 var dImg = dGo.AddComponent<Image>();
-                string sid = ord.recipe.iconIds[k];
-                dImg.sprite = _catalog != null ? (_catalog.GetSprite(sid) ?? _catalog.GetSprite("plate")) : null;
+                string dessertSprite = isWinterPudding ? "xmas_pudding" : "xmas_cookie";
+                dImg.sprite = _catalog != null ? (_catalog.GetSprite(dessertSprite) ?? _catalog.GetSprite("plate")) : null;
                 dImg.color = Color.white;
                 dImg.preserveAspect = true;
                 dImg.raycastTarget = false;
-                dGo.GetComponent<RectTransform>().sizeDelta = new Vector2(dishIconSize, dishIconSize);
+                dGo.GetComponent<RectTransform>().sizeDelta = new Vector2(52f, 52f);
+            }
+            else
+            {
+                int dishIcons = Mathf.Min(nIcons, 4);
+                float dishIconSize = dishIcons > 3 ? 28f : 32f;
+                for (int k = 0; k < dishIcons; k++)
+                {
+                    var dGo = new GameObject($"DishIng_{k}");
+                    dGo.transform.SetParent(dishRow.transform, false);
+                    var dImg = dGo.AddComponent<Image>();
+                    string sid = ord.recipe.iconIds[k];
+                    dImg.sprite = _catalog != null ? (_catalog.GetSprite(sid) ?? _catalog.GetSprite("plate")) : null;
+                    dImg.color = Color.white;
+                    dImg.preserveAspect = true;
+                    dImg.raycastTarget = false;
+                    dGo.GetComponent<RectTransform>().sizeDelta = new Vector2(dishIconSize, dishIconSize);
+                }
             }
 
             // Separated ingredient cells: one framed cell per ingredient, with
@@ -1006,8 +1053,8 @@ namespace Overcooked
             var cellRow = new GameObject("CellRow");
             cellRow.transform.SetParent(cardRt, false);
             var crRt = cellRow.AddComponent<RectTransform>();
-            crRt.anchorMin = new Vector2(0.04f, 0.125f);
-            crRt.anchorMax = new Vector2(0.96f, 0.545f);
+            crRt.anchorMin = new Vector2(0.04f, 0.178f);
+            crRt.anchorMax = new Vector2(0.96f, 0.562f);
             crRt.offsetMin = Vector2.zero;
             crRt.offsetMax = Vector2.zero;
             var ch = cellRow.AddComponent<HorizontalLayoutGroup>();
@@ -1019,15 +1066,15 @@ namespace Overcooked
             for (int k = 0; k < nIcons; k++)
             {
                 var cellRt = Oc2UiFactory.CreatePanel($"Cell_{k}", cellRow.transform, _catalog,
-                    new Color(0.80f, 0.88f, 0.96f, 1f), new Vector2(58f, 84f),
+                    new Color(0.80f, 0.88f, 0.96f, 1f), new Vector2(58f, 74f),
                     new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero);
 
                 var iconGo = new GameObject("IngIcon");
                 iconGo.transform.SetParent(cellRt, false);
                 var iRt = iconGo.AddComponent<RectTransform>();
-                iRt.anchorMin = new Vector2(0.5f, 0.68f);
-                iRt.anchorMax = new Vector2(0.5f, 0.68f);
-                iRt.sizeDelta = new Vector2(40f, 40f);
+                iRt.anchorMin = new Vector2(0.5f, 0.70f);
+                iRt.anchorMax = new Vector2(0.5f, 0.70f);
+                iRt.sizeDelta = new Vector2(38f, 38f);
                 var img = iconGo.AddComponent<Image>();
                 string sid = ord.recipe.iconIds[k];
                 img.sprite = _catalog != null ? (_catalog.GetSprite(sid) ?? _catalog.GetSprite("plate")) : null;
@@ -1045,6 +1092,25 @@ namespace Overcooked
                     && ord.recipe.requiredTokens != null && ord.recipe.requiredTokens.Length == 1)
                     tok = ord.recipe.requiredTokens[0];
                 string stepSpriteId = tok == Oc2RecipeEngine.BakedPizzaBase ? "oc2-hud-order-oven-step-icon-v01" : ResolveStepMethodSprite(tok);
+                if (isHotChocoOrder)
+                {
+                    stepSpriteId = sid switch
+                    {
+                        "milk" => "oc2-hud-order-pot-step-icon-v01",
+                        "chocolate" => "knife",
+                        _ => null
+                    };
+                }
+                else if (isWinterCookie || isWinterPudding)
+                {
+                    stepSpriteId = sid switch
+                    {
+                        "dried_fruit" or "orange" => "knife",
+                        "flour" => "kevin_mixer",
+                        "egg" => "oc2-hud-order-oven-step-icon-v01",
+                        _ => "oc2-hud-order-oven-step-icon-v01"
+                    };
+                }
                 var stepGo = new GameObject("StepIcon");
                 stepGo.transform.SetParent(cellRt, false);
                 var sRt = stepGo.AddComponent<RectTransform>();
@@ -1060,11 +1126,13 @@ namespace Overcooked
             }
 
             var nameTmp = Oc2UiFactory.CreateText("DishTitle", cardRt, _catalog, ord.recipe.titleKo, 15f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
-            // The paper sprite's artwork starts ~9% above the card's bottom
-            // edge; the old band (0.5%-11.5%) left the title straddling the
-            // paper's edge and spilling onto the scene behind the card.
-            nameTmp.rectTransform.anchorMin = new Vector2(0f, 0.030f);
-            nameTmp.rectTransform.anchorMax = new Vector2(1f, 0.140f);
+            // Sit cleanly inside the cream paper band above the ~9% bottom scallop
+            // and below the lifted ingredient cells so zero glyphs overlap or clip.
+            nameTmp.enableAutoSizing = true;
+            nameTmp.fontSizeMin = 10.5f;
+            nameTmp.fontSizeMax = 14.5f;
+            nameTmp.rectTransform.anchorMin = new Vector2(0.06f, 0.088f);
+            nameTmp.rectTransform.anchorMax = new Vector2(0.94f, 0.175f);
             nameTmp.rectTransform.offsetMin = Vector2.zero;
             nameTmp.rectTransform.offsetMax = Vector2.zero;
 

@@ -126,7 +126,7 @@ namespace Overcooked.Tests
             }
 
             var stages = WorldMapTerrainSampler.LoadFromResources().Data.stages;
-            Assert.That(stages.Length, Is.EqualTo(70), "world map stage count");
+            Assert.That(stages.Length, Is.EqualTo(78), "world map stage count");
             var stageKeys = new HashSet<string>();
             foreach (var stage in stages)
             {

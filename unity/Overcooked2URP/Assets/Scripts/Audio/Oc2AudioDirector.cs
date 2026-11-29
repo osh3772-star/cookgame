@@ -214,6 +214,14 @@ namespace Overcooked
                     baseKey = "bgm_beach_01";
                     urgentKey = "bgm_beach_urgent_01";
                     break;
+                case KitchenTheme.WinterMarket: // Winter Christmas Market (§2-5)
+                    baseKey = "bgm_xmas_market";
+                    urgentKey = "bgm_winter_urgent_01";
+                    break;
+                case KitchenTheme.WinterWonderland: // Winter Wonderland (§2-5)
+                    baseKey = "bgm_xmas_wonderland";
+                    urgentKey = "bgm_winter_urgent_01";
+                    break;
                 case KitchenTheme.Kevin: // MUS04 magic / Kevin line
                     baseKey = "bgm_magic_01";
                     urgentKey = "bgm_magic_urgent_01";
@@ -245,6 +253,12 @@ namespace Overcooked
 
         public static void BgmKeysForCourse(KitchenCourseSpec course, out string baseKey, out string urgentKey)
         {
+            if (course != null && string.Equals(Oc2CourseData.NormalizeCourseKey(course.courseId), "xmas-10", StringComparison.Ordinal))
+            {
+                baseKey = "bgm_xmas_finale";
+                urgentKey = "bgm_winter_urgent_01";
+                return;
+            }
             // Both sets of World 5 kitchens share one gameplay theme even
             // though the pond and magic kitchens have different settings.
             KitchenTheme musicTheme = course.courseId switch

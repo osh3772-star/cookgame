@@ -121,7 +121,7 @@ namespace Overcooked.Tests
         public void WorldMapSamplerLoadsOriginalAndReviewedStagesAndDetectsWaterLanes()
         {
             var sampler = WorldMapTerrainSampler.LoadFromResources();
-            Assert.AreEqual(70, sampler.Data.stages.Length);
+            Assert.AreEqual(78, sampler.Data.stages.Length);
 
             var g = sampler.Data.terrainGrid;
             Assert.IsNotNull(g);

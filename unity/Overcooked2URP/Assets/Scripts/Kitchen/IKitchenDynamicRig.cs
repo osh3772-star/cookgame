@@ -70,4 +70,15 @@ namespace Overcooked
         bool CanThrowAcross(Vector3 from, Vector3 to);
         Vector3 ClampThrowLanding(Vector3 from, Vector3 land);
     }
+
+    /// <summary>
+    /// Winter expansion rig hook: wearable ingredient backpacks (xmas-08) and
+    /// directional bridge wind gusts (xmas-05).
+    /// </summary>
+    public interface IWinterInteractRig
+    {
+        bool TryPullFromPartnerBackpack(ChefController pullingChef);
+        bool TryExtractOwnBackpack(ChefController wearingChef);
+        Vector3 GetWindVelocityAt(Vector3 position);
+    }
 }

@@ -32,7 +32,9 @@ namespace Overcooked
         World5 = 50,
         World6 = 60,
         Kevin = 70,
-        Beach = 80
+        Beach = 80,
+        WinterMarket = 90,
+        WinterWonderland = 91
     }
 
     public enum StationKind
@@ -59,7 +61,14 @@ namespace Overcooked
         // the skewer stand that hands out empty skewers like a crate.
         Blender = 14,
         Barbecue = 15,
-        SkewerStand = 16
+        SkewerStand = 16,
+        // Winter seasonal expansion (2026-11-29): topping dispenser (whipped cream /
+        // marshmallow), push button pedestal (table swap / cannon launch), wearable
+        // ingredient backpack stand (xmas-08), and chef cannon (xmas-10).
+        ToppingStation = 17,
+        WinterButton = 18,
+        BackpackStand = 19,
+        ChefCannon = 20
     }
 
     /// <summary>
@@ -275,7 +284,15 @@ namespace Overcooked
             { "strawberry", "딸기" },
             { "banana", "바나나" },
             { "pineapple", "파인애플" },
-            { "watermelon", "수박" }
+            { "watermelon", "수박" },
+            { "milk", "우유" },
+            { "whipped_cream", "휘핑크림" },
+            { "marshmallow", "마시멜로" },
+            { "dried_fruit", "건과일" },
+            { "orange", "오렌지" },
+            { "hot_chocolate", "핫초콜릿" },
+            { "xmas_cookie", "크리스마스 쿠키" },
+            { "xmas_pudding", "크리스마스 푸딩" }
         };
 
         public static string NormalizeCourseKey(string stageOrCourseId)
@@ -289,6 +306,8 @@ namespace Overcooked
             if (kevinKey != null) return kevinKey;
             string beachKey = BeachCourses.NormalizeKey(s);
             if (beachKey != null) return beachKey;
+            string winterKey = WinterCourses.NormalizeKey(s);
+            if (winterKey != null) return winterKey;
             if (s == "story-1-1" || s == "course_story_1_1_sashimi" || s == "1-1") return "story-1-1";
             if (s == "story-1-2" || s == "course_story_1_2_sushi" || s == "1-2") return "story-1-2";
             if (s == "story-1-3" || s == "course_story_1_3_sushi_wash" || s == "1-3") return "story-1-3";
@@ -396,6 +415,7 @@ namespace Overcooked
                 "story-6-6" => World6Finale.Build(),
                 _ when key.StartsWith("kevin-", StringComparison.Ordinal) => KevinCourses.Build(key),
                 _ when key.StartsWith("beach-", StringComparison.Ordinal) => BeachCourses.Build(key),
+                _ when key.StartsWith("xmas-", StringComparison.Ordinal) => WinterCourses.Build(key),
                 _ when key.StartsWith("city-market-", StringComparison.Ordinal)
                     => CityMarketCourses.Build($"story-{key.Substring(12)}"),
                 _ => BuildTutorial()
