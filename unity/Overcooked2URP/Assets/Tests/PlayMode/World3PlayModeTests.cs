@@ -118,7 +118,10 @@ namespace Overcooked.Tests
                     + $"state {match.State}, maximum station travel {maxStationTravel:0.00}");
                 Time.captureDeltaTime = 0.04f;
                 match.ReturnToWorldMap();
-                yield return AwaitCondition(() => SceneManager.GetActiveScene().name == "WorldMapScene", 220, "Results did not return to the world map");
+                // The return transition (loading fade + scene load) runs on
+                // unscaled real time, so a frame budget times out in a warm
+                // batch editor; wait on the wall clock like the load above.
+                yield return AwaitSceneRealtime("WorldMapScene", "Results did not return to the world map");
                 yield return null;
                 Assert.That(Oc2GameSession.LastWorldMapStageId, Is.EqualTo(stageId));
             }

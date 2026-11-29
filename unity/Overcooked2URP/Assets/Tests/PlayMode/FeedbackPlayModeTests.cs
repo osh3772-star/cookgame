@@ -42,11 +42,16 @@ namespace Overcooked.Tests
             {
                 var course = Oc2CourseData.GetCourse(stage.id);
                 Oc2AudioDirector.BgmKeysForCourse(course, out string baseKey, out string urgentKey);
+                // Per-stage BGM (2026-11-28): PlayCourseBgm prefers the
+                // stage's own dedicated track as the base and only falls
+                // back to the theme pair; the hurry switch still goes to
+                // the theme urgent track.
+                string stageKey = Oc2AudioDirector.StageBgmKeyForCourse(course);
+                string expectedBase = stageKey != null && audio.HasClip(stageKey) ? stageKey : baseKey;
                 audio.PlayCourseBgm(course);
-                Assert.That(IsMusicPlaying(audio, baseKey), Is.True, $"{stage.id} base");
+                yield return AwaitMusicPlaying(audio, expectedBase, $"{stage.id} base");
                 audio.SetKitchenHurry(true);
-                Assert.That(IsMusicPlaying(audio, urgentKey), Is.True, $"{stage.id} urgent");
-                yield return null;
+                yield return AwaitMusicPlaying(audio, urgentKey, $"{stage.id} urgent");
             }
             audio.PlayFrontendBgm(Oc2AudioDirector.MenuBgmKey);
         }
@@ -82,7 +87,7 @@ namespace Overcooked.Tests
         {
             yield return LaunchStage("story-1-2");
             var audio = Oc2AudioDirector.Instance;
-            yield return AwaitMusic(audio, "bgm_water_01");
+            yield return AwaitMusic(audio, "bgm_stage_story-1-2");
             audio.SetKitchenHurry(true);
             yield return AwaitMusic(audio, "bgm_water_urgent_01");
 
@@ -101,9 +106,9 @@ namespace Overcooked.Tests
 
             var map = UnityEngine.Object.FindAnyObjectByType<WorldMapDirector>();
             map.LaunchStage("story-4-3");
-            Assert.That(IsMusicPlaying(audio, "bgm_camp_01"), Is.True, "The selected stage's base track should start during its load.");
+            Assert.That(IsMusicPlaying(audio, "bgm_stage_story-4-3"), Is.True, "The selected stage's base track should start during its load.");
             yield return AwaitSceneRealtime("KitchenStageScene", "The second stage did not load");
-            yield return AwaitMusic(audio, "bgm_camp_01");
+            yield return AwaitMusic(audio, "bgm_stage_story-4-3");
             audio.SetKitchenHurry(true);
             yield return AwaitMusic(audio, "bgm_camp_urgent_01");
             Assert.That(IsMusicPlaying(audio, "bgm_water_urgent_01"), Is.False);
@@ -115,15 +120,15 @@ namespace Overcooked.Tests
         {
             yield return LaunchStage("story-1-2");
             var audio = Oc2AudioDirector.Instance;
-            yield return AwaitMusic(audio, "bgm_water_01");
+            yield return AwaitMusic(audio, "bgm_stage_story-1-2");
             audio.SetKitchenHurry(true);
             yield return AwaitMusic(audio, "bgm_water_urgent_01");
             yield return AwaitLoadingFinished();
 
             var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
             match.RestartRound();
-            Assert.That(IsMusicPlaying(audio, "bgm_water_01"), Is.True, "Restart should replace the urgent track during the load.");
-            yield return AwaitMusic(audio, "bgm_water_01");
+            Assert.That(IsMusicPlaying(audio, "bgm_stage_story-1-2"), Is.True, "Restart should replace the urgent track during the load.");
+            yield return AwaitMusic(audio, "bgm_stage_story-1-2");
             Assert.That(audio.IsKitchenHurry, Is.False);
             yield return AwaitLoadingFinished();
         }
@@ -138,6 +143,18 @@ namespace Overcooked.Tests
                 yield return null;
             Assert.That(audio.BgmSource.clip?.name, Is.EqualTo(clipName));
             Assert.That(audio.BgmSource.isPlaying, Is.True);
+        }
+
+        private static IEnumerator AwaitMusicPlaying(Oc2AudioDirector audio, string clipName, string because)
+        {
+            // IsMusicPlaying scans every BGM source, so it also sees the
+            // incoming clip while a crossfade is still in flight. The wait
+            // is on real time: batch frames can take ~1 ms, so a frame
+            // budget is not a time budget.
+            double deadline = Time.realtimeSinceStartupAsDouble + 8d;
+            while (!IsMusicPlaying(audio, clipName) && Time.realtimeSinceStartupAsDouble < deadline)
+                yield return null;
+            Assert.That(IsMusicPlaying(audio, clipName), Is.True, because);
         }
 
         private static IEnumerator AwaitLoadingFinished()
@@ -228,11 +245,11 @@ namespace Overcooked.Tests
             yield return AwaitCondition(() => GetOrderCards(hud).Count > 0, 200,
                 "No opening ticket appeared.");
             var opening = GetOrderCards(hud)[0];
-            yield return AwaitCondition(
+            yield return AwaitConditionRealtime(
                 () => opening == null
                     || (opening.GetComponent<CanvasGroup>().alpha > 0.99f
                         && opening.transform.localScale.x > 0.99f),
-                200, "The opening ticket never settled to rest.");
+                5d, "The opening ticket never settled to rest.");
             var knownIds = new HashSet<int>(GetCardsByTicket(hud).Keys);
             Assert.That(match.RecipeEngine.SpawnNextOrder(), Is.Not.Null,
                 "Setup: the engine must spawn a fresh order on demand.");
@@ -250,11 +267,11 @@ namespace Overcooked.Tests
             }
             Assert.That(enteringCard, Is.Not.Null,
                 "A newly spawned ticket must animate in (alpha/scale below rest on its first frames), not pop in instantly.");
-            yield return AwaitCondition(
+            yield return AwaitConditionRealtime(
                 () => enteringCard == null
                     || (enteringCard.GetComponent<CanvasGroup>().alpha > 0.99f
                         && enteringCard.transform.localScale.x > 0.99f),
-                200, "The ticket enter animation never settled to rest.");
+                5d, "The ticket enter animation never settled to rest.");
 
             // Deliver the first order: its card must leave through the exit
             // animation - gone from the live map at once, but the card object
@@ -269,7 +286,7 @@ namespace Overcooked.Tests
                 "The delivered ticket must leave the live ticket map at once.");
             Assert.That(exitCard, Is.Not.Null,
                 "The delivered ticket must still exist briefly for its exit animation.");
-            yield return AwaitCondition(() => exitCard == null, 200,
+            yield return AwaitConditionRealtime(() => exitCard == null, 5d,
                 "The exiting ticket was never destroyed.");
             match.ReturnToWorldMap();
             yield return AwaitSceneRealtime("WorldMapScene", "Return to the world map failed");
@@ -523,6 +540,18 @@ namespace Overcooked.Tests
         private static IEnumerator AwaitCondition(Func<bool> condition, int frames, string failure)
         {
             while (!condition() && frames-- > 0)
+                yield return null;
+            Assert.That(condition(), Is.True, failure);
+        }
+
+        private static IEnumerator AwaitConditionRealtime(Func<bool> condition, double seconds, string failure)
+        {
+            // For conditions driven by unscaled (real) time - e.g. the
+            // ticket exit tween - a frame budget can expire before the
+            // animation does in a warm batch editor, so wait on the
+            // wall clock instead.
+            double deadline = Time.realtimeSinceStartupAsDouble + seconds;
+            while (!condition() && Time.realtimeSinceStartupAsDouble < deadline)
                 yield return null;
             Assert.That(condition(), Is.True, failure);
         }
