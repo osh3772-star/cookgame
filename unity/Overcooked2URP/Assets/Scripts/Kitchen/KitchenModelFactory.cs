@@ -33,6 +33,19 @@ namespace Overcooked
             // first-registered cache slots; every other node falls through to
             // the staged libraries unchanged. Process logic is untouched.
             IndexFbx(_catalog != null ? _catalog.ingredientOverrideFbx : null);
+            IndexFbx(_catalog != null ? _catalog.winterFoodPackFbx : null);
+            if (_catalog != null && _catalog.winterMugFbx != null)
+            {
+                _submeshCache["winter_mug_surface"] = _catalog.winterMugFbx.transform;
+            }
+            if (_catalog != null && _catalog.winterButtonPedestalFbx != null)
+            {
+                _submeshCache["winter_button_pedestal"] = _catalog.winterButtonPedestalFbx.transform;
+            }
+            if (_catalog != null && _catalog.winterCannonFbx != null)
+            {
+                _submeshCache["winter_cannon_assembly"] = _catalog.winterCannonFbx.transform;
+            }
             IndexFbx(_catalog != null ? _catalog.baseIngredientsFbx : null);
             IndexFbx(_catalog != null ? _catalog.dlcIngredientsFbx : null);
             IndexFbx(_catalog != null ? _catalog.saladPropsFbx : null);
@@ -239,7 +252,7 @@ namespace Overcooked
             string suffix = state switch
             {
                 IngredientPrepState.Chopped => "prepared",
-                IngredientPrepState.Cooked => "prepared",
+                IngredientPrepState.Cooked => "cooked",
                 IngredientPrepState.Prepared => "prepared",
                 IngredientPrepState.Mixed => "prepared",
                 IngredientPrepState.Steamed => "prepared",
@@ -248,9 +261,11 @@ namespace Overcooked
             };
 
             string candidateSurface = $"{ingredientId}_{suffix}_surface";
+            string fallbackPrepared = state == IngredientPrepState.Cooked ? $"{ingredientId}_prepared_surface" : null;
             string fallbackSalad = $"{ingredientId}_{(state == IngredientPrepState.Chopped ? "chopped" : "whole")}";
 
             GameObject go = SpawnCenteredSubmesh(candidateSurface, parent, -1f)
+                ?? (fallbackPrepared != null ? SpawnCenteredSubmesh(fallbackPrepared, parent, -1f) : null)
                 ?? SpawnCenteredSubmesh(fallbackSalad, parent, -1f)
                 ?? SpawnCenteredSubmesh($"{ingredientId}_whole_surface", parent, -1f);
 
@@ -380,6 +395,45 @@ namespace Overcooked
                 return joyFallback;
             }
 
+            if (kind == StationKind.WinterButton)
+            {
+                var btn = SpawnCenteredSubmesh("winter_button_pedestal", parent, cellWidth * 0.96f);
+                if (btn != null)
+                {
+                    WinterEnvironment.EnsureUrpLitPreservingMaterials(btn, _catalog);
+                    return btn;
+                }
+                var fb = new GameObject("WinterButtonFallback");
+                fb.transform.SetParent(parent, false);
+                CraftPart(fb.transform, "CounterBase", PrimitiveType.Cube, new Vector3(0f, 0.4f, 0f), new Vector3(cellWidth * 0.9f, 0.8f, cellWidth * 0.9f), Oc2Palette.Hex("#8A4C2A"));
+                CraftPart(fb.transform, "ButtonCap", PrimitiveType.Cylinder, new Vector3(0f, 0.88f, 0f), new Vector3(cellWidth * 0.5f, 0.08f, cellWidth * 0.5f), Oc2Palette.Hex("#F02A38"));
+                return fb;
+            }
+            if (kind == StationKind.ChefCannon)
+            {
+                var cannon = SpawnCenteredSubmesh("winter_cannon_assembly", parent, cellWidth * 1.65f);
+                if (cannon != null)
+                {
+                    WinterEnvironment.EnsureUrpLitPreservingMaterials(cannon, _catalog);
+                    return cannon;
+                }
+                var fb = new GameObject("WinterCannonFallback");
+                fb.transform.SetParent(parent, false);
+                CraftPart(fb.transform, "CannonBody", PrimitiveType.Cylinder, new Vector3(0f, 0.55f, 0f), new Vector3(0.55f, 0.65f, 0.55f), Oc2Palette.Hex("#2E6FD9"));
+                return fb;
+            }
+            if (kind == StationKind.BackpackStand)
+            {
+                var stand = new GameObject("BackpackStandVisual");
+                stand.transform.SetParent(parent, false);
+                // Waist-high chalet timber display pedestal so the wearable backpack rests flush on top!
+                CraftPart(stand.transform, "StandFoot", PrimitiveType.Cylinder, new Vector3(0f, 0.06f, 0f), new Vector3(cellWidth * 0.80f, 0.06f, cellWidth * 0.80f), Oc2Palette.Hex("#6C3F22"));
+                CraftPart(stand.transform, "StandPillar", PrimitiveType.Cube, new Vector3(0f, 0.38f, 0f), new Vector3(cellWidth * 0.56f, 0.62f, cellWidth * 0.56f), Oc2Palette.Hex("#8A4C2A"));
+                CraftPart(stand.transform, "StandTop", PrimitiveType.Cube, new Vector3(0f, 0.72f, 0f), new Vector3(cellWidth * 0.74f, 0.08f, cellWidth * 0.74f), Oc2Palette.Hex("#B88454"));
+                CraftPart(stand.transform, "StandSnowRim", PrimitiveType.Cube, new Vector3(0f, 0.76f, 0f), new Vector3(cellWidth * 0.78f, 0.03f, cellWidth * 0.78f), Oc2Palette.Hex("#E4F1FC"));
+                return stand;
+            }
+
             if (kind == StationKind.ChoppingBoard)
             {
                 // Fubuki chopping-board + knife assembly: the board surface plus
@@ -391,6 +445,7 @@ namespace Overcooked
                 if (assembly != null)
                 {
                     ApplyThemeCounterTint(assembly, kind, theme);
+                    if (WinterCourses.IsWinterTheme(theme)) ApplyWinterStationSnowCapTrim(assembly.transform, kind, theme, cellWidth);
                     return assembly;
                 }
             }
@@ -453,8 +508,38 @@ namespace Overcooked
             }
 
             ApplyThemeCounterTint(spawned, kind, theme);
+            if (WinterCourses.IsWinterTheme(theme))
+            {
+                ApplyWinterStationSnowCapTrim(spawned.transform, kind, theme, cellWidth);
+            }
             if (kind == StationKind.ChoppingBoard) SpawnChoppingKnife(parent, cellWidth);
             return spawned;
+        }
+
+        /// <summary>
+        /// §1 Decision 4 (Station Winter Partial Modification): keeps the original
+        /// functional station body intact for crisp gameplay readability while adding
+        /// snow-cap trim strips along the counter worktop perimeter.
+        /// </summary>
+        private void ApplyWinterStationSnowCapTrim(Transform root, StationKind kind, KitchenTheme theme, float cellWidth)
+        {
+            if (root == null) return;
+            // Skip cylindrical/specialty silhouettes (TrashBin, ServingPass, PlateReturn, Button, Cannon, Stand)
+            if (kind is StationKind.TrashBin or StationKind.ServingPass or StationKind.PlateReturn
+                or StationKind.WinterButton or StationKind.ChefCannon or StationKind.BackpackStand)
+                return;
+
+            Color snowCap = Oc2Palette.Hex("#E4F0FC");
+            float half = cellWidth * 0.45f;
+            CraftPart(root, "WinterSnowTrimF", PrimitiveType.Cube, new Vector3(0f, 0.77f, -half),
+                new Vector3(cellWidth * 0.92f, 0.05f, 0.06f), snowCap);
+            CraftPart(root, "WinterSnowTrimB", PrimitiveType.Cube, new Vector3(0f, 0.77f, half),
+                new Vector3(cellWidth * 0.92f, 0.05f, 0.06f), snowCap);
+            if (kind == StationKind.ToppingStation)
+            {
+                CraftPart(root, "ToppingRibbonBand", PrimitiveType.Cube, new Vector3(0f, 0.44f, -half - 0.01f),
+                    new Vector3(cellWidth * 0.90f, 0.14f, 0.04f), Oc2Palette.Hex("#D92632"));
+            }
         }
 
         private void SpawnChoppingKnife(Transform parent, float width)
@@ -492,6 +577,8 @@ namespace Overcooked
                     KitchenTheme.CityRoadSushi or KitchenTheme.SushiCross => Oc2Palette.Hex("#C98B4E"),
                     KitchenTheme.SwampRafts or KitchenTheme.SwampCamp or KitchenTheme.SwampRiver => Oc2Palette.Hex("#6E5A3A"),
                     KitchenTheme.MineDiner => Oc2Palette.Hex("#7A4E2A"),
+                    KitchenTheme.WinterMarket => Oc2Palette.Hex("#A8562C"),
+                    KitchenTheme.WinterWonderland => Oc2Palette.Hex("#6C8AB2"),
                     _ => Oc2Palette.CounterSageBody
                 }
             };
@@ -731,6 +818,17 @@ namespace Overcooked
                 "pancake" or "pancake_chocolate" => Oc2Palette.Hex("#E0A458"),
                 "cake_chocolate" or "cake_honey" or "cake_carrot" => Oc2Palette.Hex("#C98A4B"),
                 "flour" => Oc2Palette.Hex("#F3E9D2"),
+                "milk" => Oc2Palette.Hex("#EAF4FF"),
+                "chocolate" => Oc2Palette.Hex("#613622"),
+                "hot_chocolate" => Oc2Palette.Hex("#5B2E18"),
+                "whipped_cream" => Oc2Palette.Hex("#FFFDF7"),
+                "marshmallow" => Oc2Palette.Hex("#FFCEE4"),
+                "dried_fruit" => Oc2Palette.Hex("#9B2846"),
+                "orange" => Oc2Palette.Hex("#FA8218"),
+                "batter_xmas_cookie" => Oc2Palette.Hex("#D9A05B"),
+                "batter_xmas_pudding" => Oc2Palette.Hex("#7E4629"),
+                "xmas_cookie" => Oc2Palette.Hex("#D69348"),
+                "xmas_pudding" => Oc2Palette.Hex("#5C2E1B"),
                 _ => Oc2Palette.AccentGold
             };
         }

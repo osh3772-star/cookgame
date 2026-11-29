@@ -151,12 +151,16 @@ namespace Overcooked
 
         private void BuildCupVisual()
         {
-            // B3 (2026-11-27): real cup model from the staged Equipment
-            // library (cup_surface) first; the plain glass cylinder stays as
-            // fallback. A dirty cup takes the dirty-plate material override -
-            // the same treatment dirty plates get in BuildPlateVisual.
+            // Winter holiday mug (§7-7: 0.22m mug with handle, 3 readable states: empty / filled+toppings / dirty)
+            // falls back to Beach's cup_surface on non-winter themes or if WinterMug is not yet wired.
+            bool isWinter = KitchenMatchDirector.Instance?.Course != null
+                && WinterCourses.IsWinterTheme(KitchenMatchDirector.Instance.Course.theme);
             Material cupOverride = Data.isDirty && _catalog != null ? _catalog.dirtyPlateMat : null;
-            var model = _factory.SpawnCenteredSubmesh("cup_surface", _visualRoot, 0.28f, cupOverride);
+            GameObject model = isWinter
+                ? _factory.SpawnCenteredSubmeshByHeight("winter_mug_surface", _visualRoot, 0.24f, cupOverride)
+                : null;
+            if (model == null)
+                model = _factory.SpawnCenteredSubmesh("cup_surface", _visualRoot, 0.28f, cupOverride);
             if (model == null)
             {
                 var cup = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -169,7 +173,76 @@ namespace Overcooked
                 ren.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = glass };
             }
 
+            // Dirty winter mug residue disc (§7-7: turbid cocoa residue ring inside dirty mug)
+            if (Data.isDirty && isWinter)
+            {
+                var residue = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                residue.name = "MugDirtyResidue";
+                DestroyImmediate(residue.GetComponent<Collider>());
+                residue.transform.SetParent(_visualRoot, false);
+                residue.transform.localScale = new Vector3(0.16f, 0.015f, 0.16f);
+                residue.transform.localPosition = new Vector3(0f, 0.22f, 0f);
+                var rRen = residue.GetComponent<Renderer>();
+                rRen.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = Oc2Palette.Hex("#4A3428") };
+                return;
+            }
+
             if (!Data.HasDrinkInCup) return;
+
+            bool isHotChoco = WinterProcessRules.HasHotChocolateInCup(Data);
+            if (isHotChoco)
+            {
+                // Glossy hot cocoa surface disc seated at mug top rim
+                var cocoa = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                cocoa.name = "HotChocoLiquid";
+                DestroyImmediate(cocoa.GetComponent<Collider>());
+                cocoa.transform.SetParent(_visualRoot, false);
+                cocoa.transform.localScale = new Vector3(0.175f, 0.022f, 0.175f);
+                cocoa.transform.localPosition = new Vector3(0f, 0.224f, 0f);
+                var cMat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = Oc2Palette.Hex("#5B2E18") };
+                cMat.SetFloat("_Smoothness", 0.78f);
+                cocoa.GetComponent<Renderer>().sharedMaterial = cMat;
+
+                bool hasCream = Data.platedTokens.Contains(WinterProcessRules.WhippedCreamToken);
+                bool hasMallow = Data.platedTokens.Contains(WinterProcessRules.MarshmallowToken);
+                if (hasCream)
+                {
+                    var creamSlot = new GameObject("CupTopping_Cream").transform;
+                    creamSlot.SetParent(_visualRoot, false);
+                    creamSlot.localPosition = new Vector3(0f, 0.232f, 0f);
+                    creamSlot.localScale = Vector3.one * 0.56f;
+                    _factory.SpawnIngredientMesh("whipped_cream", IngredientPrepState.Prepared, creamSlot);
+                }
+                if (hasMallow)
+                {
+                    // §7-7: cute mini marshmallow cylinders floating atop cocoa/cream
+                    float baseY = hasCream ? 0.295f : 0.245f;
+                    Vector3[] mOffsets = { new Vector3(-0.045f, baseY, 0.03f), new Vector3(0.045f, baseY, 0.025f), new Vector3(0f, baseY + 0.012f, -0.04f) };
+                    for (int m = 0; m < mOffsets.Length; m++)
+                    {
+                        var mp = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        mp.name = $"MarshmallowBit_{m}";
+                        DestroyImmediate(mp.GetComponent<Collider>());
+                        mp.transform.SetParent(_visualRoot, false);
+                        mp.transform.localPosition = mOffsets[m];
+                        mp.transform.localRotation = Quaternion.Euler(14f * (m - 1), m * 55f, 18f);
+                        mp.transform.localScale = new Vector3(0.044f, 0.028f, 0.044f);
+                        mp.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"))
+                        {
+                            color = m == 1 ? Oc2Palette.Hex("#FFC0DC") : Oc2Palette.Hex("#FFF9FC")
+                        };
+                    }
+                }
+                // Warm rising cocoa steam wisp
+                var vfx = Oc2VfxDirector.Instance;
+                if (vfx != null)
+                {
+                    _steamOrSmoke = vfx.AttachLoopEffect(_visualRoot, new Vector3(0f, 0.30f, 0f), Oc2Palette.CloudPuffWhite, 0.12f, 4f, true);
+                }
+                BuildMiniPlateIcons();
+                return;
+            }
+
             string drinkId = Data.platedTokens[0].Split(':')[0];
             var liquid = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             DestroyImmediate(liquid.GetComponent<Collider>());
@@ -469,13 +542,49 @@ namespace Overcooked
                 if (_catalog != null && _catalog.brushedSteelMat != null) cyl.GetComponent<Renderer>().sharedMaterial = _catalog.brushedSteelMat;
             }
 
-            if (string.IsNullOrEmpty(Data.ingredientId)) return;
+            if (string.IsNullOrEmpty(Data.ingredientId))
+            {
+                // Multi-ingredient pot (Hot Chocolate waiting for 2nd ingredient: milk or chopped chocolate)
+                if (Data.contentTokens != null && Data.contentTokens.Count > 0)
+                {
+                    for (int i = 0; i < Data.contentTokens.Count; i++)
+                    {
+                        string[] parts = Data.contentTokens[i].Split(':');
+                        string ing = parts[0];
+                        var st = parts.Length > 1 && parts[1] == "chopped" ? IngredientPrepState.Chopped : IngredientPrepState.Whole;
+                        var slot = new GameObject($"PotPending_{ing}").transform;
+                        slot.SetParent(_visualRoot, false);
+                        slot.localPosition = new Vector3((i - (Data.contentTokens.Count - 1) * 0.5f) * 0.10f, 0.18f, 0f);
+                        slot.localScale = Vector3.one * 0.72f;
+                        _factory.SpawnIngredientMesh(ing, st, slot);
+                    }
+                }
+                return;
+            }
 
-            var foodNode = new GameObject("CookwareContents").transform;
-            foodNode.SetParent(_visualRoot, false);
-            foodNode.localPosition = new Vector3(0f, isPan ? 0.09f : 0.17f, 0f);
-            _factory.SpawnIngredientMesh(Data.ingredientId, Data.prepState, foodNode);
-            foodNode.localScale = Vector3.one * 0.85f;
+            if (Data.kind == HeldItemKind.Pot && string.Equals(Data.ingredientId, WinterProcessRules.HotChocoId, System.StringComparison.OrdinalIgnoreCase))
+            {
+                var cocoaPool = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                cocoaPool.name = "PotHotChocoSurface";
+                DestroyImmediate(cocoaPool.GetComponent<Collider>());
+                cocoaPool.transform.SetParent(_visualRoot, false);
+                cocoaPool.transform.localScale = new Vector3(0.38f, 0.04f, 0.38f);
+                cocoaPool.transform.localPosition = new Vector3(0f, 0.22f, 0f);
+                var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"))
+                {
+                    color = Data.prepState == IngredientPrepState.Burnt ? Oc2Palette.Hex("#261B17") : Oc2Palette.Hex("#633219")
+                };
+                mat.SetFloat("_Smoothness", 0.75f);
+                cocoaPool.GetComponent<Renderer>().sharedMaterial = mat;
+            }
+            else
+            {
+                var foodNode = new GameObject("CookwareContents").transform;
+                foodNode.SetParent(_visualRoot, false);
+                foodNode.localPosition = new Vector3(0f, isPan ? 0.09f : 0.17f, 0f);
+                _factory.SpawnIngredientMesh(Data.ingredientId, Data.prepState, foodNode);
+                foodNode.localScale = Vector3.one * 0.85f;
+            }
 
             var vfx = Oc2VfxDirector.Instance;
             if (vfx != null && (Data.progress01 > 0.05f || Data.isBurning))

@@ -349,6 +349,10 @@ namespace Overcooked
                 // floating crates) live on the beach rig.
                 ActiveRig = BeachRig.Attach(this, env.transform, catalog);
             }
+            else if (WinterCourses.IsWinterTheme(Course.theme))
+            {
+                ActiveRig = WinterRig.Attach(this, env.transform, catalog);
+            }
             else if (World1Progression.IsWorld1Stage(Course.stageId))
             {
                 // Final QA step 2: tutorial guide, 1-2 pedestrians, 1-6 storm
@@ -506,7 +510,8 @@ namespace Overcooked
                         ?? World5OpeningTip(Course.courseId)
                         ?? World6OpeningTip(Course.courseId)
                         ?? KevinOpeningTip(Course.courseId)
-                        ?? BeachCourses.OpeningTip(Course.courseId);
+                        ?? BeachCourses.OpeningTip(Course.courseId)
+                        ?? WinterCourses.OpeningTip(Course.courseId);
                     hudView.ShowBanner(
                         openingTip ?? "요리 시작!",
                         openingTip == null ? Oc2Palette.StatusEmerald : Oc2Palette.HudPanelNavy,

@@ -146,7 +146,8 @@ namespace Overcooked
 
         private void BuildMoat()
         {
-            Box(transform, "Castle moat", new Vector3(0f, -0.99f, 0f), new Vector3(90f, 0.14f, 82f), _water);
+            var moat = Box(transform, "Castle moat", new Vector3(0f, -0.99f, 0f), new Vector3(90f, 0.14f, 82f), _water);
+            Oc2SurfaceMats.TryApplySea(moat.GetComponent<Renderer>(), new Vector3(90f, 0.14f, 82f), _water.color, tile: 7.5f);
             for (int i = 0; i < 42; i++)
             {
                 float x = ((i * 19) % 43 - 21) * 0.56f;
@@ -632,10 +633,33 @@ namespace Overcooked
             GameObject obj = GameObject.CreatePrimitive(type);
             obj.name = name;
             obj.GetComponent<Collider>().enabled = false;
-            obj.GetComponent<Renderer>().sharedMaterial = material;
+            var ren = obj.GetComponent<Renderer>();
+            ren.sharedMaterial = material;
             obj.transform.SetParent(parent, false);
             obj.transform.localPosition = pos;
             obj.transform.localScale = size;
+
+            // Upgrade large castle masonry, pavers & oak timber primitives with shared seamless PBR maps
+            if (type == PrimitiveType.Cube && material != null)
+            {
+                string matName = material.name ?? string.Empty;
+                Color target = material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : material.color;
+                if (name == "Paver")
+                {
+                    int h = ((Mathf.RoundToInt(pos.x * 10f) * 73856093) ^ (Mathf.RoundToInt(pos.z * 10f) * 19349663)) & 0x7FFFFFFF;
+                    Oc2SurfaceMats.TryApplyKey(ren, "slate", size, target, false,
+                        new Vector2((h >> 4) % 8 * 0.125f, (h >> 8) % 8 * 0.125f));
+                }
+                else if (matName == "Masonry" || matName == "Mortar" || matName == "Cut Stone")
+                {
+                    bool vert = size.y > Mathf.Min(size.x, size.z) * 0.85f;
+                    Oc2SurfaceMats.TryApplyKey(ren, "slate", size, target, vert);
+                }
+                else if (matName == "Oiled Oak")
+                {
+                    Oc2SurfaceMats.TryApplyKey(ren, "oak", size, target, size.y > Mathf.Min(size.x, size.z) * 1.2f);
+                }
+            }
             return obj.transform;
         }
 

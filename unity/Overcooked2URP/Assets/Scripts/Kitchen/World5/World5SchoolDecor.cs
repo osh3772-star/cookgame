@@ -223,17 +223,19 @@ namespace Overcooked
             {
                 float zMin = floors[0].yMax;
                 float zMax = floors[1].yMin;
-                Part(transform, "Canal water surface", PrimitiveType.Cube,
-                    new Vector3(floors[0].center.x, -0.055f, (zMin + zMax) * 0.5f),
-                    new Vector3(floors[0].width, 0.03f, zMax - zMin), water);
+                var sz = new Vector3(floors[0].width, 0.03f, zMax - zMin);
+                var t = Part(transform, "Canal water surface", PrimitiveType.Cube,
+                    new Vector3(floors[0].center.x, -0.055f, (zMin + zMax) * 0.5f), sz, water);
+                Oc2SurfaceMats.TryApplySea(t.GetComponent<Renderer>(), sz, Oc2Palette.Hex("#2E7D84"), tile: 3.2f);
             }
             else
             {
                 float xMin = floors[0].xMax;
                 float xMax = floors[1].xMin;
-                Part(transform, "Canal water surface", PrimitiveType.Cube,
-                    new Vector3((xMin + xMax) * 0.5f, -0.055f, floors[0].center.y),
-                    new Vector3(xMax - xMin, 0.03f, floors[0].height), water);
+                var sz = new Vector3(xMax - xMin, 0.03f, floors[0].height);
+                var t = Part(transform, "Canal water surface", PrimitiveType.Cube,
+                    new Vector3((xMin + xMax) * 0.5f, -0.055f, floors[0].center.y), sz, water);
+                Oc2SurfaceMats.TryApplySea(t.GetComponent<Renderer>(), sz, Oc2Palette.Hex("#2E7D84"), tile: 3.2f);
                 // Central plank bridge running the length of the canal.
                 PartTex(transform, "Canal plank bridge", PrimitiveType.Cube,
                     new Vector3(0f, -0.012f, floors[0].center.y),

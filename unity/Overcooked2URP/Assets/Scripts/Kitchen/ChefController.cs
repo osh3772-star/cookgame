@@ -66,6 +66,9 @@ namespace Overcooked
         public KitchenItemView HeldView { get; private set; }
         public KitchenItemData HeldData => HeldView != null ? HeldView.Data : null;
         public KitchenStation TargetStation { get; private set; }
+        public bool IsCannonLocked { get; private set; }
+        public bool HasSantaHat { get; private set; }
+        public string EquippedBackpackIngredient { get; private set; }
 
         private KitchenMatchDirector _director;
         private KitchenModelFactory _factory;
@@ -76,6 +79,9 @@ namespace Overcooked
         private Transform _knifeSocket;
         private KitchenStation _boardKnifeStation;
         private GameObject _focusRing;
+        private GameObject _santaHatInstance;
+        private GameObject _backpackInstance;
+        private GameObject _activeBackpackPrefab;
 
         private float _dashTimer;
         private float _dashCooldown;
@@ -126,6 +132,9 @@ namespace Overcooked
             _visualPivot = new GameObject("ChefVisualPivot").transform;
             _visualPivot.SetParent(transform, false);
             _knifeSocket = null;
+            _santaHatInstance = null;
+            _backpackInstance = null;
+            HasSantaHat = false;
             ReleaseBoardKnifeHide();
 
             int rosterIdx = _director?.IsOnlinePrototype == true
@@ -240,6 +249,15 @@ namespace Overcooked
                 AttachHeldView(HeldView);
             }
 
+            if (_director?.Course != null && WinterCourses.IsWinterTheme(_director.Course.theme))
+            {
+                AttachWinterSantaHat();
+            }
+            if (!string.IsNullOrEmpty(EquippedBackpackIngredient))
+            {
+                RebuildBackpackVisual();
+            }
+
             if (_motion != null)
             {
                 _motion.Bind(_visualPivot, anim);
@@ -287,6 +305,188 @@ namespace Overcooked
             foreach (var c in knife.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
             _knifeSocket = socket.transform;
             socket.SetActive(false);
+        }
+
+        /// <summary>
+        /// Winter expansion (§2-3): equips every chef with a festive Santa hat
+        /// anchored to hat_pivot / hat_bone / head, replacing any default chef toque
+        /// so the brim hugs the crown cleanly without clipping face or eyes.
+        /// </summary>
+        private void AttachWinterSantaHat()
+        {
+            if (_visualPivot == null) return;
+            Transform hatBone = null;
+            Transform headBone = null;
+            foreach (var t in _visualPivot.GetComponentsInChildren<Transform>(true))
+            {
+                string n = t.name.ToLowerInvariant();
+                if (n == "hat_pivot" || n == "hat_bone") hatBone = t;
+                else if (n == "head" && headBone == null) headBone = t;
+            }
+
+            // Hide default tall chef toque meshes on FK chefs so the Santa hat replaces them cleanly
+            bool hidToque = false;
+            foreach (var r in _visualPivot.GetComponentsInChildren<Renderer>(true))
+            {
+                string rn = r.name.ToLowerInvariant();
+                if (rn.Contains("toque") || (rn.Contains("chefhat") && !rn.Contains("santa")))
+                {
+                    r.enabled = false;
+                    hidToque = true;
+                }
+            }
+
+            Bounds bodyBounds = default;
+            bool hasBounds = false;
+            foreach (var r in _visualPivot.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!r.enabled) continue;
+                if (!hasBounds) { bodyBounds = r.bounds; hasBounds = true; }
+                else bodyBounds.Encapsulate(r.bounds);
+            }
+
+            Transform anchor = hatBone != null ? hatBone : (headBone != null ? headBone : _visualPivot);
+            float crownY = hasBounds
+                ? (hidToque ? bodyBounds.max.y - 0.068f : bodyBounds.max.y - 0.115f)
+                : transform.position.y + 1.00f;
+            Vector3 anchorWorldCenter = hasBounds
+                ? new Vector3(bodyBounds.center.x, crownY, bodyBounds.center.z)
+                : transform.position + Vector3.up * 1.04f;
+
+            // WinterSantaHat.fbx brim diameter is ~0.56m at scale 1.0 -> target ~0.46m (~1.12x chef head width)
+            float targetScale = 0.84f;
+            var mount = new GameObject("WinterSantaHatMount");
+            mount.transform.SetParent(anchor, true);
+            mount.transform.position = anchorWorldCenter;
+            mount.transform.rotation = transform.rotation;
+            float parentScale = Mathf.Max(0.0001f, anchor.lossyScale.x);
+            mount.transform.localScale = Vector3.one * (targetScale / parentScale);
+
+            if (_catalog != null && _catalog.winterSantaHatFbx != null)
+            {
+                var hat = Instantiate(_catalog.winterSantaHatFbx, mount.transform);
+                hat.name = "WinterSantaHat";
+                foreach (var c in hat.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+                WinterEnvironment.EnsureUrpLitPreservingMaterials(hat, _catalog);
+                hat.transform.localPosition = Vector3.zero;
+                hat.transform.localRotation = Quaternion.identity;
+            }
+            else
+            {
+                // Procedural fallback so tests and uncataloged runs still render a crisp Santa hat
+                var brim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                brim.name = "SantaHatBrim";
+                DestroyImmediate(brim.GetComponent<Collider>());
+                brim.transform.SetParent(mount.transform, false);
+                brim.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+                brim.transform.localScale = new Vector3(0.46f, 0.055f, 0.46f);
+                var cone = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                cone.name = "SantaHatCone";
+                DestroyImmediate(cone.GetComponent<Collider>());
+                cone.transform.SetParent(mount.transform, false);
+                cone.transform.localPosition = new Vector3(0.04f, 0.19f, 0f);
+                cone.transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
+                cone.transform.localScale = new Vector3(0.28f, 0.20f, 0.28f);
+                var pom = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                pom.name = "SantaHatPom";
+                DestroyImmediate(pom.GetComponent<Collider>());
+                pom.transform.SetParent(mount.transform, false);
+                pom.transform.localPosition = new Vector3(0.16f, 0.26f, 0f);
+                pom.transform.localScale = Vector3.one * 0.12f;
+                var urp = Shader.Find("Universal Render Pipeline/Lit");
+                if (urp != null)
+                {
+                    var whiteMat = new Material(urp); whiteMat.SetColor("_BaseColor", Oc2Palette.Hex("#F6F9FC"));
+                    var redMat = new Material(urp); redMat.SetColor("_BaseColor", Oc2Palette.Hex("#D91E2A"));
+                    brim.GetComponent<Renderer>().sharedMaterial = whiteMat;
+                    pom.GetComponent<Renderer>().sharedMaterial = whiteMat;
+                    cone.GetComponent<Renderer>().sharedMaterial = redMat;
+                }
+            }
+
+            _santaHatInstance = mount;
+            HasSantaHat = true;
+        }
+
+        public void SetCannonLocked(bool locked)
+        {
+            IsCannonLocked = locked;
+            if (locked)
+            {
+                _velocity = Vector3.zero;
+                ResetWorkPoses();
+                StopExtinguisherLoop(playStopCue: false);
+                SetWashLoopActive(false);
+            }
+        }
+
+        public void SetWearableBackpack(GameObject prefab, string ingredientId)
+        {
+            EquippedBackpackIngredient = ingredientId;
+            _activeBackpackPrefab = prefab;
+            RebuildBackpackVisual();
+        }
+
+        private void RebuildBackpackVisual()
+        {
+            if (_backpackInstance != null)
+            {
+                Destroy(_backpackInstance);
+                _backpackInstance = null;
+            }
+            if (string.IsNullOrEmpty(EquippedBackpackIngredient) || _visualPivot == null) return;
+
+            var mount = new GameObject($"WearableBackpack_{EquippedBackpackIngredient}");
+            mount.transform.SetParent(_visualPivot, false);
+            mount.transform.localPosition = new Vector3(0f, 0.42f, -0.28f);
+            mount.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+            GameObject prefab = _activeBackpackPrefab != null ? _activeBackpackPrefab : _catalog?.winterBackpackFbx;
+            if (prefab != null)
+            {
+                var pack = Instantiate(prefab, mount.transform);
+                pack.name = "BackpackModel";
+                foreach (var c in pack.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+                WinterEnvironment.EnsureUrpLitPreservingMaterials(pack, _catalog);
+                pack.transform.localPosition = Vector3.zero;
+                pack.transform.localRotation = Quaternion.identity;
+                pack.transform.localScale = Vector3.one * 0.88f;
+            }
+            else
+            {
+                var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                DestroyImmediate(box.GetComponent<Collider>());
+                box.transform.SetParent(mount.transform, false);
+                box.transform.localPosition = new Vector3(0f, 0.22f, 0f);
+                box.transform.localScale = new Vector3(0.38f, 0.42f, 0.22f);
+                var urp = Shader.Find("Universal Render Pipeline/Lit");
+                if (urp != null)
+                {
+                    var m = new Material(urp);
+                    m.SetColor("_BaseColor", Oc2Palette.Hex("#B58746"));
+                    box.GetComponent<Renderer>().sharedMaterial = m;
+                }
+            }
+
+            // Show the carried ingredient peeking cleanly above the pack flap for instant readability
+            if (_factory != null)
+            {
+                var badge = new GameObject("BackpackIngredientPeek");
+                badge.transform.SetParent(mount.transform, false);
+                badge.transform.localPosition = new Vector3(0f, 0.46f, 0f);
+                var mesh = _factory.SpawnIngredientMesh(EquippedBackpackIngredient, IngredientPrepState.Whole, badge.transform);
+                if (mesh != null) mesh.transform.localScale *= 0.82f;
+            }
+
+            _backpackInstance = mount;
+        }
+
+        public void SpawnAndHoldExternal(KitchenItemData data)
+        {
+            if (data == null || HeldData != null) return;
+            SpawnAndHold(data);
+            _motion?.TriggerClip("Pickup");
+            Oc2AudioDirector.Instance.PlayItemPickup(data);
         }
 
         /// <summary>
@@ -480,6 +680,11 @@ namespace Overcooked
             }
 
             float dt = Time.deltaTime;
+            if (IsCannonLocked)
+            {
+                _motion?.UpdateMotion(0f, Vector3.zero, HeldData != null, false, false, dt);
+                return;
+            }
             if (_dashTimer > 0f) _dashTimer -= dt;
             if (_dashCooldown > 0f) _dashCooldown -= dt;
 
@@ -574,7 +779,10 @@ namespace Overcooked
             }
 
             Vector2 belt = Oc2CourseData.EvaluateBeltVelocityAt(_director.Course, transform.position.x, transform.position.z);
-            Vector3 next = transform.position + (_velocity + new Vector3(belt.x, 0f, belt.y)) * dt;
+            Vector3 wind = _director.ActiveRig is IWinterInteractRig winterRig
+                ? winterRig.GetWindVelocityAt(transform.position)
+                : Vector3.zero;
+            Vector3 next = transform.position + (_velocity + new Vector3(belt.x, 0f, belt.y) + wind) * dt;
             next = ResolveRoomAndStationCollisions(transform.position, next);
             transform.position = next;
 
@@ -643,9 +851,11 @@ namespace Overcooked
             p.z = Mathf.Clamp(p.z, minZ, maxZ);
             if (_director.ActiveRig is KevinKitchenRig kevinRig)
                 return kevinRig.ClampPosition(prev, p, radius);
-            if ((c.theme is KitchenTheme.World5 or KitchenTheme.World6) &&
+            if ((c.theme is KitchenTheme.World5 or KitchenTheme.World6 or KitchenTheme.WinterMarket or KitchenTheme.WinterWonderland) &&
                 _director.ActiveRig != null && !_director.ActiveRig.IsWalkable(p))
                 return _director.ActiveRig.ClampPosition(prev, p, radius);
+            if (_director.ActiveRig is IWorld5Elevation elev)
+                p.y = elev.HeightAt(p);
             return p;
         }
 
@@ -684,7 +894,8 @@ namespace Overcooked
                 var st = stations[i];
                 if (!_director.SameWorkLevel(transform.position, st.transform.position)) continue;
                 if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanReachStation(transform.position, st)) continue;
-                if (Mathf.Abs(st.transform.position.x) > _director.Course.halfX + 0.25f) continue;
+                if (Mathf.Abs(st.transform.position.x) > _director.Course.halfX + 0.25f ||
+                    Mathf.Abs(st.transform.position.z) > _director.Course.halfZ + 0.25f) continue;
                 float d = Vector2.Distance(new Vector2(st.transform.position.x, st.transform.position.z), new Vector2(probe.x, probe.z));
                 float bodyDist = Vector2.Distance(new Vector2(st.transform.position.x, st.transform.position.z), new Vector2(transform.position.x, transform.position.z));
                 if (d <= 0.92f && bodyDist <= 1.25f && d < bestScore)
@@ -710,11 +921,21 @@ namespace Overcooked
         {
             if (TargetStation == null)
             {
-                if (HeldData == null) TryPickupNearestFloorItem();
+                if (HeldData == null)
+                {
+                    if (_director?.ActiveRig is IWinterInteractRig winterRig && winterRig.TryPullFromPartnerBackpack(this))
+                        return;
+                    TryPickupNearestFloorItem();
+                }
                 return;
             }
             var st = TargetStation;
             var spec = st.Spec;
+            if (st.AnyHandInteractHook != null && st.AnyHandInteractHook(this))
+            {
+                _motion?.TriggerClip("Pickup");
+                return;
+            }
             if (st.IsHazardFire || (spec.kind == StationKind.PizzaOven && (st.IsOnFire || (st.Item != null && HeldData != null))))
             {
                 Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.6f);
@@ -758,7 +979,10 @@ namespace Overcooked
 
                 if (TryPickupNearestFloorItem()) return;
 
-                if (spec.kind == StationKind.Crate && !string.IsNullOrEmpty(spec.crateIngredient))
+                if (_director?.ActiveRig is IWinterInteractRig winterEmptyRig && winterEmptyRig.TryPullFromPartnerBackpack(this))
+                    return;
+
+                if ((spec.kind == StationKind.Crate || spec.kind == StationKind.ToppingStation) && !string.IsNullOrEmpty(spec.crateIngredient))
                 {
                     var fresh = KitchenItemData.CreateIngredient(spec.crateIngredient, Oc2RecipeEngine.DefaultCrateState(spec.crateIngredient));
                     SpawnAndHold(fresh);
@@ -804,6 +1028,18 @@ namespace Overcooked
                 return;
             }
 
+            // 2b. Hands Full (Hot Chocolate Cup) -> ToppingStation (instant topping application!)
+            if (spec.kind == StationKind.ToppingStation && !string.IsNullOrEmpty(spec.crateIngredient) &&
+                WinterProcessRules.TryAddToppingToCup(_director.Course, HeldData, spec.crateIngredient))
+            {
+                HeldView.Rebuild();
+                _motion?.TriggerClip("Putdown");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_combine_01");
+                Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.CookReadySpark, st.transform.position + Vector3.up * 0.95f, Oc2Palette.CloudPuffWhite);
+                StartCoroutine(Oc2Ease.PopTransform(HeldView.transform, Vector3.one, 1.22f, 0.16f));
+                return;
+            }
+
             // 3. Hands Full -> Trash Bin
             if (spec.kind == StationKind.TrashBin)
             {
@@ -822,8 +1058,9 @@ namespace Overcooked
                     Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
-                if (HeldData.IsCookware && !string.IsNullOrEmpty(HeldData.ingredientId))
+                if (HeldData.IsCookware && (!string.IsNullOrEmpty(HeldData.ingredientId) || HeldData.contentTokens.Count > 0))
                 {
+                    HeldData.contentTokens.Clear();
                     HeldData.ingredientId = null;
                     HeldData.prepState = IngredientPrepState.Whole;
                     HeldData.progress01 = 0f;
@@ -868,6 +1105,21 @@ namespace Overcooked
             // 4. Hands Full -> Station Empty
             if (st.Item == null)
             {
+                // Convenience: holding a MixingBowl with finished oven batter -> pour directly into an empty PizzaOven!
+                if (spec.kind == StationKind.PizzaOven && HeldData.HasMixedDough &&
+                    Oc2RecipeEngine.IsOvenBatter(HeldData.ingredientId, HeldData.prepState))
+                {
+                    var batter = KitchenItemData.CreateIngredient(HeldData.ingredientId, IngredientPrepState.Mixed);
+                    HeldData.ingredientId = null;
+                    HeldData.prepState = IngredientPrepState.Whole;
+                    HeldData.progress01 = 0f;
+                    HeldView.Rebuild();
+                    st.SetItemData(batter);
+                    _motion?.TriggerClip("Putdown");
+                    Oc2AudioDirector.Instance.PlaySfx("ingredient_transfer_01");
+                    return;
+                }
+
                 // Station acceptance matrix (case-10 audit, 2026-11-29): an
                 // empty station only accepts the items that belong on it.
                 // This branch used to place ANY held item on ANY empty
@@ -1005,6 +1257,68 @@ namespace Overcooked
                 HeldView.Rebuild();
                 _motion?.TriggerClip("Putdown");
                 Oc2AudioDirector.Instance.PlaySfx("ingredient_transfer_01");
+                return;
+            }
+
+            // 5-winter-a: Holding milk or chopped chocolate -> load Hot Chocolate Pot!
+            if (HeldData.kind == HeldItemKind.Ingredient && st.Item.kind == HeldItemKind.Pot &&
+                WinterProcessRules.TryAddToHotChocolatePot(st.Item, HeldData, out bool readyToBoil))
+            {
+                if (readyToBoil) st.ResetCookAlerts();
+                st.ItemView.Rebuild();
+                Destroy(HeldView.gameObject);
+                HeldView = null;
+                _motion?.TriggerClip("Putdown");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_insert_wet_01");
+                StartCoroutine(Oc2Ease.PopTransform(st.ItemView.transform, Vector3.one, 1.18f, 0.16f));
+                return;
+            }
+
+            // 5-winter-b: Holding empty Cup at cooked Hot Chocolate Pot -> pour into Cup!
+            if (WinterProcessRules.TryPourHotChocolateToCup(st.Item, HeldData))
+            {
+                st.ResetCookAlerts();
+                st.ItemView.Rebuild();
+                HeldView.Rebuild();
+                _motion?.TriggerClip("Putdown");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_transfer_01");
+                StartCoroutine(Oc2Ease.PopTransform(HeldView.transform, Vector3.one, 1.20f, 0.16f));
+                return;
+            }
+
+            // 5-winter-c: Holding cooked Hot Chocolate Pot at empty Cup on station -> pour into Cup!
+            if (WinterProcessRules.TryPourHotChocolateToCup(HeldData, st.Item))
+            {
+                HeldView.Rebuild();
+                st.ItemView.Rebuild();
+                _motion?.TriggerClip("Putdown");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_transfer_01");
+                StartCoroutine(Oc2Ease.PopTransform(st.ItemView.transform, Vector3.one, 1.20f, 0.16f));
+                return;
+            }
+
+            // 5-winter-d: Holding whipped_cream or marshmallow at Hot Chocolate Cup on station -> apply topping!
+            if (HeldData.kind == HeldItemKind.Ingredient && st.Item.kind == HeldItemKind.Cup &&
+                WinterProcessRules.TryAddToppingToCup(_director.Course, st.Item, HeldData.ingredientId))
+            {
+                st.ItemView.Rebuild();
+                Destroy(HeldView.gameObject);
+                HeldView = null;
+                _motion?.TriggerClip("Putdown");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_combine_01");
+                StartCoroutine(Oc2Ease.PopTransform(st.ItemView.transform, Vector3.one, 1.22f, 0.16f));
+                return;
+            }
+
+            // 5-winter-e: Holding Hot Chocolate Cup at topping sitting on counter -> scoop topping onto Cup!
+            if (HeldData.kind == HeldItemKind.Cup && st.Item.kind == HeldItemKind.Ingredient &&
+                WinterProcessRules.TryAddToppingToCup(_director.Course, HeldData, st.Item.ingredientId))
+            {
+                Destroy(st.TakeItemView().gameObject);
+                HeldView.Rebuild();
+                _motion?.TriggerClip("Putdown");
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_combine_01");
+                StartCoroutine(Oc2Ease.PopTransform(HeldView.transform, Vector3.one, 1.22f, 0.16f));
                 return;
             }
 
@@ -1221,10 +1535,10 @@ namespace Overcooked
             switch (ingredientId)
             {
                 case "tomato": case "cucumber": case "strawberry": case "pineapple":
-                case "watermelon": case "fish": case "shrimp":
+                case "watermelon": case "orange": case "fish": case "shrimp":
                     return "chop_wet";
                 case "cheese": case "mushroom": case "banana": case "chocolate":
-                case "honey": case "pepperoni":
+                case "honey": case "pepperoni": case "dried_fruit":
                     return "chop_soft";
                 default:
                     return "chop_crisp";
@@ -1448,10 +1762,22 @@ namespace Overcooked
             if (TargetStation == null)
             {
                 IsChopping = false;
+                if (justPressed && _director?.ActiveRig is IWinterInteractRig winterSelfRig)
+                {
+                    winterSelfRig.TryExtractOwnBackpack(this);
+                }
                 return;
             }
 
             bool didWork = TargetStation.StepWork(dt, true);
+            if (!didWork && justPressed && _director?.ActiveRig is IWinterInteractRig winterFallbackRig)
+            {
+                if (winterFallbackRig.TryExtractOwnBackpack(this))
+                {
+                    IsChopping = false;
+                    return;
+                }
+            }
             IsChopping = didWork;
             IsWashing = didWork && TargetStation.Spec.kind == StationKind.Sink;
             SetWashLoopActive(didWork && TargetStation.Spec.kind == StationKind.Sink);

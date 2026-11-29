@@ -20,6 +20,14 @@ namespace Overcooked
         /// When set, the hook consumes the interaction.
         /// </summary>
         public System.Action<ChefController> InteractHook;
+
+        /// <summary>
+        /// Optional rig hook invoked when a chef interacts with this station
+        /// regardless of whether their hands are empty or full (Winter expansion:
+        /// xmas-10 ChefCannon loading while carrying items, xmas-06/10 WinterButton,
+        /// xmas-08 BackpackStand). Returns true when consumed.
+        /// </summary>
+        public System.Func<ChefController, bool> AnyHandInteractHook;
         public Vector3 SurfaceLocalPos { get; private set; }
         public KitchenItemView ItemView { get; private set; }
         public KitchenItemData Item => ItemView != null ? ItemView.Data : null;
@@ -100,7 +108,7 @@ namespace Overcooked
 
             BuildWorldUiOverlays();
 
-            if (spec.kind == StationKind.Crate && !string.IsNullOrEmpty(spec.crateIngredient))
+            if ((spec.kind == StationKind.Crate || spec.kind == StationKind.ToppingStation) && !string.IsNullOrEmpty(spec.crateIngredient))
             {
                 BuildCrateIngredientDisplay(spec.crateIngredient);
             }
@@ -301,15 +309,20 @@ namespace Overcooked
             // The next stacked returned plate becomes visible the moment the
             // top plate is taken, so stacked plates keep circulating instead
             // of stranding invisibly at the station.
-            if (view != null && view.Data != null && view.Data.kind == HeldItemKind.Plate && _plateStackQueue.Count > 0)
+            if (view != null && view.Data != null && view.Data.kind == HeldItemKind.Plate)
             {
-                SetItemData(KitchenItemData.CreatePlate(_plateStackQueue.Dequeue()));
+                if (_plateStackQueue.Count > 0)
+                    SetItemData(KitchenItemData.CreatePlate(_plateStackQueue.Dequeue()));
+                else if (_cupStackQueue.Count > 0)
+                    SetItemData(KitchenItemData.CreateCup(_cupStackQueue.Dequeue()));
             }
-            // Same circulation for returned smoothie cups (step 6): the next
-            // stacked cup surfaces as soon as the visible one is taken.
-            if (view != null && view.Data != null && view.Data.kind == HeldItemKind.Cup && _cupStackQueue.Count > 0)
+            // Same circulation for returned cups: surface next stacked cup, or a queued plate on mixed stages.
+            if (view != null && view.Data != null && view.Data.kind == HeldItemKind.Cup)
             {
-                SetItemData(KitchenItemData.CreateCup(_cupStackQueue.Dequeue()));
+                if (_cupStackQueue.Count > 0)
+                    SetItemData(KitchenItemData.CreateCup(_cupStackQueue.Dequeue()));
+                else if (_plateStackQueue.Count > 0)
+                    SetItemData(KitchenItemData.CreatePlate(_plateStackQueue.Dequeue()));
             }
             return view;
         }
@@ -362,7 +375,7 @@ namespace Overcooked
                 SetItemData(KitchenItemData.CreatePlate(dirty));
                 return true;
             }
-            if (Item.kind == HeldItemKind.Plate && Item.platedTokens.Count == 0)
+            if ((Item.kind == HeldItemKind.Plate || Item.kind == HeldItemKind.Cup) && Item.platedTokens.Count == 0)
             {
                 _plateStackQueue.Enqueue(dirty);
                 return true;
@@ -376,9 +389,9 @@ namespace Overcooked
         public int CupStackTotal => (Item != null && Item.kind == HeldItemKind.Cup ? 1 : 0) + _cupStackQueue.Count;
 
         /// <summary>
-        /// Accepts one returned smoothie cup (step 6): same contract as
-        /// AddReturnedPlate - visible cup first, then the stack behind an
-        /// empty visible cup, and never silently dropped when blocked.
+        /// Accepts one returned cup (smoothie / hot-chocolate): visible cup first,
+        /// then stacked behind an empty visible cup or plate on mixed stages so cups
+        /// and plates never deadlock each other at the return station.
         /// </summary>
         public bool AddReturnedCup(bool dirty)
         {
@@ -387,7 +400,7 @@ namespace Overcooked
                 SetItemData(KitchenItemData.CreateCup(dirty));
                 return true;
             }
-            if (Item.kind == HeldItemKind.Cup && Item.platedTokens.Count == 0)
+            if ((Item.kind == HeldItemKind.Cup || Item.kind == HeldItemKind.Plate) && Item.platedTokens.Count == 0)
             {
                 _cupStackQueue.Enqueue(dirty);
                 return true;
@@ -544,6 +557,12 @@ namespace Overcooked
                 }
                 else if (Item.prepState == IngredientPrepState.Cooked)
                 {
+                    // Pause overcook/burn escalation while a reserve stove is stowed off-stage
+                    // inside the xmas-06 Snow Bunker (cooking finishes cleanly without invisible fires).
+                    bool parkedOffStage = _director != null && _director.Course != null
+                        && Mathf.Abs(transform.position.z) > _director.Course.halfZ + 0.5f;
+                    if (parkedOffStage) return;
+
                     _burnProgress += Time.deltaTime / 10.5f;
                     if (_burnProgress >= 0.45f && _warningBadge != null)
                     {
@@ -697,7 +716,7 @@ namespace Overcooked
                     return;
                 }
                 if (Item.prepState == IngredientPrepState.Cooked &&
-                    Item.ingredientId != null && Item.ingredientId.StartsWith("cake_", System.StringComparison.Ordinal))
+                    Oc2RecipeEngine.IsBakedOvenDessert(Item.ingredientId))
                 {
                     _burnProgress += dt / 10.5f;
                     if (_burnProgress >= 0.45f && !_wasWarnChimed)
@@ -894,6 +913,21 @@ namespace Overcooked
                 ResetCookAlerts();
                 ItemView.Rebuild();
                 Oc2AudioDirector.Instance.PlayIngredientInsert(ing.ingredientId);
+                return true;
+            }
+            if (Item.kind == HeldItemKind.Pot && WinterProcessRules.TryAddToHotChocolatePot(Item, ing, out bool hcReady))
+            {
+                if (hcReady) ResetCookAlerts();
+                ItemView.Rebuild();
+                Oc2AudioDirector.Instance.PlayIngredientInsert(ing.ingredientId);
+                return true;
+            }
+            if (Item.kind == HeldItemKind.Cup && _director?.Course != null
+                && WinterProcessRules.TryAddToppingToCup(_director.Course, Item, ing.ingredientId))
+            {
+                ItemView.Rebuild();
+                StartCoroutine(Oc2Ease.PopTransform(ItemView.transform, Vector3.one, 1.22f, 0.16f));
+                Oc2AudioDirector.Instance.PlaySfx("ingredient_combine_01");
                 return true;
             }
             if (Item.IsEmptyPan && Oc2RecipeEngine.NeedsPanCooking(ing.ingredientId, ing.prepState))

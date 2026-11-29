@@ -155,6 +155,91 @@ namespace Overcooked
             {
                 seaRenderer.sharedMaterial = catalog.stylizedWaterMat;
             }
+
+            BuildWinterIslandDiorama();
+        }
+
+        /// <summary>
+        /// Builds the 3D Winter / Christmas seasonal island diorama sitting on the
+        /// dedicated snow island pocket north of Beach (Unity x in [20..45], z in [-17..-8]),
+        /// keeping WorldMapConnected.fbx and all 4 home-valley grounding prefixes untouched (§6).
+        /// </summary>
+        private void BuildWinterIslandDiorama()
+        {
+            if (_worldRoot == null) return;
+            WinterEnvironment.BindCatalog(catalog);
+            var root = new GameObject("WinterSeasonalIslandDiorama").transform;
+            root.SetParent(_worldRoot, false);
+
+            // Sculpted organic rounded Blender Winter Island (yaw=180 aligns raised terrace to North & wooden entry pier to Southwest Beach channel!)
+            if (catalog != null && catalog.winterWorldMapIslandFbx != null)
+            {
+                var island = WinterEnvironment.SpawnProp(root, catalog.winterWorldMapIslandFbx, "WinterIslandSculptedMesh",
+                    new Vector3(32.5f, -0.08f, -10.5f), 180f, 1.0f);
+                if (island != null) island.transform.localScale = Vector3.one;
+            }
+            else
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = "WinterIslandFallback";
+                DestroyImmediate(g.GetComponent<Collider>());
+                g.transform.SetParent(root, false);
+                g.transform.localPosition = new Vector3(32.5f, 0.22f, -10.5f);
+                g.transform.localScale = new Vector3(25.4f, 0.56f, 10.2f);
+                g.GetComponent<Renderer>().sharedMaterial = WinterEnvironment.SolidMat("#C4DBF0", 0.42f);
+            }
+
+            // Frosted slate pads under the 8 stage beacons so golden W1-1..W2-3 labels pop with crisp contrast
+            Vector3[] beaconPads =
+            {
+                new Vector3(22f, 0.50f, -14f), new Vector3(27f, 0.52f, -14f), new Vector3(32f, 0.54f, -14f),
+                new Vector3(37f, 0.54f, -14f), new Vector3(42f, 0.52f, -14f),
+                new Vector3(42f, 0.64f, -8f),  new Vector3(34f, 0.68f, -8f),  new Vector3(26f, 0.70f, -8f)
+            };
+            for (int i = 0; i < beaconPads.Length; i++)
+            {
+                var pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                pad.name = $"WM_BeaconPad_{i}";
+                DestroyImmediate(pad.GetComponent<Collider>());
+                pad.transform.SetParent(root, false);
+                pad.transform.localPosition = beaconPads[i] + new Vector3(0f, 0.02f, 0f);
+                pad.transform.localScale = new Vector3(2.35f, 0.04f, 2.35f);
+                pad.GetComponent<Renderer>().sharedMaterial = WinterEnvironment.SolidMat("#39557A", 0.35f);
+            }
+
+            // Translucent glacial ice formations framing the rounded snow island corners
+            WinterEnvironment.SpawnIceBlock(root, catalog, "WM_Glacier_NW", new Vector3(20.6f, 0.52f, -6.6f), new Vector3(2.1f, 1.9f, 1.7f));
+            WinterEnvironment.SpawnIceBlock(root, catalog, "WM_Glacier_NE", new Vector3(44.2f, 0.52f, -6.7f), new Vector3(2.0f, 1.8f, 1.7f));
+            WinterEnvironment.SpawnIceBlock(root, catalog, "WM_Glacier_PierW", new Vector3(20.5f, -0.05f, -16.6f), new Vector3(1.1f, 0.8f, 1.0f));
+            WinterEnvironment.SpawnIceBlock(root, catalog, "WM_Glacier_PierE", new Vector3(24.8f, -0.05f, -16.6f), new Vector3(1.1f, 0.8f, 1.0f));
+
+            // South Christmas Market Strip (stalls rotated 180 deg so striped red/white awnings face camera!)
+            WinterEnvironment.SpawnProp(root, catalog?.winterMarketStallFbx, "WM_MarketStall_1", new Vector3(24.5f, 0.50f, -11.4f), 180f, 0.84f);
+            WinterEnvironment.SpawnProp(root, catalog?.winterMarketStallFbx, "WM_MarketStall_2", new Vector3(34.5f, 0.54f, -11.4f), 180f, 0.84f);
+            WinterEnvironment.SpawnProp(root, catalog?.winterDecoratedTreeFbx, "WM_HeroTree_Market", new Vector3(29.5f, 0.54f, -11.1f), 15f, 1.08f);
+            WinterEnvironment.SpawnProp(root, catalog?.winterSnowmanFbx, "WM_Snowman_Market", new Vector3(39.6f, 0.52f, -12.0f), -30f, 0.90f);
+            WinterEnvironment.SpawnProp(root, catalog?.winterCandyCaneFbx, "WM_Candy_Entry", new Vector3(21.0f, 0.48f, -15.0f), 25f, 0.95f);
+            WinterEnvironment.SpawnProp(root, catalog?.winterGiftBoxSetFbx, "WM_Gifts_Market", new Vector3(28.0f, 0.52f, -11.8f), 12f, 0.92f);
+
+            // North Winter Wonderland Ridge (cabins rotated 180 deg so glowing golden windows face camera!)
+            WinterEnvironment.SpawnProp(root, catalog?.winterCabinSmallFbx, "WM_Cabin_W", new Vector3(22.4f, 0.62f, -6.8f), 198f, 0.96f);
+            WinterEnvironment.SpawnProp(root, catalog?.winterCabinSmallFbx, "WM_Cabin_E", new Vector3(38.2f, 0.64f, -6.8f), 164f, 0.96f);
+            WinterEnvironment.SpawnProp(root, catalog?.winterDecoratedTreeFbx, "WM_HeroTree_Wonderland", new Vector3(30.0f, 0.68f, -6.5f), -12f, 1.18f);
+            WinterEnvironment.SpawnProp(root, catalog?.winterSantaNpcFbx, "WM_Santa", new Vector3(28.4f, 0.68f, -7.2f), 8f, 0.98f);
+            WinterEnvironment.SpawnProp(root, catalog?.winterReindeerFbx, "WM_Reindeer", new Vector3(31.5f, 0.68f, -7.1f), -22f, 0.94f);
+            WinterEnvironment.SpawnProp(root, catalog?.winterStreetLampFbx, "WM_Lamp_1", new Vector3(24.5f, 0.50f, -14.8f), 0f, 0.86f);
+            WinterEnvironment.SpawnProp(root, catalog?.winterStreetLampFbx, "WM_Lamp_2", new Vector3(39.5f, 0.52f, -14.8f), 0f, 0.86f);
+
+            // Snowy pine forest along rounded outer coastline
+            Vector3[] pines =
+            {
+                new Vector3(20.6f, 0.48f, -12.4f), new Vector3(20.8f, 0.56f, -9.6f),
+                new Vector3(44.4f, 0.48f, -12.6f), new Vector3(44.2f, 0.56f, -9.8f),
+                new Vector3(25.8f, 0.64f, -6.3f), new Vector3(34.5f, 0.66f, -6.2f),
+                new Vector3(41.6f, 0.62f, -6.4f)
+            };
+            for (int i = 0; i < pines.Length; i++)
+                WinterEnvironment.SpawnProp(root, catalog?.winterPineTreeSnowFbx, $"WM_Pine_{i}", pines[i], i * 43f, 0.88f + (i % 2) * 0.22f);
         }
 
         // ------------------------------------------------------------------
@@ -431,7 +516,8 @@ namespace Overcooked
                 var a = _beacons[i];
                 var b = _beacons[i + 1];
                 bool chainLink = (a.StageId == "tutorial" && b.StageId == "story-1-1")
-                    || (!string.IsNullOrEmpty(a.WorldTitle) && a.WorldTitle == b.WorldTitle);
+                    || (!string.IsNullOrEmpty(a.WorldTitle) && a.WorldTitle == b.WorldTitle)
+                    || (a.StageKind == "winter" && b.StageKind == "winter");
                 if (!chainLink) continue;
 
                 Vector3 pa = a.transform.position;

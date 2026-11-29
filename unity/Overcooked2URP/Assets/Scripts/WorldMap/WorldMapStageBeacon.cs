@@ -43,6 +43,7 @@ namespace Overcooked
             BestScore = bestScore;
             IsLocked = isLocked;
             IsHighlightPlayable = StageId == "tutorial"
+                || StageKind == "winter"
                 || (!string.IsNullOrEmpty(StageId) && (StageId.StartsWith("story-1-") || StageId.StartsWith("story-2-") || StageId.StartsWith("story-3-") || StageId.StartsWith("story-4-")));
 
             _mpb = new MaterialPropertyBlock();

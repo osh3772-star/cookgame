@@ -41,6 +41,10 @@ namespace Overcooked
                 case KitchenTheme.Beach:
                     BeachKitchenEnvironment.Build(root.transform, course, keyLight, fillLight, _catalog);
                     break;
+                case KitchenTheme.WinterMarket:
+                case KitchenTheme.WinterWonderland:
+                    WinterEnvironment.Build(root.transform, course, keyLight, fillLight, _catalog);
+                    break;
                 case KitchenTheme.World5:
                 case KitchenTheme.World6:
                     // These rig builders share their visual platform transforms with gameplay.
@@ -1096,7 +1100,7 @@ namespace Overcooked
             }
         }
 
-        private static void CreateSlab(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat)
+        private void CreateSlab(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -1104,7 +1108,27 @@ namespace Overcooked
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localScale = scale;
-            if (mat != null) go.GetComponent<Renderer>().sharedMaterial = mat;
+            var ren = go.GetComponent<Renderer>();
+            if (mat != null) ren.sharedMaterial = mat;
+
+            // Cross-map PBR & living water pass: enrich flat mine rock/asphalt slabs and animate all water surfaces
+            if (_catalog != null && mat == _catalog.stylizedWaterMat)
+            {
+                float tileX = Mathf.Max(2f, Mathf.Abs(scale.x) / 6.5f);
+                float tileZ = Mathf.Max(2f, Mathf.Abs(scale.z) / 6.5f);
+                Oc2SurfaceMats.AttachWaterRipple(ren, tileX, tileZ, new Vector2(0.018f, -0.022f));
+            }
+            else if (_catalog != null && mat == _catalog.mineDarkRockMat)
+            {
+                bool vert = scale.y > Mathf.Min(scale.x, scale.z) * 0.7f;
+                Color rockCol = mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Oc2Palette.Hex("#363138");
+                Oc2SurfaceMats.TryApplyKey(ren, "slate", scale, rockCol, vert);
+            }
+            else if (name == "CrosswalkRoadS" || name == "NightCityAsphalt")
+            {
+                Color roadCol = mat != null && mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Oc2Palette.Hex("#3E4552");
+                Oc2SurfaceMats.TryApplyKey(ren, "asphalt", scale, roadCol);
+            }
         }
 
         private static void CreateWarmPointLight(Transform parent, string name, Vector3 pos, Color color, float intensity, float range)

@@ -79,6 +79,8 @@ namespace Overcooked
             else if (ingredientId == "batter_chocolate") { mound = "#7E4B38"; swirl = "#8E5D50"; }
             else if (ingredientId == "batter_honey") { mound = "#E3A83B"; swirl = "#EFC25E"; }
             else if (ingredientId == "batter_carrot") { mound = "#E58A3C"; swirl = "#F09E57"; }
+            else if (ingredientId == WinterProcessRules.CookieBatterId) { mound = "#D99F59"; swirl = "#EAD0A2"; }
+            else if (ingredientId == WinterProcessRules.PuddingBatterId) { mound = "#7D4428"; swirl = "#C87D3A"; }
             else { mound = "#F7E3B0"; swirl = "#FBEFD2"; }
             Part(root, material, "Batter mound", PrimitiveType.Sphere,
                 new Vector3(0f, 0.045f, 0f), new Vector3(0.35f, 0.15f, 0.35f), mound, 0.5f);
