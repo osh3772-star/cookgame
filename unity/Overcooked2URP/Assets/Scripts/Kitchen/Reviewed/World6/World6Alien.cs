@@ -224,10 +224,18 @@ namespace Overcooked.Reviewed
         // cake shortcut (flour:cooked + egg on a plate) is gone.
         private static CourseRecipeSpec[] Cakes() => new[]
         {
-            Recipe("lunar_pancake", "팬케이크", 100, 96f, "pancake:cooked"),
-            Recipe("lunar_chocolate_pancake", "초콜릿 팬케이크", 120, 110f, "pancake_chocolate:cooked"),
-            Recipe("lunar_honey_cake", "꿀 케이크", 115, 105f, "cake_honey:cooked"),
-            Recipe("lunar_carrot_cake", "당근 케이크", 125, 110f, "cake_carrot:cooked")
+            // Ticket icons are the batter ingredients (the beach cake pass
+            // pattern): the served dish ids (pancake / cake_*) have no sprite
+            // artwork, so deriving the icons from the tokens made every
+            // ticket fall back to the pale plate sprite in every cell.
+            Recipe("lunar_pancake", "팬케이크", 100, 96f,
+                new[] { "pancake:cooked" }, new[] { "flour", "egg" }),
+            Recipe("lunar_chocolate_pancake", "초콜릿 팬케이크", 120, 110f,
+                new[] { "pancake_chocolate:cooked" }, new[] { "flour", "egg", "chocolate" }),
+            Recipe("lunar_honey_cake", "꿀 케이크", 115, 105f,
+                new[] { "cake_honey:cooked" }, new[] { "flour", "egg", "honey" }),
+            Recipe("lunar_carrot_cake", "당근 케이크", 125, 110f,
+                new[] { "cake_carrot:cooked" }, new[] { "flour", "egg", "carrot" })
         };
 
         private static CourseRecipeSpec[] Burgers() => new[]
@@ -250,6 +258,14 @@ namespace Overcooked.Reviewed
                 requiredTokens = tokens, iconIds = icons
             };
         }
+
+        private static CourseRecipeSpec Recipe(string id, string title, int points, float patience,
+            string[] tokens, string[] icons)
+            => new CourseRecipeSpec
+            {
+                recipeId = id, titleKo = title, basePoints = points, orderDuration = patience,
+                requiredTokens = tokens, iconIds = icons
+            };
 
         private static CourseStationSpec Crate(string id, string ingredient, float x, float z)
         {

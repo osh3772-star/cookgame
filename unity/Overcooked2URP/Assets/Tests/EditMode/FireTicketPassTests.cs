@@ -18,6 +18,11 @@ namespace Overcooked.Tests
     /// (D) the dedicated fire effect builds its flame + smoke layers;
     /// (E) the chef animator controller carries the IsUsingTool parameter
     ///     and a UseTool state fed by it.
+    /// (F) the reviewed World 5/6 batter stages (7-4, 8-1, 8-2, 8-3) get the
+    ///     same guarantee: their pancake / cake recipes originally derived
+    ///     ticket icons from the served dish ids (pancake, cake_honey, ...),
+    ///     which have no sprite artwork, so every ticket cell fell back to
+    ///     the pale plate sprite (2026-11-29 user playtest photos of 8-2).
     /// </summary>
     public sealed class FireTicketPassTests
     {
@@ -48,6 +53,33 @@ namespace Overcooked.Tests
             for (int i = 1; i <= 8; i++) ids.Add($"kevin-{i}");
 
             foreach (string id in ids)
+            {
+                var spec = Oc2CourseData.GetCourse(id);
+                Assert.That(spec, Is.Not.Null, id);
+                Assert.That(spec.recipes, Is.Not.Null.And.Not.Empty, id);
+                foreach (var recipe in spec.recipes)
+                {
+                    Assert.That(recipe.iconIds, Is.Not.Null.And.Not.Empty, $"{id}/{recipe.recipeId}");
+                    foreach (string iconId in recipe.iconIds)
+                    {
+                        var sp = catalog.GetSprite(iconId);
+                        Assert.That(sp, Is.Not.Null,
+                            $"{id}/{recipe.recipeId}: icon '{iconId}' does not resolve");
+                        Assert.That(sp, Is.Not.EqualTo(plate),
+                            $"{id}/{recipe.recipeId}: icon '{iconId}' fell back to the plate sprite");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void ReviewedBatterRecipeIconsAllResolve()
+        {
+            var catalog = Oc2AssetCatalog.LoadDefault();
+            Assert.That(catalog, Is.Not.Null, "default asset catalog loads");
+            var plate = catalog.GetSprite("plate");
+
+            foreach (string id in new[] { "story-7-4", "story-8-1", "story-8-2", "story-8-3" })
             {
                 var spec = Oc2CourseData.GetCourse(id);
                 Assert.That(spec, Is.Not.Null, id);

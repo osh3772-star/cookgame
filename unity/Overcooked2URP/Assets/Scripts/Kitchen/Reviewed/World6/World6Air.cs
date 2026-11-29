@@ -69,9 +69,15 @@ namespace Overcooked.Reviewed
                     // honey is the documented base cake, with carrot and
                     // chocolate variants (the capture shows honey, carrot and
                     // a mixing bowl on this deck).
-                    Recipe("airship_honey_cake", "꿀 케이크", 110, 97f, "cake_honey:cooked"),
-                    Recipe("airship_carrot_cake", "당근 케이크", 118, 105f, "cake_carrot:cooked"),
-                    Recipe("airship_chocolate_cake", "초콜릿 케이크", 124, 105f, "cake_chocolate:cooked")
+                    // Ticket icons are the batter ingredients, not the
+                    // served dish ids - the dish ids have no sprite artwork
+                    // and fell back to the pale plate sprite (see World6Alien).
+                    Recipe("airship_honey_cake", "꿀 케이크", 110, 97f,
+                        new[] { "cake_honey:cooked" }, new[] { "flour", "egg", "honey" }),
+                    Recipe("airship_carrot_cake", "당근 케이크", 118, 105f,
+                        new[] { "cake_carrot:cooked" }, new[] { "flour", "egg", "carrot" }),
+                    Recipe("airship_chocolate_cake", "초콜릿 케이크", 124, 105f,
+                        new[] { "cake_chocolate:cooked" }, new[] { "flour", "egg", "chocolate" })
                 },
                 Crate("airship_flour", "flour", -2.67f, 1.91f),
                 Crate("airship_egg", "egg", -3.83f, 1.91f),
@@ -202,6 +208,14 @@ namespace Overcooked.Reviewed
                 requiredTokens = tokens, iconIds = icons
             };
         }
+
+        private static CourseRecipeSpec Recipe(string id, string label, int points, float duration,
+            string[] tokens, string[] icons)
+            => new CourseRecipeSpec
+            {
+                recipeId = id, titleKo = label, basePoints = points, orderDuration = duration,
+                requiredTokens = tokens, iconIds = icons
+            };
 
         private static CourseStationSpec Crate(string id, string ingredient, float x, float z)
         {

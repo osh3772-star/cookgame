@@ -832,6 +832,11 @@ namespace Overcooked
             if (_director.Course.theme == KitchenTheme.Kevin && low.EndsWith(":steamed", System.StringComparison.Ordinal))
                 return low.StartsWith(Oc2RecipeEngine.MixedDoughPrefix, System.StringComparison.Ordinal)
                     ? "kevin_mixer" : "kevin_steamer";
+            // Batter dishes (reviewed World 5/6 cake + pancake stages):
+            // pancakes fry in the pan, cakes bake in the oven. Without these
+            // the dish-token cells rendered no method glyph at all.
+            if (low.StartsWith("pancake")) return "oc2-hud-order-skillet-step-icon-v01";
+            if (low.StartsWith("cake_")) return "oc2-hud-order-oven-step-icon-v01";
             return null;
         }
 
