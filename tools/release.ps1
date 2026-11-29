@@ -7,6 +7,11 @@
 # Usage:
 #   release.ps1 [-Draft] [-KeepReleases 5]
 #   release.ps1 -PruneOnly [-KeepReleases 5]   # only run the retention step
+#
+# Note: all native calls (git/gh/csc) go through helpers that lower
+# $ErrorActionPreference first. Windows PowerShell 5.1 turns redirected native
+# stderr into a terminating error under EAP=Stop, even for successful commands
+# that merely print progress (e.g. git worktree).
 [CmdletBinding()]
 param(
     [switch]$Draft,
@@ -27,35 +32,70 @@ function Log([string]$msg) {
 
 function Invoke-Native([string]$file, [string[]]$argList, [string]$workDir) {
     if ($workDir) { Push-Location $workDir }
+    $prevEAP = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     try {
-        & $file $argList
+        & $file $argList 2>&1 | ForEach-Object { Write-Output "$_" }
         $code = $LASTEXITCODE
     } finally {
+        $ErrorActionPreference = $prevEAP
         if ($workDir) { Pop-Location }
     }
     return $code
 }
 
-function Invoke-Git([string]$dir, [string[]]$argList) {
-    $code = Invoke-Native 'git' (@('-C', $dir) + $argList) $null
-    if ($code -ne 0) { throw "git $($argList -join ' ') failed in $dir (exit $code)" }
-}
-
-function Get-GitOutput([string]$dir, [string[]]$argList) {
-    if ($dir) { Push-Location $dir }
-    try { $out = & git $argList } finally { if ($dir) { Pop-Location } }
-    if ($LASTEXITCODE -ne 0) { throw "git $($argList -join ' ') failed (exit $LASTEXITCODE)" }
+function Get-NativeOutput([string]$file, [string[]]$argList, [string]$workDir) {
+    if ($workDir) { Push-Location $workDir }
+    $prevEAP = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = & $file $argList 2>$null
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevEAP
+        if ($workDir) { Pop-Location }
+    }
+    if ($code -ne 0) { throw "$file $($argList -join ' ') failed (exit $code)" }
     return $out
 }
 
-# Keeps the newest $Keep releases (drafts included), deletes the rest with their tags.
-function Invoke-PruneReleases([int]$Keep) {
-    Log "prune: keeping newest $Keep releases"
+function Invoke-Git([string]$workDir, [string[]]$argList) {
+    $code = Invoke-Native 'git' $argList $workDir
+    if ($code -ne 0) { throw "git $($argList -join ' ') failed in $workDir (exit $code)" }
+}
+
+function Get-GitOutput([string]$workDir, [string[]]$argList) {
+    return Get-NativeOutput 'git' $argList $workDir
+}
+
+function Invoke-Gh([string[]]$argList) {
+    $code = Invoke-Native 'gh' $argList $RepoRoot
+    if ($code -ne 0) { throw "gh $($argList -join ' ') failed (exit $code)" }
+}
+
+function Get-GhOutput([string[]]$argList) {
+    return Get-NativeOutput 'gh' $argList $RepoRoot
+}
+
+function Test-GhReleaseExists([string]$tagName) {
+    $prevEAP = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     Push-Location $RepoRoot
     try {
-        $json = & gh release list --limit 100 --json tagName,createdAt,isDraft
-        if ($LASTEXITCODE -ne 0) { throw 'gh release list failed' }
-    } finally { Pop-Location }
+        & gh release view $tagName --json tagName 2>$null | Out-Null
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevEAP
+        Pop-Location
+    }
+    return ($code -eq 0)
+}
+
+# Keeps the newest $Keep releases (drafts included), deletes the rest.
+# Tag cleanup is best-effort: draft releases have no git tag ref yet.
+function Invoke-PruneReleases([int]$Keep) {
+    Log "prune: keeping newest $Keep releases"
+    $json = Get-GhOutput @('release', 'list', '--limit', '100', '--json', 'tagName,createdAt,isDraft')
     $parsed = $json | ConvertFrom-Json
     $releases = @($parsed | Sort-Object { [datetime]$_.createdAt } -Descending)
     Log "prune: found $($releases.Count) releases"
@@ -63,18 +103,8 @@ function Invoke-PruneReleases([int]$Keep) {
     $toDelete = $releases | Select-Object -Skip $Keep
     foreach ($r in $toDelete) {
         Log "prune: deleting $($r.tagName) (created $($r.createdAt))"
-        Push-Location $RepoRoot
-        try {
-            & gh release delete $r.tagName --yes
-            if ($LASTEXITCODE -ne 0) { throw "gh release delete failed: $($r.tagName)" }
-            # Best-effort tag cleanup: draft releases have no git tag ref yet,
-            # so a 422 here is expected and ignored. EAP is lowered because
-            # PS 5.1 turns redirected native stderr into a terminating error otherwise.
-            $prevEAP = $ErrorActionPreference
-            $ErrorActionPreference = 'Continue'
-            & gh api --method DELETE "repos/{owner}/{repo}/git/refs/tags/$($r.tagName)" 2>$null | Out-Null
-            $ErrorActionPreference = $prevEAP
-        } finally { Pop-Location }
+        Invoke-Gh @('release', 'delete', $r.tagName, '--yes')
+        $null = Invoke-Native 'gh' @('api', '--method', 'DELETE', "repos/{owner}/{repo}/git/refs/tags/$($r.tagName)") $RepoRoot
     }
     Log "prune: done, $($releases.Count - $toDelete.Count) releases remain"
 }
@@ -86,11 +116,8 @@ if ($PruneOnly) {
 
 # ---------- preconditions ----------
 if (-not (Test-Path $UnityExe)) { throw "Unity not found: $UnityExe" }
-Push-Location $RepoRoot
-try {
-    & gh auth status *> $null
-    if ($LASTEXITCODE -ne 0) { throw 'gh is not authenticated' }
-} finally { Pop-Location }
+$authCode = Invoke-Native 'gh' @('auth', 'status') $RepoRoot
+if ($authCode -ne 0) { throw 'gh is not authenticated' }
 New-Item -ItemType Directory -Force -Path $StageRoot | Out-Null
 
 # ---------- release worktree at origin/main ----------
@@ -99,7 +126,7 @@ Invoke-Git $RepoRoot @('fetch', 'origin', '--quiet')
 
 if (-not (Test-Path (Join-Path $ReleaseWt '.git'))) {
     if (Test-Path $ReleaseWt) { throw "release worktree path exists but is not a worktree: $ReleaseWt" }
-    $branchExists = & git -C $RepoRoot branch --list 'muse/release-build'
+    $branchExists = Get-GitOutput $RepoRoot @('branch', '--list', 'muse/release-build')
     if ($branchExists) {
         Log "creating release worktree (existing branch muse/release-build)"
         Invoke-Git $RepoRoot @('worktree', 'add', $ReleaseWt, 'muse/release-build')
@@ -108,7 +135,7 @@ if (-not (Test-Path (Join-Path $ReleaseWt '.git'))) {
         Invoke-Git $RepoRoot @('worktree', 'add', '-b', 'muse/release-build', $ReleaseWt, 'origin/main')
     }
 }
-$dirty = & git -C $ReleaseWt status --porcelain --untracked-files=no
+$dirty = Get-GitOutput $ReleaseWt @('status', '--porcelain', '--untracked-files=no')
 if ($dirty) { throw "release worktree has tracked modifications, aborting:`n$dirty" }
 Invoke-Git $ReleaseWt @('checkout', 'muse/release-build')
 Invoke-Git $ReleaseWt @('merge', '--ff-only', 'origin/main')
@@ -154,11 +181,7 @@ $dateStr = Get-Date -Format 'yyyy.MM.dd'
 $baseVersion = "$dateStr-$shortHash"
 $version = $baseVersion
 $n = 1
-while ($true) {
-    Push-Location $RepoRoot
-    try { & gh release view "v$version" --json tagName *> $null; $exists = ($LASTEXITCODE -eq 0) }
-    finally { Pop-Location }
-    if (-not $exists) { break }
+while (Test-GhReleaseExists "v$version") {
     $n++
     $version = "$baseVersion-b$n"
 }
@@ -176,11 +199,11 @@ Get-ChildItem $BuildOut | Where-Object { $_.Name -ne 'Overcooked2URP_BurstDebugI
     ForEach-Object { Copy-Item $_.FullName -Destination $PkgDir -Recurse -Force }
 
 $versionObj = [ordered]@{
-    version     = $version
-    buildNumber = $buildNumber
-    commit      = $commit
+    version      = $version
+    buildNumber  = $buildNumber
+    commit       = $commit
     unityVersion = $unityVersion
-    builtAt     = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    builtAt      = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 }
 [System.IO.File]::WriteAllText((Join-Path $PkgDir 'version.json'),
     ($versionObj | ConvertTo-Json), $Utf8NoBom)
@@ -225,20 +248,12 @@ $createArgs = @('release', 'create', $tag, '--title', "Overcooked2URP $version",
                 $ZipPath, $shaPath, $manifestPath, $launcherExe)
 if ($Draft) { $createArgs += '--draft' }
 Log "gh release create $tag (draft=$Draft)"
-Push-Location $RepoRoot
-try {
-    & gh $createArgs
-    if ($LASTEXITCODE -ne 0) { throw "gh release create failed (exit $LASTEXITCODE)" }
-} finally { Pop-Location }
+Invoke-Gh $createArgs
 
 Invoke-PruneReleases $KeepReleases
 
 # ---------- verify ----------
-Push-Location $RepoRoot
-try {
-    $viewJson = & gh release view $tag --json tagName,isDraft,assets
-    if ($LASTEXITCODE -ne 0) { throw 'gh release view failed' }
-} finally { Pop-Location }
+$viewJson = Get-GhOutput @('release', 'view', $tag, '--json', 'tagName,isDraft,assets')
 $view = $viewJson | ConvertFrom-Json
 $assetNames = @($view.assets) | ForEach-Object { "$($_.name) ($($_.size))" }
 Log "release $tag draft=$($view.isDraft) assets: $($assetNames -join ', ')"

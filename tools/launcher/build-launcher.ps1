@@ -28,8 +28,15 @@ $refs = @(
 )
 $refArgs = $refs | ForEach-Object { "/reference:$_" }
 
-& $csc /nologo /target:exe /platform:anycpu /optimize+ "/out:$out" $refArgs $src
-if ($LASTEXITCODE -ne 0) { throw "csc failed with exit code $LASTEXITCODE" }
+# EAP lowered around the native call: PS 5.1 turns redirected native stderr
+# into a terminating error under EAP=Stop.
+$prevEAP = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+& $csc /nologo /target:exe /platform:anycpu /optimize+ "/out:$out" $refArgs $src 2>&1 |
+    ForEach-Object { Write-Output "$_" }
+$cscExit = $LASTEXITCODE
+$ErrorActionPreference = $prevEAP
+if ($cscExit -ne 0) { throw "csc failed with exit code $cscExit" }
 
 $vi = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($out)
 Write-Output "BUILT $out version=$($vi.FileVersion) bytes=$((Get-Item $out).Length)"
