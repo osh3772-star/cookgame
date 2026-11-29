@@ -38,6 +38,7 @@ namespace Overcooked
         private Coroutine _bgmFadeRoutine;
         private bool _bgmFading;
         private float _bgmFadeT;
+        private float _bgmFadeDuration = BgmFadeSeconds;
         private readonly List<AudioSource> _sfxPool = new List<AudioSource>();
         private int _poolCursor;
         private string _currentBgmKey;
@@ -51,6 +52,15 @@ namespace Overcooked
         public const string KitchenBaseBgmKey = "bgm_kitchen_base_01";
         public const string KitchenHurryBgmKey = "bgm_kitchen_hurry_01";
         private const float BgmFadeSeconds = 0.75f;
+        // Loop-point crossfade for the per-stage tracks (2026-11-29,
+        // measured): the 32.768 s stage WAVs wrap with a sample step of
+        // ~0.15, about 13x the tracks' own 95th-percentile step - an
+        // audible click on all 60 non-regenerated tracks. Simulating the
+        // restart-crossfade on the WAVs showed the step saturates from a
+        // 0.25 s fade on (longer fades only lengthen the head+tail
+        // doubling), so the loop fade uses the established 0.75 s inside
+        // that saturated band.
+        private const float BgmLoopFadeSeconds = 0.75f;
 
         public float MusicVol { get; private set; } = -4f;
         public float SfxVol { get; private set; } = -2f;
@@ -318,16 +328,18 @@ namespace Overcooked
             _bgmFadeSource.Play();
             _bgmFading = true;
             _bgmFadeT = 0f;
+            _bgmFadeDuration = BgmFadeSeconds;
             _bgmFadeRoutine = StartCoroutine(CrossfadeBgm());
         }
 
         private IEnumerator CrossfadeBgm()
         {
+            float duration = Mathf.Max(0.05f, _bgmFadeDuration);
             float elapsed = 0f;
-            while (elapsed < BgmFadeSeconds)
+            while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
-                _bgmFadeT = Mathf.Clamp01(elapsed / BgmFadeSeconds);
+                _bgmFadeT = Mathf.Clamp01(elapsed / duration);
                 ApplyVolumes();
                 yield return null;
             }
@@ -357,6 +369,44 @@ namespace Overcooked
             _bgmFading = false;
             _bgmFadeT = 0f;
             ApplyVolumes();
+        }
+
+        private void Update()
+        {
+            WatchBgmLoopPoint();
+        }
+
+        /// <summary>
+        /// Loop-point crossfade for per-stage BGM: when the playing stage
+        /// track comes within BgmLoopFadeSeconds of its end, restart the
+        /// same clip from 0 on the idle source and crossfade the pair
+        /// across the wrap, so the 32.768 s hard loop no longer clicks.
+        /// Reuses the clip-change fade machinery, so ApplyVolumes ducking
+        /// and FinishBgmFade behave the same; a clip change requested
+        /// mid-fade snaps this fade first and still wins. Only stage
+        /// tracks (bgm_stage_*) are watched - menu/worldmap/theme clips
+        /// keep their plain loop.
+        /// </summary>
+        private void WatchBgmLoopPoint()
+        {
+            if (_bgmFading || _bgmSource == null || !_bgmSource.isPlaying) return;
+            if (_currentBgmKey == null ||
+                !_currentBgmKey.StartsWith("bgm_stage_", StringComparison.OrdinalIgnoreCase)) return;
+            var clip = _bgmSource.clip;
+            if (clip == null || clip.length <= BgmLoopFadeSeconds * 2f) return;
+            float remaining = clip.length - _bgmSource.time;
+            if (remaining <= 0f || remaining > BgmLoopFadeSeconds) return;
+
+            _bgmFadeSource.clip = clip;
+            _bgmFadeSource.time = 0f;
+            _bgmFadeSource.volume = 0f;
+            _bgmFadeSource.Play();
+            _bgmFading = true;
+            _bgmFadeT = 0f;
+            // Finish exactly at the wrap: the fade gets whatever is left
+            // of the clip (a frame less than the full window at most).
+            _bgmFadeDuration = Mathf.Max(0.25f, remaining);
+            _bgmFadeRoutine = StartCoroutine(CrossfadeBgm());
         }
 
         public void SetKitchenHurry(bool hurry)

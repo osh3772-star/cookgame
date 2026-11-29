@@ -207,7 +207,19 @@ namespace Overcooked
         /// </summary>
         public GameObject AttachFireEffect(Transform parent, Vector3 localPos, float baseRadius = 0.3f)
         {
-            float s = Mathf.Max(0.4f, baseRadius / 0.3f);
+            // Scale calibration (2026-11-29, measured against the reference
+            // captures): at the 0.30 m reference radius the emitter read
+            // about 45% too small - the reference floor fires and the
+            // Kevin-4 hearth flames span roughly a full tile (~1 m) wide
+            // and tall with dense particles, while this emitter covered
+            // ~0.68 m with ~14 flame particles alive. Adding the missing
+            // 0.135 m (45% of the reference radius) to every caller's
+            // radius before the usual scaling lands the default fire at
+            // s = 1.45 (~0.99 m wide, ~70-particle cap, ~20 alive) and
+            // keeps larger fire zones proportionally tamer than a flat
+            // x1.45 multiplier would.
+            float s = Mathf.Max(0.4f, (baseRadius + 0.135f) / 0.3f);
+            float rootS = Mathf.Sqrt(s);
             var root = new GameObject("FireEffect");
             root.transform.SetParent(parent, false);
             root.transform.localPosition = localPos;
@@ -219,12 +231,12 @@ namespace Overcooked
             fm.loop = true;
             fm.playOnAwake = true;
             fm.startLifetime = new ParticleSystem.MinMaxCurve(0.34f, 0.6f);
-            fm.startSpeed = new ParticleSystem.MinMaxCurve(0.9f, 1.6f);
+            fm.startSpeed = new ParticleSystem.MinMaxCurve(0.9f * rootS, 1.6f * rootS);
             fm.startSize = new ParticleSystem.MinMaxCurve(0.20f * s, 0.36f * s);
             fm.gravityModifier = -0.25f;
             fm.startColor = new ParticleSystem.MinMaxGradient(
                 Oc2Palette.Hex("#FF7A1A"), Oc2Palette.Hex("#FFC93C"));
-            fm.maxParticles = 48;
+            fm.maxParticles = Mathf.RoundToInt(48f * s);
             var fEm = flame.emission;
             fEm.enabled = true;
             fEm.rateOverTime = 30f * s;
@@ -260,7 +272,7 @@ namespace Overcooked
             sm.startSize = new ParticleSystem.MinMaxCurve(0.30f * s, 0.48f * s);
             sm.gravityModifier = -0.12f;
             sm.startColor = new Color(0.13f, 0.12f, 0.12f, 0.5f);
-            sm.maxParticles = 22;
+            sm.maxParticles = Mathf.RoundToInt(22f * s);
             var sEm = smoke.emission;
             sEm.enabled = true;
             sEm.rateOverTime = 9f * s;
