@@ -13,6 +13,7 @@ namespace Overcooked
         private readonly int _stage;
         private readonly World3WaterArt _art = new World3WaterArt();
         private readonly List<Transform> _beltArrows = new List<Transform>();
+        private readonly List<Transform> _beltArrowsWest = new List<Transform>();
         private Material _lagoon;
         private float _lastTime;
 
@@ -212,7 +213,7 @@ namespace Overcooked
             BuildBelt(new Vector2(World6Alien.FreightStart, World6Alien.FreightLaneZ),
                 new Vector2(World6Alien.FreightEnd, World6Alien.FreightLaneZ));
             BuildBelt(new Vector2(World6Alien.FreightEnd, -World6Alien.FreightLaneZ),
-                new Vector2(World6Alien.FreightStart, -World6Alien.FreightLaneZ), animate: false);
+                new Vector2(World6Alien.FreightStart, -World6Alien.FreightLaneZ), animate: true, westbound: true);
             TintStation(stations, World6Alien.FreightLoad, _art.Paint("#FFCA76", 0.35f));
             TintStation(stations, World6Alien.FreightUnload, _art.Paint("#7AE8D1", 0.35f));
             var wall = _art.Paint("#523F61");
@@ -232,7 +233,7 @@ namespace Overcooked
             }
         }
 
-        private void BuildBelt(Vector2 from, Vector2 to, bool animate = true)
+        private void BuildBelt(Vector2 from, Vector2 to, bool animate = true, bool westbound = false)
         {
             Vector2 path = to - from;
             float distance = path.magnitude;
@@ -255,7 +256,7 @@ namespace Overcooked
                 mark.SetParent(_root, false);
                 mark.localPosition = new Vector3(point.x, 0.053f, point.y);
                 mark.localRotation = Quaternion.LookRotation(new Vector3(axis.x, 0f, axis.y));
-                if (animate) _beltArrows.Add(mark);
+                if (animate) (westbound ? _beltArrowsWest : _beltArrows).Add(mark);
                 Box(mark, "Directional stripe", new Vector3(-0.075f, 0f, 0.03f),
                     new Vector3(0.053f, 0.015f, 0.20f), i % 3 == 0 ? brass : stripe, yaw: 43f);
                 Box(mark, "Directional stripe", new Vector3(0.075f, 0f, 0.03f),
@@ -331,11 +332,17 @@ namespace Overcooked
             _lagoon.SetTextureOffset("_BaseMap", new Vector2(-time * 0.014f, time * 0.019f));
             float dt = time - _lastTime;
             _lastTime = time;
+            float span = World6Alien.FreightEnd - World6Alien.FreightStart;
             foreach (var mark in _beltArrows)
             {
                 var p = mark.localPosition;
-                float span = World6Alien.FreightEnd - World6Alien.FreightStart;
                 p.x = World6Alien.FreightStart + Mathf.Repeat(p.x - World6Alien.FreightStart + dt * World6Alien.FreightVelocity, span);
+                mark.localPosition = p;
+            }
+            foreach (var mark in _beltArrowsWest)
+            {
+                var p = mark.localPosition;
+                p.x = World6Alien.FreightStart + Mathf.Repeat(p.x - World6Alien.FreightStart - dt * World6Alien.FreightVelocity, span);
                 mark.localPosition = p;
             }
         }
