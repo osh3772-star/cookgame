@@ -54,6 +54,12 @@ namespace Overcooked
             InitPool();
         }
 
+        private void OnDestroy()
+        {
+            if (_instance == this) _instance = null;
+            _catalog = null;
+        }
+
         private void InitPool()
         {
             _burstPool = new ObjectPool<ParticleSystem>(

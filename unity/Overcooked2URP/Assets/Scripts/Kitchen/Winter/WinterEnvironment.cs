@@ -21,6 +21,46 @@ namespace Overcooked
 
         public static Oc2AssetCatalog ActiveCatalog => _activeCatalog;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            MatCache.Clear();
+            _activeCatalog = null;
+            _translucentIceMat = null;
+            _icicleGlassMat = null;
+            _arcticWaterMat = null;
+            _snowflakeTex = null;
+        }
+
+        /// <summary>
+        /// Destroys runtime-instantiated Winter URP materials (which reference the 16 Winter PBR
+        /// Texture2D assets) and releases _activeCatalog so Winter assets can unload cleanly.
+        /// </summary>
+        public static void ReleaseCachedAssets()
+        {
+            foreach (var kv in MatCache)
+            {
+                DestroyRuntimeObj(kv.Value);
+            }
+            MatCache.Clear();
+            DestroyRuntimeObj(_translucentIceMat);
+            DestroyRuntimeObj(_icicleGlassMat);
+            DestroyRuntimeObj(_arcticWaterMat);
+            DestroyRuntimeObj(_snowflakeTex);
+            _translucentIceMat = null;
+            _icicleGlassMat = null;
+            _arcticWaterMat = null;
+            _snowflakeTex = null;
+            _activeCatalog = null;
+        }
+
+        private static void DestroyRuntimeObj(Object obj)
+        {
+            if (obj == null) return;
+            if (Application.isPlaying) Object.Destroy(obj);
+            else Object.DestroyImmediate(obj);
+        }
+
         public static void BindCatalog(Oc2AssetCatalog catalog)
         {
             if (catalog == null) return;

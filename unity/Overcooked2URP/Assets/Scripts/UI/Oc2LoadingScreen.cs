@@ -150,9 +150,11 @@ namespace Overcooked
             while (!op.isDone) yield return null;
 
             // Let the destination scene build its HUD and start its own
-            // fade-in before this overlay lifts.
+            // fade-in before this overlay lifts, then flush unreferenced assets
+            // from the previous scene behind the opaque loading scrim.
             yield return null;
             yield return null;
+            yield return Oc2AssetUnload.FlushUnusedCoroutine(Oc2AssetUnload.ConsumeTransitionReason(sceneName));
             yield return new WaitForSecondsRealtime(0.10f);
 
             yield return FinishRoutine();

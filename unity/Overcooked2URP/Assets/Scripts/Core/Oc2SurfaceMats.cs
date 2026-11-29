@@ -17,6 +17,15 @@ namespace Overcooked
         private static Material _w4ocher, _w4painted, _w4gravel;
         private static Material _deckrot;
         private static bool _loaded;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void ReleaseCachedMaterials()
+        {
+            _sand = _deck = _sea = null;
+            _cobble = _oak = _octagon = _slate = _plaster = null;
+            _w4ocher = _w4painted = _w4gravel = _deckrot = null;
+            _loaded = false;
+        }
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int BaseMapStId = Shader.PropertyToID("_BaseMap_ST");
         private static readonly int BumpMapStId = Shader.PropertyToID("_BumpMap_ST");

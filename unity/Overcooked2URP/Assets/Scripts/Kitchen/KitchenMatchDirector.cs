@@ -73,6 +73,7 @@ namespace Overcooked
         private KitchenCourseBuilder _envBuilder;
         private GameObject _levelRoot;
         private World3CastleEnvironment _castleEnvironment;
+        private string _loadedWorldKey;
         private bool _hurryTriggered;
         private bool _firstServeDone;
         private bool _onlinePeerConnected;
@@ -116,6 +117,11 @@ namespace Overcooked
             // Cook/mix/fire/tool loops live on the DontDestroyOnLoad audio
             // director; make sure none outlives the kitchen.
             if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.StopAllLoops();
+            _factory = null;
+            _envBuilder = null;
+            _castleEnvironment = null;
+            Oc2SurfaceMats.ReleaseCachedMaterials();
+            WinterEnvironment.ReleaseCachedAssets();
             // Do not pin the destroyed kitchen's object graph from a static.
             if (Instance == this) Instance = null;
         }
@@ -201,6 +207,22 @@ namespace Overcooked
                 Oc2GameSession.SelectedStageTitleOverride = titleOverride;
                 Course = Oc2CourseData.GetCourse(Oc2GameSession.SelectedStageId, titleOverride);
             }
+
+            string prevWorldKey = _loadedWorldKey;
+            string nextWorldKey = Oc2AssetUnload.ResolveWorldKey(Course.stageId);
+            bool worldChanged = !string.IsNullOrEmpty(prevWorldKey) &&
+                                !string.Equals(prevWorldKey, nextWorldKey, StringComparison.Ordinal);
+            if (worldChanged)
+            {
+                _factory = null;
+                _envBuilder = null;
+                _castleEnvironment = null;
+                Oc2SurfaceMats.ReleaseCachedMaterials();
+                if (string.Equals(prevWorldKey, "winter", StringComparison.Ordinal))
+                    WinterEnvironment.ReleaseCachedAssets();
+            }
+            _loadedWorldKey = nextWorldKey;
+
             RecipeEngine = new Oc2RecipeEngine(Course);
             RemainingSeconds = Course.roundDurationSeconds;
             _hurryTriggered = false;
@@ -371,6 +393,11 @@ namespace Overcooked
 
             Oc2AudioDirector.Instance.SetPauseDucking(false);
             Oc2AudioDirector.Instance.PlayCourseBgm(Course);
+
+            if (worldChanged)
+            {
+                Oc2AssetUnload.FlushUnusedAsync($"loadCourse:{prevWorldKey}->{nextWorldKey}");
+            }
 
             StopAllCoroutines();
             if (IsOnlinePrototype)
@@ -601,6 +628,7 @@ namespace Overcooked
             Oc2AudioDirector.Instance.SetPauseDucking(false);
             Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
             Oc2GameSession.SkipTitleOnWorldMapLoad = true;
+            Oc2AssetUnload.MarkPendingReturnToWorldMap();
             Oc2LoadingScreen.LoadScene("WorldMapScene", "월드맵",
                 onBegin: () =>
                 {

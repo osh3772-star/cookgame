@@ -84,6 +84,13 @@ namespace Overcooked
             Oc2GameSession.EnsureLoaded();
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            Oc2MaterialStyler.ReleaseWorldMapCache();
+            WinterEnvironment.ReleaseCachedAssets();
+        }
+
         private void Start()
         {
             Sampler = WorldMapTerrainSampler.LoadFromResources();

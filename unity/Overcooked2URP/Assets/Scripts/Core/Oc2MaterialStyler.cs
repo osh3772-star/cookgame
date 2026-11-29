@@ -20,6 +20,44 @@ namespace Overcooked
         private static readonly Dictionary<string, Texture2D> _texCache = new Dictionary<string, Texture2D>();
         private static readonly Dictionary<string, Material> _matCache = new Dictionary<string, Material>();
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _dioramaBase = null;
+            _terrainMain = null;
+            _terrainBeach = null;
+            _stylizedWater = null;
+            _pondWater = null;
+            _templatesLoaded = false;
+            _texCache.Clear();
+            _matCache.Clear();
+        }
+
+        /// <summary>
+        /// Releases WorldMap-only WRM template/texture references and destroys runtime-cloned
+        /// diorama materials when leaving WorldMapScene so UnloadUnusedAssets can reclaim them.
+        /// </summary>
+        public static void ReleaseWorldMapCache()
+        {
+            foreach (var kv in _matCache)
+            {
+                var m = kv.Value;
+                if (m == null) continue;
+                if (m == _dioramaBase || m == _terrainMain || m == _terrainBeach || m == _stylizedWater || m == _pondWater)
+                    continue;
+                if (Application.isPlaying) Object.Destroy(m);
+                else Object.DestroyImmediate(m);
+            }
+            _matCache.Clear();
+            _texCache.Clear();
+            _dioramaBase = null;
+            _terrainMain = null;
+            _terrainBeach = null;
+            _stylizedWater = null;
+            _pondWater = null;
+            _templatesLoaded = false;
+        }
+
         private static void EnsureTemplatesLoaded()
         {
             if (_templatesLoaded && _dioramaBase != null) return;
