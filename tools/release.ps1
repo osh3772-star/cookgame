@@ -35,7 +35,9 @@ function Invoke-Native([string]$file, [string[]]$argList, [string]$workDir) {
     $prevEAP = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        & $file $argList 2>&1 | ForEach-Object { Write-Output "$_" }
+        # Write-Host (not Write-Output): child output must not pollute the
+        # function's return value, which callers capture as the exit code.
+        & $file $argList 2>&1 | ForEach-Object { Write-Host "$_" }
         $code = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $prevEAP

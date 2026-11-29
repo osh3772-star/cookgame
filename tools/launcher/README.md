@@ -12,8 +12,9 @@ GitHub Releases 기반 자동 업데이트 런처. 설계: `docs/업데이트런
 ```
 <설치 폴더>\
 ├─ OvercookedLauncher.exe
-├─ launcher-token.txt     (선택) private repo 읽기용 토큰. exe 옆에 두며 repo에 넣지 않는다
 ├─ launcher-config.json   (선택) {owner, repo, apiBase, allowDrafts, tokenFile}
+├─ launcher-token.txt     (선택, 테스트 전용) draft 릴리스 확인용 토큰 오버라이드.
+│                          배포 repo가 public이라 일반 실행에는 토큰이 필요 없다
 ├─ version.json           현재 설치 버전 포인터
 ├─ game\                  현재 버전 게임
 ├─ game.prev\             직전 버전 (롤백용, 1세대만)

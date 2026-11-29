@@ -55,7 +55,7 @@ namespace OvercookedLauncher
     internal sealed class Config
     {
         public string Owner = "osh3772-star";
-        public string Repo = "overcook";
+        public string Repo = "cookgame";
         public string ApiBase = "https://api.github.com";
         public bool AllowDrafts = false;
         public string TokenFile = "launcher-token.txt";
