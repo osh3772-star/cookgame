@@ -56,7 +56,8 @@ function Invoke-PruneReleases([int]$Keep) {
         $json = & gh release list --limit 100 --json tagName,createdAt,isDraft
         if ($LASTEXITCODE -ne 0) { throw 'gh release list failed' }
     } finally { Pop-Location }
-    $releases = @($json | ConvertFrom-Json | Sort-Object { [datetime]$_.createdAt } -Descending)
+    $parsed = $json | ConvertFrom-Json
+    $releases = @($parsed | Sort-Object { [datetime]$_.createdAt } -Descending)
     Log "prune: found $($releases.Count) releases"
     if ($releases.Count -le $Keep) { Log 'prune: nothing to delete'; return }
     $toDelete = $releases | Select-Object -Skip $Keep
@@ -64,8 +65,15 @@ function Invoke-PruneReleases([int]$Keep) {
         Log "prune: deleting $($r.tagName) (created $($r.createdAt))"
         Push-Location $RepoRoot
         try {
-            & gh release delete $r.tagName --yes --cleanup-tag
+            & gh release delete $r.tagName --yes
             if ($LASTEXITCODE -ne 0) { throw "gh release delete failed: $($r.tagName)" }
+            # Best-effort tag cleanup: draft releases have no git tag ref yet,
+            # so a 422 here is expected and ignored. EAP is lowered because
+            # PS 5.1 turns redirected native stderr into a terminating error otherwise.
+            $prevEAP = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            & gh api --method DELETE "repos/{owner}/{repo}/git/refs/tags/$($r.tagName)" 2>$null | Out-Null
+            $ErrorActionPreference = $prevEAP
         } finally { Pop-Location }
     }
     Log "prune: done, $($releases.Count - $toDelete.Count) releases remain"
@@ -232,8 +240,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'gh release view failed' }
 } finally { Pop-Location }
 $view = $viewJson | ConvertFrom-Json
-$assetNames = $view.assets | ForEach-Object { "$($_.name) ($($_.size))" }
+$assetNames = @($view.assets) | ForEach-Object { "$($_.name) ($($_.size))" }
 Log "release $tag draft=$($view.isDraft) assets: $($assetNames -join ', ')"
-$zipAsset = $view.assets | Where-Object { $_.name -eq $ZipName }
+$zipAsset = @($view.assets) | Where-Object { $_.name -eq $ZipName }
 if (-not $zipAsset -or [int64]$zipAsset.size -ne [int64]$zipBytes) { throw 'published zip size mismatch' }
 Log "RELEASE DONE version=$version tag=$tag draft=$Draft"
