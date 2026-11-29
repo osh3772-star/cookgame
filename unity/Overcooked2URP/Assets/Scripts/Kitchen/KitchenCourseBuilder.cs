@@ -399,6 +399,29 @@ namespace Overcooked
                 }
             }
 
+            // Kid visitor stands by the bistro diners on the same patio/bridge
+            // level as the seated guest group (kid rig idles at Speed 0).
+            if (_catalog != null && _catalog.kidVisitorFbx != null)
+            {
+                var kid = Object.Instantiate(_catalog.kidVisitorFbx, root);
+                kid.name = "BistroKidVisitor";
+                foreach (var c in kid.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+                if (waterside)
+                {
+                    kid.transform.localPosition = new Vector3(course.halfX + 1.85f, -0.10f, -0.55f);
+                    kid.transform.localRotation = Quaternion.Euler(0f, 0f, 0f);
+                }
+                else
+                {
+                    kid.transform.localPosition = new Vector3(course.halfX + 1.85f, -0.26f, 2.65f);
+                    kid.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                }
+                foreach (var anim in kid.GetComponentsInChildren<Animator>(true))
+                {
+                    if (_catalog.kidVisitorAnimatorController != null) anim.runtimeAnimatorController = _catalog.kidVisitorAnimatorController;
+                }
+            }
+
             SpawnStyledBistroStools(root, course, waterside ? -0.09f : -0.10f);
             CreateWarmPointLight(root, "BistroLanternL", new Vector3(-3.0f, 1.85f, course.halfZ - 0.1f), Oc2Palette.BistroLanternAmber, 2.4f, 7.5f);
             CreateWarmPointLight(root, "BistroLanternR", new Vector3(3.0f, 1.85f, course.halfZ - 0.1f), Oc2Palette.BistroLanternAmber, 2.4f, 7.5f);
