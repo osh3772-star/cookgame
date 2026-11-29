@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c606bb51db9eb94e98eb085b70dad92, type: 3}
+  m_Name: Oc2WorldEnv_winter
+  m_EditorClassIdentifier: Overcooked.Runtime::Overcooked.Oc2WorldEnvCatalog
+  worldKey: winter
+  story16BalloonFbx: {fileID: 0}
+  castleNorthWallFbx: {fileID: 0}
+  bistroNorthWallFbx: {fileID: 0}
+  restaurantEnvironmentFbx: {fileID: 0}
+  story12WatersideLanternFbx: {fileID: 0}
+  story15GondolaFbx: {fileID: 0}
+  story21RiverRaftsFbx: {fileID: 0}
+  story21RiverBankFbx: {fileID: 0}
+  story22SkyGondolasFbx: {fileID: 0}
+  story22RoofVentFbx: {fileID: 0}
+  story23ShuttleBasketFbx: {fileID: 0}
+  story23DiningCheckeredFbx: {fileID: 0}
+  story24MineShellFbx: {fileID: 0}
+  mineTimberNorthWallFbx: {fileID: 0}
+  story25CrystalBlueFbx: {fileID: 0}
+  story25CrystalGreenFbx: {fileID: 0}
+  story26MineFloorFbx: {fileID: 0}
+  story26TurntableTrimFbx: {fileID: 0}
+  joystickFbx: {fileID: 0}
+  dinerTableVisitorsFbx: {fileID: 0}
+  bistroStoolFbx: {fileID: 0}
+  flotationTubeVisitorFbx: {fileID: 0}
+  minerVisitorFbx: {fileID: 0}
+  minerWoodBenchFbx: {fileID: 0}
+  seatedCaramelVisitorFbx: {fileID: 0}
+  kidVisitorFbx: {fileID: 0}
+  gondolaSeatsFbx: {fileID: 0}
+  beachPalmTreeFbx: {fileID: 0}
+  beachParasolFbx: {fileID: 0}
+  beachSurfboardFbx: {fileID: 0}
+  beachBallFbx: {fileID: 0}
+  beachSandcastleFbx: {fileID: 0}
+  beachChairFbx: {fileID: 0}
+  beachTikiTorchFbx: {fileID: 0}
+  beachCoconutFbx: {fileID: 0}
+  beachLifeRingFbx: {fileID: 0}
+  winterSantaHatFbx: {fileID: 919132149155446097, guid: a9095606309ca194b8ddd0ae54dfbb93, type: 3}
+  winterIceBlockFbx: {fileID: 919132149155446097, guid: 20fa15ec52c822240bde4c9937ec5495, type: 3}
+  winterIcicleClusterFbx: {fileID: 919132149155446097, guid: b150edbd679acb24caed3c9dc257de79, type: 3}
+  winterMarketStallFbx: {fileID: 919132149155446097, guid: 7148bea376a3d984eb9ccb86272b3263, type: 3}
+  winterCabinSmallFbx: {fileID: 919132149155446097, guid: 3ebe8039dbf987342a68551786c08540, type: 3}
+  winterPineTreeSnowFbx: {fileID: 919132149155446097, guid: ab1f4a3592ad0d14ebbb3c07f69cc7be, type: 3}
+  winterDecoratedTreeFbx: {fileID: 919132149155446097, guid: 8aac1a521f32b5e408a995911a29fcf6, type: 3}
+  winterSnowmanFbx: {fileID: 919132149155446097, guid: 1e9abad91f7940048b6edcedf9569dd0, type: 3}
+  winterGiftBoxSetFbx: {fileID: 919132149155446097, guid: d6ffea244b1081e42b34a3935c956760, type: 3}
+  winterSantaToySackFbx: {fileID: 919132149155446097, guid: 3bc90f76222964b4c9d83d96e0b5bf7d, type: 3}
+  winterSantaNpcFbx: {fileID: 919132149155446097, guid: 2eb4e623039f51b41b05cd89cd859051, type: 3}
+  winterReindeerFbx: {fileID: 919132149155446097, guid: e7b4d88b128d33b48b5a0f46e4e6aae7, type: 3}
+  winterCandyCaneFbx: {fileID: 919132149155446097, guid: b583cd46cf0c7504daad0db5948067ce, type: 3}
+  winterStreetLampFbx: {fileID: 919132149155446097, guid: f8e8d7238aacafd47b6f005e404c8d9d, type: 3}
+  winterWreathAndSockFbx: {fileID: 919132149155446097, guid: d5c76936f0230d74a8d3bad9b2fb7c94, type: 3}
+  winterToyTrainFbx: {fileID: 919132149155446097, guid: 7b84fd6864e0d3946b5dc247de8f7700, type: 3}
+  winterSnowBunkerFbx: {fileID: 919132149155446097, guid: b176f16f0d4e14b41817d23f6374b87c, type: 3}
+  winterCannonFbx: {fileID: 919132149155446097, guid: 805e3ccb25d0d054f818dae9a3ee4232, type: 3}
+  winterPortalArchFbx: {fileID: 919132149155446097, guid: 17970838b5f33ec479cd387c7caf5c99, type: 3}
+  winterBackpackFbx: {fileID: 919132149155446097, guid: 77add74a3cecd8c42837ac60ce2a00e1, type: 3}
+  winterButtonPedestalFbx: {fileID: 919132149155446097, guid: 7b81949cb1741344d9c69728c06fe7d6, type: 3}
+  winterMugFbx: {fileID: 919132149155446097, guid: 4e1405b6bff56ee419b3bee4f2741036, type: 3}
+  winterFoodPackFbx: {fileID: 919132149155446097, guid: 71ba8dd3949e9a4499a9a1faa223942b, type: 3}
+  winterCobbleAlbedo: {fileID: 2800000, guid: ab0b15be7fa4a9c4893df062fb692df0, type: 3}
+  winterCobbleNormal: {fileID: 2800000, guid: a6866b3d7e492f2498bba6bc5ed9064f, type: 3}
+  winterTimberPlankAlbedo: {fileID: 2800000, guid: 402f8748df6f4f947894d70d437b468a, type: 3}
+  winterTimberPlankNormal: {fileID: 2800000, guid: a0e880e609860e448a7ff9030418dbde, type: 3}
+  winterSnowAlbedo: {fileID: 2800000, guid: cac3c898ea1132549bcb1658d0155cfc, type: 3}
+  winterSnowNormal: {fileID: 2800000, guid: 910f652c6d4aad44f825ef71a168de1d, type: 3}
+  winterIceCrystalAlbedo: {fileID: 2800000, guid: beca6ef3a101dab45b3713e3a2069021, type: 3}
+  winterIceCrystalNormal: {fileID: 2800000, guid: 7b9da6b6393f342439fcb33bfe59e094, type: 3}
+  winterArcticWaterAlbedo: {fileID: 2800000, guid: 17e0a3b89889b8341959c652131c9c90, type: 3}
+  winterArcticWaterNormal: {fileID: 2800000, guid: fb32dadfc8d869d4ea83ad866d92d810, type: 3}
+  winterMarketWoodAlbedo: {fileID: 2800000, guid: 594cb09ca79288b4580d699a90f22e4a, type: 3}
+  winterMarketWoodNormal: {fileID: 2800000, guid: a4c8aa3ad0e61594db5cdb567da37740, type: 3}
+  winterFabricFeltAlbedo: {fileID: 2800000, guid: ab031083aaa230f43973372d1c8f38d8, type: 3}
+  winterFabricFeltNormal: {fileID: 2800000, guid: e5b39ff79dfe9a0499af7b326208f5f2, type: 3}
+  winterPineNeedlesAlbedo: {fileID: 2800000, guid: ea68ec333eadaaf4f919814c655c5b73, type: 3}
+  winterPineNeedlesNormal: {fileID: 2800000, guid: db2fd4fc20e3a2c4eaac7e2536b42256, type: 3}

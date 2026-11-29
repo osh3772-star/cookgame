@@ -129,6 +129,36 @@ namespace Overcooked
             yield return Oc2Ease.Tween(FadeInSeconds,
                 k => { if (_group != null) _group.alpha = k; }, Oc2Ease.OutCubic, true);
 
+            // Wait for any async WorldEnv shard preload started in LaunchStage, pin it,
+            // then retire the outgoing scene's 3D hierarchy and run UnloadUnusedAssets()
+            // BEFORE LoadSceneAsync(allowSceneActivation=false) so Unity's PreloadManager
+            // never queues UnloadUnusedAssets behind a held scene activation.
+            while (Oc2AssetCatalog.IsShardPreloadInFlight)
+            {
+                SetProgress(0.20f);
+                yield return null;
+            }
+            Oc2AssetCatalog.PinCompletedPreload();
+
+            bool preFlushed = false;
+            if (string.Equals(sceneName, "KitchenStageScene", StringComparison.Ordinal) && WorldMapDirector.Instance != null)
+            {
+                WorldMapDirector.Instance.ReleaseForStageTransition();
+                preFlushed = true;
+            }
+            if (KitchenMatchDirector.Instance != null)
+            {
+                KitchenMatchDirector.Instance.ReleaseForSceneTransition(sceneName);
+                preFlushed = true;
+            }
+
+            string flushReason = Oc2AssetUnload.ConsumeTransitionReason(sceneName);
+            if (preFlushed)
+            {
+                SetProgress(0.40f);
+                yield return Oc2AssetUnload.FlushUnusedCoroutine(flushReason);
+            }
+
             var op = SceneManager.LoadSceneAsync(sceneName);
             if (op == null)
             {
@@ -142,7 +172,8 @@ namespace Overcooked
 
             while (op.progress < 0.9f || Time.realtimeSinceStartup - startedAt < MinShowSeconds)
             {
-                SetProgress(Mathf.Clamp01(op.progress / 0.9f));
+                float sceneProg = Mathf.Clamp01(op.progress / 0.9f);
+                SetProgress(preFlushed ? (0.45f + 0.55f * sceneProg) : sceneProg);
                 yield return null;
             }
             SetProgress(1f);
@@ -150,11 +181,13 @@ namespace Overcooked
             while (!op.isDone) yield return null;
 
             // Let the destination scene build its HUD and start its own
-            // fade-in before this overlay lifts, then flush unreferenced assets
-            // from the previous scene behind the opaque loading scrim.
+            // fade-in before this overlay lifts.
             yield return null;
             yield return null;
-            yield return Oc2AssetUnload.FlushUnusedCoroutine(Oc2AssetUnload.ConsumeTransitionReason(sceneName));
+            if (!preFlushed)
+            {
+                yield return Oc2AssetUnload.FlushUnusedCoroutine(flushReason);
+            }
             yield return new WaitForSecondsRealtime(0.10f);
 
             yield return FinishRoutine();

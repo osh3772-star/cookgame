@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c606bb51db9eb94e98eb085b70dad92, type: 3}
+  m_Name: Oc2WorldEnv_story-1
+  m_EditorClassIdentifier: Overcooked.Runtime::Overcooked.Oc2WorldEnvCatalog
+  worldKey: story-1
+  story16BalloonFbx: {fileID: 919132149155446097, guid: 4c9d06d43fef9c6408cadae13c31cfba, type: 3}
+  castleNorthWallFbx: {fileID: 919132149155446097, guid: 8e309bbf9f3697a45ac4f4c3c37a6954, type: 3}
+  bistroNorthWallFbx: {fileID: 919132149155446097, guid: 9cd91053a063e5646bbbf729a32cb948, type: 3}
+  restaurantEnvironmentFbx: {fileID: 919132149155446097, guid: 43588e8bed7be8844b73c2441fb24ac3, type: 3}
+  story12WatersideLanternFbx: {fileID: 919132149155446097, guid: 0e95f0f6c5113e94fbca83f8b9cc4312, type: 3}
+  story15GondolaFbx: {fileID: 919132149155446097, guid: cc1bf384771190044b41a273567a5735, type: 3}
+  story21RiverRaftsFbx: {fileID: 0}
+  story21RiverBankFbx: {fileID: 0}
+  story22SkyGondolasFbx: {fileID: 0}
+  story22RoofVentFbx: {fileID: 0}
+  story23ShuttleBasketFbx: {fileID: 0}
+  story23DiningCheckeredFbx: {fileID: 0}
+  story24MineShellFbx: {fileID: 0}
+  mineTimberNorthWallFbx: {fileID: 0}
+  story25CrystalBlueFbx: {fileID: 0}
+  story25CrystalGreenFbx: {fileID: 0}
+  story26MineFloorFbx: {fileID: 0}
+  story26TurntableTrimFbx: {fileID: 0}
+  joystickFbx: {fileID: 0}
+  dinerTableVisitorsFbx: {fileID: 919132149155446097, guid: da385385b6ffb1c4d8c8b80fe404de65, type: 3}
+  bistroStoolFbx: {fileID: 919132149155446097, guid: 4ef49244810bb814ca1c384795a2b62a, type: 3}
+  flotationTubeVisitorFbx: {fileID: 0}
+  minerVisitorFbx: {fileID: 0}
+  minerWoodBenchFbx: {fileID: 0}
+  seatedCaramelVisitorFbx: {fileID: 0}
+  kidVisitorFbx: {fileID: 919132149155446097, guid: 17e8d214e74fe0241b7eac141e067963, type: 3}
+  gondolaSeatsFbx: {fileID: 0}
+  beachPalmTreeFbx: {fileID: 0}
+  beachParasolFbx: {fileID: 0}
+  beachSurfboardFbx: {fileID: 0}
+  beachBallFbx: {fileID: 0}
+  beachSandcastleFbx: {fileID: 0}
+  beachChairFbx: {fileID: 0}
+  beachTikiTorchFbx: {fileID: 0}
+  beachCoconutFbx: {fileID: 0}
+  beachLifeRingFbx: {fileID: 0}
+  winterSantaHatFbx: {fileID: 0}
+  winterIceBlockFbx: {fileID: 0}
+  winterIcicleClusterFbx: {fileID: 0}
+  winterMarketStallFbx: {fileID: 0}
+  winterCabinSmallFbx: {fileID: 0}
+  winterPineTreeSnowFbx: {fileID: 0}
+  winterDecoratedTreeFbx: {fileID: 0}
+  winterSnowmanFbx: {fileID: 0}
+  winterGiftBoxSetFbx: {fileID: 0}
+  winterSantaToySackFbx: {fileID: 0}
+  winterSantaNpcFbx: {fileID: 0}
+  winterReindeerFbx: {fileID: 0}
+  winterCandyCaneFbx: {fileID: 0}
+  winterStreetLampFbx: {fileID: 0}
+  winterWreathAndSockFbx: {fileID: 0}
+  winterToyTrainFbx: {fileID: 0}
+  winterSnowBunkerFbx: {fileID: 0}
+  winterCannonFbx: {fileID: 0}
+  winterPortalArchFbx: {fileID: 0}
+  winterBackpackFbx: {fileID: 0}
+  winterButtonPedestalFbx: {fileID: 0}
+  winterMugFbx: {fileID: 0}
+  winterFoodPackFbx: {fileID: 0}
+  winterCobbleAlbedo: {fileID: 0}
+  winterCobbleNormal: {fileID: 0}
+  winterTimberPlankAlbedo: {fileID: 0}
+  winterTimberPlankNormal: {fileID: 0}
+  winterSnowAlbedo: {fileID: 0}
+  winterSnowNormal: {fileID: 0}
+  winterIceCrystalAlbedo: {fileID: 0}
+  winterIceCrystalNormal: {fileID: 0}
+  winterArcticWaterAlbedo: {fileID: 0}
+  winterArcticWaterNormal: {fileID: 0}
+  winterMarketWoodAlbedo: {fileID: 0}
+  winterMarketWoodNormal: {fileID: 0}
+  winterFabricFeltAlbedo: {fileID: 0}
+  winterFabricFeltNormal: {fileID: 0}
+  winterPineNeedlesAlbedo: {fileID: 0}
+  winterPineNeedlesNormal: {fileID: 0}

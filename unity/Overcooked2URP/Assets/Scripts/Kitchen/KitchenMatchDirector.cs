@@ -74,6 +74,7 @@ namespace Overcooked
         private GameObject _levelRoot;
         private World3CastleEnvironment _castleEnvironment;
         private string _loadedWorldKey;
+        private bool _releasedForTransition;
         private bool _hurryTriggered;
         private bool _firstServeDone;
         private bool _onlinePeerConnected;
@@ -111,6 +112,41 @@ namespace Overcooked
             Oc2PadInput.PadDisconnected += OnPadDisconnected;
         }
 
+        internal void ReleaseForSceneTransition(string targetScene)
+        {
+            if (_releasedForTransition) return;
+            _releasedForTransition = true;
+
+            StopAllCoroutines();
+            if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.StopAllLoops();
+            if (_levelRoot != null)
+            {
+                Destroy(_levelRoot);
+                _levelRoot = null;
+            }
+            GondolaRig = null;
+            ActiveRig = null;
+            Stations.Clear();
+            Chefs.Clear();
+            FloorItems.Clear();
+            ThrownItems.Clear();
+            _factory = null;
+            _envBuilder = null;
+            _castleEnvironment = null;
+
+            bool keepSameWorldShard = string.Equals(targetScene, "KitchenStageScene", StringComparison.Ordinal)
+                && !string.IsNullOrEmpty(_loadedWorldKey)
+                && string.Equals(_loadedWorldKey, Oc2AssetUnload.ResolveWorldKey(Oc2GameSession.SelectedStageId), StringComparison.Ordinal);
+
+            _loadedWorldKey = null;
+            Oc2SurfaceMats.ReleaseCachedMaterials();
+            WinterEnvironment.ReleaseCachedAssets();
+            if (!keepSameWorldShard)
+            {
+                catalog?.ReleaseWorldShard();
+            }
+        }
+
         private void OnDestroy()
         {
             Oc2PadInput.PadDisconnected -= OnPadDisconnected;
@@ -120,10 +156,17 @@ namespace Overcooked
             _factory = null;
             _envBuilder = null;
             _castleEnvironment = null;
-            Oc2SurfaceMats.ReleaseCachedMaterials();
-            WinterEnvironment.ReleaseCachedAssets();
-            // Do not pin the destroyed kitchen's object graph from a static.
-            if (Instance == this) Instance = null;
+            bool wasActive = Instance == this;
+            if (wasActive) Instance = null;
+            if (wasActive && !_releasedForTransition)
+            {
+                Oc2SurfaceMats.ReleaseCachedMaterials();
+                WinterEnvironment.ReleaseCachedAssets();
+                if (SceneManager.GetActiveScene().name != "KitchenStageScene")
+                {
+                    catalog?.ReleaseWorldShard();
+                }
+            }
         }
 
         private void OnPadDisconnected(int slot)
@@ -222,6 +265,8 @@ namespace Overcooked
                     WinterEnvironment.ReleaseCachedAssets();
             }
             _loadedWorldKey = nextWorldKey;
+            _releasedForTransition = false;
+            catalog?.ActivateWorldShard(Course.stageId);
 
             RecipeEngine = new Oc2RecipeEngine(Course);
             RemainingSeconds = Course.roundDurationSeconds;
@@ -795,6 +840,7 @@ namespace Overcooked
 
         private void Update()
         {
+            if (_releasedForTransition) return;
             _envBuilder?.TickAmbient(Time.deltaTime);
             if (IsOnlinePrototypeClient) return;
 

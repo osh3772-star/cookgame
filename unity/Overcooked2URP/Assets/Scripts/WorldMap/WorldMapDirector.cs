@@ -65,8 +65,11 @@ namespace Overcooked
         private Transform _worldRoot;
         private GameObject _titleSign;
         private Transform _titleOrbitPivot;
+        private Material _routeDotCreamMat;
+        private Material _routeDotGreyMat;
         private float _titleOrbitAngle;
         private bool _transitioning;
+        private bool _releasedForTransition;
         private Pointer _titlePressPointer;
         private string _onlineStageId;
         private Action _launchOnlineStage;
@@ -79,16 +82,80 @@ namespace Overcooked
             Instance = this;
             if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.FlushPendingStageBgmRelease();
             if (catalog == null) catalog = Oc2AssetCatalog.LoadDefault();
+            catalog?.ActivateMapShard();
             Application.runInBackground = true;
             Time.timeScale = 1f;
             Oc2GameSession.EnsureLoaded();
         }
 
-        private void OnDestroy()
+        internal void ReleaseForStageTransition()
         {
-            if (Instance == this) Instance = null;
+            if (_releasedForTransition) return;
+            _releasedForTransition = true;
+
+            if (Truck != null)
+            {
+                Destroy(Truck.gameObject);
+                Truck = null;
+            }
+            if (_titleSign != null)
+            {
+                Destroy(_titleSign);
+                _titleSign = null;
+            }
+            if (_worldRoot != null)
+            {
+                Destroy(_worldRoot.gameObject);
+                _worldRoot = null;
+            }
+            if (_titleOrbitPivot != null)
+            {
+                Destroy(_titleOrbitPivot.gameObject);
+                _titleOrbitPivot = null;
+            }
+            if (_routeDotCreamMat != null)
+            {
+                Destroy(_routeDotCreamMat);
+                _routeDotCreamMat = null;
+            }
+            if (_routeDotGreyMat != null)
+            {
+                Destroy(_routeDotGreyMat);
+                _routeDotGreyMat = null;
+            }
+            _beacons.Clear();
+            _cloudGroups.Clear();
+            _cloudSpeeds.Clear();
+            NearestBeacon = null;
+
             Oc2MaterialStyler.ReleaseWorldMapCache();
             WinterEnvironment.ReleaseCachedAssets();
+            catalog?.ReleaseMapShard();
+        }
+
+        private void OnDestroy()
+        {
+            bool wasActive = Instance == this;
+            if (wasActive) Instance = null;
+            if (_routeDotCreamMat != null)
+            {
+                Destroy(_routeDotCreamMat);
+                _routeDotCreamMat = null;
+            }
+            if (_routeDotGreyMat != null)
+            {
+                Destroy(_routeDotGreyMat);
+                _routeDotGreyMat = null;
+            }
+            if (wasActive && !_releasedForTransition)
+            {
+                Oc2MaterialStyler.ReleaseWorldMapCache();
+                WinterEnvironment.ReleaseCachedAssets();
+                if (SceneManager.GetActiveScene().name != "WorldMapScene")
+                {
+                    catalog?.ReleaseMapShard();
+                }
+            }
         }
 
         private void Start()
@@ -518,6 +585,8 @@ namespace Overcooked
             creamMat.SetColor("_BaseColor", new Color(1.0f, 0.88f, 0.55f));
             var greyMat = new Material(catalog.crispPlateMat) { name = "RouteDotLocked" };
             greyMat.SetColor("_BaseColor", new Color(0.52f, 0.54f, 0.58f));
+            _routeDotCreamMat = creamMat;
+            _routeDotGreyMat = greyMat;
 
             for (int i = 0; i + 1 < _beacons.Count; i++)
             {
@@ -906,6 +975,8 @@ namespace Overcooked
                 : null);
             Oc2GameSession.LastWorldMapStageId = chosenId;
 
+            Oc2AssetCatalog.BeginPreloadWorldShard(chosenId);
+
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
             var course = Oc2CourseData.GetCourse(chosenId);
             string loadTitle = Oc2GameSession.SelectedStageTitleOverride
@@ -933,6 +1004,7 @@ namespace Overcooked
 
         private void Update()
         {
+            if (_releasedForTransition) return;
             UpdateCameraTransforms(Time.deltaTime, snap: false);
             UpdateClouds(Time.deltaTime);
 

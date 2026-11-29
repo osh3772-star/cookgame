@@ -45,9 +45,6 @@ MonoBehaviour:
   chefAnimatedFbx: {fileID: 7298615552114593479, guid: a3b121cf0d5d9554eb3e4b5e34d185e4, type: 3}
   chefHero01Fbx: {fileID: 919132149155446097, guid: ed6e98d059fed304a9d84e08a6677ef5, type: 3}
   chefHero02Fbx: {fileID: 919132149155446097, guid: 37b5c74a0e6ccda4cabf6692b5e8e1ab, type: 3}
-  worldMapConnectedFbx: {fileID: 919132149155446097, guid: ef8388d7ddba873459ebcfdec1d064c5, type: 3}
-  foodTruckFbx: {fileID: 919132149155446097, guid: 15f8028674a1df844b6f341c40e3b84d, type: 3}
-  truckPontoonsFbx: {fileID: 919132149155446097, guid: 6b60546508179534b89b735d108165a1, type: 3}
   equipmentFbx: {fileID: 919132149155446097, guid: cc4d20bda2d06d9449028462fc340513, type: 3}
   choppingBoardKnifeFbx: {fileID: 919132149155446097, guid: 00449ab37366499e80e4099530c41287, type: 3}
   appliancesFbx: {fileID: 919132149155446097, guid: 3765d3387ac9e85428d6e8932ab83e22, type: 3}
@@ -57,82 +54,6 @@ MonoBehaviour:
   saladPropsFbx: {fileID: 919132149155446097, guid: c5ec0167462a43545ab19d8995009c29, type: 3}
   dlcVesselsFbx: {fileID: 919132149155446097, guid: 89955d9c77f034742ada94b64fd0e9f3, type: 3}
   ingredientCrateFbx: {fileID: 919132149155446097, guid: e47a61c967224c398acc4d06089bc21f, type: 3}
-  story16BalloonFbx: {fileID: 919132149155446097, guid: 4c9d06d43fef9c6408cadae13c31cfba, type: 3}
-  castleNorthWallFbx: {fileID: 919132149155446097, guid: 8e309bbf9f3697a45ac4f4c3c37a6954, type: 3}
-  bistroNorthWallFbx: {fileID: 919132149155446097, guid: 9cd91053a063e5646bbbf729a32cb948, type: 3}
-  restaurantEnvironmentFbx: {fileID: 919132149155446097, guid: 43588e8bed7be8844b73c2441fb24ac3, type: 3}
-  story12WatersideLanternFbx: {fileID: 919132149155446097, guid: 0e95f0f6c5113e94fbca83f8b9cc4312, type: 3}
-  story15GondolaFbx: {fileID: 919132149155446097, guid: cc1bf384771190044b41a273567a5735, type: 3}
-  story21RiverRaftsFbx: {fileID: 919132149155446097, guid: 9524d5164a9867c4ab37dd1024866575, type: 3}
-  story21RiverBankFbx: {fileID: 919132149155446097, guid: a2446c7831c2fa844bc03fd6b5e00bb0, type: 3}
-  story22SkyGondolasFbx: {fileID: 919132149155446097, guid: a0af77794e674a5469cf94651bd8a05e, type: 3}
-  story22RoofVentFbx: {fileID: 919132149155446097, guid: b85689b1907c64345b89185d39ca3213, type: 3}
-  story23ShuttleBasketFbx: {fileID: 919132149155446097, guid: 8e0bf25113b659349884f4afd737ae37, type: 3}
-  story23DiningCheckeredFbx: {fileID: 919132149155446097, guid: 531d38f8a0fb3124d8e98c393e1bde42, type: 3}
-  story24MineShellFbx: {fileID: 919132149155446097, guid: 8dc3cd8e374e29e44858240ec22c0f26, type: 3}
-  mineTimberNorthWallFbx: {fileID: 919132149155446097, guid: b5687829cb80c0f4d954a886fda198be, type: 3}
-  story25CrystalBlueFbx: {fileID: 919132149155446097, guid: d8555356ca3860148a57a5c7972c126c, type: 3}
-  story25CrystalGreenFbx: {fileID: 919132149155446097, guid: fbd3e0badacc6d84ca119f8cb88883fd, type: 3}
-  story26MineFloorFbx: {fileID: 919132149155446097, guid: caa70dc9f1234d341b4bd398d519687f, type: 3}
-  story26TurntableTrimFbx: {fileID: 919132149155446097, guid: f02877a37376cdb4dac87dc989233625, type: 3}
-  dinerTableVisitorsFbx: {fileID: 919132149155446097, guid: da385385b6ffb1c4d8c8b80fe404de65, type: 3}
-  bistroStoolFbx: {fileID: 919132149155446097, guid: 4ef49244810bb814ca1c384795a2b62a, type: 3}
-  flotationTubeVisitorFbx: {fileID: 919132149155446097, guid: b9bae038a4cafa54286700f8a86ccdbc, type: 3}
-  minerVisitorFbx: {fileID: 919132149155446097, guid: e144b9f86e40f06439face9d0d3e9550, type: 3}
-  minerWoodBenchFbx: {fileID: 919132149155446097, guid: 26cda0fcc9d328243a6ce8e9492158bd, type: 3}
-  seatedCaramelVisitorFbx: {fileID: 919132149155446097, guid: 9da49412f47e3dd4ebff6538f7ac65d0, type: 3}
-  kidVisitorFbx: {fileID: 919132149155446097, guid: 17e8d214e74fe0241b7eac141e067963, type: 3}
-  gondolaSeatsFbx: {fileID: 919132149155446097, guid: 52903ae2ad474a745bf9e97235b5367b, type: 3}
-  beachPalmTreeFbx: {fileID: 919132149155446097, guid: fa51c6462a8471b4bab54985f1e5358f, type: 3}
-  beachParasolFbx: {fileID: 919132149155446097, guid: cf833cab66cae4945943f9ab4ba78bb6, type: 3}
-  beachSurfboardFbx: {fileID: 919132149155446097, guid: 7bbe156a89260244ca03de45ad329942, type: 3}
-  beachBallFbx: {fileID: 919132149155446097, guid: 6141f6729a657354e97bb6a8780af3bf, type: 3}
-  beachSandcastleFbx: {fileID: 919132149155446097, guid: f334cd327259a2d42a1ff053c7211ec9, type: 3}
-  beachChairFbx: {fileID: 919132149155446097, guid: 61377a41a65c2f7458c36e2d83840006, type: 3}
-  beachTikiTorchFbx: {fileID: 919132149155446097, guid: 2cb65de9284891247b47fcd9c1ff8811, type: 3}
-  beachCoconutFbx: {fileID: 919132149155446097, guid: 667c39eb1fe69e84a84ee37648e656bd, type: 3}
-  beachLifeRingFbx: {fileID: 919132149155446097, guid: 4ef59d8b3ea285341bbd68b7cebdeb50, type: 3}
-  joystickFbx: {fileID: 919132149155446097, guid: 05b6db5042213024ba43a298a3a0b808, type: 3}
-  winterSantaHatFbx: {fileID: 919132149155446097, guid: a9095606309ca194b8ddd0ae54dfbb93, type: 3}
-  winterIceBlockFbx: {fileID: 919132149155446097, guid: 20fa15ec52c822240bde4c9937ec5495, type: 3}
-  winterIcicleClusterFbx: {fileID: 919132149155446097, guid: b150edbd679acb24caed3c9dc257de79, type: 3}
-  winterMarketStallFbx: {fileID: 919132149155446097, guid: 7148bea376a3d984eb9ccb86272b3263, type: 3}
-  winterCabinSmallFbx: {fileID: 919132149155446097, guid: 3ebe8039dbf987342a68551786c08540, type: 3}
-  winterPineTreeSnowFbx: {fileID: 919132149155446097, guid: ab1f4a3592ad0d14ebbb3c07f69cc7be, type: 3}
-  winterDecoratedTreeFbx: {fileID: 919132149155446097, guid: 8aac1a521f32b5e408a995911a29fcf6, type: 3}
-  winterSnowmanFbx: {fileID: 919132149155446097, guid: 1e9abad91f7940048b6edcedf9569dd0, type: 3}
-  winterGiftBoxSetFbx: {fileID: 919132149155446097, guid: d6ffea244b1081e42b34a3935c956760, type: 3}
-  winterSantaToySackFbx: {fileID: 919132149155446097, guid: 3bc90f76222964b4c9d83d96e0b5bf7d, type: 3}
-  winterSantaNpcFbx: {fileID: 919132149155446097, guid: 2eb4e623039f51b41b05cd89cd859051, type: 3}
-  winterReindeerFbx: {fileID: 919132149155446097, guid: e7b4d88b128d33b48b5a0f46e4e6aae7, type: 3}
-  winterCandyCaneFbx: {fileID: 919132149155446097, guid: b583cd46cf0c7504daad0db5948067ce, type: 3}
-  winterStreetLampFbx: {fileID: 919132149155446097, guid: f8e8d7238aacafd47b6f005e404c8d9d, type: 3}
-  winterWreathAndSockFbx: {fileID: 919132149155446097, guid: d5c76936f0230d74a8d3bad9b2fb7c94, type: 3}
-  winterToyTrainFbx: {fileID: 919132149155446097, guid: 7b84fd6864e0d3946b5dc247de8f7700, type: 3}
-  winterSnowBunkerFbx: {fileID: 919132149155446097, guid: b176f16f0d4e14b41817d23f6374b87c, type: 3}
-  winterCannonFbx: {fileID: 919132149155446097, guid: 805e3ccb25d0d054f818dae9a3ee4232, type: 3}
-  winterPortalArchFbx: {fileID: 919132149155446097, guid: 17970838b5f33ec479cd387c7caf5c99, type: 3}
-  winterBackpackFbx: {fileID: 919132149155446097, guid: 77add74a3cecd8c42837ac60ce2a00e1, type: 3}
-  winterButtonPedestalFbx: {fileID: 919132149155446097, guid: 7b81949cb1741344d9c69728c06fe7d6, type: 3}
-  winterMugFbx: {fileID: 919132149155446097, guid: 4e1405b6bff56ee419b3bee4f2741036, type: 3}
-  winterFoodPackFbx: {fileID: 919132149155446097, guid: 71ba8dd3949e9a4499a9a1faa223942b, type: 3}
-  winterWorldMapIslandFbx: {fileID: 919132149155446097, guid: 62a8d7250dc372d4dbaa5abf04e2700c, type: 3}
-  winterCobbleAlbedo: {fileID: 2800000, guid: ab0b15be7fa4a9c4893df062fb692df0, type: 3}
-  winterCobbleNormal: {fileID: 2800000, guid: a6866b3d7e492f2498bba6bc5ed9064f, type: 3}
-  winterTimberPlankAlbedo: {fileID: 2800000, guid: 402f8748df6f4f947894d70d437b468a, type: 3}
-  winterTimberPlankNormal: {fileID: 2800000, guid: a0e880e609860e448a7ff9030418dbde, type: 3}
-  winterSnowAlbedo: {fileID: 2800000, guid: cac3c898ea1132549bcb1658d0155cfc, type: 3}
-  winterSnowNormal: {fileID: 2800000, guid: 910f652c6d4aad44f825ef71a168de1d, type: 3}
-  winterIceCrystalAlbedo: {fileID: 2800000, guid: beca6ef3a101dab45b3713e3a2069021, type: 3}
-  winterIceCrystalNormal: {fileID: 2800000, guid: 7b9da6b6393f342439fcb33bfe59e094, type: 3}
-  winterArcticWaterAlbedo: {fileID: 2800000, guid: 17e0a3b89889b8341959c652131c9c90, type: 3}
-  winterArcticWaterNormal: {fileID: 2800000, guid: fb32dadfc8d869d4ea83ad866d92d810, type: 3}
-  winterMarketWoodAlbedo: {fileID: 2800000, guid: 594cb09ca79288b4580d699a90f22e4a, type: 3}
-  winterMarketWoodNormal: {fileID: 2800000, guid: a4c8aa3ad0e61594db5cdb567da37740, type: 3}
-  winterFabricFeltAlbedo: {fileID: 2800000, guid: ab031083aaa230f43973372d1c8f38d8, type: 3}
-  winterFabricFeltNormal: {fileID: 2800000, guid: e5b39ff79dfe9a0499af7b326208f5f2, type: 3}
-  winterPineNeedlesAlbedo: {fileID: 2800000, guid: ea68ec333eadaaf4f919814c655c5b73, type: 3}
-  winterPineNeedlesNormal: {fileID: 2800000, guid: db2fd4fc20e3a2c4eaac7e2536b42256, type: 3}
   fkChefRosterFbxs:
   - {fileID: 919132149155446097, guid: 685e921025bd9b44e914e9912b1c6666, type: 3}
   - {fileID: 919132149155446097, guid: 5a064c39b65d4d642a0c3196b9cc2e60, type: 3}

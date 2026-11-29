@@ -29,6 +29,21 @@ namespace Overcooked
             try { args = Environment.GetCommandLineArgs(); }
             catch { return; }
 
+            int tourIndex = Array.IndexOf(args, "-oc2tour");
+            if (tourIndex >= 0 && tourIndex + 1 < args.Length)
+            {
+                var tourStages = args[tourIndex + 1].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                if (tourStages.Length > 0)
+                {
+                    var tourGo = new GameObject("Oc2BenchLaunch") { hideFlags = HideFlags.HideAndDontSave };
+                    UnityEngine.Object.DontDestroyOnLoad(tourGo);
+                    var tourRunner = tourGo.AddComponent<Runner>();
+                    tourRunner.TourStages = tourStages;
+                    tourRunner.StageId = tourStages[0];
+                    return;
+                }
+            }
+
             int stageIndex = Array.IndexOf(args, "-oc2stage");
             if (stageIndex < 0 || stageIndex + 1 >= args.Length) return;
 
@@ -47,11 +62,18 @@ namespace Overcooked
         private sealed class Runner : MonoBehaviour
         {
             internal string StageId;
+            internal string[] TourStages;
             internal float CycleSeconds;
             private int _cycle;
 
             private IEnumerator Start()
             {
+                if (TourStages != null && TourStages.Length > 0)
+                {
+                    yield return RunTourRoutine();
+                    yield break;
+                }
+
                 while (true)
                 {
                     WorldMapDirector map;
@@ -80,6 +102,44 @@ namespace Overcooked
                     GC.Collect();
                     Log("map");
                 }
+            }
+
+            // Natural multi-world tour (no manual UnloadUnusedAssets in bench):
+            // relies purely on production Oc2LoadingScreen + Oc2AssetUnload + shard unmounting.
+            private IEnumerator RunTourRoutine()
+            {
+                for (int i = 0; i < TourStages.Length; i++)
+                {
+                    StageId = TourStages[i].Trim();
+                    _cycle = i;
+
+                    WorldMapDirector map;
+                    while ((map = WorldMapDirector.Instance) == null
+                           || SceneManager.GetActiveScene().name != WorldMapScene
+                           || Oc2LoadingScreen.IsTransitioning)
+                        yield return null;
+
+                    yield return null;
+                    yield return null;
+                    if (map == null) continue;
+                    map.EnterExploreState(instant: true);
+                    map.JumpToStage(StageId);
+                    map.LaunchStage(StageId);
+
+                    while (SceneManager.GetActiveScene().name != KitchenScene || Oc2LoadingScreen.IsTransitioning)
+                        yield return null;
+                    Log("kitchen");
+
+                    yield return new WaitForSecondsRealtime(3.0f);
+                    var match = FindAnyObjectByType<KitchenMatchDirector>();
+                    if (match != null) match.ReturnToWorldMap();
+
+                    while (SceneManager.GetActiveScene().name != WorldMapScene || Oc2LoadingScreen.IsTransitioning)
+                        yield return null;
+                    yield return null;
+                    Log("map");
+                }
+                Debug.Log("[Oc2Bench] tour=complete");
             }
 
             private void Log(string where)
