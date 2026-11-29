@@ -398,6 +398,22 @@ namespace Overcooked
                 }
             }
 
+            // Kid visitor rides the same shuttle terrace, standing across the
+            // dining set from the seated caramel guest (kid rig idles at Speed 0,
+            // so the terrace motion carries it between the two decks).
+            if (catalog != null && catalog.kidVisitorFbx != null)
+            {
+                var kid = Instantiate(catalog.kidVisitorFbx, ShuttlePivot);
+                kid.name = "S23_ShuttleKidVisitor";
+                kid.transform.localPosition = new Vector3(1.30f, 0.01f, -3.45f);
+                kid.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+                Oc2RigMath.StripCollidersAndEnsureUrp(kid, catalog.crispPlateMat);
+                foreach (var a in kid.GetComponentsInChildren<Animator>(true))
+                {
+                    if (catalog.kidVisitorAnimatorController != null) a.runtimeAnimatorController = catalog.kidVisitorAnimatorController;
+                }
+            }
+
             if (stations != null)
             {
                 for (int i = 0; i < stations.Count; i++)
