@@ -357,6 +357,8 @@ namespace Overcooked
                 ActiveRig = World1Progression.Attach(this, env.transform, catalog, keyLight, fillLight);
             }
 
+            ApplyGlobalBrightnessLift();
+
             SetActiveChef(IsOnlinePrototypeClient ? 1 : 0);
             FrameGameplayCamera();
 
@@ -379,6 +381,35 @@ namespace Overcooked
             {
                 SetState(KitchenMatchState.Ready);
                 StartCoroutine(CountdownRoutine());
+            }
+        }
+
+        // Global readability lift (2026-11-29 brightness pass). Lighting is
+        // authored per theme/environment across many builders (course
+        // builder, CityMarket, Kevin, World3/4/5/6 environments, reviewed
+        // worlds), and every path tuned dim: dark trilight ambient colors,
+        // key lights at 1.15-1.48 and ACES tonemapping with almost no
+        // exposure compensation (global volume postExposure 0.05) left the
+        // faces of stations and props muddy - user playtest report on 8-2.
+        // Rather than retuning each authoring site, scale the *result*
+        // once here, after BuildEnvironment and every rig attach have set
+        // their values, so the lift is uniform across all stages while
+        // per-theme hues and mood ratios survive. Scene lights/ambient
+        // only: the ScreenSpaceCamera HUD is unlit and unaffected.
+        // Idempotent across LoadCourse calls because every authoring path
+        // assigns (not accumulates) its values before this runs.
+        private void ApplyGlobalBrightnessLift()
+        {
+            const float ambientLift = 1.30f;
+            RenderSettings.ambientSkyColor *= ambientLift;
+            RenderSettings.ambientEquatorColor *= ambientLift;
+            RenderSettings.ambientGroundColor *= ambientLift;
+            if (keyLight != null) keyLight.intensity *= 1.18f;
+            if (fillLight != null) fillLight.intensity *= 1.25f;
+            if (RenderSettings.fog)
+            {
+                RenderSettings.fogStartDistance += 6f;
+                RenderSettings.fogEndDistance += 10f;
             }
         }
 
