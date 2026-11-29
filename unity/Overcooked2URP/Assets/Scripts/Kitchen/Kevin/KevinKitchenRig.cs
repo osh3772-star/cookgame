@@ -624,9 +624,13 @@ namespace Overcooked
 
         public bool CanThrowAcross(Vector3 from, Vector3 to)
         {
+            // kevin-1 intentionally has no center-line throw block: the
+            // 2026-11-29 playtest verdict is that partners must be able to
+            // throw ingredients across the divider (the pass counter stays
+            // available as the other handoff route). The divider still
+            // blocks walking via IsWalkable.
             return _stage switch
             {
-                "kevin-1" => from.x * to.x >= 0f,
                 "kevin-4" => ClearHearthThrow(from, to),
                 "kevin-5" => ClearRoadThrow(from, to),
                 "kevin-7" => from.z * to.z >= 0f,

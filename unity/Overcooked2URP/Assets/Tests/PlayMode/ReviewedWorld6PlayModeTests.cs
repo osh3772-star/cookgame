@@ -143,6 +143,118 @@ namespace Overcooked.Reviewed.Tests
             }
         }
 
+        // 2026-11-29 playtest fix: the direct west-east channel in 8-2 was
+        // 4.64m between the closest chef centers against a 3.98m maximum
+        // throw reach, so ingredients could not be thrown straight across.
+        // The tidal ledges narrow the channel to 3.38m center-to-center;
+        // this test throws across it both ways while the causeways are
+        // still submerged, then walks the raised causeway onto the far bank.
+        [UnityTest]
+        public IEnumerator TidalDirectChannelThrowReachesPartner()
+        {
+            const string stageId = "story-8-2";
+            using var session = new IsolatedSession();
+            float previousCaptureDelta = Time.captureDeltaTime;
+            float previousMaximumDelta = Time.maximumDeltaTime;
+            float previousTimeScale = Time.timeScale;
+            Time.timeScale = 1f;
+            Time.captureDeltaTime = 0.04f;
+
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("WorldMapScene");
+                yield return AwaitSceneReady(() =>
+                    UnityEngine.Object.FindAnyObjectByType<WorldMapDirector>()?.Sampler != null,
+                    "The world map did not initialize.");
+
+                var map = UnityEngine.Object.FindAnyObjectByType<WorldMapDirector>();
+                Assert.That(map, Is.Not.Null);
+                map.EnterExploreState(instant: true);
+                map.JumpToStage(stageId);
+                Assert.That(map.NearestBeacon?.StageId, Is.EqualTo(stageId));
+                map.TryLaunchStage();
+
+                yield return AwaitSceneReady(() => SceneManager.GetActiveScene().name == "KitchenStageScene" &&
+                    UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>()?.Course != null,
+                    "The beacon did not open the kitchen.");
+                var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+                Assert.That(match, Is.Not.Null);
+                yield return Await(() => match.State == KitchenMatchState.Playing, 150, "The ready countdown did not complete.");
+                Assert.That(match.Course.stageId, Is.EqualTo(stageId));
+
+                var west = match.Chefs.First(chef => chef.transform.position.x < 0f);
+                var east = match.Chefs.First(chef => chef.transform.position.x > 0f);
+                west.SetExternalControl(true);
+                east.SetExternalControl(true);
+
+                // High tide: the causeways start submerged, so the direct
+                // throw is the only way across the channel.
+                var channelProbe = new Vector3(0f, 0f, 0.15f);
+                Assert.That(match.IsPositionWalkable(channelProbe), Is.False,
+                    "The causeway should still be submerged at round start.");
+                // The ledge points were open water before the fix.
+                Assert.That(match.IsPositionWalkable(new Vector3(-1.80f, 0f, -0.15f)), Is.True,
+                    "The west tidal ledge is not walkable.");
+                Assert.That(match.IsPositionWalkable(new Vector3(1.80f, 0f, -0.15f)), Is.True,
+                    "The east tidal ledge is not walkable.");
+
+                // Walk both chefs to the closest legal spots on the ledges;
+                // the movement clamp stops them a chef radius from the edge.
+                for (int i = 0; i < 24; i++)
+                {
+                    west.StepMoveToward(new Vector3(-1.55f, 0f, -0.15f), 0.05f);
+                    east.StepMoveToward(new Vector3(1.55f, 0f, -0.15f), 0.05f);
+                    yield return null;
+                }
+                float centerDistance = Vector3.Distance(west.transform.position, east.transform.position);
+                TestContext.Progress.WriteLine(
+                    $"{stageId}: direct channel chef centers {west.transform.position.x:0.00} .. {east.transform.position.x:0.00} = {centerDistance:0.00}m.");
+                Assert.That(centerDistance, Is.LessThan(3.98f),
+                    "The closest chef centers across the direct channel exceed the maximum throw reach.");
+
+                var cargo = KitchenItemData.CreateIngredient("chocolate", IngredientPrepState.Whole);
+                west.CatchThrownData(cargo);
+                Assert.That(west.HeldData, Is.SameAs(cargo));
+                var thrown = west.TriggerThrow(east.transform.position);
+                Assert.That(thrown, Is.Not.Null, "The west chef could not throw across the direct channel.");
+                yield return Await(() => thrown.IsResolved, 90, "The cross-channel throw never landed.");
+                Assert.That(east.HeldData, Is.SameAs(cargo),
+                    "The east partner did not catch the ingredient thrown across the channel.");
+                Assert.That(west.HeldData, Is.Null);
+
+                var thrownBack = east.TriggerThrow(west.transform.position);
+                Assert.That(thrownBack, Is.Not.Null, "The east chef could not throw back across the direct channel.");
+                yield return Await(() => thrownBack.IsResolved, 90, "The return throw never landed.");
+                Assert.That(west.HeldData, Is.SameAs(cargo),
+                    "The west partner did not catch the return throw.");
+
+                // When the tide falls, the causeway route must still work
+                // end to end: the west chef walks the second causeway onto
+                // the east bank.
+                yield return Await(() => match.IsPositionWalkable(channelProbe), 900,
+                    "The second causeway did not rise.");
+                for (int i = 0; i < 60 && west.transform.position.x < 1.55f; i++)
+                {
+                    west.StepMoveToward(new Vector3(1.9f, 0f, 0.15f), 0.12f);
+                    yield return null;
+                }
+                Assert.That(west.transform.position.x, Is.GreaterThan(1.41f),
+                    "The west chef could not walk the raised causeway onto the east bank.");
+                Assert.That(match.IsPositionWalkable(west.transform.position), Is.True);
+
+                Time.captureDeltaTime = 0.04f;
+                match.ReturnToWorldMap();
+                yield return AwaitSceneReady(() => SceneManager.GetActiveScene().name == "WorldMapScene",
+                    "The result did not return to the map.");
+            }
+            finally
+            {
+                Time.timeScale = previousTimeScale;
+                Time.captureDeltaTime = previousCaptureDelta;
+                Time.maximumDeltaTime = previousMaximumDelta;
+            }
+        }
+
         [UnityTest]
         public IEnumerator FinaleDesignatedOrdersGateCompletionNotScore()
         {
