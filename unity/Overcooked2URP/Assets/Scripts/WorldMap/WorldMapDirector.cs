@@ -95,8 +95,11 @@ namespace Overcooked
 
             if (Truck != null)
             {
-                Destroy(Truck.gameObject);
-                Truck = null;
+                Truck.ControlEnabled = false;
+                for (int i = Truck.transform.childCount - 1; i >= 0; i--)
+                {
+                    Destroy(Truck.transform.GetChild(i).gameObject);
+                }
             }
             if (_titleSign != null)
             {

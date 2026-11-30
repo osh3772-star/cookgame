@@ -92,7 +92,8 @@ namespace Overcooked.Tests
 
             director.PlayBgm(StageKeyA);
             yield return WaitRealtime(() =>
-                director.BgmSource != null && director.BgmSource.isPlaying && director.BgmSource.clip != null,
+                director.BgmSource != null && director.BgmSource.isPlaying &&
+                director.BgmSource.clip != null && director.BgmSource.clip.name == StageKeyA,
                 20d, "Stage BGM never started playing.");
             var first = director.BgmSource;
             var clip = first.clip;

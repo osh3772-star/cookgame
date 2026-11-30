@@ -129,13 +129,15 @@ namespace Overcooked
             yield return Oc2Ease.Tween(FadeInSeconds,
                 k => { if (_group != null) _group.alpha = k; }, Oc2Ease.OutCubic, true);
 
-            // Wait for any async WorldEnv shard preload started in LaunchStage, pin it,
-            // then retire the outgoing scene's 3D hierarchy and run UnloadUnusedAssets()
-            // BEFORE LoadSceneAsync(allowSceneActivation=false) so Unity's PreloadManager
-            // never queues UnloadUnusedAssets behind a held scene activation.
-            while (Oc2AssetCatalog.IsShardPreloadInFlight)
+            // Let the destination WorldEnv shard preload in the background during the
+            // established MinShowSeconds window, then retire the outgoing scene's 3D
+            // hierarchy and run UnloadUnusedAssets() right BEFORE LoadSceneAsync so
+            // PreloadManager never queues UnloadUnusedAssets behind allowSceneActivation=false.
+            float preUnloadTarget = Mathf.Max(FadeInSeconds, MinShowSeconds - 0.12f);
+            while (Oc2AssetCatalog.IsShardPreloadInFlight || Time.realtimeSinceStartup - startedAt < preUnloadTarget)
             {
-                SetProgress(0.20f);
+                float t = Mathf.Clamp01((Time.realtimeSinceStartup - startedAt) / Mathf.Max(0.01f, MinShowSeconds));
+                SetProgress(0.45f * t);
                 yield return null;
             }
             Oc2AssetCatalog.PinCompletedPreload();
@@ -155,7 +157,7 @@ namespace Overcooked
             string flushReason = Oc2AssetUnload.ConsumeTransitionReason(sceneName);
             if (preFlushed)
             {
-                SetProgress(0.40f);
+                SetProgress(0.55f);
                 yield return Oc2AssetUnload.FlushUnusedCoroutine(flushReason);
             }
 
@@ -173,7 +175,7 @@ namespace Overcooked
             while (op.progress < 0.9f || Time.realtimeSinceStartup - startedAt < MinShowSeconds)
             {
                 float sceneProg = Mathf.Clamp01(op.progress / 0.9f);
-                SetProgress(preFlushed ? (0.45f + 0.55f * sceneProg) : sceneProg);
+                SetProgress(preFlushed ? (0.60f + 0.40f * sceneProg) : sceneProg);
                 yield return null;
             }
             SetProgress(1f);

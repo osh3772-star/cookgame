@@ -25,14 +25,44 @@ namespace Overcooked.Tests
     {
         private KitchenMatchDirector _match;
 
+        private static void ResetLoadedInputActionAssets()
+        {
+            foreach (var es in UnityEngine.Object.FindObjectsByType<UnityEngine.EventSystems.EventSystem>(FindObjectsSortMode.None))
+            {
+                if (es != null) UnityEngine.Object.DestroyImmediate(es.gameObject);
+            }
+            InputSystem.DisableAllEnabledActions();
+
+            var stateField = typeof(InputActionAsset).GetField("m_SharedStateForAllMaps", BindingFlags.Instance | BindingFlags.NonPublic);
+            var mapStateField = typeof(InputActionMap).GetField("m_State", BindingFlags.Instance | BindingFlags.NonPublic);
+            foreach (var asset in Resources.FindObjectsOfTypeAll<InputActionAsset>())
+            {
+                if (asset == null) continue;
+                asset.Disable();
+                if (stateField?.GetValue(asset) is IDisposable sharedState)
+                {
+                    sharedState.Dispose();
+                    stateField.SetValue(asset, null);
+                }
+                foreach (var map in asset.actionMaps)
+                {
+                    mapStateField?.SetValue(map, null);
+                }
+            }
+        }
+
         public override void Setup()
         {
+            // Dispose cached m_SharedStateForAllMaps on loaded InputActionAssets
+            // BEFORE InputTestFixture.SaveAndReset swaps InputSystem.manager.
+            ResetLoadedInputActionAssets();
             base.Setup();
             Oc2PadInput.ResetAll();
         }
 
         public override void TearDown()
         {
+            ResetLoadedInputActionAssets();
             Oc2PadInput.ResetAll();
             base.TearDown();
         }
@@ -602,6 +632,7 @@ namespace Overcooked.Tests
 
         private IEnumerator LoadKitchen(string stageId)
         {
+            while (Oc2LoadingScreen.IsTransitioning) yield return null;
             Oc2GameSession.SelectedStageId = stageId;
             Oc2GameSession.SelectedStageTitleOverride = null;
             yield return SceneManager.LoadSceneAsync("KitchenStageScene");
