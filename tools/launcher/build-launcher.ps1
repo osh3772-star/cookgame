@@ -1,4 +1,4 @@
-﻿# Builds OvercookedLauncher.exe from Program.cs using the in-box .NET Framework csc.exe.
+# Builds OvercookedLauncher.exe from Program.cs using the in-box .NET Framework csc.exe.
 # No SDK required. Usage: build-launcher.ps1 [-OutDir <dir>] [-SourceDir <dir>]
 [CmdletBinding()]
 param(
@@ -32,15 +32,25 @@ $refArgs = $refs | ForEach-Object { "/reference:$_" }
 # into a terminating error under EAP=Stop.
 $prevEAP = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
+$resArgs = @()
 # Embed the game title logo (single source of truth: the Unity asset) when present.
 # The launcher falls back to a text title when built without the resource.
 $logo = [System.IO.Path]::GetFullPath((Join-Path $SourceDir '..\..\unity\Overcooked2URP\Assets\Resources\Textures\title_logo_ours.png'))
-$resArgs = @()
 if (Test-Path $logo) {
     $resArgs += "/resource:$logo,OvercookedLauncher.TitleLogo.png"
     Write-Output "embedding title logo: $logo"
 } else {
     Write-Output "title logo not found, building without it: $logo"
+}
+# Embed the image-based UI assets (background, buttons, progress bar).
+$uiDir = Join-Path $SourceDir 'ui'
+if (Test-Path $uiDir) {
+    Get-ChildItem $uiDir -Filter *.png | ForEach-Object {
+        $resArgs += "/resource:$($_.FullName),OvercookedLauncher.Ui.$($_.Name)"
+        Write-Output "embedding UI image: $($_.Name)"
+    }
+} else {
+    Write-Output "UI image dir not found, building without it: $uiDir"
 }
 & $csc /nologo /target:exe /platform:anycpu /optimize+ "/out:$out" $refArgs $resArgs $src 2>&1 |
     ForEach-Object { Write-Output "$_" }

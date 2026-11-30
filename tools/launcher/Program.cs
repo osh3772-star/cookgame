@@ -10,6 +10,9 @@
 // Exit codes (auto): 0 launched, 2 update failed but launched, 3 nothing to launch, 42 self-update restarted.
 // 1.1.0: game-style GUI redesign (dark warm theme, embedded title logo);
 //        redirect fix - Location.OriginalString keeps signed asset URL escaping intact.
+// 1.2.0: image-based GUI - background, buttons and progress bar are embedded
+//        art assets (tools/launcher/ui); buttons reduced to 실행/종료 only
+//        (restore stays available headless via --restore).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -31,8 +34,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Overcooked Launcher")]
 [assembly: AssemblyProduct("Overcooked2URP")]
-[assembly: AssemblyVersion("1.1.0")]
-[assembly: AssemblyFileVersion("1.1.0")]
+[assembly: AssemblyVersion("1.2.0")]
+[assembly: AssemblyFileVersion("1.2.0")]
 
 namespace OvercookedLauncher
 {
@@ -804,53 +807,59 @@ namespace OvercookedLauncher
         }
     }
 
-    // ---- Game-style UI (1.1.0 redesign): dark warm theme, orange accents,
-    // embedded title logo, owner-drawn rounded buttons and progress bar.
-    // Logic and flows are unchanged from 1.0.0; only presentation differs.
+    // ---- Image-based UI (1.2.0): background, buttons and progress bar are
+    // painted art assets embedded in the exe (see ui/ next to the launcher
+    // source; originals kept with the build). Buttons are 실행 (play) and
+    // 종료 (exit) only; restore remains available headless via --restore.
+    // Logic and flows are unchanged from 1.1.0; only presentation differs.
 
     internal static class Ui
     {
+        public static readonly Color Cream = Color.FromArgb(255, 243, 214);
+        public static readonly Color Muted = Color.FromArgb(228, 196, 162);
+        public static readonly Color Faint = Color.FromArgb(206, 176, 146);
+        public static readonly Color Amber = Color.FromArgb(255, 205, 130);
         public static readonly Color BgTop = Color.FromArgb(26, 13, 10);
         public static readonly Color BgBottom = Color.FromArgb(66, 26, 12);
-        public static readonly Color Cream = Color.FromArgb(255, 243, 214);
-        public static readonly Color Muted = Color.FromArgb(203, 168, 138);
-        public static readonly Color Faint = Color.FromArgb(148, 118, 94);
-        public static readonly Color Amber = Color.FromArgb(255, 205, 130);
 
-        public static GraphicsPath RoundedRect(Rectangle r, int radius)
+        private static readonly List<MemoryStream> Streams = new List<MemoryStream>();
+
+        public static Image LoadImage(string fileName)
         {
-            var path = new GraphicsPath();
-            int d = radius * 2;
-            if (r.Width < d || r.Height < d)
+            try
             {
-                path.AddRectangle(r);
-                return path;
+                var asm = Assembly.GetExecutingAssembly();
+                using (var s = asm.GetManifestResourceStream("OvercookedLauncher.Ui." + fileName))
+                {
+                    if (s == null) return null;
+                    var ms = new MemoryStream();
+                    s.CopyTo(ms);
+                    ms.Position = 0;
+                    Streams.Add(ms); // kept alive: GDI+ reads from it lazily
+                    return Image.FromStream(ms);
+                }
             }
-            path.AddArc(r.X, r.Y, d, d, 180, 90);
-            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            path.CloseFigure();
-            return path;
+            catch { return null; }
         }
     }
 
-    internal enum GameButtonStyle
-    {
-        Primary,
-        Ghost
-    }
-
-    internal sealed class GameButton : Control
+    internal sealed class ImageButton : Control
     {
         private bool _hover;
         private bool _pressed;
-        public GameButtonStyle Style = GameButtonStyle.Primary;
+        public Image ImageNormal;
+        public Image ImageHover;
+        public Image ImagePressed;
+        public Image ImageDisabled;
+        public Color TextColor = Color.White;
+        public bool TextShadow = true;
 
-        public GameButton()
+        public ImageButton()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw |
+                     ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
             Cursor = Cursors.Hand;
             TabStop = false;
         }
@@ -905,68 +914,55 @@ namespace OvercookedLauncher
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new Rectangle(0, 0, Width - 1, Height - 1);
-            Color top, bottom, border;
-            if (!Enabled)
+            var rect = new Rectangle(0, 0, Width, Height);
+            Image img = !Enabled ? (ImageDisabled ?? ImageNormal)
+                      : _pressed ? (ImagePressed ?? ImageNormal)
+                      : _hover ? (ImageHover ?? ImageNormal)
+                      : ImageNormal;
+            if (img != null)
             {
-                top = bottom = Color.FromArgb(46, 38, 34);
-                border = Color.FromArgb(72, 60, 52);
-            }
-            else if (Style == GameButtonStyle.Primary)
-            {
-                if (_pressed) { top = Color.FromArgb(194, 65, 12); bottom = Color.FromArgb(154, 52, 18); }
-                else if (_hover) { top = Color.FromArgb(251, 146, 60); bottom = Color.FromArgb(234, 88, 12); }
-                else { top = Color.FromArgb(245, 158, 11); bottom = Color.FromArgb(234, 88, 12); }
-                border = Color.FromArgb(146, 64, 14);
+                g.DrawImage(img, rect);
             }
             else
             {
-                if (_pressed) { top = bottom = Color.FromArgb(88, 48, 25); }
-                else if (_hover) { top = bottom = Color.FromArgb(76, 43, 24); }
-                else { top = bottom = Color.FromArgb(58, 34, 21); }
-                border = Color.FromArgb(140, 92, 55);
+                using (var b = new SolidBrush(Color.FromArgb(58, 34, 21)))
+                    g.FillRectangle(b, rect);
             }
-            using (var path = Ui.RoundedRect(rect, 14))
-            {
-                using (var brush = new LinearGradientBrush(rect, top, bottom, LinearGradientMode.Vertical))
-                    g.FillPath(brush, path);
-                using (var pen = new Pen(border))
-                    g.DrawPath(pen, path);
-            }
-            Color tc;
-            if (!Enabled) tc = Color.FromArgb(130, 118, 108);
-            else if (Style == GameButtonStyle.Primary) tc = Color.White;
-            else tc = Ui.Cream;
             var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                         TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
-            if (Enabled && Style == GameButtonStyle.Primary)
+            if (Enabled && TextShadow)
             {
                 var shadowRect = rect;
                 shadowRect.Offset(0, 2);
-                TextRenderer.DrawText(g, Text, Font, shadowRect, Color.FromArgb(150, 60, 10), flags);
+                TextRenderer.DrawText(g, Text, Font, shadowRect, Color.FromArgb(190, 46, 16, 4), flags);
             }
-            TextRenderer.DrawText(g, Text, Font, rect, tc, flags);
+            TextRenderer.DrawText(g, Text, Font, rect, Enabled ? TextColor : Color.FromArgb(168, 152, 138), flags);
         }
     }
 
-    internal sealed class GameProgressBar : Control
+    internal sealed class ImageProgressBar : Control
     {
         private int _value;
         private bool _indeterminate;
         private int _anim;
         private readonly System.Windows.Forms.Timer _timer;
+        public Image TrackImage;
+        public Image FillImage;
 
-        public GameProgressBar()
+        public ImageProgressBar()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw |
+                     ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
             _timer = new System.Windows.Forms.Timer();
             _timer.Interval = 30;
             _timer.Tick += delegate
             {
-                _anim += 5;
-                if (_anim > Width + 180) _anim = 0;
+                _anim += 6;
+                if (_anim > Width + 320) _anim = 0;
                 Invalidate();
             };
         }
@@ -996,44 +992,43 @@ namespace OvercookedLauncher
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new Rectangle(0, 0, Width - 1, Height - 1);
-            int radius = Math.Max(4, Height / 2 - 1);
-            using (var path = Ui.RoundedRect(rect, radius))
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            var rect = new Rectangle(0, 0, Width, Height);
+            if (TrackImage != null) g.DrawImage(TrackImage, rect);
+            if (FillImage != null)
             {
-                using (var track = new SolidBrush(Color.FromArgb(30, 19, 14)))
-                    g.FillPath(track, path);
-                using (var pen = new Pen(Color.FromArgb(96, 62, 40)))
-                    g.DrawPath(pen, path);
-
-                Rectangle fillRect = Rectangle.Empty;
                 if (_indeterminate)
                 {
-                    fillRect = new Rectangle(_anim - 170, 2, 150, Height - 5);
+                    int sliceW = 160;
+                    var dest = new Rectangle(_anim - sliceW, 0, sliceW, Height);
+                    var save = g.Clip;
+                    g.SetClip(rect);
+                    g.DrawImage(FillImage, dest,
+                        new Rectangle(0, 0, FillImage.Width / 4, FillImage.Height), GraphicsUnit.Pixel);
+                    g.Clip = save;
                 }
                 else if (_value > 0)
                 {
-                    int w = (int)((Width - 4) * _value / 100.0);
-                    fillRect = new Rectangle(2, 2, Math.Max(Height - 4, w), Height - 5);
+                    int w = Math.Max(Height, (int)(Width * _value / 100.0));
+                    if (w > Width) w = Width;
+                    int srcW = Math.Max(1, (int)(FillImage.Width * (w / (double)Width)));
+                    g.DrawImage(FillImage, new Rectangle(0, 0, w, Height),
+                        new Rectangle(0, 0, srcW, FillImage.Height), GraphicsUnit.Pixel);
                 }
-                if (fillRect.Width > 0)
-                {
-                    var save = g.Clip;
-                    g.SetClip(path);
-                    using (var fill = new LinearGradientBrush(
-                        new Rectangle(0, 0, Width, Height),
-                        Color.FromArgb(251, 191, 36), Color.FromArgb(234, 88, 12),
-                        LinearGradientMode.Vertical))
-                    {
-                        g.FillRectangle(fill, fillRect);
-                    }
-                    g.Clip = save;
-                }
+            }
+            else
+            {
+                using (var b = new SolidBrush(Color.FromArgb(120, 60, 20)))
+                    g.FillRectangle(b, rect);
             }
             if (!_indeterminate && _value > 0)
             {
-                TextRenderer.DrawText(g, _value + "%", Font, rect, Ui.Cream,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                            TextFormatFlags.NoPadding;
+                var shadow = rect;
+                shadow.Offset(0, 1);
+                TextRenderer.DrawText(g, _value + "%", Font, shadow, Color.FromArgb(190, 46, 16, 4), flags);
+                TextRenderer.DrawText(g, _value + "%", Font, rect, Ui.Cream, flags);
             }
         }
 
@@ -1047,15 +1042,15 @@ namespace OvercookedLauncher
     internal sealed class MainForm : Form
     {
         private readonly Updater _updater;
+        private readonly Image _bgImage;
         private readonly PictureBox _picLogo;
         private readonly Label _lblTitleFallback;
         private readonly Label _lblCurrent;
         private readonly Label _lblLatest;
         private readonly Label _lblStatus;
-        private readonly GameProgressBar _progress;
-        private readonly GameButton _btnPlay;
-        private readonly GameButton _btnLater;
-        private readonly GameButton _btnRestore;
+        private readonly ImageProgressBar _progress;
+        private readonly ImageButton _btnPlay;
+        private readonly ImageButton _btnExit;
         private MemoryStream _logoStream;
         private RemoteRelease _remote;
         private bool _updateAvailable;
@@ -1073,10 +1068,12 @@ namespace OvercookedLauncher
             DoubleBuffered = true;
             Font = new Font("Malgun Gothic", 10.5f);
 
+            _bgImage = Ui.LoadImage("bg.png");
+
             _picLogo = new PictureBox();
             _picLogo.BackColor = Color.Transparent;
             _picLogo.SizeMode = PictureBoxSizeMode.Zoom;
-            _picLogo.SetBounds(145, 12, 430, 144);
+            _picLogo.SetBounds(140, 6, 440, 152);
             var logo = LoadLogoImage();
             if (logo != null) _picLogo.Image = logo;
 
@@ -1098,72 +1095,73 @@ namespace OvercookedLauncher
             var lblSubtitle = new Label
             {
                 Left = 0,
-                Top = 162,
+                Top = 166,
                 Width = 720,
                 Height = 24,
                 TextAlign = ContentAlignment.MiddleCenter,
                 BackColor = Color.Transparent,
-                ForeColor = Ui.Muted,
+                ForeColor = Ui.Cream,
                 Font = new Font("Malgun Gothic", 10f),
                 Text = "자동 업데이트 런처"
             };
 
             _lblCurrent = new Label
             {
-                Left = 40, Top = 216, Width = 640, Height = 26,
+                Left = 48, Top = 204, Width = 624, Height = 26,
                 BackColor = Color.Transparent, ForeColor = Ui.Cream,
                 Font = new Font("Malgun Gothic", 11f),
                 Text = "현재 버전: -"
             };
             _lblLatest = new Label
             {
-                Left = 40, Top = 244, Width = 640, Height = 26,
+                Left = 48, Top = 232, Width = 624, Height = 26,
                 BackColor = Color.Transparent, ForeColor = Ui.Cream,
                 Font = new Font("Malgun Gothic", 11f),
                 Text = "최신 버전: 확인 중..."
             };
             _lblStatus = new Label
             {
-                Left = 40, Top = 276, Width = 640, Height = 40,
+                Left = 48, Top = 262, Width = 624, Height = 38,
                 BackColor = Color.Transparent, ForeColor = Ui.Amber,
                 Font = new Font("Malgun Gothic", 10.5f),
                 Text = ""
             };
-            _progress = new GameProgressBar
+            _progress = new ImageProgressBar
             {
-                Left = 40, Top = 322, Width = 640, Height = 24,
-                Font = new Font("Malgun Gothic", 9f, FontStyle.Bold)
+                Left = 48, Top = 306, Width = 624, Height = 24,
+                Font = new Font("Malgun Gothic", 9f, FontStyle.Bold),
+                TrackImage = Ui.LoadImage("bar_track.png"),
+                FillImage = Ui.LoadImage("bar_fill.png")
             };
-            _btnPlay = new GameButton
+            _btnPlay = new ImageButton
             {
-                Left = 36, Top = 368, Width = 300, Height = 58,
-                Style = GameButtonStyle.Primary,
-                Font = new Font("Malgun Gothic", 15f, FontStyle.Bold),
+                Left = 63, Top = 342, Width = 320, Height = 86,
+                Font = new Font("Malgun Gothic", 16f, FontStyle.Bold),
                 Text = "실행",
-                Enabled = false
+                TextColor = Color.White,
+                Enabled = false,
+                ImageNormal = Ui.LoadImage("btn_play_normal.png"),
+                ImageHover = Ui.LoadImage("btn_play_hover.png"),
+                ImagePressed = Ui.LoadImage("btn_play_pressed.png"),
+                ImageDisabled = Ui.LoadImage("btn_play_disabled.png")
             };
-            _btnLater = new GameButton
+            _btnExit = new ImageButton
             {
-                Left = 352, Top = 368, Width = 130, Height = 58,
-                Style = GameButtonStyle.Ghost,
-                Font = new Font("Malgun Gothic", 11f, FontStyle.Bold),
-                Text = "나중에",
-                Enabled = false
-            };
-            _btnRestore = new GameButton
-            {
-                Left = 498, Top = 368, Width = 186, Height = 58,
-                Style = GameButtonStyle.Ghost,
-                Font = new Font("Malgun Gothic", 11f, FontStyle.Bold),
-                Text = "이전 버전으로 복원",
-                Enabled = false
+                Left = 399, Top = 348, Width = 257, Height = 74,
+                Font = new Font("Malgun Gothic", 13f, FontStyle.Bold),
+                Text = "종료",
+                TextColor = Ui.Cream,
+                ImageNormal = Ui.LoadImage("btn_exit_normal.png"),
+                ImageHover = Ui.LoadImage("btn_exit_hover.png"),
+                ImagePressed = Ui.LoadImage("btn_exit_pressed.png"),
+                ImageDisabled = Ui.LoadImage("btn_exit_disabled.png")
             };
             Version lv;
             string lvText = Version.TryParse(_updater.LauncherVersion, out lv)
                 ? lv.ToString(3) : _updater.LauncherVersion;
             var lblLauncher = new Label
             {
-                Left = 36, Top = 440, Width = 648, Height = 20,
+                Left = 36, Top = 442, Width = 648, Height = 20,
                 TextAlign = ContentAlignment.MiddleRight,
                 BackColor = Color.Transparent, ForeColor = Ui.Faint,
                 Font = new Font("Malgun Gothic", 8.5f),
@@ -1178,13 +1176,11 @@ namespace OvercookedLauncher
             Controls.Add(_lblStatus);
             Controls.Add(_progress);
             Controls.Add(_btnPlay);
-            Controls.Add(_btnLater);
-            Controls.Add(_btnRestore);
+            Controls.Add(_btnExit);
             Controls.Add(lblLauncher);
 
             _btnPlay.Click += async delegate { await PlayClicked(); };
-            _btnLater.Click += delegate { LaunchAndClose(); };
-            _btnRestore.Click += async delegate { await RestoreClicked(); };
+            _btnExit.Click += delegate { Close(); };
 
             _updater.OnStatus = delegate(string s) { SetStatus(s); };
             _updater.OnProgress = delegate(int p) { SetProgress(p); };
@@ -1213,52 +1209,16 @@ namespace OvercookedLauncher
         protected override void OnPaintBackground(PaintEventArgs e)
         {
             var g = e.Graphics;
-            using (var brush = new LinearGradientBrush(ClientRectangle, Ui.BgTop, Ui.BgBottom, LinearGradientMode.Vertical))
-                g.FillRectangle(brush, ClientRectangle);
-
-            // warm glow behind the logo
-            var glowRect = new Rectangle(ClientSize.Width / 2 - 310, -70, 620, 300);
-            using (var glowPath = new GraphicsPath())
+            if (_bgImage != null)
             {
-                glowPath.AddEllipse(glowRect);
-                using (var pgb = new PathGradientBrush(glowPath))
-                {
-                    pgb.CenterColor = Color.FromArgb(115, 255, 140, 40);
-                    pgb.SurroundColors = new Color[] { Color.FromArgb(0, 255, 140, 40) };
-                    g.FillPath(pgb, glowPath);
-                }
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.DrawImage(_bgImage, ClientRectangle);
             }
-
-            // status card
-            var card = new Rectangle(24, 204, 672, 148);
-            using (var cardPath = Ui.RoundedRect(card, 14))
+            else
             {
-                using (var fill = new SolidBrush(Color.FromArgb(30, 255, 190, 120)))
-                    g.FillPath(fill, cardPath);
-                using (var pen = new Pen(Color.FromArgb(46, 255, 170, 90)))
-                    g.DrawPath(pen, cardPath);
+                using (var brush = new LinearGradientBrush(ClientRectangle, Ui.BgTop, Ui.BgBottom, LinearGradientMode.Vertical))
+                    g.FillRectangle(brush, ClientRectangle);
             }
-
-            // accent divider under the subtitle, fading at both ends
-            using (var lb = new LinearGradientBrush(new Point(36, 0), new Point(684, 0),
-                Color.FromArgb(0, 234, 88, 12), Color.FromArgb(0, 234, 88, 12)))
-            {
-                var blend = new ColorBlend(3);
-                blend.Colors = new Color[]
-                {
-                    Color.FromArgb(0, 234, 88, 12),
-                    Color.FromArgb(190, 234, 88, 12),
-                    Color.FromArgb(0, 234, 88, 12)
-                };
-                blend.Positions = new float[] { 0f, 0.5f, 1f };
-                lb.InterpolationColors = blend;
-                using (var pen = new Pen(lb, 2))
-                    g.DrawLine(pen, 36, 195, 684, 195);
-            }
-
-            // bottom accent line
-            using (var pen = new Pen(Color.FromArgb(160, 234, 88, 12), 2))
-                g.DrawLine(pen, 0, ClientSize.Height - 1, ClientSize.Width, ClientSize.Height - 1);
         }
 
         private void SetStatus(string s)
@@ -1292,8 +1252,6 @@ namespace OvercookedLauncher
             }
             _btnPlay.Text = _updateAvailable ? "업데이트 후 실행" : "실행";
             _btnPlay.Enabled = !_busy && (_updateAvailable || _updater.GameInstalled);
-            _btnLater.Enabled = !_busy && _updater.GameInstalled;
-            _btnRestore.Enabled = !_busy && _updater.PrevAvailable;
         }
 
         private async Task InitAsync()
@@ -1362,30 +1320,6 @@ namespace OvercookedLauncher
                 }
             }
             LaunchAndClose();
-        }
-
-        private async Task RestoreClicked()
-        {
-            if (_busy) return;
-            var r = MessageBox.Show("이전 버전으로 복원할까요? 현재 버전은 이전 버전 자리로 보관됩니다.",
-                "복원", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (r != DialogResult.Yes) return;
-            _busy = true;
-            RefreshLabels();
-            try
-            {
-                await Task.Run(delegate { _updater.RestorePrev(); });
-                _remote = null;
-                _updateAvailable = false;
-                _lblLatest.Text = "최신 버전: -";
-                SetStatus("복원 완료");
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, "복원 실패", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            _busy = false;
-            RefreshLabels();
         }
 
         private void LaunchAndClose()
