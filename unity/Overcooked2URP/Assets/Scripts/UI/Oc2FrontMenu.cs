@@ -20,6 +20,8 @@ namespace Overcooked
         private readonly RectTransform _rows;
         private readonly TextMeshProUGUI _prompt;
         private readonly List<Selectable> _controls = new List<Selectable>();
+        private readonly List<Color> _rowBaseColors = new List<Color>();
+        private readonly List<Color> _rowFocusColors = new List<Color>();
         private readonly List<GameObject> _markers = new List<GameObject>();
         private int _selection = -1;
         private int _heldDirection;
@@ -76,10 +78,16 @@ namespace Overcooked
             Root.SetActive(false);
         }
 
-        public UnityEngine.UI.Button AddAction(string name, string label, Action action)
+        public UnityEngine.UI.Button AddAction(string name, string label, Action action, Color? rowColor = null)
         {
+            // A row may carry its own base colour (the main menu's quit row
+            // is StatusDanger red); its focus shade is the same colour
+            // lightened toward white, mirroring how the default focus
+            // colour lightens the default row colour.
+            Color baseColor = rowColor ?? RowColor;
+            Color focusColor = rowColor.HasValue ? Color.Lerp(rowColor.Value, Color.white, 0.22f) : FocusColor;
             var button = Oc2UiFactory.CreateButton(name, _rows, _catalog, label, 30f,
-                RowColor, Oc2Palette.HudTextLight, new Vector2(468f, 60f), Top, Vector2.zero,
+                baseColor, Oc2Palette.HudTextLight, new Vector2(468f, 60f), Top, Vector2.zero,
                 () => { if (Visible) action(); });
             button.targetGraphic = button.GetComponent<Image>();
             var feedback = button.GetComponent<Oc2ButtonFeedback>();
@@ -93,7 +101,7 @@ namespace Overcooked
             rowLabel.rectTransform.offsetMin = new Vector2(24f, 5f);
             rowLabel.rectTransform.offsetMax = new Vector2(-18f, -5f);
             rowLabel.raycastTarget = false;
-            Register(button);
+            Register(button, baseColor, focusColor);
             return button;
         }
 
@@ -199,13 +207,15 @@ namespace Overcooked
             return label;
         }
 
-        private void Register(Selectable control)
+        private void Register(Selectable control, Color? baseColor = null, Color? focusColor = null)
         {
             control.navigation = new Navigation { mode = Navigation.Mode.None };
             control.transition = Selectable.Transition.None;
             control.gameObject.AddComponent<LayoutElement>().preferredHeight = 60f;
             int index = _controls.Count;
             _controls.Add(control);
+            _rowBaseColors.Add(baseColor ?? RowColor);
+            _rowFocusColors.Add(focusColor ?? FocusColor);
             var left = new Vector2(0f, 0.5f);
             var marker = Oc2UiFactory.CreatePanel("FocusMarker", control.transform, null,
                 Oc2Palette.AccentGold, new Vector2(5f, 32f), left, left, new Vector2(7f, 0f));
@@ -235,7 +245,7 @@ namespace Overcooked
                 _markers[i].SetActive(selected);
                 var graphic = _controls[i].targetGraphic;
                 if (graphic != null)
-                    graphic.color = selected ? FocusColor : IsAvailable(i) ? RowColor : PanelColor;
+                    graphic.color = selected ? _rowFocusColors[i] : IsAvailable(i) ? _rowBaseColors[i] : PanelColor;
             }
         }
 

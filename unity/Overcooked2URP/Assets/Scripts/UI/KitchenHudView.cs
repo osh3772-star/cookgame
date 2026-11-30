@@ -355,7 +355,7 @@ namespace Overcooked
             var quitBtn = Oc2UiFactory.CreateButton("QuitBtn", card, _catalog, "게임 종료", 20f,
                 Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, actionSize,
                 new Vector2(1f - actionInset, 0.095f), Vector2.zero, () => Oc2UiFactory.QuitGame());
-            ApplySettingsButtonFace(quitBtn);
+            ApplySettingsButtonFace(quitBtn, danger: true);
 
             _pauseModal.SetActive(false);
         }
@@ -382,12 +382,16 @@ namespace Overcooked
         /// is far thicker than a 9-slice budget for these faces. Hover sound,
         /// press pop and the factory focus-art overlay live on separate
         /// components and keep working. Without the sprite the buttons keep
-        /// their tinted panel.
+        /// their tinted panel. The quit button passes danger: it takes the
+        /// red colour variant of the same plate (settings_action_button_
+        /// danger), so it reads red like its StatusDanger panel tint did,
+        /// and if that sprite is ever missing it keeps the red tinted panel
+        /// instead of falling back to the blue plate.
         /// </summary>
-        private void ApplySettingsButtonFace(Button button)
+        private void ApplySettingsButtonFace(Button button, bool danger = false)
         {
             if (button == null || _catalog == null) return;
-            var face = _catalog.GetSprite("settings_action_button");
+            var face = _catalog.GetSprite(danger ? "settings_action_button_danger" : "settings_action_button");
             if (face == null) return;
             var img = button.GetComponent<Image>();
             if (img == null) return;
