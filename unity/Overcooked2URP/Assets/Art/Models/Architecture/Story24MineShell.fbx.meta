@@ -3,7 +3,12 @@ guid: 8dc3cd8e374e29e44858240ec22c0f26
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Floor_Ochre
+    second: {fileID: 2100000, guid: b720c62696647d548a24f390ce9a8ebd, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -216,6 +216,8 @@ namespace Overcooked.Reviewed
 
         private void GardenTree(Vector3 p, Material bark, Material leaves)
         {
+            if (StageWorkshop.Spawn(StageWorkshop.Load("OrchardTree"), _root, p,
+                Vector3.one * 1.08f, p.x < 0f ? 24f : -43f) != null) return;
             Cylinder(_root, "Garden tree trunk", p + Vector3.up * 0.58f, new Vector3(0.22f, 0.64f, 0.22f), bark);
             Ball(_root, "Garden tree crown", p + Vector3.up * 1.45f, new Vector3(1.44f, 1.21f, 1.38f), leaves);
             Ball(_root, "Garden tree blossom", p + new Vector3(0.29f, 1.6f, -0.22f), new Vector3(0.86f, 0.77f, 0.93f), _art.Paint("#B78C9E"));

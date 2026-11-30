@@ -218,8 +218,11 @@ namespace Overcooked
 
         private void BuildRaftVisual(Transform pivot, float halfX, float halfZ)
         {
-            Panel(pivot, "Beach06 raft deck", new Vector3(0f, -0.03f, 0f),
-                new Vector3(halfX * 2f, 0.1f, halfZ * 2f), "#B0824F");
+            var deckSize = new Vector3(halfX * 2f, 0.1f, halfZ * 2f);
+            var deck = Shape(pivot, "Beach06 raft deck", PrimitiveType.Cube,
+                new Vector3(0f, -0.03f, 0f), deckSize, "#B0824F");
+            Oc2SurfaceMats.TryApplyKey(deck.GetComponent<Renderer>(), "deck", deckSize,
+                Oc2Palette.Hex("#BA935E"), rotate90: true);
             Panel(pivot, "Beach06 raft rim N", new Vector3(0f, 0.04f, halfZ - 0.09f),
                 new Vector3(halfX * 2f, 0.18f, 0.18f), "#8A6238");
             Panel(pivot, "Beach06 raft rim S", new Vector3(0f, 0.04f, -halfZ + 0.09f),

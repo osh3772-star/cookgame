@@ -228,7 +228,10 @@ namespace Overcooked.Reviewed
 
         private void Balloon(Vector3 p, Vector3 size, Material shell, Material band, Vector3 mooring)
         {
-            var aerostat = _art.Shape(transform, "Gas envelope", PrimitiveType.Sphere, p, size, shell);
+            Color fabric = shell.GetColor("_BaseColor");
+            var model = StageWorkshop.Load(fabric.b > fabric.r ? "IndigoEnvelope" : "CrimsonEnvelope");
+            var aerostat = StageWorkshop.Spawn(model, transform, p, size)
+                ?? _art.Shape(transform, "Gas envelope", PrimitiveType.Sphere, p, size, shell);
             aerostat.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             _art.Shape(transform, "Belly hoop", PrimitiveType.Cylinder, p + Vector3.down * size.y * 0.22f,
                 new Vector3(size.x * 0.902f, 0.036f, size.z * 0.902f), band)

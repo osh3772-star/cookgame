@@ -131,6 +131,7 @@ namespace Overcooked.Reviewed
             var pale = _art.Paint("#675E87");
             var bulb = _art.Paint("#BF7D9E");
             var antenna = _art.Paint("#BAEBD0", 0.22f);
+            var reef = StageWorkshop.Load("AmethystReef");
             var random = new System.Random(7620 + _stage);
             for (int i = 0; i < 19; i++)
             {
@@ -138,8 +139,9 @@ namespace Overcooked.Reviewed
                 float z = i < 13 ? 4.98f + (float)random.NextDouble() * 2.05f : -2.7f + (i - 13) * 1.22f;
                 float height = 0.48f + (float)random.NextDouble() * 0.91f;
                 var center = new Vector3(x, -0.60f, z);
-                Shape(_root, "Amethyst outcrop", PrimitiveType.Sphere, center,
-                    new Vector3(1.52f, height, 1.31f), i % 3 == 0 ? pale : basalt, i * 37f);
+                if (StageWorkshop.Spawn(reef, _root, center, new Vector3(1.14f, height, 1.16f), i * 37f) == null)
+                    Shape(_root, "Amethyst outcrop", PrimitiveType.Sphere, center,
+                        new Vector3(1.52f, height, 1.31f), i % 3 == 0 ? pale : basalt, i * 37f);
                 if (i % 3 == 0)
                 {
                     for (int stalk = 0; stalk < 3; stalk++)

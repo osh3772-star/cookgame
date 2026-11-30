@@ -28,7 +28,6 @@ namespace Overcooked
 
             if (course.courseId == "beach-06")
             {
-                WaterSurround(g, w, d);
                 RockShores(g, hx, hz, seed);
                 return;
             }
@@ -38,8 +37,6 @@ namespace Overcooked
                 return;
             }
 
-            WetSandAndSea(g, hx, hz, w);
-            FoamScallops(g, hx, hz, w, seed);
             BoardwalkAndFence(g, hx, hz, w);
             Berms(g, hx, hz, w, d);
             CornerPosts(g, hx, hz);
@@ -48,28 +45,6 @@ namespace Overcooked
             GrassTufts(g, hx, hz, slots);
             if (course.courseId == "beach-12")
                 BeachShape.Panel(g, "Banquet walkway", 0f, 0f, 1.15f, d, "#8A6238", 0.0095f);
-        }
-
-        // Darker wet-sand band along the waterline and a deep-sea extension so
-        // the horizon is water, not void, past the first sea strip.
-        private static void WetSandAndSea(Transform g, float hx, float hz, float w)
-        {
-            BeachShape.Panel(g, "Wet sand", 0f, hz + 1.11f, w + 3.2f, 0.38f, "#D9BC7E", 0.0035f);
-            BeachShape.Panel(g, "Far sea", 0f, hz + 6.15f, w + 6f, 4.5f, "#1F7FA8", 0.0035f);
-        }
-
-        // Broken foam patches along the shoreline instead of one hard line.
-        private static void FoamScallops(Transform g, float hx, float hz, float w, int seed)
-        {
-            for (int i = 0; i < 9; i++)
-            {
-                float jitter = Jitter(seed, i, 0.5f);
-                float x = -w / 2f + (i + 0.5f) * (w / 9f) + jitter;
-                float sx = 0.55f + 0.3f * Mathf.Abs(Jitter(seed, i + 40, 1f));
-                BeachShape.Shape(g, "Foam patch", PrimitiveType.Sphere,
-                    new Vector3(x, 0.004f, hz + 1.03f + Jitter(seed, i + 80, 0.08f)),
-                    new Vector3(sx, 0.035f, 0.15f), "#EAFBFF");
-            }
         }
 
         // Foreground boardwalk with a rope fence (posts + rope spans), echoing
@@ -190,12 +165,6 @@ namespace Overcooked
 
         // beach-06: flood the surround so the deck reads as a raft, then close
         // the north/south edges with sandy rock clusters like the reference.
-        private static void WaterSurround(Transform g, float w, float d)
-        {
-            BeachShape.Panel(g, "Raft water", 0f, 0f, w + 7.5f, d + 7.5f, "#2E9BC6", 0.0062f);
-            BeachShape.Panel(g, "Far sea", 0f, 0f, w + 16f, d + 16f, "#1F7FA8", 0.0030f);
-        }
-
         private static void RockShores(Transform g, float hx, float hz, int seed)
         {
             string[] colors = { "#A89F8D", "#978A72" };

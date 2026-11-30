@@ -107,6 +107,13 @@ namespace Overcooked
                     break;
             }
 
+            if (course.theme is KitchenTheme.Kevin or KitchenTheme.SushiCross)
+            {
+                CreateSlab(root.transform, "Paved forecourt", new Vector3(0f, -0.81f, 0f),
+                    new Vector3(34f, 0.26f, 26f), _catalog?.courtyardGroundMat);
+            }
+            StageWorkshop.Dress(root.transform, course);
+
             var vfx = Oc2VfxDirector.Instance;
             if (vfx != null)
             {
@@ -1126,7 +1133,9 @@ namespace Overcooked
             }
             else if (name == "CrosswalkRoadS" || name == "NightCityAsphalt")
             {
-                Color roadCol = mat != null && mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Oc2Palette.Hex("#3E4552");
+                // SlateTop counter tint compensates for dark albedo and can exceed white.
+                // The road uses its own blue-grey aggregate under both market light rigs.
+                Color roadCol = Oc2Palette.Hex("#495560");
                 Oc2SurfaceMats.TryApplyKey(ren, "asphalt", scale, roadCol);
             }
         }
