@@ -69,23 +69,8 @@ namespace Overcooked.Tests
                 Assert.That(board.Item.progress01, Is.EqualTo(0f));
                 Park(match, active);
 
-                // Scenario B: the partner chef stands at the board with the
-                // round live and nobody pressing work. Nothing may progress.
-                partner.SetExternalControl(false);
-                Face(match, partner, board);
-                yield return WaitFrames(90); // 4.5 game-seconds: a chop takes 1.45s.
-                TestContext.Progress.WriteLine(
-                    $"[gate] partner idle at board: progress={board.Item.progress01:F3}, " +
-                    $"state={board.Item.prepState}, partnerIsChopping={partner.IsChopping}");
-                Assert.That(board.Item.progress01, Is.EqualTo(0f),
-                    "The partner chef advanced chopping without any work input.");
-                Assert.That(board.Item.prepState, Is.EqualTo(IngredientPrepState.Whole),
-                    "The partner chef finished a chop without any work input.");
-                Assert.That(partner.IsChopping, Is.False,
-                    "The partner chef entered the chopping pose without any work input.");
-
                 // Scenario A: the active (human-controlled) chef stands at
-                // the board with no work input. Nothing may progress either.
+                // the board with no work input. Nothing may progress.
                 partner.SetExternalControl(true);
                 Park(match, partner);
                 active.SetExternalControl(false);
@@ -99,7 +84,26 @@ namespace Overcooked.Tests
                 Assert.That(board.Item.prepState, Is.EqualTo(IngredientPrepState.Whole));
                 Assert.That(active.IsChopping, Is.False);
 
+                // Scenario B: the partner AI is live but parked out of its
+                // 4.2m assist range. The board still may not progress: this
+                // is the phantom-chop gate from the 2026-11-30 report.
+                active.SetExternalControl(true);
+                Park(match, active);
+                partner.SetExternalControl(false);
+                ParkFar(match, partner, board);
+                yield return WaitFrames(90);
+                TestContext.Progress.WriteLine(
+                    $"[gate] partner live but out of range: progress={board.Item.progress01:F3}, " +
+                    $"state={board.Item.prepState}, partnerIsChopping={partner.IsChopping}");
+                Assert.That(board.Item.progress01, Is.EqualTo(0f),
+                    "Chopping advanced with the partner AI live but out of assist range.");
+                Assert.That(board.Item.prepState, Is.EqualTo(IngredientPrepState.Whole));
+
                 // Scenario C: explicit work input still chops normally.
+                partner.SetExternalControl(true);
+                Park(match, partner);
+                active.SetExternalControl(false);
+                Face(match, active, board);
                 active.TriggerWork(0.6f);
                 Assert.That(board.Item.progress01, Is.GreaterThan(0f),
                     "Work input no longer advances chopping.");
@@ -107,6 +111,27 @@ namespace Overcooked.Tests
                 active.TriggerWork(0.9f);
                 Assert.That(board.Item.prepState, Is.EqualTo(IngredientPrepState.Chopped),
                     "Work input no longer completes a chop.");
+
+                // Scenario D: the restored partner assist. A fresh fish is
+                // placed and the partner, released at the board, works it
+                // on its own - the pre-2026-11-29 assist behavior.
+                active.SetExternalControl(true);
+                Face(match, active, board);
+                active.TriggerInteract(); // pick the chopped fish back up
+                active.ApplyOnlineHeldItem(KitchenItemData.CreateIngredient("fish", IngredientPrepState.Whole));
+                Face(match, active, board);
+                active.TriggerInteract(); // place the fresh fish
+                Assert.That(board.Item?.prepState, Is.EqualTo(IngredientPrepState.Whole),
+                    "Setup failed: no fresh whole fish on the board for the assist check.");
+                Park(match, active);
+                partner.SetExternalControl(false);
+                Face(match, partner, board);
+                yield return WaitFrames(90);
+                TestContext.Progress.WriteLine(
+                    $"[gate] partner assist at board: progress={board.Item.progress01:F3}, " +
+                    $"state={board.Item.prepState}, partnerIsChopping={partner.IsChopping}");
+                Assert.That(board.Item.prepState, Is.EqualTo(IngredientPrepState.Chopped),
+                    "The restored partner assist did not work the board.");
             }
             finally
             {
@@ -232,6 +257,24 @@ namespace Overcooked.Tests
             if (chef.ChefIndex == 1) spawn = match.Course.chef2Spawn;
             chef.transform.SetPositionAndRotation(spawn, Quaternion.identity);
             chef.StepMoveToward(spawn, 0f);
+        }
+
+        private static void ParkFar(KitchenMatchDirector match, ChefController chef, KitchenStation awayFrom)
+        {
+            // Park in the room corner farthest from the given station, and
+            // prove the spot is outside the partner AI's 4.2m assist range
+            // so the phantom-chop scenario cannot silently degrade.
+            var course = match.Course;
+            Vector3 b = awayFrom.transform.position;
+            float x = (b.x >= 0f ? -1f : 1f) * Mathf.Max(0f, course.halfX - 0.6f);
+            float z = (b.z >= 0f ? -1f : 1f) * Mathf.Max(0f, course.halfZ - 0.6f);
+            var spot = new Vector3(x, chef.transform.position.y, z);
+            chef.transform.SetPositionAndRotation(spot, Quaternion.identity);
+            chef.StepMoveToward(spot, 0f);
+            float dist = Vector3.Distance(
+                new Vector3(spot.x, 0f, spot.z), new Vector3(b.x, 0f, b.z));
+            Assert.That(dist, Is.GreaterThan(4.2f),
+                "ParkFar spot landed inside the partner-AI assist range.");
         }
 
         private sealed class IsolatedSave : IDisposable

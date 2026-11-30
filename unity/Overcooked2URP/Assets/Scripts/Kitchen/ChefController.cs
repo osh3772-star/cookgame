@@ -1803,17 +1803,65 @@ namespace Overcooked
 
         private void StepGentlePartnerAi(float dt)
         {
-            // Case-4 fix (2026-11-29 playtest): this AI used to walk to
-            // boards and sinks and call HandleChopOrUse with no input at
-            // all, so chopping and washing progressed while the player
-            // did nothing. The legacy work rule (WorkHoldInputMux)
-            // advances work ONLY while the work input is held, and the
-            // legacy has no partner AI - the auto-work was a porting
-            // artifact. The partner now idles like a chef with no input:
-            // work is player-input-only.
-            ResetWorkPoses();
-            StopExtinguisherLoop(playStopCue: true);
+            // Partner assist (restored 2026-11-30): the partner walks to a
+            // nearby board or sink that needs work and works it. The
+            // 2026-11-29 case-4 change idled this AI after blaming it for
+            // chopping that progressed with no player input, but the
+            // 2026-11-30 re-diagnosis (code audit + player-build repro
+            // with a positive control) proved the human work gate is the
+            // only path that advances a human chef's board and that the
+            // phantom input arrives from outside this AI, so the assist
+            // behavior is back. Human chefs still chop ONLY while their
+            // own work input is held.
+            if (TargetStation != null && HeldData == null &&
+                TargetStation.Spec.kind == StationKind.ChoppingBoard &&
+                TargetStation.Item != null && Oc2RecipeEngine.CanChop(TargetStation.Item.ingredientId, TargetStation.Item.prepState))
+            {
+                HandleChopOrUse(dt, false);
+                return;
+            }
+            if (TargetStation != null && HeldData == null &&
+                TargetStation.Spec.kind == StationKind.Sink &&
+                TargetStation.Item != null && (TargetStation.Item.kind == HeldItemKind.Plate || TargetStation.Item.kind == HeldItemKind.Cup) && TargetStation.Item.isDirty)
+            {
+                HandleChopOrUse(dt, false);
+                return;
+            }
+
+            IsChopping = false;
             SetWashLoopActive(false);
+            var stations = _director.Stations;
+            for (int i = 0; i < stations.Count; i++)
+            {
+                var st = stations[i];
+                if (Mathf.Abs(st.transform.position.x) > _director.Course.halfX + 0.25f) continue;
+                if (!_director.SameWorkLevel(transform.position, st.transform.position)) continue;
+                if (_director.ActiveRig is KevinKitchenRig kevin && !kevin.CanReachStation(transform.position, st)) continue;
+                bool needsWork =
+                    (st.Spec.kind == StationKind.ChoppingBoard && st.Item != null && Oc2RecipeEngine.CanChop(st.Item.ingredientId, st.Item.prepState)) ||
+                    (st.Spec.kind == StationKind.Sink && st.Item != null && (st.Item.kind == HeldItemKind.Plate || st.Item.kind == HeldItemKind.Cup) && st.Item.isDirty);
+                if (!needsWork) continue;
+
+                Vector3 workSpot = st.transform.position + st.transform.forward * 0.72f;
+                if (_director.ActiveRig != null && !_director.ActiveRig.IsWalkable(workSpot)) continue;
+                Vector3 to = workSpot - transform.position;
+                to.y = 0f;
+                if (to.magnitude > 4.2f) continue;
+                if (to.magnitude > 0.25f)
+                {
+                    StepMovement(new Vector2(to.x, to.z).normalized * 0.72f, false, dt);
+                    UpdateTargetStation();
+                }
+                else
+                {
+                    Vector3 face = st.transform.position - transform.position;
+                    _yawDeg = Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg;
+                    transform.rotation = Quaternion.Euler(0f, _yawDeg, 0f);
+                    UpdateTargetStation();
+                    StepMovement(Vector2.zero, false, dt);
+                }
+                return;
+            }
             StepMovement(Vector2.zero, false, dt);
             UpdateTargetStation();
         }
