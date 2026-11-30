@@ -8,9 +8,16 @@
 //   --restore  roll back to game.prev
 //   --version  print launcher + installed game version
 // Exit codes (auto): 0 launched, 2 update failed but launched, 3 nothing to launch, 42 self-update restarted.
+// 1.1.0: game-style GUI redesign (dark warm theme, embedded title logo);
+//        redirect fix - Location.OriginalString keeps signed asset URL escaping intact.
+// 1.2.0: image-based GUI - background, buttons and progress bar are embedded
+//        art assets (tools/launcher/ui); buttons reduced to 실행/종료 only
+//        (restore stays available headless via --restore).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
@@ -27,8 +34,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Overcooked Launcher")]
 [assembly: AssemblyProduct("Overcooked2URP")]
-[assembly: AssemblyVersion("1.0.0")]
-[assembly: AssemblyFileVersion("1.0.0")]
+[assembly: AssemblyVersion("1.2.0")]
+[assembly: AssemblyFileVersion("1.2.0")]
 
 namespace OvercookedLauncher
 {
@@ -248,7 +255,7 @@ namespace OvercookedLauncher
                         {
                             if ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400 && resp.Headers.Location != null)
                             {
-                                current = resp.Headers.Location.ToString();
+                                current = resp.Headers.Location.OriginalString;
                                 continue;
                             }
                             if (!resp.IsSuccessStatusCode)
@@ -278,7 +285,7 @@ namespace OvercookedLauncher
                 {
                     if ((int)resp.StatusCode >= 300 && (int)resp.StatusCode < 400 && resp.Headers.Location != null)
                     {
-                        string loc = resp.Headers.Location.ToString();
+                        string loc = resp.Headers.Location.OriginalString;
                         resp.Dispose();
                         using (var req2 = new HttpRequestMessage(HttpMethod.Get, loc))
                         {
@@ -800,16 +807,251 @@ namespace OvercookedLauncher
         }
     }
 
+    // ---- Image-based UI (1.2.0): background, buttons and progress bar are
+    // painted art assets embedded in the exe (see ui/ next to the launcher
+    // source; originals kept with the build). Buttons are 실행 (play) and
+    // 종료 (exit) only; restore remains available headless via --restore.
+    // Logic and flows are unchanged from 1.1.0; only presentation differs.
+
+    internal static class Ui
+    {
+        public static readonly Color Cream = Color.FromArgb(255, 243, 214);
+        public static readonly Color Muted = Color.FromArgb(228, 196, 162);
+        public static readonly Color Faint = Color.FromArgb(206, 176, 146);
+        public static readonly Color Amber = Color.FromArgb(255, 205, 130);
+        public static readonly Color BgTop = Color.FromArgb(26, 13, 10);
+        public static readonly Color BgBottom = Color.FromArgb(66, 26, 12);
+
+        private static readonly List<MemoryStream> Streams = new List<MemoryStream>();
+
+        public static Image LoadImage(string fileName)
+        {
+            try
+            {
+                var asm = Assembly.GetExecutingAssembly();
+                using (var s = asm.GetManifestResourceStream("OvercookedLauncher.Ui." + fileName))
+                {
+                    if (s == null) return null;
+                    var ms = new MemoryStream();
+                    s.CopyTo(ms);
+                    ms.Position = 0;
+                    Streams.Add(ms); // kept alive: GDI+ reads from it lazily
+                    return Image.FromStream(ms);
+                }
+            }
+            catch { return null; }
+        }
+    }
+
+    internal sealed class ImageButton : Control
+    {
+        private bool _hover;
+        private bool _pressed;
+        public Image ImageNormal;
+        public Image ImageHover;
+        public Image ImagePressed;
+        public Image ImageDisabled;
+        public Color TextColor = Color.White;
+        public bool TextShadow = true;
+
+        public ImageButton()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw |
+                     ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+            Cursor = Cursors.Hand;
+            TabStop = false;
+        }
+
+        protected override void OnTextChanged(EventArgs e)
+        {
+            base.OnTextChanged(e);
+            Invalidate();
+        }
+
+        protected override void OnEnabledChanged(EventArgs e)
+        {
+            base.OnEnabledChanged(e);
+            Invalidate();
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            base.OnMouseEnter(e);
+            _hover = true;
+            Invalidate();
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            _hover = false;
+            _pressed = false;
+            Invalidate();
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left)
+            {
+                _pressed = true;
+                Invalidate();
+            }
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (_pressed)
+            {
+                _pressed = false;
+                Invalidate();
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var rect = new Rectangle(0, 0, Width, Height);
+            Image img = !Enabled ? (ImageDisabled ?? ImageNormal)
+                      : _pressed ? (ImagePressed ?? ImageNormal)
+                      : _hover ? (ImageHover ?? ImageNormal)
+                      : ImageNormal;
+            if (img != null)
+            {
+                g.DrawImage(img, rect);
+            }
+            else
+            {
+                using (var b = new SolidBrush(Color.FromArgb(58, 34, 21)))
+                    g.FillRectangle(b, rect);
+            }
+            var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                        TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
+            if (Enabled && TextShadow)
+            {
+                var shadowRect = rect;
+                shadowRect.Offset(0, 2);
+                TextRenderer.DrawText(g, Text, Font, shadowRect, Color.FromArgb(190, 46, 16, 4), flags);
+            }
+            TextRenderer.DrawText(g, Text, Font, rect, Enabled ? TextColor : Color.FromArgb(168, 152, 138), flags);
+        }
+    }
+
+    internal sealed class ImageProgressBar : Control
+    {
+        private int _value;
+        private bool _indeterminate;
+        private int _anim;
+        private readonly System.Windows.Forms.Timer _timer;
+        public Image TrackImage;
+        public Image FillImage;
+
+        public ImageProgressBar()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw |
+                     ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+            _timer = new System.Windows.Forms.Timer();
+            _timer.Interval = 30;
+            _timer.Tick += delegate
+            {
+                _anim += 6;
+                if (_anim > Width + 320) _anim = 0;
+                Invalidate();
+            };
+        }
+
+        public int Value
+        {
+            get { return _value; }
+            set
+            {
+                _value = Math.Min(100, Math.Max(0, value));
+                Invalidate();
+            }
+        }
+
+        public bool Indeterminate
+        {
+            get { return _indeterminate; }
+            set
+            {
+                _indeterminate = value;
+                if (value) _timer.Start();
+                else _timer.Stop();
+                Invalidate();
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            var rect = new Rectangle(0, 0, Width, Height);
+            if (TrackImage != null) g.DrawImage(TrackImage, rect);
+            if (FillImage != null)
+            {
+                if (_indeterminate)
+                {
+                    int sliceW = 160;
+                    var dest = new Rectangle(_anim - sliceW, 0, sliceW, Height);
+                    var save = g.Clip;
+                    g.SetClip(rect);
+                    g.DrawImage(FillImage, dest,
+                        new Rectangle(0, 0, FillImage.Width / 4, FillImage.Height), GraphicsUnit.Pixel);
+                    g.Clip = save;
+                }
+                else if (_value > 0)
+                {
+                    int w = Math.Max(Height, (int)(Width * _value / 100.0));
+                    if (w > Width) w = Width;
+                    int srcW = Math.Max(1, (int)(FillImage.Width * (w / (double)Width)));
+                    g.DrawImage(FillImage, new Rectangle(0, 0, w, Height),
+                        new Rectangle(0, 0, srcW, FillImage.Height), GraphicsUnit.Pixel);
+                }
+            }
+            else
+            {
+                using (var b = new SolidBrush(Color.FromArgb(120, 60, 20)))
+                    g.FillRectangle(b, rect);
+            }
+            if (!_indeterminate && _value > 0)
+            {
+                var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                            TextFormatFlags.NoPadding;
+                var shadow = rect;
+                shadow.Offset(0, 1);
+                TextRenderer.DrawText(g, _value + "%", Font, shadow, Color.FromArgb(190, 46, 16, 4), flags);
+                TextRenderer.DrawText(g, _value + "%", Font, rect, Ui.Cream, flags);
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) _timer.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
     internal sealed class MainForm : Form
     {
         private readonly Updater _updater;
+        private readonly Image _bgImage;
+        private readonly PictureBox _picLogo;
+        private readonly Label _lblTitleFallback;
         private readonly Label _lblCurrent;
         private readonly Label _lblLatest;
         private readonly Label _lblStatus;
-        private readonly ProgressBar _progress;
-        private readonly Button _btnPlay;
-        private readonly Button _btnLater;
-        private readonly Button _btnRestore;
+        private readonly ImageProgressBar _progress;
+        private readonly ImageButton _btnPlay;
+        private readonly ImageButton _btnExit;
+        private MemoryStream _logoStream;
         private RemoteRelease _remote;
         private bool _updateAvailable;
         private bool _busy;
@@ -817,36 +1059,166 @@ namespace OvercookedLauncher
         public MainForm(Updater updater)
         {
             _updater = updater;
-            Text = "Overcooked Launcher";
-            Width = 480;
-            Height = 250;
+            Text = "오버쿡! 2 런처";
+            ClientSize = new Size(720, 470);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Ui.BgBottom;
+            DoubleBuffered = true;
+            Font = new Font("Malgun Gothic", 10.5f);
 
-            _lblCurrent = new Label { Left = 16, Top = 14, Width = 430, Text = "현재 버전: -" };
-            _lblLatest = new Label { Left = 16, Top = 40, Width = 430, Text = "최신 버전: 확인 중..." };
-            _lblStatus = new Label { Left = 16, Top = 66, Width = 430, Text = "" };
-            _progress = new ProgressBar { Left = 16, Top = 96, Width = 430, Height = 18, Style = ProgressBarStyle.Continuous };
-            _btnPlay = new Button { Left = 16, Top = 132, Width = 150, Height = 34, Text = "실행", Enabled = false };
-            _btnLater = new Button { Left = 176, Top = 132, Width = 110, Height = 34, Text = "나중에", Enabled = false };
-            _btnRestore = new Button { Left = 296, Top = 132, Width = 150, Height = 34, Text = "이전 버전으로 복원", Enabled = false };
+            _bgImage = Ui.LoadImage("bg.png");
+
+            _picLogo = new PictureBox();
+            _picLogo.BackColor = Color.Transparent;
+            _picLogo.SizeMode = PictureBoxSizeMode.Zoom;
+            _picLogo.SetBounds(140, 6, 440, 152);
+            var logo = LoadLogoImage();
+            if (logo != null) _picLogo.Image = logo;
+
+            _lblTitleFallback = new Label
+            {
+                Left = 0,
+                Top = 36,
+                Width = 720,
+                Height = 100,
+                TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Color.Transparent,
+                ForeColor = Ui.Cream,
+                Font = new Font("Malgun Gothic", 42f, FontStyle.Bold),
+                Text = "오버쿡! 2",
+                Visible = logo == null
+            };
+            _picLogo.Visible = logo != null;
+
+            var lblSubtitle = new Label
+            {
+                Left = 0,
+                Top = 166,
+                Width = 720,
+                Height = 24,
+                TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Color.Transparent,
+                ForeColor = Ui.Cream,
+                Font = new Font("Malgun Gothic", 10f),
+                Text = "자동 업데이트 런처"
+            };
+
+            _lblCurrent = new Label
+            {
+                Left = 48, Top = 204, Width = 624, Height = 26,
+                BackColor = Color.Transparent, ForeColor = Ui.Cream,
+                Font = new Font("Malgun Gothic", 11f),
+                Text = "현재 버전: -"
+            };
+            _lblLatest = new Label
+            {
+                Left = 48, Top = 232, Width = 624, Height = 26,
+                BackColor = Color.Transparent, ForeColor = Ui.Cream,
+                Font = new Font("Malgun Gothic", 11f),
+                Text = "최신 버전: 확인 중..."
+            };
+            _lblStatus = new Label
+            {
+                Left = 48, Top = 262, Width = 624, Height = 38,
+                BackColor = Color.Transparent, ForeColor = Ui.Amber,
+                Font = new Font("Malgun Gothic", 10.5f),
+                Text = ""
+            };
+            _progress = new ImageProgressBar
+            {
+                Left = 48, Top = 306, Width = 624, Height = 24,
+                Font = new Font("Malgun Gothic", 9f, FontStyle.Bold),
+                TrackImage = Ui.LoadImage("bar_track.png"),
+                FillImage = Ui.LoadImage("bar_fill.png")
+            };
+            _btnPlay = new ImageButton
+            {
+                Left = 63, Top = 342, Width = 320, Height = 86,
+                Font = new Font("Malgun Gothic", 16f, FontStyle.Bold),
+                Text = "실행",
+                TextColor = Color.White,
+                Enabled = false,
+                ImageNormal = Ui.LoadImage("btn_play_normal.png"),
+                ImageHover = Ui.LoadImage("btn_play_hover.png"),
+                ImagePressed = Ui.LoadImage("btn_play_pressed.png"),
+                ImageDisabled = Ui.LoadImage("btn_play_disabled.png")
+            };
+            _btnExit = new ImageButton
+            {
+                Left = 399, Top = 348, Width = 257, Height = 74,
+                Font = new Font("Malgun Gothic", 13f, FontStyle.Bold),
+                Text = "종료",
+                TextColor = Ui.Cream,
+                ImageNormal = Ui.LoadImage("btn_exit_normal.png"),
+                ImageHover = Ui.LoadImage("btn_exit_hover.png"),
+                ImagePressed = Ui.LoadImage("btn_exit_pressed.png"),
+                ImageDisabled = Ui.LoadImage("btn_exit_disabled.png")
+            };
+            Version lv;
+            string lvText = Version.TryParse(_updater.LauncherVersion, out lv)
+                ? lv.ToString(3) : _updater.LauncherVersion;
+            var lblLauncher = new Label
+            {
+                Left = 36, Top = 442, Width = 648, Height = 20,
+                TextAlign = ContentAlignment.MiddleRight,
+                BackColor = Color.Transparent, ForeColor = Ui.Faint,
+                Font = new Font("Malgun Gothic", 8.5f),
+                Text = "런처 v" + lvText
+            };
+
+            Controls.Add(_picLogo);
+            Controls.Add(_lblTitleFallback);
+            Controls.Add(lblSubtitle);
             Controls.Add(_lblCurrent);
             Controls.Add(_lblLatest);
             Controls.Add(_lblStatus);
             Controls.Add(_progress);
             Controls.Add(_btnPlay);
-            Controls.Add(_btnLater);
-            Controls.Add(_btnRestore);
+            Controls.Add(_btnExit);
+            Controls.Add(lblLauncher);
 
             _btnPlay.Click += async delegate { await PlayClicked(); };
-            _btnLater.Click += delegate { LaunchAndClose(); };
-            _btnRestore.Click += async delegate { await RestoreClicked(); };
+            _btnExit.Click += delegate { Close(); };
 
             _updater.OnStatus = delegate(string s) { SetStatus(s); };
             _updater.OnProgress = delegate(int p) { SetProgress(p); };
 
             Shown += async delegate { await InitAsync(); };
+        }
+
+        private Image LoadLogoImage()
+        {
+            try
+            {
+                var asm = Assembly.GetExecutingAssembly();
+                using (var s = asm.GetManifestResourceStream("OvercookedLauncher.TitleLogo.png"))
+                {
+                    if (s == null) return null;
+                    var ms = new MemoryStream();
+                    s.CopyTo(ms);
+                    ms.Position = 0;
+                    _logoStream = ms; // kept alive: GDI+ image reads from it lazily
+                    return Image.FromStream(ms);
+                }
+            }
+            catch { return null; }
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            if (_bgImage != null)
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.DrawImage(_bgImage, ClientRectangle);
+            }
+            else
+            {
+                using (var brush = new LinearGradientBrush(ClientRectangle, Ui.BgTop, Ui.BgBottom, LinearGradientMode.Vertical))
+                    g.FillRectangle(brush, ClientRectangle);
+            }
         }
 
         private void SetStatus(string s)
@@ -862,8 +1234,12 @@ namespace OvercookedLauncher
                 BeginInvoke(new Action(delegate { SetProgress(p); }));
                 return;
             }
-            if (p < 0) { _progress.Style = ProgressBarStyle.Marquee; }
-            else { _progress.Style = ProgressBarStyle.Continuous; _progress.Value = Math.Min(100, Math.Max(0, p)); }
+            if (p < 0) { _progress.Indeterminate = true; }
+            else
+            {
+                _progress.Indeterminate = false;
+                _progress.Value = Math.Min(100, Math.Max(0, p));
+            }
         }
 
         private void RefreshLabels()
@@ -876,8 +1252,6 @@ namespace OvercookedLauncher
             }
             _btnPlay.Text = _updateAvailable ? "업데이트 후 실행" : "실행";
             _btnPlay.Enabled = !_busy && (_updateAvailable || _updater.GameInstalled);
-            _btnLater.Enabled = !_busy && _updater.GameInstalled;
-            _btnRestore.Enabled = !_busy && _updater.PrevAvailable;
         }
 
         private async Task InitAsync()
@@ -946,30 +1320,6 @@ namespace OvercookedLauncher
                 }
             }
             LaunchAndClose();
-        }
-
-        private async Task RestoreClicked()
-        {
-            if (_busy) return;
-            var r = MessageBox.Show("이전 버전으로 복원할까요? 현재 버전은 이전 버전 자리로 보관됩니다.",
-                "복원", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (r != DialogResult.Yes) return;
-            _busy = true;
-            RefreshLabels();
-            try
-            {
-                await Task.Run(delegate { _updater.RestorePrev(); });
-                _remote = null;
-                _updateAvailable = false;
-                _lblLatest.Text = "최신 버전: -";
-                SetStatus("복원 완료");
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, "복원 실패", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            _busy = false;
-            RefreshLabels();
         }
 
         private void LaunchAndClose()

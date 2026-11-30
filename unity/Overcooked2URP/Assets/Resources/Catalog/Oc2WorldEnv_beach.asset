@@ -49,6 +49,7 @@ MonoBehaviour:
   beachTikiTorchFbx: {fileID: 919132149155446097, guid: 2cb65de9284891247b47fcd9c1ff8811, type: 3}
   beachCoconutFbx: {fileID: 919132149155446097, guid: 667c39eb1fe69e84a84ee37648e656bd, type: 3}
   beachLifeRingFbx: {fileID: 919132149155446097, guid: 4ef59d8b3ea285341bbd68b7cebdeb50, type: 3}
+  beachStarfishFbx: {fileID: 919132149155446097, guid: b28617fbe2263da429e7336eab6bbe80, type: 3}
   winterSantaHatFbx: {fileID: 0}
   winterIceBlockFbx: {fileID: 0}
   winterIcicleClusterFbx: {fileID: 0}

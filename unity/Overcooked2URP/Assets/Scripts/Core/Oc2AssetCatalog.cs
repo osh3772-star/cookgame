@@ -400,6 +400,7 @@ namespace Overcooked
         public GameObject beachTikiTorchFbx => ReadWorld(w => w.beachTikiTorchFbx);
         public GameObject beachCoconutFbx => ReadWorld(w => w.beachCoconutFbx);
         public GameObject beachLifeRingFbx => ReadWorld(w => w.beachLifeRingFbx);
+        public GameObject beachStarfishFbx => ReadWorld(w => w.beachStarfishFbx);
         public GameObject joystickFbx => ReadWorld(w => w.joystickFbx);
 
         // ---- Sharded Properties (Winter Kit & PBR Textures) ----
