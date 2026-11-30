@@ -88,6 +88,7 @@ namespace Overcooked.Tests
             Assert.That(beach.beachPalmTreeFbx, Is.Not.Null);
             Assert.That(beach.beachParasolFbx, Is.Not.Null);
             Assert.That(beach.beachLifeRingFbx, Is.Not.Null);
+            Assert.That(beach.beachStarfishFbx, Is.Not.Null);
             Assert.That(beach.story15GondolaFbx, Is.Null);
             Assert.That(beach.winterSantaHatFbx, Is.Null);
 

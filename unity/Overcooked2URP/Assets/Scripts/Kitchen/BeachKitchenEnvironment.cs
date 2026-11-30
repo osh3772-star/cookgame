@@ -6,12 +6,12 @@ namespace Overcooked
     // Beach theme room shell: sand floor, a sea strip on the far side, wooden deck
     // planks under the stations, and beach props on the sand margins. The hero
     // props (palm-tree, beach-parasol, surfboard, beach-ball, sandcastle,
-    // beach-chair, tiki-torch, coconut, life-ring) use the converted FBX models from the asset
+    // beach-chair, tiki-torch, coconut, life-ring, starfish) use the converted FBX models from the asset
     // catalog when wired: they are parented
     // to the BeachPropSlots anchors and the procedural stand-ins below are
     // skipped. Without a wired model the primitives stand in with the same
     // names/silhouettes (palm-tree, beach-parasol, surfboard, beach-ball,
-    // sandcastle, beach-chair, tiki-torch, life-ring, coconut, starfish).
+    // sandcastle, beach-chair, tiki-torch, life-ring, coconut).
     internal static class BeachKitchenEnvironment
     {
         private static Material _surface;
@@ -72,6 +72,7 @@ namespace Overcooked
             bool ballModel = catalog != null && catalog.beachBallFbx != null;
             bool sandcastleModel = catalog != null && catalog.beachSandcastleFbx != null;
             bool lifeRingModel = catalog != null && catalog.beachLifeRingFbx != null;
+            bool starfishModel = catalog != null && catalog.beachStarfishFbx != null;
             if (!palmModel)
             {
                 Palm(root, -course.halfX - 1.1f, course.halfZ - 0.6f);
@@ -92,7 +93,7 @@ namespace Overcooked
                 BeachBall(root, -course.halfX - 0.7f, 2.2f, "#E4572E");
                 BeachBall(root, course.halfX + 0.8f, -2.4f, "#2E86AB");
             }
-            Sandcastle(root, -course.halfX - 0.8f, course.halfZ - 2.2f, !sandcastleModel);
+            Sandcastle(root, -course.halfX - 0.8f, course.halfZ - 2.2f, !sandcastleModel, !starfishModel);
             if (!lifeRingModel)
                 LifeRing(root, course.halfX + 1.05f, 0.2f);
 
@@ -111,7 +112,7 @@ namespace Overcooked
         // (BeachPropSlots.PropSizes): palm 1.899->2.00, parasol 1.899->1.65,
         // surfboard 1.899->1.60, beach-ball 1.015->0.55, sandcastle 0.999->0.70,
         // beach-chair 1.004->0.90, tiki-torch 1.006->1.60, coconut 1.000->0.28,
-        // life-ring 1.000->0.95.
+        // life-ring 1.000->0.95, starfish 1.000->0.10.
         private static void SwapSlotModels(Transform slotsGroup, Oc2AssetCatalog catalog)
         {
             for (int i = 0; i < slotsGroup.childCount; i++)
@@ -133,6 +134,7 @@ namespace Overcooked
                     case "tiki-torch": prefab = catalog.beachTikiTorchFbx; fit = 1.60f / 1.006f; break;
                     case "coconut": prefab = catalog.beachCoconutFbx; fit = 0.28f / 1.000f; break;
                     case "life-ring": prefab = catalog.beachLifeRingFbx; fit = 0.95f / 1.000f; break;
+                    case "starfish": prefab = catalog.beachStarfishFbx; fit = 0.10f / 1.000f; break;
                 }
                 if (prefab == null) continue;
                 // Placeholder slots (beach-chair, tiki-torch, coconut) carry a
@@ -196,18 +198,19 @@ namespace Overcooked
                 new Vector3(x, 0.26f, z), new Vector3(0.52f, 0.52f, 0.52f), color);
         }
 
-        private static void Sandcastle(Transform room, float x, float z, bool drawCastle)
+        private static void Sandcastle(Transform room, float x, float z, bool drawCastle, bool drawStarfish)
         {
             // The starfish silhouette stands in for the neighbouring starfish
-            // slot (SlotVisual.Existing), which has no converted model yet,
-            // so it is drawn even when the castle itself is swapped out.
+            // slot (SlotVisual.Existing) until the converted model is wired;
+            // like the castle it is skipped once its model swap is active.
             if (drawCastle)
             {
                 Block(room, "sandcastle base", new Vector3(x, 0.18f, z), new Vector3(0.8f, 0.36f, 0.8f), "#DDBE82");
                 Block(room, "sandcastle tower", new Vector3(x, 0.5f, z), new Vector3(0.4f, 0.3f, 0.4f), "#DDBE82");
             }
-            Shape(room, "starfish", PrimitiveType.Sphere, new Vector3(x + 0.62f, 0.06f, z + 0.3f),
-                new Vector3(0.3f, 0.08f, 0.3f), "#F08A3C");
+            if (drawStarfish)
+                Shape(room, "starfish", PrimitiveType.Sphere, new Vector3(x + 0.62f, 0.06f, z + 0.3f),
+                    new Vector3(0.3f, 0.08f, 0.3f), "#F08A3C");
         }
 
         private static void LifeRing(Transform room, float x, float z)

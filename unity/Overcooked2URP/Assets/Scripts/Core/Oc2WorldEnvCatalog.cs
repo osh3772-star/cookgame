@@ -55,6 +55,7 @@ namespace Overcooked
         public GameObject beachTikiTorchFbx;
         public GameObject beachCoconutFbx;
         public GameObject beachLifeRingFbx;
+        public GameObject beachStarfishFbx;
 
         [Header("Winter Kitchen Kit")]
         public GameObject winterSantaHatFbx;
