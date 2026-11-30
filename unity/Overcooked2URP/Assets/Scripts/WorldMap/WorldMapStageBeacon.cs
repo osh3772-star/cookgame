@@ -53,7 +53,7 @@ namespace Overcooked
             ringGo.name = "BeaconRing";
             DestroyImmediate(ringGo.GetComponent<Collider>());
             ringGo.transform.SetParent(transform, false);
-            ringGo.transform.localPosition = new Vector3(0f, 0.07f, 0f);
+            ringGo.transform.localPosition = new Vector3(0f, StageKind == "winter" ? 0.105f : 0.07f, 0f);
             ringGo.transform.localScale = IsHighlightPlayable
                 ? new Vector3(1.15f, 0.03f, 1.15f)
                 : new Vector3(0.86f, 0.025f, 0.86f);
@@ -72,13 +72,14 @@ namespace Overcooked
             _ringRenderer.SetPropertyBlock(_mpb);
 
             // Stone plinth grounding the beacon on the terrain instead of a
-            // bare floating disc.
+            // bare floating disc. Winter stages already sit on sculpted Blender
+            // frosted-slate octagonal plazas, so use a sleek frost-trim inner ring.
             var plinth = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             plinth.name = "BeaconPlinth";
             DestroyImmediate(plinth.GetComponent<Collider>());
             plinth.transform.SetParent(transform, false);
-            plinth.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-            float plinthRadius = IsHighlightPlayable ? 1.55f : 1.25f;
+            plinth.transform.localPosition = new Vector3(0f, StageKind == "winter" ? 0.055f : 0.02f, 0f);
+            float plinthRadius = StageKind == "winter" ? 1.24f : (IsHighlightPlayable ? 1.55f : 1.25f);
             plinth.transform.localScale = new Vector3(plinthRadius, 0.035f, plinthRadius);
             var plinthRenderer = plinth.GetComponent<Renderer>();
             if (catalog != null && catalog.crispPlateMat != null)
@@ -86,7 +87,10 @@ namespace Overcooked
                 plinthRenderer.sharedMaterial = catalog.crispPlateMat;
             }
             var plinthMpb = new MaterialPropertyBlock();
-            plinthMpb.SetColor("_BaseColor", IsLocked ? Oc2Palette.HudTextMuted : new Color(0.72f, 0.73f, 0.76f));
+            Color plinthBase = IsLocked
+                ? Oc2Palette.HudTextMuted
+                : (StageKind == "winter" ? new Color(0.76f, 0.87f, 0.96f) : new Color(0.72f, 0.73f, 0.76f));
+            plinthMpb.SetColor("_BaseColor", plinthBase);
             plinthRenderer.SetPropertyBlock(plinthMpb);
 
             // Soft ground glow in the ring colour (radial ui_circle sprite laid
@@ -96,7 +100,7 @@ namespace Overcooked
             {
                 var glowGo = new GameObject("BeaconGlow");
                 glowGo.transform.SetParent(transform, false);
-                glowGo.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+                glowGo.transform.localPosition = new Vector3(0f, StageKind == "winter" ? 0.145f : 0.12f, 0f);
                 glowGo.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
                 float glowWidth = Mathf.Max(glowSprite.bounds.size.x, 0.01f);
                 _glowBaseScale = (IsHighlightPlayable ? 4.4f : 3.4f) / glowWidth;
@@ -187,7 +191,7 @@ namespace Overcooked
             // World-space TMP badge facing the 3/4 camera (+50° X, 0° Y)
             var labelGo = new GameObject("BadgeText");
             labelGo.transform.SetParent(_crownTransform, false);
-            labelGo.transform.localPosition = new Vector3(0f, 0.36f, 0f);
+            labelGo.transform.localPosition = new Vector3(0f, StageKind == "winter" ? 0.50f : 0.36f, 0f);
             labelGo.transform.localRotation = Quaternion.Euler(42f, 0f, 0f);
             var tmp = labelGo.AddComponent<TextMeshPro>();
             tmp.font = catalog != null ? catalog.malgunFont : null;
@@ -196,8 +200,8 @@ namespace Overcooked
             tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = IsLocked ? Oc2Palette.HudTextMuted : (IsHighlightPlayable ? Oc2Palette.AccentGold : Oc2Palette.HudParchment);
-            tmp.outlineWidth = 0.24f;
-            tmp.outlineColor = Oc2Palette.HudTextEspresso;
+            tmp.outlineWidth = StageKind == "winter" ? 0.32f : 0.24f;
+            tmp.outlineColor = StageKind == "winter" ? new Color32(18, 30, 52, 255) : Oc2Palette.HudTextEspresso;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             var rt = tmp.rectTransform;
             rt.sizeDelta = new Vector2(3.6f, 1.0f);
@@ -214,7 +218,7 @@ namespace Overcooked
                 float totalWidth = slots * starWidth + (slots - 1) * starGap;
                 var rowGo = new GameObject("BadgeStars");
                 rowGo.transform.SetParent(_crownTransform, false);
-                rowGo.transform.localPosition = new Vector3(0f, 0.82f, 0f);
+                rowGo.transform.localPosition = new Vector3(0f, StageKind == "winter" ? 0.94f : 0.82f, 0f);
                 rowGo.transform.localRotation = Quaternion.Euler(42f, 0f, 0f);
                 for (int i = 0; i < slots; i++)
                 {

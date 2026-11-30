@@ -116,6 +116,51 @@ namespace Overcooked.Tests
             }
         }
 
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator TruckCrossesPreviouslyBlockedSeaRoutesToWinterAndIslands()
+        {
+            using var session = new IsolatedSession();
+            float prevCapture = Time.captureDeltaTime;
+            Time.captureDeltaTime = 0.04f;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("WorldMapScene");
+                yield return null;
+                var map = UnityEngine.Object.FindAnyObjectByType<WorldMapDirector>();
+                Assert.That(map, Is.Not.Null);
+                map.EnterExploreState(instant: true);
+
+                var truck = map.Truck;
+                Assert.That(truck, Is.Not.Null);
+
+                // 1. Direct East Coast (W1) -> open sea -> Winter Island (previously blocked at x=12..20, z=-10..-14)
+                map.JumpToStage("story-1-2");
+                yield return DriveTo(map, new Vector3(14f, 0f, -12f), "east-coast open sea");
+                Assert.That(truck.OnWaterLane, Is.True, "truck should float with pontoons in east-coast sea");
+                yield return DriveTo(map, new Vector3(22f, 0f, -14f), "winter xmas-01 landfall");
+                Assert.That(map.NearestBeacon?.StageId, Is.EqualTo("xmas-01"),
+                    $"expected xmas-01 after sea crossing, got {map.NearestBeacon?.StageId}");
+                Assert.That(truck.OnWaterLane, Is.False, "winter island plaza should be solid land");
+
+                // 2. Winter Island -> Northern Strait -> World 3 (previously blocked at z=-5..0)
+                yield return DriveTo(map, new Vector3(30f, 0f, -2f), "winter-to-w3 strait");
+                Assert.That(truck.OnWaterLane, Is.True, "strait between Winter Island and W3 must be navigable water");
+                yield return DriveTo(map, new Vector3(26f, 0f, 5f), "w3 south coast");
+
+                // 3. Direct South-East Sea Shortcut from Mainland to Beach (previously blocked pinhole at x=5..14, z=-21..-26)
+                map.JumpToStage("story-1-3");
+                yield return DriveTo(map, new Vector3(8f, 0f, -24f), "previously blocked south sea");
+                Assert.That(truck.OnWaterLane, Is.True, "south-east sea shortcut must be open water");
+                yield return DriveTo(map, new Vector3(18f, 0f, -24f), "beach-01 via direct sea");
+                Assert.That(map.NearestBeacon?.StageId, Is.EqualTo("beach-01"));
+            }
+            finally
+            {
+                Time.captureDeltaTime = prevCapture;
+            }
+        }
+
         private static IEnumerator DriveTo(WorldMapDirector map, Vector3 target, string leg)
         {
             var truck = map.Truck;

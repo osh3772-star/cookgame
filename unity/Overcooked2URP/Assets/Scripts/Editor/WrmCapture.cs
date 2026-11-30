@@ -200,6 +200,30 @@ namespace Overcooked.WorldMapRemaster.Editor
                     m.SetFloat("_VertexColorStrength", 0.95f);
                 });
 
+                // 3b. Winter Seasonal Snow & Glacier Cliff Terrain template
+                ConfigureWrmTexturePair(texDir, "T_WM_WinterSnow");
+                ConfigureWrmTexturePair(texDir, "T_WM_WinterIceCliff");
+                SaveMat($"{matDir}/WrmTerrainWinterSnow.mat", shTerrain, m =>
+                {
+                    m.SetTexture("_GrassMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/T_WM_WinterSnow_BaseColor.png"));
+                    m.SetTexture("_GrassNormal", AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/T_WM_WinterSnow_Normal.png"));
+                    m.SetTexture("_CliffMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/T_WM_WinterIceCliff_BaseColor.png"));
+                    m.SetTexture("_CliffNormal", AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/T_WM_WinterIceCliff_Normal.png"));
+                    m.SetColor("_BaseColor", new Color(0.80f, 0.89f, 0.96f, 1f));
+                    m.SetColor("_SunlitColor", new Color(0.93f, 0.97f, 1.00f, 1f));
+                    m.SetColor("_CliffColor", new Color(0.42f, 0.68f, 0.92f, 1f));
+                    m.SetColor("_ShoreSandColor", new Color(0.62f, 0.86f, 0.96f, 1f));
+                    m.SetFloat("_TopTile", 0.24f);
+                    m.SetFloat("_CliffTile", 0.34f);
+                    m.SetFloat("_BumpScale", 0.64f);
+                    m.SetFloat("_CliffSlopeStart", 0.56f);
+                    m.SetFloat("_CliffSlopeEnd", 0.82f);
+                    m.SetFloat("_ShoreHeight", 0.06f);
+                    m.SetFloat("_VertexColorStrength", 0.86f);
+                    m.SetFloat("_Smoothness", 0.24f);
+                    m.SetColor("_ShadowTint", new Color(0.44f, 0.60f, 0.88f, 1f));
+                });
+
                 // 4. Animated Diorama Stylized Ocean Water template (vibrant Link's Awakening / OC2 turquoise!)
                 SaveMat($"{matDir}/WrmStylizedWater.mat", shWater, m =>
                 {
@@ -256,6 +280,83 @@ namespace Overcooked.WorldMapRemaster.Editor
             }
         }
 
+        public static void ConfigureWorldMapHudSprites()
+        {
+            try
+            {
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                const string dir = "Assets/Resources/Sprites/WorldMapHud";
+                var borders = new (string file, Vector4 border)[]
+                {
+                    ("wm_wood_topbar.png", new Vector4(32, 24, 32, 22)),
+                    ("wm_parchment_card.png", new Vector4(40, 38, 40, 36)),
+                    ("wm_wood_tray.png", new Vector4(26, 22, 26, 20)),
+                    ("wm_star_plaque.png", new Vector4(36, 22, 36, 20)),
+                    ("wm_badge_ribbon.png", new Vector4(24, 13, 24, 12)),
+                    ("wm_accent_pill.png", new Vector4(12, 12, 12, 12)),
+                    ("wm_tab_idle.png", new Vector4(26, 20, 26, 18)),
+                    ("wm_tab_active.png", new Vector4(26, 20, 26, 18)),
+                    ("wm_tab_pressed.png", new Vector4(26, 18, 26, 18)),
+                    ("wm_btn_emerald.png", new Vector4(26, 24, 26, 20)),
+                    ("wm_btn_blue.png", new Vector4(26, 24, 26, 20)),
+                    ("wm_btn_coral.png", new Vector4(26, 24, 26, 20)),
+                    ("wm_btn_slate.png", new Vector4(24, 20, 24, 18)),
+                    ("wm_btn_disabled.png", new Vector4(26, 24, 26, 20)),
+                    ("wm_btn_pill_sm.png", new Vector4(18, 12, 18, 11)),
+                };
+
+                int configured = 0;
+                foreach (var entry in borders)
+                {
+                    string assetPath = $"{dir}/{entry.file}";
+                    var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                    if (imp == null)
+                    {
+                        Debug.LogWarning($"[WRM] Missing HUD sprite: {assetPath}");
+                        continue;
+                    }
+                    imp.textureType = TextureImporterType.Sprite;
+                    imp.spriteImportMode = SpriteImportMode.Single;
+                    imp.spritePixelsPerUnit = 100f;
+                    imp.spriteBorder = entry.border;
+                    imp.mipmapEnabled = false;
+                    imp.alphaIsTransparency = true;
+                    imp.filterMode = FilterMode.Bilinear;
+                    imp.wrapMode = TextureWrapMode.Clamp;
+                    imp.textureCompression = TextureImporterCompression.Uncompressed;
+                    imp.SaveAndReimport();
+                    configured++;
+                }
+
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                Debug.Log($"[WRM] OK ConfigureWorldMapHudSprites ({configured}/{borders.Length})");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[WRM] FAIL ConfigureWorldMapHudSprites: {ex}");
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void ConfigureWrmTexturePair(string texDir, string prefix)
+        {
+            string[] files = { $"{texDir}/{prefix}_BaseColor.png", $"{texDir}/{prefix}_Normal.png" };
+            for (int i = 0; i < files.Length; i++)
+            {
+                bool isNormal = i == 1;
+                var imp = AssetImporter.GetAtPath(files[i]) as TextureImporter;
+                if (imp == null) continue;
+                bool changed = false;
+                var wantType = isNormal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                if (imp.textureType != wantType) { imp.textureType = wantType; changed = true; }
+                if (imp.wrapMode != TextureWrapMode.Repeat) { imp.wrapMode = TextureWrapMode.Repeat; changed = true; }
+                if (imp.anisoLevel != 8) { imp.anisoLevel = 8; changed = true; }
+                if (!isNormal && !imp.sRGBTexture) { imp.sRGBTexture = true; changed = true; }
+                if (changed) imp.SaveAndReimport();
+            }
+        }
+
         private static void SaveMat(string assetPath, Shader shader, Action<Material> configure)
         {
             var mat = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
@@ -293,7 +394,8 @@ namespace Overcooked.WorldMapRemaster.Editor
                 {
                     "Assets/Art/Models/WorldMap/WorldMapConnected.fbx",
                     "Assets/Art/Models/WorldMap/FoodTruck.fbx",
-                    "Assets/Art/Models/WorldMap/TruckPontoons.fbx"
+                    "Assets/Art/Models/WorldMap/TruckPontoons.fbx",
+                    "Assets/Art/Models/Winter/WinterWorldMapIsland.fbx"
                 };
                 foreach (var p in paths)
                 {

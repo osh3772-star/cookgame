@@ -15,7 +15,11 @@ namespace Overcooked
         private readonly List<Transform> _lighthouseBeacons = new List<Transform>();
         private readonly List<Transform> _arcaneRings = new List<Transform>();
         private readonly List<Transform> _orreries = new List<Transform>();
+        private readonly List<Transform> _winterStars = new List<Transform>();
+        private readonly List<Transform> _winterCarousels = new List<Transform>();
         private readonly List<(Transform t, Vector3 basePos, Quaternion baseRot, float phase)> _bobbers =
+            new List<(Transform, Vector3, Quaternion, float)>();
+        private readonly List<(Transform t, Vector3 basePos, Quaternion baseRot, float phase)> _iceFloes =
             new List<(Transform, Vector3, Quaternion, float)>();
         private readonly List<(Transform t, Vector3 basePos, float phase)> _balloons =
             new List<(Transform, Vector3, float)>();
@@ -27,7 +31,10 @@ namespace Overcooked
             _lighthouseBeacons.Clear();
             _arcaneRings.Clear();
             _orreries.Clear();
+            _winterStars.Clear();
+            _winterCarousels.Clear();
             _bobbers.Clear();
+            _iceFloes.Clear();
             _balloons.Clear();
 
             if (mapRoot == null) return;
@@ -49,6 +56,12 @@ namespace Overcooked
                     _arcaneRings.Add(t);
                 else if (n.StartsWith("WM_Anim_Orrery_", System.StringComparison.Ordinal))
                     _orreries.Add(t);
+                else if (n.StartsWith("WM_Anim_WinterStar_", System.StringComparison.Ordinal))
+                    _winterStars.Add(t);
+                else if (n.StartsWith("WM_Anim_WinterCarousel_", System.StringComparison.Ordinal))
+                    _winterCarousels.Add(t);
+                else if (n.StartsWith("WM_Anim_IceFloe_", System.StringComparison.Ordinal))
+                    _iceFloes.Add((t, t.localPosition, t.localRotation, phase));
                 else if (n.StartsWith("WM_Anim_Boat_", System.StringComparison.Ordinal) ||
                          n.StartsWith("WM_Anim_Buoy_", System.StringComparison.Ordinal))
                     _bobbers.Add((t, t.localPosition, t.localRotation, phase));
@@ -83,6 +96,24 @@ namespace Overcooked
             for (int i = 0; i < _orreries.Count; i++)
                 if (_orreries[i] != null)
                     _orreries[i].Rotate(0f, -24f * dt, 0f, Space.World);
+
+            for (int i = 0; i < _winterStars.Count; i++)
+                if (_winterStars[i] != null)
+                    _winterStars[i].Rotate(0f, 38f * dt, 0f, Space.World);
+
+            for (int i = 0; i < _winterCarousels.Count; i++)
+                if (_winterCarousels[i] != null)
+                    _winterCarousels[i].Rotate(0f, 22f * dt, 0f, Space.World);
+
+            for (int i = 0; i < _iceFloes.Count; i++)
+            {
+                var f = _iceFloes[i];
+                if (f.t == null) continue;
+                float s = Mathf.Sin(time * 1.35f + f.phase);
+                float c = Mathf.Cos(time * 1.05f + f.phase);
+                f.t.localPosition = f.basePos + new Vector3(0f, s * 0.036f, 0f);
+                f.t.localRotation = f.baseRot * Quaternion.Euler(c * 1.8f, 0f, s * 2.2f);
+            }
 
             for (int i = 0; i < _bobbers.Count; i++)
             {
@@ -180,6 +211,58 @@ namespace Overcooked
                 rate: 6f,
                 lifetime: 5.0f,
                 vel: new Vector3(0.04f, 0.18f, 0.04f),
+                mat: mat);
+
+            // 5. Winter Seasonal Island living atmosphere: soft falling snowflakes, warm chalet chimney smoke & frosty starlight!
+            SpawnZoneParticles(
+                "Vfx_WinterSnowfall",
+                new Vector3(32.5f, 5.2f, -9.8f),
+                new Vector3(26f, 2.6f, 13.5f),
+                new Color(0.95f, 0.98f, 1.00f, 0.88f),
+                size: 0.15f,
+                rate: 16f,
+                lifetime: 5.5f,
+                vel: new Vector3(0.24f, -0.78f, -0.14f),
+                mat: mat);
+            SpawnZoneParticles(
+                "Vfx_WinterChimneySmoke_Lodge",
+                new Vector3(33.85f, 4.10f, -4.35f),
+                new Vector3(0.18f, 0.10f, 0.18f),
+                new Color(0.94f, 0.96f, 1.00f, 0.44f),
+                size: 0.26f,
+                rate: 2.8f,
+                lifetime: 3.4f,
+                vel: new Vector3(0.16f, 0.56f, 0.06f),
+                mat: mat);
+            SpawnZoneParticles(
+                "Vfx_WinterChimneySmoke_WestChalet",
+                new Vector3(23.25f, 3.10f, -5.55f),
+                new Vector3(0.15f, 0.08f, 0.15f),
+                new Color(0.94f, 0.96f, 1.00f, 0.40f),
+                size: 0.22f,
+                rate: 2.2f,
+                lifetime: 3.1f,
+                vel: new Vector3(0.14f, 0.50f, 0.05f),
+                mat: mat);
+            SpawnZoneParticles(
+                "Vfx_WinterChimneySmoke_EastChalet",
+                new Vector3(42.65f, 3.15f, -5.45f),
+                new Vector3(0.15f, 0.08f, 0.15f),
+                new Color(0.94f, 0.96f, 1.00f, 0.40f),
+                size: 0.22f,
+                rate: 2.2f,
+                lifetime: 3.1f,
+                vel: new Vector3(0.14f, 0.50f, 0.05f),
+                mat: mat);
+            SpawnZoneParticles(
+                "Vfx_WinterAuroraSparkles",
+                new Vector3(31.5f, 3.6f, -5.8f),
+                new Vector3(13f, 2.2f, 5.5f),
+                new Color(0.55f, 0.92f, 1.00f, 0.82f),
+                size: 0.17f,
+                rate: 5f,
+                lifetime: 4.2f,
+                vel: new Vector3(0.05f, 0.22f, 0.04f),
                 mat: mat);
         }
 

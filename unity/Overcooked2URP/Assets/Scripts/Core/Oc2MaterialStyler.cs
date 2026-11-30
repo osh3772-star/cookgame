@@ -14,6 +14,7 @@ namespace Overcooked
         private static Material _dioramaBase;
         private static Material _terrainMain;
         private static Material _terrainBeach;
+        private static Material _terrainWinter;
         private static Material _stylizedWater;
         private static Material _pondWater;
         private static bool _templatesLoaded;
@@ -26,6 +27,7 @@ namespace Overcooked
             _dioramaBase = null;
             _terrainMain = null;
             _terrainBeach = null;
+            _terrainWinter = null;
             _stylizedWater = null;
             _pondWater = null;
             _templatesLoaded = false;
@@ -43,7 +45,7 @@ namespace Overcooked
             {
                 var m = kv.Value;
                 if (m == null) continue;
-                if (m == _dioramaBase || m == _terrainMain || m == _terrainBeach || m == _stylizedWater || m == _pondWater)
+                if (m == _dioramaBase || m == _terrainMain || m == _terrainBeach || m == _terrainWinter || m == _stylizedWater || m == _pondWater)
                     continue;
                 if (Application.isPlaying) Object.Destroy(m);
                 else Object.DestroyImmediate(m);
@@ -53,6 +55,7 @@ namespace Overcooked
             _dioramaBase = null;
             _terrainMain = null;
             _terrainBeach = null;
+            _terrainWinter = null;
             _stylizedWater = null;
             _pondWater = null;
             _templatesLoaded = false;
@@ -65,6 +68,7 @@ namespace Overcooked
             _dioramaBase = Resources.Load<Material>("WorldMapRemaster/Materials/WrmDioramaBase");
             _terrainMain = Resources.Load<Material>("WorldMapRemaster/Materials/WrmTerrainMain");
             _terrainBeach = Resources.Load<Material>("WorldMapRemaster/Materials/WrmTerrainBeachSand");
+            _terrainWinter = Resources.Load<Material>("WorldMapRemaster/Materials/WrmTerrainWinterSnow");
             _stylizedWater = Resources.Load<Material>("WorldMapRemaster/Materials/WrmStylizedWater");
             _pondWater = Resources.Load<Material>("WorldMapRemaster/Materials/WrmPondWater");
         }
@@ -155,6 +159,11 @@ namespace Overcooked
             if (_matCache.TryGetValue(cleanName, out var cached) && cached != null)
                 return cached;
 
+            if (nl.Contains("terrain_wintersnow") && _terrainWinter != null)
+            {
+                _matCache[cleanName] = _terrainWinter;
+                return _terrainWinter;
+            }
             if (nl.Contains("terrain_beachsand") && _terrainBeach != null)
             {
                 _matCache[cleanName] = _terrainBeach;
@@ -191,7 +200,54 @@ namespace Overcooked
             float colorGain = 1.0f;
             Color emission = Color.black;
 
-            if (nl.Contains("roof_thatch"))
+            if (nl.Contains("winter_snowcap"))
+            {
+                texPrefix = "T_WM_WinterSnow";
+                bumpScale = 0.55f;
+                smoothness = 0.22f;
+                rimStrength = 0.24f;
+                colorGain = 0.96f;
+                mat.SetColor("_ShadowTint", new Color(0.46f, 0.62f, 0.88f, 1f));
+            }
+            else if (nl.Contains("winter_glacier") || nl.Contains("winter_ice"))
+            {
+                texPrefix = "T_WM_WinterIceCliff";
+                bumpScale = 0.72f;
+                smoothness = 0.84f;
+                metallic = 0.08f;
+                rimStrength = 0.36f;
+                colorGain = 1.18f;
+                mat.SetColor("_ShadowTint", new Color(0.32f, 0.56f, 0.86f, 1f));
+            }
+            else if (nl.Contains("winter_cobble"))
+            {
+                texPrefix = "T_WM_CobbleRoad";
+                bumpScale = 0.82f;
+                smoothness = 0.24f;
+                baseCol = new Color(0.88f, 0.90f, 0.96f, 1f);
+                colorGain = 1.06f;
+            }
+            else if (nl.Contains("winter_curb") || nl.Contains("winter_plinth"))
+            {
+                texPrefix = "T_WM_StoneBrick";
+                bumpScale = 0.76f;
+                smoothness = 0.26f;
+                colorGain = nl.Contains("plinthrim") ? 1.15f : 1.04f;
+            }
+            else if (nl.Contains("winter_walkwaywood"))
+            {
+                texPrefix = "T_WM_WoodPlank";
+                bumpScale = 0.72f;
+                smoothness = 0.28f;
+                colorGain = 1.18f;
+            }
+            else if (nl.Contains("winter_iron"))
+            {
+                metallic = 0.62f;
+                smoothness = 0.52f;
+                rimStrength = 0.22f;
+            }
+            else if (nl.Contains("roof_thatch"))
             {
                 texPrefix = "T_WM_Thatch";
                 bumpScale = 0.95f;
@@ -379,6 +435,22 @@ namespace Overcooked
                 emission = new Color(0.72f, 0.36f, 1.0f) * 1.15f;
             else if (nl.Contains("mush_glow"))
                 emission = new Color(0.45f, 0.95f, 0.80f) * 0.90f;
+            else if (nl.Contains("winter_stargold"))
+            {
+                metallic = 0.78f;
+                smoothness = 0.76f;
+                emission = new Color(1.0f, 0.80f, 0.28f) * 1.15f;
+            }
+            else if (nl.Contains("winter_portalcyan"))
+                emission = new Color(0.24f, 0.94f, 1.0f) * 1.45f;
+            else if (nl.Contains("winter_bulbred"))
+                emission = new Color(1.0f, 0.22f, 0.26f) * 1.05f;
+            else if (nl.Contains("winter_bulbcyan"))
+                emission = new Color(0.26f, 0.90f, 1.0f) * 1.10f;
+            else if (nl.Contains("winter_bulbpink"))
+                emission = new Color(1.0f, 0.42f, 0.66f) * 0.95f;
+            else if (nl.Contains("winter_icecrystal"))
+                emission = new Color(0.32f, 0.78f, 1.0f) * 0.22f;
             else if (nl.Contains("mush_gill"))
                 emission = new Color(0.96f, 0.80f, 0.52f) * 0.35f;
 

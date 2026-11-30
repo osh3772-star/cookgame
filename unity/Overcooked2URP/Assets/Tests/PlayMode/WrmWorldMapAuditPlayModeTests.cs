@@ -94,6 +94,7 @@ namespace Overcooked.Tests
                 ("15_w1_south_village", "story-1-5", new Vector3(0f, 9.6f, -9.2f), new Vector3(47f, 0f, 0f), 36f),
                 ("16_w2_canyon_mine", "story-2-5", new Vector3(0f, 9.8f, -9.4f), new Vector3(47f, 0f, 0f), 36f),
                 ("17_w3_east_island", "story-3-4", new Vector3(0f, 9.8f, -9.4f), new Vector3(47f, 0f, 0f), 36f),
+                ("19_winter_market_hud", "xmas-03", new Vector3(0f, 9.6f, -9.2f), new Vector3(47f, 0f, 0f), 36f),
             };
 
             foreach (var sh in stageShots)
@@ -155,7 +156,87 @@ namespace Overcooked.Tests
             yield return null;
             CapturePng(cam, Path.Combine(outDir, $"{prefix}_18_nw_peninsula_causeway.png"));
 
+            // 20. Winter Seasonal Island Hero Overview (full diorama: Market Promenade, Arched Bridge, Wonderland Ridge & Pier!)
+            director.JumpToStage("xmas-03");
+            yield return null;
+            SetCamera(cam, new Vector3(32.5f, 17.5f, -29.2f),
+                Quaternion.LookRotation(new Vector3(32.5f, 0.8f, -9.2f) - new Vector3(32.5f, 17.5f, -29.2f), Vector3.up), 38f);
+            yield return null;
+            CapturePng(cam, Path.Combine(outDir, $"{prefix}_20_winter_island_overview.png"));
+
+            // 21. Winter Wonderland Alpine Ridge Close-Up (Santa's Lodge, Grand Tree, Carousel, East Bridge & W2-1..W2-3!)
+            SetCamera(cam, new Vector3(32.5f, 8.8f, -17.6f),
+                Quaternion.LookRotation(new Vector3(32.5f, 1.3f, -6.2f) - new Vector3(32.5f, 8.8f, -17.6f), Vector3.up), 38f);
+            yield return null;
+            CapturePng(cam, Path.Combine(outDir, $"{prefix}_21_winter_wonderland_closeup.png"));
+
+            // 22. Winter SW Entry Pier & Beach North Cove Seam Check (verifying crisp water strait & ZERO palm collision!)
+            SetCamera(cam, new Vector3(23.5f, 9.2f, -25.8f),
+                Quaternion.LookRotation(new Vector3(24.5f, 0.5f, -14.8f) - new Vector3(23.5f, 9.2f, -25.8f), Vector3.up), 40f);
+            yield return null;
+            CapturePng(cam, Path.Combine(outDir, $"{prefix}_22_winter_pier_beach_seam.png"));
+
             if (hudCanvas != null) hudCanvas.enabled = true;
+
+            // 23. Full live Map Selection HUD verification on Winter Special tab (batchmode-safe ScreenSpaceCamera render!)
+            director.SelectTab(WorldMapTabId.Extras);
+            yield return null;
+            Assert.That(director.ActiveTab, Is.EqualTo(WorldMapTabId.Extras), "Winter Special tab must activate");
+            Assert.That(director.NearestBeacon?.StageId, Is.EqualTo("xmas-01"), "Winter Special tab must jump directly to xmas-01");
+            Vector3 wp = director.Truck.transform.position;
+            SetCamera(cam, wp + new Vector3(6.5f, 11.8f, -12.0f), Quaternion.Euler(46f, 0f, 0f), 38f);
+            if (hudCanvas != null)
+            {
+                var prevMode = hudCanvas.renderMode;
+                var prevCam = hudCanvas.worldCamera;
+                float prevDist = hudCanvas.planeDistance;
+                var camData = cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+                bool prevPost = camData != null && camData.renderPostProcessing;
+                try
+                {
+                    // Match real ScreenSpaceOverlay crispness (no camera Depth-of-Field blur on HUD plane)
+                    if (camData != null) camData.renderPostProcessing = false;
+                    hudCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+                    hudCanvas.worldCamera = cam;
+                    hudCanvas.planeDistance = 1.2f;
+                    Canvas.ForceUpdateCanvases();
+                    yield return null;
+                    CapturePng(cam, Path.Combine(outDir, $"{prefix}_23_hud_winter_tab_live.png"));
+
+                    // 24. Same spot as user screenshot (xmas-08 W2-2 over bright snow) + expanded Quick Stage Drawer!
+                    director.JumpToStage("xmas-08");
+                    yield return null;
+                    Vector3 w2p = director.Truck.transform.position;
+                    SetCamera(cam, w2p + new Vector3(0f, 9.6f, -10.5f), Quaternion.Euler(45f, 0f, 0f), 38f);
+                    var toggleBtn = hudCanvas.transform.Find("ExploreHud/TopNavBar/MapQuickStagesToggle")?.GetComponent<UnityEngine.UI.Button>();
+                    if (toggleBtn != null) toggleBtn.onClick.Invoke();
+                    Canvas.ForceUpdateCanvases();
+                    yield return null;
+                    CapturePng(cam, Path.Combine(outDir, $"{prefix}_24_hud_winter_w2_quicklist.png"));
+                    if (toggleBtn != null) toggleBtn.onClick.Invoke();
+                    Canvas.ForceUpdateCanvases();
+                    yield return null;
+
+                    // 25. Live HUD + truck with pontoons in newly-opened East Coast sea strait (Mainland <-> Winter)
+                    director.SelectTab(WorldMapTabId.Dlc);
+                    yield return null;
+                    director.Truck.TeleportToPosition(new Vector3(14f, 0f, -12f), 85f);
+                    yield return null;
+                    Vector3 sp = director.Truck.transform.position;
+                    SetCamera(cam, sp + new Vector3(0f, 10.2f, -11.5f), Quaternion.Euler(44f, 0f, 0f), 38f);
+                    Canvas.ForceUpdateCanvases();
+                    yield return null;
+                    CapturePng(cam, Path.Combine(outDir, $"{prefix}_25_hud_sea_strait_open.png"));
+                }
+                finally
+                {
+                    if (camData != null) camData.renderPostProcessing = prevPost;
+                    hudCanvas.renderMode = prevMode;
+                    hudCanvas.worldCamera = prevCam;
+                    hudCanvas.planeDistance = prevDist;
+                    Canvas.ForceUpdateCanvases();
+                }
+            }
 
             // 3. Measure frame times (90 frames at story-1-1) + scene geometry stats + grounding report
             director.JumpToStage("story-1-1");

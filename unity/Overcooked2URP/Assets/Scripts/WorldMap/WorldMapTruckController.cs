@@ -211,11 +211,25 @@ namespace Overcooked
             var clamped = _sampler.ClampXZ(worldPos.x, worldPos.z);
             var s = _sampler.Sample(clamped.x, clamped.y);
             Vector3 p = new Vector3(clamped.x, s.heightY, clamped.y);
-            transform.position = p;
-            if (_rb != null) _rb.position = p;
+            var rot = Quaternion.Euler(0f, yawDeg, 0f);
+            if (_rb != null)
+            {
+                // Briefly reset interpolation so Unity snaps immediately instead of
+                // blending visuals across the map between the previous and new spot.
+                var prevInterp = _rb.interpolation;
+                _rb.interpolation = RigidbodyInterpolation.None;
+                _rb.position = p;
+                _rb.rotation = rot;
+                transform.SetPositionAndRotation(p, rot);
+                Physics.SyncTransforms();
+                _rb.interpolation = prevInterp;
+            }
+            else
+            {
+                transform.SetPositionAndRotation(p, rot);
+            }
             Speed = 0f;
             YawDeg = yawDeg;
-            transform.rotation = Quaternion.Euler(0f, YawDeg, 0f);
             UpdateWaterState(s);
         }
 
@@ -311,7 +325,9 @@ namespace Overcooked
             }
 
             float waterBob = s.IsWaterLane ? Mathf.Sin(Time.time * 4.5f) * 0.045f : 0f;
-            next.y += waterBob;
+            float targetY = next.y + waterBob;
+            // Smooth vertical transition when driving off raised shores/cliffs onto open ocean
+            next.y = viaBody ? Mathf.Lerp(cur.y, targetY, Mathf.Clamp01(dt * 14f)) : targetY;
 
             if (viaBody)
             {

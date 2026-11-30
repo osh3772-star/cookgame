@@ -73,6 +73,9 @@ namespace Overcooked
         private TextMeshProUGUI _cardTitle;
         private TextMeshProUGUI _cardMeta;
         private TextMeshProUGUI _cardKindText;
+        private Image _cardKindBadgeImg;
+        private Image _cardThemeRibbon;
+        private GameObject _cardStarTray;
         private readonly Image[] _cardStars = new Image[4];
         private string _cardStageId;
         private Button _enterStageButton;
@@ -81,6 +84,81 @@ namespace Overcooked
         private TextMeshProUGUI _hintLabel;
         private TextMeshProUGUI _closeSettingsLabel;
         private bool _padPromptsSubscribed;
+        private Sprite _wmTabIdleSprite;
+        private Sprite _wmTabActiveSprite;
+        private Sprite _wmTabPressedSprite;
+        private Sprite _wmBtnEmeraldSprite;
+        private Sprite _wmBtnDisabledSprite;
+
+        private static Sprite LoadWmHudSprite(string name)
+            => Resources.Load<Sprite>($"Sprites/WorldMapHud/{name}");
+
+        private static void ApplySlicedSprite(GameObject go, Sprite sprite, Color tint, bool stripOutline = true)
+        {
+            if (go == null || sprite == null) return;
+            var img = go.GetComponent<Image>();
+            if (img != null)
+            {
+                img.sprite = sprite;
+                img.type = Image.Type.Sliced;
+                img.color = tint;
+            }
+            if (stripOutline)
+            {
+                var ol = go.GetComponent<Outline>();
+                if (ol != null) DestroyImmediate(ol);
+            }
+        }
+
+        private static void StyleButtonWithSprite(Button btn, Sprite sprite, Color textColor, bool addTextShadow = true)
+        {
+            if (btn == null) return;
+            if (sprite != null)
+            {
+                ApplySlicedSprite(btn.gameObject, sprite, Color.white, stripOutline: true);
+                var focusArt = btn.transform.Find("FocusArt");
+                if (focusArt != null)
+                {
+                    var fb = btn.GetComponent<Oc2ButtonFeedback>();
+                    if (fb != null) fb.SetFocusArt(null);
+                    DestroyImmediate(focusArt.gameObject);
+                }
+                var colors = btn.colors;
+                colors.normalColor = Color.white;
+                colors.highlightedColor = new Color(1.06f, 1.05f, 1.02f, 1f);
+                colors.pressedColor = new Color(0.86f, 0.84f, 0.82f, 1f);
+                colors.selectedColor = Color.white;
+                colors.disabledColor = new Color(0.85f, 0.85f, 0.85f, 0.92f);
+                colors.fadeDuration = 0.08f;
+                btn.colors = colors;
+                btn.transition = Selectable.Transition.ColorTint;
+            }
+            var lbl = btn.GetComponentInChildren<TextMeshProUGUI>();
+            if (lbl != null)
+            {
+                lbl.color = textColor;
+                lbl.fontStyle = FontStyles.Bold;
+                if (addTextShadow && lbl.GetComponent<Shadow>() == null)
+                {
+                    var sh = lbl.gameObject.AddComponent<Shadow>();
+                    sh.effectColor = new Color(0.16f, 0.07f, 0.02f, 0.82f);
+                    sh.effectDistance = new Vector2(1.4f, -1.4f);
+                }
+            }
+        }
+
+        private static Color StageKindColor(string kind)
+        {
+            switch (kind)
+            {
+                case "winter": return new Color32(29, 138, 224, 255);
+                case "beach": return new Color32(14, 158, 154, 255);
+                case "kevin": return new Color32(124, 74, 214, 255);
+                case "tutorial": return new Color32(52, 162, 78, 255);
+                case "finale": return new Color32(204, 52, 52, 255);
+                default: return new Color32(220, 108, 28, 255);
+            }
+        }
 
         private GameObject _settingsModal;
         private Button _settingsHomeButton;
@@ -118,8 +196,8 @@ namespace Overcooked
             bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
             if (_titlePrompt != null) _titlePrompt.text = pad ? "A 버튼을 눌러 시작하세요" : TitleStartPrompt;
             if (_hintLabel != null) _hintLabel.text = pad
-                ? "스틱 트럭 운전 · B 부스트 · Y 시점 전환 · A 스테이지 입장"
-                : "WASD 트럭 운전 · Shift 부스트 · C 시점 전환 · Enter 스테이지 입장";
+                ? "<color=#FFD96B><b>스틱</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>B</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>Y</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>A</b></color> 스테이지 입장"
+                : "<color=#FFD96B><b>WASD</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>Shift</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>C</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>Enter</b></color> 스테이지 입장";
             if (_closeSettingsLabel != null) _closeSettingsLabel.text = pad ? "닫기 (B)" : "닫기 (Esc)";
             _mainMenu?.RefreshPrompt();
             _storyMenu?.RefreshPrompt();
@@ -887,78 +965,130 @@ namespace Overcooked
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
-            // Top Nav Bar: 3 clean Atlas Tabs + Camera Toggle + Settings
-            var topBar = Oc2UiFactory.CreatePanel("TopNavBar", _exploreGroup.transform, _catalog,
-                Oc2Palette.HudPanelNavy, new Vector2(0f, 62f), new Vector2(0.02f, 1f), new Vector2(0.98f, 1f), new Vector2(0f, -46f));
-            topBar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
+            var woodBarSprite = LoadWmHudSprite("wm_wood_topbar");
+            var woodTraySprite = LoadWmHudSprite("wm_wood_tray");
+            var starPlaqueSprite = LoadWmHudSprite("wm_star_plaque");
+            var accentPillSprite = LoadWmHudSprite("wm_accent_pill");
+            var btnSlateSprite = LoadWmHudSprite("wm_btn_slate");
+            var btnPillSmSprite = LoadWmHudSprite("wm_btn_pill_sm");
+            var btnBlueSprite = LoadWmHudSprite("wm_btn_blue");
+            var btnCoralSprite = LoadWmHudSprite("wm_btn_coral");
+            _wmTabIdleSprite = LoadWmHudSprite("wm_tab_idle");
+            _wmTabActiveSprite = LoadWmHudSprite("wm_tab_active");
+            _wmTabPressedSprite = LoadWmHudSprite("wm_tab_pressed");
 
-            string[] tabLabels = { $"본편 월드 ({_director.Sampler.Data.stages.Length}스테이지)", "DLC (33스테이지)", "엑스트라 (62스테이지)" };
+            // Top Nav Bar: Storybook carved oak wooden plank header with 3 glossy World Tabs + utility controls
+            var topBar = Oc2UiFactory.CreatePanel("TopNavBar", _exploreGroup.transform, _catalog,
+                Oc2Palette.HudPanelNavy, new Vector2(0f, 74f), new Vector2(0.015f, 1f), new Vector2(0.985f, 1f), new Vector2(0f, -49f));
+            if (woodBarSprite != null)
+            {
+                ApplySlicedSprite(topBar.gameObject, woodBarSprite, Color.white, stripOutline: true);
+            }
+            else
+            {
+                topBar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
+            }
+
+            int beachCount = 0;
+            int winterCount = 0;
+            var allStages = _director.Sampler.Data.stages;
+            for (int s = 0; s < allStages.Length; s++)
+            {
+                if (allStages[s].kind == "beach") beachCount++;
+                else if (allStages[s].kind == "winter") winterCount++;
+            }
+            int baseCount = allStages.Length - beachCount - winterCount;
+            string[] tabLabels = { $"본편 월드 · {baseCount}", $"비치 DLC · {beachCount}", $"윈터 스페셜 · {winterCount}" };
+            Color[] tabAccentDots =
+            {
+                new Color32(255, 214, 78, 255),
+                new Color32(52, 232, 216, 255),
+                new Color32(126, 218, 255, 255)
+            };
             _tabButtons = new Button[3];
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
-                var btn = Oc2UiFactory.CreateButton($"Tab_{i}", topBar, _catalog, tabLabels[i], 19f,
-                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(262f, 46f),
-                    new Vector2(0f, 0.5f), new Vector2(146f + i * 274f, 0f),
+                var btn = Oc2UiFactory.CreateButton($"Tab_{i}", topBar, _catalog, tabLabels[i], 20f,
+                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(262f, 50f),
+                    new Vector2(0f, 0.5f), new Vector2(156f + i * 274f, 1f),
                     () => _director.SelectTab((WorldMapTabId)idx));
-                // Fubuki atlas tab artwork (default/focused) replaces the flat slate fill.
-                var tabImg = btn.GetComponent<Image>();
-                var tabSprite = _catalog != null ? _catalog.GetSprite("ui_tab_default") : null;
-                if (tabImg != null && tabSprite != null)
+
+                var tabSprite = _wmTabIdleSprite != null ? _wmTabIdleSprite : (_catalog != null ? _catalog.GetSprite("ui_tab_default") : null);
+                StyleButtonWithSprite(btn, tabSprite, Oc2Palette.HudTextLight, addTextShadow: true);
+                var tabLbl = btn.GetComponentInChildren<TextMeshProUGUI>();
+                if (tabLbl != null)
                 {
-                    tabImg.sprite = tabSprite;
-                    tabImg.type = Image.Type.Sliced;
-                    tabImg.color = Color.white;
-                    var ol = btn.GetComponent<Outline>();
-                    if (ol != null) DestroyImmediate(ol);
+                    tabLbl.rectTransform.offsetMin = new Vector2(20f, 2f);
+                    tabLbl.rectTransform.offsetMax = new Vector2(-10f, 0f);
+                }
 
-                    // Tabs carry their own state artwork, so the factory's
-                    // generic focus overlay would double up — remove it.
-                    var focusArt = btn.transform.Find("FocusArt");
-                    if (focusArt != null)
-                    {
-                        var fb = btn.GetComponent<Oc2ButtonFeedback>();
-                        if (fb != null) fb.SetFocusArt(null);
-                        DestroyImmediate(focusArt.gameObject);
-                    }
+                // Crisp colored world accent dot on the left side of each tab
+                if (accentPillSprite != null)
+                {
+                    var dotGo = new GameObject("TabDot");
+                    dotGo.transform.SetParent(btn.transform, false);
+                    var dotRt = dotGo.AddComponent<RectTransform>();
+                    dotRt.anchorMin = new Vector2(0f, 0.5f);
+                    dotRt.anchorMax = new Vector2(0f, 0.5f);
+                    dotRt.pivot = new Vector2(0.5f, 0.5f);
+                    dotRt.sizeDelta = new Vector2(12f, 12f);
+                    dotRt.anchoredPosition = new Vector2(24f, 1f);
+                    var dotImg = dotGo.AddComponent<Image>();
+                    dotImg.sprite = accentPillSprite;
+                    dotImg.type = Image.Type.Simple;
+                    dotImg.color = tabAccentDots[i];
+                    dotImg.raycastTarget = false;
+                }
 
-                    // Pressed/disabled tab artwork (UI screen pilot): the
-                    // pressed sprite was catalogued but never connected, the
-                    // disabled sprite is newly imported. RefreshState keeps
-                    // owning the base sprite (default vs active-focused).
-                    var pressedSprite = _catalog.GetSprite("ui_tab_pressed");
-                    var disabledSprite = _catalog.GetSprite("ui_tab_disabled");
-                    if (pressedSprite != null || disabledSprite != null)
-                    {
-                        var stateArt = btn.gameObject.AddComponent<Oc2TabStateArt>();
-                        stateArt.Init(btn, pressedSprite, disabledSprite,
-                            () => (int)_director.ActiveTab == idx
-                                ? _catalog.GetSprite("ui_tab_focused")
-                                : _catalog.GetSprite("ui_tab_default"));
-                    }
+                var pressedSprite = _wmTabPressedSprite != null ? _wmTabPressedSprite : (_catalog != null ? _catalog.GetSprite("ui_tab_pressed") : null);
+                var disabledSprite = _catalog != null ? _catalog.GetSprite("ui_tab_disabled") : null;
+                if (pressedSprite != null || disabledSprite != null)
+                {
+                    var stateArt = btn.gameObject.AddComponent<Oc2TabStateArt>();
+                    stateArt.Init(btn, pressedSprite, disabledSprite,
+                        () => (int)_director.ActiveTab == idx
+                            ? (_wmTabActiveSprite != null ? _wmTabActiveSprite : _catalog?.GetSprite("ui_tab_focused"))
+                            : (_wmTabIdleSprite != null ? _wmTabIdleSprite : _catalog?.GetSprite("ui_tab_default")));
                 }
                 _tabButtons[i] = btn;
             }
 
             var mapListToggle = Oc2UiFactory.CreateButton("MapQuickStagesToggle", topBar, _catalog, "맵 펼치기", 18f,
-                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(136f, 44f),
-                new Vector2(1f, 0.5f), new Vector2(-366f, 0f),
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(142f, 48f),
+                new Vector2(1f, 0.5f), new Vector2(-384f, 1f),
                 () => SetMapQuickStageListExpanded(!_mapQuickStageList.activeSelf));
+            StyleButtonWithSprite(mapListToggle, btnSlateSprite, Oc2Palette.HudTextLight);
             _mapQuickStageListLabel = mapListToggle.GetComponentInChildren<TextMeshProUGUI>();
 
             var camBtn = Oc2UiFactory.CreateButton("CamToggleBtn", topBar, _catalog, "C 전체시점", 18f,
-                Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(146f, 44f),
-                new Vector2(1f, 0.5f), new Vector2(-212f, 0f), () => _director.ToggleOverviewCamera());
+                Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(152f, 48f),
+                new Vector2(1f, 0.5f), new Vector2(-224f, 1f), () => _director.ToggleOverviewCamera());
+            StyleButtonWithSprite(camBtn, btnSlateSprite, Oc2Palette.AccentGold);
             _camToggleText = camBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            Oc2UiFactory.CreateButton("SettingsBtn", topBar, _catalog, "설정", 18f,
-                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(96f, 44f),
-                new Vector2(1f, 0.5f), new Vector2(-74f, 0f), () => _director.ToggleSettings(true));
+            var settingsBtn = Oc2UiFactory.CreateButton("SettingsBtn", topBar, _catalog, "설정", 18f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(104f, 48f),
+                new Vector2(1f, 0.5f), new Vector2(-82f, 1f), () => _director.ToggleSettings(true));
+            StyleButtonWithSprite(settingsBtn, btnSlateSprite, Oc2Palette.HudTextLight);
 
-            // Stars Total Pill (Top-left below bar)
+            // Stars Total Medallion Plaque (Top-left below bar) with real golden rank_star artwork
             var starPill = Oc2UiFactory.CreatePanel("StarsPill", _exploreGroup.transform, _catalog,
-                Oc2Palette.HudPanelWarmDark, new Vector2(170f, 44f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(124f, -108f));
-            _starsText = Oc2UiFactory.CreateText("StarsCount", starPill, _catalog, $"★ {Oc2GameSession.TotalStars()} 획득", 20f, Oc2Palette.AccentGold);
+                Oc2Palette.HudPanelWarmDark, new Vector2(214f, 54f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(138f, -122f));
+            ApplySlicedSprite(starPill.gameObject, starPlaqueSprite, Color.white, stripOutline: true);
+            var starIcon = CreateSpriteImage("StarsMedalIcon", starPill, "rank_star",
+                new Vector2(36f, 36f), new Vector2(0f, 0.5f), new Vector2(32f, 1f));
+            if (starIcon != null) starIcon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 8f);
+            _starsText = Oc2UiFactory.CreateText("StarsCount", starPill, _catalog,
+                $"<color=#FFD859><b>{Oc2GameSession.TotalStars()}</b></color> <size=16><color=#F7E8CE>별 획득</color></size>",
+                23f, Oc2Palette.AccentGold, TextAlignmentOptions.Left, false);
+            _starsText.rectTransform.anchorMin = Vector2.zero;
+            _starsText.rectTransform.anchorMax = Vector2.one;
+            _starsText.rectTransform.offsetMin = new Vector2(58f, 1f);
+            _starsText.rectTransform.offsetMax = new Vector2(-14f, 0f);
+            var starsSh = _starsText.gameObject.AddComponent<Shadow>();
+            starsSh.effectColor = new Color(0.14f, 0.06f, 0.02f, 0.85f);
+            starsSh.effectDistance = new Vector2(1.2f, -1.2f);
 
             _mapQuickStageList = new GameObject("MapQuickStageList", typeof(RectTransform));
             var quickListRect = (RectTransform)_mapQuickStageList.transform;
@@ -969,190 +1099,236 @@ namespace Overcooked
             quickListRect.offsetMax = Vector2.zero;
             SetMapQuickStageListExpanded(false);
 
-            // Compact World 1 Stage Quick-Select Strip (Top-right below TopNavBar)
-            var w1Bar = Oc2UiFactory.CreatePanel("W1QuickStrip", quickListRect, _catalog,
-                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
-                new Vector2(820f, 46f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-446f, -108f));
-            w1Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
-
-            var stripHlg = w1Bar.gameObject.AddComponent<HorizontalLayoutGroup>();
-            stripHlg.padding = new RectOffset(8, 8, 5, 5);
-            stripHlg.spacing = 6f;
-            stripHlg.childControlWidth = true;
-            stripHlg.childControlHeight = true;
-
-            (string id, string label, Color col)[] w1Quick =
+            void AddWorldTag(Transform strip, string tagText, Color tagCol)
             {
-                ("tutorial", "튜토리얼", Oc2Palette.CounterSageBody),
-                ("story-1-1", "1-1 사시미", Oc2Palette.BistroWineAwning),
-                ("story-1-2", "1-2 물가초밥", Oc2Palette.StylizedWaterDeep),
-                ("story-1-3", "1-3 두구역", Oc2Palette.HudPanelSlate),
-                ("story-1-4", "1-4 컨베이어", Oc2Palette.RoyalRunnerRed),
-                ("story-1-5", "1-5 곤돌라", Oc2Palette.CounterTimberBody),
-                ("story-1-6", "1-6 열기구", Oc2Palette.SkyHorizonTop)
+                var tagGo = new GameObject("WorldTag", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+                tagGo.transform.SetParent(strip, false);
+                var le = tagGo.GetComponent<LayoutElement>();
+                le.minWidth = 60f;
+                le.preferredWidth = 60f;
+                le.flexibleWidth = 0f;
+                var img = tagGo.GetComponent<Image>();
+                if (accentPillSprite != null)
+                {
+                    img.sprite = accentPillSprite;
+                    img.type = Image.Type.Sliced;
+                }
+                img.color = tagCol;
+                img.raycastTarget = false;
+                var t = Oc2UiFactory.CreateText("TagLbl", tagGo.transform, _catalog, tagText, 14f, Color.white);
+                t.fontStyle = FontStyles.Bold;
+                t.raycastTarget = false;
+            }
+
+            void StyleQuickButton(Button b)
+            {
+                StyleButtonWithSprite(b, btnPillSmSprite, Oc2Palette.HudTextLight);
+                var lbl = b.GetComponentInChildren<TextMeshProUGUI>();
+                if (lbl != null)
+                {
+                    lbl.enableAutoSizing = true;
+                    lbl.fontSizeMin = 11f;
+                    lbl.fontSizeMax = 14f;
+                    lbl.textWrappingMode = TextWrappingModes.NoWrap;
+                    lbl.overflowMode = TextOverflowModes.Ellipsis;
+                    lbl.rectTransform.offsetMin = new Vector2(8f, 2f);
+                    lbl.rectTransform.offsetMax = new Vector2(-8f, 0f);
+                }
+            }
+
+            RectTransform CreateQuickStrip(string name, string tagText, Color tagCol, float width, float yOffset)
+            {
+                var bar = Oc2UiFactory.CreatePanel(name, quickListRect, _catalog,
+                    new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.94f),
+                    new Vector2(width, 52f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-width * 0.5f - 28f, yOffset));
+                if (woodTraySprite != null)
+                    ApplySlicedSprite(bar.gameObject, woodTraySprite, Color.white, stripOutline: true);
+                else
+                    bar.gameObject.AddComponent<Outline>().effectColor = tagCol;
+
+                var hlg = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+                hlg.padding = new RectOffset(10, 10, 7, 9);
+                hlg.spacing = 6f;
+                hlg.childControlWidth = true;
+                hlg.childControlHeight = true;
+                AddWorldTag(bar, tagText, tagCol);
+                return bar;
+            }
+
+            // Compact World 1 Stage Quick-Select Strip
+            var w1Bar = CreateQuickStrip("W1QuickStrip", "W1", new Color32(58, 162, 78, 255), 900f, -122f);
+            (string id, string label)[] w1Quick =
+            {
+                ("tutorial", "튜토리얼"),
+                ("story-1-1", "1-1 사시미"),
+                ("story-1-2", "1-2 물가초밥"),
+                ("story-1-3", "1-3 두구역"),
+                ("story-1-4", "1-4 컨베이어"),
+                ("story-1-5", "1-5 곤돌라"),
+                ("story-1-6", "1-6 열기구")
             };
             for (int i = 0; i < w1Quick.Length; i++)
             {
                 var entry = w1Quick[i];
-                Oc2UiFactory.CreateButton($"W1_{entry.id}", w1Bar, _catalog, entry.label, 15f,
+                var b = Oc2UiFactory.CreateButton($"W1_{entry.id}", w1Bar, _catalog, entry.label, 14f,
                     Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(108f, 36f),
                     new Vector2(0.5f, 0.5f), Vector2.zero, () => { Oc2AudioDirector.Instance.PlaySfx("ui_click_01"); _director.JumpToStage(entry.id); });
+                StyleQuickButton(b);
             }
 
-            // Compact World 2 Stage Quick-Select Strip directly below W1QuickStrip
-            var w2Bar = Oc2UiFactory.CreatePanel("W2QuickStrip", quickListRect, _catalog,
-                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
-                new Vector2(740f, 42f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-406f, -156f));
-            w2Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentOrange;
-
-            var strip2Hlg = w2Bar.gameObject.AddComponent<HorizontalLayoutGroup>();
-            strip2Hlg.padding = new RectOffset(8, 8, 4, 4);
-            strip2Hlg.spacing = 6f;
-            strip2Hlg.childControlWidth = true;
-            strip2Hlg.childControlHeight = true;
-
-            (string id, string label, Color col)[] w2Quick =
+            // Compact World 2 Stage Quick-Select Strip
+            var w2Bar = CreateQuickStrip("W2QuickStrip", "W2", new Color32(224, 126, 36, 255), 820f, -176f);
+            (string id, string label)[] w2Quick =
             {
-                ("story-2-1", "2-1 뗏목", Oc2Palette.StylizedWaterDeep),
-                ("story-2-2", "2-2 열기구", Oc2Palette.SkyHorizonTop),
-                ("story-2-3", "2-3 셔틀", Oc2Palette.Chef1Blue),
-                ("story-2-4", "2-4 광산", Oc2Palette.CounterTimberBody),
-                ("story-2-5", "2-5 광차", Oc2Palette.StatusEmerald),
-                ("story-2-6", "2-6 회전", Oc2Palette.AccentOrange)
+                ("story-2-1", "2-1 뗏목"),
+                ("story-2-2", "2-2 열기구"),
+                ("story-2-3", "2-3 셔틀"),
+                ("story-2-4", "2-4 광산"),
+                ("story-2-5", "2-5 광차"),
+                ("story-2-6", "2-6 회전")
             };
             for (int i = 0; i < w2Quick.Length; i++)
             {
                 var entry = w2Quick[i];
-                Oc2UiFactory.CreateButton($"W2_{entry.id}", w2Bar, _catalog, entry.label, 14f,
-                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(114f, 32f),
+                var b = Oc2UiFactory.CreateButton($"W2_{entry.id}", w2Bar, _catalog, entry.label, 14f,
+                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(114f, 36f),
                     new Vector2(0.5f, 0.5f), Vector2.zero, () => { Oc2AudioDirector.Instance.PlaySfx("ui_click_01"); _director.JumpToStage(entry.id); });
+                StyleQuickButton(b);
             }
 
-            // Compact World 3 Stage Quick-Select Strip directly below W2QuickStrip
-            var w3Bar = Oc2UiFactory.CreatePanel("W3QuickStrip", quickListRect, _catalog,
-                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
-                new Vector2(740f, 40f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-406f, -200f));
-            w3Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.StatusEmerald;
-
-            var strip3Hlg = w3Bar.gameObject.AddComponent<HorizontalLayoutGroup>();
-            strip3Hlg.padding = new RectOffset(8, 8, 4, 4);
-            strip3Hlg.spacing = 6f;
-            strip3Hlg.childControlWidth = true;
-            strip3Hlg.childControlHeight = true;
-
-            (string id, string label, Color col)[] w3Quick =
+            // Compact World 3 Stage Quick-Select Strip
+            var w3Bar = CreateQuickStrip("W3QuickStrip", "W3", new Color32(26, 158, 134, 255), 820f, -230f);
+            (string id, string label)[] w3Quick =
             {
-                ("story-3-1", "3-1 성 식당", Oc2Palette.AccentOrange),
-                ("story-3-2", "3-2 성 주방", Oc2Palette.SkyHorizonTop),
-                ("story-3-3", "3-3 이동 카운터", Oc2Palette.StatusEmerald),
-                ("story-3-4", "3-4 배식 해치", Oc2Palette.CounterSageBody),
-                ("story-3-5", "3-5 이동 뗏목", Oc2Palette.Chef1Blue),
-                ("story-3-6", "3-6 해적선", Oc2Palette.RoyalRunnerRed)
+                ("story-3-1", "3-1 성 식당"),
+                ("story-3-2", "3-2 성 주방"),
+                ("story-3-3", "3-3 이동카운터"),
+                ("story-3-4", "3-4 배식해치"),
+                ("story-3-5", "3-5 이동뗏목"),
+                ("story-3-6", "3-6 해적선")
             };
             for (int i = 0; i < w3Quick.Length; i++)
             {
                 var entry = w3Quick[i];
-                Oc2UiFactory.CreateButton($"W3_{entry.id}", w3Bar, _catalog, entry.label, 14f,
-                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(114f, 30f),
+                var b = Oc2UiFactory.CreateButton($"W3_{entry.id}", w3Bar, _catalog, entry.label, 14f,
+                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(114f, 36f),
                     new Vector2(0.5f, 0.5f), Vector2.zero, () => { Oc2AudioDirector.Instance.PlaySfx("ui_click_01"); _director.JumpToStage(entry.id); });
+                StyleQuickButton(b);
             }
 
-            // Compact World 4 Stage Quick-Select Strip directly below W3QuickStrip
-            var w4Bar = Oc2UiFactory.CreatePanel("W4QuickStrip", quickListRect, _catalog,
-                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
-                new Vector2(740f, 40f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-406f, -244f));
-            w4Bar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.BistroWineAwning;
-
-            var strip4Hlg = w4Bar.gameObject.AddComponent<HorizontalLayoutGroup>();
-            strip4Hlg.padding = new RectOffset(8, 8, 4, 4);
-            strip4Hlg.spacing = 6f;
-            strip4Hlg.childControlWidth = true;
-            strip4Hlg.childControlHeight = true;
-
-            (string id, string label, Color col)[] w4Quick =
+            // Compact World 4 Stage Quick-Select Strip
+            var w4Bar = CreateQuickStrip("W4QuickStrip", "W4", new Color32(168, 56, 98, 255), 820f, -284f);
+            (string id, string label)[] w4Quick =
             {
-                ("story-4-1", "4-1 스시 거리", Oc2Palette.BistroWineAwning),
-                ("story-4-2", "4-2 뗏목", Oc2Palette.StylizedWaterDeep),
-                ("story-4-3", "4-3 캠프", Oc2Palette.CounterSageBody),
-                ("story-4-4", "4-4 늪 강", Oc2Palette.StatusEmerald),
-                ("story-4-5", "4-5 스시집", Oc2Palette.RoyalRunnerRed),
-                ("story-4-6", "4-6 광산", Oc2Palette.CounterTimberBody)
+                ("story-4-1", "4-1 스시거리"),
+                ("story-4-2", "4-2 뗏목"),
+                ("story-4-3", "4-3 캠프"),
+                ("story-4-4", "4-4 늪 강"),
+                ("story-4-5", "4-5 스시집"),
+                ("story-4-6", "4-6 광산")
             };
             for (int i = 0; i < w4Quick.Length; i++)
             {
                 var entry = w4Quick[i];
-                Oc2UiFactory.CreateButton($"W4_{entry.id}", w4Bar, _catalog, entry.label, 14f,
-                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(114f, 30f),
+                var b = Oc2UiFactory.CreateButton($"W4_{entry.id}", w4Bar, _catalog, entry.label, 14f,
+                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(114f, 36f),
                     new Vector2(0.5f, 0.5f), Vector2.zero, () => { Oc2AudioDirector.Instance.PlaySfx("ui_click_01"); _director.JumpToStage(entry.id); });
+                StyleQuickButton(b);
             }
 
-            // Compact Winter Seasonal Quick-Select Strip directly below W4QuickStrip
-            var winterBar = Oc2UiFactory.CreatePanel("WinterQuickStrip", quickListRect, _catalog,
-                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.92f),
-                new Vector2(860f, 40f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-466f, -288f));
-            winterBar.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.Chef1RingCyan;
-
-            var stripWinterHlg = winterBar.gameObject.AddComponent<HorizontalLayoutGroup>();
-            stripWinterHlg.padding = new RectOffset(8, 8, 4, 4);
-            stripWinterHlg.spacing = 5f;
-            stripWinterHlg.childControlWidth = true;
-            stripWinterHlg.childControlHeight = true;
-
+            // Compact Winter Seasonal Quick-Select Strip
+            var winterBar = CreateQuickStrip("WinterQuickStrip", "윈터", new Color32(29, 138, 224, 255), 1012f, -338f);
             (string id, string label)[] winterQuick =
             {
                 ("xmas-01", "W1-1 광장"),
                 ("xmas-02", "W1-2 눈다리"),
                 ("xmas-03", "W1-3 웅덩이"),
                 ("xmas-04", "W1-4 분리벽"),
-                ("xmas-05", "W1-5 돌풍다리"),
-                ("xmas-06", "W2-1 버튼교대"),
-                ("xmas-08", "W2-2 백팩샬레"),
-                ("xmas-10", "W2-3 대포피날레")
+                ("xmas-05", "W1-5 돌풍"),
+                ("xmas-06", "W2-1 버튼"),
+                ("xmas-08", "W2-2 샬레"),
+                ("xmas-10", "W2-3 대포")
             };
             for (int i = 0; i < winterQuick.Length; i++)
             {
                 var entry = winterQuick[i];
-                Oc2UiFactory.CreateButton($"Win_{entry.id}", winterBar, _catalog, entry.label, 13f,
-                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(98f, 30f),
+                var b = Oc2UiFactory.CreateButton($"Win_{entry.id}", winterBar, _catalog, entry.label, 14f,
+                    Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(108f, 36f),
                     new Vector2(0.5f, 0.5f), Vector2.zero, () => { Oc2AudioDirector.Instance.PlaySfx("ui_click_01"); _director.JumpToStage(entry.id); });
+                StyleQuickButton(b);
             }
 
-            // Bottom-left Canonical 10-Chef FK Roster Selector Card
+            // Bottom-left Carved Wooden Chef Roster Tray with Glossy 1P/2P Badges
             var chefCard = Oc2UiFactory.CreatePanel("ChefRosterCard", _exploreGroup.transform, _catalog,
-                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.92f),
-                new Vector2(440f, 88f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(252f, 62f));
-            chefCard.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
+                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.94f),
+                new Vector2(462f, 96f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(256f, 64f));
+            if (woodTraySprite != null)
+                ApplySlicedSprite(chefCard.gameObject, woodTraySprite, Color.white, stripOutline: true);
+            else
+                chefCard.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
 
-            var p1Btn = Oc2UiFactory.CreateButton("P1ChefBtn", chefCard, _catalog, string.Empty, 16f,
-                Oc2Palette.Chef1Blue, Oc2Palette.HudTextLight, new Vector2(204f, 62f),
-                new Vector2(0.27f, 0.5f), Vector2.zero, () =>
+            Button BuildChefRosterBtn(string name, string tag, Color tagTextColor, Sprite bgSprite, float anchorX, int playerIdx)
+            {
+                var btn = Oc2UiFactory.CreateButton(name, chefCard, _catalog, string.Empty, 17f,
+                    playerIdx == 0 ? Oc2Palette.Chef1Blue : Oc2Palette.Chef2Coral, Oc2Palette.HudTextLight,
+                    new Vector2(210f, 66f), new Vector2(anchorX, 0.5f), new Vector2(0f, 1f), () =>
+                    {
+                        Oc2GameSession.CycleChefRoster(playerIdx, 1);
+                        Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+                        RefreshChefLabels();
+                    });
+                StyleButtonWithSprite(btn, bgSprite, Color.white, addTextShadow: true);
+                var lbl = btn.GetComponentInChildren<TextMeshProUGUI>();
+                if (lbl != null)
                 {
-                    Oc2GameSession.CycleChefRoster(0, 1);
-                    Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
-                    RefreshChefLabels();
-                });
+                    lbl.alignment = TextAlignmentOptions.MidlineLeft;
+                    lbl.rectTransform.offsetMin = new Vector2(56f, 2f);
+                    lbl.rectTransform.offsetMax = new Vector2(-12f, 0f);
+                }
+
+                // Crisp cream 1P / 2P badge pill on left of chef button
+                var pillGo = new GameObject($"{tag}TagPill", typeof(RectTransform), typeof(Image));
+                pillGo.transform.SetParent(btn.transform, false);
+                var pillRt = (RectTransform)pillGo.transform;
+                pillRt.anchorMin = new Vector2(0f, 0.5f);
+                pillRt.anchorMax = new Vector2(0f, 0.5f);
+                pillRt.pivot = new Vector2(0.5f, 0.5f);
+                pillRt.sizeDelta = new Vector2(36f, 26f);
+                pillRt.anchoredPosition = new Vector2(32f, 1f);
+                var pillImg = pillGo.GetComponent<Image>();
+                if (accentPillSprite != null)
+                {
+                    pillImg.sprite = accentPillSprite;
+                    pillImg.type = Image.Type.Sliced;
+                }
+                pillImg.color = new Color32(255, 248, 232, 255);
+                pillImg.raycastTarget = false;
+                var pillTxt = Oc2UiFactory.CreateText($"{tag}TagText", pillGo.transform, _catalog, tag, 14f, tagTextColor);
+                pillTxt.fontStyle = FontStyles.Bold;
+                pillTxt.raycastTarget = false;
+                return btn;
+            }
+
+            var p1Btn = BuildChefRosterBtn("P1ChefBtn", "1P", new Color32(18, 90, 198, 255), btnBlueSprite, 0.265f, 0);
             _p1ChefBtnText = p1Btn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var p2Btn = Oc2UiFactory.CreateButton("P2ChefBtn", chefCard, _catalog, string.Empty, 16f,
-                Oc2Palette.Chef2Coral, Oc2Palette.HudTextLight, new Vector2(204f, 62f),
-                new Vector2(0.73f, 0.5f), Vector2.zero, () =>
-                {
-                    Oc2GameSession.CycleChefRoster(1, 1);
-                    Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
-                    RefreshChefLabels();
-                });
+            var p2Btn = BuildChefRosterBtn("P2ChefBtn", "2P", new Color32(194, 38, 36, 255), btnCoralSprite, 0.735f, 1);
             _p2ChefBtnText = p2Btn.GetComponentInChildren<TextMeshProUGUI>();
 
-            // Compact bottom-right control guide
+            // Compact bottom-right wooden control guide bar
             var hintPill = Oc2UiFactory.CreatePanel("DriveHintPill", _exploreGroup.transform, _catalog,
-                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.85f),
-                new Vector2(540f, 42f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-310f, 40f));
-            _hintLabel = Oc2UiFactory.CreateText("HintLabel", hintPill, _catalog, "WASD 트럭 운전 · Shift 부스트 · C 시점 전환 · Enter 스테이지 입장", 16f, Oc2Palette.HudTextMuted);
+                new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.90f),
+                new Vector2(580f, 48f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-316f, 44f));
+            ApplySlicedSprite(hintPill.gameObject, woodTraySprite, Color.white, stripOutline: true);
+            _hintLabel = Oc2UiFactory.CreateText("HintLabel", hintPill, _catalog,
+                "<color=#FFD96B><b>WASD</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>Shift</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>C</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>Enter</b></color> 스테이지 입장",
+                16f, new Color32(246, 234, 212, 255));
+            _hintLabel.rectTransform.offsetMin = new Vector2(14f, 2f);
+            _hintLabel.rectTransform.offsetMax = new Vector2(-14f, 0f);
 
-            // Brass compass (Fubuki map UI art) above the hint pill: the needle
-            // tracks the truck's heading while exploring.
+            // Brass compass (Fubuki map UI art) nestled above the wooden hint bar
             var compassBase = CreateSpriteImage("MapCompass", _exploreGroup.transform, "map_compass_base",
-                new Vector2(124f, 124f), new Vector2(1f, 0f), new Vector2(-84f, 148f));
+                new Vector2(124f, 124f), new Vector2(1f, 0f), new Vector2(-84f, 150f));
             if (compassBase != null)
             {
                 var needle = CreateSpriteImage("CompassNeedle", compassBase.transform, "map_compass_needle",
@@ -1163,48 +1339,76 @@ namespace Overcooked
 
         private void BuildStageCard()
         {
-            _stageCard = Oc2UiFactory.CreatePanel("StageEntryCard", transform, _catalog,
-                Oc2Palette.HudParchment, new Vector2(520f, 134f), new Vector2(0.56f, 0f), new Vector2(0.56f, 0f), new Vector2(0f, 118f)).gameObject;
-            var ol = _stageCard.AddComponent<Outline>();
-            ol.effectColor = Oc2Palette.AccentGold;
-            ol.effectDistance = new Vector2(3f, -3f);
+            var parchmentCardSprite = LoadWmHudSprite("wm_parchment_card");
+            var badgeRibbonSprite = LoadWmHudSprite("wm_badge_ribbon");
+            var accentPillSprite = LoadWmHudSprite("wm_accent_pill");
+            _wmBtnEmeraldSprite = LoadWmHudSprite("wm_btn_emerald");
+            _wmBtnDisabledSprite = LoadWmHudSprite("wm_btn_disabled");
 
-            // Fubuki course-paper backing instead of the flat parchment fill.
-            var paperSprite = _catalog != null ? _catalog.GetSprite("worldmap_course_paper") : null;
-            if (paperSprite != null)
+            _stageCard = Oc2UiFactory.CreatePanel("StageEntryCard", transform, _catalog,
+                Oc2Palette.HudParchment, new Vector2(616f, 164f), new Vector2(0.50f, 0f), new Vector2(0.50f, 0f), new Vector2(0f, 114f)).gameObject;
+
+            if (parchmentCardSprite != null)
             {
-                var cardImage = _stageCard.GetComponent<Image>();
-                if (cardImage != null)
-                {
-                    cardImage.sprite = paperSprite;
-                    cardImage.type = Image.Type.Sliced;
-                    cardImage.color = Color.white;
-                }
+                ApplySlicedSprite(_stageCard, parchmentCardSprite, Color.white, stripOutline: true);
+            }
+            else
+            {
+                var ol = _stageCard.AddComponent<Outline>();
+                ol.effectColor = Oc2Palette.AccentGold;
+                ol.effectDistance = new Vector2(3f, -3f);
             }
 
-            _cardTitle = Oc2UiFactory.CreateText("StageTitle", _stageCard.transform, _catalog, "튜토리얼 · 양파 왕의 성", 24f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Left, false);
-            _cardTitle.rectTransform.anchorMin = new Vector2(0f, 0.52f);
-            _cardTitle.rectTransform.anchorMax = new Vector2(0.59f, 0.92f);
-            _cardTitle.rectTransform.offsetMin = new Vector2(22f, 0f);
+            // Left vertical theme color accent bar tucked inside the stitched parchment frame
+            var ribbonGo = new GameObject("StageThemeRibbon", typeof(RectTransform), typeof(Image));
+            ribbonGo.transform.SetParent(_stageCard.transform, false);
+            var ribbonRt = (RectTransform)ribbonGo.transform;
+            ribbonRt.anchorMin = new Vector2(0f, 0.5f);
+            ribbonRt.anchorMax = new Vector2(0f, 0.5f);
+            ribbonRt.pivot = new Vector2(0.5f, 0.5f);
+            ribbonRt.sizeDelta = new Vector2(9f, 104f);
+            ribbonRt.anchoredPosition = new Vector2(31f, 2f);
+            _cardThemeRibbon = ribbonGo.GetComponent<Image>();
+            if (accentPillSprite != null)
+            {
+                _cardThemeRibbon.sprite = accentPillSprite;
+                _cardThemeRibbon.type = Image.Type.Sliced;
+            }
+            _cardThemeRibbon.color = StageKindColor("story");
+            _cardThemeRibbon.raycastTarget = false;
+
+            _cardTitle = Oc2UiFactory.CreateText("StageTitle", _stageCard.transform, _catalog, "튜토리얼 · 양파 왕의 성", 25f, new Color32(54, 27, 13, 255), TextAlignmentOptions.Left, false);
+            _cardTitle.fontStyle = FontStyles.Bold;
+            _cardTitle.rectTransform.anchorMin = new Vector2(0f, 0.58f);
+            _cardTitle.rectTransform.anchorMax = new Vector2(0.62f, 0.87f);
+            _cardTitle.rectTransform.offsetMin = new Vector2(46f, 0f);
             _cardTitle.rectTransform.offsetMax = Vector2.zero;
 
-            _cardMeta = Oc2UiFactory.CreateText("StageMeta", _stageCard.transform, _catalog, "최고 기록: 0점 · 미도전", 19f, Oc2Palette.CounterTimberBody, TextAlignmentOptions.Left, false);
-            _cardMeta.rectTransform.anchorMin = new Vector2(0f, 0.33f);
-            _cardMeta.rectTransform.anchorMax = new Vector2(0.59f, 0.50f);
-            _cardMeta.rectTransform.offsetMin = new Vector2(22f, 0f);
+            _cardMeta = Oc2UiFactory.CreateText("StageMeta", _stageCard.transform, _catalog, "미도전 · 새 주방", 18f, new Color32(124, 76, 40, 255), TextAlignmentOptions.Left, false);
+            _cardMeta.rectTransform.anchorMin = new Vector2(0f, 0.40f);
+            _cardMeta.rectTransform.anchorMax = new Vector2(0.59f, 0.57f);
+            _cardMeta.rectTransform.offsetMin = new Vector2(46f, 0f);
             _cardMeta.rectTransform.offsetMax = Vector2.zero;
 
-            // Star record as sprites (UI screen pilot): a row of earned /
-            // unearned star artwork under the meta line, replacing the
-            // '★' glyphs the meta line used to carry.
-            var starRow = new GameObject("CardStars");
+            // Subtle warm recessed parchment tray holding earned / unearned star medals
+            var starRow = new GameObject("CardStars", typeof(RectTransform), typeof(Image));
             starRow.transform.SetParent(_stageCard.transform, false);
-            var starRowRt = starRow.AddComponent<RectTransform>();
+            var starRowRt = (RectTransform)starRow.transform;
             starRowRt.anchorMin = new Vector2(0f, 0f);
             starRowRt.anchorMax = new Vector2(0f, 0f);
             starRowRt.pivot = new Vector2(0f, 0f);
-            starRowRt.anchoredPosition = new Vector2(22f, 8f);
-            starRowRt.sizeDelta = new Vector2(140f, 32f);
+            starRowRt.anchoredPosition = new Vector2(44f, 22f);
+            starRowRt.sizeDelta = new Vector2(164f, 40f);
+            var starTrayImg = starRow.GetComponent<Image>();
+            if (accentPillSprite != null)
+            {
+                starTrayImg.sprite = accentPillSprite;
+                starTrayImg.type = Image.Type.Sliced;
+            }
+            starTrayImg.color = new Color32(232, 212, 174, 215);
+            starTrayImg.raycastTarget = false;
+            _cardStarTray = starRow;
+
             for (int i = 0; i < _cardStars.Length; i++)
             {
                 var starGo = new GameObject($"CardStar{i}");
@@ -1213,38 +1417,49 @@ namespace Overcooked
                 starRt.anchorMin = new Vector2(0f, 0.5f);
                 starRt.anchorMax = new Vector2(0f, 0.5f);
                 starRt.pivot = new Vector2(0f, 0.5f);
-                starRt.anchoredPosition = new Vector2(i * 35f, 0f);
-                starRt.sizeDelta = new Vector2(32f, 32f);
+                starRt.anchoredPosition = new Vector2(10f + i * 37f, 0f);
+                starRt.sizeDelta = new Vector2(33f, 33f);
                 var starImg = starGo.AddComponent<Image>();
                 starImg.raycastTarget = false;
                 _cardStars[i] = starImg;
             }
 
+            // Glossy 3D Emerald CTA button on bottom-right of the parchment card
             _enterStageButton = Oc2UiFactory.CreateButton("EnterStageBtn", _stageCard.transform, _catalog, "주방 입장 (Enter)", 20f,
-                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(204f, 62f),
-                new Vector2(0.79f, 0.44f), Vector2.zero, () => _director.TryLaunchStage(_cardStageId));
+                Oc2Palette.StatusEmerald, Color.white, new Vector2(214f, 66f),
+                new Vector2(1f, 0f), new Vector2(-132f, 56f), () => _director.TryLaunchStage(_cardStageId));
+            StyleButtonWithSprite(_enterStageButton, _wmBtnEmeraldSprite, Color.white, addTextShadow: true);
             _enterStageButtonText = _enterStageButton.GetComponentInChildren<TextMeshProUGUI>();
 
-            // Kind badge: blue mode plate (Fubuki world-map art) at the card's
-            // top-right, naming the stage kind (스토리/케빈/비치…).
-            var badgeSprite = _catalog != null ? _catalog.GetSprite("worldmap_mode_badge") : null;
-            if (badgeSprite != null)
+            // Vibrant solid themed stage-kind badge ribbon on top-right
+            var badgeGo = new GameObject("StageKindBadge");
+            badgeGo.transform.SetParent(_stageCard.transform, false);
+            _cardKindBadgeImg = badgeGo.AddComponent<Image>();
+            if (badgeRibbonSprite != null)
             {
-                var badgeGo = new GameObject("StageKindBadge");
-                badgeGo.transform.SetParent(_stageCard.transform, false);
-                var badgeImage = badgeGo.AddComponent<Image>();
-                badgeImage.sprite = badgeSprite;
-                badgeImage.type = Image.Type.Sliced;
-                badgeImage.color = Color.white;
-                badgeImage.raycastTarget = false;
-                var brt = badgeGo.GetComponent<RectTransform>();
-                brt.anchorMin = new Vector2(1f, 1f);
-                brt.anchorMax = new Vector2(1f, 1f);
-                brt.pivot = new Vector2(1f, 1f);
-                brt.anchoredPosition = new Vector2(-16f, -10f);
-                brt.sizeDelta = new Vector2(150f, 28f);
-                _cardKindText = Oc2UiFactory.CreateText("StageKindText", badgeGo.transform, _catalog, "스토리", 15f, Oc2Palette.HudTextLight);
+                _cardKindBadgeImg.sprite = badgeRibbonSprite;
+                _cardKindBadgeImg.type = Image.Type.Sliced;
             }
+            else if (accentPillSprite != null)
+            {
+                _cardKindBadgeImg.sprite = accentPillSprite;
+                _cardKindBadgeImg.type = Image.Type.Sliced;
+            }
+            _cardKindBadgeImg.color = StageKindColor("story");
+            _cardKindBadgeImg.raycastTarget = false;
+            var brt = badgeGo.GetComponent<RectTransform>();
+            brt.anchorMin = new Vector2(1f, 1f);
+            brt.anchorMax = new Vector2(1f, 1f);
+            brt.pivot = new Vector2(1f, 1f);
+            brt.anchoredPosition = new Vector2(-26f, -21f);
+            brt.sizeDelta = new Vector2(166f, 34f);
+            _cardKindText = Oc2UiFactory.CreateText("StageKindText", badgeGo.transform, _catalog, "스토리", 15f, Color.white);
+            _cardKindText.fontStyle = FontStyles.Bold;
+            _cardKindText.rectTransform.offsetMin = new Vector2(6f, 2f);
+            _cardKindText.rectTransform.offsetMax = new Vector2(-6f, 0f);
+            var kindSh = _cardKindText.gameObject.AddComponent<Shadow>();
+            kindSh.effectColor = new Color(0.10f, 0.05f, 0.02f, 0.72f);
+            kindSh.effectDistance = new Vector2(1f, -1f);
 
             _stageCard.SetActive(false);
         }
@@ -1439,8 +1654,8 @@ namespace Overcooked
 
         private void RefreshChefLabels()
         {
-            if (_p1ChefBtnText != null) _p1ChefBtnText.text = $"1P: {Oc2GameSession.GetChefRosterLabel(0)} ▶";
-            if (_p2ChefBtnText != null) _p2ChefBtnText.text = $"2P: {Oc2GameSession.GetChefRosterLabel(1)} ▶";
+            if (_p1ChefBtnText != null) _p1ChefBtnText.text = $"{Oc2GameSession.GetChefRosterLabel(0)}  ▶";
+            if (_p2ChefBtnText != null) _p2ChefBtnText.text = $"{Oc2GameSession.GetChefRosterLabel(1)}  ▶";
         }
 
         public void RefreshState()
@@ -1485,8 +1700,8 @@ namespace Overcooked
                 {
                     var img = _tabButtons[i].GetComponent<Image>();
                     bool active = (int)_director.ActiveTab == i;
-                    var focused = _catalog != null ? _catalog.GetSprite("ui_tab_focused") : null;
-                    var normal = _catalog != null ? _catalog.GetSprite("ui_tab_default") : null;
+                    var focused = _wmTabActiveSprite != null ? _wmTabActiveSprite : (_catalog != null ? _catalog.GetSprite("ui_tab_focused") : null);
+                    var normal = _wmTabIdleSprite != null ? _wmTabIdleSprite : (_catalog != null ? _catalog.GetSprite("ui_tab_default") : null);
                     if (img != null && normal != null)
                     {
                         img.sprite = active && focused != null ? focused : normal;
@@ -1497,10 +1712,18 @@ namespace Overcooked
                     {
                         img.color = active ? Oc2Palette.AccentOrange : Oc2Palette.HudPanelSlate;
                     }
+                    var lbl = _tabButtons[i].GetComponentInChildren<TextMeshProUGUI>();
+                    if (lbl != null)
+                    {
+                        lbl.color = active ? Color.white : new Color32(236, 222, 198, 255);
+                    }
                 }
             }
             if (_camToggleText != null) _camToggleText.text = _director.IsOverviewCamera ? "C 추적시점" : "C 전체시점";
-            if (_starsText != null) _starsText.text = $"★ {Oc2GameSession.TotalStars()} 획득";
+            if (_starsText != null)
+            {
+                _starsText.text = $"<color=#FFD859><b>{Oc2GameSession.TotalStars()}</b></color> <size=16><color=#F7E8CE>별 획득</color></size>";
+            }
             RefreshChefLabels();
             RefreshStageCard(_director.NearestBeacon);
         }
@@ -1529,10 +1752,15 @@ namespace Overcooked
             _cardStageId = beacon.StageId;
             _cardLocked = online ? !_director.CanLaunchOnlineStage : beacon.IsLocked;
             _cardTitle.text = $"{beacon.WorldTitle} · {beacon.Label}";
+            Color themeCol = StageKindColor(beacon.StageKind);
             if (_cardKindText != null) _cardKindText.text = KindLabel(beacon.StageKind);
+            if (_cardKindBadgeImg != null) _cardKindBadgeImg.color = themeCol;
+            if (_cardThemeRibbon != null) _cardThemeRibbon.color = themeCol;
+
+            int starSlots = 0;
             if (online)
             {
-                _cardMeta.text = "온라인 2인";
+                _cardMeta.text = "온라인 2인 협동 주방";
                 SetCardStars(0, 0);
             }
             else if (beacon.IsLocked)
@@ -1542,14 +1770,32 @@ namespace Overcooked
             }
             else
             {
-                _cardMeta.text = beacon.BestScore > 0 ? $"최고 {beacon.BestScore}점" : "미도전";
-                SetCardStars(beacon.BestStars, StarSlotCount(beacon.StageId));
+                _cardMeta.text = beacon.BestScore > 0 ? $"최고 기록 {beacon.BestScore:N0}점" : "미도전 · 새 주방";
+                starSlots = StarSlotCount(beacon.StageId);
+                SetCardStars(beacon.BestStars, starSlots);
             }
-            if (_enterStageButton != null) _enterStageButton.interactable = !_cardLocked;
+            if (_cardStarTray != null)
+            {
+                _cardStarTray.SetActive(starSlots > 0);
+                var trayRt = (RectTransform)_cardStarTray.transform;
+                trayRt.sizeDelta = new Vector2(starSlots >= 4 ? 166f : 130f, 40f);
+            }
+            if (_enterStageButton != null)
+            {
+                _enterStageButton.interactable = !_cardLocked;
+                var btnImg = _enterStageButton.GetComponent<Image>();
+                var targetBtnSprite = _cardLocked ? _wmBtnDisabledSprite : _wmBtnEmeraldSprite;
+                if (btnImg != null && targetBtnSprite != null)
+                {
+                    btnImg.sprite = targetBtnSprite;
+                    btnImg.type = Image.Type.Sliced;
+                    btnImg.color = Color.white;
+                }
+            }
             if (_enterStageButtonText != null)
                 _enterStageButtonText.text = online && _cardLocked ? "방장이 시작"
                     : _cardLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
-            StartCoroutine(Oc2Ease.PopTransform(_stageCard.transform, Vector3.one, 1.07f, 0.16f, true));
+            StartCoroutine(Oc2Ease.PopTransform(_stageCard.transform, Vector3.one, 1.05f, 0.16f, true));
         }
 
         private void SetCardStars(int earned, int slots)
