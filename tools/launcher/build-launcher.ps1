@@ -32,7 +32,17 @@ $refArgs = $refs | ForEach-Object { "/reference:$_" }
 # into a terminating error under EAP=Stop.
 $prevEAP = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
-& $csc /nologo /target:exe /platform:anycpu /optimize+ "/out:$out" $refArgs $src 2>&1 |
+# Embed the game title logo (single source of truth: the Unity asset) when present.
+# The launcher falls back to a text title when built without the resource.
+$logo = [System.IO.Path]::GetFullPath((Join-Path $SourceDir '..\..\unity\Overcooked2URP\Assets\Resources\Textures\title_logo_ours.png'))
+$resArgs = @()
+if (Test-Path $logo) {
+    $resArgs += "/resource:$logo,OvercookedLauncher.TitleLogo.png"
+    Write-Output "embedding title logo: $logo"
+} else {
+    Write-Output "title logo not found, building without it: $logo"
+}
+& $csc /nologo /target:exe /platform:anycpu /optimize+ "/out:$out" $refArgs $resArgs $src 2>&1 |
     ForEach-Object { Write-Output "$_" }
 $cscExit = $LASTEXITCODE
 $ErrorActionPreference = $prevEAP
