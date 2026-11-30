@@ -269,12 +269,6 @@ namespace Overcooked
             // WorldMapDirector shows only in the Title state - the same
             // visibility this overlay group gets in RefreshState.
 
-            var sub = Oc2UiFactory.CreateText("Subtitle", _titleGroup.transform, _catalog, "어니언 킹덤 · Unity 6.3 URP 3D 에디션", 24f, Oc2Palette.HudParchment);
-            sub.rectTransform.anchorMin = new Vector2(0.2f, 0.615f);
-            sub.rectTransform.anchorMax = new Vector2(0.8f, 0.665f);
-            sub.rectTransform.offsetMin = Vector2.zero;
-            sub.rectTransform.offsetMax = Vector2.zero;
-
             // The title is a splash only (logo + press-start prompt). The
             // menu entries that used to sit on a card here live on the main
             // menu layer now (BuildMainMenuLayer) - one screen per job.
