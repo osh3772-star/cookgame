@@ -231,8 +231,8 @@ namespace Overcooked
                 return $"{slot + 1}P 스틱 이동 · A 집기 · Y 썰기 · B 대시";
             }
             return slot == 0
-                ? "1P 방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시"
-                : "2P WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시";
+                ? $"1P {Oc2GameSession.KeyboardSchemeGuide(Oc2GameSession.PrimaryKeyboardScheme)}"
+                : $"2P {Oc2GameSession.KeyboardSchemeGuide(Oc2GameSession.SecondaryKeyboardScheme)}";
         }
 
         private void BuildIfNeeded()

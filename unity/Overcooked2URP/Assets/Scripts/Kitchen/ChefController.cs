@@ -689,10 +689,23 @@ namespace Overcooked
             if (_dashCooldown > 0f) _dashCooldown -= dt;
 
             bool online = _director.IsOnlinePrototype;
-            bool useP2Keys = !online && ChefIndex == 1 && !IsActivePlayerControlled && HasPlayer2Input();
-            if (online || IsActivePlayerControlled || useP2Keys)
+            // Keyboard routing (2026-12-01 re-diagnosis): the scheme follows
+            // the PLAYER, not the chef. The focused chef always reads the
+            // primary scheme (Oc2GameSession.PrimaryKeyboardScheme, default
+            // WASD); the partner chef can only be woken by the secondary
+            // scheme or pad slot 1. Before this, the sets were welded to the
+            // chef index (chef 0 = arrows, chef 1 = WASD), so a WASD solo
+            // player's own keys drove chef 1 through the human branch while
+            // they held them — and the moment they let go at a board, chef 1
+            // fell into the partner-AI branch and chopped on its own, while
+            // the designated active chef (chef 0, arrows-only) could never
+            // be reached by the AI at all.
+            var primaryScheme = Oc2GameSession.PrimaryKeyboardScheme;
+            var secondaryScheme = Oc2GameSession.SecondaryKeyboardScheme;
+            bool usePartnerKeys = !online && ChefIndex == 1 && !IsActivePlayerControlled && HasPartnerInput(secondaryScheme);
+            if (online || IsActivePlayerControlled || usePartnerKeys)
             {
-                if (useP2Keys) WasHumanDriven = true;
+                if (usePartnerKeys) WasHumanDriven = true;
                 ChefPadState input;
                 if (online)
                 {
@@ -700,7 +713,7 @@ namespace Overcooked
                 }
                 else
                 {
-                    input = ReadChefInput(useP2Keys);
+                    input = ReadChefInput(usePartnerKeys ? secondaryScheme : primaryScheme, usePartnerKeys ? 1 : 0);
                 }
                 Vector2 move = input.move;
 
@@ -1806,16 +1819,21 @@ namespace Overcooked
 
         private void StepGentlePartnerAi(float dt)
         {
-            // Partner assist (restored 2026-11-30): the partner walks to a
-            // nearby board or sink that needs work and works it. The
-            // 2026-11-29 case-4 change idled this AI after blaming it for
-            // chopping that progressed with no player input, but the
-            // 2026-11-30 re-diagnosis (code audit + player-build repro
-            // with a positive control) proved the human work gate is the
-            // only path that advances a human chef's board and that the
-            // phantom input arrives from outside this AI, so the assist
-            // behavior is back. Human chefs still chop ONLY while their
-            // own work input is held.
+            // Partner assist: the partner walks to a nearby board or sink
+            // that needs work and works it. This branch is only reached by
+            // a chef no human is driving. The 2026-12-01 re-diagnosis
+            // (player-build repro with input logging) found the real cause
+            // of the "auto-chop / dead partner" reports: the keyboard sets
+            // were welded to the chef index, so the solo player's WASD keys
+            // drove THIS chef through the human branch while held, and the
+            // moment they were released at a board this AI took over the
+            // player's own chef and chopped unasked — while the designated
+            // active chef, the one this AI should have been assisting as,
+            // sat in the human branch forever. The routing fix (scheme
+            // follows the player; partner wakes only on the secondary set
+            // or pad slot 1) is in Update above; this AI itself was never
+            // the defect. Human chefs still chop ONLY while their own work
+            // input is held.
             if (TargetStation != null && HeldData == null &&
                 TargetStation.Spec.kind == StationKind.ChoppingBoard &&
                 TargetStation.Item != null && Oc2RecipeEngine.CanChop(TargetStation.Item.ingredientId, TargetStation.Item.prepState))
@@ -1994,43 +2012,52 @@ namespace Overcooked
             }
         }
 
-        private static bool HasPlayer2Input()
+        private static bool HasSchemeInput(Oc2KeyboardScheme scheme)
         {
-            // Player 2's set is WASD + left-hand command keys only (see
-            // ReadChefInput): it never includes the arrow keys, so an arrow
-            // press can never wake the second chef.
+            // Held keys count for the wake (movement, dash, work); the
+            // interact key is an edge, mirroring the pre-scheme P2 wake set.
+            // The two schemes share no key, so the primary player's input
+            // can never satisfy the partner's wake check.
             var kb = Keyboard.current;
-            if (kb != null && (kb.wKey.isPressed || kb.aKey.isPressed || kb.sKey.isPressed || kb.dKey.isPressed ||
-                kb.spaceKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame ||
-                kb.fKey.isPressed || kb.cKey.isPressed || kb.leftCtrlKey.isPressed || kb.leftShiftKey.isPressed))
+            if (kb == null) return false;
+            if (scheme == Oc2KeyboardScheme.Wasd)
             {
-                return true;
+                return kb.wKey.isPressed || kb.aKey.isPressed || kb.sKey.isPressed || kb.dKey.isPressed ||
+                    kb.spaceKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame ||
+                    kb.fKey.isPressed || kb.cKey.isPressed || kb.leftCtrlKey.isPressed || kb.leftShiftKey.isPressed;
             }
+            return kb.upArrowKey.isPressed || kb.downArrowKey.isPressed || kb.leftArrowKey.isPressed || kb.rightArrowKey.isPressed ||
+                kb.enterKey.wasPressedThisFrame ||
+                kb.rightCtrlKey.isPressed || kb.slashKey.isPressed || kb.rightShiftKey.isPressed;
+        }
+
+        private static bool HasPartnerInput(Oc2KeyboardScheme secondaryScheme)
+        {
+            if (HasSchemeInput(secondaryScheme)) return true;
             // Gamepad press-to-join (Phase A): input on the pad assigned to
-            // slot 1 wakes the second chef exactly like the P2 keyboard set,
-            // and the driven branch above latches WasHumanDriven so the
-            // match counts two human players.
+            // slot 1 wakes the second chef exactly like the secondary
+            // keyboard set, and the driven branch above latches
+            // WasHumanDriven so the match counts two human players.
             return Oc2PadInput.TryReadChef(1, out var pad) && pad.anyInput;
         }
 
-        public static ChefPadState ReadLocalOnlineInput() => ReadChefInput(player2Keys: false, onlineControls: true);
+        public static ChefPadState ReadLocalOnlineInput() => ReadChefInput(Oc2GameSession.PrimaryKeyboardScheme, 0, onlineControls: true);
 
-        private static ChefPadState ReadChefInput(bool player2Keys, bool onlineControls = false)
+        private static ChefPadState ReadChefInput(Oc2KeyboardScheme scheme, int padSlot, bool onlineControls = false)
         {
             var input = new ChefPadState();
-            input.move = ReadKeyboardInput(player2Keys, onlineControls, out input.dashPressed, out input.interactPressed,
+            input.move = ReadKeyboardInput(scheme, onlineControls, out input.dashPressed, out input.interactPressed,
                 out input.workHeld, out input.workPressed);
             input.anyInput = input.move != Vector2.zero || input.dashPressed ||
                 input.interactPressed || input.workHeld || input.workPressed;
 
-            // The focused chef reads slot 0; the unfocused local chef reads slot 1.
-            int padSlot = player2Keys ? 1 : 0;
+            // The focused chef reads pad slot 0; the unfocused local chef reads slot 1.
             if (Oc2PadInput.TryReadChef(padSlot, out var pad)) input = ChefPadState.Merge(pad, input);
             input.move = Vector2.ClampMagnitude(input.move, 1f);
             return input;
         }
 
-        private static Vector2 ReadKeyboardInput(bool player2Keys, bool onlineControls, out bool dash, out bool interact, out bool workHeld, out bool workPressed)
+        private static Vector2 ReadKeyboardInput(Oc2KeyboardScheme scheme, bool onlineControls, out bool dash, out bool interact, out bool workHeld, out bool workPressed)
         {
             Vector2 move = Vector2.zero;
             dash = false;
@@ -2040,24 +2067,29 @@ namespace Overcooked
             var kb = Keyboard.current;
             if (kb != null)
             {
-                if (player2Keys)
+                if (scheme == Oc2KeyboardScheme.Wasd)
                 {
-                    // Player 2 owns the WASD set (same split as the character-select
-                    // carousel: 2P = A/D). It never reads the arrow keys, so a single
-                    // key press can never drive both chefs (web reference
-                    // KeyboardInput split bindings: two bindings never share a move key).
-                    if (kb.aKey.isPressed) move.x -= 1f;
-                    if (kb.dKey.isPressed) move.x += 1f;
-                    if (kb.wKey.isPressed) move.y += 1f;
-                    if (kb.sKey.isPressed) move.y -= 1f;
-                    dash = kb.leftShiftKey.wasPressedThisFrame;
-                    interact = kb.spaceKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame;
-                    workHeld = kb.fKey.isPressed || kb.leftCtrlKey.isPressed || kb.cKey.isPressed;
-                    workPressed = kb.fKey.wasPressedThisFrame || kb.leftCtrlKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame;
+                    // The WASD set never reads the arrow keys, so a single key
+                    // press can never drive both chefs (web reference
+                    // KeyboardInput split bindings: two bindings never share
+                    // a move key). Online controls additionally accept the
+                    // arrow set: online peers use their own keyboards and can
+                    // use either movement set.
+                    if (kb.aKey.isPressed || (onlineControls && kb.leftArrowKey.isPressed)) move.x -= 1f;
+                    if (kb.dKey.isPressed || (onlineControls && kb.rightArrowKey.isPressed)) move.x += 1f;
+                    if (kb.wKey.isPressed || (onlineControls && kb.upArrowKey.isPressed)) move.y += 1f;
+                    if (kb.sKey.isPressed || (onlineControls && kb.downArrowKey.isPressed)) move.y -= 1f;
+                    dash = kb.leftShiftKey.wasPressedThisFrame ||
+                        (onlineControls && kb.rightShiftKey.wasPressedThisFrame);
+                    interact = kb.spaceKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame ||
+                        (onlineControls && kb.enterKey.wasPressedThisFrame);
+                    workHeld = kb.fKey.isPressed || kb.leftCtrlKey.isPressed || kb.cKey.isPressed ||
+                        (onlineControls && (kb.rightCtrlKey.isPressed || kb.slashKey.isPressed));
+                    workPressed = kb.fKey.wasPressedThisFrame || kb.leftCtrlKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame ||
+                        (onlineControls && (kb.rightCtrlKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame));
                 }
                 else
                 {
-                    // Online peers use their own keyboards and can use either movement set.
                     if (kb.leftArrowKey.isPressed || (onlineControls && kb.aKey.isPressed)) move.x -= 1f;
                     if (kb.rightArrowKey.isPressed || (onlineControls && kb.dKey.isPressed)) move.x += 1f;
                     if (kb.upArrowKey.isPressed || (onlineControls && kb.wKey.isPressed)) move.y += 1f;

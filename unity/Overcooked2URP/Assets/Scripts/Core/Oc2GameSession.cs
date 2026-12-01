@@ -12,6 +12,7 @@ namespace Overcooked
         public float musicDb = -4f;
         public float sfxDb = -2f;
         public bool partnerAiEnabled = true;
+        public int primaryKeyboardScheme = 0; // Oc2KeyboardScheme; 0 = Wasd (default), 1 = Arrows
         public int chef1RosterIndex = 0; // FK 01 안경 셰프
         public int chef2RosterIndex = 1; // FK 02 다람쥐 셰프
         public List<StageRecord> records = new List<StageRecord>();
@@ -23,6 +24,17 @@ namespace Overcooked
         public string stageId;
         public int bestStars;
         public int bestScore;
+    }
+
+    /// <summary>
+    /// The two local keyboard sets. Exactly one is the primary player's
+    /// (see Oc2GameSession.PrimaryKeyboardScheme); the other belongs to a
+    /// second local player on the partner chef.
+    /// </summary>
+    public enum Oc2KeyboardScheme
+    {
+        Wasd = 0,
+        Arrows = 1,
     }
 
     /// <summary>
@@ -123,6 +135,27 @@ namespace Overcooked
             get { EnsureLoaded(); return _data.partnerAiEnabled; }
             set { EnsureLoaded(); _data.partnerAiEnabled = value; SaveLocal(); }
         }
+
+        /// <summary>
+        /// The keyboard set the PRIMARY (focused) player drives the active
+        /// chef with. The scheme follows the player, not the chef: swapping
+        /// focus with Tab/Q never changes which keys the player is using,
+        /// and the partner chef can only be woken by the OTHER set (or pad
+        /// slot 1), so the primary player's keys never hijack the partner
+        /// out of the AI branch (2026-12-01 auto-chop re-diagnosis).
+        /// </summary>
+        public static Oc2KeyboardScheme PrimaryKeyboardScheme
+        {
+            get { EnsureLoaded(); return _data.primaryKeyboardScheme == (int)Oc2KeyboardScheme.Arrows ? Oc2KeyboardScheme.Arrows : Oc2KeyboardScheme.Wasd; }
+            set { EnsureLoaded(); _data.primaryKeyboardScheme = (int)value; SaveLocal(); }
+        }
+
+        public static Oc2KeyboardScheme SecondaryKeyboardScheme =>
+            PrimaryKeyboardScheme == Oc2KeyboardScheme.Wasd ? Oc2KeyboardScheme.Arrows : Oc2KeyboardScheme.Wasd;
+
+        public static string KeyboardSchemeGuide(Oc2KeyboardScheme scheme) => scheme == Oc2KeyboardScheme.Wasd
+            ? "WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시"
+            : "방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시";
 
         public static string LastWorldMapStageId
         {

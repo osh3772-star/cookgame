@@ -40,6 +40,7 @@ namespace Overcooked
         private readonly Image[] _sfxVolumePips = new Image[10];
         private TextMeshProUGUI _aiToggleLabel;
         private GameObject _aiCheckmark;
+        private TextMeshProUGUI _schemeToggleLabel;
         private TextMeshProUGUI _p1SwapLabel;
         private TextMeshProUGUI _p2SwapLabel;
         private TextMeshProUGUI _pauseBtnLabel;
@@ -104,9 +105,11 @@ namespace Overcooked
             {
                 return $"{slot + 1}P 스틱 이동 · A 집기 · Y 썰기 · B 대시";
             }
+            // Keyboard guides follow the player's scheme setting: slot 0 is
+            // the primary (focused) player, slot 1 the secondary set.
             return slot == 0
-                ? "1P 방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시"
-                : "2P WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시";
+                ? $"1P {Oc2GameSession.KeyboardSchemeGuide(Oc2GameSession.PrimaryKeyboardScheme)}"
+                : $"2P {Oc2GameSession.KeyboardSchemeGuide(Oc2GameSession.SecondaryKeyboardScheme)}";
         }
 
         private void BuildUi()
@@ -290,15 +293,28 @@ namespace Overcooked
                 });
             _p2SwapLabel = p2Swap.GetComponentInChildren<TextMeshProUGUI>();
 
-            var aiBtn = Oc2UiFactory.CreateButton("AiToggleBtn", card, _catalog, "파트너 AI: 켜짐 (H)", 18f,
-                Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(540f, 42f),
-                new Vector2(0.50f, 0.49f), Vector2.zero, () =>
+            var aiBtn = Oc2UiFactory.CreateButton("AiToggleBtn", card, _catalog, "파트너 AI: 켜짐 (H)", 16f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(264f, 42f),
+                new Vector2(0.26f, 0.49f), Vector2.zero, () =>
                 {
                     Oc2GameSession.PartnerAiEnabled = !Oc2GameSession.PartnerAiEnabled;
                     RefreshState();
                 });
             _aiToggleLabel = aiBtn.GetComponentInChildren<TextMeshProUGUI>();
             BuildAiToggleCheckbox(aiBtn);
+
+            // Primary keyboard scheme (2026-12-01): sits next to the partner
+            // AI toggle because the two are one topic — which keys drive the
+            // focused chef decides whether the partner is left to the AI.
+            var schemeBtn = Oc2UiFactory.CreateButton("SchemeToggleBtn", card, _catalog, "1P 조작: WASD", 16f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(264f, 42f),
+                new Vector2(0.74f, 0.49f), Vector2.zero, () =>
+                {
+                    Oc2GameSession.PrimaryKeyboardScheme = Oc2GameSession.SecondaryKeyboardScheme;
+                    Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+                    RefreshState();
+                });
+            _schemeToggleLabel = schemeBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, "배경 음악", 18f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             mLbl.rectTransform.anchorMin = new Vector2(0.10f, 0.335f);
@@ -343,6 +359,7 @@ namespace Overcooked
                 p1Swap.gameObject.SetActive(false);
                 p2Swap.gameObject.SetActive(false);
                 aiBtn.gameObject.SetActive(false);
+                schemeBtn.gameObject.SetActive(false);
                 worldMapBtn.gameObject.SetActive(false);
             }
 
@@ -684,6 +701,10 @@ namespace Overcooked
             {
                 _aiToggleLabel.text = Oc2GameSession.PartnerAiEnabled ? "파트너 AI: 켜짐 (H)" : "파트너 AI: 꺼짐 (H)";
             }
+            if (_schemeToggleLabel != null)
+            {
+                _schemeToggleLabel.text = Oc2GameSession.PrimaryKeyboardScheme == Oc2KeyboardScheme.Wasd ? "1P 조작: WASD" : "1P 조작: 방향키";
+            }
             if (_aiCheckmark != null) _aiCheckmark.SetActive(Oc2GameSession.PartnerAiEnabled);
             if (paused)
             {
@@ -794,6 +815,7 @@ namespace Overcooked
                 int guideKey = (activeIdx & 0xF)
                     | (usingPad ? 0x10 : 0)
                     | (_director.IsOnlinePrototype ? 0x20 : 0)
+                    | ((int)Oc2GameSession.PrimaryKeyboardScheme << 24)
                     | (usingPad && Oc2PadInput.PadForPlayer(0) != null ? 0x40 : 0)
                     | (usingPad && Oc2PadInput.PadForPlayer(1) != null ? 0x80 : 0)
                     | ((Oc2GameSession.GetChefRosterIndex(activeIdx) & 0xFFFF) << 8);
@@ -810,7 +832,7 @@ namespace Overcooked
                     string activeLabel = Oc2GameSession.GetChefRosterLabel(activeIdx);
                     _activeChefText.text = usingPad
                         ? $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  X 교체 · + 메뉴 · H AI"
-                        : $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  1P 방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시  |  2P WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시  |  Tab 교체 · H AI";
+                        : $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  Tab 교체 · H AI";
                 }
                 _shownGuideKey = guideKey;
                 _shownGuideText = _activeChefText;
