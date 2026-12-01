@@ -1,4 +1,4 @@
-# Builds OvercookedLauncher.exe from Program.cs using the in-box .NET Framework csc.exe.
+﻿# Builds OvercookedLauncher.exe from Program.cs using the in-box .NET Framework csc.exe.
 # No SDK required. Usage: build-launcher.ps1 [-OutDir <dir>] [-SourceDir <dir>]
 [CmdletBinding()]
 param(
@@ -52,7 +52,16 @@ if (Test-Path $uiDir) {
 } else {
     Write-Output "UI image dir not found, building without it: $uiDir"
 }
-& $csc /nologo /target:exe /platform:anycpu /optimize+ "/out:$out" $refArgs $resArgs $src 2>&1 |
+# Embed the application icon (Explorer / shortcut / taskbar) when present.
+$iconArgs = @()
+$ico = Join-Path $SourceDir 'app.ico'
+if (Test-Path $ico) {
+    $iconArgs += "/win32icon:$ico"
+    Write-Output "embedding app icon: $ico"
+} else {
+    Write-Output "app icon not found, building without it: $ico"
+}
+& $csc /nologo /target:exe /platform:anycpu /optimize+ "/out:$out" $refArgs $resArgs $iconArgs $src 2>&1 |
     ForEach-Object { Write-Output "$_" }
 $cscExit = $LASTEXITCODE
 $ErrorActionPreference = $prevEAP
