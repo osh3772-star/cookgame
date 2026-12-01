@@ -589,9 +589,12 @@ namespace Overcooked
             var vfx = Oc2VfxDirector.Instance;
             if (vfx != null && (Data.progress01 > 0.05f || Data.isBurning))
             {
+                // Steam keeps the cooking white through Cooked; only an
+                // actually burning item smokes red. (Cooked used to tint the
+                // steam StatusEmerald green, which read as a broken effect.)
                 Color c = Data.prepState == IngredientPrepState.Burnt
                     ? Oc2Palette.StatusDanger
-                    : (Data.prepState == IngredientPrepState.Cooked ? Oc2Palette.StatusEmerald : Oc2Palette.CloudPuffWhite);
+                    : Oc2Palette.CloudPuffWhite;
                 _steamOrSmoke = vfx.AttachLoopEffect(_visualRoot, new Vector3(0f, isPan ? 0.18f : 0.28f, 0f), c, 0.22f, Data.isBurning ? 14f : 7f, true);
             }
         }

@@ -51,6 +51,9 @@ namespace Overcooked
         private bool _mixWobbleActive;
         private bool _fireLoopSfxActive;
         private float _burnProgress;
+        // Seconds a Cooked item can sit on the heat before it burns
+        // (the warning badge/chime fires at 45% of this).
+        private const float BurnSeconds = 5.25f;
         // Returned plates stacked behind the visible one (FIFO of dirty flags).
         // A return is only ever consumed into this stack or as the visible plate;
         // when the station is blocked the caller keeps the plate owed instead.
@@ -614,7 +617,7 @@ namespace Overcooked
                         && Mathf.Abs(transform.position.z) > _director.Course.halfZ + 0.5f;
                     if (parkedOffStage) return;
 
-                    _burnProgress += Time.deltaTime / 10.5f;
+                    _burnProgress += Time.deltaTime / BurnSeconds;
                     if (_burnProgress >= 0.45f && _warningBadge != null)
                     {
                         _warningBadge.gameObject.SetActive(true);
@@ -635,6 +638,7 @@ namespace Overcooked
                         Oc2AudioDirector.Instance.PlaySfx("cook_ruined_01");
                         Oc2AudioDirector.Instance.PlaySfx("fire_ignite_01");
                     }
+                    UpdateProgressUi();
                 }
             }
             else if (Item == null || !Item.IsCookware)
@@ -769,7 +773,7 @@ namespace Overcooked
                 if (Item.prepState == IngredientPrepState.Cooked &&
                     Oc2RecipeEngine.IsBakedOvenDessert(Item.ingredientId))
                 {
-                    _burnProgress += dt / 10.5f;
+                    _burnProgress += dt / BurnSeconds;
                     if (_burnProgress >= 0.45f && !_wasWarnChimed)
                     {
                         _wasWarnChimed = true;
@@ -784,6 +788,7 @@ namespace Overcooked
                         SetFireActive(true);
                         Oc2AudioDirector.Instance.PlaySfx("fire_ignite_01");
                     }
+                    UpdateProgressUi();
                 }
                 return;
             }
@@ -809,18 +814,20 @@ namespace Overcooked
 
             int bakedIndex = plate.platedTokens.FindIndex(token => Oc2RecipeEngine.BurntOvenToken(token) != null);
             if (bakedIndex < 0) return;
-            _burnProgress += dt / 10.5f;
+            _burnProgress += dt / BurnSeconds;
             if (_burnProgress >= 0.45f && !_wasWarnChimed)
             {
                 _wasWarnChimed = true;
                 _warningBadge?.gameObject.SetActive(true);
                 Oc2AudioDirector.Instance.PlaySfx("cook_warning_01");
             }
+            UpdateProgressUi();
             if (_burnProgress < 1f) return;
             plate.platedTokens[bakedIndex] = Oc2RecipeEngine.BurntOvenToken(plate.platedTokens[bakedIndex]);
             ItemView.Rebuild();
             SetFireActive(true);
             Oc2AudioDirector.Instance.PlaySfx("fire_ignite_01");
+            UpdateProgressUi();
         }
 
         internal bool IgniteBurner()
@@ -1068,6 +1075,17 @@ namespace Overcooked
                 show = true;
                 val = Item.progress01;
                 col = Item.progress01 >= 0.85f ? Oc2Palette.AccentGold : Oc2Palette.StatusAmber;
+            }
+            else if (_burnProgress > 0f && Item != null && Item.prepState != IngredientPrepState.Burnt &&
+                (Item.prepState == IngredientPrepState.Cooked ||
+                 (Spec.kind == StationKind.PizzaOven && Item.platedTokens.Exists(token => Oc2RecipeEngine.BurntOvenToken(token) != null))))
+            {
+                // Overcook countdown: once Cooked, the bar stays up and fills
+                // with _burnProgress so the time left before Burnt stays
+                // visible, shifting amber -> red as the deadline closes in.
+                show = true;
+                val = _burnProgress;
+                col = Color.Lerp(Oc2Palette.StatusAmber, Oc2Palette.StatusDanger, _burnProgress);
             }
             else if (Spec.kind == StationKind.Sink && Item != null && (Item.kind == HeldItemKind.Plate || Item.kind == HeldItemKind.Cup) && Item.isDirty && Item.progress01 > 0.01f)
             {
