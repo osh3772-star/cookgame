@@ -41,7 +41,10 @@ namespace Overcooked.Reviewed.Tests
                 map.EnterExploreState(instant: true);
                 map.JumpToStage(stageId);
                 Assert.That(map.NearestBeacon?.StageId, Is.EqualTo(stageId));
-                map.TryLaunchStage();
+                // World 7 is closed at the player-facing gate ("개발 중",
+                // Oc2CourseData.UnderDevelopmentStageIds), so these content
+                // rounds enter through the low-level programmatic entry.
+                map.LaunchStage(stageId);
 
                 yield return AwaitSceneReady(() => SceneManager.GetActiveScene().name == "KitchenStageScene" &&
                     UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>()?.Course != null,

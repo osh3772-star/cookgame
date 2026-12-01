@@ -81,6 +81,7 @@ namespace Overcooked
         private Button _enterStageButton;
         private TextMeshProUGUI _enterStageButtonText;
         private bool _cardLocked;
+        private bool _cardUnderDevelopment;
         private TextMeshProUGUI _hintLabel;
         private TextMeshProUGUI _closeSettingsLabel;
         private bool _padPromptsSubscribed;
@@ -204,7 +205,8 @@ namespace Overcooked
             if (_saveSlotPrompt != null) _saveSlotPrompt.text = pad ? "A 불러오기 · B 뒤로" : "ENTER 불러오기 · ESC 뒤로";
             if (_enterStageButtonText != null && _stageCard != null && _stageCard.activeSelf)
             {
-                _enterStageButtonText.text = _cardLocked && _director.State == WorldMapGameState.OnlineMap
+                _enterStageButtonText.text = _cardUnderDevelopment ? "개발 중 (진입 불가)"
+                    : _cardLocked && _director.State == WorldMapGameState.OnlineMap
                     ? "방장이 시작" : _cardLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
             }
         }
@@ -1749,7 +1751,8 @@ namespace Overcooked
             if (!show) return;
 
             _cardStageId = beacon.StageId;
-            _cardLocked = online ? !_director.CanLaunchOnlineStage : beacon.IsLocked;
+            _cardUnderDevelopment = beacon.IsUnderDevelopment;
+            _cardLocked = (online ? !_director.CanLaunchOnlineStage : beacon.IsLocked) || _cardUnderDevelopment;
             _cardTitle.text = $"{beacon.WorldTitle} · {beacon.Label}";
             Color themeCol = StageKindColor(beacon.StageKind);
             if (_cardKindText != null) _cardKindText.text = KindLabel(beacon.StageKind);
@@ -1757,7 +1760,12 @@ namespace Overcooked
             if (_cardThemeRibbon != null) _cardThemeRibbon.color = themeCol;
 
             int starSlots = 0;
-            if (online)
+            if (beacon.IsUnderDevelopment)
+            {
+                _cardMeta.text = "개발 중 · 아직 플레이할 수 없습니다";
+                SetCardStars(0, 0);
+            }
+            else if (online)
             {
                 _cardMeta.text = "온라인 2인 협동 주방";
                 SetCardStars(0, 0);
@@ -1792,7 +1800,8 @@ namespace Overcooked
                 }
             }
             if (_enterStageButtonText != null)
-                _enterStageButtonText.text = online && _cardLocked ? "방장이 시작"
+                _enterStageButtonText.text = _cardUnderDevelopment ? "개발 중 (진입 불가)"
+                    : online && _cardLocked ? "방장이 시작"
                     : _cardLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
             StartCoroutine(Oc2Ease.PopTransform(_stageCard.transform, Vector3.one, 1.05f, 0.16f, true));
         }

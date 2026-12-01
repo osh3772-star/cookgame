@@ -523,9 +523,11 @@ namespace Overcooked
                 // Sequential unlock: the first stage is always open; each later stage
                 // opens once the previous stage in map order has been cleared (1+ stars).
                 // Oc2GameSession.PlaytestUnlockAllStages (검증 빌드 전용 플래그)가 켜져 있으면 전부 열린다.
-                bool isLocked = !ReviewedWorldCourses.IsStage(stage.id)
-                    && Oc2GameSession.IsStageLockedByProgression(i, i > 0 ? stages[i - 1].id : null);
-                beacon.Initialize(stage, catalog, stars, score, isLocked);
+                bool underDevelopment = Oc2CourseData.IsStageUnderDevelopment(stage.id);
+                bool isLocked = underDevelopment
+                    || (!ReviewedWorldCourses.IsStage(stage.id)
+                        && Oc2GameSession.IsStageLockedByProgression(i, i > 0 ? stages[i - 1].id : null));
+                beacon.Initialize(stage, catalog, stars, score, isLocked, underDevelopment);
                 _beacons.Add(beacon);
             }
         }
@@ -831,6 +833,15 @@ namespace Overcooked
             string chosenId = !string.IsNullOrEmpty(stageId)
                 ? stageId
                 : (NearestBeacon != null ? NearestBeacon.StageId : null);
+            if (Oc2CourseData.IsStageUnderDevelopment(chosenId))
+            {
+                // "개발 중" stages refuse entry in single-player and online
+                // alike, independent of the progression/playtest unlock state;
+                // the focused stage card carries the notice.
+                Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
+                if (hudView != null && NearestBeacon != null) hudView.RefreshStageCard(NearestBeacon);
+                return;
+            }
             if (State == WorldMapGameState.OnlineMap)
             {
                 // Online stage entry mirrors single-player: the stage whose

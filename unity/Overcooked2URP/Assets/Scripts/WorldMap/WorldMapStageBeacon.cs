@@ -15,6 +15,7 @@ namespace Overcooked
         public string StageKind { get; private set; }
         public bool IsHighlightPlayable { get; private set; }
         public bool IsLocked { get; private set; }
+        public bool IsUnderDevelopment { get; private set; }
         public int BestStars { get; private set; }
         public int BestScore { get; private set; }
 
@@ -33,7 +34,8 @@ namespace Overcooked
             Oc2AssetCatalog catalog,
             int bestStars,
             int bestScore,
-            bool isLocked = false)
+            bool isLocked = false,
+            bool isUnderDevelopment = false)
         {
             StageId = spec.id;
             Label = spec.label;
@@ -41,7 +43,8 @@ namespace Overcooked
             StageKind = spec.kind;
             BestStars = bestStars;
             BestScore = bestScore;
-            IsLocked = isLocked;
+            IsUnderDevelopment = isUnderDevelopment;
+            IsLocked = isLocked || isUnderDevelopment;
             IsHighlightPlayable = StageId == "tutorial"
                 || StageKind == "winter"
                 || (!string.IsNullOrEmpty(StageId) && (StageId.StartsWith("story-1-") || StageId.StartsWith("story-2-") || StageId.StartsWith("story-3-") || StageId.StartsWith("story-4-")));
@@ -159,7 +162,7 @@ namespace Overcooked
             labelGo.transform.localRotation = Quaternion.Euler(42f, 0f, 0f);
             var tmp = labelGo.AddComponent<TextMeshPro>();
             tmp.font = catalog != null ? catalog.malgunFont : null;
-            tmp.text = IsLocked ? $"{Label} · 잠김" : Label;
+            tmp.text = IsUnderDevelopment ? $"{Label} · 개발 중" : IsLocked ? $"{Label} · 잠김" : Label;
             tmp.fontSize = IsHighlightPlayable ? 4.4f : 3.2f;
             tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.Center;

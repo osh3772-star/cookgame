@@ -295,6 +295,29 @@ namespace Overcooked
             { "xmas_pudding", "크리스마스 푸딩" }
         };
 
+        /// <summary>
+        /// Stages closed as "개발 중" (under development). World-map entry is
+        /// refused for these ids in single-player and online play alike, while
+        /// the course data itself keeps loading normally (tests, benchmarks
+        /// and future content are unaffected). Worlds 7/8 (story-7-1..7-6,
+        /// story-8-1..8-6) are renumbered copies of worlds 5/6, so they stay
+        /// closed until real maps replace them. This list is the single
+        /// source of truth for the closure: empty it to reopen everything.
+        /// </summary>
+        public static readonly string[] UnderDevelopmentStageIds =
+        {
+            "story-7-1", "story-7-2", "story-7-3", "story-7-4", "story-7-5", "story-7-6",
+            "story-8-1", "story-8-2", "story-8-3", "story-8-4", "story-8-5", "story-8-6"
+        };
+
+        private static readonly HashSet<string> UnderDevelopmentStageIdSet =
+            new HashSet<string>(UnderDevelopmentStageIds, StringComparer.OrdinalIgnoreCase);
+
+        public static bool IsStageUnderDevelopment(string stageId)
+        {
+            return !string.IsNullOrEmpty(stageId) && UnderDevelopmentStageIdSet.Contains(stageId);
+        }
+
         public static string NormalizeCourseKey(string stageOrCourseId)
         {
             if (string.IsNullOrEmpty(stageOrCourseId)) return "tutorial";
