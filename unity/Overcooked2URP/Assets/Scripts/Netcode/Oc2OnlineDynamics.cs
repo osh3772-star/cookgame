@@ -22,6 +22,18 @@ namespace Overcooked
     }
 
     /// <summary>
+    /// One station's cooking / overcook progress, quantized to a byte each.
+    /// The index is the station's position in KitchenMatchDirector.Stations,
+    /// which both sides build identically from the same course registry.
+    /// </summary>
+    internal struct Oc2StationProgress
+    {
+        public byte Index;
+        public byte Progress;
+        public byte Burn;
+    }
+
+    /// <summary>
     /// Online gimmick replication. The host runs the full simulation (every
     /// stage rig included) and the guest runs presentation only, so all a
     /// gimmick needs to read correctly on the guest is the motion of the
@@ -36,6 +48,20 @@ namespace Overcooked
     /// the rig-driven visuals those channels cannot express, plus a clock
     /// header (host match state + remaining seconds) so guest HUD elements
     /// that read the director timer follow the host.
+    ///
+    /// Station progress rides a sibling packet at the same cadence: the
+    /// host simulates every station — including the ones the guest's chef
+    /// works, whose input is simulated host-side — while the guest never
+    /// ticks progress locally, so each station's cooking progress01 and
+    /// overcook burn progress are diffed here (quantized to a byte) and
+    /// applied presentation-only on the guest. This is deliberately NOT
+    /// part of Oc2OnlineItem: that struct rides the station NetworkList,
+    /// whose change events rebuild the guest's item view via SetItemData,
+    /// so a value changing 12+ times a second would churn item views
+    /// non-stop. It is also NOT inside the dynamics packet: unreliable
+    /// delivery caps a message at ~1.2 KB and the transform stream can
+    /// exceed that on animated stages, which would silently drop the
+    /// progress values along with the transforms.
     ///
     /// Floor items are not part of the station item list, so they ride a
     /// separate reliable snapshot channel (full list on change + heartbeat)
@@ -77,6 +103,12 @@ namespace Overcooked
 
         private SentState[] _sent;
         private readonly List<Oc2DynamicTransform> _packet = new List<Oc2DynamicTransform>();
+
+        // Host station-progress diff state (quantized bytes per station).
+        private byte[] _sentProgress;
+        private byte[] _sentBurn;
+        private float[] _progressChangedAt;
+        private readonly List<Oc2StationProgress> _stationPacket = new List<Oc2StationProgress>();
         private double _nextSendAt;
         private double _nextFloorAt;
         private double _lastFloorSentAt = double.NegativeInfinity;
@@ -100,6 +132,20 @@ namespace Overcooked
 
         /// <summary>Latest host match state seen by the guest (diagnostics/probes).</summary>
         public KitchenMatchState HostState { get; private set; } = KitchenMatchState.Ready;
+
+        // Probe diagnostics: per-process station-progress counters the
+        // development probe snapshots, so a two-instance run can see where
+        // the progress stream is flowing and where it stops.
+        internal static int ProbePacketsSent;
+        internal static int ProbeLastSentStationCount;
+        internal static int ProbePacketsReceived;
+        internal static int ProbeLastStationCount;
+        internal static float ProbeLastAppliedProgress = -1f;
+        internal static float ProbeLastAppliedBurn = -1f;
+        internal static int ProbeCollectStationCount = -1;
+        internal static int ProbeCollectMaxProgress;
+        internal static int ProbeCollectMaxBurn;
+        internal static int ProbeCollectPacketCount;
 
         public Oc2OnlineDynamics(KitchenMatchDirector director, Oc2OnlineRoom room, ulong guestId, bool isHost)
         {
@@ -225,7 +271,70 @@ namespace Overcooked
                     });
                 }
             }
+            // Station progress goes FIRST: on stages whose animated
+            // transform traffic overflows the ~1.2 KB unreliable message
+            // cap, SendNamedMessage for the dynamics packet throws (every
+            // such packet is dropped by NGO) — the tiny progress packet
+            // must already be on the wire before that can happen.
+            CollectStationProgress(now);
+            if (_stationPacket.Count > 0)
+            {
+                ProbePacketsSent++;
+                ProbeLastSentStationCount = _stationPacket.Count;
+                _room.SendStationProgress(_guestId, _stationPacket);
+            }
             _room.SendDynamics(_guestId, (byte)_director.State, _director.RemainingSeconds, _packet);
+        }
+
+        private static byte QuantizeProgress(float value) =>
+            (byte)Mathf.RoundToInt(Mathf.Clamp01(value) * 255f);
+
+        /// <summary>
+        /// Diffs every station's quantized cooking / burn progress into the
+        /// outgoing progress packet, with the same short resend window as
+        /// transforms so a dropped packet self-heals within a few ticks.
+        /// </summary>
+        private void CollectStationProgress(float now)
+        {
+            _stationPacket.Clear();
+            var stations = _director.Stations;
+            ProbeCollectStationCount = stations.Count;
+            if (_sentProgress == null || _sentProgress.Length != stations.Count)
+            {
+                _sentProgress = new byte[stations.Count];
+                _sentBurn = new byte[stations.Count];
+                _progressChangedAt = new float[stations.Count];
+                for (int i = 0; i < _progressChangedAt.Length; i++)
+                    _progressChangedAt[i] = float.NegativeInfinity;
+            }
+            int count = Mathf.Min(stations.Count, byte.MaxValue + 1);
+            for (int i = 0; i < count; i++)
+            {
+                var station = stations[i];
+                if (station == null) continue;
+                var item = station.Item;
+                byte progress = QuantizeProgress(item != null ? item.progress01 : 0f);
+                byte burn = QuantizeProgress(station.OnlineBurnProgress);
+                if (progress > ProbeCollectMaxProgress) ProbeCollectMaxProgress = progress;
+                if (burn > ProbeCollectMaxBurn) ProbeCollectMaxBurn = burn;
+                bool changed = progress != _sentProgress[i] || burn != _sentBurn[i];
+                if (changed)
+                {
+                    _sentProgress[i] = progress;
+                    _sentBurn[i] = burn;
+                    _progressChangedAt[i] = now;
+                }
+                if (changed || now - _progressChangedAt[i] <= ResendSeconds)
+                {
+                    _stationPacket.Add(new Oc2StationProgress
+                    {
+                        Index = (byte)i,
+                        Progress = progress,
+                        Burn = burn,
+                    });
+                }
+            }
+            ProbeCollectPacketCount = _stationPacket.Count;
         }
 
         private void SendFloorItems(double now)
@@ -290,6 +399,35 @@ namespace Overcooked
                 var node = Resolve(path, now);
                 if (node == null) continue;
                 UpsertLive(node, position, rotation, scale, active != 0, now);
+            }
+        }
+
+        /// <summary>
+        /// Guest side of the station-progress stream: apply the host's
+        /// quantized values presentation-only; the guest's own stations
+        /// never advance these values locally.
+        /// </summary>
+        public void ReceiveStationProgress(FastBufferReader reader)
+        {
+            if (_isHost) return;
+            if (reader.Length - reader.Position < 3) return;
+            reader.ReadValueSafe(out byte version);
+            if (version != 1) return;
+            ProbePacketsReceived++;
+            reader.ReadValueSafe(out ushort stationCount);
+            ProbeLastStationCount = stationCount;
+            var stations = _director.Stations;
+            for (int i = 0; i < stationCount; i++)
+            {
+                reader.ReadValueSafe(out byte index);
+                reader.ReadValueSafe(out byte progress);
+                reader.ReadValueSafe(out byte burn);
+                if (index >= stations.Count) continue;
+                var station = stations[index];
+                if (station == null) continue;
+                ProbeLastAppliedProgress = progress / 255f;
+                ProbeLastAppliedBurn = burn / 255f;
+                station.ApplyOnlineProgress(progress / 255f, burn / 255f);
             }
         }
 

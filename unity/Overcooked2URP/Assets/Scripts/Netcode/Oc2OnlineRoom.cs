@@ -25,6 +25,7 @@ namespace Overcooked
         private const string PoseMessage = "oc2-map-pose-v1";
         private const string DynamicsMessage = "oc2-dynamics-v1";
         private const string FloorItemsMessage = "oc2-floor-items-v1";
+        private const string StationProgressMessage = "oc2-station-progress-v1";
         private const int MoveSize = 2 * sizeof(float) + sizeof(byte);
         private const int PoseSize = 13 * sizeof(float) + 3 * sizeof(byte);
 
@@ -33,6 +34,9 @@ namespace Overcooked
 
         /// <summary>Guest-side sink for host floor-item snapshots (Oc2OnlineDynamics).</summary>
         public Action<FastBufferReader> FloorItemsHandler;
+
+        /// <summary>Guest-side sink for host station-progress packets (Oc2OnlineDynamics).</summary>
+        public Action<FastBufferReader> StationProgressHandler;
 
         private readonly NetworkManager _manager;
         private readonly CustomMessagingManager _messages;
@@ -48,6 +52,7 @@ namespace Overcooked
             _messages.RegisterNamedMessageHandler(PoseMessage, ReceivePose);
             _messages.RegisterNamedMessageHandler(DynamicsMessage, ReceiveDynamics);
             _messages.RegisterNamedMessageHandler(FloorItemsMessage, ReceiveFloorItems);
+            _messages.RegisterNamedMessageHandler(StationProgressMessage, ReceiveStationProgress);
         }
 
         public void Dispose()
@@ -58,6 +63,7 @@ namespace Overcooked
             _messages.UnregisterNamedMessageHandler(PoseMessage);
             _messages.UnregisterNamedMessageHandler(DynamicsMessage);
             _messages.UnregisterNamedMessageHandler(FloorItemsMessage);
+            _messages.UnregisterNamedMessageHandler(StationProgressMessage);
         }
 
         /// <summary>
@@ -99,6 +105,30 @@ namespace Overcooked
                 writer.WriteValueSafe((byte)(entry.Active ? 1 : 0));
             }
             _messages.SendNamedMessage(DynamicsMessage, receiver, writer, NetworkDelivery.UnreliableSequenced);
+        }
+
+        /// <summary>
+        /// One station-progress packet: the stations whose quantized cooking
+        /// / overcook progress changed on the host (3 bytes per station).
+        /// This rides its own message, NOT the dynamics packet: unreliable
+        /// delivery caps a message at ~1.2 KB and the transform stream can
+        /// legitimately exceed that on animated stages, which would take
+        /// the progress values down with it. Unreliable-sequenced; the
+        /// sender re-sends recent changes so drops self-heal.
+        /// </summary>
+        public void SendStationProgress(ulong receiver, List<Oc2StationProgress> entries)
+        {
+            using var writer = new FastBufferWriter(8 + entries.Count * 3, Allocator.Temp);
+            writer.WriteValueSafe((byte)1);
+            writer.WriteValueSafe((ushort)entries.Count);
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var entry = entries[i];
+                writer.WriteValueSafe(entry.Index);
+                writer.WriteValueSafe(entry.Progress);
+                writer.WriteValueSafe(entry.Burn);
+            }
+            _messages.SendNamedMessage(StationProgressMessage, receiver, writer, NetworkDelivery.UnreliableSequenced);
         }
 
         /// <summary>Full floor-item snapshot; reliable so reconciles always land.</summary>
@@ -175,6 +205,12 @@ namespace Overcooked
         {
             if (_manager.IsHost || sender != NetworkManager.ServerClientId) return;
             FloorItemsHandler?.Invoke(reader);
+        }
+
+        private void ReceiveStationProgress(ulong sender, FastBufferReader reader)
+        {
+            if (_manager.IsHost || sender != NetworkManager.ServerClientId) return;
+            StationProgressHandler?.Invoke(reader);
         }
 
         private void ReceiveMove(ulong sender, FastBufferReader reader)

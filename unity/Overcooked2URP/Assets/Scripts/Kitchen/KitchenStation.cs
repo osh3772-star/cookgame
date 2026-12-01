@@ -928,6 +928,47 @@ namespace Overcooked
             if (_warningBadge != null && !IsOnFire) _warningBadge.gameObject.SetActive(false);
         }
 
+        /// <summary>Overcook (burn) progress, read by the online progress stream on the host.</summary>
+        public float OnlineBurnProgress => _burnProgress;
+
+        /// <summary>
+        /// Online guest presentation: the host simulates every station, so a
+        /// guest station never ticks progress locally (its director Update is
+        /// inert). The host streams both progress values at 12 Hz instead;
+        /// they are written straight into the fields the progress UI reads,
+        /// and the warning badge follows the same 45% threshold — and the
+        /// same one-shot warning chime — the host tick uses, so the guest's
+        /// warning lands when the host's does. Never called outside the
+        /// online guest path: single-player and local co-op are untouched.
+        /// </summary>
+        public void ApplyOnlineProgress(float progress01, float burnProgress)
+        {
+            if (Item != null) Item.progress01 = progress01;
+            _burnProgress = burnProgress;
+
+            bool burning = IsOnFire || (Item != null && Item.isBurning);
+            bool warn = burnProgress >= 0.45f && Item != null
+                && Item.prepState != IngredientPrepState.Burnt && !burning;
+            if (_warningBadge != null)
+            {
+                if (warn)
+                {
+                    _warningBadge.gameObject.SetActive(true);
+                    if (!_wasWarnChimed)
+                    {
+                        _wasWarnChimed = true;
+                        Oc2AudioDirector.Instance.PlaySfx("cook_warning_01");
+                    }
+                }
+                else
+                {
+                    if (burnProgress <= 0f) _wasWarnChimed = false;
+                    if (!burning) _warningBadge.gameObject.SetActive(false);
+                }
+            }
+            UpdateProgressUi();
+        }
+
         public bool TryAcceptThrownIngredient(KitchenItemData ing)
         {
             if (ing == null || ing.kind != HeldItemKind.Ingredient || IsOnFire) return false;

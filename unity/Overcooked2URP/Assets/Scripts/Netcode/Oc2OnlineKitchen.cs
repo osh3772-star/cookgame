@@ -173,6 +173,7 @@ namespace Overcooked
                 _room = new Oc2OnlineRoom(_manager, this);
                 _room.DynamicsHandler = reader => _dynamics?.ReceiveDynamics(reader);
                 _room.FloorItemsHandler = reader => _dynamics?.ReceiveFloorItems(reader);
+                _room.StationProgressHandler = reader => _dynamics?.ReceiveStationProgress(reader);
                 _working = false;
                 if (host) _probe?.WriteJoinCode(_hostCode);
                 else _room.SendSignal(NetworkManager.ServerClientId, Oc2RoomSignal.GuestHello);

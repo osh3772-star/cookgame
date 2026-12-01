@@ -42,6 +42,8 @@ namespace Overcooked
             public float y;
             public float z;
             public string storedItem;
+            public float progress;
+            public float burn;
         }
 
         [Serializable]
@@ -56,6 +58,16 @@ namespace Overcooked
             public bool inputActive;
             public ChefState[] chefs;
             public StationState[] stations;
+            public int dynTx;
+            public int dynTxStations;
+            public int dynRx;
+            public int dynRxStations;
+            public float dynLastProgress;
+            public float dynLastBurn;
+            public int collectStations;
+            public int collectMaxProgress;
+            public int collectMaxBurn;
+            public int collectPacket;
         }
 
         private readonly string _inputPath;
@@ -180,6 +192,8 @@ namespace Overcooked
                     y = position.y,
                     z = position.z,
                     storedItem = DescribeItem(station.Item),
+                    progress = station.Item != null ? station.Item.progress01 : 0f,
+                    burn = station.OnlineBurnProgress,
                 };
             }
 
@@ -194,6 +208,16 @@ namespace Overcooked
                 inputActive = now < _inputExpiresAt || _grabPending,
                 chefs = chefs,
                 stations = stations,
+                dynTx = Oc2OnlineDynamics.ProbePacketsSent,
+                dynTxStations = Oc2OnlineDynamics.ProbeLastSentStationCount,
+                dynRx = Oc2OnlineDynamics.ProbePacketsReceived,
+                dynRxStations = Oc2OnlineDynamics.ProbeLastStationCount,
+                dynLastProgress = Oc2OnlineDynamics.ProbeLastAppliedProgress,
+                dynLastBurn = Oc2OnlineDynamics.ProbeLastAppliedBurn,
+                collectStations = Oc2OnlineDynamics.ProbeCollectStationCount,
+                collectMaxProgress = Oc2OnlineDynamics.ProbeCollectMaxProgress,
+                collectMaxBurn = Oc2OnlineDynamics.ProbeCollectMaxBurn,
+                collectPacket = Oc2OnlineDynamics.ProbeCollectPacketCount,
             };
 
             try
