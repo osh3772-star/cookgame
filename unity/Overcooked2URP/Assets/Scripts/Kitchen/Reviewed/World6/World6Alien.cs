@@ -27,13 +27,21 @@ namespace Overcooked.Reviewed
         // edge-to-edge, 3.38m center-to-center. They stop at z = 1.30,
         // short of the north island (z >= 1.58), so the island stays
         // reachable only via the third causeway, exactly as before.
+        // Follow-up (2026-12-01): at 2.82m the partner catch worked, but
+        // a floor-landing throw from the closest chef centre fell short
+        // by ~1.2e-7 -- the landing check is an exact point test against
+        // the fixed 3.1m throw target and has no tolerance. Rather than
+        // adding a global landing tolerance (which would affect every
+        // stage), both ledges widen by 0.01m: edges at |x| = 1.40,
+        // 2.80m edge-to-edge, 3.36m center-to-center. Story-6-2's twin
+        // layout (World6 World6Alien) carries the same adjustment.
         private static readonly Rect[] TidalLabs =
         {
             Area(-6.05f, -3.40f, -2.04f, 2.48f),
             Area(2.04f, -2.73f, 6.05f, 3.36f),
             Area(-1.67f, 1.58f, 1.67f, 3.56f),
-            Area(-2.04f, -2.73f, -1.41f, 1.30f),
-            Area(1.41f, -2.73f, 2.04f, 1.30f)
+            Area(-2.04f, -2.73f, -1.40f, 1.30f),
+            Area(1.40f, -2.73f, 2.04f, 1.30f)
         };
 
         internal static readonly Rect[] Causeways =
