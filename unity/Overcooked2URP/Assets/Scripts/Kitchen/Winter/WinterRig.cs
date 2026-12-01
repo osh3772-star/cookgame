@@ -921,7 +921,9 @@ namespace Overcooked
             {
                 if (chef == null || _hazardCooldowns.ContainsKey(chef)) continue;
                 Vector3 p = chef.transform.position;
-                if (Mathf.Abs(p.x) < 1.46f && Mathf.Abs(p.z) > 0.94f)
+                // Fall line sits just past the deck's visible edge (|z| = 0.96) and just
+                // inside the bank edge (1.36), so the fall line matches what the player sees.
+                if (Mathf.Abs(p.x) < 1.32f && Mathf.Abs(p.z) > 0.97f)
                 {
                     TriggerWaterRespawn(chef, p.x <= 0f ? new Vector3(-3.4f, 0f, 0f) : new Vector3(3.4f, 0f, 0f),
                         "얼음 강에 빠졌습니다!");
@@ -1210,7 +1212,9 @@ namespace Overcooked
                     return false;
 
                 case "xmas-05":
-                    if (p.x <= -1.50f || p.x >= 1.50f) return true;
+                    // Bank edge at |x| = 1.36 (river trimmed 3.00m -> 2.72m so a 3.1m throw
+                    // from the bank edge lands with margin on the far bank - 8-2 precedent).
+                    if (p.x <= -1.36f || p.x >= 1.36f) return true;
                     // Allow entering the bridge AND allow wind to push slightly past south edge into river hazard!
                     return Mathf.Abs(p.z) <= (IsWindGustActive ? 1.18f : 0.92f);
 

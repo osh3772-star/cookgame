@@ -597,8 +597,10 @@ namespace Overcooked
             BuildArcticWaterPlane(root, new Vector3(0f, -0.34f, 0f), new Vector3(48f, 0.14f, 40f));
             BuildOuterSnowBanks(root, hx, hz, includeNorthBank: true);
 
-            BuildMarketIsland(root, "SymBank_L", -3.90f, 0f, 4.85f, hz * 2f + 0.3f);
-            BuildMarketIsland(root, "SymBank_R", 3.90f, 0f, 4.85f, hz * 2f + 0.3f);
+            // Islands widened 4.85 -> 5.08: bank floor edges at |x| = 1.36, trimming the
+            // river gap 3.00m -> 2.72m so cross-river throws land with margin (8-2 precedent).
+            BuildMarketIsland(root, "SymBank_L", -3.90f, 0f, 5.08f, hz * 2f + 0.3f);
+            BuildMarketIsland(root, "SymBank_R", 3.90f, 0f, 5.08f, hz * 2f + 0.3f);
 
             // Central Timber + Snow Bridge (x in [-1.55, 1.55], z in [-0.92, 0.92])
             SlabMat(root, "WindBridgeDeck", new Vector3(0f, -0.06f, 0f), new Vector3(3.30f, 0.12f, 1.92f),
