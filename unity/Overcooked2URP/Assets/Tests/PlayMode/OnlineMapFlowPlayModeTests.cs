@@ -25,7 +25,8 @@ namespace Overcooked.Tests
             Assert.That(world.Truck.ControlEnabled, Is.False);
 
             int launches = 0;
-            world.EnterOnlineMap(KitchenMatchDirector.OnlinePrototypeStage, () => launches++);
+            string launchedStage = null;
+            world.EnterOnlineMap(KitchenMatchDirector.OnlinePrototypeStage, id => { launches++; launchedStage = id; });
             object map = CreateOnlineMap(world, true);
             Assert.That(GameObject.Find("EnterStageBtn").GetComponent<Button>().interactable, Is.True);
             Assert.That(ReadField(world, "_onlineCameraTarget"), Is.SameAs(world.Truck.transform));
@@ -33,6 +34,14 @@ namespace Overcooked.Tests
             Assert.That(launches, Is.Zero);
             world.TryLaunchStage();
             Assert.That(launches, Is.EqualTo(1));
+            Assert.That(launchedStage, Is.EqualTo(KitchenMatchDirector.OnlinePrototypeStage));
+
+            // Any stage the truck reaches can be launched online, not just
+            // the map spawn stage: drive to a winter beacon and launch it.
+            world.JumpToStage("xmas-05");
+            world.TryLaunchStage();
+            Assert.That(launches, Is.EqualTo(2));
+            Assert.That(launchedStage, Is.EqualTo("xmas-05"));
 
             Invoke(map, "ToggleRide", 0);
             Invoke(map, "ToggleRide", 1);

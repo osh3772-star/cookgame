@@ -72,7 +72,7 @@ namespace Overcooked
         private bool _releasedForTransition;
         private Pointer _titlePressPointer;
         private string _onlineStageId;
-        private Action _launchOnlineStage;
+        private Action<string> _launchOnlineStage;
         private Transform _onlineCameraTarget;
         private int _onlineMapOpenedFrame;
         internal bool CanLaunchOnlineStage => _launchOnlineStage != null;
@@ -711,7 +711,7 @@ namespace Overcooked
             OnlineMenuOpened.Invoke();
         }
 
-        public void EnterOnlineMap(string stageId, Action launchStage)
+        public void EnterOnlineMap(string stageId, Action<string> launchStage)
         {
             if (Truck == null || State == WorldMapGameState.OnlineMap) return;
 
@@ -833,8 +833,12 @@ namespace Overcooked
                 : (NearestBeacon != null ? NearestBeacon.StageId : null);
             if (State == WorldMapGameState.OnlineMap)
             {
-                if (chosenId == _onlineStageId && NearestBeacon?.StageId == _onlineStageId)
-                    _launchOnlineStage?.Invoke();
+                // Online stage entry mirrors single-player: the stage whose
+                // beacon the truck is at is the stage that gets played. The
+                // host's callback receives the chosen id and relays it to the
+                // guest; guests have no callback and simply follow.
+                if (_launchOnlineStage != null && chosenId != null && NearestBeacon != null && NearestBeacon.StageId == chosenId)
+                    _launchOnlineStage(chosenId);
                 return;
             }
 
@@ -1124,8 +1128,9 @@ namespace Overcooked
             {
                 var b = _beacons[i];
                 float d = Vector2.Distance(new Vector2(b.transform.position.x, b.transform.position.z), mapPosition);
-                bool available = State != WorldMapGameState.OnlineMap || b.StageId == _onlineStageId;
-                bool hit = available && d <= enterRadius && d < bestDist;
+                // Online maps focus every beacon, exactly like single-player:
+                // any stage the truck reaches can be launched into the match.
+                bool hit = d <= enterRadius && d < bestDist;
                 b.SetFocused(false);
                 if (hit)
                 {

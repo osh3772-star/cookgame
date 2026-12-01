@@ -29,6 +29,11 @@ namespace Overcooked
         private bool _disconnectedWhileWorking;
         private bool _autoReady;
         private bool _directKitchen;
+        private string _stageId;
+        private string _devStageId;
+        private bool _devLaunched;
+        private double _devLaunchAt;
+        private Oc2OnlineDynamics _dynamics;
         private bool _localReady;
         private bool _otherReady;
         private bool _guestSceneReady;
@@ -118,6 +123,11 @@ namespace Overcooked
 
             _autoReady = true;
             _directKitchen = Array.IndexOf(args, "-oc2map") < 0;
+            // NB: "-oc2mpstage", not "-oc2stage" — the latter already belongs
+            // to the Oc2BenchLaunch single-player benchmark runner.
+            int stageArg = Array.IndexOf(args, "-oc2mpstage");
+            if (stageArg >= 0 && stageArg + 1 < args.Length && !args[stageArg + 1].StartsWith("-", StringComparison.Ordinal))
+                _devStageId = args[stageArg + 1];
             await Awaitable.NextFrameAsync();
             await EnterAsync(host, host ? null : args[join + 1]);
         }
@@ -161,6 +171,8 @@ namespace Overcooked
                     throw new InvalidOperationException("The guest lost its connection during setup.");
 
                 _room = new Oc2OnlineRoom(_manager, this);
+                _room.DynamicsHandler = reader => _dynamics?.ReceiveDynamics(reader);
+                _room.FloorItemsHandler = reader => _dynamics?.ReceiveFloorItems(reader);
                 _working = false;
                 if (host) _probe?.WriteJoinCode(_hostCode);
                 else _room.SendSignal(NetworkManager.ServerClientId, Oc2RoomSignal.GuestHello);
@@ -255,7 +267,7 @@ namespace Overcooked
 
         private int PackRoster() => _localRoster | (_otherRoster << 8);
 
-        internal void OnHostSignal(Oc2RoomSignal signal, int value)
+        internal void OnHostSignal(Oc2RoomSignal signal, int value, string stageId = null)
         {
             if (signal == Oc2RoomSignal.HostReady && _phase == Phase.Lobby)
             {
@@ -277,6 +289,10 @@ namespace Overcooked
                     break;
                 case Oc2RoomSignal.LoadKitchen when _phase == Phase.Lobby || _phase == Phase.Map:
                     _otherRoster = host;
+                    // The stage the host selected travels with the signal;
+                    // without it (development entry) the prototype fallback
+                    // in KitchenMatchDirector.OnlineStageId applies.
+                    _stageId = string.IsNullOrEmpty(stageId) ? null : stageId;
                     _ = LoadKitchenAsync();
                     break;
             }
@@ -287,7 +303,7 @@ namespace Overcooked
             if (!_localReady || !_otherReady || !_guestId.HasValue) return;
             if (_directKitchen)
             {
-                StartKitchen();
+                StartKitchen(_devStageId);
                 return;
             }
 
@@ -304,14 +320,29 @@ namespace Overcooked
             _phase = Phase.Map;
             _nextMapSync = 0;
             _hasMapSnapshot = false;
+            if (_hostRole && _devStageId != null)
+            {
+                // Development entry: drive to the requested beacon; Update()
+                // launches it once the guest is in the map too.
+                world.JumpToStage(_devStageId);
+                _devLaunched = false;
+                _devLaunchAt = Time.unscaledTimeAsDouble + 2.5;
+            }
         }
 
-        private void StartKitchen()
+        /// <summary>
+        /// World-map launch callback (host only): the stage id comes from the
+        /// beacon the truck is at — the same selection flow as single-player —
+        /// and is relayed to the guest inside the LoadKitchen signal so both
+        /// sides load the identical course from the shared registry.
+        /// </summary>
+        private void StartKitchen(string stageId)
         {
             if (!_hostRole || !_guestId.HasValue || _working) return;
+            _stageId = string.IsNullOrEmpty(stageId) ? null : stageId;
             _ = LoadKitchenAsync();
             if (_phase == Phase.LoadingKitchen)
-                _room.SendSignal(_guestId.Value, Oc2RoomSignal.LoadKitchen, PackRoster());
+                _room.SendSignal(_guestId.Value, Oc2RoomSignal.LoadKitchen, PackRoster(), _stageId);
         }
 
         private async Task LoadKitchenAsync()
@@ -331,6 +362,8 @@ namespace Overcooked
                 _map = null;
                 _phase = Phase.Kitchen;
                 _working = false;
+                _dynamics = new Oc2OnlineDynamics(Director, _room,
+                    _guestId.GetValueOrDefault(NetworkManager.ServerClientId), _hostRole);
                 _status = "두 셰프가 주방에 들어오는 중…";
                 if (_hostRole)
                 {
@@ -341,7 +374,7 @@ namespace Overcooked
                 {
                     Director.SetOnlinePeerConnected(true);
                     _room.SendSignal(NetworkManager.ServerClientId, Oc2RoomSignal.KitchenReady);
-                    _status = "온라인 2인 · 스토리 1-1";
+                    _status = StageStatus();
                 }
             }
             catch (Exception ex)
@@ -358,7 +391,8 @@ namespace Overcooked
             Director = FindFirstObjectByType<KitchenMatchDirector>();
             if (Director != null)
                 Director.ConfigureOnlinePrototype(_hostRole,
-                    _hostRole ? _localRoster : _otherRoster, _hostRole ? _otherRoster : _localRoster);
+                    _hostRole ? _localRoster : _otherRoster, _hostRole ? _otherRoster : _localRoster,
+                    _stageId);
         }
 
         private void TrySpawnChefs()
@@ -385,8 +419,11 @@ namespace Overcooked
             _kitchenPeerReady = true;
             Director.SetOnlinePeerConnected(true);
             Director.StartRunImmediately();
-            _status = "온라인 2인 · 스토리 1-1";
+            _status = StageStatus();
         }
+
+        private string StageStatus() =>
+            Director != null && Director.Course != null ? $"온라인 2인 · {Director.Course.titleKo}" : "온라인 2인";
 
         internal ChefPadState ReadLocalInput() =>
             _probe?.ReadInput() ?? ChefController.ReadLocalOnlineInput();
@@ -395,7 +432,21 @@ namespace Overcooked
         {
             _probe?.Tick(Director, _hostRole ? _kitchenPeerReady : ClientJoined, _status);
             if (_phase == Phase.Map && !_working) UpdateMap();
+            if (_phase == Phase.Kitchen) _dynamics?.Tick();
+            // Development entry: once both players are in the map, launch
+            // the -oc2mpstage beacon automatically.
+            if (_phase == Phase.Map && _hostRole && !_devLaunched && _devStageId != null && _guestId.HasValue
+                && Time.unscaledTimeAsDouble >= _devLaunchAt)
+            {
+                _devLaunched = true;
+                WorldMapDirector.Instance?.TryLaunchStage(_devStageId);
+            }
             if (RefreshPanel()) _panel.HandleInput();
+        }
+
+        private void LateUpdate()
+        {
+            _dynamics?.ApplyLive();
         }
 
         private bool RefreshPanel()
@@ -461,7 +512,11 @@ namespace Overcooked
             string hint = _map.LocalRiding
                 ? (_map.CanExit ? $"탑승 중  ·  {interact} 내리기" : "탑승 중  ·  육지에 정차하면 내릴 수 있습니다")
                 : (_map.CanBoard ? $"도보  ·  {interact} 타기" : "도보  ·  정차한 키친카에 다가가면 탈 수 있습니다");
-            return _hostRole ? hint + (pad ? "\n1-1 근처에서 A로 시작" : "\n1-1 근처에서 Enter로 시작") : hint;
+            if (!_hostRole) return hint;
+            var beacon = WorldMapDirector.Instance != null ? WorldMapDirector.Instance.NearestBeacon : null;
+            return beacon != null
+                ? hint + $"\n{beacon.Label} · {(pad ? "A" : "Enter")}로 시작"
+                : hint + "\n스테이지 근처에서 시작할 수 있습니다";
         }
 
         internal void OnGuestMove(ulong sender, Vector2 move, bool boost)
@@ -544,6 +599,9 @@ namespace Overcooked
             {
                 Director = null;
                 _map = null;
+                _dynamics = null;
+                _stageId = null;
+                _devLaunched = false;
                 _guestId = null;
                 _localReady = _otherReady = false;
                 _guestSceneReady = _kitchenPeerReady = _proxiesSpawned = false;

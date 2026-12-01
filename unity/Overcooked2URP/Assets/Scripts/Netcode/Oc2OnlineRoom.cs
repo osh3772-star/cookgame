@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Text;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -18,12 +20,19 @@ namespace Overcooked
 
     internal sealed class Oc2OnlineRoom : IDisposable
     {
-        private const string ControlMessage = "oc2-room-control-v1";
+        private const string ControlMessage = "oc2-room-control-v2";
         private const string MoveMessage = "oc2-map-input-v1";
         private const string PoseMessage = "oc2-map-pose-v1";
-        private const int SignalSize = sizeof(byte) + sizeof(int);
+        private const string DynamicsMessage = "oc2-dynamics-v1";
+        private const string FloorItemsMessage = "oc2-floor-items-v1";
         private const int MoveSize = 2 * sizeof(float) + sizeof(byte);
         private const int PoseSize = 13 * sizeof(float) + 3 * sizeof(byte);
+
+        /// <summary>Guest-side sink for host dynamics packets (Oc2OnlineDynamics).</summary>
+        public Action<FastBufferReader> DynamicsHandler;
+
+        /// <summary>Guest-side sink for host floor-item snapshots (Oc2OnlineDynamics).</summary>
+        public Action<FastBufferReader> FloorItemsHandler;
 
         private readonly NetworkManager _manager;
         private readonly CustomMessagingManager _messages;
@@ -37,6 +46,8 @@ namespace Overcooked
             _messages.RegisterNamedMessageHandler(ControlMessage, ReceiveControl);
             _messages.RegisterNamedMessageHandler(MoveMessage, ReceiveMove);
             _messages.RegisterNamedMessageHandler(PoseMessage, ReceivePose);
+            _messages.RegisterNamedMessageHandler(DynamicsMessage, ReceiveDynamics);
+            _messages.RegisterNamedMessageHandler(FloorItemsMessage, ReceiveFloorItems);
         }
 
         public void Dispose()
@@ -45,14 +56,63 @@ namespace Overcooked
             _messages.UnregisterNamedMessageHandler(ControlMessage);
             _messages.UnregisterNamedMessageHandler(MoveMessage);
             _messages.UnregisterNamedMessageHandler(PoseMessage);
+            _messages.UnregisterNamedMessageHandler(DynamicsMessage);
+            _messages.UnregisterNamedMessageHandler(FloorItemsMessage);
         }
 
-        public void SendSignal(ulong receiver, Oc2RoomSignal signal, int data = 0)
+        /// <summary>
+        /// Room control signal. v2 carries an optional stage id (UTF-8) so the
+        /// stage the host picked on the world map reaches the guest atomically
+        /// with the signal that needs it (LoadKitchen).
+        /// </summary>
+        public void SendSignal(ulong receiver, Oc2RoomSignal signal, int data = 0, string stageId = null)
         {
-            using var writer = new FastBufferWriter(SignalSize, Allocator.Temp);
+            byte[] stageBytes = string.IsNullOrEmpty(stageId) ? Array.Empty<byte>() : Encoding.UTF8.GetBytes(stageId);
+            using var writer = new FastBufferWriter(16 + stageBytes.Length, Allocator.Temp);
             writer.WriteValueSafe((byte)signal);
             writer.WriteValueSafe(data);
+            writer.WriteValueSafe(stageBytes);
             _messages.SendNamedMessage(ControlMessage, receiver, writer, NetworkDelivery.ReliableSequenced);
+        }
+
+        /// <summary>
+        /// One dynamics packet: match clock header + the dynamic transforms
+        /// that changed on the host. Unreliable-sequenced; the sender keeps
+        /// re-sending recent changes so drops self-heal.
+        /// </summary>
+        public void SendDynamics(ulong receiver, byte hostState, float remainingSeconds, List<Oc2DynamicTransform> entries)
+        {
+            int capacity = 64;
+            for (int i = 0; i < entries.Count; i++) capacity += 96 + Encoding.UTF8.GetByteCount(entries[i].Path);
+            using var writer = new FastBufferWriter(capacity, Allocator.Temp);
+            writer.WriteValueSafe((byte)1);
+            writer.WriteValueSafe(hostState);
+            writer.WriteValueSafe(remainingSeconds);
+            writer.WriteValueSafe((ushort)entries.Count);
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var entry = entries[i];
+                writer.WriteValueSafe(Encoding.UTF8.GetBytes(entry.Path));
+                writer.WriteValueSafe(entry.Position);
+                writer.WriteValueSafe(entry.Rotation);
+                writer.WriteValueSafe(entry.Scale);
+                writer.WriteValueSafe((byte)(entry.Active ? 1 : 0));
+            }
+            _messages.SendNamedMessage(DynamicsMessage, receiver, writer, NetworkDelivery.UnreliableSequenced);
+        }
+
+        /// <summary>Full floor-item snapshot; reliable so reconciles always land.</summary>
+        public void SendFloorItems(ulong receiver, List<Oc2FloorItemState> items)
+        {
+            using var writer = new FastBufferWriter(64 + items.Count * 256, Allocator.Temp);
+            writer.WriteValueSafe((byte)1);
+            writer.WriteValueSafe((ushort)items.Count);
+            for (int i = 0; i < items.Count; i++)
+            {
+                writer.WriteNetworkSerializable(items[i].Item);
+                writer.WriteValueSafe(items[i].Position);
+            }
+            _messages.SendNamedMessage(FloorItemsMessage, receiver, writer, NetworkDelivery.ReliableSequenced);
         }
 
         public void SendMove(Vector2 move, bool boost)
@@ -93,14 +153,28 @@ namespace Overcooked
 
         private void ReceiveControl(ulong sender, FastBufferReader reader)
         {
-            if (reader.Length - reader.Position != SignalSize) return;
+            if (reader.Length - reader.Position < sizeof(byte) + sizeof(int)) return;
             reader.ReadValueSafe(out byte value);
             reader.ReadValueSafe(out int data);
+            reader.ReadValueSafe(out byte[] stageBytes);
+            string stageId = stageBytes == null || stageBytes.Length == 0 ? null : Encoding.UTF8.GetString(stageBytes);
             var signal = (Oc2RoomSignal)value;
             if (_manager.IsHost && sender != NetworkManager.ServerClientId && _manager.ConnectedClients.ContainsKey(sender))
                 _kitchen.OnGuestSignal(sender, signal, data);
             else if (!_manager.IsHost && sender == NetworkManager.ServerClientId)
-                _kitchen.OnHostSignal(signal, data);
+                _kitchen.OnHostSignal(signal, data, stageId);
+        }
+
+        private void ReceiveDynamics(ulong sender, FastBufferReader reader)
+        {
+            if (_manager.IsHost || sender != NetworkManager.ServerClientId) return;
+            DynamicsHandler?.Invoke(reader);
+        }
+
+        private void ReceiveFloorItems(ulong sender, FastBufferReader reader)
+        {
+            if (_manager.IsHost || sender != NetworkManager.ServerClientId) return;
+            FloorItemsHandler?.Invoke(reader);
         }
 
         private void ReceiveMove(ulong sender, FastBufferReader reader)

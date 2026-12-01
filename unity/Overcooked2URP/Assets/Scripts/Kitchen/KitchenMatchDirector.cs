@@ -54,6 +54,7 @@ namespace Overcooked
         public bool IsOnlinePrototypeClient { get; private set; }
         private int _onlineHostRoster;
         private int _onlineGuestRoster = 1;
+        private string _onlineStageId;
 
         /// <summary>
         /// Prep phase (reference D 3.3): true while a HoldUntilFirstServe
@@ -185,12 +186,35 @@ namespace Overcooked
             LoadCourse(Oc2GameSession.SelectedStageId, Oc2GameSession.SelectedStageTitleOverride, instantStart: false);
         }
 
-        public void ConfigureOnlinePrototype(bool isHost, int hostRoster = 0, int guestRoster = 1)
+        public void ConfigureOnlinePrototype(bool isHost, int hostRoster = 0, int guestRoster = 1, string stageId = null)
         {
             IsOnlinePrototype = true;
             IsOnlinePrototypeClient = !isHost;
             _onlineHostRoster = hostRoster;
             _onlineGuestRoster = guestRoster;
+            _onlineStageId = stageId;
+        }
+
+        /// <summary>
+        /// The stage an online session plays: the course the host picked on
+        /// the shared world map, resolved through the same registry as
+        /// single-player. Falls back to the prototype stage only when the
+        /// session was started without a map selection (development entry).
+        /// </summary>
+        public string OnlineStageId => string.IsNullOrEmpty(_onlineStageId) ? OnlinePrototypeStage : _onlineStageId;
+
+        /// <summary>Course level root, exposed for the online dynamics sync.</summary>
+        public Transform LevelRootForOnlineSync => _levelRoot != null ? _levelRoot.transform : null;
+
+        /// <summary>
+        /// Guest-side display clock: the host owns the round timer, so the
+        /// replicated value is written straight into the HUD-facing field.
+        /// The guest director never advances it locally (its Update is inert).
+        /// </summary>
+        public void ApplyOnlineMatchClock(float remainingSeconds)
+        {
+            if (!IsOnlinePrototypeClient) return;
+            RemainingSeconds = Mathf.Max(0f, remainingSeconds);
         }
 
         internal int GetOnlineChefRosterIndex(int slot) => slot == 0 ? _onlineHostRoster : _onlineGuestRoster;
@@ -242,7 +266,12 @@ namespace Overcooked
 
             if (IsOnlinePrototype)
             {
-                Course = Oc2CourseData.GetCourse(OnlinePrototypeStage);
+                // Online plays the stage the host selected on the world map,
+                // through the same session slot + registry as single-player,
+                // so stages added to the map/registry apply automatically.
+                Oc2GameSession.SelectedStageId = OnlineStageId;
+                Oc2GameSession.SelectedStageTitleOverride = null;
+                Course = Oc2CourseData.GetCourse(OnlineStageId);
             }
             else
             {
