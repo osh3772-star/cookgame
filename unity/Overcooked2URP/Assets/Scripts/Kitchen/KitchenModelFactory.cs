@@ -262,6 +262,17 @@ namespace Overcooked
                 _ => "whole"
             };
 
+            // Egg pickup color fix (2026-12-01): crates dispense eggs in the
+            // Prepared logic state (Oc2RecipeEngine.DefaultCrateState), but
+            // the egg has no prep step of its own and the staged
+            // egg_prepared model is a flat yellow cracked-egg puddle - so a
+            // freshly picked egg read as "turned yellow" next to the whole
+            // egg shown on its crate. Keep the whole-egg visual for the
+            // dispensed state; states a process actually produces (cooked,
+            // burnt) keep their own models.
+            if (ingredientId == "egg" && state == IngredientPrepState.Prepared)
+                suffix = "whole";
+
             string candidateSurface = $"{ingredientId}_{suffix}_surface";
             string fallbackPrepared = state == IngredientPrepState.Cooked ? $"{ingredientId}_prepared_surface" : null;
             string fallbackSalad = $"{ingredientId}_{(state == IngredientPrepState.Chopped ? "chopped" : "whole")}";
