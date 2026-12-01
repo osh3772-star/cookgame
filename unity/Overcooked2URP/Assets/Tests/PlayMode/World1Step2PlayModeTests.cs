@@ -24,6 +24,55 @@ namespace Overcooked.Tests
     public sealed class World1Step2PlayModeTests
     {
         [UnityTest]
+        public IEnumerator BistroCrateAndServiceHatchRespondToItemExchange()
+        {
+            using var session = new IsolatedSession();
+            float oldDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 0.04f;
+            try
+            {
+                yield return LoadStage("story-1-1");
+                var match = _loadedMatch;
+                var crate = match.Stations.First(s => s.Spec.kind == StationKind.Crate);
+                var hatch = match.Stations.First(s => s.Spec.kind == StationKind.ServingPass);
+                var display = crate.transform.Find("CrateDisplay_" + crate.Spec.crateIngredient);
+                var ticket = hatch.GetComponentsInChildren<Transform>().Single(t => t.name == "OrderTicket");
+                Assert.That(display, Is.Not.Null);
+                var hatchRenderer = ticket.parent.GetComponentInChildren<MeshRenderer>();
+                var ticketRenderer = ticket.GetComponentInChildren<MeshRenderer>();
+                Assert.That(ticketRenderer.sharedMaterial, Is.SameAs(hatchRenderer.sharedMaterial));
+                Assert.That(ticketRenderer.sharedMaterial.name, Is.EqualTo("Workshop"));
+                var originalPosition = display.localPosition;
+                var originalRotation = ticket.localRotation;
+
+                var picker = match.Chefs[0];
+                picker.SetExternalControl(true);
+                FaceStation(match, picker, crate);
+                picker.TriggerInteract();
+                Assert.That(picker.HeldData?.ingredientId, Is.EqualTo(crate.Spec.crateIngredient));
+
+                var server = match.Chefs[1];
+                server.SetExternalControl(true);
+                var plate = KitchenItemData.CreatePlate(false);
+                plate.platedTokens.Add("fish:chopped");
+                server.SpawnAndHoldExternal(plate);
+                FaceStation(match, server, hatch);
+                server.TriggerInteract();
+                Assert.That(server.HeldData, Is.Null);
+                yield return new WaitForSeconds(0.08f);
+                Assert.That(display.localPosition.y, Is.GreaterThan(originalPosition.y + 0.01f));
+                Assert.That(Quaternion.Angle(ticket.localRotation, originalRotation), Is.GreaterThan(2f));
+                yield return new WaitForSeconds(0.36f);
+                Assert.That(Vector3.Distance(display.localPosition, originalPosition), Is.LessThan(0.001f));
+                Assert.That(Quaternion.Angle(ticket.localRotation, originalRotation), Is.LessThan(0.1f));
+            }
+            finally
+            {
+                Time.captureDeltaTime = oldDelta;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator TutorialGuideWalksTheWholeSequence()
         {
             using var session = new IsolatedSession();

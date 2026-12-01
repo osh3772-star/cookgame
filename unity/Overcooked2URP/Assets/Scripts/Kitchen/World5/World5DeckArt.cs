@@ -92,10 +92,8 @@ namespace Overcooked
             foreach (Rect deck in new[] { slabs[0], slabs[1] })
             {
                 Vector2 c = deck.center;
-                Box(_root, "Copper hull skin", new Vector3(c.x, -0.36f, c.y),
-                    new Vector3(deck.width * 0.99f, 0.48f, deck.height * 0.97f), copper);
-                Box(_root, "Belly keel", new Vector3(c.x, -0.64f, c.y),
-                    new Vector3(deck.width * 0.87f, 0.20f, deck.height * 0.82f), navy);
+                StageWorkshop.Spawn(StageWorkshop.Load("RivetedGondola"), _root, new Vector3(c.x, -0.13f, c.y),
+                    new Vector3(deck.width * 1.04f, 0.87f, deck.height * 1.07f));
                 Rim(deck, spruce, ochre);
                 for (float x = deck.xMin + 0.35f; x <= deck.xMax - 0.20f; x += 0.92f)
                 {
@@ -138,7 +136,6 @@ namespace Overcooked
             Lighting(key, fill, "#FFD799", "#A9AEC7", "#643F3A", "#47323E", 1.33f);
             Material ore = _art.Paint("#3C3345");
             Material graphite = _art.Paint("#292B3B");
-            Material violet = _art.Paint("#645A71");
             Material wood = _art.Paint("#84594B");
             Material copper = _art.Paint("#BD845C");
             Material iron = _art.Paint("#737B86", 0f, 0.45f);
@@ -161,12 +158,15 @@ namespace Overcooked
                 Oc2RigMath.CreateSlab(_root, "Ore rail sleeper", new Vector3(x, -0.395f, trackZ), new Vector3(0.17f, 0.11f, 2.15f), wood);
             DeckRaft(trolley, half, copper, iron, honey, true);
 
+            var escarpment = StageWorkshop.Load("QuarryEscarpment");
             for (int i = 0; i < 12; i++)
             {
                 float x = -6.5f + i * 1.17f;
                 float height = 1.34f + 0.56f * Mathf.Cos(i * 1.9f);
-                Ball(_root, "Faceted cliff shoulder", new Vector3(x, -0.1f, 4.03f + 0.16f * Mathf.Cos(i)),
-                    new Vector3(2.08f, height * 1.85f, 1.47f), i % 2 == 0 ? ore : violet);
+                var basePoint = new Vector3(x, -0.67f, 4.03f + 0.16f * Mathf.Cos(i));
+                StageWorkshop.Spawn(escarpment, _root, basePoint, new Vector3(1.41f, height * 1.2f, 1.47f),
+                    (i % 2 == 0 ? 158f : -12f) + i % 3 * 12f,
+                    i % 2 == 0 ? Oc2Palette.Hex("#A69AAC") : Oc2Palette.Hex("#B6A6AB"));
                 if (i % 2 == 0)
                 {
                     var obelisk = Cylinder(_root, "Veined ore shard", new Vector3(x, 0.16f, 3.66f),

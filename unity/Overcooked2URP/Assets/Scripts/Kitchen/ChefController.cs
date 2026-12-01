@@ -988,6 +988,7 @@ namespace Overcooked
                     SpawnAndHold(fresh);
                     _motion?.TriggerClip("Pickup");
                     Oc2AudioDirector.Instance.PlaySfx("ingredient_take_source_01");
+                    st.PlayExchangeFeedback();
                     return;
                 }
                 // The skewer stand hands out empty skewers like a crate (step 6).
@@ -1010,6 +1011,7 @@ namespace Overcooked
                 if (BeachProcessRules.IsServableVessel(HeldData) && _director.IsServingStationReady(st))
                 {
                     _director.DeliverVessel(HeldData, st.transform.position);
+                    st.PlayExchangeFeedback();
                     Destroy(HeldView.gameObject);
                     HeldView = null;
                     _motion?.TriggerClip("Putdown");
@@ -1019,6 +1021,7 @@ namespace Overcooked
                     _director.IsServingStationReady(st))
                 {
                     _director.DeliverPlate(HeldData.platedTokens, st.transform.position);
+                    st.PlayExchangeFeedback();
                     Destroy(HeldView.gameObject);
                     HeldView = null;
                     _motion?.TriggerClip("Putdown");

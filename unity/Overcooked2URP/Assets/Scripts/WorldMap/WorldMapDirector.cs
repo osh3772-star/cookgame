@@ -539,13 +539,15 @@ namespace Overcooked
         /// </summary>
         private void BuildRouteDots()
         {
-            if (catalog == null || catalog.crispPlateMat == null || Sampler == null) return;
+            var trailStud = StageWorkshop.Load("TrailStud");
+            if (trailStud == null || Sampler == null) return;
+            var studMaterial = trailStud.GetComponentInChildren<MeshRenderer>().sharedMaterial;
             var root = new GameObject("RouteDots").transform;
             root.SetParent(_worldRoot, false);
 
-            var creamMat = new Material(catalog.crispPlateMat) { name = "RouteDotUnlocked" };
+            var creamMat = new Material(studMaterial) { name = "RouteDotUnlocked" };
             creamMat.SetColor("_BaseColor", new Color(1.0f, 0.88f, 0.55f));
-            var greyMat = new Material(catalog.crispPlateMat) { name = "RouteDotLocked" };
+            var greyMat = new Material(studMaterial) { name = "RouteDotLocked" };
             greyMat.SetColor("_BaseColor", new Color(0.52f, 0.54f, 0.58f));
             _routeDotCreamMat = creamMat;
             _routeDotGreyMat = greyMat;
@@ -565,6 +567,7 @@ namespace Overcooked
                 if (dist < 3f || dist > 20f) continue;
 
                 var mat = b.IsLocked ? greyMat : creamMat;
+                float heading = Mathf.Atan2(pb.x - pa.x, pb.z - pa.z) * Mathf.Rad2Deg;
                 int steps = Mathf.FloorToInt(dist / 1.15f);
                 for (int s = 1; s < steps; s++)
                 {
@@ -573,13 +576,10 @@ namespace Overcooked
                     float z = Mathf.Lerp(pa.z, pb.z, t);
                     var sample = Sampler.Sample(x, z);
                     if (sample.kind == 0 || sample.kind == 3) continue;
-                    var dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    var dot = StageWorkshop.Spawn(trailStud, root, new Vector3(x, sample.heightY + 0.07f, z),
+                        Vector3.one, heading);
                     dot.name = "RouteDot";
-                    DestroyImmediate(dot.GetComponent<Collider>());
-                    dot.transform.SetParent(root, false);
-                    dot.transform.position = new Vector3(x, sample.heightY + 0.07f, z);
-                    dot.transform.localScale = new Vector3(0.32f, 0.11f, 0.32f);
-                    var dotRenderer = dot.GetComponent<Renderer>();
+                    var dotRenderer = dot.GetComponentInChildren<MeshRenderer>();
                     dotRenderer.sharedMaterial = mat;
                     dotRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }

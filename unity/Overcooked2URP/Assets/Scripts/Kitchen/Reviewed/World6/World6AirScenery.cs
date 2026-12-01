@@ -74,10 +74,8 @@ namespace Overcooked.Reviewed
                 BuildConveyorStrip(floors[4]);
             }
 
-            _art.Shape(transform, "Banded keel", PrimitiveType.Sphere, new Vector3(-0.32f, -0.69f, 0.04f),
-                new Vector3(13.30f, 1.45f, 4.73f), copper);
-            _art.Shape(transform, "Aubergine lower keel", PrimitiveType.Sphere, new Vector3(-0.30f, -1.11f, 0.04f),
-                new Vector3(10.40f, 0.62f, 3.43f), walnut);
+            StageWorkshop.Spawn(StageWorkshop.Load("RivetedGondola"), transform,
+                new Vector3(-0.32f, -0.22f, 0.04f), new Vector3(13.30f, 1.36f, 5.05f));
 
             RailedLine(new Vector3(bridge.xMin, 0.03f, bridge.yMin), new Vector3(bridge.xMin, 0.03f, bridge.yMax), walnut, binding, 6);
             RailedLine(new Vector3(bridge.xMax, 0.03f, bridge.yMin), new Vector3(bridge.xMax, 0.03f, bridge.yMax), walnut, binding, 6);

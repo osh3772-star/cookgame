@@ -294,6 +294,12 @@ namespace Overcooked
 
         public GameObject SpawnStationVisual(StationKind kind, KitchenTheme theme, float cellWidth, Transform parent)
         {
+            if (kind == StationKind.ServingPass)
+            {
+                var hatch = StageWorkshop.Spawn(StageWorkshop.Load("ServiceHatch"), parent, Vector3.zero,
+                    new Vector3(cellWidth * 0.96f, 1f, cellWidth * 0.96f));
+                if (hatch != null) return hatch;
+            }
             if (kind == StationKind.Counter && _bench != null)
             {
                 var bench = UnityEngine.Object.Instantiate(_bench, parent, false);

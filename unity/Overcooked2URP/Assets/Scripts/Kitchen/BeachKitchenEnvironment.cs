@@ -72,6 +72,14 @@ namespace Overcooked
                 Block(root, "Deck sill", new Vector3(side * (course.halfX + 0.24f), 0.09f, 0),
                     new Vector3(0.24f, 0.3f, d + 0.6f), "#7A5230");
 
+            // Moorings follow each bank's existing outer sill, clear of the raft channel.
+            var mooring = StageWorkshop.Load("MooringBay");
+            for (int side = -1; side <= 1; side += 2)
+                for (int end = -1; end <= 1; end += 2)
+                    StageWorkshop.Spawn(mooring, root,
+                        new Vector3(side * (course.halfX + 0.32f), 0.12f, end * (course.halfZ - 1.00f)),
+                        Vector3.one, 90f);
+
             int variant = Mathf.Abs(course.courseId.GetHashCode()) % 3;
             bool palmModel = catalog != null && catalog.beachPalmTreeFbx != null;
             bool parasolModel = catalog != null && catalog.beachParasolFbx != null;

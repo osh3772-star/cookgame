@@ -53,13 +53,24 @@ namespace Overcooked
 
         internal static GameObject Load(string name) => Resources.Load<GameObject>(Models + name);
 
-        internal static GameObject Spawn(GameObject model, Transform parent, Vector3 position, Vector3 scale, float yaw = 0f)
+        internal static GameObject Spawn(GameObject model, Transform parent, Vector3 position, Vector3 scale, float yaw = 0f, Color? tint = null)
         {
             if (model == null) return null;
             var prop = Object.Instantiate(model, parent, false);
             prop.transform.localPosition = position;
             prop.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             prop.transform.localScale = Vector3.Scale(prop.transform.localScale, scale);
+            if (tint.HasValue)
+            {
+                var renderer = prop.GetComponentInChildren<MeshRenderer>();
+                if (renderer != null)
+                {
+                    var properties = new MaterialPropertyBlock();
+                    renderer.GetPropertyBlock(properties);
+                    properties.SetColor("_BaseColor", tint.Value);
+                    renderer.SetPropertyBlock(properties);
+                }
+            }
             return prop;
         }
 

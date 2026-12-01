@@ -92,6 +92,14 @@ namespace Overcooked
             ApplySlate(foundation, foundationSize, baseHex);
             Box(_root, "Ceramic island seam", new Vector3(floor.center.x, -0.11f, floor.center.y),
                 new Vector3(floor.width + 0.07f, 0.15f, floor.height + 0.07f), band);
+            // Bonded corbels sit on the exposed face below the ceramic floor.
+            var corbel = StageWorkshop.Load("LagoonCorbel");
+            int bays = Mathf.Max(1, Mathf.FloorToInt(floor.width / 1.9f));
+            for (int bay = 0; bay < bays; bay++)
+            {
+                float x = floor.xMin + (bay + 0.5f) * floor.width / bays;
+                StageWorkshop.Spawn(corbel, _root, new Vector3(x, -0.69f, floor.yMin - 0.07f), Vector3.one);
+            }
             int cols = Mathf.CeilToInt(floor.width / 0.92f);
             int rows = Mathf.CeilToInt(floor.height / 0.88f);
             for (int ix = 0; ix < cols; ix++)

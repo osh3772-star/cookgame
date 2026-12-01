@@ -222,6 +222,16 @@ namespace Overcooked
                     new Vector3(0.22f, 0.35f, d + 0.55f), wall);
                 Panel(room, "Side inlay", side * (course.halfX - 0.06f), 0, 0.075f, d - 0.12f, trim, 0.028f);
             }
+            var lantern = StageWorkshop.Load("ArcadeLantern");
+            var shutter = StageWorkshop.Load("ShutterBay");
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var anchor = new Vector3(side * (course.halfX - 0.84f), northHeight * 0.65f, course.halfZ + 0.02f);
+                StageWorkshop.Spawn(lantern, room, anchor, Vector3.one);
+                if (!outdoor)
+                    StageWorkshop.Spawn(shutter, room, anchor + new Vector3(-side * 1.25f, -0.47f, -0.10f),
+                        Vector3.one * 0.90f);
+            }
             Block(room, "Front apron", new Vector3(0, -0.17f, -course.halfZ - 0.18f),
                 new Vector3(w + 0.65f, 0.24f, 0.48f), trim);
         }

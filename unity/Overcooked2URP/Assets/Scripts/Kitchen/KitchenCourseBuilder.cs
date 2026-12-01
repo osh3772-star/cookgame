@@ -545,6 +545,11 @@ namespace Overcooked
             // North jungle/rocky river bank with layered foliage
             CreateSlab(root, "NorthRiverShoreL", new Vector3(-4.2f, -0.10f, 4.7f), new Vector3(5.4f, 0.7f, 2.2f), _catalog?.counterTimberMat);
             CreateSlab(root, "NorthRiverShoreR", new Vector3(4.2f, -0.10f, 4.7f), new Vector3(5.4f, 0.7f, 2.2f), _catalog?.counterTimberMat);
+            var outcrop = StageWorkshop.Load("TidalOutcrop");
+            for (int side = -1; side <= 1; side += 2)
+                for (int segment = -1; segment <= 1; segment++)
+                    StageWorkshop.Spawn(outcrop, root, new Vector3(side * 4.2f + segment * 1.70f, -0.44f, 3.69f),
+                        new Vector3(1.16f, 0.70f, 0.81f), segment * 19f);
             if (_catalog?.story21RiverBankFbx != null)
             {
                 Vector3[] bankPos = { new Vector3(-3.9f, 0.25f, 4.45f), new Vector3(3.9f, 0.25f, 4.45f) };
