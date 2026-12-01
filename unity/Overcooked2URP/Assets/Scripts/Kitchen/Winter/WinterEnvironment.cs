@@ -1156,6 +1156,13 @@ namespace Overcooked
             go.transform.localPosition = pos;
             go.transform.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
             go.transform.localScale = Vector3.one * scale;
+            if (go.GetComponentInChildren<Animator>(true) != null && _activeCatalog != null)
+            {
+                var ctrl = _activeCatalog.santaNpcAnimatorController != null
+                    ? _activeCatalog.santaNpcAnimatorController
+                    : _activeCatalog.dinerAnimatorController;
+                Oc2DinerLifeController.Attach(go, ctrl);
+            }
             return go;
         }
 

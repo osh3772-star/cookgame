@@ -44,6 +44,16 @@ namespace Overcooked
         public GameObject seatedCaramelVisitorFbx;
         public GameObject kidVisitorFbx;
         public GameObject gondolaSeatsFbx;
+        public GameObject castleBearGuestFbx;
+        public GameObject castleFoxGuestFbx;
+        public GameObject alienDinerGreenFbx;
+        public GameObject alienDinerPurpleFbx;
+        public GameObject bistroGrannyDinerFbx;
+        public GameObject skyAviatorDinerFbx;
+        public Material dinerBistroBlueMat;
+        public Material dinerBistroSageMat;
+        public RuntimeAnimatorController alienDinerAnimatorController;
+        public RuntimeAnimatorController santaNpcAnimatorController;
 
         [Header("Beach Props")]
         public GameObject beachPalmTreeFbx;

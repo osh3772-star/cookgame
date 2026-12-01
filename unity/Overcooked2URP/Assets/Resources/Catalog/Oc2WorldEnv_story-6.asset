@@ -37,9 +37,19 @@ MonoBehaviour:
   flotationTubeVisitorFbx: {fileID: 0}
   minerVisitorFbx: {fileID: 0}
   minerWoodBenchFbx: {fileID: 0}
-  seatedCaramelVisitorFbx: {fileID: 0}
+  seatedCaramelVisitorFbx: {fileID: 919132149155446097, guid: 9da49412f47e3dd4ebff6538f7ac65d0, type: 3}
   kidVisitorFbx: {fileID: 0}
   gondolaSeatsFbx: {fileID: 0}
+  castleBearGuestFbx: {fileID: 0}
+  castleFoxGuestFbx: {fileID: 0}
+  alienDinerGreenFbx: {fileID: 919132149155446097, guid: ccadeb9cef47ff64fb8cea33aad9948f, type: 3}
+  alienDinerPurpleFbx: {fileID: 919132149155446097, guid: e24652cd75171e5419f2dd6923d54789, type: 3}
+  bistroGrannyDinerFbx: {fileID: 919132149155446097, guid: 67140cb9db4b338438a2aea4abf6d916, type: 3}
+  skyAviatorDinerFbx: {fileID: 919132149155446097, guid: f0562f10b14240946a3368d78c67f4cb, type: 3}
+  dinerBistroBlueMat: {fileID: 2100000, guid: f2e9a1e3aa51ddc4d9d9d25b0486c43a, type: 2}
+  dinerBistroSageMat: {fileID: 2100000, guid: 02d55bb2262f36b4892a07973ef2c00b, type: 2}
+  alienDinerAnimatorController: {fileID: 9100000, guid: 737609076c5a8d54d8e490edd30f0748, type: 2}
+  santaNpcAnimatorController: {fileID: 0}
   beachPalmTreeFbx: {fileID: 0}
   beachParasolFbx: {fileID: 0}
   beachSurfboardFbx: {fileID: 0}
@@ -49,6 +59,7 @@ MonoBehaviour:
   beachTikiTorchFbx: {fileID: 0}
   beachCoconutFbx: {fileID: 0}
   beachLifeRingFbx: {fileID: 0}
+  beachStarfishFbx: {fileID: 0}
   winterSantaHatFbx: {fileID: 0}
   winterIceBlockFbx: {fileID: 0}
   winterIcicleClusterFbx: {fileID: 0}

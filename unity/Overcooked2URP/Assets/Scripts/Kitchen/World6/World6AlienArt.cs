@@ -286,18 +286,38 @@ namespace Overcooked
         private void AddPatron(float x, int variant)
         {
             var p = new Vector3(x, 0.0f, 4.21f);
-            var coat = _art.Paint(variant == 1 ? "#537A9A" : "#A16B94");
-            var body = _art.Paint(variant == 1 ? "#B3E5BA" : "#D0A7DE");
-            var eye = _art.Paint("#F5E7C4", 0.12f);
-            var pupil = _art.Paint("#333247");
             if (_catalog?.bistroStoolFbx != null)
             {
                 var stool = Object.Instantiate(_catalog.bistroStoolFbx, _root);
                 stool.name = "BistroStool";
                 stool.transform.localPosition = p;
-                stool.transform.localScale = Vector3.one * 0.64f;
+                stool.transform.localScale = Vector3.one * 0.88f;
                 Oc2RigMath.StripCollidersAndEnsureUrp(stool, _catalog.counterTimberMat);
             }
+
+            GameObject alienPrefab = _catalog != null
+                ? (variant == 1
+                    ? (_catalog.alienDinerGreenFbx != null ? _catalog.alienDinerGreenFbx : _catalog.alienDinerPurpleFbx)
+                    : (_catalog.alienDinerPurpleFbx != null ? _catalog.alienDinerPurpleFbx : _catalog.alienDinerGreenFbx))
+                : null;
+            if (alienPrefab != null)
+            {
+                var diner = Object.Instantiate(alienPrefab, _root);
+                diner.name = variant == 1 ? "AlienDinerGreen" : "AlienDinerPurple";
+                diner.transform.SetLocalPositionAndRotation(p + new Vector3(0f, 0.01f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                diner.transform.localScale = Vector3.one * 1.08f;
+                Oc2RigMath.StripCollidersAndEnsureUrp(diner, _catalog.crispPlateMat);
+                var ctrl = _catalog.alienDinerAnimatorController != null
+                    ? _catalog.alienDinerAnimatorController
+                    : _catalog.dinerAnimatorController;
+                Oc2DinerLifeController.Attach(diner, ctrl, variant * 0.31f + 0.07f);
+                return;
+            }
+
+            var coat = _art.Paint(variant == 1 ? "#537A9A" : "#A16B94");
+            var body = _art.Paint(variant == 1 ? "#B3E5BA" : "#D0A7DE");
+            var eye = _art.Paint("#F5E7C4", 0.12f);
+            var pupil = _art.Paint("#333247");
             Shape(_root, "Diner cardigan", PrimitiveType.Capsule, p + Vector3.up * 0.35f,
                 new Vector3(0.48f, 0.30f, 0.47f), coat);
             Shape(_root, "Diner crest", PrimitiveType.Sphere, p + new Vector3(0f, 0.71f, -0.07f),

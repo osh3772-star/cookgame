@@ -243,6 +243,8 @@ namespace Overcooked.Reviewed
             }
         }
 
+        private int _balloonSeatCounter;
+
         private void Basket(Vector3 origin, Material wood, Material gold, Material drape, Oc2AssetCatalog catalog)
         {
             var basket = Pivot(transform, "Suspended dining basket", origin);
@@ -270,7 +272,7 @@ namespace Overcooked.Reviewed
                     var stool = Instantiate(catalog.bistroStoolFbx, basket);
                     stool.name = "Bistro stool";
                     stool.transform.localPosition = at;
-                    stool.transform.localScale = Vector3.one * 0.7f;
+                    stool.transform.localScale = Vector3.one * 0.85f;
                     Oc2RigMath.StripCollidersAndEnsureUrp(stool, catalog.counterTimberMat);
                 }
                 else
@@ -278,6 +280,34 @@ namespace Overcooked.Reviewed
                     _art.Shape(basket, "Basket seat", PrimitiveType.Cylinder, at + Vector3.up * 0.15f,
                         new Vector3(0.31f, 0.16f, 0.31f), wood);
                 }
+
+                int seatIdx = _balloonSeatCounter++;
+                GameObject guestPrefab = null;
+                Material variantMat = null;
+                if (catalog != null)
+                {
+                    switch (seatIdx % 5)
+                    {
+                        case 0: guestPrefab = catalog.bistroGrannyDinerFbx ?? catalog.seatedCaramelVisitorFbx; break;
+                        case 1: guestPrefab = catalog.seatedCaramelVisitorFbx; break;
+                        case 2: guestPrefab = catalog.skyAviatorDinerFbx ?? catalog.seatedCaramelVisitorFbx; break;
+                        case 3: guestPrefab = catalog.seatedCaramelVisitorFbx; variantMat = catalog.dinerBistroBlueMat; break;
+                        default: guestPrefab = catalog.seatedCaramelVisitorFbx; variantMat = catalog.dinerBistroSageMat; break;
+                    }
+                }
+
+                if (guestPrefab != null)
+                {
+                    var guest = Instantiate(guestPrefab, basket);
+                    guest.name = side < 0 ? "SkyBalloonDiner_L" : "SkyBalloonDiner_R";
+                    guest.transform.SetLocalPositionAndRotation(at + new Vector3(0f, 0.01f, 0f), Quaternion.Euler(0f, side < 0 ? 90f : -90f, 0f));
+                    guest.transform.localScale = Vector3.one * 0.94f;
+                    Oc2RigMath.StripCollidersAndEnsureUrp(guest, catalog.crispPlateMat);
+                    if (variantMat != null) Oc2DinerLifeController.ApplyBodyMaterialVariant(guest, variantMat);
+                    Oc2DinerLifeController.Attach(guest, catalog.dinerAnimatorController, seatIdx * 0.21f);
+                    continue;
+                }
+
                 var face = side < 0 ? _art.Paint("#D89B76") : _art.Paint("#945F65");
                 _art.Shape(basket, "Guest jacket", PrimitiveType.Capsule, at + Vector3.up * 0.39f,
                     new Vector3(0.35f, 0.22f, 0.30f), side < 0 ? _art.Paint("#B96965") : _art.Paint("#597E99"));

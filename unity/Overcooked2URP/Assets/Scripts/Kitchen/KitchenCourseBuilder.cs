@@ -408,6 +408,7 @@ namespace Overcooked
                 {
                     if (_catalog.dinerAnimatorController != null) anim.runtimeAnimatorController = _catalog.dinerAnimatorController;
                 }
+                Oc2DinerLifeController.Attach(diners, _catalog.dinerAnimatorController, 0.08f);
             }
 
             // Kid visitor stands by the bistro diners on the same patio/bridge
@@ -431,6 +432,7 @@ namespace Overcooked
                 {
                     if (_catalog.kidVisitorAnimatorController != null) anim.runtimeAnimatorController = _catalog.kidVisitorAnimatorController;
                 }
+                Oc2DinerLifeController.Attach(kid, _catalog.kidVisitorAnimatorController, 0.42f);
             }
 
             SpawnStyledBistroStools(root, course, waterside ? -0.09f : -0.10f);
@@ -775,6 +777,10 @@ namespace Overcooked
             foreach (var anim in go.GetComponentsInChildren<Animator>(true))
             {
                 if (_catalog?.dinerAnimatorController != null) anim.runtimeAnimatorController = _catalog.dinerAnimatorController;
+            }
+            if (go.GetComponentInChildren<Animator>(true) != null)
+            {
+                Oc2DinerLifeController.Attach(go, _catalog?.dinerAnimatorController);
             }
             return go;
         }

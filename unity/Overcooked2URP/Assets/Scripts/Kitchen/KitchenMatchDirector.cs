@@ -770,6 +770,7 @@ namespace Overcooked
             if (outcome.accepted)
             {
                 _castleEnvironment?.CelebrateDiners(worldPos);
+                Oc2DinerLifeController.CelebrateAll(worldPos);
                 Oc2AudioDirector.Instance.PlaySfx("deliver_success_01");
                 Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.DeliveryBurst, worldPos + Vector3.up * 0.9f);
                 if (impulseSource != null) impulseSource.GenerateImpulse(0.18f);

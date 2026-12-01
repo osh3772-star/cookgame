@@ -201,17 +201,37 @@ namespace Overcooked.Reviewed
             }
         }
 
+        private int _deckDinerIndex;
+
         private void BistroSeating(Vector3 p, Material wood, Material trim)
         {
             Box(_root, "Dining nook plinth", p + new Vector3(0f, -0.11f, 0f), new Vector3(1.45f, 0.22f, 1.95f), wood);
             Cylinder(_root, "Table pedestal", p + new Vector3(0f, 0.28f, -0.28f), new Vector3(0.24f, 0.28f, 0.24f), wood);
             Cylinder(_root, "Table top", p + new Vector3(0f, 0.57f, -0.28f), new Vector3(0.86f, 0.048f, 0.86f), trim);
             if (_catalog == null || _catalog.bistroStoolFbx == null) return;
+            Vector3 seatPos = p + new Vector3(0f, 0f, 0.44f);
             var stool = Object.Instantiate(_catalog.bistroStoolFbx, _root);
             stool.name = "BistroStool";
-            stool.transform.SetLocalPositionAndRotation(p + new Vector3(0f, 0f, 0.60f), Quaternion.Euler(0f, 180f, 0f));
-            stool.transform.localScale = Vector3.one * 0.84f;
+            stool.transform.SetLocalPositionAndRotation(seatPos, Quaternion.Euler(0f, 180f, 0f));
+            stool.transform.localScale = Vector3.one * 0.88f;
             Oc2RigMath.StripCollidersAndEnsureUrp(stool, _catalog.counterTimberMat);
+
+            int idx = _deckDinerIndex++;
+            GameObject guestPrefab = (idx % 3) switch
+            {
+                0 => _catalog.seatedCaramelVisitorFbx,
+                1 => _catalog.bistroGrannyDinerFbx ?? _catalog.seatedCaramelVisitorFbx,
+                _ => _catalog.skyAviatorDinerFbx ?? _catalog.seatedCaramelVisitorFbx,
+            };
+            if (guestPrefab != null)
+            {
+                var diner = Object.Instantiate(guestPrefab, _root);
+                diner.name = $"DeckSeatedDiner_{idx}";
+                diner.transform.SetLocalPositionAndRotation(seatPos + new Vector3(0f, 0.01f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                diner.transform.localScale = Vector3.one * 0.90f;
+                Oc2RigMath.StripCollidersAndEnsureUrp(diner, _catalog.crispPlateMat);
+                Oc2DinerLifeController.Attach(diner, _catalog.dinerAnimatorController, idx * 0.31f);
+            }
         }
 
         private void GardenTree(Vector3 p, Material bark, Material leaves)

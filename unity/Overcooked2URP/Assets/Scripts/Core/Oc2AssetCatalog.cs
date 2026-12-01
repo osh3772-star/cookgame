@@ -391,6 +391,16 @@ namespace Overcooked
         public GameObject seatedCaramelVisitorFbx => ReadWorld(w => w.seatedCaramelVisitorFbx);
         public GameObject kidVisitorFbx => ReadWorld(w => w.kidVisitorFbx);
         public GameObject gondolaSeatsFbx => ReadWorld(w => w.gondolaSeatsFbx);
+        public GameObject castleBearGuestFbx => ReadWorld(w => w.castleBearGuestFbx);
+        public GameObject castleFoxGuestFbx => ReadWorld(w => w.castleFoxGuestFbx);
+        public GameObject alienDinerGreenFbx => ReadWorld(w => w.alienDinerGreenFbx);
+        public GameObject alienDinerPurpleFbx => ReadWorld(w => w.alienDinerPurpleFbx);
+        public GameObject bistroGrannyDinerFbx => ReadWorld(w => w.bistroGrannyDinerFbx);
+        public GameObject skyAviatorDinerFbx => ReadWorld(w => w.skyAviatorDinerFbx);
+        public Material dinerBistroBlueMat => ReadWorld(w => w.dinerBistroBlueMat);
+        public Material dinerBistroSageMat => ReadWorld(w => w.dinerBistroSageMat);
+        public RuntimeAnimatorController alienDinerAnimatorController => ReadWorld(w => w.alienDinerAnimatorController);
+        public RuntimeAnimatorController santaNpcAnimatorController => ReadWorld(w => w.santaNpcAnimatorController);
         public GameObject beachPalmTreeFbx => ReadWorld(w => w.beachPalmTreeFbx);
         public GameObject beachParasolFbx => ReadWorld(w => w.beachParasolFbx);
         public GameObject beachSurfboardFbx => ReadWorld(w => w.beachSurfboardFbx);

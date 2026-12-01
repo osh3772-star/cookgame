@@ -552,6 +552,29 @@ namespace Overcooked
         {
             Transform root = Node(transform, "Seated castle guest", seat);
             root.localRotation = Quaternion.Euler(0f, yaw, 0f);
+
+            GameObject prefab = _catalog != null
+                ? ((index % 2 == 0)
+                    ? (_catalog.castleBearGuestFbx != null ? _catalog.castleBearGuestFbx : _catalog.seatedCaramelVisitorFbx)
+                    : (_catalog.castleFoxGuestFbx != null ? _catalog.castleFoxGuestFbx : _catalog.castleBearGuestFbx))
+                : null;
+
+            if (prefab != null)
+            {
+                // Hero Pixar royal banquet bear / fox diner grounded cleanly over the BistroStool
+                // (seat was passed at stoolBase + 0.32m; seated FBX has feet at y=0, pelvis at y=0.28m)
+                root.localPosition = new Vector3(seat.x, seat.y - 0.31f, seat.z);
+                var guest = Instantiate(prefab, root);
+                guest.name = index % 2 == 0 ? "RoyalBanquetBear" : "RoyalBanquetFox";
+                guest.transform.localPosition = Vector3.zero;
+                guest.transform.localRotation = Quaternion.identity;
+                guest.transform.localScale = Vector3.one * 1.04f;
+                Oc2RigMath.StripCollidersAndEnsureUrp(guest, _catalog.crispPlateMat);
+                Oc2DinerLifeController.Attach(guest, _catalog.dinerAnimatorController, 0.17f + index * 0.37f);
+                _patrons.Add((root, index, yaw));
+                return;
+            }
+
             Material fur = Surface("Guest fur", index == 0 ? "#B96F43" : "#8F684E");
             Material snout = Surface("Guest muzzle", "#ECD6B1");
             Material coat = Surface("Guest coat", index == 0 ? "#458076" : "#546D92");

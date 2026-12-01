@@ -389,13 +389,15 @@ namespace Overcooked
             {
                 var vis = Instantiate(catalog.seatedCaramelVisitorFbx, ShuttlePivot);
                 vis.name = "S23_ShuttleVisitor";
-                vis.transform.localPosition = new Vector3(-1.10f, 0.01f, -3.45f);
+                vis.transform.localPosition = new Vector3(-0.78f, 0.01f, -3.45f);
                 vis.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                vis.transform.localScale = Vector3.one * 0.84f;
                 Oc2RigMath.StripCollidersAndEnsureUrp(vis, catalog.crispPlateMat);
                 foreach (var a in vis.GetComponentsInChildren<Animator>(true))
                 {
                     if (catalog.dinerAnimatorController != null) a.runtimeAnimatorController = catalog.dinerAnimatorController;
                 }
+                Oc2DinerLifeController.Attach(vis, catalog.dinerAnimatorController, 0.15f);
             }
 
             // Kid visitor rides the same shuttle terrace, standing across the
@@ -412,6 +414,7 @@ namespace Overcooked
                 {
                     if (catalog.kidVisitorAnimatorController != null) a.runtimeAnimatorController = catalog.kidVisitorAnimatorController;
                 }
+                Oc2DinerLifeController.Attach(kid, catalog.kidVisitorAnimatorController, 0.55f);
             }
 
             if (stations != null)

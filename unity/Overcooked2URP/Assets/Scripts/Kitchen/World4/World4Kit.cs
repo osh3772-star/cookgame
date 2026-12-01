@@ -350,14 +350,42 @@ namespace Overcooked
             return stool;
         }
 
-        /// <summary>Seated diner (existing seated visitor FBX) on a BistroStool, facing <paramref name="yawDeg"/>.</summary>
+        private int _dinerSeatCounter;
+
+        /// <summary>Seated diner on a BistroStool, facing <paramref name="yawDeg"/>.
+        /// Cycles across the upgraded Pixar customer cast when no specific prefab is requested.</summary>
         protected void SeatedDiner(Vector3 localPos, float yawDeg, Color cushion, GameObject visitorPrefab = null, Transform parent = null)
         {
             Stool(localPos, cushion, parent);
-            var prefab = visitorPrefab != null ? visitorPrefab : Catalog?.seatedCaramelVisitorFbx;
+            int seatIdx = _dinerSeatCounter++;
+            GameObject prefab = visitorPrefab;
+            Material variantMat = null;
+
+            if (prefab == null && Catalog != null)
+            {
+                switch (seatIdx % 5)
+                {
+                    case 0: prefab = Catalog.seatedCaramelVisitorFbx; break;
+                    case 1: prefab = Catalog.bistroGrannyDinerFbx != null ? Catalog.bistroGrannyDinerFbx : Catalog.seatedCaramelVisitorFbx; break;
+                    case 2: prefab = Catalog.skyAviatorDinerFbx != null ? Catalog.skyAviatorDinerFbx : Catalog.seatedCaramelVisitorFbx; break;
+                    case 3:
+                        prefab = Catalog.seatedCaramelVisitorFbx;
+                        variantMat = Catalog.dinerBistroBlueMat;
+                        break;
+                    default:
+                        prefab = Catalog.seatedCaramelVisitorFbx;
+                        variantMat = Catalog.dinerBistroSageMat;
+                        break;
+                }
+            }
             if (prefab == null) return;
             var diner = Prop(prefab, "SeatedDiner", localPos + new Vector3(0f, 0.01f, 0f), yawDeg, 1f, Catalog.crispPlateMat, parent);
-            if (diner != null) SnapOverSeat(diner.transform, (parent != null ? parent : transform).TransformPoint(localPos));
+            if (diner != null)
+            {
+                if (variantMat != null) Oc2DinerLifeController.ApplyBodyMaterialVariant(diner, variantMat);
+                SnapOverSeat(diner.transform, (parent != null ? parent : transform).TransformPoint(localPos));
+                Oc2DinerLifeController.Attach(diner, Catalog?.dinerAnimatorController, seatIdx * 0.23f);
+            }
         }
 
         /// <summary>
