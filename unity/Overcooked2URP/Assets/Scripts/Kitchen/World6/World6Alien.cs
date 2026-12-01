@@ -18,17 +18,34 @@ namespace Overcooked
         internal const float FreightLaneZ = 0.55f;
 
         // X/Z floor boundaries also drive the art, bridge deployment and movement clamp.
+        // 2026-12-01 throw-reach audit fix: the two inner ledges narrow the
+        // direct west-east channel so a thrown ingredient can cross it --
+        // the same fix story-8-2 received on 2026-11-29, which this twin
+        // layout never got. The channel was 4.08m edge-to-edge (4.64m
+        // between the closest chef centers, which stop a 0.28m radius
+        // short of each edge) against a measured maximum throw reach of
+        // 3.98m, so outside the causeway window throwing was the only
+        // transfer route and it always fell short. The ledges bring the
+        // edges to |x| = 1.41: 2.82m edge-to-edge, 3.38m center-to-center.
+        // They stop at z = 1.30, short of the north island (z >= 1.58),
+        // so the island stays reachable only via the third causeway,
+        // exactly as before.
         private static readonly Rect[] TidalLabs =
         {
             Area(-6.05f, -3.40f, -2.04f, 2.48f),
             Area(2.04f, -2.73f, 6.05f, 3.36f),
-            Area(-1.67f, 1.58f, 1.67f, 3.56f)
+            Area(-1.67f, 1.58f, 1.67f, 3.56f),
+            Area(-2.04f, -2.73f, -1.41f, 1.30f),
+            Area(1.41f, -2.73f, 2.04f, 1.30f)
         };
 
         internal static readonly Rect[] Causeways =
         {
-            Area(-2.30f, -2.32f, 2.30f, -1.04f),
-            Area(-2.30f, -0.47f, 2.30f, 0.79f),
+            // The two channel causeways keep their 0.26m tuck under the
+            // banks; the banks are the new ledges now, so their span
+            // narrows from |x| <= 2.30 to |x| <= 1.67.
+            Area(-1.67f, -2.32f, 1.67f, -1.04f),
+            Area(-1.67f, -0.47f, 1.67f, 0.79f),
             Area(-0.71f, 0.60f, 0.71f, 1.81f)
         };
 
