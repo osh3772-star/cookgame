@@ -181,6 +181,17 @@ namespace Overcooked
                     inst.transform.localScale = Vector3.one * scale;
                     inst.transform.localPosition = new Vector3(0f, -localMinY * scale, 0f);
                 }
+                if (rosterIdx == 0)
+                {
+                    // The pin is fitted to the glasses chef's apron. The cloth follows the pelvis.
+                    var hip = System.Array.Find(inst.GetComponentsInChildren<Transform>(true), bone => bone.name == "pelvis");
+                    if (hip != null)
+                    {
+                        var towel = StageWorkshop.Spawn(StageWorkshop.Load("ServiceTowel"), _visualPivot,
+                            new Vector3(-0.115f, 0.41f, 0.142f), Vector3.one * 0.82f, -30f);
+                        if (towel != null) towel.transform.SetParent(hip, true);
+                    }
+                }
                 AttachKnifeSocket(inst);
                 // Intentionally leave Animator unbound on FK chefs so ChefProceduralMotion drives clean swing without skeleton squash
             }
@@ -812,8 +823,9 @@ namespace Overcooked
 
             _motion?.UpdateMotion(speedNorm, _velocity, HeldData != null, IsChopping, dash, dt, IsUsingTool, ActiveToolPose, IsWashing);
 
-            if (_knifeSocket != null && _knifeSocket.gameObject.activeSelf != IsChopping)
-                _knifeSocket.gameObject.SetActive(IsChopping);
+            bool showKnife = IsChopping && !IsWashing;
+            if (_knifeSocket != null && _knifeSocket.gameObject.activeSelf != showKnife)
+                _knifeSocket.gameObject.SetActive(showKnife);
 
             SyncBoardKnifeHide();
         }
@@ -1063,6 +1075,7 @@ namespace Overcooked
                 {
                     Destroy(HeldView.gameObject);
                     HeldView = null;
+                    st.PlayExchangeFeedback();
                     Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
@@ -1071,6 +1084,7 @@ namespace Overcooked
                     HeldData.platedTokens.Clear();
                     HeldData.progress01 = 0f;
                     HeldView.Rebuild();
+                    st.PlayExchangeFeedback();
                     Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
@@ -1082,6 +1096,7 @@ namespace Overcooked
                     HeldData.progress01 = 0f;
                     HeldData.isBurning = false;
                     HeldView.Rebuild();
+                    st.PlayExchangeFeedback();
                     Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
@@ -1092,6 +1107,7 @@ namespace Overcooked
                     HeldData.prepState = IngredientPrepState.Whole;
                     HeldData.progress01 = 0f;
                     HeldView.Rebuild();
+                    st.PlayExchangeFeedback();
                     Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
@@ -1102,6 +1118,7 @@ namespace Overcooked
                     HeldData.platedTokens.Clear();
                     HeldData.progress01 = 0f;
                     HeldView.Rebuild();
+                    st.PlayExchangeFeedback();
                     Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }
@@ -1112,6 +1129,7 @@ namespace Overcooked
                     HeldData.prepState = IngredientPrepState.Whole;
                     HeldData.progress01 = 0f;
                     HeldView.Rebuild();
+                    st.PlayExchangeFeedback();
                     Oc2AudioDirector.Instance.PlaySfxVariant("trash_food");
                     return;
                 }

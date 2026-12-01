@@ -118,6 +118,8 @@ namespace Overcooked
             }
             if (spec.kind == StationKind.ServingPass && _visualRoot != null)
                 _exchangeDetail = _visualRoot.transform.Find("OrderTicket");
+            else if (spec.kind == StationKind.TrashBin && _visualRoot != null)
+                _exchangeDetail = _visualRoot.transform.Find("BinLid");
 
             if (_exchangeDetail != null)
             {
@@ -294,12 +296,22 @@ namespace Overcooked
 
         private IEnumerator AnimateExchange()
         {
-            const float duration = 0.32f;
+            bool isBin = Spec.kind == StationKind.TrashBin;
+            float duration = isBin ? 0.48f : 0.32f;
+            const float lidTravel = 68f;
+            float startAngle = isBin ? Quaternion.Angle(_exchangeRestRotation, _exchangeDetail.localRotation) : 0f;
             for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
             {
                 float t = elapsed / duration;
                 float lift = Mathf.Sin(Mathf.PI * t) * (1f - t);
-                if (Spec.kind == StationKind.ServingPass)
+                if (isBin)
+                {
+                    float angle = t < 0.30f
+                        ? Mathf.SmoothStep(startAngle, lidTravel, t / 0.30f)
+                        : Mathf.SmoothStep(lidTravel, 0f, (t - 0.30f) / 0.70f);
+                    _exchangeDetail.localRotation = Quaternion.AngleAxis(-angle, Vector3.right) * _exchangeRestRotation;
+                }
+                else if (Spec.kind == StationKind.ServingPass)
                     _exchangeDetail.localRotation = _exchangeRestRotation * Quaternion.Euler(-48f * lift, 0f, 0f);
                 else
                     _exchangeDetail.localPosition = _exchangeRestPosition + Vector3.up * (0.16f * lift);

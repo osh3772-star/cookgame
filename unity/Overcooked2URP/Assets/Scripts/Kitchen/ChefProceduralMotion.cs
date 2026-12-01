@@ -22,10 +22,19 @@ namespace Overcooked
         {
             public Transform t;
             public Quaternion restRot;
+            public Vector3 flexAxis;
         }
 
         private BoneRest _armL;
         private BoneRest _armR;
+        private BoneRest _forearmL;
+        private BoneRest _forearmR;
+        private Transform _wristL;
+        private Transform _wristR;
+        private BoneRest _towelFold;
+        private BoneRest _towelHem;
+        private float _washBlend;
+        private float _washPhase;
         private BoneRest _thighL;
         private BoneRest _thighR;
         private BoneRest _spine;
@@ -35,6 +44,9 @@ namespace Overcooked
             _visualPivot = visualPivot;
             _animator = animator;
             _armL = _armR = _thighL = _thighR = _spine = default;
+            _forearmL = _forearmR = _towelFold = _towelHem = default;
+            _washBlend = _washPhase = 0f;
+            _wristL = _wristR = null;
 
             if (_visualPivot != null)
             {
@@ -43,11 +55,19 @@ namespace Overcooked
                 {
                     var tr = all[i];
                     string n = tr.name.ToLowerInvariant();
-                    if (n == "upper_arm_l") _armL = new BoneRest { t = tr, restRot = tr.localRotation };
-                    else if (n == "upper_arm_r") _armR = new BoneRest { t = tr, restRot = tr.localRotation };
-                    else if (n == "thigh_l") _thighL = new BoneRest { t = tr, restRot = tr.localRotation };
-                    else if (n == "thigh_r") _thighR = new BoneRest { t = tr, restRot = tr.localRotation };
-                    else if (n == "spine" || n == "chest") _spine = new BoneRest { t = tr, restRot = tr.localRotation };
+                    var joint = new BoneRest { t = tr, restRot = tr.localRotation,
+                        flexAxis = tr.InverseTransformDirection(_visualPivot.right) };
+                    if (n == "forearm_l") _forearmL = joint;
+                    else if (n == "forearm_r") _forearmR = joint;
+                    else if (n == "hand_l") _wristL = tr;
+                    else if (n == "hand_r") _wristR = tr;
+                    else if (n == "towelfold") _towelFold = joint;
+                    else if (n == "towelhem") _towelHem = joint;
+                    else if (n == "upper_arm_l") _armL = joint;
+                    else if (n == "upper_arm_r") _armR = joint;
+                    else if (n == "thigh_l") _thighL = joint;
+                    else if (n == "thigh_r") _thighR = joint;
+                    else if (n == "spine" || n == "chest") _spine = joint;
                 }
             }
         }
@@ -80,7 +100,7 @@ namespace Overcooked
 
             float idleBreathe = Mathf.Sin(Time.time * Mathf.PI) * 0.014f;
             float gaitBob = Mathf.Abs(Mathf.Sin(_phase)) * bobAmp * _blendWeight;
-            float chopBounce = isChopping ? Mathf.Abs(Mathf.Sin(Time.time * 18f)) * 0.035f : 0f;
+            float chopBounce = isChopping && !isWashing ? Mathf.Abs(Mathf.Sin(Time.time * 18f)) * 0.035f : 0f;
             // Spray recoil: a fine high-frequency tremor while a hand tool
             // is discharging, so even the Animator-driven chef (whose bone
             // layer below is skipped) does not stand statue-still.
@@ -97,6 +117,10 @@ namespace Overcooked
             // Procedural FK bone swing when driving canonical FK rigs without legacy Animator clip overrides
             if (_animator == null || _animator.runtimeAnimatorController == null)
             {
+                _washBlend = Mathf.MoveTowards(_washBlend, isWashing ? 1f : 0f, dt * 7f);
+                if (_washBlend > 0f) _washPhase = Mathf.Repeat(_washPhase + dt * 13f, 2f * Mathf.PI);
+                else _washPhase = 0f;
+                float scrub = Mathf.Sin(_washPhase);
                 float walkSwing = Mathf.Sin(_phase) * 28f * _blendWeight;
                 float carryRaise = isCarrying ? -48f : 0f;
                 float chopArm = isChopping ? (Mathf.Sin(Time.time * 20f) * 28f - 36f) : 0f;
@@ -109,8 +133,39 @@ namespace Overcooked
                 if (_thighR.t != null) _thighR.t.localRotation = _thighR.restRot * Quaternion.Euler(-walkSwing, 0f, 0f);
                 if (_armL.t != null) _armL.t.localRotation = _armL.restRot * Quaternion.Euler(isUsingTool ? toolArm : (isCarrying ? carryRaise : -walkSwing * 0.85f), 0f, 0f);
                 if (_armR.t != null) _armR.t.localRotation = _armR.restRot * Quaternion.Euler(isChopping ? chopArm : (isUsingTool ? toolArm : (isCarrying ? carryRaise : walkSwing * 0.85f)), 0f, 0f);
+                if (_forearmL.t != null) _forearmL.t.localRotation = _forearmL.restRot;
+                if (_forearmR.t != null) _forearmR.t.localRotation = _forearmR.restRot;
+                if (_washBlend > 0f)
+                {
+                    PoseWashArm(_armL.t, _forearmL.t, _wristL, scrub);
+                    PoseWashArm(_armR.t, _forearmR.t, _wristR, -scrub);
+                }
+                Flex(_towelFold, 7f * Mathf.Sin(_phase) * _blendWeight + 3f * scrub * _washBlend);
+                Flex(_towelHem, 11f * Mathf.Sin(_phase - 0.65f) * _blendWeight + 4f * scrub * _washBlend);
                 if (_spine.t != null) _spine.t.localRotation = _spine.restRot * Quaternion.Euler(isChopping ? 8f : (isUsingTool ? 5f : 0f), 0f, roll * 0.5f);
             }
+        }
+
+        private void PoseWashArm(Transform shoulder, Transform elbow, Transform wrist, float stroke)
+        {
+            if (shoulder == null || elbow == null || wrist == null) return;
+            float side = Mathf.Sign(_visualPivot.InverseTransformPoint(shoulder.position).x);
+            // Elbows stay outside the apron while both hands turn in toward the dish.
+            AimSegment(shoulder, elbow, new Vector3(side * 0.27f, -0.52f + 0.18f * stroke, 0.82f));
+            AimSegment(elbow, wrist, new Vector3(-side * 0.71f, 0.32f + 0.25f * stroke, 0.68f));
+        }
+
+        private void AimSegment(Transform joint, Transform end, Vector3 localDirection)
+        {
+            var delta = Quaternion.FromToRotation(end.position - joint.position,
+                _visualPivot.TransformDirection(localDirection));
+            joint.rotation = Quaternion.Slerp(Quaternion.identity, delta, _washBlend) * joint.rotation;
+        }
+
+        private static void Flex(BoneRest joint, float angle)
+        {
+            if (joint.t != null)
+                joint.t.localRotation = joint.restRot * Quaternion.AngleAxis(angle, joint.flexAxis);
         }
 
         private RuntimeAnimatorController _paramCheckedController;

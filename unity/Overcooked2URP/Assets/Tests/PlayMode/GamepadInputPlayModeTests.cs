@@ -626,6 +626,50 @@ namespace Overcooked.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator WashingMovesTheApronClothAndLeavesTheKnifeStowed()
+        {
+            using var session = new IsolatedSession();
+            float previous = Time.captureDeltaTime;
+            Time.captureDeltaTime = 0.04f;
+            var baked = new Mesh();
+            try
+            {
+                yield return LoadKitchen("story-1-3");
+                var chef = _match.Chefs[0];
+                var sink = _match.Stations.First(st => st.Spec.kind == StationKind.Sink);
+                var joints = chef.GetComponentsInChildren<Transform>(true);
+                var knife = joints.First(t => t.name == "KnifeSocket_R");
+                var elbow = joints.First(t => t.name == "forearm_R");
+                var cloth = chef.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.name == "WovenServiceTowel");
+                Assert.That(cloth.bones.Select(bone => bone.name), Is.EquivalentTo(new[] { "TowelPin", "TowelFold", "TowelHem" }));
+                sink.SetItemData(KitchenItemData.CreatePlate(dirty: true));
+                FaceStation(_match, chef, sink);
+                var rest = elbow.localRotation;
+                cloth.BakeMesh(baked, true);
+                var vertices = baked.vertices;
+                var pad = InputSystem.AddDevice<Gamepad>();
+                Press(pad.buttonWest);
+                yield return Frames(4);
+                Assert.IsTrue(chef.IsWashing);
+                Assert.Greater(sink.Item.progress01, 0f);
+                Assert.IsFalse(knife.gameObject.activeSelf);
+                Assert.Greater(Quaternion.Angle(elbow.localRotation, rest), 10f);
+                cloth.BakeMesh(baked, true);
+                var maxDeflection = baked.vertices.Zip(vertices, Vector3.Distance).Max();
+                Assert.Greater(maxDeflection, 0.001f, "The skinned hem must move with the wash stroke.");
+                Release(pad.buttonWest);
+                yield return Frames(8);
+                Assert.IsFalse(chef.IsWashing);
+                Assert.Less(Quaternion.Angle(elbow.localRotation, rest), 0.1f);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(baked);
+                Time.captureDeltaTime = previous;
+            }
+        }
+
         // ---------------------------------------------------------------
         // Helpers
         // ---------------------------------------------------------------

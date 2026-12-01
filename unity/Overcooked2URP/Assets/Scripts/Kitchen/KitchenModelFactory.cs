@@ -305,11 +305,12 @@ namespace Overcooked
 
         public GameObject SpawnStationVisual(StationKind kind, KitchenTheme theme, float cellWidth, Transform parent)
         {
-            if (kind == StationKind.ServingPass)
+            if (kind is StationKind.ServingPass or StationKind.TrashBin)
             {
-                var hatch = StageWorkshop.Spawn(StageWorkshop.Load("ServiceHatch"), parent, Vector3.zero,
+                string model = kind == StationKind.TrashBin ? "PedalBin" : "ServiceHatch";
+                var prop = StageWorkshop.Spawn(StageWorkshop.Load(model), parent, Vector3.zero,
                     new Vector3(cellWidth * 0.96f, 1f, cellWidth * 0.96f));
-                if (hatch != null) return hatch;
+                if (prop != null) return prop;
             }
             if (kind == StationKind.Counter && _bench != null)
             {

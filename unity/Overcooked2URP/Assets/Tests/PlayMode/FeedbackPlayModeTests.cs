@@ -197,6 +197,77 @@ namespace Overcooked.Tests
             yield return AwaitSceneRealtime("WorldMapScene", "Return to the world map failed");
         }
 
+        [Test]
+        public void FkWashBringsBothHandsForwardOnEveryChef()
+        {
+            foreach (var prefab in Oc2AssetCatalog.LoadDefault().fkChefRosterFbxs)
+            {
+                if (prefab == null) continue;
+                var pivot = new GameObject(prefab.name);
+                try
+                {
+                    var rig = UnityEngine.Object.Instantiate(prefab, pivot.transform);
+                    var joints = rig.GetComponentsInChildren<Transform>(true);
+                    var hands = new[] { "hand_L", "hand_R" }.Select(name => joints.First(t => t.name == name)).ToArray();
+                    var elbows = new[] { "forearm_L", "forearm_R" }.Select(name => joints.First(t => t.name == name)).ToArray();
+                    var rest = elbows.Select(e => e.localRotation).ToArray();
+                    var motion = pivot.AddComponent<ChefProceduralMotion>();
+                    motion.Bind(pivot.transform, null);
+                    var start = hands.Select(h => pivot.transform.InverseTransformPoint(h.position)).ToArray();
+
+                    motion.UpdateMotion(0f, Vector3.zero, false, true, false, 0.2f, isWashing: true);
+                    for (int i = 0; i < hands.Length; i++)
+                    {
+                        var hand = pivot.transform.InverseTransformPoint(hands[i].position);
+                        Assert.Greater(hand.z, start[i].z + 0.04f, prefab.name);
+                        Assert.Less(Mathf.Abs(hand.x), Mathf.Abs(start[i].x), prefab.name);
+                        Assert.Greater(Quaternion.Angle(rest[i], elbows[i].localRotation), 10f, prefab.name);
+                    }
+                    motion.UpdateMotion(0f, Vector3.zero, false, false, false, 0.2f);
+                    for (int i = 0; i < elbows.Length; i++)
+                        Assert.Less(Quaternion.Angle(rest[i], elbows[i].localRotation), 0.1f, prefab.name);
+                }
+                finally { UnityEngine.Object.DestroyImmediate(pivot); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PedalBinOpensOnDiscardAndClosesAgain()
+        {
+            float previous = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 30f;
+            try
+            {
+                yield return LaunchStage("story-1-1");
+                var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+                var chef = match.Chefs[0];
+                chef.SetExternalControl(true);
+                var bin = FindStation(match, StationKind.TrashBin);
+                var lid = bin.GetComponentsInChildren<Transform>().First(t => t.name == "BinLid");
+                var surface = lid.GetComponent<Renderer>();
+                var closed = lid.localRotation;
+                float closedTop = surface.bounds.max.y;
+                FaceStation(match, chef, bin);
+                chef.TriggerInteract();
+                yield return null;
+                Assert.Less(Quaternion.Angle(closed, lid.localRotation), 0.1f);
+
+                chef.SpawnAndHoldExternal(KitchenItemData.CreateIngredient("fish", IngredientPrepState.Whole));
+                chef.TriggerInteract();
+                Assert.IsNull(chef.HeldData);
+                yield return new WaitForSeconds(0.13f);
+                Assert.Greater(surface.bounds.max.y, closedTop + 0.12f);
+                var open = lid.localRotation;
+                chef.SpawnAndHoldExternal(KitchenItemData.CreateIngredient("fish", IngredientPrepState.Whole));
+                chef.TriggerInteract();
+                Assert.IsNull(chef.HeldData);
+                Assert.Less(Quaternion.Angle(open, lid.localRotation), 0.1f, "A second discard must not snap the lid shut.");
+                yield return new WaitForSeconds(0.55f);
+                Assert.Less(Quaternion.Angle(closed, lid.localRotation), 0.1f);
+            }
+            finally { Time.captureDeltaTime = previous; }
+        }
+
         [UnityTest]
         public IEnumerator SinkWashRunsTheWaterLoop()
         {
