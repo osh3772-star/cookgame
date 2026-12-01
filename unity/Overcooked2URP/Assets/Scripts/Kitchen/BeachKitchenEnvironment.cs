@@ -28,42 +28,57 @@ namespace Overcooked
             if (keyLight != null)
             {
                 keyLight.color = Oc2Palette.Hex("#FFF3D6");
-                keyLight.intensity = 2.1f;
+                keyLight.intensity = 1.36f;
                 keyLight.transform.rotation = Quaternion.Euler(52f, -29f, 0f);
             }
             if (fillLight != null)
             {
                 fillLight.color = Oc2Palette.Hex("#BDE8FF");
-                fillLight.intensity = 0.7f;
+                fillLight.intensity = 0.54f;
             }
 
             float w = course.halfX * 2f, d = course.halfZ * 2f;
-            // Sand base and sea strip beyond the north edge.
-            Panel(root, "Sand floor", 0, 0, w + 3.2f, d + 3.2f, "#E7CF9B", 0.002f);
-            Panel(root, "Sea", 0, course.halfZ + 2.6f, w + 6f, 2.6f, "#2E9BC6", 0.004f);
-            Panel(root, "Foam line", 0, course.halfZ + 1.28f, w + 6f, 0.22f, "#EAFBFF", 0.006f);
+            // Open water frames the sandbank, including the two outer camera corners.
+            bool flooded = course.stageId == "beach-06";
+            Panel(root, "Offshore water", 0, 0, 42f, 34f, "#23798E", flooded ? 0.004f : -0.22f);
+            string deckColor = course.stageId switch
+            {
+                "beach-02" or "beach-05" or "beach-08" or "beach-11" => "#9C8C70",
+                "beach-03" or "beach-06" or "beach-09" or "beach-12" => "#B4815A",
+                _ => "#B69569"
+            };
+            if (!flooded)
+            {
+                var island = StageWorkshop.Spawn(StageWorkshop.Load("BeachCove"), root, Vector3.zero,
+                    new Vector3(course.halfX + 1.60f, 1f, course.halfZ + 1.60f));
+                if (island == null)
+                    Panel(root, "Sand floor", 0, 0, w + 3.2f, d + 3.2f, "#E7CF9B", 0.002f);
+            }
             // Deck planks under the playable room. beach-06 is the raft
             // course (follow-up): the middle band is open water that the
             // joystick raft crosses, so only the two shore strips get deck
             // panels and the rig draws the raft itself.
-            if (course.stageId == "beach-06")
+            if (flooded)
             {
-                Panel(root, "Channel water", 0, 0, w + 0.4f, 5.0f, "#2E9BC6", 0.004f);
-                Panel(root, "Deck N", 0, 3.3f, w + 0.4f, 1.8f, "#B0824F", 0.008f);
-                Panel(root, "Deck S", 0, -3.3f, w + 0.4f, 1.8f, "#B0824F", 0.008f);
-                Panel(root, "Deck joint", 0, 3.3f, w + 0.3f, 0.045f, "#8A6238", 0.012f);
-                Panel(root, "Deck joint", 0, -3.3f, w + 0.3f, 0.045f, "#8A6238", 0.012f);
+                Panel(root, "Deck N", 0, 3.3f, w + 0.4f, 1.8f, deckColor, 0.008f);
+                Panel(root, "Deck S", 0, -3.3f, w + 0.4f, 1.8f, deckColor, 0.008f);
             }
             else
             {
-                Panel(root, "Deck", 0, 0, w + 0.4f, d + 0.4f, "#B0824F", 0.008f);
-                for (int i = -4; i <= 4; i++)
-                    Panel(root, "Deck joint", 0, i * (d / 9f), w + 0.3f, 0.045f, "#8A6238", 0.012f);
+                Panel(root, "Deck", 0, 0, w + 0.4f, d + 0.4f, deckColor, 0.008f);
             }
             // Low side sills so the room reads as a deck, not a floating slab.
             for (int side = -1; side <= 1; side += 2)
                 Block(root, "Deck sill", new Vector3(side * (course.halfX + 0.24f), 0.09f, 0),
                     new Vector3(0.24f, 0.3f, d + 0.6f), "#7A5230");
+
+            // Moorings follow each bank's existing outer sill, clear of the raft channel.
+            var mooring = StageWorkshop.Load("MooringBay");
+            for (int side = -1; side <= 1; side += 2)
+                for (int end = -1; end <= 1; end += 2)
+                    StageWorkshop.Spawn(mooring, root,
+                        new Vector3(side * (course.halfX + 0.32f), 0.12f, end * (course.halfZ - 1.00f)),
+                        Vector3.one, 90f);
 
             int variant = Mathf.Abs(course.courseId.GetHashCode()) % 3;
             bool palmModel = catalog != null && catalog.beachPalmTreeFbx != null;

@@ -71,27 +71,10 @@ namespace Overcooked
             _mpb.SetColor("_BaseColor", ringColor * 1.1f);
             _ringRenderer.SetPropertyBlock(_mpb);
 
-            // Stone plinth grounding the beacon on the terrain instead of a
-            // bare floating disc. Winter stages already sit on sculpted Blender
-            // frosted-slate octagonal plazas, so use a sleek frost-trim inner ring.
-            var plinth = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            plinth.name = "BeaconPlinth";
-            DestroyImmediate(plinth.GetComponent<Collider>());
-            plinth.transform.SetParent(transform, false);
-            plinth.transform.localPosition = new Vector3(0f, StageKind == "winter" ? 0.055f : 0.02f, 0f);
-            float plinthRadius = StageKind == "winter" ? 1.24f : (IsHighlightPlayable ? 1.55f : 1.25f);
-            plinth.transform.localScale = new Vector3(plinthRadius, 0.035f, plinthRadius);
-            var plinthRenderer = plinth.GetComponent<Renderer>();
-            if (catalog != null && catalog.crispPlateMat != null)
-            {
-                plinthRenderer.sharedMaterial = catalog.crispPlateMat;
-            }
-            var plinthMpb = new MaterialPropertyBlock();
-            Color plinthBase = IsLocked
-                ? Oc2Palette.HudTextMuted
-                : (StageKind == "winter" ? new Color(0.76f, 0.87f, 0.96f) : new Color(0.72f, 0.73f, 0.76f));
-            plinthMpb.SetColor("_BaseColor", plinthBase);
-            plinthRenderer.SetPropertyBlock(plinthMpb);
+            float plinthWidth = StageKind == "winter" ? 1.24f : (IsHighlightPlayable ? 1.55f : 1.25f);
+            float plinthY = StageKind == "winter" ? 0.004f : -0.035f;
+            PlaceMarker("WayfinderDial", "BeaconPlinth", transform, Vector3.up * plinthY,
+                new Vector3(plinthWidth, 1f, plinthWidth), IsLocked ? Oc2Palette.HudTextMuted : Color.white);
 
             // Soft ground glow in the ring colour (radial ui_circle sprite laid
             // flat just above the plinth); pulses while the beacon is focused.
@@ -117,20 +100,10 @@ namespace Overcooked
             _crownTransform.SetParent(transform, false);
             _crownTransform.localPosition = new Vector3(0f, 0.92f, 0f);
 
-            var diamond = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            diamond.name = "StarGem";
-            DestroyImmediate(diamond.GetComponent<Collider>());
-            diamond.transform.SetParent(_crownTransform, false);
-            diamond.transform.localRotation = Quaternion.Euler(45f, 45f, 0f);
-            diamond.transform.localScale = Vector3.one * (IsHighlightPlayable ? 0.24f : 0.16f);
-            var gemRenderer = diamond.GetComponent<Renderer>();
-            if (catalog != null && catalog.brassGoldMat != null)
-            {
-                gemRenderer.sharedMaterial = catalog.brassGoldMat;
-            }
-            var gemMpb = new MaterialPropertyBlock();
-            gemMpb.SetColor("_BaseColor", IsLocked ? Oc2Palette.CounterTopSlate : (bestStars > 0 ? Oc2Palette.StatusEmerald : ringColor));
-            gemRenderer.SetPropertyBlock(gemMpb);
+            Color enamel = IsLocked ? Oc2Palette.HudTextMuted
+                : (bestStars > 0 ? Color.Lerp(Color.white, Oc2Palette.StatusEmerald, 0.30f) : Color.white);
+            PlaceMarker("ToqueCrest", "StarGem", _crownTransform, new Vector3(-0.88f, 0.44f, -0.066f),
+                Vector3.one * 0.63f, enamel);
 
             // Pennant flag on a slim pole — the "nodes and flags" marker from the
             // Fubuki UI reference sheet, tinted like the beacon ring.
@@ -138,22 +111,13 @@ namespace Overcooked
             pole.name = "FlagPole";
             DestroyImmediate(pole.GetComponent<Collider>());
             pole.transform.SetParent(_crownTransform, false);
-            pole.transform.localPosition = new Vector3(0.17f, 0.26f, 0f);
+            pole.transform.localPosition = new Vector3(-0.66f, 0.26f, 0f);
             pole.transform.localScale = new Vector3(0.035f, 0.27f, 0.035f);
             var poleRenderer = pole.GetComponent<Renderer>();
             if (catalog != null && catalog.brassGoldMat != null) poleRenderer.sharedMaterial = catalog.brassGoldMat;
 
-            var flag = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            flag.name = "FlagPennant";
-            DestroyImmediate(flag.GetComponent<Collider>());
-            flag.transform.SetParent(_crownTransform, false);
-            flag.transform.localPosition = new Vector3(0.17f + 0.16f, 0.44f, 0f);
-            flag.transform.localScale = new Vector3(0.32f, 0.19f, 0.03f);
-            var flagRenderer = flag.GetComponent<Renderer>();
-            if (catalog != null && catalog.crispPlateMat != null) flagRenderer.sharedMaterial = catalog.crispPlateMat;
-            var flagMpb = new MaterialPropertyBlock();
-            flagMpb.SetColor("_BaseColor", IsLocked ? Oc2Palette.CounterTopSlate : ringColor);
-            flagRenderer.SetPropertyBlock(flagMpb);
+            PlaceMarker("Swallowtail", "FlagPennant", _crownTransform, new Vector3(-0.66f, 0.45f, 0f),
+                Vector3.one * 0.94f, IsLocked ? Oc2Palette.CounterTopSlate : ringColor);
 
             // Selection caret (Fubuki world-map UI art): a downward triangle
             // hovering over the focused stage, like the original game's
@@ -231,6 +195,13 @@ namespace Overcooked
                     starGo.transform.localScale = Vector3.one * (starWidth / nativeWidth);
                 }
             }
+        }
+
+        private static void PlaceMarker(string model, string label, Transform parent, Vector3 position,
+            Vector3 scale, Color tint)
+        {
+            var marker = StageWorkshop.Spawn(StageWorkshop.Load(model), parent, position, scale, tint: tint);
+            if (marker != null) marker.name = label;
         }
 
         private static int StarSlotCount(WorldMapStageJson spec)

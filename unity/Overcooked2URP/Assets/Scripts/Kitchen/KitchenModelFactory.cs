@@ -12,10 +12,12 @@ namespace Overcooked
     {
         private const string IngredientCrateModel = "SharedIngredientCrate";
         private readonly Oc2AssetCatalog _catalog;
+        private readonly GameObject _bench;
         private readonly Dictionary<string, Transform> _submeshCache = new Dictionary<string, Transform>(StringComparer.OrdinalIgnoreCase);
 
-        public KitchenModelFactory(Oc2AssetCatalog catalog)
+        public KitchenModelFactory(Oc2AssetCatalog catalog, GameObject bench = null)
         {
+            _bench = bench;
             _catalog = catalog;
             IndexFbx(_catalog != null ? _catalog.choppingBoardKnifeFbx : null);
             if (_catalog != null && _catalog.choppingBoardKnifeFbx != null)
@@ -292,7 +294,21 @@ namespace Overcooked
 
         public GameObject SpawnStationVisual(StationKind kind, KitchenTheme theme, float cellWidth, Transform parent)
         {
-                        if (kind == StationKind.PizzaOven)
+            if (kind == StationKind.ServingPass)
+            {
+                var hatch = StageWorkshop.Spawn(StageWorkshop.Load("ServiceHatch"), parent, Vector3.zero,
+                    new Vector3(cellWidth * 0.96f, 1f, cellWidth * 0.96f));
+                if (hatch != null) return hatch;
+            }
+            if (kind == StationKind.Counter && _bench != null)
+            {
+                var bench = UnityEngine.Object.Instantiate(_bench, parent, false);
+                // Same footprint and worktop height as the original counter at every grid size.
+                bench.transform.localScale = Vector3.Scale(bench.transform.localScale,
+                    new Vector3(0.96f / 0.984f, 0.80f / 0.742f, 0.9265f / 0.984f) * cellWidth);
+                return bench;
+            }
+            if (kind == StationKind.PizzaOven)
             {
                 // Real oven model from the staged Equipment library (component/UI
                 // pilot 2026-11-26): the anchor was authored with the rest of the

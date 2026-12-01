@@ -74,10 +74,8 @@ namespace Overcooked.Reviewed
                 BuildConveyorStrip(floors[4]);
             }
 
-            _art.Shape(transform, "Banded keel", PrimitiveType.Sphere, new Vector3(-0.32f, -0.69f, 0.04f),
-                new Vector3(13.30f, 1.45f, 4.73f), copper);
-            _art.Shape(transform, "Aubergine lower keel", PrimitiveType.Sphere, new Vector3(-0.30f, -1.11f, 0.04f),
-                new Vector3(10.40f, 0.62f, 3.43f), walnut);
+            StageWorkshop.Spawn(StageWorkshop.Load("RivetedGondola"), transform,
+                new Vector3(-0.32f, -0.22f, 0.04f), new Vector3(13.30f, 1.36f, 5.05f));
 
             RailedLine(new Vector3(bridge.xMin, 0.03f, bridge.yMin), new Vector3(bridge.xMin, 0.03f, bridge.yMax), walnut, binding, 6);
             RailedLine(new Vector3(bridge.xMax, 0.03f, bridge.yMin), new Vector3(bridge.xMax, 0.03f, bridge.yMax), walnut, binding, 6);
@@ -228,7 +226,10 @@ namespace Overcooked.Reviewed
 
         private void Balloon(Vector3 p, Vector3 size, Material shell, Material band, Vector3 mooring)
         {
-            var aerostat = _art.Shape(transform, "Gas envelope", PrimitiveType.Sphere, p, size, shell);
+            Color fabric = shell.GetColor("_BaseColor");
+            var model = StageWorkshop.Load(fabric.b > fabric.r ? "IndigoEnvelope" : "CrimsonEnvelope");
+            var aerostat = StageWorkshop.Spawn(model, transform, p, size)
+                ?? _art.Shape(transform, "Gas envelope", PrimitiveType.Sphere, p, size, shell);
             aerostat.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             _art.Shape(transform, "Belly hoop", PrimitiveType.Cylinder, p + Vector3.down * size.y * 0.22f,
                 new Vector3(size.x * 0.902f, 0.036f, size.z * 0.902f), band)

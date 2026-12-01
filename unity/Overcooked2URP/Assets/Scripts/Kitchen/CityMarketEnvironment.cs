@@ -152,6 +152,15 @@ namespace Overcooked
                         break;
                 }
             }
+            var lantern = StageWorkshop.Load("ArcadeLantern");
+            var shutter = StageWorkshop.Load("ShutterBay");
+            for (int side = -1; side <= 1; side += 2)
+            {
+                StageWorkshop.Spawn(lantern, transform, new Vector3(side * 2.80f, 1.06f, z - 0.35f),
+                    Vector3.one * 1.12f);
+                StageWorkshop.Spawn(shutter, transform, new Vector3(side * 4.20f, 0.50f, z - 0.38f),
+                    new Vector3(1.05f, 1f, 1f));
+            }
             Box("Last market pier", 5.54f, 0.94f, z, 0.13f, 1.88f, 0.46f, _frame, "slate", vertical: true);
             Box("Market fascia", 0f, 1.65f, z - 0.24f, 11.2f, 0.15f, 0.17f, _frame, "painted");
         }

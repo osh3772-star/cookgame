@@ -44,8 +44,7 @@ namespace Overcooked
             _art.Shape(transform, "Water", PrimitiveType.Plane, new Vector3(0f, -0.47f, 0f),
                 new Vector3(4f, 1f, 3.2f), _water).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
 
-            var darkRock = _art.Paint(ship ? "#394C63" : "#486E69");
-            var lightRock = _art.Paint(ship ? "#56748A" : "#73927D");
+            var outcrop = StageWorkshop.Load("TidalOutcrop");
             var sand = _art.Paint(ship ? "#667B87" : "#B7AA75");
             var grass = _art.Paint("#568D5E");
             var green = _art.Paint("#85B36F");
@@ -58,8 +57,9 @@ namespace Overcooked
                 float height = 0.57f + (float)shoreline.NextDouble() * 0.52f;
                 _art.Shape(transform, "Shoreline shoal", PrimitiveType.Sphere, new Vector3(x, -0.50f, z - 0.35f),
                     new Vector3(2.56f, 0.25f, 1.80f), sand, i * 41f);
-                _art.Shape(transform, "Shoreline boulder", PrimitiveType.Sphere, new Vector3(x, -0.34f, z),
-                    new Vector3(2.47f, height, 1.80f), i % 3 == 0 ? darkRock : lightRock, i * 41f);
+                StageWorkshop.Spawn(outcrop, transform, new Vector3(x, -0.59f, z),
+                    new Vector3(1.61f, height * 0.85f, 1.63f), i * 41f,
+                    ship ? Oc2Palette.Hex("#93A8C1") : Oc2Palette.Hex("#C6C8AB"));
 
                 if (ship || i % 4 == 0) continue;
                 _art.Shape(transform, "River grass bed", PrimitiveType.Sphere, new Vector3(x - 0.55f, -0.01f, z + 0.22f),

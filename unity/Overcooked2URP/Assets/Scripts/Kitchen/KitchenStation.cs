@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -57,6 +57,10 @@ namespace Overcooked
         private readonly Queue<bool> _plateStackQueue = new Queue<bool>();
         private bool _wasCookReadyChimed;
         private bool _wasWarnChimed;
+        private Transform _exchangeDetail;
+        private Vector3 _exchangeRestPosition;
+        private Quaternion _exchangeRestRotation;
+        private Coroutine _exchangeAnimation;
         private bool _highlighted;
         private MaterialPropertyBlock _highlightMpb;
 
@@ -112,9 +116,13 @@ namespace Overcooked
             {
                 BuildCrateIngredientDisplay(spec.crateIngredient);
             }
-            if (spec.kind == StationKind.ServingPass)
+            if (spec.kind == StationKind.ServingPass && _visualRoot != null)
+                _exchangeDetail = _visualRoot.transform.Find("OrderTicket");
+
+            if (_exchangeDetail != null)
             {
-                BuildServingAccentStripes();
+                _exchangeRestPosition = _exchangeDetail.localPosition;
+                _exchangeRestRotation = _exchangeDetail.localRotation;
             }
 
             if (spec.startsWithPlate) SetItemData(KitchenItemData.CreatePlate(false));
@@ -248,7 +256,11 @@ namespace Overcooked
 
             var mount = new GameObject($"CrateDisplay_{ingId}");
             mount.transform.SetParent(transform, false);
-            mount.transform.localPosition = new Vector3(0f, crateTop + 0.005f, 0f);
+            // The ingredient sits on the inner slats, below the handle openings.
+            bool openCrate = Spec.kind == StationKind.Crate && _catalog?.ingredientCrateFbx != null;
+            float shelf = openCrate ? crateTop * (0.6655f / 0.80f) : crateTop;
+            mount.transform.localPosition = new Vector3(0f, shelf + 0.005f, 0f);
+            if (openCrate) _exchangeDetail = mount.transform;
             mount.transform.localRotation = Quaternion.Euler(0f, 24f, 0f);
 
             var mesh = _factory.SpawnIngredientMesh(ingId, IngredientPrepState.Whole, mount.transform);
@@ -273,17 +285,44 @@ namespace Overcooked
             }
         }
 
-        private void BuildServingAccentStripes()
+        internal void PlayExchangeFeedback()
         {
-            if (_catalog == null) return;
-            var belt = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            belt.name = "ServingArrowStrip";
-            DestroyImmediate(belt.GetComponent<Collider>());
-            belt.transform.SetParent(transform, false);
-            belt.transform.localPosition = new Vector3(0f, 0.805f, 0f);
-            belt.transform.localScale = new Vector3(0.38f, 0.014f, 0.38f);
-            var ren = belt.GetComponent<Renderer>();
-            ren.sharedMaterial = _catalog.brassGoldMat ?? _catalog.conveyorBeltMat;
+            if (_exchangeDetail == null || !isActiveAndEnabled) return;
+            if (_exchangeAnimation != null) StopCoroutine(_exchangeAnimation);
+            _exchangeAnimation = StartCoroutine(AnimateExchange());
+        }
+
+        private IEnumerator AnimateExchange()
+        {
+            const float duration = 0.32f;
+            for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
+            {
+                float t = elapsed / duration;
+                float lift = Mathf.Sin(Mathf.PI * t) * (1f - t);
+                if (Spec.kind == StationKind.ServingPass)
+                    _exchangeDetail.localRotation = _exchangeRestRotation * Quaternion.Euler(-48f * lift, 0f, 0f);
+                else
+                    _exchangeDetail.localPosition = _exchangeRestPosition + Vector3.up * (0.16f * lift);
+                yield return null;
+            }
+            ResetExchangeDetail();
+        }
+
+        private void OnDisable()
+        {
+            if (_exchangeAnimation == null) return;
+            StopCoroutine(_exchangeAnimation);
+            ResetExchangeDetail();
+        }
+
+        private void ResetExchangeDetail()
+        {
+            if (_exchangeDetail != null)
+            {
+                _exchangeDetail.localPosition = _exchangeRestPosition;
+                _exchangeDetail.localRotation = _exchangeRestRotation;
+            }
+            _exchangeAnimation = null;
         }
 
         public void SetHighlighted(bool on)

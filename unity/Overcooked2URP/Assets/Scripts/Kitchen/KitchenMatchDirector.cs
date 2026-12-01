@@ -273,7 +273,7 @@ namespace Overcooked
             _hurryTriggered = false;
             _firstServeDone = false;
 
-            _factory = new KitchenModelFactory(catalog);
+            _factory = new KitchenModelFactory(catalog, StageWorkshop.LoadBench(Course));
             _envBuilder = new KitchenCourseBuilder(catalog);
 
             _levelRoot = new GameObject($"CourseRoot_{Course.stageId}");

@@ -7,7 +7,7 @@ namespace Overcooked
     // as a tinted primitive; this helper swaps the large flat panels (sand,
     // sea, deck wood) for shared textured materials while keeping the
     // caller's hex as the surface's average color: the per-renderer tint is
-    // divided by the texture's measured linear-space mean, and the texture
+    // divided by the texture's measured encoded mean, and the texture
     // is tiled in world units via MaterialPropertyBlock so one material
     // serves every stage size. Non-matching names keep the flat look.
     internal static class Oc2SurfaceMats
@@ -30,10 +30,10 @@ namespace Overcooked
         private static readonly int BaseMapStId = Shader.PropertyToID("_BaseMap_ST");
         private static readonly int BumpMapStId = Shader.PropertyToID("_BumpMap_ST");
 
-        // Linear-space average albedo of each shared texture (measured).
-        private static readonly Color SandAvg = new Color(0.7529f, 0.5928f, 0.3688f);
-        private static readonly Color DeckAvg = new Color(0.4913f, 0.3192f, 0.1648f);
-        private static readonly Color SeaAvg = new Color(0.0260f, 0.3270f, 0.4670f);
+        // Encoded mean albedo. SetColor accepts sRGB tint before Unity converts it for a linear project.
+        private static readonly Color SandAvg = new Color(0.8748f, 0.7885f, 0.6395f);
+        private static readonly Color DeckAvg = new Color(0.6865f, 0.5555f, 0.4130f);
+        private static readonly Color SeaAvg = new Color(0.1882f, 0.6072f, 0.7120f);
         // Kevin environment set (B6-1): Repeat-wrapped copies of the Art
         // texture library, baked to neutral luminance (pattern only, hue
         // comes entirely from the caller's tint) with contrast compressed —
