@@ -1869,6 +1869,22 @@ namespace Overcooked
 
             IsChopping = false;
             SetWashLoopActive(false);
+
+            // Pick the NEAREST station that needs work (same gates as
+            // before). The old loop took the first match in list order and
+            // rejected anything past a 4.2 m radius — the 2026-12-01
+            // evening re-diagnosis (real-graphics repro, scan logged per
+            // second) showed both parts breaking the assist in real
+            // layouts: in story-1-1 the left boards' work spots sit 4.55 m
+            // from the partner spawn, so the partner never even started,
+            // and for the right boards (2.96 m) it walked a straight line
+            // into the centre-island counter row and wedged there forever
+            // (17+ s at speed 0 with work pending) because the steering
+            // had no way around furniture. The radius cap is gone; the
+            // walk itself now routes around blockers (StepPartnerToward).
+            KitchenStation bestStation = null;
+            Vector3 bestSpot = Vector3.zero;
+            float bestDistSq = float.MaxValue;
             var stations = _director.Stations;
             for (int i = 0; i < stations.Count; i++)
             {
@@ -1885,24 +1901,308 @@ namespace Overcooked
                 if (_director.ActiveRig != null && !_director.ActiveRig.IsWalkable(workSpot)) continue;
                 Vector3 to = workSpot - transform.position;
                 to.y = 0f;
-                if (to.magnitude > 4.2f) continue;
-                if (to.magnitude > 0.25f)
+                float distSq = to.sqrMagnitude;
+                if (distSq < bestDistSq)
                 {
-                    StepMovement(new Vector2(to.x, to.z).normalized * 0.72f, false, dt);
-                    UpdateTargetStation();
+                    bestDistSq = distSq;
+                    bestStation = st;
+                    bestSpot = workSpot;
+                }
+            }
+
+            if (bestStation == null)
+            {
+                _aiPathStation = null;
+                _aiHasPath = false;
+                StepMovement(Vector2.zero, false, dt);
+                UpdateTargetStation();
+                return;
+            }
+
+            Vector3 toBest = bestSpot - transform.position;
+            toBest.y = 0f;
+            if (toBest.magnitude > 0.25f)
+            {
+                StepPartnerToward(bestStation, bestSpot, dt);
+                UpdateTargetStation();
+            }
+            else
+            {
+                _aiPathStation = null;
+                _aiHasPath = false;
+                Vector3 face = bestStation.transform.position - transform.position;
+                _yawDeg = Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg;
+                transform.rotation = Quaternion.Euler(0f, _yawDeg, 0f);
+                UpdateTargetStation();
+                StepMovement(Vector2.zero, false, dt);
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Partner-assist navigation. The partner steers straight at the
+        // work spot while the line is clear; when furniture blocks the
+        // line it follows a grid A* path whose walkability test mirrors
+        // ResolveRoomAndStationCollisions (station boxes + chef radius,
+        // room bounds, planters, the 1-4 ring boxes, rig walkability), so
+        // the route it plans is the route the collision step will allow.
+        // ------------------------------------------------------------------
+
+        private readonly List<Vector3> _aiPath = new List<Vector3>();
+        private KitchenStation _aiPathStation;
+        private Vector3 _aiPathGoal;
+        private int _aiPathIndex;
+        private bool _aiHasPath;
+        private Vector3 _aiLastPos;
+        private float _aiStuckSeconds;
+        private float _aiRepathBlockedUntil;
+
+        private void StepPartnerToward(KitchenStation station, Vector3 goal, float dt)
+        {
+            Vector3 pos = transform.position;
+
+            // Stuck detection: commanded to move but barely displaced.
+            float moved = Vector2.Distance(new Vector2(pos.x, pos.z), new Vector2(_aiLastPos.x, _aiLastPos.z));
+            if (dt > 0f && moved / dt < 0.12f) _aiStuckSeconds += dt;
+            else _aiStuckSeconds = 0f;
+            _aiLastPos = pos;
+
+            bool lineClear = AiLineClear(pos, goal);
+            bool pathStale = !_aiHasPath || _aiPathStation != station || _aiPathIndex >= _aiPath.Count
+                || (goal - _aiPathGoal).sqrMagnitude > 0.09f || _aiStuckSeconds > 0.8f;
+            if (!lineClear && pathStale && Time.time >= _aiRepathBlockedUntil)
+            {
+                if (BuildAiPath(pos, goal))
+                {
+                    _aiPathStation = station;
+                    _aiPathGoal = goal;
+                    _aiPathIndex = 0;
+                    _aiHasPath = true;
+                    _aiStuckSeconds = 0f;
                 }
                 else
                 {
-                    Vector3 face = st.transform.position - transform.position;
-                    _yawDeg = Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg;
-                    transform.rotation = Quaternion.Euler(0f, _yawDeg, 0f);
-                    UpdateTargetStation();
-                    StepMovement(Vector2.zero, false, dt);
+                    // No route exists (fully boxed work spot): fall back to
+                    // direct steering and don't re-plan every frame.
+                    _aiHasPath = false;
+                    _aiRepathBlockedUntil = Time.time + 1f;
                 }
-                return;
             }
-            StepMovement(Vector2.zero, false, dt);
-            UpdateTargetStation();
+            if (lineClear)
+            {
+                _aiHasPath = false;
+                _aiPathStation = station;
+                _aiPathGoal = goal;
+            }
+
+            Vector3 aim = goal;
+            if (_aiHasPath && _aiPathIndex < _aiPath.Count)
+            {
+                aim = _aiPath[_aiPathIndex];
+                Vector3 toWp = aim - pos;
+                toWp.y = 0f;
+                if (toWp.magnitude < 0.30f && _aiPathIndex < _aiPath.Count - 1)
+                {
+                    _aiPathIndex++;
+                    aim = _aiPath[_aiPathIndex];
+                }
+            }
+
+            Vector3 to = aim - pos;
+            to.y = 0f;
+            if (to.magnitude > 0.05f)
+                StepMovement(new Vector2(to.x, to.z).normalized * 0.72f, false, dt);
+            else
+                StepMovement(Vector2.zero, false, dt);
+        }
+
+        private bool AiLineClear(Vector3 from, Vector3 to)
+        {
+            Vector2 a = new Vector2(from.x, from.z);
+            Vector2 b = new Vector2(to.x, to.z);
+            float dist = Vector2.Distance(a, b);
+            int steps = Mathf.Max(1, Mathf.CeilToInt(dist / 0.12f));
+            for (int i = 1; i < steps; i++)
+            {
+                Vector2 p = Vector2.Lerp(a, b, i / (float)steps);
+                if (AiPointBlocked(new Vector3(p.x, 0f, p.y))) return false;
+            }
+            return true;
+        }
+
+        // Mirrors the blocking half of ResolveRoomAndStationCollisions:
+        // true when a chef centre at p would be pushed out / clamped.
+        private bool AiPointBlocked(Vector3 p)
+        {
+            var c = _director.Course;
+            const float radius = 0.28f;
+            if (p.x < -c.halfX + radius || p.x > c.halfX - radius ||
+                p.z < -c.halfZ + radius || p.z > c.halfZ - radius) return true;
+            float halfCell = c.gridStep * 0.44f;
+            var stations = _director.Stations;
+            for (int i = 0; i < stations.Count; i++)
+            {
+                Vector3 sp = stations[i].transform.position;
+                if (!_director.SameWorkLevel(p, sp)) continue;
+                if (Mathf.Abs(sp.x) > c.halfX + 0.25f || Mathf.Abs(sp.z) > c.halfZ + 0.25f) continue;
+                if (AiCircleHitsBox(p, sp.x, sp.z, halfCell, radius)) return true;
+            }
+            if (c.planterPositions != null)
+            {
+                for (int i = 0; i < c.planterPositions.Length; i++)
+                {
+                    Vector3 pp = c.planterPositions[i];
+                    if (AiCircleHitsBox(p, pp.x, pp.z, 0.24f, radius)) return true;
+                }
+            }
+            if (c.theme == KitchenTheme.ConveyorBistro)
+            {
+                if (AiCircleHitsBox(p, -1.70f, 0f, 0.66f, radius)) return true;
+                if (AiCircleHitsBox(p, 1.70f, 0f, 0.66f, radius)) return true;
+            }
+            if (_director.ActiveRig != null && !_director.ActiveRig.IsWalkable(p)) return true;
+            return false;
+        }
+
+        private static bool AiCircleHitsBox(Vector3 p, float bx, float bz, float halfExtent, float radius)
+        {
+            float cx = Mathf.Clamp(p.x, bx - halfExtent, bx + halfExtent);
+            float cz = Mathf.Clamp(p.z, bz - halfExtent, bz + halfExtent);
+            float dx = p.x - cx;
+            float dz = p.z - cz;
+            return dx * dx + dz * dz < radius * radius;
+        }
+
+        private bool BuildAiPath(Vector3 start, Vector3 goal)
+        {
+            _aiPath.Clear();
+            var c = _director.Course;
+            const float cell = 0.25f;
+            int w = Mathf.Max(2, Mathf.CeilToInt((c.halfX * 2f) / cell));
+            int h = Mathf.Max(2, Mathf.CeilToInt((c.halfZ * 2f) / cell));
+            float originX = -c.halfX;
+            float originZ = -c.halfZ;
+
+            int CellIndex(float v, float origin, int count) =>
+                Mathf.Clamp(Mathf.FloorToInt((v - origin) / cell), 0, count - 1);
+            Vector3 CellCenter(int ix, int iz) =>
+                new Vector3(originX + (ix + 0.5f) * cell, 0f, originZ + (iz + 0.5f) * cell);
+
+            int sx = CellIndex(start.x, originX, w), sz = CellIndex(start.z, originZ, h);
+            int gx = CellIndex(goal.x, originX, w), gz = CellIndex(goal.z, originZ, h);
+
+            // The goal cell can sit inside a blocker's margin (work spots
+            // are 0.72 m in front of a station, normally clear); snap to
+            // the nearest free cell so the plan can still end next to it.
+            if (AiPointBlocked(CellCenter(gx, gz)))
+            {
+                bool found = false;
+                for (int r = 1; r <= 3 && !found; r++)
+                {
+                    for (int dx = -r; dx <= r && !found; dx++)
+                    {
+                        for (int dz = -r; dz <= r && !found; dz++)
+                        {
+                            int nx = gx + dx, nz = gz + dz;
+                            if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+                            if (!AiPointBlocked(CellCenter(nx, nz))) { gx = nx; gz = nz; found = true; }
+                        }
+                    }
+                }
+                if (!found) return false;
+            }
+
+            int total = w * h;
+            var gScore = new float[total];
+            var cameFrom = new int[total];
+            var closed = new bool[total];
+            for (int i = 0; i < total; i++) { gScore[i] = float.MaxValue; cameFrom[i] = -1; }
+            var open = new List<int>();
+            int startIdx = sz * w + sx;
+            int goalIdx = gz * w + gx;
+            gScore[startIdx] = 0f;
+            open.Add(startIdx);
+
+            float Heuristic(int idx)
+            {
+                int ix = idx % w, iz = idx / w;
+                int dx = Mathf.Abs(ix - gx), dz = Mathf.Abs(iz - gz);
+                return (Mathf.Max(dx, dz) + 0.4142f * Mathf.Min(dx, dz)) * cell;
+            }
+
+            var dirs = new[] { (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1) };
+            bool reached = false;
+            while (open.Count > 0)
+            {
+                int bestOpen = 0;
+                float bestF = float.MaxValue;
+                for (int i = 0; i < open.Count; i++)
+                {
+                    float f = gScore[open[i]] + Heuristic(open[i]);
+                    if (f < bestF) { bestF = f; bestOpen = i; }
+                }
+                int current = open[bestOpen];
+                open.RemoveAt(bestOpen);
+                if (current == goalIdx) { reached = true; break; }
+                if (closed[current]) continue;
+                closed[current] = true;
+                int cx = current % w, cz = current / w;
+                foreach (var (dx, dz) in dirs)
+                {
+                    int nx = cx + dx, nz = cz + dz;
+                    if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+                    int nIdx = nz * w + nx;
+                    if (closed[nIdx]) continue;
+                    Vector3 center = CellCenter(nx, nz);
+                    if (AiPointBlocked(center)) continue;
+                    // No corner cutting: a diagonal step needs both
+                    // orthogonal neighbours free as well.
+                    if (dx != 0 && dz != 0)
+                    {
+                        if (AiPointBlocked(CellCenter(cx + dx, cz)) || AiPointBlocked(CellCenter(cx, cz + dz))) continue;
+                    }
+                    float stepCost = (dx != 0 && dz != 0) ? cell * 1.4142f : cell;
+                    float tentative = gScore[current] + stepCost;
+                    if (tentative < gScore[nIdx])
+                    {
+                        gScore[nIdx] = tentative;
+                        cameFrom[nIdx] = current;
+                        open.Add(nIdx);
+                    }
+                }
+            }
+            if (!reached) return false;
+
+            var cells = new List<Vector3>();
+            int cursor = goalIdx;
+            while (cursor != -1 && cursor != startIdx)
+            {
+                cells.Add(CellCenter(cursor % w, cursor / w));
+                cursor = cameFrom[cursor];
+            }
+            cells.Reverse();
+            if (cells.Count == 0) cells.Add(goal);
+
+            // String pulling: keep only the farthest visible waypoint.
+            Vector3 anchor = start;
+            int i2 = 0;
+            while (i2 < cells.Count)
+            {
+                int farthest = i2;
+                for (int j = cells.Count - 1; j > i2; j--)
+                {
+                    if (AiLineClear(anchor, cells[j])) { farthest = j; break; }
+                }
+                _aiPath.Add(cells[farthest]);
+                anchor = cells[farthest];
+                i2 = farthest + 1;
+            }
+            // End exactly on the work spot when the final leg is clear.
+            if (_aiPath.Count == 0 || (_aiPath[_aiPath.Count - 1] - goal).sqrMagnitude > 0.0001f)
+            {
+                if (AiLineClear(anchor, goal)) _aiPath.Add(goal);
+                else _aiPath.Add(cells[cells.Count - 1]);
+            }
+            return _aiPath.Count > 0;
         }
         public bool TryPickupNearestFloorItem()
         {

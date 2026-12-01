@@ -84,19 +84,34 @@ namespace Overcooked.Tests
                 Assert.That(board.Item.prepState, Is.EqualTo(IngredientPrepState.Whole));
                 Assert.That(active.IsChopping, Is.False);
 
-                // Scenario B: the partner AI is live but parked out of its
-                // 4.2m assist range. The board still may not progress: this
-                // is the phantom-chop gate from the 2026-11-30 report.
+                // Scenario B: the partner AI is live at the far corner.
+                // The phantom-chop gate from the 2026-11-30 report is that
+                // work never progresses remotely: the partner must
+                // physically walk to the board first. (The assist used to
+                // be capped at a 4.2m radius; the 2026-12-01 fix removed
+                // the cap because it left half the boards of story-1-1
+                // permanently unserved, so range is no longer the gate.)
+                // 30 frames at the fixed 0.05s step is 1.5 game-seconds:
+                // from the far corner the partner can cover at most ~4.4m
+                // of the ~8.2m to the work spot, so it cannot have arrived
+                // yet — but it must be visibly en route, or the zero
+                // progress below proves nothing.
                 active.SetExternalControl(true);
                 Park(match, active);
                 partner.SetExternalControl(false);
                 ParkFar(match, partner, board);
-                yield return WaitFrames(90);
+                Vector3 partnerStart = partner.transform.position;
+                yield return WaitFrames(30);
+                float partnerTravel = Vector3.Distance(
+                    new Vector3(partner.transform.position.x, 0f, partner.transform.position.z),
+                    new Vector3(partnerStart.x, 0f, partnerStart.z));
                 TestContext.Progress.WriteLine(
-                    $"[gate] partner live but out of range: progress={board.Item.progress01:F3}, " +
-                    $"state={board.Item.prepState}, partnerIsChopping={partner.IsChopping}");
+                    $"[gate] partner live, en route from far corner: progress={board.Item.progress01:F3}, " +
+                    $"state={board.Item.prepState}, partnerTravel={partnerTravel:F2}, partnerIsChopping={partner.IsChopping}");
+                Assert.That(partnerTravel, Is.GreaterThan(0.3f),
+                    "The live partner AI did not set out for the board at all.");
                 Assert.That(board.Item.progress01, Is.EqualTo(0f),
-                    "Chopping advanced with the partner AI live but out of assist range.");
+                    "Chopping advanced before any chef reached the board (phantom chop).");
                 Assert.That(board.Item.prepState, Is.EqualTo(IngredientPrepState.Whole));
 
                 // Scenario C: explicit work input still chops normally.
@@ -261,9 +276,10 @@ namespace Overcooked.Tests
 
         private static void ParkFar(KitchenMatchDirector match, ChefController chef, KitchenStation awayFrom)
         {
-            // Park in the room corner farthest from the given station, and
-            // prove the spot is outside the partner AI's 4.2m assist range
-            // so the phantom-chop scenario cannot silently degrade.
+            // Park in the room corner farthest from the given station, so
+            // the partner starts a full kitchen away from the board and
+            // the phantom-chop scenario cannot silently degrade into a
+            // partner that was already standing at the board.
             var course = match.Course;
             Vector3 b = awayFrom.transform.position;
             float x = (b.x >= 0f ? -1f : 1f) * Mathf.Max(0f, course.halfX - 0.6f);
@@ -274,7 +290,7 @@ namespace Overcooked.Tests
             float dist = Vector3.Distance(
                 new Vector3(spot.x, 0f, spot.z), new Vector3(b.x, 0f, b.z));
             Assert.That(dist, Is.GreaterThan(4.2f),
-                "ParkFar spot landed inside the partner-AI assist range.");
+                "ParkFar spot is not a far corner (expected > 4.2m from the board).");
         }
 
         private sealed class IsolatedSave : IDisposable
