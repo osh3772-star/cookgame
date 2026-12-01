@@ -68,6 +68,11 @@ namespace Overcooked
             public int collectMaxProgress;
             public int collectMaxBurn;
             public int collectPacket;
+            public int dynPktTx;
+            public int dynPktLastEntries;
+            public int dynPktMaxBytes;
+            public int dynPktFail;
+            public int dynPktRx;
         }
 
         private readonly string _inputPath;
@@ -218,6 +223,11 @@ namespace Overcooked
                 collectMaxProgress = Oc2OnlineDynamics.ProbeCollectMaxProgress,
                 collectMaxBurn = Oc2OnlineDynamics.ProbeCollectMaxBurn,
                 collectPacket = Oc2OnlineDynamics.ProbeCollectPacketCount,
+                dynPktTx = Oc2OnlineDynamics.ProbeDynPacketsSent,
+                dynPktLastEntries = Oc2OnlineDynamics.ProbeDynLastEntryCount,
+                dynPktMaxBytes = Oc2OnlineDynamics.ProbeDynMaxPacketBytes,
+                dynPktFail = Oc2OnlineDynamics.ProbeDynSendFailures,
+                dynPktRx = Oc2OnlineDynamics.ProbeDynPacketsReceived,
             };
 
             try

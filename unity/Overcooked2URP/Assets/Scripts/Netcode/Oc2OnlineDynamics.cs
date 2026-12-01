@@ -63,6 +63,21 @@ namespace Overcooked
     /// exceed that on animated stages, which would silently drop the
     /// progress values along with the transforms.
     ///
+    /// The transform packet itself is budgeted for the same cap: NGO
+    /// throws OverflowException for an over-limit UnreliableSequenced
+    /// message and drops the WHOLE packet, so on stages whose animated
+    /// transforms diff to 2–4 KB per tick (story-1-2) an uncapped stream
+    /// silently kills this entire channel — gimmicks AND the clock header
+    /// riding in it. The host therefore fills each tick's packet up to a
+    /// byte budget (see MaxDynamicsPacketBytes): transforms that changed
+    /// this tick go first, everything else still owed a send round-robins
+    /// through the remaining budget, and a change that did not fit stays
+    /// owed until it has actually been sent, so every transform is
+    /// guaranteed to land within a few ticks. The wire format is
+    /// unchanged (same version byte, same fields — a packet simply
+    /// carries fewer entries), so this needs no version bump; online play
+    /// already pairs identical builds.
+    ///
     /// Floor items are not part of the station item list, so they ride a
     /// separate reliable snapshot channel (full list on change + heartbeat)
     /// that the guest reconciles against local presentation objects.
@@ -79,6 +94,15 @@ namespace Overcooked
         private const float LiveSeconds = 0.5f;
         private const int MaxEntriesPerPacket = 256;
         private const int MaxFloorItems = 64;
+
+        // Byte budget for one dynamics packet. NGO's hard cap for an
+        // UnreliableSequenced named message is 1264 bytes (it throws
+        // OverflowException above that); 1150 leaves framing headroom.
+        // Entry cost model (must match Oc2OnlineRoom.SendDynamics):
+        // 4-byte path length prefix + UTF-8 path + Vector3 + Quaternion
+        // + Vector3 + 1 active byte = path bytes + 45.
+        private const int MaxDynamicsPacketBytes = 1150;
+        private const int DynamicsHeaderBytes = 8; // version + state + clock + count
 
         private readonly KitchenMatchDirector _director;
         private readonly Oc2OnlineRoom _room;
@@ -99,10 +123,25 @@ namespace Overcooked
             public Vector3 Scale;
             public bool Active;
             public float ChangedAt;
+
+            // Last tick this node's current state was actually put on the
+            // wire. A change whose LastSentAt still predates ChangedAt is
+            // "owed" a send and stays a round-robin candidate until sent.
+            public float LastSentAt;
         }
 
         private SentState[] _sent;
         private readonly List<Oc2DynamicTransform> _packet = new List<Oc2DynamicTransform>();
+
+        // Host packet-budget state: UTF-8 path sizes (parallel to _paths),
+        // per-tick scratch flags, and the two round-robin cursors (fresh
+        // changes first, then everything else still owed).
+        private int[] _pathBytes = Array.Empty<int>();
+        private bool[] _changedNow = Array.Empty<bool>();
+        private bool[] _inPacket = Array.Empty<bool>();
+        private int _hotCursor;
+        private int _rrCursor;
+        private float _nextSendFailureLogAt;
 
         // Host station-progress diff state (quantized bytes per station).
         private byte[] _sentProgress;
@@ -147,6 +186,17 @@ namespace Overcooked
         internal static int ProbeCollectMaxBurn;
         internal static int ProbeCollectPacketCount;
 
+        // Probe diagnostics for the transform packet itself: how many
+        // packets went out, the largest serialized size seen (recorded by
+        // Oc2OnlineRoom from the real writer), send failures caught, and
+        // packets the guest accepted.
+        internal static int ProbeDynPacketsSent;
+        internal static int ProbeDynLastEntryCount;
+        internal static int ProbeDynLastPacketBytes;
+        internal static int ProbeDynMaxPacketBytes;
+        internal static int ProbeDynSendFailures;
+        internal static int ProbeDynPacketsReceived;
+
         public Oc2OnlineDynamics(KitchenMatchDirector director, Oc2OnlineRoom room, ulong guestId, bool isHost)
         {
             _director = director;
@@ -158,6 +208,8 @@ namespace Overcooked
             if (_isHost && _root != null)
             {
                 _sent = new SentState[_nodes.Count];
+                _changedNow = new bool[_nodes.Count];
+                _inPacket = new bool[_nodes.Count];
                 for (int i = 0; i < _nodes.Count; i++)
                     _sent[i] = Capture(_nodes[i], float.NegativeInfinity);
             }
@@ -172,8 +224,12 @@ namespace Overcooked
             _nodes.Clear();
             _paths.Clear();
             _byPath.Clear();
+            _pathBytes = Array.Empty<int>();
             if (_root == null) return;
             ScanRecursive(_root, string.Empty);
+            _pathBytes = new int[_paths.Count];
+            for (int i = 0; i < _paths.Count; i++)
+                _pathBytes[i] = Encoding.UTF8.GetByteCount(_paths[i]);
         }
 
         private void ScanRecursive(Transform parent, string parentPath)
@@ -227,8 +283,25 @@ namespace Overcooked
             if (now >= _nextFloorAt)
             {
                 _nextFloorAt = now + FloorInterval;
-                SendFloorItems(now);
+                try
+                {
+                    SendFloorItems(now);
+                }
+                catch (Exception exception)
+                {
+                    // One channel's failure must not break this tick's
+                    // remaining work or any later tick.
+                    ReportSendFailure("floor items", exception, (float)now);
+                }
             }
+        }
+
+        private void ReportSendFailure(string channel, Exception exception, float now)
+        {
+            if (now < _nextSendFailureLogAt) return;
+            _nextSendFailureLogAt = now + 5f;
+            Debug.LogWarning("[Oc2OnlineDynamics] " + channel + " send failed: "
+                + exception.GetType().Name + ": " + exception.Message);
         }
 
         private static SentState Capture(Transform node, float changedAt) => new SentState
@@ -238,13 +311,18 @@ namespace Overcooked
             Scale = node.localScale,
             Active = node.gameObject.activeSelf,
             ChangedAt = changedAt,
+            LastSentAt = float.NegativeInfinity,
         };
 
         private void SendDynamics(float now)
         {
-            _packet.Clear();
-            for (int i = 0; i < _nodes.Count && _packet.Count < MaxEntriesPerPacket; i++)
+            // Diff the whole scan first. A detected change re-captures the
+            // sent state, which also marks the change as not-yet-sent
+            // (Capture resets LastSentAt), so it stays owed until a packet
+            // actually carries it.
+            for (int i = 0; i < _nodes.Count; i++)
             {
+                _changedNow[i] = false;
                 var node = _nodes[i];
                 if (node == null) continue;
                 var sent = _sent[i];
@@ -254,21 +332,8 @@ namespace Overcooked
                     || node.gameObject.activeSelf != sent.Active;
                 if (changed)
                 {
-                    sent = Capture(node, now);
-                    _sent[i] = sent;
-                }
-                // Re-send for a short window after each change: the channel
-                // is unreliable-sequenced, and this makes drops self-heal.
-                if (changed || now - sent.ChangedAt <= ResendSeconds)
-                {
-                    _packet.Add(new Oc2DynamicTransform
-                    {
-                        Path = _paths[i],
-                        Position = node.localPosition,
-                        Rotation = node.localRotation,
-                        Scale = node.localScale,
-                        Active = node.gameObject.activeSelf,
-                    });
+                    _sent[i] = Capture(node, now);
+                    _changedNow[i] = true;
                 }
             }
             // Station progress goes FIRST: on stages whose animated
@@ -283,8 +348,101 @@ namespace Overcooked
                 ProbeLastSentStationCount = _stationPacket.Count;
                 _room.SendStationProgress(_guestId, _stationPacket);
             }
-            _room.SendDynamics(_guestId, (byte)_director.State, _director.RemainingSeconds, _packet);
+            BuildDynamicsPacket(now);
+            try
+            {
+                _room.SendDynamics(_guestId, (byte)_director.State, _director.RemainingSeconds, _packet);
+                ProbeDynPacketsSent++;
+                ProbeDynLastEntryCount = _packet.Count;
+                if (ProbeDynLastPacketBytes > ProbeDynMaxPacketBytes)
+                    ProbeDynMaxPacketBytes = ProbeDynLastPacketBytes;
+            }
+            catch (Exception exception)
+            {
+                // Defense in depth: the byte budget makes an overflow
+                // unreachable, but if a send ever fails it must cost one
+                // packet, not the channel — the entries it carried stay
+                // inside the resend window, so later ticks re-serve them
+                // and the stream self-heals.
+                ProbeDynSendFailures++;
+                ReportSendFailure("dynamics", exception, now);
+            }
         }
+
+        /// <summary>
+        /// Fills this tick's transform packet up to the byte budget.
+        /// Fresh changes are served first, then everything else still
+        /// owed a send (an unsent change, or a change inside the short
+        /// resend window that makes unreliable drops self-heal) in
+        /// round-robin order. Both passes rotate their cursor past what
+        /// they served, so no node can starve: on a stage that diffs
+        /// more than one packet per tick, every owed transform lands
+        /// within a few ticks.
+        /// </summary>
+        private void BuildDynamicsPacket(float now)
+        {
+            _packet.Clear();
+            for (int i = 0; i < _inPacket.Length; i++) _inPacket[i] = false;
+            int budget = MaxDynamicsPacketBytes - DynamicsHeaderBytes;
+            int used = 0;
+            _hotCursor = FillPacket(now, hotOnly: true, _hotCursor, budget, ref used);
+            _rrCursor = FillPacket(now, hotOnly: false, _rrCursor, budget, ref used);
+            for (int i = 0; i < _nodes.Count; i++)
+            {
+                if (!_inPacket[i]) continue;
+                var sent = _sent[i];
+                sent.LastSentAt = now;
+                _sent[i] = sent;
+            }
+        }
+
+        private int FillPacket(float now, bool hotOnly, int cursor, int budget, ref int used)
+        {
+            int count = _nodes.Count;
+            if (count == 0) return cursor;
+            int lastIncluded = -1;
+            for (int k = 0; k < count; k++)
+            {
+                if (_packet.Count >= MaxEntriesPerPacket) break;
+                int i = cursor + k;
+                if (i >= count) i -= count;
+                if (_inPacket[i] || _changedNow[i] != hotOnly) continue;
+                if (!IsOwed(i, now)) continue;
+                var node = _nodes[i];
+                if (node == null) continue;
+                int cost = EntryBytes(i);
+                // Keep packing smaller later entries when one does not
+                // fit; a lone entry is always allowed so nothing can
+                // stall forever (paths are short — this never triggers
+                // in practice, and the send is exception-guarded anyway).
+                if (used + cost > budget && _packet.Count > 0) continue;
+                _inPacket[i] = true;
+                used += cost;
+                lastIncluded = i;
+                _packet.Add(new Oc2DynamicTransform
+                {
+                    Path = _paths[i],
+                    Position = node.localPosition,
+                    Rotation = node.localRotation,
+                    Scale = node.localScale,
+                    Active = node.gameObject.activeSelf,
+                });
+            }
+            return lastIncluded >= 0 ? (lastIncluded + 1) % count : cursor;
+        }
+
+        private bool IsOwed(int i, float now)
+        {
+            var sent = _sent[i];
+            return _changedNow[i]
+                || sent.LastSentAt < sent.ChangedAt
+                || now - sent.ChangedAt <= ResendSeconds;
+        }
+
+        // Serialized size of one packet entry; must match the writer in
+        // Oc2OnlineRoom.SendDynamics (4-byte path length prefix + path +
+        // Vector3 + Quaternion + Vector3 + active byte).
+        private int EntryBytes(int i) => _pathBytes[i] + 45;
 
         private static byte QuantizeProgress(float value) =>
             (byte)Mathf.RoundToInt(Mathf.Clamp01(value) * 255f);
@@ -381,6 +539,7 @@ namespace Overcooked
             if (reader.Length - reader.Position < 8) return;
             reader.ReadValueSafe(out byte version);
             if (version != 1) return;
+            ProbeDynPacketsReceived++;
             reader.ReadValueSafe(out byte state);
             reader.ReadValueSafe(out float remaining);
             reader.ReadValueSafe(out ushort count);

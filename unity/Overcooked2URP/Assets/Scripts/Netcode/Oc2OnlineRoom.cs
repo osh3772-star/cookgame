@@ -84,7 +84,10 @@ namespace Overcooked
         /// <summary>
         /// One dynamics packet: match clock header + the dynamic transforms
         /// that changed on the host. Unreliable-sequenced; the sender keeps
-        /// re-sending recent changes so drops self-heal.
+        /// re-sending recent changes so drops self-heal. The caller budgets
+        /// the entry list (Oc2OnlineDynamics.MaxDynamicsPacketBytes):
+        /// above 1264 bytes SendNamedMessage throws OverflowException and
+        /// NGO drops the packet whole.
         /// </summary>
         public void SendDynamics(ulong receiver, byte hostState, float remainingSeconds, List<Oc2DynamicTransform> entries)
         {
@@ -104,6 +107,9 @@ namespace Overcooked
                 writer.WriteValueSafe(entry.Scale);
                 writer.WriteValueSafe((byte)(entry.Active ? 1 : 0));
             }
+            // Recorded before the send so probe snapshots show the real
+            // serialized size even if the send itself is refused.
+            Oc2OnlineDynamics.ProbeDynLastPacketBytes = writer.Length;
             _messages.SendNamedMessage(DynamicsMessage, receiver, writer, NetworkDelivery.UnreliableSequenced);
         }
 
