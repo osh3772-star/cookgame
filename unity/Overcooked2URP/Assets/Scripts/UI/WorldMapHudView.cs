@@ -226,10 +226,10 @@ namespace Overcooked
             bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
             string key = pad ? (online ? "Y" : "X") : "M";
             _minigameButton.interactable = !_cardLocked;
-            _minigameButtonText.text = _cardUnderDevelopment ? $"미니게임 · {spec.TitleKo} (개발 중)"
-                : online && _cardLocked ? $"미니게임 · {spec.TitleKo} · 방장이 시작"
-                : _cardLocked ? $"미니게임 · {spec.TitleKo} (잠김)"
-                : $"미니게임 · {spec.TitleKo}  ({key})";
+            _minigameButtonText.text = _cardUnderDevelopment ? Oc2Loc.T("미니게임 · {0} (개발 중)", spec.TitleKo)
+                : online && _cardLocked ? Oc2Loc.T("미니게임 · {0} · 방장이 시작", spec.TitleKo)
+                : _cardLocked ? Oc2Loc.T("미니게임 · {0} (잠김)", spec.TitleKo)
+                : Oc2Loc.T("미니게임 · {0}  ({1})", spec.TitleKo, key);
         }
 
         private void BuildUi()
@@ -1469,7 +1469,7 @@ namespace Overcooked
 
             // Minigame entry (design v3 2-4): a slim button riding on top of
             // the card so the card art and its layout stay untouched.
-            _minigameButton = Oc2UiFactory.CreateButton("MinigameBtn", _stageCard.transform, _catalog, "미니게임", 18f,
+            _minigameButton = Oc2UiFactory.CreateButton("MinigameBtn", _stageCard.transform, _catalog, Oc2Loc.T("미니게임"), 18f,
                 Oc2Palette.HudPanelSlate, Color.white, new Vector2(440f, 46f),
                 new Vector2(0.5f, 1f), new Vector2(0f, 30f), () => _director.TryLaunchMinigame(_cardStageId));
             _minigameButtonText = _minigameButton.GetComponentInChildren<TextMeshProUGUI>();

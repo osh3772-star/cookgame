@@ -52,8 +52,36 @@ namespace Overcooked.Tests
         {
             // 726 translated strings at extraction + split of the merged
             // online prompt (2) + post-extraction additions (5) - key
-            // collisions between identical format strings (2) = 731.
-            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(731), "strings-ja.json entry count");
+            // collisions between identical format strings (2) = 731, then
+            // batch 8 (minigame, 131 rows) - 1 intra-batch collision
+            // (나 · {n0} / 나 · {n1} share the runtime key 나 · {0}) = 861.
+            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(861), "strings-ja.json entry count");
+        }
+
+        [Test]
+        public void MinigameStringsTranslateInJapanese()
+        {
+            Oc2GameSession.Language = Oc2Language.Korean;
+            Assert.That(Overcooked.Minigame.MinigameCatalog.TitleKo(
+                Overcooked.Minigame.MinigameFamily.MarketCrane), Is.EqualTo("시장 크레인 집기"));
+            Assert.That(Oc2Loc.T("목표 {0}점", 100), Is.EqualTo("목표 100점"));
+
+            Oc2GameSession.Language = Oc2Language.Japanese;
+            // Catalog accessors localize at the return site.
+            Assert.That(Overcooked.Minigame.MinigameCatalog.TitleKo(
+                Overcooked.Minigame.MinigameFamily.MarketCrane), Is.EqualTo("市場クレーンつかみ"));
+            Assert.That(Overcooked.Minigame.MinigameCatalog.TitleKo(
+                Overcooked.Minigame.MinigameFamily.Snowball), Is.EqualTo("雪玉スコア戦"));
+            Assert.That(Overcooked.Minigame.MinigameCatalog.ControlsKo(
+                Overcooked.Minigame.MinigameFamily.Snowball).a, Is.EqualTo("投げる"));
+            // Name arrays stay Korean at the source; the HudHint access
+            // site localizes the picked element.
+            Assert.That(Oc2Loc.T(Overcooked.Minigame.RuneFloorGame.ColourNamesKo[0]), Is.EqualTo("赤"));
+            Assert.That(Oc2Loc.T(Overcooked.Minigame.SushiMemoryGame.DishNamesKo[0]), Is.EqualTo("サーモン寿司"));
+            // World-map minigame prompt: format and title both localized.
+            Assert.That(Oc2Loc.T("미니게임 · {0}", Overcooked.Minigame.MinigameCatalog.TitleKo(
+                Overcooked.Minigame.MinigameFamily.MarketCrane)), Is.EqualTo("ミニゲーム ・ 市場クレーンつかみ"));
+            Assert.That(Oc2Loc.T("목표 {0}점", 100), Is.EqualTo("目標 100点"));
         }
 
         [Test]

@@ -178,13 +178,13 @@ namespace Overcooked.Minigame
         public override string HudHint(MgFrame f, int localSlot)
         {
             int colour = f.header[1];
-            string name = colour < ColourNamesKo.Length ? ColourNamesKo[colour] : "?";
+            string name = colour < ColourNamesKo.Length ? Oc2Loc.T(ColourNamesKo[colour]) : "?";
             return f.header[0] switch
             {
-                StateCall when f.header[2] == 1 => $"반전 주문! {name}만 빼고 아무 타일",
-                StateCall => $"{name} 타일로!",
-                StateSink => "가라앉는 중…",
-                _ => "다음 주문을 기다리세요",
+                StateCall when f.header[2] == 1 => Oc2Loc.T("반전 주문! {0}만 빼고 아무 타일", name),
+                StateCall => Oc2Loc.T("{0} 타일로!", name),
+                StateSink => Oc2Loc.T("가라앉는 중…"),
+                _ => Oc2Loc.T("다음 주문을 기다리세요"),
             };
         }
     }

@@ -732,3 +732,134 @@ KitchenHudView.853,7,message,Scripts/UI/KitchenHudView.cs,853,1,  |  조이스�
 KitchenHudView.854,7,message,Scripts/UI/KitchenHudView.cs,854,1,  |  조이스틱 - 작업 키로 잡기,  |  ジョイスティック - 作業キーで掴む,done,연결 단위 추가: 조이스틱 수정(f5936b3)으로 들어온 HUD 안내. 기존 안내 표기(ジョイスティック) 따름.
 WorldMapHudView.1510,7,ui,Scripts/UI/WorldMapHudView.cs,1510,1,언어,言語,done,연결 단위 추가: 설정 화면 언어 행 라벨.
 WorldMapHudView.langname,7,ui,Scripts/UI/WorldMapHudView.cs,1510,1,한국어,韓国語,done,연결 단위 추가: 언어 이름 재고용. 설정 버튼은 고유 표기(한국어/日本語)를 직접 표시하므로 T()를 거치지 않는다.
+MinigameCatalog.123,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,123,1,버터 연회장 밀치기,バター晩餐会の押し出し,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.124,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,124,1,회전초밥 덮개 기억전,回転寿司カバー記憶戦,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.125,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,125,1,구름 급강하,雲の急降下,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.126,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,126,1,황금 생선 뺏기,黄金魚の奪い合い,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.127,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,127,1,광차 펌핑 레이스,トロッコポンプレース,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.128,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,128,1,룬 바닥 반응전,ルーン床の反応戦,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.129,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,129,1,운석 재료 받기,隕石食材キャッチ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.130,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,130,1,시장 크레인 집기,市場クレーンつかみ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.131,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,131,1,도마 타이밍 썰기,まな板タイミング切り,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.132,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,132,1,비치발리 1대1,ビーチバレー1対1,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.133,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,133,1,눈덩이 스코어전,雪玉スコア戦,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.134,8,minigame-ui,Scripts/Minigame/Core/MinigameCatalog.cs,134,2,미니게임,ミニゲーム,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.139,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,139,1,미끄러운 테이블에서 상대를 밀어 떨어뜨리면 10점 — 테이블은 점점 녹아 좁아집니다,滑るテーブルで相手を押し落とせば10点 — テーブルは溶けてどんどん狭くなります,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.140,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,140,1,덮개 속 접시를 기억했다가 주문과 같은 접시를 먼저 열면 10점,カバーの中の皿を覚えて、注文と同じ皿を先に開ければ10点,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.141,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,141,1,"떨어지며 재료를 먹으면 5점, 황금 재료 15점 — 새는 피하세요",落ちながら食材を食べれば5点、黄金食材は15点 — 鳥は避けて,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.142,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,142,2,황금 생선을 들고 버티면 2초마다 5점 — 들이받아 뺏으세요,黄金魚を持ち続けると2秒ごとに5点 — 体当たりで奪おう,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.143,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,143,1,"A·Y를 번갈아 눌러 펌핑! 한 바퀴 10점, 보석 5점",A・Yを交互に押してポンプ！ 1周10点、宝石5点,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.144,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,144,1,"솥이 부른 색 타일 위에 서 있으면 5점, 먼저 도착하면 +5",釜が呼んだ色のタイルの上に立てば5点、先に着けば+5,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.145,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,145,1,그림자 아래에서 운석 재료를 받으면 5점 — 가시 운석은 피하세요,影の下で隕石食材を受ければ5点 — トゲ隕石は避けて,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.146,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,146,1,집게로 상자를 집어 내 바구니에 넣으면 10~30점,クレーンで箱をつかんで自分のカゴに入れれば10〜30点,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.147,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,147,1,칼선이 지나갈 때 썰기! 전부 완벽이면 10점,刃のラインが通る瞬間に切る！ 全部パーフェクトで10点,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.148,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,148,1,상대 코트에 공을 떨어뜨리면 10점 — 아웃은 상대 점수,相手コートにボールを落とせば10点 — アウトは相手の点,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.149,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,149,1,눈덩이를 맞히면 10점 — 굴릴수록 커집니다,雪玉を当てれば10点 — 転がすほど大きくなります,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.156,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,156,1,버티기(홀드),耐える(ホールド),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.156#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,156,1,팬 돌진,フライパン突進,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.157,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,157,1,덮개 열기,カバーを開ける,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.157#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,157,2,대시,ダッシュ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.158,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,158,1,파라솔(홀드),パラソル(ホールド),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.158#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,158,1,옆 대시,横ダッシュ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.159,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,159,1,꼬리치기,しっぽ打ち,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.159#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,159,1,노 대시,オールダッシュ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.160,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,160,1,펌핑(Y와 번갈아),ポンプ(Yと交互),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.160#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,160,1,펌핑(A와 번갈아),ポンプ(Aと交互),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.160#3,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,160,1,브레이크,ブレーキ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.161,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,161,1,밀치기,押し出し,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.162,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,162,1,몸통 대시,体ダッシュ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.163,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,163,1,집게 내리기(홀드),クレーン下降(ホールド),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.163#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,163,1,트롤리 돌진,トロリー突進,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.164,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,164,1,썰기,切る,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.165,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,165,1,치기(스틱으로 조준),打つ(スティックで狙う),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.165#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,165,1,점프,ジャンプ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.166,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,166,1,던지기,投げる,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.166#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,166,1,눈 굴리기(홀드),雪玉転がし(ホールド),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+BeachVolleyGame.258,8,minigame-hint,Scripts/Minigame/Games/BeachVolleyGame.cs,258,1,A로 서브 (스틱 위아래로 방향),Aでサーブ (スティック上下で方向),done,미니게임 번역 단위(8배치).
+BeachVolleyGame.258#2,8,minigame-hint,Scripts/Minigame/Games/BeachVolleyGame.cs,258,1,상대 서브를 기다리세요,相手のサーブを待ってください,done,미니게임 번역 단위(8배치).
+BeachVolleyGame.259,8,minigame-hint,Scripts/Minigame/Games/BeachVolleyGame.cs,259,1,"공 근처에서 A — 첫 터치에 스틱을 놓으면 토스, B 점프 후 A는 스파이크",ボールの近くでA — 最初のタッチでスティックを離すとトス、Bでジャンプ後のAはスパイク,done,미니게임 번역 단위(8배치).
+CastleShoveGame.130,8,minigame-hint,Scripts/Minigame/Games/CastleShoveGame.cs,130,1,"B 돌진으로 밀어내고, Y를 누르고 버티세요",B突進で押し出し、Yを押して耐えてください,done,미니게임 번역 단위(8배치).
+ChopTimingGame.148,8,minigame-hint,Scripts/Minigame/Games/ChopTimingGame.cs,148,1,다음 재료가 옵니다…,次の食材が来ます…,done,미니게임 번역 단위(8배치).
+ChopTimingGame.149,8,minigame-hint,Scripts/Minigame/Games/ChopTimingGame.cs,149,1,상한 재료! 썰지 말고 참으세요,傷んだ食材！ 切らずに我慢して,done,미니게임 번역 단위(8배치).
+ChopTimingGame.149#2,8,minigame-hint,Scripts/Minigame/Games/ChopTimingGame.cs,149,1,칼선이 지나갈 때 Y로 썰기!,刃のラインが通る瞬間にYで切る！,done,미니게임 번역 단위(8배치).
+MarketCraneGame.172,8,minigame-hint,Scripts/Minigame/Games/MarketCraneGame.cs,172,1,"Y를 누르고 있으면 집게가 내려가고, 떼면 집어 올립니다 — 내 바구니로!",Yを押し続けるとクレーンが下がり、離すとつかみ上げます — 自分のカゴへ！,done,미니게임 번역 단위(8배치).
+MeteorCatchGame.132,8,minigame-hint,Scripts/Minigame/Games/MeteorCatchGame.cs,132,1,그림자 한가운데에 서서 받으세요 — 붉은 가시 운석은 피하기,影の真ん中に立って受けて — 赤いトゲ隕石は避ける,done,미니게임 번역 단위(8배치).
+MineCartRaceGame.223,8,minigame-hint,Scripts/Minigame/Games/MineCartRaceGame.cs,223,1,A·Y 번갈아 펌핑 · 커브에서 ← 기울이기 · 전환 구간 ↑↓ 레인 변경,A・Y交互にポンプ ・ カーブで←傾ける ・ 切替区間で↑↓レーン変更,done,미니게임 번역 단위(8배치).
+RaftKeepAwayGame.156,8,minigame-hint,Scripts/Minigame/Games/RaftKeepAwayGame.cs,156,1,생선을 지키세요! A 꼬리치기,魚を守って！ Aしっぽ打ち,done,미니게임 번역 단위(8배치).
+RaftKeepAwayGame.157,8,minigame-hint,Scripts/Minigame/Games/RaftKeepAwayGame.cs,157,1,황금 생선을 잡으세요,黄金魚をつかんで,done,미니게임 번역 단위(8배치).
+RaftKeepAwayGame.157#2,8,minigame-hint,Scripts/Minigame/Games/RaftKeepAwayGame.cs,157,1,들이받아서 생선을 뺏으세요! B 노 대시,体当たりで魚を奪って！ Bオールダッシュ,done,미니게임 번역 단위(8배치).
+RuneFloorGame.24,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,24,1,빨강,赤,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+RuneFloorGame.24#2,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,24,1,파랑,青,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+RuneFloorGame.24#3,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,24,1,초록,緑,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+RuneFloorGame.24#4,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,24,1,노랑,黄,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+RuneFloorGame.184,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,184,1,반전 주문! {name}만 빼고 아무 타일,反転注文！ {name}以外ならどのタイルでも,done,미니게임 번역 단위(8배치).
+RuneFloorGame.185,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,185,1,{name} 타일로!,{name}のタイルへ！,done,미니게임 번역 단위(8배치).
+RuneFloorGame.186,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,186,1,가라앉는 중…,沈み中…,done,미니게임 번역 단위(8배치).
+RuneFloorGame.187,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,187,1,다음 주문을 기다리세요,次の注文を待ってください,done,미니게임 번역 단위(8배치).
+SkyDiveGame.149,8,minigame-hint,Scripts/Minigame/Games/SkyDiveGame.cs,149,1,"Y를 누르면 파라솔이 펴져 떠오르고, 놓으면 급강하합니다",Yを押すとパラソルが開いて浮かび上がり、離すと急降下します,done,미니게임 번역 단위(8배치).
+SnowballGame.166,8,minigame-hint,Scripts/Minigame/Games/SnowballGame.cs,166,1,Y를 누른 채 움직이면 눈덩이가 커져요,Yを押しながら動くと雪玉が大きくなります,done,미니게임 번역 단위(8배치).
+SnowballGame.166#2,8,minigame-hint,Scripts/Minigame/Games/SnowballGame.cs,166,1,눈덩이 {size}단계 — A로 던지기,雪玉 {size}段階 — Aで投げる,done,미니게임 번역 단위(8배치).
+SushiMemoryGame.28,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,28,1,연어 초밥,サーモン寿司,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+SushiMemoryGame.28#2,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,28,1,새우 초밥,エビ寿司,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+SushiMemoryGame.28#3,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,28,1,참치 초밥,マグロ寿司,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+SushiMemoryGame.28#4,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,28,1,오이 김밥,キュウリ巻き,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+SushiMemoryGame.28#5,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,28,1,달걀 초밥,卵寿司,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+SushiMemoryGame.187,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,187,1,접시를 기억하세요!,皿を覚えてください！,done,미니게임 번역 단위(8배치).
+SushiMemoryGame.188,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,188,1,벨트가 돌아갑니다…,ベルトが回ります…,done,미니게임 번역 단위(8배치).
+SushiMemoryGame.189,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,189,1,주문: {name} — 벨트 앞에서 A로 열기,注文： {name} — ベルトの前でAで開ける,done,미니게임 번역 단위(8배치).
+SushiMemoryGame.190,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,190,1,정답: {name},正解： {name},done,미니게임 번역 단위(8배치).
+MinigameDirector.162,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,162,1,나 · {n0},自分 ・ {n0},done,미니게임 번역 단위(8배치).
+MinigameDirector.162#2,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,162,1,친구 · {n1},フレンド ・ {n1},done,미니게임 번역 단위(8배치).
+MinigameDirector.163,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,163,1,방장 · {n0},ホスト ・ {n0},done,미니게임 번역 단위(8배치).
+MinigameDirector.163#2,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,163,1,나 · {n1},自分 ・ {n1},done,미니게임 번역 단위(8배치).
+MinigameDirector.180,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,180,1,2P 참가: {key} 또는 두 번째 패드의 A,2P参加： {key} または2つ目のパッドのA,done,미니게임 번역 단위(8배치).
+MinigameDirector.320,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,320,1,방장 화면을 받는 중…,ホストの画面を受信中…,done,미니게임 번역 단위(8배치).
+MinigameDirector.342,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,342,1,친구가 아레나에 들어오는 중…,フレンドがアリーナに入ってきています…,done,미니게임 번역 단위(8배치).
+MinigameDirector.359,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,359,1,2P 참가 완료!,2P参加完了！,done,미니게임 번역 단위(8배치).
+MinigameDirector.431,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,431,1,방장과 연결이 끊겼습니다,ホストとの接続が切れました,done,미니게임 번역 단위(8배치).
+MinigameDirector.432,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,432,1,방장과 게임 버전이 달라 화면을 받을 수 없습니다,ホストとゲームバージョンが違うため画面を受信できません,done,미니게임 번역 단위(8배치).
+MinigameDirector.433,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,433,1,연결 불안정… {silent:0}초째 응답 없음,接続が不安定… {silent:0}秒間応答なし,done,미니게임 번역 단위(8배치).
+MinigameDirector.434,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,434,1,핑 {_rttMs:0}ms · 버퍼 {_interp.DelayTicks * 33f:0}ms,Ping {_rttMs:0}ms ・ バッファ {_interp.DelayTicks * 33f:0}ms,done,미니게임 번역 단위(8배치).
+MinigameDirector.439,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,439,1,친구가 나갔습니다,フレンドが出ました,done,미니게임 번역 단위(8배치).
+MinigameDirector.441,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,441,1,친구 입력 없음 {silent:0}초,フレンド入力なし {silent:0}秒,done,미니게임 번역 단위(8배치).
+MinigameDirector.442,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,442,1,친구 핑 {_remoteRttMs:0}ms,フレンドのPing {_remoteRttMs:0}ms,done,미니게임 번역 단위(8배치).
+MinigameDirector.489,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,489,1,뺏었다!,奪った！,done,미니게임 번역 단위(8배치).
+MinigameDirector.495,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,495,1,한 바퀴!,1周！,done,미니게임 번역 단위(8배치).
+MinigameDirector.496,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,496,1,완벽,パーフェクト,done,미니게임 번역 단위(8배치).
+MinigameDirector.497,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,497,1,좋아,グッド,done,미니게임 번역 단위(8배치).
+MinigameDirector.501,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,501,1,연장전!,延長戦！,done,미니게임 번역 단위(8배치).
+MinigameDirector.543,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,543,2,미니게임 나가기,ミニゲームを出る,done,미니게임 번역 단위(8배치).
+MinigameDirector.548,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,548,1,방 나가기 (기권),ルームを出る (棄権),done,미니게임 번역 단위(8배치).
+MinigameHudView.51,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,51,2,목표 {_spec.targetScore}점,目標 {_spec.targetScore}点,done,미니게임 번역 단위(8배치).
+MinigameHudView.102,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,102,1,스틱 이동,スティック移動,done,미니게임 번역 단위(8배치).
+MinigameHudView.102#2,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,102,1,WASD 이동,WASD移動,done,미니게임 번역 단위(8배치).
+MinigameHudView.110,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,110,1,하,低,done,미니게임 번역 단위(8배치).
+MinigameHudView.110#2,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,110,1,중,中,done,미니게임 번역 단위(8배치).
+MinigameHudView.110#3,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,110,1,상,高,done,미니게임 번역 단위(8배치).
+MinigameHudView.111,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,111,1,3분 · 목표 {_spec.targetScore}점에 먼저 닿으면 즉시 승리 · AI 난이도 {diff},3分 ・ 目標 {_spec.targetScore}点に先に達すれば即勝利 ・ AI難易度 {diff},done,미니게임 번역 단위(8배치).
+MinigameHudView.127,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,127,3,한 판 더,もう1戦,done,미니게임 번역 단위(8배치).
+MinigameHudView.141,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,141,1,일시정지,一時停止,done,미니게임 번역 단위(8배치).
+MinigameHudView.202,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,202,1,끝,終了,done,미니게임 번역 단위(8배치).
+MinigameHudView.204,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,204,1,연장 — 먼저 득점하면 승리,延長 — 先に得点すれば勝利,done,미니게임 번역 단위(8배치).
+MinigameHudView.232,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,232,1,시작!,スタート！,done,미니게임 번역 단위(8배치).
+MinigameHudView.256,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,256,1,무승부!,引き分け！,done,미니게임 번역 단위(8배치).
+MinigameHudView.257,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,257,1,{who(f.winner)} 기권승,{who(f.winner)} 棄権勝ち,done,미니게임 번역 단위(8배치).
+MinigameHudView.259,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,259,1,승리!,勝利！,done,미니게임 번역 단위(8배치).
+MinigameHudView.259#2,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,259,1,"{who(Mathf.Max(0, (int)f.winner))} 승리!","{who(Mathf.Max(0, (int)f.winner))} 勝利！",done,미니게임 번역 단위(8배치).
+MinigameHudView.271,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,271,1,A 한 판 더 · B 월드맵,A もう1戦 ・ B ワールドマップ,done,미니게임 번역 단위(8배치).
+MinigameHudView.271#2,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,271,1,Enter 한 판 더 · Esc 월드맵,Enter もう1戦 ・ Esc ワールドマップ,done,미니게임 번역 단위(8배치).
+MinigameHudView.274,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,274,1,공유 맵으로,共有マップへ,done,미니게임 번역 단위(8배치).
+MinigameHudView.276,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,276,1,방장이 다음 진행을 고릅니다,ホストが次の進行を選びます,done,미니게임 번역 단위(8배치).
+MinigameHudView.279,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,279,1,온라인 메뉴로,オンラインメニューへ,done,미니게임 번역 단위(8배치).
+MinigameHudView.281,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,281,1,상대가 방을 나갔습니다,相手がルームを出ました,done,미니게임 번역 단위(8배치).
+MinigameHudView.286,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,286,1,방장이 한 판 더 / 맵 복귀를 고르는 중…,ホストがもう1戦 / マップ復帰を選んでいます…,done,미니게임 번역 단위(8배치).
+Oc2OnlineKitchen.439,8,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,439,1,미니게임 아레나로 이동 중…,ミニゲームアリーナへ移動中…,done,미니게임 번역 단위(8배치).
+Oc2OnlineKitchen.459,8,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,459,1,온라인 1대1 미니게임,オンライン1対1ミニゲーム,done,미니게임 번역 단위(8배치).
+Oc2OnlineKitchen.469,8,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,469,1,미니게임에 들어가지 못했습니다.,ミニゲームに入れませんでした。,done,미니게임 번역 단위(8배치).
+Oc2OnlineKitchen.493,8,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,493,1,공유 맵으로 돌아가는 중…,共有マップに戻っています…,done,미니게임 번역 단위(8배치).
+Oc2OnlineKitchen.511,8,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,511,1,공유 맵으로 돌아가지 못했습니다.,共有マップに戻れませんでした。,done,미니게임 번역 단위(8배치).
+WorldMapHudView.229,8,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,229,1,미니게임 · {spec.TitleKo} (개발 중),ミニゲーム ・ {spec.TitleKo} (開発中),done,미니게임 번역 단위(8배치).
+WorldMapHudView.230,8,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,230,1,미니게임 · {spec.TitleKo} · 방장이 시작,ミニゲーム ・ {spec.TitleKo} ・ ホストが開始,done,미니게임 번역 단위(8배치).
+WorldMapHudView.231,8,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,231,1,미니게임 · {spec.TitleKo} (잠김),ミニゲーム ・ {spec.TitleKo} (ロック中),done,미니게임 번역 단위(8배치).
+WorldMapHudView.232,8,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,232,1,미니게임 · {spec.TitleKo}  ({key}),ミニゲーム ・ {spec.TitleKo}  ({key}),done,미니게임 번역 단위(8배치).
+WorldMapDirector.914,8,minigame-worldmap,Scripts/WorldMap/WorldMapDirector.cs,914,1,미니게임 · {spec.TitleKo},ミニゲーム ・ {spec.TitleKo},done,미니게임 번역 단위(8배치).

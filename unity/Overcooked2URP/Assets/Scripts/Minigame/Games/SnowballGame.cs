@@ -163,7 +163,7 @@ namespace Overcooked.Minigame
         {
             if ((uint)localSlot >= MgRules.Slots) return null;
             int size = f.bodies[localSlot].aux0;
-            return size == 0 ? "Y를 누른 채 움직이면 눈덩이가 커져요" : $"눈덩이 {size}단계 — A로 던지기";
+            return size == 0 ? Oc2Loc.T("Y를 누른 채 움직이면 눈덩이가 커져요") : Oc2Loc.T("눈덩이 {0}단계 — A로 던지기", size);
         }
     }
 

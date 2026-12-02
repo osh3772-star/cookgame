@@ -255,8 +255,8 @@ namespace Overcooked.Minigame
         public override string HudHint(MgFrame f, int localSlot)
         {
             int state = f.header[0];
-            if (state == StateServe) return f.header[1] == localSlot ? "A로 서브 (스틱 위아래로 방향)" : "상대 서브를 기다리세요";
-            return "공 근처에서 A — 첫 터치에 스틱을 놓으면 토스, B 점프 후 A는 스파이크";
+            if (state == StateServe) return f.header[1] == localSlot ? Oc2Loc.T("A로 서브 (스틱 위아래로 방향)") : Oc2Loc.T("상대 서브를 기다리세요");
+            return Oc2Loc.T("공 근처에서 A — 첫 터치에 스틱을 놓으면 토스, B 점프 후 A는 스파이크");
         }
     }
 

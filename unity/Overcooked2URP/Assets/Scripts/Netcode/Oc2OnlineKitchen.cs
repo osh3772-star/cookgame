@@ -436,7 +436,7 @@ namespace Overcooked
         {
             _phase = Phase.LoadingMinigame;
             _working = true;
-            _status = "미니게임 아레나로 이동 중…";
+            _status = Oc2Loc.T("미니게임 아레나로 이동 중…");
             if (_map != null && _map.Truck != null) _map.Truck.ControlEnabled = false;
 
             try
@@ -456,7 +456,7 @@ namespace Overcooked
                 _map = null;
                 _phase = Phase.Minigame;
                 _working = false;
-                _status = "온라인 1대1 미니게임";
+                _status = Oc2Loc.T("온라인 1대1 미니게임");
                 if (_returnAfterLoad)
                 {
                     _returnAfterLoad = false;
@@ -466,7 +466,7 @@ namespace Overcooked
             catch (Exception ex)
             {
                 Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
-                await ReturnToMenuAsync("미니게임에 들어가지 못했습니다.");
+                await ReturnToMenuAsync(Oc2Loc.T("미니게임에 들어가지 못했습니다."));
             }
         }
 
@@ -490,7 +490,7 @@ namespace Overcooked
         {
             if (_working || (_phase != Phase.Minigame && _phase != Phase.LoadingMinigame)) return;
             _working = true;
-            _status = "공유 맵으로 돌아가는 중…";
+            _status = Oc2Loc.T("공유 맵으로 돌아가는 중…");
             try
             {
                 Minigame.MinigameDirector.Instance?.ReleaseForSceneTransition(WorldMapScene);
@@ -508,7 +508,7 @@ namespace Overcooked
             {
                 Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
                 _working = false;
-                await ReturnToMenuAsync("공유 맵으로 돌아가지 못했습니다.");
+                await ReturnToMenuAsync(Oc2Loc.T("공유 맵으로 돌아가지 못했습니다."));
             }
         }
 
