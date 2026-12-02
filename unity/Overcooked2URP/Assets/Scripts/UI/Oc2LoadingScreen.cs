@@ -143,7 +143,8 @@ namespace Overcooked
             Oc2AssetCatalog.PinCompletedPreload();
 
             bool preFlushed = false;
-            if (string.Equals(sceneName, "KitchenStageScene", StringComparison.Ordinal) && WorldMapDirector.Instance != null)
+            if ((string.Equals(sceneName, "KitchenStageScene", StringComparison.Ordinal)
+                 || string.Equals(sceneName, Minigame.MinigameDirector.SceneName, StringComparison.Ordinal)) && WorldMapDirector.Instance != null)
             {
                 WorldMapDirector.Instance.ReleaseForStageTransition();
                 preFlushed = true;
@@ -151,6 +152,11 @@ namespace Overcooked
             if (KitchenMatchDirector.Instance != null)
             {
                 KitchenMatchDirector.Instance.ReleaseForSceneTransition(sceneName);
+                preFlushed = true;
+            }
+            if (Minigame.MinigameDirector.Instance != null)
+            {
+                Minigame.MinigameDirector.Instance.ReleaseForSceneTransition(sceneName);
                 preFlushed = true;
             }
 

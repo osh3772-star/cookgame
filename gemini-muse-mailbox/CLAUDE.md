@@ -146,3 +146,29 @@
   - 수정 후 PlayMode 전체(그래픽 있음): **49/49 통과**(TicketCapture 3 포함) — `sb_pm_all.xml`
 - ③ EditMode **140/140 통과** — `sb_edit.xml`
 - 남은 것: TicketCaptureTests.cs:58도 같은 220프레임 대기라 일괄 실행 시 같은 경합에 노출된다(이번 그래픽 실행에서는 통과). 뮤즈 사용 중인 파일이라 미접촉 — 같은 헬퍼로 한 줄 교체를 권장한다. 커밋하지 않음.
+
+## 미니게임 재설계 + 코드 설계 v3 — 2026-12-02 (사용자 직접 지시)
+
+- 산출물: `design/minigame/미니게임-재설계-코드설계-v3-2026-12-02.md` (설계 문서만, 게임 코드·씬·테스트 미변경, 커밋 안 함).
+- 입력: 사용자 초안 v2(다운로드 폴더 `미니게임-테마별-설계-2026-12-02.md`). v2 확정 전제(전용 아레나, 승자만, 180초+목표 선취+연장 30초, 패밀리별 다른 게임)는 유지.
+- 기준 코드: `origin/main` c95d376. 로컬 main(496729c)이 8커밋 뒤처져 있어 구현 착수 전 동기화 필요.
+- 주요 기본값(되돌릴 수 있음): 참가자 항상 4명(빈자리 AI), 조작 A=순간·Y=홀드·B=대시, 진입 키 탐험 X / 온라인 맵 Y / 키보드 M, 전용 씬 `MinigameArenaScene`, 호스트 전용 30Hz 순수 C# 시뮬 + 15Hz 전체 스냅샷(최대 853B), 신규 메시지 `oc2-mg-frame-v1`·`oc2-mg-event-v1`·`oc2-mg-input-v1`, 룸 신호 `LoadMinigame`·`MinigameReady`·`ReturnToMap`.
+- 구현 시 접촉 예정 기존 파일(아직 미접촉): ChefController.cs(외형 추출·입력 래퍼), WorldMapDirector.cs, WorldMapHudView.cs, Oc2LoadingScreen.cs, Oc2OnlineRoom.cs, Oc2OnlineKitchen.cs, EditorBuildSettings.asset.
+- 사용자 결정 대기: 비치발리 기본 팀, AI 없는 1대1 옵션, 온라인 4인 방, 레퍼런스 표기 변경, 진입 입력 통일 여부(문서 §10).
+
+## 미니게임 1대1 구현 + 온라인 보강 — 2026-12-02 (사용자 직접 지시: "모두 1대1, 코드부터, 온라인 멀티 보강")
+
+- 기준: 사용자 승인으로 로컬 main을 origin/main(c95d376)으로 fast-forward한 뒤 작업. **커밋 안 함.**
+- 신규(본진에 새 파일만): `Assets/Scripts/Minigame/**`(규칙·AI 11종, 프레임 코덱, 디렉터, HUD, 아레나), `Assets/Scripts/Netcode/Oc2OnlineMinigame.cs`, `Assets/Scenes/MinigameArenaScene.unity`, 테스트 `Assets/Tests/EditMode/Minigame/MinigameEditModeTests.cs`, `Assets/Tests/PlayMode/MinigamePlayModeTests.cs`.
+- 기존 파일 앵커 삽입(충돌 주의): `Kitchen/ChefController.cs`(public static `ReadSchemeInput` 1개), `WorldMap/WorldMapDirector.cs`(TryLaunchMinigame/LaunchMinigame, M·X·Y 입력, EnterOnlineMap 3인자), `UI/WorldMapHudView.cs`(카드 위 미니게임 버튼), `UI/Oc2LoadingScreen.cs`(해제 훅), `Netcode/Oc2OnlineRoom.cs`(신호 3개 덧붙임), `Netcode/Oc2OnlineKitchen.cs`(Phase 2개·로드/복귀/끊김), `ProjectSettings/EditorBuildSettings.asset`(씬 3번째), `Tests/EditMode/OvercookedCoreTests.cs`(빌드 씬 2→3).
+- 기본값: 진입 키 탐험 M/X, 온라인 맵 M/Y(방장). 게스트 이탈 = 방장 기권승. 시각물은 절차 생성 프리미티브(아트 교체는 MgArenaView·MinigameChefAvatar만).
+- 검증(Unity 6000.3.29f1 배치): EditMode 전체 **335/335**, PlayMode 전체 **164 통과 / 실패 0** (건너뜀 10 = 기존 [Explicit]/[Ignore] 캡처 테스트). 신규 미니게임 PlayMode 13건(11개 아레나·게스트 루프백·월드맵 왕복) 통과. 실기 2인스턴스 Relay 대전은 미실시. 설계 문서 §v3.1 갱신.
+
+## 미니게임 에셋 + 실기 온라인 — 2026-12-02 저녁 (사용자 직접 지시: "Blender MCP·Higgsfield로 에셋 더 만들고 미니게임 완성, 멀티까지")
+
+- **커밋 안 함.** 새 파일 위주. 기존 파일 접촉은 이번 작업 범위(미니게임) 안의 앵커뿐.
+- 에셋 59종 → `Assets/Resources/MinigameArt/`(FBX + Higgsfield 텍스처 5장). Blender 5.3을 MCP로 조종해 54종 절차 모델링 + Blender 안 Higgsfield 애드온으로 Tripo text-to-3D 5종(크레딧 25 사용, 잔액 15). 스크립트 `tools/blender/minigame/`, 목록·미리보기·게임 화면 `미니게임-에셋/자체제작-v3/`.
+- 코드: 신규 `Minigame/Presentation/MgArt.cs`(로더·소재 역할 재색칠), `MgMinigameProbe.cs`(개발 빌드 전용 증거 파일). 수정 `MgArenaView.cs`·`MinigameChefAvatar.cs`(에셋 우선, 프리미티브 폴백), `MinigameDirector.cs`(개발 전용 `-oc2mgbot` 봇 입력 + 프로브, 캐시 해제), `MinigameHudView.cs`(♛→★), `Netcode/Oc2OnlineKitchen.cs`(개발 미니게임 자동 시작 1회만 — 일반 플레이 무관). 테스트 신규 `EditMode/Minigame/MinigameArtEditModeTests.cs`, `PlayMode/MinigameArtCaptureTests.cs`(Explicit).
+- 검증(Unity 6000.3.29f1 배치): EditMode **339/339**, PlayMode **164 통과 / 실패 0** (건너뜀 11 = 기존 Explicit 10 + 새 캡처 1). 실제 UGS Relay 2프로세스 대전 5판(눈싸움 2·비치발리·급강하·회전초밥) 전부 조기 승리 → 공유 맵 복귀, 예외 0, 게스트 3승(게스트 입력이 실제로 판을 바꿈). 설계 문서 §v3.2.
+- 주의: Unity 테스트 실행이 무관한 자산(머티리얼 6·Malgun 폰트·스프라이트 meta 3)을 다시 저장함 — 커밋 시 제외 권장.
+- 추가(같은 날 밤): 실기 Relay를 **11종 전부**로 넓혀 모두 통과(게스트 5승). 크레인이 월드맵에서 진입 불가였던 것을 발견 → 사용자 결정으로 **kevin-2·story-1-3 비컨이 크레인**(`MinigameCatalog.FamilyFor`; 썰기 7·초밥 5·크레인 8). EditMode **340/340**(열린 비컨에서 11종 진입 가능 검사 추가), 미니게임 PlayMode 13/13.

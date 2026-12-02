@@ -15,7 +15,7 @@ namespace Overcooked
         private const double MapSyncInterval = 1.0 / 25.0;
         private const string MenuHint = "방을 만들거나 친구에게 받은 코드로 참가하세요.";
 
-        private enum Phase { Menu, Lobby, Map, LoadingKitchen, Kitchen }
+        private enum Phase { Menu, Lobby, Map, LoadingKitchen, Kitchen, LoadingMinigame, Minigame }
 
         private NetworkManager _manager;
         private GameObject _proxyPrefab;
@@ -34,6 +34,9 @@ namespace Overcooked
         private bool _devLaunched;
         private double _devLaunchAt;
         private Oc2OnlineDynamics _dynamics;
+        private Oc2OnlineMinigame _minigame;
+        private bool _devMinigame;
+        private bool _returnAfterLoad;
         private bool _localReady;
         private bool _otherReady;
         private bool _guestSceneReady;
@@ -128,6 +131,15 @@ namespace Overcooked
             int stageArg = Array.IndexOf(args, "-oc2mpstage");
             if (stageArg >= 0 && stageArg + 1 < args.Length && !args[stageArg + 1].StartsWith("-", StringComparison.Ordinal))
                 _devStageId = args[stageArg + 1];
+            // "-oc2mpminigame <stage>": like -oc2mpstage, but the host launches
+            // the stage's minigame from the shared map instead of cooking.
+            int minigameArg = Array.IndexOf(args, "-oc2mpminigame");
+            if (minigameArg >= 0 && minigameArg + 1 < args.Length && !args[minigameArg + 1].StartsWith("-", StringComparison.Ordinal))
+            {
+                _devStageId = args[minigameArg + 1];
+                _devMinigame = true;
+                _directKitchen = false;
+            }
             await Awaitable.NextFrameAsync();
             await EnterAsync(host, host ? null : args[join + 1]);
         }
@@ -260,6 +272,10 @@ namespace Overcooked
                     _guestSceneReady = true;
                     TrySpawnChefs();
                     break;
+                case Oc2RoomSignal.MinigameReady when _guestId == sender &&
+                    (_phase == Phase.LoadingMinigame || _phase == Phase.Minigame):
+                    _minigame?.MarkPeerReady();
+                    break;
                 case Oc2RoomSignal.SetRiding when _guestId == sender && _phase == Phase.Map && (uint)value <= 1:
                     _map.SetRiding(1, value == 1);
                     break;
@@ -296,6 +312,17 @@ namespace Overcooked
                     _stageId = string.IsNullOrEmpty(stageId) ? null : stageId;
                     _ = LoadKitchenAsync();
                     break;
+                case Oc2RoomSignal.LoadMinigame when _phase == Phase.Map:
+                    _otherRoster = host;
+                    _stageId = string.IsNullOrEmpty(stageId) ? null : stageId;
+                    _ = LoadMinigameAsync();
+                    break;
+                case Oc2RoomSignal.ReturnToMap when _phase == Phase.Minigame || _phase == Phase.LoadingMinigame:
+                    // The host gave up waiting while this guest was still loading:
+                    // finish the load, then follow it back to the map.
+                    if (_working) _returnAfterLoad = true;
+                    else _ = ReturnToMapAsync();
+                    break;
             }
         }
 
@@ -315,7 +342,9 @@ namespace Overcooked
         private void OpenMap()
         {
             var world = WorldMapDirector.Instance;
-            world.EnterOnlineMap(KitchenMatchDirector.OnlinePrototypeStage, _hostRole ? StartKitchen : null);
+            // After a minigame the map reopens at the stage that was played.
+            world.EnterOnlineMap(_stageId ?? KitchenMatchDirector.OnlinePrototypeStage,
+                _hostRole ? StartKitchen : null, _hostRole ? StartMinigame : null);
             _map = new Oc2OnlineMap(world, _hostRole,
                 _hostRole ? _localRoster : _otherRoster, _hostRole ? _otherRoster : _localRoster);
             _phase = Phase.Map;
@@ -326,8 +355,13 @@ namespace Overcooked
                 // Development entry: drive to the requested beacon; Update()
                 // launches it once the guest is in the map too.
                 world.JumpToStage(_devStageId);
-                _devLaunched = false;
-                _devLaunchAt = Time.unscaledTimeAsDouble + 2.5;
+                // A dev minigame launches once: coming back from it must leave
+                // both players on the map (that return is what the run checks).
+                if (!_devMinigame || !_devLaunched)
+                {
+                    _devLaunched = false;
+                    _devLaunchAt = Time.unscaledTimeAsDouble + 2.5;
+                }
             }
         }
 
@@ -382,6 +416,99 @@ namespace Overcooked
             {
                 Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
                 await ReturnToMenuAsync("주방에 들어가지 못했습니다.");
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Minigame arena (design v3 6-6): host picks it on the shared map,
+        // both load MinigameArenaScene, guest reports ready, host simulates.
+        // ------------------------------------------------------------------
+
+        private void StartMinigame(string stageId)
+        {
+            if (!_hostRole || !_guestId.HasValue || _working || _phase != Phase.Map) return;
+            _stageId = string.IsNullOrEmpty(stageId) ? null : stageId;
+            _room.SendSignal(_guestId.Value, Oc2RoomSignal.LoadMinigame, PackRoster(), _stageId);
+            _ = LoadMinigameAsync();
+        }
+
+        private async Task LoadMinigameAsync()
+        {
+            _phase = Phase.LoadingMinigame;
+            _working = true;
+            _status = "미니게임 아레나로 이동 중…";
+            if (_map != null && _map.Truck != null) _map.Truck.ControlEnabled = false;
+
+            try
+            {
+                _minigame?.Dispose();
+                ulong peer = _hostRole ? _guestId.GetValueOrDefault(NetworkManager.ServerClientId) : NetworkManager.ServerClientId;
+                _minigame = new Oc2OnlineMinigame(_manager, _room, this, _hostRole, peer,
+                    _hostRole ? _localRoster : _otherRoster, _hostRole ? _otherRoster : _localRoster);
+                Oc2GameSession.SelectedStageId = string.IsNullOrEmpty(_stageId) ? "xmas-01" : _stageId;
+                Oc2GameSession.SelectedStageTitleOverride = null;
+                Minigame.MinigameDirector.PendingLink = _minigame;
+                await Awaitable.FromAsyncOperation(SceneManager.LoadSceneAsync(Minigame.MinigameDirector.SceneName));
+                await Awaitable.NextFrameAsync();
+                if (_disconnectedWhileWorking || Minigame.MinigameDirector.Instance == null)
+                    throw new InvalidOperationException("The minigame arena did not finish loading.");
+
+                _map = null;
+                _phase = Phase.Minigame;
+                _working = false;
+                _status = "온라인 1대1 미니게임";
+                if (_returnAfterLoad)
+                {
+                    _returnAfterLoad = false;
+                    _ = ReturnToMapAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
+                await ReturnToMenuAsync("미니게임에 들어가지 못했습니다.");
+            }
+        }
+
+        /// <summary>Host pressed "공유 맵으로" on the result screen.</summary>
+        internal void HostReturnToMapFromMinigame()
+        {
+            if (!_hostRole || _working || _phase != Phase.Minigame) return;
+            if (!_guestId.HasValue)
+            {
+                Back();
+                return;
+            }
+            _room.SendSignal(_guestId.Value, Oc2RoomSignal.ReturnToMap, PackRoster());
+            _ = ReturnToMapAsync();
+        }
+
+        /// <summary>"방 나가기" inside the arena: leaving the room is a forfeit for the other side.</summary>
+        internal void LeaveFromMinigame() => Back();
+
+        private async Task ReturnToMapAsync()
+        {
+            if (_working || (_phase != Phase.Minigame && _phase != Phase.LoadingMinigame)) return;
+            _working = true;
+            _status = "공유 맵으로 돌아가는 중…";
+            try
+            {
+                Minigame.MinigameDirector.Instance?.ReleaseForSceneTransition(WorldMapScene);
+                _minigame?.Dispose();
+                _minigame = null;
+                Oc2GameSession.SkipTitleOnWorldMapLoad = true;
+                await Awaitable.FromAsyncOperation(SceneManager.LoadSceneAsync(WorldMapScene));
+                await Awaitable.NextFrameAsync();
+                if (_disconnectedWhileWorking || WorldMapDirector.Instance == null)
+                    throw new InvalidOperationException("The shared map did not reopen.");
+                _working = false;
+                OpenMap();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
+                _working = false;
+                await ReturnToMenuAsync("공유 맵으로 돌아가지 못했습니다.");
             }
         }
 
@@ -440,7 +567,8 @@ namespace Overcooked
                 && Time.unscaledTimeAsDouble >= _devLaunchAt)
             {
                 _devLaunched = true;
-                WorldMapDirector.Instance?.TryLaunchStage(_devStageId);
+                if (_devMinigame) WorldMapDirector.Instance?.TryLaunchMinigame(_devStageId);
+                else WorldMapDirector.Instance?.TryLaunchStage(_devStageId);
             }
             if (RefreshPanel()) _panel.HandleInput();
         }
@@ -516,7 +644,7 @@ namespace Overcooked
             if (!_hostRole) return hint;
             var beacon = WorldMapDirector.Instance != null ? WorldMapDirector.Instance.NearestBeacon : null;
             return beacon != null
-                ? hint + $"\n{beacon.Label} · {(pad ? "A" : "Enter")}로 시작"
+                ? hint + $"\n{beacon.Label} · {(pad ? "A" : "Enter")} 요리 · {(pad ? "Y" : "M")} 미니게임"
                 : hint + "\n스테이지 근처에서 시작할 수 있습니다";
         }
 
@@ -555,6 +683,15 @@ namespace Overcooked
         {
             if (_phase == Phase.Menu || _leaving || (_hostRole && _guestId != clientId)) return;
 
+            // Guest dropped mid-minigame: the host stays in the arena, the
+            // match ends as a forfeit win, and the host leaves from the result.
+            if (_hostRole && (_phase == Phase.Minigame || _phase == Phase.LoadingMinigame) && _minigame != null)
+            {
+                _minigame.MarkPeerLeft();
+                _guestId = null;
+                return;
+            }
+
             if (_working) _disconnectedWhileWorking = true;
             else if (_hostRole && _phase == Phase.Lobby)
             {
@@ -577,6 +714,9 @@ namespace Overcooked
             Director?.SetOnlinePeerConnected(false);
             _probe?.Tick(Director, false, _status);
             _probe = null;
+            Minigame.MinigameDirector.Instance?.ReleaseForSceneTransition(WorldMapScene);
+            _minigame?.Dispose();
+            _minigame = null;
             _room?.Dispose();
             _room = null;
 
@@ -608,6 +748,8 @@ namespace Overcooked
                 _guestSceneReady = _kitchenPeerReady = _proxiesSpawned = false;
                 _disconnectedWhileWorking = false;
                 _autoReady = _directKitchen = false;
+                _devMinigame = false;
+                _returnAfterLoad = false;
                 _working = _leaving = false;
                 Oc2OnlineFeature.MenuSessionActive = false;
             }

@@ -16,6 +16,10 @@ namespace Overcooked
         LoadKitchen,
         KitchenReady,
         SetRiding,
+        // Minigame arena (design v3 6-6). Appended: values above are unchanged.
+        LoadMinigame,     // host -> guest: data = rosters, stageId = stage
+        MinigameReady,    // guest -> host: arena built
+        ReturnToMap,      // host -> guest: back to the shared world map
     }
 
     internal sealed class Oc2OnlineRoom : IDisposable

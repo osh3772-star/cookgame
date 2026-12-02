@@ -176,8 +176,10 @@ namespace Overcooked.Tests
             Assert.IsNotNull(catalog.GetSprite("step_fryer"));
 
             var enabledScenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
-            Assert.AreEqual(2, enabledScenes.Length);
+            // World map, kitchen, and the minigame arena (design v3.1, 2026-12-02).
+            Assert.AreEqual(3, enabledScenes.Length);
             Assert.IsTrue(enabledScenes[0].EndsWith("WorldMapScene.unity"));
+            Assert.IsTrue(enabledScenes[2].EndsWith("MinigameArenaScene.unity"));
             Assert.IsTrue(enabledScenes[1].EndsWith("KitchenStageScene.unity"));
         }
 

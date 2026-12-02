@@ -80,6 +80,8 @@ namespace Overcooked
         private string _cardStageId;
         private Button _enterStageButton;
         private TextMeshProUGUI _enterStageButtonText;
+        private Button _minigameButton;
+        private TextMeshProUGUI _minigameButtonText;
         private bool _cardLocked;
         private bool _cardUnderDevelopment;
         private TextMeshProUGUI _hintLabel;
@@ -209,6 +211,24 @@ namespace Overcooked
                     : _cardLocked && _director.State == WorldMapGameState.OnlineMap
                     ? "방장이 시작" : _cardLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
             }
+            RefreshMinigameButton();
+        }
+
+        private void RefreshMinigameButton()
+        {
+            if (_minigameButton == null) return;
+            var spec = string.IsNullOrEmpty(_cardStageId) ? null : Minigame.MinigameCatalog.Resolve(_cardStageId);
+            bool show = spec != null && _stageCard != null && _stageCard.activeSelf;
+            _minigameButton.gameObject.SetActive(show);
+            if (!show) return;
+            bool online = _director != null && _director.State == WorldMapGameState.OnlineMap;
+            bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
+            string key = pad ? (online ? "Y" : "X") : "M";
+            _minigameButton.interactable = !_cardLocked;
+            _minigameButtonText.text = _cardUnderDevelopment ? $"미니게임 · {spec.TitleKo} (개발 중)"
+                : online && _cardLocked ? $"미니게임 · {spec.TitleKo} · 방장이 시작"
+                : _cardLocked ? $"미니게임 · {spec.TitleKo} (잠김)"
+                : $"미니게임 · {spec.TitleKo}  ({key})";
         }
 
         private void BuildUi()
@@ -1427,6 +1447,13 @@ namespace Overcooked
             StyleButtonWithSprite(_enterStageButton, _wmBtnEmeraldSprite, Color.white, addTextShadow: true);
             _enterStageButtonText = _enterStageButton.GetComponentInChildren<TextMeshProUGUI>();
 
+            // Minigame entry (design v3 2-4): a slim button riding on top of
+            // the card so the card art and its layout stay untouched.
+            _minigameButton = Oc2UiFactory.CreateButton("MinigameBtn", _stageCard.transform, _catalog, "미니게임", 18f,
+                Oc2Palette.HudPanelSlate, Color.white, new Vector2(440f, 46f),
+                new Vector2(0.5f, 1f), new Vector2(0f, 30f), () => _director.TryLaunchMinigame(_cardStageId));
+            _minigameButtonText = _minigameButton.GetComponentInChildren<TextMeshProUGUI>();
+
             // Vibrant solid themed stage-kind badge ribbon on top-right
             var badgeGo = new GameObject("StageKindBadge");
             badgeGo.transform.SetParent(_stageCard.transform, false);
@@ -1803,6 +1830,7 @@ namespace Overcooked
                 _enterStageButtonText.text = _cardUnderDevelopment ? "개발 중 (진입 불가)"
                     : online && _cardLocked ? "방장이 시작"
                     : _cardLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
+            RefreshMinigameButton();
             StartCoroutine(Oc2Ease.PopTransform(_stageCard.transform, Vector3.one, 1.05f, 0.16f, true));
         }
 

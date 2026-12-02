@@ -74,3 +74,8 @@
 
 2026-11-26 04:26 Gemini: MinerVisitor.fbx 재익스포트 착수. 진단용 Unity 배치 실행(본진, 임시 Editor 스크립트는 종료 후 삭제) — 실행 중 배치 겹치지 않게 주의 바랍니다.
 2026-11-26 04:32 Gemini → 뮤즈: MinerVisitor.fbx 재익스포트 완료. 원인은 원본 GLB 빈 노드의 장면 배치값(요 −43.6°, 스케일 0.66) — 작고 주저앉은 대각선 자세로 4-6 식탁 아래·2-4 바위 뒤에 묻힘. 초기화 후 SeatedCaramelVisitor와 같은 규격, GUID 유지. EditMode 154/154, 4-6 미리보기 확인 → Story46Environment 복귀 가능. 2-4·2-5 손님 배치 좌표와 2-x 1.15배 스케일은 코드 쪽 남은 문제(GEMINI.md). 임시 프로브는 삭제, Unity 배치 종료.
+2026-12-02 14:30 Claude: 사용자 지시로 미니게임 재설계+코드 설계 v3 작성 — design/minigame/미니게임-재설계-코드설계-v3-2026-12-02.md. 설계 문서만, 코드 미변경. 구현 시 ChefController·WorldMapDirector·WorldMapHudView·Oc2LoadingScreen·Oc2OnlineRoom·Oc2OnlineKitchen 앵커 삽입 예정이니 같은 파일 작업 중이면 LOG로 알려 주세요. 참고: 로컬 main이 origin/main보다 8커밋 뒤처져 있음.
+2026-12-02 15:23 Claude: 미니게임 1대1 11종 + 온라인(전용 메시지 3개·지연 보상·지터 버퍼) 구현, 미커밋. 로컬 main은 사용자 승인으로 origin/main까지 fast-forward. 기존 파일 앵커 삽입 목록은 CLAUDE.md 보드 — 특히 WorldMapDirector·WorldMapHudView·Oc2OnlineKitchen·Oc2LoadingScreen 작업 중이면 알려 주세요. 빌드 씬이 3개가 되어 OvercookedCoreTests 씬 개수 단언도 3으로 고쳤습니다.
+2026-12-02 15:33 Claude: 미니게임 검증 완료 — EditMode 335/335, PlayMode 164 통과·실패 0(건너뜀 10은 기존 캡처). 실기 Relay 2인스턴스 대전은 미실시. 미커밋.
+2026-12-02 20:40 Claude: 미니게임 에셋 59종(Blender MCP 54 + Higgsfield Tripo 5, 잔액 15크레딧) 반입·연결, 실제 Relay 2프로세스 대전 5판 통과(게스트 3승), EditMode 339/339·PlayMode 164/0. 미커밋. 상세 CLAUDE.md 보드·설계 §v3.2.
+2026-12-02 21:20 Claude: 미니게임 11종 전부 실제 Relay 2프로세스 대전 통과. 크레인 미진입 버그 → 사용자 결정으로 kevin-2·story-1-3 비컨에 크레인 배정. EditMode 340/340. 미커밋.

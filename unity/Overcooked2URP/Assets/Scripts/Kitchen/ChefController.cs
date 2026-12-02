@@ -2420,6 +2420,9 @@ namespace Overcooked
 
         public static ChefPadState ReadLocalOnlineInput() => ReadChefInput(Oc2GameSession.PrimaryKeyboardScheme, 0, onlineControls: true);
 
+        /// <summary>One keyboard set + one pad slot, exactly as the kitchen reads them (minigame local 2P).</summary>
+        public static ChefPadState ReadSchemeInput(Oc2KeyboardScheme scheme, int padSlot) => ReadChefInput(scheme, padSlot);
+
         private static ChefPadState ReadChefInput(Oc2KeyboardScheme scheme, int padSlot, bool onlineControls = false)
         {
             var input = new ChefPadState();

@@ -73,6 +73,8 @@ namespace Overcooked
         private Pointer _titlePressPointer;
         private string _onlineStageId;
         private Action<string> _launchOnlineStage;
+        // Minigame entry on the shared online map (host only; design v3 6-6).
+        private Action<string> _launchOnlineMinigame;
         private Transform _onlineCameraTarget;
         private int _onlineMapOpenedFrame;
         internal bool CanLaunchOnlineStage => _launchOnlineStage != null;
@@ -705,6 +707,7 @@ namespace Overcooked
 
             State = WorldMapGameState.OnlineMenu;
             _launchOnlineStage = null;
+            _launchOnlineMinigame = null;
             _onlineCameraTarget = null;
             if (Truck != null) Truck.ControlEnabled = false;
             ApplyCameraPriorities();
@@ -713,13 +716,16 @@ namespace Overcooked
             OnlineMenuOpened.Invoke();
         }
 
-        public void EnterOnlineMap(string stageId, Action<string> launchStage)
+        public void EnterOnlineMap(string stageId, Action<string> launchStage) => EnterOnlineMap(stageId, launchStage, null);
+
+        public void EnterOnlineMap(string stageId, Action<string> launchStage, Action<string> launchMinigame)
         {
             if (Truck == null || State == WorldMapGameState.OnlineMap) return;
 
             State = WorldMapGameState.OnlineMap;
             _onlineStageId = stageId;
             _launchOnlineStage = launchStage;
+            _launchOnlineMinigame = launchMinigame;
             _onlineCameraTarget = Truck.transform;
             IsOverviewCamera = false;
             _onlineMapOpenedFrame = Time.frameCount;
@@ -859,6 +865,55 @@ namespace Overcooked
                 return;
             }
             LaunchStage(stageId);
+        }
+
+        /// <summary>
+        /// Player-facing minigame entry from the focused stage card (design v3
+        /// 2-4): same gates as cooking - under-development and locked stages
+        /// refuse, and on the shared online map only the host's callback can
+        /// start it (the guest follows through the room signal).
+        /// </summary>
+        public void TryLaunchMinigame(string stageId = null)
+        {
+            string chosenId = !string.IsNullOrEmpty(stageId)
+                ? stageId
+                : (NearestBeacon != null ? NearestBeacon.StageId : null);
+            if (chosenId == null || Minigame.MinigameCatalog.Resolve(chosenId) == null || Oc2CourseData.IsStageUnderDevelopment(chosenId))
+            {
+                Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
+                if (hudView != null && NearestBeacon != null) hudView.RefreshStageCard(NearestBeacon);
+                return;
+            }
+            if (State == WorldMapGameState.OnlineMap)
+            {
+                if (_launchOnlineMinigame != null && NearestBeacon != null && NearestBeacon.StageId == chosenId)
+                    _launchOnlineMinigame(chosenId);
+                return;
+            }
+            if (IsStageLocked(chosenId))
+            {
+                Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
+                return;
+            }
+            LaunchMinigame(chosenId);
+        }
+
+        /// <summary>Low-level minigame launch (tests, shortcuts): loads the arena scene for the stage.</summary>
+        public void LaunchMinigame(string stageId)
+        {
+            if (_transitioning || string.IsNullOrEmpty(stageId)) return;
+            var spec = Minigame.MinigameCatalog.Resolve(stageId);
+            if (spec == null) return;
+            _transitioning = true;
+            Oc2GameSession.SelectedStageId = stageId;
+            Oc2GameSession.SelectedStageTitleOverride = null;
+            Oc2GameSession.LastWorldMapStageId = stageId;
+            Oc2AssetCatalog.BeginPreloadWorldShard(stageId);
+            Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
+            var course = Oc2CourseData.GetCourse(stageId);
+            Oc2LoadingScreen.LoadScene(Minigame.MinigameDirector.SceneName, $"미니게임 · {spec.TitleKo}",
+                Minigame.MinigameCatalog.RuleLineKo(spec.family),
+                onBegin: () => Oc2AudioDirector.Instance.PlayCourseBgm(course));
         }
 
         public void ToggleSettings(bool open)
@@ -1028,6 +1083,9 @@ namespace Overcooked
                 if (_launchOnlineStage != null && Time.frameCount > _onlineMapOpenedFrame &&
                     ((kb != null && kb.enterKey.wasPressedThisFrame) || mapPad.confirmPressed))
                     TryLaunchStage();
+                if (_launchOnlineMinigame != null && Time.frameCount > _onlineMapOpenedFrame &&
+                    ((kb != null && kb.mKey.wasPressedThisFrame) || mapPad.workPressed))
+                    TryLaunchMinigame();
                 return;
             }
 
@@ -1107,6 +1165,10 @@ namespace Overcooked
                 {
                     TryLaunchStage(NearestBeacon.StageId);
                 }
+                else if (kb.mKey.wasPressedThisFrame && NearestBeacon != null)
+                {
+                    TryLaunchMinigame(NearestBeacon.StageId);
+                }
             }
             // Gamepad (Phase A, Switch layout): A enters the stage (the old
             // buttonSouth read is gone - B is now dash/back everywhere) and
@@ -1122,6 +1184,11 @@ namespace Overcooked
                 if (explorePad.confirmPressed && NearestBeacon != null)
                 {
                     TryLaunchStage(NearestBeacon.StageId);
+                }
+                else if (explorePad.swapPressed && NearestBeacon != null)
+                {
+                    // X is free in Explore (Y = overview, A = cook, B = boost).
+                    TryLaunchMinigame(NearestBeacon.StageId);
                 }
             }
         }
