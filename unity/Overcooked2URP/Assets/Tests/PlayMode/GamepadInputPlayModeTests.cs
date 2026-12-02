@@ -601,6 +601,7 @@ namespace Overcooked.Tests
             Time.timeScale = 1f;
             try
             {
+                Oc2GameSession.PrimaryKeyboardScheme = Oc2KeyboardScheme.Arrows;
                 yield return LoadKitchen("story-1-1");
                 var pad = InputSystem.AddDevice<Gamepad>();
                 yield return ClaimPad(pad);
