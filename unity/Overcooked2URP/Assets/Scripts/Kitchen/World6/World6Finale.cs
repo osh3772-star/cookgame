@@ -16,7 +16,23 @@ namespace Overcooked
     {
         private static readonly int[] WaveScores = { 0, 500, 1000 };
         private static readonly float[] WaveTimes = { 0f, 180f, 360f };
-        private static readonly string[] WaveNames = { "튀김", "부리또", "케이크" };
+        private static readonly string[] WaveNamesKo = { "튀김", "부리또", "케이크" };
+        private static string[] _waveNamesCache;
+        private static int _waveNamesCacheVersion = -1;
+        private static string[] WaveNames
+        {
+            get
+            {
+                if (_waveNamesCache == null || _waveNamesCacheVersion != Oc2Loc.Version)
+                {
+                    var names = new string[WaveNamesKo.Length];
+                    for (int i = 0; i < names.Length; i++) names[i] = Oc2Loc.T(WaveNamesKo[i]);
+                    _waveNamesCache = names;
+                    _waveNamesCacheVersion = Oc2Loc.Version;
+                }
+                return _waveNamesCache;
+            }
+        }
         private static readonly Color ClearColor = Oc2Palette.Hex("#203D50");
         private static readonly Color FogColor = Oc2Palette.Hex("#68AD90");
 
@@ -40,7 +56,7 @@ namespace Overcooked
 
         public static KitchenCourseSpec Build() => new KitchenCourseSpec
         {
-            stageId = "story-6-6", courseId = "world6-6", titleKo = "안개 성의 연회", theme = KitchenTheme.World6,
+            stageId = "story-6-6", courseId = "world6-6", titleKo = Oc2Loc.T("안개 성의 연회"), theme = KitchenTheme.World6,
             roundDurationSeconds = 1500f, halfX = 6.26f, halfZ = 3.54f, gridStep = 0.92f,
             star1Threshold = 500, star2Threshold = 1000, star3Threshold = 1500, star4Threshold = 1900,
             // Solo star set evidenced by captured screens (moved here from
@@ -53,13 +69,13 @@ namespace Overcooked
             chef1Spawn = new Vector3(-3.10f, 0f, 0.84f), chef2Spawn = new Vector3(3.40f, 0f, -0.04f),
             recipes = new[]
             {
-                Recipe("finale_fry_potato", "바삭 감자튀김", 84, 100f, "potato:cooked"),
-                Recipe("finale_fry_chicken", "허브 닭튀김", 89, 105f, "chicken:cooked"),
-                Recipe("finale_fry_combo", "모둠 튀김", 110, 115f, "potato:cooked", "chicken:cooked"),
-                Recipe("finale_wrap_chicken", "닭고기 부리또", 120, 115f, "tortilla:prepared", "rice:cooked", "chicken:cooked"),
-                Recipe("finale_wrap_beef", "소고기 부리또", 129, 125f, "tortilla:prepared", "rice:cooked", "beef:cooked"),
-                Recipe("finale_cake_plain", "연회 케이크", 123, 112f, "flour:cooked", "egg:prepared"),
-                Recipe("finale_cake_cocoa", "진한 초콜릿 케이크", 142, 124f, "flour:cooked", "egg:prepared", "chocolate:chopped"),
+                Recipe("finale_fry_potato", Oc2Loc.T("바삭 감자튀김"), 84, 100f, "potato:cooked"),
+                Recipe("finale_fry_chicken", Oc2Loc.T("허브 닭튀김"), 89, 105f, "chicken:cooked"),
+                Recipe("finale_fry_combo", Oc2Loc.T("모둠 튀김"), 110, 115f, "potato:cooked", "chicken:cooked"),
+                Recipe("finale_wrap_chicken", Oc2Loc.T("닭고기 부리또"), 120, 115f, "tortilla:prepared", "rice:cooked", "chicken:cooked"),
+                Recipe("finale_wrap_beef", Oc2Loc.T("소고기 부리또"), 129, 125f, "tortilla:prepared", "rice:cooked", "beef:cooked"),
+                Recipe("finale_cake_plain", Oc2Loc.T("연회 케이크"), 123, 112f, "flour:cooked", "egg:prepared"),
+                Recipe("finale_cake_cocoa", Oc2Loc.T("진한 초콜릿 케이크"), 142, 124f, "flour:cooked", "egg:prepared", "chocolate:chopped"),
             },
             stations = new[]
             {
@@ -135,16 +151,16 @@ namespace Overcooked
                 startsWithFryBasket = kind == StationKind.Fryer,
                 labelKo = kind switch
                 {
-                    StationKind.PizzaOven => "화덕",
-                    StationKind.Fryer => "튀김기",
-                    StationKind.StovePot => "냄비",
-                    StationKind.StovePan => "프라이팬",
-                    StationKind.ChoppingBoard => "도마",
-                    StationKind.ServingPass => "연회 배식",
-                    StationKind.PlateReturn => "접시 반환",
-                    StationKind.Sink => "싱크대",
-                    StationKind.TrashBin => "쓰레기통",
-                    _ => extinguisher ? "소화기" : "작업대"
+                    StationKind.PizzaOven => Oc2Loc.T("화덕"),
+                    StationKind.Fryer => Oc2Loc.T("튀김기"),
+                    StationKind.StovePot => Oc2Loc.T("냄비"),
+                    StationKind.StovePan => Oc2Loc.T("프라이팬"),
+                    StationKind.ChoppingBoard => Oc2Loc.T("도마"),
+                    StationKind.ServingPass => Oc2Loc.T("연회 배식"),
+                    StationKind.PlateReturn => Oc2Loc.T("접시 반환"),
+                    StationKind.Sink => Oc2Loc.T("싱크대"),
+                    StationKind.TrashBin => Oc2Loc.T("쓰레기통"),
+                    _ => extinguisher ? Oc2Loc.T("소화기") : Oc2Loc.T("작업대")
                 }
             };
 
@@ -161,7 +177,7 @@ namespace Overcooked
                 WaveIndex = next;
                 _waveStartedAt = _elapsed;
                 SetWaveMenu(next);
-                _match.hudView?.ShowBanner($"{next + 1}차 주문 · {WaveNames[next]} (지정 주문 {_designated.Completed}/{_designated.Total})", Oc2Palette.HudPanelNavy, 2.7f);
+                _match.hudView?.ShowBanner(Oc2Loc.T("{0}차 주문 · {1} (지정 주문 {2}/{3})", next + 1, WaveNames[next], _designated.Completed, _designated.Total), Oc2Palette.HudPanelNavy, 2.7f);
                 Oc2AudioDirector.Instance.PlaySfx("round_go_01", 0.78f);
             }
 

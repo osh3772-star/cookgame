@@ -150,7 +150,7 @@ namespace Overcooked
         public void RefreshPrompt()
         {
             _padPrompt = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
-            _prompt.text = _padPrompt ? "↑↓ 이동   A 선택   B 뒤로" : "↑↓ 이동   Enter 선택   Esc 뒤로";
+            _prompt.text = _padPrompt ? Oc2Loc.T("↑↓ 이동   A 선택   B 뒤로") : Oc2Loc.T("↑↓ 이동   Enter 선택   Esc 뒤로");
         }
 
         public void RefreshFocus(Selectable preferred = null)

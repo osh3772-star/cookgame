@@ -50,21 +50,21 @@ namespace Overcooked
 
         internal static string OpeningTip(string id) => id switch
         {
-            PondCourseId => "조이스틱으로 뗏목 조작",
-            BalloonCourseId => "바닥 화재는 소화기로",
-            MineCourseId => "조이스틱으로 광차 조작",
+            PondCourseId => Oc2Loc.T("조이스틱으로 뗏목 조작"),
+            BalloonCourseId => Oc2Loc.T("바닥 화재는 소화기로"),
+            MineCourseId => Oc2Loc.T("조이스틱으로 광차 조작"),
             _ => null
         };
 
-        private static KitchenCourseSpec Pond() => Course("story-5-1", PondCourseId, "연못 스시 식당",
+        private static KitchenCourseSpec Pond() => Course("story-5-1", PondCourseId, Oc2Loc.T("연못 스시 식당"),
             (240, 300, 420, 700), new Vector3(-3.35f, 0f, -0.46f), new Vector3(3.53f, 0f, -0.42f),
             new[]
             {
-                Dish("pond_fish_maki", "생선 김초밥", 83, "rice:cooked", "fish:chopped", "nori:prepared"),
-                Dish("pond_cucumber_maki", "오이 김초밥", 80, "rice:cooked", "cucumber:chopped", "nori:prepared"),
+                Dish("pond_fish_maki", Oc2Loc.T("생선 김초밥"), 83, "rice:cooked", "fish:chopped", "nori:prepared"),
+                Dish("pond_cucumber_maki", Oc2Loc.T("오이 김초밥"), 80, "rice:cooked", "cucumber:chopped", "nori:prepared"),
                 // Final QA step 4: the combined fish + cucumber maki was missing.
-                Dish("pond_fish_cucumber_maki", "생선 오이 김초밥", 95, "rice:cooked", "fish:chopped", "cucumber:chopped", "nori:prepared"),
-                Dish("pond_burger", "클래식 버거", 68, "burger_bun:prepared", "beef:cooked")
+                Dish("pond_fish_cucumber_maki", Oc2Loc.T("생선 오이 김초밥"), 95, "rice:cooked", "fish:chopped", "cucumber:chopped", "nori:prepared"),
+                Dish("pond_burger", Oc2Loc.T("클래식 버거"), 68, "burger_bun:prepared", "beef:cooked")
             },
             Crate("pond_rice", "rice", -5.22f, -2.41f),
             Crate("pond_nori", "nori", -4.12f, -2.41f),
@@ -86,16 +86,16 @@ namespace Overcooked
             Station("pond_joystick", StationKind.Joystick, -3.02f, 1.24f),
             Station(PondPlateStation, StationKind.PlateReturn, PondRaftWest.x, 0.31f, plate: true));
 
-        private static KitchenCourseSpec Balloon() => Course("story-5-2", BalloonCourseId, "버너 열기구 갑판",
+        private static KitchenCourseSpec Balloon() => Course("story-5-2", BalloonCourseId, Oc2Loc.T("버너 열기구 갑판"),
             (180, 220, 300, 580), new Vector3(-0.53f, 0f, -0.94f), new Vector3(3.36f, 0f, 0.96f),
             new[]
             {
-                Dish("balloon_burger", "클래식 버거", 68, "burger_bun:prepared", "beef:cooked"),
-                Dish("balloon_cheeseburger", "치즈버거", 79, "burger_bun:prepared", "beef:cooked", "cheese:chopped"),
-                Dish("balloon_garden_burger", "양상추 버거", 83, "burger_bun:prepared", "beef:cooked", "lettuce:chopped"),
+                Dish("balloon_burger", Oc2Loc.T("클래식 버거"), 68, "burger_bun:prepared", "beef:cooked"),
+                Dish("balloon_cheeseburger", Oc2Loc.T("치즈버거"), 79, "burger_bun:prepared", "beef:cooked", "cheese:chopped"),
+                Dish("balloon_garden_burger", Oc2Loc.T("양상추 버거"), 83, "burger_bun:prepared", "beef:cooked", "lettuce:chopped"),
                 // Final QA step 4: the two side salads were missing tickets.
-                Dish("balloon_tomato_salad", "토마토 샐러드", 62, "tomato:chopped", "lettuce:chopped"),
-                Dish("balloon_cheese_salad", "치즈 샐러드", 66, "cheese:chopped", "lettuce:chopped")
+                Dish("balloon_tomato_salad", Oc2Loc.T("토마토 샐러드"), 62, "tomato:chopped", "lettuce:chopped"),
+                Dish("balloon_cheese_salad", Oc2Loc.T("치즈 샐러드"), 66, "cheese:chopped", "lettuce:chopped")
             },
             Crate("balloon_tomato", "tomato", -0.90f, -2.42f),
             Crate("balloon_bun", "burger_bun", -1.98f, 2.49f),
@@ -116,13 +116,13 @@ namespace Overcooked
             Station("balloon_serve", StationKind.ServingPass, -5.29f, 0.04f, 90f),
             Station("balloon_return", StationKind.PlateReturn, -4.59f, -0.92f));
 
-        private static KitchenCourseSpec Mine() => Course("story-5-3", MineCourseId, "광차 부리또 광산",
+        private static KitchenCourseSpec Mine() => Course("story-5-3", MineCourseId, Oc2Loc.T("광차 부리또 광산"),
             (120, 140, 200, 680), new Vector3(-3.36f, 0f, -0.28f), new Vector3(4.16f, 0f, 0.13f),
             new[]
             {
-                Dish("mine_chicken_burrito", "닭고기 부리또", 99, "tortilla:prepared", "rice:cooked", "chicken:cooked"),
-                Dish("mine_beef_burrito", "소고기 부리또", 106, "tortilla:prepared", "rice:cooked", "beef:cooked"),
-                Dish("mine_mushroom_burrito", "버섯 부리또", 92, "tortilla:prepared", "rice:cooked", "mushroom:cooked")
+                Dish("mine_chicken_burrito", Oc2Loc.T("닭고기 부리또"), 99, "tortilla:prepared", "rice:cooked", "chicken:cooked"),
+                Dish("mine_beef_burrito", Oc2Loc.T("소고기 부리또"), 106, "tortilla:prepared", "rice:cooked", "beef:cooked"),
+                Dish("mine_mushroom_burrito", Oc2Loc.T("버섯 부리또"), 92, "tortilla:prepared", "rice:cooked", "mushroom:cooked")
             },
             Crate("mine_tortilla", "tortilla", -4.29f, -2.27f),
             Crate("mine_rice", "rice", -5.34f, -2.27f),
@@ -195,15 +195,15 @@ namespace Overcooked
                 startsWithPot = kind == StationKind.StovePot, startsWithPan = kind == StationKind.StovePan,
                 labelKo = kind switch
                 {
-                    StationKind.ServingPass => "배식대",
-                    StationKind.PlateReturn => "접시 반환대",
-                    StationKind.Sink => "싱크대",
-                    StationKind.StovePan => "프라이팬 버너",
-                    StationKind.StovePot => "냄비 버너",
-                    StationKind.ChoppingBoard => "도마",
-                    StationKind.TrashBin => "쓰레기통",
-                    StationKind.Joystick => "조이스틱",
-                    _ => extinguisher ? "소화기" : "작업대"
+                    StationKind.ServingPass => Oc2Loc.T("배식대"),
+                    StationKind.PlateReturn => Oc2Loc.T("접시 반환대"),
+                    StationKind.Sink => Oc2Loc.T("싱크대"),
+                    StationKind.StovePan => Oc2Loc.T("프라이팬 버너"),
+                    StationKind.StovePot => Oc2Loc.T("냄비 버너"),
+                    StationKind.ChoppingBoard => Oc2Loc.T("도마"),
+                    StationKind.TrashBin => Oc2Loc.T("쓰레기통"),
+                    StationKind.Joystick => Oc2Loc.T("조이스틱"),
+                    _ => extinguisher ? Oc2Loc.T("소화기") : Oc2Loc.T("작업대")
                 }
             };
         }

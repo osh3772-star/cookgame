@@ -259,7 +259,7 @@ namespace Overcooked
                 if (!_bannerShown && _director.hudView != null)
                 {
                     _bannerShown = true;
-                    _director.hudView.ShowBanner("재료 광차가 이동해요 · 상자 위치를 확인하세요", Oc2Palette.StatusAmber, 1.6f);
+                    _director.hudView.ShowBanner(Oc2Loc.T("재료 광차가 이동해요 · 상자 위치를 확인하세요"), Oc2Palette.StatusAmber, 1.6f);
                 }
             }
             else

@@ -318,7 +318,7 @@ namespace Overcooked
                     if (_joinBanners < MaxBannersPerKind && _director.hudView != null)
                     {
                         _joinBanners++;
-                        _director.hudView.ShowBanner("뗏목이 붙어요! 가운데 통로로 건너가요", Oc2Palette.StatusEmerald, 1.2f);
+                        _director.hudView.ShowBanner(Oc2Loc.T("뗏목이 붙어요! 가운데 통로로 건너가요"), Oc2Palette.StatusEmerald, 1.2f);
                     }
                     break;
                 case Story42RaftPhase.Merged:
@@ -347,7 +347,7 @@ namespace Overcooked
             if (_warnBanners < MaxBannersPerKind && _director.hudView != null)
             {
                 _warnBanners++;
-                _director.hudView.ShowBanner("곧 뗏목이 갈라져요!", Oc2Palette.StatusAmber, 1.1f);
+                _director.hudView.ShowBanner(Oc2Loc.T("곧 뗏목이 갈라져요!"), Oc2Palette.StatusAmber, 1.1f);
             }
         }
 

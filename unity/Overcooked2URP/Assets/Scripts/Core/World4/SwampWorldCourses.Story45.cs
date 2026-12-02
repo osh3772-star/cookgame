@@ -21,16 +21,16 @@ namespace Overcooked
         /// Coordinates are given in the rest pose (platform at the west dock).
         /// </summary>
         private static KitchenCourseSpec Story45() => Course(
-            "story-4-5", CourseId45, "스시 레스토랑", KitchenTheme.SushiCross, 240f, 200, 260, 360, 650, false,
+            "story-4-5", CourseId45, Oc2Loc.T("스시 레스토랑"), KitchenTheme.SushiCross, 240f, 200, 260, 360, 650, false,
             Story45Geometry.HalfX, Story45Geometry.HalfZ, Story45Geometry.GridStep,
             new Vector3(0f, 0f, 2.3f), new Vector3(-2.4f, 0f, 0f),
             new[]
             {
-                Recipe("s45_maki_fish", "연어 마키", 50, 95f, "rice:cooked", "nori:prepared", "fish:chopped"),
+                Recipe("s45_maki_fish", Oc2Loc.T("연어 마키"), 50, 95f, "rice:cooked", "nori:prepared", "fish:chopped"),
                 // Final QA step 3: the cucumber-only maki was missing from the 4-5 pool.
-                Recipe("s45_maki_cucumber", "오이 마키", 50, 95f, "rice:cooked", "nori:prepared", "cucumber:chopped"),
-                Recipe("s45_maki_fish_cucumber", "연어 오이 마키", 70, 95f, "rice:cooked", "nori:prepared", "cucumber:chopped", "fish:chopped"),
-                Recipe("s45_sashimi_fish", "생선 사시미", 30, 95f, "fish:chopped")
+                Recipe("s45_maki_cucumber", Oc2Loc.T("오이 마키"), 50, 95f, "rice:cooked", "nori:prepared", "cucumber:chopped"),
+                Recipe("s45_maki_fish_cucumber", Oc2Loc.T("연어 오이 마키"), 70, 95f, "rice:cooked", "nori:prepared", "cucumber:chopped", "fish:chopped"),
+                Recipe("s45_sashimi_fish", Oc2Loc.T("생선 사시미"), 30, 95f, "fish:chopped")
             },
             new[]
             {

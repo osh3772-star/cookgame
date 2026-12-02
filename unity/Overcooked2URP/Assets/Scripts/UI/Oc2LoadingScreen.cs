@@ -215,12 +215,12 @@ namespace Overcooked
             Oc2LoadingScreen.NotifyProgress(progress);
             if (_fillImage != null) _fillImage.fillAmount = progress;
             if (_loadingText != null)
-                _loadingText.text = $"로딩 중... {Mathf.RoundToInt(progress * 100f)}%";
+                _loadingText.text = Oc2Loc.T("로딩 중... {0}%", Mathf.RoundToInt(progress * 100f));
         }
 
         private void ApplyContent(string title, string infoLine)
         {
-            if (_titleText != null) _titleText.text = string.IsNullOrEmpty(title) ? "로딩" : title;
+            if (_titleText != null) _titleText.text = string.IsNullOrEmpty(title) ? Oc2Loc.T("로딩") : title;
             bool hasInfo = !string.IsNullOrEmpty(infoLine);
             if (_chip != null) _chip.SetActive(hasInfo);
             if (hasInfo && _chipText != null) _chipText.text = infoLine;
@@ -234,7 +234,7 @@ namespace Overcooked
         {
             if (Oc2PadInput.PadForPlayer(slot) != null)
             {
-                return $"{slot + 1}P 스틱 이동 · A 집기 · Y 썰기 · B 대시";
+                return Oc2Loc.T("{0}P 스틱 이동 · A 집기 · Y 썰기 · B 대시", slot + 1);
             }
             return slot == 0
                 ? $"1P {Oc2GameSession.KeyboardSchemeGuide(Oc2GameSession.PrimaryKeyboardScheme)}"
@@ -273,7 +273,7 @@ namespace Overcooked
             {
                 Oc2UiFactory.SetServicePanel(ribbon.GetComponent<Image>());
                 Oc2UiFactory.AddServiceSeal(ribbon, new Vector2(0f, 0.5f), new Vector2(48f, 0f), 56f);
-                _titleText = Oc2UiFactory.CreateText("TitleText", ribbon, _catalog, "로딩",
+                _titleText = Oc2UiFactory.CreateText("TitleText", ribbon, _catalog, Oc2Loc.T("로딩"),
                     30f, Oc2Palette.HudTextLight);
                 _titleText.rectTransform.offsetMin = new Vector2(88f, 9f);
                 _titleText.rectTransform.offsetMax = new Vector2(-88f, -9f);
@@ -300,7 +300,7 @@ namespace Overcooked
 
             // Loading label (carries the percentage).
             var labelRect = CreatePlainRect("LoadingLabel", rootRt, new Vector2(520f, 44f), new Vector2(0f, -34f));
-            _loadingText = Oc2UiFactory.CreateText("LoadingText", labelRect, _catalog, "로딩 중...",
+            _loadingText = Oc2UiFactory.CreateText("LoadingText", labelRect, _catalog, Oc2Loc.T("로딩 중..."),
                 26f, Oc2Palette.HudTextLight);
 
             // Progress bar: Fubuki track with the fill clipped by fillAmount.

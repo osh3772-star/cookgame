@@ -193,7 +193,7 @@ namespace Overcooked
     /// </summary>
     internal sealed class TutorialGuideRig : World1RigBase, ITutorialGuideRig
     {
-        private static readonly string[] StepTitles =
+        private static readonly string[] StepTitlesKo =
         {
             "양상추 상자에서 양상추를 집으세요",
             "도마에서 양상추를 썰어 주세요",
@@ -202,6 +202,22 @@ namespace Overcooked
             "오이 샐러드가 열렸습니다 — 썰고, 담고, 배식하세요",
             "튜토리얼 완료!"
         };
+        private static string[] _stepTitlesCache;
+        private static int _stepTitlesCacheVersion = -1;
+        private static string[] StepTitles
+        {
+            get
+            {
+                if (_stepTitlesCache == null || _stepTitlesCacheVersion != Oc2Loc.Version)
+                {
+                    var names = new string[StepTitlesKo.Length];
+                    for (int i = 0; i < names.Length; i++) names[i] = Oc2Loc.T(StepTitlesKo[i]);
+                    _stepTitlesCache = names;
+                    _stepTitlesCacheVersion = Oc2Loc.Version;
+                }
+                return _stepTitlesCache;
+            }
+        }
 
         private int _step;
         private int _bannerStep = -1;
@@ -498,7 +514,7 @@ namespace Overcooked
             if (!_warned && _elapsed >= StormAtSeconds - WarnBeforeSeconds)
             {
                 _warned = true;
-                Match.hudView?.ShowBanner("폭풍이 다가옵니다!", Oc2Palette.StatusAmber, 3.2f);
+                Match.hudView?.ShowBanner(Oc2Loc.T("폭풍이 다가옵니다!"), Oc2Palette.StatusAmber, 3.2f);
                 Oc2AudioDirector.Instance.PlaySfx("round_time_warning_01", 0.85f);
             }
             if (_elapsed >= StormAtSeconds) Transition(chefs);
@@ -534,7 +550,7 @@ namespace Overcooked
             if (sushi.Length > 0) Match.RecipeEngine.SelectOrderMenu(sushi);
 
             if (Match.impulseSource != null) Match.impulseSource.GenerateImpulse(0.35f);
-            Match.hudView?.ShowBanner("추락! 초밥 식당에 불시착했습니다", Oc2Palette.StatusDanger, 3.2f);
+            Match.hudView?.ShowBanner(Oc2Loc.T("추락! 초밥 식당에 불시착했습니다"), Oc2Palette.StatusDanger, 3.2f);
             Oc2AudioDirector.Instance.PlaySfx("round_go_01", 0.85f);
         }
 

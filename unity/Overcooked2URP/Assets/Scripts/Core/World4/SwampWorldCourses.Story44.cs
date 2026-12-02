@@ -13,15 +13,15 @@ namespace Overcooked
         /// Star targets 220 / 280 / 380 / 800 from the loading card, 3:30 round.
         /// </summary>
         private static KitchenCourseSpec Story44() => Course(
-            "story-4-4", CourseId44, "늪 강", KitchenTheme.SwampRiver, 210f, 220, 280, 380, 800, autoClean: false,
+            "story-4-4", CourseId44, Oc2Loc.T("늪 강"), KitchenTheme.SwampRiver, 210f, 220, 280, 380, 800, autoClean: false,
             halfX: Story44Geometry.HalfX, halfZ: Story44Geometry.HalfZ, gridStep: Story44Geometry.GridStep,
             chef1Spawn: new Vector3(-3.2f, 0f, 1.4f),
             chef2Spawn: new Vector3(3.2f, 0f, -1.4f),
             recipes: new[]
             {
-                Recipe("s44_chicken_chips", "치킨 앤 칩스", 60, 95f, "chicken:cooked", "potato:cooked"),
-                Recipe("s44_fried_chicken", "닭튀김", 35, 85f, "chicken:cooked"),
-                Recipe("s44_chips", "감자튀김", 30, 85f, "potato:cooked")
+                Recipe("s44_chicken_chips", Oc2Loc.T("치킨 앤 칩스"), 60, 95f, "chicken:cooked", "potato:cooked"),
+                Recipe("s44_fried_chicken", Oc2Loc.T("닭튀김"), 35, 85f, "chicken:cooked"),
+                Recipe("s44_chips", Oc2Loc.T("감자튀김"), 30, 85f, "potato:cooked")
             },
             stations: new[]
             {

@@ -47,14 +47,14 @@ namespace Overcooked
 
         public static string OpeningTip(string key) => NormalizeKey(key) switch
         {
-            "xmas-01" => "우유+썬 초콜릿을 끓여 컨베이어로 건네세요!",
-            "xmas-02" => "위·아래 눈다리가 교대로 가라앉아요!",
-            "xmas-03" => "이동 냄비와 물 웅덩이를 조심하세요!",
-            "xmas-04" => "중앙 분리벽이 이동해요! 오렌지로 푸딩 완성!",
-            "xmas-05" => "교대 직전 다리 돌풍! 대시로 돌파하세요!",
-            "xmas-06" => "중앙 버튼으로 위·아래 테이블을 교체하세요!",
-            "xmas-08" => "위층 오렌지·아래층 건과일 백팩을 활용하세요!",
-            "xmas-10" => "대포로 발판 착지, 포털로 복귀! (솔로 3초 발사)",
+            "xmas-01" => Oc2Loc.T("우유+썬 초콜릿을 끓여 컨베이어로 건네세요!"),
+            "xmas-02" => Oc2Loc.T("위·아래 눈다리가 교대로 가라앉아요!"),
+            "xmas-03" => Oc2Loc.T("이동 냄비와 물 웅덩이를 조심하세요!"),
+            "xmas-04" => Oc2Loc.T("중앙 분리벽이 이동해요! 오렌지로 푸딩 완성!"),
+            "xmas-05" => Oc2Loc.T("교대 직전 다리 돌풍! 대시로 돌파하세요!"),
+            "xmas-06" => Oc2Loc.T("중앙 버튼으로 위·아래 테이블을 교체하세요!"),
+            "xmas-08" => Oc2Loc.T("위층 오렌지·아래층 건과일 백팩을 활용하세요!"),
+            "xmas-10" => Oc2Loc.T("대포로 발판 착지, 포털로 복귀! (솔로 3초 발사)"),
             _ => null
         };
 
@@ -79,7 +79,7 @@ namespace Overcooked
         {
             var recipes = WinterProcessRules.BuildHotChocolateMenu(includeMarshmallow: false);
             return Course(
-                "xmas-01", "윈터 1-1 · 크리스마스 마켓 광장", KitchenTheme.WinterMarket,
+                "xmas-01", Oc2Loc.T("윈터 1-1 · 크리스마스 마켓 광장"), KitchenTheme.WinterMarket,
                 210f, 5.8f, 3.8f, (380, 520, 660, 880),
                 new Vector3(-3.3f, 0f, 0.2f), new Vector3(3.3f, 0f, 0.2f),
                 recipes,
@@ -127,7 +127,7 @@ namespace Overcooked
                 WinterProcessRules.BuildHotChocolateMenu(includeMarshmallow: false),
                 WinterProcessRules.BuildDessertMenu(includePudding: false));
             return Course(
-                "xmas-02", "윈터 1-2 · 얼어붙은 눈다리 마켓", KitchenTheme.WinterMarket,
+                "xmas-02", Oc2Loc.T("윈터 1-2 · 얼어붙은 눈다리 마켓"), KitchenTheme.WinterMarket,
                 270f, 6.0f, 4.0f, (780, 1040, 1300, 2000),
                 new Vector3(-3.6f, 0f, 0.2f), new Vector3(3.6f, 0f, -0.2f),
                 recipes,
@@ -171,7 +171,7 @@ namespace Overcooked
                 WinterProcessRules.BuildHotChocolateMenu(includeMarshmallow: true),
                 WinterProcessRules.BuildDessertMenu(includePudding: false));
             return Course(
-                "xmas-03", "윈터 1-3 · 얼음 웅덩이 선물 거리", KitchenTheme.WinterMarket,
+                "xmas-03", Oc2Loc.T("윈터 1-3 · 얼음 웅덩이 선물 거리"), KitchenTheme.WinterMarket,
                 210f, 6.0f, 4.0f, (440, 600, 760, 950),
                 new Vector3(-3.8f, 0f, 2.0f), new Vector3(3.8f, 0f, -2.0f),
                 recipes,
@@ -220,7 +220,7 @@ namespace Overcooked
                 WinterProcessRules.BuildHotChocolateMenu(includeMarshmallow: true),
                 WinterProcessRules.BuildDessertMenu(includePudding: true));
             return Course(
-                "xmas-04", "윈터 1-4 · 이동 벽체 대형 마켓", KitchenTheme.WinterMarket,
+                "xmas-04", Oc2Loc.T("윈터 1-4 · 이동 벽체 대형 마켓"), KitchenTheme.WinterMarket,
                 270f, 6.2f, 4.2f, (760, 1020, 1280, 1900),
                 new Vector3(-3.2f, 0f, 0.5f), new Vector3(3.2f, 0f, -0.5f),
                 recipes,
@@ -281,7 +281,7 @@ namespace Overcooked
                 WinterProcessRules.BuildHotChocolateMenu(includeMarshmallow: true),
                 WinterProcessRules.BuildDessertMenu(includePudding: true));
             return Course(
-                "xmas-05", "윈터 1-5 · 눈보라 다리 대칭 주방", KitchenTheme.WinterMarket,
+                "xmas-05", Oc2Loc.T("윈터 1-5 · 눈보라 다리 대칭 주방"), KitchenTheme.WinterMarket,
                 270f, 6.2f, 4.2f, (620, 820, 1040, 1500),
                 new Vector3(-3.8f, 0f, 0.0f), new Vector3(3.8f, 0f, 0.0f),
                 recipes,
@@ -338,7 +338,7 @@ namespace Overcooked
         {
             var recipes = WinterProcessRules.BuildHotChocolateMenu(includeMarshmallow: true, marshmallowWeight: 2);
             return Course(
-                "xmas-06", "원더랜드 2-1 · 버튼 교대 빙하 주방", KitchenTheme.WinterWonderland,
+                "xmas-06", Oc2Loc.T("원더랜드 2-1 · 버튼 교대 빙하 주방"), KitchenTheme.WinterWonderland,
                 210f, 5.8f, 3.9f, (300, 680, 1060, 1660),
                 new Vector3(-2.6f, 0f, 0.2f), new Vector3(2.6f, 0f, 0.2f),
                 recipes,
@@ -386,7 +386,7 @@ namespace Overcooked
                 WinterProcessRules.BuildDessertMenu(includePudding: true, dessertWeight: 2),
                 WinterProcessRules.BuildHotChocolateMenu(includeMarshmallow: true, marshmallowWeight: 1));
             return Course(
-                "xmas-08", "원더랜드 2-2 · 백팩 2층 설산 샬레", KitchenTheme.WinterWonderland,
+                "xmas-08", Oc2Loc.T("원더랜드 2-2 · 백팩 2층 설산 샬레"), KitchenTheme.WinterWonderland,
                 240f, 6.2f, 4.3f, (440, 960, 1500, 2320),
                 new Vector3(-1.8f, 1.15f, 2.4f), new Vector3(1.8f, 0f, -2.1f),
                 recipes,
@@ -437,7 +437,7 @@ namespace Overcooked
                 WinterProcessRules.BuildHotChocolateMenu(includeMarshmallow: true),
                 WinterProcessRules.BuildDessertMenu(includePudding: true));
             return Course(
-                "xmas-10", "원더랜드 2-3 · 대포와 포털 대축제", KitchenTheme.WinterWonderland,
+                "xmas-10", Oc2Loc.T("원더랜드 2-3 · 대포와 포털 대축제"), KitchenTheme.WinterWonderland,
                 240f, 6.4f, 4.3f, (500, 760, 1100, 1600),
                 new Vector3(-4.0f, 0f, 0.6f), new Vector3(4.0f, 0f, 0.2f),
                 recipes,
@@ -541,7 +541,7 @@ namespace Overcooked
             => new CourseStationSpec
             {
                 stationId = id,
-                labelKo = Oc2CourseData.IngredientLabelsKo.TryGetValue(toppingIngredient, out var lbl) ? lbl + " 토핑" : "토핑",
+                labelKo = Oc2CourseData.IngredientLabelsKo.TryGetValue(toppingIngredient, out var lbl) ? lbl + Oc2Loc.T(" 토핑") : Oc2Loc.T("토핑"),
                 kind = ToppingStation,
                 position = new Vector3(x, 0f, z),
                 yawDeg = yaw,
@@ -552,7 +552,7 @@ namespace Overcooked
             => new CourseStationSpec
             {
                 stationId = id,
-                labelKo = Oc2CourseData.IngredientLabelsKo.TryGetValue(ingredient, out var lbl) ? lbl + " 백팩" : "백팩",
+                labelKo = Oc2CourseData.IngredientLabelsKo.TryGetValue(ingredient, out var lbl) ? lbl + Oc2Loc.T(" 백팩") : Oc2Loc.T("백팩"),
                 kind = BackpackStand,
                 position = new Vector3(x, y, z),
                 yawDeg = yaw,

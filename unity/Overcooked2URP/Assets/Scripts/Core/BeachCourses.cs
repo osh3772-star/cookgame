@@ -58,21 +58,21 @@ namespace Overcooked
 
         internal static string OpeningTip(string key) => key switch
         {
-            "beach-01" or "beach-02" or "beach-04" => "과일을 썰어 블렌더에 갈고 컵에 담으세요",
-            "beach-03" or "beach-07" => "패티를 팬에 굽고 번에 올리세요",
-            "beach-05" or "beach-06" or "beach-09" => "꼬치를 꿰어 바비큐에 굽고 풀무로 불을 살리세요",
-            "beach-08" => "반죽을 믹서에 섞어 화덕에 구우세요",
-            "beach-10" => "스무디와 꼬치 주문이 함께 들어옵니다",
-            "beach-11" => "꼬치와 팬케이크를 함께 만드세요",
-            "beach-12" => "스무디·버거·꼬치 대연회입니다",
-            "beach-13" => "반죽을 빚어 찜기에 찌세요",
+            "beach-01" or "beach-02" or "beach-04" => Oc2Loc.T("과일을 썰어 블렌더에 갈고 컵에 담으세요"),
+            "beach-03" or "beach-07" => Oc2Loc.T("패티를 팬에 굽고 번에 올리세요"),
+            "beach-05" or "beach-06" or "beach-09" => Oc2Loc.T("꼬치를 꿰어 바비큐에 굽고 풀무로 불을 살리세요"),
+            "beach-08" => Oc2Loc.T("반죽을 믹서에 섞어 화덕에 구우세요"),
+            "beach-10" => Oc2Loc.T("스무디와 꼬치 주문이 함께 들어옵니다"),
+            "beach-11" => Oc2Loc.T("꼬치와 팬케이크를 함께 만드세요"),
+            "beach-12" => Oc2Loc.T("스무디·버거·꼬치 대연회입니다"),
+            "beach-13" => Oc2Loc.T("반죽을 빚어 찜기에 찌세요"),
             _ => null
         };
 
         private static KitchenCourseSpec Beach01()
         {
             var spec = Course(
-            "beach-01", "모래사장 주스 바", 210f, 5.45f, 3.9f, (120, 280, 460, 720), 1,
+            "beach-01", Oc2Loc.T("모래사장 주스 바"), 210f, 5.45f, 3.9f, (120, 280, 460, 720), 1,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             SmoothieBasicRecipes(),
             Crate("beach01_crate_strawberry", "strawberry", -0.62f, 3.9f, 180f),
@@ -93,7 +93,7 @@ namespace Overcooked
         }
 
         private static KitchenCourseSpec Beach02() => Course(
-            "beach-02", "부두 주스 선착장", 208f, 5.75f, 4.1f, (100, 220, 340, 540), 1,
+            "beach-02", Oc2Loc.T("부두 주스 선착장"), 208f, 5.75f, 4.1f, (100, 220, 340, 540), 1,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             SmoothieFullRecipes(),
             Crate("beach02_crate_strawberry", "strawberry", -1.86f, 4.1f, 180f),
@@ -112,7 +112,7 @@ namespace Overcooked
             Station("beach02_work_s", Counter, -2.48f, -4.1f, 0f, extinguisher: true));
 
         private static KitchenCourseSpec Beach03() => Course(
-            "beach-03", "쌍둥이 데크 버거", 209f, 5.75f, 4.1f, (220, 500, 780, 1200), 2,
+            "beach-03", Oc2Loc.T("쌍둥이 데크 버거"), 209f, 5.75f, 4.1f, (220, 500, 780, 1200), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             BurgerBeach03Recipes(),
             Crate("beach03_crate_burger_bun", "burger_bun", -5.35f, 2f, 90f),
@@ -135,7 +135,7 @@ namespace Overcooked
             Station("beach03_gun", Counter, 3.3f, -4.1f, 0f, waterGun: true));
 
         private static KitchenCourseSpec Beach04() => Course(
-            "beach-04", "리조트 풀 주스 바", 208f, 5.75f, 4.1f, (180, 400, 620, 970), 2,
+            "beach-04", Oc2Loc.T("리조트 풀 주스 바"), 208f, 5.75f, 4.1f, (180, 400, 620, 970), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             SmoothieFullRecipes(),
             Crate("beach04_crate_strawberry", "strawberry", -1.86f, 4.1f, 180f),
@@ -157,7 +157,7 @@ namespace Overcooked
         private static KitchenCourseSpec Beach05()
         {
             var spec = Course(
-            "beach-05", "모래뜰 바비큐장", 180f, 5.75f, 4.1f, (160, 360, 560, 890), 2,
+            "beach-05", Oc2Loc.T("모래뜰 바비큐장"), 180f, 5.75f, 4.1f, (160, 360, 560, 890), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             KebabRecipes(),
             Crate("beach05_crate_tomato", "tomato", -1.86f, 4.1f, 180f),
@@ -181,7 +181,7 @@ namespace Overcooked
         }
 
         private static KitchenCourseSpec Beach06() => Course(
-            "beach-06", "물 위 뗏목 바비큐", 239f, 5.45f, 3.9f, (120, 280, 460, 720), 2,
+            "beach-06", Oc2Loc.T("물 위 뗏목 바비큐"), 239f, 5.45f, 3.9f, (120, 280, 460, 720), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             KebabRecipes(),
             Crate("beach06_crate_pineapple", "pineapple", -3.72f, -3.9f, 0f),
@@ -208,7 +208,7 @@ namespace Overcooked
         private static KitchenCourseSpec Beach07()
         {
             var spec = Course(
-            "beach-07", "섬 링 버거", 208f, 5.75f, 4.1f, (120, 260, 420, 650), 2,
+            "beach-07", Oc2Loc.T("섬 링 버거"), 208f, 5.75f, 4.1f, (120, 260, 420, 650), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             BurgerFullRecipes(),
             Crate("beach07_crate_burger_bun", "burger_bun", -3.1f, 4.1f, 180f),
@@ -252,7 +252,7 @@ namespace Overcooked
         private static KitchenCourseSpec Beach08()
         {
             var spec = Course(
-            "beach-08", "해변 케이크 미로", 268f, 6.0f, 4.2f, (200, 440, 700, 1080), 2,
+            "beach-08", Oc2Loc.T("해변 케이크 미로"), 268f, 6.0f, 4.2f, (200, 440, 700, 1080), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             CakeRecipes(),
             Crate("beach08_crate_honey", "honey", -2.48f, 4.2f, 180f),
@@ -292,7 +292,7 @@ namespace Overcooked
         }
 
         private static KitchenCourseSpec Beach09() => Course(
-            "beach-09", "긴 데크 바비큐", 238f, 6.0f, 4.1f, (180, 380, 600, 930), 2,
+            "beach-09", Oc2Loc.T("긴 데크 바비큐"), 238f, 6.0f, 4.1f, (180, 380, 600, 930), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             KebabRecipes(),
             Crate("beach09_crate_tomato", "tomato", -1.86f, 4.1f, 180f),
@@ -312,7 +312,7 @@ namespace Overcooked
             Station("beach09_work_s", Counter, -2.48f, -4.1f, 0f));
 
         private static KitchenCourseSpec Beach10() => Course(
-            "beach-10", "캠프 주스·바비큐", 238f, 5.75f, 4.1f, (140, 300, 480, 750), 2,
+            "beach-10", Oc2Loc.T("캠프 주스·바비큐"), 238f, 5.75f, 4.1f, (140, 300, 480, 750), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             CampRecipes(),
             Crate("beach10_crate_banana", "banana", -2.48f, 4.1f, 180f),
@@ -342,7 +342,7 @@ namespace Overcooked
             Station("beach10_gun", Counter, 4.96f, -4.1f, 0f, waterGun: true));
 
         private static KitchenCourseSpec Beach11() => Course(
-            "beach-11", "고래 구경 보트 주방", 238f, 5.75f, 4.1f, (120, 280, 460, 720), 2,
+            "beach-11", Oc2Loc.T("고래 구경 보트 주방"), 238f, 5.75f, 4.1f, (120, 280, 460, 720), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             BoatRecipes(),
             Crate("beach11_crate_beef", "beef", -5.35f, 2.6f, 90f),
@@ -377,7 +377,7 @@ namespace Overcooked
             Station("beach11_work", Counter, 2.48f, -4.1f, 0f, extinguisher: true));
 
         private static KitchenCourseSpec Beach12() => Course(
-            "beach-12", "비치 대연회", 390f, 6.2f, 4.3f, (240, 540, 840, 1300), 2,
+            "beach-12", Oc2Loc.T("비치 대연회"), 390f, 6.2f, 4.3f, (240, 540, 840, 1300), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             FinaleRecipes(),
             Crate("beach12_crate_strawberry", "strawberry", -4.34f, 4.3f, 180f),
@@ -407,7 +407,7 @@ namespace Overcooked
         private static KitchenCourseSpec Beach13()
         {
             var spec = Course(
-            "beach-13", "실내 풀 만두 찜방", 239f, 5.75f, 4.15f, (100, 220, 340, 530), 2,
+            "beach-13", Oc2Loc.T("실내 풀 만두 찜방"), 239f, 5.75f, 4.15f, (100, 220, 340, 530), 2,
             new Vector3(-1.6f, 0f, -0.6f), new Vector3(1.6f, 0f, 0.6f),
             DumplingRecipes(),
             Crate("beach13_crate_flour", "flour", -2.48f, -4.15f, 0f),
@@ -440,41 +440,41 @@ namespace Overcooked
 
         private static CourseRecipeSpec[] SmoothieBasicRecipes() => new[]
         {
-            Smoothie("smoothie_strawberry", "딸기 스무디", 100, 90f, ("strawberry", 3)),
-            Smoothie("smoothie_banana", "바나나 스무디", 100, 90f, ("banana", 3))
+            Smoothie("smoothie_strawberry", Oc2Loc.T("딸기 스무디"), 100, 90f, ("strawberry", 3)),
+            Smoothie("smoothie_banana", Oc2Loc.T("바나나 스무디"), 100, 90f, ("banana", 3))
         };
 
         private static CourseRecipeSpec[] SmoothieFullRecipes() => new[]
         {
-            Smoothie("smoothie_strawberry", "딸기 스무디", 100, 90f, ("strawberry", 3)),
-            Smoothie("smoothie_banana", "바나나 스무디", 100, 90f, ("banana", 3)),
-            Smoothie("smoothie_watermelon", "수박 스무디", 110, 95f, ("watermelon", 3)),
-            Smoothie("smoothie_pineapple", "파인애플 스무디", 115, 95f, ("pineapple", 3)),
-            Smoothie("smoothie_banana_pineapple", "바나나 파인애플 스무디", 130, 105f, ("banana", 2), ("pineapple", 2)),
-            Smoothie("smoothie_four_fruit", "네 과일 스무디", 140, 110f,
+            Smoothie("smoothie_strawberry", Oc2Loc.T("딸기 스무디"), 100, 90f, ("strawberry", 3)),
+            Smoothie("smoothie_banana", Oc2Loc.T("바나나 스무디"), 100, 90f, ("banana", 3)),
+            Smoothie("smoothie_watermelon", Oc2Loc.T("수박 스무디"), 110, 95f, ("watermelon", 3)),
+            Smoothie("smoothie_pineapple", Oc2Loc.T("파인애플 스무디"), 115, 95f, ("pineapple", 3)),
+            Smoothie("smoothie_banana_pineapple", Oc2Loc.T("바나나 파인애플 스무디"), 130, 105f, ("banana", 2), ("pineapple", 2)),
+            Smoothie("smoothie_four_fruit", Oc2Loc.T("네 과일 스무디"), 140, 110f,
                 ("strawberry", 1), ("banana", 1), ("watermelon", 1), ("pineapple", 1))
         };
 
         private static CourseRecipeSpec[] BurgerBeach03Recipes() => new[]
         {
-            Recipe("burger_lettuce", "양상추 버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce" }, 110, 88f),
-            Recipe("burger_tomato", "토마토 버거", new[] { "burger_bun:prepared", "beef:cooked", "tomato:chopped" }, new[] { "burger_bun", "cooked_beef", "tomato" }, 115, 90f),
-            Recipe("burger_pineapple", "파인애플 버거", new[] { "burger_bun:prepared", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "pineapple" }, 120, 92f),
-            Recipe("burger_lettuce_cheese", "양상추 치즈버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "cheese:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce", "cheese" }, 135, 98f),
-            Recipe("burger_lettuce_tomato", "양상추 토마토 버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce", "tomato" }, 140, 100f),
+            Recipe("burger_lettuce", Oc2Loc.T("양상추 버거"), new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce" }, 110, 88f),
+            Recipe("burger_tomato", Oc2Loc.T("토마토 버거"), new[] { "burger_bun:prepared", "beef:cooked", "tomato:chopped" }, new[] { "burger_bun", "cooked_beef", "tomato" }, 115, 90f),
+            Recipe("burger_pineapple", Oc2Loc.T("파인애플 버거"), new[] { "burger_bun:prepared", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "pineapple" }, 120, 92f),
+            Recipe("burger_lettuce_cheese", Oc2Loc.T("양상추 치즈버거"), new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "cheese:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce", "cheese" }, 135, 98f),
+            Recipe("burger_lettuce_tomato", Oc2Loc.T("양상추 토마토 버거"), new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce", "tomato" }, 140, 100f),
             // Double patty (step 6): the multiset rules already count
             // duplicates, so two patties on one bun is a data-only recipe.
-            Recipe("burger_pineapple_double", "파인애플 더블 버거", new[] { "burger_bun:prepared", "beef:cooked", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "cooked_beef", "pineapple" }, 150, 105f)
+            Recipe("burger_pineapple_double", Oc2Loc.T("파인애플 더블 버거"), new[] { "burger_bun:prepared", "beef:cooked", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "cooked_beef", "pineapple" }, 150, 105f)
         };
 
         private static CourseRecipeSpec[] BurgerFullRecipes() => new[]
         {
-            Recipe("burger_basic", "클래식 버거", new[] { "burger_bun:prepared", "beef:cooked" }, new[] { "burger_bun", "cooked_beef" }, 95, 80f),
-            Recipe("burger_cheese", "치즈버거", new[] { "burger_bun:prepared", "beef:cooked", "cheese:chopped" }, new[] { "burger_bun", "cooked_beef", "cheese" }, 120, 90f),
-            Recipe("burger_lettuce", "양상추 버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce" }, 110, 88f),
-            Recipe("burger_lettuce_tomato", "양상추 토마토 버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce", "tomato" }, 140, 100f),
-            Recipe("burger_pineapple", "파인애플 버거", new[] { "burger_bun:prepared", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "pineapple" }, 120, 92f),
-            Recipe("burger_pineapple_double", "파인애플 더블 버거", new[] { "burger_bun:prepared", "beef:cooked", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "cooked_beef", "pineapple" }, 150, 105f)
+            Recipe("burger_basic", Oc2Loc.T("클래식 버거"), new[] { "burger_bun:prepared", "beef:cooked" }, new[] { "burger_bun", "cooked_beef" }, 95, 80f),
+            Recipe("burger_cheese", Oc2Loc.T("치즈버거"), new[] { "burger_bun:prepared", "beef:cooked", "cheese:chopped" }, new[] { "burger_bun", "cooked_beef", "cheese" }, 120, 90f),
+            Recipe("burger_lettuce", Oc2Loc.T("양상추 버거"), new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce" }, 110, 88f),
+            Recipe("burger_lettuce_tomato", Oc2Loc.T("양상추 토마토 버거"), new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce", "tomato" }, 140, 100f),
+            Recipe("burger_pineapple", Oc2Loc.T("파인애플 버거"), new[] { "burger_bun:prepared", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "pineapple" }, 120, 92f),
+            Recipe("burger_pineapple_double", Oc2Loc.T("파인애플 더블 버거"), new[] { "burger_bun:prepared", "beef:cooked", "beef:cooked", "pineapple:chopped" }, new[] { "burger_bun", "cooked_beef", "cooked_beef", "pineapple" }, 150, 105f)
         };
 
         private static CourseRecipeSpec[] KebabRecipes() => new[]
@@ -482,10 +482,10 @@ namespace Overcooked
             // The four documented combinations (reference R3.2): ingredients
             // are threaded chopped and the BBQ flips them to cooked, so the
             // served tokens are the cooked multiset.
-            Recipe("kebab_tomato_chicken", "토마토 닭 꼬치", new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
-            Recipe("kebab_tomato_chicken_beef", "토마토 닭·소 꼬치", new[] { "tomato:cooked", "chicken:cooked", "beef:cooked" }, new[] { "tomato", "chicken", "beef" }, 145, 100f),
-            Recipe("kebab_pineapple_mushroom_beef", "파인애플 버섯 소 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f),
-            Recipe("kebab_pineapple_mushroom_tomato", "파인애플 버섯 토마토 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "tomato:cooked" }, new[] { "pineapple", "mushroom", "tomato" }, 140, 98f)
+            Recipe("kebab_tomato_chicken", Oc2Loc.T("토마토 닭 꼬치"), new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
+            Recipe("kebab_tomato_chicken_beef", Oc2Loc.T("토마토 닭·소 꼬치"), new[] { "tomato:cooked", "chicken:cooked", "beef:cooked" }, new[] { "tomato", "chicken", "beef" }, 145, 100f),
+            Recipe("kebab_pineapple_mushroom_beef", Oc2Loc.T("파인애플 버섯 소 꼬치"), new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f),
+            Recipe("kebab_pineapple_mushroom_tomato", Oc2Loc.T("파인애플 버섯 토마토 꼬치"), new[] { "pineapple:cooked", "mushroom:cooked", "tomato:cooked" }, new[] { "pineapple", "mushroom", "tomato" }, 140, 98f)
         };
 
         private static CourseRecipeSpec[] CakeRecipes() => new[]
@@ -493,56 +493,56 @@ namespace Overcooked
             // Batter cakes (R2.10): flour + egg + one chopped extra go through
             // the mixer, the batter bakes loose in the oven, and the finished
             // cake is plated by hand - so the served token is the cake itself.
-            Recipe("cake_honey", "꿀 케이크", new[] { "cake_honey:cooked" }, new[] { "flour", "egg", "honey" }, 130, 100f),
-            Recipe("cake_carrot", "당근 케이크", new[] { "cake_carrot:cooked" }, new[] { "flour", "egg", "carrot" }, 135, 102f),
-            Recipe("cake_chocolate", "초콜릿 케이크", new[] { "cake_chocolate:cooked" }, new[] { "flour", "egg", "chocolate" }, 145, 105f)
+            Recipe("cake_honey", Oc2Loc.T("꿀 케이크"), new[] { "cake_honey:cooked" }, new[] { "flour", "egg", "honey" }, 130, 100f),
+            Recipe("cake_carrot", Oc2Loc.T("당근 케이크"), new[] { "cake_carrot:cooked" }, new[] { "flour", "egg", "carrot" }, 135, 102f),
+            Recipe("cake_chocolate", Oc2Loc.T("초콜릿 케이크"), new[] { "cake_chocolate:cooked" }, new[] { "flour", "egg", "chocolate" }, 145, 105f)
         };
 
         private static CourseRecipeSpec[] CampRecipes() => new[]
         {
-            Smoothie("smoothie_banana", "바나나 스무디", 100, 90f, ("banana", 3)),
-            Smoothie("smoothie_pineapple", "파인애플 스무디", 115, 95f, ("pineapple", 3)),
-            Smoothie("smoothie_banana_pineapple", "바나나 파인애플 스무디", 130, 105f, ("banana", 2), ("pineapple", 2)),
-            Recipe("kebab_tomato_chicken", "토마토 닭 꼬치", new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
-            Recipe("kebab_pineapple_mushroom_beef", "파인애플 버섯 소 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f)
+            Smoothie("smoothie_banana", Oc2Loc.T("바나나 스무디"), 100, 90f, ("banana", 3)),
+            Smoothie("smoothie_pineapple", Oc2Loc.T("파인애플 스무디"), 115, 95f, ("pineapple", 3)),
+            Smoothie("smoothie_banana_pineapple", Oc2Loc.T("바나나 파인애플 스무디"), 130, 105f, ("banana", 2), ("pineapple", 2)),
+            Recipe("kebab_tomato_chicken", Oc2Loc.T("토마토 닭 꼬치"), new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
+            Recipe("kebab_pineapple_mushroom_beef", Oc2Loc.T("파인애플 버섯 소 꼬치"), new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f)
         };
 
         private static CourseRecipeSpec[] BoatRecipes() => new[]
         {
-            Recipe("kebab_tomato_chicken", "토마토 닭 꼬치", new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
-            Recipe("kebab_tomato_chicken_beef", "토마토 닭·소 꼬치", new[] { "tomato:cooked", "chicken:cooked", "beef:cooked" }, new[] { "tomato", "chicken", "beef" }, 145, 100f),
-            Recipe("kebab_pineapple_mushroom_beef", "파인애플 버섯 소 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f),
-            Recipe("kebab_pineapple_mushroom_tomato", "파인애플 버섯 토마토 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "tomato:cooked" }, new[] { "pineapple", "mushroom", "tomato" }, 140, 98f),
+            Recipe("kebab_tomato_chicken", Oc2Loc.T("토마토 닭 꼬치"), new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
+            Recipe("kebab_tomato_chicken_beef", Oc2Loc.T("토마토 닭·소 꼬치"), new[] { "tomato:cooked", "chicken:cooked", "beef:cooked" }, new[] { "tomato", "chicken", "beef" }, 145, 100f),
+            Recipe("kebab_pineapple_mushroom_beef", Oc2Loc.T("파인애플 버섯 소 꼬치"), new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f),
+            Recipe("kebab_pineapple_mushroom_tomato", Oc2Loc.T("파인애플 버섯 토마토 꼬치"), new[] { "pineapple:cooked", "mushroom:cooked", "tomato:cooked" }, new[] { "pineapple", "mushroom", "tomato" }, 140, 98f),
             // Pancakes (R2.9): plain and chocolate fry from their batters; the
             // strawberry pancake is a plain pancake topped with chopped
             // strawberry on the plate.
-            Recipe("pancake_plain", "플레인 팬케이크", new[] { "pancake:cooked" }, new[] { "flour", "egg" }, 95, 85f),
-            Recipe("pancake_chocolate", "초콜릿 팬케이크", new[] { "pancake_chocolate:cooked" }, new[] { "flour", "egg", "chocolate" }, 120, 95f),
-            Recipe("pancake_strawberry", "딸기 팬케이크", new[] { "pancake:cooked", "strawberry:chopped" }, new[] { "flour", "egg", "strawberry" }, 125, 98f)
+            Recipe("pancake_plain", Oc2Loc.T("플레인 팬케이크"), new[] { "pancake:cooked" }, new[] { "flour", "egg" }, 95, 85f),
+            Recipe("pancake_chocolate", Oc2Loc.T("초콜릿 팬케이크"), new[] { "pancake_chocolate:cooked" }, new[] { "flour", "egg", "chocolate" }, 120, 95f),
+            Recipe("pancake_strawberry", Oc2Loc.T("딸기 팬케이크"), new[] { "pancake:cooked", "strawberry:chopped" }, new[] { "flour", "egg", "strawberry" }, 125, 98f)
         };
 
         private static CourseRecipeSpec[] FinaleRecipes() => new[]
         {
-            Smoothie("smoothie_strawberry", "딸기 스무디", 100, 90f, ("strawberry", 3)),
-            Smoothie("smoothie_banana", "바나나 스무디", 100, 90f, ("banana", 3)),
-            Recipe("burger_lettuce", "양상추 버거", new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce" }, 110, 88f),
-            Recipe("burger_basic", "클래식 버거", new[] { "burger_bun:prepared", "beef:cooked" }, new[] { "burger_bun", "cooked_beef" }, 95, 80f),
-            Recipe("kebab_tomato_chicken", "토마토 닭 꼬치", new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
-            Recipe("kebab_tomato_chicken_beef", "토마토 닭·소 꼬치", new[] { "tomato:cooked", "chicken:cooked", "beef:cooked" }, new[] { "tomato", "chicken", "beef" }, 145, 100f),
-            Recipe("kebab_pineapple_mushroom_beef", "파인애플 버섯 소 꼬치", new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f)
+            Smoothie("smoothie_strawberry", Oc2Loc.T("딸기 스무디"), 100, 90f, ("strawberry", 3)),
+            Smoothie("smoothie_banana", Oc2Loc.T("바나나 스무디"), 100, 90f, ("banana", 3)),
+            Recipe("burger_lettuce", Oc2Loc.T("양상추 버거"), new[] { "burger_bun:prepared", "beef:cooked", "lettuce:chopped" }, new[] { "burger_bun", "cooked_beef", "lettuce" }, 110, 88f),
+            Recipe("burger_basic", Oc2Loc.T("클래식 버거"), new[] { "burger_bun:prepared", "beef:cooked" }, new[] { "burger_bun", "cooked_beef" }, 95, 80f),
+            Recipe("kebab_tomato_chicken", Oc2Loc.T("토마토 닭 꼬치"), new[] { "tomato:cooked", "chicken:cooked" }, new[] { "tomato", "chicken" }, 110, 88f),
+            Recipe("kebab_tomato_chicken_beef", Oc2Loc.T("토마토 닭·소 꼬치"), new[] { "tomato:cooked", "chicken:cooked", "beef:cooked" }, new[] { "tomato", "chicken", "beef" }, 145, 100f),
+            Recipe("kebab_pineapple_mushroom_beef", Oc2Loc.T("파인애플 버섯 소 꼬치"), new[] { "pineapple:cooked", "mushroom:cooked", "beef:cooked" }, new[] { "pineapple", "mushroom", "beef" }, 145, 100f)
         };
 
         private static CourseRecipeSpec[] DumplingRecipes() => new[]
         {
             new CourseRecipeSpec
             {
-                recipeId = "steamed_fish", titleKo = "생선찜",
+                recipeId = "steamed_fish", titleKo = Oc2Loc.T("생선찜"),
                 requiredTokens = new[] { "fish:steamed" }, iconIds = new[] { "fish" },
                 basePoints = 65, orderDuration = 82f
             },
-            Dumpling("beef", "소고기 만두", 95),
-            Dumpling("carrot", "당근 만두", 90),
-            Dumpling("shrimp", "새우 만두", 96)
+            Dumpling("beef", Oc2Loc.T("소고기 만두"), 95),
+            Dumpling("carrot", Oc2Loc.T("당근 만두"), 90),
+            Dumpling("shrimp", Oc2Loc.T("새우 만두"), 96)
         };
 
         private static CourseRecipeSpec Dumpling(string filling, string label, int points) => new CourseRecipeSpec
@@ -648,20 +648,20 @@ namespace Overcooked
             stationId = id,
             labelKo = kind switch
             {
-                ChoppingBoard => "도마",
-                StovePan => "팬",
-                PizzaOven => "화덕",
-                Mixer => "반죽기",
-                Steamer => "찜기",
-                Joystick => "조이스틱",
-                Blender => "블렌더",
-                Barbecue => "바비큐 그릴",
-                SkewerStand => "꼬치대",
-                ServingPass => "배식대",
-                PlateReturn => "접시 반환대",
-                Sink => "싱크대",
-                TrashBin => "쓰레기통",
-                _ => "작업대"
+                ChoppingBoard => Oc2Loc.T("도마"),
+                StovePan => Oc2Loc.T("팬"),
+                PizzaOven => Oc2Loc.T("화덕"),
+                Mixer => Oc2Loc.T("반죽기"),
+                Steamer => Oc2Loc.T("찜기"),
+                Joystick => Oc2Loc.T("조이스틱"),
+                Blender => Oc2Loc.T("블렌더"),
+                Barbecue => Oc2Loc.T("바비큐 그릴"),
+                SkewerStand => Oc2Loc.T("꼬치대"),
+                ServingPass => Oc2Loc.T("배식대"),
+                PlateReturn => Oc2Loc.T("접시 반환대"),
+                Sink => Oc2Loc.T("싱크대"),
+                TrashBin => Oc2Loc.T("쓰레기통"),
+                _ => Oc2Loc.T("작업대")
             },
             kind = kind,
             position = new Vector3(x, 0f, z),

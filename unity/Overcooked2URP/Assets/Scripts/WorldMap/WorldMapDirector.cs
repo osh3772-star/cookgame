@@ -1014,7 +1014,7 @@ namespace Overcooked
             string loadTitle = Oc2GameSession.SelectedStageTitleOverride
                 ?? (course != null ? course.titleKo : chosenId);
             string loadInfo = course != null
-                ? $"목표 3★ {course.GetStarThresholds(1).star3}점"
+                ? Oc2Loc.T("목표 3★ {0}점", course.GetStarThresholds(1).star3)
                 : null;
             Oc2LoadingScreen.LoadScene("KitchenStageScene", loadTitle, loadInfo,
                 onBegin: () => Oc2AudioDirector.Instance.PlayCourseBgm(course));

@@ -12,6 +12,7 @@ namespace Overcooked
         public float musicDb = -4f;
         public float sfxDb = -2f;
         public bool partnerAiEnabled = true;
+        public int language = 0; // Oc2Language; 0 = Korean (default), 1 = Japanese. Missing in old saves -> Korean.
         public int primaryKeyboardScheme = 0; // Oc2KeyboardScheme; 0 = Wasd (default), 1 = Arrows
         public int chef1RosterIndex = 0; // FK 01 안경 셰프
         public int chef2RosterIndex = 1; // FK 02 다람쥐 셰프
@@ -45,7 +46,7 @@ namespace Overcooked
     {
         private const string LocalSaveKey = "oc2_urp_save_v1";
 
-        public static readonly string[] ChefRosterNamesKo =
+        private static readonly string[] ChefRosterNamesKoSource =
         {
             "안경 셰프",
             "다람쥐 셰프",
@@ -60,6 +61,30 @@ namespace Overcooked
             "클래식 셰프",
             "트리포 셰프"
         };
+
+        private static string[] _chefRosterNamesCache;
+        private static int _chefRosterNamesVersion = -1;
+
+        /// <summary>
+        /// Roster display names in the current language. The Korean source
+        /// list above stays canonical; this view is rebuilt through Oc2Loc
+        /// whenever the language version moves, so a language switch is
+        /// never frozen into the first-access language.
+        /// </summary>
+        public static string[] ChefRosterNamesKo
+        {
+            get
+            {
+                if (_chefRosterNamesCache == null || _chefRosterNamesVersion != Oc2Loc.Version)
+                {
+                    var names = new string[ChefRosterNamesKoSource.Length];
+                    for (int i = 0; i < names.Length; i++) names[i] = Oc2Loc.T(ChefRosterNamesKoSource[i]);
+                    _chefRosterNamesCache = names;
+                    _chefRosterNamesVersion = Oc2Loc.Version;
+                }
+                return _chefRosterNamesCache;
+            }
+        }
 
         /// <summary>
         /// Every roster entry is backed by a dedicated model: indices 0..10 by
@@ -136,6 +161,21 @@ namespace Overcooked
             set { EnsureLoaded(); _data.partnerAiEnabled = value; SaveLocal(); }
         }
 
+        /// <summary>UI language (한국어/日本語). Defaults to Korean; old saves without the field load as Korean.</summary>
+        public static Oc2Language Language
+        {
+            get { EnsureLoaded(); return _data.language == (int)Oc2Language.Japanese ? Oc2Language.Japanese : Oc2Language.Korean; }
+            set
+            {
+                EnsureLoaded();
+                int v = (int)value;
+                if (v == _data.language) return;
+                _data.language = v;
+                SaveLocal();
+                Oc2Loc.NotifyLanguageChanged();
+            }
+        }
+
         /// <summary>
         /// The keyboard set the PRIMARY (focused) player drives the active
         /// chef with. The scheme follows the player, not the chef: swapping
@@ -154,8 +194,8 @@ namespace Overcooked
             PrimaryKeyboardScheme == Oc2KeyboardScheme.Wasd ? Oc2KeyboardScheme.Arrows : Oc2KeyboardScheme.Wasd;
 
         public static string KeyboardSchemeGuide(Oc2KeyboardScheme scheme) => scheme == Oc2KeyboardScheme.Wasd
-            ? "WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시"
-            : "방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시";
+            ? Oc2Loc.T("WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시")
+            : Oc2Loc.T("방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시");
 
         public static string LastWorldMapStageId
         {

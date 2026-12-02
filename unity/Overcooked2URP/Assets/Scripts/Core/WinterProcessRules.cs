@@ -37,7 +37,7 @@ namespace Overcooked
                 new CourseRecipeSpec
                 {
                     recipeId = "hot_choco_plain",
-                    titleKo = "핫초콜릿",
+                    titleKo = Oc2Loc.T("핫초콜릿"),
                     requiredTokens = new[] { HotChocoCookedToken },
                     iconIds = new[] { "milk", "chocolate" },
                     basePoints = 65,
@@ -47,7 +47,7 @@ namespace Overcooked
                 new CourseRecipeSpec
                 {
                     recipeId = "hot_choco_cream",
-                    titleKo = "크림 핫초콜릿",
+                    titleKo = Oc2Loc.T("크림 핫초콜릿"),
                     requiredTokens = new[] { HotChocoCookedToken, WhippedCreamToken },
                     iconIds = new[] { "milk", "chocolate", "whipped_cream" },
                     basePoints = 85,
@@ -61,7 +61,7 @@ namespace Overcooked
                 list.Add(new CourseRecipeSpec
                 {
                     recipeId = "hot_choco_marshmallow",
-                    titleKo = "마시멜로 핫초콜릿",
+                    titleKo = Oc2Loc.T("마시멜로 핫초콜릿"),
                     requiredTokens = new[] { HotChocoCookedToken, MarshmallowToken },
                     iconIds = new[] { "milk", "chocolate", "marshmallow" },
                     basePoints = 85,
@@ -71,7 +71,7 @@ namespace Overcooked
                 list.Add(new CourseRecipeSpec
                 {
                     recipeId = "hot_choco_deluxe",
-                    titleKo = "스페셜 핫초콜릿",
+                    titleKo = Oc2Loc.T("스페셜 핫초콜릿"),
                     requiredTokens = new[] { HotChocoCookedToken, MarshmallowToken, WhippedCreamToken },
                     iconIds = new[] { "milk", "chocolate", "whipped_cream", "marshmallow" },
                     basePoints = 105,
@@ -91,7 +91,7 @@ namespace Overcooked
                 new CourseRecipeSpec
                 {
                     recipeId = CookieResultId,
-                    titleKo = "크리스마스 쿠키",
+                    titleKo = Oc2Loc.T("크리스마스 쿠키"),
                     requiredTokens = new[] { CookieResultId + ":cooked" },
                     iconIds = new[] { "flour", "egg", "dried_fruit" },
                     basePoints = 110,
@@ -105,7 +105,7 @@ namespace Overcooked
                 list.Add(new CourseRecipeSpec
                 {
                     recipeId = PuddingResultId,
-                    titleKo = "크리스마스 푸딩",
+                    titleKo = Oc2Loc.T("크리스마스 푸딩"),
                     requiredTokens = new[] { PuddingResultId + ":cooked" },
                     iconIds = new[] { "flour", "egg", "dried_fruit", "orange" },
                     basePoints = 135,

@@ -13,7 +13,23 @@ namespace Overcooked
     {
         internal const string CourseId = "course_story_5_6_vortex";
         private static readonly float[] PhaseStarts = { 0f, 105f, 215f };
-        private static readonly string[] PhaseNames = { "외계 행성", "우주 소용돌이", "마법 성" };
+        private static readonly string[] PhaseNamesKo = { "외계 행성", "우주 소용돌이", "마법 성" };
+        private static string[] _phaseNamesCache;
+        private static int _phaseNamesCacheVersion = -1;
+        private static string[] PhaseNames
+        {
+            get
+            {
+                if (_phaseNamesCache == null || _phaseNamesCacheVersion != Oc2Loc.Version)
+                {
+                    var names = new string[PhaseNamesKo.Length];
+                    for (int i = 0; i < names.Length; i++) names[i] = Oc2Loc.T(PhaseNamesKo[i]);
+                    _phaseNamesCache = names;
+                    _phaseNamesCacheVersion = Oc2Loc.Version;
+                }
+                return _phaseNamesCache;
+            }
+        }
         private static readonly Rect[][] Floors =
         {
             // Phase 1 (alien planet): scattered islands hopped via two stepping islets.
@@ -60,15 +76,15 @@ namespace Overcooked
 
         public static KitchenCourseSpec CreateCourse() => new KitchenCourseSpec
         {
-            stageId = "story-5-6", courseId = CourseId, titleKo = "소용돌이 원정", theme = KitchenTheme.World5,
+            stageId = "story-5-6", courseId = CourseId, titleKo = Oc2Loc.T("소용돌이 원정"), theme = KitchenTheme.World5,
             roundDurationSeconds = 310f, halfX = 6.34f, halfZ = 3.82f, gridStep = 0.95f,
             star1Threshold = 280, star2Threshold = 360, star3Threshold = 480, star4Threshold = 950,
             chef1Spawn = new Vector3(-3.62f, 0f, 0.6f), chef2Spawn = new Vector3(3.55f, 0f, -0.55f),
             recipes = new[]
             {
-                Pasta("pasta_tomato", "토마토 파스타", "tomato", "tomato", 84, 85f),
-                Pasta("pasta_beef", "소고기 파스타", "beef", "cooked_beef", 100, 100f),
-                Pasta("pasta_mushroom", "버섯 파스타", "mushroom", "mushroom", 92, 92f),
+                Pasta("pasta_tomato", Oc2Loc.T("토마토 파스타"), "tomato", "tomato", 84, 85f),
+                Pasta("pasta_beef", Oc2Loc.T("소고기 파스타"), "beef", "cooked_beef", 100, 100f),
+                Pasta("pasta_mushroom", Oc2Loc.T("버섯 파스타"), "mushroom", "mushroom", 92, 92f),
             },
             stations = new[]
             {
@@ -112,14 +128,14 @@ namespace Overcooked
             startsWithPot = kind == StationKind.StovePot, startsWithPan = kind == StationKind.StovePan,
             labelKo = ingredient != null ? Oc2CourseData.IngredientLabelsKo[ingredient] : kind switch
             {
-                StationKind.ChoppingBoard => "도마",
-                StationKind.ServingPass => "배식대",
-                StationKind.PlateReturn => "접시 반환",
-                StationKind.Sink => "싱크대",
-                StationKind.StovePot => "냄비",
-                StationKind.StovePan => "프라이팬",
-                StationKind.TrashBin => "쓰레기통",
-                _ => extinguisher ? "소화기" : "작업대"
+                StationKind.ChoppingBoard => Oc2Loc.T("도마"),
+                StationKind.ServingPass => Oc2Loc.T("배식대"),
+                StationKind.PlateReturn => Oc2Loc.T("접시 반환"),
+                StationKind.Sink => Oc2Loc.T("싱크대"),
+                StationKind.StovePot => Oc2Loc.T("냄비"),
+                StationKind.StovePan => Oc2Loc.T("프라이팬"),
+                StationKind.TrashBin => Oc2Loc.T("쓰레기통"),
+                _ => extinguisher ? Oc2Loc.T("소화기") : Oc2Loc.T("작업대")
             }
         };
 
@@ -136,7 +152,7 @@ namespace Overcooked
             else if (_warnedPhase != next && _elapsed >= PhaseStarts[next] - 5f)
             {
                 _warnedPhase = next;
-                _match.hudView?.ShowBanner($"{PhaseNames[next]} 이동까지 5초", Oc2Palette.HudPanelNavy, 3f);
+                _match.hudView?.ShowBanner(Oc2Loc.T("{0} 이동까지 5초", PhaseNames[next]), Oc2Palette.HudPanelNavy, 3f);
             }
         }
 
@@ -151,8 +167,8 @@ namespace Overcooked
             {
                 var menu = new List<CourseRecipeSpec>(_match.Course.recipes)
                 {
-                    Pasta("pasta_fish", "생선 파스타", "fish", "fish", 95, 92f),
-                    Pasta("pasta_shrimp", "새우 파스타", "shrimp", "shrimp", 98, 92f)
+                    Pasta("pasta_fish", Oc2Loc.T("생선 파스타"), "fish", "fish", 95, 92f),
+                    Pasta("pasta_shrimp", Oc2Loc.T("새우 파스타"), "shrimp", "shrimp", 98, 92f)
                 };
                 _match.RecipeEngine.SelectOrderMenu(menu.ToArray());
             }

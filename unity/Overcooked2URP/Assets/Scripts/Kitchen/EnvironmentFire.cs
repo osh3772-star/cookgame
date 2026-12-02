@@ -96,7 +96,7 @@ namespace Overcooked
             if (!_warned && _elapsed >= NextIgnitionTime - 4f)
             {
                 _warned = true;
-                _announce?.Invoke("바닥 화재 주의!");
+                _announce?.Invoke(Oc2Loc.T("바닥 화재 주의!"));
                 Oc2AudioDirector.Instance.PlaySfx("cook_warning_01");
             }
             if (_elapsed >= NextIgnitionTime)

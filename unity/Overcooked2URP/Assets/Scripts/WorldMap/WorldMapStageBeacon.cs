@@ -164,7 +164,7 @@ namespace Overcooked
             labelGo.transform.localRotation = Quaternion.Euler(42f, 0f, 0f);
             var tmp = labelGo.AddComponent<TextMeshPro>();
             tmp.font = catalog != null ? catalog.malgunFont : null;
-            tmp.text = IsUnderDevelopment ? $"{Label} · 개발 중" : IsLocked ? $"{Label} · 잠김" : Label;
+            tmp.text = IsUnderDevelopment ? Oc2Loc.T("{0} · 개발 중", Label) : IsLocked ? Oc2Loc.T("{0} · 잠김", Label) : Label;
             tmp.fontSize = IsHighlightPlayable ? 4.4f : 3.2f;
             tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.Center;

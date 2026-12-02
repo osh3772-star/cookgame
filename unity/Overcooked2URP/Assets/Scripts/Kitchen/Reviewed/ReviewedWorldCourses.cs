@@ -63,15 +63,15 @@ namespace Overcooked
         public static string OpeningTip(KitchenCourseSpec course) => Reviewed.World5DeckCourses.OpeningTip(course.courseId)
             ?? (course.stageId switch
             {
-                "story-7-4" => "책장 거울로 층간 이동",
-                "story-7-5" => "거울 앞 발판으로 이동",
-                "story-7-6" => "거울로 섬 사이 이동",
-                "story-8-1" => "벨트 건너편 화덕 사용",
-                "story-8-2" => "물 빠진 길로 이동",
-                "story-8-3" => "링 안팎으로 재료 전달",
-                "story-8-4" => "조이스틱으로 재료판을 움직여 재료를 건네기",
-                "story-8-5" => "벨트로 재료를 옮기세요",
-                "story-8-6" => "세 차례의 연회 주문",
+                "story-7-4" => Oc2Loc.T("책장 거울로 층간 이동"),
+                "story-7-5" => Oc2Loc.T("거울 앞 발판으로 이동"),
+                "story-7-6" => Oc2Loc.T("거울로 섬 사이 이동"),
+                "story-8-1" => Oc2Loc.T("벨트 건너편 화덕 사용"),
+                "story-8-2" => Oc2Loc.T("물 빠진 길로 이동"),
+                "story-8-3" => Oc2Loc.T("링 안팎으로 재료 전달"),
+                "story-8-4" => Oc2Loc.T("조이스틱으로 재료판을 움직여 재료를 건네기"),
+                "story-8-5" => Oc2Loc.T("벨트로 재료를 옮기세요"),
+                "story-8-6" => Oc2Loc.T("세 차례의 연회 주문"),
                 _ => null
             });
     }

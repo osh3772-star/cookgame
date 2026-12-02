@@ -29,23 +29,23 @@ namespace Overcooked
 
         public static string OpeningTip(string courseId) => courseId switch
         {
-            "city_market_plaza" => "가운데 작업대로 재료 전달",
-            "city_market_rooftop" => "면 삶기 · 토핑 볶기",
-            "city_market_warehouse" => "화살표 방향으로 가속",
-            "city_market_greenhouse" => "반납 접시는 싱크대로",
-            "city_market_station" => "배식대가 좌우로 이동",
-            "city_market_festival" => "북쪽 선로에서 접시 회수",
+            "city_market_plaza" => Oc2Loc.T("가운데 작업대로 재료 전달"),
+            "city_market_rooftop" => Oc2Loc.T("면 삶기 · 토핑 볶기"),
+            "city_market_warehouse" => Oc2Loc.T("화살표 방향으로 가속"),
+            "city_market_greenhouse" => Oc2Loc.T("반납 접시는 싱크대로"),
+            "city_market_station" => Oc2Loc.T("배식대가 좌우로 이동"),
+            "city_market_festival" => Oc2Loc.T("북쪽 선로에서 접시 회수"),
             _ => null
         };
 
         private static KitchenCourseSpec MorningPlaza() => Course(
-            "story-3-1", "city_market_plaza", "아침 채소 광장",
+            "story-3-1", "city_market_plaza", Oc2Loc.T("아침 채소 광장"),
             180f, (55, 180, 355), autoClean: true,
             new Vector3(-2.1f, 0f, 1.35f), new Vector3(2.1f, 0f, -1.35f),
             new[]
             {
-                Recipe("tomato_salad", "토마토 샐러드", 40, "lettuce:chopped", "tomato:chopped"),
-                Recipe("cucumber_salad", "오이 샐러드", 45, "lettuce:chopped", "cucumber:chopped")
+                Recipe("tomato_salad", Oc2Loc.T("토마토 샐러드"), 40, "lettuce:chopped", "tomato:chopped"),
+                Recipe("cucumber_salad", Oc2Loc.T("오이 샐러드"), 45, "lettuce:chopped", "cucumber:chopped")
             },
             new[]
             {
@@ -61,13 +61,13 @@ namespace Overcooked
             });
 
         private static KitchenCourseSpec RooftopNoodles() => Course(
-            "story-3-2", "city_market_rooftop", "지붕 위 국수집",
+            "story-3-2", "city_market_rooftop", Oc2Loc.T("지붕 위 국수집"),
             220f, (70, 205, 395), autoClean: true,
             new Vector3(-2.75f, 0f, -0.5f), new Vector3(2.65f, 0f, 0.5f),
             new[]
             {
-                Recipe("tomato_noodles", "토마토 국수", 55, "pasta:cooked", "tomato:cooked"),
-                Recipe("mushroom_noodles", "버섯 국수", 60, "pasta:cooked", "mushroom:cooked")
+                Recipe("tomato_noodles", Oc2Loc.T("토마토 국수"), 55, "pasta:cooked", "tomato:cooked"),
+                Recipe("mushroom_noodles", Oc2Loc.T("버섯 국수"), 60, "pasta:cooked", "mushroom:cooked")
             },
             new[]
             {
@@ -88,13 +88,13 @@ namespace Overcooked
         private static KitchenCourseSpec SortingWarehouse()
         {
             var course = Course(
-                "story-3-3", "city_market_warehouse", "화물 분류장",
+                "story-3-3", "city_market_warehouse", Oc2Loc.T("화물 분류장"),
                 210f, (65, 220, 420), autoClean: true,
                 new Vector3(-3.45f, 0f, 0.8f), new Vector3(3.45f, 0f, -0.8f),
                 new[]
                 {
-                    Recipe("crispy_potato", "감자 튀김", 50, "potato:cooked"),
-                    Recipe("crispy_chicken_salad", "치킨 샐러드", 65, "chicken:cooked", "lettuce:chopped")
+                    Recipe("crispy_potato", Oc2Loc.T("감자 튀김"), 50, "potato:cooked"),
+                    Recipe("crispy_chicken_salad", Oc2Loc.T("치킨 샐러드"), 65, "chicken:cooked", "lettuce:chopped")
                 },
                 new[]
                 {
@@ -123,13 +123,13 @@ namespace Overcooked
         private static KitchenCourseSpec Greenhouse()
         {
             var course = Course(
-                "story-3-4", "city_market_greenhouse", "유리 온실 식당",
+                "story-3-4", "city_market_greenhouse", Oc2Loc.T("유리 온실 식당"),
                 220f, (75, 230, 430), autoClean: false,
                 new Vector3(-2.5f, 0f, -1f), new Vector3(2.65f, 0f, 1f),
                 new[]
                 {
-                    Recipe("garden_mushroom", "버섯과 잎채소", 60, "mushroom:cooked", "lettuce:chopped"),
-                    Recipe("garden_tomato", "구운 토마토와 오이", 65, "tomato:cooked", "cucumber:chopped")
+                    Recipe("garden_mushroom", Oc2Loc.T("버섯과 잎채소"), 60, "mushroom:cooked", "lettuce:chopped"),
+                    Recipe("garden_tomato", Oc2Loc.T("구운 토마토와 오이"), 65, "tomato:cooked", "cucumber:chopped")
                 },
                 new[]
                 {
@@ -159,13 +159,13 @@ namespace Overcooked
         private static KitchenCourseSpec NightStation()
         {
             var course = Course(
-                "story-3-5", "city_market_station", "막차 승강장",
+                "story-3-5", "city_market_station", Oc2Loc.T("막차 승강장"),
                 225f, (80, 250, 465), autoClean: false,
                 new Vector3(-2.15f, 0f, 0.55f), new Vector3(2.4f, 0f, 0.55f),
                 new[]
                 {
-                    Recipe("fish_wrap", "생선 채소 랩", 65, "tortilla:prepared", "fish:cooked", "cucumber:chopped"),
-                    Recipe("mushroom_wrap", "버섯 채소 랩", 70, "tortilla:prepared", "mushroom:cooked", "lettuce:chopped")
+                    Recipe("fish_wrap", Oc2Loc.T("생선 채소 랩"), 65, "tortilla:prepared", "fish:cooked", "cucumber:chopped"),
+                    Recipe("mushroom_wrap", Oc2Loc.T("버섯 채소 랩"), 70, "tortilla:prepared", "mushroom:cooked", "lettuce:chopped")
                 },
                 new[]
                 {
@@ -189,13 +189,13 @@ namespace Overcooked
         private static KitchenCourseSpec FestivalHall()
         {
             var course = Course(
-                "story-3-6", "city_market_festival", "새벽 축제 식당",
+                "story-3-6", "city_market_festival", Oc2Loc.T("새벽 축제 식당"),
                 245f, (90, 285, 530), autoClean: false,
                 new Vector3(-2.25f, 0f, 0.75f), new Vector3(2.3f, 0f, -0.65f),
                 new[]
                 {
-                    Recipe("crispy_chicken_rice", "치킨 튀김 덮밥", 75, "rice:cooked", "chicken:cooked", "lettuce:chopped"),
-                    Recipe("shrimp_rice", "새우 오이 덮밥", 75, "rice:cooked", "shrimp:cooked", "cucumber:chopped")
+                    Recipe("crispy_chicken_rice", Oc2Loc.T("치킨 튀김 덮밥"), 75, "rice:cooked", "chicken:cooked", "lettuce:chopped"),
+                    Recipe("shrimp_rice", Oc2Loc.T("새우 오이 덮밥"), 75, "rice:cooked", "shrimp:cooked", "cucumber:chopped")
                 },
                 new[]
                 {
@@ -284,15 +284,15 @@ namespace Overcooked
                 startsWithFryBasket = kind == StationKind.Fryer,
                 labelKo = kind switch
                 {
-                    StationKind.ChoppingBoard => "도마",
-                    StationKind.StovePot => "냄비",
-                    StationKind.StovePan => "프라이팬",
-                    StationKind.Fryer => "튀김기",
-                    StationKind.ServingPass => "배식",
-                    StationKind.PlateReturn => "접시 반납",
-                    StationKind.Sink => "싱크대",
-                    StationKind.TrashBin => "쓰레기통",
-                    _ => extinguisher ? "소화기" : "작업대"
+                    StationKind.ChoppingBoard => Oc2Loc.T("도마"),
+                    StationKind.StovePot => Oc2Loc.T("냄비"),
+                    StationKind.StovePan => Oc2Loc.T("프라이팬"),
+                    StationKind.Fryer => Oc2Loc.T("튀김기"),
+                    StationKind.ServingPass => Oc2Loc.T("배식"),
+                    StationKind.PlateReturn => Oc2Loc.T("접시 반납"),
+                    StationKind.Sink => Oc2Loc.T("싱크대"),
+                    StationKind.TrashBin => Oc2Loc.T("쓰레기통"),
+                    _ => extinguisher ? Oc2Loc.T("소화기") : Oc2Loc.T("작업대")
                 }
             };
         }

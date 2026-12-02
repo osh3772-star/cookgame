@@ -256,7 +256,7 @@ namespace Overcooked
     /// </summary>
     public static class Oc2CourseData
     {
-        public static readonly Dictionary<string, string> IngredientLabelsKo = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, string> IngredientLabelsKoSource = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "lettuce", "양상추" },
             { "tomato", "토마토" },
@@ -294,6 +294,25 @@ namespace Overcooked
             { "xmas_cookie", "크리스마스 쿠키" },
             { "xmas_pudding", "크리스마스 푸딩" }
         };
+
+        private static Dictionary<string, string> _ingredientLabelsCache;
+        private static int _ingredientLabelsVersion = -1;
+
+        /// <summary>Ingredient display labels in the current language (keys are ingredient ids).</summary>
+        public static Dictionary<string, string> IngredientLabelsKo
+        {
+            get
+            {
+                if (_ingredientLabelsCache == null || _ingredientLabelsVersion != Oc2Loc.Version)
+                {
+                    var table = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var kv in IngredientLabelsKoSource) table[kv.Key] = Oc2Loc.T(kv.Value);
+                    _ingredientLabelsCache = table;
+                    _ingredientLabelsVersion = Oc2Loc.Version;
+                }
+                return _ingredientLabelsCache;
+            }
+        }
 
         /// <summary>
         /// Stages closed as "개발 중" (under development). World-map entry is
@@ -558,7 +577,7 @@ namespace Overcooked
             {
                 stageId = "tutorial",
                 courseId = "course_tutorial_onion_castle",
-                titleKo = "튜토리얼 · 양파 왕의 성 주방",
+                titleKo = Oc2Loc.T("튜토리얼 · 양파 왕의 성 주방"),
                 theme = KitchenTheme.Castle,
                 roundDurationSeconds = 90f,
                 halfX = 5.5f,
@@ -572,35 +591,35 @@ namespace Overcooked
                 chef2Spawn = new Vector3(1.3f, 0f, -1.2f),
                 recipes = new[]
                 {
-                    Recipe("salad_lettuce", "양상추 샐러드", new[] { "lettuce:chopped" }, new[] { "lettuce" }, 60, 58f),
-                    Recipe("salad_tomato", "토마토 샐러드", new[] { "lettuce:chopped", "tomato:chopped" }, new[] { "lettuce", "tomato" }, 90, 68f),
+                    Recipe("salad_lettuce", Oc2Loc.T("양상추 샐러드"), new[] { "lettuce:chopped" }, new[] { "lettuce" }, 60, 58f),
+                    Recipe("salad_tomato", Oc2Loc.T("토마토 샐러드"), new[] { "lettuce:chopped", "tomato:chopped" }, new[] { "lettuce", "tomato" }, 90, 68f),
                     // Final QA step 2: the tutorial's guided sequence ends on the
                     // lettuce+tomato+cucumber salad shown in the reference serve
                     // guidance; the guide rig unlocks it after the first serve.
-                    Recipe("salad_trio", "양상추·토마토·오이 샐러드", new[] { "lettuce:chopped", "tomato:chopped", "cucumber:chopped" }, new[] { "lettuce", "tomato", "cucumber" }, 125, 76f)
+                    Recipe("salad_trio", Oc2Loc.T("양상추·토마토·오이 샐러드"), new[] { "lettuce:chopped", "tomato:chopped", "cucumber:chopped" }, new[] { "lettuce", "tomato", "cucumber" }, 125, 76f)
                 },
                 stations = new[]
                 {
-                    St("tut_crate_lettuce", "양상추 상자", StationKind.Crate, -2.55f, nz, 180f, crateIng: "lettuce"),
-                    St("tut_crate_tomato", "토마토 상자", StationKind.Crate, -1.70f, nz, 180f, crateIng: "tomato"),
-                    St("tut_crate_cucumber", "오이 상자", StationKind.Crate, ex, 0.0f, -90f, crateIng: "cucumber"),
-                    St("tut_prep_n1", "손질 작업대 1", StationKind.Counter, -0.85f, nz, 180f),
-                    St("tut_prep_n2", "손질 작업대 2", StationKind.Counter, 0.00f, nz, 180f),
-                    St("tut_board_1", "도마 1", StationKind.ChoppingBoard, 0.85f, nz, 180f),
-                    St("tut_board_2", "도마 2", StationKind.ChoppingBoard, 1.70f, nz, 180f),
-                    St("tut_prep_n3", "소화기 작업대", StationKind.Counter, 2.55f, nz, 180f, ext: true),
-                    St("tut_island_1", "중앙 조리대 1", StationKind.Counter, -0.85f, 0.0f, 0f),
-                    St("tut_island_2", "중앙 조리대 2", StationKind.Counter, 0.00f, 0.0f, 0f),
-                    St("tut_island_3", "중앙 조리대 3", StationKind.Counter, 0.85f, 0.0f, 0f),
-                    St("tut_plate_1", "접시대 1", StationKind.Counter, -1.70f, sz, 0f, plate: true),
-                    St("tut_plate_2", "접시대 2", StationKind.Counter, -0.85f, sz, 0f, plate: true),
-                    St("tut_plate_3", "접시대 3", StationKind.Counter, 0.00f, sz, 0f, plate: true),
-                    St("tut_serving", "배식대", StationKind.ServingPass, 0.85f, sz, 0f),
-                    St("tut_plate_return", "접시 반환대", StationKind.PlateReturn, 1.70f, sz, 0f),
-                    St("tut_sink", "싱크대", StationKind.Sink, ex, -0.85f, -90f),
-                    St("tut_trash", "쓰레기통", StationKind.TrashBin, ex, 0.85f, -90f),
-                    St("tut_west_1", "보조 작업대 1", StationKind.Counter, wx, -0.45f, 90f),
-                    St("tut_west_2", "보조 작업대 2", StationKind.Counter, wx, 0.45f, 90f)
+                    St("tut_crate_lettuce", Oc2Loc.T("양상추 상자"), StationKind.Crate, -2.55f, nz, 180f, crateIng: "lettuce"),
+                    St("tut_crate_tomato", Oc2Loc.T("토마토 상자"), StationKind.Crate, -1.70f, nz, 180f, crateIng: "tomato"),
+                    St("tut_crate_cucumber", Oc2Loc.T("오이 상자"), StationKind.Crate, ex, 0.0f, -90f, crateIng: "cucumber"),
+                    St("tut_prep_n1", Oc2Loc.T("손질 작업대 1"), StationKind.Counter, -0.85f, nz, 180f),
+                    St("tut_prep_n2", Oc2Loc.T("손질 작업대 2"), StationKind.Counter, 0.00f, nz, 180f),
+                    St("tut_board_1", Oc2Loc.T("도마 1"), StationKind.ChoppingBoard, 0.85f, nz, 180f),
+                    St("tut_board_2", Oc2Loc.T("도마 2"), StationKind.ChoppingBoard, 1.70f, nz, 180f),
+                    St("tut_prep_n3", Oc2Loc.T("소화기 작업대"), StationKind.Counter, 2.55f, nz, 180f, ext: true),
+                    St("tut_island_1", Oc2Loc.T("중앙 조리대 1"), StationKind.Counter, -0.85f, 0.0f, 0f),
+                    St("tut_island_2", Oc2Loc.T("중앙 조리대 2"), StationKind.Counter, 0.00f, 0.0f, 0f),
+                    St("tut_island_3", Oc2Loc.T("중앙 조리대 3"), StationKind.Counter, 0.85f, 0.0f, 0f),
+                    St("tut_plate_1", Oc2Loc.T("접시대 1"), StationKind.Counter, -1.70f, sz, 0f, plate: true),
+                    St("tut_plate_2", Oc2Loc.T("접시대 2"), StationKind.Counter, -0.85f, sz, 0f, plate: true),
+                    St("tut_plate_3", Oc2Loc.T("접시대 3"), StationKind.Counter, 0.00f, sz, 0f, plate: true),
+                    St("tut_serving", Oc2Loc.T("배식대"), StationKind.ServingPass, 0.85f, sz, 0f),
+                    St("tut_plate_return", Oc2Loc.T("접시 반환대"), StationKind.PlateReturn, 1.70f, sz, 0f),
+                    St("tut_sink", Oc2Loc.T("싱크대"), StationKind.Sink, ex, -0.85f, -90f),
+                    St("tut_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, ex, 0.85f, -90f),
+                    St("tut_west_1", Oc2Loc.T("보조 작업대 1"), StationKind.Counter, wx, -0.45f, 90f),
+                    St("tut_west_2", Oc2Loc.T("보조 작업대 2"), StationKind.Counter, wx, 0.45f, 90f)
                 }
             };
         }
@@ -611,7 +630,7 @@ namespace Overcooked
             {
                 stageId = "story-1-1",
                 courseId = "course_story_1_1_sashimi",
-                titleKo = "스토리 1-1 · 사시미 비스트로",
+                titleKo = Oc2Loc.T("스토리 1-1 · 사시미 비스트로"),
                 theme = KitchenTheme.Bistro,
                 roundDurationSeconds = 150f,
                 halfX = 4.5f,
@@ -637,27 +656,27 @@ namespace Overcooked
                 // sushi starts at 1-2.
                 recipes = new[]
                 {
-                    Recipe("sashimi_fish", "생선 사시미", new[] { "fish:chopped" }, new[] { "fish" }, 65, 58f),
-                    Recipe("sashimi_shrimp", "새우 사시미", new[] { "shrimp:chopped" }, new[] { "shrimp" }, 65, 58f)
+                    Recipe("sashimi_fish", Oc2Loc.T("생선 사시미"), new[] { "fish:chopped" }, new[] { "fish" }, 65, 58f),
+                    Recipe("sashimi_shrimp", Oc2Loc.T("새우 사시미"), new[] { "shrimp:chopped" }, new[] { "shrimp" }, 65, 58f)
                 },
                 stations = new[]
                 {
-                    St("s11_island_l1", "좌측 섬 접시 1", StationKind.Counter, -1.70f, 0.20f, 0f, plate: true),
-                    St("s11_island_l2", "좌측 섬 접시 2", StationKind.Counter, -0.90f, 0.20f, 0f, plate: true),
-                    St("s11_island_r1", "우측 섬 접시 1", StationKind.Counter, 0.90f, 0.20f, 0f, plate: true),
-                    St("s11_island_r2", "우측 섬 접시 2", StationKind.Counter, 1.70f, 0.20f, 0f, plate: true),
-                    St("s11_trash", "쓰레기통", StationKind.TrashBin, -3.65f, 1.60f, 90f),
-                    St("s11_counter_w1", "소화기 거치대", StationKind.Counter, -3.65f, 0.80f, 90f, ext: true),
-                    St("s11_crate_fish", "생선 상자", StationKind.Crate, -3.65f, 0.00f, 90f, crateIng: "fish"),
-                    St("s11_counter_w2", "서측 조리대", StationKind.Counter, -3.65f, -0.80f, 90f),
-                    St("s11_serving", "배식대", StationKind.ServingPass, 3.65f, 1.20f, -90f),
-                    St("s11_return", "깨끗한 접시 반환대", StationKind.PlateReturn, 3.65f, 0.40f, -90f),
-                    St("s11_crate_shrimp", "새우 상자", StationKind.Crate, 3.65f, -0.40f, -90f, crateIng: "shrimp"),
-                    St("s11_counter_e1", "동측 조리대", StationKind.Counter, 3.65f, -1.20f, -90f),
-                    St("s11_board_l1", "좌측 도마 1", StationKind.ChoppingBoard, -2.50f, -2.85f, 0f),
-                    St("s11_board_l2", "좌측 도마 2", StationKind.ChoppingBoard, -1.70f, -2.85f, 0f),
-                    St("s11_board_r1", "우측 도마 1", StationKind.ChoppingBoard, 1.70f, -2.85f, 0f),
-                    St("s11_board_r2", "우측 도마 2", StationKind.ChoppingBoard, 2.50f, -2.85f, 0f)
+                    St("s11_island_l1", Oc2Loc.T("좌측 섬 접시 1"), StationKind.Counter, -1.70f, 0.20f, 0f, plate: true),
+                    St("s11_island_l2", Oc2Loc.T("좌측 섬 접시 2"), StationKind.Counter, -0.90f, 0.20f, 0f, plate: true),
+                    St("s11_island_r1", Oc2Loc.T("우측 섬 접시 1"), StationKind.Counter, 0.90f, 0.20f, 0f, plate: true),
+                    St("s11_island_r2", Oc2Loc.T("우측 섬 접시 2"), StationKind.Counter, 1.70f, 0.20f, 0f, plate: true),
+                    St("s11_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, -3.65f, 1.60f, 90f),
+                    St("s11_counter_w1", Oc2Loc.T("소화기 거치대"), StationKind.Counter, -3.65f, 0.80f, 90f, ext: true),
+                    St("s11_crate_fish", Oc2Loc.T("생선 상자"), StationKind.Crate, -3.65f, 0.00f, 90f, crateIng: "fish"),
+                    St("s11_counter_w2", Oc2Loc.T("서측 조리대"), StationKind.Counter, -3.65f, -0.80f, 90f),
+                    St("s11_serving", Oc2Loc.T("배식대"), StationKind.ServingPass, 3.65f, 1.20f, -90f),
+                    St("s11_return", Oc2Loc.T("깨끗한 접시 반환대"), StationKind.PlateReturn, 3.65f, 0.40f, -90f),
+                    St("s11_crate_shrimp", Oc2Loc.T("새우 상자"), StationKind.Crate, 3.65f, -0.40f, -90f, crateIng: "shrimp"),
+                    St("s11_counter_e1", Oc2Loc.T("동측 조리대"), StationKind.Counter, 3.65f, -1.20f, -90f),
+                    St("s11_board_l1", Oc2Loc.T("좌측 도마 1"), StationKind.ChoppingBoard, -2.50f, -2.85f, 0f),
+                    St("s11_board_l2", Oc2Loc.T("좌측 도마 2"), StationKind.ChoppingBoard, -1.70f, -2.85f, 0f),
+                    St("s11_board_r1", Oc2Loc.T("우측 도마 1"), StationKind.ChoppingBoard, 1.70f, -2.85f, 0f),
+                    St("s11_board_r2", Oc2Loc.T("우측 도마 2"), StationKind.ChoppingBoard, 2.50f, -2.85f, 0f)
                 }
             };
         }
@@ -668,7 +687,7 @@ namespace Overcooked
             {
                 stageId = "story-1-2",
                 courseId = "course_story_1_2_sushi",
-                titleKo = "스토리 1-2 · 물가의 초밥 주방",
+                titleKo = Oc2Loc.T("스토리 1-2 · 물가의 초밥 주방"),
                 theme = KitchenTheme.WatersidePier,
                 roundDurationSeconds = 150f,
                 halfX = 3.9f,
@@ -691,39 +710,39 @@ namespace Overcooked
                 chef2Spawn = new Vector3(2.05f, 0f, -0.10f),
                 recipes = new[]
                 {
-                    Recipe("sushi_fish", "연어 니기리 초밥", new[] { "rice:cooked", "nori:prepared", "fish:chopped" }, new[] { "cooked_rice", "nori", "fish" }, 115, 76f),
-                    Recipe("sashimi_fish", "생선 사시미", new[] { "fish:chopped" }, new[] { "fish" }, 65, 58f)
+                    Recipe("sushi_fish", Oc2Loc.T("연어 니기리 초밥"), new[] { "rice:cooked", "nori:prepared", "fish:chopped" }, new[] { "cooked_rice", "nori", "fish" }, 115, 76f),
+                    Recipe("sashimi_fish", Oc2Loc.T("생선 사시미"), new[] { "fish:chopped" }, new[] { "fish" }, 65, 58f)
                 },
                 stations = new[]
                 {
                     // Center island: Rice -> Fish -> Nori
-                    St("s12_crate_rice", "쌀 상자", StationKind.Crate, -0.68f, 0.0f, 0f, crateIng: "rice"),
-                    St("s12_crate_fish", "생선 상자", StationKind.Crate, 0.00f, 0.0f, 0f, crateIng: "fish"),
-                    St("s12_crate_nori", "김 상자", StationKind.Crate, 0.68f, 0.0f, 0f, crateIng: "nori"),
+                    St("s12_crate_rice", Oc2Loc.T("쌀 상자"), StationKind.Crate, -0.68f, 0.0f, 0f, crateIng: "rice"),
+                    St("s12_crate_fish", Oc2Loc.T("생선 상자"), StationKind.Crate, 0.00f, 0.0f, 0f, crateIng: "fish"),
+                    St("s12_crate_nori", Oc2Loc.T("김 상자"), StationKind.Crate, 0.68f, 0.0f, 0f, crateIng: "nori"),
 
                     // North row (+2.72f)
-                    St("s12_ext_stand", "소화기 거치대", StationKind.Counter, -3.06f, 2.72f, 180f, ext: true),
-                    St("s12_counter_tl", "상단 좌측 작업대", StationKind.Counter, -2.38f, 2.72f, 180f),
-                    St("s12_board_1", "도마 1", StationKind.ChoppingBoard, -1.70f, 2.72f, 180f),
-                    St("s12_board_2", "도마 2", StationKind.ChoppingBoard, -1.02f, 2.72f, 180f),
-                    St("s12_board_3", "도마 3", StationKind.ChoppingBoard, -0.34f, 2.72f, 180f),
-                    St("s12_plate_1", "상단 접시 1", StationKind.Counter, 0.34f, 2.72f, 180f, plate: true),
-                    St("s12_plate_2", "상단 접시 2", StationKind.Counter, 1.02f, 2.72f, 180f, plate: true),
-                    St("s12_return", "접시 반환대", StationKind.PlateReturn, 1.70f, 2.72f, 180f),
-                    St("s12_serving", "배식대", StationKind.ServingPass, 2.38f, 2.72f, 180f),
-                    St("s12_counter_tr", "상단 우측 작업대", StationKind.Counter, 3.06f, 2.72f, 180f),
+                    St("s12_ext_stand", Oc2Loc.T("소화기 거치대"), StationKind.Counter, -3.06f, 2.72f, 180f, ext: true),
+                    St("s12_counter_tl", Oc2Loc.T("상단 좌측 작업대"), StationKind.Counter, -2.38f, 2.72f, 180f),
+                    St("s12_board_1", Oc2Loc.T("도마 1"), StationKind.ChoppingBoard, -1.70f, 2.72f, 180f),
+                    St("s12_board_2", Oc2Loc.T("도마 2"), StationKind.ChoppingBoard, -1.02f, 2.72f, 180f),
+                    St("s12_board_3", Oc2Loc.T("도마 3"), StationKind.ChoppingBoard, -0.34f, 2.72f, 180f),
+                    St("s12_plate_1", Oc2Loc.T("상단 접시 1"), StationKind.Counter, 0.34f, 2.72f, 180f, plate: true),
+                    St("s12_plate_2", Oc2Loc.T("상단 접시 2"), StationKind.Counter, 1.02f, 2.72f, 180f, plate: true),
+                    St("s12_return", Oc2Loc.T("접시 반환대"), StationKind.PlateReturn, 1.70f, 2.72f, 180f),
+                    St("s12_serving", Oc2Loc.T("배식대"), StationKind.ServingPass, 2.38f, 2.72f, 180f),
+                    St("s12_counter_tr", Oc2Loc.T("상단 우측 작업대"), StationKind.Counter, 3.06f, 2.72f, 180f),
 
                     // South row (-2.72f)
-                    St("s12_counter_bl1", "하단 작업대 1", StationKind.Counter, -3.06f, -2.72f, 0f),
-                    St("s12_counter_bl2", "하단 작업대 2", StationKind.Counter, -2.38f, -2.72f, 0f),
-                    St("s12_counter_bl3", "하단 작업대 3", StationKind.Counter, -1.70f, -2.72f, 0f),
-                    St("s12_trash", "쓰레기통", StationKind.TrashBin, -1.02f, -2.72f, 0f),
-                    St("s12_plate_3", "하단 접시 3", StationKind.Counter, -0.34f, -2.72f, 0f, plate: true),
-                    St("s12_hob_1", "밥 냄비 1", StationKind.StovePot, 0.34f, -2.72f, 0f, pot: true),
-                    St("s12_hob_2", "밥 냄비 2", StationKind.StovePot, 1.02f, -2.72f, 0f, pot: true),
-                    St("s12_hob_3", "밥 냄비 3", StationKind.StovePot, 1.70f, -2.72f, 0f, pot: true),
-                    St("s12_plate_4", "하단 접시 4", StationKind.Counter, 2.38f, -2.72f, 0f, plate: true),
-                    St("s12_counter_br", "하단 우측 작업대", StationKind.Counter, 3.06f, -2.72f, 0f)
+                    St("s12_counter_bl1", Oc2Loc.T("하단 작업대 1"), StationKind.Counter, -3.06f, -2.72f, 0f),
+                    St("s12_counter_bl2", Oc2Loc.T("하단 작업대 2"), StationKind.Counter, -2.38f, -2.72f, 0f),
+                    St("s12_counter_bl3", Oc2Loc.T("하단 작업대 3"), StationKind.Counter, -1.70f, -2.72f, 0f),
+                    St("s12_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, -1.02f, -2.72f, 0f),
+                    St("s12_plate_3", Oc2Loc.T("하단 접시 3"), StationKind.Counter, -0.34f, -2.72f, 0f, plate: true),
+                    St("s12_hob_1", Oc2Loc.T("밥 냄비 1"), StationKind.StovePot, 0.34f, -2.72f, 0f, pot: true),
+                    St("s12_hob_2", Oc2Loc.T("밥 냄비 2"), StationKind.StovePot, 1.02f, -2.72f, 0f, pot: true),
+                    St("s12_hob_3", Oc2Loc.T("밥 냄비 3"), StationKind.StovePot, 1.70f, -2.72f, 0f, pot: true),
+                    St("s12_plate_4", Oc2Loc.T("하단 접시 4"), StationKind.Counter, 2.38f, -2.72f, 0f, plate: true),
+                    St("s12_counter_br", Oc2Loc.T("하단 우측 작업대"), StationKind.Counter, 3.06f, -2.72f, 0f)
                 }
             };
         }
@@ -733,57 +752,57 @@ namespace Overcooked
             var sts = new List<CourseStationSpec>
             {
                 // North row (+2.52f)
-                St("s13_corner_nw", "작업대", StationKind.Counter, -3.78f, 2.52f, 180f),
-                St("s13_board_1", "도마 1", StationKind.ChoppingBoard, -3.15f, 2.52f, 180f),
-                St("s13_north_1", "작업대", StationKind.Counter, -2.52f, 2.52f, 180f),
-                St("s13_board_2", "도마 2", StationKind.ChoppingBoard, -1.89f, 2.52f, 180f),
-                St("s13_north_2", "작업대", StationKind.Counter, -1.26f, 2.52f, 180f),
-                St("s13_board_3", "도마 3", StationKind.ChoppingBoard, -0.63f, 2.52f, 180f),
-                St("s13_div_n", "작업대", StationKind.Counter, 0f, 2.52f, 180f),
-                St("s13_ext_stand", "소화기 거치대", StationKind.Counter, 0.63f, 2.52f, 180f, ext: true),
-                St("s13_hob_1", "밥 냄비 1", StationKind.StovePot, 1.26f, 2.52f, 180f, pot: true),
-                St("s13_hob_2", "밥 냄비 2", StationKind.StovePot, 1.89f, 2.52f, 180f, pot: true),
-                St("s13_hob_3", "밥 냄비 3", StationKind.StovePot, 2.52f, 2.52f, 180f, pot: true),
-                St("s13_corner_ne", "작업대", StationKind.Counter, 3.15f, 2.52f, 180f),
+                St("s13_corner_nw", Oc2Loc.T("작업대"), StationKind.Counter, -3.78f, 2.52f, 180f),
+                St("s13_board_1", Oc2Loc.T("도마 1"), StationKind.ChoppingBoard, -3.15f, 2.52f, 180f),
+                St("s13_north_1", Oc2Loc.T("작업대"), StationKind.Counter, -2.52f, 2.52f, 180f),
+                St("s13_board_2", Oc2Loc.T("도마 2"), StationKind.ChoppingBoard, -1.89f, 2.52f, 180f),
+                St("s13_north_2", Oc2Loc.T("작업대"), StationKind.Counter, -1.26f, 2.52f, 180f),
+                St("s13_board_3", Oc2Loc.T("도마 3"), StationKind.ChoppingBoard, -0.63f, 2.52f, 180f),
+                St("s13_div_n", Oc2Loc.T("작업대"), StationKind.Counter, 0f, 2.52f, 180f),
+                St("s13_ext_stand", Oc2Loc.T("소화기 거치대"), StationKind.Counter, 0.63f, 2.52f, 180f, ext: true),
+                St("s13_hob_1", Oc2Loc.T("밥 냄비 1"), StationKind.StovePot, 1.26f, 2.52f, 180f, pot: true),
+                St("s13_hob_2", Oc2Loc.T("밥 냄비 2"), StationKind.StovePot, 1.89f, 2.52f, 180f, pot: true),
+                St("s13_hob_3", Oc2Loc.T("밥 냄비 3"), StationKind.StovePot, 2.52f, 2.52f, 180f, pot: true),
+                St("s13_corner_ne", Oc2Loc.T("작업대"), StationKind.Counter, 3.15f, 2.52f, 180f),
 
                 // West wall (-3.78f)
-                St("s13_left_u", "작업대", StationKind.Counter, -3.78f, 1.89f, 90f),
-                St("s13_crate_rice", "쌀 상자", StationKind.Crate, -3.78f, 1.26f, 90f, crateIng: "rice"),
-                St("s13_crate_shrimp", "새우 상자", StationKind.Crate, -3.78f, 0.63f, 90f, crateIng: "shrimp"),
-                St("s13_crate_nori", "김 상자", StationKind.Crate, -3.78f, 0.00f, 90f, crateIng: "nori"),
-                St("s13_serving", "배식대", StationKind.ServingPass, -3.78f, -0.945f, 90f),
+                St("s13_left_u", Oc2Loc.T("작업대"), StationKind.Counter, -3.78f, 1.89f, 90f),
+                St("s13_crate_rice", Oc2Loc.T("쌀 상자"), StationKind.Crate, -3.78f, 1.26f, 90f, crateIng: "rice"),
+                St("s13_crate_shrimp", Oc2Loc.T("새우 상자"), StationKind.Crate, -3.78f, 0.63f, 90f, crateIng: "shrimp"),
+                St("s13_crate_nori", Oc2Loc.T("김 상자"), StationKind.Crate, -3.78f, 0.00f, 90f, crateIng: "nori"),
+                St("s13_serving", Oc2Loc.T("배식대"), StationKind.ServingPass, -3.78f, -0.945f, 90f),
 
                 // Left plating island (-1.89f)
-                St("s13_island_p1", "접시 1", StationKind.Counter, -1.89f, 0.63f, 0f, plate: true),
-                St("s13_island_m", "작업대", StationKind.Counter, -1.89f, 0.00f, 0f),
-                St("s13_island_p2", "접시 2", StationKind.Counter, -1.89f, -0.63f, 0f, plate: true),
+                St("s13_island_p1", Oc2Loc.T("접시 1"), StationKind.Counter, -1.89f, 0.63f, 0f, plate: true),
+                St("s13_island_m", Oc2Loc.T("작업대"), StationKind.Counter, -1.89f, 0.00f, 0f),
+                St("s13_island_p2", Oc2Loc.T("접시 2"), StationKind.Counter, -1.89f, -0.63f, 0f, plate: true),
 
                 // Right wall (+3.15f)
-                St("s13_right_u", "작업대", StationKind.Counter, 3.15f, 1.89f, -90f),
-                St("s13_right_p3", "접시 3", StationKind.Counter, 3.15f, 1.26f, -90f, plate: true),
-                St("s13_crate_cucumber", "오이 상자", StationKind.Crate, 3.15f, 0.63f, -90f, crateIng: "cucumber"),
-                St("s13_right_m", "작업대", StationKind.Counter, 3.15f, 0.00f, -90f),
-                St("s13_right_p4", "접시 4", StationKind.Counter, 3.15f, -0.63f, -90f, plate: true),
-                St("s13_right_e", "작업대", StationKind.Counter, 3.15f, -1.26f, -90f),
+                St("s13_right_u", Oc2Loc.T("작업대"), StationKind.Counter, 3.15f, 1.89f, -90f),
+                St("s13_right_p3", Oc2Loc.T("접시 3"), StationKind.Counter, 3.15f, 1.26f, -90f, plate: true),
+                St("s13_crate_cucumber", Oc2Loc.T("오이 상자"), StationKind.Crate, 3.15f, 0.63f, -90f, crateIng: "cucumber"),
+                St("s13_right_m", Oc2Loc.T("작업대"), StationKind.Counter, 3.15f, 0.00f, -90f),
+                St("s13_right_p4", Oc2Loc.T("접시 4"), StationKind.Counter, 3.15f, -0.63f, -90f, plate: true),
+                St("s13_right_e", Oc2Loc.T("작업대"), StationKind.Counter, 3.15f, -1.26f, -90f),
 
                 // Detached south-east sink bank (-1.89f)
-                St("s13_sink_drainer", "배수 작업대", StationKind.Counter, 1.26f, -1.89f, 0f),
-                St("s13_sink", "싱크대", StationKind.Sink, 1.89f, -1.89f, 0f),
-                St("s13_return", "접시 반환대", StationKind.PlateReturn, 2.52f, -1.89f, 0f)
+                St("s13_sink_drainer", Oc2Loc.T("배수 작업대"), StationKind.Counter, 1.26f, -1.89f, 0f),
+                St("s13_sink", Oc2Loc.T("싱크대"), StationKind.Sink, 1.89f, -1.89f, 0f),
+                St("s13_return", Oc2Loc.T("접시 반환대"), StationKind.PlateReturn, 2.52f, -1.89f, 0f)
             };
 
             float[] divZs = { 1.89f, 1.26f, 0.63f, 0f, -0.63f, -1.26f };
             for (int i = 0; i < divZs.Length; i++)
             {
-                sts.Add(St($"s13_div_{i + 1}", "분리 작업대", StationKind.Counter, 0f, divZs[i], 0f));
+                sts.Add(St($"s13_div_{i + 1}", Oc2Loc.T("분리 작업대"), StationKind.Counter, 0f, divZs[i], 0f));
             }
-            sts.Add(St("s13_trash", "쓰레기통", StationKind.TrashBin, 0f, -1.89f, 0f));
+            sts.Add(St("s13_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, 0f, -1.89f, 0f));
 
             return new KitchenCourseSpec
             {
                 stageId = "story-1-3",
                 courseId = "course_story_1_3_sushi_wash",
-                titleKo = "스토리 1-3 · 두 구역의 초밥 주방",
+                titleKo = Oc2Loc.T("스토리 1-3 · 두 구역의 초밥 주방"),
                 theme = KitchenTheme.NightSushiMarket,
                 roundDurationSeconds = 180f,
                 halfX = 4.25f,
@@ -805,9 +824,9 @@ namespace Overcooked
                 chef2Spawn = new Vector3(1.89f, 0f, 1.35f),
                 recipes = new[]
                 {
-                    Recipe("sushi_shrimp", "새우 마키 초밥", new[] { "rice:cooked", "nori:prepared", "shrimp:chopped" }, new[] { "cooked_rice", "nori", "shrimp" }, 120, 78f),
-                    Recipe("sushi_cucumber", "오이 마키 초밥", new[] { "rice:cooked", "nori:prepared", "cucumber:chopped" }, new[] { "cooked_rice", "nori", "cucumber" }, 115, 76f),
-                    Recipe("sashimi_shrimp", "새우 사시미", new[] { "shrimp:chopped" }, new[] { "shrimp" }, 65, 58f)
+                    Recipe("sushi_shrimp", Oc2Loc.T("새우 마키 초밥"), new[] { "rice:cooked", "nori:prepared", "shrimp:chopped" }, new[] { "cooked_rice", "nori", "shrimp" }, 120, 78f),
+                    Recipe("sushi_cucumber", Oc2Loc.T("오이 마키 초밥"), new[] { "rice:cooked", "nori:prepared", "cucumber:chopped" }, new[] { "cooked_rice", "nori", "cucumber" }, 115, 76f),
+                    Recipe("sashimi_shrimp", Oc2Loc.T("새우 사시미"), new[] { "shrimp:chopped" }, new[] { "shrimp" }, 65, 58f)
                 },
                 stations = sts.ToArray()
             };
@@ -832,12 +851,12 @@ namespace Overcooked
                         bool isLowerPlate = Mathf.Abs(ox - plateOffsetX) < 0.05f && Mathf.Abs(oz - 0.33f) < 0.05f;
                         if (isUpperPlate || isLowerPlate)
                         {
-                            sts.Add(St($"s14_ring_{ringKey}_{(isUpperPlate ? p1 : p2)}", "접시 작업대", StationKind.Counter, x, z, plateYaw, plate: true));
+                            sts.Add(St($"s14_ring_{ringKey}_{(isUpperPlate ? p1 : p2)}", Oc2Loc.T("접시 작업대"), StationKind.Counter, x, z, plateYaw, plate: true));
                         }
                         else
                         {
                             idx++;
-                            sts.Add(St($"s14_ring_{ringKey}_{idx}", "작업대", StationKind.Counter, x, z, 0f));
+                            sts.Add(St($"s14_ring_{ringKey}_{idx}", Oc2Loc.T("작업대"), StationKind.Counter, x, z, 0f));
                         }
                     }
                 }
@@ -846,36 +865,36 @@ namespace Overcooked
             AddRing("r", 1.70f, -0.99f, "plate_3", "plate_4", 90f);
 
             // Top-left crates (-4.42f, +Z)
-            sts.Add(St("s14_crate_nori", "김 상자", StationKind.Crate, -4.42f, 3.30f, 90f, crateIng: "nori"));
-            sts.Add(St("s14_crate_rice", "쌀 상자", StationKind.Crate, -4.42f, 2.64f, 90f, crateIng: "rice"));
+            sts.Add(St("s14_crate_nori", Oc2Loc.T("김 상자"), StationKind.Crate, -4.42f, 3.30f, 90f, crateIng: "nori"));
+            sts.Add(St("s14_crate_rice", Oc2Loc.T("쌀 상자"), StationKind.Crate, -4.42f, 2.64f, 90f, crateIng: "rice"));
 
             // Top-center bank
-            sts.Add(St("s14_crate_fish", "생선 상자", StationKind.Crate, -0.66f, 3.30f, 180f, crateIng: "fish"));
-            sts.Add(St("s14_crate_cucumber", "오이 상자", StationKind.Crate, -0.66f, 2.64f, 180f, crateIng: "cucumber"));
-            sts.Add(St("s14_ext_stand", "소화기 거치대", StationKind.Counter, 0f, 2.64f, 180f, ext: true));
-            sts.Add(St("s14_top_right_c", "상단 작업대", StationKind.Counter, 0.66f, 3.30f, 180f));
-            sts.Add(St("s14_board_1", "도마 1", StationKind.ChoppingBoard, 0.66f, 2.64f, 180f));
+            sts.Add(St("s14_crate_fish", Oc2Loc.T("생선 상자"), StationKind.Crate, -0.66f, 3.30f, 180f, crateIng: "fish"));
+            sts.Add(St("s14_crate_cucumber", Oc2Loc.T("오이 상자"), StationKind.Crate, -0.66f, 2.64f, 180f, crateIng: "cucumber"));
+            sts.Add(St("s14_ext_stand", Oc2Loc.T("소화기 거치대"), StationKind.Counter, 0f, 2.64f, 180f, ext: true));
+            sts.Add(St("s14_top_right_c", Oc2Loc.T("상단 작업대"), StationKind.Counter, 0.66f, 3.30f, 180f));
+            sts.Add(St("s14_board_1", Oc2Loc.T("도마 1"), StationKind.ChoppingBoard, 0.66f, 2.64f, 180f));
 
             // Right wall (+4.42f)
-            sts.Add(St("s14_board_2", "도마 2", StationKind.ChoppingBoard, 4.42f, 3.30f, -90f));
-            sts.Add(St("s14_hob_1", "밥 냄비 1", StationKind.StovePot, 4.42f, 0.66f, -90f, pot: true));
-            sts.Add(St("s14_hob_2", "밥 냄비 2", StationKind.StovePot, 4.42f, 0.00f, -90f, pot: true));
-            sts.Add(St("s14_hob_3", "밥 냄비 3", StationKind.StovePot, 4.42f, -2.64f, -90f, pot: true));
+            sts.Add(St("s14_board_2", Oc2Loc.T("도마 2"), StationKind.ChoppingBoard, 4.42f, 3.30f, -90f));
+            sts.Add(St("s14_hob_1", Oc2Loc.T("밥 냄비 1"), StationKind.StovePot, 4.42f, 0.66f, -90f, pot: true));
+            sts.Add(St("s14_hob_2", Oc2Loc.T("밥 냄비 2"), StationKind.StovePot, 4.42f, 0.00f, -90f, pot: true));
+            sts.Add(St("s14_hob_3", Oc2Loc.T("밥 냄비 3"), StationKind.StovePot, 4.42f, -2.64f, -90f, pot: true));
 
             // Left wall cleanup (-4.42f)
-            sts.Add(St("s14_trash", "쓰레기통", StationKind.TrashBin, -4.42f, -0.66f, 90f));
-            sts.Add(St("s14_drainer", "배수 작업대", StationKind.Counter, -4.42f, -1.32f, 90f));
-            sts.Add(St("s14_sink", "싱크대", StationKind.Sink, -4.42f, -1.98f, 90f));
+            sts.Add(St("s14_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, -4.42f, -0.66f, 90f));
+            sts.Add(St("s14_drainer", Oc2Loc.T("배수 작업대"), StationKind.Counter, -4.42f, -1.32f, 90f));
+            sts.Add(St("s14_sink", Oc2Loc.T("싱크대"), StationKind.Sink, -4.42f, -1.98f, 90f));
 
             // South pass (-3.72f)
-            sts.Add(St("s14_return", "접시 반환대", StationKind.PlateReturn, -0.66f, -3.72f, 0f));
-            sts.Add(St("s14_serving", "배식대", StationKind.ServingPass, 0.33f, -3.72f, 0f));
+            sts.Add(St("s14_return", Oc2Loc.T("접시 반환대"), StationKind.PlateReturn, -0.66f, -3.72f, 0f));
+            sts.Add(St("s14_serving", Oc2Loc.T("배식대"), StationKind.ServingPass, 0.33f, -3.72f, 0f));
 
             return new KitchenCourseSpec
             {
                 stageId = "story-1-4",
                 courseId = "course_story_1_4_sushi_conveyors",
-                titleKo = "스토리 1-4 · 컨베이어 초밥 주방",
+                titleKo = Oc2Loc.T("스토리 1-4 · 컨베이어 초밥 주방"),
                 theme = KitchenTheme.ConveyorBistro,
                 roundDurationSeconds = 210f,
                 halfX = 4.95f,
@@ -914,8 +933,8 @@ namespace Overcooked
                 chef2Spawn = new Vector3(2.54f, 0f, 2.64f),
                 recipes = new[]
                 {
-                    Recipe("sushi_fish", "연어 니기리 초밥", new[] { "rice:cooked", "nori:prepared", "fish:chopped" }, new[] { "cooked_rice", "nori", "fish" }, 120, 78f),
-                    Recipe("sushi_cucumber", "오이 마키 초밥", new[] { "rice:cooked", "nori:prepared", "cucumber:chopped" }, new[] { "cooked_rice", "nori", "cucumber" }, 115, 76f)
+                    Recipe("sushi_fish", Oc2Loc.T("연어 니기리 초밥"), new[] { "rice:cooked", "nori:prepared", "fish:chopped" }, new[] { "cooked_rice", "nori", "fish" }, 120, 78f),
+                    Recipe("sushi_cucumber", Oc2Loc.T("오이 마키 초밥"), new[] { "rice:cooked", "nori:prepared", "cucumber:chopped" }, new[] { "cooked_rice", "nori", "cucumber" }, 115, 76f)
                 },
                 stations = sts.ToArray()
             };
@@ -927,7 +946,7 @@ namespace Overcooked
             {
                 stageId = "story-1-5",
                 courseId = "course_story_1_5_pasta",
-                titleKo = "스토리 1-5 · 곤돌라 파스타 주방",
+                titleKo = Oc2Loc.T("스토리 1-5 · 곤돌라 파스타 주방"),
                 theme = KitchenTheme.SkyGondola,
                 roundDurationSeconds = 180f,
                 halfX = 4.0f,
@@ -950,39 +969,39 @@ namespace Overcooked
                 chef2Spawn = new Vector3(2.25f, 0f, 0.00f),
                 recipes = new[]
                 {
-                    Recipe("pasta_plain", "플레인 파스타", new[] { "pasta:cooked" }, new[] { "pasta" }, 70, 62f),
-                    Recipe("pasta_tomato", "토마토 파스타", new[] { "pasta:cooked", "tomato:cooked" }, new[] { "pasta", "tomato" }, 125, 82f)
+                    Recipe("pasta_plain", Oc2Loc.T("플레인 파스타"), new[] { "pasta:cooked" }, new[] { "pasta" }, 70, 62f),
+                    Recipe("pasta_tomato", Oc2Loc.T("토마토 파스타"), new[] { "pasta:cooked", "tomato:cooked" }, new[] { "pasta", "tomato" }, 125, 82f)
                 },
                 stations = new[]
                 {
                     // MainDeck Fixed North & South stove islands (Pot + mid counter + Pan)
-                    St("s15_hob_n_pot", "상단 냄비 화구 (파스타 삶기)", StationKind.StovePot, -0.80f, 2.84f, 180f, pot: true),
-                    St("s15_counter_n_mid", "상단 소화기 거치대", StationKind.Counter, -0.22f, 2.84f, 180f, ext: true),
-                    St("s15_hob_n_pan", "상단 팬 화구 (소스 볶기)", StationKind.StovePan, 0.36f, 2.84f, 180f, pan: true),
+                    St("s15_hob_n_pot", Oc2Loc.T("상단 냄비 화구 (파스타 삶기)"), StationKind.StovePot, -0.80f, 2.84f, 180f, pot: true),
+                    St("s15_counter_n_mid", Oc2Loc.T("상단 소화기 거치대"), StationKind.Counter, -0.22f, 2.84f, 180f, ext: true),
+                    St("s15_hob_n_pan", Oc2Loc.T("상단 팬 화구 (소스 볶기)"), StationKind.StovePan, 0.36f, 2.84f, 180f, pan: true),
 
-                    St("s15_hob_s_pot", "하단 냄비 화구 (파스타 삶기)", StationKind.StovePot, -0.80f, -2.84f, 0f, pot: true),
-                    St("s15_counter_s_mid", "하단 중간 작업대", StationKind.Counter, -0.22f, -2.84f, 0f),
-                    St("s15_hob_s_pan", "하단 팬 화구 (소스 볶기)", StationKind.StovePan, 0.36f, -2.84f, 0f, pan: true),
+                    St("s15_hob_s_pot", Oc2Loc.T("하단 냄비 화구 (파스타 삶기)"), StationKind.StovePot, -0.80f, -2.84f, 0f, pot: true),
+                    St("s15_counter_s_mid", Oc2Loc.T("하단 중간 작업대"), StationKind.Counter, -0.22f, -2.84f, 0f),
+                    St("s15_hob_s_pan", Oc2Loc.T("하단 팬 화구 (소스 볶기)"), StationKind.StovePan, 0.36f, -2.84f, 0f, pan: true),
 
                     // Center counters on MainDeck
-                    St("s15_center_1", "중앙 작업대 1", StationKind.Counter, -0.56f, 0f, 0f),
-                    St("s15_center_2", "중앙 작업대 2", StationKind.Counter, 0.00f, 0f, 0f),
-                    St("s15_center_3", "중앙 작업대 3", StationKind.Counter, 0.54f, 0f, 0f),
+                    St("s15_center_1", Oc2Loc.T("중앙 작업대 1"), StationKind.Counter, -0.56f, 0f, 0f),
+                    St("s15_center_2", Oc2Loc.T("중앙 작업대 2"), StationKind.Counter, 0.00f, 0f, 0f),
+                    St("s15_center_3", Oc2Loc.T("중앙 작업대 3"), StationKind.Counter, 0.54f, 0f, 0f),
 
                     // PrepBench Moving Strip (x in [-3.45..-1.83], parented to S15_PrepBench)
-                    St("s15_prep_trash", "이동 쓰레기통", StationKind.TrashBin, -3.45f, 0f, 0f),
-                    St("s15_prep_board_1", "이동 도마 1", StationKind.ChoppingBoard, -2.91f, 0f, 0f),
-                    St("s15_prep_board_2", "이동 도마 2", StationKind.ChoppingBoard, -2.37f, 0f, 0f),
-                    St("s15_prep_board_3", "이동 도마 3", StationKind.ChoppingBoard, -1.83f, 0f, 0f),
+                    St("s15_prep_trash", Oc2Loc.T("이동 쓰레기통"), StationKind.TrashBin, -3.45f, 0f, 0f),
+                    St("s15_prep_board_1", Oc2Loc.T("이동 도마 1"), StationKind.ChoppingBoard, -2.91f, 0f, 0f),
+                    St("s15_prep_board_2", Oc2Loc.T("이동 도마 2"), StationKind.ChoppingBoard, -2.37f, 0f, 0f),
+                    St("s15_prep_board_3", Oc2Loc.T("이동 도마 3"), StationKind.ChoppingBoard, -1.83f, 0f, 0f),
 
                     // ServingDeck Moving Gondola (parented to S15_ServingDeck)
-                    St("s15_srv_plate_b", "접시대 2", StationKind.Counter, 1.54f, 1.24f, 180f, plate: true),
-                    St("s15_srv_sink", "싱크대", StationKind.Sink, 2.16f, 1.24f, 180f),
-                    St("s15_srv_return", "접시 반환대", StationKind.PlateReturn, 2.78f, 1.24f, 180f),
-                    St("s15_srv_crate_tomato", "토마토 상자", StationKind.Crate, 3.50f, 0.62f, -90f, crateIng: "tomato"),
-                    St("s15_srv_plate_a", "접시대 1", StationKind.Counter, 3.50f, 0.00f, -90f, plate: true),
-                    St("s15_srv_crate_pasta", "파스타 상자", StationKind.Crate, 3.50f, -0.62f, -90f, crateIng: "pasta"),
-                    St("s15_srv_serving", "하늘 배식대", StationKind.ServingPass, 2.40f, -1.24f, 0f)
+                    St("s15_srv_plate_b", Oc2Loc.T("접시대 2"), StationKind.Counter, 1.54f, 1.24f, 180f, plate: true),
+                    St("s15_srv_sink", Oc2Loc.T("싱크대"), StationKind.Sink, 2.16f, 1.24f, 180f),
+                    St("s15_srv_return", Oc2Loc.T("접시 반환대"), StationKind.PlateReturn, 2.78f, 1.24f, 180f),
+                    St("s15_srv_crate_tomato", Oc2Loc.T("토마토 상자"), StationKind.Crate, 3.50f, 0.62f, -90f, crateIng: "tomato"),
+                    St("s15_srv_plate_a", Oc2Loc.T("접시대 1"), StationKind.Counter, 3.50f, 0.00f, -90f, plate: true),
+                    St("s15_srv_crate_pasta", Oc2Loc.T("파스타 상자"), StationKind.Crate, 3.50f, -0.62f, -90f, crateIng: "pasta"),
+                    St("s15_srv_serving", Oc2Loc.T("하늘 배식대"), StationKind.ServingPass, 2.40f, -1.24f, 0f)
                 }
             };
         }
@@ -993,7 +1012,7 @@ namespace Overcooked
             {
                 stageId = "story-1-6",
                 courseId = "oc2_standalone_story_1_6",
-                titleKo = "스토리 1-6 · 열기구 하늘 주방",
+                titleKo = Oc2Loc.T("스토리 1-6 · 열기구 하늘 주방"),
                 theme = KitchenTheme.SkyBalloon,
                 roundDurationSeconds = 250f,
                 halfX = 3.9f,
@@ -1014,53 +1033,53 @@ namespace Overcooked
                 chef2Spawn = new Vector3(0.9f, 0f, -0.4f),
                 recipes = new[]
                 {
-                    Recipe("salad_lettuce", "양상추 샐러드", new[] { "lettuce:chopped" }, new[] { "lettuce" }, 60, 54f),
-                    Recipe("salad_lettuce_tomato", "양상추·토마토 샐러드", new[] { "lettuce:chopped", "tomato:chopped" }, new[] { "lettuce", "tomato" }, 90, 65f),
-                    Recipe("salad_lettuce_tomato_cucumber", "트리오 가든 샐러드", new[] { "lettuce:chopped", "tomato:chopped", "cucumber:chopped" }, new[] { "lettuce", "tomato", "cucumber" }, 125, 76f),
+                    Recipe("salad_lettuce", Oc2Loc.T("양상추 샐러드"), new[] { "lettuce:chopped" }, new[] { "lettuce" }, 60, 54f),
+                    Recipe("salad_lettuce_tomato", Oc2Loc.T("양상추·토마토 샐러드"), new[] { "lettuce:chopped", "tomato:chopped" }, new[] { "lettuce", "tomato" }, 90, 65f),
+                    Recipe("salad_lettuce_tomato_cucumber", Oc2Loc.T("트리오 가든 샐러드"), new[] { "lettuce:chopped", "tomato:chopped", "cucumber:chopped" }, new[] { "lettuce", "tomato", "cucumber" }, 125, 76f),
                     // Final QA step 2: phase 2 (the sushi restaurant the balloon
                     // crashes into) serves sushi. The Story16BalloonRig narrows
                     // the order menu to salads in phase 1 and to sushi after the
                     // storm transition; tickets already issued stay active.
-                    Recipe("sushi_fish", "연어 니기리 초밥", new[] { "rice:cooked", "nori:prepared", "fish:chopped" }, new[] { "cooked_rice", "nori", "fish" }, 115, 78f),
-                    Recipe("sushi_shrimp", "새우 마키 초밥", new[] { "rice:cooked", "nori:prepared", "shrimp:chopped" }, new[] { "cooked_rice", "nori", "shrimp" }, 115, 78f)
+                    Recipe("sushi_fish", Oc2Loc.T("연어 니기리 초밥"), new[] { "rice:cooked", "nori:prepared", "fish:chopped" }, new[] { "cooked_rice", "nori", "fish" }, 115, 78f),
+                    Recipe("sushi_shrimp", Oc2Loc.T("새우 마키 초밥"), new[] { "rice:cooked", "nori:prepared", "shrimp:chopped" }, new[] { "cooked_rice", "nori", "shrimp" }, 115, 78f)
                 },
                 stations = new[]
                 {
-                    St("bal_serving", "하늘 배식대", StationKind.ServingPass, -0.42f, 3.15f, 180f),
-                    St("bal_return", "접시 반환대", StationKind.PlateReturn, 0.42f, 3.15f, 180f),
-                    St("bal_board_1", "도마 L1", StationKind.ChoppingBoard, -2.55f, 1.30f, 90f),
-                    St("bal_plate_1", "접시대 L2", StationKind.Counter, -2.55f, 0.45f, 90f, plate: true),
-                    St("bal_board_2", "도마 L3", StationKind.ChoppingBoard, -2.55f, -0.40f, 90f),
-                    St("bal_board_3", "도마 L4", StationKind.ChoppingBoard, -2.55f, -1.25f, 90f),
-                    St("bal_crate_lettuce", "양상추 상자", StationKind.Crate, 2.55f, 1.25f, -90f, crateIng: "lettuce"),
-                    St("bal_crate_tomato", "토마토 상자", StationKind.Crate, 2.55f, 0.40f, -90f, crateIng: "tomato"),
-                    St("bal_crate_cucumber", "오이 상자", StationKind.Crate, 2.55f, -0.45f, -90f, crateIng: "cucumber"),
-                    St("bal_counter_e4", "소화기 거치대", StationKind.Counter, 2.55f, -1.30f, -90f, ext: true),
-                    St("bal_trash", "쓰레기통", StationKind.TrashBin, -1.26f, -2.55f, 0f),
-                    St("bal_sink", "싱크대", StationKind.Sink, -0.42f, -2.55f, 0f),
-                    St("bal_plate_2", "접시 2", StationKind.Counter, 0.42f, -2.55f, 0f, plate: true),
-                    St("bal_plate_3", "접시 3", StationKind.Counter, 1.26f, -2.55f, 0f, plate: true),
+                    St("bal_serving", Oc2Loc.T("하늘 배식대"), StationKind.ServingPass, -0.42f, 3.15f, 180f),
+                    St("bal_return", Oc2Loc.T("접시 반환대"), StationKind.PlateReturn, 0.42f, 3.15f, 180f),
+                    St("bal_board_1", Oc2Loc.T("도마 L1"), StationKind.ChoppingBoard, -2.55f, 1.30f, 90f),
+                    St("bal_plate_1", Oc2Loc.T("접시대 L2"), StationKind.Counter, -2.55f, 0.45f, 90f, plate: true),
+                    St("bal_board_2", Oc2Loc.T("도마 L3"), StationKind.ChoppingBoard, -2.55f, -0.40f, 90f),
+                    St("bal_board_3", Oc2Loc.T("도마 L4"), StationKind.ChoppingBoard, -2.55f, -1.25f, 90f),
+                    St("bal_crate_lettuce", Oc2Loc.T("양상추 상자"), StationKind.Crate, 2.55f, 1.25f, -90f, crateIng: "lettuce"),
+                    St("bal_crate_tomato", Oc2Loc.T("토마토 상자"), StationKind.Crate, 2.55f, 0.40f, -90f, crateIng: "tomato"),
+                    St("bal_crate_cucumber", Oc2Loc.T("오이 상자"), StationKind.Crate, 2.55f, -0.45f, -90f, crateIng: "cucumber"),
+                    St("bal_counter_e4", Oc2Loc.T("소화기 거치대"), StationKind.Counter, 2.55f, -1.30f, -90f, ext: true),
+                    St("bal_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, -1.26f, -2.55f, 0f),
+                    St("bal_sink", Oc2Loc.T("싱크대"), StationKind.Sink, -0.42f, -2.55f, 0f),
+                    St("bal_plate_2", Oc2Loc.T("접시 2"), StationKind.Counter, 0.42f, -2.55f, 0f, plate: true),
+                    St("bal_plate_3", Oc2Loc.T("접시 3"), StationKind.Counter, 1.26f, -2.55f, 0f, plate: true),
 
                     // Phase 2 sushi restaurant set (bal2_ prefix). The balloon
                     // rig parks these off-stage during phase 1 and swaps them
                     // in at the storm transition; bal_serving / bal_return are
                     // shared by both phases so the plate circulation and the
                     // serving point never move.
-                    St("bal2_crate_rice", "쌀 상자", StationKind.Crate, -2.55f, 1.30f, 90f, crateIng: "rice"),
-                    St("bal2_crate_nori", "김 상자", StationKind.Crate, -2.55f, 0.45f, 90f, crateIng: "nori"),
-                    St("bal2_crate_fish", "생선 상자", StationKind.Crate, -2.55f, -0.40f, 90f, crateIng: "fish"),
-                    St("bal2_crate_shrimp", "새우 상자", StationKind.Crate, -2.55f, -1.25f, 90f, crateIng: "shrimp"),
-                    St("bal2_board_1", "도마 R1", StationKind.ChoppingBoard, 2.55f, 1.25f, -90f),
-                    St("bal2_board_2", "도마 R2", StationKind.ChoppingBoard, 2.55f, 0.40f, -90f),
-                    St("bal2_stove_1", "밥 냄비 1", StationKind.StovePot, 2.55f, -0.45f, -90f, pot: true),
-                    St("bal2_stove_2", "밥 냄비 2", StationKind.StovePot, 2.55f, -1.30f, -90f, pot: true),
-                    St("bal2_crate_lettuce", "양상추 상자", StationKind.Crate, -1.26f, 3.15f, 180f, crateIng: "lettuce"),
-                    St("bal2_crate_tomato", "토마토 상자", StationKind.Crate, 1.26f, 3.15f, 180f, crateIng: "tomato"),
-                    St("bal2_crate_cucumber", "오이 상자", StationKind.Crate, 2.10f, 3.15f, 180f, crateIng: "cucumber"),
-                    St("bal2_trash", "쓰레기통", StationKind.TrashBin, -1.26f, -2.55f, 0f),
-                    St("bal2_plate_1", "접시 1", StationKind.Counter, -0.42f, -2.55f, 0f, plate: true),
-                    St("bal2_plate_2", "접시 2", StationKind.Counter, 0.42f, -2.55f, 0f, plate: true),
-                    St("bal2_sink", "싱크대", StationKind.Sink, 1.26f, -2.55f, 0f)
+                    St("bal2_crate_rice", Oc2Loc.T("쌀 상자"), StationKind.Crate, -2.55f, 1.30f, 90f, crateIng: "rice"),
+                    St("bal2_crate_nori", Oc2Loc.T("김 상자"), StationKind.Crate, -2.55f, 0.45f, 90f, crateIng: "nori"),
+                    St("bal2_crate_fish", Oc2Loc.T("생선 상자"), StationKind.Crate, -2.55f, -0.40f, 90f, crateIng: "fish"),
+                    St("bal2_crate_shrimp", Oc2Loc.T("새우 상자"), StationKind.Crate, -2.55f, -1.25f, 90f, crateIng: "shrimp"),
+                    St("bal2_board_1", Oc2Loc.T("도마 R1"), StationKind.ChoppingBoard, 2.55f, 1.25f, -90f),
+                    St("bal2_board_2", Oc2Loc.T("도마 R2"), StationKind.ChoppingBoard, 2.55f, 0.40f, -90f),
+                    St("bal2_stove_1", Oc2Loc.T("밥 냄비 1"), StationKind.StovePot, 2.55f, -0.45f, -90f, pot: true),
+                    St("bal2_stove_2", Oc2Loc.T("밥 냄비 2"), StationKind.StovePot, 2.55f, -1.30f, -90f, pot: true),
+                    St("bal2_crate_lettuce", Oc2Loc.T("양상추 상자"), StationKind.Crate, -1.26f, 3.15f, 180f, crateIng: "lettuce"),
+                    St("bal2_crate_tomato", Oc2Loc.T("토마토 상자"), StationKind.Crate, 1.26f, 3.15f, 180f, crateIng: "tomato"),
+                    St("bal2_crate_cucumber", Oc2Loc.T("오이 상자"), StationKind.Crate, 2.10f, 3.15f, 180f, crateIng: "cucumber"),
+                    St("bal2_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, -1.26f, -2.55f, 0f),
+                    St("bal2_plate_1", Oc2Loc.T("접시 1"), StationKind.Counter, -0.42f, -2.55f, 0f, plate: true),
+                    St("bal2_plate_2", Oc2Loc.T("접시 2"), StationKind.Counter, 0.42f, -2.55f, 0f, plate: true),
+                    St("bal2_sink", Oc2Loc.T("싱크대"), StationKind.Sink, 1.26f, -2.55f, 0f)
                 }
             };
         }
@@ -1071,7 +1090,7 @@ namespace Overcooked
             {
                 stageId = "story-2-1",
                 courseId = "course_story_2_1_river_fry",
-                titleKo = "스토리 2-1 · 강 위의 튀김 뗏목",
+                titleKo = Oc2Loc.T("스토리 2-1 · 강 위의 튀김 뗏목"),
                 theme = KitchenTheme.RiverRafts,
                 roundDurationSeconds = 140f,
                 halfX = 4.5f,
@@ -1086,43 +1105,43 @@ namespace Overcooked
                 chef2Spawn = new Vector3(0.00f, 0f, -1.45f),
                 recipes = new[]
                 {
-                    Recipe("fried_potato", "감자튀김", new[] { "potato:cooked" }, new[] { "potato" }, 65, 58f),
-                    Recipe("fried_chicken", "닭튀김", new[] { "chicken:cooked" }, new[] { "chicken" }, 65, 58f),
-                    Recipe("fried_combo", "치킨 앤 칩스", new[] { "chicken:cooked", "potato:cooked" }, new[] { "cooked_chicken", "potato" }, 120, 78f)
+                    Recipe("fried_potato", Oc2Loc.T("감자튀김"), new[] { "potato:cooked" }, new[] { "potato" }, 65, 58f),
+                    Recipe("fried_chicken", Oc2Loc.T("닭튀김"), new[] { "chicken:cooked" }, new[] { "chicken" }, 65, 58f),
+                    Recipe("fried_combo", Oc2Loc.T("치킨 앤 칩스"), new[] { "chicken:cooked", "potato:cooked" }, new[] { "cooked_chicken", "potato" }, 120, 78f)
                 },
                 stations = new[]
                 {
                     // Upper Moving Prep Raft (S21_PrepRaft around z = +2.05)
-                    St("s21_prep_c1", "작업대", StationKind.Counter, -2.45f, 2.75f, 180f),
-                    St("s21_prep_c2", "작업대", StationKind.Counter, -1.75f, 2.75f, 180f),
-                    St("s21_board_1", "도마 1 (썰기)", StationKind.ChoppingBoard, -1.05f, 2.75f, 180f),
-                    St("s21_prep_c3", "작업대", StationKind.Counter, -0.35f, 2.75f, 180f),
-                    St("s21_prep_c4", "작업대", StationKind.Counter, 0.35f, 2.75f, 180f),
-                    St("s21_board_2", "도마 2 (썰기)", StationKind.ChoppingBoard, 1.05f, 2.75f, 180f),
-                    St("s21_prep_c5", "작업대", StationKind.Counter, 1.75f, 2.75f, 180f),
-                    St("s21_prep_c6", "작업대", StationKind.Counter, 2.45f, 2.75f, 180f),
-                    St("s21_prep_w1", "좌측 작업대 1", StationKind.Counter, -2.45f, 2.05f, 90f),
-                    St("s21_prep_w2", "좌측 작업대 2", StationKind.Counter, -2.45f, 1.35f, 90f),
-                    St("s21_prep_e1", "우측 작업대 1", StationKind.Counter, 2.45f, 2.05f, -90f),
-                    St("s21_prep_e2", "우측 작업대 2", StationKind.Counter, 2.45f, 1.35f, -90f),
+                    St("s21_prep_c1", Oc2Loc.T("작업대"), StationKind.Counter, -2.45f, 2.75f, 180f),
+                    St("s21_prep_c2", Oc2Loc.T("작업대"), StationKind.Counter, -1.75f, 2.75f, 180f),
+                    St("s21_board_1", Oc2Loc.T("도마 1 (썰기)"), StationKind.ChoppingBoard, -1.05f, 2.75f, 180f),
+                    St("s21_prep_c3", Oc2Loc.T("작업대"), StationKind.Counter, -0.35f, 2.75f, 180f),
+                    St("s21_prep_c4", Oc2Loc.T("작업대"), StationKind.Counter, 0.35f, 2.75f, 180f),
+                    St("s21_board_2", Oc2Loc.T("도마 2 (썰기)"), StationKind.ChoppingBoard, 1.05f, 2.75f, 180f),
+                    St("s21_prep_c5", Oc2Loc.T("작업대"), StationKind.Counter, 1.75f, 2.75f, 180f),
+                    St("s21_prep_c6", Oc2Loc.T("작업대"), StationKind.Counter, 2.45f, 2.75f, 180f),
+                    St("s21_prep_w1", Oc2Loc.T("좌측 작업대 1"), StationKind.Counter, -2.45f, 2.05f, 90f),
+                    St("s21_prep_w2", Oc2Loc.T("좌측 작업대 2"), StationKind.Counter, -2.45f, 1.35f, 90f),
+                    St("s21_prep_e1", Oc2Loc.T("우측 작업대 1"), StationKind.Counter, 2.45f, 2.05f, -90f),
+                    St("s21_prep_e2", Oc2Loc.T("우측 작업대 2"), StationKind.Counter, 2.45f, 1.35f, -90f),
 
                     // Lower Fixed Cook Raft (S21_CookRaft around z = -1.55)
-                    St("s21_cook_sw", "작업대", StationKind.Counter, -2.80f, -2.60f, 0f),
-                    St("s21_fryer_1", "튀김기 1", StationKind.Fryer, -2.10f, -2.60f, 0f, fryer: true),
-                    St("s21_crate_chicken", "닭고기 상자", StationKind.Crate, -1.40f, -2.60f, 0f, crateIng: "chicken"),
-                    St("s21_serving", "배식대", StationKind.ServingPass, -0.35f, -2.60f, 0f),
-                    St("s21_plate_return", "깨끗한 접시 반환대", StationKind.PlateReturn, 0.70f, -2.60f, 0f),
-                    St("s21_crate_potato", "감자 상자", StationKind.Crate, 1.40f, -2.60f, 0f, crateIng: "potato"),
-                    St("s21_fryer_2", "튀김기 2", StationKind.Fryer, 2.10f, -2.60f, 0f, fryer: true),
-                    St("s21_cook_se", "작업대", StationKind.Counter, 2.80f, -2.60f, 0f),
+                    St("s21_cook_sw", Oc2Loc.T("작업대"), StationKind.Counter, -2.80f, -2.60f, 0f),
+                    St("s21_fryer_1", Oc2Loc.T("튀김기 1"), StationKind.Fryer, -2.10f, -2.60f, 0f, fryer: true),
+                    St("s21_crate_chicken", Oc2Loc.T("닭고기 상자"), StationKind.Crate, -1.40f, -2.60f, 0f, crateIng: "chicken"),
+                    St("s21_serving", Oc2Loc.T("배식대"), StationKind.ServingPass, -0.35f, -2.60f, 0f),
+                    St("s21_plate_return", Oc2Loc.T("깨끗한 접시 반환대"), StationKind.PlateReturn, 0.70f, -2.60f, 0f),
+                    St("s21_crate_potato", Oc2Loc.T("감자 상자"), StationKind.Crate, 1.40f, -2.60f, 0f, crateIng: "potato"),
+                    St("s21_fryer_2", Oc2Loc.T("튀김기 2"), StationKind.Fryer, 2.10f, -2.60f, 0f, fryer: true),
+                    St("s21_cook_se", Oc2Loc.T("작업대"), StationKind.Counter, 2.80f, -2.60f, 0f),
 
-                    St("s21_ext_stand", "소화기 거치대", StationKind.Counter, -2.80f, -0.50f, 90f, ext: true),
-                    St("s21_plate_1", "접시 1", StationKind.Counter, -2.80f, -1.20f, 90f, plate: true),
-                    St("s21_plate_2", "접시 2", StationKind.Counter, -2.80f, -1.90f, 90f, plate: true),
+                    St("s21_ext_stand", Oc2Loc.T("소화기 거치대"), StationKind.Counter, -2.80f, -0.50f, 90f, ext: true),
+                    St("s21_plate_1", Oc2Loc.T("접시 1"), StationKind.Counter, -2.80f, -1.20f, 90f, plate: true),
+                    St("s21_plate_2", Oc2Loc.T("접시 2"), StationKind.Counter, -2.80f, -1.90f, 90f, plate: true),
 
-                    St("s21_plate_3", "접시 3", StationKind.Counter, 2.80f, -0.50f, -90f, plate: true),
-                    St("s21_plate_4", "접시 4", StationKind.Counter, 2.80f, -1.20f, -90f, plate: true),
-                    St("s21_trash", "쓰레기통", StationKind.TrashBin, 2.80f, -1.90f, -90f)
+                    St("s21_plate_3", Oc2Loc.T("접시 3"), StationKind.Counter, 2.80f, -0.50f, -90f, plate: true),
+                    St("s21_plate_4", Oc2Loc.T("접시 4"), StationKind.Counter, 2.80f, -1.20f, -90f, plate: true),
+                    St("s21_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, 2.80f, -1.90f, -90f)
                 }
             };
         }
@@ -1133,7 +1152,7 @@ namespace Overcooked
             {
                 stageId = "story-2-2",
                 courseId = "course_story_2_2_sky_pasta",
-                titleKo = "스토리 2-2 · 열기구 해산물 파스타",
+                titleKo = Oc2Loc.T("스토리 2-2 · 열기구 해산물 파스타"),
                 theme = KitchenTheme.SkyGondola22,
                 roundDurationSeconds = 210f,
                 halfX = 5.6f,
@@ -1148,43 +1167,43 @@ namespace Overcooked
                 chef2Spawn = new Vector3(2.45f, 0f, 0.35f),
                 recipes = new[]
                 {
-                    Recipe("pasta_beef", "미트 파스타", new[] { "pasta:cooked", "beef:cooked" }, new[] { "pasta", "cooked_beef" }, 120, 78f),
-                    Recipe("pasta_seafood", "해산물 파스타", new[] { "pasta:cooked", "shrimp:cooked", "fish:cooked" }, new[] { "pasta", "shrimp", "fish" }, 145, 86f)
+                    Recipe("pasta_beef", Oc2Loc.T("미트 파스타"), new[] { "pasta:cooked", "beef:cooked" }, new[] { "pasta", "cooked_beef" }, 120, 78f),
+                    Recipe("pasta_seafood", Oc2Loc.T("해산물 파스타"), new[] { "pasta:cooked", "shrimp:cooked", "fish:cooked" }, new[] { "pasta", "shrimp", "fish" }, 145, 86f)
                 },
                 stations = new[]
                 {
                     // Left Fixed Serve Deck (around -4.2, -0.7)
-                    St("s22_serve_nw", "좌측 상단 작업대", StationKind.Counter, -5.25f, 0.35f, 90f),
-                    St("s22_serving", "하늘 배식대", StationKind.ServingPass, -5.25f, -0.70f, 90f),
-                    St("s22_serve_sw", "좌측 하단 작업대", StationKind.Counter, -5.25f, -1.75f, 90f),
-                    St("s22_crate_beef", "소고기 상자", StationKind.Crate, -4.55f, -1.75f, 0f, crateIng: "beef"),
-                    St("s22_serve_bot", "하단 작업대", StationKind.Counter, -3.85f, -1.75f, 0f),
-                    St("s22_crate_pasta", "파스타 상자", StationKind.Crate, -3.15f, -1.75f, 0f, crateIng: "pasta"),
+                    St("s22_serve_nw", Oc2Loc.T("좌측 상단 작업대"), StationKind.Counter, -5.25f, 0.35f, 90f),
+                    St("s22_serving", Oc2Loc.T("하늘 배식대"), StationKind.ServingPass, -5.25f, -0.70f, 90f),
+                    St("s22_serve_sw", Oc2Loc.T("좌측 하단 작업대"), StationKind.Counter, -5.25f, -1.75f, 90f),
+                    St("s22_crate_beef", Oc2Loc.T("소고기 상자"), StationKind.Crate, -4.55f, -1.75f, 0f, crateIng: "beef"),
+                    St("s22_serve_bot", Oc2Loc.T("하단 작업대"), StationKind.Counter, -3.85f, -1.75f, 0f),
+                    St("s22_crate_pasta", Oc2Loc.T("파스타 상자"), StationKind.Crate, -3.15f, -1.75f, 0f, crateIng: "pasta"),
 
                     // Center Moving Prep Deck (around -1.4, -0.7)
-                    St("s22_prep_board1", "이동 도마 1", StationKind.ChoppingBoard, -2.45f, 0.35f, 180f),
-                    St("s22_prep_top1", "이동 작업대 1", StationKind.Counter, -1.75f, 0.35f, 180f),
-                    St("s22_prep_top2", "이동 작업대 2", StationKind.Counter, -1.05f, 0.35f, 180f),
-                    St("s22_prep_board2", "이동 도마 2", StationKind.ChoppingBoard, -0.35f, 0.35f, 180f),
-                    St("s22_prep_shrimp", "새우 상자", StationKind.Crate, -2.45f, -1.75f, 0f, crateIng: "shrimp"),
-                    St("s22_prep_bot1", "이동 하단 1", StationKind.Counter, -1.75f, -1.75f, 0f),
-                    St("s22_prep_bot2", "이동 하단 2", StationKind.Counter, -1.05f, -1.75f, 0f),
-                    St("s22_prep_fish", "생선 상자", StationKind.Crate, -0.35f, -1.75f, 0f, crateIng: "fish"),
+                    St("s22_prep_board1", Oc2Loc.T("이동 도마 1"), StationKind.ChoppingBoard, -2.45f, 0.35f, 180f),
+                    St("s22_prep_top1", Oc2Loc.T("이동 작업대 1"), StationKind.Counter, -1.75f, 0.35f, 180f),
+                    St("s22_prep_top2", Oc2Loc.T("이동 작업대 2"), StationKind.Counter, -1.05f, 0.35f, 180f),
+                    St("s22_prep_board2", Oc2Loc.T("이동 도마 2"), StationKind.ChoppingBoard, -0.35f, 0.35f, 180f),
+                    St("s22_prep_shrimp", Oc2Loc.T("새우 상자"), StationKind.Crate, -2.45f, -1.75f, 0f, crateIng: "shrimp"),
+                    St("s22_prep_bot1", Oc2Loc.T("이동 하단 1"), StationKind.Counter, -1.75f, -1.75f, 0f),
+                    St("s22_prep_bot2", Oc2Loc.T("이동 하단 2"), StationKind.Counter, -1.05f, -1.75f, 0f),
+                    St("s22_prep_fish", Oc2Loc.T("생선 상자"), StationKind.Crate, -0.35f, -1.75f, 0f, crateIng: "fish"),
 
                     // Right Fixed Cook Deck (around +2.45, +0.35)
-                    St("s22_cook_nw", "작업대", StationKind.Counter, 1.05f, 1.75f, 180f),
-                    St("s22_ext_stand", "소화기 거치대", StationKind.Counter, 1.75f, 1.75f, 180f, ext: true),
-                    St("s22_plate_1", "접시 1", StationKind.Counter, 2.45f, 1.75f, 180f, plate: true),
-                    St("s22_hob_pot1", "파스타 냄비 1", StationKind.StovePot, 3.15f, 1.75f, 180f, pot: true),
-                    St("s22_hob_pan1", "프라이팬 1", StationKind.StovePan, 1.05f, 1.05f, 90f, pan: true),
-                    St("s22_plate_return", "접시 반환대", StationKind.PlateReturn, 1.05f, 0.35f, 90f),
-                    St("s22_hob_pot2", "파스타 냄비 2", StationKind.StovePot, 1.75f, -1.05f, 0f, pot: true),
-                    St("s22_plate_3", "접시 3", StationKind.Counter, 2.45f, -1.05f, 0f, plate: true),
-                    St("s22_cook_se", "하단 작업대", StationKind.Counter, 3.15f, -1.05f, 0f),
-                    St("s22_trash", "쓰레기통", StationKind.TrashBin, 3.85f, -1.05f, -90f),
-                    St("s22_hob_pan2", "프라이팬 2", StationKind.StovePan, 3.85f, 1.05f, -90f, pan: true),
-                    St("s22_plate_2", "접시 2", StationKind.Counter, 3.85f, 0.35f, -90f, plate: true),
-                    St("s22_hob_pan3", "프라이팬 3", StationKind.StovePan, 3.85f, -0.35f, -90f, pan: true)
+                    St("s22_cook_nw", Oc2Loc.T("작업대"), StationKind.Counter, 1.05f, 1.75f, 180f),
+                    St("s22_ext_stand", Oc2Loc.T("소화기 거치대"), StationKind.Counter, 1.75f, 1.75f, 180f, ext: true),
+                    St("s22_plate_1", Oc2Loc.T("접시 1"), StationKind.Counter, 2.45f, 1.75f, 180f, plate: true),
+                    St("s22_hob_pot1", Oc2Loc.T("파스타 냄비 1"), StationKind.StovePot, 3.15f, 1.75f, 180f, pot: true),
+                    St("s22_hob_pan1", Oc2Loc.T("프라이팬 1"), StationKind.StovePan, 1.05f, 1.05f, 90f, pan: true),
+                    St("s22_plate_return", Oc2Loc.T("접시 반환대"), StationKind.PlateReturn, 1.05f, 0.35f, 90f),
+                    St("s22_hob_pot2", Oc2Loc.T("파스타 냄비 2"), StationKind.StovePot, 1.75f, -1.05f, 0f, pot: true),
+                    St("s22_plate_3", Oc2Loc.T("접시 3"), StationKind.Counter, 2.45f, -1.05f, 0f, plate: true),
+                    St("s22_cook_se", Oc2Loc.T("하단 작업대"), StationKind.Counter, 3.15f, -1.05f, 0f),
+                    St("s22_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, 3.85f, -1.05f, -90f),
+                    St("s22_hob_pan2", Oc2Loc.T("프라이팬 2"), StationKind.StovePan, 3.85f, 1.05f, -90f, pan: true),
+                    St("s22_plate_2", Oc2Loc.T("접시 2"), StationKind.Counter, 3.85f, 0.35f, -90f, plate: true),
+                    St("s22_hob_pan3", Oc2Loc.T("프라이팬 3"), StationKind.StovePan, 3.85f, -0.35f, -90f, pan: true)
                 }
             };
         }
@@ -1195,7 +1214,7 @@ namespace Overcooked
             {
                 stageId = "story-2-3",
                 courseId = "course_story_2_3_shuttle_pasta",
-                titleKo = "스토리 2-3 · 움직이는 전달 바구니",
+                titleKo = Oc2Loc.T("스토리 2-3 · 움직이는 전달 바구니"),
                 theme = KitchenTheme.SkyShuttle23,
                 roundDurationSeconds = 210f,
                 halfX = 5.65f,
@@ -1210,43 +1229,43 @@ namespace Overcooked
                 chef2Spawn = new Vector3(3.15f, 0f, 0.70f),
                 recipes = new[]
                 {
-                    Recipe("pasta_mushroom", "버섯 파스타", new[] { "pasta:cooked", "mushroom:cooked" }, new[] { "pasta", "mushroom" }, 115, 76f),
-                    Recipe("pasta_beef", "미트 파스타", new[] { "pasta:cooked", "beef:cooked" }, new[] { "pasta", "cooked_beef" }, 120, 78f)
+                    Recipe("pasta_mushroom", Oc2Loc.T("버섯 파스타"), new[] { "pasta:cooked", "mushroom:cooked" }, new[] { "pasta", "mushroom" }, 115, 76f),
+                    Recipe("pasta_beef", Oc2Loc.T("미트 파스타"), new[] { "pasta:cooked", "beef:cooked" }, new[] { "pasta", "cooked_beef" }, 120, 78f)
                 },
                 stations = new[]
                 {
                     // Left Balloon Kitchen (center -3.5, +0.35)
-                    St("s23_left_nw", "좌측 상단 작업대", StationKind.Counter, -5.25f, 2.10f, 180f),
-                    St("s23_crate_pasta", "파스타 상자", StationKind.Crate, -4.55f, 2.10f, 180f, crateIng: "pasta"),
-                    St("s23_crate_mushroom", "버섯 상자", StationKind.Crate, -3.85f, 2.10f, 180f, crateIng: "mushroom"),
-                    St("s23_crate_beef", "소고기 상자", StationKind.Crate, -3.15f, 2.10f, 180f, crateIng: "beef"),
-                    St("s23_sink", "싱크대", StationKind.Sink, -2.10f, 2.10f, 180f),
-                    St("s23_serving", "하늘 배식대", StationKind.ServingPass, -5.25f, 1.05f, 90f),
-                    St("s23_plate_return", "접시 반환대", StationKind.PlateReturn, -5.25f, 0.00f, 90f),
-                    St("s23_left_board", "왼쪽 도마", StationKind.ChoppingBoard, -1.75f, -1.40f, 0f),
+                    St("s23_left_nw", Oc2Loc.T("좌측 상단 작업대"), StationKind.Counter, -5.25f, 2.10f, 180f),
+                    St("s23_crate_pasta", Oc2Loc.T("파스타 상자"), StationKind.Crate, -4.55f, 2.10f, 180f, crateIng: "pasta"),
+                    St("s23_crate_mushroom", Oc2Loc.T("버섯 상자"), StationKind.Crate, -3.85f, 2.10f, 180f, crateIng: "mushroom"),
+                    St("s23_crate_beef", Oc2Loc.T("소고기 상자"), StationKind.Crate, -3.15f, 2.10f, 180f, crateIng: "beef"),
+                    St("s23_sink", Oc2Loc.T("싱크대"), StationKind.Sink, -2.10f, 2.10f, 180f),
+                    St("s23_serving", Oc2Loc.T("하늘 배식대"), StationKind.ServingPass, -5.25f, 1.05f, 90f),
+                    St("s23_plate_return", Oc2Loc.T("접시 반환대"), StationKind.PlateReturn, -5.25f, 0.00f, 90f),
+                    St("s23_left_board", Oc2Loc.T("왼쪽 도마"), StationKind.ChoppingBoard, -1.75f, -1.40f, 0f),
 
                     // Right Balloon Kitchen (center +3.15, +0.70)
-                    St("s23_ext_stand", "소화기 거치대", StationKind.Counter, 1.05f, 2.80f, 180f, ext: true),
-                    St("s23_hob_pan1", "프라이팬 1", StationKind.StovePan, 1.75f, 2.80f, 180f, pan: true),
-                    St("s23_hob_pan2", "프라이팬 2", StationKind.StovePan, 2.45f, 2.80f, 180f, pan: true),
-                    St("s23_right_top", "상단 작업대", StationKind.Counter, 3.15f, 2.80f, 180f),
-                    St("s23_hob_pot1", "파스타 냄비 1", StationKind.StovePot, 3.85f, 2.80f, 180f, pot: true),
-                    St("s23_hob_pot2", "파스타 냄비 2", StationKind.StovePot, 4.55f, 2.80f, 180f, pot: true),
-                    St("s23_right_ne", "우측 상단 작업대", StationKind.Counter, 5.25f, 2.80f, 180f),
-                    St("s23_plate_1", "접시 1", StationKind.Counter, 1.05f, 2.10f, 90f, plate: true),
-                    St("s23_plate_2", "접시 2", StationKind.Counter, 1.05f, 1.40f, 90f, plate: true),
-                    St("s23_right_e", "우측 작업대", StationKind.Counter, 5.25f, 2.10f, -90f),
-                    St("s23_plate_3", "접시 3", StationKind.Counter, 5.25f, 1.40f, -90f, plate: true),
-                    St("s23_plate_4", "접시 4", StationKind.Counter, 5.25f, 0.70f, -90f, plate: true),
-                    St("s23_trash", "쓰레기통", StationKind.TrashBin, 5.25f, 0.00f, -90f),
-                    St("s23_right_se", "우측 하단 작업대", StationKind.Counter, 5.25f, -0.70f, 0f),
-                    St("s23_right_board", "오른쪽 도마", StationKind.ChoppingBoard, 4.55f, -0.70f, 0f),
+                    St("s23_ext_stand", Oc2Loc.T("소화기 거치대"), StationKind.Counter, 1.05f, 2.80f, 180f, ext: true),
+                    St("s23_hob_pan1", Oc2Loc.T("프라이팬 1"), StationKind.StovePan, 1.75f, 2.80f, 180f, pan: true),
+                    St("s23_hob_pan2", Oc2Loc.T("프라이팬 2"), StationKind.StovePan, 2.45f, 2.80f, 180f, pan: true),
+                    St("s23_right_top", Oc2Loc.T("상단 작업대"), StationKind.Counter, 3.15f, 2.80f, 180f),
+                    St("s23_hob_pot1", Oc2Loc.T("파스타 냄비 1"), StationKind.StovePot, 3.85f, 2.80f, 180f, pot: true),
+                    St("s23_hob_pot2", Oc2Loc.T("파스타 냄비 2"), StationKind.StovePot, 4.55f, 2.80f, 180f, pot: true),
+                    St("s23_right_ne", Oc2Loc.T("우측 상단 작업대"), StationKind.Counter, 5.25f, 2.80f, 180f),
+                    St("s23_plate_1", Oc2Loc.T("접시 1"), StationKind.Counter, 1.05f, 2.10f, 90f, plate: true),
+                    St("s23_plate_2", Oc2Loc.T("접시 2"), StationKind.Counter, 1.05f, 1.40f, 90f, plate: true),
+                    St("s23_right_e", Oc2Loc.T("우측 작업대"), StationKind.Counter, 5.25f, 2.10f, -90f),
+                    St("s23_plate_3", Oc2Loc.T("접시 3"), StationKind.Counter, 5.25f, 1.40f, -90f, plate: true),
+                    St("s23_plate_4", Oc2Loc.T("접시 4"), StationKind.Counter, 5.25f, 0.70f, -90f, plate: true),
+                    St("s23_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, 5.25f, 0.00f, -90f),
+                    St("s23_right_se", Oc2Loc.T("우측 하단 작업대"), StationKind.Counter, 5.25f, -0.70f, 0f),
+                    St("s23_right_board", Oc2Loc.T("오른쪽 도마"), StationKind.ChoppingBoard, 4.55f, -0.70f, 0f),
 
                     // Moving Shuttle Basket counters (parented to ShuttlePivot)
-                    St("s23_shuttle_1", "이동 전달대 1", StationKind.Counter, -1.05f, -2.05f, 0f),
-                    St("s23_shuttle_2", "이동 전달대 2", StationKind.Counter, -0.35f, -2.05f, 0f),
-                    St("s23_shuttle_3", "이동 전달대 3", StationKind.Counter, 0.35f, -2.05f, 0f),
-                    St("s23_shuttle_4", "이동 전달대 4", StationKind.Counter, 1.05f, -2.05f, 0f)
+                    St("s23_shuttle_1", Oc2Loc.T("이동 전달대 1"), StationKind.Counter, -1.05f, -2.05f, 0f),
+                    St("s23_shuttle_2", Oc2Loc.T("이동 전달대 2"), StationKind.Counter, -0.35f, -2.05f, 0f),
+                    St("s23_shuttle_3", Oc2Loc.T("이동 전달대 3"), StationKind.Counter, 0.35f, -2.05f, 0f),
+                    St("s23_shuttle_4", Oc2Loc.T("이동 전달대 4"), StationKind.Counter, 1.05f, -2.05f, 0f)
                 }
             };
         }
@@ -1257,7 +1276,7 @@ namespace Overcooked
             {
                 stageId = "story-2-4",
                 courseId = "course_story_2_4_mine_burrito",
-                titleKo = "스토리 2-4 · 광산 부리또 주방",
+                titleKo = Oc2Loc.T("스토리 2-4 · 광산 부리또 주방"),
                 theme = KitchenTheme.MineChasm,
                 roundDurationSeconds = 240f,
                 halfX = 4.6f,
@@ -1273,46 +1292,46 @@ namespace Overcooked
                 chef2Spawn = new Vector3(2.80f, 0f, -0.35f),
                 recipes = new[]
                 {
-                    Recipe("burrito_beef", "소고기 부리또", new[] { "tortilla:prepared", "rice:cooked", "beef:cooked" }, new[] { "tortilla", "cooked_rice", "cooked_beef" }, 140, 84f),
-                    Recipe("burrito_mushroom", "버섯 부리또", new[] { "tortilla:prepared", "rice:cooked", "mushroom:cooked" }, new[] { "tortilla", "cooked_rice", "mushroom" }, 135, 82f)
+                    Recipe("burrito_beef", Oc2Loc.T("소고기 부리또"), new[] { "tortilla:prepared", "rice:cooked", "beef:cooked" }, new[] { "tortilla", "cooked_rice", "cooked_beef" }, 140, 84f),
+                    Recipe("burrito_mushroom", Oc2Loc.T("버섯 부리또"), new[] { "tortilla:prepared", "rice:cooked", "mushroom:cooked" }, new[] { "tortilla", "cooked_rice", "mushroom" }, 135, 82f)
                 },
                 stations = new[]
                 {
                     // Left ledge north row
-                    St("s24_left_nw", "좌측 상단 코너", StationKind.Counter, -4.20f, 2.80f, 180f),
-                    St("s24_hob_pot1", "밥 냄비 1", StationKind.StovePot, -3.50f, 2.80f, 180f, pot: true),
-                    St("s24_hob_pot2", "밥 냄비 2", StationKind.StovePot, -2.80f, 2.80f, 180f, pot: true),
-                    St("s24_left_n", "상단 빈 작업대", StationKind.Counter, -2.10f, 2.80f, 180f),
-                    St("s24_left_ne", "좌측 내측 코너", StationKind.Counter, -1.40f, 2.80f, 180f),
+                    St("s24_left_nw", Oc2Loc.T("좌측 상단 코너"), StationKind.Counter, -4.20f, 2.80f, 180f),
+                    St("s24_hob_pot1", Oc2Loc.T("밥 냄비 1"), StationKind.StovePot, -3.50f, 2.80f, 180f, pot: true),
+                    St("s24_hob_pot2", Oc2Loc.T("밥 냄비 2"), StationKind.StovePot, -2.80f, 2.80f, 180f, pot: true),
+                    St("s24_left_n", Oc2Loc.T("상단 빈 작업대"), StationKind.Counter, -2.10f, 2.80f, 180f),
+                    St("s24_left_ne", Oc2Loc.T("좌측 내측 코너"), StationKind.Counter, -1.40f, 2.80f, 180f),
 
                     // Left outer west wall
-                    St("s24_crate_mushroom", "버섯 상자", StationKind.Crate, -4.20f, 2.10f, 90f, crateIng: "mushroom"),
-                    St("s24_crate_tortilla", "토르티야 상자", StationKind.Crate, -4.20f, 1.40f, 90f, crateIng: "tortilla"),
-                    St("s24_left_wc", "서측 작업대", StationKind.Counter, -4.20f, 0.70f, 90f),
-                    St("s24_plate_1", "접시 1", StationKind.Counter, -4.20f, 0.00f, 90f, plate: true),
-                    St("s24_return", "접시 반환대", StationKind.PlateReturn, -4.20f, -0.70f, 90f),
-                    St("s24_serving", "광산 배식대", StationKind.ServingPass, -4.20f, -1.75f, 90f),
-                    St("s24_left_sw", "하단 끝 작업대", StationKind.Counter, -4.20f, -2.80f, 90f),
+                    St("s24_crate_mushroom", Oc2Loc.T("버섯 상자"), StationKind.Crate, -4.20f, 2.10f, 90f, crateIng: "mushroom"),
+                    St("s24_crate_tortilla", Oc2Loc.T("토르티야 상자"), StationKind.Crate, -4.20f, 1.40f, 90f, crateIng: "tortilla"),
+                    St("s24_left_wc", Oc2Loc.T("서측 작업대"), StationKind.Counter, -4.20f, 0.70f, 90f),
+                    St("s24_plate_1", Oc2Loc.T("접시 1"), StationKind.Counter, -4.20f, 0.00f, 90f, plate: true),
+                    St("s24_return", Oc2Loc.T("접시 반환대"), StationKind.PlateReturn, -4.20f, -0.70f, 90f),
+                    St("s24_serving", Oc2Loc.T("광산 배식대"), StationKind.ServingPass, -4.20f, -1.75f, 90f),
+                    St("s24_left_sw", Oc2Loc.T("하단 끝 작업대"), StationKind.Counter, -4.20f, -2.80f, 90f),
 
                     // Left inner chasm bank
-                    St("s24_plate_2", "접시 2", StationKind.Counter, -1.40f, 2.10f, -90f, plate: true),
-                    St("s24_left_ec", "내측 빈 작업대", StationKind.Counter, -1.40f, 1.40f, -90f),
-                    St("s24_plate_3", "접시 3", StationKind.Counter, -1.40f, 0.70f, -90f, plate: true),
+                    St("s24_plate_2", Oc2Loc.T("접시 2"), StationKind.Counter, -1.40f, 2.10f, -90f, plate: true),
+                    St("s24_left_ec", Oc2Loc.T("내측 빈 작업대"), StationKind.Counter, -1.40f, 1.40f, -90f),
+                    St("s24_plate_3", Oc2Loc.T("접시 3"), StationKind.Counter, -1.40f, 0.70f, -90f, plate: true),
 
                     // Right outer east bank
-                    St("s24_ext_stand", "소화기 거치대", StationKind.Counter, 4.20f, 2.80f, -90f, ext: true),
-                    St("s24_sink", "싱크대", StationKind.Sink, 4.20f, 1.75f, -90f),
-                    St("s24_right_ec", "우측 작업대", StationKind.Counter, 4.20f, 0.70f, -90f),
-                    St("s24_hob_pan1", "프라이팬 1", StationKind.StovePan, 4.20f, 0.00f, -90f, pan: true),
-                    St("s24_hob_pan2", "프라이팬 2", StationKind.StovePan, 4.20f, -0.70f, -90f, pan: true),
-                    St("s24_crate_beef", "소고기 상자", StationKind.Crate, 4.20f, -1.40f, -90f, crateIng: "beef"),
-                    St("s24_crate_rice", "쌀 상자", StationKind.Crate, 4.20f, -2.10f, -90f, crateIng: "rice"),
-                    St("s24_trash", "쓰레기통", StationKind.TrashBin, 4.20f, -2.80f, -90f),
+                    St("s24_ext_stand", Oc2Loc.T("소화기 거치대"), StationKind.Counter, 4.20f, 2.80f, -90f, ext: true),
+                    St("s24_sink", Oc2Loc.T("싱크대"), StationKind.Sink, 4.20f, 1.75f, -90f),
+                    St("s24_right_ec", Oc2Loc.T("우측 작업대"), StationKind.Counter, 4.20f, 0.70f, -90f),
+                    St("s24_hob_pan1", Oc2Loc.T("프라이팬 1"), StationKind.StovePan, 4.20f, 0.00f, -90f, pan: true),
+                    St("s24_hob_pan2", Oc2Loc.T("프라이팬 2"), StationKind.StovePan, 4.20f, -0.70f, -90f, pan: true),
+                    St("s24_crate_beef", Oc2Loc.T("소고기 상자"), StationKind.Crate, 4.20f, -1.40f, -90f, crateIng: "beef"),
+                    St("s24_crate_rice", Oc2Loc.T("쌀 상자"), StationKind.Crate, 4.20f, -2.10f, -90f, crateIng: "rice"),
+                    St("s24_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, 4.20f, -2.80f, -90f),
 
                     // Right inner chasm bank
-                    St("s24_board_1", "도마 1", StationKind.ChoppingBoard, 1.40f, -0.70f, 90f),
-                    St("s24_board_2", "도마 2", StationKind.ChoppingBoard, 1.40f, -1.40f, 90f),
-                    St("s24_plate_4", "접시 4", StationKind.Counter, 1.40f, -2.10f, 90f, plate: true)
+                    St("s24_board_1", Oc2Loc.T("도마 1"), StationKind.ChoppingBoard, 1.40f, -0.70f, 90f),
+                    St("s24_board_2", Oc2Loc.T("도마 2"), StationKind.ChoppingBoard, 1.40f, -1.40f, 90f),
+                    St("s24_plate_4", Oc2Loc.T("접시 4"), StationKind.Counter, 1.40f, -2.10f, 90f, plate: true)
                 }
             };
         }
@@ -1323,7 +1342,7 @@ namespace Overcooked
             {
                 stageId = "story-2-5",
                 courseId = "course_story_2_5_mine_rail_burrito",
-                titleKo = "스토리 2-5 · 광산 레일카트 주방",
+                titleKo = Oc2Loc.T("스토리 2-5 · 광산 레일카트 주방"),
                 theme = KitchenTheme.CrystalMine,
                 roundDurationSeconds = 210f,
                 halfX = 5.65f,
@@ -1338,83 +1357,83 @@ namespace Overcooked
                 chef2Spawn = new Vector3(3.85f, 0f, -1.40f),
                 recipes = new[]
                 {
-                    Recipe("burrito_chicken", "치킨 부리또", new[] { "tortilla:prepared", "rice:cooked", "chicken:cooked" }, new[] { "tortilla", "cooked_rice", "cooked_chicken" }, 140, 84f),
-                    Recipe("burrito_beef", "소고기 부리또", new[] { "tortilla:prepared", "rice:cooked", "beef:cooked" }, new[] { "tortilla", "cooked_rice", "cooked_beef" }, 140, 84f)
+                    Recipe("burrito_chicken", Oc2Loc.T("치킨 부리또"), new[] { "tortilla:prepared", "rice:cooked", "chicken:cooked" }, new[] { "tortilla", "cooked_rice", "cooked_chicken" }, 140, 84f),
+                    Recipe("burrito_beef", Oc2Loc.T("소고기 부리또"), new[] { "tortilla:prepared", "rice:cooked", "beef:cooked" }, new[] { "tortilla", "cooked_rice", "cooked_beef" }, 140, 84f)
                 },
                 stations = new[]
                 {
                     // Left Kitchen North
-                    St("s25_l_nw", "좌측 상단 코너", StationKind.Counter, -5.25f, 2.45f, 180f),
-                    St("s25_l_n1", "좌측 상단 1", StationKind.Counter, -4.55f, 2.45f, 180f),
-                    St("s25_hob_pot1", "밥 냄비 1", StationKind.StovePot, -3.85f, 2.45f, 180f, pot: true),
-                    St("s25_l_n2", "좌측 상단 2", StationKind.Counter, -3.15f, 2.45f, 180f),
-                    St("s25_l_n3", "좌측 상단 3", StationKind.Counter, -2.45f, 2.45f, 180f),
-                    St("s25_hob_pot2", "밥 냄비 2", StationKind.StovePot, -1.75f, 2.45f, 180f, pot: true),
-                    St("s25_l_ne", "좌측 우상단 코너", StationKind.Counter, -1.05f, 2.45f, 180f),
+                    St("s25_l_nw", Oc2Loc.T("좌측 상단 코너"), StationKind.Counter, -5.25f, 2.45f, 180f),
+                    St("s25_l_n1", Oc2Loc.T("좌측 상단 1"), StationKind.Counter, -4.55f, 2.45f, 180f),
+                    St("s25_hob_pot1", Oc2Loc.T("밥 냄비 1"), StationKind.StovePot, -3.85f, 2.45f, 180f, pot: true),
+                    St("s25_l_n2", Oc2Loc.T("좌측 상단 2"), StationKind.Counter, -3.15f, 2.45f, 180f),
+                    St("s25_l_n3", Oc2Loc.T("좌측 상단 3"), StationKind.Counter, -2.45f, 2.45f, 180f),
+                    St("s25_hob_pot2", Oc2Loc.T("밥 냄비 2"), StationKind.StovePot, -1.75f, 2.45f, 180f, pot: true),
+                    St("s25_l_ne", Oc2Loc.T("좌측 우상단 코너"), StationKind.Counter, -1.05f, 2.45f, 180f),
 
                     // Left Kitchen West
-                    St("s25_sink", "싱크대", StationKind.Sink, -5.25f, 1.40f, 90f),
-                    St("s25_l_w2", "서측 중단 작업대", StationKind.Counter, -5.25f, -0.35f, 90f),
-                    St("s25_ext_stand", "소화기 거치대", StationKind.Counter, -5.25f, -1.05f, 90f, ext: true),
-                    St("s25_l_sww", "서측 하단 작업대", StationKind.Counter, -5.25f, -1.75f, 90f),
-                    St("s25_l_swc", "좌측 하단 코너", StationKind.Counter, -5.25f, -2.45f, 90f),
+                    St("s25_sink", Oc2Loc.T("싱크대"), StationKind.Sink, -5.25f, 1.40f, 90f),
+                    St("s25_l_w2", Oc2Loc.T("서측 중단 작업대"), StationKind.Counter, -5.25f, -0.35f, 90f),
+                    St("s25_ext_stand", Oc2Loc.T("소화기 거치대"), StationKind.Counter, -5.25f, -1.05f, 90f, ext: true),
+                    St("s25_l_sww", Oc2Loc.T("서측 하단 작업대"), StationKind.Counter, -5.25f, -1.75f, 90f),
+                    St("s25_l_swc", Oc2Loc.T("좌측 하단 코너"), StationKind.Counter, -5.25f, -2.45f, 90f),
 
                     // Left Mid Bar (z = -0.35)
-                    St("s25_l_mid1", "중앙 작업대 1", StationKind.Counter, -4.55f, -0.35f, 180f),
-                    St("s25_plate_1", "접시 1", StationKind.Counter, -3.85f, -0.35f, 180f, plate: true),
-                    St("s25_l_mid2", "중앙 작업대 2", StationKind.Counter, -3.15f, -0.35f, 180f),
-                    St("s25_plate_2", "접시 2", StationKind.Counter, -2.45f, -0.35f, 180f, plate: true),
+                    St("s25_l_mid1", Oc2Loc.T("중앙 작업대 1"), StationKind.Counter, -4.55f, -0.35f, 180f),
+                    St("s25_plate_1", Oc2Loc.T("접시 1"), StationKind.Counter, -3.85f, -0.35f, 180f, plate: true),
+                    St("s25_l_mid2", Oc2Loc.T("중앙 작업대 2"), StationKind.Counter, -3.15f, -0.35f, 180f),
+                    St("s25_plate_2", Oc2Loc.T("접시 2"), StationKind.Counter, -2.45f, -0.35f, 180f, plate: true),
 
                     // Left South Chopping Boards (z = -2.45)
-                    St("s25_board_1", "도마 1", StationKind.ChoppingBoard, -4.55f, -2.45f, 0f),
-                    St("s25_l_s1", "하단 작업대 1", StationKind.Counter, -3.85f, -2.45f, 0f),
-                    St("s25_board_2", "도마 2", StationKind.ChoppingBoard, -3.15f, -2.45f, 0f),
-                    St("s25_l_s2", "하단 작업대 2", StationKind.Counter, -2.45f, -2.45f, 0f),
-                    St("s25_board_3", "도마 3", StationKind.ChoppingBoard, -1.75f, -2.45f, 0f),
-                    St("s25_l_se", "좌측 하단 끝", StationKind.Counter, -1.05f, -2.45f, 0f),
+                    St("s25_board_1", Oc2Loc.T("도마 1"), StationKind.ChoppingBoard, -4.55f, -2.45f, 0f),
+                    St("s25_l_s1", Oc2Loc.T("하단 작업대 1"), StationKind.Counter, -3.85f, -2.45f, 0f),
+                    St("s25_board_2", Oc2Loc.T("도마 2"), StationKind.ChoppingBoard, -3.15f, -2.45f, 0f),
+                    St("s25_l_s2", Oc2Loc.T("하단 작업대 2"), StationKind.Counter, -2.45f, -2.45f, 0f),
+                    St("s25_board_3", Oc2Loc.T("도마 3"), StationKind.ChoppingBoard, -1.75f, -2.45f, 0f),
+                    St("s25_l_se", Oc2Loc.T("좌측 하단 끝"), StationKind.Counter, -1.05f, -2.45f, 0f),
 
                     // Right Kitchen North (z = +2.45)
-                    St("s25_r_nw", "우측 좌상단 코너", StationKind.Counter, 1.05f, 2.45f, 180f),
-                    St("s25_r_n1", "우측 상단 1", StationKind.Counter, 1.75f, 2.45f, 180f),
-                    St("s25_serving", "광산 배식대", StationKind.ServingPass, 2.80f, 2.45f, 180f),
-                    St("s25_return", "접시 반환대", StationKind.PlateReturn, 3.85f, 2.45f, 180f),
-                    St("s25_r_n2", "우측 상단 2", StationKind.Counter, 4.55f, 2.45f, 180f),
-                    St("s25_r_ne", "우측 상단 코너", StationKind.Counter, 5.25f, 2.45f, 180f),
+                    St("s25_r_nw", Oc2Loc.T("우측 좌상단 코너"), StationKind.Counter, 1.05f, 2.45f, 180f),
+                    St("s25_r_n1", Oc2Loc.T("우측 상단 1"), StationKind.Counter, 1.75f, 2.45f, 180f),
+                    St("s25_serving", Oc2Loc.T("광산 배식대"), StationKind.ServingPass, 2.80f, 2.45f, 180f),
+                    St("s25_return", Oc2Loc.T("접시 반환대"), StationKind.PlateReturn, 3.85f, 2.45f, 180f),
+                    St("s25_r_n2", Oc2Loc.T("우측 상단 2"), StationKind.Counter, 4.55f, 2.45f, 180f),
+                    St("s25_r_ne", Oc2Loc.T("우측 상단 코너"), StationKind.Counter, 5.25f, 2.45f, 180f),
 
                     // Right Mid Bar (z = +1.05)
-                    St("s25_r_m1", "우측 중앙 1", StationKind.Counter, 2.45f, 1.05f, 180f),
-                    St("s25_plate_3", "접시 3", StationKind.Counter, 3.15f, 1.05f, 180f, plate: true),
-                    St("s25_r_m2", "우측 중앙 2", StationKind.Counter, 3.85f, 1.05f, 180f),
-                    St("s25_plate_4", "접시 4", StationKind.Counter, 4.55f, 1.05f, 180f, plate: true),
+                    St("s25_r_m1", Oc2Loc.T("우측 중앙 1"), StationKind.Counter, 2.45f, 1.05f, 180f),
+                    St("s25_plate_3", Oc2Loc.T("접시 3"), StationKind.Counter, 3.15f, 1.05f, 180f, plate: true),
+                    St("s25_r_m2", Oc2Loc.T("우측 중앙 2"), StationKind.Counter, 3.85f, 1.05f, 180f),
+                    St("s25_plate_4", Oc2Loc.T("접시 4"), StationKind.Counter, 4.55f, 1.05f, 180f, plate: true),
 
                     // Right East Wall
-                    St("s25_r_e1", "동측 상단 1", StationKind.Counter, 5.25f, 1.75f, -90f),
-                    St("s25_r_e2", "동측 상단 2", StationKind.Counter, 5.25f, 1.05f, -90f),
-                    St("s25_r_e4", "동측 중단 작업대", StationKind.Counter, 5.25f, -0.35f, -90f),
-                    St("s25_trash", "쓰레기통", StationKind.TrashBin, 5.25f, -1.05f, -90f),
-                    St("s25_r_sew", "동측 하단 작업대", StationKind.Counter, 5.25f, -1.75f, -90f),
-                    St("s25_r_sec", "우측 하단 코너", StationKind.Counter, 5.25f, -2.45f, -90f),
+                    St("s25_r_e1", Oc2Loc.T("동측 상단 1"), StationKind.Counter, 5.25f, 1.75f, -90f),
+                    St("s25_r_e2", Oc2Loc.T("동측 상단 2"), StationKind.Counter, 5.25f, 1.05f, -90f),
+                    St("s25_r_e4", Oc2Loc.T("동측 중단 작업대"), StationKind.Counter, 5.25f, -0.35f, -90f),
+                    St("s25_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, 5.25f, -1.05f, -90f),
+                    St("s25_r_sew", Oc2Loc.T("동측 하단 작업대"), StationKind.Counter, 5.25f, -1.75f, -90f),
+                    St("s25_r_sec", Oc2Loc.T("우측 하단 코너"), StationKind.Counter, 5.25f, -2.45f, -90f),
 
                     // Right South Pans (z = -2.45)
-                    St("s25_r_sw", "우측 좌하단", StationKind.Counter, 1.05f, -2.45f, 0f),
-                    St("s25_hob_pan1", "프라이팬 1", StationKind.StovePan, 1.75f, -2.45f, 0f, pan: true),
-                    St("s25_hob_pan2", "프라이팬 2", StationKind.StovePan, 2.45f, -2.45f, 0f, pan: true),
-                    St("s25_r_sm", "우측 하단 중앙", StationKind.Counter, 3.15f, -2.45f, 0f),
-                    St("s25_hob_pan3", "프라이팬 3", StationKind.StovePan, 3.85f, -2.45f, 0f, pan: true),
-                    St("s25_hob_pan4", "프라이팬 4", StationKind.StovePan, 4.55f, -2.45f, 0f, pan: true),
+                    St("s25_r_sw", Oc2Loc.T("우측 좌하단"), StationKind.Counter, 1.05f, -2.45f, 0f),
+                    St("s25_hob_pan1", Oc2Loc.T("프라이팬 1"), StationKind.StovePan, 1.75f, -2.45f, 0f, pan: true),
+                    St("s25_hob_pan2", Oc2Loc.T("프라이팬 2"), StationKind.StovePan, 2.45f, -2.45f, 0f, pan: true),
+                    St("s25_r_sm", Oc2Loc.T("우측 하단 중앙"), StationKind.Counter, 3.15f, -2.45f, 0f),
+                    St("s25_hob_pan3", Oc2Loc.T("프라이팬 3"), StationKind.StovePan, 3.85f, -2.45f, 0f, pan: true),
+                    St("s25_hob_pan4", Oc2Loc.T("프라이팬 4"), StationKind.StovePan, 4.55f, -2.45f, 0f, pan: true),
 
                     // Dual Sliding Mine Carts along Z = +0.35
-                    St("s25_cart_l_crate_tortilla", "광차 토르티야 상자", StationKind.Crate, -4.55f, 0.35f, 180f, crateIng: "tortilla"),
-                    St("s25_cart_l_crate_beef", "광차 소고기 상자", StationKind.Crate, -3.85f, 0.35f, 180f, crateIng: "beef"),
-                    St("s25_cart_l_crate_chicken", "광차 닭고기 상자", StationKind.Crate, -3.15f, 0.35f, 180f, crateIng: "chicken"),
-                    St("s25_cart_l_crate_rice", "광차 쌀 상자", StationKind.Crate, -2.45f, 0.35f, 180f, crateIng: "rice"),
-                    St("s25_cart_l_worktop", "광차 작업대", StationKind.Counter, -1.75f, 0.35f, 180f),
+                    St("s25_cart_l_crate_tortilla", Oc2Loc.T("광차 토르티야 상자"), StationKind.Crate, -4.55f, 0.35f, 180f, crateIng: "tortilla"),
+                    St("s25_cart_l_crate_beef", Oc2Loc.T("광차 소고기 상자"), StationKind.Crate, -3.85f, 0.35f, 180f, crateIng: "beef"),
+                    St("s25_cart_l_crate_chicken", Oc2Loc.T("광차 닭고기 상자"), StationKind.Crate, -3.15f, 0.35f, 180f, crateIng: "chicken"),
+                    St("s25_cart_l_crate_rice", Oc2Loc.T("광차 쌀 상자"), StationKind.Crate, -2.45f, 0.35f, 180f, crateIng: "rice"),
+                    St("s25_cart_l_worktop", Oc2Loc.T("광차 작업대"), StationKind.Counter, -1.75f, 0.35f, 180f),
 
-                    St("s25_cart_r_worktop", "광차 작업대 R", StationKind.Counter, 1.75f, 0.35f, 0f),
-                    St("s25_cart_r_crate_rice", "광차 쌀 상자 R", StationKind.Crate, 2.45f, 0.35f, 0f, crateIng: "rice"),
-                    St("s25_cart_r_crate_chicken", "광차 닭고기 상자 R", StationKind.Crate, 3.15f, 0.35f, 0f, crateIng: "chicken"),
-                    St("s25_cart_r_crate_beef", "광차 소고기 상자 R", StationKind.Crate, 3.85f, 0.35f, 0f, crateIng: "beef"),
-                    St("s25_cart_r_crate_tortilla", "광차 토르티야 상자 R", StationKind.Crate, 4.55f, 0.35f, 0f, crateIng: "tortilla")
+                    St("s25_cart_r_worktop", Oc2Loc.T("광차 작업대 R"), StationKind.Counter, 1.75f, 0.35f, 0f),
+                    St("s25_cart_r_crate_rice", Oc2Loc.T("광차 쌀 상자 R"), StationKind.Crate, 2.45f, 0.35f, 0f, crateIng: "rice"),
+                    St("s25_cart_r_crate_chicken", Oc2Loc.T("광차 닭고기 상자 R"), StationKind.Crate, 3.15f, 0.35f, 0f, crateIng: "chicken"),
+                    St("s25_cart_r_crate_beef", Oc2Loc.T("광차 소고기 상자 R"), StationKind.Crate, 3.85f, 0.35f, 0f, crateIng: "beef"),
+                    St("s25_cart_r_crate_tortilla", Oc2Loc.T("광차 토르티야 상자 R"), StationKind.Crate, 4.55f, 0.35f, 0f, crateIng: "tortilla")
                 }
             };
         }
@@ -1425,7 +1444,7 @@ namespace Overcooked
             {
                 stageId = "story-2-6",
                 courseId = "course_story_2_6_mine_burger",
-                titleKo = "스토리 2-6 · 회전 턴테이블 버거",
+                titleKo = Oc2Loc.T("스토리 2-6 · 회전 턴테이블 버거"),
                 theme = KitchenTheme.MineTurntable,
                 roundDurationSeconds = 240f,
                 halfX = 5.65f,
@@ -1441,51 +1460,51 @@ namespace Overcooked
                 chef2Spawn = new Vector3(4.20f, 0f, 1.40f),
                 recipes = new[]
                 {
-                    Recipe("burger_basic", "클래식 버거", new[] { "burger_bun:prepared", "beef:cooked" }, new[] { "burger_bun", "cooked_beef" }, 95, 68f),
-                    Recipe("burger_cheese", "치즈버거", new[] { "burger_bun:prepared", "beef:cooked", "cheese:chopped" }, new[] { "burger_bun", "cooked_beef", "cheese" }, 135, 82f)
+                    Recipe("burger_basic", Oc2Loc.T("클래식 버거"), new[] { "burger_bun:prepared", "beef:cooked" }, new[] { "burger_bun", "cooked_beef" }, 95, 68f),
+                    Recipe("burger_cheese", Oc2Loc.T("치즈버거"), new[] { "burger_bun:prepared", "beef:cooked", "cheese:chopped" }, new[] { "burger_bun", "cooked_beef", "cheese" }, 135, 82f)
                 },
                 stations = new[]
                 {
                     // Fixed North Row (z = +2.80)
-                    St("s26_n_w1", "북측 서쪽 1", StationKind.Counter, -4.90f, 2.80f, 180f),
-                    St("s26_n_w2", "북측 서쪽 2", StationKind.Counter, -4.20f, 2.80f, 180f),
-                    St("s26_crate_bun", "버거 번 상자", StationKind.Crate, -3.50f, 2.80f, 180f, crateIng: "burger_bun"),
-                    St("s26_n_m1", "북측 작업대 1", StationKind.Counter, -2.80f, 2.80f, 180f),
-                    St("s26_crate_beef", "소고기 상자", StationKind.Crate, -2.10f, 2.80f, 180f, crateIng: "beef"),
-                    St("s26_n_m2", "북측 작업대 2", StationKind.Counter, -1.40f, 2.80f, 180f),
-                    St("s26_crate_cheese", "치즈 상자", StationKind.Crate, -0.70f, 2.80f, 180f, crateIng: "cheese"),
-                    St("s26_n_c1", "북측 중앙 1", StationKind.Counter, 0.00f, 2.80f, 180f),
-                    St("s26_n_c2", "북측 중앙 2", StationKind.Counter, 0.70f, 2.80f, 180f),
-                    St("s26_ext_stand", "소화기 거치대", StationKind.Counter, 1.40f, 2.80f, 180f, ext: true),
-                    St("s26_n_e1", "북측 동쪽 1", StationKind.Counter, 2.10f, 2.80f, 180f),
-                    St("s26_n_e2", "북측 동쪽 2", StationKind.Counter, 2.80f, 2.80f, 180f),
-                    St("s26_trash", "쓰레기통", StationKind.TrashBin, 3.50f, 2.80f, 180f),
-                    St("s26_n_e3", "북측 동쪽 3", StationKind.Counter, 4.20f, 2.80f, 180f),
-                    St("s26_n_e4", "북측 동쪽 4", StationKind.Counter, 4.90f, 2.80f, 180f),
+                    St("s26_n_w1", Oc2Loc.T("북측 서쪽 1"), StationKind.Counter, -4.90f, 2.80f, 180f),
+                    St("s26_n_w2", Oc2Loc.T("북측 서쪽 2"), StationKind.Counter, -4.20f, 2.80f, 180f),
+                    St("s26_crate_bun", Oc2Loc.T("버거 번 상자"), StationKind.Crate, -3.50f, 2.80f, 180f, crateIng: "burger_bun"),
+                    St("s26_n_m1", Oc2Loc.T("북측 작업대 1"), StationKind.Counter, -2.80f, 2.80f, 180f),
+                    St("s26_crate_beef", Oc2Loc.T("소고기 상자"), StationKind.Crate, -2.10f, 2.80f, 180f, crateIng: "beef"),
+                    St("s26_n_m2", Oc2Loc.T("북측 작업대 2"), StationKind.Counter, -1.40f, 2.80f, 180f),
+                    St("s26_crate_cheese", Oc2Loc.T("치즈 상자"), StationKind.Crate, -0.70f, 2.80f, 180f, crateIng: "cheese"),
+                    St("s26_n_c1", Oc2Loc.T("북측 중앙 1"), StationKind.Counter, 0.00f, 2.80f, 180f),
+                    St("s26_n_c2", Oc2Loc.T("북측 중앙 2"), StationKind.Counter, 0.70f, 2.80f, 180f),
+                    St("s26_ext_stand", Oc2Loc.T("소화기 거치대"), StationKind.Counter, 1.40f, 2.80f, 180f, ext: true),
+                    St("s26_n_e1", Oc2Loc.T("북측 동쪽 1"), StationKind.Counter, 2.10f, 2.80f, 180f),
+                    St("s26_n_e2", Oc2Loc.T("북측 동쪽 2"), StationKind.Counter, 2.80f, 2.80f, 180f),
+                    St("s26_trash", Oc2Loc.T("쓰레기통"), StationKind.TrashBin, 3.50f, 2.80f, 180f),
+                    St("s26_n_e3", Oc2Loc.T("북측 동쪽 3"), StationKind.Counter, 4.20f, 2.80f, 180f),
+                    St("s26_n_e4", Oc2Loc.T("북측 동쪽 4"), StationKind.Counter, 4.90f, 2.80f, 180f),
 
                     // Fixed West Sink Bank (z = 0)
-                    St("s26_left_c1", "좌측 작업대 1", StationKind.Counter, -5.25f, 0.00f, 0f),
-                    St("s26_left_c2", "좌측 작업대 2", StationKind.Counter, -4.55f, 0.00f, 0f),
-                    St("s26_sink", "광차 싱크대", StationKind.Sink, -3.15f, 0.00f, 0f),
+                    St("s26_left_c1", Oc2Loc.T("좌측 작업대 1"), StationKind.Counter, -5.25f, 0.00f, 0f),
+                    St("s26_left_c2", Oc2Loc.T("좌측 작업대 2"), StationKind.Counter, -4.55f, 0.00f, 0f),
+                    St("s26_sink", Oc2Loc.T("광차 싱크대"), StationKind.Sink, -3.15f, 0.00f, 0f),
 
                     // Fixed East Chopping Wall (x = +2.80)
-                    St("s26_rw_c1", "우측 벽 1", StationKind.Counter, 2.80f, 2.10f, -90f),
-                    St("s26_board_1", "도마 1", StationKind.ChoppingBoard, 2.80f, 1.40f, -90f),
-                    St("s26_rw_c2", "우측 벽 2", StationKind.Counter, 2.80f, 0.70f, -90f),
-                    St("s26_board_2", "도마 2", StationKind.ChoppingBoard, 2.80f, 0.00f, -90f),
+                    St("s26_rw_c1", Oc2Loc.T("우측 벽 1"), StationKind.Counter, 2.80f, 2.10f, -90f),
+                    St("s26_board_1", Oc2Loc.T("도마 1"), StationKind.ChoppingBoard, 2.80f, 1.40f, -90f),
+                    St("s26_rw_c2", Oc2Loc.T("우측 벽 2"), StationKind.Counter, 2.80f, 0.70f, -90f),
+                    St("s26_board_2", Oc2Loc.T("도마 2"), StationKind.ChoppingBoard, 2.80f, 0.00f, -90f),
 
                     // South-East Service Spur (z = -2.45)
-                    St("s26_plate_return", "접시 반환대", StationKind.PlateReturn, 3.15f, -2.45f, 0f),
-                    St("s26_serving", "광산 배식대", StationKind.ServingPass, 4.20f, -2.45f, 0f),
+                    St("s26_plate_return", Oc2Loc.T("접시 반환대"), StationKind.PlateReturn, 3.15f, -2.45f, 0f),
+                    St("s26_serving", Oc2Loc.T("광산 배식대"), StationKind.ServingPass, 4.20f, -2.45f, 0f),
 
                     // Rotating Turntable 7-Cell Bar (parented to TurntablePivot at 0,0,0)
-                    St("s26_rot_pan_1", "회전 프라이팬 1", StationKind.StovePan, 0.00f, 2.10f, 90f, pan: true),
-                    St("s26_rot_plate_1", "회전 접시 1", StationKind.Counter, 0.00f, 1.40f, 90f, plate: true),
-                    St("s26_rot_plate_2", "회전 접시 2", StationKind.Counter, 0.00f, 0.70f, 90f, plate: true),
-                    St("s26_rot_pan_2", "회전 프라이팬 2", StationKind.StovePan, 0.00f, 0.00f, 90f, pan: true),
-                    St("s26_rot_plate_3", "회전 접시 3", StationKind.Counter, 0.00f, -0.70f, 90f, plate: true),
-                    St("s26_rot_plate_4", "회전 접시 4", StationKind.Counter, 0.00f, -1.40f, 90f, plate: true),
-                    St("s26_rot_pan_3", "회전 프라이팬 3", StationKind.StovePan, 0.00f, -2.10f, 90f, pan: true)
+                    St("s26_rot_pan_1", Oc2Loc.T("회전 프라이팬 1"), StationKind.StovePan, 0.00f, 2.10f, 90f, pan: true),
+                    St("s26_rot_plate_1", Oc2Loc.T("회전 접시 1"), StationKind.Counter, 0.00f, 1.40f, 90f, plate: true),
+                    St("s26_rot_plate_2", Oc2Loc.T("회전 접시 2"), StationKind.Counter, 0.00f, 0.70f, 90f, plate: true),
+                    St("s26_rot_pan_2", Oc2Loc.T("회전 프라이팬 2"), StationKind.StovePan, 0.00f, 0.00f, 90f, pan: true),
+                    St("s26_rot_plate_3", Oc2Loc.T("회전 접시 3"), StationKind.Counter, 0.00f, -0.70f, 90f, plate: true),
+                    St("s26_rot_plate_4", Oc2Loc.T("회전 접시 4"), StationKind.Counter, 0.00f, -1.40f, 90f, plate: true),
+                    St("s26_rot_pan_3", Oc2Loc.T("회전 프라이팬 3"), StationKind.StovePan, 0.00f, -2.10f, 90f, pan: true)
                 }
             };
         }

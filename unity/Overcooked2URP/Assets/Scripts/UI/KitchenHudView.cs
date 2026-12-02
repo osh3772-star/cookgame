@@ -96,15 +96,15 @@ namespace Overcooked
         public void RefreshPromptLabels()
         {
             bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
-            if (_pauseBtnLabel != null) _pauseBtnLabel.text = pad ? "메뉴 (+)" : "메뉴 (Esc)";
-            if (_resumeBtnLabel != null) _resumeBtnLabel.text = pad ? "계속하기 (+)" : "계속하기 (Esc)";
+            if (_pauseBtnLabel != null) _pauseBtnLabel.text = pad ? Oc2Loc.T("메뉴 (+)") : Oc2Loc.T("메뉴 (Esc)");
+            if (_resumeBtnLabel != null) _resumeBtnLabel.text = pad ? Oc2Loc.T("계속하기 (+)") : Oc2Loc.T("계속하기 (Esc)");
         }
 
         private static string PadGuideSegment(int slot)
         {
             if (Oc2PadInput.PadForPlayer(slot) != null)
             {
-                return $"{slot + 1}P 스틱 이동 · A 집기 · Y 썰기 · B 대시";
+                return Oc2Loc.T("{0}P 스틱 이동 · A 집기 · Y 썰기 · B 대시", slot + 1);
             }
             // Keyboard guides follow the player's scheme setting: slot 0 is
             // the primary (focused) player, slot 1 the secondary set.
@@ -154,13 +154,13 @@ namespace Overcooked
             _stageTitleText.rectTransform.offsetMin = new Vector2(14f, 0f);
             _stageTitleText.rectTransform.offsetMax = Vector2.zero;
 
-            _scoreText = Oc2UiFactory.CreateText("ScoreVal", rightCluster, _catalog, "0점", 30f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            _scoreText = Oc2UiFactory.CreateText("ScoreVal", rightCluster, _catalog, Oc2Loc.T("0점"), 30f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             _scoreText.rectTransform.anchorMin = new Vector2(0f, 0.10f);
             _scoreText.rectTransform.anchorMax = new Vector2(0.28f, 0.54f);
             _scoreText.rectTransform.offsetMin = new Vector2(14f, 0f);
             _scoreText.rectTransform.offsetMax = Vector2.zero;
 
-            _tipText = Oc2UiFactory.CreateText("TipVal", rightCluster, _catalog, "팁 ×1", 22f, Oc2Palette.AccentOrange, TextAlignmentOptions.Center);
+            _tipText = Oc2UiFactory.CreateText("TipVal", rightCluster, _catalog, Oc2Loc.T("팁 ×1"), 22f, Oc2Palette.AccentOrange, TextAlignmentOptions.Center);
             _tipText.rectTransform.anchorMin = new Vector2(0.28f, 0.14f);
             _tipText.rectTransform.anchorMax = new Vector2(0.46f, 0.52f);
             _tipText.rectTransform.offsetMin = Vector2.zero;
@@ -182,7 +182,7 @@ namespace Overcooked
             _starGaugeFill.color = Oc2Palette.AccentGold;
             _starGaugeFill.fillAmount = 0f;
 
-            _starThresholdsText = Oc2UiFactory.CreateText("StarTarget", rightCluster, _catalog, $"목표 3★ {_director.Course.GetStarThresholds(_director.CurrentPlayerCount).star3}점", 15f, Oc2Palette.HudTextMuted);
+            _starThresholdsText = Oc2UiFactory.CreateText("StarTarget", rightCluster, _catalog, Oc2Loc.T("목표 3★ {0}점", _director.Course.GetStarThresholds(_director.CurrentPlayerCount).star3), 15f, Oc2Palette.HudTextMuted);
             _starThresholdsText.rectTransform.anchorMin = new Vector2(0.46f, 0.36f);
             _starThresholdsText.rectTransform.anchorMax = new Vector2(0.75f, 0.58f);
             _starThresholdsText.rectTransform.offsetMin = Vector2.zero;
@@ -194,7 +194,7 @@ namespace Overcooked
             _timerText.rectTransform.offsetMin = Vector2.zero;
             _timerText.rectTransform.offsetMax = new Vector2(-12f, 0f);
 
-            var pauseBtn = Oc2UiFactory.CreateButton("PauseBtn", rightCluster, _catalog, "메뉴 (Esc)", 16f,
+            var pauseBtn = Oc2UiFactory.CreateButton("PauseBtn", rightCluster, _catalog, Oc2Loc.T("메뉴 (Esc)"), 16f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(118f, 36f),
                 new Vector2(0.88f, 0.24f), Vector2.zero, () => _director.SetPaused(true));
             _pauseBtnLabel = pauseBtn.GetComponentInChildren<TextMeshProUGUI>();
@@ -259,18 +259,18 @@ namespace Overcooked
                 Oc2Palette.HudPanelNavy, new Vector2(660f, 480f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
             Oc2UiFactory.SetServicePanel(card.GetComponent<Image>());
 
-            var title = Oc2UiFactory.CreateText("PauseTitle", card, _catalog, "일시 정지 · 주방 & 캐릭터 설정", 30f, Oc2Palette.AccentGold);
+            var title = Oc2UiFactory.CreateText("PauseTitle", card, _catalog, Oc2Loc.T("일시 정지 · 주방 & 캐릭터 설정"), 30f, Oc2Palette.AccentGold);
             title.rectTransform.anchorMin = new Vector2(0f, 0.85f);
             title.rectTransform.anchorMax = new Vector2(1f, 0.965f);
             title.rectTransform.offsetMin = Vector2.zero;
             title.rectTransform.offsetMax = Vector2.zero;
 
-            var resumeBtn = Oc2UiFactory.CreateButton("ResumeBtn", card, _catalog, "계속하기 (Esc)", 20f,
+            var resumeBtn = Oc2UiFactory.CreateButton("ResumeBtn", card, _catalog, Oc2Loc.T("계속하기 (Esc)"), 20f,
                 Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(240f, 48f),
                 new Vector2(0.30f, 0.74f), Vector2.zero, () => _director.SetPaused(false));
             _resumeBtnLabel = resumeBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var restartBtn = Oc2UiFactory.CreateButton("RestartBtn", card, _catalog, "다시 시작", 20f,
+            var restartBtn = Oc2UiFactory.CreateButton("RestartBtn", card, _catalog, Oc2Loc.T("다시 시작"), 20f,
                 Oc2Palette.AccentOrange, Oc2Palette.HudTextLight, new Vector2(240f, 48f),
                 new Vector2(0.70f, 0.74f), Vector2.zero, () => _director.RestartRound());
 
@@ -300,7 +300,7 @@ namespace Overcooked
                 });
             _p2SwapLabel = p2Swap.GetComponentInChildren<TextMeshProUGUI>();
 
-            var aiBtn = Oc2UiFactory.CreateButton("AiToggleBtn", card, _catalog, "파트너 AI: 켜짐 (H)", 16f,
+            var aiBtn = Oc2UiFactory.CreateButton("AiToggleBtn", card, _catalog, Oc2Loc.T("파트너 AI: 켜짐 (H)"), 16f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(264f, 42f),
                 new Vector2(0.26f, 0.49f), Vector2.zero, () =>
                 {
@@ -313,7 +313,7 @@ namespace Overcooked
             // Primary keyboard scheme (2026-12-01): sits next to the partner
             // AI toggle because the two are one topic — which keys drive the
             // focused chef decides whether the partner is left to the AI.
-            var schemeBtn = Oc2UiFactory.CreateButton("SchemeToggleBtn", card, _catalog, "1P 조작: WASD", 16f,
+            var schemeBtn = Oc2UiFactory.CreateButton("SchemeToggleBtn", card, _catalog, Oc2Loc.T("1P 조작: WASD"), 16f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(264f, 42f),
                 new Vector2(0.74f, 0.49f), Vector2.zero, () =>
                 {
@@ -323,7 +323,7 @@ namespace Overcooked
                 });
             _schemeToggleLabel = schemeBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, "배경 음악", 18f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, Oc2Loc.T("배경 음악"), 18f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             mLbl.rectTransform.anchorMin = new Vector2(0.10f, 0.335f);
             mLbl.rectTransform.anchorMax = new Vector2(0.32f, 0.415f);
             mLbl.rectTransform.offsetMin = Vector2.zero;
@@ -338,7 +338,7 @@ namespace Overcooked
             BuildVolumePips("MusicVolumePips", card, _musicVolumePips, new Vector2(74f, -87f));
             RefreshVolumePips(_musicVolumePips, Oc2AudioDirector.Instance.MusicVol);
 
-            var sLbl = Oc2UiFactory.CreateText("SfxLbl", card, _catalog, "효과음", 18f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            var sLbl = Oc2UiFactory.CreateText("SfxLbl", card, _catalog, Oc2Loc.T("효과음"), 18f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             sLbl.rectTransform.anchorMin = new Vector2(0.10f, 0.205f);
             sLbl.rectTransform.anchorMax = new Vector2(0.32f, 0.285f);
             sLbl.rectTransform.offsetMin = Vector2.zero;
@@ -356,7 +356,7 @@ namespace Overcooked
             bool supportsFullscreen = Oc2FullscreenButton.IsSupported;
             float actionInset = supportsFullscreen ? 0.18f : 0.28f;
             var actionSize = new Vector2(supportsFullscreen ? 194f : 250f, 46f);
-            var worldMapBtn = Oc2UiFactory.CreateButton("WorldMapBtn", card, _catalog, "월드맵으로 나가기", 20f,
+            var worldMapBtn = Oc2UiFactory.CreateButton("WorldMapBtn", card, _catalog, Oc2Loc.T("월드맵으로 나가기"), 20f,
                 Oc2Palette.HudPanelWarmDark, Oc2Palette.HudTextLight, actionSize,
                 new Vector2(actionInset, 0.095f), Vector2.zero, () => _director.ReturnToWorldMap());
             ApplySettingsButtonFace(worldMapBtn);
@@ -376,7 +376,7 @@ namespace Overcooked
                 ApplySettingsButtonFace(fullscreenBtn);
             }
 
-            var quitBtn = Oc2UiFactory.CreateButton("QuitBtn", card, _catalog, "게임 종료", 20f,
+            var quitBtn = Oc2UiFactory.CreateButton("QuitBtn", card, _catalog, Oc2Loc.T("게임 종료"), 20f,
                 Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, actionSize,
                 new Vector2(1f - actionInset, 0.095f), Vector2.zero, () => Oc2UiFactory.QuitGame());
             ApplySettingsButtonFace(quitBtn, danger: true);
@@ -537,7 +537,7 @@ namespace Overcooked
             _resultCourse.fontSizeMin = 14f;
             _resultCourse.fontSizeMax = 21f;
 
-            _resultHeadline = Oc2UiFactory.CreateText("Headline", card, _catalog, "영업 완료!", 32f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
+            _resultHeadline = Oc2UiFactory.CreateText("Headline", card, _catalog, Oc2Loc.T("영업 완료!"), 32f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
             _resultHeadline.enableAutoSizing = true;
             _resultHeadline.fontSizeMin = 20f;
             _resultHeadline.fontSizeMax = 39f;
@@ -587,11 +587,11 @@ namespace Overcooked
             _resultDetails.rectTransform.offsetMin = Vector2.zero;
             _resultDetails.rectTransform.offsetMax = Vector2.zero;
 
-            var retryBtn = Oc2UiFactory.CreateButton("RetryBtn", card, _catalog, "다시 도전", 22f,
+            var retryBtn = Oc2UiFactory.CreateButton("RetryBtn", card, _catalog, Oc2Loc.T("다시 도전"), 22f,
                 Oc2Palette.Hex("#22645B"), Oc2Palette.HudTextLight, new Vector2(230f, 56f),
                 new Vector2(0.28f, 0.13f), Vector2.zero, () => _director.RestartRound());
 
-            var resultMapBtn = Oc2UiFactory.CreateButton("ResultMapBtn", card, _catalog, "월드맵으로", 22f,
+            var resultMapBtn = Oc2UiFactory.CreateButton("ResultMapBtn", card, _catalog, Oc2Loc.T("월드맵으로"), 22f,
                 Oc2Palette.HudPanelNavy, Oc2Palette.HudTextLight, new Vector2(230f, 56f),
                 new Vector2(0.72f, 0.13f), Vector2.zero, () => _director.ReturnToWorldMap());
             if (_director.IsOnlinePrototype)
@@ -701,11 +701,11 @@ namespace Overcooked
             if (_pauseModal != null) _pauseModal.SetActive(paused);
             if (_aiToggleLabel != null)
             {
-                _aiToggleLabel.text = Oc2GameSession.PartnerAiEnabled ? "파트너 AI: 켜짐 (H)" : "파트너 AI: 꺼짐 (H)";
+                _aiToggleLabel.text = Oc2GameSession.PartnerAiEnabled ? Oc2Loc.T("파트너 AI: 켜짐 (H)") : Oc2Loc.T("파트너 AI: 꺼짐 (H)");
             }
             if (_schemeToggleLabel != null)
             {
-                _schemeToggleLabel.text = Oc2GameSession.PrimaryKeyboardScheme == Oc2KeyboardScheme.Wasd ? "1P 조작: WASD" : "1P 조작: 방향키";
+                _schemeToggleLabel.text = Oc2GameSession.PrimaryKeyboardScheme == Oc2KeyboardScheme.Wasd ? Oc2Loc.T("1P 조작: WASD") : Oc2Loc.T("1P 조작: 방향키");
             }
             if (_aiCheckmark != null) _aiCheckmark.SetActive(Oc2GameSession.PartnerAiEnabled);
             if (paused)
@@ -736,7 +736,7 @@ namespace Overcooked
                     var th = c.GetStarThresholds(playerCount);
                     int stars = _director.State == KitchenMatchState.Won ? Mathf.Max(1, eng.ComputeStars(playerCount)) : 0;
                     _resultCourse.text = c.titleKo;
-                    _resultHeadline.text = _director.State == KitchenMatchState.Won ? "영업 대성공!" : "시간 종료 · 재도전!";
+                    _resultHeadline.text = _director.State == KitchenMatchState.Won ? Oc2Loc.T("영업 대성공!") : Oc2Loc.T("시간 종료 · 재도전!");
                     int maxStars = th.star4 > 0 ? 4 : 3;
                     SetResultStars(stars, maxStars);
                     string revealKey = c.stageId + "|" + _director.State + "|" + stars;
@@ -749,11 +749,11 @@ namespace Overcooked
                     var rec = Oc2GameSession.GetStageRecord(c.stageId);
                     string targets = $"1★ {th.star1} / 2★ {th.star2} / 3★ {th.star3}";
                     if (maxStars == 4) targets += $" / 4★ {th.star4}";
-                    string bestStars = rec.bestStars > 0 ? new string('★', rec.bestStars) : "별 없음";
+                    string bestStars = rec.bestStars > 0 ? new string('★', rec.bestStars) : Oc2Loc.T("별 없음");
                     _resultDetails.text =
-                        $"전달 완료 ×{eng.DeliveredCount}   |   실패 ×{eng.ExpiredCount}   |   현재 팁 ×{eng.TipMultiplier}\n" +
-                        $"획득 점수 {eng.Score}점\n{targets}\n" +
-                        $"최고 기록 {rec.bestScore}점 ({bestStars})  |  팀: {Oc2GameSession.GetChefRosterLabel(0)} · {Oc2GameSession.GetChefRosterLabel(1)}";
+                        Oc2Loc.T("전달 완료 ×{0}   |   실패 ×{1}   |   현재 팁 ×{2}\n", eng.DeliveredCount, eng.ExpiredCount, eng.TipMultiplier) +
+                        Oc2Loc.T("획득 점수 {0}점\n{1}\n", eng.Score, targets) +
+                        Oc2Loc.T("최고 기록 {0}점 ({1})  |  팀: {2} · {3}", rec.bestScore, bestStars, Oc2GameSession.GetChefRosterLabel(0), Oc2GameSession.GetChefRosterLabel(1));
                     StartCoroutine(Oc2Ease.PopTransform(_resultModal.transform.Find("ResultCard"), Vector3.one, 1.08f, 0.3f, true));
                 }
             }
@@ -779,14 +779,14 @@ namespace Overcooked
             {
                 _shownScore = shownScore;
                 _shownScoreText = _scoreText;
-                _scoreText.text = $"{shownScore}점";
+                _scoreText.text = Oc2Loc.T("{0}점", shownScore);
             }
             int tip = _director.RecipeEngine.TipMultiplier;
             if (tip != _shownTip || _shownTipText != _tipText)
             {
                 _shownTip = tip;
                 _shownTipText = _tipText;
-                _tipText.text = $"팁 ×{tip}";
+                _tipText.text = Oc2Loc.T("팁 ×{0}", tip);
                 _tipText.color = tip >= 3 ? Oc2Palette.AccentGold : Oc2Palette.AccentOrange;
             }
 
@@ -805,7 +805,7 @@ namespace Overcooked
                 _shownTimerHeld = timerHeld;
                 _shownTimerText = _timerText;
                 _timerText.text = timerHeld
-                    ? $"준비 {secTotal / 60:00}:{secTotal % 60:00}"
+                    ? Oc2Loc.T("준비 {0:00}:{1:00}", secTotal / 60, secTotal % 60)
                     : $"{secTotal / 60:00}:{secTotal % 60:00}";
                 _timerText.color = timerHeld ? Oc2Palette.AccentGold
                     : secTotal <= 30 ? Oc2Palette.StatusDanger : Oc2Palette.HudParchment;
@@ -834,24 +834,24 @@ namespace Overcooked
                 else if (_director.IsOnlinePrototype)
                 {
                     string guide = usingPad
-                        ? "스틱 이동 · A 집기/놓기 · Y 썰기 · B 대시"
-                        : "WASD 이동 · E 집기/놓기 · F 썰기 · Shift 대시";
-                    _activeChefText.text = $"셰프 {activeIdx + 1} 조종  |  {guide}";
+                        ? Oc2Loc.T("스틱 이동 · A 집기/놓기 · Y 썰기 · B 대시")
+                        : Oc2Loc.T("WASD 이동 · E 집기/놓기 · F 썰기 · Shift 대시");
+                    _activeChefText.text = Oc2Loc.T("셰프 {0} 조종  |  {1}", activeIdx + 1, guide);
                 }
                 else
                 {
                     string activeLabel = Oc2GameSession.GetChefRosterLabel(activeIdx);
                     _activeChefText.text = usingPad
-                        ? $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  X 교체 · + 메뉴 · H AI"
-                        : $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  Tab 교체 · H AI";
+                        ? Oc2Loc.T("셰프 {0} ({1}) 조종  |  {2}  |  {3}  |  X 교체 · + 메뉴 · H AI", activeIdx + 1, activeLabel, PadGuideSegment(0), PadGuideSegment(1))
+                        : Oc2Loc.T("셰프 {0} ({1}) 조종  |  {2}  |  {3}  |  Tab 교체 · H AI", activeIdx + 1, activeLabel, PadGuideSegment(0), PadGuideSegment(1));
                 }
                 if (guideKey != _shownGuideKey && (joyEngaged || joyTargeted))
                 {
                     // Contextual joystick hint on the standing control
                     // guide: the work key (F / Y) grabs and releases.
                     _activeChefText.text += joyEngaged
-                        ? "  |  조이스틱 조작 중 - 작업 키로 놓기"
-                        : "  |  조이스틱 - 작업 키로 잡기";
+                        ? Oc2Loc.T("  |  조이스틱 조작 중 - 작업 키로 놓기")
+                        : Oc2Loc.T("  |  조이스틱 - 작업 키로 잡기");
                 }
                 _shownGuideKey = guideKey;
                 _shownGuideText = _activeChefText;

@@ -312,7 +312,7 @@ namespace Overcooked
             _standTargetYaw += 90f;
             StandRotationCount++;
             if (Match.hudView != null)
-                Match.hudView.ShowBanner("재료대가 회전했어요!", Oc2Palette.HudPanelNavy, 1.2f);
+                Match.hudView.ShowBanner(Oc2Loc.T("재료대가 회전했어요!"), Oc2Palette.HudPanelNavy, 1.2f);
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01", 0.8f);
         }
 
@@ -531,7 +531,7 @@ namespace Overcooked
                     _waveStage++;
                     _waveTimer = WaveSecondSeconds - WaveFirstSeconds;
                     if (Match.hudView != null)
-                        Match.hudView.ShowBanner("파도가 주방을 재배치했습니다!", Oc2Palette.AccentGold, 1.6f);
+                        Match.hudView.ShowBanner(Oc2Loc.T("파도가 주방을 재배치했습니다!"), Oc2Palette.AccentGold, 1.6f);
                     Oc2AudioDirector.Instance.PlaySfx("order_new_01", 0.7f);
                 }
             }

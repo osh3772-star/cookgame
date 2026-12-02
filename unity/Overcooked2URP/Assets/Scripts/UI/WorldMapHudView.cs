@@ -3,6 +3,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Overcooked
@@ -15,7 +16,7 @@ namespace Overcooked
     /// </summary>
     public sealed class WorldMapHudView : MonoBehaviour
     {
-        private const string TitleStartPrompt = "아무 키를 누르거나 화면을 클릭하세요";
+        private static string TitleStartPrompt => Oc2Loc.T("아무 키를 누르거나 화면을 클릭하세요");
 
         private WorldMapDirector _director;
         private Oc2AssetCatalog _catalog;
@@ -187,7 +188,7 @@ namespace Overcooked
         }
 
         private static string EnterStagePromptText()
-            => Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad ? "주방 입장 (A)" : "주방 입장 (Enter)";
+            => Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad ? Oc2Loc.T("주방 입장 (A)") : Oc2Loc.T("주방 입장 (Enter)");
 
         /// <summary>
         /// Prompt labels follow the active input family (gamepad Phase A):
@@ -197,19 +198,19 @@ namespace Overcooked
         public void RefreshPromptLabels()
         {
             bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
-            if (_titlePrompt != null) _titlePrompt.text = pad ? "A 버튼을 눌러 시작하세요" : TitleStartPrompt;
+            if (_titlePrompt != null) _titlePrompt.text = pad ? Oc2Loc.T("A 버튼을 눌러 시작하세요") : TitleStartPrompt;
             if (_hintLabel != null) _hintLabel.text = pad
-                ? "<color=#FFD96B><b>스틱</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>B</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>Y</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>A</b></color> 스테이지 입장"
-                : "<color=#FFD96B><b>WASD</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>Shift</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>C</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>Enter</b></color> 스테이지 입장";
-            if (_closeSettingsLabel != null) _closeSettingsLabel.text = pad ? "닫기 (B)" : "닫기 (Esc)";
+                ? Oc2Loc.T("<color=#FFD96B><b>스틱</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>B</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>Y</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>A</b></color> 스테이지 입장")
+                : Oc2Loc.T("<color=#FFD96B><b>WASD</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>Shift</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>C</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>Enter</b></color> 스테이지 입장");
+            if (_closeSettingsLabel != null) _closeSettingsLabel.text = pad ? Oc2Loc.T("닫기 (B)") : Oc2Loc.T("닫기 (Esc)");
             _mainMenu?.RefreshPrompt();
             _storyMenu?.RefreshPrompt();
-            if (_saveSlotPrompt != null) _saveSlotPrompt.text = pad ? "A 불러오기 · B 뒤로" : "ENTER 불러오기 · ESC 뒤로";
+            if (_saveSlotPrompt != null) _saveSlotPrompt.text = pad ? Oc2Loc.T("A 불러오기 · B 뒤로") : Oc2Loc.T("ENTER 불러오기 · ESC 뒤로");
             if (_enterStageButtonText != null && _stageCard != null && _stageCard.activeSelf)
             {
-                _enterStageButtonText.text = _cardUnderDevelopment ? "개발 중 (진입 불가)"
+                _enterStageButtonText.text = _cardUnderDevelopment ? Oc2Loc.T("개발 중 (진입 불가)")
                     : _cardLocked && _director.State == WorldMapGameState.OnlineMap
-                    ? "방장이 시작" : _cardLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
+                    ? Oc2Loc.T("방장이 시작") : _cardLocked ? Oc2Loc.T("잠김 (진입 불가)") : EnterStagePromptText();
             }
             RefreshMinigameButton();
         }
@@ -322,14 +323,14 @@ namespace Overcooked
 
         private void BuildMainMenuLayer()
         {
-            _mainMenu = new Oc2FrontMenu("MainMenuOverlay", transform, _catalog, "메인 메뉴");
-            _continueBtn = _mainMenu.AddAction("ContinueBtn", "이어서 하기", _director.ContinueGame);
-            _storyModeButton = _mainMenu.AddAction("StoryModeBtn", "스토리 모드", _director.EnterStorySubmenuState);
+            _mainMenu = new Oc2FrontMenu("MainMenuOverlay", transform, _catalog, Oc2Loc.T("메인 메뉴"));
+            _continueBtn = _mainMenu.AddAction("ContinueBtn", Oc2Loc.T("이어서 하기"), _director.ContinueGame);
+            _storyModeButton = _mainMenu.AddAction("StoryModeBtn", Oc2Loc.T("스토리 모드"), _director.EnterStorySubmenuState);
             if (WorldMapDirector.OnlineMenuAvailable)
-                _mainMenu.AddAction("OnlineModeBtn", "온라인 2인", _director.EnterOnlineMenuState);
-            _mainMenu.AddAction("MainMenuSettingsBtn", "설정", () => _director.ToggleSettings(true));
-            _mainMenu.AddAction("MainMenuBackBtn", "타이틀로", _director.EnterTitleState);
-            _mainMenu.AddAction("MainMenuQuitBtn", "게임 종료", () => StartCoroutine(QuitAfterClickCue()), Oc2Palette.StatusDanger);
+                _mainMenu.AddAction("OnlineModeBtn", Oc2Loc.T("온라인 2인"), _director.EnterOnlineMenuState);
+            _mainMenu.AddAction("MainMenuSettingsBtn", Oc2Loc.T("설정"), () => _director.ToggleSettings(true));
+            _mainMenu.AddAction("MainMenuBackBtn", Oc2Loc.T("타이틀로"), _director.EnterTitleState);
+            _mainMenu.AddAction("MainMenuQuitBtn", Oc2Loc.T("게임 종료"), () => StartCoroutine(QuitAfterClickCue()), Oc2Palette.StatusDanger);
         }
 
         internal void HandleMainMenuInput() => _mainMenu?.HandleInput(_director.EnterTitleState);
@@ -347,14 +348,14 @@ namespace Overcooked
 
         private void BuildStorySubmenuLayer()
         {
-            _storyMenu = new Oc2FrontMenu("StorySubmenuOverlay", transform, _catalog, "스토리 모드");
-            _submenuContinueRow = _storyMenu.AddAction("ContinueRow", "이어서 하기", _director.ContinueGame);
-            _storyStageButton = _storyMenu.AddAction("StageSelectRow", "스테이지 선택", () => _director.EnterExploreState());
-            _storyMenu.AddAction("ChefSelectRow", "셰프 선택", _director.EnterCharacterSelectState);
-            _storyMenu.AddAction("LoadGameRow", "불러오기", _director.EnterSaveSlotState);
-            _storyMenu.AddAction("QuickPlayBtn", "1-1 바로 시작",
-                () => _director.LaunchStage("story-1-1", "스토리 1-1 · 사시미 비스트로"));
-            _storyMenu.AddAction("BackRow", "메인 메뉴로", _director.EnterMainMenuState);
+            _storyMenu = new Oc2FrontMenu("StorySubmenuOverlay", transform, _catalog, Oc2Loc.T("스토리 모드"));
+            _submenuContinueRow = _storyMenu.AddAction("ContinueRow", Oc2Loc.T("이어서 하기"), _director.ContinueGame);
+            _storyStageButton = _storyMenu.AddAction("StageSelectRow", Oc2Loc.T("스테이지 선택"), () => _director.EnterExploreState());
+            _storyMenu.AddAction("ChefSelectRow", Oc2Loc.T("셰프 선택"), _director.EnterCharacterSelectState);
+            _storyMenu.AddAction("LoadGameRow", Oc2Loc.T("불러오기"), _director.EnterSaveSlotState);
+            _storyMenu.AddAction("QuickPlayBtn", Oc2Loc.T("1-1 바로 시작"),
+                () => _director.LaunchStage("story-1-1", Oc2Loc.T("스토리 1-1 · 사시미 비스트로")));
+            _storyMenu.AddAction("BackRow", Oc2Loc.T("메인 메뉴로"), _director.EnterMainMenuState);
         }
 
         /// <summary>
@@ -383,7 +384,7 @@ namespace Overcooked
             Oc2UiFactory.SetServicePanel(headerPlate.GetComponent<Image>());
             headerPlate.GetComponent<Image>().raycastTarget = false;
 
-            var heading = Oc2UiFactory.CreateText("SaveSlotTitle", _saveSlotGroup.transform, _catalog, "세이브 슬롯", 42f, Oc2Palette.AccentGold);
+            var heading = Oc2UiFactory.CreateText("SaveSlotTitle", _saveSlotGroup.transform, _catalog, Oc2Loc.T("세이브 슬롯"), 42f, Oc2Palette.AccentGold);
             heading.rectTransform.anchorMin = new Vector2(0.3f, 0.855f);
             heading.rectTransform.anchorMax = new Vector2(0.7f, 0.925f);
             heading.rectTransform.offsetMin = Vector2.zero;
@@ -416,17 +417,17 @@ namespace Overcooked
             stripHlg.childControlHeight = true;
             stripHlg.childAlignment = TextAnchor.MiddleCenter;
 
-            _slotContinueBtn = Oc2UiFactory.CreateButton("SlotContinueBtn", stripRt, _catalog, "이 세이브로 계속하기", 23f,
+            _slotContinueBtn = Oc2UiFactory.CreateButton("SlotContinueBtn", stripRt, _catalog, Oc2Loc.T("이 세이브로 계속하기"), 23f,
                 Oc2Palette.AccentGold, Oc2Palette.HudTextEspresso, new Vector2(320f, 56f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.ContinueGame());
             SetLayoutSize(_slotContinueBtn, 320f, 56f);
 
-            SetLayoutSize(Oc2UiFactory.CreateButton("SlotBackBtn", stripRt, _catalog, "뒤로", 23f,
+            SetLayoutSize(Oc2UiFactory.CreateButton("SlotBackBtn", stripRt, _catalog, Oc2Loc.T("뒤로"), 23f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(170f, 56f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, () => _director.EnterStorySubmenuState()), 170f, 56f);
 
             _saveSlotPrompt = Oc2UiFactory.CreateText("SaveSlotPrompt", _saveSlotGroup.transform, _catalog,
-                "ENTER 불러오기 · ESC 뒤로", 20f, Oc2Palette.HudTextLight);
+                Oc2Loc.T("ENTER 불러오기 · ESC 뒤로"), 20f, Oc2Palette.HudTextLight);
             _saveSlotPrompt.rectTransform.anchorMin = new Vector2(0.2f, 0.028f);
             _saveSlotPrompt.rectTransform.anchorMax = new Vector2(0.8f, 0.068f);
             _saveSlotPrompt.rectTransform.offsetMin = Vector2.zero;
@@ -471,7 +472,7 @@ namespace Overcooked
                 face.color = Oc2Palette.StylizedWaterDeep;
             }
 
-            var header = Oc2UiFactory.CreateText("SlotHeader", rt, _catalog, $"슬롯 0{index + 1}", 30f, Oc2Palette.HudTextLight);
+            var header = Oc2UiFactory.CreateText("SlotHeader", rt, _catalog, Oc2Loc.T("슬롯 0{0}", index + 1), 30f, Oc2Palette.HudTextLight);
             header.rectTransform.anchorMin = new Vector2(0.06f, 0.76f);
             header.rectTransform.anchorMax = new Vector2(0.94f, 0.93f);
             header.rectTransform.offsetMin = Vector2.zero;
@@ -479,7 +480,7 @@ namespace Overcooked
 
             if (isAutosave)
             {
-                var sub = Oc2UiFactory.CreateText("SlotSub", rt, _catalog, "자동 저장", 16f, Oc2Palette.HudTextLight);
+                var sub = Oc2UiFactory.CreateText("SlotSub", rt, _catalog, Oc2Loc.T("자동 저장"), 16f, Oc2Palette.HudTextLight);
                 sub.rectTransform.anchorMin = new Vector2(0.06f, 0.665f);
                 sub.rectTransform.anchorMax = new Vector2(0.94f, 0.755f);
                 sub.rectTransform.offsetMin = Vector2.zero;
@@ -532,7 +533,7 @@ namespace Overcooked
                 _slot1ClearedText.rectTransform.offsetMin = Vector2.zero;
                 _slot1ClearedText.rectTransform.offsetMax = Vector2.zero;
 
-                _slot1EmptyText = Oc2UiFactory.CreateText("SlotEmpty", rt, _catalog, "비어 있음", 26f, Oc2Palette.HudTextMuted);
+                _slot1EmptyText = Oc2UiFactory.CreateText("SlotEmpty", rt, _catalog, Oc2Loc.T("비어 있음"), 26f, Oc2Palette.HudTextMuted);
                 _slot1EmptyText.rectTransform.anchorMin = new Vector2(0.08f, 0.25f);
                 _slot1EmptyText.rectTransform.anchorMax = new Vector2(0.92f, 0.50f);
                 _slot1EmptyText.rectTransform.offsetMin = Vector2.zero;
@@ -540,7 +541,7 @@ namespace Overcooked
             }
             else
             {
-                var empty = Oc2UiFactory.CreateText("SlotEmpty", rt, _catalog, "비어 있음", 26f, Oc2Palette.HudTextMuted);
+                var empty = Oc2UiFactory.CreateText("SlotEmpty", rt, _catalog, Oc2Loc.T("비어 있음"), 26f, Oc2Palette.HudTextMuted);
                 empty.rectTransform.anchorMin = new Vector2(0.08f, 0.25f);
                 empty.rectTransform.anchorMax = new Vector2(0.92f, 0.50f);
                 empty.rectTransform.offsetMin = Vector2.zero;
@@ -601,14 +602,14 @@ namespace Overcooked
             {
                 _slot1ClearedText.gameObject.SetActive(has);
                 if (has && _director != null)
-                    _slot1ClearedText.text = $"클리어 {_director.ClearedStageCount()} / {_director.TotalStageCount} 스테이지";
+                    _slot1ClearedText.text = Oc2Loc.T("클리어 {0} / {1} 스테이지", _director.ClearedStageCount(), _director.TotalStageCount);
             }
             if (_slotContinueBtn != null) _slotContinueBtn.gameObject.SetActive(has);
             if (_saveSlotCaption != null)
             {
                 _saveSlotCaption.text = has
-                    ? (Oc2GameSession.IsLiveOpsEnabled ? "자동 저장 · 클라우드 동기화 켜짐" : "자동 저장 · 로컬 저장 (클라우드 꺼짐)")
-                    : "아직 저장된 진행이 없습니다 — 모험을 시작하면 자동으로 저장됩니다";
+                    ? (Oc2GameSession.IsLiveOpsEnabled ? Oc2Loc.T("자동 저장 · 클라우드 동기화 켜짐") : Oc2Loc.T("자동 저장 · 로컬 저장 (클라우드 꺼짐)"))
+                    : Oc2Loc.T("아직 저장된 진행이 없습니다 — 모험을 시작하면 자동으로 저장됩니다");
             }
         }
 
@@ -636,7 +637,7 @@ namespace Overcooked
             var titlePlaque = Oc2UiFactory.CreatePanel("ChefSelectTitlePlaque", content.transform, _catalog,
                 Oc2Palette.HudPanelWarmDark, new Vector2(400f, 82f), center, center, new Vector2(0f, 460f));
             Oc2UiFactory.SetServicePanel(titlePlaque.GetComponent<Image>());
-            Oc2UiFactory.CreateText("ChefSelectTitle", titlePlaque, _catalog, "셰프 선택", 46f, Oc2Palette.AccentGold);
+            Oc2UiFactory.CreateText("ChefSelectTitle", titlePlaque, _catalog, Oc2Loc.T("셰프 선택"), 46f, Oc2Palette.AccentGold);
 
             var paperInk = Oc2Palette.HudTextEspresso;
             Color[] playerColors = { Oc2Palette.Chef1Blue, Oc2Palette.Chef2Coral };
@@ -655,7 +656,7 @@ namespace Overcooked
                 var playerTint = Color.Lerp(playerColors[p], paperInk, 0.25f);
                 var badge = Oc2UiFactory.CreatePanel("PlayerBadge", panel, _catalog, playerTint,
                     new Vector2(180f, 54f), center, center, new Vector2(0f, 278f));
-                Oc2UiFactory.CreateText($"ChefSelectP{player + 1}Title", badge, _catalog, $"{player + 1}P 셰프", 28f, Oc2Palette.HudTextLight);
+                Oc2UiFactory.CreateText($"ChefSelectP{player + 1}Title", badge, _catalog, Oc2Loc.T("{0}P 셰프", player + 1), 28f, Oc2Palette.HudTextLight);
 
                 // Each half of the shared render texture is square. Keep the display
                 // square as well so the model keeps its proportions at every resolution.
@@ -709,17 +710,17 @@ namespace Overcooked
 
             var note = Oc2UiFactory.CreateText("ChefSelectNote", footer, _catalog,
                 Oc2GameSession.DedicatedChefModelCount < Oc2GameSession.ChefRosterNamesKo.Length
-                    ? "클래식 셰프는 전용 모델 준비 중이라 기본 모델로 표시됩니다"
+                    ? Oc2Loc.T("클래식 셰프는 전용 모델 준비 중이라 기본 모델로 표시됩니다")
                     : string.Empty,
                 21f, Oc2Palette.HudTextLight);
             PlaceChefSelectElement(note.rectTransform, new Vector2(820f, 30f), new Vector2(0f, 46f));
 
-            Oc2UiFactory.CreateButton("ChefSelectDoneBtn", footer, _catalog, "선택 완료 · 월드맵으로", 30f,
+            Oc2UiFactory.CreateButton("ChefSelectDoneBtn", footer, _catalog, Oc2Loc.T("선택 완료 · 월드맵으로"), 30f,
                 new Color32(56, 107, 58, 255), Oc2Palette.HudTextLight, new Vector2(430f, 58f),
                 center, Vector2.zero, () => _director.EnterExploreState());
 
             var prompt = Oc2UiFactory.CreateText("ChefSelectPrompt", footer, _catalog,
-                "ENTER 확정 · ESC 취소 · 1P ←→ · 2P A/D", 21f, Oc2Palette.HudTextLight, TextAlignmentOptions.Center, false);
+                Oc2Loc.T("ENTER 확정 · ESC 취소 · 1P ←→ · 2P A/D"), 21f, Oc2Palette.HudTextLight, TextAlignmentOptions.Center, false);
             PlaceChefSelectElement(prompt.rectTransform, new Vector2(820f, 28f), new Vector2(0f, -47f));
 
             EnsureChefPreviewStage();
@@ -1033,7 +1034,7 @@ namespace Overcooked
                 else if (allStages[s].kind == "winter") winterCount++;
             }
             int baseCount = allStages.Length - beachCount - winterCount;
-            string[] tabLabels = { $"본편 월드 · {baseCount}", $"비치 DLC · {beachCount}", $"윈터 스페셜 · {winterCount}" };
+            string[] tabLabels = { Oc2Loc.T("본편 월드 · {0}", baseCount), Oc2Loc.T("비치 DLC · {0}", beachCount), Oc2Loc.T("윈터 스페셜 · {0}", winterCount) };
             Color[] tabAccentDots =
             {
                 new Color32(255, 214, 78, 255),
@@ -1089,20 +1090,20 @@ namespace Overcooked
                 _tabButtons[i] = btn;
             }
 
-            var mapListToggle = Oc2UiFactory.CreateButton("MapQuickStagesToggle", topBar, _catalog, "맵 펼치기", 18f,
+            var mapListToggle = Oc2UiFactory.CreateButton("MapQuickStagesToggle", topBar, _catalog, Oc2Loc.T("맵 펼치기"), 18f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(142f, 48f),
                 new Vector2(1f, 0.5f), new Vector2(-384f, 1f),
                 () => SetMapQuickStageListExpanded(!_mapQuickStageList.activeSelf));
             StyleButtonWithSprite(mapListToggle, btnSlateSprite, Oc2Palette.HudTextLight);
             _mapQuickStageListLabel = mapListToggle.GetComponentInChildren<TextMeshProUGUI>();
 
-            var camBtn = Oc2UiFactory.CreateButton("CamToggleBtn", topBar, _catalog, "C 전체시점", 18f,
+            var camBtn = Oc2UiFactory.CreateButton("CamToggleBtn", topBar, _catalog, Oc2Loc.T("C 전체시점"), 18f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(152f, 48f),
                 new Vector2(1f, 0.5f), new Vector2(-224f, 1f), () => _director.ToggleOverviewCamera());
             StyleButtonWithSprite(camBtn, btnSlateSprite, Oc2Palette.AccentGold);
             _camToggleText = camBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var settingsBtn = Oc2UiFactory.CreateButton("SettingsBtn", topBar, _catalog, "설정", 18f,
+            var settingsBtn = Oc2UiFactory.CreateButton("SettingsBtn", topBar, _catalog, Oc2Loc.T("설정"), 18f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(104f, 48f),
                 new Vector2(1f, 0.5f), new Vector2(-82f, 1f), () => _director.ToggleSettings(true));
             StyleButtonWithSprite(settingsBtn, btnSlateSprite, Oc2Palette.HudTextLight);
@@ -1115,7 +1116,7 @@ namespace Overcooked
                 new Vector2(36f, 36f), new Vector2(0f, 0.5f), new Vector2(32f, 1f));
             if (starIcon != null) starIcon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 8f);
             _starsText = Oc2UiFactory.CreateText("StarsCount", starPill, _catalog,
-                $"<color=#FFD859><b>{Oc2GameSession.TotalStars()}</b></color> <size=16><color=#F7E8CE>별 획득</color></size>",
+                Oc2Loc.T("<color=#FFD859><b>{0}</b></color> <size=16><color=#F7E8CE>별 획득</color></size>", Oc2GameSession.TotalStars()),
                 23f, Oc2Palette.AccentGold, TextAlignmentOptions.Left, false);
             _starsText.rectTransform.anchorMin = Vector2.zero;
             _starsText.rectTransform.anchorMax = Vector2.one;
@@ -1194,13 +1195,13 @@ namespace Overcooked
             var w1Bar = CreateQuickStrip("W1QuickStrip", "W1", new Color32(58, 162, 78, 255), 900f, -122f);
             (string id, string label)[] w1Quick =
             {
-                ("tutorial", "튜토리얼"),
-                ("story-1-1", "1-1 사시미"),
-                ("story-1-2", "1-2 물가초밥"),
-                ("story-1-3", "1-3 두구역"),
-                ("story-1-4", "1-4 컨베이어"),
-                ("story-1-5", "1-5 곤돌라"),
-                ("story-1-6", "1-6 열기구")
+                ("tutorial", Oc2Loc.T("튜토리얼")),
+                ("story-1-1", Oc2Loc.T("1-1 사시미")),
+                ("story-1-2", Oc2Loc.T("1-2 물가초밥")),
+                ("story-1-3", Oc2Loc.T("1-3 두구역")),
+                ("story-1-4", Oc2Loc.T("1-4 컨베이어")),
+                ("story-1-5", Oc2Loc.T("1-5 곤돌라")),
+                ("story-1-6", Oc2Loc.T("1-6 열기구"))
             };
             for (int i = 0; i < w1Quick.Length; i++)
             {
@@ -1215,12 +1216,12 @@ namespace Overcooked
             var w2Bar = CreateQuickStrip("W2QuickStrip", "W2", new Color32(224, 126, 36, 255), 820f, -176f);
             (string id, string label)[] w2Quick =
             {
-                ("story-2-1", "2-1 뗏목"),
-                ("story-2-2", "2-2 열기구"),
-                ("story-2-3", "2-3 셔틀"),
-                ("story-2-4", "2-4 광산"),
-                ("story-2-5", "2-5 광차"),
-                ("story-2-6", "2-6 회전")
+                ("story-2-1", Oc2Loc.T("2-1 뗏목")),
+                ("story-2-2", Oc2Loc.T("2-2 열기구")),
+                ("story-2-3", Oc2Loc.T("2-3 셔틀")),
+                ("story-2-4", Oc2Loc.T("2-4 광산")),
+                ("story-2-5", Oc2Loc.T("2-5 광차")),
+                ("story-2-6", Oc2Loc.T("2-6 회전"))
             };
             for (int i = 0; i < w2Quick.Length; i++)
             {
@@ -1235,12 +1236,12 @@ namespace Overcooked
             var w3Bar = CreateQuickStrip("W3QuickStrip", "W3", new Color32(26, 158, 134, 255), 820f, -230f);
             (string id, string label)[] w3Quick =
             {
-                ("story-3-1", "3-1 성 식당"),
-                ("story-3-2", "3-2 성 주방"),
-                ("story-3-3", "3-3 이동카운터"),
-                ("story-3-4", "3-4 배식해치"),
-                ("story-3-5", "3-5 이동뗏목"),
-                ("story-3-6", "3-6 해적선")
+                ("story-3-1", Oc2Loc.T("3-1 성 식당")),
+                ("story-3-2", Oc2Loc.T("3-2 성 주방")),
+                ("story-3-3", Oc2Loc.T("3-3 이동카운터")),
+                ("story-3-4", Oc2Loc.T("3-4 배식해치")),
+                ("story-3-5", Oc2Loc.T("3-5 이동뗏목")),
+                ("story-3-6", Oc2Loc.T("3-6 해적선"))
             };
             for (int i = 0; i < w3Quick.Length; i++)
             {
@@ -1255,12 +1256,12 @@ namespace Overcooked
             var w4Bar = CreateQuickStrip("W4QuickStrip", "W4", new Color32(168, 56, 98, 255), 820f, -284f);
             (string id, string label)[] w4Quick =
             {
-                ("story-4-1", "4-1 스시거리"),
-                ("story-4-2", "4-2 뗏목"),
-                ("story-4-3", "4-3 캠프"),
-                ("story-4-4", "4-4 늪 강"),
-                ("story-4-5", "4-5 스시집"),
-                ("story-4-6", "4-6 광산")
+                ("story-4-1", Oc2Loc.T("4-1 스시거리")),
+                ("story-4-2", Oc2Loc.T("4-2 뗏목")),
+                ("story-4-3", Oc2Loc.T("4-3 캠프")),
+                ("story-4-4", Oc2Loc.T("4-4 늪 강")),
+                ("story-4-5", Oc2Loc.T("4-5 스시집")),
+                ("story-4-6", Oc2Loc.T("4-6 광산"))
             };
             for (int i = 0; i < w4Quick.Length; i++)
             {
@@ -1272,17 +1273,17 @@ namespace Overcooked
             }
 
             // Compact Winter Seasonal Quick-Select Strip
-            var winterBar = CreateQuickStrip("WinterQuickStrip", "윈터", new Color32(29, 138, 224, 255), 1012f, -338f);
+            var winterBar = CreateQuickStrip("WinterQuickStrip", Oc2Loc.T("윈터"), new Color32(29, 138, 224, 255), 1012f, -338f);
             (string id, string label)[] winterQuick =
             {
-                ("xmas-01", "W1-1 광장"),
-                ("xmas-02", "W1-2 눈다리"),
-                ("xmas-03", "W1-3 웅덩이"),
-                ("xmas-04", "W1-4 분리벽"),
-                ("xmas-05", "W1-5 돌풍"),
-                ("xmas-06", "W2-1 버튼"),
-                ("xmas-08", "W2-2 샬레"),
-                ("xmas-10", "W2-3 대포")
+                ("xmas-01", Oc2Loc.T("W1-1 광장")),
+                ("xmas-02", Oc2Loc.T("W1-2 눈다리")),
+                ("xmas-03", Oc2Loc.T("W1-3 웅덩이")),
+                ("xmas-04", Oc2Loc.T("W1-4 분리벽")),
+                ("xmas-05", Oc2Loc.T("W1-5 돌풍")),
+                ("xmas-06", Oc2Loc.T("W2-1 버튼")),
+                ("xmas-08", Oc2Loc.T("W2-2 샬레")),
+                ("xmas-10", Oc2Loc.T("W2-3 대포"))
             };
             for (int i = 0; i < winterQuick.Length; i++)
             {
@@ -1356,7 +1357,7 @@ namespace Overcooked
                 new Vector2(580f, 48f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-316f, 44f));
             ApplySlicedSprite(hintPill.gameObject, woodTraySprite, Color.white, stripOutline: true);
             _hintLabel = Oc2UiFactory.CreateText("HintLabel", hintPill, _catalog,
-                "<color=#FFD96B><b>WASD</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>Shift</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>C</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>Enter</b></color> 스테이지 입장",
+                Oc2Loc.T("<color=#FFD96B><b>WASD</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>Shift</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>C</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>Enter</b></color> 스테이지 입장"),
                 16f, new Color32(246, 234, 212, 255));
             _hintLabel.rectTransform.offsetMin = new Vector2(14f, 2f);
             _hintLabel.rectTransform.offsetMax = new Vector2(-14f, 0f);
@@ -1412,14 +1413,14 @@ namespace Overcooked
             _cardThemeRibbon.color = StageKindColor("story");
             _cardThemeRibbon.raycastTarget = false;
 
-            _cardTitle = Oc2UiFactory.CreateText("StageTitle", _stageCard.transform, _catalog, "튜토리얼 · 양파 왕의 성", 25f, new Color32(54, 27, 13, 255), TextAlignmentOptions.Left, false);
+            _cardTitle = Oc2UiFactory.CreateText("StageTitle", _stageCard.transform, _catalog, Oc2Loc.T("튜토리얼 · 양파 왕의 성"), 25f, new Color32(54, 27, 13, 255), TextAlignmentOptions.Left, false);
             _cardTitle.fontStyle = FontStyles.Bold;
             _cardTitle.rectTransform.anchorMin = new Vector2(0f, 0.58f);
             _cardTitle.rectTransform.anchorMax = new Vector2(0.62f, 0.87f);
             _cardTitle.rectTransform.offsetMin = new Vector2(46f, 0f);
             _cardTitle.rectTransform.offsetMax = Vector2.zero;
 
-            _cardMeta = Oc2UiFactory.CreateText("StageMeta", _stageCard.transform, _catalog, "미도전 · 새 주방", 18f, new Color32(124, 76, 40, 255), TextAlignmentOptions.Left, false);
+            _cardMeta = Oc2UiFactory.CreateText("StageMeta", _stageCard.transform, _catalog, Oc2Loc.T("미도전 · 새 주방"), 18f, new Color32(124, 76, 40, 255), TextAlignmentOptions.Left, false);
             _cardMeta.rectTransform.anchorMin = new Vector2(0f, 0.40f);
             _cardMeta.rectTransform.anchorMax = new Vector2(0.59f, 0.57f);
             _cardMeta.rectTransform.offsetMin = new Vector2(46f, 0f);
@@ -1460,7 +1461,7 @@ namespace Overcooked
             }
 
             // Glossy 3D Emerald CTA button on bottom-right of the parchment card
-            _enterStageButton = Oc2UiFactory.CreateButton("EnterStageBtn", _stageCard.transform, _catalog, "주방 입장 (Enter)", 20f,
+            _enterStageButton = Oc2UiFactory.CreateButton("EnterStageBtn", _stageCard.transform, _catalog, Oc2Loc.T("주방 입장 (Enter)"), 20f,
                 Oc2Palette.StatusEmerald, Color.white, new Vector2(214f, 66f),
                 new Vector2(1f, 0f), new Vector2(-132f, 56f), () => _director.TryLaunchStage(_cardStageId));
             StyleButtonWithSprite(_enterStageButton, _wmBtnEmeraldSprite, Color.white, addTextShadow: true);
@@ -1495,7 +1496,7 @@ namespace Overcooked
             brt.pivot = new Vector2(1f, 1f);
             brt.anchoredPosition = new Vector2(-26f, -21f);
             brt.sizeDelta = new Vector2(166f, 34f);
-            _cardKindText = Oc2UiFactory.CreateText("StageKindText", badgeGo.transform, _catalog, "스토리", 15f, Color.white);
+            _cardKindText = Oc2UiFactory.CreateText("StageKindText", badgeGo.transform, _catalog, Oc2Loc.T("스토리"), 15f, Color.white);
             _cardKindText.fontStyle = FontStyles.Bold;
             _cardKindText.rectTransform.offsetMin = new Vector2(6f, 2f);
             _cardKindText.rectTransform.offsetMax = new Vector2(-6f, 0f);
@@ -1509,7 +1510,7 @@ namespace Overcooked
         private void SetMapQuickStageListExpanded(bool expanded)
         {
             _mapQuickStageList.SetActive(expanded);
-            _mapQuickStageListLabel.text = expanded ? "맵 접기" : "맵 펼치기";
+            _mapQuickStageListLabel.text = expanded ? Oc2Loc.T("맵 접기") : Oc2Loc.T("맵 펼치기");
         }
 
         private void BuildSettingsModal()
@@ -1520,19 +1521,31 @@ namespace Overcooked
 
             bool supportsFullscreen = Oc2FullscreenButton.IsSupported;
             var card = Oc2UiFactory.CreatePanel("SettingsCard", _settingsModal.transform, _catalog,
-                Oc2Palette.HudPanelNavy, new Vector2(supportsFullscreen ? 750f : 570f, 340f),
+                Oc2Palette.HudPanelNavy, new Vector2(supportsFullscreen ? 750f : 570f, 440f),
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
             Oc2UiFactory.SetServicePanel(card.GetComponent<Image>());
 
-            var title = Oc2UiFactory.CreateText("SettingsTitle", card, _catalog, "오디오 · 게임 설정", 30f, Oc2Palette.AccentGold);
-            title.rectTransform.anchorMin = new Vector2(0f, 0.76f);
-            title.rectTransform.anchorMax = new Vector2(1f, 0.94f);
+            var title = Oc2UiFactory.CreateText("SettingsTitle", card, _catalog, Oc2Loc.T("오디오 · 게임 설정"), 30f, Oc2Palette.AccentGold);
+            title.rectTransform.anchorMin = new Vector2(0f, 0.80f);
+            title.rectTransform.anchorMax = new Vector2(1f, 0.95f);
             title.rectTransform.offsetMin = Vector2.zero;
             title.rectTransform.offsetMax = Vector2.zero;
 
-            var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, "배경 음악", 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
-            mLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.56f);
-            mLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.68f);
+            var langLbl = Oc2UiFactory.CreateText("LanguageLbl", card, _catalog, Oc2Loc.T("언어"), 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            langLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.665f);
+            langLbl.rectTransform.anchorMax = new Vector2(0.45f, 0.745f);
+            langLbl.rectTransform.offsetMin = Vector2.zero;
+            langLbl.rectTransform.offsetMax = Vector2.zero;
+
+            var langBtn = Oc2UiFactory.CreateButton("LanguageBtn", card, _catalog,
+                LanguageDisplayName(Oc2GameSession.Language), 20f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(200f, 46f),
+                new Vector2(1f, 0.705f), new Vector2(-146f, 0f), OnLanguageToggleClicked);
+            ConfigureSettingsAction(langBtn, new Vector2(200f, 46f));
+
+            var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, Oc2Loc.T("배경 음악"), 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            mLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.51f);
+            mLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.59f);
             mLbl.rectTransform.offsetMin = Vector2.zero;
             mLbl.rectTransform.offsetMax = Vector2.zero;
 
@@ -1542,14 +1555,14 @@ namespace Overcooked
                     Oc2AudioDirector.Instance.SetVolumesDb(v, Oc2AudioDirector.Instance.SfxVol);
                     RefreshVolumePips(_musicVolumePips, v);
                 });
-            mSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 22f);
+            mSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -8f);
             _musicSlider = mSlider;
-            BuildVolumePips("MusicVolumePips", card, _musicVolumePips, new Vector2(0f, -4f));
+            BuildVolumePips("MusicVolumePips", card, _musicVolumePips, new Vector2(0f, -34f));
             RefreshVolumePips(_musicVolumePips, Oc2AudioDirector.Instance.MusicVol);
 
-            var sLbl = Oc2UiFactory.CreateText("SfxLbl", card, _catalog, "효과음", 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
-            sLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.34f);
-            sLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.46f);
+            var sLbl = Oc2UiFactory.CreateText("SfxLbl", card, _catalog, Oc2Loc.T("효과음"), 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            sLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.335f);
+            sLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.415f);
             sLbl.rectTransform.offsetMin = Vector2.zero;
             sLbl.rectTransform.offsetMax = Vector2.zero;
 
@@ -1559,9 +1572,9 @@ namespace Overcooked
                     Oc2AudioDirector.Instance.SetVolumesDb(Oc2AudioDirector.Instance.MusicVol, v);
                     RefreshVolumePips(_sfxVolumePips, v);
                 });
-            sSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -50f);
+            sSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -80f);
             _sfxSlider = sSlider;
-            BuildVolumePips("SfxVolumePips", card, _sfxVolumePips, new Vector2(0f, -76f));
+            BuildVolumePips("SfxVolumePips", card, _sfxVolumePips, new Vector2(0f, -106f));
             RefreshVolumePips(_sfxVolumePips, Oc2AudioDirector.Instance.SfxVol);
 
             var actions = new GameObject("SettingsActions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
@@ -1581,13 +1594,13 @@ namespace Overcooked
 
             var actionSize = new Vector2(170f, 52f);
             var center = new Vector2(0.5f, 0.5f);
-            var closeSettingsBtn = Oc2UiFactory.CreateButton("CloseSettingsBtn", actionRow, _catalog, "닫기 (Esc)", 22f,
+            var closeSettingsBtn = Oc2UiFactory.CreateButton("CloseSettingsBtn", actionRow, _catalog, Oc2Loc.T("닫기 (Esc)"), 22f,
                 Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, actionSize,
                 center, Vector2.zero, () => _director.ToggleSettings(false));
             _closeSettingsLabel = closeSettingsBtn.GetComponentInChildren<TextMeshProUGUI>();
             ConfigureSettingsAction(closeSettingsBtn, actionSize);
 
-            _settingsHomeButton = Oc2UiFactory.CreateButton("SettingsHomeBtn", actionRow, _catalog, "메인 메뉴", 22f,
+            _settingsHomeButton = Oc2UiFactory.CreateButton("SettingsHomeBtn", actionRow, _catalog, Oc2Loc.T("메인 메뉴"), 22f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, actionSize,
                 center, Vector2.zero, _director.EnterMainMenuState);
             ConfigureSettingsAction(_settingsHomeButton, actionSize);
@@ -1598,12 +1611,29 @@ namespace Overcooked
                 ConfigureSettingsAction(fullscreenBtn, actionSize);
             }
 
-            var quitSettingsBtn = Oc2UiFactory.CreateButton("QuitSettingsBtn", actionRow, _catalog, "게임 종료", 22f,
+            var quitSettingsBtn = Oc2UiFactory.CreateButton("QuitSettingsBtn", actionRow, _catalog, Oc2Loc.T("게임 종료"), 22f,
                 Oc2Palette.StatusDanger, Oc2Palette.HudTextLight, actionSize,
                 center, Vector2.zero, Oc2UiFactory.QuitGame);
             ConfigureSettingsAction(quitSettingsBtn, actionSize, danger: true);
 
             _settingsModal.SetActive(false);
+        }
+
+        /// <summary>Language names are shown in their own script, never localized.</summary>
+        private static string LanguageDisplayName(Oc2Language language)
+        {
+            return language == Oc2Language.Japanese ? "日本語" : "한국어";
+        }
+
+        private void OnLanguageToggleClicked()
+        {
+            Oc2GameSession.Language = Oc2GameSession.Language == Oc2Language.Japanese
+                ? Oc2Language.Korean
+                : Oc2Language.Japanese;
+            // Screen text is baked through Oc2Loc when each screen is built,
+            // so the reliable way to apply a language change is to rebuild
+            // the current scene; the session restores the player's place.
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
         private void ConfigureSettingsAction(Button button, Vector2 size, bool danger = false)
@@ -1766,10 +1796,10 @@ namespace Overcooked
                     }
                 }
             }
-            if (_camToggleText != null) _camToggleText.text = _director.IsOverviewCamera ? "C 추적시점" : "C 전체시점";
+            if (_camToggleText != null) _camToggleText.text = _director.IsOverviewCamera ? Oc2Loc.T("C 추적시점") : Oc2Loc.T("C 전체시점");
             if (_starsText != null)
             {
-                _starsText.text = $"<color=#FFD859><b>{Oc2GameSession.TotalStars()}</b></color> <size=16><color=#F7E8CE>별 획득</color></size>";
+                _starsText.text = Oc2Loc.T("<color=#FFD859><b>{0}</b></color> <size=16><color=#F7E8CE>별 획득</color></size>", Oc2GameSession.TotalStars());
             }
             RefreshChefLabels();
             RefreshStageCard(_director.NearestBeacon);
@@ -1779,12 +1809,12 @@ namespace Overcooked
         {
             switch (kind)
             {
-                case "tutorial": return "튜토리얼";
-                case "kevin": return "케빈 챌린지";
-                case "beach": return "비치 DLC";
-                case "winter": return "윈터 스페셜";
-                case "finale": return "피날레";
-                default: return "스토리";
+                case "tutorial": return Oc2Loc.T("튜토리얼");
+                case "kevin": return Oc2Loc.T("케빈 챌린지");
+                case "beach": return Oc2Loc.T("비치 DLC");
+                case "winter": return Oc2Loc.T("윈터 스페셜");
+                case "finale": return Oc2Loc.T("피날레");
+                default: return Oc2Loc.T("스토리");
             }
         }
 
@@ -1808,22 +1838,22 @@ namespace Overcooked
             int starSlots = 0;
             if (beacon.IsUnderDevelopment)
             {
-                _cardMeta.text = "개발 중 · 아직 플레이할 수 없습니다";
+                _cardMeta.text = Oc2Loc.T("개발 중 · 아직 플레이할 수 없습니다");
                 SetCardStars(0, 0);
             }
             else if (online)
             {
-                _cardMeta.text = "온라인 2인 협동 주방";
+                _cardMeta.text = Oc2Loc.T("온라인 2인 협동 주방");
                 SetCardStars(0, 0);
             }
             else if (beacon.IsLocked)
             {
-                _cardMeta.text = "잠김 · 이전 스테이지를 클리어하면 열립니다";
+                _cardMeta.text = Oc2Loc.T("잠김 · 이전 스테이지를 클리어하면 열립니다");
                 SetCardStars(0, 0);
             }
             else
             {
-                _cardMeta.text = beacon.BestScore > 0 ? $"최고 기록 {beacon.BestScore:N0}점" : "미도전 · 새 주방";
+                _cardMeta.text = beacon.BestScore > 0 ? Oc2Loc.T("최고 기록 {0:N0}점", beacon.BestScore) : Oc2Loc.T("미도전 · 새 주방");
                 starSlots = StarSlotCount(beacon.StageId);
                 SetCardStars(beacon.BestStars, starSlots);
             }
@@ -1846,9 +1876,9 @@ namespace Overcooked
                 }
             }
             if (_enterStageButtonText != null)
-                _enterStageButtonText.text = _cardUnderDevelopment ? "개발 중 (진입 불가)"
-                    : online && _cardLocked ? "방장이 시작"
-                    : _cardLocked ? "잠김 (진입 불가)" : EnterStagePromptText();
+                _enterStageButtonText.text = _cardUnderDevelopment ? Oc2Loc.T("개발 중 (진입 불가)")
+                    : online && _cardLocked ? Oc2Loc.T("방장이 시작")
+                    : _cardLocked ? Oc2Loc.T("잠김 (진입 불가)") : EnterStagePromptText();
             RefreshMinigameButton();
             StartCoroutine(Oc2Ease.PopTransform(_stageCard.transform, Vector3.one, 1.05f, 0.16f, true));
         }
