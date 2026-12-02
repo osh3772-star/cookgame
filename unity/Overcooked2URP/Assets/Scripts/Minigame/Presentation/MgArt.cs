@@ -31,7 +31,7 @@ namespace Overcooked.Minigame
             "MgMeteor", "MgMeteorGold", "MgMeteorSpiked",
             "MgProduceCrate", "MgCrateHeavy", "MgCrateGold", "MgCraneClaw", "MgCraneTrolley", "MgBasket",
             "MgKnife", "MgCuttingBoard", "MgChopFood0", "MgChopFood1", "MgChopFood2", "MgChopFood3", "MgChopFood4", "MgChopFood5", "MgChopRotten",
-            "MgVolleyball", "MgVolleyNet", "MgPalmTree",
+            "MgVolleyball", "MgVolleyNet", "MgPalmTree", "MgBleachers", "MgScoreboard", "MgTrophy",
             "MgSnowball", "MgSnowFort", "MgPineTree", "MgSnowman",
         };
 

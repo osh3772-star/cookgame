@@ -480,7 +480,10 @@ namespace Overcooked.Minigame
                         _hud.Popup($"+{e.value}", at, slotColor);
                         Sfx("deliver_success_01", 0.55f);
                         break;
-                    case MgEventKind.Hit: Sfx("ingredient_catch_01"); break;
+                    case MgEventKind.Hit:
+                        Sfx("ingredient_catch_01");
+                        if (_spec.family == MinigameFamily.Snowball) _arena.Burst(at + Vector3.up * 0.4f, new Color(0.96f, 0.98f, 1f), 12, 3.4f, 0.13f);
+                        break;
                     case MgEventKind.Throw: case MgEventKind.Serve: Sfx("ingredient_throw_01"); break;
                     case MgEventKind.Fall: Sfx("trash_food_01"); break;
                     case MgEventKind.Pickup: Sfx("ingredient_pickup_01"); break;
@@ -490,8 +493,19 @@ namespace Overcooked.Minigame
                         Sfx("player_dash_02");
                         break;
                     case MgEventKind.Bump: case MgEventKind.Dash: Sfx("player_dash_01", 0.7f); break;
-                    case MgEventKind.Splash: Sfx("ingredient_place_soft_01", 0.6f); break;
-                    case MgEventKind.Clash: Sfx("ingredient_place_firm_01"); break;
+                    case MgEventKind.Splash:
+                        Sfx("ingredient_place_soft_01", 0.6f);
+                        if (_spec.family == MinigameFamily.Snowball) _arena.Burst(at + Vector3.up * 0.3f, new Color(0.96f, 0.98f, 1f), 7, 2.4f, 0.09f, 0.45f);
+                        break;
+                    case MgEventKind.Clash:
+                        Sfx("ingredient_place_firm_01");
+                        if (_spec.family == MinigameFamily.Snowball)
+                        {
+                            // Two snowballs cancelled mid-air.
+                            _arena.Burst(at + Vector3.up * 0.3f, new Color(0.96f, 0.98f, 1f), 18, 4.2f, 0.14f, 0.7f);
+                            _hud.Popup("상쇄!", at + Vector3.up * 0.6f, new Color(0.55f, 0.8f, 1f));
+                        }
+                        break;
                     case MgEventKind.Lap: _hud.Popup("한 바퀴!", at, slotColor); Sfx("order_new_01"); break;
                     case MgEventKind.Perfect: if (e.value < 10) _hud.Popup("완벽", at, MgVisuals.Gold); Sfx("chop_crisp_01"); break;
                     case MgEventKind.Good: _hud.Popup("좋아", at, Oc2Palette.StatusEmerald); Sfx("chop_soft_01"); break;

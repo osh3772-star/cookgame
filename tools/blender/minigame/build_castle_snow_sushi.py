@@ -129,8 +129,12 @@ plate = L.join([
     L.lathe("dish", [(0.0, 0.0), (0.22, 0.0), (0.26, 0.012), (0.33, 0.03), (0.375, 0.05), (0.37, 0.058), (0.31, 0.04), (0.0, 0.032)], porcelain, n=40, cap_bottom=True),
     L.torus("band", 0.345, 0.008, rim_blue, loc=(0, 0, 0.047), n=40, m=6),
 ], "Plate")
+dome = L.lathe("dome", [(0.36, 0.0), (0.36, 0.02), (0.34, 0.1), (0.29, 0.22), (0.2, 0.32), (0.1, 0.37), (0.0, 0.385)], cloche, n=40)
+solid = dome.modifiers.new("Shell", "SOLIDIFY")   # the open lid is seen from inside: give it real thickness
+solid.thickness = 0.014
+solid.offset = -1.0
 lid = L.join([
-    L.lathe("dome", [(0.36, 0.0), (0.36, 0.02), (0.34, 0.1), (0.29, 0.22), (0.2, 0.32), (0.1, 0.37), (0.0, 0.385)], cloche, n=40),
+    dome,
     L.torus("lip", 0.355, 0.015, cloche_d, loc=(0, 0, 0.012), n=40, m=6),
     L.sphere("knob", 0.05, cloche_d, loc=(0, 0, 0.43), scale=(1, 1, 0.8), u=16, v=10),
     L.cyl("stem", 0.02, 0.05, cloche_d, loc=(0, 0, 0.395), n=10),

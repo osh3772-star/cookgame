@@ -8,8 +8,9 @@ namespace Overcooked.Minigame
     /// Y held rolls/grows a snowball (it only grows past size 1 while moving),
     /// A throws it along the facing. A hit is +10 and freezes the target
     /// (1.2/1.6/2.0 s by size); frozen chefs cannot be hit again, and get a
-    /// short grace after thawing. Balls from different owners shatter on
-    /// contact; snow bunkers block throws.
+    /// short grace after thawing. Opposing balls cancel when they touch
+    /// (equal sizes both shatter, a bigger ball loses the smaller one's size
+    /// and flies on — user request 2026-12-02); snow bunkers block throws.
     /// </summary>
     public sealed class SnowballGame : MgGame
     {
@@ -99,10 +100,51 @@ namespace Overcooked.Minigame
             b.flags &= ~MgBodyFlags.Holding;
         }
 
+        /// <summary>Physical radius of a thrown ball (size 1..3); the view draws exactly this size.</summary>
+        public static float BallRadius(int size) => 0.1f + Mathf.Clamp(size, 0, 3) * 0.05f;
+
+        /// <summary>
+        /// Opposing balls that touch at any moment of this tick cancel out:
+        /// equal sizes both shatter; otherwise the bigger ball loses the
+        /// smaller one's size and flies on. Swept against the relative motion,
+        /// so head-on balls (26 m/s closing) can never tunnel through each other.
+        /// </summary>
+        private static void ResolveClashes(MgMatch m)
+        {
+            var w = m.World;
+            var ents = w.Entities;
+            for (int i = 0; i < ents.Length; i++)
+            {
+                if (!ents[i].alive || ents[i].kind != KindBall) continue;
+                for (int j = i + 1; j < ents.Length && ents[i].alive; j++)
+                {
+                    if (!ents[j].alive || ents[j].kind != KindBall || ents[j].owner == ents[i].owner) continue;
+                    ref var a = ref ents[i];
+                    ref var b = ref ents[j];
+                    Vector2 pa = MgKin.XZ(a.pos), pb = MgKin.XZ(b.pos);
+                    Vector2 rel = pb - pa;
+                    Vector2 step = (MgKin.XZ(b.vel) - MgKin.XZ(a.vel)) * MgRules.Dt;
+                    float t = step.sqrMagnitude < 1e-8f ? 0f : Mathf.Clamp01(-Vector2.Dot(rel, step) / step.sqrMagnitude);
+                    float reach = BallRadius(a.aux) + BallRadius(b.aux) + ClashGrace;
+                    if ((rel + step * t).magnitude > reach) continue;
+
+                    Vector2 at = (pa + MgKin.XZ(a.vel) * MgRules.Dt * t + pb + MgKin.XZ(b.vel) * MgRules.Dt * t) * 0.5f;
+                    int sa = a.aux, sb = b.aux;
+                    m.Events.Push(MgEventKind.Clash, a.owner, b.owner, Mathf.Min(sa, sb), at.x, at.y);
+                    if (sa == sb) { w.Despawn(i); w.Despawn(j); }
+                    else if (sa > sb) { a.aux = (byte)(sa - sb); w.Despawn(j); }
+                    else { b.aux = (byte)(sb - sa); w.Despawn(i); }
+                }
+            }
+        }
+
+        const float ClashGrace = 0.08f;
+
         private void StepBalls(MgMatch m)
         {
             var w = m.World;
             var ents = w.Entities;
+            ResolveClashes(m);
             for (int id = 0; id < ents.Length; id++)
             {
                 if (!ents[id].alive || ents[id].kind != KindBall) continue;
@@ -122,23 +164,6 @@ namespace Overcooked.Minigame
                     w.Despawn(id);
                     continue;
                 }
-
-                // Mid-air clash with an opposing ball: both shatter.
-                bool clashed = false;
-                for (int j = 0; j < ents.Length; j++)
-                {
-                    if (j == id || !ents[j].alive || ents[j].kind != KindBall || ents[j].owner == e.owner) continue;
-                    float r = HitRadius[e.aux] * 0.7f + HitRadius[ents[j].aux] * 0.7f;
-                    if (MgKin.SegmentDistance(from, to, MgKin.XZ(ents[j].pos)) < r)
-                    {
-                        m.Events.Push(MgEventKind.Clash, e.owner, ents[j].owner, 0, to.x, to.y);
-                        w.Despawn(j);
-                        w.Despawn(id);
-                        clashed = true;
-                        break;
-                    }
-                }
-                if (clashed) continue;
 
                 int target = MgRules.Other(e.owner);
                 ref var t = ref w.Bodies[target];
