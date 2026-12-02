@@ -106,12 +106,28 @@ namespace Overcooked
                     if (localTop > 0.40f && localTop < surfaceY) surfaceY = localTop;
                 }
             }
+            var jet = spec.kind == StationKind.Sink ? _visualRoot?.transform.Find("WaterJet") : null;
             SurfaceLocalPos = new Vector3(0f, surfaceY, 0f);
 
             var mountGo = new GameObject("SurfaceMount");
             mountGo.transform.SetParent(transform, false);
             mountGo.transform.localPosition = SurfaceLocalPos;
             _itemMount = mountGo.transform;
+            if (jet != null || spec.kind == StationKind.ChoppingBoard)
+            {
+                if (jet != null) _itemMount.localPosition = Vector3.up * 0.50f;
+                else if (_visualRoot != null)
+                {
+                    foreach (var surface in _visualRoot.GetComponentsInChildren<MeshRenderer>())
+                    {
+                        if (surface.name != "anchor_station_chopping_board_surface") continue;
+                        _itemMount.position = new Vector3(transform.position.x, surface.bounds.max.y, transform.position.z);
+                        break;
+                    }
+                }
+                gameObject.AddComponent<KitchenWorkSurface>().Initialize(this, director, _itemMount, w, jet,
+                    jet != null ? _visualRoot.transform.Find("WaterImpact") : null);
+            }
 
             BuildWorldUiOverlays();
 
@@ -357,6 +373,7 @@ namespace Overcooked
         public KitchenItemView TakeItemView()
         {
             var view = ItemView;
+            if (view != null && Spec.kind == StationKind.ChoppingBoard) view.SetOnPrepBoard(false);
             ItemView = null;
             if (Spec.kind == StationKind.PizzaOven) ResetCookAlerts();
             UpdateProgressUi();
@@ -388,6 +405,7 @@ namespace Overcooked
             if (view != null)
             {
                 view.transform.SetParent(_itemMount, false);
+                if (Spec.kind == StationKind.ChoppingBoard) view.SetOnPrepBoard(true);
                 view.transform.localPosition = Vector3.zero;
                 view.transform.localRotation = Quaternion.identity;
                 view.transform.localScale = Vector3.one;

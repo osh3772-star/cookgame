@@ -670,6 +670,124 @@ namespace Overcooked.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator RunningTapTracksTheDishForBothChefRigs()
+        {
+            using var session = new IsolatedSession();
+            float previous = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 60f;
+            var pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                foreach (int slot in new[] { 0, Oc2GameSession.TripoChefRosterIndex })
+                {
+                    Oc2GameSession.SetChefRosterIndex(0, slot);
+                    yield return LoadKitchen("story-1-3");
+                    var chef = _match.Chefs[0];
+                    var sink = _match.Stations.First(st => st.Spec.kind == StationKind.Sink);
+                    var jet = sink.GetComponentsInChildren<Transform>(true).First(t => t.name == "WaterJet");
+                    var splash = sink.GetComponentsInChildren<Transform>(true).First(t => t.name == "WaterImpact");
+                    var wrists = chef.GetComponentsInChildren<Transform>(true);
+                    var grip = wrists.First(t => t.name == "hand_L" || t.name == "hand.L");
+                    var scrub = wrists.First(t => t.name == "hand_R" || t.name == "hand.R");
+                    Assert.IsFalse(jet.gameObject.activeSelf);
+                    Assert.IsTrue(jet.GetComponent<MeshRenderer>().sharedMaterial.shader.isSupported);
+
+                    foreach (bool cup in new[] { false, true })
+                    {
+                        sink.SetItemData(cup ? KitchenItemData.CreateCup(true) : KitchenItemData.CreatePlate(true));
+                        FaceStation(_match, chef, sink);
+                        yield return Frames(12);
+                        var dish = sink.ItemView.transform;
+                        var idle = dish.position;
+                        Press(pad.buttonWest);
+                        yield return Frames(18);
+                        yield return new WaitForFixedUpdate();
+                        Assert.IsTrue(chef.IsWashing);
+                        Assert.Greater(sink.Item.progress01, 0f);
+                        Assert.IsTrue(jet.gameObject.activeInHierarchy);
+                        Assert.Less(Vector3.Distance(jet.TransformPoint(Vector3.down), splash.position), 0.008f);
+                        Assert.Greater(jet.position.y, splash.position.y + 0.045f);
+                        Assert.Less(Vector3.ProjectOnPlane(jet.position - splash.position, Vector3.up).magnitude, 0.085f);
+                        if (!cup)
+                        {
+                            var rim = dish.TransformPoint(new Vector3(-0.19f, 0.043f, 0f));
+                            Assert.Less(Vector3.Distance(grip.position, rim), 0.06f);
+                            var local = dish.InverseTransformPoint(scrub.position);
+                            Assert.Less(new Vector2(local.x, local.z).magnitude, 0.19f);
+                            Assert.Less(Mathf.Abs(local.y - 0.045f), 0.09f);
+                        }
+                        yield return null;
+                        Release(pad.buttonWest);
+                        yield return Frames(5);
+                        Assert.IsFalse(jet.gameObject.activeSelf);
+                        Assert.IsFalse(splash.gameObject.activeSelf);
+                        Assert.Less(Vector3.Distance(dish.position, idle), 0.001f);
+
+                        Press(pad.buttonWest);
+                        yield return Frames(92);
+                        Assert.IsFalse(sink.Item.isDirty);
+                        Assert.IsFalse(jet.gameObject.activeSelf);
+                        Release(pad.buttonWest);
+                        yield return Frames(3);
+                    }
+                }
+            }
+            finally { Time.captureDeltaTime = previous; }
+        }
+
+        [UnityTest]
+        public IEnumerator ChopReachesTheBoardAndLiftsClearBetweenStrokes()
+        {
+            using var session = new IsolatedSession();
+            float previous = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 60f;
+            var pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                foreach (int slot in new[] { 0, Oc2GameSession.TripoChefRosterIndex })
+                {
+                    Oc2GameSession.SetChefRosterIndex(0, slot);
+                    yield return LoadKitchen("story-1-1");
+                    var chef = _match.Chefs[0];
+                    var board = _match.Stations.First(st => st.Spec.kind == StationKind.ChoppingBoard);
+                    board.SetItemData(KitchenItemData.CreateIngredient("fish", IngredientPrepState.Whole));
+                    FaceStation(_match, chef, board);
+                    var edge = chef.GetComponentsInChildren<MeshFilter>(true).First(f => f.name == "ChefKnife").transform;
+                    var surface = board.GetComponentsInChildren<MeshRenderer>().First(r => r.name == "anchor_station_chopping_board_surface");
+                    Press(pad.buttonWest);
+                    yield return Frames(12);
+                    int contacts = 0;
+                    bool above = true;
+                    float clearance = 0f;
+                    for (int i = 0; i < 42; i++)
+                    {
+                        yield return new WaitForFixedUpdate();
+                        Vector3 tip = edge.TransformPoint(new Vector3(0f, -0.075f, 0.29f));
+                        float height = tip.y - surface.bounds.max.y;
+                        Assert.Greater(height, -0.02f, "The cutting edge must stay at the board surface.");
+                        clearance = Mathf.Max(clearance, height);
+                        if (height < 0.055f && above)
+                        {
+                            var food = board.ItemView.GetComponentInChildren<MeshRenderer>().bounds;
+                            Assert.Less(Vector3.ProjectOnPlane(tip - food.center, Vector3.up).magnitude, 0.18f);
+                            contacts++;
+                            above = false;
+                        }
+                        if (height > 0.12f) above = true;
+                    }
+                    Assert.GreaterOrEqual(contacts, 2, "Successive cutting strokes must return to the food.");
+                    Assert.Greater(clearance, 0.18f);
+                    Assert.IsTrue(chef.IsChopping);
+                    yield return null;
+                    Release(pad.buttonWest);
+                    yield return Frames(4);
+                    Assert.IsFalse(edge.gameObject.activeInHierarchy);
+                }
+            }
+            finally { Time.captureDeltaTime = previous; }
+        }
+
         // ---------------------------------------------------------------
         // Helpers
         // ---------------------------------------------------------------

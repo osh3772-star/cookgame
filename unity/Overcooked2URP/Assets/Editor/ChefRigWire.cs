@@ -101,6 +101,8 @@ public static class ChefRigWire
             {
                 if (StateToClip.TryGetValue(st.state.name, out var clipName) && clips.TryGetValue(clipName, out var clip))
                 {
+                    if (clipName == "chef_chop")
+                        clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Art/Animations/chef_chop.anim") ?? clip;
                     st.state.motion = clip;
                     L("state " + st.state.name + " -> " + clip.name);
                 }

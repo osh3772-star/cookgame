@@ -52,6 +52,7 @@ namespace Overcooked
             {
                 case HeldItemKind.Ingredient:
                     _factory.SpawnIngredientMesh(Data.ingredientId, Data.prepState, _visualRoot);
+                    if (_onPrepBoard) SetOnPrepBoard(true);
                     break;
 
                 case HeldItemKind.Plate:
@@ -376,8 +377,46 @@ namespace Overcooked
             }
         }
 
+        private bool _onPrepBoard;
+        private Transform _sauceMarks;
+
+        internal void SetOnPrepBoard(bool onBoard)
+        {
+            _onPrepBoard = onBoard;
+            if (_visualRoot == null || Data.kind != HeldItemKind.Ingredient ||
+                Data.ingredientId != "fish" || Data.prepState != IngredientPrepState.Whole) return;
+            _visualRoot.localPosition = Vector3.zero;
+            _visualRoot.localRotation = onBoard ? Quaternion.Euler(90f, 0, 0) : Quaternion.identity;
+            _visualRoot.localScale = onBoard ? Vector3.one * 0.71f : Vector3.one;
+            if (!onBoard) return;
+            var filter = _visualRoot.GetComponentInChildren<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null) return;
+            Bounds b = filter.sharedMesh.bounds;
+            var toItem = transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            var center = toItem.MultiplyPoint3x4(b.center);
+            float halfHeight = Mathf.Abs(toItem.m10) * b.extents.x + Mathf.Abs(toItem.m11) * b.extents.y +
+                               Mathf.Abs(toItem.m12) * b.extents.z;
+            _visualRoot.localPosition = new Vector3(-center.x, halfHeight - center.y, -center.z);
+        }
+
+        internal void SetWashProgress(float progress)
+        {
+            if (_sauceMarks != null)
+                _sauceMarks.localScale = Vector3.one * Mathf.Lerp(1f, 0.12f, Mathf.Clamp01(progress));
+        }
+
         private void BuildPlateVisual()
         {
+            if (Data.isDirty)
+            {
+                var dish = StageWorkshop.Spawn(StageWorkshop.Load("SculleryPlate"), _visualRoot, Vector3.zero, Vector3.one);
+                if (dish != null)
+                {
+                    _sauceMarks = dish.transform.Find("SauceMarks");
+                    SetWashProgress(Data.progress01);
+                    return;
+                }
+            }
             Material matOverride = Data.isDirty
                 ? (_catalog != null ? _catalog.dirtyPlateMat : null)
                 : (_catalog != null ? _catalog.crispPlateMat : null);

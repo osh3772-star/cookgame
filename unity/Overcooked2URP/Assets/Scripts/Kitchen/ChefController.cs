@@ -62,6 +62,7 @@ namespace Overcooked
         /// chop cycle at the sink.
         /// </summary>
         public bool IsWashing { get; private set; }
+        internal ChefProceduralMotion WorkMotion => _motion;
         public bool IsDashing => _dashTimer > 0f;
         public KitchenItemView HeldView { get; private set; }
         public KitchenItemData HeldData => HeldView != null ? HeldView.Data : null;
@@ -583,12 +584,23 @@ namespace Overcooked
             return has;
         }
 
+        private void LateUpdate()
+        {
+            if (_focusRing != null && _motion != null)
+                _focusRing.transform.localPosition = Vector3.up * 0.025f + _motion.WorkStanceOffset;
+        }
+
         private void BuildFloorFocusRing()
         {
-            _focusRing = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _focusRing = StageWorkshop.Spawn(StageWorkshop.Load("ChefFocusRing"), transform,
+                Vector3.zero, Vector3.one);
+            if (_focusRing == null)
+            {
+                _focusRing = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                DestroyImmediate(_focusRing.GetComponent<Collider>());
+                _focusRing.transform.SetParent(transform, false);
+            }
             _focusRing.name = "FocusRing";
-            DestroyImmediate(_focusRing.GetComponent<Collider>());
-            _focusRing.transform.SetParent(transform, false);
             _focusRing.transform.localPosition = new Vector3(0f, 0.025f, 0f);
             _focusRing.transform.localScale = new Vector3(0.76f, 0.018f, 0.76f);
             var ren = _focusRing.GetComponent<Renderer>();
@@ -1872,7 +1884,6 @@ namespace Overcooked
                     if (TargetStation.Spec.kind == StationKind.Sink)
                     {
                         Oc2AudioDirector.Instance.PlaySfxVariant("wash_scrub", 0.7f);
-                        Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.WashBubbles, TargetStation.transform.position + Vector3.up * 0.9f);
                     }
                     else
                     {

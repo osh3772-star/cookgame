@@ -305,9 +305,14 @@ namespace Overcooked
 
         public GameObject SpawnStationVisual(StationKind kind, KitchenTheme theme, float cellWidth, Transform parent)
         {
-            if (kind is StationKind.ServingPass or StationKind.TrashBin)
+            if (kind is StationKind.ServingPass or StationKind.TrashBin or StationKind.Sink)
             {
-                string model = kind == StationKind.TrashBin ? "PedalBin" : "ServiceHatch";
+                string model = kind switch
+                {
+                    StationKind.TrashBin => "PedalBin",
+                    StationKind.Sink => "ScullerySink",
+                    _ => "ServiceHatch"
+                };
                 var prop = StageWorkshop.Spawn(StageWorkshop.Load(model), parent, Vector3.zero,
                     new Vector3(cellWidth * 0.96f, 1f, cellWidth * 0.96f));
                 if (prop != null) return prop;
