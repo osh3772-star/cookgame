@@ -298,9 +298,18 @@ namespace Overcooked
             // Brushed-metal continue strip behind the pulsing prompt text.
             var stripImg = CreateSpriteImage("TitleContinueStrip", _titleGroup.transform, "title_continue_strip",
                 new Vector2(680f, 74f), new Vector2(0.5f, 0.105f), Vector2.zero);
+            if (stripImg != null)
+            {
+                Oc2UiFactory.SetServicePanel(stripImg);
+                stripImg.preserveAspect = false;
+                stripImg.rectTransform.sizeDelta = new Vector2(636f, 76f);
+            }
             Transform promptParent = stripImg != null ? stripImg.transform : _titleGroup.transform;
             _titlePrompt = Oc2UiFactory.CreateText("PressAnyKeyPrompt", promptParent, _catalog,
-                TitleStartPrompt, 24f, Oc2Palette.HudTextLight);
+                TitleStartPrompt, 28f, Oc2Palette.HudTextLight);
+            _titlePrompt.enableAutoSizing = true;
+            _titlePrompt.fontSizeMin = 19f;
+            _titlePrompt.fontSizeMax = 28f;
             if (stripImg == null)
             {
                 _titlePrompt.rectTransform.anchorMin = new Vector2(0.2f, 0.07f);
@@ -369,6 +378,11 @@ namespace Overcooked
             rootRt.offsetMin = Vector2.zero;
             rootRt.offsetMax = Vector2.zero;
 
+            var headerPlate = Oc2UiFactory.CreatePanel("ArchiveHeader", rootRt, _catalog, Color.white,
+                new Vector2(394f, 82f), new Vector2(0.5f, 0.89f), new Vector2(0.5f, 0.89f), Vector2.zero);
+            Oc2UiFactory.SetServicePanel(headerPlate.GetComponent<Image>());
+            headerPlate.GetComponent<Image>().raycastTarget = false;
+
             var heading = Oc2UiFactory.CreateText("SaveSlotTitle", _saveSlotGroup.transform, _catalog, "세이브 슬롯", 42f, Oc2Palette.AccentGold);
             heading.rectTransform.anchorMin = new Vector2(0.3f, 0.855f);
             heading.rectTransform.anchorMax = new Vector2(0.7f, 0.925f);
@@ -379,6 +393,10 @@ namespace Overcooked
             CreateSaveSlotCard(1, new Vector2(0f, 0f), false);
             CreateSaveSlotCard(2, new Vector2(372f, 0f), false);
 
+            var captionPlate = Oc2UiFactory.CreatePanel("ArchiveCaptionPlate", rootRt, _catalog, Color.white,
+                new Vector2(980f, 54f), new Vector2(0.5f, 0.265f), new Vector2(0.5f, 0.265f), Vector2.zero);
+            Oc2UiFactory.SetServicePanel(captionPlate.GetComponent<Image>());
+            captionPlate.GetComponent<Image>().raycastTarget = false;
             _saveSlotCaption = Oc2UiFactory.CreateText("SaveSlotCaption", _saveSlotGroup.transform, _catalog,
                 string.Empty, 20f, Oc2Palette.HudTextLight);
             _saveSlotCaption.rectTransform.anchorMin = new Vector2(0.15f, 0.245f);
@@ -617,7 +635,7 @@ namespace Overcooked
             var center = new Vector2(0.5f, 0.5f);
             var titlePlaque = Oc2UiFactory.CreatePanel("ChefSelectTitlePlaque", content.transform, _catalog,
                 Oc2Palette.HudPanelWarmDark, new Vector2(400f, 82f), center, center, new Vector2(0f, 460f));
-            titlePlaque.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
+            Oc2UiFactory.SetServicePanel(titlePlaque.GetComponent<Image>());
             Oc2UiFactory.CreateText("ChefSelectTitle", titlePlaque, _catalog, "셰프 선택", 46f, Oc2Palette.AccentGold);
 
             var paperInk = Oc2Palette.HudTextEspresso;
@@ -629,9 +647,10 @@ namespace Overcooked
                 var cardPosition = new Vector2(p == 0 ? -323f : 323f, 30f);
                 var panel = Oc2UiFactory.CreatePanel($"ChefSelectPanel{player + 1}", content.transform, _catalog,
                     Oc2Palette.HudPanelWarmDark, cardSize, center, center, cardPosition);
-                Oc2UiFactory.CreatePanel("ChefCardPaper", panel, _catalog, Oc2Palette.HudParchment,
+                Oc2UiFactory.SetServicePanel(panel.GetComponent<Image>());
+                var paper = Oc2UiFactory.CreatePanel("ChefCardPaper", panel, _catalog, Oc2Palette.HudParchment,
                     new Vector2(502f, 645f), center, center, Vector2.zero);
-                CreateSpriteImage("ChefCardWoodFrame", panel, "pause_wood_frame", cardSize, center, Vector2.zero);
+                Oc2UiFactory.SetServicePanel(paper.GetComponent<Image>(), paper: true);
 
                 var playerTint = Color.Lerp(playerColors[p], paperInk, 0.25f);
                 var badge = Oc2UiFactory.CreatePanel("PlayerBadge", panel, _catalog, playerTint,
@@ -686,7 +705,7 @@ namespace Overcooked
 
             var footer = Oc2UiFactory.CreatePanel("ChefSelectFooter", content.transform, _catalog,
                 Oc2Palette.HudPanelWarmDark, new Vector2(880f, 144f), center, center, new Vector2(0f, -430f));
-            footer.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
+            Oc2UiFactory.SetServicePanel(footer.GetComponent<Image>());
 
             var note = Oc2UiFactory.CreateText("ChefSelectNote", footer, _catalog,
                 Oc2GameSession.DedicatedChefModelCount < Oc2GameSession.ChefRosterNamesKo.Length
@@ -1503,7 +1522,7 @@ namespace Overcooked
             var card = Oc2UiFactory.CreatePanel("SettingsCard", _settingsModal.transform, _catalog,
                 Oc2Palette.HudPanelNavy, new Vector2(supportsFullscreen ? 750f : 570f, 340f),
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
-            card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
+            Oc2UiFactory.SetServicePanel(card.GetComponent<Image>());
 
             var title = Oc2UiFactory.CreateText("SettingsTitle", card, _catalog, "오디오 · 게임 설정", 30f, Oc2Palette.AccentGold);
             title.rectTransform.anchorMin = new Vector2(0f, 0.76f);
@@ -1511,7 +1530,7 @@ namespace Overcooked
             title.rectTransform.offsetMin = Vector2.zero;
             title.rectTransform.offsetMax = Vector2.zero;
 
-            var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, "배경 음악 (MusicVol)", 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, "배경 음악", 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             mLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.56f);
             mLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.68f);
             mLbl.rectTransform.offsetMin = Vector2.zero;
@@ -1528,7 +1547,7 @@ namespace Overcooked
             BuildVolumePips("MusicVolumePips", card, _musicVolumePips, new Vector2(0f, -4f));
             RefreshVolumePips(_musicVolumePips, Oc2AudioDirector.Instance.MusicVol);
 
-            var sLbl = Oc2UiFactory.CreateText("SfxLbl", card, _catalog, "효과음 (SFXVol)", 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            var sLbl = Oc2UiFactory.CreateText("SfxLbl", card, _catalog, "효과음", 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             sLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.34f);
             sLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.46f);
             sLbl.rectTransform.offsetMin = Vector2.zero;
@@ -1895,7 +1914,7 @@ namespace Overcooked
                     _titlePromptGroup.blocksRaycasts = false;
                     _titlePrompt.color = Oc2Palette.HudTextLight;
                 }
-                _titlePromptGroup.alpha = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 3.8f);
+                _titlePromptGroup.alpha = 0.86f + 0.14f * Mathf.Sin(Time.unscaledTime * 3.0f);
             }
 
             if (_compassNeedle != null && _exploreGroup != null && _exploreGroup.activeSelf

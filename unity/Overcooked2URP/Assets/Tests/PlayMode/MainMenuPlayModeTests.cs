@@ -53,6 +53,29 @@ namespace Overcooked.Tests
         }
 
         [UnityTest]
+        public IEnumerator RouteMarkersAreVisibleOnlyWhileNavigatingTheMap()
+        {
+            yield return LoadWorldMap();
+            var beacon = _director.FindBeacon("story-1-1");
+            Assert.That(beacon, Is.Not.Null);
+            var label = beacon.transform.Find("Crown/BadgeText");
+            var seal = beacon.transform.Find("RouteSeal");
+            Assert.That(label, Is.Not.Null);
+            Assert.That(seal, Is.Not.Null);
+
+            _director.EnterTitleState();
+            Assert.That(label.gameObject.activeInHierarchy, Is.False);
+            Assert.That(seal.gameObject.activeInHierarchy, Is.False);
+            _director.EnterExploreState(instant: true);
+            Assert.That(label.gameObject.activeInHierarchy, Is.True);
+            Assert.That(seal.gameObject.activeInHierarchy, Is.True);
+            _director.EnterMainMenuState();
+            Assert.That(label.gameObject.activeInHierarchy, Is.False);
+            _director.EnterOnlineMap("story-1-1", null);
+            Assert.That(seal.gameObject.activeInHierarchy, Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator MapQuickStageListIsCollapsedByDefaultAndCanBeToggled()
         {
             yield return LoadWorldMap();

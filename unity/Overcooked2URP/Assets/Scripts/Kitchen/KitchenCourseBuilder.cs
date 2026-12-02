@@ -356,11 +356,6 @@ namespace Overcooked
                 CloneRestaurantProp(_catalog.restaurantEnvironmentFbx, "RST_BambooPot", root, new Vector3(course.halfX + 0.9f, -0.25f, course.halfZ + 0.4f), 90f, 1.0f);
                 CloneRestaurantProp(_catalog.restaurantEnvironmentFbx, "RST_Drain", root, new Vector3(-1.35f, 0.004f, -1.35f), 0f, 0.8f);
                 CloneRestaurantProp(_catalog.restaurantEnvironmentFbx, "RST_Drain", root, new Vector3(1.55f, 0.004f, 1.45f), 0f, 0.8f);
-                if (!waterside)
-                {
-                    CloneRestaurantProp(_catalog.restaurantEnvironmentFbx, "RST_DiningSet", root, new Vector3(course.halfX + 1.55f, -0.28f, -1.1f), 90f, 1.15f);
-                    CloneRestaurantProp(_catalog.restaurantEnvironmentFbx, "RST_DiningSet", root, new Vector3(-course.halfX - 1.55f, -0.28f, -0.8f), -90f, 1.15f);
-                }
                 CloneRestaurantProp(_catalog.restaurantEnvironmentFbx, "RST_LowRail", root, new Vector3(0f, -0.28f, -course.halfZ - 1.9f), 0f, 1.25f);
             }
 
@@ -435,7 +430,7 @@ namespace Overcooked
                 Oc2DinerLifeController.Attach(kid, _catalog.kidVisitorAnimatorController, 0.42f);
             }
 
-            SpawnStyledBistroStools(root, course, waterside ? -0.09f : -0.10f);
+            SpawnTerraceTables(root, course, waterside ? -0.10f : -0.12f, waterside ? 0.20f : -1.00f);
             CreateWarmPointLight(root, "BistroLanternL", new Vector3(-3.0f, 1.85f, course.halfZ - 0.1f), Oc2Palette.BistroLanternAmber, 2.4f, 7.5f);
             CreateWarmPointLight(root, "BistroLanternR", new Vector3(3.0f, 1.85f, course.halfZ - 0.1f), Oc2Palette.BistroLanternAmber, 2.4f, 7.5f);
         }
@@ -466,12 +461,7 @@ namespace Overcooked
             CreateWarmPointLight(root, "MarketCrimsonGlow", new Vector3(-2.6f, 1.6f, course.halfZ - 0.3f), Oc2Palette.Chef2Coral, 1.8f, 6.5f);
 
             SpawnPlanters(root, course);
-            if (_catalog != null && _catalog.restaurantEnvironmentFbx != null)
-            {
-                CloneRestaurantProp(_catalog.restaurantEnvironmentFbx, "RST_DiningSet", root, new Vector3(-course.halfX - 1.6f, -0.25f, 0.5f), -90f, 1.1f);
-                CloneRestaurantProp(_catalog.restaurantEnvironmentFbx, "RST_DiningSet", root, new Vector3(course.halfX + 1.6f, -0.25f, 0.5f), 90f, 1.1f);
-            }
-            SpawnStyledBistroStools(root, course, -0.09f);
+            SpawnTerraceTables(root, course, -0.17f, 0.50f);
             SpawnCherryBlossoms(root, course.halfX + 2.2f, course.halfZ + 1.8f);
             CreateSlab(root, "NightCitySidewalk", new Vector3(0f, -0.32f, 0f), new Vector3(36f, 0.4f, 28f), _catalog?.courtyardGroundMat);
             CreateSlab(root, "NightCityAsphalt", new Vector3(0f, -0.52f, 0f), new Vector3(64f, 0.1f, 52f), _catalog?.slateTopMat);
@@ -874,39 +864,12 @@ namespace Overcooked
             CreateSlab(root, "DistantSkyOcean", new Vector3(0f, -12f, 0f), new Vector3(120f, 0.2f, 100f), _catalog?.stylizedWaterMat);
         }
 
-        private void SpawnStyledBistroStools(Transform root, KitchenCourseSpec course, float yBase)
+        private static void SpawnTerraceTables(Transform root, KitchenCourseSpec course, float floor, float z)
         {
-            if (_catalog == null || _catalog.bistroStoolFbx == null) return;
-            Vector3[] stoolPositions =
-            {
-                new Vector3(course.halfX + 1.10f, yBase, -2.35f),
-                new Vector3(course.halfX + 1.85f, yBase, -2.35f),
-                new Vector3(-course.halfX - 1.10f, yBase, -2.10f),
-                new Vector3(-course.halfX - 1.85f, yBase, -2.10f)
-            };
-            Color[] cushionColors = { Oc2Palette.RoyalRunnerRed, Oc2Palette.AccentGold, Oc2Palette.CounterSageBody, Oc2Palette.Chef1Blue };
-            for (int i = 0; i < stoolPositions.Length; i++)
-            {
-                var stool = Object.Instantiate(_catalog.bistroStoolFbx, root);
-                stool.name = $"BistroStool_{i}";
-                foreach (var c in stool.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
-                stool.transform.localPosition = stoolPositions[i];
-                stool.transform.localScale = Vector3.one * 1.25f;
-                foreach (var r in stool.GetComponentsInChildren<Renderer>(true))
-                {
-                    var mats = r.sharedMaterials;
-                    for (int m = 0; m < mats.Length; m++)
-                    {
-                        if (mats[m] != null && mats[m].name.Contains("Cushion"))
-                        {
-                            var mpb = new MaterialPropertyBlock();
-                            r.GetPropertyBlock(mpb, m);
-                            mpb.SetColor("_BaseColor", cushionColors[i % cushionColors.Length]);
-                            r.SetPropertyBlock(mpb, m);
-                        }
-                    }
-                }
-            }
+            var table = StageWorkshop.Load("TerraceDiningSet");
+            float x = course.halfX + 1.55f;
+            StageWorkshop.Spawn(table, root, new Vector3(-x, floor, z), Vector3.one * 1.12f, -16f);
+            StageWorkshop.Spawn(table, root, new Vector3(x, floor, z), Vector3.one * 1.12f, 16f);
         }
 
         private void SpawnPlanters(Transform root, KitchenCourseSpec course)

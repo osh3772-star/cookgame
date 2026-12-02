@@ -177,7 +177,7 @@ namespace Overcooked
             float reach = Mathf.Min(ArmLength(_armL.t, _forearmL.t, _wristL),
                                     ArmLength(_armR.t, _forearmR.t, _wristR));
             float stroke = time * 13f;
-            var aim = shoulders + toward * (reach * 0.68f) + Vector3.up * (reach * 0.57f);
+            var aim = shoulders + toward * (reach * 0.88f) + Vector3.up * (reach * 0.52f);
             float spread = cup ? 0.078f : 0.125f;
             float leftSide = Mathf.Sign(Vector3.Dot(_armL.t.position - shoulders, right));
             Reach(_armL.t, _forearmL.t, _wristL, aim + right * (leftSide * spread), right * leftSide - Vector3.up);

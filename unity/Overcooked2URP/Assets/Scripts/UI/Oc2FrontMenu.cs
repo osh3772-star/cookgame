@@ -12,9 +12,9 @@ namespace Overcooked
     public sealed class Oc2FrontMenu
     {
         private static readonly Vector2 Top = new Vector2(0.5f, 1f);
-        private static readonly Color PanelColor = Oc2Palette.Hex("#16283B", 0.97f);
-        private static readonly Color RowColor = Oc2Palette.Hex("#263E56");
-        private static readonly Color FocusColor = Oc2Palette.Hex("#345473");
+        private static readonly Color PanelColor = Oc2Palette.Hex("#173b3d", 0.97f);
+        private static readonly Color RowColor = Oc2Palette.Hex("#315555");
+        private static readonly Color FocusColor = Oc2Palette.Hex("#477470");
 
         private readonly Oc2AssetCatalog _catalog;
         private readonly RectTransform _rows;
@@ -49,6 +49,8 @@ namespace Overcooked
             var pane = Oc2UiFactory.CreatePanel("MenuPanel", root, catalog, PanelColor,
                 new Vector2(544f, 692f), left, left, new Vector2(72f, 0f));
             pane.pivot = left;
+            Oc2UiFactory.SetServicePanel(pane.GetComponent<Image>());
+            Oc2UiFactory.AddServiceSeal(pane, Vector2.one, new Vector2(-68f, -71f), 74f);
             pane.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
 
             var heading = Oc2UiFactory.CreateText("Heading", pane, catalog, title, 51f,
@@ -57,7 +59,7 @@ namespace Overcooked
             heading.raycastTarget = false;
 
             var rule = Oc2UiFactory.CreatePanel("HeadingRule", pane, null, Oc2Palette.AccentGold,
-                new Vector2(42f, 4f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(62f, -113f));
+                new Vector2(160f, 3f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(119f, -113f));
             rule.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
 
             var rowContainer = new GameObject("Actions", typeof(RectTransform), typeof(VerticalLayoutGroup));

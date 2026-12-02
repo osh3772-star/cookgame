@@ -505,12 +505,14 @@ namespace Overcooked
         // assigns (not accumulates) its values before this runs.
         private void ApplyGlobalBrightnessLift()
         {
-            const float ambientLift = 1.30f;
+            // Pale sand and airborne decks already reflect the sky into their shadow faces.
+            bool sunlit = StageWorkshop.HasSunlitBackdrop(Course);
+            float ambientLift = sunlit ? 1.06f : 1.30f;
             RenderSettings.ambientSkyColor *= ambientLift;
             RenderSettings.ambientEquatorColor *= ambientLift;
             RenderSettings.ambientGroundColor *= ambientLift;
-            if (keyLight != null) keyLight.intensity *= 1.18f;
-            if (fillLight != null) fillLight.intensity *= 1.25f;
+            if (keyLight != null) keyLight.intensity *= sunlit ? 0.86f : 1.18f;
+            if (fillLight != null) fillLight.intensity *= sunlit ? 0.98f : 1.25f;
             if (RenderSettings.fog)
             {
                 RenderSettings.fogStartDistance += 6f;
