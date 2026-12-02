@@ -221,8 +221,8 @@ namespace Overcooked
                     {
                         bool northEast = Story44Geometry.WindDirectionAt(Elapsed, Story44Geometry.BridgeNorthZ) > 0;
                         _director.hudView.ShowBanner(northEast
-                                ? "돌풍 주의! 북쪽 다리는 동쪽으로, 남쪽 다리는 서쪽으로"
-                                : "돌풍 주의! 북쪽 다리는 서쪽으로, 남쪽 다리는 동쪽으로",
+                                ? Oc2Loc.T("돌풍 주의! 북쪽 다리는 동쪽으로, 남쪽 다리는 서쪽으로")
+                                : Oc2Loc.T("돌풍 주의! 북쪽 다리는 서쪽으로, 남쪽 다리는 동쪽으로"),
                             Oc2Palette.StatusAmber, 1.1f);
                     }
                     break;

@@ -61,7 +61,7 @@ namespace Overcooked
 
         private static KitchenCourseSpec BuildAirship()
         {
-            var course = Course("story-6-1", Airship, "바람결 베이커리",
+            var course = Course("story-6-1", Airship, Oc2Loc.T("바람결 베이커리"),
                 (420, 520, 700, 0), new Vector3(-2.71f, 0f, -0.39f), new Vector3(2.53f, 0f, -0.40f),
                 new[]
                 {
@@ -69,9 +69,9 @@ namespace Overcooked
                     // honey is the documented base cake, with carrot and
                     // chocolate variants (the capture shows honey, carrot and
                     // a mixing bowl on this deck).
-                    Recipe("airship_honey_cake", "꿀 케이크", 110, 97f, "cake_honey:cooked"),
-                    Recipe("airship_carrot_cake", "당근 케이크", 118, 105f, "cake_carrot:cooked"),
-                    Recipe("airship_chocolate_cake", "초콜릿 케이크", 124, 105f, "cake_chocolate:cooked")
+                    Recipe("airship_honey_cake", Oc2Loc.T("꿀 케이크"), 110, 97f, "cake_honey:cooked"),
+                    Recipe("airship_carrot_cake", Oc2Loc.T("당근 케이크"), 118, 105f, "cake_carrot:cooked"),
+                    Recipe("airship_chocolate_cake", Oc2Loc.T("초콜릿 케이크"), 124, 105f, "cake_chocolate:cooked")
                 },
                 Crate("airship_flour", "flour", -2.67f, 1.91f),
                 Crate("airship_egg", "egg", -3.83f, 1.91f),
@@ -109,13 +109,13 @@ namespace Overcooked
             return course;
         }
 
-        private static KitchenCourseSpec BuildDiner() => Course("story-6-4", Diner, "구름 정거장 식당",
+        private static KitchenCourseSpec BuildDiner() => Course("story-6-4", Diner, Oc2Loc.T("구름 정거장 식당"),
             (140, 180, 260, 600), new Vector3(-3.27f, 0f, 0.36f), new Vector3(1.49f, 0f, 0.43f),
             new[]
             {
-                Recipe("sky_burger", "스카이 버거", 78, 91f, "burger_bun:prepared", "beef:cooked"),
-                Recipe("sky_tomato_pizza", "토마토 피자", 103, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped"),
-                Recipe("sky_lettuce_burger", "양상추 버거", 87, 101f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "cheese:chopped"),
+                Recipe("sky_burger", Oc2Loc.T("스카이 버거"), 78, 91f, "burger_bun:prepared", "beef:cooked"),
+                Recipe("sky_tomato_pizza", Oc2Loc.T("토마토 피자"), 103, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped"),
+                Recipe("sky_lettuce_burger", Oc2Loc.T("양상추 버거"), 87, 101f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "cheese:chopped"),
                 // Final QA step 4: chicken pizza and the lettuce + tomato
                 // burger were missing from the menu. Closing-QA follow-up:
                 // the captured tickets show the chicken pizza WITH tomato
@@ -126,9 +126,9 @@ namespace Overcooked
                 // lettuce burger only ever appears WITH cheese (bun /
                 // lettuce / beef / cheese) and never without, so the
                 // lettuce burger itself carries cheese:chopped.
-                Recipe("sky_chicken_pizza", "닭고기 피자", 108, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped", "chicken:chopped"),
-                Recipe("sky_pepperoni_pizza", "페퍼로니 피자", 110, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped", "pepperoni:chopped"),
-                Recipe("sky_garden_burger", "양상추 토마토 버거", 80, 95f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped")
+                Recipe("sky_chicken_pizza", Oc2Loc.T("닭고기 피자"), 108, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped", "chicken:chopped"),
+                Recipe("sky_pepperoni_pizza", Oc2Loc.T("페퍼로니 피자"), 110, 103f, "dough:cooked", "tomato:chopped", "cheese:chopped", "pepperoni:chopped"),
+                Recipe("sky_garden_burger", Oc2Loc.T("양상추 토마토 버거"), 80, 95f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped")
             },
             Crate(DoughCrate, "dough", 4.11f, -2.36f),
             Crate(BunCrate, "burger_bun", 5.19f, -2.36f),
@@ -221,16 +221,16 @@ namespace Overcooked
                 startsWithExtinguisher = extinguisher, startsWithMixingBowl = mixer,
                 labelKo = kind switch
                 {
-                    StationKind.ChoppingBoard => "도마",
-                    StationKind.PizzaOven => "화덕",
-                    StationKind.StovePan => "프라이팬",
-                    StationKind.ServingPass => "배식대",
-                    StationKind.PlateReturn => "접시 반환",
-                    StationKind.Sink => "싱크대",
-                    StationKind.TrashBin => "쓰레기통",
-                    StationKind.Mixer => "믹서",
-                    StationKind.Joystick => "재료판 조이스틱",
-                    _ => extinguisher ? "소화기" : "작업대"
+                    StationKind.ChoppingBoard => Oc2Loc.T("도마"),
+                    StationKind.PizzaOven => Oc2Loc.T("화덕"),
+                    StationKind.StovePan => Oc2Loc.T("프라이팬"),
+                    StationKind.ServingPass => Oc2Loc.T("배식대"),
+                    StationKind.PlateReturn => Oc2Loc.T("접시 반환"),
+                    StationKind.Sink => Oc2Loc.T("싱크대"),
+                    StationKind.TrashBin => Oc2Loc.T("쓰레기통"),
+                    StationKind.Mixer => Oc2Loc.T("믹서"),
+                    StationKind.Joystick => Oc2Loc.T("재료판 조이스틱"),
+                    _ => extinguisher ? Oc2Loc.T("소화기") : Oc2Loc.T("작업대")
                 }
             };
         }

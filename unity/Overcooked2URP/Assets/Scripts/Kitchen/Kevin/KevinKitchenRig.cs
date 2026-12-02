@@ -345,7 +345,7 @@ namespace Overcooked
             if (phase >= WindWarningAt && phase < WindGustAt && _windWarnedCycle != cycle)
             {
                 _windWarnedCycle = cycle;
-                _match.hudView?.ShowBanner("돌풍이 다가옵니다", Oc2Palette.StatusAmber, 1.6f);
+                _match.hudView?.ShowBanner(Oc2Loc.T("돌풍이 다가옵니다"), Oc2Palette.StatusAmber, 1.6f);
             }
             if (phase < WindGustAt || chefs == null) return;
             if (_windGustCycle != cycle)
@@ -419,7 +419,7 @@ namespace Overcooked
             bool burning = phase >= HearthIgnitesAt && phase < HearthCoolsAt;
             if (warning && !_hearthWarning.activeSelf)
             {
-                _match.hudView?.ShowBanner("가운데 화로가 곧 점화됩니다", Oc2Palette.StatusAmber, 1.8f);
+                _match.hudView?.ShowBanner(Oc2Loc.T("가운데 화로가 곧 점화됩니다"), Oc2Palette.StatusAmber, 1.8f);
                 Oc2AudioDirector.Instance?.PlaySfx("cook_warning_01");
             }
             _hearthWarning.SetActive(warning);

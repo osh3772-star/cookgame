@@ -169,7 +169,7 @@ namespace Overcooked.Minigame
 
         public override IMgAi CreateAi(int slot, MgDifficulty d, uint seed) => new MarketCraneAi(slot, d, seed);
 
-        public override string HudHint(MgFrame f, int localSlot) => "Y를 누르고 있으면 집게가 내려가고, 떼면 집어 올립니다 — 내 바구니로!";
+        public override string HudHint(MgFrame f, int localSlot) => Oc2Loc.T("Y를 누르고 있으면 집게가 내려가고, 떼면 집어 올립니다 — 내 바구니로!");
     }
 
     internal sealed class MarketCraneAi : MgAiBase

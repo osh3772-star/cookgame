@@ -13,7 +13,7 @@ namespace Overcooked
         private const string KitchenScene = "KitchenStageScene";
         private const string ProxyResource = "Oc2OnlineChefProxy";
         private const double MapSyncInterval = 1.0 / 25.0;
-        private const string MenuHint = "방을 만들거나 친구에게 받은 코드로 참가하세요.";
+        private static string MenuHint => Oc2Loc.T("방을 만들거나 친구에게 받은 코드로 참가하세요.");
 
         private enum Phase { Menu, Lobby, Map, LoadingKitchen, Kitchen, LoadingMinigame, Minigame }
 
@@ -154,7 +154,7 @@ namespace Overcooked
             _hostRole = host;
             _localRoster = host ? 0 : 1;
             _otherRoster = host ? 1 : 0;
-            _status = host ? "방을 만드는 중…" : "방에 참가하는 중…";
+            _status = host ? Oc2Loc.T("방을 만드는 중…") : Oc2Loc.T("방에 참가하는 중…");
             _probe = Oc2OnlineKitchenProbe.TryCreate(host);
             Oc2OnlineFeature.MenuSessionActive = true;
 
@@ -195,8 +195,8 @@ namespace Overcooked
             catch (Exception ex)
             {
                 Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
-                await ReturnToMenuAsync(host ? "방을 만들지 못했습니다. 다시 시도해 주세요."
-                    : "참가하지 못했습니다. 방 코드와 연결을 확인해 주세요.");
+                await ReturnToMenuAsync(host ? Oc2Loc.T("방을 만들지 못했습니다. 다시 시도해 주세요.")
+                    : Oc2Loc.T("참가하지 못했습니다. 방 코드와 연결을 확인해 주세요."));
             }
         }
 
@@ -243,9 +243,9 @@ namespace Overcooked
         private void RefreshLobbyStatus()
         {
             if (_localReady)
-                _status = _hostRole && !_guestId.HasValue ? "친구가 참가하면 함께 출발합니다." : "다른 셰프가 준비하기를 기다리는 중";
+                _status = _hostRole && !_guestId.HasValue ? Oc2Loc.T("친구가 참가하면 함께 출발합니다.") : Oc2Loc.T("다른 셰프가 준비하기를 기다리는 중");
             else
-                _status = _otherReady ? "친구가 준비했습니다." : "캐릭터를 고른 뒤 준비를 눌러 주세요.";
+                _status = _otherReady ? Oc2Loc.T("친구가 준비했습니다.") : Oc2Loc.T("캐릭터를 고른 뒤 준비를 눌러 주세요.");
         }
 
         internal void OnGuestSignal(ulong sender, Oc2RoomSignal signal, int value)
@@ -384,7 +384,7 @@ namespace Overcooked
         {
             _phase = Phase.LoadingKitchen;
             _working = true;
-            _status = "주방을 불러오는 중…";
+            _status = Oc2Loc.T("주방을 불러오는 중…");
             if (_map != null) _map.Truck.ControlEnabled = false;
 
             try
@@ -399,7 +399,7 @@ namespace Overcooked
                 _working = false;
                 _dynamics = new Oc2OnlineDynamics(Director, _room,
                     _guestId.GetValueOrDefault(NetworkManager.ServerClientId), _hostRole);
-                _status = "두 셰프가 주방에 들어오는 중…";
+                _status = Oc2Loc.T("두 셰프가 주방에 들어오는 중…");
                 if (_hostRole)
                 {
                     if (_probe != null) Director.SetOnlineHostInputSource(ReadLocalInput);
@@ -415,7 +415,7 @@ namespace Overcooked
             catch (Exception ex)
             {
                 Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
-                await ReturnToMenuAsync("주방에 들어가지 못했습니다.");
+                await ReturnToMenuAsync(Oc2Loc.T("주방에 들어가지 못했습니다."));
             }
         }
 
@@ -436,7 +436,7 @@ namespace Overcooked
         {
             _phase = Phase.LoadingMinigame;
             _working = true;
-            _status = "미니게임 아레나로 이동 중…";
+            _status = Oc2Loc.T("미니게임 아레나로 이동 중…");
             if (_map != null && _map.Truck != null) _map.Truck.ControlEnabled = false;
 
             try
@@ -456,7 +456,7 @@ namespace Overcooked
                 _map = null;
                 _phase = Phase.Minigame;
                 _working = false;
-                _status = "온라인 1대1 미니게임";
+                _status = Oc2Loc.T("온라인 1대1 미니게임");
                 if (_returnAfterLoad)
                 {
                     _returnAfterLoad = false;
@@ -466,7 +466,7 @@ namespace Overcooked
             catch (Exception ex)
             {
                 Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
-                await ReturnToMenuAsync("미니게임에 들어가지 못했습니다.");
+                await ReturnToMenuAsync(Oc2Loc.T("미니게임에 들어가지 못했습니다."));
             }
         }
 
@@ -490,7 +490,7 @@ namespace Overcooked
         {
             if (_working || (_phase != Phase.Minigame && _phase != Phase.LoadingMinigame)) return;
             _working = true;
-            _status = "공유 맵으로 돌아가는 중…";
+            _status = Oc2Loc.T("공유 맵으로 돌아가는 중…");
             try
             {
                 Minigame.MinigameDirector.Instance?.ReleaseForSceneTransition(WorldMapScene);
@@ -508,7 +508,7 @@ namespace Overcooked
             {
                 Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
                 _working = false;
-                await ReturnToMenuAsync("공유 맵으로 돌아가지 못했습니다.");
+                await ReturnToMenuAsync(Oc2Loc.T("공유 맵으로 돌아가지 못했습니다."));
             }
         }
 
@@ -551,7 +551,7 @@ namespace Overcooked
         }
 
         private string StageStatus() =>
-            Director != null && Director.Course != null ? $"온라인 2인 · {Director.Course.titleKo}" : "온라인 2인";
+            Director != null && Director.Course != null ? Oc2Loc.T("온라인 2인 · {0}", Director.Course.titleKo) : Oc2Loc.T("온라인 2인");
 
         internal ChefPadState ReadLocalInput() =>
             _probe?.ReadInput() ?? ChefController.ReadLocalOnlineInput();
@@ -639,13 +639,13 @@ namespace Overcooked
             bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
             string interact = pad ? "X" : "E";
             string hint = _map.LocalRiding
-                ? (_map.CanExit ? $"탑승 중  ·  {interact} 내리기" : "탑승 중  ·  육지에 정차하면 내릴 수 있습니다")
-                : (_map.CanBoard ? $"도보  ·  {interact} 타기" : "도보  ·  정차한 키친카에 다가가면 탈 수 있습니다");
+                ? (_map.CanExit ? Oc2Loc.T("탑승 중  ·  {0} 내리기", interact) : Oc2Loc.T("탑승 중  ·  육지에 정차하면 내릴 수 있습니다"))
+                : (_map.CanBoard ? Oc2Loc.T("도보  ·  {0} 타기", interact) : Oc2Loc.T("도보  ·  정차한 키친카에 다가가면 탈 수 있습니다"));
             if (!_hostRole) return hint;
             var beacon = WorldMapDirector.Instance != null ? WorldMapDirector.Instance.NearestBeacon : null;
             return beacon != null
-                ? hint + $"\n{beacon.Label} · {(pad ? "A" : "Enter")} 요리 · {(pad ? "Y" : "M")} 미니게임"
-                : hint + "\n스테이지 근처에서 시작할 수 있습니다";
+                ? hint + Oc2Loc.T("\n{0} · {1} 요리 · {2} 미니게임", beacon.Label, (pad ? "A" : "Enter"), (pad ? "Y" : "M"))
+                : hint + Oc2Loc.T("\n스테이지 근처에서 시작할 수 있습니다");
         }
 
         internal void OnGuestMove(ulong sender, Vector2 move, bool boost)
@@ -676,7 +676,7 @@ namespace Overcooked
                 WorldMapDirector.Instance?.EnterMainMenuState();
             }
             else
-                _ = ReturnToMenuAsync("방에서 나왔습니다.");
+                _ = ReturnToMenuAsync(Oc2Loc.T("방에서 나왔습니다."));
         }
 
         private void HandleDisconnect(ulong clientId)
@@ -699,7 +699,7 @@ namespace Overcooked
                 _otherReady = false;
                 RefreshLobbyStatus();
             }
-            else _ = ReturnToMenuAsync("친구와 연결이 끊겼습니다.");
+            else _ = ReturnToMenuAsync(Oc2Loc.T("친구와 연결이 끊겼습니다."));
         }
 
         private async Task ReturnToMenuAsync(string message)

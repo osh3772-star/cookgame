@@ -48,7 +48,7 @@ namespace Overcooked.Minigame
             var top = Oc2UiFactory.CreatePanel("TimerPanel", root, _catalog, Oc2Palette.HudPanelNavy, new Vector2(260f, 110f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -70f));
             _timer = Oc2UiFactory.CreateText("Timer", top, _catalog, "3:00", 54f, Oc2Palette.HudTextLight);
             _timer.rectTransform.offsetMin = new Vector2(8f, 26f);
-            _target = Oc2UiFactory.CreateText("Target", top, _catalog, $"목표 {_spec.targetScore}점", 22f, Oc2Palette.HudTextMuted);
+            _target = Oc2UiFactory.CreateText("Target", top, _catalog, Oc2Loc.T("목표 {0}점", _spec.targetScore), 22f, Oc2Palette.HudTextMuted);
             _target.rectTransform.offsetMax = new Vector2(-8f, -72f);
 
             for (int s = 0; s < 2; s++)
@@ -99,7 +99,7 @@ namespace Overcooked.Minigame
             var (a, y, b) = MinigameCatalog.ControlsKo(_spec.family);
             bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
             string keyA = pad ? "A" : "Space", keyY = pad ? "Y" : "F", keyB = pad ? "B" : "Shift";
-            var parts = new List<string> { pad ? "스틱 이동" : "WASD 이동" };
+            var parts = new List<string> { pad ? Oc2Loc.T("스틱 이동") : Oc2Loc.T("WASD 이동") };
             if (a != null) parts.Add($"{keyA} {a}");
             if (y != null) parts.Add($"{keyY} {y}");
             if (b != null) parts.Add($"{keyB} {b}");
@@ -107,8 +107,8 @@ namespace Overcooked.Minigame
             controls.rectTransform.offsetMin = new Vector2(20f, 120f);
             controls.rectTransform.offsetMax = new Vector2(-20f, -230f);
             controls.textWrappingMode = TextWrappingModes.Normal;
-            string diff = _spec.difficulty switch { MgDifficulty.Easy => "하", MgDifficulty.Normal => "중", _ => "상" };
-            var rules = Oc2UiFactory.CreateText("Frame", _intro, _catalog, $"3분 · 목표 {_spec.targetScore}점에 먼저 닿으면 즉시 승리 · AI 난이도 {diff}", 24f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Bottom, false);
+            string diff = _spec.difficulty switch { MgDifficulty.Easy => Oc2Loc.T("하"), MgDifficulty.Normal => Oc2Loc.T("중"), _ => Oc2Loc.T("상") };
+            var rules = Oc2UiFactory.CreateText("Frame", _intro, _catalog, Oc2Loc.T("3분 · 목표 {0}점에 먼저 닿으면 즉시 승리 · AI 난이도 {1}", _spec.targetScore, diff), 24f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Bottom, false);
             rules.rectTransform.offsetMin = new Vector2(20f, 72f);
             _introJoin = Oc2UiFactory.CreateText("Join", _intro, _catalog, "", 24f, Oc2Palette.StatusEmerald, TextAlignmentOptions.Bottom, false);
             _introJoin.rectTransform.offsetMin = new Vector2(20f, 26f);
@@ -124,9 +124,9 @@ namespace Overcooked.Minigame
             _resultScores.rectTransform.offsetMin = new Vector2(20f, 150f);
             _resultScores.rectTransform.offsetMax = new Vector2(-20f, -130f);
             _resultScores.richText = true;
-            _resultPrimary = Oc2UiFactory.CreateButton("Primary", _result, _catalog, "한 판 더", 30f, Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight,
+            _resultPrimary = Oc2UiFactory.CreateButton("Primary", _result, _catalog, Oc2Loc.T("한 판 더"), 30f, Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight,
                 new Vector2(300f, 76f), new Vector2(0.5f, 0f), new Vector2(-170f, 92f), () => _onPrimary?.Invoke());
-            _resultSecondary = Oc2UiFactory.CreateButton("Secondary", _result, _catalog, "월드맵으로", 30f, Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight,
+            _resultSecondary = Oc2UiFactory.CreateButton("Secondary", _result, _catalog, Oc2Loc.T("월드맵으로"), 30f, Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight,
                 new Vector2(300f, 76f), new Vector2(0.5f, 0f), new Vector2(170f, 92f), () => _onSecondary?.Invoke());
             _resultPrimaryLabel = _resultPrimary.GetComponentInChildren<TextMeshProUGUI>();
             _resultSecondaryLabel = _resultSecondary.GetComponentInChildren<TextMeshProUGUI>();
@@ -138,11 +138,11 @@ namespace Overcooked.Minigame
         private void BuildPause(Transform root)
         {
             _pause = Oc2UiFactory.CreatePanel("Pause", root, _catalog, Oc2Palette.HudPanelNavy, new Vector2(620f, 360f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
-            var t = Oc2UiFactory.CreateText("Title", _pause, _catalog, "일시정지", 48f, Oc2Palette.HudTextLight, TextAlignmentOptions.Top, false);
+            var t = Oc2UiFactory.CreateText("Title", _pause, _catalog, Oc2Loc.T("일시정지"), 48f, Oc2Palette.HudTextLight, TextAlignmentOptions.Top, false);
             t.rectTransform.offsetMax = new Vector2(-20f, -30f);
-            Oc2UiFactory.CreateButton("Resume", _pause, _catalog, "계속하기", 30f, Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight,
+            Oc2UiFactory.CreateButton("Resume", _pause, _catalog, Oc2Loc.T("계속하기"), 30f, Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight,
                 new Vector2(380f, 76f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), () => _onResume?.Invoke());
-            Oc2UiFactory.CreateButton("Quit", _pause, _catalog, "미니게임 나가기", 30f, Oc2Palette.StatusDanger, Oc2Palette.HudTextLight,
+            Oc2UiFactory.CreateButton("Quit", _pause, _catalog, Oc2Loc.T("미니게임 나가기"), 30f, Oc2Palette.StatusDanger, Oc2Palette.HudTextLight,
                 new Vector2(380f, 76f), new Vector2(0.5f, 0.5f), new Vector2(0f, -104f), () => _onQuit?.Invoke());
             _pause.gameObject.SetActive(false);
         }
@@ -199,9 +199,9 @@ namespace Overcooked.Minigame
             if (playing || f.phase == MgPhase.Result)
             {
                 int secs = Mathf.CeilToInt(ticks / (float)MgRules.TickRate);
-                _timer.text = f.phase == MgPhase.Result ? "끝" : $"{secs / 60}:{secs % 60:00}";
+                _timer.text = f.phase == MgPhase.Result ? Oc2Loc.T("끝") : $"{secs / 60}:{secs % 60:00}";
                 _timer.color = f.phase == MgPhase.SuddenDeath ? Oc2Palette.StatusAmber : secs <= 10 && playing ? Oc2Palette.StatusDanger : Oc2Palette.HudTextLight;
-                _target.text = f.phase == MgPhase.SuddenDeath ? "연장 — 먼저 득점하면 승리" : $"목표 {_spec.targetScore}점";
+                _target.text = f.phase == MgPhase.SuddenDeath ? Oc2Loc.T("연장 — 먼저 득점하면 승리") : Oc2Loc.T("목표 {0}점", _spec.targetScore);
             }
             else
             {
@@ -229,7 +229,7 @@ namespace Overcooked.Minigame
             else if (_lastCountdown > 0 && f.phase == MgPhase.Playing)
             {
                 _lastCountdown = 0;
-                ShowBanner("시작!", Oc2Palette.StatusEmerald, 0.9f);
+                ShowBanner(Oc2Loc.T("시작!"), Oc2Palette.StatusEmerald, 0.9f);
                 PlaySfx("round_go_01");
             }
             else if (f.phase == MgPhase.Intro) _lastCountdown = -1;
@@ -253,10 +253,10 @@ namespace Overcooked.Minigame
             string who(int s) => _names[s].text;
             switch (f.outcome)
             {
-                case MgOutcome.Draw: _resultTitle.text = "무승부!"; break;
-                case MgOutcome.Forfeit: _resultTitle.text = $"{who(f.winner)} 기권승"; break;
+                case MgOutcome.Draw: _resultTitle.text = Oc2Loc.T("무승부!"); break;
+                case MgOutcome.Forfeit: _resultTitle.text = Oc2Loc.T("{0} 기권승", who(f.winner)); break;
                 default:
-                    _resultTitle.text = f.winner == localSlot && role != ResultRole.Local ? "승리!" : $"{who(Mathf.Max(0, (int)f.winner))} 승리!";
+                    _resultTitle.text = f.winner == localSlot && role != ResultRole.Local ? Oc2Loc.T("승리!") : Oc2Loc.T("{0} 승리!", who(Mathf.Max(0, (int)f.winner)));
                     break;
             }
             string c0 = ColorUtility.ToHtmlStringRGB(MgVisuals.SlotColors[0]), c1 = ColorUtility.ToHtmlStringRGB(MgVisuals.SlotColors[1]);
@@ -266,24 +266,24 @@ namespace Overcooked.Minigame
             switch (role)
             {
                 case ResultRole.Local:
-                    _resultPrimaryLabel.text = "한 판 더"; _resultSecondaryLabel.text = "월드맵으로";
+                    _resultPrimaryLabel.text = Oc2Loc.T("한 판 더"); _resultSecondaryLabel.text = Oc2Loc.T("월드맵으로");
                     _resultPrimary.gameObject.SetActive(true); _resultSecondary.gameObject.SetActive(true);
-                    _resultHint.text = pad ? "A 한 판 더 · B 월드맵" : "Enter 한 판 더 · Esc 월드맵";
+                    _resultHint.text = pad ? Oc2Loc.T("A 한 판 더 · B 월드맵") : Oc2Loc.T("Enter 한 판 더 · Esc 월드맵");
                     break;
                 case ResultRole.Host:
-                    _resultPrimaryLabel.text = "한 판 더"; _resultSecondaryLabel.text = "공유 맵으로";
+                    _resultPrimaryLabel.text = Oc2Loc.T("한 판 더"); _resultSecondaryLabel.text = Oc2Loc.T("공유 맵으로");
                     _resultPrimary.gameObject.SetActive(true); _resultSecondary.gameObject.SetActive(true);
-                    _resultHint.text = "방장이 다음 진행을 고릅니다";
+                    _resultHint.text = Oc2Loc.T("방장이 다음 진행을 고릅니다");
                     break;
                 case ResultRole.HostAlone:
-                    _resultSecondaryLabel.text = "온라인 메뉴로";
+                    _resultSecondaryLabel.text = Oc2Loc.T("온라인 메뉴로");
                     _resultPrimary.gameObject.SetActive(false); _resultSecondary.gameObject.SetActive(true);
-                    _resultHint.text = "상대가 방을 나갔습니다";
+                    _resultHint.text = Oc2Loc.T("상대가 방을 나갔습니다");
                     break;
                 default:
-                    _resultSecondaryLabel.text = "방 나가기";
+                    _resultSecondaryLabel.text = Oc2Loc.T("방 나가기");
                     _resultPrimary.gameObject.SetActive(false); _resultSecondary.gameObject.SetActive(true);
-                    _resultHint.text = "방장이 한 판 더 / 맵 복귀를 고르는 중…";
+                    _resultHint.text = Oc2Loc.T("방장이 한 판 더 / 맵 복귀를 고르는 중…");
                     break;
             }
         }

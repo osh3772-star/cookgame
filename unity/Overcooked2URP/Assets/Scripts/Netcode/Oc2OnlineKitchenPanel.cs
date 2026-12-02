@@ -38,17 +38,17 @@ namespace Overcooked
         {
             _back = back;
             var catalog = Oc2AssetCatalog.LoadDefault();
-            _menu = new Oc2FrontMenu("OnlinePlayMenu", parent, catalog, "온라인 2인");
+            _menu = new Oc2FrontMenu("OnlinePlayMenu", parent, catalog, Oc2Loc.T("온라인 2인"));
             _roomStatus = _menu.AddStatus("RoomStatus", string.Empty);
-            _host = _menu.AddAction("HostRoom", "방 만들기", host);
-            _input = _menu.AddCodeField("JoinCodeInput", "방 코드 입력");
-            _join = _menu.AddAction("JoinRoom", "코드로 참가", () => join(_input.text));
+            _host = _menu.AddAction("HostRoom", Oc2Loc.T("방 만들기"), host);
+            _input = _menu.AddCodeField("JoinCodeInput", Oc2Loc.T("방 코드 입력"));
+            _join = _menu.AddAction("JoinRoom", Oc2Loc.T("코드로 참가"), () => join(_input.text));
             _copy = _menu.AddAction("CopyJoinCode", string.Empty, copy);
             _copyText = _copy.GetComponentInChildren<TextMeshProUGUI>();
-            _previous = _menu.AddAction("PreviousChef", "이전 캐릭터", () => changeRoster(-1));
-            _next = _menu.AddAction("NextChef", "다음 캐릭터", () => changeRoster(1));
-            _ready = _menu.AddAction("Ready", "준비 완료", ready);
-            _backButton = _menu.AddAction("Back", "뒤로 가기", back);
+            _previous = _menu.AddAction("PreviousChef", Oc2Loc.T("이전 캐릭터"), () => changeRoster(-1));
+            _next = _menu.AddAction("NextChef", Oc2Loc.T("다음 캐릭터"), () => changeRoster(1));
+            _ready = _menu.AddAction("Ready", Oc2Loc.T("준비 완료"), ready);
+            _backButton = _menu.AddAction("Back", Oc2Loc.T("뒤로 가기"), back);
             _backText = _backButton.GetComponentInChildren<TextMeshProUGUI>();
 
             _input.onValueChanged.AddListener(_ => RefreshJoin());
@@ -83,7 +83,7 @@ namespace Overcooked
             _gameStatus.rectTransform.offsetMin = new Vector2(16f, 46f);
             _gameStatus.rectTransform.offsetMax = new Vector2(-16f, -13f);
             Vector2 bottomRight = new Vector2(1f, 0f);
-            _leave = Oc2UiFactory.CreateButton("LeaveRoom", _gamePanel, catalog, "방 나가기", 20f,
+            _leave = Oc2UiFactory.CreateButton("LeaveRoom", _gamePanel, catalog, Oc2Loc.T("방 나가기"), 20f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(150f, 34f),
                 bottomRight, new Vector2(-90f, 25f), () => back());
             _gamePanel.gameObject.SetActive(false);
@@ -114,13 +114,13 @@ namespace Overcooked
             if (_code != code)
             {
                 _code = code;
-                _copyText.text = string.IsNullOrEmpty(code) ? string.Empty : $"방 코드 {code} · 복사";
+                _copyText.text = string.IsNullOrEmpty(code) ? string.Empty : Oc2Loc.T("방 코드 {0} · 복사", code);
             }
             if (_status != status || _roster != roster || choosingChef != _choosingChef)
             {
                 _status = status;
                 _roster = roster;
-                _roomStatus.text = choosingChef ? $"내 캐릭터 · {Oc2GameSession.ChefRosterNamesKo[roster]}\n{status}" : status;
+                _roomStatus.text = choosingChef ? Oc2Loc.T("내 캐릭터 · {0}\n{1}", Oc2GameSession.ChefRosterNamesKo[roster], status) : status;
             }
             _choosingChef = choosingChef;
 
@@ -132,7 +132,7 @@ namespace Overcooked
             Show(_next, choosingChef && !ready);
             Show(_ready, choosingChef && !ready);
             Show(_backButton, !working);
-            _backText.text = choosingChef ? "방 나가기" : "뒤로 가기";
+            _backText.text = choosingChef ? Oc2Loc.T("방 나가기") : Oc2Loc.T("뒤로 가기");
             RefreshJoin();
 
             _portraitFrame.gameObject.SetActive(choosingChef && portrait != null);

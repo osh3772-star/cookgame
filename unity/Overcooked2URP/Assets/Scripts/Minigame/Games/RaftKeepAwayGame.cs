@@ -152,9 +152,9 @@ namespace Overcooked.Minigame
         {
             if (f.entityCount == 0) return null;
             var fish = f.entities[0];
-            if (localSlot < 0) return "황금 생선을 들고 버티면 2초마다 5점 — 들이받아 뺏으세요";
-            if (fish.owner == localSlot) return "생선을 지키세요! A 꼬리치기";
-            return fish.owner < 0 ? "황금 생선을 잡으세요" : "들이받아서 생선을 뺏으세요! B 노 대시";
+            if (localSlot < 0) return Oc2Loc.T("황금 생선을 들고 버티면 2초마다 5점 — 들이받아 뺏으세요");
+            if (fish.owner == localSlot) return Oc2Loc.T("생선을 지키세요! A 꼬리치기");
+            return fish.owner < 0 ? Oc2Loc.T("황금 생선을 잡으세요") : Oc2Loc.T("들이받아서 생선을 뺏으세요! B 노 대시");
         }
     }
 

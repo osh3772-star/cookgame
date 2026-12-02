@@ -19,14 +19,14 @@ namespace Overcooked
         /// fish and every dirty plate has to cross the road — on green only (see <see cref="Story41Geometry"/>).
         /// </summary>
         private static KitchenCourseSpec Story41() => Course(
-            "story-4-1", CourseId41, "도심 스시 거리", KitchenTheme.CityRoadSushi, 180f, 140, 180, 240, 620, false,
+            "story-4-1", CourseId41, Oc2Loc.T("도심 스시 거리"), KitchenTheme.CityRoadSushi, 180f, 140, 180, 240, 620, false,
             Story41Geometry.HalfX, Story41Geometry.HalfZ, Story41Geometry.GridStep,
             new Vector3(-4.6f, 0f, 1.0f), new Vector3(-4.6f, 0f, 0.0f),
             new[]
             {
-                Recipe("s41_maki_fish_cucumber", "연어 오이 마키", 60, 100f, "rice:cooked", "nori:prepared", "cucumber:chopped", "fish:chopped"),
-                Recipe("s41_maki_fish", "연어 마키", 50, 90f, "rice:cooked", "nori:prepared", "fish:chopped"),
-                Recipe("s41_sashimi_shrimp", "새우 사시미", 30, 70f, "shrimp:chopped")
+                Recipe("s41_maki_fish_cucumber", Oc2Loc.T("연어 오이 마키"), 60, 100f, "rice:cooked", "nori:prepared", "cucumber:chopped", "fish:chopped"),
+                Recipe("s41_maki_fish", Oc2Loc.T("연어 마키"), 50, 90f, "rice:cooked", "nori:prepared", "fish:chopped"),
+                Recipe("s41_sashimi_shrimp", Oc2Loc.T("새우 사시미"), 30, 70f, "shrimp:chopped")
             },
             new[]
             {

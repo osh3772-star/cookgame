@@ -26,21 +26,21 @@ namespace Overcooked
             var tableZ = Story46Geometry.TableZ;
 
             return Course(
-                "story-4-6", CourseId46, "광산 식당", KitchenTheme.MineDiner, 210f, 180, 240, 320, 800, false,
+                "story-4-6", CourseId46, Oc2Loc.T("광산 식당"), KitchenTheme.MineDiner, 210f, 180, 240, 320, 800, false,
                 Story46Geometry.HalfX, Story46Geometry.HalfZ, Story46Geometry.GridStep,
                 new Vector3(-2.8f, 0f, 0f), new Vector3(2.8f, 0f, 0f),
                 new[]
                 {
-                    Recipe("s46_burrito_beef", "소고기 부리또", 80, 100f, "tortilla:prepared", "rice:cooked", "beef:cooked"),
-                    Recipe("s46_burrito_chicken", "치킨 부리또", 80, 100f, "tortilla:prepared", "rice:cooked", "chicken:cooked"),
+                    Recipe("s46_burrito_beef", Oc2Loc.T("소고기 부리또"), 80, 100f, "tortilla:prepared", "rice:cooked", "beef:cooked"),
+                    Recipe("s46_burrito_chicken", Oc2Loc.T("치킨 부리또"), 80, 100f, "tortilla:prepared", "rice:cooked", "chicken:cooked"),
                     // Final QA step 3: the mushroom burrito was missing from the 4-6
                     // pool; its crate rides the supply train (see SupplyIngredients).
-                    Recipe("s46_burrito_mushroom", "버섯 부리또", 80, 100f, "tortilla:prepared", "rice:cooked", "mushroom:cooked")
+                    Recipe("s46_burrito_mushroom", Oc2Loc.T("버섯 부리또"), 80, 100f, "tortilla:prepared", "rice:cooked", "mushroom:cooked")
                 },
                 new[]
                 {
                     // Mine-cart counter on the cross-chasm rail (rest pose: west dock). Carries whatever is placed on it.
-                    St("s46_cart_1", StationKind.Counter, Story46Geometry.CartWestDockX, Story46Geometry.RailZ, 180f, label: "광차"),
+                    St("s46_cart_1", StationKind.Counter, Story46Geometry.CartWestDockX, Story46Geometry.RailZ, 180f, label: Oc2Loc.T("광차")),
 
                     // West supply train (rest pose: stop A). Wagon A = tortilla + rice, wagon B = beef + chicken + mushroom.
                     St("s46_supply_" + supplyIng[0], StationKind.Crate, sx, supplyZ[0], 90f, crate: supplyIng[0]),
@@ -77,9 +77,9 @@ namespace Overcooked
                     St("s46_trash_e", StationKind.TrashBin, 4.0f, rowN, 180f),
 
                     // East diner tables (miners seated on the far side) — delivering on any table serves the order.
-                    St("s46_table_1", StationKind.ServingPass, tx, tableZ[0], -90f, label: "손님 테이블"),
-                    St("s46_table_2", StationKind.ServingPass, tx, tableZ[1], -90f, label: "손님 테이블"),
-                    St("s46_table_3", StationKind.ServingPass, tx, tableZ[2], -90f, label: "손님 테이블"),
+                    St("s46_table_1", StationKind.ServingPass, tx, tableZ[0], -90f, label: Oc2Loc.T("손님 테이블")),
+                    St("s46_table_2", StationKind.ServingPass, tx, tableZ[1], -90f, label: Oc2Loc.T("손님 테이블")),
+                    St("s46_table_3", StationKind.ServingPass, tx, tableZ[2], -90f, label: Oc2Loc.T("손님 테이블")),
 
                     // East south row: counter + clean plates.
                     St("s46_counter_se", StationKind.Counter, 2.4f, rowS, 0f),

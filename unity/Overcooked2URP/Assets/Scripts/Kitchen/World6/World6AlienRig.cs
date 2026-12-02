@@ -76,7 +76,7 @@ namespace Overcooked
                     _ringButton.InteractHook = _ =>
                     {
                         _ringDirection *= -1f;
-                        _match.hudView?.ShowBanner(_ringDirection > 0f ? "벨트 방향: 정방향" : "벨트 방향: 역방향",
+                        _match.hudView?.ShowBanner(_ringDirection > 0f ? Oc2Loc.T("벨트 방향: 정방향") : Oc2Loc.T("벨트 방향: 역방향"),
                             Oc2Palette.HudPanelNavy, 1.6f);
                         Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01", 0.8f);
                     };
@@ -112,7 +112,7 @@ namespace Overcooked
             if (_tideExposed != exposed)
             {
                 _tideExposed = exposed;
-                _match.hudView?.ShowBanner(exposed ? "수위 하강 — 징검다리 노출" : "수위 상승 — 징검다리 침수",
+                _match.hudView?.ShowBanner(exposed ? Oc2Loc.T("수위 하강 — 징검다리 노출") : Oc2Loc.T("수위 상승 — 징검다리 침수"),
                     Oc2Palette.StatusEmerald, 1.5f);
             }
 
@@ -360,7 +360,7 @@ namespace Overcooked
             if (!_floodWarned && phase >= 27f && phase < 30f)
             {
                 _floodWarned = true;
-                _match.hudView?.ShowBanner("별관 침수 주의", Oc2Palette.StatusAmber, 2.5f);
+                _match.hudView?.ShowBanner(Oc2Loc.T("별관 침수 주의"), Oc2Palette.StatusAmber, 2.5f);
                 Oc2AudioDirector.Instance.PlaySfx("cook_warning_01");
             }
             if (phase < 27f) _floodWarned = false;

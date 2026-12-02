@@ -181,13 +181,13 @@ namespace Overcooked.Minigame
         public override string HudHint(MgFrame f, int localSlot)
         {
             int dish = f.header[1];
-            string name = dish < DishNamesKo.Length ? DishNamesKo[dish] : "?";
+            string name = dish < DishNamesKo.Length ? Oc2Loc.T(DishNamesKo[dish]) : "?";
             return f.header[0] switch
             {
-                StateReveal => "접시를 기억하세요!",
-                StateRush => "벨트가 돌아갑니다…",
-                StateOrder => $"주문: {name} — 벨트 앞에서 A로 열기",
-                _ => $"정답: {name}",
+                StateReveal => Oc2Loc.T("접시를 기억하세요!"),
+                StateRush => Oc2Loc.T("벨트가 돌아갑니다…"),
+                StateOrder => Oc2Loc.T("주문: {0} — 벨트 앞에서 A로 열기", name),
+                _ => Oc2Loc.T("정답: {0}", name),
             };
         }
     }

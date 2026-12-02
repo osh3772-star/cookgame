@@ -159,8 +159,8 @@ namespace Overcooked.Minigame
             switch (_role)
             {
                 case Role.Local: _hud.SetNames($"P1 · {n0}", $"AI · {n1}"); break;
-                case Role.Host: _hud.SetNames($"나 · {n0}", $"친구 · {n1}"); break;
-                default: _hud.SetNames($"방장 · {n0}", $"나 · {n1}"); break;
+                case Role.Host: _hud.SetNames(Oc2Loc.T("나 · {0}", n0), Oc2Loc.T("친구 · {0}", n1)); break;
+                default: _hud.SetNames(Oc2Loc.T("방장 · {0}", n0), Oc2Loc.T("나 · {0}", n1)); break;
             }
 
             if (_match != null)
@@ -177,7 +177,7 @@ namespace Overcooked.Minigame
             {
                 _p2Join = MgLocalInput.ForPlayer(1);
                 string key = Oc2GameSession.SecondaryKeyboardScheme == Oc2KeyboardScheme.Arrows ? "Enter" : "Space";
-                _hud.SetJoinLine($"2P 참가: {key} 또는 두 번째 패드의 A");
+                _hud.SetJoinLine(Oc2Loc.T("2P 참가: {0} 또는 두 번째 패드의 A", key));
             }
 
             var course = Oc2CourseData.GetCourse(_stageId);
@@ -317,7 +317,7 @@ namespace Overcooked.Minigame
             float renderTick;
             if (_role == Role.Guest)
             {
-                if (!_interp.Sample(dt, _render)) { _hud.SetNetStatus("방장 화면을 받는 중…"); return; }
+                if (!_interp.Sample(dt, _render)) { _hud.SetNetStatus(Oc2Loc.T("방장 화면을 받는 중…")); return; }
                 renderTick = _interp.ClockTick;
             }
             else
@@ -339,7 +339,7 @@ namespace Overcooked.Minigame
                 if (_link != null && _link.PeerReady) { _started = true; _acc = 0f; }
                 else
                 {
-                    _hud.SetNetStatus("친구가 아레나에 들어오는 중…");
+                    _hud.SetNetStatus(Oc2Loc.T("친구가 아레나에 들어오는 중…"));
                     if (Time.unscaledTime - _waitSince > 15f) { _started = true; _link?.RequestReturnToMap(); }
                     return;
                 }
@@ -356,7 +356,7 @@ namespace Overcooked.Minigame
                 _p2Join = null;
                 _match.ResetInput(0);
                 _match.ResetInput(1);
-                _hud.SetJoinLine("2P 참가 완료!");
+                _hud.SetJoinLine(Oc2Loc.T("2P 참가 완료!"));
                 _hud.SetNames($"P1 · {Oc2GameSession.ChefRosterNamesKo[_match.Roster[0]]}", $"P2 · {Oc2GameSession.ChefRosterNamesKo[_match.Roster[1]]}");
                 Sfx("ui_confirm_01");
             }
@@ -428,18 +428,18 @@ namespace Overcooked.Minigame
                 _link.SendInput(_inputBuf, MgInputCodec.Bytes);
             }
             float silent = _interp.SecondsSinceFrame(now);
-            if (_peerGone) _hud.SetNetStatus("방장과 연결이 끊겼습니다");
-            else if (_badFrames > 20) _hud.SetNetStatus("방장과 게임 버전이 달라 화면을 받을 수 없습니다");
-            else if (silent > 3f && _interp.Count > 0) _hud.SetNetStatus($"연결 불안정… {silent:0}초째 응답 없음");
-            else _hud.SetNetStatus(_rttMs >= 0f ? $"핑 {_rttMs:0}ms · 버퍼 {_interp.DelayTicks * 33f:0}ms" : "");
+            if (_peerGone) _hud.SetNetStatus(Oc2Loc.T("방장과 연결이 끊겼습니다"));
+            else if (_badFrames > 20) _hud.SetNetStatus(Oc2Loc.T("방장과 게임 버전이 달라 화면을 받을 수 없습니다"));
+            else if (silent > 3f && _interp.Count > 0) _hud.SetNetStatus(Oc2Loc.T("연결 불안정… {0:0}초째 응답 없음", silent));
+            else _hud.SetNetStatus(_rttMs >= 0f ? Oc2Loc.T("핑 {0:0}ms · 버퍼 {1:0}ms", _rttMs, _interp.DelayTicks * 33f) : "");
         }
 
         private void UpdateHostNetStatus()
         {
-            if (_peerGone) { _hud.SetNetStatus("친구가 나갔습니다"); return; }
+            if (_peerGone) { _hud.SetNetStatus(Oc2Loc.T("친구가 나갔습니다")); return; }
             float silent = Time.unscaledTime - _remoteAt;
-            if (_remoteSeen && silent > 3f) _hud.SetNetStatus($"친구 입력 없음 {silent:0}초");
-            else _hud.SetNetStatus(_remoteRttMs > 0f ? $"친구 핑 {_remoteRttMs:0}ms" : "");
+            if (_remoteSeen && silent > 3f) _hud.SetNetStatus(Oc2Loc.T("친구 입력 없음 {0:0}초", silent));
+            else _hud.SetNetStatus(_remoteRttMs > 0f ? Oc2Loc.T("친구 핑 {0:0}ms", _remoteRttMs) : "");
         }
 
         // ------------------------------------------------------------------
@@ -489,7 +489,7 @@ namespace Overcooked.Minigame
                     case MgEventKind.Pickup: Sfx("ingredient_pickup_01"); break;
                     case MgEventKind.Miss: Sfx("deliver_reject_01", 0.6f); break;
                     case MgEventKind.Steal:
-                        _hud.Popup("뺏었다!", at, slotColor);
+                        _hud.Popup(Oc2Loc.T("뺏었다!"), at, slotColor);
                         Sfx("player_dash_02");
                         break;
                     case MgEventKind.Bump: case MgEventKind.Dash: Sfx("player_dash_01", 0.7f); break;
@@ -503,16 +503,16 @@ namespace Overcooked.Minigame
                         {
                             // Two snowballs cancelled mid-air.
                             _arena.Burst(at + Vector3.up * 0.3f, new Color(0.96f, 0.98f, 1f), 18, 4.2f, 0.14f, 0.7f);
-                            _hud.Popup("상쇄!", at + Vector3.up * 0.6f, new Color(0.55f, 0.8f, 1f));
+                            _hud.Popup(Oc2Loc.T("상쇄!"), at + Vector3.up * 0.6f, new Color(0.55f, 0.8f, 1f));
                         }
                         break;
-                    case MgEventKind.Lap: _hud.Popup("한 바퀴!", at, slotColor); Sfx("order_new_01"); break;
-                    case MgEventKind.Perfect: if (e.value < 10) _hud.Popup("완벽", at, MgVisuals.Gold); Sfx("chop_crisp_01"); break;
-                    case MgEventKind.Good: _hud.Popup("좋아", at, Oc2Palette.StatusEmerald); Sfx("chop_soft_01"); break;
+                    case MgEventKind.Lap: _hud.Popup(Oc2Loc.T("한 바퀴!"), at, slotColor); Sfx("order_new_01"); break;
+                    case MgEventKind.Perfect: if (e.value < 10) _hud.Popup(Oc2Loc.T("완벽"), at, MgVisuals.Gold); Sfx("chop_crisp_01"); break;
+                    case MgEventKind.Good: _hud.Popup(Oc2Loc.T("좋아"), at, Oc2Palette.StatusEmerald); Sfx("chop_soft_01"); break;
                     case MgEventKind.Call: case MgEventKind.Reveal: Sfx("order_new_01", 0.8f); break;
                     case MgEventKind.Stun: Sfx("cook_warning_01", 0.8f); break;
                     case MgEventKind.Phase:
-                        if (e.value == (int)MgPhase.SuddenDeath) { _hud.ShowBanner("연장전!", Oc2Palette.StatusAmber, 1.6f); Sfx("round_time_up_01"); }
+                        if (e.value == (int)MgPhase.SuddenDeath) { _hud.ShowBanner(Oc2Loc.T("연장전!"), Oc2Palette.StatusAmber, 1.6f); Sfx("round_time_up_01"); }
                         else if (e.value == (int)MgPhase.Result) Sfx("round_time_up_01", 0.7f);
                         break;
                     case MgEventKind.Win:
@@ -554,12 +554,12 @@ namespace Overcooked.Minigame
                 Time.timeScale = _paused ? 0f : 1f;
                 Oc2AudioDirector.Instance.SetPauseDucking(_paused);
                 _hud.ShowPause(_paused, () => { _paused = false; Time.timeScale = 1f; Oc2AudioDirector.Instance.SetPauseDucking(false); _hud.ShowPause(false, null, null); },
-                    ExitToWorldMap, "미니게임 나가기");
+                    ExitToWorldMap, Oc2Loc.T("미니게임 나가기"));
             }
             else
             {
                 bool show = !_hud.PauseVisible;
-                _hud.ShowPause(show, () => _hud.ShowPause(false, null, null), () => _link?.Leave(), "방 나가기 (기권)");
+                _hud.ShowPause(show, () => _hud.ShowPause(false, null, null), () => _link?.Leave(), Oc2Loc.T("방 나가기 (기권)"));
             }
         }
 
@@ -599,7 +599,7 @@ namespace Overcooked.Minigame
             Oc2AudioDirector.Instance.SetPauseDucking(false);
             Oc2GameSession.SkipTitleOnWorldMapLoad = true;
             Oc2AssetUnload.MarkPendingReturnToWorldMap();
-            Oc2LoadingScreen.LoadScene("WorldMapScene", "월드맵", onBegin: () =>
+            Oc2LoadingScreen.LoadScene("WorldMapScene", Oc2Loc.T("월드맵"), onBegin: () =>
             {
                 Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.WorldMapBgmKey);
                 Oc2AudioDirector.Instance.ReleaseStageBgm();

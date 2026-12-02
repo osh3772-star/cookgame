@@ -145,8 +145,8 @@ namespace Overcooked.Minigame
 
         public override string HudHint(MgFrame f, int localSlot)
         {
-            if (f.header[0] != StateActive) return "다음 재료가 옵니다…";
-            return f.header[11] == 1 ? "상한 재료! 썰지 말고 참으세요" : "칼선이 지나갈 때 Y로 썰기!";
+            if (f.header[0] != StateActive) return Oc2Loc.T("다음 재료가 옵니다…");
+            return f.header[11] == 1 ? Oc2Loc.T("상한 재료! 썰지 말고 참으세요") : Oc2Loc.T("칼선이 지나갈 때 Y로 썰기!");
         }
     }
 

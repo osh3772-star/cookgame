@@ -25,15 +25,15 @@ namespace Overcooked
             const float s = -Story42Geometry.NorthRowZ;    // -2.8  raft B outer (south) row
 
             return Course(
-                "story-4-2", CourseId42, "늪지 뗏목", KitchenTheme.SwampRafts, 240f, 240, 300, 400, 790, autoClean: true,
+                "story-4-2", CourseId42, Oc2Loc.T("늪지 뗏목"), KitchenTheme.SwampRafts, 240f, 240, 300, 400, 790, autoClean: true,
                 halfX: Story42Geometry.HalfX, halfZ: Story42Geometry.HalfZ, gridStep: Story42Geometry.GridStep,
                 chef1Spawn: new Vector3(-1.2f, 0f, 1.6f),   // raft A (rest-pose coordinates; the rig shifts it with the raft)
                 chef2Spawn: new Vector3(0.4f, 0f, -1.6f),   // raft B
                 recipes: new[]
                 {
-                    Recipe("s42_chicken_chips", "치킨 앤 칩스", 50, 95f, "chicken:cooked", "potato:cooked"),
-                    Recipe("s42_chips", "감자튀김", 30, 85f, "potato:cooked"),
-                    Recipe("s42_salad", "토마토 샐러드", 30, 85f, "lettuce:chopped", "tomato:chopped")
+                    Recipe("s42_chicken_chips", Oc2Loc.T("치킨 앤 칩스"), 50, 95f, "chicken:cooked", "potato:cooked"),
+                    Recipe("s42_chips", Oc2Loc.T("감자튀김"), 30, 85f, "potato:cooked"),
+                    Recipe("s42_salad", Oc2Loc.T("토마토 샐러드"), 30, 85f, "lettuce:chopped", "tomato:chopped")
                 },
                 stations: new[]
                 {

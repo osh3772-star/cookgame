@@ -13,8 +13,8 @@ namespace Overcooked
     {
         private static readonly Vector2 Top = new Vector2(0.5f, 1f);
         private static readonly Color PanelColor = Oc2Palette.Hex("#173b3d", 0.97f);
-        private static readonly Color RowColor = Oc2Palette.Hex("#315555");
-        private static readonly Color FocusColor = Oc2Palette.Hex("#477470");
+        private static readonly Color RowColor = Oc2Palette.Hex("#2C5554");
+        private static readonly Color FocusColor = Oc2Palette.Hex("#F4DBA8");
 
         private readonly Oc2AssetCatalog _catalog;
         private readonly RectTransform _rows;
@@ -22,6 +22,9 @@ namespace Overcooked
         private readonly List<Selectable> _controls = new List<Selectable>();
         private readonly List<Color> _rowBaseColors = new List<Color>();
         private readonly List<Color> _rowFocusColors = new List<Color>();
+        private readonly List<TextMeshProUGUI> _actionLabels = new List<TextMeshProUGUI>();
+        private readonly List<RawImage> _actionIcons = new List<RawImage>();
+        private readonly Texture _iconSheet;
         private readonly List<GameObject> _markers = new List<GameObject>();
         private int _selection = -1;
         private int _heldDirection;
@@ -34,6 +37,7 @@ namespace Overcooked
         public Oc2FrontMenu(string name, Transform parent, Oc2AssetCatalog catalog, string title)
         {
             _catalog = catalog;
+            _iconSheet = Resources.Load<Texture2D>("Sprites/service_action_icons");
             Root = new GameObject(name, typeof(RectTransform));
             var root = (RectTransform)Root.transform;
             root.SetParent(parent, false);
@@ -47,25 +51,37 @@ namespace Overcooked
 
             var left = new Vector2(0f, 0.5f);
             var pane = Oc2UiFactory.CreatePanel("MenuPanel", root, catalog, PanelColor,
-                new Vector2(544f, 692f), left, left, new Vector2(72f, 0f));
+                new Vector2(584f, 692f), left, left, new Vector2(72f, 0f));
             pane.pivot = left;
             Oc2UiFactory.SetServicePanel(pane.GetComponent<Image>());
-            Oc2UiFactory.AddServiceSeal(pane, Vector2.one, new Vector2(-68f, -71f), 74f);
+            var mast = Oc2UiFactory.CreatePanel("BellMasthead", pane, null, Color.white,
+                Vector2.zero, new Vector2(0f, 1f), Vector2.one, Vector2.zero);
+            mast.offsetMin = new Vector2(11f, -143f);
+            mast.offsetMax = new Vector2(-11f, -11f);
+            var artwork = mast.GetComponent<Image>();
+            artwork.sprite = Resources.Load<Sprite>("Sprites/service_bell_header");
+            artwork.type = Image.Type.Simple;
+            artwork.raycastTarget = false;
+            Oc2PanelEntrance.Attach(pane, new Vector2(-32f, 0f));
             pane.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
 
             var heading = Oc2UiFactory.CreateText("Heading", pane, catalog, title, 51f,
                 Oc2Palette.HudTextLight, TextAlignmentOptions.MidlineLeft, false);
-            PinRow(heading.rectTransform, 32f, 68f, 39f);
+            PinRow(heading.rectTransform, 43f, 67f, 35f);
+            heading.rectTransform.offsetMax -= new Vector2(106f, 0f);
+            heading.enableAutoSizing = true;
+            heading.fontSizeMin = 23f;
+            heading.fontSizeMax = 48f;
             heading.raycastTarget = false;
 
             var rule = Oc2UiFactory.CreatePanel("HeadingRule", pane, null, Oc2Palette.AccentGold,
-                new Vector2(160f, 3f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(119f, -113f));
+                new Vector2(160f, 3f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(116f, -117f));
             rule.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
 
             var rowContainer = new GameObject("Actions", typeof(RectTransform), typeof(VerticalLayoutGroup));
             _rows = (RectTransform)rowContainer.transform;
             _rows.SetParent(pane, false);
-            PinRow(_rows, 141f, 457f, 38f);
+            PinRow(_rows, 157f, 453f, 26f);
             var layout = rowContainer.GetComponent<VerticalLayoutGroup>();
             layout.spacing = 9f;
             layout.childAlignment = TextAnchor.UpperLeft;
@@ -86,8 +102,8 @@ namespace Overcooked
             // is StatusDanger red); its focus shade is the same colour
             // lightened toward white, mirroring how the default focus
             // colour lightens the default row colour.
-            Color baseColor = rowColor ?? RowColor;
-            Color focusColor = rowColor.HasValue ? Color.Lerp(rowColor.Value, Color.white, 0.22f) : FocusColor;
+            Color baseColor = rowColor.HasValue ? Color.Lerp(PanelColor, rowColor.Value, 0.34f) : RowColor;
+            Color focusColor = rowColor.HasValue ? Oc2Palette.Hex("#F4BEA5") : FocusColor;
             var button = Oc2UiFactory.CreateButton(name, _rows, _catalog, label, 30f,
                 baseColor, Oc2Palette.HudTextLight, new Vector2(468f, 60f), Top, Vector2.zero,
                 () => { if (Visible) action(); });
@@ -100,12 +116,36 @@ namespace Overcooked
             if (outline != null) outline.enabled = false;
             var rowLabel = button.GetComponentInChildren<TextMeshProUGUI>(true);
             rowLabel.alignment = TextAlignmentOptions.MidlineLeft;
-            rowLabel.rectTransform.offsetMin = new Vector2(24f, 5f);
+            rowLabel.rectTransform.offsetMin = new Vector2(72f, 5f);
             rowLabel.rectTransform.offsetMax = new Vector2(-18f, -5f);
             rowLabel.raycastTarget = false;
-            Register(button, baseColor, focusColor);
+            var icon = new GameObject("ActionIcon", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            icon.rectTransform.SetParent(button.transform, false);
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            icon.rectTransform.anchoredPosition = new Vector2(39f, 0f);
+            icon.rectTransform.sizeDelta = Vector2.one * 39f;
+            icon.texture = _iconSheet;
+            icon.uvRect = new Rect(ActionIcon(name) / 12f, 0f, 1f / 12f, 1f);
+            icon.raycastTarget = false;
+            Register(button, baseColor, focusColor, rowLabel, icon);
             return button;
         }
+
+        private static int ActionIcon(string name) => name switch
+        {
+            "StoryModeBtn" => 0,
+            "OnlineModeBtn" or "HostRoom" or "JoinRoom" => 1,
+            "MainMenuSettingsBtn" => 2,
+            "MainMenuBackBtn" or "BackRow" or "Back" or "PreviousChef" => 3,
+            "MainMenuQuitBtn" => 4,
+            "ContinueBtn" or "ContinueRow" or "QuickPlayBtn" => 5,
+            "StageSelectRow" => 6,
+            "ChefSelectRow" => 7,
+            "LoadGameRow" => 8,
+            "Ready" => 9,
+            "CopyJoinCode" => 11,
+            _ => 10
+        };
 
         public TMP_InputField AddCodeField(string name, string hint)
         {
@@ -150,7 +190,7 @@ namespace Overcooked
         public void RefreshPrompt()
         {
             _padPrompt = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
-            _prompt.text = _padPrompt ? "↑↓ 이동   A 선택   B 뒤로" : "↑↓ 이동   Enter 선택   Esc 뒤로";
+            _prompt.text = _padPrompt ? Oc2Loc.T("↑↓ 이동   A 선택   B 뒤로") : Oc2Loc.T("↑↓ 이동   Enter 선택   Esc 뒤로");
         }
 
         public void RefreshFocus(Selectable preferred = null)
@@ -209,19 +249,38 @@ namespace Overcooked
             return label;
         }
 
-        private void Register(Selectable control, Color? baseColor = null, Color? focusColor = null)
+        private void Register(Selectable control, Color? baseColor = null, Color? focusColor = null,
+            TextMeshProUGUI label = null, RawImage icon = null)
         {
             control.navigation = new Navigation { mode = Navigation.Mode.None };
             control.transition = Selectable.Transition.None;
             control.gameObject.AddComponent<LayoutElement>().preferredHeight = 60f;
             int index = _controls.Count;
             _controls.Add(control);
+            _actionLabels.Add(label);
+            _actionIcons.Add(icon);
             _rowBaseColors.Add(baseColor ?? RowColor);
             _rowFocusColors.Add(focusColor ?? FocusColor);
             var left = new Vector2(0f, 0.5f);
             var marker = Oc2UiFactory.CreatePanel("FocusMarker", control.transform, null,
                 Oc2Palette.AccentGold, new Vector2(5f, 32f), left, left, new Vector2(7f, 0f));
             marker.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
+            if (icon != null)
+            {
+                var right = new Vector2(1f, .5f);
+                marker.anchorMin = marker.anchorMax = right;
+                marker.anchoredPosition = new Vector2(-28f, 0f);
+                marker.sizeDelta = Vector2.one * 28f;
+                marker.GetComponent<Image>().enabled = false;
+                var arrow = new GameObject("Arrow", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+                arrow.rectTransform.SetParent(marker, false);
+                arrow.rectTransform.sizeDelta = Vector2.one * 27f;
+                arrow.texture = _iconSheet;
+                arrow.uvRect = new Rect(10f / 12f, 0f, 1f / 12f, 1f);
+                arrow.color = Oc2Palette.HudTextEspresso;
+                arrow.raycastTarget = false;
+                Oc2PanelEntrance.Attach(marker, Vector2.left * 12f);
+            }
             marker.gameObject.SetActive(false);
             _markers.Add(marker.gameObject);
 
@@ -245,9 +304,12 @@ namespace Overcooked
             {
                 bool selected = i == selection;
                 _markers[i].SetActive(selected);
+                Color ink = selected ? Oc2Palette.HudTextEspresso : Oc2Palette.HudParchment;
+                if (_actionLabels[i] != null) _actionLabels[i].color = ink;
+                if (_actionIcons[i] != null) _actionIcons[i].color = selected ? Oc2Palette.Hex("#66472F") : Oc2Palette.Hex("#E5C38C");
                 var graphic = _controls[i].targetGraphic;
                 if (graphic != null)
-                    graphic.color = selected ? _rowFocusColors[i] : IsAvailable(i) ? _rowBaseColors[i] : PanelColor;
+                    graphic.color = selected && _actionLabels[i] != null ? _rowFocusColors[i] : IsAvailable(i) ? _rowBaseColors[i] : PanelColor;
             }
         }
 

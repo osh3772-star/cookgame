@@ -146,7 +146,7 @@ namespace Overcooked.Minigame
 
         public override IMgAi CreateAi(int slot, MgDifficulty d, uint seed) => new SkyDiveAi(slot, d, seed);
 
-        public override string HudHint(MgFrame f, int localSlot) => "Y를 누르면 파라솔이 펴져 떠오르고, 놓으면 급강하합니다";
+        public override string HudHint(MgFrame f, int localSlot) => Oc2Loc.T("Y를 누르면 파라솔이 펴져 떠오르고, 놓으면 급강하합니다");
     }
 
     internal sealed class SkyDiveAi : MgAiBase

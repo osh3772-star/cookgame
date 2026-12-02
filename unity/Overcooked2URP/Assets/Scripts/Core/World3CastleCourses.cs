@@ -16,17 +16,17 @@ namespace Overcooked
 
         public static string OpeningTip(string courseId) => courseId switch
         {
-            "world3_castle_dining" => "피자를 구워 오른쪽 손님 테이블로 가져가세요",
-            "world3_castle_islands" => "빛나는 포털로 식재료 구역을 오가세요",
-            "world3_castle_slide" => "작업대가 움직이면 반대편 통로로 돌아가세요",
-            "world3_castle_hatch" => "벽면 거울 포털로 오가며 상단 리프트로 배식하세요",
+            "world3_castle_dining" => Oc2Loc.T("피자를 구워 오른쪽 손님 테이블로 가져가세요"),
+            "world3_castle_islands" => Oc2Loc.T("빛나는 포털로 식재료 구역을 오가세요"),
+            "world3_castle_slide" => Oc2Loc.T("작업대가 움직이면 반대편 통로로 돌아가세요"),
+            "world3_castle_hatch" => Oc2Loc.T("벽면 거울 포털로 오가며 상단 리프트로 배식하세요"),
             _ => null
         };
 
         private static KitchenCourseSpec DiningRoom()
         {
             var spec = Course(
-            "story-3-1", "world3_castle_dining", "성 식당", 210f,
+            "story-3-1", "world3_castle_dining", Oc2Loc.T("성 식당"), 210f,
             (240, 340, 460, 830), new Vector3(-3.6f, 0f, -0.33f), new Vector3(-0.65f, 0f, 0.2f),
             PizzaMenu(),
             new World3CastleSpec
@@ -48,15 +48,15 @@ namespace Overcooked
             Station("oven_east", StationKind.PizzaOven, -2.43f, -2.78f),
             Station("extinguisher", StationKind.Counter, -1.24f, -2.78f, extinguisher: true),
             Station("return", StationKind.PlateReturn, 0.89f, 2.78f),
-            Station("table_north", StationKind.ServingPass, 2.64f, 1.32f, "북쪽 손님"),
-            Station("table_south", StationKind.ServingPass, 2.64f, -1.32f, "남쪽 손님"));
+            Station("table_north", StationKind.ServingPass, 2.64f, 1.32f, Oc2Loc.T("북쪽 손님")),
+            Station("table_south", StationKind.ServingPass, 2.64f, -1.32f, Oc2Loc.T("남쪽 손님")));
             // Prep course (reference D 3.3): round clock holds until first serve.
             spec.timerStartPolicy = TimerStartPolicy.HoldUntilFirstServe;
             return spec;
         }
 
         private static KitchenCourseSpec CastleIslands() => Course(
-            "story-3-2", "world3_castle_islands", "성 주방", 240f,
+            "story-3-2", "world3_castle_islands", Oc2Loc.T("성 주방"), 240f,
             (160, 240, 320, 750), new Vector3(-4.45f, 0f, -0.55f), new Vector3(0.15f, 0f, -1.49f),
             BurgerMenu(),
             new World3CastleSpec
@@ -87,11 +87,11 @@ namespace Overcooked
             Station("pan_east", StationKind.StovePan, 1.82f, 0.0f),
             Station("plate_main", StationKind.Counter, 1.50f, 1.68f, plate: true),
             Station("trash", StationKind.TrashBin, -2.02f, -1.05f),
-            Station("table_west", StationKind.ServingPass, -1.50f, 1.68f, "서쪽 손님 테이블"),
-            Station("table_east", StationKind.ServingPass, 0.40f, 1.68f, "동쪽 손님 테이블"));
+            Station("table_west", StationKind.ServingPass, -1.50f, 1.68f, Oc2Loc.T("서쪽 손님 테이블")),
+            Station("table_east", StationKind.ServingPass, 0.40f, 1.68f, Oc2Loc.T("동쪽 손님 테이블")));
 
         private static KitchenCourseSpec SlidingCounters() => Course(
-            "story-3-3", "world3_castle_slide", "이동 카운터", 240f,
+            "story-3-3", "world3_castle_slide", Oc2Loc.T("이동 카운터"), 240f,
             (200, 280, 380, 660), new Vector3(-2.6f, 0f, 1.38f), new Vector3(2.85f, 0f, -1.45f),
             PizzaMenuPepperoni(),
             new World3CastleSpec
@@ -124,7 +124,7 @@ namespace Overcooked
             Station("wash", StationKind.Sink, 2.91f, -2.78f));
 
         private static KitchenCourseSpec ServingLift() => Course(
-            "story-3-4", "world3_castle_hatch", "배식 해치", 240f,
+            "story-3-4", "world3_castle_hatch", Oc2Loc.T("배식 해치"), 240f,
             (160, 240, 300, 600), new Vector3(-3.25f, 0f, 0.15f), new Vector3(3.1f, 0f, -0.2f),
             BurgerMenuTomato(),
             new World3CastleSpec
@@ -151,7 +151,7 @@ namespace Overcooked
             Station("pan_outer", StationKind.StovePan, -4.08f, -2.79f),
             Station("extinguisher", StationKind.Counter, -5.43f, -2.79f, extinguisher: true),
             Station("plate", StationKind.Counter, -1.52f, 0.63f, plate: true),
-            Station("hatch_serve", StationKind.ServingPass, 0.0f, 3.02f, "배식 리프트"),
+            Station("hatch_serve", StationKind.ServingPass, 0.0f, 3.02f, Oc2Loc.T("배식 리프트")),
             Station("return", StationKind.PlateReturn, 5.43f, -0.95f),
             Crate("tomato", 5.43f, -2.2f),
             Station("wash", StationKind.Sink, 1.62f, 2.78f),
@@ -186,8 +186,8 @@ namespace Overcooked
 
         private static CourseRecipeSpec[] PizzaMenu() => new[]
         {
-            Recipe("pizza_tomato", "토마토 피자", 88, 90f, "dough:cooked", "tomato:chopped", "cheese:chopped"),
-            Recipe("pizza_mushroom", "버섯 피자", 102, 105f,
+            Recipe("pizza_tomato", Oc2Loc.T("토마토 피자"), 88, 90f, "dough:cooked", "tomato:chopped", "cheese:chopped"),
+            Recipe("pizza_mushroom", Oc2Loc.T("버섯 피자"), 102, 105f,
                 "dough:cooked", "tomato:chopped", "cheese:chopped", "mushroom:chopped")
         };
 
@@ -199,7 +199,7 @@ namespace Overcooked
             var baseMenu = PizzaMenu();
             var menu = new CourseRecipeSpec[baseMenu.Length + 1];
             baseMenu.CopyTo(menu, 0);
-            menu[baseMenu.Length] = Recipe("pizza_pepperoni", "페퍼로니 피자", 110, 105f,
+            menu[baseMenu.Length] = Recipe("pizza_pepperoni", Oc2Loc.T("페퍼로니 피자"), 110, 105f,
                 "dough:cooked", "tomato:chopped", "cheese:chopped", "pepperoni:chopped");
             return menu;
         }
@@ -211,16 +211,16 @@ namespace Overcooked
             var baseMenu = BurgerMenu();
             var menu = new CourseRecipeSpec[baseMenu.Length + 1];
             baseMenu.CopyTo(menu, 0);
-            menu[baseMenu.Length] = Recipe("burger_tomato_lettuce", "양상추 토마토 버거", 80, 100f,
+            menu[baseMenu.Length] = Recipe("burger_tomato_lettuce", Oc2Loc.T("양상추 토마토 버거"), 80, 100f,
                 "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "tomato:chopped");
             return menu;
         }
 
         private static CourseRecipeSpec[] BurgerMenu() => new[]
         {
-            Recipe("burger_basic", "클래식 버거", 62, 82f, "burger_bun:prepared", "beef:cooked"),
-            Recipe("burger_cheese", "치즈버거", 72, 92f, "burger_bun:prepared", "beef:cooked", "cheese:chopped"),
-            Recipe("burger_garden", "양상추 치즈버거", 83, 105f,
+            Recipe("burger_basic", Oc2Loc.T("클래식 버거"), 62, 82f, "burger_bun:prepared", "beef:cooked"),
+            Recipe("burger_cheese", Oc2Loc.T("치즈버거"), 72, 92f, "burger_bun:prepared", "beef:cooked", "cheese:chopped"),
+            Recipe("burger_garden", Oc2Loc.T("양상추 치즈버거"), 83, 105f,
                 "burger_bun:prepared", "beef:cooked", "cheese:chopped", "lettuce:chopped")
         };
 
@@ -254,14 +254,14 @@ namespace Overcooked
                 startsWithPan = kind == StationKind.StovePan,
                 labelKo = label ?? kind switch
                 {
-                    StationKind.ChoppingBoard => "도마",
-                    StationKind.StovePan => "프라이팬",
-                    StationKind.PizzaOven => "피자 화덕",
-                    StationKind.ServingPass => "배식",
-                    StationKind.PlateReturn => "접시 반납",
-                    StationKind.Sink => "싱크대",
-                    StationKind.TrashBin => "쓰레기통",
-                    _ => extinguisher ? "소화기" : "작업대"
+                    StationKind.ChoppingBoard => Oc2Loc.T("도마"),
+                    StationKind.StovePan => Oc2Loc.T("프라이팬"),
+                    StationKind.PizzaOven => Oc2Loc.T("피자 화덕"),
+                    StationKind.ServingPass => Oc2Loc.T("배식"),
+                    StationKind.PlateReturn => Oc2Loc.T("접시 반납"),
+                    StationKind.Sink => Oc2Loc.T("싱크대"),
+                    StationKind.TrashBin => Oc2Loc.T("쓰레기통"),
+                    _ => extinguisher ? Oc2Loc.T("소화기") : Oc2Loc.T("작업대")
                 }
             };
         }

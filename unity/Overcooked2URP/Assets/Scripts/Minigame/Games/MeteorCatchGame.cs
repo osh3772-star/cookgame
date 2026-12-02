@@ -129,7 +129,7 @@ namespace Overcooked.Minigame
 
         public override IMgAi CreateAi(int slot, MgDifficulty d, uint seed) => new MeteorCatchAi(slot, d, seed);
 
-        public override string HudHint(MgFrame f, int localSlot) => "그림자 한가운데에 서서 받으세요 — 붉은 가시 운석은 피하기";
+        public override string HudHint(MgFrame f, int localSlot) => Oc2Loc.T("그림자 한가운데에 서서 받으세요 — 붉은 가시 운석은 피하기");
     }
 
     internal sealed class MeteorCatchAi : MgAiBase

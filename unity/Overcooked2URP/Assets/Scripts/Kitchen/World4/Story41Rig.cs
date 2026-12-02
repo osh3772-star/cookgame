@@ -151,7 +151,7 @@ namespace Overcooked
                 case Story41Geometry.TrafficPhase.Warning:
                     Oc2AudioDirector.Instance.PlaySfx("cook_warning_01", 0.55f, 0f);
                     if (_warningCount <= WarningBanners && _director.hudView != null)
-                        _director.hudView.ShowBanner("곧 차가 지나가요! 닿으면 재료를 떨어뜨려요", Oc2Palette.StatusAmber, 1.1f);
+                        _director.hudView.ShowBanner(Oc2Loc.T("곧 차가 지나가요! 닿으면 재료를 떨어뜨려요"), Oc2Palette.StatusAmber, 1.1f);
                     break;
                 case Story41Geometry.TrafficPhase.Cars:
                     Oc2AudioDirector.Instance.PlaySfx("ui_back_01", 0.5f, 0f);

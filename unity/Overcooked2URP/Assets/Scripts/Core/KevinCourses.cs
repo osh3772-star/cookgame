@@ -34,7 +34,7 @@ namespace Overcooked
         };
 
         private static KitchenCourseSpec TwinKitchens() => Course(
-            "kevin-1", "쌍둥이 시식대", 240f, 5.45f, 3.90f, (300, 380, 520, 920), 1,
+            "kevin-1", Oc2Loc.T("쌍둥이 시식대"), 240f, 5.45f, 3.90f, (300, 380, 520, 920), 1,
             new Vector3(-2.9f, 0f, 0.5f), new Vector3(2.9f, 0f, 0.5f),
             Station("pass_plate_1", Counter, 0f, -2.48f, plate: true),
             Station("pass_plate_2", Counter, 0f, -1.24f, plate: true),
@@ -61,7 +61,7 @@ namespace Overcooked
             Crate("east_shrimp", "shrimp", 2.00f, -3.14f));
 
         private static KitchenCourseSpec MarketIslands() => Course(
-            "kevin-2", "별빛 시장 광장", 210f, 6.10f, 4.35f, (380, 480, 640, 0), 2,
+            "kevin-2", Oc2Loc.T("별빛 시장 광장"), 210f, 6.10f, 4.35f, (380, 480, 640, 0), 2,
             new Vector3(-0.85f, 0f, 0.55f), new Vector3(0.85f, 0f, -0.55f),
             Crate("northwest_flour", "flour", -4.10f, 2.31f, 180f),
             Crate("northwest_fish", "fish", -2.94f, 2.31f, 180f),
@@ -84,7 +84,7 @@ namespace Overcooked
         private static KitchenCourseSpec LoftKitchen()
         {
             const float loft = 1.30f;
-            var course = Course("kevin-3", "비취 다락 찜방", 280f, 5.75f, 4.15f, (500, 1000, 1200, 0), 1,
+            var course = Course("kevin-3", Oc2Loc.T("비취 다락 찜방"), 280f, 5.75f, 4.15f, (500, 1000, 1200, 0), 1,
                 new Vector3(-2.25f, 0f, -1.64f), new Vector3(2.35f, loft, 2.14f),
                 Crate("floor_fish", "fish", -4.88f, -1.43f, 90f),
                 Crate("floor_flour", "flour", -4.88f, -2.57f, 90f),
@@ -130,7 +130,7 @@ namespace Overcooked
         }
 
         private static KitchenCourseSpec HearthHall() => Course(
-            "kevin-4", "화로 옆 찻집", 240f, 5.70f, 4.10f, (340, 420, 580, 960), 2,
+            "kevin-4", Oc2Loc.T("화로 옆 찻집"), 240f, 5.70f, 4.10f, (340, 420, 580, 960), 2,
             new Vector3(-2.93f, 0f, -0.5f), new Vector3(2.93f, 0f, -0.5f),
             Station("west_chop", ChoppingBoard, -4.58f, 3.28f, 180f),
             Station("east_chop", ChoppingBoard, 4.58f, 3.28f, 180f),
@@ -156,7 +156,7 @@ namespace Overcooked
             Station("east_trash", TrashBin, 4.55f, -3.29f));
 
         private static KitchenCourseSpec Crossing() => Course(
-            "kevin-5", "두 가게 건널목", 240f, 6.00f, 4.10f, (180, 240, 320, 620), 1,
+            "kevin-5", Oc2Loc.T("두 가게 건널목"), 240f, 6.00f, 4.10f, (180, 240, 320, 620), 1,
             new Vector3(-3.40f, 0f, -0.65f), new Vector3(3.40f, 0f, -0.65f),
             Station("west_steam_outer", Steamer, -5.14f, 3.20f, 180f),
             Station("west_steam_inner", Steamer, -3.88f, 3.20f, 180f),
@@ -181,7 +181,7 @@ namespace Overcooked
         private static KitchenCourseSpec Switchbacks()
         {
             var course = Course(
-            "kevin-6", "굽이굽이 찜방", 240f, 6.00f, 4.20f, (160, 220, 320, 600), 0,
+            "kevin-6", Oc2Loc.T("굽이굽이 찜방"), 240f, 6.00f, 4.20f, (160, 220, 320, 600), 0,
             new Vector3(-3.76f, 0f, -1.65f), new Vector3(3.64f, 0f, 1.86f),
             Station("north_steam_west", Steamer, -4.60f, 3.38f, 180f),
             Station("north_steam_east", Steamer, -3.32f, 3.38f, 180f),
@@ -238,7 +238,7 @@ namespace Overcooked
         }
 
         private static KitchenCourseSpec ServiceWindow() => Course(
-            "kevin-7", "안뜰 배식창", 270f, 5.45f, 3.90f, (240, 300, 420, 800), 1,
+            "kevin-7", Oc2Loc.T("안뜰 배식창"), 270f, 5.45f, 3.90f, (240, 300, 420, 800), 1,
             new Vector3(-1.32f, 0f, 1.57f), new Vector3(1.32f, 0f, -1.57f),
             Station("pass_window", Counter, 0.50f, 0f),
             Crate("north_fish", "fish", -4.55f, 3.16f, 180f),
@@ -261,7 +261,7 @@ namespace Overcooked
             Station("south_trash", TrashBin, 4.27f, -3.16f));
 
         private static KitchenCourseSpec DispatchBelt() => Course(
-            "kevin-8", "교차 운반 주방", 240f, 5.75f, 4.30f, (180, 220, 300, 700), 1,
+            "kevin-8", Oc2Loc.T("교차 운반 주방"), 240f, 5.75f, 4.30f, (180, 220, 300, 700), 1,
             new Vector3(-2.83f, 0f, 1.78f), new Vector3(2.83f, 0f, -1.78f),
             Station("belt_junction", Counter, 0f, 0f),
             Station("belt_w1", Counter, -1.16f, 0f),
@@ -333,15 +333,15 @@ namespace Overcooked
                     new CourseRecipeSpec
                     {
                         recipeId = "steamed_fish",
-                        titleKo = "생선찜",
+                        titleKo = Oc2Loc.T("생선찜"),
                         requiredTokens = new[] { "fish:steamed" },
                         iconIds = new[] { "fish" },
                         basePoints = 65,
                         orderDuration = 82f
                     },
-                    Dumpling("beef", "소고기 만두", 95),
-                    Dumpling("carrot", "당근 만두", 90),
-                    Dumpling("shrimp", "새우 만두", 96)
+                    Dumpling("beef", Oc2Loc.T("소고기 만두"), 95),
+                    Dumpling("carrot", Oc2Loc.T("당근 만두"), 90),
+                    Dumpling("shrimp", Oc2Loc.T("새우 만두"), 96)
                 },
                 stations = stations
             };
@@ -361,7 +361,7 @@ namespace Overcooked
         {
             var crate = Station(id, StationKind.Crate, x, z, yaw);
             crate.crateIngredient = ingredient;
-            crate.labelKo = ingredient == "carrot" ? "당근" : Oc2CourseData.IngredientLabelsKo[ingredient];
+            crate.labelKo = ingredient == "carrot" ? Oc2Loc.T("당근") : Oc2CourseData.IngredientLabelsKo[ingredient];
             return crate;
         }
 
@@ -371,14 +371,14 @@ namespace Overcooked
             stationId = id,
             labelKo = kind switch
             {
-                ChoppingBoard => "도마",
-                Mixer => "반죽기",
-                Steamer => "찜기",
-                ServingPass => "배식대",
-                PlateReturn => "접시 반환대",
-                Sink => "싱크대",
-                TrashBin => "쓰레기통",
-                _ => "작업대"
+                ChoppingBoard => Oc2Loc.T("도마"),
+                Mixer => Oc2Loc.T("반죽기"),
+                Steamer => Oc2Loc.T("찜기"),
+                ServingPass => Oc2Loc.T("배식대"),
+                PlateReturn => Oc2Loc.T("접시 반환대"),
+                Sink => Oc2Loc.T("싱크대"),
+                TrashBin => Oc2Loc.T("쓰레기통"),
+                _ => Oc2Loc.T("작업대")
             },
             kind = kind,
             position = new Vector3(x, y, z),

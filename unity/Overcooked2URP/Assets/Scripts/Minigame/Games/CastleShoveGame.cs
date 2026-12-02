@@ -127,7 +127,7 @@ namespace Overcooked.Minigame
 
         public override IMgAi CreateAi(int slot, MgDifficulty d, uint seed) => new CastleShoveAi(slot, d, seed);
 
-        public override string HudHint(MgFrame f, int localSlot) => "B 돌진으로 밀어내고, Y를 누르고 버티세요";
+        public override string HudHint(MgFrame f, int localSlot) => Oc2Loc.T("B 돌진으로 밀어내고, Y를 누르고 버티세요");
     }
 
     internal sealed class CastleShoveAi : MgAiBase

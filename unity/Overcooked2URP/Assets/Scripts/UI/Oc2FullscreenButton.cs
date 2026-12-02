@@ -108,7 +108,7 @@ namespace Overcooked
         {
             // Unity applies display changes at the end of the frame. Read the actual mode
             // so the label also tracks the built-in Alt+Enter shortcut while the menu is open.
-            string text = Screen.fullScreen ? "전체 화면 켜짐" : "전체 화면 꺼짐";
+            string text = Screen.fullScreen ? Oc2Loc.T("전체 화면 켜짐") : Oc2Loc.T("전체 화면 꺼짐");
             if (_label.text != text) _label.text = text;
         }
 

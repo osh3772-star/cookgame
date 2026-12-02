@@ -1,0 +1,872 @@
+﻿key,batch,kind,file,line,occurrences,ko,ja,status,note
+Oc2CourseData.591,1,ui,Scripts/Core/Oc2CourseData.cs,591,2,스토리 1-1 · 사시미 비스트로,ストーリー 1-1 ・ さしみビストロ,done,코스 제목이지만 WorldMapHudView 표시에 쓰이는 공용 문자열이라 1배치에서 번역. 3배치 코스 제목과 표기 통일할 것
+Oc2GameSession.50,1,ui,Scripts/Core/Oc2GameSession.cs,50,1,안경 셰프,メガネシェフ,done,
+Oc2GameSession.51,1,ui,Scripts/Core/Oc2GameSession.cs,51,1,다람쥐 셰프,リスシェフ,done,
+Oc2GameSession.52,1,ui,Scripts/Core/Oc2GameSession.cs,52,1,초록 셰프,グリーンシェフ,done,
+Oc2GameSession.53,1,ui,Scripts/Core/Oc2GameSession.cs,53,1,외계인 셰프,宇宙人シェフ,done,
+Oc2GameSession.54,1,ui,Scripts/Core/Oc2GameSession.cs,54,1,판다 셰프,パンダシェフ,done,
+Oc2GameSession.55,1,ui,Scripts/Core/Oc2GameSession.cs,55,1,고양이 셰프,ネコシェフ,done,
+Oc2GameSession.56,1,ui,Scripts/Core/Oc2GameSession.cs,56,1,할머니 셰프,おばあちゃんシェフ,done,
+Oc2GameSession.57,1,ui,Scripts/Core/Oc2GameSession.cs,57,1,원숭이 셰프,サルシェフ,done,
+Oc2GameSession.58,1,ui,Scripts/Core/Oc2GameSession.cs,58,1,바다코끼리 셰프,セイウチシェフ,done,
+Oc2GameSession.59,1,ui,Scripts/Core/Oc2GameSession.cs,59,1,유니콘 셰프,ユニコーンシェフ,done,
+Oc2GameSession.60,1,ui,Scripts/Core/Oc2GameSession.cs,60,2,클래식 셰프,クラシックシェフ,done,
+Oc2GameSession.61,1,ui,Scripts/Core/Oc2GameSession.cs,61,2,트리포 셰프,トリポシェフ,done,고유명사 Tripo의 음차. 원작 표기 아님
+Oc2GameSession.157,1,ui,Scripts/Core/Oc2GameSession.cs,157,1,WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시,WASD 移動 ・ Space 拾う ・ F 切る ・ 左Shift ダッシュ,done,
+Oc2GameSession.158,1,ui,Scripts/Core/Oc2GameSession.cs,158,1,방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시,方向キー 移動 ・ Enter 拾う ・ 右Ctrl 切る ・ 右Shift ダッシュ,done,
+Oc2GameSession.237,1,ui,Scripts/Core/Oc2GameSession.cs,237,2,계속하기,つづける,done,
+KitchenMatchDirector.692,1,ui,Scripts/Kitchen/KitchenMatchDirector.cs,692,2,다시 시작,リスタート,done,KitchenMatchDirector 결과 화면 버튼과 공용
+Oc2OnlineKitchen.426,1,ui,Scripts/Netcode/Oc2OnlineKitchen.cs,426,3,온라인 2인,オンライン2人,done,Oc2OnlineKitchen 표시에 쓰이는 공용 문자열. 온라인 UI 본문은 2배치
+KitchenHudView.98,1,ui,Scripts/UI/KitchenHudView.cs,98,2,메뉴 (Esc),メニュー (Esc),done,
+KitchenHudView.98#2,1,ui,Scripts/UI/KitchenHudView.cs,98,1,메뉴 (+),メニュー (+),done,
+KitchenHudView.99,1,ui,Scripts/UI/KitchenHudView.cs,99,2,계속하기 (Esc),つづける (Esc),done,
+KitchenHudView.99#2,1,ui,Scripts/UI/KitchenHudView.cs,99,1,계속하기 (+),つづける (+),done,
+KitchenHudView.106,1,ui,Scripts/UI/KitchenHudView.cs,106,2,{slot + 1}P 스틱 이동 · A 집기 · Y 썰기 · B 대시,{slot + 1}P スティック移動 ・ A 拾う ・ Y 切る ・ B ダッシュ,done,
+KitchenHudView.150,1,ui,Scripts/UI/KitchenHudView.cs,150,1,0점,0点,done,
+KitchenHudView.156,1,ui,Scripts/UI/KitchenHudView.cs,156,1,팁 ×1,チップ ×1,done,OC2 일본어판의 チップ 표기에 맞춤
+KitchenHudView.178,1,ui,Scripts/UI/KitchenHudView.cs,178,1,목표 3★ {_director.Course.GetStarThresholds(_director.CurrentPlayerCount).star3}점,目標 3★ {_director.Course.GetStarThresholds(_director.CurrentPlayerCount).star3}点,done,
+KitchenHudView.255,1,ui,Scripts/UI/KitchenHudView.cs,255,1,일시 정지 · 주방 & 캐릭터 설정,一時停止 ・ キッチン＆キャラクター設定,done,
+KitchenHudView.296,1,ui,Scripts/UI/KitchenHudView.cs,296,2,파트너 AI: 켜짐 (H),パートナーAI：ON (H),done,
+KitchenHudView.309,1,ui,Scripts/UI/KitchenHudView.cs,309,2,1P 조작: WASD,1P操作：WASD,done,
+KitchenHudView.319,1,ui,Scripts/UI/KitchenHudView.cs,319,1,배경 음악,BGM,done,
+KitchenHudView.334,1,ui,Scripts/UI/KitchenHudView.cs,334,1,효과음,効果音,done,
+KitchenHudView.352,1,ui,Scripts/UI/KitchenHudView.cs,352,1,월드맵으로 나가기,ワールドマップへ出る,done,
+KitchenHudView.372,1,ui,Scripts/UI/KitchenHudView.cs,372,3,게임 종료,ゲーム終了,done,
+KitchenHudView.543,1,ui,Scripts/UI/KitchenHudView.cs,543,1,영업 완료!,営業終了！,done,
+KitchenHudView.593,1,ui,Scripts/UI/KitchenHudView.cs,593,1,다시 도전 (Restart),再挑戦 (Restart),done,
+KitchenHudView.597,1,ui,Scripts/UI/KitchenHudView.cs,597,1,월드맵으로,ワールドマップへ,done,
+KitchenHudView.702,1,ui,Scripts/UI/KitchenHudView.cs,702,1,파트너 AI: 꺼짐 (H),パートナーAI：OFF (H),done,
+KitchenHudView.706,1,ui,Scripts/UI/KitchenHudView.cs,706,1,1P 조작: 방향키,1P操作：方向キー,done,
+KitchenHudView.736,1,ui,Scripts/UI/KitchenHudView.cs,736,1,{c.titleKo} · 영업 대성공!,{c.titleKo} ・ 営業大成功！,done,
+KitchenHudView.736#2,1,ui,Scripts/UI/KitchenHudView.cs,736,1,시간 종료 · 재도전!,時間切れ ・ 再挑戦！,done,
+KitchenHudView.749,1,ui,Scripts/UI/KitchenHudView.cs,749,1,별 없음,星なし,done,
+KitchenHudView.751,1,ui,Scripts/UI/KitchenHudView.cs,751,1,전달 완료 ×{eng.DeliveredCount}   |   실패 ×{eng.ExpiredCount}   |   현재 팁 ×{eng.TipMultiplier}\n,配達完了 ×{eng.DeliveredCount}   |   失敗 ×{eng.ExpiredCount}   |   現在のチップ ×{eng.TipMultiplier}\n,done,
+KitchenHudView.752,1,ui,Scripts/UI/KitchenHudView.cs,752,1,획득 점수 {eng.Score}점\n{targets}\n,獲得スコア {eng.Score}点\n{targets}\n,done,
+KitchenHudView.753,1,ui,Scripts/UI/KitchenHudView.cs,753,1,최고 기록 {rec.bestScore}점 ({bestStars})  |  팀: {Oc2GameSession.GetChefRosterLabel(0)} · {Oc2GameSession.GetChefRosterLabel(1)},ベスト記録 {rec.bestScore}点 ({bestStars})  |  チーム： {Oc2GameSession.GetChefRosterLabel(0)} ・ {Oc2GameSession.GetChefRosterLabel(1)},done,
+KitchenHudView.779,1,ui,Scripts/UI/KitchenHudView.cs,779,1,{shownScore}점,{shownScore}点,done,
+KitchenHudView.786,1,ui,Scripts/UI/KitchenHudView.cs,786,1,팁 ×{tip},チップ ×{tip},done,OC2 일본어판의 チップ 표기에 맞춤
+KitchenHudView.805,1,ui,Scripts/UI/KitchenHudView.cs,805,1,준비 {secTotal / 60:00}:{secTotal % 60:00},準備 {secTotal / 60:00}:{secTotal % 60:00},done,매치 시작 전 준비 카운트다운 표시로 추정. 연결 단위에서 실제 표시 위치 재확인 필요
+KitchenHudView.826,1,ui,Scripts/UI/KitchenHudView.cs,826,1,스틱 이동 · A 집기/놓기 · Y 썰기 · B 대시,スティック移動 ・ A 拾う/置く ・ Y 切る ・ B ダッシュ,done,
+KitchenHudView.827,1,ui,Scripts/UI/KitchenHudView.cs,827,1,WASD 이동 · E 집기/놓기 · F 썰기 · Shift 대시,WASD 移動 ・ E 拾う/置く ・ F 切る ・ Shift ダッシュ,done,
+KitchenHudView.828,1,ui,Scripts/UI/KitchenHudView.cs,828,1,셰프 {activeIdx + 1} 조종  |  {guide},シェフ {activeIdx + 1} 操作中  |  {guide},done,
+KitchenHudView.834,1,ui,Scripts/UI/KitchenHudView.cs,834,1,셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  X 교체 · + 메뉴 · H AI,シェフ {activeIdx + 1} ({activeLabel}) 操作中  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  X 交代 ・ + メニュー ・ H AI,done,
+KitchenHudView.835,1,ui,Scripts/UI/KitchenHudView.cs,835,1,셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  Tab 교체 · H AI,シェフ {activeIdx + 1} ({activeLabel}) 操作中  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  Tab 交代 ・ H AI,done,
+Oc2FrontMenu.151,1,ui,Scripts/UI/Oc2FrontMenu.cs,151,1,↑↓ 이동   A 선택   B 뒤로,↑↓ 移動   A 決定   B 戻る,done,
+Oc2FrontMenu.151#2,1,ui,Scripts/UI/Oc2FrontMenu.cs,151,1,↑↓ 이동   Enter 선택   Esc 뒤로,↑↓ 移動   Enter 決定   Esc 戻る,done,
+Oc2FullscreenButton.111,1,ui,Scripts/UI/Oc2FullscreenButton.cs,111,1,전체 화면 켜짐,フルスクリーン ON,done,
+Oc2FullscreenButton.111#2,1,ui,Scripts/UI/Oc2FullscreenButton.cs,111,1,전체 화면 꺼짐,フルスクリーン OFF,done,
+Oc2LoadingScreen.212,1,ui,Scripts/UI/Oc2LoadingScreen.cs,212,1,로딩 중... {Mathf.RoundToInt(progress * 100f)}%,ロード中... {Mathf.RoundToInt(progress * 100f)}%,done,
+Oc2LoadingScreen.217,1,ui,Scripts/UI/Oc2LoadingScreen.cs,217,2,로딩,ロード中,done,
+Oc2LoadingScreen.289,1,ui,Scripts/UI/Oc2LoadingScreen.cs,289,1,로딩 중...,ロード中...,done,
+WorldMapHudView.18,1,ui,Scripts/UI/WorldMapHudView.cs,18,1,아무 키를 누르거나 화면을 클릭하세요,いずれかのキーを押すか、画面をクリックしてください,done,
+WorldMapHudView.187,1,ui,Scripts/UI/WorldMapHudView.cs,187,2,주방 입장 (Enter),キッチンへ (Enter),done,
+WorldMapHudView.187#2,1,ui,Scripts/UI/WorldMapHudView.cs,187,1,주방 입장 (A),キッチンへ (A),done,
+WorldMapHudView.197,1,ui,Scripts/UI/WorldMapHudView.cs,197,1,A 버튼을 눌러 시작하세요,Aボタンを押してスタート,done,
+WorldMapHudView.199,1,ui,Scripts/UI/WorldMapHudView.cs,199,1,<color=#FFD96B><b>스틱</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>B</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>Y</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>A</b></color> 스테이지 입장,<color=#FFD96B><b>スティック</b></color> トラック運転  <color=#A48668>·</color>  <color=#FFD96B><b>B</b></color> ブースト  <color=#A48668>·</color>  <color=#FFD96B><b>Y</b></color> 視点切替  <color=#A48668>·</color>  <color=#7EF2A8><b>A</b></color> ステージへ,done,
+WorldMapHudView.200,1,ui,Scripts/UI/WorldMapHudView.cs,200,2,<color=#FFD96B><b>WASD</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>Shift</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>C</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>Enter</b></color> 스테이지 입장,<color=#FFD96B><b>WASD</b></color> トラック運転  <color=#A48668>·</color>  <color=#FFD96B><b>Shift</b></color> ブースト  <color=#A48668>·</color>  <color=#FFD96B><b>C</b></color> 視点切替  <color=#A48668>·</color>  <color=#7EF2A8><b>Enter</b></color> ステージへ,done,
+WorldMapHudView.201,1,ui,Scripts/UI/WorldMapHudView.cs,201,2,닫기 (Esc),閉じる (Esc),done,
+WorldMapHudView.201#2,1,ui,Scripts/UI/WorldMapHudView.cs,201,1,닫기 (B),閉じる (B),done,
+WorldMapHudView.204,1,ui,Scripts/UI/WorldMapHudView.cs,204,2,ENTER 불러오기 · ESC 뒤로,ENTER 読み込み ・ ESC 戻る,done,
+WorldMapHudView.204#2,1,ui,Scripts/UI/WorldMapHudView.cs,204,1,A 불러오기 · B 뒤로,A 読み込み ・ B 戻る,done,
+WorldMapHudView.208,1,ui,Scripts/UI/WorldMapHudView.cs,208,2,방장이 시작,ホストが開始,done,
+WorldMapHudView.208#2,1,ui,Scripts/UI/WorldMapHudView.cs,208,2,잠김 (진입 불가),ロック中（入れません）,done,
+WorldMapHudView.294,1,ui,Scripts/UI/WorldMapHudView.cs,294,2,메인 메뉴,メインメニュー,done,
+WorldMapHudView.295,1,ui,Scripts/UI/WorldMapHudView.cs,295,2,이어서 하기,つづきから,done,
+WorldMapHudView.296,1,ui,Scripts/UI/WorldMapHudView.cs,296,2,스토리 모드,ストーリーモード,done,
+WorldMapHudView.299,1,ui,Scripts/UI/WorldMapHudView.cs,299,2,설정,設定,done,
+WorldMapHudView.300,1,ui,Scripts/UI/WorldMapHudView.cs,300,1,타이틀로,タイトルへ,done,
+WorldMapHudView.321,1,ui,Scripts/UI/WorldMapHudView.cs,321,1,스테이지 선택,ステージ選択,done,
+WorldMapHudView.322,1,ui,Scripts/UI/WorldMapHudView.cs,322,2,셰프 선택,シェフ選択,done,
+WorldMapHudView.323,1,ui,Scripts/UI/WorldMapHudView.cs,323,1,불러오기,読み込み,done,
+WorldMapHudView.324,1,ui,Scripts/UI/WorldMapHudView.cs,324,1,1-1 바로 시작,1-1 からすぐスタート,done,보간 문자열 조각 — Oc2OnlineKitchen.cs:518-519의 한 문장이 줄 단위 추출로 분리됨. 연결 단위에서 원문 전체 확인 필요
+WorldMapHudView.326,1,ui,Scripts/UI/WorldMapHudView.cs,326,1,메인 메뉴로,メインメニューへ,done,
+WorldMapHudView.350,1,ui,Scripts/UI/WorldMapHudView.cs,350,1,세이브 슬롯,セーブスロット,done,
+WorldMapHudView.379,1,ui,Scripts/UI/WorldMapHudView.cs,379,1,이 세이브로 계속하기,このセーブでつづける,done,
+WorldMapHudView.384,1,ui,Scripts/UI/WorldMapHudView.cs,384,1,뒤로,戻る,done,
+WorldMapHudView.434,1,ui,Scripts/UI/WorldMapHudView.cs,434,1,슬롯 0{index + 1},スロット 0{index + 1},done,
+WorldMapHudView.442,1,ui,Scripts/UI/WorldMapHudView.cs,442,1,자동 저장,オートセーブ,done,
+WorldMapHudView.467,1,ui,Scripts/UI/WorldMapHudView.cs,467,1,스토리 1-5,ストーリー 1-5,done,
+WorldMapHudView.495,1,ui,Scripts/UI/WorldMapHudView.cs,495,2,비어 있음,空き,done,
+WorldMapHudView.533,1,ui,Scripts/UI/WorldMapHudView.cs,533,1,스토리 1-5 · ...,ストーリー 1-5 ・ ...,done,
+WorldMapHudView.564,1,ui,Scripts/UI/WorldMapHudView.cs,564,1,클리어 {_director.ClearedStageCount()} / {_director.TotalStageCount} 스테이지,クリア {_director.ClearedStageCount()} / {_director.TotalStageCount} ステージ,done,
+WorldMapHudView.570,1,ui,Scripts/UI/WorldMapHudView.cs,570,1,자동 저장 · 클라우드 동기화 켜짐,オートセーブ ・ クラウド同期 ON,done,
+WorldMapHudView.570#2,1,ui,Scripts/UI/WorldMapHudView.cs,570,1,자동 저장 · 로컬 저장 (클라우드 꺼짐),オートセーブ ・ ローカル保存（クラウド OFF）,done,
+WorldMapHudView.571,1,ui,Scripts/UI/WorldMapHudView.cs,571,1,아직 저장된 진행이 없습니다 — 모험을 시작하면 자동으로 저장됩니다,まだセーブデータがありません — 冒険を始めると自動で保存されます,done,
+WorldMapHudView.617,1,ui,Scripts/UI/WorldMapHudView.cs,617,1,{player + 1}P 셰프,{player + 1}P シェフ,done,
+WorldMapHudView.671,1,ui,Scripts/UI/WorldMapHudView.cs,671,1,클래식 셰프는 전용 모델 준비 중이라 기본 모델로 표시됩니다,クラシックシェフは専用モデル準備中のため、基本モデルで表示されます,done,
+WorldMapHudView.676,1,ui,Scripts/UI/WorldMapHudView.cs,676,1,선택 완료 · 월드맵으로,選択完了 ・ ワールドマップへ,done,
+WorldMapHudView.681,1,ui,Scripts/UI/WorldMapHudView.cs,681,1,ENTER 확정 · ESC 취소 · 1P ←→ · 2P A/D,ENTER 決定 ・ ESC キャンセル ・ 1P ←→ ・ 2P A/D,done,
+WorldMapHudView.995,1,ui,Scripts/UI/WorldMapHudView.cs,995,1,본편 월드 · {baseCount},本編ワールド ・ {baseCount},done,
+WorldMapHudView.995#2,1,ui,Scripts/UI/WorldMapHudView.cs,995,1,비치 DLC · {beachCount},ビーチDLC ・ {beachCount},done,
+WorldMapHudView.995#3,1,ui,Scripts/UI/WorldMapHudView.cs,995,1,윈터 스페셜 · {winterCount},ウィンタースペシャル ・ {winterCount},done,
+WorldMapHudView.1051,1,ui,Scripts/UI/WorldMapHudView.cs,1051,2,맵 펼치기,マップを開く,done,
+WorldMapHudView.1058,1,ui,Scripts/UI/WorldMapHudView.cs,1058,2,C 전체시점,C 全体視点,done,
+WorldMapHudView.1077,1,ui,Scripts/UI/WorldMapHudView.cs,1077,2,<color=#FFD859><b>{Oc2GameSession.TotalStars()}</b></color> <size=16><color=#F7E8CE>별 획득</color></size>,<color=#FFD859><b>{Oc2GameSession.TotalStars()}</b></color> <size=16><color=#F7E8CE>星獲得</color></size>,done,
+WorldMapHudView.1156,1,ui,Scripts/UI/WorldMapHudView.cs,1156,2,튜토리얼,チュートリアル,done,
+WorldMapHudView.1157,1,ui,Scripts/UI/WorldMapHudView.cs,1157,1,1-1 사시미,1-1 さしみ,done,
+WorldMapHudView.1158,1,ui,Scripts/UI/WorldMapHudView.cs,1158,1,1-2 물가초밥,1-2 水辺のすし,done,
+WorldMapHudView.1159,1,ui,Scripts/UI/WorldMapHudView.cs,1159,1,1-3 두구역,1-3 2エリア,done,
+WorldMapHudView.1160,1,ui,Scripts/UI/WorldMapHudView.cs,1160,1,1-4 컨베이어,1-4 コンベア,done,
+WorldMapHudView.1161,1,ui,Scripts/UI/WorldMapHudView.cs,1161,1,1-5 곤돌라,1-5 ゴンドラ,done,
+WorldMapHudView.1162,1,ui,Scripts/UI/WorldMapHudView.cs,1162,1,1-6 열기구,1-6 気球,done,
+WorldMapHudView.1177,1,ui,Scripts/UI/WorldMapHudView.cs,1177,1,2-1 뗏목,2-1 いかだ,done,
+WorldMapHudView.1178,1,ui,Scripts/UI/WorldMapHudView.cs,1178,1,2-2 열기구,2-2 気球,done,
+WorldMapHudView.1179,1,ui,Scripts/UI/WorldMapHudView.cs,1179,1,2-3 셔틀,2-3 シャトル,done,
+WorldMapHudView.1180,1,ui,Scripts/UI/WorldMapHudView.cs,1180,1,2-4 광산,2-4 鉱山,done,
+WorldMapHudView.1181,1,ui,Scripts/UI/WorldMapHudView.cs,1181,1,2-5 광차,2-5 トロッコ,done,
+WorldMapHudView.1182,1,ui,Scripts/UI/WorldMapHudView.cs,1182,1,2-6 회전,2-6 回転,done,
+WorldMapHudView.1197,1,ui,Scripts/UI/WorldMapHudView.cs,1197,1,3-1 성 식당,3-1 城の食堂,done,
+WorldMapHudView.1198,1,ui,Scripts/UI/WorldMapHudView.cs,1198,1,3-2 성 주방,3-2 城のキッチン,done,
+WorldMapHudView.1199,1,ui,Scripts/UI/WorldMapHudView.cs,1199,1,3-3 이동카운터,3-3 移動カウンター,done,
+WorldMapHudView.1200,1,ui,Scripts/UI/WorldMapHudView.cs,1200,1,3-4 배식해치,3-4 配膳ハッチ,done,
+WorldMapHudView.1201,1,ui,Scripts/UI/WorldMapHudView.cs,1201,1,3-5 이동뗏목,3-5 移動いかだ,done,
+WorldMapHudView.1202,1,ui,Scripts/UI/WorldMapHudView.cs,1202,1,3-6 해적선,3-6 海賊船,done,
+WorldMapHudView.1217,1,ui,Scripts/UI/WorldMapHudView.cs,1217,1,4-1 스시거리,4-1 すしストリート,done,
+WorldMapHudView.1218,1,ui,Scripts/UI/WorldMapHudView.cs,1218,1,4-2 뗏목,4-2 いかだ,done,
+WorldMapHudView.1219,1,ui,Scripts/UI/WorldMapHudView.cs,1219,1,4-3 캠프,4-3 キャンプ,done,
+WorldMapHudView.1220,1,ui,Scripts/UI/WorldMapHudView.cs,1220,1,4-4 늪 강,4-4 沼の川,done,
+WorldMapHudView.1221,1,ui,Scripts/UI/WorldMapHudView.cs,1221,1,4-5 스시집,4-5 すし屋,done,
+WorldMapHudView.1222,1,ui,Scripts/UI/WorldMapHudView.cs,1222,1,4-6 광산,4-6 鉱山,done,
+WorldMapHudView.1234,1,ui,Scripts/UI/WorldMapHudView.cs,1234,1,윈터,ウィンター,done,
+WorldMapHudView.1237,1,ui,Scripts/UI/WorldMapHudView.cs,1237,1,W1-1 광장,W1-1 広場,done,
+WorldMapHudView.1238,1,ui,Scripts/UI/WorldMapHudView.cs,1238,1,W1-2 눈다리,W1-2 雪の橋,done,
+WorldMapHudView.1239,1,ui,Scripts/UI/WorldMapHudView.cs,1239,1,W1-3 웅덩이,W1-3 水たまり,done,
+WorldMapHudView.1240,1,ui,Scripts/UI/WorldMapHudView.cs,1240,1,W1-4 분리벽,W1-4 仕切り壁,done,
+WorldMapHudView.1241,1,ui,Scripts/UI/WorldMapHudView.cs,1241,1,W1-5 돌풍,W1-5 突風,done,
+WorldMapHudView.1242,1,ui,Scripts/UI/WorldMapHudView.cs,1242,1,W2-1 버튼,W2-1 ボタン,done,
+WorldMapHudView.1243,1,ui,Scripts/UI/WorldMapHudView.cs,1243,1,W2-2 샬레,W2-2 シャレー,done,
+WorldMapHudView.1244,1,ui,Scripts/UI/WorldMapHudView.cs,1244,1,W2-3 대포,W2-3 大砲,done,
+WorldMapHudView.1374,1,ui,Scripts/UI/WorldMapHudView.cs,1374,1,튜토리얼 · 양파 왕의 성,チュートリアル ・ タマネギ王の城,done,
+WorldMapHudView.1381,1,ui,Scripts/UI/WorldMapHudView.cs,1381,2,미도전 · 새 주방,未挑戦 ・ 新しいキッチン,done,
+WorldMapHudView.1450,1,ui,Scripts/UI/WorldMapHudView.cs,1450,2,스토리,ストーリー,done,
+WorldMapHudView.1464,1,ui,Scripts/UI/WorldMapHudView.cs,1464,1,맵 접기,マップを閉じる,done,
+WorldMapHudView.1479,1,ui,Scripts/UI/WorldMapHudView.cs,1479,1,오디오 · 게임 설정,オーディオ ・ ゲーム設定,done,
+WorldMapHudView.1485,1,ui,Scripts/UI/WorldMapHudView.cs,1485,1,배경 음악 (MusicVol),BGM (MusicVol),done,
+WorldMapHudView.1502,1,ui,Scripts/UI/WorldMapHudView.cs,1502,1,효과음 (SFXVol),効果音 (SFXVol),done,
+WorldMapHudView.1721,1,ui,Scripts/UI/WorldMapHudView.cs,1721,1,C 추적시점,C 追跡視点,done,
+WorldMapHudView.1735,1,ui,Scripts/UI/WorldMapHudView.cs,1735,1,케빈 챌린지,ケビンチャレンジ,done,
+WorldMapHudView.1736,1,ui,Scripts/UI/WorldMapHudView.cs,1736,1,비치 DLC,ビーチDLC,done,
+WorldMapHudView.1737,1,ui,Scripts/UI/WorldMapHudView.cs,1737,1,윈터 스페셜,ウィンタースペシャル,done,
+WorldMapHudView.1738,1,ui,Scripts/UI/WorldMapHudView.cs,1738,1,피날레,フィナーレ,done,
+WorldMapHudView.1762,1,ui,Scripts/UI/WorldMapHudView.cs,1762,1,온라인 2인 협동 주방,オンライン2人協力キッチン,done,
+WorldMapHudView.1767,1,ui,Scripts/UI/WorldMapHudView.cs,1767,1,잠김 · 이전 스테이지를 클리어하면 열립니다,ロック中 ・ 前のステージをクリアすると解放されます,done,
+WorldMapHudView.1772,1,ui,Scripts/UI/WorldMapHudView.cs,1772,1,최고 기록 {beacon.BestScore:N0}점,ベスト記録 {beacon.BestScore:N0}点,done,
+BeachCourses.651,2,message,Scripts/Core/BeachCourses.cs,651,21,도마,まな板,done,
+BeachCourses.660,2,message,Scripts/Core/BeachCourses.cs,660,17,배식대,配膳台,done,
+BeachCourses.662,2,message,Scripts/Core/BeachCourses.cs,662,29,싱크대,シンク,done,
+BeachCourses.663,2,message,Scripts/Core/BeachCourses.cs,663,36,쓰레기통,ゴミ箱,done,
+BeachCourses.664,2,message,Scripts/Core/BeachCourses.cs,664,35,작업대,作業台,done,
+CityMarketCourses.288,2,message,Scripts/Core/CityMarketCourses.cs,288,6,냄비,鍋,done,
+CityMarketCourses.289,2,message,Scripts/Core/CityMarketCourses.cs,289,11,프라이팬,フライパン,done,
+CityMarketCourses.295,2,message,Scripts/Core/CityMarketCourses.cs,295,12,소화기,消火器,done,
+Oc2CourseData.931,2,message,Scripts/Core/Oc2CourseData.cs,931,5,토마토 파스타,トマトパスタ,done,
+Oc2CourseData.1190,2,message,Scripts/Core/Oc2CourseData.cs,1190,5,버섯 파스타,キノコパスタ,done,
+SwampWorldCourses.Story44.8,2,message,Scripts/Core/World4/SwampWorldCourses.Story44.cs,8,4,늪 강,沼の川,done,스토리 4-4 코스 제목. 휴리스틱으로 2배치에 분류됨 — 3배치 코스 제목과 표기 통일할 것
+BeachRig.315,2,message,Scripts/Kitchen/BeachRig.cs,315,1,재료대가 회전했어요!,材料台が回転しました！,done,
+BeachRig.534,2,message,Scripts/Kitchen/BeachRig.cs,534,1,파도가 주방을 재배치했습니다!,波でキッチンが再配置されました！,done,
+EnvironmentFire.99,2,message,Scripts/Kitchen/EnvironmentFire.cs,99,1,바닥 화재 주의!,床の火災に注意！,done,
+KevinKitchenRig.348,2,message,Scripts/Kitchen/Kevin/KevinKitchenRig.cs,348,1,돌풍이 다가옵니다,突風が近づいています,done,
+KevinKitchenRig.422,2,message,Scripts/Kitchen/Kevin/KevinKitchenRig.cs,422,1,가운데 화로가 곧 점화됩니다,中央の火炉がまもなく点火します,done,
+KitchenMatchDirector.180,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,180,1,패드 연결이 끊겼어요,ゲームパッドの接続が切れました,done,
+KitchenMatchDirector.598,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,598,1,준비...,準備...,done,
+KitchenMatchDirector.617,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,617,1,요리 시작!,料理スタート！,done,
+KitchenMatchDirector.627,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,627,2,책장 거울로 층간 이동,本棚の鏡で階を移動,done,
+KitchenMatchDirector.628,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,628,1,거울로 반대편 주방 이동,鏡で反対側のキッチンへ移動,done,
+KitchenMatchDirector.629,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,629,1,주방 이동 후에도 주문 유지,キッチンを移動しても注文はそのまま,done,
+KitchenMatchDirector.635,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,635,1,화덕이 과열되면 소화기로,かまどが過熱したら消火器で,done,
+KitchenMatchDirector.636,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,636,1,떠오른 발판으로 이동,浮き上がった足場へ移動,done,
+KitchenMatchDirector.637,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,637,1,회전 벨트에서 재료 받기,回転ベルトから材料を受け取る,done,
+KitchenMatchDirector.638,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,638,2,조이스틱으로 재료판을 움직여 재료를 건네기,ジョイスティックで材料プレートを動かして材料を渡す,done,
+KitchenMatchDirector.639,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,639,2,벨트로 재료를 옮기세요,ベルトで材料を運んでください,done,
+KitchenMatchDirector.640,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,640,2,세 차례의 연회 주문,3回の宴会注文,done,
+KitchenMatchDirector.646,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,646,1,패스 카운터로 재료와 접시 전달,パスカウンターで材料と皿を受け渡し,done,
+KitchenMatchDirector.647,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,647,1,계단이나 리프트로 층간 이동,階段やリフトで階を移動,done,
+KitchenMatchDirector.648,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,648,1,화로가 식으면 중앙 통로 이용,火炉が冷えたら中央通路を利用,done,
+KitchenMatchDirector.649,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,649,1,중앙 횡단보도로 이동,中央の横断歩道へ移動,done,
+KitchenMatchDirector.650,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,650,1,벨트에 재료를 올려 보내세요,ベルトに材料を乗せて送ってください,done,
+KitchenMatchDirector.693,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,693,1,목표 3★ {course.GetStarThresholds(CurrentPlayerCount).star3}점,目標 3★ {course.GetStarThresholds(CurrentPlayerCount).star3}点,done,
+KitchenMatchDirector.706,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,706,1,월드맵,ワールドマップ,done,
+KitchenMatchDirector.778,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,778,1,+{outcome.pointsAwarded}점! ({outcome.matchedRecipeTitleKo}),+{outcome.pointsAwarded}点！ ({outcome.matchedRecipeTitleKo}),done,
+KitchenMatchDirector.784,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,784,1,주문과 다른 요리입니다!,注文と違う料理です！,done,
+KitchenMatchDirector.904,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,904,1,파트너 AI 켜짐,パートナーAI ON,done,
+KitchenMatchDirector.904#2,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,904,1,파트너 AI 꺼짐,パートナーAI OFF,done,
+KitchenMatchDirector.928,2,message,Scripts/Kitchen/KitchenMatchDirector.cs,928,1,서두르세요! 30초 남았습니다!,急いで！ 残り30秒！,done,
+World5PhaseRig.16,2,message,Scripts/Kitchen/Reviewed/World5/World5PhaseRig.cs,16,2,외계 행성,エイリアンの惑星,done,
+World5PhaseRig.16#2,2,message,Scripts/Kitchen/Reviewed/World5/World5PhaseRig.cs,16,2,우주 소용돌이,宇宙の渦,done,
+World5PhaseRig.16#3,2,message,Scripts/Kitchen/Reviewed/World5/World5PhaseRig.cs,16,2,마법 성,魔法の城,done,
+World5PhaseRig.63,2,message,Scripts/Kitchen/Reviewed/World5/World5PhaseRig.cs,63,2,소용돌이 원정,渦の遠征,done,
+World5PhaseRig.70,2,message,Scripts/Kitchen/Reviewed/World5/World5PhaseRig.cs,70,2,소고기 파스타,牛肉パスタ,done,
+World5PhaseRig.117,2,message,Scripts/Kitchen/Reviewed/World5/World5PhaseRig.cs,117,12,접시 반환,皿返却,done,
+World5PhaseRig.139,2,message,Scripts/Kitchen/Reviewed/World5/World5PhaseRig.cs,139,2,{PhaseNames[next]} 이동까지 5초,{PhaseNames[next]}への移動まで5秒,done,
+World5PhaseRig.154,2,message,Scripts/Kitchen/Reviewed/World5/World5PhaseRig.cs,154,2,생선 파스타,魚パスタ,done,
+World5PhaseRig.155,2,message,Scripts/Kitchen/Reviewed/World5/World5PhaseRig.cs,155,2,새우 파스타,エビパスタ,done,
+World6AlienRig.79,2,message,Scripts/Kitchen/Reviewed/World6/World6AlienRig.cs,79,2,벨트 방향: 정방향,ベルト方向：正方向,done,
+World6AlienRig.79#2,2,message,Scripts/Kitchen/Reviewed/World6/World6AlienRig.cs,79,2,벨트 방향: 역방향,ベルト方向：逆方向,done,
+World6AlienRig.115,2,message,Scripts/Kitchen/Reviewed/World6/World6AlienRig.cs,115,2,수위 하강 — 징검다리 노출,水位低下 — 飛び石が出現,done,
+World6AlienRig.115#2,2,message,Scripts/Kitchen/Reviewed/World6/World6AlienRig.cs,115,2,수위 상승 — 징검다리 침수,水位上昇 — 飛び石が水没,done,
+World6AlienRig.363,2,message,Scripts/Kitchen/Reviewed/World6/World6AlienRig.cs,363,2,별관 침수 주의,別館の浸水に注意,done,
+WinterRig.391,2,message,Scripts/Kitchen/Winter/WinterRig.cs,391,1,테이블 교체: 냄비 · 배식대 활성화!,テーブル交代：鍋 ・ 配膳台が使用可能に！,done,
+WinterRig.391#2,2,message,Scripts/Kitchen/Winter/WinterRig.cs,391,1,테이블 교체: 도마 · 싱크대 활성화!,テーブル交代：まな板 ・ シンクが使用可能に！,done,
+WinterRig.459,2,message,Scripts/Kitchen/Winter/WinterRig.cs,459,1,백팩 복귀 중... ({slot.RespawnTimer:0.0}초),バックパック復帰中... ({slot.RespawnTimer:0.0}秒),done,
+WinterRig.488,2,message,Scripts/Kitchen/Winter/WinterRig.cs,488,1,{labelKo} 백팩 착용! 작업키/파트너로 꺼내세요,{labelKo} バックパック装着！ 作業キー/パートナーで取り出してください,done,
+WinterRig.629,2,message,Scripts/Kitchen/Winter/WinterRig.cs,629,1,대포 장전! 버튼 발사 또는 3초 자동 발사!,大砲に装填！ ボタンで発射、または3秒で自動発射！,done,
+WinterRig.842,2,message,Scripts/Kitchen/Winter/WinterRig.cs,842,1,물 웅덩이에 빠졌습니다!,水たまりに落ちました！,done,
+WinterRig.891,2,message,Scripts/Kitchen/Winter/WinterRig.cs,891,1,돌풍 경보! 다리 위에서 대시로 버티세요!,突風警報！ 橋の上でダッシュで耐えてください！,done,
+WinterRig.916,2,message,Scripts/Kitchen/Winter/WinterRig.cs,916,1,좌·우 조리대가 교대되었습니다!,左右の調理台が交代しました！,done,
+WinterRig.929,2,message,Scripts/Kitchen/Winter/WinterRig.cs,929,2,얼음 강에 빠졌습니다!,氷の川に落ちました！,done,
+WinterRig.973,2,message,Scripts/Kitchen/Winter/WinterRig.cs,973,1,설산 구덩이에 빠졌습니다! (백팩 5초 후 복귀),雪山の穴に落ちました！ （バックパックは5秒後に復帰）,done,
+WinterRig.1082,2,message,Scripts/Kitchen/Winter/WinterRig.cs,1082,1,얼음 발판을 놓쳤어요! 물에 빠졌습니다!,氷の足場を踏み外しました！ 水に落ちました！,done,
+World1ProgressionRigs.198,2,message,Scripts/Kitchen/World1/World1ProgressionRigs.cs,198,1,양상추 상자에서 양상추를 집으세요,レタスの箱からレタスを取ってください,done,
+World1ProgressionRigs.199,2,message,Scripts/Kitchen/World1/World1ProgressionRigs.cs,199,1,도마에서 양상추를 썰어 주세요,まな板でレタスを切ってください,done,
+World1ProgressionRigs.200,2,message,Scripts/Kitchen/World1/World1ProgressionRigs.cs,200,1,썬 양상추를 접시에 담아 주세요,切ったレタスを皿に盛ってください,done,
+World1ProgressionRigs.201,2,message,Scripts/Kitchen/World1/World1ProgressionRigs.cs,201,1,접시를 배식대에 내주세요,皿を配膳台に出してください,done,
+World1ProgressionRigs.202,2,message,Scripts/Kitchen/World1/World1ProgressionRigs.cs,202,1,"오이 샐러드가 열렸습니다 — 썰고, 담고, 배식하세요",キュウリサラダが解放されました — 切って、盛って、配膳してください,done,
+World1ProgressionRigs.537,2,message,Scripts/Kitchen/World1/World1ProgressionRigs.cs,537,1,추락! 초밥 식당에 불시착했습니다,墜落！ 寿司レストランに不時着しました,done,
+Story41Rig.154,2,message,Scripts/Kitchen/World4/Story41Rig.cs,154,1,곧 차가 지나가요! 닿으면 재료를 떨어뜨려요,まもなく車が通ります！ 当たると材料を落とします,done,
+Story42Rig.321,2,message,Scripts/Kitchen/World4/Story42Rig.cs,321,1,뗏목이 붙어요! 가운데 통로로 건너가요,イカダがくっつきます！ 中央の通路を渡ってください,done,
+Story42Rig.350,2,message,Scripts/Kitchen/World4/Story42Rig.cs,350,1,곧 뗏목이 갈라져요!,まもなくイカダが離れます！,done,
+Story44Rig.224,2,message,Scripts/Kitchen/World4/Story44Rig.cs,224,1,"돌풍 주의! 북쪽 다리는 동쪽으로, 남쪽 다리는 서쪽으로",突風注意！ 北の橋は東へ、南の橋は西へ,done,
+Story44Rig.225,2,message,Scripts/Kitchen/World4/Story44Rig.cs,225,1,"돌풍 주의! 북쪽 다리는 서쪽으로, 남쪽 다리는 동쪽으로",突風注意！ 北の橋は西へ、南の橋は東へ,done,
+Story46Rig.262,2,message,Scripts/Kitchen/World4/Story46Rig.cs,262,1,재료 광차가 이동해요 · 상자 위치를 확인하세요,材料のトロッコが移動します ・ 箱の位置を確認してください,done,
+Oc2OnlineKitchen.16,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,16,1,방을 만들거나 친구에게 받은 코드로 참가하세요.,ルームを作るか、友達から受け取ったコードで参加してください。,done,
+Oc2OnlineKitchen.145,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,145,1,방을 만드는 중…,ルームを作成中…,done,
+Oc2OnlineKitchen.145#2,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,145,1,방에 참가하는 중…,ルームに参加中…,done,
+Oc2OnlineKitchen.185,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,185,1,방을 만들지 못했습니다. 다시 시도해 주세요.,ルームを作成できませんでした。もう一度お試しください。,done,
+Oc2OnlineKitchen.186,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,186,1,참가하지 못했습니다. 방 코드와 연결을 확인해 주세요.,参加できませんでした。ルームコードと接続を確認してください。,done,
+Oc2OnlineKitchen.233,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,233,1,친구가 참가하면 함께 출발합니다.,友達が参加したら一緒に出発します。,done,
+Oc2OnlineKitchen.233#2,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,233,1,다른 셰프가 준비하기를 기다리는 중,他のシェフの準備を待っています,done,
+Oc2OnlineKitchen.235,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,235,1,친구가 준비했습니다.,友達が準備できました。,done,
+Oc2OnlineKitchen.235#2,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,235,1,캐릭터를 고른 뒤 준비를 눌러 주세요.,キャラクターを選んでから準備を押してください。,done,
+Oc2OnlineKitchen.352,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,352,1,주방을 불러오는 중…,キッチンを読み込み中…,done,
+Oc2OnlineKitchen.367,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,367,1,두 셰프가 주방에 들어오는 중…,2人のシェフがキッチンに入っています…,done,
+Oc2OnlineKitchen.383,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,383,1,주방에 들어가지 못했습니다.,キッチンに入れませんでした。,done,
+Oc2OnlineKitchen.426#2,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,426,1,온라인 2인 · {Director.Course.titleKo},オンライン2人 ・ {Director.Course.titleKo},done,
+Oc2OnlineKitchen.513,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,513,1,탑승 중  ·  {interact} 내리기,乗車中  ・  {interact} 降りる,done,
+Oc2OnlineKitchen.513#2,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,513,1,탑승 중  ·  육지에 정차하면 내릴 수 있습니다,乗車中  ・  陸に停車すると降りられます,done,
+Oc2OnlineKitchen.514,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,514,1,도보  ·  {interact} 타기,徒歩  ・  {interact} 乗る,done,
+Oc2OnlineKitchen.514#2,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,514,1,도보  ·  정차한 키친카에 다가가면 탈 수 있습니다,徒歩  ・  停車中のキッチンカーに近づくと乗れます,done,
+Oc2OnlineKitchen.518,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,519,2,"\n{beacon.Label} · {(pad ? ""A"" : ""Enter"")}로 시작","\n{beacon.Label} · {(pad ? ""A"" : ""Enter"")}でスタート",done,연결 단위에서 .518/.519 두 리터럴로 분리 적용 (PROGRESS 주의점). 삼항 연산자 첫 번째 대안.
+Oc2OnlineKitchen.519,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,520,2,\n스테이지 근처에서 시작할 수 있습니다,\nステージの近くでスタートできます,done,연결 단위에서 .518/.519 두 리터럴로 분리 적용 (PROGRESS 주의점). 삼항 연산자 두 번째 대안.
+Oc2OnlineKitchen.550,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,550,1,방에서 나왔습니다.,ルームを出ました。,done,
+Oc2OnlineKitchen.564,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,564,1,친구와 연결이 끊겼습니다.,友達との接続が切れました。,done,
+Oc2OnlineKitchenPanel.43,2,message,Scripts/Netcode/Oc2OnlineKitchenPanel.cs,43,1,방 만들기,ルーム作成,done,
+Oc2OnlineKitchenPanel.44,2,message,Scripts/Netcode/Oc2OnlineKitchenPanel.cs,44,1,방 코드 입력,ルームコード入力,done,
+Oc2OnlineKitchenPanel.45,2,message,Scripts/Netcode/Oc2OnlineKitchenPanel.cs,45,1,코드로 참가,コードで参加,done,
+Oc2OnlineKitchenPanel.48,2,message,Scripts/Netcode/Oc2OnlineKitchenPanel.cs,48,1,이전 캐릭터,前のキャラクター,done,
+Oc2OnlineKitchenPanel.49,2,message,Scripts/Netcode/Oc2OnlineKitchenPanel.cs,49,1,다음 캐릭터,次のキャラクター,done,
+Oc2OnlineKitchenPanel.50,2,message,Scripts/Netcode/Oc2OnlineKitchenPanel.cs,50,1,준비 완료,準備完了,done,
+Oc2OnlineKitchenPanel.51,2,message,Scripts/Netcode/Oc2OnlineKitchenPanel.cs,51,2,뒤로 가기,戻る,done,
+Oc2OnlineKitchenPanel.86,2,message,Scripts/Netcode/Oc2OnlineKitchenPanel.cs,86,2,방 나가기,ルームを出る,done,
+Oc2OnlineKitchenPanel.117,2,message,Scripts/Netcode/Oc2OnlineKitchenPanel.cs,117,1,방 코드 {code} · 복사,ルームコード {code} ・ コピー,done,
+Oc2OnlineKitchenPanel.123,2,message,Scripts/Netcode/Oc2OnlineKitchenPanel.cs,123,1,내 캐릭터 · {Oc2GameSession.ChefRosterNamesKo[roster]}\n{status},自分のキャラクター ・ {Oc2GameSession.ChefRosterNamesKo[roster]}\n{status},done,
+WorldMapDirector.951,2,message,Scripts/WorldMap/WorldMapDirector.cs,951,1,목표 3★ {course.GetStarThresholds(1).star3}점,目標 3★ {course.GetStarThresholds(1).star3}点,done,
+WorldMapStageBeacon.162,2,message,Scripts/WorldMap/WorldMapStageBeacon.cs,162,1,{Label} · 잠김,{Label} ・ ロック中,done,기존 잠김 표기. 월드 7·8 잠금 단위의 예정 문자열 {Label} · 개발 중과 같은 위치에서 짝을 이룸
+BeachCourses.61,3,stage-desc,Scripts/Core/BeachCourses.cs,61,1,과일을 썰어 블렌더에 갈고 컵에 담으세요,果物を切ってブレンダーで混ぜ、カップに入れてください,done,
+BeachCourses.62,3,stage-desc,Scripts/Core/BeachCourses.cs,62,1,패티를 팬에 굽고 번에 올리세요,パティをフライパンで焼いてバンズに乗せてください,done,
+BeachCourses.63,3,stage-desc,Scripts/Core/BeachCourses.cs,63,1,꼬치를 꿰어 바비큐에 굽고 풀무로 불을 살리세요,串に刺してバーベキューで焼き、ふいごで火を起こしてください,done,
+BeachCourses.64,3,stage-desc,Scripts/Core/BeachCourses.cs,64,1,반죽을 믹서에 섞어 화덕에 구우세요,生地をミキサーで混ぜてかまどで焼いてください,done,
+BeachCourses.65,3,stage-desc,Scripts/Core/BeachCourses.cs,65,1,스무디와 꼬치 주문이 함께 들어옵니다,スムージーと串の注文が一緒に入ります,done,
+BeachCourses.66,3,stage-desc,Scripts/Core/BeachCourses.cs,66,1,꼬치와 팬케이크를 함께 만드세요,串とパンケーキを一緒に作ってください,done,
+BeachCourses.67,3,stage-desc,Scripts/Core/BeachCourses.cs,67,1,스무디·버거·꼬치 대연회입니다,スムージー・バーガー・串の大宴会です,done,
+BeachCourses.68,3,stage-desc,Scripts/Core/BeachCourses.cs,68,1,반죽을 빚어 찜기에 찌세요,生地をこねて蒸し器で蒸してください,done,
+BeachCourses.75,3,stage-name,Scripts/Core/BeachCourses.cs,75,1,모래사장 주스 바,砂浜ジュースバー,done,
+BeachCourses.96,3,stage-name,Scripts/Core/BeachCourses.cs,96,1,부두 주스 선착장,埠頭のジュース船着き場,done,
+BeachCourses.138,3,stage-name,Scripts/Core/BeachCourses.cs,138,1,리조트 풀 주스 바,リゾートプールジュースバー,done,
+BeachCourses.160,3,stage-name,Scripts/Core/BeachCourses.cs,160,1,모래뜰 바비큐장,砂庭のバーベキュー場,done,
+BeachCourses.184,3,stage-name,Scripts/Core/BeachCourses.cs,184,1,물 위 뗏목 바비큐,水上イカダバーベキュー,done,
+BeachCourses.295,3,stage-name,Scripts/Core/BeachCourses.cs,295,1,긴 데크 바비큐,ロングデッキバーベキュー,done,
+BeachCourses.315,3,stage-name,Scripts/Core/BeachCourses.cs,315,1,캠프 주스·바비큐,キャンプジュース・バーベキュー,done,
+BeachCourses.345,3,stage-name,Scripts/Core/BeachCourses.cs,345,1,고래 구경 보트 주방,ホエールウォッチングボートのキッチン,done,
+BeachCourses.380,3,stage-name,Scripts/Core/BeachCourses.cs,380,1,비치 대연회,ビーチ大宴会,done,
+BeachCourses.658,3,stage-name,Scripts/Core/BeachCourses.cs,658,1,바비큐 그릴,バーベキューグリル,done,kind는 stage-name으로 분류됐으나 실제로는 스테이션 라벨 — 3배치에서 함께 번역
+CityMarketCourses.33,3,stage-name,Scripts/Core/CityMarketCourses.cs,33,1,면 삶기 · 토핑 볶기,麺ゆで ・ トッピング炒め,done,
+CityMarketCourses.42,3,stage-name,Scripts/Core/CityMarketCourses.cs,42,1,아침 채소 광장,朝の野菜広場,done,
+CityMarketCourses.126,3,stage-name,Scripts/Core/CityMarketCourses.cs,126,1,유리 온실 식당,ガラス温室レストラン,done,
+CityMarketCourses.162,3,stage-name,Scripts/Core/CityMarketCourses.cs,162,1,막차 승강장,終電乗り場,done,
+CityMarketCourses.192,3,stage-name,Scripts/Core/CityMarketCourses.cs,192,1,새벽 축제 식당,夜明け祭りレストラン,done,
+KevinCourses.64,3,stage-name,Scripts/Core/KevinCourses.cs,64,1,별빛 시장 광장,星明かりの市場広場,done,
+KevinCourses.87,3,stage-name,Scripts/Core/KevinCourses.cs,87,1,비취 다락 찜방,翡翠の屋根裏蒸し部屋,done,
+KevinCourses.133,3,stage-name,Scripts/Core/KevinCourses.cs,133,1,화로 옆 찻집,火炉のそばの茶屋,done,
+KevinCourses.159,3,stage-name,Scripts/Core/KevinCourses.cs,159,1,두 가게 건널목,2軒の店の踏切,done,
+KevinCourses.184,3,stage-name,Scripts/Core/KevinCourses.cs,184,1,굽이굽이 찜방,くねくね蒸し部屋,done,
+KevinCourses.241,3,stage-name,Scripts/Core/KevinCourses.cs,241,1,안뜰 배식창,中庭の配膳窓,done,
+KevinCourses.264,3,stage-name,Scripts/Core/KevinCourses.cs,264,1,교차 운반 주방,交差運搬キッチン,done,
+Oc2CourseData.538,3,stage-name,Scripts/Core/Oc2CourseData.cs,538,1,튜토리얼 · 양파 왕의 성 주방,チュートリアル ・ オニオンキングの城キッチン,done,양파 왕은 OC2 일본어판 표기 オニオンキング를 채용
+Oc2CourseData.973,3,stage-name,Scripts/Core/Oc2CourseData.cs,973,1,스토리 1-6 · 열기구 하늘 주방,ストーリー 1-6 ・ 気球の空キッチン,done,
+Oc2CourseData.1175,3,stage-name,Scripts/Core/Oc2CourseData.cs,1175,1,스토리 2-3 · 움직이는 전달 바구니,ストーリー 2-3 ・ 動く受け渡しカゴ,done,
+Oc2CourseData.1303,3,stage-name,Scripts/Core/Oc2CourseData.cs,1303,1,스토리 2-5 · 광산 레일카트 주방,ストーリー 2-5 ・ 鉱山レールカートキッチン,done,
+WinterCourses.50,3,stage-desc,Scripts/Core/WinterCourses.cs,50,1,우유+썬 초콜릿을 끓여 컨베이어로 건네세요!,牛乳+切ったチョコレートを煮てコンベアで渡してください！,done,
+WinterCourses.51,3,stage-desc,Scripts/Core/WinterCourses.cs,51,1,위·아래 눈다리가 교대로 가라앉아요!,上と下の雪橋が交互に沈みます！,done,
+WinterCourses.52,3,stage-desc,Scripts/Core/WinterCourses.cs,52,1,이동 냄비와 물 웅덩이를 조심하세요!,移動する鍋と水たまりに注意してください！,done,
+WinterCourses.53,3,stage-desc,Scripts/Core/WinterCourses.cs,53,1,중앙 분리벽이 이동해요! 오렌지로 푸딩 완성!,中央の仕切り壁が移動します！ オレンジでプリンを完成させよう！,done,
+WinterCourses.54,3,stage-desc,Scripts/Core/WinterCourses.cs,54,1,교대 직전 다리 돌풍! 대시로 돌파하세요!,交代直前の橋に突風！ ダッシュで突破してください！,done,
+WinterCourses.55,3,stage-desc,Scripts/Core/WinterCourses.cs,55,1,중앙 버튼으로 위·아래 테이블을 교체하세요!,中央のボタンで上下のテーブルを交代してください！,done,
+WinterCourses.56,3,stage-desc,Scripts/Core/WinterCourses.cs,56,1,위층 오렌지·아래층 건과일 백팩을 활용하세요!,上の階のオレンジ・下の階のドライフルーツのバックパックを活用してください！,done,
+WinterCourses.82,3,stage-name,Scripts/Core/WinterCourses.cs,82,1,윈터 1-1 · 크리스마스 마켓 광장,ウィンター 1-1 ・ クリスマスマーケット広場,done,
+WinterCourses.130,3,stage-name,Scripts/Core/WinterCourses.cs,130,1,윈터 1-2 · 얼어붙은 눈다리 마켓,ウィンター 1-2 ・ 凍った雪橋マーケット,done,
+WinterCourses.174,3,stage-name,Scripts/Core/WinterCourses.cs,174,1,윈터 1-3 · 얼음 웅덩이 선물 거리,ウィンター 1-3 ・ 氷の水たまりプレゼント通り,done,
+WinterCourses.223,3,stage-name,Scripts/Core/WinterCourses.cs,223,1,윈터 1-4 · 이동 벽체 대형 마켓,ウィンター 1-4 ・ 移動壁体の大型マーケット,done,
+WinterCourses.284,3,stage-name,Scripts/Core/WinterCourses.cs,284,1,윈터 1-5 · 눈보라 다리 대칭 주방,ウィンター 1-5 ・ 吹雪の橋の対称キッチン,done,
+WinterCourses.341,3,stage-name,Scripts/Core/WinterCourses.cs,341,1,원더랜드 2-1 · 버튼 교대 빙하 주방,ワンダーランド 2-1 ・ ボタン交代の氷河キッチン,done,
+WinterCourses.389,3,stage-name,Scripts/Core/WinterCourses.cs,389,1,원더랜드 2-2 · 백팩 2층 설산 샬레,ワンダーランド 2-2 ・ バックパック2階の雪山シャレー,done,
+WinterCourses.440,3,stage-name,Scripts/Core/WinterCourses.cs,440,1,원더랜드 2-3 · 대포와 포털 대축제,ワンダーランド 2-3 ・ 大砲とポータルの大祭り,done,
+World3CastleCourses.19,3,stage-desc,Scripts/Core/World3CastleCourses.cs,19,1,피자를 구워 오른쪽 손님 테이블로 가져가세요,ピザを焼いて右のお客さんテーブルへ運んでください,done,
+World3CastleCourses.20,3,stage-desc,Scripts/Core/World3CastleCourses.cs,20,1,빛나는 포털로 식재료 구역을 오가세요,光るポータルで食材エリアを行き来してください,done,
+World3CastleCourses.21,3,stage-desc,Scripts/Core/World3CastleCourses.cs,21,1,작업대가 움직이면 반대편 통로로 돌아가세요,作業台が動いたら反対側の通路へ回ってください,done,
+World3CastleCourses.22,3,stage-desc,Scripts/Core/World3CastleCourses.cs,22,1,벽면 거울 포털로 오가며 상단 리프트로 배식하세요,壁の鏡ポータルを行き来し、上部リフトで配膳してください,done,
+World3CastleCourses.29,3,stage-name,Scripts/Core/World3CastleCourses.cs,29,1,성 식당,城のレストラン,done,
+World3CastleCourses.59,3,stage-name,Scripts/Core/World3CastleCourses.cs,59,1,성 주방,城のキッチン,done,
+World3WaterCourses.22,3,stage-name,Scripts/Core/World3WaterCourses.cs,22,1,"뗏목이 맞닿을 때 건너고, 떨어져 있을 때 손질한 재료를 던져 주세요.",イカダがくっついたときに渡り、離れているときは下ごしらえした材料を投げてください。,done,
+World3WaterCourses.30,3,stage-name,Scripts/Core/World3WaterCourses.cs,30,1,이동 뗏목,移動イカダ,done,
+World3WaterCourses.57,3,stage-name,Scripts/Core/World3WaterCourses.cs,57,1,뗏목 배식대,イカダ配膳台,done,
+World3WaterCourses.58,3,stage-name,Scripts/Core/World3WaterCourses.cs,58,1,뗏목 전달대,イカダ受け渡し台,done,
+World3WaterCourses.76,3,stage-name,Scripts/Core/World3WaterCourses.cs,76,1,해적선,海賊船,done,
+SwampWorldCourses.Story42.8,3,stage-name,Scripts/Core/World4/SwampWorldCourses.Story42.cs,8,3,늪지 뗏목,沼地のイカダ,done,
+SwampWorldCourses.Story43.9,3,stage-name,Scripts/Core/World4/SwampWorldCourses.Story43.cs,9,3,늪지 캠프,沼地キャンプ,done,
+SwampWorldCourses.Story46.8,3,stage-name,Scripts/Core/World4/SwampWorldCourses.Story46.cs,8,3,광산 식당,鉱山レストラン,done,
+SwampWorldCourses.Story46.43,3,stage-name,Scripts/Core/World4/SwampWorldCourses.Story46.cs,43,1,광차,トロッコ,done,
+SwampWorldCourses.52,3,stage-name,Scripts/Core/World4/SwampWorldCourses.cs,52,1,빨간불엔 차가 지나가요 · 초록불에 건너기,赤信号は車が通過 ・ 青信号で横断,done,
+SwampWorldCourses.53,3,stage-name,Scripts/Core/World4/SwampWorldCourses.cs,53,1,뗏목이 붙었다 떨어져요 · 포털로 이동,イカダがくっついたり離れたり ・ ポータルで移動,done,
+SwampWorldCourses.54,3,stage-desc,Scripts/Core/World4/SwampWorldCourses.cs,54,1,외곽 벨트가 재료를 한 바퀴 돌려요,外周ベルトが材料をぐるっと回します,done,
+SwampWorldCourses.55,3,stage-desc,Scripts/Core/World4/SwampWorldCourses.cs,55,1,돌풍 주의! 재료와 요리사가 밀려요,突風注意！ 材料とシェフが押し流されます,done,
+SwampWorldCourses.56,3,stage-desc,Scripts/Core/World4/SwampWorldCourses.cs,56,1,발판을 밟으면 십자 플랫폼이 움직여요,足場を踏むと十字プラットフォームが動きます,done,
+SwampWorldCourses.57,3,stage-desc,Scripts/Core/World4/SwampWorldCourses.cs,57,1,광차가 협곡을 건너 재료를 날라요,トロッコが渓谷を越えて材料を運びます,done,
+World5DeckCourses.53,3,stage-name,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,53,2,조이스틱으로 뗏목 조작,ジョイスティックでイカダを操作,done,
+World5DeckCourses.54,3,stage-name,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,54,2,바닥 화재는 소화기로,床の火災は消火器で,done,
+World5DeckCourses.55,3,stage-name,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,55,2,조이스틱으로 광차 조작,ジョイスティックでトロッコを操作,done,
+World5DeckCourses.89,3,stage-name,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,89,2,버너 열기구 갑판,バーナー気球の甲板,done,
+World5SchoolCourses.65,3,stage-name,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,65,2,마법학교,魔法学校,done,
+World5SchoolCourses.76,3,stage-name,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,76,2,도서실 배식,図書室の配膳,done,
+World5SchoolCourses.99,3,stage-name,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,99,2,거울 주방,鏡のキッチン,done,
+World5SchoolCourses.115,3,stage-name,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,115,2,거울홀 배식,鏡ホールの配膳,done,
+World6Air.64,3,stage-name,Scripts/Kitchen/Reviewed/World6/World6Air.cs,64,2,바람결 베이커리,風のベーカリー,done,
+World6Air.118,3,stage-name,Scripts/Kitchen/Reviewed/World6/World6Air.cs,118,2,구름 정거장 식당,雲の駅レストラン,done,
+World6Alien.101,3,stage-name,Scripts/Kitchen/Reviewed/World6/World6Alien.cs,101,2,조수 연구소,潮汐研究所,done,
+World6Alien.127,3,stage-name,Scripts/Kitchen/Reviewed/World6/World6Alien.cs,127,2,순환 제과 연구소,循環製菓研究所,done,
+World6Alien.156,3,stage-name,Scripts/Kitchen/Reviewed/World6/World6Alien.cs,156,2,운석 화물 주방,隕石貨物キッチン,done,
+World6Finale.43,3,stage-name,Scripts/Kitchen/Reviewed/World6/World6Finale.cs,43,2,안개 성의 연회,霧の城の宴会,done,
+World6Finale.136,3,stage-name,Scripts/Kitchen/Reviewed/World6/World6Finale.cs,136,2,연회 배식,宴会の配膳,done,
+World6Finale.157,3,stage-name,Scripts/Kitchen/Reviewed/World6/World6Finale.cs,157,2,{next + 1}차 주문 · {WaveNames[next]} (지정 주문 {_designated.Completed}/{_designated.Total}),{next + 1}回目の注文 ・ {WaveNames[next]} (指定注文 {_designated.Completed}/{_designated.Total}),done,동적 주문 안내 문구(플레이스홀더 4개 보존) — kind는 stage-name으로 분류됐으나 실제로는 인게임 안내 문구
+World1ProgressionRigs.203,3,stage-name,Scripts/Kitchen/World1/World1ProgressionRigs.cs,203,1,튜토리얼 완료!,チュートリアル完了！,done,
+BeachCourses.115,4,recipe,Scripts/Core/BeachCourses.cs,115,1,쌍둥이 데크 버거,双子デッキバーガー,done,
+BeachCourses.211,4,recipe,Scripts/Core/BeachCourses.cs,211,1,섬 링 버거,島リングバーガー,done,
+BeachCourses.255,4,recipe,Scripts/Core/BeachCourses.cs,255,1,해변 케이크 미로,海辺ケーキ迷路,done,
+BeachCourses.410,4,recipe,Scripts/Core/BeachCourses.cs,410,1,실내 풀 만두 찜방,室内プール餃子蒸し部屋,done,
+BeachCourses.443,4,recipe,Scripts/Core/BeachCourses.cs,443,3,딸기 스무디,イチゴスムージー,done,
+BeachCourses.444,4,recipe,Scripts/Core/BeachCourses.cs,444,4,바나나 스무디,バナナスムージー,done,
+BeachCourses.451,4,recipe,Scripts/Core/BeachCourses.cs,451,1,수박 스무디,スイカスムージー,done,
+BeachCourses.452,4,recipe,Scripts/Core/BeachCourses.cs,452,2,파인애플 스무디,パイナップルスムージー,done,
+BeachCourses.453,4,recipe,Scripts/Core/BeachCourses.cs,453,2,바나나 파인애플 스무디,バナナパイナップルスムージー,done,
+BeachCourses.454,4,recipe,Scripts/Core/BeachCourses.cs,454,1,네 과일 스무디,4種のフルーツスムージー,done,
+BeachCourses.460,4,recipe,Scripts/Core/BeachCourses.cs,460,9,양상추 버거,レタスバーガー,done,
+BeachCourses.461,4,recipe,Scripts/Core/BeachCourses.cs,461,1,토마토 버거,トマトバーガー,done,
+BeachCourses.462,4,recipe,Scripts/Core/BeachCourses.cs,462,2,파인애플 버거,パイナップルバーガー,done,
+BeachCourses.463,4,recipe,Scripts/Core/BeachCourses.cs,463,2,양상추 치즈버거,レタスチーズバーガー,done,
+BeachCourses.464,4,recipe,Scripts/Core/BeachCourses.cs,464,5,양상추 토마토 버거,レタストマトバーガー,done,
+BeachCourses.467,4,recipe,Scripts/Core/BeachCourses.cs,467,2,파인애플 더블 버거,パイナップルダブルバーガー,done,
+BeachCourses.472,4,recipe,Scripts/Core/BeachCourses.cs,472,10,클래식 버거,クラシックバーガー,done,
+BeachCourses.473,4,recipe,Scripts/Core/BeachCourses.cs,473,6,치즈버거,チーズバーガー,done,
+BeachCourses.485,4,recipe,Scripts/Core/BeachCourses.cs,485,4,토마토 닭 꼬치,トマト鶏串,done,
+BeachCourses.486,4,recipe,Scripts/Core/BeachCourses.cs,486,3,토마토 닭·소 꼬치,トマト鶏・牛串,done,
+BeachCourses.487,4,recipe,Scripts/Core/BeachCourses.cs,487,4,파인애플 버섯 소 꼬치,パイナップルキノコ牛串,done,
+BeachCourses.488,4,recipe,Scripts/Core/BeachCourses.cs,488,2,파인애플 버섯 토마토 꼬치,パイナップルキノコトマト串,done,
+BeachCourses.496,4,recipe,Scripts/Core/BeachCourses.cs,496,5,꿀 케이크,ハチミツケーキ,done,
+BeachCourses.497,4,recipe,Scripts/Core/BeachCourses.cs,497,5,당근 케이크,ニンジンケーキ,done,
+BeachCourses.498,4,recipe,Scripts/Core/BeachCourses.cs,498,3,초콜릿 케이크,チョコレートケーキ,done,
+BeachCourses.519,4,recipe,Scripts/Core/BeachCourses.cs,519,1,플레인 팬케이크,プレーンパンケーキ,done,
+BeachCourses.520,4,recipe,Scripts/Core/BeachCourses.cs,520,5,초콜릿 팬케이크,チョコレートパンケーキ,done,
+BeachCourses.521,4,recipe,Scripts/Core/BeachCourses.cs,521,1,딸기 팬케이크,イチゴパンケーキ,done,
+BeachCourses.539,4,recipe,Scripts/Core/BeachCourses.cs,539,2,생선찜,蒸し魚,done,
+BeachCourses.543,4,recipe,Scripts/Core/BeachCourses.cs,543,2,소고기 만두,牛肉餃子,done,
+BeachCourses.544,4,recipe,Scripts/Core/BeachCourses.cs,544,2,당근 만두,ニンジン餃子,done,
+BeachCourses.545,4,recipe,Scripts/Core/BeachCourses.cs,545,2,새우 만두,エビ餃子,done,
+BeachCourses.659,4,recipe,Scripts/Core/BeachCourses.cs,659,1,꼬치대,串台,done,
+CityMarketCourses.47,4,recipe,Scripts/Core/CityMarketCourses.cs,47,5,토마토 샐러드,トマトサラダ,done,
+CityMarketCourses.48,4,recipe,Scripts/Core/CityMarketCourses.cs,48,1,오이 샐러드,キュウリサラダ,done,
+CityMarketCourses.64,4,recipe,Scripts/Core/CityMarketCourses.cs,64,1,지붕 위 국수집,屋根の上の麺屋,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+CityMarketCourses.69,4,recipe,Scripts/Core/CityMarketCourses.cs,69,1,토마토 국수,トマト麺,done,
+CityMarketCourses.70,4,recipe,Scripts/Core/CityMarketCourses.cs,70,1,버섯 국수,キノコ麺,done,
+CityMarketCourses.96,4,recipe,Scripts/Core/CityMarketCourses.cs,96,1,감자 튀김,フライドポテト,done,
+CityMarketCourses.97,4,recipe,Scripts/Core/CityMarketCourses.cs,97,1,치킨 샐러드,チキンサラダ,done,
+CityMarketCourses.167,4,recipe,Scripts/Core/CityMarketCourses.cs,167,1,생선 채소 랩,魚と野菜のラップ,done,
+CityMarketCourses.168,4,recipe,Scripts/Core/CityMarketCourses.cs,168,1,버섯 채소 랩,キノコと野菜のラップ,done,
+CityMarketCourses.197,4,recipe,Scripts/Core/CityMarketCourses.cs,197,1,치킨 튀김 덮밥,鶏の唐揚げ丼,done,
+CityMarketCourses.198,4,recipe,Scripts/Core/CityMarketCourses.cs,198,1,새우 오이 덮밥,エビキュウリ丼,done,
+CityMarketCourses.290,4,recipe,Scripts/Core/CityMarketCourses.cs,290,4,튀김기,フライヤー,done,스테이션 라벨이 4배치(recipe)에 분류됨 — 5배치 라벨과 표기 통일 (フライヤー)
+Oc2CourseData.270,4,recipe,Scripts/Core/Oc2CourseData.cs,270,5,파스타면,パスタ麺,done,
+Oc2CourseData.275,4,recipe,Scripts/Core/Oc2CourseData.cs,275,1,버거 번,バーガーバンズ,done,
+Oc2CourseData.277,4,recipe,Scripts/Core/Oc2CourseData.cs,277,1,피자 도우,ピザ生地,done,
+Oc2CourseData.293,4,recipe,Scripts/Core/Oc2CourseData.cs,293,2,핫초콜릿,ホットチョコレート,done,
+Oc2CourseData.294,4,recipe,Scripts/Core/Oc2CourseData.cs,294,2,크리스마스 쿠키,クリスマスクッキー,done,
+Oc2CourseData.295,4,recipe,Scripts/Core/Oc2CourseData.cs,295,2,크리스마스 푸딩,クリスマスプリン,done,
+Oc2CourseData.552,4,recipe,Scripts/Core/Oc2CourseData.cs,552,2,양상추 샐러드,レタスサラダ,done,
+Oc2CourseData.557,4,recipe,Scripts/Core/Oc2CourseData.cs,557,1,양상추·토마토·오이 샐러드,レタス・トマト・キュウリサラダ,done,
+Oc2CourseData.617,4,recipe,Scripts/Core/Oc2CourseData.cs,617,3,생선 사시미,魚の刺身,done,
+Oc2CourseData.618,4,recipe,Scripts/Core/Oc2CourseData.cs,618,3,새우 사시미,エビの刺身,done,
+Oc2CourseData.648,4,recipe,Scripts/Core/Oc2CourseData.cs,648,1,스토리 1-2 · 물가의 초밥 주방,ストーリー 1-2 ・ 水辺の寿司キッチン,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+Oc2CourseData.671,4,recipe,Scripts/Core/Oc2CourseData.cs,671,3,연어 니기리 초밥,サーモンの握り寿司,done,
+Oc2CourseData.763,4,recipe,Scripts/Core/Oc2CourseData.cs,763,1,스토리 1-3 · 두 구역의 초밥 주방,ストーリー 1-3 ・ 2エリアの寿司キッチン,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+Oc2CourseData.785,4,recipe,Scripts/Core/Oc2CourseData.cs,785,2,새우 마키 초밥,エビの巻き寿司,done,
+Oc2CourseData.786,4,recipe,Scripts/Core/Oc2CourseData.cs,786,2,오이 마키 초밥,キュウリの巻き寿司,done,
+Oc2CourseData.855,4,recipe,Scripts/Core/Oc2CourseData.cs,855,1,스토리 1-4 · 컨베이어 초밥 주방,ストーリー 1-4 ・ コンベア寿司キッチン,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+Oc2CourseData.907,4,recipe,Scripts/Core/Oc2CourseData.cs,907,1,스토리 1-5 · 곤돌라 파스타 주방,ストーリー 1-5 ・ ゴンドラパスタキッチン,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+Oc2CourseData.930,4,recipe,Scripts/Core/Oc2CourseData.cs,930,1,플레인 파스타,プレーンパスタ,done,
+Oc2CourseData.936,4,recipe,Scripts/Core/Oc2CourseData.cs,936,1,상단 냄비 화구 (파스타 삶기),上段の鍋コンロ (パスタゆで),done,
+Oc2CourseData.940,4,recipe,Scripts/Core/Oc2CourseData.cs,940,1,하단 냄비 화구 (파스타 삶기),下段の鍋コンロ (パスタゆで),done,
+Oc2CourseData.961,4,recipe,Scripts/Core/Oc2CourseData.cs,961,3,파스타 상자,パスタの箱,done,
+Oc2CourseData.995,4,recipe,Scripts/Core/Oc2CourseData.cs,995,1,양상추·토마토 샐러드,レタス・トマトサラダ,done,
+Oc2CourseData.996,4,recipe,Scripts/Core/Oc2CourseData.cs,996,1,트리오 가든 샐러드,トリオガーデンサラダ,done,
+Oc2CourseData.1051,4,recipe,Scripts/Core/Oc2CourseData.cs,1051,1,스토리 2-1 · 강 위의 튀김 뗏목,ストーリー 2-1 ・ 川の上の揚げ物イカダ,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+Oc2CourseData.1066,4,recipe,Scripts/Core/Oc2CourseData.cs,1066,4,감자튀김,フライドポテト,done,
+Oc2CourseData.1067,4,recipe,Scripts/Core/Oc2CourseData.cs,1067,3,닭튀김,鶏の唐揚げ,done,
+Oc2CourseData.1068,4,recipe,Scripts/Core/Oc2CourseData.cs,1068,4,치킨 앤 칩스,チキン＆チップス,done,
+Oc2CourseData.1088,4,recipe,Scripts/Core/Oc2CourseData.cs,1088,2,튀김기 1,フライヤー 1,done,
+Oc2CourseData.1093,4,recipe,Scripts/Core/Oc2CourseData.cs,1093,2,튀김기 2,フライヤー 2,done,
+Oc2CourseData.1113,4,recipe,Scripts/Core/Oc2CourseData.cs,1113,1,스토리 2-2 · 열기구 해산물 파스타,ストーリー 2-2 ・ 気球のシーフードパスタ,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+Oc2CourseData.1128,4,recipe,Scripts/Core/Oc2CourseData.cs,1128,4,미트 파스타,ミートパスタ,done,
+Oc2CourseData.1129,4,recipe,Scripts/Core/Oc2CourseData.cs,1129,1,해산물 파스타,シーフードパスタ,done,
+Oc2CourseData.1155,4,recipe,Scripts/Core/Oc2CourseData.cs,1155,2,파스타 냄비 1,パスタ鍋 1,done,
+Oc2CourseData.1158,4,recipe,Scripts/Core/Oc2CourseData.cs,1158,2,파스타 냄비 2,パスタ鍋 2,done,
+Oc2CourseData.1237,4,recipe,Scripts/Core/Oc2CourseData.cs,1237,1,스토리 2-4 · 광산 부리또 주방,ストーリー 2-4 ・ 鉱山ブリトーキッチン,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+Oc2CourseData.1253,4,recipe,Scripts/Core/Oc2CourseData.cs,1253,8,소고기 부리또,牛肉ブリトー,done,
+Oc2CourseData.1254,4,recipe,Scripts/Core/Oc2CourseData.cs,1254,5,버섯 부리또,キノコブリトー,done,
+Oc2CourseData.1318,4,recipe,Scripts/Core/Oc2CourseData.cs,1318,2,치킨 부리또,チキンブリトー,done,
+Oc2CourseData.1405,4,recipe,Scripts/Core/Oc2CourseData.cs,1405,1,스토리 2-6 · 회전 턴테이블 버거,ストーリー 2-6 ・ 回転ターンテーブルバーガー,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+Oc2CourseData.1429,4,recipe,Scripts/Core/Oc2CourseData.cs,1429,1,버거 번 상자,バーガーバンズの箱,done,
+WinterProcessRules.50,4,recipe,Scripts/Core/WinterProcessRules.cs,50,1,크림 핫초콜릿,クリームホットチョコレート,done,
+WinterProcessRules.64,4,recipe,Scripts/Core/WinterProcessRules.cs,64,1,마시멜로 핫초콜릿,マシュマロホットチョコレート,done,
+WinterProcessRules.74,4,recipe,Scripts/Core/WinterProcessRules.cs,74,1,스페셜 핫초콜릿,スペシャルホットチョコレート,done,
+World3CastleCourses.189,4,recipe,Scripts/Core/World3CastleCourses.cs,189,3,토마토 피자,トマトピザ,done,
+World3CastleCourses.190,4,recipe,Scripts/Core/World3CastleCourses.cs,190,1,버섯 피자,キノコピザ,done,
+World3CastleCourses.202,4,recipe,Scripts/Core/World3CastleCourses.cs,202,3,페퍼로니 피자,ペパロニピザ,done,
+World3CastleCourses.259,4,recipe,Scripts/Core/World3CastleCourses.cs,259,1,피자 화덕,ピザ窯,done,피자 전용 화덕이라 ピザ窯로 표기 (일반 화덕 かまど와 구분)
+World3WaterCourses.68,4,recipe,Scripts/Core/World3WaterCourses.cs,68,1,튀김 작업대,揚げ物作業台,done,
+World3WaterCourses.91,4,recipe,Scripts/Core/World3WaterCourses.cs,91,5,닭고기 부리또,鶏肉ブリトー,done,
+SwampWorldCourses.Story41.8,4,recipe,Scripts/Core/World4/SwampWorldCourses.Story41.cs,8,3,도심 스시 거리,都心の寿司通り,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+SwampWorldCourses.Story41.27,4,recipe,Scripts/Core/World4/SwampWorldCourses.Story41.cs,27,2,연어 오이 마키,サーモンキュウリ巻き,done,
+SwampWorldCourses.Story41.28,4,recipe,Scripts/Core/World4/SwampWorldCourses.Story41.cs,28,2,연어 마키,サーモン巻き,done,
+SwampWorldCourses.Story43.69,4,recipe,Scripts/Core/World4/SwampWorldCourses.Story43.cs,69,1,기본 버거,ベーシックバーガー,done,
+SwampWorldCourses.Story43.71,4,recipe,Scripts/Core/World4/SwampWorldCourses.Story43.cs,71,1,치즈 양상추 버거,チーズレタスバーガー,done,
+SwampWorldCourses.Story45.8,4,recipe,Scripts/Core/World4/SwampWorldCourses.Story45.cs,8,3,스시 레스토랑,寿司レストラン,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+SwampWorldCourses.Story45.31,4,recipe,Scripts/Core/World4/SwampWorldCourses.Story45.cs,31,1,오이 마키,キュウリ巻き,done,
+World5DeckCourses.59,4,recipe,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,59,2,연못 스시 식당,池の寿司レストラン,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+World5DeckCourses.63,4,recipe,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,63,2,생선 김초밥,魚の海苔巻き,done,
+World5DeckCourses.64,4,recipe,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,64,2,오이 김초밥,キュウリの海苔巻き,done,
+World5DeckCourses.66,4,recipe,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,66,2,생선 오이 김초밥,魚とキュウリの海苔巻き,done,
+World5DeckCourses.98,4,recipe,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,98,2,치즈 샐러드,チーズサラダ,done,
+World5DeckCourses.119,4,recipe,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,119,2,광차 부리또 광산,トロッコブリトー鉱山,done,휴리스틱으로 4배치(recipe)에 분류된 스테이지 이름 — 3배치 표기와 통일
+World5SchoolCourses.59,4,recipe,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,59,4,팬케이크,パンケーキ,done,
+World5SchoolCourses.71,4,recipe,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,71,4,팬케이크 접시,パンケーキの皿,done,
+World6Air.122,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Air.cs,122,2,스카이 버거,スカイバーガー,done,
+World6Air.135,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Air.cs,135,2,닭고기 피자,鶏肉ピザ,done,
+World6Alien.252,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Alien.cs,252,2,치즈 버거,チーズバーガー,done,
+World6Alien.255,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Alien.cs,255,2,양상추 치즈 버거,レタスチーズバーガー,done,
+World6Finale.19,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Finale.cs,19,2,튀김,揚げ物,done,
+World6Finale.19#2,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Finale.cs,19,2,부리또,ブリトー,done,
+World6Finale.19#3,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Finale.cs,19,2,케이크,ケーキ,done,
+World6Finale.49,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Finale.cs,49,2,바삭 감자튀김,カリカリフライドポテト,done,
+World6Finale.50,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Finale.cs,50,2,허브 닭튀김,ハーブ鶏の唐揚げ,done,
+World6Finale.51,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Finale.cs,51,2,모둠 튀김,揚げ物盛り合わせ,done,
+World6Finale.54,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Finale.cs,54,2,연회 케이크,宴会ケーキ,done,
+World6Finale.55,4,recipe,Scripts/Kitchen/Reviewed/World6/World6Finale.cs,55,2,진한 초콜릿 케이크,濃厚チョコレートケーキ,done,
+BeachCourses.652,5,label,Scripts/Core/BeachCourses.cs,652,1,팬,フライパン,done,
+BeachCourses.653,5,label,Scripts/Core/BeachCourses.cs,653,5,화덕,かまど,done,
+BeachCourses.654,5,label,Scripts/Core/BeachCourses.cs,654,2,반죽기,生地こね機,done,
+BeachCourses.655,5,label,Scripts/Core/BeachCourses.cs,655,2,찜기,蒸し器,done,
+BeachCourses.656,5,label,Scripts/Core/BeachCourses.cs,656,3,조이스틱,ジョイスティック,done,
+BeachCourses.657,5,label,Scripts/Core/BeachCourses.cs,657,1,블렌더,ブレンダー,done,
+BeachCourses.661,5,label,Scripts/Core/BeachCourses.cs,661,17,접시 반환대,皿返却台,done,
+CityMarketCourses.32,5,label,Scripts/Core/CityMarketCourses.cs,32,1,가운데 작업대로 재료 전달,中央の作業台へ材料を受け渡し,done,
+CityMarketCourses.34,5,label,Scripts/Core/CityMarketCourses.cs,34,1,화살표 방향으로 가속,矢印の方向へ加速,done,
+CityMarketCourses.35,5,label,Scripts/Core/CityMarketCourses.cs,35,1,반납 접시는 싱크대로,返却された皿はシンクへ,done,
+CityMarketCourses.36,5,label,Scripts/Core/CityMarketCourses.cs,36,1,배식대가 좌우로 이동,配膳台が左右に移動,done,
+CityMarketCourses.37,5,label,Scripts/Core/CityMarketCourses.cs,37,1,북쪽 선로에서 접시 회수,北の線路で皿を回収,done,
+CityMarketCourses.91,5,label,Scripts/Core/CityMarketCourses.cs,91,1,화물 분류장,貨物仕分け場,done,
+CityMarketCourses.131,5,label,Scripts/Core/CityMarketCourses.cs,131,1,버섯과 잎채소,キノコと葉物野菜,done,
+CityMarketCourses.132,5,label,Scripts/Core/CityMarketCourses.cs,132,1,구운 토마토와 오이,焼きトマトとキュウリ,done,
+CityMarketCourses.291,5,label,Scripts/Core/CityMarketCourses.cs,291,2,배식,配膳,done,
+CityMarketCourses.292,5,label,Scripts/Core/CityMarketCourses.cs,292,2,접시 반납,皿の返却,done,
+KevinCourses.37,5,label,Scripts/Core/KevinCourses.cs,37,1,쌍둥이 시식대,双子の試食台,done,
+KevinCourses.364,5,label,Scripts/Core/KevinCourses.cs,364,2,당근,ニンジン,done,
+Oc2CourseData.261,5,label,Scripts/Core/Oc2CourseData.cs,261,1,양상추,レタス,done,
+Oc2CourseData.262,5,label,Scripts/Core/Oc2CourseData.cs,262,3,토마토,トマト,done,
+Oc2CourseData.263,5,label,Scripts/Core/Oc2CourseData.cs,263,1,오이,キュウリ,done,
+Oc2CourseData.264,5,label,Scripts/Core/Oc2CourseData.cs,264,1,생선,魚,done,
+Oc2CourseData.265,5,label,Scripts/Core/Oc2CourseData.cs,265,1,새우,エビ,done,
+Oc2CourseData.266,5,label,Scripts/Core/Oc2CourseData.cs,266,1,쌀,米,done,
+Oc2CourseData.267,5,label,Scripts/Core/Oc2CourseData.cs,267,1,익힌 밥,炊いたご飯,done,
+Oc2CourseData.268,5,label,Scripts/Core/Oc2CourseData.cs,268,1,김,海苔,done,
+Oc2CourseData.269,5,label,Scripts/Core/Oc2CourseData.cs,269,3,소고기,牛肉,done,
+Oc2CourseData.271,5,label,Scripts/Core/Oc2CourseData.cs,271,1,닭고기,鶏肉,done,
+Oc2CourseData.272,5,label,Scripts/Core/Oc2CourseData.cs,272,1,감자,ジャガイモ,done,
+Oc2CourseData.273,5,label,Scripts/Core/Oc2CourseData.cs,273,3,버섯,キノコ,done,
+Oc2CourseData.274,5,label,Scripts/Core/Oc2CourseData.cs,274,1,토르티야,トルティーヤ,done,
+Oc2CourseData.276,5,label,Scripts/Core/Oc2CourseData.cs,276,1,치즈,チーズ,done,
+Oc2CourseData.278,5,label,Scripts/Core/Oc2CourseData.cs,278,3,밀가루,小麦粉,done,
+Oc2CourseData.279,5,label,Scripts/Core/Oc2CourseData.cs,279,3,달걀,卵,done,
+Oc2CourseData.280,5,label,Scripts/Core/Oc2CourseData.cs,280,3,초콜릿,チョコレート,done,
+Oc2CourseData.282,5,label,Scripts/Core/Oc2CourseData.cs,282,1,페퍼로니,ペパロニ,done,
+Oc2CourseData.283,5,label,Scripts/Core/Oc2CourseData.cs,283,1,꿀,ハチミツ,done,
+Oc2CourseData.284,5,label,Scripts/Core/Oc2CourseData.cs,284,1,딸기,イチゴ,done,
+Oc2CourseData.285,5,label,Scripts/Core/Oc2CourseData.cs,285,1,바나나,バナナ,done,
+Oc2CourseData.286,5,label,Scripts/Core/Oc2CourseData.cs,286,1,파인애플,パイナップル,done,
+Oc2CourseData.287,5,label,Scripts/Core/Oc2CourseData.cs,287,1,수박,スイカ,done,
+Oc2CourseData.288,5,label,Scripts/Core/Oc2CourseData.cs,288,1,우유,牛乳,done,
+Oc2CourseData.289,5,label,Scripts/Core/Oc2CourseData.cs,289,1,휘핑크림,ホイップクリーム,done,
+Oc2CourseData.290,5,label,Scripts/Core/Oc2CourseData.cs,290,1,마시멜로,マシュマロ,done,
+Oc2CourseData.291,5,label,Scripts/Core/Oc2CourseData.cs,291,1,건과일,ドライフルーツ,done,
+Oc2CourseData.292,5,label,Scripts/Core/Oc2CourseData.cs,292,1,오렌지,オレンジ,done,
+Oc2CourseData.561,5,label,Scripts/Core/Oc2CourseData.cs,561,3,양상추 상자,レタスの箱,done,
+Oc2CourseData.562,5,label,Scripts/Core/Oc2CourseData.cs,562,4,토마토 상자,トマトの箱,done,
+Oc2CourseData.563,5,label,Scripts/Core/Oc2CourseData.cs,563,5,오이 상자,キュウリの箱,done,
+Oc2CourseData.564,5,label,Scripts/Core/Oc2CourseData.cs,564,1,손질 작업대 1,下ごしらえ作業台 1,done,
+Oc2CourseData.565,5,label,Scripts/Core/Oc2CourseData.cs,565,1,손질 작업대 2,下ごしらえ作業台 2,done,
+Oc2CourseData.566,5,label,Scripts/Core/Oc2CourseData.cs,566,9,도마 1,まな板 1,done,
+Oc2CourseData.567,5,label,Scripts/Core/Oc2CourseData.cs,567,9,도마 2,まな板 2,done,
+Oc2CourseData.568,5,label,Scripts/Core/Oc2CourseData.cs,568,1,소화기 작업대,消火器作業台,done,
+Oc2CourseData.569,5,label,Scripts/Core/Oc2CourseData.cs,569,1,중앙 조리대 1,中央調理台 1,done,
+Oc2CourseData.570,5,label,Scripts/Core/Oc2CourseData.cs,570,1,중앙 조리대 2,中央調理台 2,done,
+Oc2CourseData.571,5,label,Scripts/Core/Oc2CourseData.cs,571,1,중앙 조리대 3,中央調理台 3,done,
+Oc2CourseData.572,5,label,Scripts/Core/Oc2CourseData.cs,572,2,접시대 1,皿台 1,done,
+Oc2CourseData.573,5,label,Scripts/Core/Oc2CourseData.cs,573,2,접시대 2,皿台 2,done,
+Oc2CourseData.574,5,label,Scripts/Core/Oc2CourseData.cs,574,1,접시대 3,皿台 3,done,
+Oc2CourseData.579,5,label,Scripts/Core/Oc2CourseData.cs,579,1,보조 작업대 1,補助作業台 1,done,
+Oc2CourseData.580,5,label,Scripts/Core/Oc2CourseData.cs,580,1,보조 작업대 2,補助作業台 2,done,
+Oc2CourseData.622,5,label,Scripts/Core/Oc2CourseData.cs,622,1,좌측 섬 접시 1,左の島の皿 1,done,
+Oc2CourseData.623,5,label,Scripts/Core/Oc2CourseData.cs,623,1,좌측 섬 접시 2,左の島の皿 2,done,
+Oc2CourseData.624,5,label,Scripts/Core/Oc2CourseData.cs,624,1,우측 섬 접시 1,右の島の皿 1,done,
+Oc2CourseData.625,5,label,Scripts/Core/Oc2CourseData.cs,625,1,우측 섬 접시 2,右の島の皿 2,done,
+Oc2CourseData.627,5,label,Scripts/Core/Oc2CourseData.cs,627,20,소화기 거치대,消火器スタンド,done,
+Oc2CourseData.628,5,label,Scripts/Core/Oc2CourseData.cs,628,5,생선 상자,魚の箱,done,
+Oc2CourseData.629,5,label,Scripts/Core/Oc2CourseData.cs,629,1,서측 조리대,西側の調理台,done,
+Oc2CourseData.631,5,label,Scripts/Core/Oc2CourseData.cs,631,3,깨끗한 접시 반환대,きれいな皿の返却台,done,
+Oc2CourseData.632,5,label,Scripts/Core/Oc2CourseData.cs,632,4,새우 상자,エビの箱,done,
+Oc2CourseData.633,5,label,Scripts/Core/Oc2CourseData.cs,633,1,동측 조리대,東側の調理台,done,
+Oc2CourseData.634,5,label,Scripts/Core/Oc2CourseData.cs,634,1,좌측 도마 1,左側のまな板 1,done,
+Oc2CourseData.635,5,label,Scripts/Core/Oc2CourseData.cs,635,1,좌측 도마 2,左側のまな板 2,done,
+Oc2CourseData.636,5,label,Scripts/Core/Oc2CourseData.cs,636,1,우측 도마 1,右側のまな板 1,done,
+Oc2CourseData.637,5,label,Scripts/Core/Oc2CourseData.cs,637,1,우측 도마 2,右側のまな板 2,done,
+Oc2CourseData.677,5,label,Scripts/Core/Oc2CourseData.cs,677,6,쌀 상자,米の箱,done,
+Oc2CourseData.679,5,label,Scripts/Core/Oc2CourseData.cs,679,4,김 상자,海苔の箱,done,
+Oc2CourseData.683,5,label,Scripts/Core/Oc2CourseData.cs,683,1,상단 좌측 작업대,上段左側の作業台,done,
+Oc2CourseData.686,5,label,Scripts/Core/Oc2CourseData.cs,686,4,도마 3,まな板 3,done,
+Oc2CourseData.687,5,label,Scripts/Core/Oc2CourseData.cs,687,1,상단 접시 1,上段の皿 1,done,
+Oc2CourseData.688,5,label,Scripts/Core/Oc2CourseData.cs,688,1,상단 접시 2,上段の皿 2,done,
+Oc2CourseData.691,5,label,Scripts/Core/Oc2CourseData.cs,691,1,상단 우측 작업대,上段右側の作業台,done,
+Oc2CourseData.694,5,label,Scripts/Core/Oc2CourseData.cs,694,2,하단 작업대 1,下段の作業台 1,done,
+Oc2CourseData.695,5,label,Scripts/Core/Oc2CourseData.cs,695,2,하단 작업대 2,下段の作業台 2,done,
+Oc2CourseData.696,5,label,Scripts/Core/Oc2CourseData.cs,696,1,하단 작업대 3,下段の作業台 3,done,
+Oc2CourseData.698,5,label,Scripts/Core/Oc2CourseData.cs,698,1,하단 접시 3,下段の皿 3,done,
+Oc2CourseData.699,5,label,Scripts/Core/Oc2CourseData.cs,699,7,밥 냄비 1,ご飯鍋 1,done,
+Oc2CourseData.700,5,label,Scripts/Core/Oc2CourseData.cs,700,7,밥 냄비 2,ご飯鍋 2,done,
+Oc2CourseData.701,5,label,Scripts/Core/Oc2CourseData.cs,701,3,밥 냄비 3,ご飯鍋 3,done,
+Oc2CourseData.702,5,label,Scripts/Core/Oc2CourseData.cs,702,1,하단 접시 4,下段の皿 4,done,
+Oc2CourseData.703,5,label,Scripts/Core/Oc2CourseData.cs,703,1,하단 우측 작업대,下段右側の作業台,done,
+Oc2CourseData.734,5,label,Scripts/Core/Oc2CourseData.cs,734,9,접시 1,皿 1,done,
+Oc2CourseData.736,5,label,Scripts/Core/Oc2CourseData.cs,736,10,접시 2,皿 2,done,
+Oc2CourseData.740,5,label,Scripts/Core/Oc2CourseData.cs,740,7,접시 3,皿 3,done,
+Oc2CourseData.743,5,label,Scripts/Core/Oc2CourseData.cs,743,5,접시 4,皿 4,done,
+Oc2CourseData.747,5,label,Scripts/Core/Oc2CourseData.cs,747,2,배수 작업대,排水作業台,done,
+Oc2CourseData.755,5,label,Scripts/Core/Oc2CourseData.cs,755,1,분리 작업대,分離作業台,done,
+Oc2CourseData.812,5,label,Scripts/Core/Oc2CourseData.cs,812,1,접시 작업대,皿作業台,done,
+Oc2CourseData.833,5,label,Scripts/Core/Oc2CourseData.cs,833,2,상단 작업대,上段の作業台,done,
+Oc2CourseData.937,5,label,Scripts/Core/Oc2CourseData.cs,937,1,상단 소화기 거치대,上段の消火器スタンド,done,
+Oc2CourseData.938,5,label,Scripts/Core/Oc2CourseData.cs,938,1,상단 팬 화구 (소스 볶기),上段のフライパンコンロ (ソース炒め),done,
+Oc2CourseData.941,5,label,Scripts/Core/Oc2CourseData.cs,941,1,하단 중간 작업대,下段中央の作業台,done,
+Oc2CourseData.942,5,label,Scripts/Core/Oc2CourseData.cs,942,1,하단 팬 화구 (소스 볶기),下段のフライパンコンロ (ソース炒め),done,
+Oc2CourseData.945,5,label,Scripts/Core/Oc2CourseData.cs,945,2,중앙 작업대 1,中央作業台 1,done,
+Oc2CourseData.946,5,label,Scripts/Core/Oc2CourseData.cs,946,2,중앙 작업대 2,中央作業台 2,done,
+Oc2CourseData.947,5,label,Scripts/Core/Oc2CourseData.cs,947,1,중앙 작업대 3,中央作業台 3,done,
+Oc2CourseData.950,5,label,Scripts/Core/Oc2CourseData.cs,950,1,이동 쓰레기통,移動ゴミ箱,done,
+Oc2CourseData.951,5,label,Scripts/Core/Oc2CourseData.cs,951,2,이동 도마 1,移動まな板 1,done,
+Oc2CourseData.952,5,label,Scripts/Core/Oc2CourseData.cs,952,2,이동 도마 2,移動まな板 2,done,
+Oc2CourseData.953,5,label,Scripts/Core/Oc2CourseData.cs,953,1,이동 도마 3,移動まな板 3,done,
+Oc2CourseData.962,5,label,Scripts/Core/Oc2CourseData.cs,962,4,하늘 배식대,空の配膳台,done,
+Oc2CourseData.1008,5,label,Scripts/Core/Oc2CourseData.cs,1008,1,도마 L1,まな板 L1,done,
+Oc2CourseData.1009,5,label,Scripts/Core/Oc2CourseData.cs,1009,1,접시대 L2,皿台 L2,done,
+Oc2CourseData.1010,5,label,Scripts/Core/Oc2CourseData.cs,1010,1,도마 L3,まな板 L3,done,
+Oc2CourseData.1011,5,label,Scripts/Core/Oc2CourseData.cs,1011,1,도마 L4,まな板 L4,done,
+Oc2CourseData.1030,5,label,Scripts/Core/Oc2CourseData.cs,1030,1,도마 R1,まな板 R1,done,
+Oc2CourseData.1031,5,label,Scripts/Core/Oc2CourseData.cs,1031,1,도마 R2,まな板 R2,done,
+Oc2CourseData.1075,5,label,Scripts/Core/Oc2CourseData.cs,1075,1,도마 1 (썰기),まな板 1 (切り),done,
+Oc2CourseData.1078,5,label,Scripts/Core/Oc2CourseData.cs,1078,1,도마 2 (썰기),まな板 2 (切り),done,
+Oc2CourseData.1081,5,label,Scripts/Core/Oc2CourseData.cs,1081,2,좌측 작업대 1,左側の作業台 1,done,
+Oc2CourseData.1082,5,label,Scripts/Core/Oc2CourseData.cs,1082,2,좌측 작업대 2,左側の作業台 2,done,
+Oc2CourseData.1083,5,label,Scripts/Core/Oc2CourseData.cs,1083,1,우측 작업대 1,右側の作業台 1,done,
+Oc2CourseData.1084,5,label,Scripts/Core/Oc2CourseData.cs,1084,1,우측 작업대 2,右側の作業台 2,done,
+Oc2CourseData.1089,5,label,Scripts/Core/Oc2CourseData.cs,1089,3,닭고기 상자,鶏肉の箱,done,
+Oc2CourseData.1092,5,label,Scripts/Core/Oc2CourseData.cs,1092,2,감자 상자,ジャガイモの箱,done,
+Oc2CourseData.1134,5,label,Scripts/Core/Oc2CourseData.cs,1134,2,좌측 상단 작업대,左側上段の作業台,done,
+Oc2CourseData.1136,5,label,Scripts/Core/Oc2CourseData.cs,1136,1,좌측 하단 작업대,左側下段の作業台,done,
+Oc2CourseData.1137,5,label,Scripts/Core/Oc2CourseData.cs,1137,5,소고기 상자,牛肉の箱,done,
+Oc2CourseData.1138,5,label,Scripts/Core/Oc2CourseData.cs,1138,2,하단 작업대,下段の作業台,done,
+Oc2CourseData.1143,5,label,Scripts/Core/Oc2CourseData.cs,1143,1,이동 작업대 1,移動作業台 1,done,
+Oc2CourseData.1144,5,label,Scripts/Core/Oc2CourseData.cs,1144,1,이동 작업대 2,移動作業台 2,done,
+Oc2CourseData.1147,5,label,Scripts/Core/Oc2CourseData.cs,1147,1,이동 하단 1,移動下段 1,done,
+Oc2CourseData.1148,5,label,Scripts/Core/Oc2CourseData.cs,1148,1,이동 하단 2,移動下段 2,done,
+Oc2CourseData.1156,5,label,Scripts/Core/Oc2CourseData.cs,1156,5,프라이팬 1,フライパン 1,done,
+Oc2CourseData.1162,5,label,Scripts/Core/Oc2CourseData.cs,1162,5,프라이팬 2,フライパン 2,done,
+Oc2CourseData.1164,5,label,Scripts/Core/Oc2CourseData.cs,1164,2,프라이팬 3,フライパン 3,done,
+Oc2CourseData.1198,5,label,Scripts/Core/Oc2CourseData.cs,1198,3,버섯 상자,キノコの箱,done,
+Oc2CourseData.1203,5,label,Scripts/Core/Oc2CourseData.cs,1203,1,왼쪽 도마,左のまな板,done,
+Oc2CourseData.1212,5,label,Scripts/Core/Oc2CourseData.cs,1212,1,우측 상단 작업대,右側上段の作業台,done,
+Oc2CourseData.1215,5,label,Scripts/Core/Oc2CourseData.cs,1215,2,우측 작업대,右側の作業台,done,
+Oc2CourseData.1219,5,label,Scripts/Core/Oc2CourseData.cs,1219,1,우측 하단 작업대,右側下段の作業台,done,
+Oc2CourseData.1220,5,label,Scripts/Core/Oc2CourseData.cs,1220,1,오른쪽 도마,右のまな板,done,
+Oc2CourseData.1223,5,label,Scripts/Core/Oc2CourseData.cs,1223,1,이동 전달대 1,移動受け渡し台 1,done,
+Oc2CourseData.1224,5,label,Scripts/Core/Oc2CourseData.cs,1224,1,이동 전달대 2,移動受け渡し台 2,done,
+Oc2CourseData.1225,5,label,Scripts/Core/Oc2CourseData.cs,1225,1,이동 전달대 3,移動受け渡し台 3,done,
+Oc2CourseData.1226,5,label,Scripts/Core/Oc2CourseData.cs,1226,1,이동 전달대 4,移動受け渡し台 4,done,
+Oc2CourseData.1259,5,label,Scripts/Core/Oc2CourseData.cs,1259,2,좌측 상단 코너,左上コーナー,done,
+Oc2CourseData.1262,5,label,Scripts/Core/Oc2CourseData.cs,1262,1,상단 빈 작업대,上段の空き作業台,done,
+Oc2CourseData.1263,5,label,Scripts/Core/Oc2CourseData.cs,1263,1,좌측 내측 코너,左内側コーナー,done,
+Oc2CourseData.1267,5,label,Scripts/Core/Oc2CourseData.cs,1267,2,토르티야 상자,トルティーヤの箱,done,
+Oc2CourseData.1268,5,label,Scripts/Core/Oc2CourseData.cs,1268,1,서측 작업대,西側の作業台,done,
+Oc2CourseData.1271,5,label,Scripts/Core/Oc2CourseData.cs,1271,3,광산 배식대,鉱山配膳台,done,
+Oc2CourseData.1272,5,label,Scripts/Core/Oc2CourseData.cs,1272,1,하단 끝 작업대,下段端の作業台,done,
+Oc2CourseData.1276,5,label,Scripts/Core/Oc2CourseData.cs,1276,1,내측 빈 작업대,内側の空き作業台,done,
+Oc2CourseData.1325,5,label,Scripts/Core/Oc2CourseData.cs,1325,1,좌측 상단 1,左上 1,done,
+Oc2CourseData.1327,5,label,Scripts/Core/Oc2CourseData.cs,1327,1,좌측 상단 2,左上 2,done,
+Oc2CourseData.1328,5,label,Scripts/Core/Oc2CourseData.cs,1328,1,좌측 상단 3,左上 3,done,
+Oc2CourseData.1330,5,label,Scripts/Core/Oc2CourseData.cs,1330,1,좌측 우상단 코너,左側右上コーナー,done,
+Oc2CourseData.1334,5,label,Scripts/Core/Oc2CourseData.cs,1334,1,서측 중단 작업대,西側中段の作業台,done,
+Oc2CourseData.1336,5,label,Scripts/Core/Oc2CourseData.cs,1336,1,서측 하단 작업대,西側下段の作業台,done,
+Oc2CourseData.1337,5,label,Scripts/Core/Oc2CourseData.cs,1337,1,좌측 하단 코너,左下コーナー,done,
+Oc2CourseData.1351,5,label,Scripts/Core/Oc2CourseData.cs,1351,1,좌측 하단 끝,左下の端,done,
+Oc2CourseData.1354,5,label,Scripts/Core/Oc2CourseData.cs,1354,1,우측 좌상단 코너,右側左上コーナー,done,
+Oc2CourseData.1355,5,label,Scripts/Core/Oc2CourseData.cs,1355,1,우측 상단 1,右上 1,done,
+Oc2CourseData.1358,5,label,Scripts/Core/Oc2CourseData.cs,1358,1,우측 상단 2,右上 2,done,
+Oc2CourseData.1359,5,label,Scripts/Core/Oc2CourseData.cs,1359,1,우측 상단 코너,右上コーナー,done,
+Oc2CourseData.1362,5,label,Scripts/Core/Oc2CourseData.cs,1362,1,우측 중앙 1,右中央 1,done,
+Oc2CourseData.1364,5,label,Scripts/Core/Oc2CourseData.cs,1364,1,우측 중앙 2,右中央 2,done,
+Oc2CourseData.1368,5,label,Scripts/Core/Oc2CourseData.cs,1368,1,동측 상단 1,東側上段 1,done,
+Oc2CourseData.1369,5,label,Scripts/Core/Oc2CourseData.cs,1369,1,동측 상단 2,東側上段 2,done,
+Oc2CourseData.1370,5,label,Scripts/Core/Oc2CourseData.cs,1370,1,동측 중단 작업대,東側中段の作業台,done,
+Oc2CourseData.1372,5,label,Scripts/Core/Oc2CourseData.cs,1372,1,동측 하단 작업대,東側下段の作業台,done,
+Oc2CourseData.1373,5,label,Scripts/Core/Oc2CourseData.cs,1373,1,우측 하단 코너,右下コーナー,done,
+Oc2CourseData.1376,5,label,Scripts/Core/Oc2CourseData.cs,1376,1,우측 좌하단,右側左下,done,
+Oc2CourseData.1379,5,label,Scripts/Core/Oc2CourseData.cs,1379,1,우측 하단 중앙,右下中央,done,
+Oc2CourseData.1381,5,label,Scripts/Core/Oc2CourseData.cs,1381,1,프라이팬 4,フライパン 4,done,
+Oc2CourseData.1384,5,label,Scripts/Core/Oc2CourseData.cs,1384,1,광차 토르티야 상자,トロッコのトルティーヤ箱,done,
+Oc2CourseData.1385,5,label,Scripts/Core/Oc2CourseData.cs,1385,1,광차 소고기 상자,トロッコの牛肉箱,done,
+Oc2CourseData.1386,5,label,Scripts/Core/Oc2CourseData.cs,1386,1,광차 닭고기 상자,トロッコの鶏肉箱,done,
+Oc2CourseData.1387,5,label,Scripts/Core/Oc2CourseData.cs,1387,1,광차 쌀 상자,トロッコの米箱,done,
+Oc2CourseData.1388,5,label,Scripts/Core/Oc2CourseData.cs,1388,1,광차 작업대,トロッコ作業台,done,
+Oc2CourseData.1390,5,label,Scripts/Core/Oc2CourseData.cs,1390,1,광차 작업대 R,トロッコ作業台 R,done,
+Oc2CourseData.1391,5,label,Scripts/Core/Oc2CourseData.cs,1391,1,광차 쌀 상자 R,トロッコの米箱 R,done,
+Oc2CourseData.1392,5,label,Scripts/Core/Oc2CourseData.cs,1392,1,광차 닭고기 상자 R,トロッコの鶏肉箱 R,done,
+Oc2CourseData.1393,5,label,Scripts/Core/Oc2CourseData.cs,1393,1,광차 소고기 상자 R,トロッコの牛肉箱 R,done,
+Oc2CourseData.1394,5,label,Scripts/Core/Oc2CourseData.cs,1394,1,광차 토르티야 상자 R,トロッコのトルティーヤ箱 R,done,
+Oc2CourseData.1427,5,label,Scripts/Core/Oc2CourseData.cs,1427,1,북측 서쪽 1,北側西 1,done,
+Oc2CourseData.1428,5,label,Scripts/Core/Oc2CourseData.cs,1428,1,북측 서쪽 2,北側西 2,done,
+Oc2CourseData.1430,5,label,Scripts/Core/Oc2CourseData.cs,1430,1,북측 작업대 1,北側の作業台 1,done,
+Oc2CourseData.1432,5,label,Scripts/Core/Oc2CourseData.cs,1432,1,북측 작업대 2,北側の作業台 2,done,
+Oc2CourseData.1433,5,label,Scripts/Core/Oc2CourseData.cs,1433,1,치즈 상자,チーズの箱,done,
+Oc2CourseData.1434,5,label,Scripts/Core/Oc2CourseData.cs,1434,1,북측 중앙 1,北側中央 1,done,
+Oc2CourseData.1435,5,label,Scripts/Core/Oc2CourseData.cs,1435,1,북측 중앙 2,北側中央 2,done,
+Oc2CourseData.1437,5,label,Scripts/Core/Oc2CourseData.cs,1437,1,북측 동쪽 1,北側東 1,done,
+Oc2CourseData.1438,5,label,Scripts/Core/Oc2CourseData.cs,1438,1,북측 동쪽 2,北側東 2,done,
+Oc2CourseData.1440,5,label,Scripts/Core/Oc2CourseData.cs,1440,1,북측 동쪽 3,北側東 3,done,
+Oc2CourseData.1441,5,label,Scripts/Core/Oc2CourseData.cs,1441,1,북측 동쪽 4,北側東 4,done,
+Oc2CourseData.1446,5,label,Scripts/Core/Oc2CourseData.cs,1446,1,광차 싱크대,トロッコのシンク,done,
+Oc2CourseData.1449,5,label,Scripts/Core/Oc2CourseData.cs,1449,1,우측 벽 1,右の壁 1,done,
+Oc2CourseData.1451,5,label,Scripts/Core/Oc2CourseData.cs,1451,1,우측 벽 2,右の壁 2,done,
+Oc2CourseData.1459,5,label,Scripts/Core/Oc2CourseData.cs,1459,1,회전 프라이팬 1,回転フライパン 1,done,
+Oc2CourseData.1460,5,label,Scripts/Core/Oc2CourseData.cs,1460,1,회전 접시 1,回転皿 1,done,
+Oc2CourseData.1461,5,label,Scripts/Core/Oc2CourseData.cs,1461,1,회전 접시 2,回転皿 2,done,
+Oc2CourseData.1462,5,label,Scripts/Core/Oc2CourseData.cs,1462,1,회전 프라이팬 2,回転フライパン 2,done,
+Oc2CourseData.1463,5,label,Scripts/Core/Oc2CourseData.cs,1463,1,회전 접시 3,回転皿 3,done,
+Oc2CourseData.1464,5,label,Scripts/Core/Oc2CourseData.cs,1464,1,회전 접시 4,回転皿 4,done,
+Oc2CourseData.1465,5,label,Scripts/Core/Oc2CourseData.cs,1465,1,회전 프라이팬 3,回転フライパン 3,done,
+WinterCourses.57,5,label,Scripts/Core/WinterCourses.cs,57,1,"대포로 발판 착지, 포털로 복귀! (솔로 3초 발사)",大砲で足場に着地、ポータルで復帰！ (ソロは3秒で発射),done,
+WinterCourses.544,5,label,Scripts/Core/WinterCourses.cs,544,1, 토핑, トッピング,done,원문의 앞 공백 보존 (다른 문자열 뒤에 붙는 접미사 조각)
+WinterCourses.544#2,5,label,Scripts/Core/WinterCourses.cs,544,1,토핑,トッピング,done,
+WinterCourses.555,5,label,Scripts/Core/WinterCourses.cs,555,1, 백팩, バックパック,done,원문의 앞 공백 보존 (다른 문자열 뒤에 붙는 접미사 조각)
+WinterCourses.555#2,5,label,Scripts/Core/WinterCourses.cs,555,1,백팩,バックパック,done,
+World3CastleCourses.51,5,label,Scripts/Core/World3CastleCourses.cs,51,1,북쪽 손님,北のお客さん,done,
+World3CastleCourses.52,5,label,Scripts/Core/World3CastleCourses.cs,52,1,남쪽 손님,南のお客さん,done,
+World3CastleCourses.90,5,label,Scripts/Core/World3CastleCourses.cs,90,1,서쪽 손님 테이블,西のお客さんテーブル,done,
+World3CastleCourses.91,5,label,Scripts/Core/World3CastleCourses.cs,91,1,동쪽 손님 테이블,東のお客さんテーブル,done,
+World3CastleCourses.94,5,label,Scripts/Core/World3CastleCourses.cs,94,1,이동 카운터,移動カウンター,done,
+World3CastleCourses.127,5,label,Scripts/Core/World3CastleCourses.cs,127,1,배식 해치,配膳ハッチ,done,
+World3CastleCourses.154,5,label,Scripts/Core/World3CastleCourses.cs,154,1,배식 리프트,配膳リフト,done,
+World3WaterCourses.21,5,label,Scripts/Core/World3WaterCourses.cs,21,1,이음새가 벌어지면 식재료를 던져 전달하세요. 갑판이 맞닿을 때 건널 수 있어요.,継ぎ目が離れたら食材を投げて渡してください。甲板がくっついたときに渡れます。,done,
+World3WaterCourses.65,5,label,Scripts/Core/World3WaterCourses.cs,65,1,강변 작업대,川辺の作業台,done,
+World3WaterCourses.102,5,label,Scripts/Core/World3WaterCourses.cs,102,1,선수 전달대,船首の受け渡し台,done,
+World3WaterCourses.117,5,label,Scripts/Core/World3WaterCourses.cs,117,1,선미 배식대,船尾の配膳台,done,
+SwampWorldCourses.Story43.26,5,label,Scripts/Core/World4/SwampWorldCourses.Story43.cs,26,1,컨베이어 벨트,コンベアベルト,done,
+SwampWorldCourses.Story43.45,5,label,Scripts/Core/World4/SwampWorldCourses.Story43.cs,45,1,식기 건조대,食器乾燥台,done,
+SwampWorldCourses.Story46.80,5,label,Scripts/Core/World4/SwampWorldCourses.Story46.cs,80,3,손님 테이블,お客さんテーブル,done,
+SwampWorldCourses.153,5,label,Scripts/Core/World4/SwampWorldCourses.cs,153,1,{n} 상자,{n}の箱,done,플레이스홀더 {n} 보존
+SwampWorldCourses.153#2,5,label,Scripts/Core/World4/SwampWorldCourses.cs,153,1,재료 상자,材料の箱,done,
+SwampWorldCourses.162,5,label,Scripts/Core/World4/SwampWorldCourses.cs,162,1,접시대,皿台,done,
+ReviewedWorldCourses.67,5,label,Scripts/Kitchen/Reviewed/ReviewedWorldCourses.cs,67,1,거울 앞 발판으로 이동,鏡の前の足場へ移動,done,
+ReviewedWorldCourses.68,5,label,Scripts/Kitchen/Reviewed/ReviewedWorldCourses.cs,68,1,거울로 섬 사이 이동,鏡で島の間を移動,done,
+ReviewedWorldCourses.69,5,label,Scripts/Kitchen/Reviewed/ReviewedWorldCourses.cs,69,1,벨트 건너편 화덕 사용,ベルトの向こう側のかまどを使用,done,
+ReviewedWorldCourses.70,5,label,Scripts/Kitchen/Reviewed/ReviewedWorldCourses.cs,70,1,물 빠진 길로 이동,水の引いた道へ移動,done,
+ReviewedWorldCourses.71,5,label,Scripts/Kitchen/Reviewed/ReviewedWorldCourses.cs,71,1,링 안팎으로 재료 전달,リングの内と外で材料を受け渡し,done,
+World5DeckCourses.201,5,label,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,201,2,프라이팬 버너,フライパンバーナー,done,
+World5DeckCourses.202,5,label,Scripts/Kitchen/Reviewed/World5/World5DeckCourses.cs,202,2,냄비 버너,鍋バーナー,done,
+World5SchoolCourses.72,5,label,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,72,4,반죽 믹서,生地ミキサー,done,
+World5SchoolCourses.77,5,label,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,77,2,왼쪽 팬,左のフライパン,done,
+World5SchoolCourses.78,5,label,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,78,2,오른쪽 팬,右のフライパン,done,
+World5SchoolCourses.79,5,label,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,79,2,식힘 작업대,冷まし作業台,done,
+World5SchoolCourses.101,5,label,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,101,4,토핑 팬,トッピングフライパン,done,
+World5SchoolCourses.102,5,label,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,102,4,면 냄비,麺鍋,done,
+World5SchoolCourses.104,5,label,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,104,4,배식용 접시,配膳用の皿,done,
+World5SchoolCourses.121,5,label,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,121,2,동쪽 발판 조이스틱,東の足場ジョイスティック,done,
+World5SchoolCourses.124,5,label,Scripts/Kitchen/Reviewed/World5/World5SchoolCourses.cs,124,2,서쪽 발판 조이스틱,西の足場ジョイスティック,done,
+World6Air.245,5,label,Scripts/Kitchen/Reviewed/World6/World6Air.cs,245,2,믹서,ミキサー,done,
+World6Air.246,5,label,Scripts/Kitchen/Reviewed/World6/World6Air.cs,246,2,재료판 조이스틱,材料プレートジョイスティック,done,
+World6Alien.152,5,label,Scripts/Kitchen/Reviewed/World6/World6Alien.cs,152,2,벨트 방향 버튼,ベルト方向ボタン,done,
+World6Alien.162,5,label,Scripts/Kitchen/Reviewed/World6/World6Alien.cs,162,2,화물 투입,貨物投入,done,
+World6Alien.163,5,label,Scripts/Kitchen/Reviewed/World6/World6Alien.cs,163,2,화물 수취,貨物受け取り,done,
+World6Alien.295,5,label,Scripts/Kitchen/Reviewed/World6/World6Alien.cs,295,2,오븐,オーブン,done,
+World1ProgressionRigs.501,5,label,Scripts/Kitchen/World1/World1ProgressionRigs.cs,501,1,폭풍이 다가옵니다!,嵐が近づいています！,done,
+WorldMapHudView.208#3,6,ui,Scripts/UI/WorldMapHudView.cs,208,2,개발 중 (진입 불가),開発中（入れません）,done,월드 7·8 잠금(커밋 bb73778) 후속 추가. 기존 잠김 (진입 불가)→ロック中（入れません）와 짝 표기. 같은 리터럴이 1803행(온라인 카드 분기)에도 있어 출현 2회. 행 번호는 bb73778 기준
+WorldMapHudView.1765,6,ui,Scripts/UI/WorldMapHudView.cs,1765,1,개발 중 · 아직 플레이할 수 없습니다,開発中 ・ まだプレイできません,done,월드 7·8 잠금(커밋 bb73778) 후속 추가. 개발 중 카드의 메타 문구. 행 번호는 bb73778 기준
+WorldMapStageBeacon.165,6,message,Scripts/WorldMap/WorldMapStageBeacon.cs,165,1,{Label} · 개발 중,{Label} ・ 開発中,done,월드 7·8 잠금(커밋 bb73778) 후속 추가. WorldMapStageBeacon.162 {Label} · 잠김과 같은 표시 위치의 짝 문자열. 행 번호는 bb73778 기준 165 (기존 .162는 b430a48 기준)
+KitchenHudView.590,7,ui,Scripts/UI/KitchenHudView.cs,590,1,다시 도전,再挑戦,done,연결 단위 추가: 현행 코드의 단독 라벨 (구 KitchenHudView.593 「다시 도전 (Restart)」에서 파생).
+KitchenHudView.739,7,ui,Scripts/UI/KitchenHudView.cs,739,1,영업 대성공!,営業大成功！,done,연결 단위 추가: 현행 코드는 제목과 분리된 단독 리터럴 (구 KitchenHudView.736에서 파생).
+KitchenHudView.853,7,message,Scripts/UI/KitchenHudView.cs,853,1,  |  조이스틱 조작 중 - 작업 키로 놓기,  |  ジョイスティック操作中 - 作業キーで離す,done,연결 단위 추가: 조이스틱 수정(f5936b3)으로 들어온 HUD 안내. 기존 안내 표기(ジョイスティック) 따름.
+KitchenHudView.854,7,message,Scripts/UI/KitchenHudView.cs,854,1,  |  조이스틱 - 작업 키로 잡기,  |  ジョイスティック - 作業キーで掴む,done,연결 단위 추가: 조이스틱 수정(f5936b3)으로 들어온 HUD 안내. 기존 안내 표기(ジョイスティック) 따름.
+WorldMapHudView.1510,7,ui,Scripts/UI/WorldMapHudView.cs,1510,1,언어,言語,done,연결 단위 추가: 설정 화면 언어 행 라벨.
+WorldMapHudView.langname,7,ui,Scripts/UI/WorldMapHudView.cs,1510,1,한국어,韓国語,done,연결 단위 추가: 언어 이름 재고용. 설정 버튼은 고유 표기(한국어/日本語)를 직접 표시하므로 T()를 거치지 않는다.
+MinigameCatalog.123,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,123,1,버터 연회장 밀치기,バター晩餐会の押し出し,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.124,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,124,1,회전초밥 덮개 기억전,回転寿司カバー記憶戦,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.125,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,125,1,구름 급강하,雲の急降下,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.126,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,126,1,황금 생선 뺏기,黄金魚の奪い合い,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.127,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,127,1,광차 펌핑 레이스,トロッコポンプレース,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.128,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,128,1,룬 바닥 반응전,ルーン床の反応戦,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.129,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,129,1,운석 재료 받기,隕石食材キャッチ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.130,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,130,1,시장 크레인 집기,市場クレーンつかみ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.131,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,131,1,도마 타이밍 썰기,まな板タイミング切り,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.132,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,132,1,비치발리 1대1,ビーチバレー1対1,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.133,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,133,1,눈덩이 스코어전,雪玉スコア戦,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.134,8,minigame-ui,Scripts/Minigame/Core/MinigameCatalog.cs,134,2,미니게임,ミニゲーム,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.139,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,139,1,미끄러운 테이블에서 상대를 밀어 떨어뜨리면 10점 — 테이블은 점점 녹아 좁아집니다,滑るテーブルで相手を押し落とせば10点 — テーブルは溶けてどんどん狭くなります,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.140,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,140,1,덮개 속 접시를 기억했다가 주문과 같은 접시를 먼저 열면 10점,カバーの中の皿を覚えて、注文と同じ皿を先に開ければ10点,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.141,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,141,1,"떨어지며 재료를 먹으면 5점, 황금 재료 15점 — 새는 피하세요",落ちながら食材を食べれば5点、黄金食材は15点 — 鳥は避けて,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.142,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,142,2,황금 생선을 들고 버티면 2초마다 5점 — 들이받아 뺏으세요,黄金魚を持ち続けると2秒ごとに5点 — 体当たりで奪おう,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.143,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,143,1,"A·Y를 번갈아 눌러 펌핑! 한 바퀴 10점, 보석 5점",A・Yを交互に押してポンプ！ 1周10点、宝石5点,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.144,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,144,1,"솥이 부른 색 타일 위에 서 있으면 5점, 먼저 도착하면 +5",釜が呼んだ色のタイルの上に立てば5点、先に着けば+5,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.145,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,145,1,그림자 아래에서 운석 재료를 받으면 5점 — 가시 운석은 피하세요,影の下で隕石食材を受ければ5点 — トゲ隕石は避けて,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.146,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,146,1,집게로 상자를 집어 내 바구니에 넣으면 10~30점,クレーンで箱をつかんで自分のカゴに入れれば10〜30点,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.147,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,147,1,칼선이 지나갈 때 썰기! 전부 완벽이면 10점,刃のラインが通る瞬間に切る！ 全部パーフェクトで10点,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.148,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,148,1,상대 코트에 공을 떨어뜨리면 10점 — 아웃은 상대 점수,相手コートにボールを落とせば10点 — アウトは相手の点,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.149,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,149,1,눈덩이를 맞히면 10점 — 굴릴수록 커집니다,雪玉を当てれば10点 — 転がすほど大きくなります,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.156,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,156,1,버티기(홀드),耐える(ホールド),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.156#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,156,1,팬 돌진,フライパン突進,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.157,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,157,1,덮개 열기,カバーを開ける,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.157#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,157,2,대시,ダッシュ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.158,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,158,1,파라솔(홀드),パラソル(ホールド),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.158#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,158,1,옆 대시,横ダッシュ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.159,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,159,1,꼬리치기,しっぽ打ち,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.159#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,159,1,노 대시,オールダッシュ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.160,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,160,1,펌핑(Y와 번갈아),ポンプ(Yと交互),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.160#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,160,1,펌핑(A와 번갈아),ポンプ(Aと交互),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.160#3,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,160,1,브레이크,ブレーキ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.161,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,161,1,밀치기,押し出し,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.162,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,162,1,몸통 대시,体ダッシュ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.163,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,163,1,집게 내리기(홀드),クレーン下降(ホールド),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.163#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,163,1,트롤리 돌진,トロリー突進,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.164,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,164,1,썰기,切る,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.165,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,165,1,치기(스틱으로 조준),打つ(スティックで狙う),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.165#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,165,1,점프,ジャンプ,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.166,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,166,1,던지기,投げる,done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+MinigameCatalog.166#2,8,minigame-catalog,Scripts/Minigame/Core/MinigameCatalog.cs,166,1,눈 굴리기(홀드),雪玉転がし(ホールド),done,미니게임 번역 단위(8배치): 카탈로그 메서드 반환 지점에서 Oc2Loc.T로 조회.
+BeachVolleyGame.258,8,minigame-hint,Scripts/Minigame/Games/BeachVolleyGame.cs,258,1,A로 서브 (스틱 위아래로 방향),Aでサーブ (スティック上下で方向),done,미니게임 번역 단위(8배치).
+BeachVolleyGame.258#2,8,minigame-hint,Scripts/Minigame/Games/BeachVolleyGame.cs,258,1,상대 서브를 기다리세요,相手のサーブを待ってください,done,미니게임 번역 단위(8배치).
+BeachVolleyGame.259,8,minigame-hint,Scripts/Minigame/Games/BeachVolleyGame.cs,259,1,"공 근처에서 A — 첫 터치에 스틱을 놓으면 토스, B 점프 후 A는 스파이크",ボールの近くでA — 最初のタッチでスティックを離すとトス、Bでジャンプ後のAはスパイク,done,미니게임 번역 단위(8배치).
+CastleShoveGame.130,8,minigame-hint,Scripts/Minigame/Games/CastleShoveGame.cs,130,1,"B 돌진으로 밀어내고, Y를 누르고 버티세요",B突進で押し出し、Yを押して耐えてください,done,미니게임 번역 단위(8배치).
+ChopTimingGame.148,8,minigame-hint,Scripts/Minigame/Games/ChopTimingGame.cs,148,1,다음 재료가 옵니다…,次の食材が来ます…,done,미니게임 번역 단위(8배치).
+ChopTimingGame.149,8,minigame-hint,Scripts/Minigame/Games/ChopTimingGame.cs,149,1,상한 재료! 썰지 말고 참으세요,傷んだ食材！ 切らずに我慢して,done,미니게임 번역 단위(8배치).
+ChopTimingGame.149#2,8,minigame-hint,Scripts/Minigame/Games/ChopTimingGame.cs,149,1,칼선이 지나갈 때 Y로 썰기!,刃のラインが通る瞬間にYで切る！,done,미니게임 번역 단위(8배치).
+MarketCraneGame.172,8,minigame-hint,Scripts/Minigame/Games/MarketCraneGame.cs,172,1,"Y를 누르고 있으면 집게가 내려가고, 떼면 집어 올립니다 — 내 바구니로!",Yを押し続けるとクレーンが下がり、離すとつかみ上げます — 自分のカゴへ！,done,미니게임 번역 단위(8배치).
+MeteorCatchGame.132,8,minigame-hint,Scripts/Minigame/Games/MeteorCatchGame.cs,132,1,그림자 한가운데에 서서 받으세요 — 붉은 가시 운석은 피하기,影の真ん中に立って受けて — 赤いトゲ隕石は避ける,done,미니게임 번역 단위(8배치).
+MineCartRaceGame.223,8,minigame-hint,Scripts/Minigame/Games/MineCartRaceGame.cs,223,1,A·Y 번갈아 펌핑 · 커브에서 ← 기울이기 · 전환 구간 ↑↓ 레인 변경,A・Y交互にポンプ ・ カーブで←傾ける ・ 切替区間で↑↓レーン変更,done,미니게임 번역 단위(8배치).
+RaftKeepAwayGame.156,8,minigame-hint,Scripts/Minigame/Games/RaftKeepAwayGame.cs,156,1,생선을 지키세요! A 꼬리치기,魚を守って！ Aしっぽ打ち,done,미니게임 번역 단위(8배치).
+RaftKeepAwayGame.157,8,minigame-hint,Scripts/Minigame/Games/RaftKeepAwayGame.cs,157,1,황금 생선을 잡으세요,黄金魚をつかんで,done,미니게임 번역 단위(8배치).
+RaftKeepAwayGame.157#2,8,minigame-hint,Scripts/Minigame/Games/RaftKeepAwayGame.cs,157,1,들이받아서 생선을 뺏으세요! B 노 대시,体当たりで魚を奪って！ Bオールダッシュ,done,미니게임 번역 단위(8배치).
+RuneFloorGame.24,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,24,1,빨강,赤,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+RuneFloorGame.24#2,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,24,1,파랑,青,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+RuneFloorGame.24#3,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,24,1,초록,緑,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+RuneFloorGame.24#4,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,24,1,노랑,黄,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+RuneFloorGame.184,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,184,1,반전 주문! {name}만 빼고 아무 타일,反転注文！ {name}以外ならどのタイルでも,done,미니게임 번역 단위(8배치).
+RuneFloorGame.185,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,185,1,{name} 타일로!,{name}のタイルへ！,done,미니게임 번역 단위(8배치).
+RuneFloorGame.186,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,186,1,가라앉는 중…,沈み中…,done,미니게임 번역 단위(8배치).
+RuneFloorGame.187,8,minigame-hint,Scripts/Minigame/Games/RuneFloorGame.cs,187,1,다음 주문을 기다리세요,次の注文を待ってください,done,미니게임 번역 단위(8배치).
+SkyDiveGame.149,8,minigame-hint,Scripts/Minigame/Games/SkyDiveGame.cs,149,1,"Y를 누르면 파라솔이 펴져 떠오르고, 놓으면 급강하합니다",Yを押すとパラソルが開いて浮かび上がり、離すと急降下します,done,미니게임 번역 단위(8배치).
+SnowballGame.166,8,minigame-hint,Scripts/Minigame/Games/SnowballGame.cs,166,1,Y를 누른 채 움직이면 눈덩이가 커져요,Yを押しながら動くと雪玉が大きくなります,done,미니게임 번역 단위(8배치).
+SnowballGame.166#2,8,minigame-hint,Scripts/Minigame/Games/SnowballGame.cs,166,1,눈덩이 {size}단계 — A로 던지기,雪玉 {size}段階 — Aで投げる,done,미니게임 번역 단위(8배치).
+SushiMemoryGame.28,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,28,1,연어 초밥,サーモン寿司,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+SushiMemoryGame.28#2,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,28,1,새우 초밥,エビ寿司,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+SushiMemoryGame.28#3,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,28,1,참치 초밥,マグロ寿司,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+SushiMemoryGame.28#4,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,28,1,오이 김밥,キュウリ巻き,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+SushiMemoryGame.28#5,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,28,1,달걀 초밥,卵寿司,done,"미니게임 번역 단위(8배치): 이름 배열 원본은 한국어 유지, HudHint 사용 지점에서 Oc2Loc.T로 조회 (정적 컨테이너 패턴)."
+SushiMemoryGame.187,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,187,1,접시를 기억하세요!,皿を覚えてください！,done,미니게임 번역 단위(8배치).
+SushiMemoryGame.188,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,188,1,벨트가 돌아갑니다…,ベルトが回ります…,done,미니게임 번역 단위(8배치).
+SushiMemoryGame.189,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,189,1,주문: {name} — 벨트 앞에서 A로 열기,注文： {name} — ベルトの前でAで開ける,done,미니게임 번역 단위(8배치).
+SushiMemoryGame.190,8,minigame-hint,Scripts/Minigame/Games/SushiMemoryGame.cs,190,1,정답: {name},正解： {name},done,미니게임 번역 단위(8배치).
+MinigameDirector.162,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,162,1,나 · {n0},自分 ・ {n0},done,미니게임 번역 단위(8배치).
+MinigameDirector.162#2,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,162,1,친구 · {n1},フレンド ・ {n1},done,미니게임 번역 단위(8배치).
+MinigameDirector.163,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,163,1,방장 · {n0},ホスト ・ {n0},done,미니게임 번역 단위(8배치).
+MinigameDirector.163#2,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,163,1,나 · {n1},自分 ・ {n1},done,미니게임 번역 단위(8배치).
+MinigameDirector.180,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,180,1,2P 참가: {key} 또는 두 번째 패드의 A,2P参加： {key} または2つ目のパッドのA,done,미니게임 번역 단위(8배치).
+MinigameDirector.320,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,320,1,방장 화면을 받는 중…,ホストの画面を受信中…,done,미니게임 번역 단위(8배치).
+MinigameDirector.342,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,342,1,친구가 아레나에 들어오는 중…,フレンドがアリーナに入ってきています…,done,미니게임 번역 단위(8배치).
+MinigameDirector.359,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,359,1,2P 참가 완료!,2P参加完了！,done,미니게임 번역 단위(8배치).
+MinigameDirector.431,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,431,1,방장과 연결이 끊겼습니다,ホストとの接続が切れました,done,미니게임 번역 단위(8배치).
+MinigameDirector.432,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,432,1,방장과 게임 버전이 달라 화면을 받을 수 없습니다,ホストとゲームバージョンが違うため画面を受信できません,done,미니게임 번역 단위(8배치).
+MinigameDirector.433,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,433,1,연결 불안정… {silent:0}초째 응답 없음,接続が不安定… {silent:0}秒間応答なし,done,미니게임 번역 단위(8배치).
+MinigameDirector.434,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,434,1,핑 {_rttMs:0}ms · 버퍼 {_interp.DelayTicks * 33f:0}ms,Ping {_rttMs:0}ms ・ バッファ {_interp.DelayTicks * 33f:0}ms,done,미니게임 번역 단위(8배치).
+MinigameDirector.439,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,439,1,친구가 나갔습니다,フレンドが出ました,done,미니게임 번역 단위(8배치).
+MinigameDirector.441,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,441,1,친구 입력 없음 {silent:0}초,フレンド入力なし {silent:0}秒,done,미니게임 번역 단위(8배치).
+MinigameDirector.442,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,442,1,친구 핑 {_remoteRttMs:0}ms,フレンドのPing {_remoteRttMs:0}ms,done,미니게임 번역 단위(8배치).
+MinigameDirector.489,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,489,1,뺏었다!,奪った！,done,미니게임 번역 단위(8배치).
+MinigameDirector.495,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,495,1,한 바퀴!,1周！,done,미니게임 번역 단위(8배치).
+MinigameDirector.496,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,496,1,완벽,パーフェクト,done,미니게임 번역 단위(8배치).
+MinigameDirector.497,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,497,1,좋아,グッド,done,미니게임 번역 단위(8배치).
+MinigameDirector.501,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,501,1,연장전!,延長戦！,done,미니게임 번역 단위(8배치).
+MinigameDirector.543,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,543,2,미니게임 나가기,ミニゲームを出る,done,미니게임 번역 단위(8배치).
+MinigameDirector.548,8,minigame-online,Scripts/Minigame/Presentation/MinigameDirector.cs,548,1,방 나가기 (기권),ルームを出る (棄権),done,미니게임 번역 단위(8배치).
+MinigameHudView.51,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,51,2,목표 {_spec.targetScore}점,目標 {_spec.targetScore}点,done,미니게임 번역 단위(8배치).
+MinigameHudView.102,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,102,1,스틱 이동,スティック移動,done,미니게임 번역 단위(8배치).
+MinigameHudView.102#2,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,102,1,WASD 이동,WASD移動,done,미니게임 번역 단위(8배치).
+MinigameHudView.110,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,110,1,하,低,done,미니게임 번역 단위(8배치).
+MinigameHudView.110#2,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,110,1,중,中,done,미니게임 번역 단위(8배치).
+MinigameHudView.110#3,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,110,1,상,高,done,미니게임 번역 단위(8배치).
+MinigameHudView.111,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,111,1,3분 · 목표 {_spec.targetScore}점에 먼저 닿으면 즉시 승리 · AI 난이도 {diff},3分 ・ 目標 {_spec.targetScore}点に先に達すれば即勝利 ・ AI難易度 {diff},done,미니게임 번역 단위(8배치).
+MinigameHudView.127,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,127,3,한 판 더,もう1戦,done,미니게임 번역 단위(8배치).
+MinigameHudView.141,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,141,1,일시정지,一時停止,done,미니게임 번역 단위(8배치).
+MinigameHudView.202,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,202,1,끝,終了,done,미니게임 번역 단위(8배치).
+MinigameHudView.204,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,204,1,연장 — 먼저 득점하면 승리,延長 — 先に得点すれば勝利,done,미니게임 번역 단위(8배치).
+MinigameHudView.232,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,232,1,시작!,スタート！,done,미니게임 번역 단위(8배치).
+MinigameHudView.256,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,256,1,무승부!,引き分け！,done,미니게임 번역 단위(8배치).
+MinigameHudView.257,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,257,1,{who(f.winner)} 기권승,{who(f.winner)} 棄権勝ち,done,미니게임 번역 단위(8배치).
+MinigameHudView.259,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,259,1,승리!,勝利！,done,미니게임 번역 단위(8배치).
+MinigameHudView.259#2,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,259,1,"{who(Mathf.Max(0, (int)f.winner))} 승리!","{who(Mathf.Max(0, (int)f.winner))} 勝利！",done,미니게임 번역 단위(8배치).
+MinigameHudView.271,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,271,1,A 한 판 더 · B 월드맵,A もう1戦 ・ B ワールドマップ,done,미니게임 번역 단위(8배치).
+MinigameHudView.271#2,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,271,1,Enter 한 판 더 · Esc 월드맵,Enter もう1戦 ・ Esc ワールドマップ,done,미니게임 번역 단위(8배치).
+MinigameHudView.274,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,274,1,공유 맵으로,共有マップへ,done,미니게임 번역 단위(8배치).
+MinigameHudView.276,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,276,1,방장이 다음 진행을 고릅니다,ホストが次の進行を選びます,done,미니게임 번역 단위(8배치).
+MinigameHudView.279,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,279,1,온라인 메뉴로,オンラインメニューへ,done,미니게임 번역 단위(8배치).
+MinigameHudView.281,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,281,1,상대가 방을 나갔습니다,相手がルームを出ました,done,미니게임 번역 단위(8배치).
+MinigameHudView.286,8,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,286,1,방장이 한 판 더 / 맵 복귀를 고르는 중…,ホストがもう1戦 / マップ復帰を選んでいます…,done,미니게임 번역 단위(8배치).
+Oc2OnlineKitchen.439,8,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,439,1,미니게임 아레나로 이동 중…,ミニゲームアリーナへ移動中…,done,미니게임 번역 단위(8배치).
+Oc2OnlineKitchen.459,8,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,459,1,온라인 1대1 미니게임,オンライン1対1ミニゲーム,done,미니게임 번역 단위(8배치).
+Oc2OnlineKitchen.469,8,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,469,1,미니게임에 들어가지 못했습니다.,ミニゲームに入れませんでした。,done,미니게임 번역 단위(8배치).
+Oc2OnlineKitchen.493,8,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,493,1,공유 맵으로 돌아가는 중…,共有マップに戻っています…,done,미니게임 번역 단위(8배치).
+Oc2OnlineKitchen.511,8,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,511,1,공유 맵으로 돌아가지 못했습니다.,共有マップに戻れませんでした。,done,미니게임 번역 단위(8배치).
+WorldMapHudView.229,8,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,229,1,미니게임 · {spec.TitleKo} (개발 중),ミニゲーム ・ {spec.TitleKo} (開発中),done,미니게임 번역 단위(8배치).
+WorldMapHudView.230,8,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,230,1,미니게임 · {spec.TitleKo} · 방장이 시작,ミニゲーム ・ {spec.TitleKo} ・ ホストが開始,done,미니게임 번역 단위(8배치).
+WorldMapHudView.231,8,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,231,1,미니게임 · {spec.TitleKo} (잠김),ミニゲーム ・ {spec.TitleKo} (ロック中),done,미니게임 번역 단위(8배치).
+WorldMapHudView.232,8,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,232,1,미니게임 · {spec.TitleKo}  ({key}),ミニゲーム ・ {spec.TitleKo}  ({key}),done,미니게임 번역 단위(8배치).
+WorldMapDirector.914,8,minigame-worldmap,Scripts/WorldMap/WorldMapDirector.cs,914,1,미니게임 · {spec.TitleKo},ミニゲーム ・ {spec.TitleKo},done,미니게임 번역 단위(8배치).
+KitchenHudView.ServiceReceipt.1,9,ui,Scripts/UI/KitchenHudView.cs,571,1,최종 점수,最終スコア,done,
+KitchenHudView.ServiceReceipt.2,9,ui,Scripts/UI/KitchenHudView.cs,578,1,배달 완료,提供した注文,done,
+KitchenHudView.ServiceReceipt.3,9,ui,Scripts/UI/KitchenHudView.cs,578,1,놓친 주문,逃した注文,done,
+KitchenHudView.ServiceReceipt.4,9,ui,Scripts/UI/KitchenHudView.cs,578,1,팁 배수,チップ倍率,done,
+KitchenHudView.ServiceReceipt.5,9,ui,Scripts/UI/KitchenHudView.cs,682,1,{0:N0}점,{0:N0}点,done,
+KitchenHudView.ServiceReceipt.6,9,ui,Scripts/UI/KitchenHudView.cs,796,1,{0}건,{0}件,done,
+KitchenHudView.ServiceReceipt.7,9,ui,Scripts/UI/KitchenHudView.cs,800,1,최고 {0:N0}점 ({1})   ·   {2} / {3},最高 {0:N0}点 ({1})   ·   {2} / {3},done,

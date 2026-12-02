@@ -911,7 +911,7 @@ namespace Overcooked
             Oc2AssetCatalog.BeginPreloadWorldShard(stageId);
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
             var course = Oc2CourseData.GetCourse(stageId);
-            Oc2LoadingScreen.LoadScene(Minigame.MinigameDirector.SceneName, $"미니게임 · {spec.TitleKo}",
+            Oc2LoadingScreen.LoadScene(Minigame.MinigameDirector.SceneName, Oc2Loc.T("미니게임 · {0}", spec.TitleKo),
                 Minigame.MinigameCatalog.RuleLineKo(spec.family),
                 onBegin: () => Oc2AudioDirector.Instance.PlayCourseBgm(course));
         }
@@ -1014,7 +1014,7 @@ namespace Overcooked
             string loadTitle = Oc2GameSession.SelectedStageTitleOverride
                 ?? (course != null ? course.titleKo : chosenId);
             string loadInfo = course != null
-                ? $"목표 3★ {course.GetStarThresholds(1).star3}점"
+                ? Oc2Loc.T("목표 3★ {0}점", course.GetStarThresholds(1).star3)
                 : null;
             Oc2LoadingScreen.LoadScene("KitchenStageScene", loadTitle, loadInfo,
                 onBegin: () => Oc2AudioDirector.Instance.PlayCourseBgm(course));

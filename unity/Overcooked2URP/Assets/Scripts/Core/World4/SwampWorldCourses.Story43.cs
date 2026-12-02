@@ -23,7 +23,7 @@ namespace Overcooked
             for (int i = 0; i < Story43Geometry.BeltCount; i++)
             {
                 Vector2 c = Story43Geometry.BeltCell(i);
-                stations.Add(St(Story43Geometry.BeltStationId(i), StationKind.Counter, c.x, c.y, Story43Geometry.BeltYawDeg(i), label: "컨베이어 벨트"));
+                stations.Add(St(Story43Geometry.BeltStationId(i), StationKind.Counter, c.x, c.y, Story43Geometry.BeltYawDeg(i), label: Oc2Loc.T("컨베이어 벨트")));
             }
 
             stations.AddRange(new[]
@@ -42,7 +42,7 @@ namespace Overcooked
                 St("s43_plate_2", StationKind.Counter, -1.6f, -1.2f, 0f, plate: true),
 
                 // South passage: sink + drainer against the south belt.
-                St("s43_drainer", StationKind.Counter, -0.8f, -2.0f, 0f, plate: true, label: "식기 건조대"),
+                St("s43_drainer", StationKind.Counter, -0.8f, -2.0f, 0f, plate: true, label: Oc2Loc.T("식기 건조대")),
                 St("s43_sink", StationKind.Sink, 0.0f, -2.0f, 0f),
 
                 // Spine stoves (usable from both camps).
@@ -60,15 +60,15 @@ namespace Overcooked
             });
 
             return Course(
-                "story-4-3", CourseId43, "늪지 캠프", KitchenTheme.SwampCamp, 240f, 180, 220, 300, 600, false,
+                "story-4-3", CourseId43, Oc2Loc.T("늪지 캠프"), KitchenTheme.SwampCamp, 240f, 180, 220, 300, 600, false,
                 Story43Geometry.HalfX, Story43Geometry.HalfZ, Story43Geometry.GridStep,
                 new Vector3(-3.2f, 0f, 0.4f), new Vector3(2.4f, 0f, 0.4f),
                 new[]
                 {
                     // Final QA step 3: the plain burger was missing from the 4-3 pool.
-                    Recipe("s43_basic_burger", "기본 버거", 40, 90f, "burger_bun:prepared", "beef:cooked"),
-                    Recipe("s43_cheeseburger", "치즈버거", 50, 95f, "burger_bun:prepared", "beef:cooked", "cheese:chopped"),
-                    Recipe("s43_deluxe_burger", "치즈 양상추 버거", 70, 95f, "burger_bun:prepared", "beef:cooked", "cheese:chopped", "lettuce:chopped")
+                    Recipe("s43_basic_burger", Oc2Loc.T("기본 버거"), 40, 90f, "burger_bun:prepared", "beef:cooked"),
+                    Recipe("s43_cheeseburger", Oc2Loc.T("치즈버거"), 50, 95f, "burger_bun:prepared", "beef:cooked", "cheese:chopped"),
+                    Recipe("s43_deluxe_burger", Oc2Loc.T("치즈 양상추 버거"), 70, 95f, "burger_bun:prepared", "beef:cooked", "cheese:chopped", "lettuce:chopped")
                 },
                 stations.ToArray());
         }

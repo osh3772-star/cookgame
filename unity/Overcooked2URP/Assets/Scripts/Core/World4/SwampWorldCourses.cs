@@ -49,12 +49,12 @@ namespace Overcooked
         /// <summary>Banner shown on "GO" so players learn the stage gimmick (null = default banner).</summary>
         public static string OpeningTip(string courseId) => courseId switch
         {
-            CourseId41 => "빨간불엔 차가 지나가요 · 초록불에 건너기",
-            CourseId42 => "뗏목이 붙었다 떨어져요 · 포털로 이동",
-            CourseId43 => "외곽 벨트가 재료를 한 바퀴 돌려요",
-            CourseId44 => "돌풍 주의! 재료와 요리사가 밀려요",
-            CourseId45 => "발판을 밟으면 십자 플랫폼이 움직여요",
-            CourseId46 => "광차가 협곡을 건너 재료를 날라요",
+            CourseId41 => Oc2Loc.T("빨간불엔 차가 지나가요 · 초록불에 건너기"),
+            CourseId42 => Oc2Loc.T("뗏목이 붙었다 떨어져요 · 포털로 이동"),
+            CourseId43 => Oc2Loc.T("외곽 벨트가 재료를 한 바퀴 돌려요"),
+            CourseId44 => Oc2Loc.T("돌풍 주의! 재료와 요리사가 밀려요"),
+            CourseId45 => Oc2Loc.T("발판을 밟으면 십자 플랫폼이 움직여요"),
+            CourseId46 => Oc2Loc.T("광차가 협곡을 건너 재료를 날라요"),
             _ => null
         };
 
@@ -150,16 +150,16 @@ namespace Overcooked
                 startsWithFryBasket = kind == StationKind.Fryer,
                 labelKo = label ?? kind switch
                 {
-                    StationKind.Crate => crate != null && Oc2CourseData.IngredientLabelsKo.TryGetValue(crate, out var n) ? $"{n} 상자" : "재료 상자",
-                    StationKind.ChoppingBoard => "도마",
-                    StationKind.StovePot => "냄비",
-                    StationKind.StovePan => "프라이팬",
-                    StationKind.Fryer => "튀김기",
-                    StationKind.ServingPass => "배식대",
-                    StationKind.PlateReturn => "접시 반환대",
-                    StationKind.Sink => "싱크대",
-                    StationKind.TrashBin => "쓰레기통",
-                    _ => extinguisher ? "소화기 거치대" : plate ? "접시대" : "작업대"
+                    StationKind.Crate => crate != null && Oc2CourseData.IngredientLabelsKo.TryGetValue(crate, out var n) ? Oc2Loc.T("{0} 상자", n) : Oc2Loc.T("재료 상자"),
+                    StationKind.ChoppingBoard => Oc2Loc.T("도마"),
+                    StationKind.StovePot => Oc2Loc.T("냄비"),
+                    StationKind.StovePan => Oc2Loc.T("프라이팬"),
+                    StationKind.Fryer => Oc2Loc.T("튀김기"),
+                    StationKind.ServingPass => Oc2Loc.T("배식대"),
+                    StationKind.PlateReturn => Oc2Loc.T("접시 반환대"),
+                    StationKind.Sink => Oc2Loc.T("싱크대"),
+                    StationKind.TrashBin => Oc2Loc.T("쓰레기통"),
+                    _ => extinguisher ? Oc2Loc.T("소화기 거치대") : plate ? Oc2Loc.T("접시대") : Oc2Loc.T("작업대")
                 }
             };
         }

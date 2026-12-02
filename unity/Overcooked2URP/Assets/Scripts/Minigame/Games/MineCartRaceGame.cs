@@ -220,7 +220,7 @@ namespace Overcooked.Minigame
         public override string HudHint(MgFrame f, int localSlot)
         {
             if ((uint)localSlot >= MgRules.Slots) return null;
-            return "A·Y 번갈아 펌핑 · 커브에서 ← 기울이기 · 전환 구간 ↑↓ 레인 변경";
+            return Oc2Loc.T("A·Y 번갈아 펌핑 · 커브에서 ← 기울이기 · 전환 구간 ↑↓ 레인 변경");
         }
     }
 

@@ -388,7 +388,7 @@ namespace Overcooked
             if (_x06Button != null)
                 Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.CookReadySpark, _x06Button.transform.position + Vector3.up * 0.95f, Oc2Palette.AccentGold);
             _match?.hudView?.ShowBanner(
-                _x06TargetSwapped ? "테이블 교체: 냄비 · 배식대 활성화!" : "테이블 교체: 도마 · 싱크대 활성화!",
+                _x06TargetSwapped ? Oc2Loc.T("테이블 교체: 냄비 · 배식대 활성화!") : Oc2Loc.T("테이블 교체: 도마 · 싱크대 활성화!"),
                 Oc2Palette.Chef1RingCyan, 1.35f);
         }
 
@@ -456,7 +456,7 @@ namespace Overcooked
             if (slot.RespawnTimer > 0f)
             {
                 Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.65f);
-                _match?.hudView?.ShowBanner($"백팩 복귀 중... ({slot.RespawnTimer:0.0}초)", Oc2Palette.StatusAmber, 0.9f);
+                _match?.hudView?.ShowBanner(Oc2Loc.T("백팩 복귀 중... ({0:0.0}초)", slot.RespawnTimer), Oc2Palette.StatusAmber, 0.9f);
                 return true;
             }
 
@@ -485,7 +485,7 @@ namespace Overcooked
                 Oc2AudioDirector.Instance.PlaySfx("ingredient_combine_01", 0.85f);
                 Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.CookReadySpark, chef.transform.position + Vector3.up * 0.95f, Oc2Palette.AccentGold);
                 string labelKo = Oc2CourseData.IngredientLabelsKo.TryGetValue(slot.IngredientId, out var l) ? l : slot.IngredientId;
-                _match?.hudView?.ShowBanner($"{labelKo} 백팩 착용! 작업키/파트너로 꺼내세요", Oc2Palette.StatusEmerald, 1.5f);
+                _match?.hudView?.ShowBanner(Oc2Loc.T("{0} 백팩 착용! 작업키/파트너로 꺼내세요", labelKo), Oc2Palette.StatusEmerald, 1.5f);
                 return true;
             }
 
@@ -626,7 +626,7 @@ namespace Overcooked
             chef.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
             Oc2AudioDirector.Instance.PlaySfx("cook_sizzle_contact_01", 0.85f);
             Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.CookReadySpark, muzzle, Oc2Palette.AccentGold);
-            _match?.hudView?.ShowBanner("대포 장전! 버튼 발사 또는 3초 자동 발사!", Oc2Palette.AccentGold, 1.8f);
+            _match?.hudView?.ShowBanner(Oc2Loc.T("대포 장전! 버튼 발사 또는 3초 자동 발사!"), Oc2Palette.AccentGold, 1.8f);
             return true;
         }
 
@@ -839,7 +839,7 @@ namespace Overcooked
                     {
                         PuddleFallCount++;
                         TriggerWaterRespawn(chef, p.x < 0f ? new Vector3(-3.8f, 0f, 2.0f) : new Vector3(3.8f, 0f, -2.0f),
-                            "물 웅덩이에 빠졌습니다!");
+                            Oc2Loc.T("물 웅덩이에 빠졌습니다!"));
                         break;
                     }
                 }
@@ -888,7 +888,7 @@ namespace Overcooked
                     {
                         _x05WindWarned = true;
                         Oc2AudioDirector.Instance.PlaySfx("round_time_warning_01", 0.7f);
-                        _match?.hudView?.ShowBanner("돌풍 경보! 다리 위에서 대시로 버티세요!", Oc2Palette.Chef1RingCyan, 2.2f);
+                        _match?.hudView?.ShowBanner(Oc2Loc.T("돌풍 경보! 다리 위에서 대시로 버티세요!"), Oc2Palette.Chef1RingCyan, 2.2f);
                     }
                 }
                 else
@@ -913,7 +913,7 @@ namespace Overcooked
                     Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.StepDust, pair.b.transform.position + Vector3.up * 0.8f, Oc2Palette.CloudPuffWhite);
                 }
                 Oc2AudioDirector.Instance.PlaySfx("cook_ready_01", 0.8f);
-                _match?.hudView?.ShowBanner("좌·우 조리대가 교대되었습니다!", Oc2Palette.AccentGold, 1.5f);
+                _match?.hudView?.ShowBanner(Oc2Loc.T("좌·우 조리대가 교대되었습니다!"), Oc2Palette.AccentGold, 1.5f);
             }
 
             // River fall hazard if pushed off the bridge edge!
@@ -926,7 +926,7 @@ namespace Overcooked
                 if (Mathf.Abs(p.x) < 1.32f && Mathf.Abs(p.z) > 0.97f)
                 {
                     TriggerWaterRespawn(chef, p.x <= 0f ? new Vector3(-3.4f, 0f, 0f) : new Vector3(3.4f, 0f, 0f),
-                        "얼음 강에 빠졌습니다!");
+                        Oc2Loc.T("얼음 강에 빠졌습니다!"));
                 }
             }
         }
@@ -970,7 +970,7 @@ namespace Overcooked
                     DetachBackpackOnPitFall(chef, _orangePack);
                     DetachBackpackOnPitFall(chef, _fruitPack);
                     Vector3 safeSpawn = p.x < 0f ? new Vector3(-3.8f, 0f, -1.4f) : new Vector3(3.8f, 0f, -1.4f);
-                    TriggerWaterRespawn(chef, safeSpawn, "설산 구덩이에 빠졌습니다! (백팩 5초 후 복귀)");
+                    TriggerWaterRespawn(chef, safeSpawn, Oc2Loc.T("설산 구덩이에 빠졌습니다! (백팩 5초 후 복귀)"));
                 }
             }
         }
@@ -1079,7 +1079,7 @@ namespace Overcooked
                         else
                         {
                             CannonMissCount++;
-                            TriggerWaterRespawn(landedChef, new Vector3(-4.0f, 0f, 0.6f), "얼음 발판을 놓쳤어요! 물에 빠졌습니다!");
+                            TriggerWaterRespawn(landedChef, new Vector3(-4.0f, 0f, 0.6f), Oc2Loc.T("얼음 발판을 놓쳤어요! 물에 빠졌습니다!"));
                         }
                     }
                 }
@@ -1101,7 +1101,7 @@ namespace Overcooked
                     else if (!_hazardCooldowns.ContainsKey(chef))
                     {
                         TriggerWaterRespawn(chef, p.x <= 0f ? new Vector3(-4.0f, 0f, 0.6f) : new Vector3(4.0f, 0f, 0.2f),
-                            "얼음 강에 빠졌습니다!");
+                            Oc2Loc.T("얼음 강에 빠졌습니다!"));
                     }
                     continue;
                 }

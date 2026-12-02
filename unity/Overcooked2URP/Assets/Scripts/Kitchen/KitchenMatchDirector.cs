@@ -177,7 +177,7 @@ namespace Overcooked
             // count (and star thresholds) never change mid-round.
             if (hudView != null && (State == KitchenMatchState.Playing || State == KitchenMatchState.Paused))
             {
-                hudView.ShowBanner("패드 연결이 끊겼어요", Oc2Palette.StatusDanger, 1.6f);
+                hudView.ShowBanner(Oc2Loc.T("패드 연결이 끊겼어요"), Oc2Palette.StatusDanger, 1.6f);
             }
         }
 
@@ -597,7 +597,7 @@ namespace Overcooked
         private IEnumerator CountdownRoutine()
         {
             Oc2AudioDirector.Instance.PlaySfx("round_countdown_01", 0.85f);
-            if (hudView != null) hudView.ShowBanner("준비...", Oc2Palette.AccentGold, 0.85f);
+            if (hudView != null) hudView.ShowBanner(Oc2Loc.T("준비..."), Oc2Palette.AccentGold, 0.85f);
             yield return new WaitForSeconds(0.95f);
             if (State == KitchenMatchState.Ready)
             {
@@ -616,7 +616,7 @@ namespace Overcooked
                         ?? BeachCourses.OpeningTip(Course.courseId)
                         ?? WinterCourses.OpeningTip(Course.courseId);
                     hudView.ShowBanner(
-                        openingTip ?? "요리 시작!",
+                        openingTip ?? Oc2Loc.T("요리 시작!"),
                         openingTip == null ? Oc2Palette.StatusEmerald : Oc2Palette.HudPanelNavy,
                         openingTip == null ? 0.9f : 3.3f);
                 }
@@ -626,30 +626,30 @@ namespace Overcooked
 
         private static string World5OpeningTip(string id) => id switch
         {
-            World5SchoolCourses.SchoolId => "책장 거울로 층간 이동",
-            World5SchoolCourses.MirrorsId => "거울로 반대편 주방 이동",
-            World5PhaseRig.CourseId => "주방 이동 후에도 주문 유지",
+            World5SchoolCourses.SchoolId => Oc2Loc.T("책장 거울로 층간 이동"),
+            World5SchoolCourses.MirrorsId => Oc2Loc.T("거울로 반대편 주방 이동"),
+            World5PhaseRig.CourseId => Oc2Loc.T("주방 이동 후에도 주문 유지"),
             _ => null
         };
 
         private static string World6OpeningTip(string id) => id switch
         {
-            "world6-1" => "화덕이 과열되면 소화기로",
-            "world6-2" => "떠오른 발판으로 이동",
-            "world6-3" => "회전 벨트에서 재료 받기",
-            "world6-4" => "조이스틱으로 재료판을 움직여 재료를 건네기",
-            "world6-5" => "벨트로 재료를 옮기세요",
-            "world6-6" => "세 차례의 연회 주문",
+            "world6-1" => Oc2Loc.T("화덕이 과열되면 소화기로"),
+            "world6-2" => Oc2Loc.T("떠오른 발판으로 이동"),
+            "world6-3" => Oc2Loc.T("회전 벨트에서 재료 받기"),
+            "world6-4" => Oc2Loc.T("조이스틱으로 재료판을 움직여 재료를 건네기"),
+            "world6-5" => Oc2Loc.T("벨트로 재료를 옮기세요"),
+            "world6-6" => Oc2Loc.T("세 차례의 연회 주문"),
             _ => null
         };
 
         private static string KevinOpeningTip(string id) => id switch
         {
-            "kevin-1" or "kevin-7" => "패스 카운터로 재료와 접시 전달",
-            "kevin-3" => "계단이나 리프트로 층간 이동",
-            "kevin-4" => "화로가 식으면 중앙 통로 이용",
-            "kevin-5" => "중앙 횡단보도로 이동",
-            "kevin-8" => "벨트에 재료를 올려 보내세요",
+            "kevin-1" or "kevin-7" => Oc2Loc.T("패스 카운터로 재료와 접시 전달"),
+            "kevin-3" => Oc2Loc.T("계단이나 리프트로 층간 이동"),
+            "kevin-4" => Oc2Loc.T("화로가 식으면 중앙 통로 이용"),
+            "kevin-5" => Oc2Loc.T("중앙 횡단보도로 이동"),
+            "kevin-8" => Oc2Loc.T("벨트에 재료를 올려 보내세요"),
             _ => null
         };
 
@@ -691,8 +691,8 @@ namespace Overcooked
             Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
             var course = Course;
             Oc2LoadingScreen.LoadScene("KitchenStageScene",
-                course != null ? course.titleKo : "다시 시작",
-                course != null ? $"목표 3★ {course.GetStarThresholds(CurrentPlayerCount).star3}점" : null,
+                course != null ? course.titleKo : Oc2Loc.T("다시 시작"),
+                course != null ? Oc2Loc.T("목표 3★ {0}점", course.GetStarThresholds(CurrentPlayerCount).star3) : null,
                 onBegin: course == null ? null : () => Oc2AudioDirector.Instance.PlayCourseBgm(course));
         }
 
@@ -705,7 +705,7 @@ namespace Overcooked
             Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
             Oc2GameSession.SkipTitleOnWorldMapLoad = true;
             Oc2AssetUnload.MarkPendingReturnToWorldMap();
-            Oc2LoadingScreen.LoadScene("WorldMapScene", "월드맵",
+            Oc2LoadingScreen.LoadScene("WorldMapScene", Oc2Loc.T("월드맵"),
                 onBegin: () =>
                 {
                     Oc2AudioDirector.Instance.PlayFrontendBgm(Oc2AudioDirector.WorldMapBgmKey);
@@ -778,13 +778,13 @@ namespace Overcooked
                 if (impulseSource != null) impulseSource.GenerateImpulse(0.18f);
                 if (hudView != null)
                 {
-                    hudView.ShowBanner($"+{outcome.pointsAwarded}점! ({outcome.matchedRecipeTitleKo})", Oc2Palette.StatusEmerald, 1.1f);
+                    hudView.ShowBanner(Oc2Loc.T("+{0}점! ({1})", outcome.pointsAwarded, outcome.matchedRecipeTitleKo), Oc2Palette.StatusEmerald, 1.1f);
                 }
             }
             else
             {
                 Oc2AudioDirector.Instance.PlaySfx("deliver_reject_01");
-                if (hudView != null) hudView.ShowBanner("주문과 다른 요리입니다!", Oc2Palette.StatusDanger, 1.0f);
+                if (hudView != null) hudView.ShowBanner(Oc2Loc.T("주문과 다른 요리입니다!"), Oc2Palette.StatusDanger, 1.0f);
             }
             return outcome;
         }
@@ -904,7 +904,7 @@ namespace Overcooked
                 if (kb.hKey.wasPressedThisFrame)
                 {
                     Oc2GameSession.PartnerAiEnabled = !Oc2GameSession.PartnerAiEnabled;
-                    if (hudView != null) hudView.ShowBanner(Oc2GameSession.PartnerAiEnabled ? "파트너 AI 켜짐" : "파트너 AI 꺼짐", Oc2Palette.AccentGold, 1.0f);
+                    if (hudView != null) hudView.ShowBanner(Oc2GameSession.PartnerAiEnabled ? Oc2Loc.T("파트너 AI 켜짐") : Oc2Loc.T("파트너 AI 꺼짐"), Oc2Palette.AccentGold, 1.0f);
                 }
             }
 
@@ -928,7 +928,7 @@ namespace Overcooked
                 _hurryTriggered = true;
                 Oc2AudioDirector.Instance.PlaySfx("round_time_warning_01");
                 Oc2AudioDirector.Instance.SetKitchenHurry(true);
-                if (hudView != null) hudView.ShowBanner("서두르세요! 30초 남았습니다!", Oc2Palette.StatusAmber, 1.4f);
+                if (hudView != null) hudView.ShowBanner(Oc2Loc.T("서두르세요! 30초 남았습니다!"), Oc2Palette.StatusAmber, 1.4f);
             }
 
             if (RemainingSeconds <= 0f)

@@ -98,7 +98,7 @@ namespace Overcooked.Reviewed
 
         // Star targets confirmed from reference result cards (2026-11-25): solo 160/200/280/600,
         // 2P 180/220/300/650, time limit 3:30. This build always fields two chefs, so the 2P set applies.
-        private static KitchenCourseSpec BuildTidalLabs() => Course(2, "조수 연구소", (180, 220, 300, 650),
+        private static KitchenCourseSpec BuildTidalLabs() => Course(2, Oc2Loc.T("조수 연구소"), (180, 220, 300, 650),
             new Vector3(-3.74f, 0f, -0.60f), new Vector3(3.90f, 0f, 0.45f), Cakes(),
             Crate("tidal_chocolate", "chocolate", -5.20f, 1.68f),
             Crate("tidal_flour_backup", "flour", -4.07f, 1.68f),
@@ -124,7 +124,7 @@ namespace Overcooked.Reviewed
             Station("tidal_sink", StationKind.Sink, 4.82f, -1.97f),
             Station("tidal_transfer", StationKind.Counter, 3.52f, -1.97f));
 
-        private static KitchenCourseSpec BuildRingLab() => Course(3, "순환 제과 연구소", (280, 360, 520, 850),
+        private static KitchenCourseSpec BuildRingLab() => Course(3, Oc2Loc.T("순환 제과 연구소"), (280, 360, 520, 850),
             new Vector3(-1.35f, 0f, -0.84f), new Vector3(1.34f, 0f, 0.85f), Cakes(),
             Crate("ring_flour", "flour", -5.12f, 2.67f),
             Crate("ring_egg", "egg", -3.93f, 2.67f),
@@ -149,18 +149,18 @@ namespace Overcooked.Reviewed
             Crate("ring_carrot", "carrot", -3.93f, -2.80f),
             Station("ring_mixer", StationKind.Mixer, -1.20f, -2.80f, mixer: true),
             Station("ring_pan", StationKind.StovePan, 0.90f, -2.80f),
-            Station(RingButton, StationKind.Counter, -3.55f, -RingZ, label: "벨트 방향 버튼"));
+            Station(RingButton, StationKind.Counter, -3.55f, -RingZ, label: Oc2Loc.T("벨트 방향 버튼")));
 
         private static KitchenCourseSpec BuildFreightLab()
         {
-            var course = Course(5, "운석 화물 주방", (180, 220, 300, 480),
+            var course = Course(5, Oc2Loc.T("운석 화물 주방"), (180, 220, 300, 480),
                 new Vector3(-2.82f, 0f, -0.68f), new Vector3(2.53f, 0f, 0.71f), Burgers(),
                 Crate("freight_bun", "burger_bun", -5.16f, 0.68f),
                 Crate("freight_beef", "beef", -5.16f, -0.53f),
                 Crate("freight_lettuce", "lettuce", -0.82f, -2.76f),
                 Crate("freight_cheese", "cheese", -1.96f, -2.76f),
-                Station(FreightLoad, StationKind.Counter, -4.51f, 0.02f, label: "화물 투입"),
-                Station(FreightUnload, StationKind.Counter, 4.51f, 0.02f, label: "화물 수취"),
+                Station(FreightLoad, StationKind.Counter, -4.51f, 0.02f, label: Oc2Loc.T("화물 투입")),
+                Station(FreightUnload, StationKind.Counter, 4.51f, 0.02f, label: Oc2Loc.T("화물 수취")),
                 Station("freight_board1", StationKind.ChoppingBoard, 0.33f, -2.76f),
                 Station("freight_board2", StationKind.ChoppingBoard, 1.47f, -2.76f),
                 Station("freight_pan1", StationKind.StovePan, 2.62f, -2.76f),
@@ -236,23 +236,23 @@ namespace Overcooked.Reviewed
             // pattern): the served dish ids (pancake / cake_*) have no sprite
             // artwork, so deriving the icons from the tokens made every
             // ticket fall back to the pale plate sprite in every cell.
-            Recipe("lunar_pancake", "팬케이크", 100, 96f,
+            Recipe("lunar_pancake", Oc2Loc.T("팬케이크"), 100, 96f,
                 new[] { "pancake:cooked" }, new[] { "flour", "egg" }),
-            Recipe("lunar_chocolate_pancake", "초콜릿 팬케이크", 120, 110f,
+            Recipe("lunar_chocolate_pancake", Oc2Loc.T("초콜릿 팬케이크"), 120, 110f,
                 new[] { "pancake_chocolate:cooked" }, new[] { "flour", "egg", "chocolate" }),
-            Recipe("lunar_honey_cake", "꿀 케이크", 115, 105f,
+            Recipe("lunar_honey_cake", Oc2Loc.T("꿀 케이크"), 115, 105f,
                 new[] { "cake_honey:cooked" }, new[] { "flour", "egg", "honey" }),
-            Recipe("lunar_carrot_cake", "당근 케이크", 125, 110f,
+            Recipe("lunar_carrot_cake", Oc2Loc.T("당근 케이크"), 125, 110f,
                 new[] { "cake_carrot:cooked" }, new[] { "flour", "egg", "carrot" })
         };
 
         private static CourseRecipeSpec[] Burgers() => new[]
         {
-            Recipe("freight_classic", "클래식 버거", 72, 68f, "burger_bun:prepared", "beef:cooked"),
-            Recipe("freight_cheeseburger", "치즈 버거", 87, 79f, "burger_bun:prepared", "beef:cooked", "cheese:chopped"),
-            Recipe("freight_green", "양상추 버거", 87, 79f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped"),
+            Recipe("freight_classic", Oc2Loc.T("클래식 버거"), 72, 68f, "burger_bun:prepared", "beef:cooked"),
+            Recipe("freight_cheeseburger", Oc2Loc.T("치즈 버거"), 87, 79f, "burger_bun:prepared", "beef:cooked", "cheese:chopped"),
+            Recipe("freight_green", Oc2Loc.T("양상추 버거"), 87, 79f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped"),
             // Final QA step 4: the lettuce + cheese burger was missing.
-            Recipe("freight_garden_cheese", "양상추 치즈 버거", 95, 85f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "cheese:chopped")
+            Recipe("freight_garden_cheese", Oc2Loc.T("양상추 치즈 버거"), 95, 85f, "burger_bun:prepared", "beef:cooked", "lettuce:chopped", "cheese:chopped")
         };
 
         private static CourseRecipeSpec Recipe(string id, string title, int points, float patience, params string[] tokens)
@@ -291,14 +291,14 @@ namespace Overcooked.Reviewed
                 startsWithPan = kind == StationKind.StovePan,
                 labelKo = label ?? (kind switch
                 {
-                    StationKind.ChoppingBoard => "도마",
-                    StationKind.PizzaOven => "오븐",
-                    StationKind.StovePan => "프라이팬",
-                    StationKind.ServingPass => "배식대",
-                    StationKind.PlateReturn => "접시 반환",
-                    StationKind.Sink => "싱크대",
-                    StationKind.TrashBin => "쓰레기통",
-                    _ => extinguisher ? "소화기" : "작업대"
+                    StationKind.ChoppingBoard => Oc2Loc.T("도마"),
+                    StationKind.PizzaOven => Oc2Loc.T("오븐"),
+                    StationKind.StovePan => Oc2Loc.T("프라이팬"),
+                    StationKind.ServingPass => Oc2Loc.T("배식대"),
+                    StationKind.PlateReturn => Oc2Loc.T("접시 반환"),
+                    StationKind.Sink => Oc2Loc.T("싱크대"),
+                    StationKind.TrashBin => Oc2Loc.T("쓰레기통"),
+                    _ => extinguisher ? Oc2Loc.T("소화기") : Oc2Loc.T("작업대")
                 })
             };
 
