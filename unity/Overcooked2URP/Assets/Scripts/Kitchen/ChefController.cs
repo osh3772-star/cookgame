@@ -66,6 +66,15 @@ namespace Overcooked
         public KitchenItemView HeldView { get; private set; }
         public KitchenItemData HeldData => HeldView != null ? HeldView.Data : null;
         public KitchenStation TargetStation { get; private set; }
+
+        /// <summary>
+        /// The joystick lever this chef is currently operating, or null.
+        /// Joystick control is an explicit work-key toggle (grab at the
+        /// lever, work key again to let go) - never a proximity trap; see
+        /// the drive block in Update.
+        /// </summary>
+        public KitchenStation OperatingJoystickStation => _joystickStation;
+        public bool IsOperatingJoystick => _joystickStation != null;
         public bool IsCannonLocked { get; private set; }
         public bool HasSantaHat { get; private set; }
         public string EquippedBackpackIngredient { get; private set; }
@@ -78,6 +87,7 @@ namespace Overcooked
         private Transform _carryMount;
         private Transform _knifeSocket;
         private KitchenStation _boardKnifeStation;
+        private KitchenStation _joystickStation;
         private GameObject _focusRing;
         private GameObject _santaHatInstance;
         private GameObject _backpackInstance;
@@ -693,6 +703,7 @@ namespace Overcooked
             float dt = Time.deltaTime;
             if (IsCannonLocked)
             {
+                _joystickStation = null;
                 _motion?.UpdateMotion(0f, Vector3.zero, HeldData != null, false, false, dt);
                 return;
             }
@@ -736,18 +747,47 @@ namespace Overcooked
                     Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.StepDust, transform.position + Vector3.up * 0.08f, Oc2Palette.CloudPuffWhite);
                 }
 
-                // Final QA step 4: at a joystick lever the movement input
-                // drives the linked platform instead of the chef — the chef
-                // stays at the lever and works the platform remotely.
+                // Joystick levers (user report 2026-12-01, release
+                // v2026.12.01-b430a48): control is an explicit work-key
+                // toggle, never a proximity trap. The previous code routed
+                // movement input to the rig whenever the chef merely stood
+                // at a lever with a direction held, and forced the chef to
+                // face the lever, so TargetStation never changed and the
+                // chef could never walk away - a softlock with no exit key.
+                // Now the work key grabs the lever, movement drives the
+                // linked platform while grabbed, and the work key again
+                // lets go and restores movement at once. The toggle rides
+                // the regular work edge (input.workPressed), so the 1P/2P
+                // keyboard schemes, pad slots and the online input merge
+                // (host + remote) all share the same gesture.
                 var joystickRig = _director.ActiveRig as IJoystickRig;
-                if (joystickRig != null && TargetStation != null && TargetStation.Spec.kind == StationKind.Joystick
-                    && move.sqrMagnitude > 0.04f)
+                bool joystickTargeted = joystickRig != null && TargetStation != null
+                    && TargetStation.Spec != null && TargetStation.Spec.kind == StationKind.Joystick;
+                if (_joystickStation != null && (joystickRig == null || TargetStation != _joystickStation))
                 {
-                    joystickRig.DriveJoystick(this, TargetStation, move, dt);
+                    // The grabbed lever left target range (or the rig
+                    // changed): drop the grip instead of driving blind.
+                    _joystickStation = null;
+                }
+                bool workConsumedByJoystick = false;
+                if (_joystickStation != null && input.workPressed)
+                {
+                    _joystickStation = null;
+                    workConsumedByJoystick = true;
+                }
+                else if (_joystickStation == null && joystickTargeted && input.workPressed)
+                {
+                    _joystickStation = TargetStation;
+                    workConsumedByJoystick = true;
+                }
+
+                if (_joystickStation != null)
+                {
+                    joystickRig.DriveJoystick(this, _joystickStation, move, dt);
                     // Visual only: tilt the lever model/fallback with the
                     // drive input (JoystickLeverAnimator, B5 follow-up).
-                    TargetStation.GetComponent<JoystickLeverAnimator>()?.SetDrive(move);
-                    Vector3 toStation = TargetStation.transform.position - transform.position;
+                    _joystickStation.GetComponent<JoystickLeverAnimator>()?.SetDrive(move);
+                    Vector3 toStation = _joystickStation.transform.position - transform.position;
                     if (toStation.sqrMagnitude > 0.001f)
                     {
                         _yawDeg = Mathf.Atan2(toStation.x, toStation.z) * Mathf.Rad2Deg;
@@ -763,7 +803,13 @@ namespace Overcooked
                 UpdateTargetStation();
 
                 if (input.interactPressed) HandleInteractOrPlace();
-                if (input.workPressed || input.workHeld) HandleChopOrUse(dt, input.workPressed);
+                if (workConsumedByJoystick)
+                {
+                    ResetWorkPoses();
+                    StopExtinguisherLoop(playStopCue: true);
+                    SetWashLoopActive(false);
+                }
+                else if (input.workPressed || input.workHeld) HandleChopOrUse(dt, input.workPressed);
                 else
                 {
                     ResetWorkPoses();
@@ -773,10 +819,12 @@ namespace Overcooked
             }
             else if (Oc2GameSession.PartnerAiEnabled)
             {
+                _joystickStation = null;
                 StepGentlePartnerAi(dt);
             }
             else
             {
+                _joystickStation = null;
                 ResetWorkPoses();
                 StopExtinguisherLoop(playStopCue: true);
                 SetWashLoopActive(false);

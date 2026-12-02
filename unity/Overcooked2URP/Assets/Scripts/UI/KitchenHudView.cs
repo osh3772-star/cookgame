@@ -812,13 +812,21 @@ namespace Overcooked
             {
                 int activeIdx = _director.ActiveChefIndex;
                 bool usingPad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
+                var guideChef = (_director.Chefs != null && activeIdx >= 0 && activeIdx < _director.Chefs.Count)
+                    ? _director.Chefs[activeIdx] : null;
+                bool joyEngaged = guideChef != null && guideChef.IsOperatingJoystick;
+                bool joyTargeted = !joyEngaged && guideChef != null && guideChef.TargetStation != null
+                    && guideChef.TargetStation.Spec != null
+                    && guideChef.TargetStation.Spec.kind == StationKind.Joystick;
                 int guideKey = (activeIdx & 0xF)
                     | (usingPad ? 0x10 : 0)
                     | (_director.IsOnlinePrototype ? 0x20 : 0)
                     | ((int)Oc2GameSession.PrimaryKeyboardScheme << 24)
                     | (usingPad && Oc2PadInput.PadForPlayer(0) != null ? 0x40 : 0)
                     | (usingPad && Oc2PadInput.PadForPlayer(1) != null ? 0x80 : 0)
-                    | ((Oc2GameSession.GetChefRosterIndex(activeIdx) & 0xFFFF) << 8);
+                    | ((Oc2GameSession.GetChefRosterIndex(activeIdx) & 0xFFFF) << 8)
+                    | (joyEngaged ? 0x2000000 : 0)
+                    | (joyTargeted ? 0x4000000 : 0);
                 if (guideKey == _shownGuideKey && _shownGuideText == _activeChefText) { }
                 else if (_director.IsOnlinePrototype)
                 {
@@ -833,6 +841,14 @@ namespace Overcooked
                     _activeChefText.text = usingPad
                         ? $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  X 교체 · + 메뉴 · H AI"
                         : $"셰프 {activeIdx + 1} ({activeLabel}) 조종  |  {PadGuideSegment(0)}  |  {PadGuideSegment(1)}  |  Tab 교체 · H AI";
+                }
+                if (guideKey != _shownGuideKey && (joyEngaged || joyTargeted))
+                {
+                    // Contextual joystick hint on the standing control
+                    // guide: the work key (F / Y) grabs and releases.
+                    _activeChefText.text += joyEngaged
+                        ? "  |  조이스틱 조작 중 - 작업 키로 놓기"
+                        : "  |  조이스틱 - 작업 키로 잡기";
                 }
                 _shownGuideKey = guideKey;
                 _shownGuideText = _activeChefText;
