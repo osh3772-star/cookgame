@@ -54,8 +54,8 @@ namespace Overcooked.Tests
             // online prompt (2) + post-extraction additions (5) - key
             // collisions between identical format strings (2) = 731, then
             // batch 8 (minigame, 131 rows) - 1 intra-batch collision
-            // (나 · {n0} / 나 · {n1} share the runtime key 나 · {0}) = 861.
-            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(861), "strings-ja.json entry count");
+            // (나 · {n0} / 나 · {n1} share the runtime key 나 · {0}) = 861 before the service receipt labels.
+            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(868), "strings-ja.json entry count");
         }
 
         [Test]

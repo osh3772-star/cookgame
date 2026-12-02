@@ -303,6 +303,36 @@ namespace Overcooked.Tests
         }
 
         [UnityTest]
+        public IEnumerator WashMeterAndPooledBurstsReflectTheCurrentAction()
+        {
+            yield return LaunchStage("story-1-3");
+            var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+            var sink = match.Stations.First(st => st.Spec.kind == StationKind.Sink);
+            sink.SetItemData(KitchenItemData.CreatePlate(true));
+            Assert.IsTrue(sink.StepWork(.65f, true));
+            var meter = sink.transform.Find("StationWorldCanvas/ProgressPanel");
+            Assert.IsTrue(meter.gameObject.activeInHierarchy);
+            Assert.AreEqual("plate", meter.Find("OperationBadge/Operation").GetComponent<UnityEngine.UI.Image>().sprite.name);
+            Assert.IsTrue(sink.StepWork(1f, true));
+            Assert.IsFalse(meter.gameObject.activeSelf);
+
+            var vfx = Oc2VfxDirector.Instance;
+            var marks = new MaterialPropertyBlock();
+            var wash = vfx.SpawnBurst(Oc2VfxKind.WashBubbles, sink.transform.position);
+            var renderer = wash.GetComponent<ParticleSystemRenderer>();
+            Assert.AreEqual("Overcooked/ServiceBurst", renderer.sharedMaterial.shader.name);
+            renderer.GetPropertyBlock(marks);
+            Assert.AreEqual((float)Oc2VfxKind.WashBubbles, marks.GetFloat("_Shape"));
+            yield return AwaitConditionRealtime(() => !wash.gameObject.activeSelf, 8d, "Wash effect was not returned to the pool.");
+
+            var spark = vfx.SpawnBurst(Oc2VfxKind.CookReadySpark, sink.transform.position);
+            spark.GetComponent<ParticleSystemRenderer>().GetPropertyBlock(marks);
+            Assert.AreEqual((float)Oc2VfxKind.CookReadySpark, marks.GetFloat("_Shape"));
+            Assert.IsTrue(spark.isPlaying);
+            Assert.That(spark.particleCount, Is.GreaterThan(0));
+        }
+
+        [UnityTest]
         public IEnumerator OrderTicketsAnimateInAndOut()
         {
             yield return LaunchStage("story-1-1");

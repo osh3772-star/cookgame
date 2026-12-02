@@ -863,3 +863,10 @@ WorldMapHudView.230,8,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,230,1,미�
 WorldMapHudView.231,8,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,231,1,미니게임 · {spec.TitleKo} (잠김),ミニゲーム ・ {spec.TitleKo} (ロック中),done,미니게임 번역 단위(8배치).
 WorldMapHudView.232,8,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,232,1,미니게임 · {spec.TitleKo}  ({key}),ミニゲーム ・ {spec.TitleKo}  ({key}),done,미니게임 번역 단위(8배치).
 WorldMapDirector.914,8,minigame-worldmap,Scripts/WorldMap/WorldMapDirector.cs,914,1,미니게임 · {spec.TitleKo},ミニゲーム ・ {spec.TitleKo},done,미니게임 번역 단위(8배치).
+KitchenHudView.ServiceReceipt.1,9,ui,Scripts/UI/KitchenHudView.cs,571,1,최종 점수,最終スコア,done,
+KitchenHudView.ServiceReceipt.2,9,ui,Scripts/UI/KitchenHudView.cs,578,1,배달 완료,提供した注文,done,
+KitchenHudView.ServiceReceipt.3,9,ui,Scripts/UI/KitchenHudView.cs,578,1,놓친 주문,逃した注文,done,
+KitchenHudView.ServiceReceipt.4,9,ui,Scripts/UI/KitchenHudView.cs,578,1,팁 배수,チップ倍率,done,
+KitchenHudView.ServiceReceipt.5,9,ui,Scripts/UI/KitchenHudView.cs,682,1,{0:N0}점,{0:N0}点,done,
+KitchenHudView.ServiceReceipt.6,9,ui,Scripts/UI/KitchenHudView.cs,796,1,{0}건,{0}件,done,
+KitchenHudView.ServiceReceipt.7,9,ui,Scripts/UI/KitchenHudView.cs,800,1,최고 {0:N0}점 ({1})   ·   {2} / {3},最高 {0:N0}点 ({1})   ·   {2} / {3},done,

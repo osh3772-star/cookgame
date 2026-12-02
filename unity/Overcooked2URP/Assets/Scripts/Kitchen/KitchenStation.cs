@@ -42,6 +42,8 @@ namespace Overcooked
         private int _boardKnifeHideCount;
         private Transform _itemMount;
         private Image _progressFill;
+        private Image _operationIcon;
+        private string _operationSprite;
         private GameObject _progressPanel;
         private Image _warningBadge;
         private GameObject _fireLoop;
@@ -210,6 +212,25 @@ namespace Overcooked
             }
         }
 
+        private void BuildOperationBadge()
+        {
+            var pRt = (RectTransform)_progressPanel.transform;
+            var badge = Oc2UiFactory.CreatePanel("OperationBadge", pRt, _catalog, Oc2Palette.Hex("#F5E6C7"),
+                Vector2.one * 29f, new Vector2(0f, .5f), new Vector2(0f, .5f), new Vector2(9f, 0f));
+            badge.GetComponent<Image>().raycastTarget = false;
+            _operationIcon = Oc2UiFactory.CreatePanel("Operation", badge, null, Color.white,
+                Vector2.one * 23f, Vector2.one * .5f, Vector2.one * .5f, Vector2.zero).GetComponent<Image>();
+            _operationIcon.preserveAspect = true;
+            _operationIcon.raycastTarget = false;
+            for (int n = 1; n < 4; n++)
+            {
+                var anchor = new Vector2(Mathf.Lerp(.24f, .95f, n / 4f), .5f);
+                var tick = Oc2UiFactory.CreatePanel("Division" + n, pRt, null, Oc2Palette.Hex("#193D3E"), new Vector2(1.8f, 12f),
+                    anchor, anchor, Vector2.zero);
+                tick.GetComponent<Image>().raycastTarget = false;
+            }
+        }
+
         private void BuildWorldUiOverlays()
         {
             if (_catalog == null) return;
@@ -228,17 +249,17 @@ namespace Overcooked
             _progressPanel = new GameObject("ProgressPanel");
             _progressPanel.transform.SetParent(uiGo.transform, false);
             var pRt = _progressPanel.AddComponent<RectTransform>();
-            pRt.sizeDelta = new Vector2(84f, 18f);
+            pRt.sizeDelta = new Vector2(112f, 25f);
             var pBg = _progressPanel.AddComponent<Image>();
             pBg.sprite = _catalog.GetSprite("ui_card");
             pBg.type = Image.Type.Sliced;
-            pBg.color = Oc2Palette.HudPanelNavy;
-
+            pBg.color = Oc2Palette.Hex("#193D3E");
+            pBg.raycastTarget = false;
             var fillGo = new GameObject("Fill");
             fillGo.transform.SetParent(_progressPanel.transform, false);
             var fRt = fillGo.AddComponent<RectTransform>();
-            fRt.anchorMin = new Vector2(0.05f, 0.18f);
-            fRt.anchorMax = new Vector2(0.95f, 0.82f);
+            fRt.anchorMin = new Vector2(0.24f, 0.27f);
+            fRt.anchorMax = new Vector2(0.95f, 0.73f);
             fRt.offsetMin = Vector2.zero;
             fRt.offsetMax = Vector2.zero;
             _progressFill = fillGo.AddComponent<Image>();
@@ -1187,6 +1208,25 @@ namespace Overcooked
             _progressPanel.SetActive(show);
             if (show)
             {
+                if (_operationIcon == null) BuildOperationBadge();
+                string operation = _burnProgress > 0f ? "warn_fire" : Spec.kind switch
+                {
+                    StationKind.Sink => Item.kind == HeldItemKind.Cup ? "mug" : "plate",
+                    StationKind.ChoppingBoard => "knife",
+                    StationKind.Blender => "step_blender",
+                    StationKind.Mixer => "kevin_mixer",
+                    StationKind.Steamer => "kevin_steamer",
+                    StationKind.PizzaOven => "oc2-hud-order-oven-step-icon-v01",
+                    StationKind.Barbecue => "service_grill",
+                    StationKind.StovePan => "oc2-hud-order-skillet-step-icon-v01",
+                    StationKind.Fryer => "step_fryer",
+                    _ => Item.kind == HeldItemKind.Ingredient ? "knife" : "oc2-hud-order-pot-step-icon-v01"
+                };
+                if (_operationSprite != operation)
+                {
+                    _operationSprite = operation;
+                    _operationIcon.sprite = _catalog.GetSprite(operation) ?? _catalog.GetSprite("plate");
+                }
                 _progressFill.fillAmount = Mathf.Clamp01(val);
                 _progressFill.color = col;
             }

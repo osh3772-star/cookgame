@@ -18,6 +18,10 @@ namespace Overcooked
         private Oc2AssetCatalog _catalog;
 
         private RectTransform _ordersRow;
+        private RectTransform _scoreCluster;
+        private float _orderWidth;
+        private bool _scoreDocked;
+        private Vector2 BannerRest => new Vector2(_scoreDocked ? 300f : 0f, 111f);
         private readonly List<GameObject> _orderCards = new List<GameObject>();
         private readonly Dictionary<int, GameObject> _cardsByTicket = new Dictionary<int, GameObject>();
         private int _lastOrderHash = -1;
@@ -52,9 +56,13 @@ namespace Overcooked
         private TextMeshProUGUI _resultHeadline;
         private TextMeshProUGUI _resultStars;
         private TextMeshProUGUI _resultDetails;
+        private TextMeshProUGUI _receiptScore;
+        private TextMeshProUGUI _receiptTargets;
+        private readonly TextMeshProUGUI[] _receiptValues = new TextMeshProUGUI[3];
         private GameObject _resultStarRow;
         private readonly Image[] _resultStarIcons = new Image[4];
         private Coroutine _resultRevealCo;
+        private readonly Image[] _awardRays = new Image[4];
         private string _resultRevealKey;
 
         private Image _fadeOverlay;
@@ -116,8 +124,11 @@ namespace Overcooked
         private void BuildUi()
         {
             for (int i = transform.childCount - 1; i >= 0; i--) DestroyImmediate(transform.GetChild(i).gameObject);
+            _orderWidth = 0f;
             _orderCards.Clear();
             _cardsByTicket.Clear();
+            _ticketFillCache.Clear();
+            _exitingCards.Clear();
 
             Oc2UiFactory.EnsureOverlayCanvas(gameObject, 25);
 
@@ -141,62 +152,35 @@ namespace Overcooked
 
             // Top-Right HUD Cluster
             var rightCluster = Oc2UiFactory.CreatePanel("TopRightCluster", transform, _catalog,
-                Oc2Palette.HudPanelNavy, new Vector2(610f, 108f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-330f, -74f));
+                Oc2Palette.HudPanelNavy, new Vector2(610f, 137f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-330f, -87f));
             Oc2UiFactory.SetServicePanel(rightCluster.GetComponent<Image>());
+            _scoreCluster = rightCluster;
 
-            _stageTitleText = Oc2UiFactory.CreateText("StageTitle", rightCluster, _catalog, _director.Course.titleKo, 20f, Oc2Palette.AccentGold, TextAlignmentOptions.Left);
-            _stageTitleText.rectTransform.anchorMin = new Vector2(0f, 0.56f);
-            _stageTitleText.rectTransform.anchorMax = new Vector2(0.67f, 0.96f);
-            _stageTitleText.enableAutoSizing = true;
-            _stageTitleText.fontSizeMin = 14f;
-            _stageTitleText.fontSizeMax = 20f;
-            _stageTitleText.overflowMode = TextOverflowModes.Ellipsis;
-            _stageTitleText.rectTransform.offsetMin = new Vector2(14f, 0f);
-            _stageTitleText.rectTransform.offsetMax = Vector2.zero;
-
-            _scoreText = Oc2UiFactory.CreateText("ScoreVal", rightCluster, _catalog, Oc2Loc.T("0점"), 30f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
-            _scoreText.rectTransform.anchorMin = new Vector2(0f, 0.10f);
-            _scoreText.rectTransform.anchorMax = new Vector2(0.28f, 0.54f);
-            _scoreText.rectTransform.offsetMin = new Vector2(14f, 0f);
-            _scoreText.rectTransform.offsetMax = Vector2.zero;
-
-            _tipText = Oc2UiFactory.CreateText("TipVal", rightCluster, _catalog, Oc2Loc.T("팁 ×1"), 22f, Oc2Palette.AccentOrange, TextAlignmentOptions.Center);
-            _tipText.rectTransform.anchorMin = new Vector2(0.28f, 0.14f);
-            _tipText.rectTransform.anchorMax = new Vector2(0.46f, 0.52f);
-            _tipText.rectTransform.offsetMin = Vector2.zero;
-            _tipText.rectTransform.offsetMax = Vector2.zero;
-
-            var gaugeBg = Oc2UiFactory.CreatePanel("StarGaugeBg", rightCluster, _catalog,
-                Oc2Palette.HudPanelWarmDark, new Vector2(160f, 16f), new Vector2(0.60f, 0.24f), new Vector2(0.60f, 0.24f), Vector2.zero);
-            var fillGo = new GameObject("Fill");
-            fillGo.transform.SetParent(gaugeBg, false);
-            var fRt = fillGo.AddComponent<RectTransform>();
-            fRt.anchorMin = Vector2.zero;
-            fRt.anchorMax = Vector2.one;
-            fRt.offsetMin = new Vector2(2f, 2f);
-            fRt.offsetMax = new Vector2(-2f, -2f);
-            _starGaugeFill = fillGo.AddComponent<Image>();
+            _stageTitleText = PanelText("StageTitle", rightCluster, _director.Course.titleKo, 24f, Oc2Palette.HudParchment,
+                new Vector2(.045f,.625f), new Vector2(.645f,.94f));
+            _scoreText = PanelText("ScoreVal", rightCluster, Oc2Loc.T("0점"), 40f, Color.white,
+                new Vector2(.045f,.20f), new Vector2(.32f,.66f));
+            _tipText = PanelText("TipVal", rightCluster, Oc2Loc.T("팁 ×1"), 23f, Oc2Palette.AccentGold,
+                new Vector2(.34f,.31f), new Vector2(.625f,.59f), TextAlignmentOptions.MidlineRight);
+            _starThresholdsText = PanelText("StarTarget", rightCluster,
+                Oc2Loc.T("목표 3★ {0}점", _director.Course.GetStarThresholds(_director.CurrentPlayerCount).star3), 18f, Oc2Palette.HudParchment,
+                new Vector2(.35f,.085f), new Vector2(.625f,.32f), TextAlignmentOptions.MidlineRight);
+            var gauge = Oc2UiFactory.CreatePanel("StarGaugeBg", rightCluster, null, Oc2Palette.Hex("#172F31"),
+                Vector2.zero, new Vector2(.05f,.14f), new Vector2(.32f,.21f), Vector2.zero);
+            _starGaugeFill = Oc2UiFactory.CreatePanel("Fill", gauge, null, Oc2Palette.AccentGold, Vector2.zero,
+                Vector2.zero, Vector2.one, Vector2.zero).GetComponent<Image>();
             _starGaugeFill.sprite = _catalog != null ? _catalog.GetSprite("ui_solid") : null;
             _starGaugeFill.type = Image.Type.Filled;
             _starGaugeFill.fillMethod = Image.FillMethod.Horizontal;
-            _starGaugeFill.color = Oc2Palette.AccentGold;
             _starGaugeFill.fillAmount = 0f;
-
-            _starThresholdsText = Oc2UiFactory.CreateText("StarTarget", rightCluster, _catalog, Oc2Loc.T("목표 3★ {0}점", _director.Course.GetStarThresholds(_director.CurrentPlayerCount).star3), 15f, Oc2Palette.HudTextMuted);
-            _starThresholdsText.rectTransform.anchorMin = new Vector2(0.46f, 0.36f);
-            _starThresholdsText.rectTransform.anchorMax = new Vector2(0.75f, 0.58f);
-            _starThresholdsText.rectTransform.offsetMin = Vector2.zero;
-            _starThresholdsText.rectTransform.offsetMax = Vector2.zero;
-
-            _timerText = Oc2UiFactory.CreateText("TimerVal", rightCluster, _catalog, "03:00", 34f, Oc2Palette.HudParchment, TextAlignmentOptions.Right);
-            _timerText.rectTransform.anchorMin = new Vector2(0.74f, 0.44f);
-            _timerText.rectTransform.anchorMax = new Vector2(0.98f, 0.94f);
-            _timerText.rectTransform.offsetMin = Vector2.zero;
-            _timerText.rectTransform.offsetMax = new Vector2(-12f, 0f);
-
+            var clockFace = Oc2UiFactory.CreatePanel("ClockFace", rightCluster, _catalog, Oc2Palette.Hex("#172F31"),
+                Vector2.zero, new Vector2(.664f,.105f), new Vector2(.966f,.90f), Vector2.zero);
+            clockFace.GetComponent<Image>().raycastTarget = false;
+            _timerText = PanelText("TimerVal", rightCluster, "03:00", 35f, Oc2Palette.HudParchment,
+                new Vector2(.675f,.48f), new Vector2(.957f,.875f), TextAlignmentOptions.Center);
             var pauseBtn = Oc2UiFactory.CreateButton("PauseBtn", rightCluster, _catalog, Oc2Loc.T("메뉴 (Esc)"), 16f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(118f, 36f),
-                new Vector2(0.88f, 0.24f), Vector2.zero, () => _director.SetPaused(true));
+                new Vector2(0.812f, 0.288f), Vector2.zero, () => _director.SetPaused(true));
             _pauseBtnLabel = pauseBtn.GetComponentInChildren<TextMeshProUGUI>();
             if (_director.IsOnlinePrototypeClient)
             {
@@ -209,16 +193,20 @@ namespace Overcooked
                 new Color(Oc2Palette.HudPanelNavy.r, Oc2Palette.HudPanelNavy.g, Oc2Palette.HudPanelNavy.b, 0.88f),
                 new Vector2(0f, 44f), new Vector2(0.05f, 0f), new Vector2(0.95f, 0f), new Vector2(0f, 32f));
             _activeChefText = Oc2UiFactory.CreateText("ControlGuideText", bottomBar, _catalog, string.Empty, 17f, Oc2Palette.HudTextLight);
+            _activeChefText.enableAutoSizing = true;
+            _activeChefText.fontSizeMin = 12f;
+            _activeChefText.fontSizeMax = 17f;
 
             _bannerCard = Oc2UiFactory.CreatePanel("BannerCard", transform, _catalog,
                 Oc2Palette.StatusEmerald, new Vector2(540f, 60f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 111f)).gameObject;
-            _bannerCard.AddComponent<Outline>().effectColor = Oc2Palette.HudParchment;
+            Oc2UiFactory.SetServicePanel(_bannerCard.GetComponent<Image>());
+            Oc2UiFactory.AddServiceSeal((RectTransform)_bannerCard.transform, new Vector2(0f, 0.5f), new Vector2(35f, 0f), 42f);
             _bannerBg = _bannerCard.GetComponent<Image>();
             _bannerText = Oc2UiFactory.CreateText("BannerLabel", _bannerCard.transform, _catalog, string.Empty, 28f, Oc2Palette.HudTextLight);
             _bannerText.enableAutoSizing = true;
             _bannerText.fontSizeMin = 17f;
             _bannerText.fontSizeMax = 28f;
-            _bannerText.rectTransform.offsetMin = new Vector2(20f, 4f);
+            _bannerText.rectTransform.offsetMin = new Vector2(63f, 4f);
             _bannerText.rectTransform.offsetMax = new Vector2(-20f, -4f);
             _bannerCard.SetActive(false);
 
@@ -525,30 +513,22 @@ namespace Overcooked
                 Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero).gameObject;
 
             var card = Oc2UiFactory.CreatePanel("ResultCard", _resultModal.transform, _catalog,
-                Color.white, new Vector2(730f, 490f), Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero);
+                Color.white, new Vector2(824f, 570f), Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero);
             Oc2UiFactory.SetServicePanel(card.GetComponent<Image>(), paper: true);
-            Oc2UiFactory.AddServiceSeal(card, Vector2.up, new Vector2(56f, -56f), 68f);
-            _resultCourse = Oc2UiFactory.CreateText("ResultCourse", card, _catalog, string.Empty, 21f,
-                Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
-            _resultCourse.rectTransform.anchorMin = new Vector2(0.14f, 0.86f);
-            _resultCourse.rectTransform.anchorMax = new Vector2(0.86f, 0.96f);
-            _resultCourse.rectTransform.offsetMin = _resultCourse.rectTransform.offsetMax = Vector2.zero;
-            _resultCourse.enableAutoSizing = true;
-            _resultCourse.fontSizeMin = 14f;
-            _resultCourse.fontSizeMax = 21f;
-
-            _resultHeadline = Oc2UiFactory.CreateText("Headline", card, _catalog, Oc2Loc.T("영업 완료!"), 32f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
-            _resultHeadline.enableAutoSizing = true;
-            _resultHeadline.fontSizeMin = 20f;
-            _resultHeadline.fontSizeMax = 39f;
-            _resultHeadline.rectTransform.anchorMin = new Vector2(0.10f, 0.74f);
-            _resultHeadline.rectTransform.anchorMax = new Vector2(0.90f, 0.86f);
-            _resultHeadline.rectTransform.offsetMin = new Vector2(24f, 0f);
-            _resultHeadline.rectTransform.offsetMax = new Vector2(-24f, 0f);
-
+            Oc2PanelEntrance.Attach(card, Vector2.down * 32f);
+            var header = Oc2UiFactory.CreatePanel("ReceiptHeader", card, null, Oc2Palette.Hex("#204B47"),
+                Vector2.zero, new Vector2(0f, 0.78f), Vector2.one, Vector2.zero);
+            header.offsetMin = new Vector2(10f, 0f);
+            header.offsetMax = new Vector2(-10f, -10f);
+            header.GetComponent<Image>().raycastTarget = false;
+            Oc2UiFactory.AddServiceSeal(card, Vector2.one, new Vector2(-95f, -65f), 82f);
+            _resultCourse = PanelText("ResultCourse", card, "", 21f, Oc2Palette.Hex("#E4C492"),
+                new Vector2(.07f,.90f), new Vector2(.78f,.967f));
+            _resultHeadline = PanelText("Headline", card, "", 44f, Oc2Palette.HudParchment,
+                new Vector2(.07f,.787f), new Vector2(.80f,.902f));
             _resultStars = Oc2UiFactory.CreateText("StarsBig", card, _catalog, "★★★", 64f, Oc2Palette.AccentGold);
-            _resultStars.rectTransform.anchorMin = new Vector2(0f, 0.55f);
-            _resultStars.rectTransform.anchorMax = new Vector2(1f, 0.74f);
+            _resultStars.rectTransform.anchorMin = new Vector2(0f, 0.58f);
+            _resultStars.rectTransform.anchorMax = new Vector2(1f, 0.775f);
             _resultStars.rectTransform.offsetMin = Vector2.zero;
             _resultStars.rectTransform.offsetMax = Vector2.zero;
 
@@ -559,8 +539,8 @@ namespace Overcooked
             var starRow = new GameObject("ResultStars");
             starRow.transform.SetParent(card, false);
             var starRowRt = starRow.AddComponent<RectTransform>();
-            starRowRt.anchorMin = new Vector2(0f, 0.55f);
-            starRowRt.anchorMax = new Vector2(1f, 0.74f);
+            starRowRt.anchorMin = new Vector2(0f, 0.58f);
+            starRowRt.anchorMax = new Vector2(1f, 0.775f);
             starRowRt.offsetMin = Vector2.zero;
             starRowRt.offsetMax = Vector2.zero;
             for (int i = 0; i < _resultStarIcons.Length; i++)
@@ -577,15 +557,37 @@ namespace Overcooked
                 starImg.preserveAspect = true;
                 starImg.color = Color.white;
                 _resultStarIcons[i] = starImg;
+                var rays = Oc2UiFactory.CreatePanel("AwardRays", starRt, null, Color.white,
+                    Vector2.one * 108f, Vector2.one * .5f, Vector2.one * .5f, Vector2.zero).GetComponent<Image>();
+                rays.sprite = Resources.Load<Sprite>("Sprites/service_award_rays");
+                rays.raycastTarget = false;
+                if (rays != null) rays.enabled = false;
+                _awardRays[i] = rays;
             }
             _resultStarRow = starRow;
 
-            _resultDetails = Oc2UiFactory.CreateText("ResultDetails", card, _catalog, string.Empty, 19f, Oc2Palette.CounterTimberBody, TextAlignmentOptions.Center, false);
-            _resultDetails.textWrappingMode = TextWrappingModes.Normal;
-            _resultDetails.rectTransform.anchorMin = new Vector2(0.065f, 0.235f);
-            _resultDetails.rectTransform.anchorMax = new Vector2(0.935f, 0.55f);
-            _resultDetails.rectTransform.offsetMin = Vector2.zero;
-            _resultDetails.rectTransform.offsetMax = Vector2.zero;
+            Color ink = Oc2Palette.Hex("#473328");
+            Color teal = Oc2Palette.Hex("#245951");
+            PanelText("ScoreCaption", card, Oc2Loc.T("최종 점수"), 23f, teal,
+                new Vector2(.085f,.496f), new Vector2(.45f,.575f));
+            _receiptScore = PanelText("FinalScore", card, "", 57f, ink,
+                new Vector2(.08f,.342f), new Vector2(.48f,.51f));
+            var seam = Oc2UiFactory.CreatePanel("LedgerRule", card, null, Oc2Palette.Hex("#B79F7B"),
+                new Vector2(2f, 120f), Vector2.one * .5f, Vector2.one * .5f, new Vector2(-6f,-25f));
+            seam.GetComponent<Image>().raycastTarget = false;
+            string[] captions = { "배달 완료", "놓친 주문", "팁 배수" };
+            for (int i = 0; i < captions.Length; i++)
+            {
+                float y = .51f - .078f * i;
+                PanelText("StatLabel" + i, card, Oc2Loc.T(captions[i]), 22f, ink,
+                    new Vector2(.545f,y), new Vector2(.78f,y+.07f));
+                _receiptValues[i] = PanelText("StatValue" + i, card, "", 25f, teal,
+                    new Vector2(.79f,y), new Vector2(.92f,y+.07f), TextAlignmentOptions.MidlineRight);
+            }
+            _receiptTargets = PanelText("StarTargets", card, "", 20f, ink,
+                new Vector2(.07f,.255f), new Vector2(.93f,.33f), TextAlignmentOptions.Center);
+            _resultDetails = PanelText("ResultDetails", card, "", 18f, ink,
+                new Vector2(.065f,.185f), new Vector2(.935f,.256f), TextAlignmentOptions.Center);
 
             var retryBtn = Oc2UiFactory.CreateButton("RetryBtn", card, _catalog, Oc2Loc.T("다시 도전"), 22f,
                 Oc2Palette.Hex("#22645B"), Oc2Palette.HudTextLight, new Vector2(230f, 56f),
@@ -601,6 +603,21 @@ namespace Overcooked
             }
 
             _resultModal.SetActive(false);
+        }
+
+        private TextMeshProUGUI PanelText(string name, RectTransform card, string text, float size, Color color,
+            Vector2 min, Vector2 max, TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft)
+        {
+            var label = Oc2UiFactory.CreateText(name, card, _catalog, text, size, color, align, false);
+            var rt = label.rectTransform;
+            rt.anchorMin = min;
+            rt.anchorMax = max;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = size * .68f;
+            label.fontSizeMax = size;
+            label.raycastTarget = false;
+            return label;
         }
 
         /// <summary>
@@ -650,21 +667,38 @@ namespace Overcooked
         /// result via the RefreshState reveal key; in TMP fallback mode
         /// there is nothing to animate and it exits immediately.
         /// </summary>
-        private IEnumerator ResultStarRevealRoutine(int earned)
+        private IEnumerator ResultStarRevealRoutine(int earned, int score)
         {
-            if (_resultStarRow == null || !_resultStarRow.activeSelf) yield break;
+            _receiptScore.text = Oc2Loc.T("0점");
+            for (int i = 0; i < _awardRays.Length; i++)
+                if (_awardRays[i] != null) _awardRays[i].enabled = false;
             for (int i = 0; i < earned && i < _resultStarIcons.Length; i++)
             {
                 if (_resultStarIcons[i] != null) _resultStarIcons[i].rectTransform.localScale = Vector3.zero;
             }
-            yield return new WaitForSecondsRealtime(0.45f);
+            yield return Oc2Ease.Tween(.38f, t =>
+            {
+                if (_receiptScore != null)
+                    _receiptScore.text = Oc2Loc.T("{0:N0}점", Mathf.RoundToInt(Mathf.Lerp(0, score, t)));
+            }, Oc2Ease.OutCubic, true);
+            if (_resultStarRow == null || !_resultStarRow.activeSelf) yield break;
             for (int i = 0; i < earned && i < _resultStarIcons.Length; i++)
             {
                 var icon = _resultStarIcons[i];
                 if (icon == null) continue;
                 var rt = icon.rectTransform;
                 Oc2AudioDirector.Instance.PlaySfx("result_star_01", 0.9f);
-                yield return Oc2Ease.Tween(0.22f, k => { if (rt != null) rt.localScale = Vector3.one * k; }, Oc2Ease.OutBack, true);
+                var rays = _awardRays[i];
+                rays.enabled = true;
+                yield return Oc2Ease.Tween(.28f, t =>
+                {
+                    if (rt == null || rays == null) return;
+                    rt.localScale = Vector3.one * Oc2Ease.OutBack(t);
+                    rt.localRotation = Quaternion.Euler(0, 0, -14f * (1f - t));
+                    rays.rectTransform.localScale = Vector3.one * Mathf.Lerp(.72f, 1.22f, t);
+                    rays.color = new Color(1f, 1f, 1f, 1f - t);
+                }, null, true);
+                if (rays != null) rays.enabled = false;
                 yield return new WaitForSecondsRealtime(0.08f);
             }
             _resultRevealCo = null;
@@ -680,12 +714,21 @@ namespace Overcooked
         private IEnumerator BannerRoutine(string text, Color bgColor, float hold)
         {
             _bannerCard.SetActive(true);
-            _bannerBg.color = bgColor;
+            _bannerBg.color = Color.Lerp(Color.white, bgColor, 0.45f);
+            var rt = (RectTransform)_bannerCard.transform;
+            rt.localScale = Vector3.one;
             _bannerText.text = text;
-            yield return Oc2Ease.Tween(0.24f, k => { _bannerCard.transform.localScale = Vector3.one * k; }, Oc2Ease.OutBack, true);
+            yield return Oc2Ease.Tween(0.21f, k =>
+            {
+                if (rt != null) rt.anchoredPosition = BannerRest + Vector2.down * ((1f - k) * 25f);
+            }, Oc2Ease.OutBack, true);
             yield return new WaitForSecondsRealtime(hold);
-            yield return Oc2Ease.Tween(0.18f, k => { _bannerCard.transform.localScale = Vector3.one * (1f - k); }, Oc2Ease.OutCubic, true);
-            _bannerCard.SetActive(false);
+            yield return Oc2Ease.Tween(0.15f, k =>
+            {
+                if (rt != null) rt.anchoredPosition = BannerRest + Vector2.down * (k * 22f);
+            }, Oc2Ease.OutCubic, true);
+            if (rt != null) rt.gameObject.SetActive(false);
+            _bannerCo = null;
         }
 
         public void RefreshState()
@@ -739,22 +782,23 @@ namespace Overcooked
                     _resultHeadline.text = _director.State == KitchenMatchState.Won ? Oc2Loc.T("영업 대성공!") : Oc2Loc.T("시간 종료 · 재도전!");
                     int maxStars = th.star4 > 0 ? 4 : 3;
                     SetResultStars(stars, maxStars);
-                    string revealKey = c.stageId + "|" + _director.State + "|" + stars;
+                    string revealKey = $"{c.stageId}|{_director.State}|{stars}|{eng.Score}";
                     if (_resultRevealKey != revealKey)
                     {
                         _resultRevealKey = revealKey;
                         if (_resultRevealCo != null) StopCoroutine(_resultRevealCo);
-                        _resultRevealCo = StartCoroutine(ResultStarRevealRoutine(stars));
+                        _resultRevealCo = StartCoroutine(ResultStarRevealRoutine(stars, eng.Score));
                     }
                     var rec = Oc2GameSession.GetStageRecord(c.stageId);
                     string targets = $"1★ {th.star1} / 2★ {th.star2} / 3★ {th.star3}";
                     if (maxStars == 4) targets += $" / 4★ {th.star4}";
                     string bestStars = rec.bestStars > 0 ? new string('★', rec.bestStars) : Oc2Loc.T("별 없음");
-                    _resultDetails.text =
-                        Oc2Loc.T("전달 완료 ×{0}   |   실패 ×{1}   |   현재 팁 ×{2}\n", eng.DeliveredCount, eng.ExpiredCount, eng.TipMultiplier) +
-                        Oc2Loc.T("획득 점수 {0}점\n{1}\n", eng.Score, targets) +
-                        Oc2Loc.T("최고 기록 {0}점 ({1})  |  팀: {2} · {3}", rec.bestScore, bestStars, Oc2GameSession.GetChefRosterLabel(0), Oc2GameSession.GetChefRosterLabel(1));
-                    StartCoroutine(Oc2Ease.PopTransform(_resultModal.transform.Find("ResultCard"), Vector3.one, 1.08f, 0.3f, true));
+                    _receiptValues[0].text = Oc2Loc.T("{0}건", eng.DeliveredCount);
+                    _receiptValues[1].text = Oc2Loc.T("{0}건", eng.ExpiredCount);
+                    _receiptValues[2].text = $"×{eng.TipMultiplier}";
+                    _receiptTargets.text = targets;
+                    _resultDetails.text = Oc2Loc.T("최고 {0:N0}점 ({1})   ·   {2} / {3}",
+                        rec.bestScore, bestStars, Oc2GameSession.GetChefRosterLabel(0), Oc2GameSession.GetChefRosterLabel(1));
                 }
             }
         }
@@ -914,9 +958,16 @@ namespace Overcooked
             {
                 var card = _cardsByTicket[leaving[i]];
                 _cardsByTicket.Remove(leaving[i]);
-                if (card != null) StartCoroutine(TicketExitRoutine(card));
+                if (card != null)
+                {
+                    _exitingCards.Add(card);
+                    _ticketFillCache.Remove(card);
+                    card.AddComponent<LayoutElement>().ignoreLayout = true;
+                    StartCoroutine(TicketExitRoutine(card));
+                }
             }
 
+            _orderWidth = 0f;
             _orderCards.Clear();
             for (int i = 0; i < orders.Count; i++)
             {
@@ -929,8 +980,34 @@ namespace Overcooked
                 }
                 card.transform.SetSiblingIndex(i);
                 _orderCards.Add(card);
+                _orderWidth += ((RectTransform)card.transform).rect.width + (i == 0 ? 0f : 12f);
             }
+            FitServiceRail();
         }
+
+        private void OnRectTransformDimensionsChange() => FitServiceRail();
+
+        private void FitServiceRail()
+        {
+            if (_ordersRow == null || _scoreCluster == null || _orderWidth <= 0f) return;
+            float width = ((RectTransform)transform).rect.width;
+            if (width <= 0f) return;
+            float space = width - 690f;
+            bool separate = _orderWidth * .78f > space;
+            _scoreDocked = separate;
+            if (_bannerCard != null)
+            {
+                var banner = (RectTransform)_bannerCard.transform;
+                banner.anchorMin = banner.anchorMax = new Vector2(separate ? 0f : .5f, 0f);
+                banner.anchoredPosition = BannerRest;
+            }
+            var anchor = new Vector2(1f, separate ? 0f : 1f);
+            _scoreCluster.anchorMin = _scoreCluster.anchorMax = anchor;
+            _scoreCluster.anchoredPosition = new Vector2(-330f, separate ? 147f : -87f);
+            _ordersRow.localScale = Vector3.one * Mathf.Min(1f, (separate ? width - 54f : space) / _orderWidth);
+        }
+
+        private readonly HashSet<GameObject> _exitingCards = new HashSet<GameObject>();
 
         private IEnumerator TicketEnterRoutine(GameObject card)
         {
@@ -938,14 +1015,18 @@ namespace Overcooked
             var rt = card.transform as RectTransform;
             var group = card.GetComponent<CanvasGroup>();
             if (group != null) group.alpha = 0f;
-            if (rt != null) rt.localScale = Vector3.one * 0.55f;
+            if (rt != null) rt.localScale = Vector3.one * 0.78f;
             yield return Oc2Ease.Tween(0.26f, k =>
             {
-                if (card == null) return;
+                if (card == null || _exitingCards.Contains(card)) return;
                 if (group != null) group.alpha = Mathf.Clamp01(k);
-                if (rt != null) rt.localScale = Vector3.one * Mathf.Lerp(0.55f, 1f, k);
+                if (rt != null)
+                {
+                    rt.localScale = Vector3.one * Mathf.LerpUnclamped(0.78f, 1f, k);
+                    rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpUnclamped(-8f, 0f, k));
+                }
             }, Oc2Ease.OutBack, true);
-            if (card != null)
+            if (card != null && !_exitingCards.Contains(card))
             {
                 if (group != null) group.alpha = 1f;
                 if (rt != null) rt.localScale = Vector3.one;
@@ -956,12 +1037,21 @@ namespace Overcooked
         {
             var rt = card != null ? card.transform as RectTransform : null;
             var group = card != null ? card.GetComponent<CanvasGroup>() : null;
+            Vector2 origin = rt != null ? rt.anchoredPosition : Vector2.zero;
+            float startAlpha = group != null ? group.alpha : 1f;
+            float startScale = rt != null ? rt.localScale.x : 1f;
             yield return Oc2Ease.Tween(0.2f, k =>
             {
                 if (card == null) return;
-                if (group != null) group.alpha = 1f - k;
-                if (rt != null) rt.localScale = Vector3.one * Mathf.Lerp(1f, 0.6f, k);
+                if (group != null) group.alpha = startAlpha * (1f - k);
+                if (rt != null)
+                {
+                    rt.anchoredPosition = origin + Vector2.up * (55f * k);
+                    rt.localScale = Vector3.one * Mathf.Lerp(startScale, .88f, k);
+                    rt.localRotation = Quaternion.Euler(0f, 0f, 6f * k);
+                }
             }, Oc2Ease.OutCubic, true);
+            _exitingCards.Remove(card);
             if (card != null) Destroy(card);
         }
 
@@ -969,7 +1059,7 @@ namespace Overcooked
         {
             int nIcons = ord.recipe.iconIds != null ? ord.recipe.iconIds.Length : 1;
             float cardW = Mathf.Max(176f, nIcons * 64f + 28f);
-            const float cardH = 198f;
+            const float cardH = 206f;
 
             // Original-game ticket structure (playtest defect #13): the finished
             // dish sits large on a plate at the top, each ingredient gets its own
@@ -998,8 +1088,14 @@ namespace Overcooked
                 cardRt.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
             }
 
+            var heading = Oc2UiFactory.CreatePanel("TicketHeading", cardRt, null, Oc2Palette.Hex("#24514D"),
+                Vector2.zero, new Vector2(0f, .809f), new Vector2(1f, .993f), Vector2.zero);
+            heading.offsetMin = new Vector2(3f, 0f);
+            heading.offsetMax = new Vector2(-3f, 0f);
+            heading.GetComponent<Image>().raycastTarget = false;
+
             var barBg = Oc2UiFactory.CreatePanel("TimerBarBg", cardRt, _catalog,
-                Oc2Palette.HudPanelWarmDark, new Vector2(cardW - 16f, 12f), new Vector2(0.5f, 0.945f), new Vector2(0.5f, 0.945f), Vector2.zero);
+                Oc2Palette.HudPanelWarmDark, new Vector2(cardW - 22f, 8f), new Vector2(0.5f, 0.10f), new Vector2(0.5f, 0.10f), Vector2.zero);
             var fillGo = new GameObject("Fill");
             fillGo.transform.SetParent(barBg, false);
             var fRt = fillGo.AddComponent<RectTransform>();
@@ -1018,9 +1114,9 @@ namespace Overcooked
             var plateGo = new GameObject("DishPlate");
             plateGo.transform.SetParent(cardRt, false);
             var plateRt = plateGo.AddComponent<RectTransform>();
-            plateRt.anchorMin = new Vector2(0.5f, 0.745f);
-            plateRt.anchorMax = new Vector2(0.5f, 0.745f);
-            plateRt.sizeDelta = new Vector2(84f, 84f);
+            plateRt.anchorMin = new Vector2(0.5f, 0.66f);
+            plateRt.anchorMax = new Vector2(0.5f, 0.66f);
+            plateRt.sizeDelta = new Vector2(68f, 68f);
             var plateImg = plateGo.AddComponent<Image>();
             bool isHotChocoOrder = WinterProcessRules.IsHotChocolateRecipe(ord.recipe);
             bool isWinterCookie = string.Equals(ord.recipe.recipeId, WinterProcessRules.CookieResultId, System.StringComparison.Ordinal);
@@ -1036,8 +1132,8 @@ namespace Overcooked
             var dishRow = new GameObject("DishIcons");
             dishRow.transform.SetParent(cardRt, false);
             var drRt = dishRow.AddComponent<RectTransform>();
-            drRt.anchorMin = isHotChocoOrder ? new Vector2(0.12f, 0.72f) : new Vector2(0.10f, 0.60f);
-            drRt.anchorMax = isHotChocoOrder ? new Vector2(0.88f, 0.92f) : new Vector2(0.90f, 0.885f);
+            drRt.anchorMin = isHotChocoOrder ? new Vector2(0.12f, 0.62f) : new Vector2(0.10f, 0.51f);
+            drRt.anchorMax = isHotChocoOrder ? new Vector2(0.88f, 0.81f) : new Vector2(0.90f, 0.805f);
             drRt.offsetMin = Vector2.zero;
             drRt.offsetMax = Vector2.zero;
             var dh = dishRow.AddComponent<HorizontalLayoutGroup>();
@@ -1098,8 +1194,8 @@ namespace Overcooked
             var cellRow = new GameObject("CellRow");
             cellRow.transform.SetParent(cardRt, false);
             var crRt = cellRow.AddComponent<RectTransform>();
-            crRt.anchorMin = new Vector2(0.04f, 0.178f);
-            crRt.anchorMax = new Vector2(0.96f, 0.562f);
+            crRt.anchorMin = new Vector2(0.04f, 0.151f);
+            crRt.anchorMax = new Vector2(0.96f, 0.50f);
             crRt.offsetMin = Vector2.zero;
             crRt.offsetMax = Vector2.zero;
             var ch = cellRow.AddComponent<HorizontalLayoutGroup>();
@@ -1111,7 +1207,7 @@ namespace Overcooked
             for (int k = 0; k < nIcons; k++)
             {
                 var cellRt = Oc2UiFactory.CreatePanel($"Cell_{k}", cellRow.transform, _catalog,
-                    new Color(0.80f, 0.88f, 0.96f, 1f), new Vector2(58f, 74f),
+                    Oc2Palette.Hex("#DAD7B9"), new Vector2(58f, 74f),
                     new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero);
 
                 var iconGo = new GameObject("IngIcon");
@@ -1170,17 +1266,14 @@ namespace Overcooked
                 sImg.raycastTarget = false;
             }
 
-            var nameTmp = Oc2UiFactory.CreateText("DishTitle", cardRt, _catalog, ord.recipe.titleKo, 15f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
-            // Sit cleanly inside the cream paper band above the ~9% bottom scallop
-            // and below the lifted ingredient cells so zero glyphs overlap or clip.
+            var nameTmp = Oc2UiFactory.CreateText("DishTitle", heading, _catalog, ord.recipe.titleKo,
+                24f, Oc2Palette.HudParchment, TextAlignmentOptions.Center, false);
             nameTmp.enableAutoSizing = true;
-            nameTmp.fontSizeMin = 10.5f;
-            nameTmp.fontSizeMax = 14.5f;
-            nameTmp.rectTransform.anchorMin = new Vector2(0.06f, 0.088f);
-            nameTmp.rectTransform.anchorMax = new Vector2(0.94f, 0.175f);
-            nameTmp.rectTransform.offsetMin = Vector2.zero;
-            nameTmp.rectTransform.offsetMax = Vector2.zero;
-
+            nameTmp.fontSizeMin = 14f;
+            nameTmp.fontSizeMax = 24f;
+            nameTmp.rectTransform.offsetMin = new Vector2(6f, 1f);
+            nameTmp.rectTransform.offsetMax = new Vector2(-6f, -1f);
+            nameTmp.raycastTarget = false;
             return cardRt.gameObject;
         }
 
@@ -1188,7 +1281,6 @@ namespace Overcooked
         {
             var orders = _director.RecipeEngine.ActiveOrders;
             int count = Mathf.Min(orders.Count, _orderCards.Count);
-            if (_ticketFillCache.Count > 32) _ticketFillCache.Clear();
             for (int i = 0; i < count; i++)
             {
                 var card = _orderCards[i];

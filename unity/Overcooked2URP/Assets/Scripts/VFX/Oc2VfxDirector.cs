@@ -40,6 +40,9 @@ namespace Overcooked
 
         private Oc2AssetCatalog _catalog;
         private ObjectPool<ParticleSystem> _burstPool;
+        private Material _burstMaterial;
+        private MaterialPropertyBlock _burstProperties;
+        private static readonly int ShapeId = Shader.PropertyToID("_Shape");
         public int CreatedPoolInstances { get; private set; }
 
         private void Awake()
@@ -50,7 +53,9 @@ namespace Overcooked
                 return;
             }
             _instance = this;
+            _burstProperties = new MaterialPropertyBlock();
             _catalog = Oc2AssetCatalog.LoadDefault();
+            _burstMaterial = Resources.Load<Material>("ServiceBurst");
             InitPool();
         }
 
@@ -103,15 +108,27 @@ namespace Overcooked
             var sol = ps.sizeOverLifetime;
             sol.enabled = true;
             sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-                new Keyframe(0f, 1f),
-                new Keyframe(1f, 0f)
-            ));
+                new Keyframe(0f, 0.72f), new Keyframe(0.16f, 1f),
+                new Keyframe(0.65f, 0.86f), new Keyframe(1f, 0.16f)));
+            var fade = new Gradient();
+            fade.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(.94f, .6f), new GradientAlphaKey(0f, 1f) });
+            var overLife = ps.colorOverLifetime;
+            overLife.enabled = true;
+            overLife.color = fade;
+            var spin = ps.rotationOverLifetime;
+            spin.z = new ParticleSystem.MinMaxCurve(-4.5f, 5.5f);
 
             var ren = ps.GetComponent<ParticleSystemRenderer>();
-            ren.material = _catalog != null && _catalog.particleAlphaMat != null
-                ? _catalog.particleAlphaMat
-                : new Material(Shader.Find("Sprites/Default"));
+            ren.sharedMaterial = _burstMaterial != null ? _burstMaterial : _catalog?.particleAlphaMat;
             return ps;
+        }
+
+        private void SelectShape(ParticleSystemRenderer renderer, Oc2VfxKind kind)
+        {
+            _burstProperties.SetFloat(ShapeId, (int)kind);
+            renderer.SetPropertyBlock(_burstProperties);
         }
 
         public ParticleSystem SpawnBurst(Oc2VfxKind kind, Vector3 worldPos, Color? overrideColor = null)
@@ -124,6 +141,12 @@ namespace Overcooked
             var shape = ps.shape;
             var ren = ps.GetComponent<ParticleSystemRenderer>();
 
+            var spin = ps.rotationOverLifetime;
+            spin.enabled = kind == Oc2VfxKind.ChopSlice || kind == Oc2VfxKind.DeliveryBurst;
+            SelectShape(ren, kind);
+            // Cone and circle normals point along local Z. Aim station bursts up from the worktop.
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
             int count = 10;
             switch (kind)
             {
@@ -135,42 +158,40 @@ namespace Overcooked
                     main.startColor = overrideColor ?? Oc2Palette.CloudPuffWhite;
                     shape.shapeType = ParticleSystemShapeType.Circle;
                     shape.radius = 0.14f;
-                    ren.material = _catalog != null && _catalog.particleAlphaMat != null ? _catalog.particleAlphaMat : ren.material;
                     count = 5;
                     break;
 
                 case Oc2VfxKind.ChopSlice:
                     main.startLifetime = 0.38f;
-                    main.startSpeed = 2.6f;
-                    main.startSize = 0.14f;
+                    main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 2.2f);
+                    main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.23f);
                     main.gravityModifier = 0.9f;
                     main.startColor = overrideColor ?? Oc2Palette.StatusEmerald;
                     shape.shapeType = ParticleSystemShapeType.Sphere;
                     shape.radius = 0.12f;
-                    ren.material = _catalog != null && _catalog.particleAlphaMat != null ? _catalog.particleAlphaMat : ren.material;
                     count = 10;
                     break;
 
                 case Oc2VfxKind.DeliveryBurst:
                     main.startLifetime = 0.78f;
-                    main.startSpeed = 4.2f;
+                    main.startSpeed = new ParticleSystem.MinMaxCurve(1.4f, 3.1f);
                     main.startSize = 0.24f;
                     main.gravityModifier = 0.65f;
-                    main.startColor = new ParticleSystem.MinMaxGradient(Oc2Palette.AccentGold, Oc2Palette.StatusEmerald);
+                    main.startColor = new ParticleSystem.MinMaxGradient(overrideColor ?? Oc2Palette.AccentGold, overrideColor ?? Oc2Palette.StatusEmerald);
                     shape.shapeType = ParticleSystemShapeType.Cone;
-                    shape.angle = 32f;
+                    shape.angle = 53f;
                     shape.radius = 0.25f;
-                    ren.material = _catalog != null && _catalog.particleAdditiveMat != null ? _catalog.particleAdditiveMat : ren.material;
-                    count = 32;
+                    count = 23;
                     break;
 
                 case Oc2VfxKind.WashBubbles:
-                    main.startLifetime = 0.55f;
-                    main.startSpeed = 1.6f;
-                    main.startSize = 0.18f;
+                    main.startLifetime = new ParticleSystem.MinMaxCurve(0.52f, 0.82f);
+                    main.startSpeed = new ParticleSystem.MinMaxCurve(0.55f, 1.3f);
+                    main.startSize = new ParticleSystem.MinMaxCurve(0.19f, 0.35f);
                     main.gravityModifier = -0.22f;
-                    main.startColor = Oc2Palette.Chef1RingCyan;
-                    shape.shapeType = ParticleSystemShapeType.Sphere;
+                    main.startColor = new ParticleSystem.MinMaxGradient(new Color32(95, 217, 239, 255), Color.white);
+                    shape.shapeType = ParticleSystemShapeType.Cone;
+                    shape.angle = 34f;
                     shape.radius = 0.18f;
                     count = 9;
                     break;
@@ -183,22 +204,24 @@ namespace Overcooked
                     main.startColor = Oc2Palette.CloudPuffWhite;
                     shape.shapeType = ParticleSystemShapeType.Cone;
                     shape.angle = 22f;
+                    shape.radius = 0.12f;
                     count = 12;
                     break;
 
                 case Oc2VfxKind.CookReadySpark:
                     main.startLifetime = 0.5f;
                     main.startSpeed = 2.5f;
-                    main.startSize = 0.20f;
+                    main.startSize = new ParticleSystem.MinMaxCurve(0.17f, 0.34f);
                     main.gravityModifier = 0.2f;
                     main.startColor = Oc2Palette.AccentGold;
                     shape.shapeType = ParticleSystemShapeType.Sphere;
                     shape.radius = 0.2f;
-                    count = 14;
+                    count = 9;
                     break;
             }
 
             ps.Clear(true);
+            ps.Play(true);
             ps.Emit(count);
             ScheduleRelease(ps, main.startLifetime.constantMax + 0.12f);
             return ps;
@@ -330,9 +353,12 @@ namespace Overcooked
             shape.angle = 11f;
             shape.radius = 0.045f;
             shape.rotation = Vector3.zero;
-            var ren = ps.GetComponent<ParticleSystemRenderer>();
-            ren.material = _catalog != null && _catalog.particleAlphaMat != null ? _catalog.particleAlphaMat : ren.material;
+            main.startRotation = new ParticleSystem.MinMaxCurve(-0.35f, 0.35f);
+            var spin = ps.rotationOverLifetime;
+            spin.enabled = false;
+            SelectShape(ps.GetComponent<ParticleSystemRenderer>(), Oc2VfxKind.WashBubbles);
             ps.Clear(true);
+            ps.Play(true);
             ps.Emit(7);
             ScheduleRelease(ps, main.startLifetime.constantMax + 0.12f);
             return ps;
