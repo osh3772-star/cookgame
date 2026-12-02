@@ -48,6 +48,7 @@ namespace Overcooked
         private bool _padPromptsSubscribed;
 
         private GameObject _resultModal;
+        private TextMeshProUGUI _resultCourse;
         private TextMeshProUGUI _resultHeadline;
         private TextMeshProUGUI _resultStars;
         private TextMeshProUGUI _resultDetails;
@@ -132,6 +133,8 @@ namespace Overcooked
 
             var hlg = ordersGo.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 12f;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
             hlg.childControlWidth = false;
             hlg.childControlHeight = false;
             hlg.childAlignment = TextAnchor.UpperLeft;
@@ -139,11 +142,15 @@ namespace Overcooked
             // Top-Right HUD Cluster
             var rightCluster = Oc2UiFactory.CreatePanel("TopRightCluster", transform, _catalog,
                 Oc2Palette.HudPanelNavy, new Vector2(610f, 108f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-330f, -74f));
-            rightCluster.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.HudParchmentBorder;
+            Oc2UiFactory.SetServicePanel(rightCluster.GetComponent<Image>());
 
             _stageTitleText = Oc2UiFactory.CreateText("StageTitle", rightCluster, _catalog, _director.Course.titleKo, 20f, Oc2Palette.AccentGold, TextAlignmentOptions.Left);
             _stageTitleText.rectTransform.anchorMin = new Vector2(0f, 0.56f);
-            _stageTitleText.rectTransform.anchorMax = new Vector2(0.76f, 0.96f);
+            _stageTitleText.rectTransform.anchorMax = new Vector2(0.67f, 0.96f);
+            _stageTitleText.enableAutoSizing = true;
+            _stageTitleText.fontSizeMin = 14f;
+            _stageTitleText.fontSizeMax = 20f;
+            _stageTitleText.overflowMode = TextOverflowModes.Ellipsis;
             _stageTitleText.rectTransform.offsetMin = new Vector2(14f, 0f);
             _stageTitleText.rectTransform.offsetMax = Vector2.zero;
 
@@ -204,7 +211,7 @@ namespace Overcooked
             _activeChefText = Oc2UiFactory.CreateText("ControlGuideText", bottomBar, _catalog, string.Empty, 17f, Oc2Palette.HudTextLight);
 
             _bannerCard = Oc2UiFactory.CreatePanel("BannerCard", transform, _catalog,
-                Oc2Palette.StatusEmerald, new Vector2(580f, 74f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 120f)).gameObject;
+                Oc2Palette.StatusEmerald, new Vector2(540f, 60f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 111f)).gameObject;
             _bannerCard.AddComponent<Outline>().effectColor = Oc2Palette.HudParchment;
             _bannerBg = _bannerCard.GetComponent<Image>();
             _bannerText = Oc2UiFactory.CreateText("BannerLabel", _bannerCard.transform, _catalog, string.Empty, 28f, Oc2Palette.HudTextLight);
@@ -250,7 +257,7 @@ namespace Overcooked
 
             var card = Oc2UiFactory.CreatePanel("PauseCard", _pauseModal.transform, _catalog,
                 Oc2Palette.HudPanelNavy, new Vector2(660f, 480f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
-            if (pauseFrameSprite == null) card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
+            Oc2UiFactory.SetServicePanel(card.GetComponent<Image>());
 
             var title = Oc2UiFactory.CreateText("PauseTitle", card, _catalog, "일시 정지 · 주방 & 캐릭터 설정", 30f, Oc2Palette.AccentGold);
             title.rectTransform.anchorMin = new Vector2(0f, 0.85f);
@@ -517,41 +524,31 @@ namespace Overcooked
                 new Color(Oc2Palette.TransitionScrim.r, Oc2Palette.TransitionScrim.g, Oc2Palette.TransitionScrim.b, 0.78f),
                 Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero).gameObject;
 
-            // Result paper artwork (UI results pass): the Fubuki results
-            // paper becomes the card face when the sprite is available, and
-            // the card is sized to the paper's aspect so its curled corners
-            // are not stretched. Without the sprite the card keeps the
-            // parchment panel + gold outline it has always used.
-            var resultPaper = _catalog != null ? _catalog.GetSprite("results_paper") : null;
             var card = Oc2UiFactory.CreatePanel("ResultCard", _resultModal.transform, _catalog,
-                Oc2Palette.HudParchment, resultPaper != null ? new Vector2(680f, 412f) : new Vector2(620f, 480f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
-            if (resultPaper != null)
-            {
-                var cardImage = card.GetComponent<Image>();
-                if (cardImage != null)
-                {
-                    cardImage.sprite = resultPaper;
-                    cardImage.type = Image.Type.Simple;
-                    cardImage.color = Color.white;
-                }
-            }
-            else
-            {
-                card.gameObject.AddComponent<Outline>().effectColor = Oc2Palette.AccentGold;
-            }
+                Color.white, new Vector2(730f, 490f), Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero);
+            Oc2UiFactory.SetServicePanel(card.GetComponent<Image>(), paper: true);
+            Oc2UiFactory.AddServiceSeal(card, Vector2.up, new Vector2(56f, -56f), 68f);
+            _resultCourse = Oc2UiFactory.CreateText("ResultCourse", card, _catalog, string.Empty, 21f,
+                Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
+            _resultCourse.rectTransform.anchorMin = new Vector2(0.14f, 0.86f);
+            _resultCourse.rectTransform.anchorMax = new Vector2(0.86f, 0.96f);
+            _resultCourse.rectTransform.offsetMin = _resultCourse.rectTransform.offsetMax = Vector2.zero;
+            _resultCourse.enableAutoSizing = true;
+            _resultCourse.fontSizeMin = 14f;
+            _resultCourse.fontSizeMax = 21f;
 
             _resultHeadline = Oc2UiFactory.CreateText("Headline", card, _catalog, "영업 완료!", 32f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
             _resultHeadline.enableAutoSizing = true;
             _resultHeadline.fontSizeMin = 20f;
-            _resultHeadline.fontSizeMax = 34f;
-            _resultHeadline.rectTransform.anchorMin = new Vector2(0f, 0.78f);
-            _resultHeadline.rectTransform.anchorMax = new Vector2(1f, 0.95f);
+            _resultHeadline.fontSizeMax = 39f;
+            _resultHeadline.rectTransform.anchorMin = new Vector2(0.10f, 0.74f);
+            _resultHeadline.rectTransform.anchorMax = new Vector2(0.90f, 0.86f);
             _resultHeadline.rectTransform.offsetMin = new Vector2(24f, 0f);
             _resultHeadline.rectTransform.offsetMax = new Vector2(-24f, 0f);
 
             _resultStars = Oc2UiFactory.CreateText("StarsBig", card, _catalog, "★★★", 64f, Oc2Palette.AccentGold);
-            _resultStars.rectTransform.anchorMin = new Vector2(0f, 0.58f);
-            _resultStars.rectTransform.anchorMax = new Vector2(1f, 0.78f);
+            _resultStars.rectTransform.anchorMin = new Vector2(0f, 0.55f);
+            _resultStars.rectTransform.anchorMax = new Vector2(1f, 0.74f);
             _resultStars.rectTransform.offsetMin = Vector2.zero;
             _resultStars.rectTransform.offsetMax = Vector2.zero;
 
@@ -562,8 +559,8 @@ namespace Overcooked
             var starRow = new GameObject("ResultStars");
             starRow.transform.SetParent(card, false);
             var starRowRt = starRow.AddComponent<RectTransform>();
-            starRowRt.anchorMin = new Vector2(0f, 0.58f);
-            starRowRt.anchorMax = new Vector2(1f, 0.78f);
+            starRowRt.anchorMin = new Vector2(0f, 0.55f);
+            starRowRt.anchorMax = new Vector2(1f, 0.74f);
             starRowRt.offsetMin = Vector2.zero;
             starRowRt.offsetMax = Vector2.zero;
             for (int i = 0; i < _resultStarIcons.Length; i++)
@@ -585,13 +582,13 @@ namespace Overcooked
 
             _resultDetails = Oc2UiFactory.CreateText("ResultDetails", card, _catalog, string.Empty, 19f, Oc2Palette.CounterTimberBody, TextAlignmentOptions.Center, false);
             _resultDetails.textWrappingMode = TextWrappingModes.Normal;
-            _resultDetails.rectTransform.anchorMin = new Vector2(0.06f, 0.25f);
-            _resultDetails.rectTransform.anchorMax = new Vector2(0.94f, 0.58f);
+            _resultDetails.rectTransform.anchorMin = new Vector2(0.065f, 0.235f);
+            _resultDetails.rectTransform.anchorMax = new Vector2(0.935f, 0.55f);
             _resultDetails.rectTransform.offsetMin = Vector2.zero;
             _resultDetails.rectTransform.offsetMax = Vector2.zero;
 
-            var retryBtn = Oc2UiFactory.CreateButton("RetryBtn", card, _catalog, "다시 도전 (Restart)", 22f,
-                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(230f, 56f),
+            var retryBtn = Oc2UiFactory.CreateButton("RetryBtn", card, _catalog, "다시 도전", 22f,
+                Oc2Palette.Hex("#22645B"), Oc2Palette.HudTextLight, new Vector2(230f, 56f),
                 new Vector2(0.28f, 0.13f), Vector2.zero, () => _director.RestartRound());
 
             var resultMapBtn = Oc2UiFactory.CreateButton("ResultMapBtn", card, _catalog, "월드맵으로", 22f,
@@ -696,6 +693,11 @@ namespace Overcooked
             if (_director == null) return;
             bool paused = _director.State == KitchenMatchState.Paused;
             bool ended = _director.State == KitchenMatchState.Won || _director.State == KitchenMatchState.Lost;
+            bool playingHud = !paused && !ended;
+            if (_ordersRow != null) _ordersRow.gameObject.SetActive(playingHud && !_director.IsOnlinePrototypeClient);
+            if (_stageTitleText != null) _stageTitleText.transform.parent.gameObject.SetActive(playingHud && !_director.IsOnlinePrototypeClient);
+            if (_activeChefText != null) _activeChefText.transform.parent.gameObject.SetActive(playingHud);
+            if (!playingHud && _bannerCard != null) _bannerCard.SetActive(false);
             if (_pauseModal != null) _pauseModal.SetActive(paused);
             if (_aiToggleLabel != null)
             {
@@ -733,7 +735,8 @@ namespace Overcooked
                     int playerCount = _director.CurrentPlayerCount;
                     var th = c.GetStarThresholds(playerCount);
                     int stars = _director.State == KitchenMatchState.Won ? Mathf.Max(1, eng.ComputeStars(playerCount)) : 0;
-                    _resultHeadline.text = _director.State == KitchenMatchState.Won ? $"{c.titleKo} · 영업 대성공!" : "시간 종료 · 재도전!";
+                    _resultCourse.text = c.titleKo;
+                    _resultHeadline.text = _director.State == KitchenMatchState.Won ? "영업 대성공!" : "시간 종료 · 재도전!";
                     int maxStars = th.star4 > 0 ? 4 : 3;
                     SetResultStars(stars, maxStars);
                     string revealKey = c.stageId + "|" + _director.State + "|" + stars;

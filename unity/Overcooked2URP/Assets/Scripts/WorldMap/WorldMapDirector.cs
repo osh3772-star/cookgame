@@ -977,6 +977,7 @@ namespace Overcooked
             if (followCamera != null) followCamera.Priority.Value = mapCamActive && !IsOverviewCamera ? 25 : 5;
             if (overviewCamera != null) overviewCamera.Priority.Value = mapCamActive && IsOverviewCamera ? 28 : 5;
             if (_titleSign != null) _titleSign.SetActive(State == WorldMapGameState.Title);
+            foreach (var beacon in _beacons) beacon.ShowNavigation(mapCamActive);
         }
 
         private void Update()

@@ -712,11 +712,23 @@ namespace Overcooked.Tests
                         Assert.Less(Vector3.ProjectOnPlane(jet.position - splash.position, Vector3.up).magnitude, 0.085f);
                         if (!cup)
                         {
-                            var rim = dish.TransformPoint(new Vector3(-0.19f, 0.043f, 0f));
-                            Assert.Less(Vector3.Distance(grip.position, rim), 0.06f);
-                            var local = dish.InverseTransformPoint(scrub.position);
-                            Assert.Less(new Vector2(local.x, local.z).magnitude, 0.19f);
-                            Assert.Less(Mathf.Abs(local.y - 0.045f), 0.09f);
+                            var basinLip = sink.GetComponentsInChildren<Transform>(true).Single(t => t.name == "BasinLip");
+                            var porcelain = dish.GetComponentsInChildren<MeshRenderer>().Single(r => r.name.StartsWith("SculleryPlate"));
+                            for (int stroke = 0; stroke < 4; stroke++)
+                            {
+                                Assert.Greater(porcelain.bounds.min.y, basinLip.position.y,
+                                    "The plate must clear the enamel lip while being scrubbed.");
+                                var rim = dish.TransformPoint(new Vector3(-0.19f, 0.043f, 0f));
+                                Assert.Less(Vector3.Distance(grip.position, rim), 0.06f);
+                                var local = dish.InverseTransformPoint(scrub.position);
+                                Assert.Less(new Vector2(local.x, local.z).magnitude, 0.19f);
+                                Assert.Less(Mathf.Abs(local.y - 0.045f), 0.09f);
+                                var wetSpot = dish.InverseTransformPoint(splash.position);
+                                Assert.Less(new Vector2(wetSpot.x, wetSpot.z).magnitude, 0.19f);
+                                Assert.That(wetSpot.y, Is.InRange(0.035f, 0.08f));
+                                yield return Frames(4);
+                                yield return new WaitForFixedUpdate();
+                            }
                         }
                         yield return null;
                         Release(pad.buttonWest);

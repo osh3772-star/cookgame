@@ -72,7 +72,7 @@ namespace Overcooked
             Vector3 local = transform.InverseTransformDirection(toward);
             float rim = _halfWidth / Mathf.Max(Mathf.Abs(local.x), Mathf.Abs(local.z), 0.5f);
             var pose = _worker.WorkMotion;
-            pose.ApproachWorktop(transform.position, toward, rim + (sink ? 0.11f : 0.19f));
+            pose.ApproachWorktop(transform.position, toward, rim + (sink ? 0.075f : 0.19f));
             if (sink)
             {
                 bool cup = _station.Item.kind == HeldItemKind.Cup;

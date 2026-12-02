@@ -265,8 +265,15 @@ namespace Overcooked
                 new Vector2(880f, 80f), new Vector2(0f, 300f));
             if (ribbon != null)
             {
+                Oc2UiFactory.SetServicePanel(ribbon.GetComponent<Image>());
+                Oc2UiFactory.AddServiceSeal(ribbon, new Vector2(0f, 0.5f), new Vector2(48f, 0f), 56f);
                 _titleText = Oc2UiFactory.CreateText("TitleText", ribbon, _catalog, "로딩",
-                    30f, Oc2Palette.HudTextEspresso);
+                    30f, Oc2Palette.HudTextLight);
+                _titleText.rectTransform.offsetMin = new Vector2(88f, 9f);
+                _titleText.rectTransform.offsetMax = new Vector2(-88f, -9f);
+                _titleText.enableAutoSizing = true;
+                _titleText.fontSizeMin = 18f;
+                _titleText.fontSizeMax = 30f;
             }
 
             // Target-score chip (stage entries only).
@@ -275,6 +282,7 @@ namespace Overcooked
             _chip = chip != null ? chip.gameObject : null;
             if (chip != null)
             {
+                Oc2UiFactory.SetServicePanel(chip.GetComponent<Image>(), paper: true);
                 _chipText = Oc2UiFactory.CreateText("TargetChipText", chip, _catalog, string.Empty,
                     23f, Oc2Palette.HudTextEspresso);
             }
@@ -311,9 +319,10 @@ namespace Overcooked
 
             // Controller guide panel along the bottom.
             var panel = CreateSpriteImage("GuidePanel", rootRt, "loading_controller_panel",
-                new Vector2(1000f, 274f), new Vector2(0f, -322f));
+                new Vector2(1020f, 156f), new Vector2(0f, -290f));
             if (panel != null)
             {
+                Oc2UiFactory.SetServicePanel(panel.GetComponent<Image>());
                 _guideText = Oc2UiFactory.CreateText("GuideText", panel, _catalog, string.Empty,
                     21f, Oc2Palette.HudTextLight);
             }

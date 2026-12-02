@@ -52,10 +52,8 @@ namespace Overcooked
             _mpb = new MaterialPropertyBlock();
 
             // Glowing base halo disc anchored slightly above map road surface
-            var ringGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            var ringGo = StageWorkshop.Spawn(StageWorkshop.Load("RouteSignalRing"), transform, Vector3.zero, Vector3.one);
             ringGo.name = "BeaconRing";
-            DestroyImmediate(ringGo.GetComponent<Collider>());
-            ringGo.transform.SetParent(transform, false);
             ringGo.transform.localPosition = new Vector3(0f, StageKind == "winter" ? 0.105f : 0.07f, 0f);
             ringGo.transform.localScale = IsHighlightPlayable
                 ? new Vector3(1.15f, 0.03f, 1.15f)
@@ -79,6 +77,10 @@ namespace Overcooked
             PlaceMarker("WayfinderDial", "BeaconPlinth", transform, Vector3.up * plinthY,
                 new Vector3(plinthWidth, 1f, plinthWidth), IsLocked ? Oc2Palette.HudTextMuted : Color.white);
 
+            PlaceMarker("RouteEnamelSeal", "RouteSeal", transform,
+                Vector3.up * (StageKind == "winter" ? 0.116f : 0.081f),
+                Vector3.one * (IsHighlightPlayable ? 0.95f : 0.71f), IsLocked ? Oc2Palette.HudTextMuted : Color.white);
+
             // Soft ground glow in the ring colour (radial ui_circle sprite laid
             // flat just above the plinth); pulses while the beacon is focused.
             var glowSprite = catalog != null ? catalog.GetSprite("ui_circle") : null;
@@ -94,7 +96,7 @@ namespace Overcooked
                 _glowRenderer = glowGo.AddComponent<SpriteRenderer>();
                 _glowRenderer.sprite = glowSprite;
                 _glowColor = ringColor;
-                _glowColor.a = IsLocked ? 0.10f : 0.34f;
+                _glowColor.a = IsLocked ? 0.045f : 0.12f;
                 _glowRenderer.color = _glowColor;
             }
 
@@ -173,6 +175,15 @@ namespace Overcooked
             var rt = tmp.rectTransform;
             rt.sizeDelta = new Vector2(3.6f, 1.0f);
 
+            var plaque = new GameObject("EnamelBadge", typeof(SpriteRenderer));
+            plaque.transform.SetParent(labelGo.transform, false);
+            plaque.transform.localPosition = Vector3.forward * 0.05f;
+            var backing = plaque.GetComponent<SpriteRenderer>();
+            backing.sprite = Resources.Load<Sprite>("Sprites/service_enamel");
+            backing.drawMode = SpriteDrawMode.Sliced;
+            backing.size = new Vector2(Mathf.Max(0.92f, tmp.preferredWidth + 0.30f), IsHighlightPlayable ? 0.53f : 0.44f);
+            backing.sortingOrder = -1;
+
             // Star record as sprites above the badge (UI screen pilot),
             // replacing the '★' glyphs the badge text used to carry.
             var earnedSprite = catalog != null ? catalog.GetSprite("rank_star") : null;
@@ -198,6 +209,13 @@ namespace Overcooked
                     starGo.transform.localScale = Vector3.one * (starWidth / nativeWidth);
                 }
             }
+        }
+
+        internal void ShowNavigation(bool visible)
+        {
+            if (_crownTransform.gameObject.activeSelf == visible) return;
+            for (int i = 0; i < transform.childCount; i++)
+                transform.GetChild(i).gameObject.SetActive(visible);
         }
 
         private static void PlaceMarker(string model, string label, Transform parent, Vector3 position,
@@ -229,7 +247,7 @@ namespace Overcooked
 
         private void Update()
         {
-            if (_crownTransform == null) return;
+            if (_crownTransform == null || !_crownTransform.gameObject.activeSelf) return;
             float target = _focused ? 1f : 0f;
             _focusAnim = Mathf.MoveTowards(_focusAnim, target, Time.deltaTime * 6f);
 

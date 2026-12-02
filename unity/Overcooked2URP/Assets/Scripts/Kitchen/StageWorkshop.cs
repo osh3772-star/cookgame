@@ -74,6 +74,9 @@ namespace Overcooked
             return prop;
         }
 
+        internal static bool HasSunlitBackdrop(KitchenCourseSpec course) =>
+            course.theme == KitchenTheme.Beach || Location(course) == Setting.Air;
+
         internal static GameObject LoadBench(KitchenCourseSpec course)
         {
             var name = Location(course) switch
@@ -101,34 +104,42 @@ namespace Overcooked
                     bool east = course.stageId is "kevin-2" or "kevin-5" or "story-1-3" or "story-4-1";
                     float side = east ? 1f : -1f;
                     float ground = course.theme is KitchenTheme.Kevin or KitchenTheme.SushiCross ? -0.68f : -0.12f;
+                    Place("HerbWindowBox", -side * (x + 1.00f), ground, z * 0.28f, side * 82f, 1.35f);
                     Place("OrchardCart", side * (x + 1.72f), ground, z * 0.53f, side * -25f, 1.20f);
                     break;
                 case Setting.Harbour:
                     float water = course.theme == KitchenTheme.Beach ? 0f : -0.40f;
+                    Place("ChannelLightBuoy", x + 1.85f, course.theme == KitchenTheme.Beach ? -0.07f : -0.33f, -z * 0.49f, -16f, 1.26f);
                     Place("HarbourRing", -x - 0.82f, water, -z * 0.54f, 12f, 1.08f);
                     Place("HarbourRing", x + 1.14f, water, z * 0.36f, -28f, 0.84f);
                     break;
                 case Setting.Air:
+                    Place("WindsockMast", x + 1.53f, -0.64f, -z * 0.37f, 22f, 1.14f);
                     Place("CourierBalloon", -x - 2.40f, -0.65f, z * 0.34f, 24f, 1.32f);
                     Place("CourierBalloon", x + 2.60f, -1.15f, z + 1.8f, -36f, 0.83f);
                     break;
                 case Setting.Quarry:
+                    Place("CableWindlass", -x - 1.31f, -0.32f, z * 0.29f, 52f, 1.16f);
                     Place("ProspectorsQuartz", -x - 0.68f, -0.36f, -z * 0.52f, 16f, 1.36f);
                     Place("ProspectorsQuartz", x + 0.76f, -0.36f, z * 0.43f, 128f, 1.04f);
                     break;
                 case Setting.Castle:
+                    Place("StoneKitchenUrn", -x - 1.05f, -0.44f, -z * 0.30f, 12f, 1.24f);
                     Place("PennantTower", -x - 0.76f, -0.46f, z * 0.66f, 18f, 1.22f);
                     Place("PennantTower", x + 0.76f, -0.43f, -z * 0.63f, -26f, 0.94f);
                     break;
                 case Setting.Marsh:
+                    Place("ReedBoardwalk", x + 1.02f, -0.27f, -z * 0.37f, -79f, 1.24f);
                     Place("ReedBank", -x - 0.95f, -0.25f, -z * 0.45f, 20f, 1.22f);
                     Place("ReedBank", x + 0.86f, -0.21f, z * 0.39f, -55f, 1.48f);
                     break;
                 case Setting.Lagoon:
+                    Place("LagoonShellGarden", -x - 1.18f, -0.49f, z * 0.40f, -15f, 1.36f);
                     Place("LagoonFungi", -x - 0.87f, -0.61f, -z * 0.39f, -28f, 1.47f);
                     Place("LagoonFungi", x + 0.91f, -0.62f, z * 0.57f, 104f, 1.15f);
                     break;
                 case Setting.Winter:
+                    Place("AlpineLanternBench", x + 1.40f, -0.55f, -z * 0.24f, -66f, 1.23f);
                     Place("ParcelSled", -x - 1.17f, -0.62f, -z * 0.22f, -32f, 1.16f);
                     break;
             }

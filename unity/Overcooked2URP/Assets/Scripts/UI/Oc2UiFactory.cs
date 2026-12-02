@@ -61,6 +61,25 @@ namespace Overcooked
             return rt;
         }
 
+        internal static void SetServicePanel(Image image, bool paper = false)
+        {
+            image.sprite = Resources.Load<Sprite>(paper ? "Sprites/service_receipt" : "Sprites/service_enamel");
+            image.type = Image.Type.Sliced;
+            image.color = Color.white;
+        }
+
+        internal static void AddServiceSeal(RectTransform parent, Vector2 anchor, Vector2 position, float size)
+        {
+            var image = new GameObject("ServiceSeal", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            image.rectTransform.SetParent(parent, false);
+            image.rectTransform.anchorMin = image.rectTransform.anchorMax = anchor;
+            image.rectTransform.sizeDelta = Vector2.one * size;
+            image.rectTransform.anchoredPosition = position;
+            image.sprite = Resources.Load<Sprite>("Sprites/service_cloche");
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+        }
+
         public static TextMeshProUGUI CreateText(string name, Transform parent, Oc2AssetCatalog catalog, string text, float fontSize, Color color,
             TextAlignmentOptions align = TextAlignmentOptions.Center, bool addShadow = true)
         {

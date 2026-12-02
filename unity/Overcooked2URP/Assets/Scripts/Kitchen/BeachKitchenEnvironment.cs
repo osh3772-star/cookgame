@@ -80,6 +80,17 @@ namespace Overcooked
                         new Vector3(side * (course.halfX + 0.32f), 0.12f, end * (course.halfZ - 1.00f)),
                         Vector3.one, 90f);
 
+            // Pier kitchens identify the local menu from offshore, behind the playable deck.
+            bool Has(StationKind kind) => System.Array.Exists(course.stations, station => station.kind == kind);
+            string pier = "BoardwalkBurger";
+            if (Has(StationKind.Barbecue)) pier = "EmberPier";
+            else if (Has(StationKind.Blender)) pier = "CitrusPier";
+            else if (Has(StationKind.Steamer)) pier = "BambooSteamPier";
+            else if (Has(StationKind.PizzaOven)) pier = "BoardwalkBakery";
+            StageWorkshop.Spawn(StageWorkshop.Load(pier), root,
+                new Vector3(course.halfX * 0.56f, -0.04f, course.halfZ + 1.53f),
+                Vector3.one * 1.16f, -7f);
+
             int variant = Mathf.Abs(course.courseId.GetHashCode()) % 3;
             bool palmModel = catalog != null && catalog.beachPalmTreeFbx != null;
             bool parasolModel = catalog != null && catalog.beachParasolFbx != null;
