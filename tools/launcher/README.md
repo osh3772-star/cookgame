@@ -29,6 +29,7 @@ GitHub Releases 기반 자동 업데이트 런처. 설계: `docs/업데이트런
 - 런처 자체 업데이트: manifest의 `launcherVersion`이 더 크면 새 exe로 rename 교체 후 재실행한다.
   실패해도 게임 실행은 막지 않는다.
 - 복원: `game.prev`와 `game`을 맞바꿔 직전 버전으로 되돌린다.
+- 방화벽 (1.3.0~): 설치된 게임 exe(`game\Overcooked2URP.exe`)를 커버하는 인바운드 허용 규칙이 없으면, 설치/업데이트 직후와 실행 시점에 관리자 권한(netsh, UAC 1회)으로 규칙 `Overcooked2URP`(private+public)를 등록한다. 이미 규칙이 있으면 승격하지 않고, UAC를 거부해도 설치·실행은 막지 않는다.
 
 ## CLI (테스트·진단용)
 

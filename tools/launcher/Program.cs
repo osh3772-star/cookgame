@@ -13,6 +13,9 @@
 // 1.2.0: image-based GUI - background, buttons and progress bar are embedded
 //        art assets (tools/launcher/ui); buttons reduced to 실행/종료 only
 //        (restore stays available headless via --restore).
+// 1.3.0: pre-registers a Windows Firewall inbound allow rule for the
+//        installed game exe (after an update, and on launch when missing),
+//        so first launch / first online session shows no firewall prompt.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -31,11 +34,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Overcooked Launcher")]
 [assembly: AssemblyProduct("Overcooked2URP")]
-[assembly: AssemblyVersion("1.2.0")]
-[assembly: AssemblyFileVersion("1.2.0")]
+[assembly: AssemblyVersion("1.3.0")]
+[assembly: AssemblyFileVersion("1.3.0")]
 
 namespace OvercookedLauncher
 {
@@ -622,6 +626,7 @@ namespace OvercookedLauncher
             }
             SyncRootVersion();
             Status("update complete: " + remote.Manifest.GameVersion);
+            EnsureFirewallRule();
         }
 
         public void CleanupStaging()
@@ -672,6 +677,108 @@ namespace OvercookedLauncher
             Status("game launched");
             return true;
         }
+
+        // ---- Firewall allow rule (1.3.0) ----
+        // The game needs an inbound allow rule, or Windows shows a firewall
+        // prompt on first launch / first online session. The launcher
+        // registers the rule up front - after an install/update, and on
+        // plain launches when it is missing - so the prompt never appears.
+        // Existence is checked in the registry (unelevated, locale-proof);
+        // only a missing rule triggers one elevated netsh run, i.e. a
+        // single UAC prompt per install. Declining UAC or any failure is
+        // logged and never blocks install or launch. The program path is
+        // the actual installed exe path, never hardcoded.
+        public const string FirewallRuleName = "Overcooked2URP";
+
+        public void EnsureFirewallRule()
+        {
+            try
+            {
+                if (!GameInstalled) return;
+                string exe = GameExePath;
+                if (FirewallRuleCovers(exe))
+                {
+                    Log.Write("firewall: allow rule already present for " + exe);
+                    return;
+                }
+                Log.Write("firewall: no allow rule for " + exe + ", registering");
+                var psi = new ProcessStartInfo();
+                psi.FileName = "netsh.exe";
+                psi.Arguments = "advfirewall firewall add rule name=\"" + FirewallRuleName +
+                    "\" dir=in action=allow enable=yes profile=private,public" +
+                    " program=\"" + exe + "\"";
+                psi.Verb = "runas";
+                psi.UseShellExecute = true;
+                psi.WindowStyle = ProcessWindowStyle.Hidden;
+                Process p;
+                try
+                {
+                    p = Process.Start(psi);
+                }
+                catch (Exception ex)
+                {
+                    // Win32 error 1223 lands here when the user declines UAC.
+                    Log.Write("firewall: elevation declined/unavailable, continuing without rule: " + ex.Message);
+                    return;
+                }
+                if (p != null)
+                {
+                    p.WaitForExit();
+                    Log.Write("firewall: netsh add rule exit code " + p.ExitCode);
+                }
+                if (FirewallRuleCovers(exe))
+                    Log.Write("firewall: allow rule registered for " + exe);
+                else
+                    Log.Write("firewall: rule still missing after add attempt (continuing)");
+            }
+            catch (Exception ex)
+            {
+                Log.Write("firewall: ensure failed (continuing): " + ex.Message);
+            }
+        }
+
+        // Firewall rules are stored as values under the FirewallRules key;
+        // each value is a pipe-delimited record with App=/Action=/Dir=/
+        // Active= fields. A rule covers the game when it is an enabled
+        // inbound allow rule whose App is exactly the installed exe path.
+        // Any existing rule counts (e.g. one registered by hand), not just
+        // rules carrying FirewallRuleName - that keeps this idempotent.
+        private static bool FirewallRuleCovers(string exePath)
+        {
+            try
+            {
+                using (var key = Registry.LocalMachine.OpenSubKey(
+                    @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules", false))
+                {
+                    if (key == null) return false;
+                    foreach (string name in key.GetValueNames())
+                    {
+                        string data = key.GetValue(name) as string;
+                        if (data == null) continue;
+                        string app = null, action = null, dir = null, active = null;
+                        foreach (string token in data.Split('|'))
+                        {
+                            int eq = token.IndexOf('=');
+                            if (eq <= 0) continue;
+                            string k = token.Substring(0, eq);
+                            string v = token.Substring(eq + 1);
+                            if (k == "App") app = v;
+                            else if (k == "Action") action = v;
+                            else if (k == "Dir") dir = v;
+                            else if (k == "Active") active = v;
+                        }
+                        if (app != null && action != null && dir != null && active != null &&
+                            string.Equals(app, exePath, StringComparison.OrdinalIgnoreCase) &&
+                            string.Equals(action, "Allow", StringComparison.OrdinalIgnoreCase) &&
+                            string.Equals(dir, "In", StringComparison.OrdinalIgnoreCase) &&
+                            string.Equals(active, "TRUE", StringComparison.OrdinalIgnoreCase))
+                            return true;
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
     }
 
     internal static class Program
@@ -718,6 +825,8 @@ namespace OvercookedLauncher
         private static async Task<int> RunHeadless(Updater updater, string mode)
         {
             updater.RecoverIfNeeded();
+            if (mode == "--auto" || mode == "--update" || mode == "--run")
+                updater.EnsureFirewallRule();
             var local = updater.GetLocalVersion();
             Log.Write("launcher " + updater.LauncherVersion + " mode=" + mode +
                       " local=" + (local != null ? local.Version + " (#" + local.BuildNumber + ")" : "none"));
@@ -1257,6 +1366,7 @@ namespace OvercookedLauncher
         private async Task InitAsync()
         {
             _updater.RecoverIfNeeded();
+            await Task.Run(delegate { _updater.EnsureFirewallRule(); });
             RefreshLabels();
             try
             {
