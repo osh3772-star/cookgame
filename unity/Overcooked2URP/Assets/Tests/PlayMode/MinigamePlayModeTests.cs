@@ -139,10 +139,12 @@ namespace Overcooked.Tests
             yield return WaitUntil(() => false, 1f);
             Assert.IsNotNull(WorldMapDirector.Instance);
             WorldMapDirector.Instance.LaunchMinigame("beach-01");
+            // The launch records the beacon to return to synchronously; check it here,
+            // before scene loads that other world-map suites may still be driving.
+            Assert.AreEqual("beach-01", Oc2GameSession.LastWorldMapStageId, "the launch must remember its beacon");
             yield return WaitUntil(() => MinigameDirector.Instance != null && MinigameDirector.Instance.CurrentMatch != null, 30f);
             Assert.IsNotNull(MinigameDirector.Instance, "minigame scene did not open from the world map");
             Assert.AreEqual(MinigameFamily.BeachVolley, MinigameDirector.Instance.CurrentMatch.Spec.family);
-            Assert.AreEqual("beach-01", Oc2GameSession.LastWorldMapStageId);
             MinigameDirector.Instance.ExitToWorldMap();
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == "WorldMapScene" && WorldMapDirector.Instance != null, 30f);
             Assert.AreEqual("WorldMapScene", SceneManager.GetActiveScene().name);
