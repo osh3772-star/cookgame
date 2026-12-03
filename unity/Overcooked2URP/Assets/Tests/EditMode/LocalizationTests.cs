@@ -57,8 +57,23 @@ namespace Overcooked.Tests
             // (나 · {n0} / 나 · {n1} share the runtime key 나 · {0}) = 861,
             // + batch 9 (service receipt, 7 rows) = 868,
             // + batch 10 (minigame beacons/cards + popups/hints + 10 theme labels) = 893.
-            // Keyboard remapping adds the settings labels and live control prompts.
-            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(937), "strings-ja.json entry count");
+            // Keyboard remapping adds the settings labels and live control prompts = 937,
+            // + batch 12 (low-spec mode toggle, 3 rows) = 940.
+            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(940), "strings-ja.json entry count");
+        }
+
+        [Test]
+        public void LowSpecStringsTranslateInJapanese()
+        {
+            Oc2GameSession.Language = Oc2Language.Korean;
+            Assert.That(Oc2Loc.T("저사양 모드"), Is.EqualTo("저사양 모드"));
+            Assert.That(Oc2Loc.T("켜짐"), Is.EqualTo("켜짐"));
+            Assert.That(Oc2Loc.T("꺼짐"), Is.EqualTo("꺼짐"));
+
+            Oc2GameSession.Language = Oc2Language.Japanese;
+            Assert.That(Oc2Loc.T("저사양 모드"), Is.EqualTo("低スペックモード"));
+            Assert.That(Oc2Loc.T("켜짐"), Is.EqualTo("ON"));
+            Assert.That(Oc2Loc.T("꺼짐"), Is.EqualTo("OFF"));
         }
 
         [Test]

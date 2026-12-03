@@ -104,6 +104,7 @@ namespace Overcooked
 
         private TextMeshProUGUI _hintLabel;
         private TextMeshProUGUI _closeSettingsLabel;
+        private TextMeshProUGUI _lowSpecBtnText;
         private bool _padPromptsSubscribed;
         private Sprite _wmTabIdleSprite;
         private Sprite _wmTabActiveSprite;
@@ -1783,6 +1784,19 @@ namespace Overcooked
             _sfxVolumeValue = ServiceSettingsStyle.VolumeLabel(card, _catalog, .353f);
             ServiceSettingsStyle.SetVolume(_sfxVolumeValue, Oc2AudioDirector.Instance.SfxVol);
 
+            var lowLbl = Oc2UiFactory.CreateText("LowSpecLbl", card, _catalog, Oc2Loc.T("저사양 모드"), 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            lowLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.21f);
+            lowLbl.rectTransform.anchorMax = new Vector2(0.45f, 0.29f);
+            lowLbl.rectTransform.offsetMin = Vector2.zero;
+            lowLbl.rectTransform.offsetMax = Vector2.zero;
+
+            var lowBtn = Oc2UiFactory.CreateButton("LowSpecBtn", card, _catalog,
+                LowSpecDisplayName(Oc2GameSession.LowSpecMode), 20f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(200f, 46f),
+                new Vector2(1f, 0.25f), new Vector2(-146f, 0f), OnLowSpecToggleClicked);
+            ConfigureSettingsAction(lowBtn, new Vector2(200f, 46f));
+            _lowSpecBtnText = lowBtn.GetComponentInChildren<TextMeshProUGUI>();
+
             var actions = new GameObject("SettingsActions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             var actionRow = (RectTransform)actions.transform;
             actionRow.SetParent(card, false);
@@ -1842,6 +1856,20 @@ namespace Overcooked
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
+        private static string LowSpecDisplayName(bool on)
+        {
+            return Oc2Loc.T(on ? "켜짐" : "꺼짐");
+        }
+
+        private void OnLowSpecToggleClicked()
+        {
+            // Applies immediately through Oc2GameSession.LowSpecMode ->
+            // Oc2QualityMode.Apply; no scene reload needed, the pipeline
+            // values and camera post flags change in place.
+            Oc2GameSession.LowSpecMode = !Oc2GameSession.LowSpecMode;
+            if (_lowSpecBtnText != null) _lowSpecBtnText.text = LowSpecDisplayName(Oc2GameSession.LowSpecMode);
+        }
+
         private void ConfigureSettingsAction(Button button, Vector2 size, bool danger = false)
         {
             SetLayoutSize(button, size.x, size.y);
@@ -1885,6 +1913,7 @@ namespace Overcooked
             if (isSettings && _settingsHomeButton != null)
                 _settingsHomeButton.gameObject.SetActive(_director.SettingsReturnState == WorldMapGameState.Explore);
             if (_settingsModal != null) _settingsModal.SetActive(isSettings);
+            if (_lowSpecBtnText != null) _lowSpecBtnText.text = LowSpecDisplayName(Oc2GameSession.LowSpecMode);
             if (_musicSlider != null) ServiceSettingsStyle.SetVolume(_musicVolumeValue, _musicSlider.value);
             if (_sfxSlider != null) ServiceSettingsStyle.SetVolume(_sfxVolumeValue, _sfxSlider.value);
             if (_chefPreviewCamera != null) _chefPreviewCamera.enabled = isChefSelect;

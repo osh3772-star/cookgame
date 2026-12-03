@@ -13,6 +13,7 @@ namespace Overcooked
         public float sfxDb = -2f;
         public bool partnerAiEnabled = true;
         public int language = 0; // Oc2Language; 0 = Korean (default), 1 = Japanese. Missing in old saves -> Korean.
+        public bool lowSpecMode = false; // Low-spec graphics toggle. Missing in old saves -> false (full quality).
         public int primaryKeyboardScheme = 0; // Oc2KeyboardScheme; 0 = Wasd (default), 1 = Arrows
         public int chef1RosterIndex = 0; // FK 01 안경 셰프
         public int chef2RosterIndex = 1; // FK 02 다람쥐 셰프
@@ -174,6 +175,28 @@ namespace Overcooked
                 _data.language = v;
                 SaveLocal();
                 Oc2Loc.NotifyLanguageChanged();
+            }
+        }
+
+        /// <summary>
+        /// Low-spec graphics mode (render scale 0.7, shadows/post off, lower
+        /// texture + particle budgets — see Oc2QualityMode). Defaults to off;
+        /// old saves without the field load as off. Setting it applies the
+        /// quality change immediately; the saved value is re-applied at game
+        /// start by Oc2QualityMode's bootstrap.
+        /// </summary>
+        public static bool LowSpecMode
+        {
+            get { EnsureLoaded(); return _data.lowSpecMode; }
+            set
+            {
+                EnsureLoaded();
+                if (value != _data.lowSpecMode)
+                {
+                    _data.lowSpecMode = value;
+                    SaveLocal();
+                }
+                Oc2QualityMode.Apply(value);
             }
         }
 

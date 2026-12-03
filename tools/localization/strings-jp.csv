@@ -939,3 +939,6 @@ KeyboardSettings.44,11,ui,Scripts/UI/KeyboardSettingsView.cs,,1,파트너 AI: �
 KeyboardSettings.45,11,ui,Scripts/UI/KeyboardSettingsView.cs,,1,셰프 {0} ({1}) 조종  |  {2}  |  {3}  |  X 교체 · + 메뉴 · {4} AI,シェフ {0} ({1}) 操作  |  {2}  |  {3}  |  X 切替 · + メニュー · {4} AI,done,
 KeyboardSettings.46,11,ui,Scripts/UI/KeyboardSettingsView.cs,,1,셰프 {0} ({1}) 조종  |  {2}  |  {3}  |  {4} 교체 · {5} AI,シェフ {0} ({1}) 操作  |  {2}  |  {3}  |  {4} 切替 · {5} AI,done,
 KeyboardSettings.47,11,ui,Scripts/UI/KeyboardSettingsView.cs,,1,<color=#FFD96B><b>{0}</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>{1}</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>{2}</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>{3}</b></color> 스테이지 입장,<color=#FFD96B><b>{0}</b></color> トラック運転  <color=#A48668>·</color>  <color=#FFD96B><b>{1}</b></color> ブースト  <color=#A48668>·</color>  <color=#FFD96B><b>{2}</b></color> 視点切り替え  <color=#A48668>·</color>  <color=#7EF2A8><b>{3}</b></color> ステージに入る,done,
+WorldMapHudView.LowSpec.1,12,ui,Scripts/UI/WorldMapHudView.cs,1781,1,저사양 모드,低スペックモード,done,저사양 모드 토글 라벨
+WorldMapHudView.LowSpec.2,12,ui,Scripts/UI/WorldMapHudView.cs,1855,1,켜짐,ON,done,저사양 모드 토글 상태 표시
+WorldMapHudView.LowSpec.3,12,ui,Scripts/UI/WorldMapHudView.cs,1855,1,꺼짐,OFF,done,저사양 모드 토글 상태 표시
