@@ -881,3 +881,8 @@ WorldMapHudView.MinigameCard.7,10,minigame-worldmap,Scripts/UI/WorldMapHudView.c
 WorldMapHudView.MinigameCard.8,10,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,2075,1,개발 중,開発中,done,미니게임 전용 카드 개발 중 배지
 Oc2OnlineKitchen.Satellite.1,10,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,650,1,\n{0} · 미니게임 · {1} 시작,\n{0} ・ ミニゲーム ・ {1} 開始,done,온라인 공유맵 위성 비컨 안내
 Oc2OnlineKitchen.Satellite.2,10,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,651,1,\n{0} · {1} 요리 시작,\n{0} ・ {1} 料理開始,done,온라인 공유맵 요리 비컨 안내
+
+MinigameDirector.clash,9,minigame-popup,Scripts/Minigame/Presentation/MinigameDirector.cs,0,1,상쇄!,相殺！,done,눈싸움: 상대 눈덩이끼리 부딪혀 상쇄될 때 팝업(2026-12-03 Claude).
+MinigameHudView.mirror,9,minigame-hint,Scripts/Minigame/Presentation/MinigameHudView.cs,0,1,거울 주방: 좌우 조작이 반대예요!,鏡のキッチン：左右の操作が逆です！,done,거울 주방(5-5·7-5) 규칙 카드 안내(2026-12-03 Claude).
+MinigameHudView.mirrorPrefix,9,minigame-hint,Scripts/Minigame/Presentation/MinigameHudView.cs,0,1,[좌우 반대] ,[左右反転] ,done,"거울 주방 진행 중 힌트 앞머리, 끝 공백 유지(2026-12-03 Claude)."
+BeachVolleyGame.serve2p,9,minigame-hint,Scripts/Minigame/Games/BeachVolleyGame.cs,0,1,P{0} 서브 — A로 서브 (위아래로 방향),P{0}のサーブ — Aでサーブ（上下で方向）,done,로컬 2인 서브 안내(2026-12-03 Claude).
