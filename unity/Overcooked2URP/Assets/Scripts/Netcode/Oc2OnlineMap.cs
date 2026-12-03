@@ -23,7 +23,7 @@ namespace Overcooked
 
     internal sealed class Oc2OnlineMap
     {
-        private const float WalkSpeed = 4.5f;
+        private const float WalkSpeed = 3.5f;
         private const float BoardRadius = 2.2f;
         private const float MaxBoardingSpeed = 0.6f;
         private static readonly float[] ExitAngles = { -90f, 90f, 180f, 0f };
