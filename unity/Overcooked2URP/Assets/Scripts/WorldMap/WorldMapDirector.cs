@@ -60,6 +60,7 @@ namespace Overcooked
         public WorldMapTerrainSampler Sampler { get; private set; }
 
         private readonly List<WorldMapStageBeacon> _beacons = new List<WorldMapStageBeacon>();
+        private readonly List<WorldMapStageBeacon> _satellites = new List<WorldMapStageBeacon>();
         private readonly List<Transform> _cloudGroups = new List<Transform>();
         private readonly List<float> _cloudSpeeds = new List<float>();
         private Transform _worldRoot;
@@ -78,6 +79,9 @@ namespace Overcooked
         private Transform _onlineCameraTarget;
         private int _onlineMapOpenedFrame;
         internal bool CanLaunchOnlineStage => _launchOnlineStage != null;
+        internal bool CanLaunchOnlineMinigame => _launchOnlineMinigame != null;
+        public int SatelliteBeaconCount => _satellites.Count;
+        public IReadOnlyList<WorldMapStageBeacon> SatelliteBeacons => _satellites;
 
         private void Awake()
         {
@@ -129,6 +133,7 @@ namespace Overcooked
                 _routeDotGreyMat = null;
             }
             _beacons.Clear();
+            _satellites.Clear();
             _cloudGroups.Clear();
             _cloudSpeeds.Clear();
             NearestBeacon = null;
@@ -532,6 +537,28 @@ namespace Overcooked
                 beacon.Initialize(stage, catalog, stars, score, isLocked, underDevelopment);
                 _beacons.Add(beacon);
             }
+
+            // Minigame satellite beacons (design 2026-12-03): one compact violet beacon
+            // beside every parent stage resolved by MinigameCatalog, inheriting parent lock
+            // and under-development state and showing the saved trophy win mark.
+            var satContainer = new GameObject("MinigameSatelliteBeacons").transform;
+            satContainer.SetParent(_worldRoot, false);
+            var placements = WorldMapSatelliteLayout.ComputeAll(Sampler);
+            for (int i = 0; i < placements.Count; i++)
+            {
+                var p = placements[i];
+                var parent = p.StageIndex >= 0 && p.StageIndex < _beacons.Count ? _beacons[p.StageIndex] : null;
+                bool underDev = parent != null ? parent.IsUnderDevelopment : Oc2CourseData.IsStageUnderDevelopment(p.Stage.id);
+                bool locked = parent != null ? parent.IsLocked : underDev;
+                bool hasWin = Oc2GameSession.HasWonMinigame(p.Stage.id);
+
+                var satGo = new GameObject($"SatelliteBeacon_{p.Stage.id}");
+                satGo.transform.SetParent(satContainer, false);
+                satGo.transform.position = p.Position;
+                var satBeacon = satGo.AddComponent<WorldMapStageBeacon>();
+                satBeacon.InitializeMinigame(p.Stage, p.Spec, catalog, hasWin, locked, underDev);
+                _satellites.Add(satBeacon);
+            }
         }
 
         /// <summary>
@@ -824,6 +851,25 @@ namespace Overcooked
             return null;
         }
 
+        public WorldMapStageBeacon FindSatelliteBeacon(string stageId)
+        {
+            if (string.IsNullOrEmpty(stageId)) return null;
+            for (int i = 0; i < _satellites.Count; i++)
+            {
+                if (string.Equals(_satellites[i].StageId, stageId, StringComparison.OrdinalIgnoreCase))
+                    return _satellites[i];
+            }
+            return null;
+        }
+
+        /// <summary>Unified world-map entry: dispatches cooking or minigame based on the focused beacon.</summary>
+        public void TryLaunchFocused()
+        {
+            if (NearestBeacon == null) return;
+            if (NearestBeacon.IsMinigame) TryLaunchMinigame(NearestBeacon.StageId);
+            else TryLaunchStage(NearestBeacon.StageId);
+        }
+
         public bool IsStageLocked(string stageId)
         {
             var beacon = FindBeacon(stageId);
@@ -854,7 +900,7 @@ namespace Overcooked
                 // beacon the truck is at is the stage that gets played. The
                 // host's callback receives the chosen id and relays it to the
                 // guest; guests have no callback and simply follow.
-                if (_launchOnlineStage != null && chosenId != null && NearestBeacon != null && NearestBeacon.StageId == chosenId)
+                if (_launchOnlineStage != null && chosenId != null && NearestBeacon != null && !NearestBeacon.IsMinigame && NearestBeacon.StageId == chosenId)
                     _launchOnlineStage(chosenId);
                 return;
             }
@@ -993,6 +1039,17 @@ namespace Overcooked
             }
         }
 
+        public void JumpToMinigame(string stageId)
+        {
+            if (Truck == null) return;
+            var sat = FindSatelliteBeacon(stageId);
+            if (sat == null) return;
+            Truck.TeleportToPosition(sat.transform.position, 0f);
+            UpdateNearestBeacon();
+            UpdateCameraTransforms(1f, snap: true);
+            if (hudView != null) hudView.RefreshStageCard(NearestBeacon);
+        }
+
         public void LaunchStage(string stageId = null, string titleOverride = null)
         {
             if (_transitioning) return;
@@ -1033,6 +1090,7 @@ namespace Overcooked
             if (overviewCamera != null) overviewCamera.Priority.Value = mapCamActive && IsOverviewCamera ? 28 : 5;
             if (_titleSign != null) _titleSign.SetActive(State == WorldMapGameState.Title);
             foreach (var beacon in _beacons) beacon.ShowNavigation(mapCamActive);
+            foreach (var sat in _satellites) sat.ShowNavigation(mapCamActive);
         }
 
         private void Update()
@@ -1081,12 +1139,18 @@ namespace Overcooked
             {
                 UpdateNearestBeacon();
                 Oc2PadInput.TryReadAnyPad(out var mapPad);
-                if (_launchOnlineStage != null && Time.frameCount > _onlineMapOpenedFrame &&
-                    ((kb != null && kb.enterKey.wasPressedThisFrame) || mapPad.confirmPressed))
-                    TryLaunchStage();
-                if (_launchOnlineMinigame != null && Time.frameCount > _onlineMapOpenedFrame &&
-                    ((kb != null && kb.mKey.wasPressedThisFrame) || mapPad.workPressed))
-                    TryLaunchMinigame();
+                if (Time.frameCount > _onlineMapOpenedFrame && NearestBeacon != null &&
+                    ((kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || mapPad.confirmPressed))
+                {
+                    if (NearestBeacon.IsMinigame)
+                    {
+                        if (_launchOnlineMinigame != null) TryLaunchMinigame();
+                    }
+                    else if (_launchOnlineStage != null)
+                    {
+                        TryLaunchStage();
+                    }
+                }
                 return;
             }
 
@@ -1164,32 +1228,20 @@ namespace Overcooked
 
                 if ((kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) && NearestBeacon != null)
                 {
-                    TryLaunchStage(NearestBeacon.StageId);
-                }
-                else if (kb.mKey.wasPressedThisFrame && NearestBeacon != null)
-                {
-                    TryLaunchMinigame(NearestBeacon.StageId);
+                    TryLaunchFocused();
                 }
             }
-            // Gamepad (Phase A, Switch layout): A enters the stage (the old
-            // buttonSouth read is gone - B is now dash/back everywhere) and
-            // Y toggles the overview camera like C. B deliberately does NOT
-            // open settings here: in Explore B is the truck boost (held),
-            // so an open-settings edge on B would fire the moment a player
-            // boosts. The design table gives B only "back" roles - closing
-            // settings and leaving character select - and settings are
-            // opened with Esc or the HUD button.
+            // Gamepad (Phase A, Switch layout): A enters the focused beacon
+            // (cooking stage or minigame satellite), and Y toggles the overview
+            // camera like C. B deliberately does NOT open settings here: in
+            // Explore B is the truck boost (held), so an open-settings edge on
+            // B would fire the moment a player boosts.
             if (Oc2PadInput.TryReadAnyPad(out var explorePad))
             {
                 if (explorePad.workPressed) ToggleOverviewCamera();
                 if (explorePad.confirmPressed && NearestBeacon != null)
                 {
-                    TryLaunchStage(NearestBeacon.StageId);
-                }
-                else if (explorePad.swapPressed && NearestBeacon != null)
-                {
-                    // X is free in Explore (Y = overview, A = cook, B = boost).
-                    TryLaunchMinigame(NearestBeacon.StageId);
+                    TryLaunchFocused();
                 }
             }
         }
@@ -1197,7 +1249,8 @@ namespace Overcooked
         private void UpdateNearestBeacon()
         {
             if (Truck == null) return;
-            float enterRadius = Mathf.Max(Sampler.Data.enterRadius > 0.2f ? Sampler.Data.enterRadius + 0.55f : 1.95f, 2.35f);
+            float cookingRadius = Mathf.Max(Sampler.Data.enterRadius > 0.2f ? Sampler.Data.enterRadius + 0.55f : 1.95f, 2.35f);
+            float satelliteRadius = WorldMapSatelliteLayout.EnterRadius;
             float bestDist = float.MaxValue;
             WorldMapStageBeacon best = null;
             Vector3 focusPosition = GetMapFocusPosition();
@@ -1209,12 +1262,25 @@ namespace Overcooked
                 float d = Vector2.Distance(new Vector2(b.transform.position.x, b.transform.position.z), mapPosition);
                 // Online maps focus every beacon, exactly like single-player:
                 // any stage the truck reaches can be launched into the match.
-                bool hit = d <= enterRadius && d < bestDist;
+                bool hit = d <= cookingRadius && d < bestDist;
                 b.SetFocused(false);
                 if (hit)
                 {
                     bestDist = d;
                     best = b;
+                }
+            }
+
+            for (int i = 0; i < _satellites.Count; i++)
+            {
+                var s = _satellites[i];
+                float d = Vector2.Distance(new Vector2(s.transform.position.x, s.transform.position.z), mapPosition);
+                bool hit = d <= satelliteRadius && d < bestDist;
+                s.SetFocused(false);
+                if (hit)
+                {
+                    bestDist = d;
+                    best = s;
                 }
             }
 

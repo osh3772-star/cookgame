@@ -17,6 +17,7 @@ namespace Overcooked
         public int chef1RosterIndex = 0; // FK 01 안경 셰프
         public int chef2RosterIndex = 1; // FK 02 다람쥐 셰프
         public List<StageRecord> records = new List<StageRecord>();
+        public List<string> minigameWins = new List<string>();
     }
 
     [Serializable]
@@ -251,6 +252,7 @@ namespace Overcooked
                 }
             }
             if (_data.records == null) _data.records = new List<StageRecord>();
+            if (_data.minigameWins == null) _data.minigameWins = new List<string>();
             if (_data.chef1RosterIndex < 0 || _data.chef1RosterIndex >= ChefRosterNamesKo.Length) _data.chef1RosterIndex = 0;
             if (_data.chef2RosterIndex < 0 || _data.chef2RosterIndex >= ChefRosterNamesKo.Length) _data.chef2RosterIndex = 1;
         }
@@ -316,6 +318,37 @@ namespace Overcooked
             return sum;
         }
 
+        /// <summary>True if the player has won this stage's minigame at least once (trophy mark only, never affects stars/progression).</summary>
+        public static bool HasWonMinigame(string stageId)
+        {
+            EnsureLoaded();
+            if (string.IsNullOrWhiteSpace(stageId) || _data.minigameWins == null) return false;
+            string key = stageId.Trim();
+            for (int i = 0; i < _data.minigameWins.Count; i++)
+            {
+                if (string.Equals(_data.minigameWins[i], key, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>Records a single win mark for a stage's minigame without affecting cooking records, stars, or progression.</summary>
+        public static void RecordMinigameWin(string stageId)
+        {
+            EnsureLoaded();
+            if (string.IsNullOrWhiteSpace(stageId)) return;
+            if (_data.minigameWins == null) _data.minigameWins = new List<string>();
+            string key = stageId.Trim().ToLowerInvariant();
+            for (int i = 0; i < _data.minigameWins.Count; i++)
+            {
+                if (string.Equals(_data.minigameWins[i], key, StringComparison.OrdinalIgnoreCase))
+                    return;
+            }
+            _data.minigameWins.Add(key);
+            SaveLocal();
+            _ = SyncCloudSaveAsync();
+        }
+
         public static async Task RefreshLiveServicesAsync()
         {
             EnsureLoaded();
@@ -325,14 +358,25 @@ namespace Overcooked
                 if (!IsLiveOpsEnabled) return;
 
                 var cloud = await PlayerSave.LoadAsync<Oc2SavePayload>(null);
-                if (cloud != null && cloud.records != null)
+                if (cloud != null)
                 {
-                    foreach (var cr in cloud.records)
+                    if (cloud.records != null)
                     {
-                        var local = GetStageRecord(cr.stageId);
-                        if (cr.bestStars > local.bestStars || cr.bestScore > local.bestScore)
+                        foreach (var cr in cloud.records)
                         {
-                            RecordStageResult(cr.stageId, cr.bestStars, cr.bestScore);
+                            var local = GetStageRecord(cr.stageId);
+                            if (cr.bestStars > local.bestStars || cr.bestScore > local.bestScore)
+                            {
+                                RecordStageResult(cr.stageId, cr.bestStars, cr.bestScore);
+                            }
+                        }
+                    }
+                    if (cloud.minigameWins != null)
+                    {
+                        foreach (var winStageId in cloud.minigameWins)
+                        {
+                            if (!string.IsNullOrWhiteSpace(winStageId) && !HasWonMinigame(winStageId))
+                                RecordMinigameWin(winStageId);
                         }
                     }
                 }

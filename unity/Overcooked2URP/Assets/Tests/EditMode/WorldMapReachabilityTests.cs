@@ -64,6 +64,61 @@ namespace Overcooked.Tests
             Assert.That(beachCount, Is.EqualTo(13), "expected the 13 beach stages");
         }
 
+        [Test]
+        public void EveryMinigameSatelliteBeaconIsReachableByTruckFromSpawn()
+        {
+            var sampler = WorldMapTerrainSampler.LoadFromResources();
+            Assert.That(sampler, Is.Not.Null);
+            var data = sampler.Data;
+            var grid = data.terrainGrid;
+            Assert.That(grid, Is.Not.Null);
+
+            var reachable = FloodFillDrivable(grid, data.spawn);
+            var placements = WorldMapSatelliteLayout.ComputeAll(sampler);
+
+            int expectedCount = 0;
+            foreach (var stage in data.stages)
+            {
+                if (Minigame.MinigameCatalog.Resolve(stage.id) != null) expectedCount++;
+            }
+            Assert.That(placements.Count, Is.EqualTo(expectedCount),
+                "every stage resolved by MinigameCatalog must produce one satellite beacon");
+
+            for (int i = 0; i < placements.Count; i++)
+            {
+                var sat = placements[i];
+                var parentPos = WorldMapTerrainSampler.JsonPosToUnity(sat.Stage.pos);
+                float offsetDist = Vector2.Distance(
+                    new Vector2(sat.Position.x, sat.Position.z),
+                    new Vector2(parentPos.x, parentPos.z));
+                Assert.That(offsetDist, Is.EqualTo(WorldMapSatelliteLayout.OffsetMeters).Within(0.05f),
+                    $"{sat.Stage.id}: satellite must sit at {WorldMapSatelliteLayout.OffsetMeters:F1}m from parent");
+
+                var at = sampler.Sample(sat.Position.x, sat.Position.z);
+                Assert.That(at.kind, Is.GreaterThan(0),
+                    $"{sat.Stage.id}: satellite cell itself must be drivable (kind>0), got kind {at.kind}");
+                Assert.That(AnyReachableWithin(reachable, grid, sat.Position.x, sat.Position.z, WorldMapSatelliteLayout.EnterRadius), Is.True,
+                    $"{sat.Stage.id}: no reachable drivable cell within satellite enter radius ({WorldMapSatelliteLayout.EnterRadius}m)");
+
+                if (sat.Stage.id.StartsWith("beach-", System.StringComparison.Ordinal))
+                {
+                    Assert.That(at.kind, Is.EqualTo(3),
+                        $"{sat.Stage.id}: beach satellite must sit on water-lane lagoon (kind 3), got kind {at.kind}");
+                }
+
+                for (int j = 0; j < data.stages.Length; j++)
+                {
+                    if (j == sat.StageIndex) continue;
+                    var other = WorldMapTerrainSampler.JsonPosToUnity(data.stages[j].pos);
+                    float dOther = Vector2.Distance(
+                        new Vector2(sat.Position.x, sat.Position.z),
+                        new Vector2(other.x, other.z));
+                    Assert.That(dOther, Is.GreaterThanOrEqualTo(2.20f),
+                        $"{sat.Stage.id} satellite too close to parent beacon {data.stages[j].id} ({dOther:F2}m)");
+                }
+            }
+        }
+
         private static HashSet<int> FloodFillDrivable(WorldMapTerrainGridJson grid, WorldMapSpawnJson spawnJson)
         {
             int nx = grid.nx, ny = grid.ny;

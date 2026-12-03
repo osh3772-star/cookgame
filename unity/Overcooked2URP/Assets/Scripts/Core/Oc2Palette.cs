@@ -82,6 +82,9 @@ namespace Overcooked
         public static readonly Color HudTextMuted = Hex("#C9D6E8");
         public static readonly Color AccentGold = Hex("#FFC83D");
         public static readonly Color AccentOrange = Hex("#F97316");
+        public static readonly Color MinigameViolet = Hex("#A855F7");
+        public static readonly Color MinigameVioletDeep = Hex("#6D28D9");
+        public static readonly Color MinigameVioletSoft = Hex("#F0E1FF");
         public static readonly Color StatusEmerald = Hex("#37C864");
         public static readonly Color StatusAmber = Hex("#F59E0B");
         public static readonly Color StatusDanger = Hex("#EF4444");

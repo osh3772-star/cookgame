@@ -83,10 +83,25 @@ namespace Overcooked
         private string _cardStageId;
         private Button _enterStageButton;
         private TextMeshProUGUI _enterStageButtonText;
-        private Button _minigameButton;
-        private TextMeshProUGUI _minigameButtonText;
         private bool _cardLocked;
         private bool _cardUnderDevelopment;
+
+        private GameObject _minigameCard;
+        private Image _minigameThemeRibbon;
+        private Image _minigameKindBadgeImg;
+        private TextMeshProUGUI _minigameKindText;
+        private Image _minigameTrophyMountImg;
+        private Image _minigameTrophyIcon;
+        private TextMeshProUGUI _minigameWinLabel;
+        private TextMeshProUGUI _minigameTitle;
+        private TextMeshProUGUI _minigameRule;
+        private TextMeshProUGUI _minigameMeta;
+        private Button _enterMinigameButton;
+        private TextMeshProUGUI _enterMinigameButtonText;
+        private string _minigameCardStageId;
+        private bool _minigameCardLocked;
+        private bool _minigameCardUnderDevelopment;
+
         private TextMeshProUGUI _hintLabel;
         private TextMeshProUGUI _closeSettingsLabel;
         private bool _padPromptsSubscribed;
@@ -192,6 +207,19 @@ namespace Overcooked
         private static string EnterStagePromptText()
             => Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad ? Oc2Loc.T("주방 입장 (A)") : Oc2Loc.T("주방 입장 (Enter)");
 
+        private static string EnterMinigamePromptText()
+            => Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad ? Oc2Loc.T("미니게임 시작 (A)") : Oc2Loc.T("미니게임 시작 (Enter)");
+
+        private static string MinigameDifficultyLabel(Minigame.MgDifficulty difficulty)
+        {
+            switch (difficulty)
+            {
+                case Minigame.MgDifficulty.Easy: return Oc2Loc.T("하");
+                case Minigame.MgDifficulty.Normal: return Oc2Loc.T("중");
+                default: return Oc2Loc.T("상");
+            }
+        }
+
         /// <summary>
         /// Prompt labels follow the active input family (gamepad Phase A):
         /// keyboard wording by default, Switch letter wording while a pad
@@ -214,24 +242,12 @@ namespace Overcooked
                     : _cardLocked && _director.State == WorldMapGameState.OnlineMap
                     ? Oc2Loc.T("방장이 시작") : _cardLocked ? Oc2Loc.T("잠김 (진입 불가)") : EnterStagePromptText();
             }
-            RefreshMinigameButton();
-        }
-
-        private void RefreshMinigameButton()
-        {
-            if (_minigameButton == null) return;
-            var spec = string.IsNullOrEmpty(_cardStageId) ? null : Minigame.MinigameCatalog.Resolve(_cardStageId);
-            bool show = spec != null && _stageCard != null && _stageCard.activeSelf;
-            _minigameButton.gameObject.SetActive(show);
-            if (!show) return;
-            bool online = _director != null && _director.State == WorldMapGameState.OnlineMap;
-            bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
-            string key = pad ? (online ? "Y" : "X") : "M";
-            _minigameButton.interactable = !_cardLocked;
-            _minigameButtonText.text = _cardUnderDevelopment ? Oc2Loc.T("미니게임 · {0} (개발 중)", spec.TitleKo)
-                : online && _cardLocked ? Oc2Loc.T("미니게임 · {0} · 방장이 시작", spec.TitleKo)
-                : _cardLocked ? Oc2Loc.T("미니게임 · {0} (잠김)", spec.TitleKo)
-                : Oc2Loc.T("미니게임 · {0}  ({1})", spec.TitleKo, key);
+            if (_enterMinigameButtonText != null && _minigameCard != null && _minigameCard.activeSelf)
+            {
+                _enterMinigameButtonText.text = _minigameCardUnderDevelopment ? Oc2Loc.T("개발 중 (진입 불가)")
+                    : _minigameCardLocked && _director.State == WorldMapGameState.OnlineMap
+                    ? Oc2Loc.T("방장이 시작") : _minigameCardLocked ? Oc2Loc.T("잠김 (진입 불가)") : EnterMinigamePromptText();
+            }
         }
 
         private void BuildUi()
@@ -246,6 +262,7 @@ namespace Overcooked
             BuildChefSelectLayer();
             BuildExploreLayer();
             BuildStageCard();
+            BuildMinigameCard();
             BuildSettingsModal();
 
             var fadeRt = Oc2UiFactory.CreatePanel("FadeScrim", transform, _catalog, Oc2Palette.TransitionScrim,
@@ -1475,13 +1492,6 @@ namespace Overcooked
             StyleButtonWithSprite(_enterStageButton, _wmBtnEmeraldSprite, Color.white, addTextShadow: true);
             _enterStageButtonText = _enterStageButton.GetComponentInChildren<TextMeshProUGUI>();
 
-            // Minigame entry (design v3 2-4): a slim button riding on top of
-            // the card so the card art and its layout stay untouched.
-            _minigameButton = Oc2UiFactory.CreateButton("MinigameBtn", _stageCard.transform, _catalog, Oc2Loc.T("미니게임"), 18f,
-                Oc2Palette.HudPanelSlate, Color.white, new Vector2(440f, 46f),
-                new Vector2(0.5f, 1f), new Vector2(0f, 30f), () => _director.TryLaunchMinigame(_cardStageId));
-            _minigameButtonText = _minigameButton.GetComponentInChildren<TextMeshProUGUI>();
-
             // Vibrant solid themed stage-kind badge ribbon on top-right
             var badgeGo = new GameObject("StageKindBadge");
             badgeGo.transform.SetParent(_stageCard.transform, false);
@@ -1513,6 +1523,186 @@ namespace Overcooked
             kindSh.effectDistance = new Vector2(1f, -1f);
 
             _stageCard.SetActive(false);
+        }
+
+        /// <summary>
+        /// Dedicated minigame satellite entry card (design 2026-12-03 §2-5):
+        /// violet-accented parchment card showing game title, one-line rule,
+        /// target score, difficulty, saved trophy win mark, and unified start CTA.
+        /// </summary>
+        private void BuildMinigameCard()
+        {
+            var parchmentCardSprite = LoadWmHudSprite("wm_parchment_card");
+            var badgeRibbonSprite = LoadWmHudSprite("wm_badge_ribbon");
+            var accentPillSprite = LoadWmHudSprite("wm_accent_pill");
+
+            _minigameCard = Oc2UiFactory.CreatePanel("MinigameEntryCard", transform, _catalog,
+                Oc2Palette.HudParchment, new Vector2(748f, 174f), new Vector2(0.50f, 0f), new Vector2(0.50f, 0f), new Vector2(-60f, 118f)).gameObject;
+
+            if (parchmentCardSprite != null)
+            {
+                ApplySlicedSprite(_minigameCard, parchmentCardSprite, Color.white, stripOutline: true);
+            }
+            else
+            {
+                var ol = _minigameCard.AddComponent<Outline>();
+                ol.effectColor = Oc2Palette.MinigameViolet;
+                ol.effectDistance = new Vector2(3f, -3f);
+            }
+
+            // Left vertical violet theme accent bar
+            var ribbonGo = new GameObject("MinigameThemeRibbon", typeof(RectTransform), typeof(Image));
+            ribbonGo.transform.SetParent(_minigameCard.transform, false);
+            var ribbonRt = (RectTransform)ribbonGo.transform;
+            ribbonRt.anchorMin = new Vector2(0f, 0.5f);
+            ribbonRt.anchorMax = new Vector2(0f, 0.5f);
+            ribbonRt.pivot = new Vector2(0.5f, 0.5f);
+            ribbonRt.sizeDelta = new Vector2(9f, 114f);
+            ribbonRt.anchoredPosition = new Vector2(31f, 0f);
+            _minigameThemeRibbon = ribbonGo.GetComponent<Image>();
+            if (accentPillSprite != null)
+            {
+                _minigameThemeRibbon.sprite = accentPillSprite;
+                _minigameThemeRibbon.type = Image.Type.Sliced;
+            }
+            _minigameThemeRibbon.color = Oc2Palette.MinigameViolet;
+            _minigameThemeRibbon.raycastTarget = false;
+
+            // Left recessed violet trophy medallion mount
+            var mountGo = new GameObject("MinigameTrophyMount", typeof(RectTransform), typeof(Image));
+            mountGo.transform.SetParent(_minigameCard.transform, false);
+            var mountRt = (RectTransform)mountGo.transform;
+            mountRt.anchorMin = new Vector2(0f, 0.5f);
+            mountRt.anchorMax = new Vector2(0f, 0.5f);
+            mountRt.pivot = new Vector2(0.5f, 0.5f);
+            mountRt.sizeDelta = new Vector2(130f, 116f);
+            mountRt.anchoredPosition = new Vector2(107f, 0f);
+            _minigameTrophyMountImg = mountGo.GetComponent<Image>();
+            if (accentPillSprite != null)
+            {
+                _minigameTrophyMountImg.sprite = accentPillSprite;
+                _minigameTrophyMountImg.type = Image.Type.Sliced;
+            }
+            _minigameTrophyMountImg.color = Oc2Palette.Hex("#2F1D4A");
+            _minigameTrophyMountImg.raycastTarget = false;
+
+            var trophyIconGo = new GameObject("MinigameTrophyIcon", typeof(RectTransform), typeof(Image));
+            trophyIconGo.transform.SetParent(mountGo.transform, false);
+            var trophyIconRt = (RectTransform)trophyIconGo.transform;
+            trophyIconRt.anchorMin = new Vector2(0.5f, 0.5f);
+            trophyIconRt.anchorMax = new Vector2(0.5f, 0.5f);
+            trophyIconRt.pivot = new Vector2(0.5f, 0.5f);
+            trophyIconRt.sizeDelta = new Vector2(74f, 74f);
+            trophyIconRt.anchoredPosition = new Vector2(0f, 13f);
+            _minigameTrophyIcon = trophyIconGo.GetComponent<Image>();
+            _minigameTrophyIcon.preserveAspect = true;
+            _minigameTrophyIcon.raycastTarget = false;
+
+            _minigameWinLabel = Oc2UiFactory.CreateText("MinigameWinLabel", mountGo.transform, _catalog,
+                Oc2Loc.T("미도전"), 14f, Oc2Palette.HudTextMuted, TextAlignmentOptions.Center, false);
+            _minigameWinLabel.fontStyle = FontStyles.Bold;
+            _minigameWinLabel.enableAutoSizing = true;
+            _minigameWinLabel.fontSizeMin = 10.5f;
+            _minigameWinLabel.fontSizeMax = 14f;
+            _minigameWinLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            _minigameWinLabel.rectTransform.anchorMin = new Vector2(0.04f, 0.04f);
+            _minigameWinLabel.rectTransform.anchorMax = new Vector2(0.96f, 0.27f);
+            _minigameWinLabel.rectTransform.offsetMin = Vector2.zero;
+            _minigameWinLabel.rectTransform.offsetMax = Vector2.zero;
+
+            // Title (game name)
+            _minigameTitle = Oc2UiFactory.CreateText("MinigameTitle", _minigameCard.transform, _catalog,
+                Oc2Loc.T("미니게임"), 25f, new Color32(54, 27, 13, 255), TextAlignmentOptions.Left, false);
+            _minigameTitle.fontStyle = FontStyles.Bold;
+            _minigameTitle.enableAutoSizing = true;
+            _minigameTitle.fontSizeMin = 18f;
+            _minigameTitle.fontSizeMax = 25f;
+            _minigameTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            _minigameTitle.overflowMode = TextOverflowModes.Ellipsis;
+            _minigameTitle.rectTransform.anchorMin = new Vector2(0f, 0.65f);
+            _minigameTitle.rectTransform.anchorMax = new Vector2(0.68f, 0.89f);
+            _minigameTitle.rectTransform.offsetMin = new Vector2(186f, 0f);
+            _minigameTitle.rectTransform.offsetMax = Vector2.zero;
+
+            // One-line rule summary (wraps neatly up to 2 lines without clipping)
+            _minigameRule = Oc2UiFactory.CreateText("MinigameRule", _minigameCard.transform, _catalog,
+                string.Empty, 15.5f, new Color32(94, 58, 32, 255), TextAlignmentOptions.Left, false);
+            _minigameRule.enableAutoSizing = true;
+            _minigameRule.fontSizeMin = 11.5f;
+            _minigameRule.fontSizeMax = 15.5f;
+            _minigameRule.textWrappingMode = TextWrappingModes.Normal;
+            _minigameRule.overflowMode = TextOverflowModes.Ellipsis;
+            _minigameRule.rectTransform.anchorMin = new Vector2(0f, 0.34f);
+            _minigameRule.rectTransform.anchorMax = new Vector2(0.67f, 0.64f);
+            _minigameRule.rectTransform.offsetMin = new Vector2(186f, 0f);
+            _minigameRule.rectTransform.offsetMax = new Vector2(-6f, 0f);
+
+            // Target score · difficulty · status line
+            _minigameMeta = Oc2UiFactory.CreateText("MinigameMeta", _minigameCard.transform, _catalog,
+                string.Empty, 15.5f, Oc2Palette.MinigameVioletDeep, TextAlignmentOptions.Left, false);
+            _minigameMeta.fontStyle = FontStyles.Bold;
+            _minigameMeta.enableAutoSizing = true;
+            _minigameMeta.fontSizeMin = 11.5f;
+            _minigameMeta.fontSizeMax = 15.5f;
+            _minigameMeta.textWrappingMode = TextWrappingModes.NoWrap;
+            _minigameMeta.overflowMode = TextOverflowModes.Ellipsis;
+            _minigameMeta.rectTransform.anchorMin = new Vector2(0f, 0.11f);
+            _minigameMeta.rectTransform.anchorMax = new Vector2(0.67f, 0.33f);
+            _minigameMeta.rectTransform.offsetMin = new Vector2(186f, 0f);
+            _minigameMeta.rectTransform.offsetMax = new Vector2(-6f, 0f);
+
+            // Start CTA button (unified Enter / Space / Pad A + click)
+            _enterMinigameButton = Oc2UiFactory.CreateButton("EnterMinigameBtn", _minigameCard.transform, _catalog,
+                Oc2Loc.T("미니게임 시작 (Enter)"), 18f, Oc2Palette.StatusEmerald, Color.white, new Vector2(214f, 64f),
+                new Vector2(1f, 0f), new Vector2(-130f, 54f), () => _director.TryLaunchMinigame(_minigameCardStageId));
+            StyleButtonWithSprite(_enterMinigameButton, _wmBtnEmeraldSprite, Color.white, addTextShadow: true);
+            _enterMinigameButtonText = _enterMinigameButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (_enterMinigameButtonText != null)
+            {
+                _enterMinigameButtonText.enableAutoSizing = true;
+                _enterMinigameButtonText.fontSizeMin = 13f;
+                _enterMinigameButtonText.fontSizeMax = 19f;
+                _enterMinigameButtonText.textWrappingMode = TextWrappingModes.NoWrap;
+                _enterMinigameButtonText.rectTransform.offsetMin = new Vector2(10f, 2f);
+                _enterMinigameButtonText.rectTransform.offsetMax = new Vector2(-10f, 0f);
+            }
+
+            // Top-right violet "{label} · 미니게임" badge ribbon
+            var badgeGo = new GameObject("MinigameKindBadge");
+            badgeGo.transform.SetParent(_minigameCard.transform, false);
+            _minigameKindBadgeImg = badgeGo.AddComponent<Image>();
+            if (badgeRibbonSprite != null)
+            {
+                _minigameKindBadgeImg.sprite = badgeRibbonSprite;
+                _minigameKindBadgeImg.type = Image.Type.Sliced;
+            }
+            else if (accentPillSprite != null)
+            {
+                _minigameKindBadgeImg.sprite = accentPillSprite;
+                _minigameKindBadgeImg.type = Image.Type.Sliced;
+            }
+            _minigameKindBadgeImg.color = Oc2Palette.MinigameVioletDeep;
+            _minigameKindBadgeImg.raycastTarget = false;
+            var brt = badgeGo.GetComponent<RectTransform>();
+            brt.anchorMin = new Vector2(1f, 1f);
+            brt.anchorMax = new Vector2(1f, 1f);
+            brt.pivot = new Vector2(1f, 1f);
+            brt.anchoredPosition = new Vector2(-26f, -20f);
+            brt.sizeDelta = new Vector2(204f, 34f);
+            _minigameKindText = Oc2UiFactory.CreateText("MinigameKindText", badgeGo.transform, _catalog,
+                Oc2Loc.T("미니게임"), 15f, Color.white);
+            _minigameKindText.fontStyle = FontStyles.Bold;
+            _minigameKindText.enableAutoSizing = true;
+            _minigameKindText.fontSizeMin = 11.5f;
+            _minigameKindText.fontSizeMax = 15f;
+            _minigameKindText.textWrappingMode = TextWrappingModes.NoWrap;
+            _minigameKindText.rectTransform.offsetMin = new Vector2(8f, 2f);
+            _minigameKindText.rectTransform.offsetMax = new Vector2(-8f, 0f);
+            var kindSh = _minigameKindText.gameObject.AddComponent<Shadow>();
+            kindSh.effectColor = new Color(0.10f, 0.05f, 0.02f, 0.72f);
+            kindSh.effectDistance = new Vector2(1f, -1f);
+
+            _minigameCard.SetActive(false);
         }
 
         private void SetMapQuickStageListExpanded(bool expanded)
@@ -1745,16 +1935,27 @@ namespace Overcooked
         {
             if (_stageCard == null) return;
             bool online = _director != null && _director.State == WorldMapGameState.OnlineMap;
-            bool show = _director != null && (online || _director.State == WorldMapGameState.Explore) && beacon != null;
-            _stageCard.SetActive(show);
-            string photoStage = show ? beacon.StageId : null;
+            bool inMap = _director != null && (online || _director.State == WorldMapGameState.Explore);
+            bool showMinigame = inMap && beacon != null && beacon.IsMinigame;
+            bool showCooking = inMap && beacon != null && !beacon.IsMinigame;
+
+            if (_minigameCard != null) _minigameCard.SetActive(showMinigame);
+            _stageCard.SetActive(showCooking);
+
+            string photoStage = showCooking ? beacon.StageId : null;
             if (_photoStage != photoStage)
             {
                 _photoStage = photoStage;
                 _kitchenPhoto.texture = KitchenTravelCard.Photo(photoStage);
                 _kitchenPhoto.transform.parent.gameObject.SetActive(_kitchenPhoto.texture != null);
             }
-            if (!show) return;
+
+            if (showMinigame)
+            {
+                RefreshMinigameCard(beacon, online);
+                return;
+            }
+            if (!showCooking) return;
 
             _cardStageId = beacon.StageId;
             _cardUnderDevelopment = beacon.IsUnderDevelopment;
@@ -1809,8 +2010,115 @@ namespace Overcooked
                 _enterStageButtonText.text = _cardUnderDevelopment ? Oc2Loc.T("개발 중 (진입 불가)")
                     : online && _cardLocked ? Oc2Loc.T("방장이 시작")
                     : _cardLocked ? Oc2Loc.T("잠김 (진입 불가)") : EnterStagePromptText();
-            RefreshMinigameButton();
             StartCoroutine(Oc2Ease.PopTransform(_stageCard.transform, Vector3.one, 1.05f, 0.16f, true));
+        }
+
+        private void RefreshMinigameCard(WorldMapStageBeacon beacon, bool online)
+        {
+            if (_minigameCard == null || beacon == null) return;
+            var spec = beacon.MinigameSpec ?? Minigame.MinigameCatalog.Resolve(beacon.StageId);
+            if (spec == null)
+            {
+                _minigameCard.SetActive(false);
+                return;
+            }
+
+            _minigameCardStageId = beacon.StageId;
+            _minigameCardUnderDevelopment = beacon.IsUnderDevelopment;
+            _minigameCardLocked = (online ? !_director.CanLaunchOnlineMinigame : beacon.IsLocked) || _minigameCardUnderDevelopment;
+            bool visualLocked = beacon.IsUnderDevelopment || (!online && beacon.IsLocked);
+            bool hasWin = !visualLocked && (beacon.HasMinigameWin || Oc2GameSession.HasWonMinigame(beacon.StageId));
+
+            Color accent = visualLocked ? Oc2Palette.CounterTopSlate : Oc2Palette.MinigameViolet;
+            Color badgeCol = visualLocked ? Oc2Palette.CounterTopSlate : Oc2Palette.MinigameVioletDeep;
+            if (_minigameThemeRibbon != null) _minigameThemeRibbon.color = accent;
+            if (_minigameKindBadgeImg != null) _minigameKindBadgeImg.color = badgeCol;
+            if (_minigameKindText != null) _minigameKindText.text = Oc2Loc.T("{0} · 미니게임", beacon.Label);
+            if (_minigameTrophyMountImg != null)
+                _minigameTrophyMountImg.color = visualLocked ? Oc2Palette.Hex("#363D49") : Oc2Palette.Hex("#2F1D4A");
+
+            if (_minigameTitle != null) _minigameTitle.text = spec.TitleKo;
+            if (_minigameRule != null) _minigameRule.text = Minigame.MinigameCatalog.RuleLineKo(spec.family);
+
+            if (_minigameMeta != null)
+            {
+                if (beacon.IsUnderDevelopment)
+                {
+                    _minigameMeta.text = Oc2Loc.T("개발 중 · 아직 플레이할 수 없습니다");
+                    _minigameMeta.color = Oc2Palette.CounterTopSlate;
+                }
+                else if (!online && beacon.IsLocked)
+                {
+                    _minigameMeta.text = Oc2Loc.T("잠김 · 이전 스테이지를 클리어하면 열립니다");
+                    _minigameMeta.color = Oc2Palette.CounterTopSlate;
+                }
+                else
+                {
+                    string targetPart = Oc2Loc.T("목표 {0}점", spec.targetScore);
+                    string diffPart = Oc2Loc.T("난이도 {0}", MinigameDifficultyLabel(spec.difficulty));
+                    string tail = online
+                        ? Oc2Loc.T("온라인 1대1 미니게임")
+                        : (hasWin ? Oc2Loc.T("승리 기록 있음") : null);
+                    _minigameMeta.text = string.IsNullOrEmpty(tail)
+                        ? $"{targetPart}  ·  {diffPart}"
+                        : $"{targetPart}  ·  {diffPart}  ·  {tail}";
+                    _minigameMeta.color = Oc2Palette.MinigameVioletDeep;
+                }
+            }
+
+            if (_minigameTrophyIcon != null)
+            {
+                var wonSprite = _catalog != null ? _catalog.GetSprite("minigame_trophy_won") : Resources.Load<Sprite>("Sprites/minigame_trophy_won");
+                var unearnedSprite = _catalog != null ? _catalog.GetSprite("minigame_trophy_unearned") : Resources.Load<Sprite>("Sprites/minigame_trophy_unearned");
+                var sprite = hasWin && wonSprite != null ? wonSprite : (unearnedSprite != null ? unearnedSprite : wonSprite);
+                _minigameTrophyIcon.sprite = sprite;
+                _minigameTrophyIcon.enabled = sprite != null;
+                _minigameTrophyIcon.color = visualLocked ? new Color(0.70f, 0.72f, 0.78f, 0.65f) : Color.white;
+            }
+            if (_minigameWinLabel != null)
+            {
+                if (beacon.IsUnderDevelopment)
+                {
+                    _minigameWinLabel.text = Oc2Loc.T("개발 중");
+                    _minigameWinLabel.color = Oc2Palette.HudTextMuted;
+                }
+                else if (!online && beacon.IsLocked)
+                {
+                    _minigameWinLabel.text = Oc2Loc.T("잠김");
+                    _minigameWinLabel.color = Oc2Palette.HudTextMuted;
+                }
+                else if (hasWin)
+                {
+                    _minigameWinLabel.text = Oc2Loc.T("트로피 획득");
+                    _minigameWinLabel.color = Oc2Palette.AccentGold;
+                }
+                else
+                {
+                    _minigameWinLabel.text = Oc2Loc.T("미도전");
+                    _minigameWinLabel.color = Oc2Palette.HudTextMuted;
+                }
+            }
+
+            if (_enterMinigameButton != null)
+            {
+                _enterMinigameButton.interactable = !_minigameCardLocked;
+                var btnImg = _enterMinigameButton.GetComponent<Image>();
+                var targetBtnSprite = _minigameCardLocked ? _wmBtnDisabledSprite : _wmBtnEmeraldSprite;
+                if (btnImg != null && targetBtnSprite != null)
+                {
+                    btnImg.sprite = targetBtnSprite;
+                    btnImg.type = Image.Type.Sliced;
+                    btnImg.color = Color.white;
+                }
+            }
+            if (_enterMinigameButtonText != null)
+            {
+                _enterMinigameButtonText.text = _minigameCardUnderDevelopment ? Oc2Loc.T("개발 중 (진입 불가)")
+                    : online && _minigameCardLocked ? Oc2Loc.T("방장이 시작")
+                    : _minigameCardLocked ? Oc2Loc.T("잠김 (진입 불가)") : EnterMinigamePromptText();
+            }
+
+            StartCoroutine(Oc2Ease.PopTransform(_minigameCard.transform, Vector3.one, 1.05f, 0.16f, true));
         }
 
         private void SetCardStars(int earned, int slots)

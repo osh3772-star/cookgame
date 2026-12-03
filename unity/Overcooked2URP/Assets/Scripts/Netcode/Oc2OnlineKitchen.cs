@@ -643,9 +643,12 @@ namespace Overcooked
                 : (_map.CanBoard ? Oc2Loc.T("도보  ·  {0} 타기", interact) : Oc2Loc.T("도보  ·  정차한 키친카에 다가가면 탈 수 있습니다"));
             if (!_hostRole) return hint;
             var beacon = WorldMapDirector.Instance != null ? WorldMapDirector.Instance.NearestBeacon : null;
-            return beacon != null
-                ? hint + Oc2Loc.T("\n{0} · {1} 요리 · {2} 미니게임", beacon.Label, (pad ? "A" : "Enter"), (pad ? "Y" : "M"))
-                : hint + Oc2Loc.T("\n스테이지 근처에서 시작할 수 있습니다");
+            string startKey = pad ? "A" : "Enter";
+            if (beacon == null)
+                return hint + Oc2Loc.T("\n스테이지 근처에서 시작할 수 있습니다");
+            return beacon.IsMinigame
+                ? hint + Oc2Loc.T("\n{0} · 미니게임 · {1} 시작", beacon.Label, startKey)
+                : hint + Oc2Loc.T("\n{0} · {1} 요리 시작", beacon.Label, startKey);
         }
 
         internal void OnGuestMove(ulong sender, Vector2 move, bool boost)

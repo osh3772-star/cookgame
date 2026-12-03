@@ -870,3 +870,14 @@ KitchenHudView.ServiceReceipt.4,9,ui,Scripts/UI/KitchenHudView.cs,578,1,팁 배�
 KitchenHudView.ServiceReceipt.5,9,ui,Scripts/UI/KitchenHudView.cs,682,1,{0:N0}점,{0:N0}点,done,
 KitchenHudView.ServiceReceipt.6,9,ui,Scripts/UI/KitchenHudView.cs,796,1,{0}건,{0}件,done,
 KitchenHudView.ServiceReceipt.7,9,ui,Scripts/UI/KitchenHudView.cs,800,1,최고 {0:N0}점 ({1})   ·   {2} / {3},最高 {0:N0}点 ({1})   ·   {2} / {3},done,
+WorldMapStageBeacon.Satellite.1,10,minigame-worldmap,Scripts/WorldMap/WorldMapStageBeacon.cs,346,2,{0} · 미니게임,{0} ・ ミニゲーム,done,미니게임 위성 비컨·카드 라벨
+WorldMapHudView.MinigameCard.1,10,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,208,1,미니게임 시작 (Enter),ミニゲーム開始 (Enter),done,미니게임 전용 카드 시작 버튼(키보드)
+WorldMapHudView.MinigameCard.2,10,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,208,1,미니게임 시작 (A),ミニゲーム開始 (A),done,미니게임 전용 카드 시작 버튼(패드)
+WorldMapHudView.MinigameCard.3,10,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,2054,1,난이도 {0},難易度 {0},done,미니게임 전용 카드 난이도 표기
+WorldMapHudView.MinigameCard.4,10,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,2085,1,트로피 획득,トロフィー獲得,done,미니게임 전용 카드 승리 마크 라벨
+WorldMapHudView.MinigameCard.5,10,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,2056,1,승리 기록 있음,勝利記録あり,done,미니게임 전용 카드 승리 메타 문구
+WorldMapHudView.MinigameCard.6,10,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,2090,1,미도전,未挑戦,done,미니게임 전용 카드 미도전 라벨
+WorldMapHudView.MinigameCard.7,10,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,2080,1,잠김,ロック中,done,미니게임 전용 카드 잠김 배지
+WorldMapHudView.MinigameCard.8,10,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,2075,1,개발 중,開発中,done,미니게임 전용 카드 개발 중 배지
+Oc2OnlineKitchen.Satellite.1,10,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,650,1,\n{0} · 미니게임 · {1} 시작,\n{0} ・ ミニゲーム ・ {1} 開始,done,온라인 공유맵 위성 비컨 안내
+Oc2OnlineKitchen.Satellite.2,10,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,651,1,\n{0} · {1} 요리 시작,\n{0} ・ {1} 料理開始,done,온라인 공유맵 요리 비컨 안내

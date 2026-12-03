@@ -53,6 +53,7 @@ namespace Overcooked.Minigame
         private bool _peerGone;
         private int _localSlot;
         private bool _warned10;
+        private bool _winRecorded;
 
         // Network scratch.
         private readonly byte[] _frameBuf = new byte[MgFrameCodec.MaxBytes + 16];
@@ -313,6 +314,7 @@ namespace Overcooked.Minigame
         private void LateUpdate()
         {
             if (_hud == null) return;
+            RecordWinIfMatchFinished();
             float dt = Time.unscaledDeltaTime;
             float renderTick;
             if (_role == Role.Guest)
@@ -460,7 +462,15 @@ namespace Overcooked.Minigame
                 _warned10 = true;
                 Sfx("round_time_warning_01");
             }
-            if (f.phase == MgPhase.Intro) _warned10 = false;
+            if (f.phase == MgPhase.Intro)
+            {
+                _warned10 = false;
+                _winRecorded = false;
+            }
+            if (f.phase == MgPhase.Result && !_winRecorded)
+            {
+                RecordWinFromResult(f.outcome, f.winner);
+            }
             var role = _role == Role.Local ? MinigameHudView.ResultRole.Local
                 : _role == Role.Guest ? MinigameHudView.ResultRole.Guest
                 : _peerGone ? MinigameHudView.ResultRole.HostAlone : MinigameHudView.ResultRole.Host;
@@ -524,6 +534,23 @@ namespace Overcooked.Minigame
             }
         }
 
+        private void RecordWinIfMatchFinished()
+        {
+            if (_winRecorded || _match == null || _match.Phase != MgPhase.Result) return;
+            RecordWinFromResult(_match.Outcome, _match.Winner);
+        }
+
+        private void RecordWinFromResult(MgOutcome outcome, int winner)
+        {
+            if (_winRecorded) return;
+            _winRecorded = true;
+            bool localWon = (outcome == MgOutcome.Winner || outcome == MgOutcome.Forfeit)
+                && (winner == _localSlot
+                    || (_role == Role.Local && _match != null && _match.Kinds[1] == MgSlotKind.LocalHuman && winner >= 0));
+            if (localWon && !string.IsNullOrEmpty(_stageId))
+                Oc2GameSession.RecordMinigameWin(_stageId);
+        }
+
         private static void Sfx(string key, float volume = 1f)
         {
             if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.PlaySfx(key, volume);
@@ -576,6 +603,7 @@ namespace Overcooked.Minigame
             _history.Push(_match);
             _arena.Clear();
             _acc = 0f;
+            _winRecorded = false;
         }
 
         private void SecondaryAction()
