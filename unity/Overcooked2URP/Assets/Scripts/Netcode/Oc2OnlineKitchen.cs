@@ -606,7 +606,7 @@ namespace Overcooked
                 Back();
                 return;
             }
-            if ((keyboard != null && keyboard.eKey.wasPressedThisFrame) || pad.swapPressed)
+            if (GameKeys.Pressed(KeyLayout.Map, GameAction.Ride) || pad.swapPressed)
             {
                 if (_hostRole) _map.ToggleRide(0);
                 else _room.SendSignal(NetworkManager.ServerClientId, Oc2RoomSignal.SetRiding, _map.LocalRiding ? 0 : 1);
@@ -637,13 +637,13 @@ namespace Overcooked
         private string MapPrompt()
         {
             bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
-            string interact = pad ? "X" : "E";
+            string interact = pad ? "X" : GameKeys.Label(KeyLayout.Map, GameAction.Ride);
             string hint = _map.LocalRiding
                 ? (_map.CanExit ? Oc2Loc.T("탑승 중  ·  {0} 내리기", interact) : Oc2Loc.T("탑승 중  ·  육지에 정차하면 내릴 수 있습니다"))
                 : (_map.CanBoard ? Oc2Loc.T("도보  ·  {0} 타기", interact) : Oc2Loc.T("도보  ·  정차한 키친카에 다가가면 탈 수 있습니다"));
             if (!_hostRole) return hint;
             var beacon = WorldMapDirector.Instance != null ? WorldMapDirector.Instance.NearestBeacon : null;
-            string startKey = pad ? "A" : "Enter";
+            string startKey = pad ? "A" : GameKeys.Label(KeyLayout.Map, GameAction.Start);
             if (beacon == null)
                 return hint + Oc2Loc.T("\n스테이지 근처에서 시작할 수 있습니다");
             if (beacon.IsMinigame)

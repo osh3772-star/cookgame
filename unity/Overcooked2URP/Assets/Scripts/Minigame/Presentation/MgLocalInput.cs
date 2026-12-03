@@ -20,12 +20,12 @@ namespace Overcooked.Minigame
         public MgLocalInput(Func<ChefPadState> read) { _read = read; }
 
         /// <summary>Single player: either keyboard set + pad 0 (same rule as online play).</summary>
-        public static MgLocalInput Solo() => new MgLocalInput(ChefController.ReadLocalOnlineInput);
+        public static MgLocalInput Solo() => new MgLocalInput(() => ChefController.ReadMiniInput(Oc2GameSession.PrimaryKeyboardScheme, 0, both: true));
 
         public static MgLocalInput ForPlayer(int player)
         {
             var scheme = player == 0 ? Oc2GameSession.PrimaryKeyboardScheme : Oc2GameSession.SecondaryKeyboardScheme;
-            return new MgLocalInput(() => ChefController.ReadSchemeInput(scheme, player));
+            return new MgLocalInput(() => ChefController.ReadMiniInput(scheme, player));
         }
 
         public void Poll()

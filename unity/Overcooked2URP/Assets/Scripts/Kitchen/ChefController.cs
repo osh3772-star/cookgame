@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Overcooked
 {
@@ -2402,21 +2401,7 @@ namespace Overcooked
 
         private static bool HasSchemeInput(Oc2KeyboardScheme scheme)
         {
-            // Held keys count for the wake (movement, dash, work); the
-            // interact key is an edge, mirroring the pre-scheme P2 wake set.
-            // The two schemes share no key, so the primary player's input
-            // can never satisfy the partner's wake check.
-            var kb = Keyboard.current;
-            if (kb == null) return false;
-            if (scheme == Oc2KeyboardScheme.Wasd)
-            {
-                return kb.wKey.isPressed || kb.aKey.isPressed || kb.sKey.isPressed || kb.dKey.isPressed ||
-                    kb.spaceKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame ||
-                    kb.fKey.isPressed || kb.cKey.isPressed || kb.leftCtrlKey.isPressed || kb.leftShiftKey.isPressed;
-            }
-            return kb.upArrowKey.isPressed || kb.downArrowKey.isPressed || kb.leftArrowKey.isPressed || kb.rightArrowKey.isPressed ||
-                kb.enterKey.wasPressedThisFrame ||
-                kb.rightCtrlKey.isPressed || kb.slashKey.isPressed || kb.rightShiftKey.isPressed;
+            return ReadKeys(GameKeys.PlayerLayout(scheme)).anyInput;
         }
 
         private static bool HasPartnerInput(Oc2KeyboardScheme secondaryScheme)
@@ -2434,68 +2419,38 @@ namespace Overcooked
         /// <summary>One keyboard set + one pad slot, exactly as the kitchen reads them (minigame local 2P).</summary>
         public static ChefPadState ReadSchemeInput(Oc2KeyboardScheme scheme, int padSlot) => ReadChefInput(scheme, padSlot);
 
-        private static ChefPadState ReadChefInput(Oc2KeyboardScheme scheme, int padSlot, bool onlineControls = false)
-        {
-            var input = new ChefPadState();
-            input.move = ReadKeyboardInput(scheme, onlineControls, out input.dashPressed, out input.interactPressed,
-                out input.workHeld, out input.workPressed);
-            input.anyInput = input.move != Vector2.zero || input.dashPressed ||
-                input.interactPressed || input.workHeld || input.workPressed;
+        public static ChefPadState ReadMiniInput(Oc2KeyboardScheme scheme, int padSlot, bool both = false)
+            => ReadChefInput(scheme, padSlot, both, mini: true);
 
-            // The focused chef reads pad slot 0; the unfocused local chef reads slot 1.
-            if (Oc2PadInput.TryReadChef(padSlot, out var pad)) input = ChefPadState.Merge(pad, input);
-            input.move = Vector2.ClampMagnitude(input.move, 1f);
+        private static ChefPadState ReadKeys(KeyLayout layout)
+        {
+            var input = new ChefPadState
+            {
+                move = GameKeys.Move(layout),
+                dashHeld = GameKeys.Held(layout, GameAction.Dash),
+                dashPressed = GameKeys.Pressed(layout, GameAction.Dash),
+                interactPressed = GameKeys.Pressed(layout, GameAction.Interact),
+                workHeld = GameKeys.Held(layout, GameAction.Work),
+                workPressed = GameKeys.Pressed(layout, GameAction.Work)
+            };
+            input.anyInput = input.move != Vector2.zero || input.dashHeld || input.interactPressed || input.workHeld || input.workPressed;
             return input;
         }
 
-        private static Vector2 ReadKeyboardInput(Oc2KeyboardScheme scheme, bool onlineControls, out bool dash, out bool interact, out bool workHeld, out bool workPressed)
+        private static ChefPadState ReadChefInput(Oc2KeyboardScheme scheme, int padSlot, bool onlineControls = false, bool mini = false)
         {
-            Vector2 move = Vector2.zero;
-            dash = false;
-            interact = false;
-            workHeld = false;
-            workPressed = false;
-            var kb = Keyboard.current;
-            if (kb != null)
+            if (KeyboardSettingsView.TakesInput) return default;
+            var input = ReadKeys(GameKeys.PlayerLayout(scheme, mini));
+            if (onlineControls)
             {
-                if (scheme == Oc2KeyboardScheme.Wasd)
-                {
-                    // The WASD set never reads the arrow keys, so a single key
-                    // press can never drive both chefs (web reference
-                    // KeyboardInput split bindings: two bindings never share
-                    // a move key). Online controls additionally accept the
-                    // arrow set: online peers use their own keyboards and can
-                    // use either movement set.
-                    if (kb.aKey.isPressed || (onlineControls && kb.leftArrowKey.isPressed)) move.x -= 1f;
-                    if (kb.dKey.isPressed || (onlineControls && kb.rightArrowKey.isPressed)) move.x += 1f;
-                    if (kb.wKey.isPressed || (onlineControls && kb.upArrowKey.isPressed)) move.y += 1f;
-                    if (kb.sKey.isPressed || (onlineControls && kb.downArrowKey.isPressed)) move.y -= 1f;
-                    dash = kb.leftShiftKey.wasPressedThisFrame ||
-                        (onlineControls && kb.rightShiftKey.wasPressedThisFrame);
-                    interact = kb.spaceKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame ||
-                        (onlineControls && kb.enterKey.wasPressedThisFrame);
-                    workHeld = kb.fKey.isPressed || kb.leftCtrlKey.isPressed || kb.cKey.isPressed ||
-                        (onlineControls && (kb.rightCtrlKey.isPressed || kb.slashKey.isPressed));
-                    workPressed = kb.fKey.wasPressedThisFrame || kb.leftCtrlKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame ||
-                        (onlineControls && (kb.rightCtrlKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame));
-                }
-                else
-                {
-                    if (kb.leftArrowKey.isPressed || (onlineControls && kb.aKey.isPressed)) move.x -= 1f;
-                    if (kb.rightArrowKey.isPressed || (onlineControls && kb.dKey.isPressed)) move.x += 1f;
-                    if (kb.upArrowKey.isPressed || (onlineControls && kb.wKey.isPressed)) move.y += 1f;
-                    if (kb.downArrowKey.isPressed || (onlineControls && kb.sKey.isPressed)) move.y -= 1f;
-                    dash = kb.rightShiftKey.wasPressedThisFrame ||
-                        (onlineControls && kb.leftShiftKey.wasPressedThisFrame);
-                    interact = kb.enterKey.wasPressedThisFrame ||
-                        (onlineControls && (kb.eKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame));
-                    workHeld = kb.rightCtrlKey.isPressed || kb.slashKey.isPressed ||
-                        (onlineControls && (kb.fKey.isPressed || kb.leftCtrlKey.isPressed || kb.cKey.isPressed));
-                    workPressed = kb.rightCtrlKey.wasPressedThisFrame || kb.slashKey.wasPressedThisFrame ||
-                        (onlineControls && (kb.fKey.wasPressedThisFrame || kb.leftCtrlKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame));
-                }
+                var other = scheme == Oc2KeyboardScheme.Wasd ? Oc2KeyboardScheme.Arrows : Oc2KeyboardScheme.Wasd;
+                var alternate = ReadKeys(GameKeys.PlayerLayout(other, mini));
+                input = ChefPadState.Merge(input, alternate);
+                input.move = GameKeys.Move(GameKeys.PlayerLayout(scheme, mini), GameKeys.PlayerLayout(other, mini));
             }
-            return move;
+            if (Oc2PadInput.TryReadChef(padSlot, out var pad)) input = ChefPadState.Merge(pad, input);
+            input.move = Vector2.ClampMagnitude(input.move, 1f);
+            return input;
         }
     }
 }

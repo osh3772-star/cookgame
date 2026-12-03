@@ -194,9 +194,12 @@ namespace Overcooked
         public static Oc2KeyboardScheme SecondaryKeyboardScheme =>
             PrimaryKeyboardScheme == Oc2KeyboardScheme.Wasd ? Oc2KeyboardScheme.Arrows : Oc2KeyboardScheme.Wasd;
 
-        public static string KeyboardSchemeGuide(Oc2KeyboardScheme scheme) => scheme == Oc2KeyboardScheme.Wasd
-            ? Oc2Loc.T("WASD 이동 · Space 집기 · F 썰기 · 좌Shift 대시")
-            : Oc2Loc.T("방향키 이동 · Enter 집기 · 우Ctrl 썰기 · 우Shift 대시");
+        public static string KeyboardSchemeGuide(Oc2KeyboardScheme scheme)
+        {
+            var layout = GameKeys.PlayerLayout(scheme);
+            return Oc2Loc.T("{0} 이동 · {1} 집기 · {2} 썰기 · {3} 대시", GameKeys.MovementLabel(layout),
+                GameKeys.Label(layout, GameAction.Interact), GameKeys.Label(layout, GameAction.Work), GameKeys.Label(layout, GameAction.Dash));
+        }
 
         public static string LastWorldMapStageId
         {

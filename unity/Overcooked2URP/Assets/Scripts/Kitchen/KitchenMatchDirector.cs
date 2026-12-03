@@ -878,6 +878,7 @@ namespace Overcooked
             if (IsOnlinePrototypeClient) return;
 
             var kb = Keyboard.current;
+            if (KeyboardSettingsView.TakesInput && State == KitchenMatchState.Paused) return;
             bool pausePressed = kb != null && kb.escapeKey.wasPressedThisFrame;
             if (IsOnlinePrototype && Oc2PadInput.TryReadChef(0, out var pad))
             {
@@ -901,8 +902,8 @@ namespace Overcooked
 
             if (kb != null && !IsOnlinePrototype)
             {
-                if (kb.tabKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame) SwapActiveChef();
-                if (kb.hKey.wasPressedThisFrame)
+                if (GameKeys.Pressed(KeyLayout.KitchenShared, GameAction.Swap)) SwapActiveChef();
+                if (GameKeys.Pressed(KeyLayout.KitchenShared, GameAction.PartnerAI))
                 {
                     Oc2GameSession.PartnerAiEnabled = !Oc2GameSession.PartnerAiEnabled;
                     if (hudView != null) hudView.ShowBanner(Oc2GameSession.PartnerAiEnabled ? Oc2Loc.T("파트너 AI 켜짐") : Oc2Loc.T("파트너 AI 꺼짐"), Oc2Palette.AccentGold, 1.0f);

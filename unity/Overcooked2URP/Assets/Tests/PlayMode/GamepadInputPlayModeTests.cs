@@ -67,6 +67,159 @@ namespace Overcooked.Tests
             base.TearDown();
         }
 
+        private sealed class SavedKeys : IDisposable
+        {
+            private readonly System.Collections.Generic.Dictionary<string, int> _previous = new();
+            public SavedKeys()
+            {
+                foreach (var binding in GameKeys.All)
+                {
+                    string pref = $"oc2.keys.v1.{binding.Layout}.{binding.Action}";
+                    if (PlayerPrefs.HasKey(pref)) _previous[pref] = PlayerPrefs.GetInt(pref);
+                }
+                GameKeys.ResetAll();
+            }
+
+            public void Dispose()
+            {
+                GameKeys.ResetAll();
+                foreach (var pair in _previous) PlayerPrefs.SetInt(pair.Key, pair.Value);
+                PlayerPrefs.Save();
+                GameKeys.Reload();
+            }
+        }
+
+        [Test]
+        public void RemappedWorkAndMiniHoldsUseIndependentPlayerKeys()
+        {
+            using var keys = new SavedKeys();
+            var kb = InputSystem.AddDevice<Keyboard>();
+            var work = GameKeys.Get(KeyLayout.KitchenLeft, GameAction.Work);
+            var mini = GameKeys.Get(KeyLayout.MiniLeft, GameAction.Work);
+            Assert.That(GameKeys.TryBind(work, Key.Enter, out var conflict), Is.False);
+            Assert.That(conflict.Layout, Is.EqualTo(KeyLayout.KitchenRight));
+            Assert.That(GameKeys.TryBind(work, Key.Escape, out _), Is.False);
+            Assert.That(GameKeys.TryBind(work, Key.Tab, out _), Is.False);
+            Assert.That(GameKeys.TryBind(work, Key.J, out _), Is.True);
+            Assert.That(GameKeys.TryBind(mini, Key.K, out _), Is.True);
+            Assert.That(GameKeys.TryBind(GameKeys.Get(KeyLayout.MiniLeft, GameAction.Dash), Key.J, out _), Is.True);
+            GameKeys.Reload();
+            Assert.That(work.Primary, Is.EqualTo(Key.J));
+            Assert.That(mini.Primary, Is.EqualTo(Key.K));
+            InputSystem.QueueStateEvent(kb, new KeyboardState(Key.F, Key.C, Key.LeftCtrl));
+            InputSystem.Update();
+            Assert.That(ChefController.ReadSchemeInput(Oc2KeyboardScheme.Wasd, 0).workHeld, Is.False);
+            var player = new Minigame.MgLocalInput(() => ChefController.ReadMiniInput(Oc2KeyboardScheme.Wasd, 0));
+            InputSystem.QueueStateEvent(kb, new KeyboardState(Key.J, Key.K));
+            InputSystem.Update();
+            Assert.That(ChefController.ReadSchemeInput(Oc2KeyboardScheme.Wasd, 0).workPressed, Is.True);
+            Assert.That(ChefController.ReadSchemeInput(Oc2KeyboardScheme.Arrows, 1).workHeld, Is.False);
+            Assert.That(ChefController.ReadLocalOnlineInput().workHeld, Is.True);
+            player.Poll();
+            var first = player.Sample(0);
+            Assert.That(first.pressY, Is.EqualTo(1));
+            Assert.That(first.pressB, Is.EqualTo(1));
+            Assert.That(first.IsHeld(Minigame.MgInput.HeldY | Minigame.MgInput.HeldB), Is.True);
+            InputSystem.Update();
+            player.Poll();
+            var held = player.Sample(1);
+            Assert.That(held.pressY, Is.EqualTo(1));
+            Assert.That(held.IsHeld(Minigame.MgInput.HeldB), Is.True);
+            InputSystem.QueueStateEvent(kb, new KeyboardState());
+            InputSystem.Update();
+            player.Poll();
+            Assert.That(player.Sample(2).held, Is.Zero);
+            GameKeys.ResetAll();
+            Assert.That(work.Primary, Is.EqualTo(Key.F));
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsCaptureUpdatesRealTruckInputAndKeepsEscapeInsideThePage()
+        {
+            using var session = new IsolatedSession();
+            using var keys = new SavedKeys();
+            var kb = InputSystem.AddDevice<Keyboard>();
+            yield return SceneManager.LoadSceneAsync("WorldMapScene");
+            yield return Frames(3);
+            var world = WorldMapDirector.Instance;
+            world.EnterExploreState(true);
+            world.ToggleSettings(true);
+            void Click(string id) => GameObject.Find(id).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            Click("KeyboardSettingsBtn");
+            yield return Frames(2);
+            // Find the ride row by its action label, independent of the visual column order.
+            var ride = GameKeys.Get(KeyLayout.Map, GameAction.Ride);
+            string Caption(Component t) => t.GetType().GetProperty("text")?.GetValue(t) as string;
+            var label = GameObject.Find("KeyboardSettings").GetComponentsInChildren<Component>()
+                .Single(t => t.name == "Action" && Caption(t) == Oc2Loc.T(ride.Label));
+            var button = label.transform.parent.GetComponentInChildren<UnityEngine.UI.Button>();
+            button.onClick.Invoke();
+            yield return Frames(2);
+            Press(kb.escapeKey);
+            yield return Frames(2);
+            Assert.That(ride.Primary, Is.EqualTo(Key.E));
+            Assert.That(world.State, Is.EqualTo(WorldMapGameState.Settings));
+            Assert.That(KeyboardSettingsView.TakesInput, Is.True);
+            Release(kb.escapeKey);
+            yield return Frames(2);
+            button.onClick.Invoke();
+            yield return Frames(2);
+            Press(kb.oKey);
+            yield return Frames(2);
+            Assert.That(ride.Primary, Is.EqualTo(Key.O));
+            Assert.That(Caption(button.GetComponentsInChildren<Component>().Single(t => t.GetType().Name == "TextMeshProUGUI")), Is.EqualTo("O"));
+            Release(kb.oKey);
+            Click("BackToSettings");
+            yield return Frames(2);
+            world.ToggleSettings(false);
+            world.EnterOnlineMap(KitchenMatchDirector.OnlinePrototypeStage, _ => { });
+            world.JumpToStage("xmas-05"); // Park on the accessible land used by the online-map flow test.
+            var mapType = Type.GetType("Overcooked.Oc2OnlineMap, Overcooked.Netcode", true);
+            var map = Activator.CreateInstance(mapType, world, true, 4, 5);
+            var peerType = Type.GetType("Overcooked.Oc2OnlineKitchen, Overcooked.Netcode", true);
+            var host = new GameObject("Test map input");
+            host.SetActive(false);
+            try
+            {
+                var peer = host.AddComponent(peerType);
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                peerType.GetField("_map", flags).SetValue(peer, map);
+                peerType.GetField("_hostRole", flags).SetValue(peer, true);
+                void Tick() => peerType.GetMethod("UpdateMap", flags).Invoke(peer, null);
+                bool Riding() => (bool)mapType.GetProperty("LocalRiding").GetValue(map);
+                void Input(params Key[] pressed)
+                {
+                    InputSystem.QueueStateEvent(kb, new KeyboardState(pressed));
+                    InputSystem.Update();
+                }
+
+                Assert.That(Riding(), Is.True);
+                Assert.That(mapType.GetProperty("CanExit").GetValue(map), Is.True, "The truck must be parked on land.");
+                Input(Key.E);
+                Tick();
+                Assert.That(Riding(), Is.True, "The former key must leave the player on board.");
+                Input(Key.O);
+                Assert.That(GameKeys.Pressed(KeyLayout.Map, GameAction.Ride), Is.True, "The new ride edge must reach the map.");
+                Tick();
+                Assert.That(Riding(), Is.False, "The new key must disembark the host.");
+                Input();
+                Input(Key.O);
+                Tick();
+                Assert.That(Riding(), Is.True, "The same key must board the parked truck.");
+                Assert.That(GameKeys.TryBind(GameKeys.Get(KeyLayout.Map, GameAction.Up), Key.I, out _), Is.True);
+                Assert.That(GameKeys.TryBind(GameKeys.Get(KeyLayout.Map, GameAction.Dash), Key.P, out _), Is.True);
+                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.I, Key.P));
+                InputSystem.Update();
+                Assert.That(WorldMapTruckController.ReadPlayerMoveInput(out var boost), Is.EqualTo(Vector2.up));
+                Assert.That(boost, Is.True);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
+
+
         [UnityTest]
         public IEnumerator TitleStartsWithAnyKeyClickOrPadConfirm()
         {

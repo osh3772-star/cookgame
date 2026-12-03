@@ -275,7 +275,7 @@ namespace Overcooked
                 });
             _p2SwapLabel = p2Swap.GetComponentInChildren<TextMeshProUGUI>();
 
-            var aiBtn = Oc2UiFactory.CreateButton("AiToggleBtn", card, _catalog, Oc2Loc.T("파트너 AI: 켜짐 (H)"), 16f,
+            var aiBtn = Oc2UiFactory.CreateButton("AiToggleBtn", card, _catalog, string.Empty, 16f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(264f, 42f),
                 new Vector2(0.26f, 0.49f), Vector2.zero, () =>
                 {
@@ -288,7 +288,7 @@ namespace Overcooked
             // Primary keyboard scheme (2026-12-01): sits next to the partner
             // AI toggle because the two are one topic — which keys drive the
             // focused chef decides whether the partner is left to the AI.
-            var schemeBtn = Oc2UiFactory.CreateButton("SchemeToggleBtn", card, _catalog, Oc2Loc.T("1P 조작: WASD"), 16f,
+            var schemeBtn = Oc2UiFactory.CreateButton("SchemeToggleBtn", card, _catalog, string.Empty, 16f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(264f, 42f),
                 new Vector2(0.74f, 0.49f), Vector2.zero, () =>
                 {
@@ -363,6 +363,8 @@ namespace Overcooked
                 new Vector2(1f - actionInset, 0.095f), Vector2.zero, () => Oc2UiFactory.QuitGame());
             ServiceSettingsStyle.Action(quitBtn, Oc2Palette.Hex("#9C4D42"));
 
+            KeyboardSettingsView.Attach(card, _catalog, ControlPage.Kitchen, new Vector2(.5f, .49f),
+                Vector2.zero, new Vector2(124f, 42f), RefreshState);
             _pauseModal.SetActive(false);
         }
 
@@ -652,11 +654,11 @@ namespace Overcooked
             if (_pauseModal != null) _pauseModal.SetActive(paused);
             if (_aiToggleLabel != null)
             {
-                _aiToggleLabel.text = Oc2GameSession.PartnerAiEnabled ? Oc2Loc.T("파트너 AI: 켜짐 (H)") : Oc2Loc.T("파트너 AI: 꺼짐 (H)");
+                _aiToggleLabel.text = Oc2Loc.T(Oc2GameSession.PartnerAiEnabled ? "파트너 AI: 켜짐 ({0})" : "파트너 AI: 꺼짐 ({0})", GameKeys.Label(KeyLayout.KitchenShared, GameAction.PartnerAI));
             }
             if (_schemeToggleLabel != null)
             {
-                _schemeToggleLabel.text = Oc2GameSession.PrimaryKeyboardScheme == Oc2KeyboardScheme.Wasd ? Oc2Loc.T("1P 조작: WASD") : Oc2Loc.T("1P 조작: 방향키");
+                _schemeToggleLabel.text = Oc2Loc.T("1P 조작: {0}", GameKeys.MovementLabel(GameKeys.PlayerLayout(Oc2GameSession.PrimaryKeyboardScheme)));
             }
             if (_aiCheckmark != null) _aiCheckmark.SetActive(Oc2GameSession.PartnerAiEnabled);
             if (paused)
@@ -782,20 +784,21 @@ namespace Overcooked
                     | ((Oc2GameSession.GetChefRosterIndex(activeIdx) & 0xFFFF) << 8)
                     | (joyEngaged ? 0x2000000 : 0)
                     | (joyTargeted ? 0x4000000 : 0);
+                guideKey = unchecked(guideKey * 397 + GameKeys.Version);
                 if (guideKey == _shownGuideKey && _shownGuideText == _activeChefText) { }
                 else if (_director.IsOnlinePrototype)
                 {
                     string guide = usingPad
                         ? Oc2Loc.T("스틱 이동 · A 집기/놓기 · Y 썰기 · B 대시")
-                        : Oc2Loc.T("WASD 이동 · E 집기/놓기 · F 썰기 · Shift 대시");
+                        : Oc2GameSession.KeyboardSchemeGuide(Oc2GameSession.PrimaryKeyboardScheme);
                     _activeChefText.text = Oc2Loc.T("셰프 {0} 조종  |  {1}", activeIdx + 1, guide);
                 }
                 else
                 {
                     string activeLabel = Oc2GameSession.GetChefRosterLabel(activeIdx);
                     _activeChefText.text = usingPad
-                        ? Oc2Loc.T("셰프 {0} ({1}) 조종  |  {2}  |  {3}  |  X 교체 · + 메뉴 · H AI", activeIdx + 1, activeLabel, PadGuideSegment(0), PadGuideSegment(1))
-                        : Oc2Loc.T("셰프 {0} ({1}) 조종  |  {2}  |  {3}  |  Tab 교체 · H AI", activeIdx + 1, activeLabel, PadGuideSegment(0), PadGuideSegment(1));
+                        ? Oc2Loc.T("셰프 {0} ({1}) 조종  |  {2}  |  {3}  |  X 교체 · + 메뉴 · {4} AI", activeIdx + 1, activeLabel, PadGuideSegment(0), PadGuideSegment(1), GameKeys.Label(KeyLayout.KitchenShared, GameAction.PartnerAI))
+                        : Oc2Loc.T("셰프 {0} ({1}) 조종  |  {2}  |  {3}  |  {4} 교체 · {5} AI", activeIdx + 1, activeLabel, PadGuideSegment(0), PadGuideSegment(1), GameKeys.Label(KeyLayout.KitchenShared, GameAction.Swap), GameKeys.Label(KeyLayout.KitchenShared, GameAction.PartnerAI));
                 }
                 if (guideKey != _shownGuideKey && (joyEngaged || joyTargeted))
                 {

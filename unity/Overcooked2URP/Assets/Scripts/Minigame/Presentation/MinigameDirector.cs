@@ -178,8 +178,7 @@ namespace Overcooked.Minigame
             if (_role == Role.Local)
             {
                 _p2Join = MgLocalInput.ForPlayer(1);
-                string key = Oc2GameSession.SecondaryKeyboardScheme == Oc2KeyboardScheme.Arrows ? "Enter" : "Space";
-                _hud.SetJoinLine(Oc2Loc.T("2P 참가: {0} 또는 두 번째 패드의 A", key));
+                _hud.ShowJoinLine();
             }
 
             var course = Oc2CourseData.GetCourse(_stageId);
@@ -305,7 +304,7 @@ namespace Overcooked.Minigame
             float dt = _role == Role.Local ? Time.deltaTime : Time.unscaledDeltaTime;
             for (int s = 0; s < MgRules.Slots; s++) _local[s]?.Poll();
             _p2Join?.Poll();
-            HandleMenus();
+            if (!KeyboardSettingsView.TakesInput) HandleMenus();
 
             if (_role == Role.Guest) UpdateGuest();
             else UpdateSimulation(dt);

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Overcooked
 {
@@ -400,17 +399,8 @@ namespace Overcooked
 
         public static Vector2 ReadPlayerMoveInput(out bool boost)
         {
-            boost = false;
-            Vector2 move = Vector2.zero;
-            var kb = Keyboard.current;
-            if (kb != null)
-            {
-                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) move.x -= 1f;
-                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) move.x += 1f;
-                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) move.y += 1f;
-                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) move.y -= 1f;
-                boost = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
-            }
+            boost = GameKeys.Held(KeyLayout.Map, GameAction.Dash);
+            var move = GameKeys.Move(KeyLayout.Map);
             // Gamepad (Phase A): the truck is a single-driver vehicle, so
             // any assigned pad may drive it (merged read via Oc2PadInput).
             // Boost is B (buttonSouth), unified with the kitchen dash - the

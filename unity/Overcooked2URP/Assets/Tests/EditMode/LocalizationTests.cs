@@ -57,7 +57,8 @@ namespace Overcooked.Tests
             // (나 · {n0} / 나 · {n1} share the runtime key 나 · {0}) = 861,
             // + batch 9 (service receipt, 7 rows) = 868,
             // + batch 10 (minigame beacons/cards + popups/hints + 10 theme labels) = 893.
-            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(893), "strings-ja.json entry count");
+            // Keyboard remapping adds the settings labels and live control prompts.
+            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(937), "strings-ja.json entry count");
         }
 
         [Test]

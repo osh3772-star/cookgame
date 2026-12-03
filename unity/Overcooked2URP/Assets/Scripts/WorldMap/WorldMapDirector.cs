@@ -1109,7 +1109,7 @@ namespace Overcooked
 
         private void Update()
         {
-            if (_releasedForTransition) return;
+            if (_releasedForTransition || KeyboardSettingsView.TakesInput) return;
             UpdateCameraTransforms(Time.deltaTime, snap: false);
             UpdateClouds(Time.deltaTime);
 
@@ -1154,7 +1154,7 @@ namespace Overcooked
                 UpdateNearestBeacon();
                 Oc2PadInput.TryReadAnyPad(out var mapPad);
                 if (Time.frameCount > _onlineMapOpenedFrame && NearestBeacon != null &&
-                    ((kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || mapPad.confirmPressed))
+                    (GameKeys.Pressed(KeyLayout.Map, GameAction.Start) || mapPad.confirmPressed))
                 {
                     if (NearestBeacon.IsMinigame)
                     {
@@ -1233,14 +1233,14 @@ namespace Overcooked
 
             if (kb != null)
             {
-                if (kb.cKey.wasPressedThisFrame) ToggleOverviewCamera();
+                if (GameKeys.Pressed(KeyLayout.Map, GameAction.Camera)) ToggleOverviewCamera();
                 if (kb.escapeKey.wasPressedThisFrame) ToggleSettings(true);
-                if (kb.digit1Key.wasPressedThisFrame) JumpToStage("tutorial");
-                if (kb.digit2Key.wasPressedThisFrame) JumpToStage("beach-01");
-                if (kb.digit3Key.wasPressedThisFrame) JumpToStage("xmas-01");
-                if (kb.digit4Key.wasPressedThisFrame) JumpToStage("xmas-06");
+                if (GameKeys.Pressed(KeyLayout.Map, GameAction.Shortcut1)) JumpToStage("tutorial");
+                if (GameKeys.Pressed(KeyLayout.Map, GameAction.Shortcut2)) JumpToStage("beach-01");
+                if (GameKeys.Pressed(KeyLayout.Map, GameAction.Shortcut3)) JumpToStage("xmas-01");
+                if (GameKeys.Pressed(KeyLayout.Map, GameAction.Shortcut4)) JumpToStage("xmas-06");
 
-                if ((kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) && NearestBeacon != null)
+                if (GameKeys.Pressed(KeyLayout.Map, GameAction.Start) && NearestBeacon != null)
                 {
                     TryLaunchFocused();
                 }

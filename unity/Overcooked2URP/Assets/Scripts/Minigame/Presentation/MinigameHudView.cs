@@ -105,14 +105,7 @@ namespace Overcooked.Minigame
             var rule = Oc2UiFactory.CreateText("Rule", _intro, _catalog, RuleLine(), 30f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Top, false);
             rule.rectTransform.offsetMax = new Vector2(-20f, -120f);
             rule.textWrappingMode = TextWrappingModes.Normal;
-            var (a, y, b) = MinigameCatalog.ControlsKo(_spec.family);
-            bool pad = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
-            string keyA = pad ? "A" : "Space", keyY = pad ? "Y" : "F", keyB = pad ? "B" : "Shift";
-            var parts = new List<string> { pad ? Oc2Loc.T("스틱 이동") : Oc2Loc.T("WASD 이동") };
-            if (a != null) parts.Add($"{keyA} {a}");
-            if (y != null) parts.Add($"{keyY} {y}");
-            if (b != null) parts.Add($"{keyB} {b}");
-            var controls = Oc2UiFactory.CreateText("Controls", _intro, _catalog, string.Join("   ·   ", parts), 26f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
+            var controls = _introControls = Oc2UiFactory.CreateText("Controls", _intro, _catalog, "", 26f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Center, false);
             controls.rectTransform.offsetMin = new Vector2(20f, 120f);
             controls.rectTransform.offsetMax = new Vector2(-20f, -230f);
             controls.textWrappingMode = TextWrappingModes.Normal;
@@ -122,6 +115,42 @@ namespace Overcooked.Minigame
             _introJoin = Oc2UiFactory.CreateText("Join", _intro, _catalog, "", 24f, Oc2Palette.StatusEmerald, TextAlignmentOptions.Bottom, false);
             _introJoin.rectTransform.offsetMin = new Vector2(20f, 26f);
             _intro.gameObject.SetActive(false);
+        }
+
+        private TextMeshProUGUI _introControls;
+        private bool _showJoin;
+        private bool _padGuide;
+        private int _keysVersion = -1;
+        private string _sourceHint, _displayHint;
+
+        public void ShowJoinLine() { _showJoin = true; RefreshControls(); }
+
+        private void RefreshControls()
+        {
+            _keysVersion = GameKeys.Version;
+            _padGuide = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
+            _sourceHint = null;
+            var layout = GameKeys.PlayerLayout(Oc2GameSession.PrimaryKeyboardScheme, true);
+            var (a, y, b) = MinigameCatalog.ControlsKo(_spec.family);
+            var parts = new List<string> { _padGuide ? Oc2Loc.T("스틱 이동") : Oc2Loc.T("{0} 이동", GameKeys.MovementLabel(layout)) };
+            if (a != null) parts.Add("A " + a);
+            if (y != null) parts.Add("Y " + y);
+            if (b != null) parts.Add("B " + b);
+            // Only replace the authored button tokens, never a player's chosen key a second time.
+            for (int i = 1; i < parts.Count; i++) parts[i] = FormatButtons(parts[i]);
+            _introControls.text = string.Join("   ·   ", parts);
+            _intro.Find("Rule").GetComponent<TextMeshProUGUI>().text = FormatButtons(RuleLine());
+            if (_showJoin) _introJoin.text = Oc2Loc.T("2P 참가: {0} 또는 두 번째 패드의 A",
+                GameKeys.Label(GameKeys.PlayerLayout(Oc2GameSession.SecondaryKeyboardScheme, true), GameAction.Interact));
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex ButtonTokens = new(@"(?<![A-Za-z0-9])[AYB](?![A-Za-z0-9])");
+        internal static string FormatButtons(string text)
+        {
+            if (Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad || string.IsNullOrEmpty(text)) return text;
+            var layout = GameKeys.PlayerLayout(Oc2GameSession.PrimaryKeyboardScheme, true);
+            return ButtonTokens.Replace(text, m => GameKeys.Label(layout,
+                m.Value == "A" ? GameAction.Interact : m.Value == "Y" ? GameAction.Work : GameAction.Dash));
         }
 
         private void BuildResult(Transform root)
@@ -146,13 +175,15 @@ namespace Overcooked.Minigame
 
         private void BuildPause(Transform root)
         {
-            _pause = Oc2UiFactory.CreatePanel("Pause", root, _catalog, Oc2Palette.HudPanelNavy, new Vector2(620f, 360f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
+            _pause = Oc2UiFactory.CreatePanel("Pause", root, _catalog, Oc2Palette.HudPanelNavy, new Vector2(740f, 410f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
             var t = Oc2UiFactory.CreateText("Title", _pause, _catalog, Oc2Loc.T("일시정지"), 48f, Oc2Palette.HudTextLight, TextAlignmentOptions.Top, false);
             t.rectTransform.offsetMax = new Vector2(-20f, -30f);
             Oc2UiFactory.CreateButton("Resume", _pause, _catalog, Oc2Loc.T("계속하기"), 30f, Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight,
-                new Vector2(380f, 76f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), () => _onResume?.Invoke());
+                new Vector2(380f, 76f), new Vector2(0.5f, 0.5f), new Vector2(0f, 35f), () => _onResume?.Invoke());
             Oc2UiFactory.CreateButton("Quit", _pause, _catalog, Oc2Loc.T("미니게임 나가기"), 30f, Oc2Palette.StatusDanger, Oc2Palette.HudTextLight,
-                new Vector2(380f, 76f), new Vector2(0.5f, 0.5f), new Vector2(0f, -104f), () => _onQuit?.Invoke());
+                new Vector2(380f, 76f), new Vector2(0.5f, 0.5f), new Vector2(0f, -131f), () => _onQuit?.Invoke());
+            KeyboardSettingsView.Attach(_pause, _catalog, ControlPage.Minigame, new Vector2(.5f, .5f),
+                new Vector2(0f, -48f), new Vector2(380f, 66f), RefreshControls);
             _pause.gameObject.SetActive(false);
         }
 
@@ -162,7 +193,7 @@ namespace Overcooked.Minigame
             _names[1].text = p2;
         }
 
-        public void SetJoinLine(string text) => _introJoin.text = text ?? "";
+        public void SetJoinLine(string text) { _showJoin = false; _introJoin.text = text ?? ""; }
 
         public void SetNetStatus(string text)
         {
@@ -203,6 +234,7 @@ namespace Overcooked.Minigame
         /// <summary>Per-frame refresh from the frame being shown.</summary>
         public void Render(MgFrame f, MgGame game, int localSlot, ResultRole role, Action primary, Action secondary)
         {
+            if (_keysVersion != GameKeys.Version || _padGuide != (Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad)) RefreshControls();
             int ticks = f.phaseTicksLeft;
             bool playing = f.phase == MgPhase.Playing || f.phase == MgPhase.SuddenDeath;
             if (playing || f.phase == MgPhase.Result)
@@ -243,7 +275,13 @@ namespace Overcooked.Minigame
             }
             else if (f.phase == MgPhase.Intro) _lastCountdown = -1;
 
-            _hint.text = playing ? MirrorPrefix() + (game.HudHint(f, localSlot) ?? "") : f.phase == MgPhase.Result ? "" : RuleLine();
+            string sourceHint = playing ? MirrorPrefix() + (game.HudHint(f, localSlot) ?? "") : f.phase == MgPhase.Result ? "" : RuleLine();
+            if (_sourceHint != sourceHint)
+            {
+                _sourceHint = sourceHint;
+                _displayHint = FormatButtons(sourceHint);
+            }
+            _hint.text = _displayHint;
 
             bool showResult = f.phase == MgPhase.Result;
             if (showResult && !_result.gameObject.activeSelf) FillResult(f, localSlot, role);

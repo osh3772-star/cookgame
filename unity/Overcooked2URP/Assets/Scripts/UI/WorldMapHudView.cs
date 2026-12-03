@@ -204,11 +204,15 @@ namespace Overcooked
             StartCoroutine(FadeInRoutine());
         }
 
+        private static string MapKeyboardGuide() => Oc2Loc.T("<color=#FFD96B><b>{0}</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>{1}</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>{2}</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>{3}</b></color> 스테이지 입장",
+            GameKeys.MovementLabel(KeyLayout.Map), GameKeys.Label(KeyLayout.Map, GameAction.Dash),
+            GameKeys.Label(KeyLayout.Map, GameAction.Camera), GameKeys.Label(KeyLayout.Map, GameAction.Start));
+
         private static string EnterStagePromptText()
-            => Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad ? Oc2Loc.T("주방 입장 (A)") : Oc2Loc.T("주방 입장 (Enter)");
+            => Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad ? Oc2Loc.T("주방 입장 (A)") : Oc2Loc.T("주방 입장 ({0})", GameKeys.Label(KeyLayout.Map, GameAction.Start));
 
         private static string EnterMinigamePromptText()
-            => Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad ? Oc2Loc.T("미니게임 시작 (A)") : Oc2Loc.T("미니게임 시작 (Enter)");
+            => Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad ? Oc2Loc.T("미니게임 시작 (A)") : Oc2Loc.T("미니게임 시작 ({0})", GameKeys.Label(KeyLayout.Map, GameAction.Start));
 
         private static string MinigameDifficultyLabel(Minigame.MgDifficulty difficulty)
         {
@@ -231,7 +235,7 @@ namespace Overcooked
             if (_titlePrompt != null) _titlePrompt.text = pad ? Oc2Loc.T("A 버튼을 눌러 시작하세요") : TitleStartPrompt;
             if (_hintLabel != null) _hintLabel.text = pad
                 ? Oc2Loc.T("<color=#FFD96B><b>스틱</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>B</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>Y</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>A</b></color> 스테이지 입장")
-                : Oc2Loc.T("<color=#FFD96B><b>WASD</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>Shift</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>C</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>Enter</b></color> 스테이지 입장");
+                : MapKeyboardGuide();
             if (_closeSettingsLabel != null) _closeSettingsLabel.text = pad ? Oc2Loc.T("닫기 (B)") : Oc2Loc.T("닫기 (Esc)");
             _mainMenu?.RefreshPrompt();
             _storyMenu?.RefreshPrompt();
@@ -1116,7 +1120,7 @@ namespace Overcooked
             StyleButtonWithSprite(mapListToggle, btnSlateSprite, Oc2Palette.HudTextLight);
             _mapQuickStageListLabel = mapListToggle.GetComponentInChildren<TextMeshProUGUI>();
 
-            var camBtn = Oc2UiFactory.CreateButton("CamToggleBtn", topBar, _catalog, Oc2Loc.T("C 전체시점"), 18f,
+            var camBtn = Oc2UiFactory.CreateButton("CamToggleBtn", topBar, _catalog, Oc2Loc.T("{0} 전체시점", GameKeys.Label(KeyLayout.Map, GameAction.Camera)), 18f,
                 Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(152f, 48f),
                 new Vector2(1f, 0.5f), new Vector2(-224f, 1f), () => _director.ToggleOverviewCamera());
             StyleButtonWithSprite(camBtn, btnSlateSprite, Oc2Palette.AccentGold);
@@ -1376,7 +1380,7 @@ namespace Overcooked
                 new Vector2(580f, 48f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-316f, 44f));
             ApplySlicedSprite(hintPill.gameObject, woodTraySprite, Color.white, stripOutline: true);
             _hintLabel = Oc2UiFactory.CreateText("HintLabel", hintPill, _catalog,
-                Oc2Loc.T("<color=#FFD96B><b>WASD</b></color> 트럭 운전  <color=#A48668>·</color>  <color=#FFD96B><b>Shift</b></color> 부스트  <color=#A48668>·</color>  <color=#FFD96B><b>C</b></color> 시점 전환  <color=#A48668>·</color>  <color=#7EF2A8><b>Enter</b></color> 스테이지 입장"),
+                MapKeyboardGuide(),
                 16f, new Color32(246, 234, 212, 255));
             _hintLabel.rectTransform.offsetMin = new Vector2(14f, 2f);
             _hintLabel.rectTransform.offsetMax = new Vector2(-14f, 0f);
@@ -1486,7 +1490,7 @@ namespace Overcooked
             }
 
             // Glossy 3D Emerald CTA button on bottom-right of the parchment card
-            _enterStageButton = Oc2UiFactory.CreateButton("EnterStageBtn", _stageCard.transform, _catalog, Oc2Loc.T("주방 입장 (Enter)"), 20f,
+            _enterStageButton = Oc2UiFactory.CreateButton("EnterStageBtn", _stageCard.transform, _catalog, Oc2Loc.T("주방 입장 ({0})", GameKeys.Label(KeyLayout.Map, GameAction.Start)), 20f,
                 Oc2Palette.StatusEmerald, Color.white, new Vector2(214f, 66f),
                 new Vector2(1f, 0f), new Vector2(-132f, 56f), () => _director.TryLaunchStage(_cardStageId));
             StyleButtonWithSprite(_enterStageButton, _wmBtnEmeraldSprite, Color.white, addTextShadow: true);
@@ -1653,7 +1657,7 @@ namespace Overcooked
 
             // Start CTA button (unified Enter / Space / Pad A + click)
             _enterMinigameButton = Oc2UiFactory.CreateButton("EnterMinigameBtn", _minigameCard.transform, _catalog,
-                Oc2Loc.T("미니게임 시작 (Enter)"), 18f, Oc2Palette.StatusEmerald, Color.white, new Vector2(214f, 64f),
+                Oc2Loc.T("미니게임 시작 ({0})", GameKeys.Label(KeyLayout.Map, GameAction.Start)), 18f, Oc2Palette.StatusEmerald, Color.white, new Vector2(214f, 64f),
                 new Vector2(1f, 0f), new Vector2(-130f, 54f), () => _director.TryLaunchMinigame(_minigameCardStageId));
             StyleButtonWithSprite(_enterMinigameButton, _wmBtnEmeraldSprite, Color.white, addTextShadow: true);
             _enterMinigameButtonText = _enterMinigameButton.GetComponentInChildren<TextMeshProUGUI>();
@@ -1742,6 +1746,8 @@ namespace Overcooked
                 Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(200f, 46f),
                 new Vector2(1f, 0.705f), new Vector2(-146f, 0f), OnLanguageToggleClicked);
             ConfigureSettingsAction(langBtn, new Vector2(200f, 46f));
+            KeyboardSettingsView.Attach(card, _catalog, ControlPage.Map, new Vector2(.5f, .705f), Vector2.zero,
+                new Vector2(182f, 46f), () => { RefreshPromptLabels(); RefreshState(); });
 
             var mLbl = Oc2UiFactory.CreateText("MusicLbl", card, _catalog, Oc2Loc.T("배경 음악"), 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             mLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.51f);
@@ -1909,7 +1915,7 @@ namespace Overcooked
                     }
                 }
             }
-            if (_camToggleText != null) _camToggleText.text = _director.IsOverviewCamera ? Oc2Loc.T("C 추적시점") : Oc2Loc.T("C 전체시점");
+            if (_camToggleText != null) _camToggleText.text = _director.IsOverviewCamera ? Oc2Loc.T("{0} 추적시점", GameKeys.Label(KeyLayout.Map, GameAction.Camera)) : Oc2Loc.T("{0} 전체시점", GameKeys.Label(KeyLayout.Map, GameAction.Camera));
             if (_starsText != null)
             {
                 _starsText.text = Oc2Loc.T("<color=#FFD859><b>{0}</b></color> <size=16><color=#F7E8CE>별 획득</color></size>", Oc2GameSession.TotalStars());
@@ -2039,7 +2045,7 @@ namespace Overcooked
                 _minigameTrophyMountImg.color = visualLocked ? Oc2Palette.Hex("#363D49") : Oc2Palette.Hex("#2F1D4A");
 
             if (_minigameTitle != null) _minigameTitle.text = spec.TitleKo;
-            if (_minigameRule != null) _minigameRule.text = Minigame.MinigameCatalog.RuleLineKo(spec.family);
+            if (_minigameRule != null) _minigameRule.text = Minigame.MinigameHudView.FormatButtons(Minigame.MinigameCatalog.RuleLineKo(spec.family));
 
             if (_minigameMeta != null)
             {
