@@ -84,7 +84,7 @@ namespace Overcooked.Minigame
         public static int TargetScore(MinigameFamily f) => f switch
         {
             MinigameFamily.CastleShove => 25,
-            MinigameFamily.SushiMemory => 20,
+            MinigameFamily.SushiMemory => 50,
             MinigameFamily.SkyDive => 75,
             MinigameFamily.RaftKeepAway => 50,
             MinigameFamily.MineCartRace => 70,
