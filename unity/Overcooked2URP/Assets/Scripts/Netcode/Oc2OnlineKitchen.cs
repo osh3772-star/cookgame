@@ -646,9 +646,12 @@ namespace Overcooked
             string startKey = pad ? "A" : "Enter";
             if (beacon == null)
                 return hint + Oc2Loc.T("\n스테이지 근처에서 시작할 수 있습니다");
-            return beacon.IsMinigame
-                ? hint + Oc2Loc.T("\n{0} · 미니게임 · {1} 시작", beacon.Label, startKey)
-                : hint + Oc2Loc.T("\n{0} · {1} 요리 시작", beacon.Label, startKey);
+            if (beacon.IsMinigame)
+            {
+                string mgName = beacon.MinigameSpec != null ? beacon.MinigameSpec.TitleKo : beacon.Label;
+                return hint + Oc2Loc.T("\n{0} · 미니게임 · {1} 시작", mgName, startKey);
+            }
+            return hint + Oc2Loc.T("\n{0} · {1} 요리 시작", beacon.Label, startKey);
         }
 
         internal void OnGuestMove(ulong sender, Vector2 move, bool boost)

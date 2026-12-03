@@ -881,7 +881,16 @@ WorldMapHudView.MinigameCard.7,10,minigame-worldmap,Scripts/UI/WorldMapHudView.c
 WorldMapHudView.MinigameCard.8,10,minigame-worldmap,Scripts/UI/WorldMapHudView.cs,2075,1,개발 중,開発中,done,미니게임 전용 카드 개발 중 배지
 Oc2OnlineKitchen.Satellite.1,10,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,650,1,\n{0} · 미니게임 · {1} 시작,\n{0} ・ ミニゲーム ・ {1} 開始,done,온라인 공유맵 위성 비컨 안내
 Oc2OnlineKitchen.Satellite.2,10,minigame-online,Scripts/Netcode/Oc2OnlineKitchen.cs,651,1,\n{0} · {1} 요리 시작,\n{0} ・ {1} 料理開始,done,온라인 공유맵 요리 비컨 안내
-
+WorldMapSatelliteLayout.Theme.1,10,minigame-worldmap,Scripts/WorldMap/WorldMapSatelliteLayout.cs,89,1,양파 왕국 성,オニオン王国の城,done,테마별 미니게임 비컨 지역 라벨
+WorldMapSatelliteLayout.Theme.2,10,minigame-worldmap,Scripts/WorldMap/WorldMapSatelliteLayout.cs,90,1,초밥 마을,すしの村,done,테마별 미니게임 비컨 지역 라벨
+WorldMapSatelliteLayout.Theme.3,10,minigame-worldmap,Scripts/WorldMap/WorldMapSatelliteLayout.cs,91,1,시장 거리,市場通り,done,테마별 미니게임 비컨 지역 라벨
+WorldMapSatelliteLayout.Theme.4,10,minigame-worldmap,Scripts/WorldMap/WorldMapSatelliteLayout.cs,92,1,하늘 구름 섬,雲の浮島,done,테마별 미니게임 비컨 지역 라벨
+WorldMapSatelliteLayout.Theme.5,10,minigame-worldmap,Scripts/WorldMap/WorldMapSatelliteLayout.cs,93,1,광산 협곡,鉱山渓谷,done,테마별 미니게임 비컨 지역 라벨
+WorldMapSatelliteLayout.Theme.6,10,minigame-worldmap,Scripts/WorldMap/WorldMapSatelliteLayout.cs,94,1,숲속 강변,森の川辺,done,테마별 미니게임 비컨 지역 라벨
+WorldMapSatelliteLayout.Theme.7,10,minigame-worldmap,Scripts/WorldMap/WorldMapSatelliteLayout.cs,95,1,늪지 강변,沼地の川辺,done,테마별 미니게임 비컨 지역 라벨
+WorldMapSatelliteLayout.Theme.8,10,minigame-worldmap,Scripts/WorldMap/WorldMapSatelliteLayout.cs,97,1,우주 천문대,宇宙天文台,done,테마별 미니게임 비컨 지역 라벨
+WorldMapSatelliteLayout.Theme.9,10,minigame-worldmap,Scripts/WorldMap/WorldMapSatelliteLayout.cs,98,1,비치 라군,ビーチラグーン,done,테마별 미니게임 비컨 지역 라벨
+WorldMapSatelliteLayout.Theme.10,10,minigame-worldmap,Scripts/WorldMap/WorldMapSatelliteLayout.cs,99,1,윈터 광장,ウィンター広場,done,테마별 미니게임 비컨 지역 라벨
 MinigameDirector.clash,9,minigame-popup,Scripts/Minigame/Presentation/MinigameDirector.cs,0,1,상쇄!,相殺！,done,눈싸움: 상대 눈덩이끼리 부딪혀 상쇄될 때 팝업(2026-12-03 Claude).
 MinigameHudView.mirror,9,minigame-hint,Scripts/Minigame/Presentation/MinigameHudView.cs,0,1,거울 주방: 좌우 조작이 반대예요!,鏡のキッチン：左右の操作が逆です！,done,거울 주방(5-5·7-5) 규칙 카드 안내(2026-12-03 Claude).
 MinigameHudView.mirrorPrefix,9,minigame-hint,Scripts/Minigame/Presentation/MinigameHudView.cs,0,1,[좌우 반대] ,[左右反転] ,done,"거울 주방 진행 중 힌트 앞머리, 끝 공백 유지(2026-12-03 Claude)."

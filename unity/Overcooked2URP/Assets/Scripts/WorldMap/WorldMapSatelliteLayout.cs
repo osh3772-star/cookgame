@@ -5,330 +5,160 @@ using UnityEngine;
 namespace Overcooked
 {
     /// <summary>
-    /// Deterministic placement of minigame satellite beacons next to their parent
-    /// cooking beacons (design 2026-12-03 §2-4, §6):
-    ///   - Offset: 2.2 m from the parent beacon center.
-    ///   - Direction: perpendicular to road progression pointing outward toward the map
-    ///     edge first; mirrored to the opposite side (or obstacle-avoidance angle at the
-    ///     same 2.2 m radius) where terrain, reachability, neighbor beacons, or baked 3D
-    ///     diorama props block the primary spot.
-    ///   - Enter radius: 1.6 m (smaller than parent 2.35 m so overlap hands off cleanly).
+    /// Dedicated world-map minigame stage placement — ONE themed minigame stage per
+    /// MinigameFamily (11 total), placed naturally inside its matching world-map biome
+    /// and visually verified in Blender 3D against terrain, roads, props, and truck
+    /// reachability:
+    ///   1. CastleShove   (양파 왕국 성)  — grand wooden promenade east of Onion Castle
+    ///   2. SushiMemory   (초밥 마을)     — World 1 sushi village lane
+    ///   3. MarketCrane   (시장 거리)     — World 1 south market boulevard
+    ///   4. SkyDive       (하늘 구름 섬)  — World 2 sky cloud bridge center
+    ///   5. MineCartRace  (광산 협곡)     — World 2 minecart tunnel road
+    ///   6. ChopTiming    (숲속 강변)     — World 3 forest river island clearing
+    ///   7. RaftKeepAway  (늪지 강변)     — World 4 marsh river bridge bend
+    ///   8. RuneFloor     (마법학교)      — World 5 arcane academy terrace
+    ///   9. MeteorCatch   (우주 천문대)   — World 6 cosmos observatory road
+    ///  10. BeachVolley   (비치 라군)     — Beach DLC central turquoise lagoon
+    ///  11. Snowball      (윈터 광장)     — Winter Special stone-ringed frozen pond
+    ///
     /// Shared by WorldMapDirector and WorldMapReachabilityTests so runtime and tests agree.
     /// </summary>
     public static class WorldMapSatelliteLayout
     {
-        public const float OffsetMeters = 2.2f;
-        public const float EnterRadius = 1.6f;
-        public const float RingScale = 0.6f;
+        public const float EnterRadius = 1.85f;
+        public const float RingScale = 0.78f;
+        public const float MinParentBeaconSeparation = 2.50f;
+        public const int ExpectedThemeCount = 11;
+
+        public readonly struct ThemeSpot
+        {
+            public readonly Minigame.MinigameFamily Family;
+            public readonly string StageId;
+            public readonly string UnlockStageId;
+            public readonly string ThemeLabelKo;
+            public readonly float UnityX;
+            public readonly float UnityZ;
+
+            public ThemeSpot(
+                Minigame.MinigameFamily family,
+                string stageId,
+                string unlockStageId,
+                string themeLabelKo,
+                float unityX,
+                float unityZ)
+            {
+                Family = family;
+                StageId = stageId;
+                UnlockStageId = unlockStageId;
+                ThemeLabelKo = themeLabelKo;
+                UnityX = unityX;
+                UnityZ = unityZ;
+            }
+        }
 
         public readonly struct Placement
         {
             public readonly int StageIndex;
+            public readonly int UnlockStageIndex;
             public readonly WorldMapStageJson Stage;
             public readonly Minigame.MinigameSpec Spec;
+            public readonly string ThemeLabelKo;
             public readonly Vector3 Position;
-            public readonly float RelativeAngleDeg;
 
-            public Placement(int stageIndex, WorldMapStageJson stage, Minigame.MinigameSpec spec, Vector3 position, float relativeAngleDeg)
+            public Placement(
+                int stageIndex,
+                int unlockStageIndex,
+                WorldMapStageJson stage,
+                Minigame.MinigameSpec spec,
+                string themeLabelKo,
+                Vector3 position)
             {
                 StageIndex = stageIndex;
+                UnlockStageIndex = unlockStageIndex;
                 Stage = stage;
                 Spec = spec;
+                ThemeLabelKo = themeLabelKo;
                 Position = position;
-                RelativeAngleDeg = relativeAngleDeg;
             }
         }
 
-        // Angles (degrees relative to outward perpendicular) verified against both
-        // the baked 3D WorldMapConnected.fbx + WinterWorldMapIsland.fbx meshes (buildings,
-        // stalls, trees, cliffs, Santa/Reindeer) and the terrain reachability grid so every
-        // satellite sits cleanly on solid ground (or beach water lane) at exactly 2.2 m.
-        private static readonly Dictionary<string, float> VerifiedAngleOverridesDeg =
-            new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["tutorial"] = 15f,
-                ["story-1-1"] = 15f,
-                ["story-1-2"] = 180f,
-                ["story-1-4"] = 180f,
-                ["story-1-5"] = -15f,
-                ["story-1-6"] = 15f,
-                ["story-2-1"] = 180f,
-                ["story-2-2"] = -15f,
-                ["story-2-5"] = -90f,
-                ["story-2-6"] = 15f,
-                ["story-3-2"] = 45f,
-                ["story-3-3"] = 165f,
-                ["story-3-4"] = -135f,
-                ["story-3-6"] = 165f,
-                ["story-4-1"] = 150f,
-                ["story-4-2"] = 150f,
-                ["story-4-4"] = -15f,
-                ["story-4-6"] = 180f,
-                ["story-5-1"] = 15f,
-                ["story-5-2"] = 150f,
-                ["story-5-3"] = 30f,
-                ["story-5-4"] = 120f,
-                ["story-5-5"] = -30f,
-                ["story-5-6"] = -105f,
-                ["kevin-1"] = -45f,
-                ["kevin-2"] = 60f,
-                ["kevin-3"] = -165f,
-                ["kevin-4"] = -75f,
-                ["kevin-5"] = 60f,
-                ["kevin-6"] = -150f,
-                ["kevin-7"] = 135f,
-                ["kevin-8"] = 180f,
-                ["story-7-2"] = 120f,
-                ["story-7-3"] = -135f,
-                ["story-7-4"] = 135f,
-                ["story-7-5"] = 15f,
-                ["story-7-6"] = 150f,
-                ["story-8-1"] = -75f,
-                ["story-8-2"] = 180f,
-                ["story-8-4"] = 150f,
-                ["story-8-5"] = 120f,
-                ["story-8-6"] = -30f,
-                ["beach-01"] = 180f,
-                ["beach-04"] = 180f,
-                ["xmas-01"] = 180f,
-                ["xmas-02"] = 105f,
-                ["xmas-03"] = 165f,
-                ["xmas-04"] = -75f,
-                ["xmas-05"] = 135f,
-                ["xmas-06"] = 165f,
-                ["xmas-10"] = -30f,
-            };
-
-        private static readonly float[] FallbackCandidateDegs =
+        /// <summary>
+        /// Canonical 1:1 mapping of all 11 minigame families to their themed world-map
+        /// locations (Blender 3D mesh/BVH + terrain-grid flood-fill verified).
+        /// </summary>
+        public static readonly ThemeSpot[] ThemeSpots =
         {
-            0f, 180f, 15f, -15f, 30f, -30f, 165f, -165f, 150f, -150f,
-            45f, -45f, 135f, -135f, 60f, -60f, 120f, -120f, 75f, -75f, 105f, -105f, 90f, -90f
+            new ThemeSpot(Minigame.MinigameFamily.CastleShove,  "tutorial",  "tutorial",  "양파 왕국 성",  -2.50f,   3.00f),
+            new ThemeSpot(Minigame.MinigameFamily.SushiMemory,  "story-1-1", "story-1-1", "초밥 마을",      1.50f,  -5.50f),
+            new ThemeSpot(Minigame.MinigameFamily.MarketCrane,  "story-1-3", "story-1-3", "시장 거리",     -1.20f, -13.50f),
+            new ThemeSpot(Minigame.MinigameFamily.SkyDive,      "story-2-2", "story-2-2", "하늘 구름 섬", -46.50f,   3.50f),
+            new ThemeSpot(Minigame.MinigameFamily.MineCartRace, "story-2-5", "story-2-4", "광산 협곡",    -52.20f, -13.90f),
+            new ThemeSpot(Minigame.MinigameFamily.ChopTiming,   "kevin-3",   "story-3-1", "숲속 강변",     29.80f,  12.20f),
+            new ThemeSpot(Minigame.MinigameFamily.RaftKeepAway, "story-4-4", "story-4-1", "늪지 강변",    -41.50f, -39.50f),
+            new ThemeSpot(Minigame.MinigameFamily.RuneFloor,    "story-5-4", "story-5-1", "마법학교",       0.00f,  22.20f),
+            new ThemeSpot(Minigame.MinigameFamily.MeteorCatch,  "story-6-3", "story-6-1", "우주 천문대",  -48.50f,  51.50f),
+            new ThemeSpot(Minigame.MinigameFamily.BeachVolley,  "beach-01",  "beach-01",  "비치 라군",     24.00f, -31.50f),
+            new ThemeSpot(Minigame.MinigameFamily.Snowball,     "xmas-01",   "xmas-01",   "윈터 광장",     33.50f, -11.00f),
         };
 
         public static List<Placement> ComputeAll(WorldMapTerrainSampler sampler)
         {
-            var placements = new List<Placement>();
+            var placements = new List<Placement>(ThemeSpots.Length);
             if (sampler == null || sampler.Data == null || sampler.Data.stages == null) return placements;
 
             var stages = sampler.Data.stages;
-            int count = stages.Length;
-            if (count == 0) return placements;
-
-            var stagePositions = new Vector3[count];
-            Vector2 centroid = Vector2.zero;
-            for (int i = 0; i < count; i++)
+            var stageIndexById = new Dictionary<string, int>(stages.Length, StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < stages.Length; i++)
             {
-                stagePositions[i] = WorldMapTerrainSampler.JsonPosToUnity(stages[i].pos);
-                centroid += new Vector2(stagePositions[i].x, stagePositions[i].z);
+                if (!string.IsNullOrEmpty(stages[i].id))
+                    stageIndexById[stages[i].id] = i;
             }
-            centroid /= count;
 
-            Vector3 spawnPos = sampler.GetSpawnUnityPos();
-            var placedXZ = new List<Vector2>(count);
-
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < ThemeSpots.Length; i++)
             {
-                var stage = stages[i];
-                var spec = Minigame.MinigameCatalog.Resolve(stage.id);
+                var spot = ThemeSpots[i];
+                var spec = Minigame.MinigameCatalog.Resolve(spot.StageId);
                 if (spec == null) continue;
 
-                Vector3 parentPos = stagePositions[i];
-                var parentSample = sampler.Sample(parentPos.x, parentPos.z);
-                Vector2 tangent = ComputeRoadTangent(stages, stagePositions, i);
-                Vector2 outward = PickOutwardNormal(tangent, new Vector2(parentPos.x, parentPos.z), centroid);
-                float baseAngleRad = Mathf.Atan2(outward.y, outward.x);
-
-                if (VerifiedAngleOverridesDeg.TryGetValue(stage.id, out float overrideDeg))
+                int stageIdx = stageIndexById.TryGetValue(spot.StageId, out int si) ? si : -1;
+                int unlockIdx = stageIndexById.TryGetValue(spot.UnlockStageId, out int ui) ? ui : stageIdx;
+                var stageJson = stageIdx >= 0 ? stages[stageIdx] : new WorldMapStageJson
                 {
-                    if (TryEvaluateCandidate(sampler, stages, stagePositions, placedXZ, spawnPos, i, parentPos, parentSample, baseAngleRad, overrideDeg,
-                        out Vector3 pos, requireSurfaceMatch: true))
-                    {
-                        placedXZ.Add(new Vector2(pos.x, pos.z));
-                        placements.Add(new Placement(i, stage, spec, pos, overrideDeg));
-                        continue;
-                    }
-                }
+                    id = spot.StageId,
+                    label = spot.ThemeLabelKo,
+                    world = spot.ThemeLabelKo,
+                    kind = "story"
+                };
 
-                bool found = false;
-                Vector3 bestPos = Vector3.zero;
-                float bestDeg = 0f;
-
-                // Pass 1: outward (0°) -> mirror (180°) -> small sweeps matching parent surface kind
-                for (int c = 0; c < FallbackCandidateDegs.Length; c++)
-                {
-                    float deg = FallbackCandidateDegs[c];
-                    if (TryEvaluateCandidate(sampler, stages, stagePositions, placedXZ, spawnPos, i, parentPos, parentSample, baseAngleRad, deg,
-                        out Vector3 pos, requireSurfaceMatch: true))
-                    {
-                        bestPos = pos;
-                        bestDeg = deg;
-                        found = true;
-                        break;
-                    }
-                }
-
-                // Pass 2: relax surface-kind match if no same-kind spot existed
-                if (!found)
-                {
-                    for (int c = 0; c < FallbackCandidateDegs.Length; c++)
-                    {
-                        float deg = FallbackCandidateDegs[c];
-                        if (TryEvaluateCandidate(sampler, stages, stagePositions, placedXZ, spawnPos, i, parentPos, parentSample, baseAngleRad, deg,
-                            out Vector3 pos, requireSurfaceMatch: false))
-                        {
-                            bestPos = pos;
-                            bestDeg = deg;
-                            found = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (!found)
-                {
-                    // Last-resort direct outward placement grounded to terrain
-                    float ux = parentPos.x + outward.x * OffsetMeters;
-                    float uz = parentPos.z + outward.y * OffsetMeters;
-                    var s = sampler.Sample(ux, uz);
-                    bestPos = new Vector3(ux, GroundHeight(parentPos, parentSample, s), uz);
-                    bestDeg = 0f;
-                }
-
-                placedXZ.Add(new Vector2(bestPos.x, bestPos.z));
-                placements.Add(new Placement(i, stage, spec, bestPos, bestDeg));
+                float y = GroundHeight(sampler, spot.UnityX, spot.UnityZ, stageJson);
+                var pos = new Vector3(spot.UnityX, y, spot.UnityZ);
+                placements.Add(new Placement(stageIdx, unlockIdx, stageJson, spec, spot.ThemeLabelKo, pos));
             }
 
             return placements;
         }
 
-        private static bool TryEvaluateCandidate(
-            WorldMapTerrainSampler sampler,
-            WorldMapStageJson[] stages,
-            Vector3[] stagePositions,
-            List<Vector2> placedXZ,
-            Vector3 spawnPos,
-            int stageIndex,
-            Vector3 parentPos,
-            WorldMapTerrainSample parentSample,
-            float baseAngleRad,
-            float relDeg,
-            out Vector3 worldPos,
-            bool requireSurfaceMatch)
+        private static float GroundHeight(WorldMapTerrainSampler sampler, float ux, float uz, WorldMapStageJson refStage)
         {
-            float ang = baseAngleRad + relDeg * Mathf.Deg2Rad;
-            float ux = parentPos.x + Mathf.Cos(ang) * OffsetMeters;
-            float uz = parentPos.z + Mathf.Sin(ang) * OffsetMeters;
-
             var s = sampler.Sample(ux, uz);
-            worldPos = new Vector3(ux, GroundHeight(parentPos, parentSample, s), uz);
-
-            if (!s.IsDrivable) return false;
-            if (requireSurfaceMatch)
+            if (s.kind == 3)
             {
-                bool match = parentSample.IsWaterLane ? s.IsWaterLane : !s.IsWaterLane;
-                if (!match) return false;
-            }
-            if (Mathf.Abs(s.heightY - parentSample.heightY) > 0.70f) return false;
-
-            // Keep clear of all other parent cooking beacons
-            for (int j = 0; j < stagePositions.Length; j++)
-            {
-                if (j == stageIndex) continue;
-                float dx = ux - stagePositions[j].x;
-                float dz = uz - stagePositions[j].z;
-                if (dx * dx + dz * dz < 2.25f * 2.25f) return false;
-            }
-
-            // Keep clear of already-placed satellite beacons
-            for (int j = 0; j < placedXZ.Count; j++)
-            {
-                float dx = ux - placedXZ[j].x;
-                float dz = uz - placedXZ[j].y;
-                if (dx * dx + dz * dz < 1.90f * 1.90f) return false;
-            }
-
-            // Keep clear of story-2-1's JumpToStage landing point
-            if (string.Equals(stages[stageIndex].id, "story-2-1", StringComparison.OrdinalIgnoreCase))
-            {
-                float jx = parentPos.x - 1.75f;
-                float jz = parentPos.z + 0.30f;
-                float dx = ux - jx;
-                float dz = uz - jz;
-                if (dx * dx + dz * dz < 1.80f * 1.80f) return false;
-            }
-
-            // Keep clear of initial truck spawn
-            {
-                float dx = ux - spawnPos.x;
-                float dz = uz - spawnPos.z;
-                if (dx * dx + dz * dz < 1.70f * 1.70f) return false;
-            }
-
-            return true;
-        }
-
-        private static float GroundHeight(Vector3 parentPos, WorldMapTerrainSample parentSample, WorldMapTerrainSample satSample)
-        {
-            // Water-lane beacons (beach lagoon, river stages) float slightly above StylizedWorldSea (y = -0.14);
-            // preserve their parent elevation offset above the water grid so satellites never submerge.
-            if (parentSample.IsWaterLane)
-            {
-                return satSample.heightY + Mathf.Max(0f, parentPos.y - parentSample.heightY);
-            }
-            return satSample.heightY;
-        }
-
-        private static bool IsChainLink(WorldMapStageJson a, WorldMapStageJson b)
-        {
-            if (a.id == "tutorial" && b.id == "story-1-1") return true;
-            if (a.kind == "winter" && b.kind == "winter") return true;
-            if (a.kind == "kevin" || b.kind == "kevin") return false;
-            return !string.IsNullOrEmpty(a.world) && a.world == b.world;
-        }
-
-        private static Vector2 ComputeRoadTangent(WorldMapStageJson[] stages, Vector3[] positions, int index)
-        {
-            Vector2 p = new Vector2(positions[index].x, positions[index].z);
-            Vector2 acc = Vector2.zero;
-
-            if (index > 0 && IsChainLink(stages[index - 1], stages[index]))
-            {
-                Vector2 prev = new Vector2(positions[index - 1].x, positions[index - 1].z);
-                Vector2 d = p - prev;
-                if (d.sqrMagnitude > 1e-6f) acc += d.normalized;
-            }
-            if (index + 1 < stages.Length && IsChainLink(stages[index], stages[index + 1]))
-            {
-                Vector2 next = new Vector2(positions[index + 1].x, positions[index + 1].z);
-                Vector2 d = next - p;
-                if (d.sqrMagnitude > 1e-6f) acc += d.normalized;
-            }
-
-            if (acc.sqrMagnitude > 1e-6f) return acc.normalized;
-
-            // Standalone beacon (e.g. kevin): tangent perpendicular to vector from nearest stage
-            float bestDistSq = float.MaxValue;
-            Vector2 fromNearest = Vector2.right;
-            for (int j = 0; j < positions.Length; j++)
-            {
-                if (j == index) continue;
-                Vector2 d = p - new Vector2(positions[j].x, positions[j].z);
-                float sq = d.sqrMagnitude;
-                if (sq > 1e-6f && sq < bestDistSq)
+                // Beach lagoon water-lane beacons sit cleanly above StylizedWorldSea (y = -0.14)
+                // using the same pontoon height offset as beach-01..13 (~0.33 m).
+                float waterOffset = 0.46f;
+                if (refStage != null && refStage.pos != null && refStage.pos.Length >= 3)
                 {
-                    bestDistSq = sq;
-                    fromNearest = d.normalized;
+                    var refPos = WorldMapTerrainSampler.JsonPosToUnity(refStage.pos);
+                    var refSample = sampler.Sample(refPos.x, refPos.z);
+                    if (refSample.kind == 3)
+                    {
+                        float delta = refPos.y - refSample.heightY;
+                        if (delta > 0.05f && delta < 1.0f) waterOffset = delta;
+                    }
                 }
+                return s.heightY + waterOffset;
             }
-            return new Vector2(-fromNearest.y, fromNearest.x);
-        }
-
-        private static Vector2 PickOutwardNormal(Vector2 tangent, Vector2 pos, Vector2 mapCentroid)
-        {
-            Vector2 n1 = new Vector2(-tangent.y, tangent.x);
-            Vector2 n2 = new Vector2(tangent.y, -tangent.x);
-            Vector2 outwardRef = pos - mapCentroid;
-            return Vector2.Dot(n1, outwardRef) >= Vector2.Dot(n2, outwardRef) ? n1 : n2;
+            return s.heightY;
         }
     }
 }

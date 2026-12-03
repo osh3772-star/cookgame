@@ -538,25 +538,25 @@ namespace Overcooked
                 _beacons.Add(beacon);
             }
 
-            // Minigame satellite beacons (design 2026-12-03): one compact violet beacon
-            // beside every parent stage resolved by MinigameCatalog, inheriting parent lock
-            // and under-development state and showing the saved trophy win mark.
+            // Dedicated themed minigame beacons: one violet landmark per MinigameFamily (11 total)
+            // placed naturally in its matching world-map theme, inheriting the theme entrance's
+            // lock state and showing the saved trophy win mark.
             var satContainer = new GameObject("MinigameSatelliteBeacons").transform;
             satContainer.SetParent(_worldRoot, false);
             var placements = WorldMapSatelliteLayout.ComputeAll(Sampler);
             for (int i = 0; i < placements.Count; i++)
             {
                 var p = placements[i];
-                var parent = p.StageIndex >= 0 && p.StageIndex < _beacons.Count ? _beacons[p.StageIndex] : null;
-                bool underDev = parent != null ? parent.IsUnderDevelopment : Oc2CourseData.IsStageUnderDevelopment(p.Stage.id);
-                bool locked = parent != null ? parent.IsLocked : underDev;
+                var unlockParent = p.UnlockStageIndex >= 0 && p.UnlockStageIndex < _beacons.Count ? _beacons[p.UnlockStageIndex] : null;
+                bool underDev = unlockParent != null ? unlockParent.IsUnderDevelopment : Oc2CourseData.IsStageUnderDevelopment(p.Stage.id);
+                bool locked = unlockParent != null ? unlockParent.IsLocked : underDev;
                 bool hasWin = Oc2GameSession.HasWonMinigame(p.Stage.id);
 
                 var satGo = new GameObject($"SatelliteBeacon_{p.Stage.id}");
                 satGo.transform.SetParent(satContainer, false);
                 satGo.transform.position = p.Position;
                 var satBeacon = satGo.AddComponent<WorldMapStageBeacon>();
-                satBeacon.InitializeMinigame(p.Stage, p.Spec, catalog, hasWin, locked, underDev);
+                satBeacon.InitializeMinigame(p.Stage, p.Spec, catalog, hasWin, locked, underDev, p.ThemeLabelKo);
                 _satellites.Add(satBeacon);
             }
         }
@@ -859,6 +859,18 @@ namespace Overcooked
                 if (string.Equals(_satellites[i].StageId, stageId, StringComparison.OrdinalIgnoreCase))
                     return _satellites[i];
             }
+            var family = Minigame.MinigameCatalog.FamilyFor(stageId);
+            return family != Minigame.MinigameFamily.None ? FindMinigameBeacon(family) : null;
+        }
+
+        public WorldMapStageBeacon FindMinigameBeacon(Minigame.MinigameFamily family)
+        {
+            if (family == Minigame.MinigameFamily.None) return null;
+            for (int i = 0; i < _satellites.Count; i++)
+            {
+                if (_satellites[i].MinigameSpec != null && _satellites[i].MinigameSpec.family == family)
+                    return _satellites[i];
+            }
             return null;
         }
 
@@ -936,7 +948,9 @@ namespace Overcooked
                     _launchOnlineMinigame(chosenId);
                 return;
             }
-            if (IsStageLocked(chosenId))
+            var sat = FindSatelliteBeacon(chosenId);
+            bool locked = sat != null ? sat.IsLocked : IsStageLocked(chosenId);
+            if (locked)
             {
                 Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
                 return;

@@ -71,7 +71,8 @@ namespace Overcooked.Tests
             yield return null;
 
             Assert.That(map.TotalStageCount, Is.EqualTo(78), "cooking stage beacon count must remain 78");
-            Assert.That(map.SatelliteBeaconCount, Is.EqualTo(78), "every world-map stage resolved by MinigameCatalog needs a satellite");
+            Assert.That(map.SatelliteBeaconCount, Is.EqualTo(WorldMapSatelliteLayout.ExpectedThemeCount),
+                "world map must spawn exactly one dedicated minigame beacon per theme (11 total)");
 
             // Legacy MinigameBtn on StageEntryCard must be gone.
             Assert.That(GameObject.Find("MinigameBtn"), Is.Null, "legacy MinigameBtn must be removed from StageEntryCard");
@@ -123,11 +124,11 @@ namespace Overcooked.Tests
                 map.EnterExploreState(instant: true);
                 yield return null;
 
-                // 1. Progression-locked stage (story-1-2 before clearing 1-1)
-                map.JumpToMinigame("story-1-2");
+                // 1. Progression-locked theme beacon (MarketCrane at story-1-3 before clearing 1-2)
+                map.JumpToMinigame("story-1-3");
                 yield return null;
                 Assert.That(map.NearestBeacon?.IsMinigame, Is.True);
-                Assert.That(map.NearestBeacon.IsLocked, Is.True, "satellite must inherit progression lock from parent");
+                Assert.That(map.NearestBeacon.IsLocked, Is.True, "themed minigame beacon must inherit theme progression lock");
                 var enterBtn = GameObject.Find("EnterMinigameBtn")?.GetComponent<Button>();
                 Assert.That(enterBtn, Is.Not.Null);
                 Assert.That(enterBtn.interactable, Is.False);
@@ -135,22 +136,13 @@ namespace Overcooked.Tests
                 map.TryLaunchFocused();
                 for (int i = 0; i < 15; i++) yield return null;
                 Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("WorldMapScene"),
-                    "locked satellite must refuse launch");
+                    "locked themed minigame beacon must refuse launch");
 
-                // 2. Under-development stage (story-7-3)
-                map.JumpToMinigame("story-7-3");
-                yield return null;
-                Assert.That(map.NearestBeacon?.IsMinigame, Is.True);
-                Assert.That(map.NearestBeacon.IsUnderDevelopment, Is.True);
-                Assert.That(map.NearestBeacon.IsLocked, Is.True);
-                enterBtn = GameObject.Find("EnterMinigameBtn")?.GetComponent<Button>();
-                Assert.That(enterBtn, Is.Not.Null);
-                Assert.That(enterBtn.interactable, Is.False);
-                Assert.That(ReadChildTmpText(enterBtn.gameObject), Does.Contain("개발 중"));
-                map.TryLaunchFocused();
+                // 2. Programmatic under-development stage launch (story-7-3) still refuses launch
+                map.TryLaunchMinigame("story-7-3");
                 for (int i = 0; i < 15; i++) yield return null;
                 Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("WorldMapScene"),
-                    "under-development satellite must refuse launch");
+                    "under-development minigame stage must refuse launch");
             }
             finally
             {
@@ -310,28 +302,28 @@ namespace Overcooked.Tests
                 map.EnterExploreState(instant: true);
                 yield return SettleFrames(12);
 
-                // 6 world representative satellite beacons + cards
-                (string stageId, string fileName)[] worlds =
+                // Capture ALL 11 themed minigame stages across the world map!
+                (string stageId, string fileName)[] themes =
                 {
-                    ("tutorial", "01_castle_tutorial_satellite"),
-                    ("story-1-1", "02_sushi_1_1_satellite"),
-                    ("story-1-5", "03_sky_1_5_satellite"),
-                    ("story-2-4", "04_mine_2_4_satellite"),
-                    ("beach-01", "05_beach_01_satellite"),
-                    ("xmas-01", "06_winter_xmas_01_satellite"),
+                    ("tutorial",  "01_castle_shove"),
+                    ("story-1-1", "02_sushi_memory"),
+                    ("story-1-3", "03_market_crane"),
+                    ("story-2-2", "04_sky_dive"),
+                    ("story-2-5", "05_mine_cart"),
+                    ("kevin-3",   "06_forest_chop"),
+                    ("story-4-4", "07_marsh_raft"),
+                    ("story-5-4", "08_arcane_rune"),
+                    ("story-6-3", "09_cosmos_meteor"),
+                    ("beach-01",  "10_beach_volley"),
+                    ("xmas-01",   "11_winter_snowball"),
                 };
-                foreach (var (stageId, fileName) in worlds)
+                foreach (var (stageId, fileName) in themes)
                 {
                     map.JumpToMinigame(stageId);
                     yield return SettleFrames(10);
-                    Assert.That(map.NearestBeacon?.IsMinigame, Is.True, $"expected minigame satellite at {stageId}");
+                    Assert.That(map.NearestBeacon?.IsMinigame, Is.True, $"expected themed minigame beacon at {stageId}");
                     CaptureWithUi(outDir, fileName);
                 }
-
-                // Under-development satellite (world 7)
-                map.JumpToMinigame("story-7-3");
-                yield return SettleFrames(10);
-                CaptureWithUi(outDir, "07b_dev_satellite_7_3");
 
                 // Online guest card ("방장이 시작")
                 yield return SceneManager.LoadSceneAsync("WorldMapScene");
@@ -342,19 +334,19 @@ namespace Overcooked.Tests
                 map.JumpToMinigame("xmas-01");
                 yield return SettleFrames(10);
                 Assert.That(ReadChildTmpText(GameObject.Find("EnterMinigameBtn")), Is.EqualTo("방장이 시작"));
-                CaptureWithUi(outDir, "09_online_guest_minigame_card");
+                CaptureWithUi(outDir, "14_online_guest_minigame_card");
 
-                // Progression-locked satellite (PlaytestUnlockAllStages = false)
+                // Progression-locked theme beacon (PlaytestUnlockAllStages = false)
                 Oc2GameSession.PlaytestUnlockAllStages = false;
                 yield return SceneManager.LoadSceneAsync("WorldMapScene");
                 yield return WaitUntil(() => WorldMapDirector.Instance != null && WorldMapDirector.Instance.Sampler != null, 20f);
                 map = WorldMapDirector.Instance;
                 map.EnterExploreState(instant: true);
                 yield return SettleFrames(8);
-                map.JumpToMinigame("story-1-2");
+                map.JumpToMinigame("story-1-3");
                 yield return SettleFrames(10);
                 Assert.That(map.NearestBeacon?.IsLocked, Is.True);
-                CaptureWithUi(outDir, "07_locked_satellite_story_1_2");
+                CaptureWithUi(outDir, "12_locked_market_crane");
 
                 // Japanese mode minigame card (no tofu check)
                 Oc2GameSession.PlaytestUnlockAllStages = true;
@@ -368,7 +360,7 @@ namespace Overcooked.Tests
                 yield return SettleFrames(10);
                 Assert.That(ReadTmpText("MinigameTitle"), Is.EqualTo("回転寿司カバー記憶戦"));
                 Assert.That(ReadChildTmpText(GameObject.Find("EnterMinigameBtn")), Is.EqualTo("ミニゲーム開始 (Enter)"));
-                CaptureWithUi(outDir, "08_japanese_minigame_card");
+                CaptureWithUi(outDir, "13_japanese_minigame_card");
 
                 Debug.Log("[MGSAT_CAPTURE] DONE dir=" + outDir);
             }

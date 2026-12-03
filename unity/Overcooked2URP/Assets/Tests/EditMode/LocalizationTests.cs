@@ -56,8 +56,8 @@ namespace Overcooked.Tests
             // batch 8 (minigame, 131 rows) - 1 intra-batch collision
             // (나 · {n0} / 나 · {n1} share the runtime key 나 · {0}) = 861,
             // + batch 9 (service receipt, 7 rows) = 868,
-            // + batch 10 (minigame satellite beacons & card, 11 rows) = 879.
-            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(879), "strings-ja.json entry count");
+            // + batch 10 (minigame beacons/cards + popups/hints + 10 theme labels) = 893.
+            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(893), "strings-ja.json entry count");
         }
 
         [Test]
@@ -84,8 +84,10 @@ namespace Overcooked.Tests
             Assert.That(Oc2Loc.T("미니게임 · {0}", Overcooked.Minigame.MinigameCatalog.TitleKo(
                 Overcooked.Minigame.MinigameFamily.MarketCrane)), Is.EqualTo("ミニゲーム ・ 市場クレーンつかみ"));
             Assert.That(Oc2Loc.T("목표 {0}점", 100), Is.EqualTo("目標 100点"));
-            // Minigame satellite beacon & card strings.
-            Assert.That(Oc2Loc.T("{0} · 미니게임", "1-1"), Is.EqualTo("1-1 ・ ミニゲーム"));
+            // Themed minigame beacon & card strings.
+            Assert.That(Oc2Loc.T("{0} · 미니게임", Oc2Loc.T("초밥 마을")), Is.EqualTo("すしの村 ・ ミニゲーム"));
+            Assert.That(Oc2Loc.T("윈터 광장"), Is.EqualTo("ウィンター広場"));
+            Assert.That(Oc2Loc.T("비치 라군"), Is.EqualTo("ビーチラグーン"));
             Assert.That(Oc2Loc.T("미니게임 시작 (Enter)"), Is.EqualTo("ミニゲーム開始 (Enter)"));
             Assert.That(Oc2Loc.T("미니게임 시작 (A)"), Is.EqualTo("ミニゲーム開始 (A)"));
             Assert.That(Oc2Loc.T("난이도 {0}", Oc2Loc.T("하")), Is.EqualTo("難易度 低"));

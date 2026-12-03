@@ -17,20 +17,30 @@ namespace Overcooked.Tests
     public sealed class MinigameSatelliteEditModeTests
     {
         [Test]
-        public void SatellitePlacementCountMatchesMinigameCatalogResolveTargets()
+        public void SatellitePlacementCountMatchesAllElevenMinigameThemes()
         {
             var sampler = WorldMapTerrainSampler.LoadFromResources();
             Assert.That(sampler, Is.Not.Null);
 
-            int resolveCount = 0;
-            foreach (var stage in sampler.Data.stages)
+            var expectedFamilies = new System.Collections.Generic.HashSet<MinigameFamily>();
+            foreach (MinigameFamily fam in Enum.GetValues(typeof(MinigameFamily)))
             {
-                if (MinigameCatalog.Resolve(stage.id) != null) resolveCount++;
+                if (fam != MinigameFamily.None) expectedFamilies.Add(fam);
             }
 
             var placements = WorldMapSatelliteLayout.ComputeAll(sampler);
-            Assert.That(resolveCount, Is.EqualTo(78), "expected all 78 world-map stages to resolve a minigame");
-            Assert.That(placements.Count, Is.EqualTo(resolveCount), "satellite count must match Resolve targets");
+            Assert.That(placements.Count, Is.EqualTo(expectedFamilies.Count),
+                "expected exactly one themed minigame beacon per MinigameFamily");
+
+            var actualFamilies = new System.Collections.Generic.HashSet<MinigameFamily>();
+            foreach (var p in placements)
+            {
+                Assert.That(p.Spec, Is.Not.Null);
+                Assert.That(actualFamilies.Add(p.Spec.family), Is.True, $"duplicate theme beacon for {p.Spec.family}");
+                Assert.That(string.IsNullOrWhiteSpace(p.ThemeLabelKo), Is.False);
+            }
+            Assert.That(actualFamilies.SetEquals(expectedFamilies), Is.True,
+                "every MinigameFamily must be represented on the world map");
         }
 
         [Test]

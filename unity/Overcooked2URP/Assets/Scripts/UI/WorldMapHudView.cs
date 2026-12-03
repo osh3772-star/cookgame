@@ -2033,7 +2033,8 @@ namespace Overcooked
             Color badgeCol = visualLocked ? Oc2Palette.CounterTopSlate : Oc2Palette.MinigameVioletDeep;
             if (_minigameThemeRibbon != null) _minigameThemeRibbon.color = accent;
             if (_minigameKindBadgeImg != null) _minigameKindBadgeImg.color = badgeCol;
-            if (_minigameKindText != null) _minigameKindText.text = Oc2Loc.T("{0} · 미니게임", beacon.Label);
+            string themeName = !string.IsNullOrEmpty(beacon.MinigameThemeLabel) ? Oc2Loc.T(beacon.MinigameThemeLabel) : beacon.Label;
+            if (_minigameKindText != null) _minigameKindText.text = Oc2Loc.T("{0} · 미니게임", themeName);
             if (_minigameTrophyMountImg != null)
                 _minigameTrophyMountImg.color = visualLocked ? Oc2Palette.Hex("#363D49") : Oc2Palette.Hex("#2F1D4A");
 

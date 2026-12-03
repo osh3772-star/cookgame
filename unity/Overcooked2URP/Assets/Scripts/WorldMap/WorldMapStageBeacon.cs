@@ -19,6 +19,7 @@ namespace Overcooked
         public bool IsMinigame { get; private set; }
         public bool HasMinigameWin { get; private set; }
         public Minigame.MinigameSpec MinigameSpec { get; private set; }
+        public string MinigameThemeLabel { get; private set; }
         public int BestStars { get; private set; }
         public int BestScore { get; private set; }
 
@@ -223,10 +224,10 @@ namespace Overcooked
         }
 
         /// <summary>
-        /// Initializes a compact violet minigame satellite beacon seated beside its parent
-        /// cooking stage (design 2026-12-03 §2-1, §2-3): 0.6 ring scale, lower plinth,
-        /// violet ring/glow/pennant, "{label} · 미니게임" world badge, and trophy symbol
-        /// (golden filled when won, slate unfilled otherwise; greyed when locked/dev).
+        /// Initializes a dedicated themed violet minigame beacon placed naturally inside
+        /// its matching world-map biome: compact violet ring/glow/pennant, the minigame's
+        /// localized title on the enamel plaque, and a trophy symbol (golden filled when
+        /// won, slate unfilled otherwise; greyed when locked/dev).
         /// </summary>
         public void InitializeMinigame(
             WorldMapStageJson spec,
@@ -234,10 +235,12 @@ namespace Overcooked
             Oc2AssetCatalog catalog,
             bool hasWin,
             bool isLocked = false,
-            bool isUnderDevelopment = false)
+            bool isUnderDevelopment = false,
+            string themeLabelKo = null)
         {
             IsMinigame = true;
             MinigameSpec = minigameSpec;
+            MinigameThemeLabel = !string.IsNullOrEmpty(themeLabelKo) ? themeLabelKo : spec.world;
             StageId = spec.id;
             Label = spec.label;
             WorldTitle = spec.world;
@@ -250,13 +253,13 @@ namespace Overcooked
             IsHighlightPlayable = false;
 
             _baseRingRadius = WorldMapSatelliteLayout.RingScale;
-            _baseRingHeight = 0.022f;
+            _baseRingHeight = 0.025f;
             _crownBaseY = 1.16f;
             _mpb = new MaterialPropertyBlock();
 
             Color ringColor = IsLocked ? Oc2Palette.CounterTopSlate : Oc2Palette.MinigameViolet;
 
-            // Compact violet halo ring (0.6 scale)
+            // Distinctive violet halo ring (0.78 scale for standalone themed minigame stages)
             var ringGo = StageWorkshop.Spawn(StageWorkshop.Load("RouteSignalRing"), transform, Vector3.zero, Vector3.one);
             ringGo.name = "BeaconRing";
             ringGo.transform.localPosition = new Vector3(0f, StageKind == "winter" ? 0.088f : 0.056f, 0f);
@@ -271,17 +274,17 @@ namespace Overcooked
             _mpb.SetColor("_Color", ringColor * 1.18f);
             _ringRenderer.SetPropertyBlock(_mpb);
 
-            // Reduced-height satellite plinth and enamel seal
-            float plinthWidth = 0.78f;
-            float plinthHeight = 0.62f;
+            // Compact themed minigame plinth and enamel seal
+            float plinthWidth = 0.94f;
+            float plinthHeight = 0.72f;
             float plinthY = StageKind == "winter" ? 0.002f : -0.022f;
             Color plinthTint = IsLocked ? Oc2Palette.HudTextMuted : Color.Lerp(Color.white, Oc2Palette.MinigameVioletSoft, 0.25f);
             PlaceMarker("WayfinderDial", "BeaconPlinth", transform, Vector3.up * plinthY,
                 new Vector3(plinthWidth, plinthHeight, plinthWidth), plinthTint);
 
             PlaceMarker("RouteEnamelSeal", "RouteSeal", transform,
-                Vector3.up * (StageKind == "winter" ? 0.094f : 0.064f),
-                Vector3.one * 0.48f, IsLocked ? Oc2Palette.HudTextMuted : Oc2Palette.MinigameVioletSoft);
+                Vector3.up * (StageKind == "winter" ? 0.096f : 0.066f),
+                Vector3.one * 0.58f, IsLocked ? Oc2Palette.HudTextMuted : Oc2Palette.MinigameVioletSoft);
 
             // Soft violet ground glow matching the ring
             var glowSprite = catalog != null ? catalog.GetSprite("ui_circle") : null;
@@ -292,12 +295,12 @@ namespace Overcooked
                 glowGo.transform.localPosition = new Vector3(0f, StageKind == "winter" ? 0.125f : 0.10f, 0f);
                 glowGo.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
                 float glowWidth = Mathf.Max(glowSprite.bounds.size.x, 0.01f);
-                _glowBaseScale = 2.15f / glowWidth;
+                _glowBaseScale = 2.55f / glowWidth;
                 glowGo.transform.localScale = Vector3.one * _glowBaseScale;
                 _glowRenderer = glowGo.AddComponent<SpriteRenderer>();
                 _glowRenderer.sprite = glowSprite;
                 _glowColor = ringColor;
-                _glowColor.a = IsLocked ? 0.045f : 0.16f;
+                _glowColor.a = IsLocked ? 0.045f : 0.18f;
                 _glowRenderer.color = _glowColor;
             }
 
@@ -306,14 +309,14 @@ namespace Overcooked
             _crownTransform.SetParent(transform, false);
             _crownTransform.localPosition = new Vector3(0f, _crownBaseY, 0f);
 
-            // World-space TMP badge: "{label} · 미니게임" (+ locked/dev suffix matching cooking grammar)
+            // World-space TMP badge: minigame title (+ locked/dev suffix matching cooking grammar)
             var labelGo = new GameObject("BadgeText");
             labelGo.transform.SetParent(_crownTransform, false);
             labelGo.transform.localPosition = new Vector3(0f, StageKind == "winter" ? 0.34f : 0.26f, 0f);
             labelGo.transform.localRotation = Quaternion.Euler(42f, 0f, 0f);
             var tmp = labelGo.AddComponent<TextMeshPro>();
             tmp.font = catalog != null ? catalog.malgunFont : null;
-            string minigameLabel = Oc2Loc.T("{0} · 미니게임", Label);
+            string minigameLabel = minigameSpec != null ? minigameSpec.TitleKo : Oc2Loc.T("{0} · 미니게임", Label);
             tmp.text = IsUnderDevelopment ? Oc2Loc.T("{0} · 개발 중", minigameLabel)
                 : IsLocked ? Oc2Loc.T("{0} · 잠김", minigameLabel)
                 : minigameLabel;
@@ -329,7 +332,7 @@ namespace Overcooked
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.sortingOrder = 2;
             var rt = tmp.rectTransform;
-            rt.sizeDelta = new Vector2(4.4f, 0.72f);
+            rt.sizeDelta = new Vector2(5.2f, 0.72f);
 
             float plaqueWidth = Mathf.Max(0.95f, tmp.preferredWidth + 0.24f);
             var plaque = new GameObject("EnamelBadge", typeof(SpriteRenderer));
