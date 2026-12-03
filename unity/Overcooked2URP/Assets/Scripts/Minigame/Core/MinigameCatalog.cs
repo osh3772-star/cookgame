@@ -83,18 +83,18 @@ namespace Overcooked.Minigame
         /// <summary>Starting targets (1v1). Tune with the balance runner.</summary>
         public static int TargetScore(MinigameFamily f) => f switch
         {
-            MinigameFamily.CastleShove => 50,
-            MinigameFamily.SushiMemory => 40,
-            MinigameFamily.SkyDive => 150,
-            MinigameFamily.RaftKeepAway => 100,
-            MinigameFamily.MineCartRace => 140,
-            MinigameFamily.RuneFloor => 180,
-            MinigameFamily.MeteorCatch => 100,
-            MinigameFamily.MarketCrane => 180,
-            MinigameFamily.ChopTiming => 120,
-            MinigameFamily.BeachVolley => 70,
-            MinigameFamily.Snowball => 100,
-            _ => 100,
+            MinigameFamily.CastleShove => 25,
+            MinigameFamily.SushiMemory => 20,
+            MinigameFamily.SkyDive => 75,
+            MinigameFamily.RaftKeepAway => 50,
+            MinigameFamily.MineCartRace => 70,
+            MinigameFamily.RuneFloor => 90,
+            MinigameFamily.MeteorCatch => 50,
+            MinigameFamily.MarketCrane => 90,
+            MinigameFamily.ChopTiming => 60,
+            MinigameFamily.BeachVolley => 35,
+            MinigameFamily.Snowball => 50,
+            _ => 50,
         };
 
         public static MgDifficulty DifficultyFor(string stageId)

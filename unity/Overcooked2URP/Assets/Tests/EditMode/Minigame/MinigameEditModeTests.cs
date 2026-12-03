@@ -153,7 +153,7 @@ namespace Overcooked.Tests
         {
             var m = MgHarness.NewMatch(MinigameFamily.Snowball);
             MgHarness.ToPlaying(m);
-            Assert.IsFalse(m.Award(0, 90));
+            Assert.IsFalse(m.Award(0, 40));
             Assert.IsTrue(m.Award(0, 10));
             Assert.AreEqual(MgPhase.Result, m.Phase);
             Assert.AreEqual(0, m.Winner);
@@ -165,13 +165,13 @@ namespace Overcooked.Tests
         {
             var m = MgHarness.NewMatch(MinigameFamily.Snowball);
             MgHarness.ToPlaying(m);
-            m.Award(0, 90);
-            m.Award(1, 90);
+            m.Award(0, 40);
+            m.Award(1, 40);
             Assert.IsTrue(m.Award(1, 10));
             Assert.IsFalse(m.Award(0, 10));
             Assert.AreEqual(1, m.Winner);
-            Assert.AreEqual(100, m.Score[1]);
-            Assert.AreEqual(90, m.Score[0]);
+            Assert.AreEqual(50, m.Score[1]);
+            Assert.AreEqual(40, m.Score[0]);
         }
 
         [Test]
