@@ -5,7 +5,7 @@ namespace Overcooked.Minigame
 {
     /// <summary>
     /// G2 Sushi — covered-plate memory duel on a conveyor loop. Each round:
-    /// all lids open for 3 s, close, the belt rushes for 1.5 s, then an order
+    /// all lids open for 2 s, close, the belt rushes for 0.8 s, then an order
     /// appears. A opens the plate in front of you: right dish = +10 and the
     /// round ends; wrong dish stays open 2 s for both players to see and
     /// locks your hands for 1.5 s. Ten plates = five dishes × 2.
@@ -74,7 +74,7 @@ namespace Overcooked.Minigame
             }
             MgHeader.U8(w.Header, 0, StateReveal);
             MgHeader.U8(w.Header, 1, m.Rng.Range(0, Dishes));
-            MgHeader.U16(w.Header, 2, 90);
+            MgHeader.U16(w.Header, 2, 60);
             MgHeader.U8(w.Header, 4, round);
             MgHeader.U8(w.Header, 5, m.Rng.Chance(0.5f) ? 1 : 0);
             m.Events.Push(MgEventKind.Reveal, -1, -1, round);
@@ -111,12 +111,16 @@ namespace Overcooked.Minigame
             }
             MgKin.Collide(ref w.Bodies[0], ref w.Bodies[1], 0.3f);
 
+            // A correct open switched the state mid-tick: the new state's
+            // timer was just set and must not be decremented until next tick.
+            if (h[0] != state) return;
+
             if (--left > 0) { MgHeader.U16(h, 2, left); return; }
             switch (state)
             {
                 case StateReveal:
                     for (int i = 0; i < Plates; i++) w.Entities[i].flags = 0;
-                    MgHeader.U8(h, 0, StateRush); MgHeader.U16(h, 2, 45);
+                    MgHeader.U8(h, 0, StateRush); MgHeader.U16(h, 2, 25);
                     break;
                 case StateRush:
                     MgHeader.U8(h, 0, StateOrder); MgHeader.U16(h, 2, 30 * 20);
@@ -149,7 +153,7 @@ namespace Overcooked.Minigame
             {
                 plate.flags |= FlagMatched;
                 MgHeader.U8(w.Header, 0, StateResolve);
-                MgHeader.U16(w.Header, 2, 36);
+                MgHeader.U16(w.Header, 2, 18);
                 for (int i = 0; i < Plates; i++) w.Entities[i].flags |= FlagOpen;
                 return m.Award(s, 10, plate.pos.x, plate.pos.z);
             }

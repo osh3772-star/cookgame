@@ -474,6 +474,37 @@ namespace Overcooked.Tests
         }
 
         [Test]
+        public void Sushi_round_cycle_uses_shortened_state_ticks()
+        {
+            var m = Playing(MinigameFamily.SushiMemory);
+            var h = m.World.Header;
+            var none = new MgInput[2];
+            // Reveal (memorize the plates) lasts 60 ticks, then the belt rush lasts 25.
+            Assert.AreEqual(SushiMemoryGame.StateReveal, (int)h[0]);
+            Assert.AreEqual(60, MgHeader.U16(h, 2));
+            for (int i = 0; i < 60; i++) m.Step(none);
+            Assert.AreEqual(SushiMemoryGame.StateRush, (int)h[0]);
+            Assert.AreEqual(25, MgHeader.U16(h, 2));
+            for (int i = 0; i < 25; i++) m.Step(none);
+            Assert.AreEqual(SushiMemoryGame.StateOrder, (int)h[0]);
+            Assert.AreEqual(600, MgHeader.U16(h, 2));
+            // Open the ordered dish: resolve lasts 18 ticks, then a fresh round begins.
+            int target = -1;
+            for (int i = 0; i < SushiMemoryGame.Plates; i++)
+                if (m.World.Entities[i].aux == h[1]) { target = i; break; }
+            Assert.GreaterOrEqual(target, 0);
+            m.World.Bodies[0].pos = MgKin.XZ(m.World.Entities[target].pos);
+            var inputs = new MgInput[2];
+            inputs[0] = MgInput.FromMove(Vector2.zero, 0, 1, 0, 0, 0);
+            m.Step(inputs);
+            Assert.AreEqual(SushiMemoryGame.StateResolve, (int)h[0]);
+            Assert.AreEqual(18, MgHeader.U16(h, 2));
+            for (int i = 0; i < 18; i++) m.Step(none);
+            Assert.AreEqual(SushiMemoryGame.StateReveal, (int)h[0]);
+            Assert.AreEqual(60, MgHeader.U16(h, 2));
+        }
+
+        [Test]
         public void Volley_out_of_bounds_scores_for_the_side_that_did_not_touch_last()
         {
             var m = Playing(MinigameFamily.BeachVolley);
