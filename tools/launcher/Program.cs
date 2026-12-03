@@ -16,6 +16,9 @@
 // 1.3.0: pre-registers a Windows Firewall inbound allow rule for the
 //        installed game exe (after an update, and on launch when missing),
 //        so first launch / first online session shows no firewall prompt.
+// 1.4.0: after a successful install/update, ensures a Desktop shortcut
+//        named "오버쿡 런처" pointing at the launcher exe. Plain launches never
+//        recreate it, so a shortcut deleted on purpose stays deleted.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -38,8 +41,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Overcooked Launcher")]
 [assembly: AssemblyProduct("Overcooked2URP")]
-[assembly: AssemblyVersion("1.3.0")]
-[assembly: AssemblyFileVersion("1.3.0")]
+[assembly: AssemblyVersion("1.4.0")]
+[assembly: AssemblyFileVersion("1.4.0")]
 
 namespace OvercookedLauncher
 {
@@ -627,6 +630,7 @@ namespace OvercookedLauncher
             SyncRootVersion();
             Status("update complete: " + remote.Manifest.GameVersion);
             EnsureFirewallRule();
+            EnsureDesktopShortcut();
         }
 
         public void CleanupStaging()
@@ -734,6 +738,77 @@ namespace OvercookedLauncher
             catch (Exception ex)
             {
                 Log.Write("firewall: ensure failed (continuing): " + ex.Message);
+            }
+        }
+
+        // ---- Desktop shortcut (1.4.0) ----
+        // After a successful install/update, make sure the Desktop has a
+        // shortcut named "오버쿡 런처" pointing at this launcher exe - not
+        // the game exe, so starting through it keeps the update check in
+        // the loop. Called only from the update-success path: a plain
+        // launch never recreates a shortcut the user deleted on purpose.
+        // Idempotent: an existing shortcut whose target already is this
+        // exe is left untouched; a stale target is repointed. Goes through
+        // the WScript.Shell COM object via reflection, so the build needs
+        // no extra references. Any failure is logged and never blocks
+        // the install or update.
+        public const string DesktopShortcutName = "오버쿡 런처";
+
+        public void EnsureDesktopShortcut()
+        {
+            try
+            {
+                string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                if (string.IsNullOrEmpty(desktop))
+                {
+                    Log.Write("shortcut: desktop folder unavailable, skipping");
+                    return;
+                }
+                string lnkPath = Path.Combine(desktop, DesktopShortcutName + ".lnk");
+                string exe = SelfExePath;
+                bool existed = File.Exists(lnkPath);
+                var shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType == null)
+                {
+                    Log.Write("shortcut: WScript.Shell unavailable, skipping");
+                    return;
+                }
+                object shell = Activator.CreateInstance(shellType);
+                try
+                {
+                    object shortcut = shellType.InvokeMember("CreateShortcut",
+                        BindingFlags.InvokeMethod, null, shell, new object[] { lnkPath });
+                    try
+                    {
+                        var scType = shortcut.GetType();
+                        string current = scType.InvokeMember("TargetPath",
+                            BindingFlags.GetProperty, null, shortcut, null) as string;
+                        if (existed && current != null &&
+                            string.Equals(current, exe, StringComparison.OrdinalIgnoreCase))
+                        {
+                            Log.Write("shortcut: desktop shortcut already points at " + exe);
+                            return;
+                        }
+                        scType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { exe });
+                        scType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, new object[] { RootDir });
+                        scType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { exe + ",0" });
+                        scType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { DesktopShortcutName });
+                        scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
+                        Log.Write("shortcut: desktop shortcut " + (existed ? "repointed at " : "created -> ") + exe);
+                    }
+                    finally
+                    {
+                        if (shortcut != null && Marshal.IsComObject(shortcut)) Marshal.ReleaseComObject(shortcut);
+                    }
+                }
+                finally
+                {
+                    if (shell != null && Marshal.IsComObject(shell)) Marshal.ReleaseComObject(shell);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write("shortcut: ensure failed (continuing): " + ex.Message);
             }
         }
 
