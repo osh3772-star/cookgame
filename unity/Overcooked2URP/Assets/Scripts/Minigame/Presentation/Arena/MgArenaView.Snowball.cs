@@ -11,6 +11,8 @@ namespace Overcooked.Minigame
         {
             Background = Oc2Palette.Hex("#A9C4DD");
             Floor(Oc2Palette.Hex("#DCE6F0"), 40f, -0.02f);
+            // Blue band under the rim so the arena edge reads against the snowfield.
+            MgVisuals.Prim(PrimitiveType.Cylinder, _root, new Vector3(0f, -0.016f, 0f), new Vector3(L.radius * 2f + 0.45f, 0.02f, L.radius * 2f + 0.45f), Oc2Palette.Hex("#7FA7D6"), 0.2f, 0f, 0f, "ArenaEdge");
             MgVisuals.Prim(PrimitiveType.Cylinder, _root, new Vector3(0f, -0.01f, 0f), new Vector3(L.radius * 2f, 0.02f, L.radius * 2f), Oc2Palette.Hex("#F6F9FC"), 0.15f);
             foreach (var o in L.obstacles)
             {

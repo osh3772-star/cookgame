@@ -82,6 +82,7 @@ namespace Overcooked.Minigame
         private MgMinigameProbe _probe;
         private int _framesRx, _eventsRx, _inputsRx, _inputsTx, _framesTx;
         private float _resultSince = -1f;
+        private float _resultShownAt = -1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Register()
@@ -349,6 +350,9 @@ namespace Overcooked.Minigame
             if (_role == Role.Host) UpdateHostNetStatus();
 
             // Local P2 joins on the rules card.
+            // P2 joins only with a press made on the rules card; anything pressed earlier
+            // (e.g. Enter/Space confirming a rematch) must not latch a join.
+            if (_p2Join != null && _match.Phase != MgPhase.Intro) _p2Join.ClearJoin();
             if (_role == Role.Local && _match.Phase == MgPhase.Intro && _match.Kinds[1] == MgSlotKind.Ai && _p2Join != null && _p2Join.JoinPressed)
             {
                 _match.Kinds[1] = MgSlotKind.LocalHuman;
@@ -527,7 +531,12 @@ namespace Overcooked.Minigame
                         break;
                     case MgEventKind.Win:
                     case MgEventKind.Forfeit:
-                        Sfx(e.slot == _localSlot || _role == Role.Local ? "result_success_01" : "result_failure_01");
+                    {
+                        // Local vs AI: only P1 winning is a success; local 2P always celebrates.
+                        bool vsAi = _match != null && _match.Kinds[1] == MgSlotKind.Ai;
+                        bool won = _role == Role.Local ? (!vsAi || e.slot == 0) : e.slot == _localSlot;
+                        Sfx(won ? "result_success_01" : "result_failure_01");
+                    }
                         break;
                     case MgEventKind.Draw: Sfx("result_star_01"); break;
                 }
@@ -568,8 +577,13 @@ namespace Overcooked.Minigame
             bool confirm = (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || pad.confirmPressed;
             bool back = (kb != null && kb.escapeKey.wasPressedThisFrame) || pad.backPressed;
 
+            if (!_hud.ResultVisible) _resultShownAt = -1f;
             if (_hud.ResultVisible)
             {
+                // Players are usually still mashing when the match ends: ignore the
+                // buttons briefly so the result is seen before a rematch or exit.
+                if (_resultShownAt < 0f) _resultShownAt = Time.unscaledTime;
+                if (Time.unscaledTime - _resultShownAt < 1.2f) return;
                 if (confirm && _role != Role.Guest && !_peerGone) PrimaryAction();
                 else if (back) SecondaryAction();
                 return;
@@ -594,6 +608,8 @@ namespace Overcooked.Minigame
         {
             if (_role == Role.Guest || _match == null || _peerGone) return;
             Sfx("ui_confirm_01");
+            _p2Join?.ClearJoin();
+            _resultShownAt = -1f;
             uint seed = (uint)Environment.TickCount ^ MgRandom.Hash(_stageId);
             _match.Reset(seed);
             _match.SkipIntro(45);

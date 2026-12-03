@@ -85,7 +85,10 @@ namespace Overcooked.Minigame
                 b.Set(MgBodyFlags.Holding, carried >= 0);
 
                 float speed = b.y < 2f ? 1.0f : carried >= 0 ? (w.Entities[carried].kind == KindHeavy ? 2.1f : 2.6f) : 3.1f;
-                if (pressed[s].b && b.cooldownTicks == 0) MgKin.StartDash(ref b, inp.Move, 7f, 8, 60);
+                // The dash is a ram for stealing, not a travel boost: only with the
+                // claw up and empty, every 3 s (spamming it used to beat any AI).
+                bool canRam = carried < 0 && !lowering && b.y > ClawTop - 0.3f;
+                if (pressed[s].b && b.cooldownTicks == 0 && canRam) MgKin.StartDash(ref b, inp.Move, 6.5f, 8, 90);
                 if (b.dashTicks == 0)
                 {
                     MgKin.Steer(ref b, inp.Move, speed, 10f, 12f, MgRules.Dt);
@@ -164,7 +167,9 @@ namespace Overcooked.Minigame
             crate.owner = -1;
             crate.timer = 0;
             crate.flags = 0;
-            m.Events.Push(why, s, -1, 0, crate.pos.x, crate.pos.z);
+            // A steal is credited to the rammer (slot) with the victim as the other side, like Raft.
+            if (why == MgEventKind.Steal) m.Events.Push(why, MgRules.Other(s), s, 0, crate.pos.x, crate.pos.z);
+            else m.Events.Push(why, s, -1, 0, crate.pos.x, crate.pos.z);
         }
 
         public override IMgAi CreateAi(int slot, MgDifficulty d, uint seed) => new MarketCraneAi(slot, d, seed);

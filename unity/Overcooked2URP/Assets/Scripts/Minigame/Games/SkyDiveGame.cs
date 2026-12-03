@@ -32,7 +32,8 @@ namespace Overcooked.Minigame
 
         public override Vector3 ToWorld(Vector2 p, float y) => new Vector3(p.x, p.y + WorldLift, 0f);
         public override Vector3 EntityToWorld(Vector3 p) => new Vector3(p.x, p.y + WorldLift, 0f);
-        public override float ViewYaw(in MgBodyView b) => 180f + Mathf.Clamp(b.yaw, -60f, 60f);
+        // Face the camera (180) and lean toward the travel direction: yaw +60 = moving +X, so 180 - yaw (180 + yaw faced away).
+        public override float ViewYaw(in MgBodyView b) => 180f - Mathf.Clamp(b.yaw, -60f, 60f);
 
         public override void Setup(MgMatch m)
         {

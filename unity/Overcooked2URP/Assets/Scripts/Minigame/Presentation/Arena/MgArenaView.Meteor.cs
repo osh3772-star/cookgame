@@ -45,7 +45,8 @@ namespace Overcooked.Minigame
             if (_shadows.TryGetValue(key, out var sh) && sh != null)
             {
                 float k = 1f - Mathf.Clamp01(e.pos.y / MeteorCatchGame.DropHeight);
-                float r = (0.5f + k * 1.2f) * MeteorCatchGame.CatchRadius;
+                // Grows in as it falls and lands exactly on the catch circle the rules use.
+                float r = (0.35f + k * 0.65f) * MeteorCatchGame.CatchRadius;
                 sh.transform.position = new Vector3(e.pos.x, 0.03f, e.pos.z);
                 sh.transform.localScale = new Vector3(r * 2f, 0.005f, r * 2f);
             }

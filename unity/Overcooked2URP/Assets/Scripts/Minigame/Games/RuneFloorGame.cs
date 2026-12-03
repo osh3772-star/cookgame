@@ -141,6 +141,8 @@ namespace Overcooked.Minigame
                         if (!IsSafe(w.Entities[i].aux, colour, reverse)) w.Entities[i].flags = 1;
                     MgHeader.U8(h, 0, StateSink);
                     MgHeader.U16(h, 3, 45);
+                {
+                    var pts = new int[MgRules.Slots];
                     for (int s = 0; s < MgRules.Slots; s++)
                     {
                         ref var b = ref w.Bodies[s];
@@ -152,10 +154,15 @@ namespace Overcooked.Minigame
                             m.Events.Push(MgEventKind.Fall, s, -1, 0, b.pos.x, b.pos.y);
                             continue;
                         }
-                        int pts = 5 + ((sbyte)h[6] == s ? 5 : 0);
-                        if (m.Award(s, pts, b.pos.x, b.pos.y)) return;
+                        pts[s] = 5 + ((sbyte)h[6] == s ? 5 : 0);
                     }
+                    // Both survivors are scored at the same instant: the first-arrival
+                    // bonus, not slot order, decides a sudden death.
+                    var b0 = w.Bodies[0];
+                    var b1 = w.Bodies[1];
+                    if (m.AwardBoth(pts[0], b0.pos.x, b0.pos.y, pts[1], b1.pos.x, b1.pos.y)) return;
                     break;
+                }
                 case StateSink:
                     for (int i = 0; i < 16; i++) w.Entities[i].flags = 0;
                     for (int s = 0; s < MgRules.Slots; s++)
@@ -197,13 +204,16 @@ namespace Overcooked.Minigame
 
         public RuneFloorAi(int slot, MgDifficulty d, uint seed) : base(slot, d, seed) { }
 
+        // The mirror kitchen flips moveX for everyone after input: pre-flip every intent so the AI goes where it means to.
+        private static Vector2 Mirror(in MgAiContext c, Vector2 v) => c.spec.variant == MgVariant.MirrorInput ? new Vector2(-v.x, v.y) : v;
+
         public override MgInput Think(in MgAiContext c)
         {
             var self = c.Self;
             if (self.Has(MgBodyFlags.Fallen)) return Emit(c, Vector2.zero);
             var f = c.seen;   // the call is seen with reaction delay
             Vector2 me = c.SelfPos;
-            if (f.header[0] != RuneFloorGame.StateCall) return Emit(c, Toward(me, Vector2.zero, 0.6f) * 0.6f);
+            if (f.header[0] != RuneFloorGame.StateCall) return Emit(c, Mirror(c, Toward(me, Vector2.zero, 0.6f) * 0.6f));
 
             int round = f.header[5], colour = f.header[1];
             bool reverse = f.header[2] == 1;
@@ -233,7 +243,7 @@ namespace Overcooked.Minigame
             if (cur == _target && Vector2.Distance(me, goal) < 0.5f)
             {
                 bool shove = Vector2.Distance(me, opp) < 1.3f && RuneFloorGame.TileAt(opp) == _target && rng.Chance(0.05f + 0.1f * profile.skill);
-                return Emit(c, shove ? (opp - me).normalized : Vector2.zero, pressB: shove);
+                return Emit(c, shove ? Mirror(c, (opp - me).normalized) : Vector2.zero, pressB: shove);
             }
             Vector2 move = Toward(me, goal, 0.2f);
             if (c.spec.variant == MgVariant.MirrorInput) move.x = -move.x;   // the match mirrors it back

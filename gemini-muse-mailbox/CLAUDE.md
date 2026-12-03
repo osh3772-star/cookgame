@@ -172,3 +172,10 @@
 - 검증(Unity 6000.3.29f1 배치): EditMode **339/339**, PlayMode **164 통과 / 실패 0** (건너뜀 11 = 기존 Explicit 10 + 새 캡처 1). 실제 UGS Relay 2프로세스 대전 5판(눈싸움 2·비치발리·급강하·회전초밥) 전부 조기 승리 → 공유 맵 복귀, 예외 0, 게스트 3승(게스트 입력이 실제로 판을 바꿈). 설계 문서 §v3.2.
 - 주의: Unity 테스트 실행이 무관한 자산(머티리얼 6·Malgun 폰트·스프라이트 meta 3)을 다시 저장함 — 커밋 시 제외 권장.
 - 추가(같은 날 밤): 실기 Relay를 **11종 전부**로 넓혀 모두 통과(게스트 5승). 크레인이 월드맵에서 진입 불가였던 것을 발견 → 사용자 결정으로 **kevin-2·story-1-3 비컨이 크레인**(`MinigameCatalog.FamilyFor`; 썰기 7·초밥 5·크레인 8). EditMode **340/340**(열린 비컨에서 11종 진입 가능 검사 추가), 미니게임 PlayMode 13/13.
+
+## 미니게임 전수 점검 반영 — 2026-12-03 (사용자 직접 지시)
+
+- main의 다른 미니게임 작업(목표 점수 절반·초밥 타이머·위성 비컨·일본어 현지화)은 유지, 그 위에서 버그 수정. 상세는 설계 문서 §v3.3.
+- 수정 파일: Minigame/Core/MgMatch.cs(AwardBoth), Games/{CastleShove,MarketCrane,ChopTiming,RuneFloor,MeteorCatch,MineCartRace,SkyDive,BeachVolley,Snowball}Game.cs, Presentation/{MinigameDirector,MinigameHudView,MinigameChefAvatar}.cs, Presentation/Arena/MgArenaView.{Meteor,Snowball}.cs.
+- 새 한국어 문자열(일본어 표 미등록, 한국어로 폴백): "상쇄!", "거울 주방: 좌우 조작이 반대예요!", "[좌우 반대] ", "P{0} 서브 — A로 서브 (위아래로 방향)".
+- 검증: EditMode 357/357, 미니게임 PlayMode 단독 13/13, 헤드리스 밸런스 11종×3난이도 조기 승리·무승부 0. 주의(위성 비컨 담당께): MinigameSatellitePlayModeTests 뒤에 MinigamePlayModeTests.World_map_to_minigame_and_back를 같은 세션에서 돌리면 LastWorldMapStageId가 story-1-1로 덮여 실패(단독 실행은 통과). 위성 테스트가 트럭을 story-1-1에 둔 채 끝나고 LaunchStage가 가까운 비컨으로 덮는 테스트 격리 문제로 보입니다.

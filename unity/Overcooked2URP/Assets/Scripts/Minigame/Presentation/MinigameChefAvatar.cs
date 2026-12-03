@@ -13,6 +13,10 @@ namespace Overcooked.Minigame
         public int Slot { get; private set; }
         private MinigameFamily _family;
         private Transform _pivot;
+        // Ride height / lean / tumble live on this parent: ChefProceduralMotion
+        // rewrites the pivot's local position every frame, which used to drop
+        // the chef to floor level inside the raft and the mine cart.
+        private Transform _seat;
         private ChefProceduralMotion _motion;
         private GameObject _ring, _ice, _stars, _held, _parasolOpen, _parasolClosed, _ride, _claw, _rope, _shell;
         private readonly Transform[] _prongs = new Transform[4];
@@ -36,8 +40,10 @@ namespace Overcooked.Minigame
             Slot = slot;
             _family = family;
             Color slotColor = MgVisuals.SlotColors[slot];
+            _seat = new GameObject("Seat").transform;
+            _seat.SetParent(transform, false);
             _pivot = new GameObject("ChefVisualPivot").transform;
-            _pivot.SetParent(transform, false);
+            _pivot.SetParent(_seat, false);
             ChefRosterVisual.Build(_pivot, rosterIdx, catalog, out var anim);
             _motion = gameObject.AddComponent<ChefProceduralMotion>();
             _motion.Bind(_pivot, anim);
@@ -92,7 +98,7 @@ namespace Overcooked.Minigame
                             MgVisuals.Prim(PrimitiveType.Cylinder, _ride.transform, new Vector3(i * 0.3f, 0.06f, 0f), new Vector3(0.28f, 0.75f, 0.28f), new Color(0.55f, 0.38f, 0.22f), 0.2f).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                         MgVisuals.Prim(PrimitiveType.Cube, _ride.transform, new Vector3(0f, 0.24f, 0.62f), new Vector3(1.5f, 0.08f, 0.1f), slotColor);
                     }
-                    _pivot.localPosition = new Vector3(0f, 0.18f, 0f);
+                    _seat.localPosition = new Vector3(0f, 0.18f, 0f);
                     break;
                 case MinigameFamily.MineCartRace:
                     _ride = new GameObject("Cart");
@@ -112,7 +118,7 @@ namespace Overcooked.Minigame
                                 .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
                     }
                     MgVisuals.Prim(PrimitiveType.Cube, _ride.transform, new Vector3(0f, 0.95f, 0.45f), new Vector3(0.1f, 0.5f, 0.1f), new Color(0.3f, 0.3f, 0.32f), 0.4f, 0.6f).name = "Lever";
-                    _pivot.localPosition = new Vector3(0f, 0.32f, -0.15f);
+                    _seat.localPosition = new Vector3(0f, 0.32f, -0.15f);
                     _maxSpeed = 7f;
                     break;
                 case MinigameFamily.MarketCrane:
@@ -210,13 +216,13 @@ namespace Overcooked.Minigame
                 bool open = b.Has(MgBodyFlags.Parasol);
                 _parasolOpen.SetActive(open);
                 _parasolClosed.SetActive(!open);
-                _pivot.localRotation = stunned ? Quaternion.Euler(0f, 0f, Time.time * 720f % 360f) : Quaternion.identity;
+                _seat.localRotation = stunned ? Quaternion.Euler(0f, 0f, Time.time * 720f % 360f) : Quaternion.identity;
             }
             if (_family == MinigameFamily.MineCartRace && _ride != null)
             {
                 float lean = b.aux1 == 1 ? 12f : b.aux1 == 2 ? -12f : 0f;
                 _ride.transform.localRotation = Quaternion.Euler(0f, 0f, lean);
-                _pivot.localRotation = Quaternion.Euler(0f, 0f, lean);
+                _seat.localRotation = Quaternion.Euler(0f, 0f, lean);
             }
             if (_family == MinigameFamily.RaftKeepAway && _ride != null)
                 _ride.transform.localPosition = new Vector3(0f, Mathf.Sin(Time.time * 2.2f + Slot) * 0.04f, 0f);

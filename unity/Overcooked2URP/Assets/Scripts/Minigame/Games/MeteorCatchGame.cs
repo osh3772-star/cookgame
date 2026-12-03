@@ -135,6 +135,7 @@ namespace Overcooked.Minigame
     internal sealed class MeteorCatchAi : MgAiBase
     {
         private readonly Dictionary<byte, bool> _recognised = new Dictionary<byte, bool>();
+        private readonly List<byte> _stale = new List<byte>();
         private int _target = -1;
 
         public MeteorCatchAi(int slot, MgDifficulty d, uint seed) : base(slot, d, seed) { }
@@ -165,7 +166,11 @@ namespace Overcooked.Minigame
                 float score = value / (eta + 0.3f);
                 if (score > bestScore) { bestScore = score; best = e.id; bestPos = p; }
             }
-            if (_recognised.Count > 64) _recognised.Clear();
+            // Entity slots are reused by later meteors: forget ids that left the frame,
+            // so one unlucky "not spotted" roll does not stick to a slot all match.
+            _stale.Clear();
+            foreach (var id in _recognised.Keys) if (!c.seen.TryGetEntity(id, out _)) _stale.Add(id);
+            foreach (var id in _stale) _recognised.Remove(id);
             _target = best;
             if (best < 0) return Emit(c, Toward(me, Vector2.zero, 1.2f) * 0.5f);
 

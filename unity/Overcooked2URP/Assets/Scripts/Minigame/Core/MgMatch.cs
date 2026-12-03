@@ -120,6 +120,29 @@ namespace Overcooked.Minigame
             return false;
         }
 
+        /// <summary>
+        /// Points both slots earned at the same instant (a round scored for
+        /// both boards at once). Slot order must not decide the match: when the
+        /// award could end it for both, the higher resulting total wins (in
+        /// sudden death: the bigger gain), and a dead heat scores nobody.
+        /// Returns true if the match was decided.
+        /// </summary>
+        public bool AwardBoth(int p0, float x0, float z0, int p1, float x1, float z1)
+        {
+            bool sd = Phase == MgPhase.SuddenDeath;
+            int t0 = Score[0] + p0, t1 = Score[1] + p1;
+            bool bothCanWin = p0 > 0 && p1 > 0 && (sd || (t0 >= Spec.targetScore && t1 >= Spec.targetScore));
+            if (bothCanWin && (sd ? p0 == p1 : t0 == t1)) return false;
+            bool oneFirst = bothCanWin && (sd ? p1 > p0 : t1 > t0);
+            if (oneFirst)
+            {
+                if (Award(1, p1, x1, z1)) return true;
+                return Award(0, p0, x0, z0);
+            }
+            if (Award(0, p0, x0, z0)) return true;
+            return Award(1, p1, x1, z1);
+        }
+
         /// <summary>A player left mid-match: the other one wins by forfeit.</summary>
         public void Forfeit(int leavingSlot)
         {

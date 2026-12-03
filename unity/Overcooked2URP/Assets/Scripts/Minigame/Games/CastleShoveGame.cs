@@ -61,8 +61,13 @@ namespace Overcooked.Minigame
                     continue;
                 }
                 var inp = input[s];
-                bool brace = inp.IsHeld(MgInput.HeldY) && b.dashTicks == 0 && b.i1 < BraceTicks;
-                b.i1 = brace ? b.i1 + 1 : Mathf.Max(0, b.i1 - 1);
+                // Brace stamina with a lockout: once it runs out it stays off
+                // until Y is released (it used to flicker on/off every tick).
+                bool holdY = inp.IsHeld(MgInput.HeldY);
+                if (b.i2 == 1 && !holdY) b.i2 = 0;
+                bool brace = holdY && b.i2 == 0 && b.dashTicks == 0 && b.i1 < BraceTicks;
+                if (brace) { if (++b.i1 >= BraceTicks) b.i2 = 1; }
+                else b.i1 = Mathf.Max(0, b.i1 - 1);
                 b.Set(MgBodyFlags.Braced, brace);
                 b.mass = brace ? 2.0f : 1f;
                 if (pressed[s].b && b.cooldownTicks == 0 && !brace)
@@ -163,7 +168,9 @@ namespace Overcooked.Minigame
             Vector2 toOpp = opp - me;
             float tol = Mathf.Lerp(55f, 35f, profile.skill);
             bool pushesOut = Vector2.Angle(toOpp, outward) < tol;
-            if (toOpp.magnitude < 2.4f && pushesOut && !self.Has(MgBodyFlags.Dashing))
+            // No contact while either side is invulnerable: a dash would only slide past and off the table.
+            bool shielded = self.Has(MgBodyFlags.Invulnerable) || oppView.Has(MgBodyFlags.Invulnerable);
+            if (toOpp.magnitude < 2.4f && pushesOut && !shielded && !self.Has(MgBodyFlags.Dashing))
             {
                 if (_hesitate-- <= 0)
                 {

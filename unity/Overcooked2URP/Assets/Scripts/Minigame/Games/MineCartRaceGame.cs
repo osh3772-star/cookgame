@@ -116,8 +116,11 @@ namespace Overcooked.Minigame
                 if (!derailed)
                 {
                     float gain = 0f;
-                    if (pressed[s].a) { gain += b.i0 == 2 ? 0.4f : 0.13f; b.i0 = 1; }
-                    if (pressed[s].y) { gain += b.i0 == 1 ? 0.4f : 0.13f; b.i0 = 2; }
+                    // A and Y in the same tick is one sloppy pump, not two good ones
+                    // (mashing both together used to pump twice as fast as alternating).
+                    if (pressed[s].a && pressed[s].y) gain += 0.13f;
+                    else if (pressed[s].a) { gain += b.i0 == 2 ? 0.4f : 0.13f; b.i0 = 1; }
+                    else if (pressed[s].y) { gain += b.i0 == 1 ? 0.4f : 0.13f; b.i0 = 2; }
                     speed += gain;
                     b.Set(MgBodyFlags.Acting, gain > 0f);
                     if (inp.IsHeld(MgInput.HeldB)) speed -= 5f * MgRules.Dt;

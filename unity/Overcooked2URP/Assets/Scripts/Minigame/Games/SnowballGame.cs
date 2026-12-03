@@ -33,8 +33,10 @@ namespace Overcooked.Minigame
             Layout.obstacles.Add(MgObstacle.Box(0f, 3.6f, 1.1f, 0.35f, 0.9f));
             Layout.obstacles.Add(MgObstacle.Box(0f, -3.6f, 1.1f, 0.35f, 0.9f));
             Layout.spawns = new[] { new Vector2(-5.5f, 0f), new Vector2(5.5f, 0f) };
-            Layout.cameraPosition = new Vector3(0f, 14.5f, -10.5f);
-            Layout.cameraLookAt = new Vector3(0f, 0f, 0.6f);
+            // Fits the whole r=8 arena (z -9..+8.6) at 16:9 with room for the HUD;
+            // the old framing cut off the near third of the field.
+            Layout.cameraPosition = new Vector3(0f, 17f, -12.5f);
+            Layout.cameraLookAt = new Vector3(0f, 0f, -2f);
         }
 
         public override void Setup(MgMatch m)

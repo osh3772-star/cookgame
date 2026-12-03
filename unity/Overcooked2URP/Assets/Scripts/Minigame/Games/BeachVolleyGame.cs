@@ -208,7 +208,11 @@ namespace Overcooked.Minigame
             }
             float toward = -sign * mv.x;                        // + = pushing toward the net
             float depth = Mathf.Clamp(2.8f - toward * 1.6f, 1.2f, 4.4f);
-            float zAim = Mathf.Clamp(mv.y * 2.9f, -2.9f, 2.9f);   // full sideways stick lands out
+            // A pure up/down aim (every vertical keyboard aim is a full ±1) stops just
+            // inside the sideline; only an analog/diagonal push reaches 2.9 m and can
+            // land out. (A flat 2.9 m reach sent every vertical keyboard shot out.)
+            float reach = mv.x == 0f ? 2.3f : 2.9f;
+            float zAim = Mathf.Clamp(mv.y * reach, -2.9f, 2.9f);
             Vector3 aim = new Vector3(-sign * depth, 0f, zAim);
             bool spike = b.Has(MgBodyFlags.Airborne) && seenBall.y >= 1.9f;
             int rally = Mathf.Min(255, h[13] + 1);
@@ -255,6 +259,7 @@ namespace Overcooked.Minigame
         public override string HudHint(MgFrame f, int localSlot)
         {
             int state = f.header[0];
+            if (state == StateServe && localSlot < 0) return Oc2Loc.T("P{0} 서브 — A로 서브 (위아래로 방향)", f.header[1] + 1);   // local 2P shares one screen
             if (state == StateServe) return f.header[1] == localSlot ? Oc2Loc.T("A로 서브 (스틱 위아래로 방향)") : Oc2Loc.T("상대 서브를 기다리세요");
             return Oc2Loc.T("공 근처에서 A — 첫 터치에 스틱을 놓으면 토스, B 점프 후 A는 스파이크");
         }
@@ -325,7 +330,7 @@ namespace Overcooked.Minigame
             if (set) return Emit(c, Vector2.zero, pressA: true);
             // A rushed, late or long-rally touch can be shanked out of bounds.
             float shank = 0.05f + (1f - profile.skill) * 0.06f + rally * 0.02f + (horiz > 0.8f ? 0.06f : 0f);
-            if (rng.Chance(shank)) return Emit(c, new Vector2(0f, rng.Chance(0.5f) ? 1f : -1f), pressA: true);
+            if (rng.Chance(shank)) return Emit(c, new Vector2(-sign * 0.15f, rng.Chance(0.5f) ? 1f : -1f), pressA: true);
             // Attack away from the rival: opposite z, deep if they stand short.
             float safe = Mathf.Lerp(0.95f, 0.8f, profile.skill);
             float zAim = Mathf.Clamp(-opp.y * 0.35f + rng.Gaussian() * profile.aimNoise * 1.5f, -safe, safe);

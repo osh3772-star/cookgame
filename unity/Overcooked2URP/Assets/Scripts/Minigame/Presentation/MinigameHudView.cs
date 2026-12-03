@@ -16,6 +16,15 @@ namespace Overcooked.Minigame
 
         private Oc2AssetCatalog _catalog;
         private MinigameSpec _spec;
+
+        private bool Mirrored => _spec != null && _spec.variant == MgVariant.MirrorInput;
+
+        // The mirror kitchen (story-5-5/7-5) flips left/right for everyone: say so, or the controls feel broken.
+        private string RuleLine() => Mirrored
+            ? MinigameCatalog.RuleLineKo(_spec.family) + "\n" + Oc2Loc.T("거울 주방: 좌우 조작이 반대예요!")
+            : MinigameCatalog.RuleLineKo(_spec.family);
+
+        private string MirrorPrefix() => Mirrored ? Oc2Loc.T("[좌우 반대] ") : "";
         private TextMeshProUGUI _timer, _target, _banner, _hint, _net;
         private readonly TextMeshProUGUI[] _names = new TextMeshProUGUI[2];
         private readonly TextMeshProUGUI[] _scores = new TextMeshProUGUI[2];
@@ -93,7 +102,7 @@ namespace Overcooked.Minigame
             _intro = Oc2UiFactory.CreatePanel("Intro", root, _catalog, Oc2Palette.HudCardCream, new Vector2(980f, 470f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f));
             var title = Oc2UiFactory.CreateText("Title", _intro, _catalog, _spec.TitleKo, 58f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Top, false);
             title.rectTransform.offsetMax = new Vector2(-20f, -26f);
-            var rule = Oc2UiFactory.CreateText("Rule", _intro, _catalog, MinigameCatalog.RuleLineKo(_spec.family), 30f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Top, false);
+            var rule = Oc2UiFactory.CreateText("Rule", _intro, _catalog, RuleLine(), 30f, Oc2Palette.HudTextEspresso, TextAlignmentOptions.Top, false);
             rule.rectTransform.offsetMax = new Vector2(-20f, -120f);
             rule.textWrappingMode = TextWrappingModes.Normal;
             var (a, y, b) = MinigameCatalog.ControlsKo(_spec.family);
@@ -234,7 +243,7 @@ namespace Overcooked.Minigame
             }
             else if (f.phase == MgPhase.Intro) _lastCountdown = -1;
 
-            _hint.text = playing ? game.HudHint(f, localSlot) ?? "" : f.phase == MgPhase.Result ? "" : MinigameCatalog.RuleLineKo(_spec.family);
+            _hint.text = playing ? MirrorPrefix() + (game.HudHint(f, localSlot) ?? "") : f.phase == MgPhase.Result ? "" : RuleLine();
 
             bool showResult = f.phase == MgPhase.Result;
             if (showResult && !_result.gameObject.activeSelf) FillResult(f, localSlot, role);

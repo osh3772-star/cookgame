@@ -90,8 +90,11 @@ namespace Overcooked.Minigame
                 b.pos = Layout.spawns[s];
                 b.vel = Vector2.zero;
                 b.yaw = 0f;
-                b.Set(MgBodyFlags.Acting, false);
+                // Hold the chop pose for 8 ticks so the swing reads (and survives the 15 Hz frames to the guest).
+                if (b.i2 > 0) b.i2--;
+                b.Set(MgBodyFlags.Acting, b.i2 > 0);
                 if (!pressed[s].y || h[0] != StateActive) continue;
+                b.i2 = 8;
                 b.Set(MgBodyFlags.Acting, true);
                 if (b.lockTicks > 0) continue;
                 int vt = input[s].viewTick;
@@ -107,17 +110,18 @@ namespace Overcooked.Minigame
             int lines = h[5];
             int full = (1 << lines) - 1;
             bool rotten = h[11] == 1;
+            var pts = new int[MgRules.Slots];
             for (int s = 0; s < MgRules.Slots; s++)
             {
                 var b = w.Bodies[s];
-                int pts;
-                if (rotten) pts = b.i1 == 0 ? 5 : 0;
-                else if ((b.aux0 & full) == full) pts = 10;
-                else if (((b.aux0 | b.aux1) & full) == full) pts = 5;
-                else pts = 0;
-                if (pts == 10) m.Events.Push(MgEventKind.Perfect, s, -1, pts, Boards[s].x, Boards[s].y);
-                if (pts > 0 && m.Award(s, pts, Boards[s].x, Boards[s].y)) return;
+                if (rotten) pts[s] = b.i1 == 0 ? 5 : 0;
+                else if ((b.aux0 & full) == full) pts[s] = 10;
+                else if (((b.aux0 | b.aux1) & full) == full) pts[s] = 5;
+                else pts[s] = 0;
+                if (pts[s] == 10) m.Events.Push(MgEventKind.Perfect, s, -1, pts[s], Boards[s].x, Boards[s].y);
             }
+            // Both boards are scored at the same instant: slot order must not decide a win.
+            if (m.AwardBoth(pts[0], Boards[0].x, Boards[0].y, pts[1], Boards[1].x, Boards[1].y)) return;
             MgHeader.U8(h, 0, StateGap);
             MgHeader.U16(h, 12, 24);
         }
