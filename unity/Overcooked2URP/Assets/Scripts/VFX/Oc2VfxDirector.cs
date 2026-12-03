@@ -162,14 +162,15 @@ namespace Overcooked
                     break;
 
                 case Oc2VfxKind.ChopSlice:
-                    main.startLifetime = 0.38f;
-                    main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 2.2f);
-                    main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.23f);
-                    main.gravityModifier = 0.9f;
+                    main.startLifetime = new ParticleSystem.MinMaxCurve(.13f, .23f);
+                    main.startSpeed = new ParticleSystem.MinMaxCurve(.55f, 1.1f);
+                    main.startSize = new ParticleSystem.MinMaxCurve(.035f, .075f);
+                    main.gravityModifier = .72f;
                     main.startColor = overrideColor ?? Oc2Palette.StatusEmerald;
-                    shape.shapeType = ParticleSystemShapeType.Sphere;
-                    shape.radius = 0.12f;
-                    count = 10;
+                    shape.shapeType = ParticleSystemShapeType.Cone;
+                    shape.angle = 49f;
+                    shape.radius = .034f;
+                    count = 5;
                     break;
 
                 case Oc2VfxKind.DeliveryBurst:

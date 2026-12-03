@@ -1,0 +1,3211 @@
+fileFormatVersion: 2
+guid: 8c448377d2c159d79931378ca6e6c134
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 899073103946536228
+    second: beef-cooked_beef-cooked_burger_bun-prepared_pineapple-chopped
+  - first:
+      213: 678774342752871775
+    second: beef-cooked_burger_bun-prepared
+  - first:
+      213: 601353214323471637
+    second: beef-cooked_burger_bun-prepared_cheese-chopped
+  - first:
+      213: 3802000416605655
+    second: beef-cooked_burger_bun-prepared_cheese-chopped_lettuce-chopped
+  - first:
+      213: 841540772698621252
+    second: beef-cooked_burger_bun-prepared_lettuce-chopped
+  - first:
+      213: 781878468945384950
+    second: beef-cooked_burger_bun-prepared_lettuce-chopped_tomato-chopped
+  - first:
+      213: 1082614099919492498
+    second: beef-cooked_burger_bun-prepared_pineapple-chopped
+  - first:
+      213: 688356685871375782
+    second: beef-cooked_burger_bun-prepared_tomato-chopped
+  - first:
+      213: 378277119825282508
+    second: beef-cooked_chicken-cooked_tomato-cooked
+  - first:
+      213: 520318550622152007
+    second: beef-cooked_mushroom-cooked_pineapple-cooked
+  - first:
+      213: 538929187838629150
+    second: beef-cooked_pasta-cooked
+  - first:
+      213: 649446700645639528
+    second: beef-cooked_rice-cooked_tortilla-prepared
+  - first:
+      213: 1135837852698969405
+    second: cake_carrot-cooked
+  - first:
+      213: 42418507891836266
+    second: cake_chocolate-cooked
+  - first:
+      213: 33196493870519596
+    second: cake_honey-cooked
+  - first:
+      213: 756079252712379799
+    second: cheese-chopped_chicken-chopped_dough-cooked_tomato-chopped
+  - first:
+      213: 11143236231992593
+    second: cheese-chopped_dough-cooked_mushroom-chopped_tomato-chopped
+  - first:
+      213: 149590264655095106
+    second: cheese-chopped_dough-cooked_pepperoni-chopped_tomato-chopped
+  - first:
+      213: 494157615807927600
+    second: cheese-chopped_dough-cooked_tomato-chopped
+  - first:
+      213: 876562723972232642
+    second: cheese-chopped_lettuce-chopped
+  - first:
+      213: 282385345878853097
+    second: chicken-cooked
+  - first:
+      213: 929396128640288103
+    second: chicken-cooked_lettuce-chopped
+  - first:
+      213: 357548684634035465
+    second: chicken-cooked_lettuce-chopped_rice-cooked
+  - first:
+      213: 291816368758011180
+    second: chicken-cooked_potato-cooked
+  - first:
+      213: 98514676022068613
+    second: chicken-cooked_rice-cooked_tortilla-prepared
+  - first:
+      213: 375840630294844829
+    second: chicken-cooked_tomato-cooked
+  - first:
+      213: 498993495403439447
+    second: chocolate-chopped_egg-prepared_flour-cooked
+  - first:
+      213: 206048619332478325
+    second: cucumber-chopped_fish-chopped_nori-prepared_rice-cooked
+  - first:
+      213: 251662557780223301
+    second: cucumber-chopped_fish-cooked_tortilla-prepared
+  - first:
+      213: 216148518688466249
+    second: cucumber-chopped_lettuce-chopped
+  - first:
+      213: 971341186705352105
+    second: cucumber-chopped_lettuce-chopped_tomato-chopped
+  - first:
+      213: 1106740154525722108
+    second: cucumber-chopped_nori-prepared_rice-cooked
+  - first:
+      213: 390190577871664466
+    second: cucumber-chopped_rice-cooked_shrimp-cooked
+  - first:
+      213: 541003038443812143
+    second: cucumber-chopped_tomato-cooked
+  - first:
+      213: 483345717386970409
+    second: dumpling_beef-steamed
+  - first:
+      213: 587025745907430751
+    second: dumpling_carrot-steamed
+  - first:
+      213: 78963243799565589
+    second: dumpling_shrimp-steamed
+  - first:
+      213: 94928102203901342
+    second: egg-prepared_flour-cooked
+  - first:
+      213: 969355979332662657
+    second: fish-chopped
+  - first:
+      213: 540363627594503450
+    second: fish-chopped_nori-prepared_rice-cooked
+  - first:
+      213: 636923411435824408
+    second: fish-cooked_pasta-cooked_shrimp-cooked
+  - first:
+      213: 774290433627575657
+    second: fish-steamed
+  - first:
+      213: 929883842157700379
+    second: hot_chocolate-cooked
+  - first:
+      213: 482370649974736355
+    second: hot_chocolate-cooked_marshmallow-prepared
+  - first:
+      213: 679854628120909197
+    second: hot_chocolate-cooked_marshmallow-prepared_whipped_cream-prepared
+  - first:
+      213: 133220449099740575
+    second: hot_chocolate-cooked_whipped_cream-prepared
+  - first:
+      213: 252941300725556519
+    second: lettuce-chopped
+  - first:
+      213: 644975606395094335
+    second: lettuce-chopped_mushroom-cooked
+  - first:
+      213: 937541181226382786
+    second: lettuce-chopped_mushroom-cooked_tortilla-prepared
+  - first:
+      213: 720319064908666174
+    second: lettuce-chopped_tomato-chopped
+  - first:
+      213: 995498803145938368
+    second: mushroom-cooked_pasta-cooked
+  - first:
+      213: 461624862427026912
+    second: mushroom-cooked_pineapple-cooked_tomato-cooked
+  - first:
+      213: 31700579157222761
+    second: mushroom-cooked_rice-cooked_tortilla-prepared
+  - first:
+      213: 223815434574251377
+    second: nori-prepared_rice-cooked_shrimp-chopped
+  - first:
+      213: 1081560909113963877
+    second: pancake-cooked
+  - first:
+      213: 947614399014295033
+    second: pancake-cooked_strawberry-chopped
+  - first:
+      213: 752918792427971996
+    second: pancake_chocolate-cooked
+  - first:
+      213: 170999479842567659
+    second: pasta-cooked
+  - first:
+      213: 130907619811620147
+    second: pasta-cooked_tomato-cooked
+  - first:
+      213: 582503272418993510
+    second: potato-cooked
+  - first:
+      213: 672683437056148957
+    second: shrimp-chopped
+  - first:
+      213: 630902979851797959
+    second: smoothie_banana-blended
+  - first:
+      213: 335383446036104458
+    second: smoothie_banana_pineapple-blended
+  - first:
+      213: 787625168783439145
+    second: smoothie_four_fruit-blended
+  - first:
+      213: 634348895105652035
+    second: smoothie_pineapple-blended
+  - first:
+      213: 744566159327737264
+    second: smoothie_strawberry-blended
+  - first:
+      213: 993438097901606211
+    second: smoothie_watermelon-blended
+  - first:
+      213: 620219592055326186
+    second: xmas_cookie-cooked
+  - first:
+      213: 696299971294897605
+    second: xmas_pudding-cooked
+  - first:
+      213: 682552040063907079
+    second: fish_maki
+  - first:
+      213: 869264082350707971
+    second: raw_banana
+  - first:
+      213: 816949950907090315
+    second: raw_beef
+  - first:
+      213: 679847936136873462
+    second: raw_burger_bun
+  - first:
+      213: 614305818607973749
+    second: raw_cake_carrot
+  - first:
+      213: 297799880717850109
+    second: raw_cake_chocolate
+  - first:
+      213: 118251258002851314
+    second: raw_cake_honey
+  - first:
+      213: 32659944636904866
+    second: raw_carrot
+  - first:
+      213: 756730026597045707
+    second: raw_cheese
+  - first:
+      213: 750049327990412705
+    second: raw_chicken
+  - first:
+      213: 791098107241944523
+    second: raw_chocolate
+  - first:
+      213: 176272203210564869
+    second: raw_cooked_beef
+  - first:
+      213: 216093904207983926
+    second: raw_cooked_chicken
+  - first:
+      213: 1146019517369402769
+    second: raw_cooked_rice
+  - first:
+      213: 180541676163261836
+    second: raw_cucumber
+  - first:
+      213: 758650263964820963
+    second: raw_dough
+  - first:
+      213: 189320417078379815
+    second: raw_dried_fruit
+  - first:
+      213: 948100579898734067
+    second: raw_egg
+  - first:
+      213: 403389670329640370
+    second: raw_fish
+  - first:
+      213: 718889695685547430
+    second: raw_flour
+  - first:
+      213: 872496857485014376
+    second: raw_honey
+  - first:
+      213: 853051813414327763
+    second: raw_lettuce
+  - first:
+      213: 304715694435046700
+    second: raw_marshmallow
+  - first:
+      213: 764696095165019584
+    second: raw_milk
+  - first:
+      213: 176126782636201349
+    second: raw_mushroom
+  - first:
+      213: 170593851807614253
+    second: raw_nori
+  - first:
+      213: 352082222296475126
+    second: raw_orange
+  - first:
+      213: 184374893155689839
+    second: raw_pancake
+  - first:
+      213: 127297506110150099
+    second: raw_pancake_chocolate
+  - first:
+      213: 252133340168979783
+    second: raw_pasta
+  - first:
+      213: 473129374742689130
+    second: raw_pepperoni
+  - first:
+      213: 1050976217987294503
+    second: raw_pineapple
+  - first:
+      213: 481201630765671857
+    second: raw_potato
+  - first:
+      213: 569106720114431272
+    second: raw_shrimp
+  - first:
+      213: 282795299690513775
+    second: raw_strawberry
+  - first:
+      213: 205250500143703511
+    second: raw_tomato
+  - first:
+      213: 81772448293381486
+    second: raw_tortilla
+  - first:
+      213: 1122849958189229426
+    second: raw_watermelon
+  - first:
+      213: 183817648932025707
+    second: raw_whipped_cream
+  - first:
+      213: 1063144774191121717
+    second: op_chop
+  - first:
+      213: 284828858820351298
+    second: op_pot
+  - first:
+      213: 158416655351461236
+    second: op_pan
+  - first:
+      213: 1059850788034409925
+    second: op_oven
+  - first:
+      213: 815894063318320426
+    second: op_mix
+  - first:
+      213: 688821839433823657
+    second: op_blend
+  - first:
+      213: 890307204577776906
+    second: op_fry
+  - first:
+      213: 496343405986456889
+    second: op_steam
+  - first:
+      213: 733454977078199576
+    second: op_grill
+  - first:
+      213: 1100181520656029130
+    second: op_serve
+  - first:
+      213: 474685506216322448
+    second: op_clock
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: beef-cooked_beef-cooked_burger_bun-prepared_pineapple-chopped
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 1602
+        width: 149
+        height: 108
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7a26397bd75524bad92b4a56dea8406
+      internalID: 899073103946536228
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beef-cooked_burger_bun-prepared
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 1608
+        width: 149
+        height: 96
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96b7dab1e6f255f08aed2740b97cf1a0
+      internalID: 678774342752871775
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beef-cooked_burger_bun-prepared_cheese-chopped
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 1607
+        width: 149
+        height: 99
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8586f8ff44a35155be4e23a74598e410
+      internalID: 601353214323471637
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beef-cooked_burger_bun-prepared_cheese-chopped_lettuce-chopped
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 1604
+        width: 149
+        height: 104
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00d81e6344485d7399987313c6ab09a7
+      internalID: 3802000416605655
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beef-cooked_burger_bun-prepared_lettuce-chopped
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 1606
+        width: 149
+        height: 101
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: badc0dfc4b58544b8a5de74719dcc691
+      internalID: 841540772698621252
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beef-cooked_burger_bun-prepared_lettuce-chopped_tomato-chopped
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 1604
+        width: 149
+        height: 104
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad9ca532f0415f6fb083a6ee89ba4533
+      internalID: 781878468945384950
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beef-cooked_burger_bun-prepared_pineapple-chopped
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 1606
+        width: 149
+        height: 100
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0637c9b687d5924a29f943f68146e2a
+      internalID: 1082614099919492498
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beef-cooked_burger_bun-prepared_tomato-chopped
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 1607
+        width: 149
+        height: 99
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98d88c23c20e5a61bdbcc8c8d7ce825e
+      internalID: 688356685871375782
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beef-cooked_chicken-cooked_tomato-cooked
+      rect:
+        serializedVersion: 2
+        x: 1285
+        y: 1613
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53fe90949d805cc7a44088c87d405004
+      internalID: 378277119825282508
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beef-cooked_mushroom-cooked_pineapple-cooked
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 1613
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7388af70be125479be928e92ff0b7e4b
+      internalID: 520318550622152007
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beef-cooked_pasta-cooked
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 1469
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77aa93db036151e3aad8524709c1f6d4
+      internalID: 538929187838629150
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: beef-cooked_rice-cooked_tortilla-prepared
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 1465
+        width: 149
+        height: 94
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9034c55548865681b3263f473dd6df85
+      internalID: 649446700645639528
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cake_carrot-cooked
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 1467
+        width: 149
+        height: 90
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc34e825490853d6807e3a86f1b91069
+      internalID: 1135837852698969405
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cake_chocolate-cooked
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 1467
+        width: 149
+        height: 90
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 096b3687ecb856a485ca1978ebcf47ca
+      internalID: 42418507891836266
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cake_honey-cooked
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 1467
+        width: 149
+        height: 90
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 075f00908f0d52c4891683dcc8133dc7
+      internalID: 33196493870519596
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cheese-chopped_chicken-chopped_dough-cooked_tomato-chopped
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 1469
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7e22130ff6d5971845fdfa2b1a09ef8
+      internalID: 756079252712379799
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cheese-chopped_dough-cooked_mushroom-chopped_tomato-chopped
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 1469
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02796b6dd41951189c6c6590401d6519
+      internalID: 11143236231992593
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cheese-chopped_dough-cooked_pepperoni-chopped_tomato-chopped
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 1469
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 213738d9a9fa5422bdc0ccc0dbe6fe70
+      internalID: 149590264655095106
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cheese-chopped_dough-cooked_tomato-chopped
+      rect:
+        serializedVersion: 2
+        x: 1285
+        y: 1469
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6db99bbc1491530faae7c0b36e39d1e7
+      internalID: 494157615807927600
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cheese-chopped_lettuce-chopped
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 1469
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2a2d2739b6b5c2cb349f77d9b52061e
+      internalID: 876562723972232642
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chicken-cooked
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 1325
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3eb3bf9d6e285e9b87783cf1d9e40ac5
+      internalID: 282385345878853097
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chicken-cooked_lettuce-chopped
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 1325
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce5e0dad73a456709cc958ce723aad8f
+      internalID: 929396128640288103
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chicken-cooked_lettuce-chopped_rice-cooked
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 1325
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f644a26185150969fc7534507ecc426
+      internalID: 357548684634035465
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chicken-cooked_potato-cooked
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 1325
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40cbd70f777352c1b6121a7b1dfc3606
+      internalID: 291816368758011180
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chicken-cooked_rice-cooked_tortilla-prepared
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 1321
+        width: 149
+        height: 94
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15dfe936d754585d8ef14d490ed3ffbd
+      internalID: 98514676022068613
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chicken-cooked_tomato-cooked
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 1325
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 537410fdce2159d5ad60f282eb13501c
+      internalID: 375840630294844829
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: chocolate-chopped_egg-prepared_flour-cooked
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 1323
+        width: 149
+        height: 90
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ecc7f0b6c0a557eb394634d4e388899
+      internalID: 498993495403439447
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cucumber-chopped_fish-chopped_nori-prepared_rice-cooked
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 1325
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2dc0820a9c5a5754936dbb796712c94a
+      internalID: 206048619332478325
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cucumber-chopped_fish-cooked_tortilla-prepared
+      rect:
+        serializedVersion: 2
+        x: 1285
+        y: 1321
+        width: 149
+        height: 94
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37e15c34fc1a545bb1ce4a2c526ee3ea
+      internalID: 251662557780223301
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cucumber-chopped_lettuce-chopped
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 1325
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ffe9eebb272549a9c5b5b904c8ec6a4
+      internalID: 216148518688466249
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cucumber-chopped_lettuce-chopped_tomato-chopped
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 1181
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7ae5a9b54765a99b59d83974d27e768
+      internalID: 971341186705352105
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cucumber-chopped_nori-prepared_rice-cooked
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 1181
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5bee4e892aa5fcf9eab1f6dfecb8213
+      internalID: 1106740154525722108
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cucumber-chopped_rice-cooked_shrimp-cooked
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 1181
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56a3c4364beb5522ba59a8dc57baa8c5
+      internalID: 390190577871664466
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cucumber-chopped_tomato-cooked
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 1181
+        width: 149
+        height: 86
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7820765a8d9b52f9aeab270e275faca0
+      internalID: 541003038443812143
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: dumpling_beef-steamed
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 1181
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b5305e7c8e8529ea11dcf5d7125bf0b
+      internalID: 483345717386970409
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: dumpling_carrot-steamed
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 1181
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82588ce42d2355f0a87e9695c872b147
+      internalID: 587025745907430751
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: dumpling_shrimp-steamed
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 1181
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11888a6e0fc5515597ae60b5ca1a4493
+      internalID: 78963243799565589
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: egg-prepared_flour-cooked
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 1179
+        width: 149
+        height: 90
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 151409b2310c59e3b0835aadaa9635e6
+      internalID: 94928102203901342
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fish-chopped
+      rect:
+        serializedVersion: 2
+        x: 1285
+        y: 1181
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d73d82099063581abea90dafe541042e
+      internalID: 969355979332662657
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fish-chopped_nori-prepared_rice-cooked
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 1181
+        width: 149
+        height: 86
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77fc1db384fd51ab92e5b977edd79295
+      internalID: 540363627594503450
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fish-cooked_pasta-cooked_shrimp-cooked
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 1037
+        width: 149
+        height: 86
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d6ce77d7c32518db9c8fd0420ee2376
+      internalID: 636923411435824408
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fish-steamed
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 1037
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abed50c095ad5693bbd61ceec1eef862
+      internalID: 774290433627575657
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hot_chocolate-cooked
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 1028
+        width: 149
+        height: 104
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce79c6d7e2f651b5a4ae72126ef364f3
+      internalID: 929883842157700379
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hot_chocolate-cooked_marshmallow-prepared
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 1027
+        width: 149
+        height: 107
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b1b98ce9d185e34ab1b1103432c678c
+      internalID: 482370649974736355
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hot_chocolate-cooked_marshmallow-prepared_whipped_cream-prepared
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 1027
+        width: 149
+        height: 107
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96f542ea80d558d49445b936c2211ac7
+      internalID: 679854628120909197
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hot_chocolate-cooked_whipped_cream-prepared
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 1028
+        width: 149
+        height: 105
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d94b4ae968759fbaec308505893228c
+      internalID: 133220449099740575
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: lettuce-chopped
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 1037
+        width: 149
+        height: 86
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 382a0c5dac5a527f9750e36107c0296d
+      internalID: 252941300725556519
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: lettuce-chopped_mushroom-cooked
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 1037
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f369e593f8c53f491a680c90fd32220
+      internalID: 644975606395094335
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: lettuce-chopped_mushroom-cooked_tortilla-prepared
+      rect:
+        serializedVersion: 2
+        x: 1285
+        y: 1033
+        width: 149
+        height: 94
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d02d0bcad4c75c27b84232c1d6fb04f6
+      internalID: 937541181226382786
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: lettuce-chopped_tomato-chopped
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 1037
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ff165f84d2953ebbf7afbd10a075734
+      internalID: 720319064908666174
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mushroom-cooked_pasta-cooked
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 893
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd0b8e317d715c03b9920ec410976a5d
+      internalID: 995498803145938368
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mushroom-cooked_pineapple-cooked_tomato-cooked
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 893
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 668055dd87395e0295aed710d667c148
+      internalID: 461624862427026912
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mushroom-cooked_rice-cooked_tortilla-prepared
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 889
+        width: 149
+        height: 94
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0709f823fd72569894b334a913855194
+      internalID: 31700579157222761
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: nori-prepared_rice-cooked_shrimp-chopped
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 893
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31b26f3b10c45717b84896acfc01fdef
+      internalID: 223815434574251377
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pancake-cooked
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 893
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0279ea9eafb565990709accb427f9a8
+      internalID: 1081560909113963877
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pancake-cooked_strawberry-chopped
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 893
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d269a46754ad5f958928afcb9934c88f
+      internalID: 947614399014295033
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pancake_chocolate-cooked
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 893
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a72e7a70f62a59c89b06232f7c2f81e1
+      internalID: 752918792427971996
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pasta-cooked
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 893
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25f831ef4caf5eb7bdd43ba1feedb4c4
+      internalID: 170999479842567659
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pasta-cooked_tomato-cooked
+      rect:
+        serializedVersion: 2
+        x: 1285
+        y: 893
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d113c961437533ab5882832ef53ee5c
+      internalID: 130907619811620147
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: potato-cooked
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 893
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81577a3d90965664a18bf9a4eb29143e
+      internalID: 582503272418993510
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: shrimp-chopped
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 749
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 955da05a00545ddcb36119970a742bc8
+      internalID: 672683437056148957
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smoothie_banana-blended
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 738
+        width: 149
+        height: 109
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c16aeae1cd45c7a9f53622e0f4bd751
+      internalID: 630902979851797959
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smoothie_banana_pineapple-blended
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 737
+        width: 149
+        height: 110
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a785779c87450afb5033340ed04a931
+      internalID: 335383446036104458
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smoothie_four_fruit-blended
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 737
+        width: 149
+        height: 110
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aee34eb017e75298ad99e70706260547
+      internalID: 787625168783439145
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smoothie_pineapple-blended
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 738
+        width: 149
+        height: 109
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cda8f58c6f1543cbeac492f5a05d12f
+      internalID: 634348895105652035
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smoothie_strawberry-blended
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 737
+        width: 149
+        height: 110
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a553afa1e81b5b0b8136b24b7c9abcff
+      internalID: 744566159327737264
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: smoothie_watermelon-blended
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 738
+        width: 149
+        height: 109
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc966afc3c3d543f9db8a3b34554742f
+      internalID: 993438097901606211
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: xmas_cookie-cooked
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 749
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89b766ed33205ead9fcc63b00c01208f
+      internalID: 620219592055326186
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: xmas_pudding-cooked
+      rect:
+        serializedVersion: 2
+        x: 1285
+        y: 749
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a9c1227e25a5c5ebfb84e19ef745063
+      internalID: 696299971294897605
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fish_maki
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 749
+        width: 149
+        height: 87
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 978e976d0ba35077baa035708a6071a5
+      internalID: 682552040063907079
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_banana
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 608
+        width: 149
+        height: 81
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c103f13cc85150308feb718076aba9dc
+      internalID: 869264082350707971
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_beef
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 612
+        width: 149
+        height: 73
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5663a6e717058babf2c781fd4346268
+      internalID: 816949950907090315
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_burger_bun
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 592
+        width: 149
+        height: 113
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96f4e188eb885f6e9293453991ca7143
+      internalID: 679847936136873462
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_cake_carrot
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 603
+        width: 149
+        height: 90
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88673e32595757569637c6a0254a55e0
+      internalID: 614305818607973749
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_cake_chocolate
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 603
+        width: 149
+        height: 90
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 421ff69e85755fd894fe33b13315fcee
+      internalID: 297799880717850109
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_cake_honey
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 603
+        width: 149
+        height: 91
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a41ce48380c5f298b09adbf6966a9da
+      internalID: 118251258002851314
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_carrot
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 620
+        width: 149
+        height: 57
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 074080bee7775a21a6c5a58331fa20de
+      internalID: 32659944636904866
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_cheese
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 594
+        width: 149
+        height: 109
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8071f32a3055cb1830c323068a0ec63
+      internalID: 756730026597045707
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_chicken
+      rect:
+        serializedVersion: 2
+        x: 1285
+        y: 612
+        width: 149
+        height: 72
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a68b5e3cee395a1cb1b84b176355c8f0
+      internalID: 750049327990412705
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_chocolate
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 604
+        width: 149
+        height: 89
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afa8b8980a3d5cb8b3a9dacf4a2ae74b
+      internalID: 791098107241944523
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_cooked_beef
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 456
+        width: 149
+        height: 96
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2723ea2882425056b6aa4e357695a089
+      internalID: 176272203210564869
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_cooked_chicken
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 468
+        width: 149
+        height: 72
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ffb842ce71b5360ba19c8800f68493e
+      internalID: 216093904207983926
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_cooked_rice
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 457
+        width: 149
+        height: 94
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe77aadde77c591486e08b53df3cdf56
+      internalID: 1146019517369402769
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_cucumber
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 463
+        width: 149
+        height: 82
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28169b2aadd658c99c661f0a574016e9
+      internalID: 180541676163261836
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_dough
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 457
+        width: 149
+        height: 95
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a874465446125e3aa679e9922c9cb25c
+      internalID: 758650263964820963
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_dried_fruit
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 471
+        width: 149
+        height: 66
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a099ea90af852779b2be6a4acbce404
+      internalID: 189320417078379815
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_egg
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 446
+        width: 149
+        height: 117
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2854744434b5f3b90e734a1a836f823
+      internalID: 948100579898734067
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_fish
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 473
+        width: 149
+        height: 62
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59920c4960f65b2995072148bffe4010
+      internalID: 403389670329640370
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_flour
+      rect:
+        serializedVersion: 2
+        x: 1296
+        y: 442
+        width: 127
+        height: 125
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fa025e900695a62a5fcbedd8e8376cc
+      internalID: 718889695685547430
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_honey
+      rect:
+        serializedVersion: 2
+        x: 1456
+        y: 442
+        width: 127
+        height: 125
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1bbb44ea09f5686a3a1a006b1b41e6a
+      internalID: 872496857485014376
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_lettuce
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 309
+        width: 149
+        height: 103
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd6a61ac99055d33b7728e6c95f1f66d
+      internalID: 853051813414327763
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_marshmallow
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 299
+        width: 149
+        height: 122
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43a914f4449952c895b04d7cd6332f25
+      internalID: 304715694435046700
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_milk
+      rect:
+        serializedVersion: 2
+        x: 357
+        y: 298
+        width: 86
+        height: 125
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9cbf0c097075c0ebe33939dcce5e970
+      internalID: 764696095165019584
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_mushroom
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 305
+        width: 149
+        height: 110
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 271ba602a769585aac1b25532ba040d5
+      internalID: 176126782636201349
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_nori
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 313
+        width: 149
+        height: 95
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25e123451dbc52d7999742eb41ba2012
+      internalID: 170593851807614253
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_orange
+      rect:
+        serializedVersion: 2
+        x: 811
+        y: 298
+        width: 137
+        height: 125
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e2d8ea6fb625f67a2d9ffabd9b3291c
+      internalID: 352082222296475126
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_pancake
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 304
+        width: 149
+        height: 112
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28f07fd0c0ba56faa8a6bd982158c815
+      internalID: 184374893155689839
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_pancake_chocolate
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 305
+        width: 149
+        height: 111
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c44068487d15d3999b5b0b1829ab8c3
+      internalID: 127297506110150099
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_pasta
+      rect:
+        serializedVersion: 2
+        x: 1285
+        y: 322
+        width: 149
+        height: 76
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37fc1efe0ce0547bb78095fa70ea2343
+      internalID: 252133340168979783
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_pepperoni
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 314
+        width: 149
+        height: 93
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 690e4a8da57356a2b701dac22ba54bb4
+      internalID: 473129374742689130
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_pineapple
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 154
+        width: 109
+        height: 125
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e95d14d4c84252738a5b7d96b32cde74
+      internalID: 1050976217987294503
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_potato
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 171
+        width: 149
+        height: 91
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ad92556b2065b1b923b367831b21069
+      internalID: 481201630765671857
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_shrimp
+      rect:
+        serializedVersion: 2
+        x: 337
+        y: 154
+        width: 126
+        height: 125
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e5df8bf3b55528bafccd4bc0583466b
+      internalID: 569106720114431272
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_strawberry
+      rect:
+        serializedVersion: 2
+        x: 485
+        y: 154
+        width: 149
+        height: 124
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ecb0d3a634056fda2ea26c8a05a3b57
+      internalID: 282795299690513775
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_tomato
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 157
+        width: 149
+        height: 118
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d9323e0f0965d70a0f98d559325d34a
+      internalID: 205250500143703511
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_tortilla
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 161
+        width: 149
+        height: 111
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 122839bc4f0e56e2990ba2fbd6932e03
+      internalID: 81772448293381486
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_watermelon
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 173
+        width: 149
+        height: 86
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f952a167dee65725bc788eed95383831
+      internalID: 1122849958189229426
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: raw_whipped_cream
+      rect:
+        serializedVersion: 2
+        x: 1127
+        y: 154
+        width: 146
+        height: 125
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28d0d2d840a756bfa15e5f35eca7e4c2
+      internalID: 183817648932025707
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: op_chop
+      rect:
+        serializedVersion: 2
+        x: 1305
+        y: 181
+        width: 101
+        height: 82
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec10c8a12798535ab123b46795f43757
+      internalID: 1063144774191121717
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: op_pot
+      rect:
+        serializedVersion: 2
+        x: 1467
+        y: 185
+        width: 107
+        height: 71
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f3ea5687c45542abc7eb739fceecd22
+      internalID: 284828858820351298
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: op_pan
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 36
+        width: 117
+        height: 65
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 232cf1bd4bab57478901dd80aec85381
+      internalID: 158416655351461236
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: op_oven
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 37
+        width: 93
+        height: 75
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb558ad27b575c56a9c49606313f85e4
+      internalID: 1059850788034409925
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: op_mix
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 37
+        width: 94
+        height: 76
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b52a353ea70452a292f47ceaf3d7dc98
+      internalID: 815894063318320426
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: op_blend
+      rect:
+        serializedVersion: 2
+        x: 522
+        y: 37
+        width: 74
+        height: 81
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98f2fd03cfbf5a9e80e0d034b3807147
+      internalID: 688821839433823657
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: op_fry
+      rect:
+        serializedVersion: 2
+        x: 659
+        y: 42
+        width: 114
+        height: 69
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5b01af7dd4550a39b512307942b75e3
+      internalID: 890307204577776906
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: op_steam
+      rect:
+        serializedVersion: 2
+        x: 832
+        y: 40
+        width: 96
+        height: 73
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e35db2b06e2539587cfe9af08cd1381
+      internalID: 496343405986456889
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: op_grill
+      rect:
+        serializedVersion: 2
+        x: 990
+        y: 32
+        width: 98
+        height: 71
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2dc16a677d0518dbd678f00621b7207
+      internalID: 733454977078199576
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: op_serve
+      rect:
+        serializedVersion: 2
+        x: 1148
+        y: 47
+        width: 104
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f44a1439726d5caa89f6c93b78865a20
+      internalID: 1100181520656029130
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: op_clock
+      rect:
+        serializedVersion: 2
+        x: 1323
+        y: 38
+        width: 75
+        height: 89
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6966bf3f20ce5901abf961e1f03d02ac
+      internalID: 474685506216322448
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      beef-cooked_beef-cooked_burger_bun-prepared_pineapple-chopped: 899073103946536228
+      beef-cooked_burger_bun-prepared: 678774342752871775
+      beef-cooked_burger_bun-prepared_cheese-chopped: 601353214323471637
+      beef-cooked_burger_bun-prepared_cheese-chopped_lettuce-chopped: 3802000416605655
+      beef-cooked_burger_bun-prepared_lettuce-chopped: 841540772698621252
+      beef-cooked_burger_bun-prepared_lettuce-chopped_tomato-chopped: 781878468945384950
+      beef-cooked_burger_bun-prepared_pineapple-chopped: 1082614099919492498
+      beef-cooked_burger_bun-prepared_tomato-chopped: 688356685871375782
+      beef-cooked_chicken-cooked_tomato-cooked: 378277119825282508
+      beef-cooked_mushroom-cooked_pineapple-cooked: 520318550622152007
+      beef-cooked_pasta-cooked: 538929187838629150
+      beef-cooked_rice-cooked_tortilla-prepared: 649446700645639528
+      cake_carrot-cooked: 1135837852698969405
+      cake_chocolate-cooked: 42418507891836266
+      cake_honey-cooked: 33196493870519596
+      cheese-chopped_chicken-chopped_dough-cooked_tomato-chopped: 756079252712379799
+      cheese-chopped_dough-cooked_mushroom-chopped_tomato-chopped: 11143236231992593
+      cheese-chopped_dough-cooked_pepperoni-chopped_tomato-chopped: 149590264655095106
+      cheese-chopped_dough-cooked_tomato-chopped: 494157615807927600
+      cheese-chopped_lettuce-chopped: 876562723972232642
+      chicken-cooked: 282385345878853097
+      chicken-cooked_lettuce-chopped: 929396128640288103
+      chicken-cooked_lettuce-chopped_rice-cooked: 357548684634035465
+      chicken-cooked_potato-cooked: 291816368758011180
+      chicken-cooked_rice-cooked_tortilla-prepared: 98514676022068613
+      chicken-cooked_tomato-cooked: 375840630294844829
+      chocolate-chopped_egg-prepared_flour-cooked: 498993495403439447
+      cucumber-chopped_fish-chopped_nori-prepared_rice-cooked: 206048619332478325
+      cucumber-chopped_fish-cooked_tortilla-prepared: 251662557780223301
+      cucumber-chopped_lettuce-chopped: 216148518688466249
+      cucumber-chopped_lettuce-chopped_tomato-chopped: 971341186705352105
+      cucumber-chopped_nori-prepared_rice-cooked: 1106740154525722108
+      cucumber-chopped_rice-cooked_shrimp-cooked: 390190577871664466
+      cucumber-chopped_tomato-cooked: 541003038443812143
+      dumpling_beef-steamed: 483345717386970409
+      dumpling_carrot-steamed: 587025745907430751
+      dumpling_shrimp-steamed: 78963243799565589
+      egg-prepared_flour-cooked: 94928102203901342
+      fish-chopped: 969355979332662657
+      fish-chopped_nori-prepared_rice-cooked: 540363627594503450
+      fish-cooked_pasta-cooked_shrimp-cooked: 636923411435824408
+      fish-steamed: 774290433627575657
+      hot_chocolate-cooked: 929883842157700379
+      hot_chocolate-cooked_marshmallow-prepared: 482370649974736355
+      hot_chocolate-cooked_marshmallow-prepared_whipped_cream-prepared: 679854628120909197
+      hot_chocolate-cooked_whipped_cream-prepared: 133220449099740575
+      lettuce-chopped: 252941300725556519
+      lettuce-chopped_mushroom-cooked: 644975606395094335
+      lettuce-chopped_mushroom-cooked_tortilla-prepared: 937541181226382786
+      lettuce-chopped_tomato-chopped: 720319064908666174
+      mushroom-cooked_pasta-cooked: 995498803145938368
+      mushroom-cooked_pineapple-cooked_tomato-cooked: 461624862427026912
+      mushroom-cooked_rice-cooked_tortilla-prepared: 31700579157222761
+      nori-prepared_rice-cooked_shrimp-chopped: 223815434574251377
+      pancake-cooked: 1081560909113963877
+      pancake-cooked_strawberry-chopped: 947614399014295033
+      pancake_chocolate-cooked: 752918792427971996
+      pasta-cooked: 170999479842567659
+      pasta-cooked_tomato-cooked: 130907619811620147
+      potato-cooked: 582503272418993510
+      shrimp-chopped: 672683437056148957
+      smoothie_banana-blended: 630902979851797959
+      smoothie_banana_pineapple-blended: 335383446036104458
+      smoothie_four_fruit-blended: 787625168783439145
+      smoothie_pineapple-blended: 634348895105652035
+      smoothie_strawberry-blended: 744566159327737264
+      smoothie_watermelon-blended: 993438097901606211
+      xmas_cookie-cooked: 620219592055326186
+      xmas_pudding-cooked: 696299971294897605
+      fish_maki: 682552040063907079
+      raw_banana: 869264082350707971
+      raw_beef: 816949950907090315
+      raw_burger_bun: 679847936136873462
+      raw_cake_carrot: 614305818607973749
+      raw_cake_chocolate: 297799880717850109
+      raw_cake_honey: 118251258002851314
+      raw_carrot: 32659944636904866
+      raw_cheese: 756730026597045707
+      raw_chicken: 750049327990412705
+      raw_chocolate: 791098107241944523
+      raw_cooked_beef: 176272203210564869
+      raw_cooked_chicken: 216093904207983926
+      raw_cooked_rice: 1146019517369402769
+      raw_cucumber: 180541676163261836
+      raw_dough: 758650263964820963
+      raw_dried_fruit: 189320417078379815
+      raw_egg: 948100579898734067
+      raw_fish: 403389670329640370
+      raw_flour: 718889695685547430
+      raw_honey: 872496857485014376
+      raw_lettuce: 853051813414327763
+      raw_marshmallow: 304715694435046700
+      raw_milk: 764696095165019584
+      raw_mushroom: 176126782636201349
+      raw_nori: 170593851807614253
+      raw_orange: 352082222296475126
+      raw_pancake: 184374893155689839
+      raw_pancake_chocolate: 127297506110150099
+      raw_pasta: 252133340168979783
+      raw_pepperoni: 473129374742689130
+      raw_pineapple: 1050976217987294503
+      raw_potato: 481201630765671857
+      raw_shrimp: 569106720114431272
+      raw_strawberry: 282795299690513775
+      raw_tomato: 205250500143703511
+      raw_tortilla: 81772448293381486
+      raw_watermelon: 1122849958189229426
+      raw_whipped_cream: 183817648932025707
+      op_chop: 1063144774191121717
+      op_pot: 284828858820351298
+      op_pan: 158416655351461236
+      op_oven: 1059850788034409925
+      op_mix: 815894063318320426
+      op_blend: 688821839433823657
+      op_fry: 890307204577776906
+      op_steam: 496343405986456889
+      op_grill: 733454977078199576
+      op_serve: 1100181520656029130
+      op_clock: 474685506216322448
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

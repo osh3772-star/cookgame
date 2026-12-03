@@ -74,6 +74,26 @@ namespace Overcooked.Tests
         }
 
         [Test]
+        public void EveryKitchenRecipeHasItsPlatedIllustration()
+        {
+            var sprites = Resources.LoadAll<Sprite>("Sprites/service_menu").ToDictionary(s => s.name);
+            var stageIds = WorldMapTerrainSampler.LoadFromResources().Data.stages
+                .Where(s => !s.id.StartsWith("minigame", System.StringComparison.OrdinalIgnoreCase))
+                .Select(s => s.id).Concat(Enumerable.Range(1, 6).Select(i => $"city-market-3-{i}"));
+            foreach (string stage in stageIds.Distinct())
+            {
+                foreach (var recipe in Oc2CourseData.GetCourse(stage).recipes)
+                {
+                    var tokens = recipe.requiredTokens.OrderBy(t => t, System.StringComparer.Ordinal);
+                    string key = string.Join("_", tokens).Replace(':', '-');
+                    Assert.That(sprites.ContainsKey(key), Is.True, $"{stage}: {recipe.recipeId}");
+                    foreach (var ingredient in recipe.iconIds)
+                        Assert.That(sprites.ContainsKey("raw_" + ingredient), Is.True, $"{stage}: {ingredient}");
+                }
+            }
+        }
+
+        [Test]
         public void WorldmapSelectionCaretResolves()
         {
             var catalog = Oc2AssetCatalog.LoadDefault();

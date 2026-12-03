@@ -394,6 +394,35 @@ namespace Overcooked.Tests
         }
 
         [UnityTest]
+        public IEnumerator SushiTicketsDistinguishMakiFromNigiriWithTheSameIngredients()
+        {
+            yield return LaunchStage("story-4-1");
+            var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+            var hud = UnityEngine.Object.FindAnyObjectByType<KitchenHudView>();
+            int ticketId = 8300;
+            foreach (var (stage, recipeId, dish) in new[]
+            {
+                ("story-1-2", "sushi_fish", "fish-chopped_nori-prepared_rice-cooked"),
+                ("story-4-1", "s41_maki_fish", "fish_maki")
+            })
+            {
+                var recipe = Oc2CourseData.GetCourse(stage).recipes.First(r => r.recipeId == recipeId);
+                var order = new ActiveOrderTicket
+                {
+                    ticketId = ticketId++, recipe = recipe, maxSeconds = 100f, remainingSeconds = 80f
+                };
+                match.RecipeEngine.ActiveOrders.Add(order);
+                yield return AwaitCondition(() => GetCardsByTicket(hud).ContainsKey(order.ticketId), 200,
+                    "No order card appeared for " + recipeId);
+                var card = GetCardsByTicket(hud)[order.ticketId].transform;
+                Assert.AreEqual(dish, card.Find("DishPlate").GetComponent<UnityEngine.UI.Image>().sprite.name);
+                var steps = card.Find("CellRow").GetComponentsInChildren<UnityEngine.UI.Image>()
+                    .Where(image => image.name == "StepIcon").Select(image => image.sprite.name);
+                CollectionAssert.AreEquivalent(new[] { "op_pot", "op_serve", "op_chop" }, steps);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator OrderTicketsAnimateInAndOut()
         {
             yield return LaunchStage("story-1-1");

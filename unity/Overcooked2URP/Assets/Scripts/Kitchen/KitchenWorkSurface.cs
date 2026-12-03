@@ -13,6 +13,7 @@ namespace Overcooked
         private float _halfWidth;
         private ChefController _worker;
         private float _time;
+        private bool _knifeRaised;
         private Vector3 _jetScale;
         private Transform _spout;
         private Transform _elbow;
@@ -86,8 +87,22 @@ namespace Overcooked
 
             // Slide the food into the near half of the board while the supporting hand steadies it.
             var cut = transform.TransformPoint(_rest) - toward * (rim * 0.39f);
+            _station.PositionWorkGauge(toward);
             _mount.position = cut;
-            pose.PoseAtBoard(cut, toward, _time);
+            if (!pose.PoseAtBoard(cut, toward, _time, out var edge))
+            {
+                // A roster skin without a blade rig still gets its timed preparation cue.
+                if (Mathf.FloorToInt(_time * 4f) != Mathf.FloorToInt((_time - Time.deltaTime) * 4f))
+                    _worker.PlayChopContact(_station.Item.ingredientId, cut);
+                return;
+            }
+            float height = edge.y - cut.y;
+            if (height > .085f) _knifeRaised = true;
+            if (_knifeRaised && height < .05f)
+            {
+                _knifeRaised = false;
+                _worker.PlayChopContact(_station.Item.ingredientId, edge);
+            }
         }
 
         private bool CanWork(ChefController chef, bool sink)
@@ -137,6 +152,8 @@ namespace Overcooked
         {
             if (_worker == null && _time == 0f) return;
             _worker = null;
+            _knifeRaised = false;
+            _station.PositionWorkGauge(Vector3.zero);
             _time = 0f;
             _mount.localPosition = _rest;
             if (_spout != null) _spout.localRotation = Quaternion.identity;

@@ -191,9 +191,10 @@ namespace Overcooked
             return true;
         }
 
-        internal void PoseAtBoard(Vector3 cut, Vector3 toward, float time)
+        internal bool PoseAtBoard(Vector3 cut, Vector3 toward, float time, out Vector3 edgePosition)
         {
-            if (_blade == null || _wristR == null || _wristL == null) return;
+            edgePosition = cut;
+            if (_blade == null || _wristR == null || _wristL == null) return false;
             var right = Vector3.Cross(Vector3.up, toward);
             float cycles = time * 4.8f;
             if (_animator != null && _animator.runtimeAnimatorController != null)
@@ -202,18 +203,20 @@ namespace Overcooked
                 if (state.IsName("Chop")) cycles = state.normalizedTime * 4f;
             }
             float p = Mathf.Repeat(cycles, 1f);
-            float lift = p < 0.66f ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.34f, 0.66f, p))
-                                  : Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.85f, 1f, p));
+            // Gather slowly, hold the silhouette briefly, then drive into the cut and recover.
+            float lift = p < .63f ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.16f, .63f, p))
+                                 : 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.72f, .94f, p));
+            float weight = 1f - lift;
             if (_animator == null || _animator.runtimeAnimatorController == null)
             {
-                _visualPivot.rotation = Quaternion.AngleAxis(7f * (1f - lift), right) * _visualPivot.rotation;
-                _visualPivot.position -= Vector3.up * (0.021f * (1f - lift));
+                _visualPivot.rotation = Quaternion.AngleAxis(9f * weight - 2f * lift, right) * _visualPivot.rotation;
+                _visualPivot.position += toward * (.025f * weight) - Vector3.up * (.028f * weight);
             }
             float side = Mathf.Sign(Vector3.Dot(_armR.t.position - _armL.t.position, right));
             var guide = -right * side;
             var contact = cut + right * (side * 0.035f);
             var handDown = contact - toward * 0.23f + Vector3.up * 0.07f;
-            var handUp = _armR.t.position + right * (side * 0.105f) + Vector3.up * 0.14f + toward * 0.070f;
+            var handUp = _armR.t.position + right * (side * .12f) + Vector3.up * .16f + toward * .075f;
             Reach(_armL.t, _forearmL.t, _wristL, cut + guide * 0.12f - toward * 0.12f, guide - Vector3.up);
             Reach(_armR.t, _forearmR.t, _wristR, Vector3.Lerp(handDown, handUp, lift), right * side - Vector3.up);
             // Orient the wrist through the existing grip so the broad cutting edge faces the board.
@@ -229,6 +232,8 @@ namespace Overcooked
             var direction = Vector3.Slerp(down, (Vector3.up + toward * 0.10f + right * (side * 0.24f)).normalized, lift);
             var bladeRotation = Quaternion.LookRotation(direction, Vector3.Cross(direction, Vector3.Cross(Vector3.up, planar)));
             _wristR.rotation = bladeRotation * Quaternion.Inverse(_blade.rotation) * _wristR.rotation;
+            edgePosition = _blade.TransformPoint(new Vector3(0f, -0.075f, 0.29f));
+            return true;
         }
 
         private static float ArmLength(Transform arm, Transform elbow, Transform hand) =>

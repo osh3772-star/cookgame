@@ -773,6 +773,8 @@ namespace Overcooked.Tests
                     int contacts = 0;
                     bool above = true;
                     float clearance = 0f;
+                    bool sawContactBurst = false;
+                    var boardUi = board.transform.Find("StationWorldCanvas");
                     for (int i = 0; i < 42; i++)
                     {
                         yield return new WaitForFixedUpdate();
@@ -784,6 +786,17 @@ namespace Overcooked.Tests
                         {
                             var food = board.ItemView.GetComponentInChildren<MeshRenderer>().bounds;
                             Assert.Less(Vector3.ProjectOnPlane(tip - food.center, Vector3.up).magnitude, 0.18f);
+                            Assert.Greater(Vector3.ProjectOnPlane(boardUi.position - board.transform.position, Vector3.up).magnitude, .4f,
+                                "The progress bar must move out of the working chef's silhouette.");
+                            if (!sawContactBurst)
+                            {
+                                var tint = (Color32)KitchenModelFactory.ColorForIngredient("fish", IngredientPrepState.Chopped);
+                                foreach (var effect in Oc2VfxDirector.Instance.GetComponentsInChildren<ParticleSystem>())
+                                {
+                                    if (!((Color32)effect.main.startColor.color).Equals(tint)) continue;
+                                    if (Vector3.Distance(effect.transform.position, tip) < .13f) sawContactBurst = true;
+                                }
+                            }
                             contacts++;
                             above = false;
                         }
@@ -791,6 +804,7 @@ namespace Overcooked.Tests
                     }
                     Assert.GreaterOrEqual(contacts, 2, "Successive cutting strokes must return to the food.");
                     Assert.Greater(clearance, 0.18f);
+                    Assert.IsTrue(sawContactBurst, "Chopping fish must emit food-coloured fragments at the blade.");
                     Assert.IsTrue(chef.IsChopping);
                     yield return null;
                     Release(pad.buttonWest);

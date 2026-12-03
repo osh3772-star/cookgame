@@ -97,7 +97,7 @@ namespace Overcooked
         private float _dashTimer;
         private float _dashCooldown;
         private string _footstepFamily;
-        private float _chopAudioCooldown;
+        private float _washScrubCooldown;
         private bool _extinguisherLoopActive;
         private float _sprayFxCooldown;
         private bool _washLoopActive;
@@ -1634,6 +1634,13 @@ namespace Overcooked
         /// family, soft goods the soft family, everything else keeps the
         /// original crisp family. The soft/wet clip sets shipped unused.
         /// </summary>
+        internal void PlayChopContact(string ingredientId, Vector3 edge)
+        {
+            Oc2AudioDirector.Instance.PlaySfxVariant(ChopSoundFamily(ingredientId), .75f);
+            var tint = KitchenModelFactory.ColorForIngredient(ingredientId, IngredientPrepState.Chopped);
+            Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ChopSlice, edge, tint);
+        }
+
         private static string ChopSoundFamily(string ingredientId)
         {
             switch (ingredientId)
@@ -1885,21 +1892,13 @@ namespace Overcooked
             IsChopping = didWork;
             IsWashing = didWork && TargetStation.Spec.kind == StationKind.Sink;
             SetWashLoopActive(didWork && TargetStation.Spec.kind == StationKind.Sink);
-            if (didWork)
+            if (IsWashing)
             {
-                _chopAudioCooldown -= dt;
-                if (_chopAudioCooldown <= 0f)
+                _washScrubCooldown -= dt;
+                if (_washScrubCooldown <= 0f)
                 {
-                    _chopAudioCooldown = 0.28f;
-                    if (TargetStation.Spec.kind == StationKind.Sink)
-                    {
-                        Oc2AudioDirector.Instance.PlaySfxVariant("wash_scrub", 0.7f);
-                    }
-                    else
-                    {
-                        Oc2AudioDirector.Instance.PlaySfxVariant(ChopSoundFamily(TargetStation.Item != null ? TargetStation.Item.ingredientId : null), 0.75f);
-                        Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ChopSlice, TargetStation.transform.position + Vector3.up * 0.9f, Oc2Palette.AccentGold);
-                    }
+                    _washScrubCooldown = .28f;
+                    Oc2AudioDirector.Instance.PlaySfxVariant("wash_scrub", .7f);
                 }
             }
         }

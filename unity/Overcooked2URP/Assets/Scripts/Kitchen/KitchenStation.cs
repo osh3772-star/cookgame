@@ -42,6 +42,23 @@ namespace Overcooked
         private int _boardKnifeHideCount;
         private Transform _itemMount;
         private Image _progressFill;
+        private Transform _worldUi;
+        private static readonly Vector3 RestGaugePosition = new Vector3(0f, 1.32f, 0f);
+
+        internal void PositionWorkGauge(Vector3 toward)
+        {
+            if (_worldUi == null) return;
+            if (toward == Vector3.zero)
+            {
+                _worldUi.localPosition = RestGaugePosition;
+                return;
+            }
+            // World-space HUDs face the fixed kitchen camera. Use the outer corner so the
+            // gauge clears the cutting line even when the chef works straight toward the camera.
+            float side = toward.x < -.15f ? -1f : 1f;
+            var corner = new Vector3(side * .73f, 0f, toward.z * .39f);
+            _worldUi.position = transform.position + corner + Vector3.up * 1.03f;
+        }
         private Image _operationIcon;
         private string _operationSprite;
         private GameObject _progressPanel;
@@ -236,13 +253,14 @@ namespace Overcooked
             if (_catalog == null) return;
             var uiGo = new GameObject("StationWorldCanvas");
             uiGo.transform.SetParent(transform, false);
-            uiGo.transform.localPosition = new Vector3(0f, 1.32f, 0f);
+            uiGo.transform.localPosition = RestGaugePosition;
             uiGo.transform.rotation = Quaternion.Euler(48f, 0f, 0f);
             uiGo.transform.localScale = Vector3.one * 0.0082f;
 
             var canvas = uiGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             var rootRt = canvas.GetComponent<RectTransform>();
+            _worldUi = rootRt;
             rootRt.sizeDelta = new Vector2(96f, 44f);
 
             // Progress Bar
@@ -1163,12 +1181,11 @@ namespace Overcooked
                 (Item.prepState == IngredientPrepState.Cooked ||
                  (Spec.kind == StationKind.PizzaOven && Item.platedTokens.Exists(token => Oc2RecipeEngine.BurntOvenToken(token) != null))))
             {
-                // Overcook countdown: once Cooked, the bar stays up and fills
-                // with _burnProgress so the time left before Burnt stays
-                // visible, shifting amber -> red as the deadline closes in.
+                // Show the safe serving window shrinking as the cooked dish approaches burning.
                 show = true;
-                val = _burnProgress;
-                col = Color.Lerp(Oc2Palette.StatusAmber, Oc2Palette.StatusDanger, _burnProgress);
+                val = 1f - _burnProgress;
+                col = _burnProgress < .45f ? Oc2Palette.StatusEmerald :
+                    Color.Lerp(Oc2Palette.StatusAmber, Oc2Palette.StatusDanger, _burnProgress);
             }
             else if (Spec.kind == StationKind.Sink && Item != null && (Item.kind == HeldItemKind.Plate || Item.kind == HeldItemKind.Cup) && Item.isDirty && Item.progress01 > 0.01f)
             {
@@ -1212,7 +1229,7 @@ namespace Overcooked
             if (show)
             {
                 if (_operationIcon == null) BuildOperationBadge();
-                string operation = _burnProgress > 0f ? "warn_fire" : Spec.kind switch
+                string operation = _burnProgress > 0f ? (_burnProgress >= .45f ? "warn_fire" : "plate") : Spec.kind switch
                 {
                     StationKind.Sink => Item.kind == HeldItemKind.Cup ? "mug" : "plate",
                     StationKind.ChoppingBoard => "knife",
