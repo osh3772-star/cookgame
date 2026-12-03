@@ -21,6 +21,10 @@ namespace Overcooked
         internal Vector3 VisiblePosition => _presentation != null ? _presentation.position : transform.position;
         private ParticleSystem _steamOrSmoke;
         private Transform _miniBadgeCanvas;
+        private string _servedArt;
+        private Camera _badgeCamera;
+        private ChefController _carrier;
+        private MeshRenderer _servedMesh;
 
         public void Initialize(KitchenItemData data, KitchenModelFactory factory, Oc2AssetCatalog catalog)
         {
@@ -63,6 +67,10 @@ namespace Overcooked
 
         public void Rebuild()
         {
+            bool hadVisual = _visualRoot != null;
+            string previousDish = _servedArt;
+            _servedArt = null;
+            _servedMesh = null;
             if (_visualRoot != null)
             {
                 Destroy(_visualRoot.gameObject);
@@ -82,6 +90,19 @@ namespace Overcooked
 
             _visualRoot = new GameObject("ItemVisual").transform;
             _visualRoot.SetParent(_presentation, false);
+
+            if (_factory.ServingMenu.TryPlace(Data, _visualRoot, out var artKey))
+            {
+                _servedArt = artKey;
+                _servedMesh = _visualRoot.GetComponentInChildren<MeshRenderer>();
+                if (Data.kind == HeldItemKind.Cup && Data.platedTokens.Contains("hot_chocolate:cooked"))
+                    _steamOrSmoke = Oc2VfxDirector.Instance.AttachLoopEffect(_visualRoot,
+                        Vector3.up * .285f, Oc2Palette.CloudPuffWhite, .12f, 4f, true);
+                BuildMiniPlateIcons();
+                if (hadVisual && previousDish != artKey && _miniBadgeCanvas != null && isActiveAndEnabled)
+                    StartCoroutine(Oc2Ease.PopTransform(_miniBadgeCanvas, _miniBadgeCanvas.localScale, 1.14f, .18f));
+                return;
+            }
 
             switch (Data.kind)
             {
@@ -552,21 +573,31 @@ namespace Overcooked
 
             var holder = new GameObject("PlateIconStrip");
             holder.transform.SetParent(_presentation, false);
-            holder.transform.localPosition = new Vector3(0f, 0.42f, 0f);
-            holder.transform.localRotation = Quaternion.Euler(46f, 0f, 0f);
-            _miniBadgeCanvas = holder.transform;
-
             var canvas = holder.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             var rt = canvas.GetComponent<RectTransform>();
+            _miniBadgeCanvas = rt;
+            rt.localScale = Vector3.one * .0054f;
+            FaceBadgeToCamera();
             int n = Data.platedTokens.Count;
-            rt.sizeDelta = new Vector2(n * 34f + 12f, 38f);
-            holder.transform.localScale = Vector3.one * 0.0085f;
+            bool complete = _servedArt != null;
+            rt.sizeDelta = complete ? new Vector2(71f, 33f) : new Vector2(n * 30f + 12f, 32f);
 
             var bg = holder.AddComponent<Image>();
             bg.sprite = _catalog.GetSprite("ui_card");
             bg.type = Image.Type.Sliced;
-            bg.color = Oc2Palette.HudPanelNavy;
+            bg.raycastTarget = false;
+            bg.color = complete ? new Color32(34, 79, 71, 255) : Oc2Palette.HudPanelNavy;
+
+            if (complete)
+            {
+                var art = _factory.ServingMenu.Art;
+                if (art.TryGetValue(_servedArt, out var dish))
+                    AddBadgeIcon(rt, "Dish", dish, new Vector2(.06f, .07f), new Vector2(.59f, .93f));
+                if (art.TryGetValue("op_serve", out var cloche))
+                    AddBadgeIcon(rt, "Ready", cloche, new Vector2(.61f, .16f), new Vector2(.94f, .84f));
+                return;
+            }
 
             var hlg = holder.AddComponent<HorizontalLayoutGroup>();
             hlg.padding = new RectOffset(6, 6, 4, 4);
@@ -594,13 +625,63 @@ namespace Overcooked
                 var iconGo = new GameObject($"Badge_{spriteId}");
                 iconGo.transform.SetParent(holder.transform, false);
                 var img = iconGo.AddComponent<Image>();
-                img.sprite = _catalog.GetSprite(spriteId) ?? _catalog.GetSprite("plate");
+                img.sprite = _factory.ServingMenu.Art.TryGetValue("raw_" + spriteId, out var food)
+                    ? food : _catalog.GetSprite(spriteId) ?? _catalog.GetSprite("plate");
+                img.raycastTarget = false;
                 img.color = Color.white;
                 img.preserveAspect = true;
                 var le = iconGo.AddComponent<LayoutElement>();
                 le.preferredWidth = 28f;
                 le.preferredHeight = 28f;
             }
+        }
+
+        private static void AddBadgeIcon(RectTransform parent, string name, Sprite sprite, Vector2 min, Vector2 max)
+        {
+            var icon = Oc2UiFactory.CreatePanel(name, parent, null, Color.white, Vector2.zero,
+                min, max, Vector2.zero).GetComponent<Image>();
+            icon.sprite = sprite;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+        }
+
+        private void OnTransformParentChanged()
+        {
+            _carrier = GetComponentInParent<ChefController>();
+        }
+
+        private void LateUpdate()
+        {
+            if (_miniBadgeCanvas != null) FaceBadgeToCamera();
+        }
+
+        private void FaceBadgeToCamera()
+        {
+            if (_badgeCamera == null || !_badgeCamera.isActiveAndEnabled) _badgeCamera = Camera.main;
+            if (_badgeCamera == null) return;
+            var cameraTransform = _badgeCamera.transform;
+            // Keep the ticket beside a carried dish and above a dish resting on the counter.
+            Vector3 position;
+            if (_carrier != null)
+            {
+                position = _presentation.position + cameraTransform.right * .40f + Vector3.up * .18f;
+            }
+            else if (_servedMesh != null)
+            {
+                // The stage cameras pitch differently. Clear the projected top of this particular dish.
+                Bounds dish = _servedMesh.bounds;
+                var up = cameraTransform.up;
+                var e = dish.extents;
+                float top = Mathf.Abs(up.x) * e.x + Mathf.Abs(up.y) * e.y + Mathf.Abs(up.z) * e.z;
+                var badge = (RectTransform)_miniBadgeCanvas;
+                float badgeHalfHeight = badge.rect.height * Mathf.Abs(badge.lossyScale.y) * .5f;
+                position = dish.center + up * (top + badgeHalfHeight + .018f) - cameraTransform.forward * .07f;
+            }
+            else
+            {
+                position = _presentation.position + Vector3.up * .35f;
+            }
+            _miniBadgeCanvas.SetPositionAndRotation(position, cameraTransform.rotation);
         }
 
         private void BuildCookwareVisual(string meshNodeName, float targetWidth, bool isPan)

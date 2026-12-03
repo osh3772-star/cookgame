@@ -15,8 +15,11 @@ namespace Overcooked
         private readonly GameObject _bench;
         private readonly Dictionary<string, Transform> _submeshCache = new Dictionary<string, Transform>(StringComparer.OrdinalIgnoreCase);
 
-        public KitchenModelFactory(Oc2AssetCatalog catalog, GameObject bench = null)
+        internal KitchenServingMenu ServingMenu { get; }
+
+        public KitchenModelFactory(Oc2AssetCatalog catalog, GameObject bench = null, KitchenCourseSpec course = null)
         {
+            ServingMenu = new KitchenServingMenu(course);
             _bench = bench;
             _catalog = catalog;
             IndexFbx(_catalog != null ? _catalog.choppingBoardKnifeFbx : null);

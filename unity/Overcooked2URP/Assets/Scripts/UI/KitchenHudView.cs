@@ -129,7 +129,7 @@ namespace Overcooked
             _orderCards.Clear();
             _cardsByTicket.Clear();
             _ticketViews.Clear();
-            _menuArt = KitchenOrderCard.LoadMenuArt();
+            _menuArt = _director.ServingMenu?.Art ?? KitchenServingMenu.LoadArt();
             _exitingCards.Clear();
 
             Oc2UiFactory.EnsureOverlayCanvas(gameObject, 25);

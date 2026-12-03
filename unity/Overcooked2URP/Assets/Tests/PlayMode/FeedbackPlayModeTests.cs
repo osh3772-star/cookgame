@@ -394,6 +394,65 @@ namespace Overcooked.Tests
         }
 
         [UnityTest]
+        public IEnumerator BurritoPlatingSwitchesAtCompletionAndSurvivesPickupAndDelivery()
+        {
+            yield return LaunchStage("story-2-4");
+            var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+            var chef = match.Chefs[0];
+            var table = match.Stations.First(s => s.Spec.stationId == "s24_left_wc");
+            var order = match.RecipeEngine.ActiveOrders[0];
+            var recipe = order.recipe;
+            table.SetItemData(KitchenItemData.CreatePlate(false));
+            foreach (var token in recipe.requiredTokens)
+            {
+                var parts = token.Split(':');
+                var state = parts[1] == "prepared" ? IngredientPrepState.Prepared : IngredientPrepState.Cooked;
+                Assert.IsTrue(table.TryAcceptThrownIngredient(KitchenItemData.CreateIngredient(parts[0], state)));
+                yield return null;
+                bool complete = table.Item.platedTokens.Count == recipe.requiredTokens.Length;
+                var mesh = table.ItemView.GetComponentsInChildren<MeshFilter>().SingleOrDefault(f => f.name == "ServingFood");
+                Assert.AreEqual(complete, mesh != null, token);
+                if (complete)
+                {
+                    var dishIcon = table.ItemView.GetComponentsInChildren<UnityEngine.UI.Image>().Single(i => i.name == "Dish");
+                    string key = string.Join("_", recipe.requiredTokens.OrderBy(t => t, StringComparer.Ordinal)).Replace(':', '-');
+                    Assert.AreEqual(key, dishIcon.sprite.name);
+                    var renderer = mesh.GetComponent<MeshRenderer>();
+                    Assert.AreEqual("ServingPalette", renderer.sharedMaterial.name);
+                    Assert.That(renderer.bounds.size.x, Is.InRange(.28f, .60f));
+                    var cameraUp = Camera.main.transform.up;
+                    var rect = dishIcon.GetComponentInParent<Canvas>().GetComponent<RectTransform>();
+                    var corners = new Vector3[4];
+                    rect.GetWorldCorners(corners);
+                    var extents = renderer.bounds.extents;
+                    float top = Vector3.Dot(renderer.bounds.center, cameraUp) + Mathf.Abs(cameraUp.x) * extents.x
+                        + Mathf.Abs(cameraUp.y) * extents.y + Mathf.Abs(cameraUp.z) * extents.z;
+                    Assert.Greater(corners.Min(pt => Vector3.Dot(pt, cameraUp)), top);
+
+                }
+            }
+
+            FaceStation(match, chef, table);
+            chef.TriggerInteract();
+            yield return null;
+            Assert.IsNotNull(chef.HeldView);
+            Assert.IsTrue(chef.HeldView.GetComponentsInChildren<MeshFilter>().Any(m => m.name == "ServingFood"));
+            for (int frame = 0; frame < 15; frame++) yield return null;
+            var badge = chef.HeldView.GetComponentsInChildren<Canvas>().Single(c => c.name == "PlateIconStrip");
+            var camera = Camera.main;
+            Assert.Less(Quaternion.Angle(badge.transform.rotation, camera.transform.rotation), 2f);
+            Assert.That(Vector3.Dot(badge.transform.position - chef.HeldView.transform.position, camera.transform.right),
+                Is.GreaterThan(.24f));
+
+            int served = match.RecipeEngine.DeliveredCount;
+            FaceStation(match, chef, match.Stations.First(s => s.Spec.kind == StationKind.ServingPass));
+            chef.TriggerInteract();
+            yield return null;
+            Assert.AreEqual(served + 1, match.RecipeEngine.DeliveredCount);
+            Assert.IsNull(chef.HeldView);
+        }
+
+        [UnityTest]
         public IEnumerator SushiTicketsDistinguishMakiFromNigiriWithTheSameIngredients()
         {
             yield return LaunchStage("story-4-1");

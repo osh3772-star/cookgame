@@ -46,7 +46,7 @@ namespace Overcooked
             name.rectTransform.offsetMax = new Vector2(-6f, -1f);
 
             string finish = FinishStep(recipe);
-            var art = Dish(recipe);
+            var art = Art(KitchenServingMenu.Illustration(recipe));
             string firstIcon = recipe.iconIds != null && recipe.iconIds.Length > 0 ? recipe.iconIds[0] : "plate";
             Icon("DishPlate", Root, art ?? catalog?.GetSprite(firstIcon), finish == null ? .06f : .025f,
                 .474f, finish == null ? .94f : .71f, .797f);
@@ -109,27 +109,8 @@ namespace Overcooked
                 _fill.fillAmount = ratio;
         }
 
-        internal static Dictionary<string, Sprite> LoadMenuArt()
-        {
-            var result = new Dictionary<string, Sprite>(StringComparer.Ordinal);
-            foreach (var sprite in Resources.LoadAll<Sprite>("Sprites/service_menu"))
-                result.Add(sprite.name, sprite);
-            return result;
-        }
-
-        private Sprite Art(string name) => _menuArt.TryGetValue(name, out var result) ? result : null;
-
-        private Sprite Dish(CourseRecipeSpec recipe)
-        {
-            if (recipe.requiredTokens == null) return null;
-            var tokens = (string[])recipe.requiredTokens.Clone();
-            Array.Sort(tokens, StringComparer.Ordinal);
-            string key = string.Join("_", tokens).Replace(':', '-');
-            if (key == "fish-chopped_nori-prepared_rice-cooked" &&
-                recipe.recipeId?.IndexOf("maki", StringComparison.Ordinal) >= 0)
-                return Art("fish_maki");
-            return Art(key);
-        }
+        private Sprite Art(string name) =>
+            name != null && _menuArt.TryGetValue(name, out var sprite) ? sprite : null;
 
         private sealed class Ingredient
         {

@@ -94,6 +94,28 @@ namespace Overcooked.Tests
         }
 
         [Test]
+        public void EveryFinishedMenuIllustrationHasOneLitServingMesh()
+        {
+            var dishes = Resources.LoadAll<Sprite>("Sprites/service_menu").Select(sprite => sprite.name)
+                .Where(name => !name.StartsWith("raw_", System.StringComparison.Ordinal)
+                    && !name.StartsWith("op_", System.StringComparison.Ordinal));
+            var models = Resources.LoadAll<GameObject>("ServingMenu");
+            CollectionAssert.AreEquivalent(dishes, models.Select(model => model.name));
+            Assert.IsNotEmpty(models);
+            var palette = models[0].GetComponentInChildren<MeshRenderer>().sharedMaterial;
+            Assert.AreEqual("Universal Render Pipeline/Lit", palette.shader.name);
+            Assert.AreEqual("ServingPalette", palette.mainTexture.name);
+            foreach (var model in models)
+            {
+                var mesh = model.GetComponentsInChildren<MeshFilter>(true).Single().sharedMesh;
+                var renderer = model.GetComponentsInChildren<MeshRenderer>(true).Single();
+                Assert.AreEqual(1, mesh.subMeshCount, model.name);
+                Assert.AreSame(palette, renderer.sharedMaterial, model.name);
+                Assert.IsEmpty(model.GetComponentsInChildren<Collider>(true), model.name);
+            }
+        }
+
+        [Test]
         public void WorldmapSelectionCaretResolves()
         {
             var catalog = Oc2AssetCatalog.LoadDefault();

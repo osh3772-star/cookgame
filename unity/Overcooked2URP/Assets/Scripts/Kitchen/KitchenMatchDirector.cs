@@ -71,6 +71,7 @@ namespace Overcooked
         public List<KitchenThrownItem> ThrownItems { get; } = new List<KitchenThrownItem>();
 
         private KitchenModelFactory _factory;
+        internal KitchenServingMenu ServingMenu => _factory?.ServingMenu;
         private KitchenCourseBuilder _envBuilder;
         private GameObject _levelRoot;
         private World3CastleEnvironment _castleEnvironment;
@@ -302,7 +303,7 @@ namespace Overcooked
             _hurryTriggered = false;
             _firstServeDone = false;
 
-            _factory = new KitchenModelFactory(catalog, StageWorkshop.LoadBench(Course));
+            _factory = new KitchenModelFactory(catalog, StageWorkshop.LoadBench(Course), Course);
             _envBuilder = new KitchenCourseBuilder(catalog);
 
             _levelRoot = new GameObject($"CourseRoot_{Course.stageId}");
