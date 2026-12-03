@@ -71,6 +71,10 @@ namespace Overcooked.Minigame
         private ushort _lastEcho;
         private int _badFrames;
         private float _remoteRttMs;
+        private MgCameraFx _camFx;
+
+        // game-feel tiers: one call per event keeps the whole game proportional.
+        private void Shake(float trauma) { if (_camFx != null) _camFx.AddTrauma(trauma); }
 
         // Development-only automation (-oc2mgbot / -oc2poc-test-dir): an AI drives
         // this screen's slot through the normal input path, and a status file
@@ -259,6 +263,9 @@ namespace Overcooked.Minigame
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.nearClipPlane = 0.1f;
             _camera.farClipPlane = 200f;
+            _camFx = _camera.GetComponent<MgCameraFx>();
+            if (_camFx == null) _camFx = _camera.gameObject.AddComponent<MgCameraFx>();
+            _camFx.SetBase();
             if (FindFirstObjectByType<Light>() == null)
             {
                 var lg = new GameObject("KeyLight");
@@ -491,27 +498,34 @@ namespace Overcooked.Minigame
                 {
                     case MgEventKind.Score:
                         _hud.Popup($"+{e.value}", at, slotColor);
+                        _hud.PulseScore(e.slot);
+                        _arena.Burst(at, slotColor, 10, 3.2f, 0.11f, 0.55f, 0.8f);
+                        Shake(MgCameraFx.Small);
                         Sfx("deliver_success_01", 0.55f);
                         break;
                     case MgEventKind.Hit:
                         Sfx("ingredient_catch_01");
+                        Shake(MgCameraFx.Medium);
                         if (_spec.family == MinigameFamily.Snowball) _arena.Burst(at + Vector3.up * 0.4f, new Color(0.96f, 0.98f, 1f), 12, 3.4f, 0.13f);
                         break;
                     case MgEventKind.Throw: case MgEventKind.Serve: Sfx("ingredient_throw_01"); break;
-                    case MgEventKind.Fall: Sfx("trash_food_01"); break;
+                    case MgEventKind.Fall: Sfx("trash_food_01"); Shake(MgCameraFx.Medium + 0.1f); break;
                     case MgEventKind.Pickup: Sfx("ingredient_pickup_01"); break;
                     case MgEventKind.Miss: Sfx("deliver_reject_01", 0.6f); break;
                     case MgEventKind.Steal:
+                        Shake(MgCameraFx.Medium);
                         _hud.Popup(Oc2Loc.T("뺏었다!"), at, slotColor);
                         Sfx("player_dash_02");
                         break;
-                    case MgEventKind.Bump: case MgEventKind.Dash: Sfx("player_dash_01", 0.7f); break;
+                    case MgEventKind.Bump: Sfx("player_dash_01", 0.7f); Shake(MgCameraFx.Small); break;
+                    case MgEventKind.Dash: Sfx("player_dash_01", 0.7f); break;
                     case MgEventKind.Splash:
                         Sfx("ingredient_place_soft_01", 0.6f);
                         if (_spec.family == MinigameFamily.Snowball) _arena.Burst(at + Vector3.up * 0.3f, new Color(0.96f, 0.98f, 1f), 7, 2.4f, 0.09f, 0.45f);
                         break;
                     case MgEventKind.Clash:
                         Sfx("ingredient_place_firm_01");
+                        Shake(MgCameraFx.Small);
                         if (_spec.family == MinigameFamily.Snowball)
                         {
                             // Two snowballs cancelled mid-air.
@@ -523,7 +537,7 @@ namespace Overcooked.Minigame
                     case MgEventKind.Perfect: if (e.value < 10) _hud.Popup(Oc2Loc.T("완벽"), at, MgVisuals.Gold); Sfx("chop_crisp_01"); break;
                     case MgEventKind.Good: _hud.Popup(Oc2Loc.T("좋아"), at, Oc2Palette.StatusEmerald); Sfx("chop_soft_01"); break;
                     case MgEventKind.Call: case MgEventKind.Reveal: Sfx("order_new_01", 0.8f); break;
-                    case MgEventKind.Stun: Sfx("cook_warning_01", 0.8f); break;
+                    case MgEventKind.Stun: Sfx("cook_warning_01", 0.8f); Shake(MgCameraFx.Medium); break;
                     case MgEventKind.Phase:
                         if (e.value == (int)MgPhase.SuddenDeath) { _hud.ShowBanner(Oc2Loc.T("연장전!"), Oc2Palette.StatusAmber, 1.6f); Sfx("round_time_up_01"); }
                         else if (e.value == (int)MgPhase.Result) Sfx("round_time_up_01", 0.7f);
@@ -531,6 +545,7 @@ namespace Overcooked.Minigame
                     case MgEventKind.Win:
                     case MgEventKind.Forfeit:
                     {
+                        Celebrate(e.slot);
                         // Local vs AI: only P1 winning is a success; local 2P always celebrates.
                         bool vsAi = _match != null && _match.Kinds[1] == MgSlotKind.Ai;
                         bool won = _role == Role.Local ? (!vsAi || e.slot == 0) : e.slot == _localSlot;
@@ -557,6 +572,18 @@ namespace Overcooked.Minigame
                     || (_role == Role.Local && _match != null && _match.Kinds[1] == MgSlotKind.LocalHuman && winner >= 0));
             if (localWon && !string.IsNullOrEmpty(_stageId))
                 Oc2GameSession.RecordMinigameWin(_stageId);
+        }
+
+        /// <summary>Result moment: confetti and a trophy over the winner (large tier).</summary>
+        private void Celebrate(int winner)
+        {
+            if ((uint)winner >= MgRules.Slots || _avatars[winner] == null) return;
+            Vector3 head = _avatars[winner].transform.position + Vector3.up * 1.9f;
+            _arena.Burst(head, MgVisuals.Gold, 16, 5.5f, 0.13f, 1.3f, 0.6f);
+            _arena.Burst(head, MgVisuals.SlotColors[winner], 16, 5f, 0.12f, 1.3f, 0.4f);
+            _arena.Burst(head, Color.white, 12, 4.5f, 0.1f, 1.2f);
+            _avatars[winner].ShowTrophy(true);
+            Shake(MgCameraFx.Large);
         }
 
         private static void Sfx(string key, float volume = 1f)
@@ -609,6 +636,7 @@ namespace Overcooked.Minigame
             Sfx("ui_confirm_01");
             _p2Join?.ClearJoin();
             _resultShownAt = -1f;
+            foreach (var a in _avatars) if (a != null) a.ShowTrophy(false);
             uint seed = (uint)Environment.TickCount ^ MgRandom.Hash(_stageId);
             _match.Reset(seed);
             _match.SkipIntro(45);

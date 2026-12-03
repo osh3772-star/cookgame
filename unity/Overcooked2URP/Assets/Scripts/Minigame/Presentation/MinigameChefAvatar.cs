@@ -228,6 +228,28 @@ namespace Overcooked.Minigame
                 _ride.transform.localPosition = new Vector3(0f, Mathf.Sin(Time.time * 2.2f + Slot) * 0.04f, 0f);
         }
 
+        private GameObject _trophy;
+
+        /// <summary>Winner's trophy floating over the chef (result screen); spins in place.</summary>
+        public void ShowTrophy(bool on)
+        {
+            if (on && _trophy == null)
+            {
+                _trophy = MgArt.Spawn("MgTrophy", transform, new Vector3(0f, 1.75f, 0f), 1.1f);
+                if (_trophy == null) _trophy = MgVisuals.Prim(PrimitiveType.Cylinder, transform, new Vector3(0f, 2f, 0f), new Vector3(0.3f, 0.2f, 0.3f), MgVisuals.Gold, 0.7f, 0.8f, 0.6f, "Trophy");
+            }
+            if (_trophy != null) _trophy.SetActive(on);
+        }
+
+        private void Update()
+        {
+            if (_trophy != null && _trophy.activeSelf)
+            {
+                _trophy.transform.Rotate(0f, 120f * Time.unscaledDeltaTime, 0f, Space.World);
+                _trophy.transform.localPosition = new Vector3(0f, 1.75f + Mathf.Sin(Time.unscaledTime * 3f) * 0.06f, 0f);
+            }
+        }
+
         private void SetChefVisible(bool visible)
         {
             if (_chefRenderers == null) return;
