@@ -18,9 +18,7 @@ namespace Overcooked
     /// Art is the Fubuki loading set, resolved through the catalog's
     /// Resources fallback: title ribbon, target-score chip, gold cog
     /// spinner, progress track/fill, and the controller guide panel.
-    /// The stage-photo frame asset is intentionally not used: no stage
-    /// photo source exists in the build (audit S5), so a frame would be
-    /// an empty decoration.
+    /// Kitchen entries display a photograph of the selected stage.
     /// </summary>
     public static class Oc2LoadingScreen
     {
@@ -103,6 +101,8 @@ namespace Overcooked
         private Image _fillImage;
         private TextMeshProUGUI _guideText;
         private bool _built;
+        private GameObject _standardContent;
+        private KitchenTravelCard _kitchenCard;
 
         public void Begin(string sceneName, string title, string infoLine)
         {
@@ -121,6 +121,10 @@ namespace Overcooked
         {
             BuildIfNeeded();
             ApplyContent(title, infoLine);
+            bool kitchen = sceneName == "KitchenStageScene" && _kitchenCard.Show(
+                Oc2GameSession.SelectedStageId, title, infoLine, _guideText != null ? _guideText.text : string.Empty);
+            if (!kitchen) _kitchenCard.Hide();
+            _standardContent.SetActive(!kitchen);
             _root.SetActive(true);
             Oc2LoadingScreen.NotifyVisibility(true);
             SetProgress(0f);
@@ -206,6 +210,7 @@ namespace Overcooked
             yield return Oc2Ease.Tween(FadeOutSeconds,
                 k => { if (_group != null) _group.alpha = 1f - k; }, Oc2Ease.OutCubic, true);
             if (_root != null) _root.SetActive(false);
+            _kitchenCard.Hide();
             Oc2LoadingScreen.NotifyVisibility(false);
             Oc2LoadingScreen.NotifyFinished();
         }
@@ -214,8 +219,9 @@ namespace Overcooked
         {
             Oc2LoadingScreen.NotifyProgress(progress);
             if (_fillImage != null) _fillImage.fillAmount = progress;
-            if (_loadingText != null)
-                _loadingText.text = Oc2Loc.T("로딩 중... {0}%", Mathf.RoundToInt(progress * 100f));
+            var label = Oc2Loc.T("로딩 중... {0}%", Mathf.RoundToInt(progress * 100f));
+            if (_loadingText != null) _loadingText.text = label;
+            _kitchenCard.Progress(progress, label);
         }
 
         private void ApplyContent(string title, string infoLine)
@@ -266,8 +272,13 @@ namespace Overcooked
             var scrimImg = scrimRt.GetComponent<Image>();
             if (scrimImg != null) scrimImg.raycastTarget = true;
 
+            var standard = CreatePlainRect("StandardContent", rootRt, Vector2.zero, Vector2.zero);
+            standard.anchorMin = Vector2.zero;
+            standard.anchorMax = Vector2.one;
+            _standardContent = standard.gameObject;
+
             // Title ribbon + stage title.
-            var ribbon = CreateSpriteImage("TitleRibbon", rootRt, "loading_title_ribbon",
+            var ribbon = CreateSpriteImage("TitleRibbon", standard, "loading_title_ribbon",
                 new Vector2(880f, 80f), new Vector2(0f, 300f));
             if (ribbon != null)
             {
@@ -283,7 +294,7 @@ namespace Overcooked
             }
 
             // Target-score chip (stage entries only).
-            var chip = CreateSpriteImage("TargetChip", rootRt, "loading_target_chip",
+            var chip = CreateSpriteImage("TargetChip", standard, "loading_target_chip",
                 new Vector2(440f, 122f), new Vector2(0f, 182f));
             _chip = chip != null ? chip.gameObject : null;
             if (chip != null)
@@ -294,19 +305,19 @@ namespace Overcooked
             }
 
             // Gold cog spinner.
-            var cog = CreateSpriteImage("LoadingCog", rootRt, "loading_gold_cog",
+            var cog = CreateSpriteImage("LoadingCog", standard, "loading_gold_cog",
                 new Vector2(118f, 118f), new Vector2(0f, 44f));
             _cog = cog;
 
             // Loading label (carries the percentage).
-            var labelRect = CreatePlainRect("LoadingLabel", rootRt, new Vector2(520f, 44f), new Vector2(0f, -34f));
+            var labelRect = CreatePlainRect("LoadingLabel", standard, new Vector2(520f, 44f), new Vector2(0f, -34f));
             _loadingText = Oc2UiFactory.CreateText("LoadingText", labelRect, _catalog, Oc2Loc.T("로딩 중..."),
                 26f, Oc2Palette.HudTextLight);
 
             // Progress bar: Fubuki track with the fill clipped by fillAmount.
-            CreateSpriteImage("ProgressTrack", rootRt, "loading_progress_track",
+            CreateSpriteImage("ProgressTrack", standard, "loading_progress_track",
                 new Vector2(900f, 30f), new Vector2(0f, -106f));
-            var fillRt = CreatePlainRect("ProgressFill", rootRt, new Vector2(900f, 30f), new Vector2(0f, -106f));
+            var fillRt = CreatePlainRect("ProgressFill", standard, new Vector2(900f, 30f), new Vector2(0f, -106f));
             _fillImage = fillRt.gameObject.AddComponent<Image>();
             var fillSprite = _catalog != null ? _catalog.GetSprite("loading_progress_fill") : null;
             if (fillSprite != null)
@@ -324,7 +335,7 @@ namespace Overcooked
             _fillImage.raycastTarget = false;
 
             // Controller guide panel along the bottom.
-            var panel = CreateSpriteImage("GuidePanel", rootRt, "loading_controller_panel",
+            var panel = CreateSpriteImage("GuidePanel", standard, "loading_controller_panel",
                 new Vector2(1020f, 156f), new Vector2(0f, -290f));
             if (panel != null)
             {
@@ -333,6 +344,7 @@ namespace Overcooked
                     21f, Oc2Palette.HudTextLight);
             }
 
+            _kitchenCard = new KitchenTravelCard(rootRt, _catalog);
             _root.SetActive(false);
         }
 

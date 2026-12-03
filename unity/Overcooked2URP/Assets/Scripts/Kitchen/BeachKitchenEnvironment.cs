@@ -91,6 +91,8 @@ namespace Overcooked
                 new Vector3(course.halfX * 0.56f, -0.04f, course.halfZ + 1.53f),
                 Vector3.one * 1.16f, -7f);
 
+            StampDeck(root, course, pier, flooded);
+
             int variant = Mathf.Abs(course.courseId.GetHashCode()) % 3;
             bool palmModel = catalog != null && catalog.beachPalmTreeFbx != null;
             bool parasolModel = catalog != null && catalog.beachParasolFbx != null;
@@ -130,6 +132,39 @@ namespace Overcooked
             BeachShoreDressing.Build(root, course);
             if (catalog != null && slotsGroup != null)
                 SwapSlotModels(slotsGroup, catalog);
+        }
+
+        private static void StampDeck(Transform root, KitchenCourseSpec course, string pier, bool flooded)
+        {
+            var sprite = Resources.Load<Sprite>("StageCraft/" + pier + "Stamp");
+            if (sprite == null) return;
+            float z = flooded ? 3.3f : -0.72f;
+            float diameter = flooded ? 1.45f : 2.75f;
+            float bestClearance = -1f;
+            Vector3 center = Vector3.zero;
+            // Pick a clear plank between the existing stations, keeping the raft channel open.
+            for (int x = -3; x <= 3; x++)
+            {
+                var candidate = new Vector3(x, .023f, z);
+                float clearance = float.PositiveInfinity;
+                foreach (var station in course.stations)
+                {
+                    var offset = station.position - candidate;
+                    clearance = Mathf.Min(clearance, offset.x * offset.x + offset.z * offset.z);
+                }
+                float rank = Mathf.Min(clearance, 4f) - .08f * Mathf.Abs(x);
+                if (rank <= bestClearance) continue;
+                bestClearance = rank;
+                center = candidate;
+            }
+            var stamp = new GameObject("Pier menu woodcut", typeof(SpriteRenderer));
+            stamp.transform.SetParent(root, false);
+            stamp.transform.localPosition = center;
+            stamp.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            stamp.transform.localScale = Vector3.one * (diameter / sprite.bounds.size.x);
+            var renderer = stamp.GetComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.color = new Color(1f, 1f, 1f, .67f);
         }
 
         // Parent the converted FBX hero props to their slot anchors (the slot

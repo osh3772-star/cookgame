@@ -27,7 +27,7 @@ namespace Overcooked
         {
             Color ground = Oc2Palette.Hex(airship ? "#728DBE" : "#6BA5CB");
             Box(transform, "Distant atmosphere", new Vector3(0, -4.6f, 2.8f),
-                new Vector3(110f, 0.12f, 83f), _art.Paint(airship ? "#728DBE" : "#6BA5CB", 0.13f))
+                new Vector3(110f, 0.12f, 83f), Resources.Load<Material>("HighClouds") ?? _art.Paint(airship ? "#728DBE" : "#6BA5CB", 0.13f))
                 .GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
 
             var mist = _art.Paint(airship ? "#F2DCCA" : "#DAEDF6", 0.16f);

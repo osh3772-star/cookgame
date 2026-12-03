@@ -96,7 +96,7 @@ namespace Overcooked
 
         private float _dashTimer;
         private float _dashCooldown;
-        private float _stepAudioCooldown;
+        private string _footstepFamily;
         private float _chopAudioCooldown;
         private bool _extinguisherLoopActive;
         private float _sprayFxCooldown;
@@ -111,6 +111,13 @@ namespace Overcooked
         {
             ChefIndex = chefIndex;
             _director = director;
+            var course = director.Course;
+            bool planks = course.theme is KitchenTheme.Bistro or KitchenTheme.RiverRafts
+                or KitchenTheme.SkyBalloon or KitchenTheme.SkyGondola or KitchenTheme.SkyGondola22
+                or KitchenTheme.SkyShuttle23 or KitchenTheme.SwampRafts or KitchenTheme.Beach
+                || course.stageId is "story-5-2" or "story-7-2" or "story-6-1"
+                    or "story-8-1" or "story-6-4" or "story-8-4";
+            _footstepFamily = planks ? "player_step_plank" : "player_step_tile";
             _factory = factory;
             _catalog = catalog;
             transform.position = spawnPos;
@@ -123,6 +130,7 @@ namespace Overcooked
             col.center = new Vector3(0f, 0.58f, 0f);
 
             _motion = gameObject.AddComponent<ChefProceduralMotion>();
+            _motion.stepFreq = 1.85f;
             RebuildChefVisual();
             BuildFloorFocusRing();
         }
@@ -866,22 +874,24 @@ namespace Overcooked
             Vector3 wind = _director.ActiveRig is IWinterInteractRig winterRig
                 ? winterRig.GetWindVelocityAt(transform.position)
                 : Vector3.zero;
-            Vector3 next = transform.position + (_velocity + new Vector3(belt.x, 0f, belt.y) + wind) * dt;
-            next = ResolveRoomAndStationCollisions(transform.position, next);
+            Vector3 previous = transform.position;
+            Vector3 drift = new Vector3(belt.x, 0f, belt.y) + wind;
+            Vector3 next = ResolveRoomAndStationCollisions(previous, previous + (_velocity + drift) * dt);
             transform.position = next;
 
-            float speedNorm = Mathf.Clamp01(_velocity.magnitude / baseSpeed);
-            if (speedNorm > 0.25f)
+            if (_motion != null)
             {
-                _stepAudioCooldown -= dt;
-                if (_stepAudioCooldown <= 0f)
-                {
-                    _stepAudioCooldown = dash ? 0.12f : 0.28f;
-                    if (IsActivePlayerControlled) Oc2AudioDirector.Instance.PlaySfxVariant("player_step_tile", 0.35f, 0.08f);
-                }
+                // A blocked chef or a passenger carried by a belt does not make walking sounds.
+                Vector3 travel = next - previous;
+                Vector3 direction = _velocity.normalized;
+                float stride = Mathf.Clamp(Vector3.Dot(travel - drift * dt, direction), 0f, travel.magnitude);
+                float stepSpeed = Mathf.Min(_velocity.magnitude, stride / Mathf.Max(.0001f, dt));
+                int previousFoot = _motion.SupportFoot;
+                _motion.UpdateMotion(Mathf.Min(stepSpeed / baseSpeed, 1.5f), direction * stepSpeed,
+                    HeldData != null, IsChopping, dash, dt, IsUsingTool, ActiveToolPose, IsWashing);
+                if (IsActivePlayerControlled && stepSpeed > .45f && _motion.SupportFoot != previousFoot)
+                    Oc2AudioDirector.Instance.PlaySfxVariant(_footstepFamily, dash ? .42f : .35f, .065f);
             }
-
-            _motion?.UpdateMotion(speedNorm, _velocity, HeldData != null, IsChopping, dash, dt, IsUsingTool, ActiveToolPose, IsWashing);
 
             bool showKnife = IsChopping && !IsWashing;
             if (_knifeSocket != null && _knifeSocket.gameObject.activeSelf != showKnife)
@@ -1047,7 +1057,7 @@ namespace Overcooked
                     st.Item.prepState = IngredientPrepState.Whole;
                     st.Item.progress01 = 0f;
                     st.ItemView.Rebuild();
-                    SpawnAndHold(dough);
+                    SpawnAndHold(dough, st.ExchangePosition);
                     _motion?.TriggerClip("Pickup");
                     Oc2AudioDirector.Instance.PlayItemPickup(dough);
                     return;
@@ -1070,7 +1080,7 @@ namespace Overcooked
                 if ((spec.kind == StationKind.Crate || spec.kind == StationKind.ToppingStation) && !string.IsNullOrEmpty(spec.crateIngredient))
                 {
                     var fresh = KitchenItemData.CreateIngredient(spec.crateIngredient, Oc2RecipeEngine.DefaultCrateState(spec.crateIngredient));
-                    SpawnAndHold(fresh);
+                    SpawnAndHold(fresh, st.ExchangePosition);
                     _motion?.TriggerClip("Pickup");
                     Oc2AudioDirector.Instance.PlaySfx("ingredient_take_source_01");
                     st.PlayExchangeFeedback();
@@ -1080,7 +1090,7 @@ namespace Overcooked
                 if (spec.kind == StationKind.SkewerStand)
                 {
                     var skewer = KitchenItemData.CreateSkewer();
-                    SpawnAndHold(skewer);
+                    SpawnAndHold(skewer, st.ExchangePosition);
                     _motion?.TriggerClip("Pickup");
                     Oc2AudioDirector.Instance.PlayItemPickup(skewer);
                     return;
@@ -2284,8 +2294,9 @@ namespace Overcooked
                 }
             }
             if (best == null) return false;
+            Vector3 from = best.transform.position;
             var view = best.TakeViewAndDestroy();
-            AttachHeldView(view);
+            AttachHeldView(view, from);
             _motion?.TriggerClip("Pickup");
             Oc2AudioDirector.Instance.PlayItemPickup(view.Data);
             return true;
@@ -2368,24 +2379,25 @@ namespace Overcooked
             return _director.SpawnThrownItem(data, origin, target);
         }
 
-        private void SpawnAndHold(KitchenItemData data)
+        private void SpawnAndHold(KitchenItemData data, Vector3? source = null)
         {
             var go = new GameObject($"Held_{data.kind}");
             var view = go.AddComponent<KitchenItemView>();
             view.Initialize(data, _factory, _catalog);
-            AttachHeldView(view);
+            AttachHeldView(view, source);
         }
 
-        private void AttachHeldView(KitchenItemView view)
+        private void AttachHeldView(KitchenItemView view, Vector3? source = null)
         {
             HeldView = view;
             if (view != null)
             {
+                var from = source ?? (view.transform.parent != null ? view.VisiblePosition : (Vector3?)null);
                 view.transform.SetParent(_carryMount, false);
                 view.transform.localPosition = Vector3.zero;
                 view.transform.localRotation = Quaternion.identity;
                 view.transform.localScale = Vector3.one;
-                StartCoroutine(Oc2Ease.PopTransform(view.transform, Vector3.one, 1.18f, 0.14f));
+                view.ArriveFrom(from);
             }
         }
 

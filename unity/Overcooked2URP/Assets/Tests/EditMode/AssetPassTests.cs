@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -49,6 +50,26 @@ namespace Overcooked.Tests
             finally
             {
                 Object.DestroyImmediate(parent);
+            }
+        }
+
+        [Test]
+        public void RegisteredKitchensHaveWidescreenTravelPhotographs()
+        {
+            var stages = WorldMapTerrainSampler.LoadFromResources().Data.stages
+                .Where(stage => !stage.id.StartsWith("minigame", System.StringComparison.OrdinalIgnoreCase))
+                .Select(stage => stage.id)
+                .Concat(Enumerable.Range(1, 6).Select(i => $"city-market-3-{i}")).Distinct();
+            foreach (string id in stages)
+            {
+                var photo = Resources.Load<Texture2D>("StagePostcards/" + id);
+                Assert.That(photo, Is.Not.Null, id);
+                try
+                {
+                    Assert.That(photo.width, Is.GreaterThanOrEqualTo(640), id);
+                    Assert.That(photo.width * 9, Is.EqualTo(photo.height * 16), id);
+                }
+                finally { Resources.UnloadAsset(photo); }
             }
         }
 

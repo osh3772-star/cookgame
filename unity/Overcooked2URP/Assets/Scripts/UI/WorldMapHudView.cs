@@ -71,6 +71,8 @@ namespace Overcooked
         private TextMeshProUGUI _p2ChefBtnText;
 
         private GameObject _stageCard;
+        private RawImage _kitchenPhoto;
+        private string _photoStage;
         private TextMeshProUGUI _cardTitle;
         private TextMeshProUGUI _cardMeta;
         private TextMeshProUGUI _cardKindText;
@@ -168,8 +170,8 @@ namespace Overcooked
         private Button _settingsHomeButton;
         private Slider _musicSlider;
         private Slider _sfxSlider;
-        private readonly Image[] _musicVolumePips = new Image[10];
-        private readonly Image[] _sfxVolumePips = new Image[10];
+        private TextMeshProUGUI _musicVolumeValue;
+        private TextMeshProUGUI _sfxVolumeValue;
         private Image _fadeOverlay;
 
         public void Bind(WorldMapDirector director, Oc2AssetCatalog catalog)
@@ -1382,7 +1384,7 @@ namespace Overcooked
             _wmBtnDisabledSprite = LoadWmHudSprite("wm_btn_disabled");
 
             _stageCard = Oc2UiFactory.CreatePanel("StageEntryCard", transform, _catalog,
-                Oc2Palette.HudParchment, new Vector2(616f, 164f), new Vector2(0.50f, 0f), new Vector2(0.50f, 0f), new Vector2(0f, 114f)).gameObject;
+                Oc2Palette.HudParchment, new Vector2(808f, 164f), new Vector2(0.50f, 0f), new Vector2(0.50f, 0f), new Vector2(0f, 114f)).gameObject;
 
             if (parchmentCardSprite != null)
             {
@@ -1394,6 +1396,12 @@ namespace Overcooked
                 ol.effectColor = Oc2Palette.AccentGold;
                 ol.effectDistance = new Vector2(3f, -3f);
             }
+
+            var photoMount = Oc2UiFactory.CreatePanel("StagePhotoMount", _stageCard.transform, null,
+                Oc2Palette.Hex("#344845"), new Vector2(176f, 99f), new Vector2(0f,.5f),
+                new Vector2(0f,.5f), new Vector2(121f, 0f));
+            photoMount.GetComponent<Image>().raycastTarget = false;
+            _kitchenPhoto = KitchenTravelCard.AddPhoto(photoMount);
 
             // Left vertical theme color accent bar tucked inside the stitched parchment frame
             var ribbonGo = new GameObject("StageThemeRibbon", typeof(RectTransform), typeof(Image));
@@ -1417,13 +1425,13 @@ namespace Overcooked
             _cardTitle.fontStyle = FontStyles.Bold;
             _cardTitle.rectTransform.anchorMin = new Vector2(0f, 0.58f);
             _cardTitle.rectTransform.anchorMax = new Vector2(0.62f, 0.87f);
-            _cardTitle.rectTransform.offsetMin = new Vector2(46f, 0f);
+            _cardTitle.rectTransform.offsetMin = new Vector2(226f, 0f);
             _cardTitle.rectTransform.offsetMax = Vector2.zero;
 
             _cardMeta = Oc2UiFactory.CreateText("StageMeta", _stageCard.transform, _catalog, Oc2Loc.T("미도전 · 새 주방"), 18f, new Color32(124, 76, 40, 255), TextAlignmentOptions.Left, false);
             _cardMeta.rectTransform.anchorMin = new Vector2(0f, 0.40f);
             _cardMeta.rectTransform.anchorMax = new Vector2(0.59f, 0.57f);
-            _cardMeta.rectTransform.offsetMin = new Vector2(46f, 0f);
+            _cardMeta.rectTransform.offsetMin = new Vector2(226f, 0f);
             _cardMeta.rectTransform.offsetMax = Vector2.zero;
 
             // Subtle warm recessed parchment tray holding earned / unearned star medals
@@ -1433,7 +1441,7 @@ namespace Overcooked
             starRowRt.anchorMin = new Vector2(0f, 0f);
             starRowRt.anchorMax = new Vector2(0f, 0f);
             starRowRt.pivot = new Vector2(0f, 0f);
-            starRowRt.anchoredPosition = new Vector2(44f, 22f);
+            starRowRt.anchoredPosition = new Vector2(224f, 22f);
             starRowRt.sizeDelta = new Vector2(164f, 40f);
             var starTrayImg = starRow.GetComponent<Image>();
             if (accentPillSprite != null)
@@ -1521,7 +1529,7 @@ namespace Overcooked
 
             bool supportsFullscreen = Oc2FullscreenButton.IsSupported;
             var card = Oc2UiFactory.CreatePanel("SettingsCard", _settingsModal.transform, _catalog,
-                Oc2Palette.HudPanelNavy, new Vector2(supportsFullscreen ? 750f : 570f, 440f),
+                Oc2Palette.HudPanelNavy, new Vector2(826f, 502f),
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero);
             Oc2UiFactory.SetServicePanel(card.GetComponent<Image>());
 
@@ -1530,6 +1538,8 @@ namespace Overcooked
             title.rectTransform.anchorMax = new Vector2(1f, 0.95f);
             title.rectTransform.offsetMin = Vector2.zero;
             title.rectTransform.offsetMax = Vector2.zero;
+
+            ServiceSettingsStyle.Header(card, title);
 
             var langLbl = Oc2UiFactory.CreateText("LanguageLbl", card, _catalog, Oc2Loc.T("언어"), 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             langLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.665f);
@@ -1553,12 +1563,12 @@ namespace Overcooked
                 v =>
                 {
                     Oc2AudioDirector.Instance.SetVolumesDb(v, Oc2AudioDirector.Instance.SfxVol);
-                    RefreshVolumePips(_musicVolumePips, v);
+                    ServiceSettingsStyle.SetVolume(_musicVolumeValue, v);
                 });
-            mSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -8f);
+            mSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(28f, 15f);
             _musicSlider = mSlider;
-            BuildVolumePips("MusicVolumePips", card, _musicVolumePips, new Vector2(0f, -34f));
-            RefreshVolumePips(_musicVolumePips, Oc2AudioDirector.Instance.MusicVol);
+            _musicVolumeValue = ServiceSettingsStyle.VolumeLabel(card, _catalog, .53f);
+            ServiceSettingsStyle.SetVolume(_musicVolumeValue, Oc2AudioDirector.Instance.MusicVol);
 
             var sLbl = Oc2UiFactory.CreateText("SfxLbl", card, _catalog, Oc2Loc.T("효과음"), 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             sLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.335f);
@@ -1570,12 +1580,12 @@ namespace Overcooked
                 v =>
                 {
                     Oc2AudioDirector.Instance.SetVolumesDb(Oc2AudioDirector.Instance.MusicVol, v);
-                    RefreshVolumePips(_sfxVolumePips, v);
+                    ServiceSettingsStyle.SetVolume(_sfxVolumeValue, v);
                 });
-            sSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -80f);
+            sSlider.GetComponent<RectTransform>().anchoredPosition = new Vector2(28f, -74f);
             _sfxSlider = sSlider;
-            BuildVolumePips("SfxVolumePips", card, _sfxVolumePips, new Vector2(0f, -106f));
-            RefreshVolumePips(_sfxVolumePips, Oc2AudioDirector.Instance.SfxVol);
+            _sfxVolumeValue = ServiceSettingsStyle.VolumeLabel(card, _catalog, .353f);
+            ServiceSettingsStyle.SetVolume(_sfxVolumeValue, Oc2AudioDirector.Instance.SfxVol);
 
             var actions = new GameObject("SettingsActions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             var actionRow = (RectTransform)actions.transform;
@@ -1639,94 +1649,7 @@ namespace Overcooked
         private void ConfigureSettingsAction(Button button, Vector2 size, bool danger = false)
         {
             SetLayoutSize(button, size.x, size.y);
-            ApplySettingsButtonFace(button, danger);
-        }
-
-        /// <summary>
-        /// Settings action artwork (UI settings pass): the Fubuki settings
-        /// button plate becomes the face of the settings modal's own buttons.
-        /// The plate carries its own cream border and drop shadow, so the
-        /// factory parchment outline is removed and the emerald/danger panel
-        /// tints are dropped — the art is the face now, and the labels still
-        /// tell the two buttons apart. The plate is drawn whole (Simple),
-        /// like the pilot's focus art: its baked border is far thicker than
-        /// a 9-slice border budget for a 170x52 face, so slicing would
-        /// collapse the blue centre. Hover sound, press pop and the factory
-        /// focus-art overlay live on separate components and keep working.
-        /// Without the sprite the buttons keep their tinted panel. The
-        /// quit button passes danger: it takes the red colour variant of
-        /// the same plate (settings_action_button_danger), so it reads red
-        /// like its StatusDanger panel tint did, and if that sprite is
-        /// ever missing it keeps the red tinted panel instead of falling
-        /// back to the blue plate.
-        /// </summary>
-        private void ApplySettingsButtonFace(Button button, bool danger = false)
-        {
-            if (button == null || _catalog == null) return;
-            var face = _catalog.GetSprite(danger ? "settings_action_button_danger" : "settings_action_button");
-            if (face == null) return;
-            var img = button.GetComponent<Image>();
-            if (img == null) return;
-            img.sprite = face;
-            img.type = Image.Type.Simple;
-            img.color = Color.white;
-            var outline = button.GetComponent<Outline>();
-            if (outline != null) Destroy(outline);
-        }
-
-        /// <summary>
-        /// Volume pip strip (UI settings pass): ten Fubuki volume segments
-        /// under a settings slider, mirroring its value as a segmented
-        /// readout alongside the continuous slider bar. Purely a display —
-        /// raycasts off, and the slider keeps owning the value, its drag
-        /// handling and the audio apply path, so volume behaviour is
-        /// unchanged. Without either sprite the strip is skipped and the
-        /// slider stands alone exactly as before.
-        /// </summary>
-        private void BuildVolumePips(string name, RectTransform card, Image[] pips, Vector2 center)
-        {
-            if (_catalog == null) return;
-            if (_catalog.GetSprite("settings_volume_pip_filled") == null) return;
-            if (_catalog.GetSprite("settings_volume_pip_empty") == null) return;
-            var row = new GameObject(name);
-            row.transform.SetParent(card, false);
-            var rowRt = row.AddComponent<RectTransform>();
-            rowRt.anchorMin = new Vector2(0.5f, 0.5f);
-            rowRt.anchorMax = new Vector2(0.5f, 0.5f);
-            rowRt.pivot = new Vector2(0.5f, 0.5f);
-            rowRt.anchoredPosition = center;
-            const float pipWidth = 11f;
-            const float pipHeight = 18f;
-            const float gap = 3f;
-            float total = pips.Length * pipWidth + (pips.Length - 1) * gap;
-            rowRt.sizeDelta = new Vector2(total, pipHeight);
-            for (int i = 0; i < pips.Length; i++)
-            {
-                var pipGo = new GameObject($"Pip{i}");
-                pipGo.transform.SetParent(row.transform, false);
-                var pipRt = pipGo.AddComponent<RectTransform>();
-                pipRt.anchorMin = new Vector2(0.5f, 0.5f);
-                pipRt.anchorMax = new Vector2(0.5f, 0.5f);
-                pipRt.pivot = new Vector2(0.5f, 0.5f);
-                pipRt.sizeDelta = new Vector2(pipWidth, pipHeight);
-                pipRt.anchoredPosition = new Vector2(-total / 2f + pipWidth / 2f + i * (pipWidth + gap), 0f);
-                var pipImg = pipGo.AddComponent<Image>();
-                pipImg.raycastTarget = false;
-                pips[i] = pipImg;
-            }
-        }
-
-        private void RefreshVolumePips(Image[] pips, float db)
-        {
-            if (_catalog == null) return;
-            var filled = _catalog.GetSprite("settings_volume_pip_filled");
-            var empty = _catalog.GetSprite("settings_volume_pip_empty");
-            if (filled == null || empty == null) return;
-            int lit = Mathf.RoundToInt(Mathf.Clamp01((db + 80f) / 80f) * pips.Length);
-            for (int i = 0; i < pips.Length; i++)
-            {
-                if (pips[i] != null) pips[i].sprite = i < lit ? filled : empty;
-            }
+            ServiceSettingsStyle.Action(button, danger ? Oc2Palette.Hex("#9C4D42") : Color.white, darkText: !danger);
         }
 
         private void RefreshChefLabels()
@@ -1766,8 +1689,8 @@ namespace Overcooked
             if (isSettings && _settingsHomeButton != null)
                 _settingsHomeButton.gameObject.SetActive(_director.SettingsReturnState == WorldMapGameState.Explore);
             if (_settingsModal != null) _settingsModal.SetActive(isSettings);
-            if (_musicSlider != null) RefreshVolumePips(_musicVolumePips, _musicSlider.value);
-            if (_sfxSlider != null) RefreshVolumePips(_sfxVolumePips, _sfxSlider.value);
+            if (_musicSlider != null) ServiceSettingsStyle.SetVolume(_musicVolumeValue, _musicSlider.value);
+            if (_sfxSlider != null) ServiceSettingsStyle.SetVolume(_sfxVolumeValue, _sfxSlider.value);
             if (_chefPreviewCamera != null) _chefPreviewCamera.enabled = isChefSelect;
             if (isChefSelect) RefreshChefSelectDisplay();
 
@@ -1824,6 +1747,13 @@ namespace Overcooked
             bool online = _director != null && _director.State == WorldMapGameState.OnlineMap;
             bool show = _director != null && (online || _director.State == WorldMapGameState.Explore) && beacon != null;
             _stageCard.SetActive(show);
+            string photoStage = show ? beacon.StageId : null;
+            if (_photoStage != photoStage)
+            {
+                _photoStage = photoStage;
+                _kitchenPhoto.texture = KitchenTravelCard.Photo(photoStage);
+                _kitchenPhoto.transform.parent.gameObject.SetActive(_kitchenPhoto.texture != null);
+            }
             if (!show) return;
 
             _cardStageId = beacon.StageId;

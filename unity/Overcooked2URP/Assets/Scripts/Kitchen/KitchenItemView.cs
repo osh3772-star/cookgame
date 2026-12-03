@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,6 +16,9 @@ namespace Overcooked
         private KitchenModelFactory _factory;
         private Oc2AssetCatalog _catalog;
         private Transform _visualRoot;
+        private Transform _presentation;
+        private Coroutine _transfer;
+        internal Vector3 VisiblePosition => _presentation != null ? _presentation.position : transform.position;
         private ParticleSystem _steamOrSmoke;
         private Transform _miniBadgeCanvas;
 
@@ -23,7 +27,38 @@ namespace Overcooked
             Data = data;
             _factory = factory;
             _catalog = catalog;
+            if (_presentation == null)
+            {
+                _presentation = new GameObject("ItemPresentation").transform;
+                _presentation.SetParent(transform, false);
+            }
             Rebuild();
+        }
+
+        internal void ArriveFrom(Vector3? from)
+        {
+            if (_presentation == null) return;
+            if (_transfer != null) StopCoroutine(_transfer);
+            _transfer = null;
+            _presentation.localPosition = Vector3.zero;
+            if (!from.HasValue || !isActiveAndEnabled) return;
+            var start = transform.InverseTransformPoint(from.Value);
+            if (start.sqrMagnitude < .0001f || start.sqrMagnitude > 4f) return;
+            _transfer = StartCoroutine(Travel(start));
+        }
+
+        private IEnumerator Travel(Vector3 start)
+        {
+            float rise = Mathf.Min(.14f, start.magnitude * .19f);
+            for (float elapsed = 0; elapsed < .17f; elapsed += Time.deltaTime)
+            {
+                float t = elapsed / .17f;
+                float eased = t * t * (3f - 2f * t);
+                _presentation.localPosition = start * (1f - eased) + Vector3.up * (4f * rise * t * (1f - t));
+                yield return null;
+            }
+            _presentation.localPosition = Vector3.zero;
+            _transfer = null;
         }
 
         public void Rebuild()
@@ -46,7 +81,7 @@ namespace Overcooked
             if (Data == null || _factory == null) return;
 
             _visualRoot = new GameObject("ItemVisual").transform;
-            _visualRoot.SetParent(transform, false);
+            _visualRoot.SetParent(_presentation, false);
 
             switch (Data.kind)
             {
@@ -392,7 +427,7 @@ namespace Overcooked
             var filter = _visualRoot.GetComponentInChildren<MeshFilter>();
             if (filter == null || filter.sharedMesh == null) return;
             Bounds b = filter.sharedMesh.bounds;
-            var toItem = transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            var toItem = _presentation.worldToLocalMatrix * filter.transform.localToWorldMatrix;
             var center = toItem.MultiplyPoint3x4(b.center);
             float halfHeight = Mathf.Abs(toItem.m10) * b.extents.x + Mathf.Abs(toItem.m11) * b.extents.y +
                                Mathf.Abs(toItem.m12) * b.extents.z;
@@ -516,7 +551,7 @@ namespace Overcooked
             if (_catalog == null || Data.platedTokens.Count == 0) return;
 
             var holder = new GameObject("PlateIconStrip");
-            holder.transform.SetParent(transform, false);
+            holder.transform.SetParent(_presentation, false);
             holder.transform.localPosition = new Vector3(0f, 0.42f, 0f);
             holder.transform.localRotation = Quaternion.Euler(46f, 0f, 0f);
             _miniBadgeCanvas = holder.transform;
@@ -570,7 +605,16 @@ namespace Overcooked
 
         private void BuildCookwareVisual(string meshNodeName, float targetWidth, bool isPan)
         {
-            var vessel = _factory.SpawnCenteredSubmesh(meshNodeName, _visualRoot, targetWidth);
+            string model = Data.kind switch
+            {
+                HeldItemKind.Pot => "CopperStockpot",
+                HeldItemKind.Pan => "IronSkillet",
+                HeldItemKind.FryBasket => "WireFryBasket",
+                _ => null
+            };
+            var vessel = model == null ? null : StageWorkshop.Spawn(StageWorkshop.Load(model),
+                _visualRoot, Vector3.zero, Vector3.one);
+            if (vessel == null) vessel = _factory.SpawnCenteredSubmesh(meshNodeName, _visualRoot, targetWidth);
             if (vessel == null)
             {
                 var cyl = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -607,8 +651,8 @@ namespace Overcooked
                 cocoaPool.name = "PotHotChocoSurface";
                 DestroyImmediate(cocoaPool.GetComponent<Collider>());
                 cocoaPool.transform.SetParent(_visualRoot, false);
-                cocoaPool.transform.localScale = new Vector3(0.38f, 0.04f, 0.38f);
-                cocoaPool.transform.localPosition = new Vector3(0f, 0.22f, 0f);
+                cocoaPool.transform.localScale = new Vector3(0.335f, 0.012f, 0.335f);
+                cocoaPool.transform.localPosition = new Vector3(0f, 0.154f, 0f);
                 var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"))
                 {
                     color = Data.prepState == IngredientPrepState.Burnt ? Oc2Palette.Hex("#261B17") : Oc2Palette.Hex("#633219")
@@ -620,9 +664,28 @@ namespace Overcooked
             {
                 var foodNode = new GameObject("CookwareContents").transform;
                 foodNode.SetParent(_visualRoot, false);
-                foodNode.localPosition = new Vector3(0f, isPan ? 0.09f : 0.17f, 0f);
-                _factory.SpawnIngredientMesh(Data.ingredientId, Data.prepState, foodNode);
-                foodNode.localScale = Vector3.one * 0.85f;
+                bool riceInPot = Data.kind == HeldItemKind.Pot && Data.ingredientId == "rice"
+                    && Data.prepState != IngredientPrepState.Burnt;
+                var grains = riceInPot ? StageWorkshop.Load("PotRiceGrains") : null;
+                if (grains != null)
+                {
+                    float height = Data.prepState == IngredientPrepState.Cooked ? 0.142f : 0.10f;
+                    StageWorkshop.Spawn(grains, foodNode, Vector3.up * height, Vector3.one);
+                }
+                else
+                {
+                    _factory.SpawnIngredientMesh(Data.ingredientId, Data.prepState, foodNode);
+                    if (KitchenModelFactory.TryComputeLocalBoundsInWrapper(foodNode, out var bounds))
+                    {
+                        float span = Data.kind == HeldItemKind.FryBasket ? 0.205f : isPan ? 0.245f : 0.275f;
+                        float seat = Data.kind == HeldItemKind.Pot ? 0.115f : 0.038f;
+                        float fit = Mathf.Min(1f, span / Mathf.Max(.001f, bounds.size.x, bounds.size.z),
+                            .10f / Mathf.Max(.001f, bounds.size.y));
+                        foodNode.localScale = Vector3.one * fit;
+                        foodNode.localPosition = Vector3.up * seat -
+                            new Vector3(bounds.center.x, bounds.min.y, bounds.center.z) * fit;
+                    }
+                }
             }
 
             var vfx = Oc2VfxDirector.Instance;

@@ -304,6 +304,8 @@ namespace Overcooked
             float zS = -hz - 0.85f, zN = hz + 0.6f;
             BoxTex("ShopE_Body", face + 1.2f, 1.25f, (zS + zN) * 0.5f, 2.4f, 2.5f, zN - zS, NavyShop, "plaster", vertical: true);
             Box("ShopE_Roof", face + 1.15f, 2.56f, (zS + zN) * 0.5f, 2.6f, 0.12f, zN - zS + 0.2f, Trim);
+            StageWorkshop.Spawn(StageWorkshop.Load("RooftopCondenser"), transform,
+                new Vector3(face + 1.20f, 2.62f, 1.9f), new Vector3(1.4f, 1f, 1.12f), 90f);
             Box("ShopE_Plinth", face - 0.03f, 0.15f, (zS + zN) * 0.5f, 0.08f, 0.3f, zN - zS, "#232B45");
 
             // Service hatch behind the serving pass, slot behind the plate return.
@@ -322,8 +324,8 @@ namespace Overcooked
             float[] wz = { -0.2f, -1.9f };
             for (int i = 0; i < wz.Length; i++)
             {
-                Box("ShopE_WindowFrame", face - 0.015f, 1.62f, wz[i], 0.03f, 0.82f, 1.12f, Trim);
-                Box("ShopE_Window", new Vector3(face - 0.035f, 1.62f, wz[i]), new Vector3(0.02f, 0.7f, 1.0f), _windowGlow);
+                StageWorkshop.Spawn(StageWorkshop.Load("MarketDisplayWindow"), transform,
+                    new Vector3(face - 0.042f, 1.27f, wz[i]), new Vector3(1.04f, .81f, 1f), -90f);
             }
             Box("ShopE_NeonFrame", face - 0.01f, 1.45f, -3.1f, 0.04f, 1.6f, 0.26f, Trim);
             Box("ShopE_NeonBar", new Vector3(face - 0.035f, 1.45f, -3.1f), new Vector3(0.03f, 1.44f, 0.12f), _neonCyan);
@@ -340,8 +342,8 @@ namespace Overcooked
             float[] wz = { 1.4f, -0.2f };
             for (int i = 0; i < wz.Length; i++)
             {
-                Box("ShopW_WindowFrame", face + 0.015f, 1.55f, wz[i], 0.03f, 0.8f, 1.2f, Trim);
-                Box("ShopW_Window", new Vector3(face + 0.035f, 1.55f, wz[i]), new Vector3(0.02f, 0.68f, 1.08f), _windowGlow);
+                StageWorkshop.Spawn(StageWorkshop.Load("MarketDisplayWindow"), transform,
+                    new Vector3(face + 0.042f, 1.21f, wz[i]), new Vector3(1.12f, .81f, 1f), 90f);
             }
             // Back door to the south-west sidewalk with a wall lamp.
             Box("ShopW_BackDoor", face + 0.02f, 0.95f, -2.7f, 0.05f, 1.9f, 0.9f, DoorDark);
@@ -349,8 +351,9 @@ namespace Overcooked
             Shape(PrimitiveType.Sphere, "ShopW_WallLamp", new Vector3(face + 0.08f, 2.05f, -2.7f), new Vector3(0.16f, 0.2f, 0.16f), _lanternGlow);
             PointLight("ShopW_DoorLight", new Vector3(face + 0.6f, 1.8f, -2.7f), Oc2Palette.Hex("#FFB874"), 0.7f, 2.6f);
             // Roof-top AC units (kept on the roof, away from the floor).
-            Box("ShopW_ACUnit", face - 1.0f, 2.62f, 0.6f, 0.8f, 0.42f, 0.6f, "#8F95A0");
-            Box("ShopW_ACUnit", face - 1.0f, 2.62f, -1.6f, 0.8f, 0.42f, 0.6f, "#8F95A0");
+            var condenser = StageWorkshop.Load("RooftopCondenser");
+            StageWorkshop.Spawn(condenser, transform, new Vector3(face - 1.0f, 2.423f, 0.6f), Vector3.one, 90f);
+            StageWorkshop.Spawn(condenser, transform, new Vector3(face - 1.0f, 2.423f, -1.6f), Vector3.one, 90f);
         }
 
         // ------------------------------------------------------------------ south edge

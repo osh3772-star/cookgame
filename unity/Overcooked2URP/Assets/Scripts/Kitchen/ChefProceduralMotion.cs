@@ -16,6 +16,7 @@ namespace Overcooked
         private Transform _visualPivot;
         private Animator _animator;
         private float _phase;
+        internal int SupportFoot => Mathf.FloorToInt(_phase / Mathf.PI) & 1;
         private float _blendWeight;
 
         private struct BoneRest

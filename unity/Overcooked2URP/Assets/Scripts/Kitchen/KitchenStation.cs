@@ -419,18 +419,21 @@ namespace Overcooked
             return view;
         }
 
+        internal Vector3 ExchangePosition => _itemMount.position;
+
         public void PlaceItemView(KitchenItemView view)
         {
             ItemView = view;
             if (Spec.kind == StationKind.PizzaOven) ResetCookAlerts();
             if (view != null)
             {
+                Vector3? from = view.transform.parent != null ? view.VisiblePosition : (Vector3?)null;
                 view.transform.SetParent(_itemMount, false);
                 if (Spec.kind == StationKind.ChoppingBoard) view.SetOnPrepBoard(true);
                 view.transform.localPosition = Vector3.zero;
                 view.transform.localRotation = Quaternion.identity;
                 view.transform.localScale = Vector3.one;
-                StartCoroutine(Oc2Ease.PopTransform(view.transform, Vector3.one, 1.18f, 0.16f));
+                view.ArriveFrom(from);
             }
             UpdateProgressUi();
         }

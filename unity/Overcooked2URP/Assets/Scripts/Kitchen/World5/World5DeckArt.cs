@@ -84,7 +84,7 @@ namespace Overcooked
             Material brass = _art.Paint("#C99151");
             Material sail = _art.Paint("#CA674E");
             Material cloud = _art.Paint("#C6DCEB");
-            Box(_root, "Open sky", new Vector3(0f, -5.0f, 0f), new Vector3(90f, 0.10f, 80f), _art.Paint("#7CA9D1", 0.12f));
+            Box(_root, "Open sky", new Vector3(0f, -5.0f, 0f), new Vector3(90f, 0.10f, 80f), Resources.Load<Material>("HighClouds") ?? _art.Paint("#7CA9D1", 0.12f));
 
             Planks(_root, slabs[0], spruce, sand, true, "plank");
             Planks(_root, slabs[1], copper, ochre, true, "plank");

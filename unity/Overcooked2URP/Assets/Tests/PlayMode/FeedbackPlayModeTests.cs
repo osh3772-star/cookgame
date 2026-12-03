@@ -167,6 +167,67 @@ namespace Overcooked.Tests
         }
 
         [UnityTest]
+        public IEnumerator PickingUpAndPlacingAnItemPreservesItsVisiblePath()
+        {
+            yield return LaunchStage("story-1-1");
+            var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+            var chef = match.Chefs[0];
+            chef.SetExternalControl(true);
+            var crate = FindCrate(match, "fish");
+            FaceStation(match, chef, crate);
+            chef.TriggerInteract();
+            var item = chef.HeldView;
+            Assert.That(item, Is.Not.Null);
+            var art = item.transform.Find("ItemPresentation");
+            Assert.That(Vector3.Distance(art.position, crate.transform.TransformPoint(crate.SurfaceLocalPos)),
+                Is.LessThan(.015f), "The fish starts in the crate.");
+            Assert.That(art.localPosition.sqrMagnitude, Is.GreaterThan(.001f));
+            yield return new WaitForSeconds(.23f);
+            Assert.That(art.localPosition.sqrMagnitude, Is.LessThan(.0001f));
+
+            var counter = match.Stations.First(st => st.Spec.kind == StationKind.Counter && st.Item == null);
+            FaceStation(match, chef, counter);
+            var from = art.position;
+            chef.TriggerInteract();
+            Assert.That(counter.ItemView, Is.SameAs(item));
+            Assert.That(chef.HeldView, Is.Null);
+            Assert.That(Vector3.Distance(art.position, from), Is.LessThan(.015f));
+            // Re-grab during the handoff: the old arrival must not move the new holder.
+            from = art.position;
+            chef.TriggerInteract();
+            Assert.That(chef.HeldView, Is.SameAs(item));
+            Assert.That(Vector3.Distance(art.position, from), Is.LessThan(.015f));
+            yield return new WaitForSeconds(.24f);
+            Assert.That(art.localPosition.sqrMagnitude, Is.LessThan(.0001f));
+            match.ReturnToWorldMap();
+            yield return AwaitSceneRealtime("WorldMapScene", "Return from item transfer failed");
+        }
+
+        [UnityTest]
+        public IEnumerator BistroWalkingPlaysPlankFootfalls()
+        {
+            yield return LaunchStage("story-1-1");
+            var match = UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>();
+            var chef = match.Chefs[0];
+            chef.SetExternalControl(true);
+            chef.IsActivePlayerControlled = true;
+            bool heard = false;
+            foreach (var direction in new[] { Vector3.right, Vector3.back, Vector3.left, Vector3.forward })
+            {
+                var destination = chef.transform.position + direction * 2f;
+                for (int frame = 0; frame < 35 && !heard; frame++)
+                {
+                    chef.StepMoveToward(destination, .02f);
+                    heard = SfxPoolHasClipPrefix("player_step_plank");
+                }
+                if (heard) break;
+            }
+            Assert.That(heard, Is.True, "A moving chef must audibly contact the wooden bistro floor.");
+            match.ReturnToWorldMap();
+            yield return AwaitSceneRealtime("WorldMapScene", "Return from footstep test failed");
+        }
+
+        [UnityTest]
         public IEnumerator ThrowAndCatchPlayTheirClips()
         {
             yield return LaunchStage("story-1-1");

@@ -12,7 +12,7 @@ namespace Overcooked.Tests
     /// Loading screen (UI pass S6): every production scene transition now
     /// runs behind the persistent Oc2LoadingScreen overlay — it must become
     /// visible during the transition, print the destination title on the
-    /// Fubuki ribbon, advance its progress fill, and be gone (root inactive,
+    /// visible layout, advance its progress fill, and be gone (root inactive,
     /// no transition flag) once the destination scene is live. Covers all
     /// three production paths: stage entry, round restart, return to map.
     /// </summary>
@@ -46,10 +46,28 @@ namespace Overcooked.Tests
                     var root = host.transform.Find("LoadingRoot");
                     Assert.That(root, Is.Not.Null, "loading root exists");
                     Assert.That(root.gameObject.activeSelf, Is.True, "loading root active while transitioning");
-                    var fill = root.Find("ProgressFill").GetComponent<Image>();
-                    Assert.That(fill.fillAmount, Is.InRange(0f, 1f), "progress fill stays within [0,1]");
-                    var titleNode = root.Find("TitleRibbon/TitleText");
-                    if (titleNode != null) watch.TitleSeen = TmpText(titleNode);
+                    var standard = root.Find("StandardContent");
+                    var card = root.Find("KitchenTravelCard");
+                    Assert.That(card.gameObject.activeInHierarchy, Is.Not.EqualTo(standard.gameObject.activeInHierarchy),
+                        "one loading layout is visible");
+                    float visibleProgress;
+                    if (card.gameObject.activeInHierarchy)
+                    {
+                        var image = card.Find("PhotoMount/KitchenPhotograph").GetComponent<RawImage>();
+                        Assert.That(image.texture, Is.Not.Null);
+                        Assert.That(image.texture.name, Is.EqualTo(Oc2GameSession.SelectedStageId));
+                        watch.TitleSeen = TmpText(card.Find("Course"));
+                        visibleProgress = ((RectTransform)card.Find("ProgressRail/ProgressValue")).anchorMax.x;
+                    }
+                    else
+                    {
+                        watch.TitleSeen = TmpText(standard.Find("TitleRibbon/TitleText"));
+                        visibleProgress = standard.Find("ProgressFill").GetComponent<Image>().fillAmount;
+                    }
+                    Assert.That(visibleProgress, Is.InRange(0f, 1f));
+                    Assert.That(visibleProgress, Is.EqualTo(Oc2LoadingScreen.DisplayedProgress).Within(.001f));
+                    if (Oc2LoadingScreen.CurrentTargetScene == "KitchenStageScene")
+                        Assert.That(card.gameObject.activeInHierarchy, Is.True, "this kitchen has an entry photograph");
                 }
                 if (Oc2LoadingScreen.DisplayedProgress > 0f) watch.SawProgress = true;
                 if (SceneManager.GetActiveScene().name == destinationScene && !Oc2LoadingScreen.IsTransitioning)
@@ -89,7 +107,7 @@ namespace Overcooked.Tests
             yield return WatchTransition("KitchenStageScene", watch);
             Assert.That(watch.SawVisible, Is.True, "loading overlay was visible during stage entry");
             Assert.That(watch.SawProgress, Is.True, "progress advanced past zero");
-            Assert.That(watch.TitleSeen, Is.Not.Null.And.Not.Empty, "stage title printed on the ribbon");
+            Assert.That(watch.TitleSeen, Is.Not.Null.And.Not.Empty, "stage title printed on the entry card");
             AssertCleanLanding("KitchenStageScene");
             Assert.That(UnityEngine.Object.FindAnyObjectByType<KitchenMatchDirector>(), Is.Not.Null,
                 "kitchen director booted");

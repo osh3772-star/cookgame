@@ -181,7 +181,7 @@ namespace Overcooked
             return wrapper;
         }
 
-        private static bool TryComputeLocalBoundsInWrapper(Transform wrapper, out Bounds bounds)
+        internal static bool TryComputeLocalBoundsInWrapper(Transform wrapper, out Bounds bounds)
         {
             bounds = default;
             bool has = false;

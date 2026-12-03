@@ -114,6 +114,11 @@ namespace Overcooked
                     Place("HarbourRing", x + 1.14f, water, z * 0.36f, -28f, 0.84f);
                     break;
                 case Setting.Air:
+                    // The miniature coastline sits below the cloud layer, on the distant sea.
+                    float shore = course.theme == KitchenTheme.World6 ? -4.49f :
+                        course.theme == KitchenTheme.World5 ? -4.90f : -11.84f;
+                    Place("AerialHarbourRidge", -x - 2.95f, shore, z + 4.3f, -23f, 1.17f);
+                    Place("AerialHarbourRidge", x + 3.45f, shore, -z * 0.26f, 142f, .84f);
                     Place("WindsockMast", x + 1.53f, -0.64f, -z * 0.37f, 22f, 1.14f);
                     Place("CourierBalloon", -x - 2.40f, -0.65f, z * 0.34f, 24f, 1.32f);
                     Place("CourierBalloon", x + 2.60f, -1.15f, z + 1.8f, -36f, 0.83f);
