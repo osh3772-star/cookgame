@@ -20,7 +20,8 @@ namespace Overcooked.Minigame
                 if (Art("MgBasket", new Vector3(bp.x, 0f, bp.y), MarketCraneGame.BinRadius * 0.93f, 0f, MgVisuals.SlotColors[s]) == null)
                     MgVisuals.Prim(PrimitiveType.Cylinder, _root, new Vector3(bp.x, 0.35f, bp.y), new Vector3(MarketCraneGame.BinRadius * 2f, 0.35f, MarketCraneGame.BinRadius * 2f), MgVisuals.SlotColors[s], 0.3f, 0f, 0.2f, $"Bin_P{s + 1}");
             }
-            MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, 0.01f, 0f), new Vector3(7.4f, 0.02f, 7.4f), Oc2Palette.Hex("#B5A487"), 0.2f);
+            var stage = MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, 0.01f, 0f), new Vector3(7.4f, 0.02f, 7.4f), Oc2Palette.Hex("#B5A487"), 0.2f);
+            MgEnvironment.Surface(stage, MgGround.Planks, "#9A7A52", "#C9A878", new Vector2(1.5f, 1.5f), 0.3f);
             for (int k = 0; k < 4; k++)   // stacked stock behind the floor
                 Art(k % 2 == 0 ? "MgProduceCrate" : "MgCrateHeavy", new Vector3(-3f + k * 2f, 0.3f, MarketCraneGame.HalfZ + 1.4f), 1.1f, k * 23f);
         }

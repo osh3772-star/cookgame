@@ -8,7 +8,9 @@ namespace Overcooked.Minigame
         {
             Background = Oc2Palette.Hex("#1B2233");
             Floor(Oc2Palette.Hex("#141A26"), 40f, -0.05f);
-            MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, -0.06f, 0f), new Vector3(L.halfSize.x * 2f, 0.1f, L.halfSize.y * 2f), Oc2Palette.Hex("#C9D1DC"), 0.6f, 0.2f);
+            var deck = MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, -0.06f, 0f), new Vector3(L.halfSize.x * 2f, 0.1f, L.halfSize.y * 2f), Oc2Palette.Hex("#C9D1DC"), 0.6f, 0.2f);
+            // Steel deck plates, 2 m each (4 per texture tile), on the 1 m grid.
+            MgEnvironment.Surface(deck, MgGround.Tiles, "#7D889C", "#B4BDCB", new Vector2(L.halfSize.x * 0.25f, L.halfSize.y * 0.25f), 0.55f);
             for (int i = -5; i <= 5; i++)
             {
                 MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(i, 0.0f, 0f), new Vector3(0.02f, 0.01f, L.halfSize.y * 2f), Oc2Palette.Hex("#8DA0B8"));
@@ -35,6 +37,8 @@ namespace Overcooked.Minigame
                         spike.transform.localRotation = Quaternion.Euler(i * 60f, i * 37f, 0f);
                     }
             }
+            Color tc = e.kind == MeteorCatchGame.KindGolden ? MgVisuals.Gold : e.kind == MeteorCatchGame.KindSpiked ? Oc2Palette.Hex("#FF4A3A") : Oc2Palette.Hex("#FF9A4A");
+            t.GetComponent<MgAnimState>().trail = MgFx.Trail(t, tc, 0.5f, 0.32f, glow: true);
             var shadow = MgVisuals.Prim(PrimitiveType.Cylinder, _root, Vector3.zero, new Vector3(0.4f, 0.005f, 0.4f),
                 e.kind == MeteorCatchGame.KindSpiked ? new Color(0.6f, 0.05f, 0.05f, 0.55f) : new Color(0.05f, 0.05f, 0.1f, 0.5f), 0.1f, 0f, 0f, "Shadow");
             _shadows[e.id | (e.kind << 8)] = shadow;

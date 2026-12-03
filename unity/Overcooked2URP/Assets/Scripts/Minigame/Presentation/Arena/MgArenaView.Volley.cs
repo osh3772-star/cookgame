@@ -9,7 +9,7 @@ namespace Overcooked.Minigame
         private void BuildVolley(MgArenaLayout L)
         {
             Background = Oc2Palette.Hex("#4FA8D8");
-            Floor(Oc2Palette.Hex("#E8D19A"), 40f, 0f);
+            Floor(Oc2Palette.Hex("#E8D19A"), 40f, 0f, farZ: 9f);
             Line(new Vector3(0f, 0.01f, -L.halfSize.y), new Vector3(L.halfSize.x * 2f, 0.01f, 0.06f));
             Line(new Vector3(0f, 0.01f, L.halfSize.y), new Vector3(L.halfSize.x * 2f, 0.01f, 0.06f));
             Line(new Vector3(-L.halfSize.x, 0.01f, 0f), new Vector3(0.06f, 0.01f, L.halfSize.y * 2f));
@@ -21,7 +21,11 @@ namespace Overcooked.Minigame
                 MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, (BeachVolleyGame.NetHeight + 0.9f) * 0.5f, 0f), new Vector3(0.04f, BeachVolleyGame.NetHeight - 0.9f, L.halfSize.y * 2f + 0.6f), new Color(0.15f, 0.15f, 0.18f, 0.55f), 0.2f, 0f, 0f, "Net");
                 MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, BeachVolleyGame.NetHeight, 0f), new Vector3(0.06f, 0.06f, L.halfSize.y * 2f + 0.6f), Color.white, 0.3f, 0f, 0f, "NetTape");
             }
-            MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, -0.3f, 16f), new Vector3(80f, 0.2f, 20f), Oc2Palette.Hex("#2F86C2"), 0.9f, 0f, 0.1f, "Sea");
+            // Beach meets the sea: wet sand band, foam line, then glossy water out to the fogged horizon.
+            MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, -0.055f, 8.4f), new Vector3(160f, 0.1f, 1.4f), Oc2Palette.Hex("#C9A56C"), 0.75f, 0f, 0f, "WetSand");
+            MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, -0.04f, 9.15f), new Vector3(160f, 0.1f, 0.35f), new Color(1f, 1f, 1f, 0.85f), 0.6f, 0f, 0.15f, "Foam");
+            MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, -0.12f, 9f + 40f), new Vector3(160f, 0.1f, 80f), Oc2Palette.Hex("#2E8CC8"), 0.92f, 0f, 0.05f, "Sea");
+            MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, -0.1f, 11f), new Vector3(160f, 0.1f, 3.5f), new Color(0.35f, 0.8f, 0.85f, 0.55f), 0.9f, 0f, 0f, "Shallows");
             Art("MgPalmTree", new Vector3(-7.6f, 0f, -2.6f), 1.0f, 20f);
             Art("MgPalmTree", new Vector3(7.8f, 0f, -2.2f), 0.9f, 160f);
             Art("MgPalmTree", new Vector3(-9.2f, 0f, 3.2f), 1.15f, 250f);
@@ -32,6 +36,15 @@ namespace Overcooked.Minigame
         private void DressVolley(MgFrame f, float dt)
         {
             if (_landingMarker == null || f.entityCount == 0) return;
+            // The trail only draws during a rally: the hop from the landing spot to the
+            // server's hands (interpolated, under 3 m) must not leave a streak.
+            var be = f.entities[0];
+            if (_entities.TryGetValue(be.id | (be.kind << 8), out var ballGo) && ballGo != null)
+            {
+                var tr = ballGo.GetComponent<MgAnimState>().trail;
+                bool rally = f.header[0] == BeachVolleyGame.StatePlay;
+                if (tr != null) { if (!rally) tr.Clear(); tr.emitting = rally; }
+            }
             Vector3 ball = f.entities[0].pos;
             Vector3 vel = BeachVolleyGame.ReadVel(f.header);
             Vector3 at = Vector3.zero;
@@ -42,6 +55,7 @@ namespace Overcooked.Minigame
 
         private static void CreateVolley(Transform t, MgEntityView e)
         {
+            t.GetComponent<MgAnimState>().trail = MgFx.Trail(t, Color.white, 0.32f, 0.2f);
             if (Child("MgVolleyball", t, Vector3.zero) == null)
             {
                 MgVisuals.Prim(PrimitiveType.Sphere, t, Vector3.zero, Vector3.one * 0.42f, Oc2Palette.Hex("#FFF4D6"), 0.5f);

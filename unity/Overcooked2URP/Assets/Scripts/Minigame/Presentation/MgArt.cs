@@ -193,5 +193,9 @@ namespace Overcooked.Minigame
         public float t;
         public int key = -1;
         public float yaw;
+        public TrailRenderer trail;
+        public Vector3 trailLast;
+        public bool trailHas;
+        public int trailOwner;
     }
 }

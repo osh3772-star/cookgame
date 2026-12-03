@@ -179,3 +179,9 @@
 - 수정 파일: Minigame/Core/MgMatch.cs(AwardBoth), Games/{CastleShove,MarketCrane,ChopTiming,RuneFloor,MeteorCatch,MineCartRace,SkyDive,BeachVolley,Snowball}Game.cs, Presentation/{MinigameDirector,MinigameHudView,MinigameChefAvatar}.cs, Presentation/Arena/MgArenaView.{Meteor,Snowball}.cs.
 - 새 한국어 문자열(일본어 표 미등록, 한국어로 폴백): "상쇄!", "거울 주방: 좌우 조작이 반대예요!", "[좌우 반대] ", "P{0} 서브 — A로 서브 (위아래로 방향)".
 - 검증: EditMode 357/357, 미니게임 PlayMode 단독 13/13, 헤드리스 밸런스 11종×3난이도 조기 승리·무승부 0. 주의(위성 비컨 담당께): MinigameSatellitePlayModeTests 뒤에 MinigamePlayModeTests.World_map_to_minigame_and_back를 같은 세션에서 돌리면 LastWorldMapStageId가 story-1-1로 덮여 실패(단독 실행은 통과). 위성 테스트가 트럭을 story-1-1에 둔 채 끝나고 LaunchStage가 가까운 비컨으로 덮는 테스트 격리 문제로 보입니다.
+
+## 미니게임 UI·그래픽 품질 — 2026-12-03 (사용자 직접 지시)
+
+- HUD 재설계·카메라 흔들림(a72a7a5)에 이어 그래픽: 테마별 조명·림 라이트·환경광·안개·색보정, 런타임 생성 바닥 텍스처 9종(노멀맵 포함), 진짜 파티클·테마 분위기 입자·투사체 궤적. 상세는 설계 문서 §v3.4.
+- 새 파일: Minigame/Presentation/{MgEnvironment,MgGroundTex,MgFx}.cs. 수정: MgArenaView.cs, MgArt.cs(MgAnimState 궤적 필드), MinigameDirector.cs, Arena/MgArenaView.{Volley,Snowball,Meteor,Crane,Sushi}.cs.
+- 주의: 미니게임 씬의 Global Volume(SampleSceneProfile)은 런타임에 컴포넌트까지 복사해서 쓰므로 에셋은 바뀌지 않습니다. 셰이더는 URP Lit(_NORMALMAP·_EMISSION)과 WrmSoftParticle 머티리얼이 빌드에 이미 포함된 Particles/Unlit을 씁니다.

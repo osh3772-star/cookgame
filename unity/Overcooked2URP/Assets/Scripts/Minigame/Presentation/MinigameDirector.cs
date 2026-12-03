@@ -115,6 +115,7 @@ namespace Overcooked.Minigame
             if (_link != null) Unhook();
             if (Instance == this) Instance = null;
             if (!_released) { MgVisuals.ReleaseCache(); MgArt.ReleaseCache(); }
+            MgEnvironment.Release();
         }
 
         // ------------------------------------------------------------------
@@ -145,6 +146,7 @@ namespace Overcooked.Minigame
             _arena = new MgArenaView(_game, _arenaRoot.transform);
             _arena.Build(_stageId);
             if (_camera != null) _camera.backgroundColor = _arena.Background;
+            MgEnvironment.Apply(_spec.family, _camera, _arena.Background, _arenaRoot.transform, _game.Layout);
 
             int n = Oc2GameSession.ChefRosterNamesKo.Length;
             int r0, r1;

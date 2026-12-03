@@ -20,7 +20,7 @@ namespace Overcooked.Minigame
         private readonly Dictionary<int, GameObject> _shadows = new Dictionary<int, GameObject>();
         private readonly HashSet<int> _seen = new HashSet<int>();
         private readonly List<int> _stale = new List<int>();
-        private readonly List<Particle> _particles = new List<Particle>();
+        private MgFx _fx;
 
         public Color Background { get; private set; } = new Color(0.55f, 0.7f, 0.85f);
 
@@ -46,6 +46,7 @@ namespace Overcooked.Minigame
         public void Build(string stageId)
         {
             var L = _game.Layout;
+            _fx = new MgFx(_root, sideView: _family == MinigameFamily.SkyDive);
             switch (_family)
             {
                 case MinigameFamily.CastleShove: BuildCastle(L); break;
@@ -66,9 +67,18 @@ namespace Overcooked.Minigame
             Background = Color.HSVToRGB(Mathf.Repeat(h + nudge, 1f), sat, v);
         }
 
-        private void Floor(Color c, float size, float y)
+        /// <summary>
+        /// Textured ground that reaches past the camera's view so the fog, not a
+        /// hard edge, ends it. farZ (when given) keeps the far edge at that z, e.g.
+        /// where the beach meets the sea.
+        /// </summary>
+        private void Floor(Color c, float size, float y, float farZ = float.NaN)
         {
-            MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, y - 0.06f, 0f), new Vector3(size, 0.1f, size), c, 0.2f, 0f, 0f, "Ground");
+            const float Reach = 160f;
+            size = Mathf.Max(size, Reach);
+            float z = float.IsNaN(farZ) ? 0f : farZ - size * 0.5f;
+            var go = MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(0f, y - 0.06f, z), new Vector3(size, 0.1f, size), c, 0.2f, 0f, 0f, "Ground");
+            if (MgVisuals.LitShader != null) go.GetComponent<Renderer>().sharedMaterial = MgEnvironment.FloorMaterial(_family, size);
         }
 
         private void Line(Vector3 pos, Vector3 scale) => MgVisuals.Prim(PrimitiveType.Cube, _root, pos, scale, Color.white, 0.3f, 0f, 0.3f, "CourtLine");
@@ -101,7 +111,6 @@ namespace Overcooked.Minigame
                 if (_shadows.TryGetValue(k, out var sh)) { if (sh != null) Object.Destroy(sh); _shadows.Remove(k); }
             }
             UpdateDressing(f, renderTick, dt);
-            TickParticles(dt);
         }
 
         private GameObject CreateEntity(MgEntityView e)
@@ -134,6 +143,15 @@ namespace Overcooked.Minigame
             var anim = go.GetComponent<MgAnimState>();
             Vector3 target = _game.EntityToWorld(e.pos);
             t.position = target;
+            if (anim.trail != null)
+            {
+                // A respawned projectile jumps; don't streak across the arena. A slot
+                // reused by the other player can be a short hop, so an owner change clears too.
+                if (anim.trailHas && ((target - anim.trailLast).sqrMagnitude > 9f || anim.trailOwner != e.owner)) anim.trail.Clear();
+                anim.trailOwner = e.owner;
+                anim.trailLast = target;
+                anim.trailHas = true;
+            }
             switch (_family)
             {
                 case MinigameFamily.Snowball: UpdateSnowball(t, anim, e, dt); break;
@@ -165,44 +183,9 @@ namespace Overcooked.Minigame
         // Event feedback (called by the director for host and guest alike)
         // ------------------------------------------------------------------
 
-        private struct Particle
-        {
-            public Transform t;
-            public Vector3 vel;
-            public float life, total, size;
-        }
-
-        /// <summary>Small burst of debris (snow, sparks, splashes) at a world point.</summary>
+        /// <summary>Burst of soft debris (snow, splashes) or glowing sparks (glow > 0) at a world point, with a ring for big ones.</summary>
         public void Burst(Vector3 at, Color color, int count = 10, float speed = 3.2f, float size = 0.12f, float life = 0.6f, float glow = 0f)
-        {
-            for (int i = 0; i < count; i++)
-            {
-                float a = (i + 0.37f * (i % 3)) / count * Mathf.PI * 2f;
-                float up = 0.35f + 0.65f * ((i * 7) % 5) / 4f;
-                var dir = new Vector3(Mathf.Cos(a), up, Mathf.Sin(a)).normalized;
-                var go = MgVisuals.Prim(PrimitiveType.Sphere, _root, at, Vector3.one * size, color, 0.2f, 0f, glow, "Burst");
-                _particles.Add(new Particle { t = go.transform, vel = dir * speed * (0.6f + 0.4f * ((i * 3) % 4) / 3f), life = life, total = life, size = size });
-            }
-        }
-
-        private void TickParticles(float dt)
-        {
-            for (int i = _particles.Count - 1; i >= 0; i--)
-            {
-                var p = _particles[i];
-                p.life -= dt;
-                if (p.t == null || p.life <= 0f)
-                {
-                    if (p.t != null) Object.Destroy(p.t.gameObject);
-                    _particles.RemoveAt(i);
-                    continue;
-                }
-                p.vel += Vector3.down * 9f * dt;
-                p.t.position += p.vel * dt;
-                p.t.localScale = Vector3.one * p.size * Mathf.Clamp01(p.life / p.total * 1.4f);
-                _particles[i] = p;
-            }
-        }
+            => _fx?.Burst(at, color, count, speed, size, life, glow);
 
         private static Color TokenColor(byte variant) => variant switch
         {
@@ -218,10 +201,8 @@ namespace Overcooked.Minigame
         {
             foreach (var go in _entities.Values) if (go != null) Object.Destroy(go);
             foreach (var go in _shadows.Values) if (go != null) Object.Destroy(go);
-            foreach (var p in _particles) if (p.t != null) Object.Destroy(p.t.gameObject);
             _entities.Clear();
             _shadows.Clear();
-            _particles.Clear();
         }
     }
 }

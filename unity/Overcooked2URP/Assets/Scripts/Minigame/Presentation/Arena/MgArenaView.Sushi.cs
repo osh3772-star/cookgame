@@ -31,7 +31,8 @@ namespace Overcooked.Minigame
                     seg = MgVisuals.Prim(PrimitiveType.Cube, _root, new Vector3(p.x, 0.25f, p.y), new Vector3(0.95f, 0.5f, 0.55f), Oc2Palette.Hex("#3A3A40"), 0.6f, 0.4f);
                 seg.transform.rotation = Quaternion.LookRotation(new Vector3(t.x, 0f, t.y)) * Quaternion.Euler(0f, 90f, 0f);
             }
-            MgVisuals.Prim(PrimitiveType.Cylinder, _root, new Vector3(0f, 0.02f, 0f), new Vector3(SushiMemoryGame.BeltA * 1.55f, 0.02f, SushiMemoryGame.BeltB * 1.5f), Oc2Palette.Hex("#D9B48A"), 0.3f);
+            var mat = MgVisuals.Prim(PrimitiveType.Cylinder, _root, new Vector3(0f, 0.02f, 0f), new Vector3(SushiMemoryGame.BeltA * 1.55f, 0.02f, SushiMemoryGame.BeltB * 1.5f), Oc2Palette.Hex("#D9B48A"), 0.3f);
+            MgEnvironment.Surface(mat, MgGround.Tatami, "#B9AC7E", "#DCD0A2", Vector2.one, 0.2f);   // one tatami mat inside the belt
 
             // Floating order sign above the far side of the floor: shows the
             // ordered dish once the order is called (hidden while memorising).

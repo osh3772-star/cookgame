@@ -47,6 +47,7 @@ namespace Overcooked.Minigame
             var ball = Child("MgSnowball", t, Vector3.zero, d);
             if (ball == null) ball = MgVisuals.Prim(PrimitiveType.Sphere, t, Vector3.zero, Vector3.one * d, new Color(0.97f, 0.99f, 1f), 0.15f);
             ball.name = "Ball";
+            t.GetComponent<MgAnimState>().trail = MgFx.Trail(t, new Color(0.85f, 0.93f, 1f), d * 0.85f, 0.16f);
         }
 
         private static void UpdateSnowball(Transform t, MgAnimState anim, MgEntityView e, float dt)
