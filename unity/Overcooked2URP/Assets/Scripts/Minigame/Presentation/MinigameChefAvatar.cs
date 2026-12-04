@@ -23,6 +23,8 @@ namespace Overcooked.Minigame
         private float _clawOpen = 1f;
         private Renderer[] _chefRenderers;
         private Vector3 _lastPos;
+        private MgDust _dust;
+        private float _dustAcc;
         private bool _hasLast;
         private float _maxSpeed = 4.5f;
 
@@ -49,7 +51,8 @@ namespace Overcooked.Minigame
             _motion.Bind(_pivot, anim);
             _chefRenderers = _pivot.GetComponentsInChildren<Renderer>(true);
 
-            _ring = MgVisuals.Prim(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.02f, 0f), new Vector3(1.05f, 0.012f, 1.05f), slotColor, 0.2f, 0f, 0.6f, "SlotRing");
+            // Rune tiles rise ~0.1 m (rings and studs): the marker must clear them.
+            _ring = MgFx.SlotDecal(transform, slotColor, 1.25f, family == MinigameFamily.RuneFloor ? 0.12f : 0.06f);
             _ice = MgVisuals.Prim(PrimitiveType.Cube, transform, new Vector3(0f, 0.7f, 0f), new Vector3(0.95f, 1.45f, 0.95f), new Color(0.62f, 0.86f, 1f, 0.55f), 0.9f, 0f, 0.15f, "Ice");
             _stars = new GameObject("Stars");
             _stars.transform.SetParent(transform, false);
@@ -63,6 +66,8 @@ namespace Overcooked.Minigame
             }
             _ice.SetActive(false);
             _stars.SetActive(false);
+            var dust = MgEnvironment.DustColor(family);
+            if (dust.HasValue) _dust = new MgDust(transform, dust.Value);
 
             switch (family)
             {
@@ -179,6 +184,22 @@ namespace Overcooked.Minigame
             transform.rotation = Quaternion.Euler(0f, game.ViewYaw(b), 0f);
 
             Vector3 vel = _hasLast && dt > 0f ? (pos - _lastPos) / dt : Vector3.zero;
+            if (_dust != null && _hasLast && !fallen && pos.y < 0.4f)
+            {
+                Vector3 step = pos - _lastPos;
+                step.y = 0f;
+                float d = step.magnitude;
+                if (d < 1.5f)   // a respawn or reset jump leaves no dust trail
+                {
+                    bool dashing = b.Has(MgBodyFlags.Dashing);
+                    _dustAcc += d * (dashing ? 2.2f : 1f);
+                    while (_dustAcc > 0.55f)
+                    {
+                        _dustAcc -= 0.55f;
+                        _dust.Puff(new Vector3(pos.x, pos.y, pos.z), vel, dashing ? 1.6f : 1f);
+                    }
+                }
+            }
             _lastPos = pos;
             _hasLast = true;
             float speedNorm = Mathf.Clamp01(b.speed / Mathf.Max(0.1f, _maxSpeed));
@@ -243,6 +264,11 @@ namespace Overcooked.Minigame
 
         private void Update()
         {
+            if (_ring != null && _ring.activeSelf)
+            {
+                float pulse = 1f + Mathf.Sin(Time.unscaledTime * 3.2f + Slot * 1.7f) * 0.04f;
+                _ring.transform.localScale = new Vector3(pulse, 1f, pulse);
+            }
             if (_trophy != null && _trophy.activeSelf)
             {
                 _trophy.transform.Rotate(0f, 120f * Time.unscaledDeltaTime, 0f, Space.World);

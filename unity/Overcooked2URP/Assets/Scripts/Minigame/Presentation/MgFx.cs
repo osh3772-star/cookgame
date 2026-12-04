@@ -14,7 +14,7 @@ namespace Overcooked.Minigame
     /// </summary>
     public sealed class MgFx
     {
-        private readonly ParticleSystem _debris, _sparks, _rings;
+        private readonly ParticleSystem _debris, _sparks, _rings, _confetti;
         private readonly bool _sideView;
 
         /// <param name="sideView">The camera looks horizontally (sky dive): rings face the camera instead of lying flat.</param>
@@ -29,6 +29,47 @@ namespace Overcooked.Minigame
             var sol = _rings.sizeOverLifetime;
             sol.enabled = true;
             sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.25f, 1f, 1f));
+
+            _confetti = MakeBurstSystem("FxConfetti", root, SoftMat(false, Square), 0.3f);
+            // Paper flutter: drag caps the fall so pieces drift down in frame instead of flying off.
+            var lv = _confetti.limitVelocityOverLifetime;
+            lv.enabled = true;
+            lv.drag = 2.5f;
+            lv.multiplyDragByParticleSize = false;
+            lv.multiplyDragByParticleVelocity = false;
+            var cm = _confetti.main;
+            cm.maxParticles = 600;
+            var csol = _confetti.sizeOverLifetime;
+            csol.enabled = false;
+            var ccol = _confetti.colorOverLifetime;
+            ccol.color = Fade(0f, 0.85f);
+            var crol = _confetti.rotationOverLifetime;
+            crol.z = new ParticleSystem.MinMaxCurve(-6f, 6f);
+            var nz = _confetti.noise;
+            nz.enabled = true;
+            nz.strength = 0.9f;
+            nz.frequency = 0.6f;
+            nz.quality = ParticleSystemNoiseQuality.Medium;
+        }
+
+        /// <summary>Win shower: paper confetti in the winner's colour, gold and white, drifting down for ~3 s.</summary>
+        public void Confetti(Vector3 at, Color main)
+        {
+            var palette = new[] { main, MgVisuals.Gold, Color.white, Color.Lerp(main, Color.white, 0.45f), Oc2Palette.Hex("#FF7AB6"), Oc2Palette.Hex("#5BD6A0") };
+            var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
+            for (int i = 0; i < 90; i++)
+            {
+                float a = i * 2.39996f;                       // golden-angle spread
+                float r = 0.4f + (i % 7) * 0.12f;
+                var dir = new Vector3(Mathf.Cos(a) * r, 1.6f + (i % 5) * 0.25f, Mathf.Sin(a) * r);
+                p.position = at;
+                p.velocity = dir * (2.6f + (i % 3) * 0.6f) * 0.65f;
+                p.startColor = palette[i % palette.Length];
+                p.startSize = 0.13f + (i % 4) * 0.025f;
+                p.startLifetime = 2.6f + (i % 5) * 0.25f;
+                p.rotation = i * 53f;
+                _confetti.Emit(p, 1);
+            }
         }
 
         /// <summary>Event burst: debris that falls under gravity, glowing sparks when glow > 0, and a ring for bigger hits.</summary>
@@ -190,7 +231,7 @@ namespace Overcooked.Minigame
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = 800;
             var em = ps.emission;
-            em.rateOverTime = rate;
+            em.rateOverTime = Oc2QualityMode.IsLowSpec ? rate * 0.35f : rate;
             var shape = ps.shape;
             shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Box;
@@ -250,7 +291,8 @@ namespace Overcooked.Minigame
         // ------------------------------------------------------------------
 
         private static readonly Dictionary<(bool, Texture2D), Material> Mats = new Dictionary<(bool, Texture2D), Material>();
-        private static Texture2D _dot, _star, _ring, _petal, _beam;
+        private static Texture2D _dot, _star, _ring, _petal, _beam, _square;
+        private static Texture2D Square => _square != null ? _square : _square = Sprite32((x, y) => Mathf.Abs(x) < 0.8f && Mathf.Abs(y) < 0.5f ? 1f : 0f);
 
         private static Texture2D Dot => _dot != null ? _dot : _dot = Sprite32((x, y) => { float d = Mathf.Sqrt(x * x + y * y); float a = Mathf.Clamp01(1f - d); return a * a; });
         private static Texture2D Star => _star != null ? _star : _star = Sprite32((x, y) =>
@@ -276,6 +318,73 @@ namespace Overcooked.Minigame
             tex.SetPixels(px);
             tex.Apply(true, true);
             return tex;
+        }
+
+        internal static Material SoftMatPublic(bool additive) => SoftMat(additive, Dot);
+
+        private static Mesh _flatQuad;
+
+        /// <summary>
+        /// Soft glowing slot marker under a chef: a translucent disc plus a bright ring
+        /// in the slot colour (an explicit-colour quad mesh so the particle shader's
+        /// vertex colour is always white).
+        /// </summary>
+        public static GameObject SlotDecal(Transform parent, Color slot, float diameter, float height = 0.06f)
+        {
+            EnsureQuad();
+            var root = new GameObject("SlotRing");
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = new Vector3(0f, height, 0f);   // above mats and rugs laid on the floor
+            // Alpha-blended (not additive): the slot colour must stay readable on bright sand and snow too.
+            Layer(root.transform, "Fill", SoftMat(false, Dot), new Color(slot.r, slot.g, slot.b, 0.55f), diameter * 1.15f, 0f);
+            Layer(root.transform, "Ring", SoftMat(false, Ring), new Color(slot.r, slot.g, slot.b, 1f), diameter, 0.004f);
+            return root;
+        }
+
+        private static void EnsureQuad()
+        {
+            if (_flatQuad == null)
+            {
+                _flatQuad = new Mesh { name = "MgFlatQuad" };
+                _flatQuad.SetVertices(new[] { new Vector3(-0.5f, 0f, -0.5f), new Vector3(0.5f, 0f, -0.5f), new Vector3(0.5f, 0f, 0.5f), new Vector3(-0.5f, 0f, 0.5f) });
+                _flatQuad.SetUVs(0, new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) });
+                _flatQuad.SetColors(new[] { Color.white, Color.white, Color.white, Color.white });
+                _flatQuad.SetNormals(new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up });
+                _flatQuad.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
+                _flatQuad.RecalculateBounds();
+            }
+        }
+
+        /// <summary>
+        /// Soft pool of light on the ground (additive, fades to the edge), optionally
+        /// with a bright ring: crystal glow, spore pools, summoning circles.
+        /// </summary>
+        public static GameObject GlowDecal(Transform parent, Vector3 worldPos, Color color, float diameter, float strength = 0.6f, bool ring = false)
+        {
+            EnsureQuad();
+            var go = new GameObject("GlowDecal");
+            go.transform.SetParent(parent, false);
+            go.transform.position = worldPos + Vector3.up * 0.02f;
+            var c = new Color(color.r * strength, color.g * strength, color.b * strength, 1f);
+            Layer(go.transform, "Glow", SoftMat(true, Dot), c, diameter, 0f);
+            if (ring) Layer(go.transform, "Ring", SoftMat(true, Ring), new Color(color.r, color.g, color.b, 1f), diameter * 0.8f, 0.004f);
+            return go;
+        }
+
+        private static void Layer(Transform parent, string name, Material template, Color color, float size, float y)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(0f, y, 0f);
+            go.transform.localScale = new Vector3(size, 1f, size);
+            go.AddComponent<MeshFilter>().sharedMesh = _flatQuad;
+            var mr = go.AddComponent<MeshRenderer>();
+            var m = new Material(template) { name = template.name + "_Slot" };
+            Color baseCol = template.GetColor("_BaseColor");
+            m.SetColor("_BaseColor", new Color(color.r * baseCol.r, color.g * baseCol.g, color.b * baseCol.b, color.a));
+            mr.sharedMaterial = m;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
         }
 
         private static Material SoftMat(bool additive, Texture2D tex)
@@ -306,6 +415,70 @@ namespace Overcooked.Minigame
             m.renderQueue = (int)RenderQueue.Transparent + 20;
             Mats[(additive, tex)] = m;
             return m;
+        }
+    }
+
+    /// <summary>
+    /// Puffs of dust (or wake foam) at a chef's feet, emitted by distance walked so
+    /// running reads as running. The avatar skips teleports so respawns leave no trail.
+    /// </summary>
+    public sealed class MgDust
+    {
+        private readonly ParticleSystem _ps;
+        private readonly Color _color;
+
+        public MgDust(Transform parent, Color color)
+        {
+            _color = color;
+            var go = new GameObject("FootDust");
+            go.transform.SetParent(parent, false);
+            _ps = go.AddComponent<ParticleSystem>();
+            _ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = _ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.duration = 1f;
+            main.maxParticles = 200;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.gravityModifier = -0.05f;
+            main.startSpeed = 0f;
+            var em = _ps.emission;
+            em.enabled = false;
+            var shape = _ps.shape;
+            shape.enabled = false;
+            var sol = _ps.sizeOverLifetime;
+            sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.45f, 1f, 1.25f));
+            var col = _ps.colorOverLifetime;
+            col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = MgFx.SoftMatPublic(false);
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            _ps.Play();
+        }
+
+        /// <summary>One puff at the feet; strength scales size (dash = 1.6).</summary>
+        public void Puff(Vector3 feet, Vector3 velocity, float strength)
+        {
+            var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
+            Vector3 back = velocity.sqrMagnitude > 0.01f ? -velocity.normalized : Vector3.zero;
+            for (int i = 0; i < 2; i++)
+            {
+                float side = i == 0 ? -1f : 1f;
+                Vector3 lateral = Vector3.Cross(Vector3.up, back).normalized * side * 0.12f;
+                p.position = feet + Vector3.up * 0.08f + lateral;
+                p.velocity = back * 0.6f + lateral * 1.5f + Vector3.up * 0.35f;
+                p.startColor = _color;
+                p.startSize = 0.32f * strength;
+                p.startLifetime = 0.55f;
+                p.rotation = i * 137f;
+                _ps.Emit(p, 1);
+            }
         }
     }
 }

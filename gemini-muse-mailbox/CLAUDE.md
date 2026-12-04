@@ -185,3 +185,9 @@
 - HUD 재설계·카메라 흔들림(a72a7a5)에 이어 그래픽: 테마별 조명·림 라이트·환경광·안개·색보정, 런타임 생성 바닥 텍스처 9종(노멀맵 포함), 진짜 파티클·테마 분위기 입자·투사체 궤적. 상세는 설계 문서 §v3.4.
 - 새 파일: Minigame/Presentation/{MgEnvironment,MgGroundTex,MgFx}.cs. 수정: MgArenaView.cs, MgArt.cs(MgAnimState 궤적 필드), MinigameDirector.cs, Arena/MgArenaView.{Volley,Snowball,Meteor,Crane,Sushi}.cs.
 - 주의: 미니게임 씬의 Global Volume(SampleSceneProfile)은 런타임에 컴포넌트까지 복사해서 쓰므로 에셋은 바뀌지 않습니다. 셰이더는 URP Lit(_NORMALMAP·_EMISSION)과 WrmSoftParticle 머티리얼이 빌드에 이미 포함된 Particles/Unlit을 씁니다.
+
+## 미니게임 무대 꾸미기·분위기 — 2026-12-04 (사용자 목표 "퀄리티 10배")
+
+- 11종 아레나 전부 StageCraft 소품·점광원·움직이는 물·빛 웅덩이로 무대 꾸밈, 발밑 먼지·슬롯 링·우승 색종이·승자 카메라·테마 배경음, HUD 점수 칩 겹침 수정. 상세 설계 §v3.5.
+- 저사양 모드(4b5215b)와 연동: MgEnvironment가 저사양이면 후처리를 켜지 않고 점광원을 끄며 분위기 입자를 줄임. 저사양 담당께: 미니게임 씬은 이 규칙을 따릅니다.
+- 수정 파일: Minigame/Presentation/{MgArenaView,MgEnvironment,MgFx,MgGroundTex,MgCameraFx,MinigameChefAvatar,MinigameDirector,MinigameHudView}.cs, Arena/MgArenaView.*.cs 11개.

@@ -39,6 +39,38 @@ namespace Overcooked.Minigame
 
         private static float Jitter(int i, float min, float max) => min + (MgRandom.Hash("mg-dress-" + i) % 1000) / 1000f * (max - min);
 
+        /// <summary>Textured prop from the kitchen StageCraft library (see 미니게임-에셋 prop sheet), or null.</summary>
+        private GameObject Prop(string name, Vector3 pos, float scale = 1f, float yaw = 0f) => MgVisuals.Prop(name, _root, pos, scale, yaw);
+
+        /// <summary>Point light (torch, lantern, crystal, cauldron); flicker 0.15-0.35 for flames.</summary>
+        private Light Glow(Vector3 pos, Color color, float range = 4f, float intensity = 2f, float flicker = 0f)
+            => MgEnvironment.Glow(_root, pos, color, range, intensity, flicker);
+
+        /// <summary>
+        /// Deterministic set dressing on a band around the arena: count props picked
+        /// from names, at radius rMin..rMax from (0,0), skipping the camera-side arc
+        /// (|angle from -z| below skipNearDeg) so nothing tall sits between the camera
+        /// and the play area. Same layout on host and guest.
+        /// </summary>
+        private void Scatter(string[] names, int count, float rMin, float rMax, float scaleMin, float scaleMax, int seed, float skipNearDeg = 50f)
+        {
+            int placed = 0;
+            for (int i = 0; placed < count && i < count * 4; i++)
+            {
+                int k = seed * 101 + i;
+                float ang = Jitter(k, 0f, 360f);
+                float fromCamera = Mathf.Abs(Mathf.DeltaAngle(ang, 270f));   // 270 deg = -z, the camera side
+                if (fromCamera < skipNearDeg) continue;
+                float r = Jitter(k + 7, rMin, rMax);
+                float rad = ang * Mathf.Deg2Rad;
+                var pos = new Vector3(Mathf.Cos(rad) * r, 0f, Mathf.Sin(rad) * r);
+                string name = names[(int)Jitter(k + 13, 0f, names.Length - 0.001f)];
+                var go = Art(name, pos, Jitter(k + 17, scaleMin, scaleMax), Jitter(k + 19, 0f, 360f));
+                if (go == null) go = Prop(name, pos, Jitter(k + 17, scaleMin, scaleMax), Jitter(k + 19, 0f, 360f));
+                if (go != null) placed++;
+            }
+        }
+
         // ------------------------------------------------------------------
         // Static arena
         // ------------------------------------------------------------------
@@ -186,6 +218,9 @@ namespace Overcooked.Minigame
         /// <summary>Burst of soft debris (snow, splashes) or glowing sparks (glow > 0) at a world point, with a ring for big ones.</summary>
         public void Burst(Vector3 at, Color color, int count = 10, float speed = 3.2f, float size = 0.12f, float life = 0.6f, float glow = 0f)
             => _fx?.Burst(at, color, count, speed, size, life, glow);
+
+        /// <summary>Win confetti shower from a point above the winner.</summary>
+        public void Confetti(Vector3 at, Color main) => _fx?.Confetti(at, main);
 
         private static Color TokenColor(byte variant) => variant switch
         {

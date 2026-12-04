@@ -189,32 +189,49 @@ namespace Overcooked.Minigame
             BuildPause(root);
         }
 
+        private const float ChipBarW = 250f;
+
+        /// <summary>
+        /// Score chip: slot band on the outer edge, name and progress bar stacked on the
+        /// outer side, the big score on the inner side (toward the clock) so the score
+        /// pop never runs into the name.
+        /// </summary>
         private void BuildChip(Transform root, int s)
         {
             float sx = s == 0 ? 1f : -1f;
             var anchor = new Vector2(s == 0 ? 0f : 1f, 1f);
-            var chip = _chips[s] = Panel($"Chip_P{s + 1}", root, Color.white, new Vector2(460f, 134f), anchor, new Vector2(sx * 254f, -82f));
+            var chip = _chips[s] = Panel($"Chip_P{s + 1}", root, Color.white, new Vector2(440f, 116f), anchor, new Vector2(sx * 244f, -74f));
             Enamel(chip);
-            var align = s == 0 ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.TopRight;
-            var band = Panel("Band", chip, MgVisuals.SlotColors[s], new Vector2(18f, 96f), new Vector2(s == 0 ? 0f : 1f, 0.5f), new Vector2(sx * 26f, 4f));
+            var outer = s == 0 ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.TopRight;
+            var band = Panel("Band", chip, MgVisuals.SlotColors[s], new Vector2(16f, 80f), new Vector2(s == 0 ? 0f : 1f, 0.5f), new Vector2(sx * 26f, 0f));
             band.pivot = new Vector2(0.5f, 0.5f);
-            _names[s] = Text("Name", chip, $"P{s + 1}", 24f, Oc2Palette.HudTextLight, align, 0.12f);
-            _names[s].rectTransform.offsetMin = new Vector2(46f, 12f);
-            _names[s].rectTransform.offsetMax = new Vector2(-46f, -16f);
-            _crowns[s] = Text("Lead", chip, "★", 34f, Oc2Palette.AccentGold, s == 0 ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft, 0.15f);
-            _crowns[s].rectTransform.offsetMin = new Vector2(30f, 10f);
-            _crowns[s].rectTransform.offsetMax = new Vector2(-30f, -10f);
-            _crowns[s].gameObject.SetActive(false);
-            _scores[s] = Text("Score", chip, "0", 62f, Oc2Palette.HudTextLight, s == 0 ? TextAlignmentOptions.BottomLeft : TextAlignmentOptions.BottomRight, 0.18f);
-            // Pop around the digits, not the chip centre (set before the offsets so the rect stays put).
-            _scores[s].rectTransform.pivot = new Vector2(s == 0 ? 0.1f : 0.9f, 0.3f);
-            _scores[s].rectTransform.offsetMin = new Vector2(46f, 30f);
-            _scores[s].rectTransform.offsetMax = new Vector2(-46f, -16f);
-            var barBg = Panel("BarBg", chip, new Color(0f, 0f, 0f, 0.45f), new Vector2(392f, 16f), new Vector2(0.5f, 0f), new Vector2(0f, 22f));
-            _bars[s] = Panel("Bar", barBg, MgVisuals.SlotColors[s], new Vector2(0f, 16f), new Vector2(s == 0 ? 0f : 1f, 0.5f), Vector2.zero);
+
+            _names[s] = Text("Name", chip, $"P{s + 1}", 24f, Oc2Palette.HudTextLight, outer, 0.12f);
+            _names[s].textWrappingMode = TextWrappingModes.NoWrap;
+            _names[s].overflowMode = TextOverflowModes.Ellipsis;
+            _names[s].rectTransform.offsetMin = s == 0 ? new Vector2(46f, 50f) : new Vector2(132f, 50f);
+            _names[s].rectTransform.offsetMax = s == 0 ? new Vector2(-132f, -18f) : new Vector2(-46f, -18f);
+
+            var barBg = Panel("BarBg", chip, new Color(0f, 0f, 0f, 0.45f), new Vector2(ChipBarW, 14f), new Vector2(s == 0 ? 0f : 1f, 0f), new Vector2(sx * (46f + ChipBarW * 0.5f), 34f));
+            _bars[s] = Panel("Bar", barBg, MgVisuals.SlotColors[s], new Vector2(0f, 14f), new Vector2(s == 0 ? 0f : 1f, 0.5f), Vector2.zero);
             _bars[s].pivot = new Vector2(s == 0 ? 0f : 1f, 0.5f);
             // A gold notch at the far end marks the target.
-            Panel("Goal", barBg, Oc2Palette.AccentGold, new Vector2(5f, 24f), new Vector2(s == 0 ? 1f : 0f, 0.5f), Vector2.zero);
+            Panel("Goal", barBg, Oc2Palette.AccentGold, new Vector2(5f, 22f), new Vector2(s == 0 ? 1f : 0f, 0.5f), Vector2.zero);
+
+            // Big score on the inner side; pivot at the digits' centre so the pop grows in place.
+            var inner = s == 0 ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
+            _scores[s] = Text("Score", chip, "0", 66f, Oc2Palette.HudTextLight, inner, 0.18f);
+            _scores[s].textWrappingMode = TextWrappingModes.NoWrap;
+            // Pivot near the digits' top inner edge: the pop grows down and toward the clock, away from the star.
+            _scores[s].rectTransform.pivot = new Vector2(s == 0 ? 1f : 0f, 0.85f);
+            _scores[s].rectTransform.offsetMin = s == 0 ? new Vector2(290f, 2f) : new Vector2(30f, 2f);
+            _scores[s].rectTransform.offsetMax = s == 0 ? new Vector2(-30f, -32f) : new Vector2(-290f, -32f);
+
+            // Leader star in the inner top corner, above the score digits.
+            _crowns[s] = Text("Lead", chip, "★", 26f, Oc2Palette.AccentGold, s == 0 ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft, 0.15f);
+            _crowns[s].rectTransform.offsetMin = new Vector2(14f, 6f);
+            _crowns[s].rectTransform.offsetMax = new Vector2(-14f, -2f);
+            _crowns[s].gameObject.SetActive(false);
         }
 
         private void BuildIntro(Transform root)
@@ -541,13 +558,13 @@ namespace Overcooked.Minigame
                 // Pop: overshoot scale + a gold flash that fades back to cream.
                 float age = now - _scorePopAt[s];
                 float pop = age < 0.4f ? 1f - EaseOutCubic(age / 0.4f) : 0f;
-                _scores[s].rectTransform.localScale = Vector3.one * (1f + 0.3f * pop);
+                _scores[s].rectTransform.localScale = Vector3.one * (1f + 0.22f * pop);
                 _scores[s].color = Color.Lerp(Oc2Palette.HudTextLight, Oc2Palette.AccentGold, pop);
                 _chips[s].localScale = Vector3.one * (1f + 0.05f * pop);
 
                 float target = Mathf.Clamp01(score / (float)Mathf.Max(1, _spec.targetScore));
                 _barFill[s] = Mathf.MoveTowards(_barFill[s], target, dt * 1.6f);
-                _bars[s].sizeDelta = new Vector2(392f * _barFill[s], 16f);
+                _bars[s].sizeDelta = new Vector2(ChipBarW * _barFill[s], 14f);
                 _crowns[s].gameObject.SetActive(lead == s);
             }
         }

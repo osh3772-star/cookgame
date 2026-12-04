@@ -114,8 +114,29 @@ namespace Overcooked.Minigame
         {
             if (_link != null) Unhook();
             if (Instance == this) Instance = null;
-            if (!_released) { MgVisuals.ReleaseCache(); MgArt.ReleaseCache(); }
+            if (!_released) { MgVisuals.ReleaseCache(); MgArt.ReleaseCache(); MgGroundTex.ReleaseCache(); }
             MgEnvironment.Release();
+            if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.StopLoop(AmbienceLoop);
+        }
+
+        private const string AmbienceLoop = "mg_ambience";
+
+        /// <summary>Quiet theme bed under the music: torch fire, cauldron bubbling, lapping water.</summary>
+        private void StartAmbience()
+        {
+            if (!Oc2AudioDirector.HasInstance) return;
+            (string clip, float vol) bed = _spec.family switch
+            {
+                MinigameFamily.CastleShove => ("fire_loop_01", 0.12f),
+                MinigameFamily.MeteorCatch => ("fire_loop_01", 0.08f),
+                MinigameFamily.MineCartRace => ("fire_loop_01", 0.06f),
+                MinigameFamily.RuneFloor => ("cook_boil_loop_01", 0.14f),
+                MinigameFamily.RaftKeepAway => ("wash_water_loop_01", 0.1f),
+                MinigameFamily.BeachVolley => ("wash_water_loop_01", 0.08f),
+                MinigameFamily.ChopTiming => ("cook_fry_loop_01", 0.05f),
+                _ => (null, 0f),
+            };
+            if (bed.clip != null) Oc2AudioDirector.Instance.PlayLoop(AmbienceLoop, bed.clip, bed.vol);
         }
 
         // ------------------------------------------------------------------
@@ -189,6 +210,7 @@ namespace Overcooked.Minigame
 
             var course = Oc2CourseData.GetCourse(_stageId);
             if (course != null) Oc2AudioDirector.Instance.PlayCourseBgm(course);
+            StartAmbience();   // after the BGM: PlayCourseBgm stops every loop
 
             if (_link != null)
             {
@@ -478,6 +500,10 @@ namespace Overcooked.Minigame
             {
                 _warned10 = false;
                 _winRecorded = false;
+                // Every role (the guest never runs PrimaryAction): a rematch starts with the
+                // camera back on its base pose and no trophies.
+                if (_camFx != null) _camFx.ClearFocus();
+                foreach (var a in _avatars) if (a != null) a.ShowTrophy(false);
             }
             if (f.phase == MgPhase.Result && !_winRecorded)
             {
@@ -584,8 +610,10 @@ namespace Overcooked.Minigame
             _arena.Burst(head, MgVisuals.Gold, 16, 5.5f, 0.13f, 1.3f, 0.6f);
             _arena.Burst(head, MgVisuals.SlotColors[winner], 16, 5f, 0.12f, 1.3f, 0.4f);
             _arena.Burst(head, Color.white, 12, 4.5f, 0.1f, 1.2f);
+            _arena.Confetti(head + Vector3.up * 0.6f, MgVisuals.SlotColors[winner]);
             _avatars[winner].ShowTrophy(true);
             Shake(MgCameraFx.Large);
+            if (_camFx != null) _camFx.Focus(head, 0.22f);
         }
 
         private static void Sfx(string key, float volume = 1f)
@@ -639,6 +667,7 @@ namespace Overcooked.Minigame
             _p2Join?.ClearJoin();
             _resultShownAt = -1f;
             foreach (var a in _avatars) if (a != null) a.ShowTrophy(false);
+            if (_camFx != null) _camFx.ClearFocus();
             uint seed = (uint)Environment.TickCount ^ MgRandom.Hash(_stageId);
             _match.Reset(seed);
             _match.SkipIntro(45);
@@ -691,6 +720,7 @@ namespace Overcooked.Minigame
             _hud = null;
             MgVisuals.ReleaseCache();
             MgArt.ReleaseCache();
+            MgGroundTex.ReleaseCache();
             _catalog?.ReleaseWorldShard();
         }
 

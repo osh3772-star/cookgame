@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Overcooked.Minigame
 {
-    public enum MgGround { Sand, Grass, Snow, Tiles, Planks, Dirt, Cobble, Tatami, Rock }
+    public enum MgGround { Sand, Grass, Snow, Tiles, Planks, Dirt, Cobble, Tatami, Rock, Water }
 
     /// <summary>
     /// Procedural, seamlessly tiling ground textures (albedo plus a matching
@@ -16,6 +16,17 @@ namespace Overcooked.Minigame
     {
         private const int N = 256;
         private static readonly Dictionary<long, (Texture2D albedo, Texture2D normal)> Cache = new Dictionary<long, (Texture2D, Texture2D)>();
+
+        /// <summary>Frees every generated texture (scene exit, after the arena's materials are gone).</summary>
+        public static void ReleaseCache()
+        {
+            foreach (var pair in Cache.Values)
+            {
+                if (pair.albedo != null) Object.Destroy(pair.albedo);
+                if (pair.normal != null) Object.Destroy(pair.normal);
+            }
+            Cache.Clear();
+        }
 
         public static (Texture2D albedo, Texture2D normal) Get(MgGround style, Color dark, Color light)
         {
@@ -39,7 +50,7 @@ namespace Overcooked.Minigame
             float strength = style switch
             {
                 MgGround.Snow => 2.5f, MgGround.Sand => 3.5f, MgGround.Grass => 3f, MgGround.Tatami => 3f,
-                MgGround.Planks => 5f, MgGround.Tiles => 7f, MgGround.Cobble => 7f, MgGround.Rock => 6f, _ => 5f,
+                MgGround.Planks => 5f, MgGround.Tiles => 7f, MgGround.Cobble => 7f, MgGround.Rock => 6f, MgGround.Water => 2.2f, _ => 5f,
             };
             var nrm = new Color[N * N];
             for (int y = 0; y < N; y++)
@@ -179,6 +190,19 @@ namespace Overcooked.Minigame
                         c = Color.Lerp(dark, light, Mathf.Clamp01(0.3f + weave * 0.35f + (n - 0.5f) * 0.5f));
                         height = 0.3f + weave * 0.6f + n * 0.1f;
                     }
+                    break;
+                }
+                case MgGround.Water:
+                {
+                    // Rolling swell plus a fine chop; caustic-like light lines from cell edges.
+                    float swell = Mathf.Sin((u * 3f + v * 2f) * Mathf.PI * 2f + Fbm(u, v, 2, 2, 101) * 3f) * 0.5f + 0.5f;
+                    float chop = Fbm(u, v, 6, 3, 102);
+                    Voronoi(u, v, 7, 103, out float f1, out float f2, out _);
+                    // Thin, faint caustic lines that break up along the swell (not pool tiles).
+                    float caustic = Mathf.Clamp01(1f - (f2 - f1) / 0.05f);
+                    caustic *= caustic * Mathf.Clamp01(chop * 1.6f - 0.3f);
+                    c = Color.Lerp(dark, light, Mathf.Clamp01(swell * 0.4f + chop * 0.45f + caustic * 0.22f));
+                    height = swell * 0.5f + chop * 0.5f;
                     break;
                 }
                 default: // Rock: dark basalt with cracks and a few craters
