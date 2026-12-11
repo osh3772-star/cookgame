@@ -52,6 +52,13 @@ namespace Overcooked
             public string scene;
             public string stage;
             public string status;
+            public string matchState;
+            public float remaining;
+            public int score;
+            public int orders;
+            public string orderIds;
+            public int hudTx;
+            public int hudRx;
             public bool connected;
             public int localSlot;
             public int lastInputSequence;
@@ -160,10 +167,10 @@ namespace Overcooked
             };
         }
 
-        public void Tick(KitchenMatchDirector director, bool connected, string status)
+        public void Tick(KitchenMatchDirector director, bool connected, string status, bool force = false)
         {
             double now = Time.realtimeSinceStartupAsDouble;
-            if (now < _nextSnapshotAt)
+            if (now < _nextSnapshotAt && !force)
                 return;
             _nextSnapshotAt = now + 0.15;
 
@@ -207,6 +214,13 @@ namespace Overcooked
                 scene = SceneManager.GetActiveScene().name,
                 stage = director != null ? director.Course?.stageId : string.Empty,
                 status = status,
+                matchState = director != null ? director.State.ToString() : string.Empty,
+                remaining = director != null ? director.RemainingSeconds : -1f,
+                score = director != null && director.RecipeEngine != null ? director.RecipeEngine.Score : -1,
+                orders = director != null && director.RecipeEngine != null ? director.RecipeEngine.ActiveOrders.Count : -1,
+                orderIds = director != null && director.RecipeEngine != null ? OrderIds(director.RecipeEngine) : string.Empty,
+                hudTx = Oc2OnlineDynamics.ProbeHudPacketsSent,
+                hudRx = Oc2OnlineDynamics.ProbeHudPacketsReceived,
                 connected = connected,
                 localSlot = _localSlot,
                 lastInputSequence = _sequence,
@@ -272,6 +286,13 @@ namespace Overcooked
             }
         }
 
+        private static string OrderIds(Oc2RecipeEngine engine)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var o in engine.ActiveOrders) sb.Append(o.ticketId).Append(':').Append(o.recipe?.recipeId).Append(' ');
+            return sb.ToString().TrimEnd();
+        }
+
         private static string DescribeItem(KitchenItemData item)
         {
             if (item == null)
@@ -304,7 +325,7 @@ namespace Overcooked
         public static Oc2OnlineKitchenProbe TryCreate(bool isHost) => null;
         public void WriteJoinCode(string code) { }
         public ChefPadState? ReadInput() => null;
-        public void Tick(KitchenMatchDirector director, bool connected, string status) { }
+        public void Tick(KitchenMatchDirector director, bool connected, string status, bool force = false) { }
 #endif
     }
 }

@@ -30,6 +30,7 @@ namespace Overcooked
         private const string DynamicsMessage = "oc2-dynamics-v1";
         private const string FloorItemsMessage = "oc2-floor-items-v1";
         private const string StationProgressMessage = "oc2-station-progress-v1";
+        private const string MatchHudMessage = "oc2-match-hud-v1";
         private const int MoveSize = 2 * sizeof(float) + sizeof(byte);
         private const int PoseSize = 13 * sizeof(float) + 3 * sizeof(byte);
 
@@ -41,6 +42,9 @@ namespace Overcooked
 
         /// <summary>Guest-side sink for host station-progress packets (Oc2OnlineDynamics).</summary>
         public Action<FastBufferReader> StationProgressHandler;
+
+        /// <summary>Guest-side sink for the host's orders / score / match state (Oc2OnlineDynamics).</summary>
+        public Action<FastBufferReader> MatchHudHandler;
 
         private readonly NetworkManager _manager;
         private readonly CustomMessagingManager _messages;
@@ -57,6 +61,7 @@ namespace Overcooked
             _messages.RegisterNamedMessageHandler(DynamicsMessage, ReceiveDynamics);
             _messages.RegisterNamedMessageHandler(FloorItemsMessage, ReceiveFloorItems);
             _messages.RegisterNamedMessageHandler(StationProgressMessage, ReceiveStationProgress);
+            _messages.RegisterNamedMessageHandler(MatchHudMessage, ReceiveMatchHud);
         }
 
         public void Dispose()
@@ -68,6 +73,7 @@ namespace Overcooked
             _messages.UnregisterNamedMessageHandler(DynamicsMessage);
             _messages.UnregisterNamedMessageHandler(FloorItemsMessage);
             _messages.UnregisterNamedMessageHandler(StationProgressMessage);
+            _messages.UnregisterNamedMessageHandler(MatchHudMessage);
         }
 
         /// <summary>
@@ -215,6 +221,16 @@ namespace Overcooked
         {
             if (_manager.IsHost || sender != NetworkManager.ServerClientId) return;
             FloorItemsHandler?.Invoke(reader);
+        }
+
+        /// <summary>Host -> guest, reliable: orders, score ledger and match state (small, sent on change).</summary>
+        public void SendMatchHud(ulong receiver, FastBufferWriter writer)
+            => _messages.SendNamedMessage(MatchHudMessage, receiver, writer, NetworkDelivery.ReliableSequenced);
+
+        private void ReceiveMatchHud(ulong sender, FastBufferReader reader)
+        {
+            if (_manager.IsHost || sender != NetworkManager.ServerClientId) return;
+            MatchHudHandler?.Invoke(reader);
         }
 
         private void ReceiveStationProgress(ulong sender, FastBufferReader reader)

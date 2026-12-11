@@ -191,3 +191,12 @@
 - 11종 아레나 전부 StageCraft 소품·점광원·움직이는 물·빛 웅덩이로 무대 꾸밈, 발밑 먼지·슬롯 링·우승 색종이·승자 카메라·테마 배경음, HUD 점수 칩 겹침 수정. 상세 설계 §v3.5.
 - 저사양 모드(4b5215b)와 연동: MgEnvironment가 저사양이면 후처리를 켜지 않고 점광원을 끄며 분위기 입자를 줄임. 저사양 담당께: 미니게임 씬은 이 규칙을 따릅니다.
 - 수정 파일: Minigame/Presentation/{MgArenaView,MgEnvironment,MgFx,MgGroundTex,MgCameraFx,MinigameChefAvatar,MinigameDirector,MinigameHudView}.cs, Arena/MgArenaView.*.cs 11개.
+
+## 온라인 멀티 전체 점검·수정 — 2026-12-11 (사용자 지시 "멀티 원활한지 전체 확인")
+
+- 실제 Relay 2프로세스(개발 빌드)로 점검: 로비→공유 맵→스테이지 선택→주방(1-1·3-2·5-6·6-4·해변·겨울·도시시장)·미니게임 3종 왕복. 셰프 위치 정지 후 오차 0~3cm, 조리대·동기화 패킷 손실 0, 오류 0.
+- 수정 1 — 주방 판 종료 후 갈 곳이 없던 문제: 방장 결과 화면에 "공유 맵으로"(셰프 프록시 디스폰 → ReturnToMap 신호 → 둘 다 맵 복귀, 같은/다른 스테이지 재선택). 게스트는 "방장이 다음 진행을 고릅니다".
+- 수정 2 — 게스트 HUD가 비어 있던 문제: 방장→게스트 신뢰 메시지 `oc2-match-hud-v1`(주문 목록·점수 장부·판 상태·남은 시간, 변경 시 + 1초마다). 게스트도 주문서·타이머·점수·30초 경고·결과 화면이 방장과 같이 나옴(첫 서빙 대기 코스 포함). 실측: 주문·점수 329/329 일치, 시간 차 0.4초 이내.
+- 수정 3 — 상대가 갑자기 꺼졌을 때 감지 30초 → 10초(UnityTransport DisconnectTimeoutMS).
+- 수정 파일: Netcode/{Oc2OnlineKitchen,Oc2OnlineRoom,Oc2OnlineDynamics,Oc2NetBootstrap,Oc2OnlineKitchenProbe}.cs, Kitchen/KitchenMatchDirector.cs, UI/KitchenHudView.cs, Core/Oc2RecipeEngine.cs(ApplyOnlineSnapshot·AdvanceOnlineOrderTimers 추가만). 개발 전용 플래그 `-oc2mpreturn`(방장이 판 종료 4초 뒤 자동 복귀).
+- 미확인: 서로 다른 네트워크(다른 집) 간 연결, 실제 요리 배달로 점수가 오르는 장면(자동 조작은 배달을 못 해 점수 0으로만 검증).

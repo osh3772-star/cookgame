@@ -823,6 +823,62 @@ namespace Overcooked
             }
         }
 
+        /// <summary>
+        /// Online guest: mirrors the host's order board and score ledger. The guest
+        /// never ticks, serves or expires orders itself; ticket objects are kept by
+        /// id so the HUD's ticket views stay put between snapshots.
+        /// </summary>
+        public void ApplyOnlineSnapshot(int baseScore, int tipScore, int expiryDeductions, int consecutiveServes,
+            int delivered, int expired, List<(int ticketId, string recipeId, float remaining, float max)> orders)
+        {
+            BaseScoreEarned = baseScore;
+            TipScoreEarned = tipScore;
+            ExpiryDeductions = expiryDeductions;
+            ConsecutiveInOrderServes = consecutiveServes;
+            DeliveredCount = delivered;
+            ExpiredCount = expired;
+
+            var previous = new List<ActiveOrderTicket>(ActiveOrders);
+            ActiveOrders.Clear();
+            for (int i = 0; i < orders.Count; i++)
+            {
+                var o = orders[i];
+                ActiveOrderTicket ticket = null;
+                for (int k = 0; k < previous.Count; k++)
+                    if (previous[k].ticketId == o.ticketId) { ticket = previous[k]; break; }
+                if (ticket == null)
+                {
+                    var spec = FindRecipe(o.recipeId);
+                    if (spec == null) continue;
+                    ticket = new ActiveOrderTicket { ticketId = o.ticketId, recipe = spec };
+                }
+                ticket.remainingSeconds = o.remaining;
+                ticket.maxSeconds = o.max;
+                ActiveOrders.Add(ticket);
+            }
+        }
+
+        /// <summary>Online guest: order timers run down locally between host snapshots (display only, no expiry).</summary>
+        public void AdvanceOnlineOrderTimers(float dt)
+        {
+            for (int i = 0; i < ActiveOrders.Count; i++)
+                ActiveOrders[i].remainingSeconds = Math.Max(0f, ActiveOrders[i].remainingSeconds - dt);
+        }
+
+        private CourseRecipeSpec FindRecipe(string recipeId)
+        {
+            if (string.IsNullOrEmpty(recipeId)) return null;
+            var all = Course.recipes;
+            if (all != null)
+                for (int i = 0; i < all.Length; i++)
+                    if (all[i] != null && all[i].recipeId == recipeId) return all[i];
+            var menu = OrderMenu;
+            if (menu != null)
+                for (int i = 0; i < menu.Length; i++)
+                    if (menu[i] != null && menu[i].recipeId == recipeId) return menu[i];
+            return null;
+        }
+
         public ActiveOrderTicket SpawnNextOrder()
         {
             var menu = OrderMenu;

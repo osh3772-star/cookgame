@@ -61,7 +61,9 @@ namespace Overcooked
         /// course is still waiting for its first accepted delivery. Only the
         /// round clock is held - order tickets, cooking and gimmicks tick on.
         /// </summary>
-        public bool RoundTimerHeld => Course != null && Course.ShouldHoldRoundTimer(_firstServeDone);
+        // The online guest never serves itself: its first serve is the host's (replicated ledger).
+        public bool RoundTimerHeld => Course != null && Course.ShouldHoldRoundTimer(_firstServeDone
+            || (IsOnlinePrototypeClient && RecipeEngine != null && RecipeEngine.DeliveredCount > 0));
         public int ActiveChefIndex { get; private set; }
         public Story15GondolaRig GondolaRig { get; private set; }
         public IKitchenDynamicRig ActiveRig { get; private set; }
@@ -216,6 +218,35 @@ namespace Overcooked
         {
             if (!IsOnlinePrototypeClient) return;
             RemainingSeconds = Mathf.Max(0f, remainingSeconds);
+            if (!_hurryTriggered && State == KitchenMatchState.Playing && RemainingSeconds <= 30f && RemainingSeconds > 0f)
+            {
+                _hurryTriggered = true;
+                Oc2AudioDirector.Instance.PlaySfx("round_time_warning_01");
+                Oc2AudioDirector.Instance.SetKitchenHurry(true);
+                if (hudView != null) hudView.ShowBanner(Oc2Loc.T("서두르세요! 30초 남았습니다!"), Oc2Palette.StatusAmber, 1.4f);
+            }
+        }
+
+        /// <summary>
+        /// Guest: the host's match state drives the guest HUD (playing HUD, then the
+        /// result card). Pause stays host-side. The round never restarts inside an
+        /// online kitchen scene, so once it is over, late packets cannot reopen it.
+        /// Apply the host's score snapshot first: the result card reads it here.
+        /// </summary>
+        public void ApplyOnlineMatchState(KitchenMatchState s)
+        {
+            if (!IsOnlinePrototypeClient || s == State || s == KitchenMatchState.Paused) return;
+            if (State == KitchenMatchState.Won || State == KitchenMatchState.Lost) return;
+            if (s == KitchenMatchState.Won || s == KitchenMatchState.Lost)
+            {
+                bool won = s == KitchenMatchState.Won;
+                Oc2AudioDirector.Instance.ResetKitchenHurry();
+                Oc2AudioDirector.Instance.StopAllLoops();
+                Oc2AudioDirector.Instance.PlaySfx("round_time_up_01");
+                Oc2AudioDirector.Instance.PlaySfx(won ? "result_success_01" : "result_failure_01");
+                if (won) Oc2AudioDirector.Instance.PlaySfx("result_star_01", 0.85f);
+            }
+            SetState(s);
         }
 
         internal int GetOnlineChefRosterIndex(int slot) => slot == 0 ? _onlineHostRoster : _onlineGuestRoster;
@@ -697,9 +728,22 @@ namespace Overcooked
                 onBegin: course == null ? null : () => Oc2AudioDirector.Instance.PlayCourseBgm(course));
         }
 
+        private Action _onlineReturnToMap;
+
+        /// <summary>
+        /// Online host: "공유 맵으로" on the result card. The online session takes
+        /// both players back to the shared map (it owns the network teardown).
+        /// </summary>
+        public void SetOnlineReturnToMap(Action handler) => _onlineReturnToMap = handler;
+
         public void ReturnToWorldMap()
         {
-            if (IsOnlinePrototype) return;
+            if (IsOnlinePrototype)
+            {
+                if (!IsOnlinePrototypeClient && (State == KitchenMatchState.Won || State == KitchenMatchState.Lost))
+                    _onlineReturnToMap?.Invoke();
+                return;
+            }
 
             Time.timeScale = 1f;
             Oc2AudioDirector.Instance.SetPauseDucking(false);

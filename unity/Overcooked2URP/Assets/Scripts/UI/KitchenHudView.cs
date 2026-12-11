@@ -184,11 +184,9 @@ namespace Overcooked
                 Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(118f, 36f),
                 new Vector2(0.812f, 0.288f), Vector2.zero, () => _director.SetPaused(true));
             _pauseBtnLabel = pauseBtn.GetComponentInChildren<TextMeshProUGUI>();
-            if (_director.IsOnlinePrototypeClient)
-            {
-                ordersGo.SetActive(false);
-                rightCluster.gameObject.SetActive(false);
-            }
+            // Online guest: orders, timer and score mirror the host (Oc2OnlineDynamics
+            // match HUD message); only pausing stays with the host.
+            if (_director.IsOnlinePrototypeClient) pauseBtn.gameObject.SetActive(false);
 
             // Bottom Control & Active Chef Bar
             var bottomBar = Oc2UiFactory.CreatePanel("BottomControlBar", transform, _catalog,
@@ -508,8 +506,22 @@ namespace Overcooked
                 new Vector2(0.72f, 0.13f), Vector2.zero, () => _director.ReturnToWorldMap());
             if (_director.IsOnlinePrototype)
             {
+                // Online: no solo retry. The host takes both players back to the shared
+                // map (where the same or another stage can be picked); the guest waits.
                 retryBtn.gameObject.SetActive(false);
-                resultMapBtn.gameObject.SetActive(false);
+                if (_director.IsOnlinePrototypeClient)
+                {
+                    resultMapBtn.gameObject.SetActive(false);
+                    PanelText("OnlineWait", card, Oc2Loc.T("방장이 다음 진행을 고릅니다"), 22f, ink,
+                        new Vector2(.08f, .09f), new Vector2(.92f, .17f), TextAlignmentOptions.Center);
+                }
+                else
+                {
+                    var rt = (RectTransform)resultMapBtn.transform;
+                    rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.13f);
+                    var label = resultMapBtn.GetComponentInChildren<TextMeshProUGUI>(true);
+                    if (label != null) label.text = Oc2Loc.T("공유 맵으로");
+                }
             }
 
             _resultModal.SetActive(false);
@@ -647,8 +659,8 @@ namespace Overcooked
             bool paused = _director.State == KitchenMatchState.Paused;
             bool ended = _director.State == KitchenMatchState.Won || _director.State == KitchenMatchState.Lost;
             bool playingHud = !paused && !ended;
-            if (_ordersRow != null) _ordersRow.gameObject.SetActive(playingHud && !_director.IsOnlinePrototypeClient);
-            if (_stageTitleText != null) _stageTitleText.transform.parent.gameObject.SetActive(playingHud && !_director.IsOnlinePrototypeClient);
+            if (_ordersRow != null) _ordersRow.gameObject.SetActive(playingHud);
+            if (_stageTitleText != null) _stageTitleText.transform.parent.gameObject.SetActive(playingHud);
             if (_activeChefText != null) _activeChefText.transform.parent.gameObject.SetActive(playingHud);
             if (!playingHud && _bannerCard != null) _bannerCard.SetActive(false);
             if (_pauseModal != null) _pauseModal.SetActive(paused);

@@ -36,6 +36,8 @@ namespace Overcooked
         private Oc2OnlineDynamics _dynamics;
         private Oc2OnlineMinigame _minigame;
         private bool _devMinigame;
+        private bool _devAutoReturn;
+        private double _devEndedAt = -1;
         private bool _returnAfterLoad;
         private bool _localReady;
         private bool _otherReady;
@@ -126,6 +128,8 @@ namespace Overcooked
 
             _autoReady = true;
             _directKitchen = Array.IndexOf(args, "-oc2map") < 0;
+            // "-oc2mpreturn": the host presses "공유 맵으로" a few seconds after each kitchen round ends.
+            _devAutoReturn = Array.IndexOf(args, "-oc2mpreturn") >= 0;
             // NB: "-oc2mpstage", not "-oc2stage" — the latter already belongs
             // to the Oc2BenchLaunch single-player benchmark runner.
             int stageArg = Array.IndexOf(args, "-oc2mpstage");
@@ -184,6 +188,7 @@ namespace Overcooked
 
                 _room = new Oc2OnlineRoom(_manager, this);
                 _room.DynamicsHandler = reader => _dynamics?.ReceiveDynamics(reader);
+                _room.MatchHudHandler = reader => _dynamics?.ReceiveMatchHud(reader);
                 _room.FloorItemsHandler = reader => _dynamics?.ReceiveFloorItems(reader);
                 _room.StationProgressHandler = reader => _dynamics?.ReceiveStationProgress(reader);
                 _working = false;
@@ -317,6 +322,9 @@ namespace Overcooked
                     _stageId = string.IsNullOrEmpty(stageId) ? null : stageId;
                     _ = LoadMinigameAsync();
                     break;
+                case Oc2RoomSignal.ReturnToMap when _phase == Phase.Kitchen:
+                    _ = ReturnToMapAsync();
+                    break;
                 case Oc2RoomSignal.ReturnToMap when _phase == Phase.Minigame || _phase == Phase.LoadingMinigame:
                     // The host gave up waiting while this guest was still loading:
                     // finish the load, then follow it back to the map.
@@ -403,6 +411,7 @@ namespace Overcooked
                 if (_hostRole)
                 {
                     if (_probe != null) Director.SetOnlineHostInputSource(ReadLocalInput);
+                    Director.SetOnlineReturnToMap(HostReturnToMapFromKitchen);
                     TrySpawnChefs();
                 }
                 else
@@ -483,16 +492,45 @@ namespace Overcooked
             _ = ReturnToMapAsync();
         }
 
+        /// <summary>
+        /// Host pressed "공유 맵으로" on the kitchen result card: the chef proxies are
+        /// despawned first (so the guest never destroys spawned objects itself), then
+        /// both players reopen the shared map at the stage they just played.
+        /// </summary>
+        internal void HostReturnToMapFromKitchen()
+        {
+            if (!_hostRole || _working || _phase != Phase.Kitchen) return;
+            if (!_guestId.HasValue)
+            {
+                Back();
+                return;
+            }
+            foreach (var proxy in FindObjectsByType<Oc2ChefNetProxy>(FindObjectsSortMode.None))
+                if (proxy != null && proxy.IsSpawned) proxy.NetworkObject.Despawn(true);
+            _room.SendSignal(_guestId.Value, Oc2RoomSignal.ReturnToMap, PackRoster());
+            _ = ReturnToMapAsync();
+        }
+
         /// <summary>"방 나가기" inside the arena: leaving the room is a forfeit for the other side.</summary>
         internal void LeaveFromMinigame() => Back();
 
         private async Task ReturnToMapAsync()
         {
-            if (_working || (_phase != Phase.Minigame && _phase != Phase.LoadingMinigame)) return;
+            if (_working || (_phase != Phase.Minigame && _phase != Phase.LoadingMinigame && _phase != Phase.Kitchen)) return;
             _working = true;
             _status = Oc2Loc.T("공유 맵으로 돌아가는 중…");
             try
             {
+                if (_phase == Phase.Kitchen)
+                {
+                    // Leave the kitchen cleanly; a later stage spawns fresh proxies and dynamics.
+                    Time.timeScale = 1f;
+                    Oc2AudioDirector.Instance.SetPauseDucking(false);
+                    Oc2AssetUnload.MarkPendingReturnToWorldMap();
+                    _dynamics = null;
+                    Director = null;
+                    _guestSceneReady = _kitchenPeerReady = _proxiesSpawned = false;
+                }
                 Minigame.MinigameDirector.Instance?.ReleaseForSceneTransition(WorldMapScene);
                 _minigame?.Dispose();
                 _minigame = null;
@@ -561,6 +599,17 @@ namespace Overcooked
             _probe?.Tick(Director, _hostRole ? _kitchenPeerReady : ClientJoined, _status);
             if (_phase == Phase.Map && !_working) UpdateMap();
             if (_phase == Phase.Kitchen) _dynamics?.Tick();
+            if (_devAutoReturn && _hostRole && _phase == Phase.Kitchen && !_working && Director != null)
+            {
+                bool ended = Director.State == KitchenMatchState.Won || Director.State == KitchenMatchState.Lost;
+                if (!ended) _devEndedAt = -1;
+                else if (_devEndedAt < 0) _devEndedAt = Time.unscaledTimeAsDouble;
+                else if (Time.unscaledTimeAsDouble - _devEndedAt > 4.0)
+                {
+                    _devEndedAt = -1;
+                    Director.ReturnToWorldMap();   // same path as the result card's button
+                }
+            }
             // Development entry: once both players are in the map, launch
             // the -oc2mpstage beacon automatically.
             if (_phase == Phase.Map && _hostRole && !_devLaunched && _devStageId != null && _guestId.HasValue
@@ -718,7 +767,7 @@ namespace Overcooked
             _hostCode = null;
             _status = message;
             Director?.SetOnlinePeerConnected(false);
-            _probe?.Tick(Director, false, _status);
+            _probe?.Tick(Director, false, _status, force: true);
             _probe = null;
             Minigame.MinigameDirector.Instance?.ReleaseForSceneTransition(WorldMapScene);
             _minigame?.Dispose();

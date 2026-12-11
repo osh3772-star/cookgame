@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -273,7 +274,9 @@ namespace Overcooked
 
         public void Tick()
         {
-            if (!_isHost || _root == null || _sent == null) return;
+            if (!_isHost) return;
+            SendMatchHudIfDue(Time.unscaledTimeAsDouble);
+            if (_root == null || _sent == null) return;
             double now = Time.unscaledTimeAsDouble;
             if (now >= _nextSendAt)
             {
@@ -533,6 +536,106 @@ namespace Overcooked
         // Guest
         // ------------------------------------------------------------------
 
+        // ------------------------------------------------------------------
+        // Match HUD: orders, score ledger and match state (host -> guest, reliable)
+        // ------------------------------------------------------------------
+
+        public static int ProbeHudPacketsSent, ProbeHudPacketsReceived;
+        private const double HudRefreshSeconds = 1.0;
+        private double _nextHudAt;
+        private int _lastHudSignature = int.MinValue;
+        private readonly List<(int ticketId, string recipeId, float remaining, float max)> _hudOrders =
+            new List<(int, string, float, float)>();
+
+        /// <summary>
+        /// The guest's HUD shows the same orders, timer, score and result as the host.
+        /// Sent whenever the board or ledger changes, plus once a second so order
+        /// timers that the guest runs down locally stay corrected.
+        /// </summary>
+        private void SendMatchHudIfDue(double now)
+        {
+            var eng = _director != null ? _director.RecipeEngine : null;
+            if (eng == null) return;
+            var orders = eng.ActiveOrders;
+            unchecked
+            {
+                int sig = 17;
+                sig = sig * 31 + (int)_director.State;
+                sig = sig * 31 + eng.BaseScoreEarned;
+                sig = sig * 31 + eng.TipScoreEarned;
+                sig = sig * 31 + eng.ExpiryDeductions;
+                sig = sig * 31 + eng.ConsecutiveInOrderServes;
+                sig = sig * 31 + eng.DeliveredCount;
+                sig = sig * 31 + eng.ExpiredCount;
+                for (int i = 0; i < orders.Count; i++) sig = sig * 31 + orders[i].ticketId;
+                if (sig == _lastHudSignature && now < _nextHudAt) return;
+                _lastHudSignature = sig;
+            }
+            _nextHudAt = now + HudRefreshSeconds;
+
+            int capacity = 64;
+            for (int i = 0; i < orders.Count; i++)
+                capacity += 16 + 4 + 2 * (orders[i].recipe?.recipeId?.Length ?? 0);
+            using var writer = new FastBufferWriter(capacity, Allocator.Temp);
+            writer.WriteValueSafe((byte)1);
+            writer.WriteValueSafe((byte)_director.State);
+            writer.WriteValueSafe(_director.RemainingSeconds);
+            writer.WriteValueSafe(eng.BaseScoreEarned);
+            writer.WriteValueSafe(eng.TipScoreEarned);
+            writer.WriteValueSafe(eng.ExpiryDeductions);
+            writer.WriteValueSafe(eng.ConsecutiveInOrderServes);
+            writer.WriteValueSafe(eng.DeliveredCount);
+            writer.WriteValueSafe(eng.ExpiredCount);
+            int count = Math.Min(orders.Count, 255);
+            writer.WriteValueSafe((byte)count);
+            for (int i = 0; i < count; i++)
+            {
+                var o = orders[i];
+                writer.WriteValueSafe(o.ticketId);
+                writer.WriteValueSafe(o.recipe?.recipeId ?? string.Empty);
+                writer.WriteValueSafe(o.remainingSeconds);
+                writer.WriteValueSafe(o.maxSeconds);
+            }
+            try
+            {
+                _room.SendMatchHud(_guestId, writer);
+                ProbeHudPacketsSent++;
+            }
+            catch (Exception exception)
+            {
+                ReportSendFailure("match HUD", exception, (float)now);
+            }
+        }
+
+        public void ReceiveMatchHud(FastBufferReader reader)
+        {
+            if (_isHost || _director == null) return;
+            reader.ReadValueSafe(out byte version);
+            if (version != 1) return;
+            reader.ReadValueSafe(out byte state);
+            reader.ReadValueSafe(out float remaining);
+            reader.ReadValueSafe(out int baseScore);
+            reader.ReadValueSafe(out int tipScore);
+            reader.ReadValueSafe(out int expiry);
+            reader.ReadValueSafe(out int consecutive);
+            reader.ReadValueSafe(out int delivered);
+            reader.ReadValueSafe(out int expired);
+            reader.ReadValueSafe(out byte count);
+            _hudOrders.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                reader.ReadValueSafe(out int ticketId);
+                reader.ReadValueSafe(out string recipeId);
+                reader.ReadValueSafe(out float orderRemaining);
+                reader.ReadValueSafe(out float orderMax);
+                _hudOrders.Add((ticketId, recipeId, orderRemaining, orderMax));
+            }
+            ProbeHudPacketsReceived++;
+            _director.RecipeEngine?.ApplyOnlineSnapshot(baseScore, tipScore, expiry, consecutive, delivered, expired, _hudOrders);
+            _director.ApplyOnlineMatchClock(remaining);
+            _director.ApplyOnlineMatchState((KitchenMatchState)state);
+        }
+
         public void ReceiveDynamics(FastBufferReader reader)
         {
             if (_isHost) return;
@@ -545,6 +648,9 @@ namespace Overcooked
             reader.ReadValueSafe(out ushort count);
             HostState = (KitchenMatchState)state;
             _director.ApplyOnlineMatchClock(remaining);
+            // Only the start rides this unreliable channel; the end comes with the
+            // final score on the reliable match HUD message.
+            if (HostState == KitchenMatchState.Playing) _director.ApplyOnlineMatchState(HostState);
             float now = Time.unscaledTime;
             for (int i = 0; i < count; i++)
             {
@@ -659,6 +765,8 @@ namespace Overcooked
         public void ApplyLive()
         {
             if (_isHost) return;
+            if (_director != null && _director.State == KitchenMatchState.Playing)
+                _director.RecipeEngine?.AdvanceOnlineOrderTimers(Time.deltaTime);
             float now = Time.unscaledTime;
             for (int i = _live.Count - 1; i >= 0; i--)
             {

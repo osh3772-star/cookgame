@@ -76,6 +76,10 @@ namespace Overcooked
                 UnityEngine.Object.DontDestroyOnLoad(go);
             }
             var transport = go.AddComponent<UnityTransport>();
+            // A peer that vanishes (crash, cable pulled) is dropped after 10 s instead
+            // of the 30 s default, so the other player gets the "left" screen sooner.
+            // Heartbeats still go every 0.5 s, so a live but laggy link is not affected.
+            transport.DisconnectTimeoutMS = 10000;
             _manager = go.AddComponent<NetworkManager>();
             // A runtime-added NetworkManager has no serialized config yet.
             if (_manager.NetworkConfig == null)
