@@ -5,7 +5,7 @@
 # After publishing, prunes old releases so only the newest -KeepReleases remain.
 #
 # Usage:
-#   release.ps1 [-Draft] [-KeepReleases 5]
+#   release.ps1 [-Draft] [-KeepReleases 5] [-PlayModeGate]
 #   release.ps1 -PruneOnly [-KeepReleases 5]   # only run the retention step
 #
 # Note: all native calls (git/gh/csc) go through helpers that lower
@@ -16,6 +16,9 @@
 param(
     [switch]$Draft,
     [switch]$PruneOnly,
+    # Also run the PlayMode tests before building (the GitHub Actions
+    # release workflow turns this on; EditMode always runs).
+    [switch]$PlayModeGate,
     [int]$KeepReleases = 5,
     [string]$UnityExe = 'C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe',
     [string]$ReleaseWt = (Join-Path $env:USERPROFILE 'oc2-release-wt'),
@@ -148,22 +151,31 @@ Log "release source: $commit"
 $ProjectPath = Join-Path $ReleaseWt 'unity\Overcooked2URP'
 if (-not (Test-Path $ProjectPath)) { throw "Unity project not found: $ProjectPath" }
 
-# ---------- EditMode gate ----------
-$TestResults = Join-Path $StageRoot 'editmode-results.xml'
-$TestLog = Join-Path $StageRoot 'editmode.log'
-Remove-Item $TestResults, $TestLog -ErrorAction SilentlyContinue
-Log 'EditMode tests running'
-$testArgs = @('-batchmode', '-nographics', '-projectPath', $ProjectPath,
-              '-runTests', '-testPlatform', 'EditMode',
-              '-testResults', $TestResults, '-logFile', $TestLog)
-$tp = Start-Process $UnityExe -ArgumentList $testArgs -Wait -PassThru
-Log "EditMode Unity exit code: $($tp.ExitCode)"
-if (-not (Test-Path $TestResults)) { throw "EditMode results not produced (see $TestLog)" }
-[xml]$tx = Get-Content $TestResults
-$run = $tx.'test-run'
-$total = [int]$run.GetAttribute('total'); $failed = [int]$run.GetAttribute('failed')
-Log "EditMode: total=$total failed=$failed"
-if ($total -le 0 -or $failed -ne 0) { throw "EditMode gate failed (total=$total failed=$failed)" }
+# ---------- test gates ----------
+# Runs one Unity test platform in batch mode and stops the release unless
+# at least one test ran and none failed. PlayMode keeps graphics on, since
+# its scenes render through URP.
+function Invoke-TestGate([string]$Platform, [bool]$NoGraphics) {
+    $results = Join-Path $StageRoot ("{0}-results.xml" -f $Platform.ToLower())
+    $log = Join-Path $StageRoot ("{0}.log" -f $Platform.ToLower())
+    Remove-Item $results, $log -ErrorAction SilentlyContinue
+    Log "$Platform tests running"
+    $argsList = @('-batchmode')
+    if ($NoGraphics) { $argsList += '-nographics' }
+    $argsList += @('-projectPath', $ProjectPath, '-runTests', '-testPlatform', $Platform,
+                   '-testResults', $results, '-logFile', $log)
+    $p = Start-Process $UnityExe -ArgumentList $argsList -Wait -PassThru
+    Log "$Platform Unity exit code: $($p.ExitCode)"
+    if (-not (Test-Path $results)) { throw "$Platform results not produced (see $log)" }
+    [xml]$x = Get-Content $results
+    $r = $x.'test-run'
+    $total = [int]$r.GetAttribute('total'); $failed = [int]$r.GetAttribute('failed')
+    Log "${Platform}: total=$total failed=$failed"
+    if ($total -le 0 -or $failed -ne 0) { throw "$Platform gate failed (total=$total failed=$failed)" }
+}
+
+Invoke-TestGate 'EditMode' $true
+if ($PlayModeGate) { Invoke-TestGate 'PlayMode' $false }
 
 # ---------- build ----------
 $BuildOut = Join-Path $StageRoot 'build'
