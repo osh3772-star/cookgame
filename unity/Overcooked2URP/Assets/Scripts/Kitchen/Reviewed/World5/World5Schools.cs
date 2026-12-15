@@ -213,7 +213,7 @@ namespace Overcooked.Reviewed
 
         private Rect FloorRect(int floor)
         {
-            if (_platforms != null && floor >= 2)
+            if (_platforms != null && floor >= 2 && floor - 2 < _platforms.Length)
             {
                 var deck = _platforms[floor - 2];
                 Vector3 center = deck.Pivot.position;

@@ -281,9 +281,9 @@ namespace Overcooked.Reviewed
                 {
                     CrateDeck = new World3WaterRig.Deck(environment, "Crate platform", CrateDeckHome, CrateDeckHalf);
                     _deckPos = CrateDeckHome;
-                    FindStation(DoughCrate).transform.SetParent(CrateDeck.Pivot, true);
-                    FindStation(BunCrate).transform.SetParent(CrateDeck.Pivot, true);
-                    FindStation(PepperoniCrate).transform.SetParent(CrateDeck.Pivot, true);
+                    FindStation(DoughCrate)?.transform.SetParent(CrateDeck.Pivot, true);
+                    FindStation(BunCrate)?.transform.SetParent(CrateDeck.Pivot, true);
+                    FindStation(PepperoniCrate)?.transform.SetParent(CrateDeck.Pivot, true);
                 }
             }
 

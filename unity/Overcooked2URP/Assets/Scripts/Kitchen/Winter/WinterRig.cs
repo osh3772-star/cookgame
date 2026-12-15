@@ -130,6 +130,7 @@ namespace Overcooked
 
         public static WinterRig Attach(KitchenMatchDirector match, Transform root, Oc2AssetCatalog catalog)
         {
+            if (match?.Course == null || root == null) return null;
             var go = new GameObject($"WinterRig_{match.Course.stageId}");
             go.transform.SetParent(root, false);
             var rig = go.AddComponent<WinterRig>();
@@ -159,8 +160,9 @@ namespace Overcooked
 
         private KitchenStation FindStation(string id)
         {
+            if (_match?.Stations == null) return null;
             foreach (var st in _match.Stations)
-                if (st.Spec.stationId == id) return st;
+                if (st != null && st.Spec != null && st.Spec.stationId == id) return st;
             return null;
         }
 
