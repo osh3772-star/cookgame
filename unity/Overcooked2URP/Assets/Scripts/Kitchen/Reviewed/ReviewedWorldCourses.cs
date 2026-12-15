@@ -28,6 +28,7 @@ namespace Overcooked
 
         public static KitchenCourseSpec Build(string key)
         {
+            if (string.IsNullOrEmpty(key) || key.Length < 9 || key[8] < '0' || key[8] > '9') return null;
             var spec = key switch
             {
                 "story-7-1" or "story-7-2" or "story-7-3" => Reviewed.World5DeckCourses.Build(key),

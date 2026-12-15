@@ -197,14 +197,14 @@ namespace Overcooked
             {
                 _director.SpawnFloorItem(_data, land);
                 Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, land + Vector3.up * 0.1f, Oc2Palette.CloudPuffWhite);
-                Oc2AudioDirector.Instance.PlayItemPlacement(_data, 0.6f);
+                if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.PlayItemPlacement(_data, 0.6f);
                 CleanupSelf();
                 return;
             }
 
             // 4. Missed into water / sky / chasm void -> splash puff & clean despawn
             Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.WashBubbles, land + Vector3.up * 0.12f, Oc2Palette.StylizedWaterShallow);
-            Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.45f);
+            if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.PlaySfx("ui_invalid_01", 0.45f);
             CleanupSelf();
         }
 
@@ -212,6 +212,11 @@ namespace Overcooked
         {
             if (_director != null) _director.ThrownItems.Remove(this);
             Destroy(gameObject);
+        }
+
+        private void OnDestroy()
+        {
+            if (_director != null) _director.ThrownItems.Remove(this);
         }
 
         internal void RemapFlight(System.Func<Vector3, Vector3> remap)
