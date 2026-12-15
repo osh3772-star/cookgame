@@ -70,7 +70,8 @@ namespace Overcooked
         /// </summary>
         public static Task<bool> JoinAsync(string joinCode)
         {
-            if (string.IsNullOrWhiteSpace(joinCode)) return Task.FromResult(false);
+            joinCode = NormalizeJoinCode(joinCode);
+            if (joinCode.Length == 0) return Task.FromResult(false);
             if (Current != null) return Task.FromResult(true);
             if (_joinTask is { IsCompleted: false }) return _joinTask;
             _joinTask = JoinInnerAsync(joinCode);
@@ -82,7 +83,7 @@ namespace Overcooked
             if (!await Oc2NetBootstrap.InitializeAsync()) return false;
             try
             {
-                ISession session = await MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode.Trim());
+                ISession session = await MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode);
                 Current = session;
                 Debug.Log($"[Oc2Net] Joined session {session.Id} as client.");
                 return true;
@@ -92,6 +93,22 @@ namespace Overcooked
                 Debug.LogError($"[Oc2Net] Join failed: {ex.GetType().Name}: {ex.Message}");
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Puts a typed or pasted room code into the form the service issues:
+        /// session codes are upper-case letters and digits, so a code typed in
+        /// lower case, or pasted with spaces or a dash, still finds the room.
+        /// </summary>
+        public static string NormalizeJoinCode(string joinCode)
+        {
+            if (string.IsNullOrEmpty(joinCode)) return string.Empty;
+            var chars = new System.Text.StringBuilder(joinCode.Length);
+            foreach (char c in joinCode)
+            {
+                if (c < 128 && char.IsLetterOrDigit(c)) chars.Append(char.ToUpperInvariant(c));
+            }
+            return chars.ToString();
         }
 
         /// <summary>Leaves the current session, if any.</summary>

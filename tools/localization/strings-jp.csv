@@ -942,3 +942,7 @@ KeyboardSettings.47,11,ui,Scripts/UI/KeyboardSettingsView.cs,,1,<color=#FFD96B><
 WorldMapHudView.LowSpec.1,12,ui,Scripts/UI/WorldMapHudView.cs,1781,1,저사양 모드,低スペックモード,done,저사양 모드 토글 라벨
 WorldMapHudView.LowSpec.2,12,ui,Scripts/UI/WorldMapHudView.cs,1855,1,켜짐,ON,done,저사양 모드 토글 상태 표시
 WorldMapHudView.LowSpec.3,12,ui,Scripts/UI/WorldMapHudView.cs,1855,1,꺼짐,OFF,done,저사양 모드 토글 상태 표시
+
+Oc2OnlineKitchen.CopyCode,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,125,1,방 코드 {_hostCode} 복사 완료 · 친구에게 보내 주세요.,ルームコード {_hostCode} をコピーしました ・ 友達に送ってください。,done,코드로 참가 개선
+Oc2OnlineKitchen.HostWaiting,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,262,1,방 코드 {_hostCode} · 친구를 기다리는 중,ルームコード {_hostCode} ・ 友達を待っています,done,코드로 참가 개선
+Oc2OnlineKitchen.HostShareCode,2,message,Scripts/Netcode/Oc2OnlineKitchen.cs,265,1,방 코드 {_hostCode} · 친구에게 알려 주세요.,ルームコード {_hostCode} ・ 友達に教えてください。,done,코드로 참가 개선
