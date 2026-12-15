@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -129,6 +130,11 @@ namespace Overcooked.Minigame
 
         public MgAiContext(MgFrame now, MgFrame seen, int slot, MinigameSpec spec, MgArenaLayout layout)
         {
+            if (now == null) throw new ArgumentNullException(nameof(now));
+            if (seen == null) throw new ArgumentNullException(nameof(seen));
+            if (slot < 0 || slot >= MgRules.Slots) throw new ArgumentOutOfRangeException(nameof(slot));
+            if (now.bodies == null || now.bodies.Length <= slot || seen.bodies == null || seen.bodies.Length <= MgRules.Other(slot))
+                throw new ArgumentException("Frame bodies are missing.", nameof(now));
             this.now = now; this.seen = seen; this.slot = slot; this.spec = spec; this.layout = layout;
         }
 

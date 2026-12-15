@@ -49,13 +49,14 @@ namespace Overcooked.Minigame
             Array.Copy(o.score, score, score.Length);
             Array.Copy(o.bodies, bodies, bodies.Length);
             Array.Copy(o.header, header, header.Length);
-            Array.Copy(o.entities, entities, o.entityCount);
-            entityCount = o.entityCount;
+            int count = Mathf.Clamp(o.entityCount, 0, Mathf.Min(o.entities.Length, entities.Length));
+            Array.Copy(o.entities, entities, count);
+            entityCount = count;
         }
 
         public bool TryGetEntity(byte id, out MgEntityView e)
         {
-            for (int i = 0; i < entityCount; i++)
+            for (int i = 0; i < entityCount && i < entities.Length; i++)
                 if (entities[i].id == id) { e = entities[i]; return true; }
             e = default;
             return false;
@@ -87,6 +88,7 @@ namespace Overcooked.Minigame
             for (int i = 0; i < ents.Length; i++)
             {
                 if (!ents[i].alive) continue;
+                if (n >= f.entities.Length) break;
                 f.entities[n++] = new MgEntityView
                 {
                     id = (byte)i, kind = ents[i].kind, aux = ents[i].aux, flags = ents[i].flags,
@@ -114,6 +116,7 @@ namespace Overcooked.Minigame
 
         public static int Write(MgFrame f, byte[] buf)
         {
+            if (f == null || buf == null || buf.Length < MaxBytes) return 0;
             int p = 0;
             buf[p++] = Version;
             P16(buf, ref p, f.tick);
@@ -140,7 +143,8 @@ namespace Overcooked.Minigame
             }
             Array.Copy(f.header, 0, buf, p, MgRules.GameHeaderBytes);
             p += MgRules.GameHeaderBytes;
-            for (int i = 0; i < f.entityCount; i++)
+            int count = Mathf.Clamp(f.entityCount, 0, f.entities.Length);
+            for (int i = 0; i < count; i++)
             {
                 var e = f.entities[i];
                 buf[p++] = e.id;
@@ -158,7 +162,7 @@ namespace Overcooked.Minigame
 
         public static bool Read(byte[] buf, int length, MgFrame f)
         {
-            if (buf == null || length < HeaderBytes || buf[0] != Version) return false;
+            if (f == null || buf == null || length < HeaderBytes || length > buf.Length || buf[0] != Version) return false;
             int p = 1;
             f.tick = G16(buf, ref p);
             f.phase = (MgPhase)buf[p++];
@@ -244,6 +248,11 @@ namespace Overcooked.Minigame
 
         public static int Write(List<MgEvent> events, int start, byte[] buf, out int written)
         {
+            if (events == null || buf == null || start < 0 || start > events.Count)
+            {
+                written = 0;
+                return 0;
+            }
             int n = Mathf.Min(MaxEvents, events.Count - start);
             int p = 0;
             buf[p++] = (byte)n;
@@ -292,6 +301,7 @@ namespace Overcooked.Minigame
 
         public MgFrameHistory(int capacity = 32)
         {
+            if (capacity <= 0) throw new ArgumentException("Capacity must be positive.", nameof(capacity));
             _ring = new MgFrame[capacity];
             for (int i = 0; i < capacity; i++) _ring[i] = new MgFrame();
         }

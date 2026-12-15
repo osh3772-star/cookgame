@@ -104,10 +104,15 @@ namespace Overcooked.Minigame
         private readonly byte[] _b = new byte[MgRules.Slots];
         private readonly bool[] _primed = new bool[MgRules.Slots];
 
-        public void Reset(int slot) => _primed[slot] = false;
+        public void Reset(int slot)
+        {
+            if (slot < 0 || slot >= _primed.Length) return;
+            _primed[slot] = false;
+        }
 
         public MgButtons Consume(int slot, in MgInput input)
         {
+            if (slot < 0 || slot >= _primed.Length) return default;
             if (!_primed[slot])
             {
                 _primed[slot] = true;

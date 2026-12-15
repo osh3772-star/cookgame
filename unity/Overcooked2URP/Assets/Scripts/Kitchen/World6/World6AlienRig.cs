@@ -64,7 +64,8 @@ namespace Overcooked
                 _movableFloors = World6Alien.Causeways;
                 _bridgeDecks = _art.BuildCauseways(_movableFloors);
                 // The tide starts high: every causeway begins submerged and surfaces together.
-                _bridgeRaised = new[] { 0f, 0f, 0f };
+                // Sized from the built decks so the state array always matches the loops over it.
+                _bridgeRaised = new float[_bridgeDecks.Length];
                 for (int i = 0; i < _bridgeDecks.Length; i++) MoveBridgeVisual(i);
             }
             else if (stage == 3)
@@ -92,6 +93,7 @@ namespace Overcooked
 
         public void Step(float dt, IList<ChefController> chefs)
         {
+            if (_art == null) return;
             _elapsed += dt;
             _art.Step(_elapsed);
             if (_stage == 2) StepCauseways(dt, chefs);
@@ -435,6 +437,10 @@ namespace Overcooked
             return false;
         }
 
-        private void OnDestroy() => _art?.Dispose();
+        private void OnDestroy()
+        {
+            if (_ringButton != null) _ringButton.InteractHook = null;
+            _art?.Dispose();
+        }
     }
 }

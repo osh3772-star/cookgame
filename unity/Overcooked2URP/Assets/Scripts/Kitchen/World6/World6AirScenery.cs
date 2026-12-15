@@ -52,6 +52,7 @@ namespace Overcooked
 
         private void BuildAirship(Rect[] floors)
         {
+            if (floors == null || floors.Length < 3) return;
             var walnut = _art.Paint("#623D47");
             var copper = _art.Paint("#B86155", smoothness: 0.32f);
             var binding = _art.Paint("#F1AD70", smoothness: 0.28f);
@@ -119,6 +120,7 @@ namespace Overcooked
 
         private void BuildDiner(Rect[] floors, Oc2AssetCatalog catalog)
         {
+            if (floors == null || floors.Length < 3) return;
             var deep = _art.Paint("#37596B");
             var lapis = _art.Paint("#437C8B", smoothness: 0.36f);
             var gold = _art.Paint("#E4AE69", smoothness: 0.36f);
@@ -367,7 +369,13 @@ namespace Overcooked
                     new Vector3(pathLength, 0.07f, 0.12f), rail);
         }
 
-        internal void SetWarning(int index, bool visible) => _warningLights[index].SetActive(visible);
+        internal void SetWarning(int index, bool visible)
+        {
+            if (_warningLights == null || index < 0 || index >= _warningLights.Length) return;
+            var light = _warningLights[index];
+            if (light == null) return;
+            light.SetActive(visible);
+        }
 
         internal void Animate(float elapsed)
         {
