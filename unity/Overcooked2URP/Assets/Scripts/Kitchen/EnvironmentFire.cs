@@ -46,7 +46,7 @@ namespace Overcooked
             _radius = radius;
             _firstIgnition = firstIgnition;
             _interval = interval;
-            _fireLoopId = $"environment-fire:{parent.GetInstanceID()}";
+            _fireLoopId = parent == null ? "environment-fire:orphan" : $"environment-fire:{parent.GetInstanceID()}";
             _relocateChef = relocateChef;
             _announce = announce;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -224,8 +224,9 @@ namespace Overcooked
             if (zone.FoamCooldown <= 0f)
             {
                 zone.FoamCooldown = 1f / 60f;
-                Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ExtinguishFoam,
-                    new Vector3(zone.Center.x, 0.35f, zone.Center.z));
+                if (Oc2VfxDirector.Instance != null)
+                    Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.ExtinguishFoam,
+                        new Vector3(zone.Center.x, 0.35f, zone.Center.z));
             }
             zone.SprayProgress += dt / 1.0f;
             if (zone.SprayProgress >= 1f)

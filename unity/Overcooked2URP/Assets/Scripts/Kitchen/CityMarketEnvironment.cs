@@ -198,7 +198,9 @@ namespace Overcooked
         {
             var route = course.cityShuttle;
             if (route == null) return;
-            var start = course.stations.First(s => s.stationId == route.stationId).position;
+            var startStation = course.stations?.FirstOrDefault(s => s.stationId == route.stationId);
+            if (startStation == null) return;
+            var start = startStation.position;
             float centerX = (start.x + route.destinationX) * 0.5f;
             float span = Mathf.Abs(start.x - route.destinationX) + 0.84f;
             Box("Rail bed", centerX, 0.009f, start.z, span, 0.018f, 0.94f, _frame);
@@ -244,6 +246,9 @@ namespace Overcooked
             Color keyCol = glow ? new Color(color.r, color.g, color.b, 0.99f) : color;
             if (!_materials.TryGetValue(keyCol, out var material))
             {
+                // Shader.Find can return null; fall back to the primitive's
+                // default material instead of throwing here.
+                if (_shader == null) return go.transform;
                 material = new Material(_shader);
                 material.SetColor("_BaseColor", color);
                 material.SetFloat("_Smoothness", glow ? 0.42f : 0.28f);

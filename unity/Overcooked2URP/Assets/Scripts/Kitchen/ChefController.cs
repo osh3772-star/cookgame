@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -1842,7 +1843,7 @@ namespace Overcooked
                         Oc2AudioDirector.Instance.PlayLoop(ExtinguisherLoopId, "extinguisher_loop_01", 0.7f);
                     }
                 }
-                else if (_director.ActiveRig is IFloorFireRig floorFires &&
+                else if (_director != null && _director.ActiveRig is IFloorFireRig floorFires &&
                          floorFires.TryExtinguishNear(transform.position + transform.forward * 0.85f, dt))
                 {
                     // Environment floor fires (5-2 / 7-2) are sprayed the same
@@ -2307,6 +2308,7 @@ namespace Overcooked
         public void CatchThrownData(KitchenItemData data)
         {
             if (HeldData != null || data == null) return;
+            if (!Enum.IsDefined(typeof(HeldItemKind), data.kind)) return;
             SpawnAndHold(data);
             _motion?.TriggerClip("Pickup");
             Oc2AudioDirector.Instance.PlaySfxVariant("ingredient_catch", 0.9f);

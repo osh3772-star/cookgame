@@ -32,18 +32,22 @@ namespace Overcooked
         public CityMarketShuttle(KitchenCourseSpec course, KitchenStation station)
         {
             _course = course;
-            _station = station.transform;
-            _westDock = station.transform.position;
-            _route = course.cityShuttle;
+            _station = station?.transform;
+            _westDock = station != null ? station.transform.position : Vector3.zero;
+            _route = course?.cityShuttle;
         }
 
         public void Step(float dt, IList<ChefController> chefs)
         {
+            if (_route == null || _station == null) return;
             float legSeconds = _route.dwellSeconds + _route.travelSeconds;
+            if (legSeconds <= 0f) return;
             _elapsed = Mathf.Repeat(_elapsed + dt, 2f * legSeconds);
             bool headingWest = _elapsed >= legSeconds;
             float legTime = headingWest ? _elapsed - legSeconds : _elapsed;
-            float progress = Mathf.Clamp01((legTime - _route.dwellSeconds) / _route.travelSeconds);
+            float progress = _route.travelSeconds <= 0f
+                ? (legTime > _route.dwellSeconds ? 1f : 0f)
+                : Mathf.Clamp01((legTime - _route.dwellSeconds) / _route.travelSeconds);
             float fraction = Mathf.SmoothStep(0f, 1f, progress);
             var position = _westDock;
             position.x = Mathf.Lerp(_westDock.x, _route.destinationX, headingWest ? 1f - fraction : fraction);

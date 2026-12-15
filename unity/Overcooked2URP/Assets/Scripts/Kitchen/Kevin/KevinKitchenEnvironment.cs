@@ -11,6 +11,7 @@ namespace Overcooked
 
         internal static void Build(Transform root, KitchenCourseSpec course, Light keyLight, Light fillLight)
         {
+            if (course == null) return;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Oc2Palette.Hex("#A7B9D1");
             RenderSettings.ambientEquatorColor = Oc2Palette.Hex("#9D96A7");
