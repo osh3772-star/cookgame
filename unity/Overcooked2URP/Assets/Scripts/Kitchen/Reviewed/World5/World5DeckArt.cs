@@ -330,6 +330,7 @@ namespace Overcooked.Reviewed
             string key, bool rotate90 = false, Vector2 texOffset = default)
         {
             var go = _art.Shape(parent, name, PrimitiveType.Cube, p, scale, material);
+            if (go == null) return;
             var renderer = go.GetComponent<Renderer>();
             if (renderer != null)
                 Oc2SurfaceMats.TryApplyKey(renderer, key, scale, material.GetColor("_BaseColor"),

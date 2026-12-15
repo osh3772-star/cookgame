@@ -217,7 +217,9 @@ namespace Overcooked.Reviewed
             var cacheKey = glow ? hex + "_glow" : hex;
             if (_materials.TryGetValue(cacheKey, out var material)) return material;
             var color = Oc2Palette.Hex(hex);
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Expedition " + cacheKey };
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) return null;
+            material = new Material(shader) { name = "Expedition " + cacheKey };
             material.SetColor("_BaseColor", color);
             material.SetFloat("_Smoothness", 0.21f);
             if (glow)

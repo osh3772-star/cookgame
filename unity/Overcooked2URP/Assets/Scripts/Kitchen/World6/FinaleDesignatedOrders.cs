@@ -36,7 +36,11 @@ namespace Overcooked
                 throw new ArgumentException("At least one wave quota is required.", nameof(quotaByWave));
             _remainingByWave = (int[])quotaByWave.Clone();
             int total = 0;
-            foreach (int quota in quotaByWave) total += quota;
+            foreach (int quota in quotaByWave)
+            {
+                if (quota < 0) throw new ArgumentException("Wave quotas must not be negative.", nameof(quotaByWave));
+                total += quota;
+            }
             Total = total;
         }
 
