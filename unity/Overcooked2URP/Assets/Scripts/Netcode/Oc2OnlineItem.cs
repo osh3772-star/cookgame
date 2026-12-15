@@ -70,7 +70,7 @@ namespace Overcooked
 
         private static FixedString128Bytes PackTokens(List<string> tokens)
         {
-            if (tokens.Count == 0) return default;
+            if (tokens == null || tokens.Count == 0) return default;
             // IDs are catalog tokens and cannot contain a line break.
             return new FixedString128Bytes(string.Join("\n", tokens));
         }

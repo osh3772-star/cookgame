@@ -275,6 +275,7 @@ namespace Overcooked.Minigame
 
         private void RefreshControls()
         {
+            if (_spec == null) return;
             _keysVersion = GameKeys.Version;
             _padGuide = Oc2PadInput.CurrentPromptMode == PromptMode.SwitchPad;
             _sourceHint = null;
@@ -498,7 +499,7 @@ namespace Overcooked.Minigame
                 _displayHint = FormatButtons(sourceHint);
                 _hint.text = _displayHint;
                 _hintChangedAt = now;
-                bool on = !string.IsNullOrEmpty(_displayHint);
+                bool on = !string.IsNullOrEmpty(_sourceHint);
                 _hintPanel.gameObject.SetActive(on);
                 if (on) _hintPanel.sizeDelta = new Vector2(Mathf.Clamp(_hint.GetPreferredValues(_displayHint).x + 90f, 360f, 1500f), 66f);
             }
@@ -588,7 +589,7 @@ namespace Overcooked.Minigame
 
         private void FillResult(MgFrame f, int localSlot, ResultRole role)
         {
-            string who(int s) => _names[s].text;
+            string who(int s) => s >= 0 && s < _names.Length ? _names[s].text : Oc2Loc.T("상대");
             bool draw = f.outcome == MgOutcome.Draw;
             switch (f.outcome)
             {
@@ -599,7 +600,7 @@ namespace Overcooked.Minigame
                     break;
             }
             int winner = draw ? -1 : f.winner;
-            _resultTitle.color = winner >= 0 ? Color.Lerp(MgVisuals.SlotColors[winner], Ink, 0.25f) : Oc2Palette.HudTextEspresso;
+            _resultTitle.color = winner >= 0 && winner < MgVisuals.SlotColors.Length ? Color.Lerp(MgVisuals.SlotColors[winner], Ink, 0.25f) : Oc2Palette.HudTextEspresso;
             _trophy.sprite = Resources.Load<Sprite>(winner >= 0 ? "Sprites/minigame_trophy_won" : "Sprites/minigame_trophy_unearned");
             _trophy.enabled = _trophy.sprite != null;
             _rays.gameObject.SetActive(winner >= 0);

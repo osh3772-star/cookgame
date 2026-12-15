@@ -355,6 +355,16 @@ namespace Overcooked
             try
             {
                 _room.SendDynamics(_guestId, (byte)_director.State, _director.RemainingSeconds, _packet);
+                // Only a packet that actually went out counts as sent: a
+                // failed send leaves LastSentAt untouched so the entries
+                // stay owed and re-serve on later ticks.
+                for (int i = 0; i < _nodes.Count; i++)
+                {
+                    if (!_inPacket[i]) continue;
+                    var sent = _sent[i];
+                    sent.LastSentAt = now;
+                    _sent[i] = sent;
+                }
                 ProbeDynPacketsSent++;
                 ProbeDynLastEntryCount = _packet.Count;
                 if (ProbeDynLastPacketBytes > ProbeDynMaxPacketBytes)
@@ -390,13 +400,8 @@ namespace Overcooked
             int used = 0;
             _hotCursor = FillPacket(now, hotOnly: true, _hotCursor, budget, ref used);
             _rrCursor = FillPacket(now, hotOnly: false, _rrCursor, budget, ref used);
-            for (int i = 0; i < _nodes.Count; i++)
-            {
-                if (!_inPacket[i]) continue;
-                var sent = _sent[i];
-                sent.LastSentAt = now;
-                _sent[i] = sent;
-            }
+            // LastSentAt is advanced by the caller after SendDynamics
+            // succeeds, so a failed send keeps the entries owed.
         }
 
         private int FillPacket(float now, bool hotOnly, int cursor, int budget, ref int used)
@@ -610,6 +615,9 @@ namespace Overcooked
         public void ReceiveMatchHud(FastBufferReader reader)
         {
             if (_isHost || _director == null) return;
+            // Fixed header: version + state + remaining + 6 ints + count = 31 bytes.
+            // A truncated packet is dropped before any value can be applied.
+            if (reader.Length - reader.Position < 31) return;
             reader.ReadValueSafe(out byte version);
             if (version != 1) return;
             reader.ReadValueSafe(out byte state);
@@ -624,6 +632,8 @@ namespace Overcooked
             _hudOrders.Clear();
             for (int i = 0; i < count; i++)
             {
+                // Minimum per order: ticketId + string length + orderRemaining + orderMax.
+                if (reader.Length - reader.Position < 16) return;
                 reader.ReadValueSafe(out int ticketId);
                 reader.ReadValueSafe(out string recipeId);
                 reader.ReadValueSafe(out float orderRemaining);
@@ -638,7 +648,7 @@ namespace Overcooked
 
         public void ReceiveDynamics(FastBufferReader reader)
         {
-            if (_isHost) return;
+            if (_isHost || _director == null) return;
             if (reader.Length - reader.Position < 8) return;
             reader.ReadValueSafe(out byte version);
             if (version != 1) return;
@@ -674,7 +684,7 @@ namespace Overcooked
         /// </summary>
         public void ReceiveStationProgress(FastBufferReader reader)
         {
-            if (_isHost) return;
+            if (_isHost || _director == null) return;
             if (reader.Length - reader.Position < 3) return;
             reader.ReadValueSafe(out byte version);
             if (version != 1) return;
@@ -698,7 +708,7 @@ namespace Overcooked
 
         public void ReceiveFloorItems(FastBufferReader reader)
         {
-            if (_isHost) return;
+            if (_isHost || _director == null) return;
             if (reader.Length - reader.Position < 3) return;
             reader.ReadValueSafe(out byte version);
             if (version != 1) return;

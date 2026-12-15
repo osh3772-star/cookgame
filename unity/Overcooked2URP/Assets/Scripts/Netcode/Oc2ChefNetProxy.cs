@@ -44,6 +44,8 @@ namespace Overcooked
 
         internal void Assign(KitchenMatchDirector director, int chefIndex)
         {
+            if (director == null) throw new ArgumentNullException(nameof(director));
+            if (director.Chefs == null || chefIndex < 0 || chefIndex >= director.Chefs.Count) throw new ArgumentOutOfRangeException(nameof(chefIndex));
             _director = director;
             _serverChefIndex = chefIndex;
             _chef = director.Chefs[chefIndex];
@@ -53,6 +55,9 @@ namespace Overcooked
         {
             if (!IsServer) return;
 
+            // A new session restarts the client's motion sequence: stale state
+            // from the previous session would reject the new client's packets.
+            _latestMotionSequence = 0;
             _chefIndex.Value = _serverChefIndex;
             PublishState();
         }
@@ -125,7 +130,7 @@ namespace Overcooked
 
             if (_chefIndex.Value != 0 || _stations.Count != _director.Stations.Count) return;
 
-            if (_appliedStations == null)
+            if (_appliedStations == null || _appliedStations.Length != _stations.Count)
             {
                 _appliedStations = new Oc2OnlineItem[_stations.Count];
                 for (int i = 0; i < _stations.Count; i++)

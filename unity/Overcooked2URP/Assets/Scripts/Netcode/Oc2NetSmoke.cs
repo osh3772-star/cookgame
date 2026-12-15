@@ -76,7 +76,8 @@ namespace Overcooked
             }
             finally
             {
-                await Oc2NetSession.LeaveAsync();
+                try { await Oc2NetSession.LeaveAsync(); }
+                catch (Exception leaveEx) { Debug.LogWarning($"[Oc2Smoke] Leave failed: {leaveEx.GetType().Name}: {leaveEx.Message}"); }
                 Application.Quit(passed ? 0 : 1);
             }
         }

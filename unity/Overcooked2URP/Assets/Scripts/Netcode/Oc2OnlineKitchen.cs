@@ -393,7 +393,7 @@ namespace Overcooked
             _phase = Phase.LoadingKitchen;
             _working = true;
             _status = Oc2Loc.T("주방을 불러오는 중…");
-            if (_map != null) _map.Truck.ControlEnabled = false;
+            if (_map?.Truck != null) _map.Truck.ControlEnabled = false;
 
             try
             {
@@ -565,15 +565,20 @@ namespace Overcooked
         {
             if (_phase != Phase.Kitchen || !_guestSceneReady || _proxiesSpawned || !_guestId.HasValue) return;
 
-            _proxiesSpawned = true;
             SpawnChefProxy(0, NetworkManager.ServerClientId);
             SpawnChefProxy(1, _guestId.Value);
+            _proxiesSpawned = true;
         }
 
         private void SpawnChefProxy(int index, ulong owner)
         {
             var instance = Instantiate(_proxyPrefab);
             var proxy = instance.GetComponent<Oc2ChefNetProxy>();
+            if (proxy == null)
+            {
+                UnityEngine.Object.Destroy(instance);
+                throw new InvalidOperationException("Chef proxy prefab is missing its Oc2ChefNetProxy component.");
+            }
             proxy.Assign(Director, index);
             proxy.NetworkObject.SpawnWithOwnership(owner);
         }
