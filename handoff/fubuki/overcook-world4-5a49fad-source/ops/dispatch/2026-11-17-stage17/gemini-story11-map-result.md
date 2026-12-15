@@ -1,6 +1,0 @@
-- 상태: 구현 완료 / 검증 대기 (AGENTS.md·작업서 지침에 따라 tsc/테스트/린트/빌드/브라우저 QA 미실행)
-- 수정/생성 파일: `src/visual/levels/Story11KitchenCourse.ts`, `src/visual/levels/Story11KitchenVisual.ts`, `src/visual/kitchen/Kitchen34InteractiveScene.ts`, `src/visual/kitchen/Kitchen34PlayController.ts` (앱·캠페인·라운드·시뮬레이션 파일 미수정)
-- `course_story_1_1_sashimi` (`스토리 1-1 · 사시미 주방`): `base.sashimi.fish`, `base.sashimi.shrimp` 전용, 중앙 2칸 섬 2개(초기 접시 `plate_1..4`)·열린 중앙 통로·하단 좌우 도마 각 2개·좌상 쓰레기통·좌 `fish`/우 `shrimp` 명시 상자·우상 배식대+`s11_plate_return`(싱크·화구 없음, 모든 치수 `_DEV`)
-- 접시 정책: Story 1-1만 `requiresWashOnReturn: false` 적용(기존 맵 dirty/세척 정책 보존), 배식 후 `returnDelayTicks: 4`(`_DEV`) 뒤 `CLEAN_EMPTY`로 반환되며 반납 칸 점유 시 `returnTickets` 큐 대기·복제/신규 생성 없음
-- Copilot 연동 API: 정적 custom 맵 분기용 `controller.isCustomLayoutCourseActive()` 추가(`true`, `isMovingPlatformCourseActive()`는 `false` 유지); `getCourseObstacles()`/`isCoursePositionWalkable()`/`getCourseSpawnPose()`(`chef_1/2` 중앙 섬 상단 통로)/`getSnapshot().story11` 제공
-- 후부키 검수 항목: 중앙 2칸 섬×2·열린 통로·하단 여백/도마4·좌 생선/우 새우 배치 시인성, 생선/새우 손질→접시 담기→배식→깨끗한 반환(점유 대기 포함), 투척·바닥 회수·코스 전환/리셋/정리

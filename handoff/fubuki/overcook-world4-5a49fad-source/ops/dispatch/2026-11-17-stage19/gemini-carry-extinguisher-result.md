@@ -1,6 +1,0 @@
-- 상태: 구현 완료 / 검증 대기 (AGENTS.md·작업서 지침에 따라 tsc/테스트/린트/빌드/브라우저 QA 미실행)
-- 수정/생성 파일: `src/visual/kitchen/KitchenExtinguisherState.ts`(신규), `src/visual/levels/Story12KitchenCourse.ts`, `src/visual/levels/Story12KitchenVisual.ts`, `src/visual/kitchen/Kitchen34InteractiveScene.ts`, `src/visual/kitchen/Kitchen34PlayController.ts`, `src/visual/story16/Story16PlayableApp.ts` (HUD/ProgressStore/Story11Visual/락파일 미수정)
-- 소유/배치: Story 1-2 단일 `extinguisher_1` (`stand`·`actor_hand`·`station_slot`·`floor`), Space 받침/빈 작업대/안전 바닥 집기·놓기, 2셰프 분리·음식/용기/투척/조리/쓰레기 상호 배제·작업대 점유 시 투척 착지 차단
-- 분사/진압: `WorkHoldInputMux`·`setWorkHoldInput`·`interruptToolWork`·`workAt` 연동(일시정지·해제·셰프전환·놓기·모드이탈 즉시 중단), 거리 `1.65`/내적 `0.45`/누적 `1.1s`(`_DEV`, 원작 미측정) 조준 후 `StationFireLoop` 진압(`ruined` 유지), 1-2 맨손 즉시소화 거절(기존 코스 레거시 보존)
-- 3D/스냅샷: `Story12KitchenVisual` 정적 중복 소화기 제거 및 `Kitchen34InteractiveScene` 단일 GLB(미로드 시 fallback+late-load 교체) `carry_socket`/`rest` 이동·`fire_extinguisher_nozzle` `ExtinguisherSpray`·`extinguish` 클립 연결(무앵커 시 안전 비표시), `story12.extinguisherPropStatus='interactive_tool_dev'` 및 `snapshot.extinguisher` 제공
-- 후부키 검수 항목·제한: 이동형 맵 소화기 미배치, 좌상 받침 집기/이동·대시·셰프전환/빈 작업대·바닥 놓기/다시집기, 탄 냄비 앞 맨손 C 거절·소화기 C 분사 진압(노즐 FX·탄 음식 유지)·리셋 복원

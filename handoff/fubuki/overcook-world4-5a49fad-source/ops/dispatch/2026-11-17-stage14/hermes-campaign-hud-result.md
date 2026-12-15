@@ -1,3 +1,0 @@
-# 결과 요약
-
-- `src/visual/campaign/KitchenCampaignHud.ts` 신규 구현. 생성자에서 buildBaseCatalog() 한 번 Map 생성, 기본 숨김. round=null 숨김, READY 중앙 시작 버튼, PLAYING 일시정지 작은 버튼, ENDED 시작/일시정지 숨김. 상단 왼쪽 주문카드 최대4(+N), 하단 점수/타이머, 상단 중앙 제목. 개발 timingSource면 `임시 제한시간`, isTestScore면 점수 옆 `개발 점수`. 주문명은 recipeId→labelKo Map 조회, 미지 ID 안전 텍스트. 남은 주문시간 remainingTicks/lifetimeTicks 진행바, 20%이하 주황색, 비유한수/분모0 안전처리. DOM 매프레임 재생성 금지, 서명 변경 시만 재구성, textContent만 사용(innerHTML 금지). 주문 없을 때 `주문 대기`. Story16HudOverlay 반투명 남색/밝은글자/rounded 재사용, 별도 root.dataset 사용. pointer-events:none, z-index40, 버튼만 auto. touch media query 하단185px 확보, READY버튼은 결과/pause보다 낮음. actionMessage 하단 상태영역 textContent. dispose 렌더러/노드정리, 중복 호출 무해. 새 RAF/timer/window이벤트 없음. 5줄 이하 결과서.

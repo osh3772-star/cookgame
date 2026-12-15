@@ -1,6 +1,0 @@
-- 상태: 구현 완료 / 검증 대기
-- 소유 파일: `src/visual/input/GamepadInput.ts`, `ops/dispatch/2026-11-17-stage12/gemini-gamepad-boundaries-result.md` (`KeyboardInput.ts` 및 앱/UI 미수정)
-- DOM 타입·접근 경계: `NavigatorGamepad`·`any`·미사용 `lastTick` 제거 후 표준 DOM `Gamepad`/`GamepadButton` 사용, `typeof navigator` 및 `try/catch`로 `getGamepads` 보호, `connected && mapping === 'standard'`만 수락
-- 연결 전환·단조 카운터: slot null·비연결·접근 오류·비표준 전환 시 이전 `connected`가 `true`였으면 `interruptCount` 1회만 증가 후 중립화(매 poll 증가 제거), `xSessionId`/`interruptCount` 0 초기화 제거(단조 증가)
-- 버튼·블록·D-pad·스틱: `blocked` boolean 및 `X` release 미해제 결함 수정(`blockedButtons: Set<number>` 단일 사용, `clearAllInput`/B 취소 후 재누름 대기, X 놓을 때 `xHeld = false`), 표준 D-pad(`12` 위/`13` 아래/`14` 좌/`15` 우) 주석·입력 추가, 왼쪽 스틱 radial dead zone 및 `-rawY` 방향 정규화(합산 길이 <= 1) 적용
-- 미실행 항목: 지침상 타입체크·린트·빌드·테스트·브라우저/실기 게임패드 QA 미실행 (앱/안내 UI는 Copilot·OMH 소유)

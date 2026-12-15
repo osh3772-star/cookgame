@@ -1,4 +1,0 @@
-`Story33KitchenLayout` / `Story33KitchenCourse` export the course ID/title, cheese and pepperoni pizza recipes, four ingredient crates, 0.7-grid Y0 floor/oven-alcove bounds, stations, collision sets, 4 spawn poses, and course metadata.
-Only the individual pepperoni, dough, cheese, and tomato crates are in the distinct inner/outer moving ID lists; the fixed center work square and four cardinal pads are not moved. Pivot/initial offsets and observed directions are exported, while motion trigger/timing and source dimensions remain DEV/unmeasured.
-The sausage-looking supply uses existing engine ID `pepperoni` with a Korean label/alias note; 3 unique initial plates, wash-required dirty return, DEV wash/return durations 2/4 ticks, and normal 240-second countdown are represented.
-Changed files: `src/visual/levels/Story33KitchenLayout.ts`, `src/visual/levels/Story33KitchenCourse.ts`, and this report. Implementation complete / verification pending; no QA commands were run.
