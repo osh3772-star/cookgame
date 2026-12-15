@@ -95,7 +95,8 @@ namespace Overcooked
             {
                 _servedArt = artKey;
                 _servedMesh = _visualRoot.GetComponentInChildren<MeshRenderer>();
-                if (Data.kind == HeldItemKind.Cup && Data.platedTokens.Contains("hot_chocolate:cooked"))
+                if (Data.kind == HeldItemKind.Cup && Data.platedTokens.Contains("hot_chocolate:cooked")
+                    && Oc2VfxDirector.Instance != null)
                     _steamOrSmoke = Oc2VfxDirector.Instance.AttachLoopEffect(_visualRoot,
                         Vector3.up * .285f, Oc2Palette.CloudPuffWhite, .12f, 4f, true);
                 BuildMiniPlateIcons();
@@ -499,7 +500,7 @@ namespace Overcooked
                     _ => IngredientPrepState.Whole
                 };
                 var cake = World5BakingModels.SpawnCake(_visualRoot, state, Data.platedTokens.Contains("chocolate:chopped"), _catalog);
-                cake.transform.localPosition = Vector3.up * 0.043f;
+                if (cake != null) cake.transform.localPosition = Vector3.up * 0.043f;
                 BuildMiniPlateIcons();
                 return;
             }
@@ -543,6 +544,7 @@ namespace Overcooked
                 _ => IngredientPrepState.Whole
             };
             var pizza = _factory.SpawnPizzaBase(_visualRoot, state, Data.platedTokens.Contains("tomato:chopped"));
+            if (pizza == null) return;
             pizza.transform.localPosition = Vector3.up * 0.045f;
             if (state == IngredientPrepState.Burnt) return;
 

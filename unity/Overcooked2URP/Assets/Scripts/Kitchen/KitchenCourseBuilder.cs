@@ -25,6 +25,7 @@ namespace Overcooked
 
         public GameObject BuildEnvironment(KitchenCourseSpec course, Light keyLight, Light fillLight)
         {
+            if (course == null) return null;
             var root = new GameObject($"Environment_{course.theme}");
             _driftingClouds.Clear();
             _bobbingProps.Clear();
@@ -1099,7 +1100,7 @@ namespace Overcooked
                 float tileZ = Mathf.Max(2f, Mathf.Abs(scale.z) / 6.5f);
                 Oc2SurfaceMats.AttachWaterRipple(ren, tileX, tileZ, new Vector2(0.018f, -0.022f));
             }
-            else if (_catalog != null && mat == _catalog.mineDarkRockMat)
+            else if (_catalog != null && mat != null && mat == _catalog.mineDarkRockMat)
             {
                 bool vert = scale.y > Mathf.Min(scale.x, scale.z) * 0.7f;
                 Color rockCol = mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Oc2Palette.Hex("#363138");

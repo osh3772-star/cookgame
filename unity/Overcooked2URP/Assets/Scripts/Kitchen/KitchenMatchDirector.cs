@@ -196,6 +196,10 @@ namespace Overcooked
             _onlineHostRoster = hostRoster;
             _onlineGuestRoster = guestRoster;
             _onlineStageId = stageId;
+            // Start() already loaded the single-player course; re-apply the
+            // host-selected online stage now that the online flags are set.
+            if (Course != null && !string.Equals(Course.stageId, OnlineStageId, StringComparison.Ordinal))
+                LoadCourse(OnlineStageId);
         }
 
         /// <summary>
@@ -273,7 +277,7 @@ namespace Overcooked
             if (State == KitchenMatchState.Paused)
             {
                 Time.timeScale = 1f;
-                Oc2AudioDirector.Instance.SetPauseDucking(false);
+                if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.SetPauseDucking(false);
             }
             SetState(KitchenMatchState.Ready);
         }
@@ -311,6 +315,8 @@ namespace Overcooked
                 Oc2GameSession.SelectedStageTitleOverride = titleOverride;
                 Course = Oc2CourseData.GetCourse(Oc2GameSession.SelectedStageId, titleOverride);
             }
+
+            if (Course == null) return;
 
             string prevWorldKey = _loadedWorldKey;
             string nextWorldKey = Oc2AssetUnload.ResolveWorldKey(Course.stageId);
@@ -699,7 +705,7 @@ namespace Overcooked
 
             if (paused && State == KitchenMatchState.Playing)
             {
-                if (IsOnlinePrototype) Chefs[1].SetOnlineRemoteInputEnabled(_onlinePeerConnected);
+                if (IsOnlinePrototype && Chefs.Count > 1 && Chefs[1] != null) Chefs[1].SetOnlineRemoteInputEnabled(_onlinePeerConnected);
                 Time.timeScale = 0f;
                 Oc2AudioDirector.Instance.SetPauseDucking(true);
                 Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
