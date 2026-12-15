@@ -285,7 +285,7 @@ namespace Overcooked
             {
                 _step = 5;
                 Match.hudView?.ShowBanner(StepTitles[5], Oc2Palette.StatusEmerald, 3.4f);
-                Oc2AudioDirector.Instance.PlaySfx("result_success_01", 0.9f);
+                if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.PlaySfx("result_success_01", 0.9f);
                 Match.ForceFinishRound(true);
             }
         }
@@ -522,14 +522,13 @@ namespace Overcooked
 
         private void Transition(IList<ChefController> chefs)
         {
-            PhaseIndex = 1;
-
             foreach (var st in _phase1Only) st.transform.position = ParkPosition;
             foreach (var st in _phase2) st.transform.position = st.Spec.position;
             if (_restaurantScenery != null) _restaurantScenery.SetActive(true);
 
             // The fall: both chefs come down with the balloon and land on
             // the restaurant floor; whatever they were holding stays held.
+            if (chefs == null) return;
             for (int i = 0; i < chefs.Count; i++)
             {
                 if (chefs[i] == null) continue;
@@ -552,6 +551,9 @@ namespace Overcooked
             if (Match.impulseSource != null) Match.impulseSource.GenerateImpulse(0.35f);
             Match.hudView?.ShowBanner(Oc2Loc.T("추락! 초밥 식당에 불시착했습니다"), Oc2Palette.StatusDanger, 3.2f);
             Oc2AudioDirector.Instance.PlaySfx("round_go_01", 0.85f);
+            // Commit the index last: Step skips Transition while PhaseIndex is 1,
+            // so a mid-transition failure must leave it at 0 to allow a retry.
+            PhaseIndex = 1;
         }
 
         // Nearest point on the restaurant floor that is walkable and clear

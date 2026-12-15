@@ -52,6 +52,8 @@ namespace Overcooked
 
         public World3CastleRig(KitchenCourseSpec course, Transform surface, IList<KitchenStation> stations)
         {
+            if (course?.world3Castle == null) throw new ArgumentNullException(nameof(course));
+            if (stations == null) throw new ArgumentNullException(nameof(stations));
             _course = course;
             _spec = course.world3Castle;
             _surface = surface;
@@ -70,7 +72,12 @@ namespace Overcooked
             _elapsed += dt;
             StepSliders(chefs);
             StepBridges(chefs);
-            foreach (var chef in chefs) StepPortal(chef);
+            if (chefs != null)
+                foreach (var chef in chefs)
+                {
+                    if (chef == null) continue;
+                    StepPortal(chef);
+                }
             if (_hatchRemaining <= 0f) return;
 
             _hatchRemaining = Mathf.Max(0f, _hatchRemaining - dt);

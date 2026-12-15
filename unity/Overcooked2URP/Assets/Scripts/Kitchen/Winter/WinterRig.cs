@@ -497,6 +497,7 @@ namespace Overcooked
 
         private void SetupXmas10()
         {
+            if (_match?.Course == null) return;
             _x10Cannon = FindStation("x10_cannon");
             if (_x10Cannon != null)
             {
@@ -1010,6 +1011,7 @@ namespace Overcooked
 
         private void StepXmas10(float dt, IList<ChefController> chefs)
         {
+            if (_match?.Course == null) return;
             // Oscillate moving ice-floe platform smoothly along Z (dwells nicely near cannon landing z=+1.30!)
             _prevIceFloeZ = _iceFloeZ;
             _iceFloeZ = Mathf.Cos(_elapsed * 0.72f) * 2.15f;
@@ -1198,7 +1200,8 @@ namespace Overcooked
 
         public bool IsWalkable(Vector3 p)
         {
-            var c = _match.Course;
+            var c = _match?.Course;
+            if (c == null) return false;
             if (Mathf.Abs(p.x) > c.halfX - 0.12f || Mathf.Abs(p.z) > c.halfZ - 0.12f) return false;
 
             switch (_stageId)
@@ -1234,7 +1237,8 @@ namespace Overcooked
                 case "xmas-10":
                     if (p.x <= -1.95f || p.x >= 1.95f) return true;
                     // Moving ice-floe surface inside the river (wide enough to walk smoothly off East onto Right Bank!)
-                    return p.x >= -1.65f && p.x <= 1.95f && Mathf.Abs(p.z - _iceFloeZ) <= 1.38f;
+                    // The west edge meets the west bank: a 0.30m gap here left chefs unable to step onto the floe.
+                    return p.x >= -1.95f && p.x <= 1.95f && Mathf.Abs(p.z - _iceFloeZ) <= 1.38f;
 
                 default:
                     return true;
