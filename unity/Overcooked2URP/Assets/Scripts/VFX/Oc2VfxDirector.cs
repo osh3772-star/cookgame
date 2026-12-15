@@ -127,6 +127,7 @@ namespace Overcooked
 
         private void SelectShape(ParticleSystemRenderer renderer, Oc2VfxKind kind)
         {
+            if (_burstProperties == null) _burstProperties = new MaterialPropertyBlock();
             _burstProperties.SetFloat(ShapeId, (int)kind);
             renderer.SetPropertyBlock(_burstProperties);
         }

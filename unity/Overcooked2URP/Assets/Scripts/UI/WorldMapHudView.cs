@@ -2161,6 +2161,7 @@ namespace Overcooked
 
         private void SetCardStars(int earned, int slots)
         {
+            if (_cardStars == null) return;
             var earnedSprite = _catalog != null ? _catalog.GetSprite("rank_star") : null;
             var unearnedSprite = _catalog != null ? _catalog.GetSprite("stage-rank-star-unearned") : null;
             for (int i = 0; i < _cardStars.Length; i++)
