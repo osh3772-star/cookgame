@@ -114,8 +114,15 @@ namespace Overcooked
             _panel = new Oc2OnlineKitchenPanel(parent,
                 () => _ = EnterAsync(true, null),
                 code => _ = EnterAsync(false, code),
-                () => GUIUtility.systemCopyBuffer = _hostCode ?? string.Empty,
+                CopyHostCode,
                 ChangeRoster, Ready, Back);
+        }
+
+        private void CopyHostCode()
+        {
+            if (string.IsNullOrEmpty(_hostCode)) return;
+            GUIUtility.systemCopyBuffer = _hostCode;
+            _status = Oc2Loc.T("방 코드 {0} 복사 완료 · 친구에게 보내 주세요.", _hostCode);
         }
 
         private async Task EnterDevelopmentSessionAsync()
@@ -150,6 +157,7 @@ namespace Overcooked
 
         private async Task EnterAsync(bool host, string joinCode)
         {
+            if (!host) joinCode = Oc2NetSession.NormalizeJoinCode(joinCode);
             if (_working || _phase != Phase.Menu || (!host && string.IsNullOrWhiteSpace(joinCode))) return;
 
             Application.runInBackground = true;
@@ -247,8 +255,14 @@ namespace Overcooked
 
         private void RefreshLobbyStatus()
         {
+            // While the host waits alone, the room code is the one thing the
+            // friend needs, so it leads the status text as well as the copy row.
+            bool waitingForGuest = _hostRole && !_guestId.HasValue && !string.IsNullOrEmpty(_hostCode);
             if (_localReady)
-                _status = _hostRole && !_guestId.HasValue ? Oc2Loc.T("친구가 참가하면 함께 출발합니다.") : Oc2Loc.T("다른 셰프가 준비하기를 기다리는 중");
+                _status = waitingForGuest ? Oc2Loc.T("방 코드 {0} · 친구를 기다리는 중", _hostCode)
+                    : _hostRole && !_guestId.HasValue ? Oc2Loc.T("친구가 참가하면 함께 출발합니다.") : Oc2Loc.T("다른 셰프가 준비하기를 기다리는 중");
+            else if (waitingForGuest)
+                _status = Oc2Loc.T("방 코드 {0} · 친구에게 알려 주세요.", _hostCode);
             else
                 _status = _otherReady ? Oc2Loc.T("친구가 준비했습니다.") : Oc2Loc.T("캐릭터를 고른 뒤 준비를 눌러 주세요.");
         }
@@ -535,7 +549,7 @@ namespace Overcooked
                     _dynamics = null;
                     Director = null;
                     _guestSceneReady = _kitchenPeerReady = _proxiesSpawned = false;
-                _peerReadyPending = false;
+                    _peerReadyPending = false;
                 }
                 Minigame.MinigameDirector.Instance?.ReleaseForSceneTransition(WorldMapScene);
                 _minigame?.Dispose();
@@ -596,6 +610,10 @@ namespace Overcooked
             if (!_hostRole || _kitchenPeerReady || _guestId != clientId) return;
             if (Director == null)
             {
+                // Only a guest that is still loading into this kitchen may be
+                // remembered: a late signal from a kitchen being torn down
+                // would otherwise start the next round before the guest is in.
+                if (_phase != Phase.LoadingKitchen) return;
                 // The guest signalled ready before the host kitchen exists:
                 // remember it and drain it once the kitchen finishes loading,
                 // or the run never starts.
@@ -829,6 +847,7 @@ namespace Overcooked
                 _guestId = null;
                 _localReady = _otherReady = false;
                 _guestSceneReady = _kitchenPeerReady = _proxiesSpawned = false;
+                _peerReadyPending = false;
                 _disconnectedWhileWorking = false;
                 _autoReady = _directKitchen = false;
                 _devMinigame = false;

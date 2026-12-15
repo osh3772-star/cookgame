@@ -51,6 +51,9 @@ namespace Overcooked
             _backButton = _menu.AddAction("Back", Oc2Loc.T("뒤로 가기"), back);
             _backText = _backButton.GetComponentInChildren<TextMeshProUGUI>();
 
+            // Room codes are upper-case letters and digits: show what is typed
+            // or pasted that way and drop spaces and dashes as they arrive.
+            _input.onValidateInput = (_, _, c) => c < 128 && char.IsLetterOrDigit(c) ? char.ToUpperInvariant(c) : '\0';
             _input.onValueChanged.AddListener(_ => RefreshJoin());
             _input.onSubmit.AddListener(value =>
             {
@@ -147,7 +150,7 @@ namespace Overcooked
 
         private void RefreshJoin()
         {
-            _join.interactable = !_working && !string.IsNullOrWhiteSpace(_input.text);
+            _join.interactable = !_working && Oc2NetSession.NormalizeJoinCode(_input.text).Length > 0;
         }
 
         private static void Show(Selectable item, bool visible)
