@@ -320,6 +320,12 @@ namespace Overcooked
                 {
                     if (s.LeftTracker != null && s.LeftTracker.Source == s) s.LeftTracker.Source = null;
                     if (s.RightTracker != null && s.RightTracker.Source == s) s.RightTracker.Source = null;
+                    // Clear the last snapshot so a slot still holding this
+                    // source stops reporting its stale input after disconnect.
+                    s.HasSnapshot = false;
+                    s.LastSnap = default;
+                    s.Edges = default;
+                    s.EdgeFrame = -1;
                     _sources.RemoveAt(i);
                 }
             }

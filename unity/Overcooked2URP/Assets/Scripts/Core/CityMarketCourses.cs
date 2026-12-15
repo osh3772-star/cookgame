@@ -249,12 +249,14 @@ namespace Overcooked
             var icons = new string[tokens.Length];
             for (int i = 0; i < tokens.Length; i++)
             {
-                icons[i] = tokens[i] switch
+                string token = tokens[i];
+                icons[i] = token switch
                 {
                     "chicken:cooked" => "cooked_chicken",
                     "rice:cooked" => "cooked_rice",
                     "beef:cooked" => "cooked_beef",
-                    _ => tokens[i].Substring(0, tokens[i].IndexOf(':'))
+                    null => "",
+                    _ => token.IndexOf(':') < 0 ? token : token.Substring(0, token.IndexOf(':'))
                 };
             }
             return new CourseRecipeSpec
@@ -268,7 +270,7 @@ namespace Overcooked
         {
             var station = Station("crate_" + ingredient, StationKind.Crate, x, z);
             station.crateIngredient = ingredient;
-            station.labelKo = Oc2CourseData.IngredientLabelsKo[ingredient];
+            station.labelKo = Oc2CourseData.IngredientLabelsKo.TryGetValue(ingredient, out var label) ? label : ingredient;
             return station;
         }
 

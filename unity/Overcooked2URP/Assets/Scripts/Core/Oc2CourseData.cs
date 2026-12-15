@@ -1106,7 +1106,7 @@ namespace Overcooked
                 recipes = new[]
                 {
                     Recipe("fried_potato", Oc2Loc.T("감자튀김"), new[] { "potato:cooked" }, new[] { "potato" }, 65, 58f),
-                    Recipe("fried_chicken", Oc2Loc.T("닭튀김"), new[] { "chicken:cooked" }, new[] { "chicken" }, 65, 58f),
+                    Recipe("fried_chicken", Oc2Loc.T("닭튀김"), new[] { "chicken:cooked" }, new[] { "cooked_chicken" }, 65, 58f),
                     Recipe("fried_combo", Oc2Loc.T("치킨 앤 칩스"), new[] { "chicken:cooked", "potato:cooked" }, new[] { "cooked_chicken", "potato" }, 120, 78f)
                 },
                 stations = new[]

@@ -97,14 +97,20 @@ namespace Overcooked
             while (IsFlushing) yield return null;
 
             IsFlushing = true;
-            AsyncOperation op = Resources.UnloadUnusedAssets();
-            if (op != null)
+            try
             {
-                while (!op.isDone) yield return null;
+                AsyncOperation op = Resources.UnloadUnusedAssets();
+                if (op != null)
+                {
+                    while (!op.isDone) yield return null;
+                }
+                FlushCount++;
+                LastFlushReason = tag;
             }
-            FlushCount++;
-            LastFlushReason = tag;
-            IsFlushing = false;
+            finally
+            {
+                IsFlushing = false;
+            }
             LogFlush(tag);
         }
 

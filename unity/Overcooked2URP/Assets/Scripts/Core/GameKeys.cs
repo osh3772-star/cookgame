@@ -94,10 +94,10 @@ namespace Overcooked
             scheme == Oc2KeyboardScheme.Wasd ? (mini ? KeyLayout.MiniLeft : KeyLayout.KitchenLeft)
                 : (mini ? KeyLayout.MiniRight : KeyLayout.KitchenRight);
 
-        public static GameKeyBinding Get(KeyLayout layout, GameAction action) => Lookup[(layout, action)];
-        public static string Label(KeyLayout layout, GameAction action) => Get(layout, action).Display();
-        public static bool Pressed(KeyLayout layout, GameAction action) => !KeyboardSettingsView.TakesInput && Get(layout, action).Read(Keyboard.current, true);
-        public static bool Held(KeyLayout layout, GameAction action) => !KeyboardSettingsView.TakesInput && Get(layout, action).Read(Keyboard.current, false);
+        public static GameKeyBinding Get(KeyLayout layout, GameAction action) => Lookup.TryGetValue((layout, action), out var binding) ? binding : null;
+        public static string Label(KeyLayout layout, GameAction action) => Get(layout, action)?.Display() ?? action.ToString();
+        public static bool Pressed(KeyLayout layout, GameAction action) => !KeyboardSettingsView.TakesInput && (Get(layout, action)?.Read(Keyboard.current, true) ?? false);
+        public static bool Held(KeyLayout layout, GameAction action) => !KeyboardSettingsView.TakesInput && (Get(layout, action)?.Read(Keyboard.current, false) ?? false);
         public static Vector2 Move(KeyLayout layout, KeyLayout? alternate = null)
         {
             bool Down(GameAction action) => Held(layout, action) || (alternate.HasValue && Held(alternate.Value, action));

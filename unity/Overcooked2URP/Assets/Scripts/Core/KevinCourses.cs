@@ -361,7 +361,7 @@ namespace Overcooked
         {
             var crate = Station(id, StationKind.Crate, x, z, yaw);
             crate.crateIngredient = ingredient;
-            crate.labelKo = ingredient == "carrot" ? Oc2Loc.T("당근") : Oc2CourseData.IngredientLabelsKo[ingredient];
+            crate.labelKo = ingredient == "carrot" ? Oc2Loc.T("당근") : (Oc2CourseData.IngredientLabelsKo.TryGetValue(ingredient, out var label) ? label : ingredient);
             return crate;
         }
 

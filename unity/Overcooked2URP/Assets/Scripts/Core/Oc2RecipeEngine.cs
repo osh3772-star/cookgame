@@ -341,9 +341,26 @@ namespace Overcooked
             // randomness (reference H section 4.4). The seed is fixed per course
             // so a round's order flow is reproducible, like the original's
             // preserved round RNG state.
-            int seed = 0x0C02 ^ (course.stageId != null ? StringComparer.OrdinalIgnoreCase.GetHashCode(course.stageId) : 0);
+            int seed = 0x0C02 ^ (course.stageId != null ? StableHash(course.stageId) : 0);
             _orderRng = new Random(seed);
             SeedInitialOrders();
+        }
+
+        // FNV-1a over the lower-cased id: string.GetHashCode is not
+        // guaranteed stable across processes/platforms, so host and guest
+        // would derive different order flows from the same stage id.
+        private static int StableHash(string s)
+        {
+            unchecked
+            {
+                uint h = 2166136261u;
+                foreach (char c in s)
+                {
+                    h ^= char.ToLowerInvariant(c);
+                    h *= 16777619u;
+                }
+                return (int)h;
+            }
         }
 
         public static IngredientPrepState DefaultCrateState(string ingredientId)
@@ -886,6 +903,7 @@ namespace Overcooked
             var spec = _dealingOpeningOrders
                 ? menu[_openingCursor++ % menu.Length]
                 : DrawFromOrderBag();
+            if (spec == null) return null;
             var ticket = new ActiveOrderTicket
             {
                 ticketId = _nextTicketId++,
@@ -909,8 +927,10 @@ namespace Overcooked
         {
             if (_orderBag.Count == 0)
             {
+                if (OrderMenu == null) return null;
                 foreach (var recipe in OrderMenu)
                 {
+                    if (recipe == null) continue;
                     int copies = Math.Max(1, recipe.orderWeight);
                     for (int i = 0; i < copies; i++) _orderBag.Add(recipe);
                 }
