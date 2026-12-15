@@ -392,6 +392,8 @@ namespace Overcooked.Minigame
             if (Mats.TryGetValue((additive, tex), out var m) && m != null) return m;
             var template = Resources.Load<Material>("WorldMapRemaster/Materials/WrmSoftParticle");
             Shader sh = template != null ? template.shader : Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (sh == null) sh = Shader.Find("Standard");
+            if (sh == null) return null;
             m = template != null ? new Material(template) : new Material(sh);
             m.name = additive ? "MgFxAdd" : "MgFxAlpha";
             m.SetTexture("_BaseMap", tex);

@@ -209,7 +209,7 @@ namespace Overcooked.Minigame
             }
 
             var course = Oc2CourseData.GetCourse(_stageId);
-            if (course != null) Oc2AudioDirector.Instance.PlayCourseBgm(course);
+            if (course != null && Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.PlayCourseBgm(course);
             StartAmbience();   // after the BGM: PlayCourseBgm stops every loop
 
             if (_link != null)
@@ -488,7 +488,7 @@ namespace Overcooked.Minigame
             {
                 var b = f.bodies[s];
                 bool chopping = _spec.family == MinigameFamily.ChopTiming && b.Has(MgBodyFlags.Acting);
-                _avatars[s].Apply(b, _game, dt, chopping);
+                if (_avatars[s] != null) _avatars[s].Apply(b, _game, dt, chopping);
             }
             _arena.Sync(f, renderTick, dt);
             if (f.phase == MgPhase.Playing && !_warned10 && f.phaseTicksLeft <= 10 * MgRules.TickRate)
@@ -649,8 +649,8 @@ namespace Overcooked.Minigame
             {
                 _paused = !_paused;
                 Time.timeScale = _paused ? 0f : 1f;
-                Oc2AudioDirector.Instance.SetPauseDucking(_paused);
-                _hud.ShowPause(_paused, () => { _paused = false; Time.timeScale = 1f; Oc2AudioDirector.Instance.SetPauseDucking(false); _hud.ShowPause(false, null, null); },
+                if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.SetPauseDucking(_paused);
+                _hud.ShowPause(_paused, () => { _paused = false; Time.timeScale = 1f; if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.SetPauseDucking(false); _hud.ShowPause(false, null, null); },
                     ExitToWorldMap, Oc2Loc.T("미니게임 나가기"));
             }
             else

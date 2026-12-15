@@ -81,7 +81,9 @@ namespace Overcooked.Minigame
         public static void Surface(GameObject go, MgGround style, string dark, string light, Vector2 repeats, float smooth = 0.25f)
         {
             if (go == null || MgVisuals.LitShader == null) return;
-            go.GetComponent<Renderer>().sharedMaterial = GroundMat(style, Oc2Palette.Hex(dark), Oc2Palette.Hex(light), smooth, repeats);
+            var renderer = go.GetComponent<Renderer>();
+            if (renderer == null) return;
+            renderer.sharedMaterial = GroundMat(style, Oc2Palette.Hex(dark), Oc2Palette.Hex(light), smooth, repeats);
         }
 
         /// <summary>
@@ -91,9 +93,11 @@ namespace Overcooked.Minigame
         public static void Water(GameObject go, string deep, string shallow, Vector2 repeats, Vector2 drift)
         {
             if (go == null || MgVisuals.LitShader == null) return;
+            var renderer = go.GetComponent<Renderer>();
+            if (renderer == null) return;
             var m = GroundMat(MgGround.Water, Oc2Palette.Hex(deep), Oc2Palette.Hex(shallow), 0.9f, repeats);
             m.SetFloat("_BumpScale", 0.7f);
-            go.GetComponent<Renderer>().sharedMaterial = m;
+            renderer.sharedMaterial = m;
             var scroll = go.AddComponent<MgUvScroll>();
             scroll.material = m;
             scroll.speed = drift;

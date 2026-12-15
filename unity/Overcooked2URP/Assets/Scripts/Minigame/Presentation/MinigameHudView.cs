@@ -26,9 +26,13 @@ namespace Overcooked.Minigame
         private bool Mirrored => _spec != null && _spec.variant == MgVariant.MirrorInput;
 
         // The mirror kitchen (story-5-5/7-5) flips left/right for everyone: say so, or the controls feel broken.
-        private string RuleLine() => Mirrored
-            ? MinigameCatalog.RuleLineKo(_spec.family) + "\n" + Oc2Loc.T("거울 주방: 좌우 조작이 반대예요!")
-            : MinigameCatalog.RuleLineKo(_spec.family);
+        private string RuleLine()
+        {
+            if (_spec == null) return string.Empty;
+            return Mirrored
+                ? MinigameCatalog.RuleLineKo(_spec.family) + "\n" + Oc2Loc.T("거울 주방: 좌우 조작이 반대예요!")
+                : MinigameCatalog.RuleLineKo(_spec.family);
+        }
 
         private string MirrorPrefix() => Mirrored ? Oc2Loc.T("[좌우 반대] ") : "";
 
@@ -62,6 +66,7 @@ namespace Overcooked.Minigame
 
         public static MinigameHudView Create(Oc2AssetCatalog catalog, MinigameSpec spec, Camera cam)
         {
+            if (spec == null) throw new ArgumentNullException(nameof(spec));
             var go = new GameObject("MinigameHud");
             Oc2UiFactory.EnsureOverlayCanvas(go, 40);
             var hud = go.AddComponent<MinigameHudView>();
