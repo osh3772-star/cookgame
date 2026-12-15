@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Unity.Netcode;
 using UnityEngine;
@@ -13,7 +14,7 @@ namespace Overcooked
         private const string KitchenScene = "KitchenStageScene";
         private const string ProxyResource = "Oc2OnlineChefProxy";
         private const double MapSyncInterval = 1.0 / 25.0;
-        private static string MenuHint => Oc2Loc.T("방을 만들거나 친구에게 받은 코드로 참가하세요.");
+        private static string MenuHint => Oc2Loc.T("방을 만들거나 목록에서 방을 골라 참가하세요.");
 
         private enum Phase { Menu, Lobby, Map, LoadingKitchen, Kitchen, LoadingMinigame, Minigame }
 
@@ -51,6 +52,11 @@ namespace Overcooked
         private string _status = MenuHint;
         private Oc2OnlineKitchenPanel _panel;
         private Transform _panelParent;
+        private IReadOnlyList<Oc2RoomListEntry> _rooms = Array.Empty<Oc2RoomListEntry>();
+        private bool _roomsLoading;
+        private string _roomsStatus = string.Empty;
+        private int _roomsVersion;
+        private bool _roomsLoadedForMenu;
         private double _nextMapSync;
         private Vector3 _truckPosition;
         private float _truckYaw;
@@ -112,10 +118,11 @@ namespace Overcooked
             if (_panelParent == parent) return;
             _panelParent = parent;
             _panel = new Oc2OnlineKitchenPanel(parent,
-                () => _ = EnterAsync(true, null),
-                code => _ = EnterAsync(false, code),
+                name => _ = EnterHostWithNameAsync(name),
+                id => _ = EnterGuestByIdAsync(id),
                 () => GUIUtility.systemCopyBuffer = _hostCode ?? string.Empty,
-                ChangeRoster, Ready, Back);
+                ChangeRoster, Ready, Back,
+                () => _ = RefreshRoomsAsync());
         }
 
         private async Task EnterDevelopmentSessionAsync()
@@ -152,6 +159,40 @@ namespace Overcooked
         {
             if (_working || _phase != Phase.Menu || (!host && string.IsNullOrWhiteSpace(joinCode))) return;
 
+            await ConnectAndSetupAsync(host, async () =>
+            {
+                if (host)
+                {
+                    _hostCode = await Oc2NetSession.CreateHostAsync(2);
+                    return !string.IsNullOrEmpty(_hostCode) && _manager.IsHost;
+                }
+                return await Oc2NetSession.JoinAsync(joinCode) && _manager.IsConnectedClient;
+            }, host ? Oc2Loc.T("방을 만들지 못했습니다. 다시 시도해 주세요.")
+                : Oc2Loc.T("참가하지 못했습니다. 방 코드와 연결을 확인해 주세요."));
+        }
+
+        private async Task EnterHostWithNameAsync(string roomName)
+        {
+            if (_working || _phase != Phase.Menu) return;
+
+            await ConnectAndSetupAsync(true, async () =>
+            {
+                _hostCode = await Oc2NetSession.CreateHostAsync(roomName, 2);
+                return !string.IsNullOrEmpty(_hostCode) && _manager.IsHost;
+            }, Oc2Loc.T("방을 만들지 못했습니다. 다시 시도해 주세요."));
+        }
+
+        private async Task EnterGuestByIdAsync(string sessionId)
+        {
+            if (_working || _phase != Phase.Menu || string.IsNullOrWhiteSpace(sessionId)) return;
+
+            await ConnectAndSetupAsync(false,
+                async () => await Oc2NetSession.JoinByIdAsync(sessionId) && _manager.IsConnectedClient,
+                Oc2Loc.T("참가하지 못했습니다. 방이 가득 찼거나 사라졌을 수 있습니다."));
+        }
+
+        private async Task ConnectAndSetupAsync(bool host, Func<Task<bool>> connect, string failureMessage)
+        {
             Application.runInBackground = true;
             _working = true;
             _phase = Phase.Lobby;
@@ -174,14 +215,10 @@ namespace Overcooked
                 if (!EnsureManager()) throw new InvalidOperationException("The kitchen network prefab is unavailable.");
 
                 await PlayerAuthentication.SignedIn;
-                if (host)
-                {
-                    _hostCode = await Oc2NetSession.CreateHostAsync(2);
-                    if (string.IsNullOrEmpty(_hostCode) || !_manager.IsHost)
-                        throw new InvalidOperationException("Relay could not create the session.");
-                }
-                else if (!await Oc2NetSession.JoinAsync(joinCode) || !_manager.IsConnectedClient)
-                    throw new InvalidOperationException("Relay could not join the session.");
+                if (!await connect())
+                    throw new InvalidOperationException(host
+                        ? "Relay could not create the session."
+                        : "Relay could not join the session.");
 
                 if (_disconnectedWhileWorking)
                     throw new InvalidOperationException("The guest lost its connection during setup.");
@@ -200,8 +237,30 @@ namespace Overcooked
             catch (Exception ex)
             {
                 Debug.LogWarning($"[Oc2OnlineKitchen] {ex.Message}");
-                await ReturnToMenuAsync(host ? Oc2Loc.T("방을 만들지 못했습니다. 다시 시도해 주세요.")
-                    : Oc2Loc.T("참가하지 못했습니다. 방 코드와 연결을 확인해 주세요."));
+                await ReturnToMenuAsync(failureMessage);
+            }
+        }
+
+        private async Task RefreshRoomsAsync()
+        {
+            if (_phase != Phase.Menu || _roomsLoading) return;
+
+            _roomsLoading = true;
+            try
+            {
+                _rooms = await Oc2NetSession.QueryRoomsAsync();
+                _roomsStatus = Oc2Loc.T("방 {0}개 · 새로고침됨", _rooms.Count);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[Oc2OnlineKitchen] RefreshRooms failed: {ex.GetType().Name}: {ex.Message}");
+                _rooms = Array.Empty<Oc2RoomListEntry>();
+                _roomsStatus = Oc2Loc.T("방 목록을 불러오지 못했습니다.");
+            }
+            finally
+            {
+                _roomsLoading = false;
+                _roomsVersion++;
             }
         }
 
@@ -383,6 +442,7 @@ namespace Overcooked
         {
             if (!_hostRole || !_guestId.HasValue || _working) return;
             _stageId = string.IsNullOrEmpty(stageId) ? null : stageId;
+            if (!string.IsNullOrEmpty(_stageId)) _ = Oc2NetSession.SetStageAsync(_stageId);
             _ = LoadKitchenAsync();
             if (_phase == Phase.LoadingKitchen)
                 _room.SendSignal(_guestId.Value, Oc2RoomSignal.LoadKitchen, PackRoster(), _stageId);
@@ -442,6 +502,7 @@ namespace Overcooked
         {
             if (!_hostRole || !_guestId.HasValue || _working || _phase != Phase.Map) return;
             _stageId = string.IsNullOrEmpty(stageId) ? null : stageId;
+            if (!string.IsNullOrEmpty(_stageId)) _ = Oc2NetSession.SetStageAsync(_stageId);
             _room.SendSignal(_guestId.Value, Oc2RoomSignal.LoadMinigame, PackRoster(), _stageId);
             _ = LoadMinigameAsync();
         }
@@ -662,8 +723,15 @@ namespace Overcooked
             if (_panelParent == null) return false;
             bool choosingChef = _phase == Phase.Lobby && _room != null && !_working;
             RenderTexture preview = menuVisible ? world.hudView?.ShowOnlineChefPreview(choosingChef ? _localRoster : null) : null;
+            if (!menuVisible) _roomsLoadedForMenu = false;
+            else if (!_roomsLoadedForMenu)
+            {
+                _roomsLoadedForMenu = true;
+                _ = RefreshRoomsAsync();
+            }
             _panel.Refresh(menuVisible, inGame, _phase == Phase.Map, choosingChef, _working, _localReady, _status,
-                _phase == Phase.Lobby && !_guestId.HasValue ? _hostCode : null, _localRoster, preview);
+                _phase == Phase.Lobby && !_guestId.HasValue ? _hostCode : null, _localRoster, preview,
+                _rooms, _roomsLoading, _roomsStatus, _roomsVersion);
             return menuVisible;
         }
 

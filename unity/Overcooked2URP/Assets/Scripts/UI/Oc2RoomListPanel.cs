@@ -97,6 +97,8 @@ namespace Overcooked
         private readonly RectTransform _rows;
         private readonly TextMeshProUGUI _prompt;
         private readonly TextMeshProUGUI _statusLabel;
+        // 코드팀 통합: 방 이름 입력란 (작업 지시 "로비 이름 입력 포함").
+        private readonly TMP_InputField _nameField;
         private readonly Button _refreshButton;
         private readonly Button _joinButton;
         private readonly RectTransform _listPanel;
@@ -122,6 +124,9 @@ namespace Overcooked
 
         public GameObject Root { get; }
         public bool Visible => Root.activeSelf;
+
+        // 코드팀 통합: 방 이름 입력란의 현재 텍스트. 비어 있으면 자동으로 이름이 생성된다.
+        public string RoomName => _nameField != null ? _nameField.text : string.Empty;
 
         public Oc2RoomListPanel(Transform parent, Action onCreateRoom, Action onRefresh, Action<string> onJoin, Action onBack)
         {
@@ -149,6 +154,9 @@ namespace Overcooked
             _prompt = prompt;
             var hostVisual = CreateLeftActionVisual("HostRoom", Oc2Loc.T("방 만들기"),
                 () => { if (Visible) _onCreateRoom?.Invoke(); });
+            // 코드팀 통합: hostVisual 다음, refreshVisual 전에 만들어 시각 순서를
+            // 방 만들기 → 방 이름 입력 → 새로고침 → 상태 → 뒤로 가기로 한다.
+            _nameField = CreateNameField();
             var refreshVisual = CreateLeftActionVisual("RefreshRoom", Oc2Loc.T("새로고침"),
                 () => { if (Visible) _onRefresh?.Invoke(); });
             _refreshButton = refreshVisual.Button;
@@ -165,6 +173,8 @@ namespace Overcooked
                 () => { if (Visible) _onBack?.Invoke(); });
 
             RegisterAction(hostVisual);
+            // 코드팀 통합: 방 이름 입력란을 방 만들기 다음, 새로고침 전에 등록한다.
+            Register(_nameField, Oc2RoomListStyle.RowColor, Oc2RoomListStyle.FocusColor, null, null, null, Oc2RoomListStyle.ActionRowHeight);
             RegisterAction(refreshVisual);
 
             RectTransform content;
@@ -384,6 +394,33 @@ namespace Overcooked
         {
             Register(visual.Button, visual.BaseColor, visual.FocusColor, visual.Label, visual.Icon, null,
                 Oc2RoomListStyle.ActionRowHeight);
+        }
+
+        // 코드팀 통합: 방 이름 입력란. 작업 지시 "로비 이름 입력 포함"에 따른 것으로,
+        // 디자인 명세 §8의 "방 이름 지정 UI는 만들지 않는다"와 달리 지시가 우선한다.
+        // 생성자 시그니처는 바꾸지 않고, 방 만들기 콜백이 RoomName 프로퍼티로 값을 읽는다.
+        private TMP_InputField CreateNameField()
+        {
+            var row = Oc2UiFactory.CreatePanel("RoomNameInput", _rows, _catalog, Oc2RoomListStyle.RowColor,
+                new Vector2(Oc2RoomListStyle.ActionRowWidth, Oc2RoomListStyle.ActionRowHeight), Top, Top, Vector2.zero);
+            var input = row.gameObject.AddComponent<TMP_InputField>();
+            input.targetGraphic = row.GetComponent<Image>();
+            input.textViewport = row;
+            input.characterLimit = 24;
+            input.contentType = TMP_InputField.ContentType.Standard;
+            input.textComponent = CreateFieldLabel(row, "Text", string.Empty, Oc2RoomListStyle.HudTextLight);
+            input.placeholder = CreateFieldLabel(row, "Placeholder", Oc2Loc.T("방 이름 입력"), Oc2RoomListStyle.HudTextMuted);
+            return input;
+        }
+
+        private TextMeshProUGUI CreateFieldLabel(RectTransform row, string name, string text, Color color)
+        {
+            var label = Oc2UiFactory.CreateText(name, row, _catalog, text, 28f, color,
+                TextAlignmentOptions.MidlineLeft, false);
+            label.rectTransform.offsetMin = new Vector2(24f, 5f);
+            label.rectTransform.offsetMax = new Vector2(-18f, -5f);
+            label.raycastTarget = false;
+            return label;
         }
 
         // CreateButton이 기본으로 붙이는 포커스 아트와 테두리를 끈다.

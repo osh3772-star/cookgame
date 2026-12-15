@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,10 +9,8 @@ namespace Overcooked
     internal sealed class Oc2OnlineKitchenPanel
     {
         private readonly Oc2FrontMenu _menu;
+        private readonly Oc2RoomListPanel _listPanel;
         private readonly TextMeshProUGUI _roomStatus;
-        private readonly TMP_InputField _input;
-        private readonly Button _host;
-        private readonly Button _join;
         private readonly Button _copy;
         private readonly TextMeshProUGUI _copyText;
         private readonly Button _previous;
@@ -28,21 +27,20 @@ namespace Overcooked
 
         private bool _choosingChef;
         private bool _gamePanelOnMap = true;
-        private bool _working;
         private int _roster = -1;
         private string _status;
         private string _code;
+        private int _lastRoomsVersion = -1;
+        private bool _lastRoomsLoading;
+        private string _lastRoomsStatus = string.Empty;
 
-        public Oc2OnlineKitchenPanel(Transform parent, Action host, Action<string> join,
-            Action copy, Action<int> changeRoster, Action ready, Action back)
+        public Oc2OnlineKitchenPanel(Transform parent, Action<string> host, Action<string> joinById,
+            Action copy, Action<int> changeRoster, Action ready, Action back, Action refreshRooms)
         {
             _back = back;
             var catalog = Oc2AssetCatalog.LoadDefault();
             _menu = new Oc2FrontMenu("OnlinePlayMenu", parent, catalog, Oc2Loc.T("온라인 2인"));
             _roomStatus = _menu.AddStatus("RoomStatus", string.Empty);
-            _host = _menu.AddAction("HostRoom", Oc2Loc.T("방 만들기"), host);
-            _input = _menu.AddCodeField("JoinCodeInput", Oc2Loc.T("방 코드 입력"));
-            _join = _menu.AddAction("JoinRoom", Oc2Loc.T("코드로 참가"), () => join(_input.text));
             _copy = _menu.AddAction("CopyJoinCode", string.Empty, copy);
             _copyText = _copy.GetComponentInChildren<TextMeshProUGUI>();
             _previous = _menu.AddAction("PreviousChef", Oc2Loc.T("이전 캐릭터"), () => changeRoster(-1));
@@ -51,11 +49,8 @@ namespace Overcooked
             _backButton = _menu.AddAction("Back", Oc2Loc.T("뒤로 가기"), back);
             _backText = _backButton.GetComponentInChildren<TextMeshProUGUI>();
 
-            _input.onValueChanged.AddListener(_ => RefreshJoin());
-            _input.onSubmit.AddListener(value =>
-            {
-                if (_join.IsInteractable() && _join.gameObject.activeInHierarchy) join(value);
-            });
+            _listPanel = new Oc2RoomListPanel(parent,
+                () => host(_listPanel.RoomName), refreshRooms, joinById, back);
 
             var center = new Vector2(0.72f, 0.5f);
             _portraitFrame = Oc2UiFactory.CreatePanel("OnlineChefPortrait", _menu.Root.transform, catalog,
@@ -90,7 +85,8 @@ namespace Overcooked
         }
 
         public void Refresh(bool menuVisible, bool inGame, bool onMap, bool choosingChef, bool working, bool ready,
-            string status, string code, int roster, RenderTexture portrait)
+            string status, string code, int roster, RenderTexture portrait,
+            IReadOnlyList<Oc2RoomListEntry> rooms, bool roomsLoading, string roomsStatus, int roomsVersion)
         {
             _gamePanel.gameObject.SetActive(inGame);
             if (inGame && onMap != _gamePanelOnMap)
@@ -106,11 +102,35 @@ namespace Overcooked
             if (!menuVisible)
             {
                 _menu.SetVisible(false);
+                _listPanel.SetVisible(false);
                 return;
             }
 
+            if (!choosingChef)
+            {
+                _menu.SetVisible(false);
+                _listPanel.SetVisible(true);
+                if (_lastRoomsLoading != roomsLoading)
+                {
+                    _lastRoomsLoading = roomsLoading;
+                    _listPanel.SetLoading(roomsLoading);
+                }
+                if (_lastRoomsVersion != roomsVersion)
+                {
+                    _lastRoomsVersion = roomsVersion;
+                    _listPanel.SetRooms(rooms);
+                }
+                if (_lastRoomsStatus != roomsStatus)
+                {
+                    _lastRoomsStatus = roomsStatus;
+                    _listPanel.SetStatus(roomsStatus);
+                }
+                _choosingChef = choosingChef;
+                return;
+            }
+
+            _listPanel.SetVisible(false);
             bool newSelectionScreen = choosingChef && !_choosingChef;
-            _working = working;
             if (_code != code)
             {
                 _code = code;
@@ -125,29 +145,24 @@ namespace Overcooked
             }
             _choosingChef = choosingChef;
 
-            Show(_host, !choosingChef && !working);
-            Show(_input, !choosingChef && !working);
-            Show(_join, !choosingChef && !working);
             Show(_copy, choosingChef && !string.IsNullOrEmpty(code));
             Show(_previous, choosingChef && !ready);
             Show(_next, choosingChef && !ready);
             Show(_ready, choosingChef && !ready);
             Show(_backButton, !working);
             _backText.text = choosingChef ? Oc2Loc.T("방 나가기") : Oc2Loc.T("뒤로 가기");
-            RefreshJoin();
 
             _portraitFrame.gameObject.SetActive(choosingChef && portrait != null);
             _portrait.texture = portrait;
-            if (!_menu.Visible) _menu.SetVisible(true, choosingChef ? _next : _host);
+            if (!_menu.Visible) _menu.SetVisible(true, _next);
             else if (newSelectionScreen) _menu.RefreshFocus(_next);
             else _menu.RefreshFocus();
         }
 
-        public void HandleInput() => _menu.HandleInput(_back);
-
-        private void RefreshJoin()
+        public void HandleInput()
         {
-            _join.interactable = !_working && !string.IsNullOrWhiteSpace(_input.text);
+            if (_listPanel.Visible) _listPanel.HandleInput(_back);
+            else _menu.HandleInput(_back);
         }
 
         private static void Show(Selectable item, bool visible)
