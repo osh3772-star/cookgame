@@ -39,7 +39,7 @@ namespace Overcooked.Reviewed
             _floors = World5SchoolCourses.Floors(course.courseId);
             _portalPoints = World5SchoolCourses.Portals(course.courseId);
 
-            if (!_isSchool)
+            if (!_isSchool && _floors != null && _floors.Length >= 4)
             {
                 _platforms = new World3WaterRig.Deck[2];
                 _platformPos = new Vector2[2];
@@ -79,10 +79,14 @@ namespace Overcooked.Reviewed
         // needs the crossing depends on their partner working the lever.
         public void DriveJoystick(ChefController chef, KitchenStation station, Vector2 input, float dt)
         {
-            if (_platforms == null || station == null || station.Spec.kind != StationKind.Joystick) return;
-            int deckIndex = station.Spec.stationId.StartsWith("west_", StringComparison.Ordinal) ? 1 : 0;
+            if (_platforms == null || chef == null || station == null || station.Spec == null
+                || station.Spec.kind != StationKind.Joystick) return;
+            int deckIndex = station.Spec.stationId != null
+                && station.Spec.stationId.StartsWith("west_", StringComparison.Ordinal) ? 1 : 0;
+            float clampedY = Mathf.Clamp(input.y, -1f, 1f);
+            float clampedDt = Mathf.Clamp(dt, 0f, 0.1f);
             _platformPos[deckIndex].y = Mathf.Clamp(
-                _platformPos[deckIndex].y + input.y * PlatformSpeed * dt, -PlatformZLimit, PlatformZLimit);
+                _platformPos[deckIndex].y + clampedY * PlatformSpeed * clampedDt, -PlatformZLimit, PlatformZLimit);
         }
 
         public void Step(float dt, IList<ChefController> chefs)
@@ -115,6 +119,7 @@ namespace Overcooked.Reviewed
         private void StepSteppingStones(IList<ChefController> chefs)
         {
             if (!_isSchool) return;
+            if (_floors == null || _floors.Length < 4) return;
             float phase = Mathf.Repeat(_runtime, StoneCycle);
             bool hidden = phase >= StoneHiddenAt;
             _decor.SetSteppingStones(!hidden, phase >= StoneWarningAt && !hidden, _runtime);

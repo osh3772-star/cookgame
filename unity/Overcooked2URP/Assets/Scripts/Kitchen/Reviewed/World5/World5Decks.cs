@@ -80,7 +80,12 @@ namespace Overcooked.Reviewed
             _deck = new World3WaterRig.Deck(transform, name, home, half);
             _destination = destination;
             _shuttlePos = home;
-            foreach (string id in stationIds) FindStation(id).transform.SetParent(_deck.Pivot, true);
+            foreach (string id in stationIds)
+            {
+                var station = FindStation(id);
+                if (station == null) continue;
+                station.transform.SetParent(_deck.Pivot, true);
+            }
         }
 
         // The shuttle rails run along X between the home and destination docks;

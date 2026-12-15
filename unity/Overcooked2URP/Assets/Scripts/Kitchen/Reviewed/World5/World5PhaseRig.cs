@@ -60,6 +60,8 @@ namespace Overcooked.Reviewed
 
         public World5PhaseRig(KitchenMatchDirector match, Transform root, Light keyLight, Light fillLight)
         {
+            if (root == null) throw new ArgumentNullException(nameof(root));
+            if (match?.Course == null) throw new ArgumentNullException(nameof(match));
             _match = match;
             _root = root;
             _scenery = root.gameObject.AddComponent<World5PhaseScenery>();
@@ -159,7 +161,6 @@ namespace Overcooked.Reviewed
         private void SwitchPhase(int next, IList<ChefController> chefs)
         {
             int previous = PhaseIndex;
-            PhaseIndex = next;
             // Final QA step 4: the final phase adds seafood pasta orders to
             // the menu (tickets already issued are unaffected — SelectOrderMenu
             // only changes what the order pool deals next).
@@ -178,11 +179,13 @@ namespace Overcooked.Reviewed
                 station.transform.position = PhasePosition(station.Spec.position, next);
                 station.transform.rotation = Quaternion.Euler(0f, station.Spec.yawDeg + (next == 2 ? 180f : 0f), 0f);
             }
-            foreach (var chef in chefs)
-            {
-                var anchor = chef.ChefIndex == 0 ? _match.Course.chef1Spawn : _match.Course.chef2Spawn;
-                chef.transform.position = SafePosition(chef.transform.position, anchor, previous, next, 0.29f);
-            }
+            if (chefs != null)
+                foreach (var chef in chefs)
+                {
+                    if (chef == null) continue;
+                    var anchor = chef.ChefIndex == 0 ? _match.Course.chef1Spawn : _match.Course.chef2Spawn;
+                    chef.transform.position = SafePosition(chef.transform.position, anchor, previous, next, 0.29f);
+                }
             foreach (var item in _match.FloorItems)
             {
                 if (item == null) continue;
@@ -196,6 +199,9 @@ namespace Overcooked.Reviewed
             }
             _match.hudView?.ShowBanner(PhaseNames[next], Oc2Palette.StatusEmerald, 2.0f);
             Oc2AudioDirector.Instance.PlaySfx("round_go_01", 0.78f);
+            // Commit the index last: if any step above throws, the old index
+            // still matches the layout that is actually in place.
+            PhaseIndex = next;
         }
 
         private Vector3 SafePosition(Vector3 position, Vector3 fallback, int oldPhase, int newPhase, float radius)

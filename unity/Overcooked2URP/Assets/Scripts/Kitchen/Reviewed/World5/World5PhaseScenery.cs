@@ -20,6 +20,7 @@ namespace Overcooked.Reviewed
 
         public void ShowPhase(int phase, Rect[] floors)
         {
+            if (floors == null) return;
             if (_phase != null)
             {
                 _phase.gameObject.SetActive(false);

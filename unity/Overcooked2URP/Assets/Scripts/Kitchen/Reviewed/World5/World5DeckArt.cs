@@ -20,6 +20,7 @@ namespace Overcooked.Reviewed
 
         public void BuildPond(Rect[] banks, Transform raft, Vector2 half, Light key, Light fill)
         {
+            if (banks == null || banks.Length < 3) return;
             Lighting(key, fill, "#FFE5AE", "#B1D7CC", "#47766F", "#5F8F86", 1.42f);
             var clay = _art.Paint("#6D493B");
             var lacquer = _art.Paint("#995F4D");
@@ -74,6 +75,7 @@ namespace Overcooked.Reviewed
 
         public void BuildBalloon(Rect[] slabs, Light key, Light fill)
         {
+            if (slabs == null || slabs.Length < 3) return;
             Lighting(key, fill, "#FFECC3", "#C8E8FF", "#6A7D9B", "#8FB9DF", 1.55f);
             Material cobalt = _art.Paint("#46637D");
             Material sand = _art.Paint("#D7AB78");
@@ -133,6 +135,7 @@ namespace Overcooked.Reviewed
 
         public void BuildMine(Rect[] platforms, Transform trolley, Vector2 half, Light key, Light fill)
         {
+            if (platforms == null || platforms.Length < 3) return;
             Lighting(key, fill, "#FFD799", "#A9AEC7", "#643F3A", "#47323E", 1.33f);
             Material ore = _art.Paint("#3C3345");
             Material graphite = _art.Paint("#292B3B");
