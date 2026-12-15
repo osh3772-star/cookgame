@@ -115,7 +115,7 @@ namespace Overcooked
                     "chicken:cooked" => "cooked_chicken",
                     "rice:cooked" => "cooked_rice",
                     "beef:cooked" => "cooked_beef",
-                    _ => tokens[i].Substring(0, tokens[i].IndexOf(':'))
+                    _ => tokens[i].IndexOf(':') < 0 ? tokens[i] : tokens[i].Substring(0, tokens[i].IndexOf(':'))
                 };
             }
             return new CourseRecipeSpec

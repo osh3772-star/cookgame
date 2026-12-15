@@ -32,44 +32,65 @@ namespace Overcooked
         }
 
         // The recipe match builds token lists for every smoothie recipe; jug
-        // contents only change by adding fruit (count grows) or emptying, so
-        // the answer is reused until the jug or its fruit count changes.
+        // The answer is reused until the jug or its contents change; the
+        // same fruit count with different fruit must not reuse the answer.
         private KitchenItemData _readyJug;
-        private int _readyCount = -1;
+        private int _readySignature = -1;
         private bool _readyResult;
 
         private bool IsBlendReadyCached(KitchenItemData jug)
         {
-            int count = jug.contentTokens.Count;
-            if (!ReferenceEquals(jug, _readyJug) || count != _readyCount)
+            int signature = ContentSignature(jug);
+            if (!ReferenceEquals(jug, _readyJug) || signature != _readySignature)
             {
                 _readyJug = jug;
-                _readyCount = count;
+                _readySignature = signature;
                 _readyResult = BeachProcessRules.IsBlendReady(_director.Course, jug);
             }
             return _readyResult;
         }
 
+        private static int ContentSignature(KitchenItemData jug)
+        {
+            unchecked
+            {
+                int hash = 17;
+                if (jug.contentTokens != null)
+                    foreach (string token in jug.contentTokens)
+                        hash = hash * 31 + (token == null ? 0 : token.GetHashCode());
+                return hash;
+            }
+        }
+
+        private void StopBlending()
+        {
+            IsBlending = false;
+            if (_loopActive)
+            {
+                _loopActive = false;
+                if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.StopLoop(BlendLoopId);
+            }
+            if (_wobbleActive)
+            {
+                _wobbleActive = false;
+                _blendAnimTime = 0f;
+                ResetJugWobble();
+            }
+        }
+
         private void Update()
         {
-            if (_director == null || _director.State != KitchenMatchState.Playing || Station == null) return;
+            if (_director == null || _director.State != KitchenMatchState.Playing || Station == null)
+            {
+                StopBlending();
+                return;
+            }
             var jug = Station.Item;
             bool ready = jug != null && jug.kind == HeldItemKind.BlenderJug && !jug.HasBlendedDrink
                 && IsBlendReadyCached(jug);
             if (!ready)
             {
-                IsBlending = false;
-                if (_loopActive)
-                {
-                    _loopActive = false;
-                    Oc2AudioDirector.Instance.StopLoop(BlendLoopId);
-                }
-                if (_wobbleActive)
-                {
-                    _wobbleActive = false;
-                    _blendAnimTime = 0f;
-                    ResetJugWobble();
-                }
+                StopBlending();
                 return;
             }
 
@@ -87,10 +108,22 @@ namespace Overcooked
             _wobbleActive = true;
             ApplyJugWobble();
 
-            jug.progress01 += Time.deltaTime / BlendSeconds;
+            // The host owns progress; the guest's progress01 arrives via
+            // station-progress replication (Oc2OnlineDynamics).
+            if (!_director.IsOnlinePrototypeClient)
+                jug.progress01 += Time.deltaTime / BlendSeconds;
             if (jug.progress01 >= 1f)
             {
                 var recipe = BeachProcessRules.BlendedDrinkRecipe(_director.Course, jug);
+                if (recipe == null)
+                {
+                    // Ready said yes but no drink matches: keep the fruit
+                    // instead of clearing it, and drop the cached answer.
+                    _readyJug = null;
+                    _readyResult = false;
+                    StopBlending();
+                    return;
+                }
                 jug.contentTokens.Clear();
                 jug.ingredientId = recipe.recipeId;
                 jug.prepState = IngredientPrepState.Blended;
@@ -273,7 +306,7 @@ namespace Overcooked
 
             var item = Station.Item;
             IsCooking = item != null && BeachProcessRules.IsSkewerRaw(item);
-            if (IsCooking)
+            if (IsCooking && !_director.IsOnlinePrototypeClient)
             {
                 item.progress01 += dt * CookRateFactor / CookSecondsAtFullRate;
                 if (item.progress01 >= 1f)
