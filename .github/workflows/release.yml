@@ -1,0 +1,78 @@
+# Automatic game release.
+#
+# Every push to main (and the "Run workflow" button) runs tools/release.ps1 on
+# the self-hosted Windows runner, the PC that has Unity installed. The script
+# builds the newest main in its own worktree, runs the EditMode and PlayMode
+# tests, and only when both pass builds the game and publishes the GitHub
+# release that the launcher downloads. A failing test stops the release.
+#
+# Runner setup and the optional repository variables are described in
+# docs/auto-release-runner.md.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'handoff/**'
+      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: 'Publish as a draft release'
+        type: boolean
+        default: false
+      playmode:
+        description: 'Run the PlayMode tests before building'
+        type: boolean
+        default: true
+
+# One release at a time. A push that lands while a release is running waits,
+# then builds the newest main, so nothing is cut off half-published.
+concurrency:
+  group: game-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: [self-hosted, windows]
+    timeout-minutes: 360
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      UNITY_EXE: ${{ vars.UNITY_EXE || 'C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe' }}
+    steps:
+      - name: Check out (full history, the release worktree fast-forwards from it)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build, test and publish
+        shell: powershell
+        run: |
+          # Kept beside the runner's checkout, apart from any copy used by hand,
+          # so the runner always builds what it just fetched.
+          $work = Split-Path -Parent $env:GITHUB_WORKSPACE
+          $releaseArgs = @{
+            UnityExe     = $env:UNITY_EXE
+            ReleaseWt    = Join-Path $work 'oc2-release-wt'
+            StageRoot    = Join-Path $work 'oc2-release-stage'
+            PlayModeGate = ('${{ github.event_name }}' -ne 'workflow_dispatch') -or ('${{ inputs.playmode }}' -eq 'true')
+            Draft        = ('${{ inputs.draft }}' -eq 'true')
+          }
+          & .\tools\release.ps1 @releaseArgs
+          if (-not $?) { exit 1 }
+
+      - name: Keep test results and Unity logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-logs-${{ github.run_number }}
+          path: |
+            ${{ runner.workspace }}\oc2-release-stage\*-results.xml
+            ${{ runner.workspace }}\oc2-release-stage\*.log
+          if-no-files-found: ignore
+          retention-days: 14
