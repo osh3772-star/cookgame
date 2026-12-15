@@ -413,6 +413,11 @@ namespace Overcooked
                     if (_probe != null) Director.SetOnlineHostInputSource(ReadLocalInput);
                     Director.SetOnlineReturnToMap(HostReturnToMapFromKitchen);
                     TrySpawnChefs();
+                    if (_peerReadyPending && _guestId.HasValue)
+                    {
+                        _peerReadyPending = false;
+                        OnPeerReady(_guestId.Value);
+                    }
                 }
                 else
                 {
@@ -530,6 +535,7 @@ namespace Overcooked
                     _dynamics = null;
                     Director = null;
                     _guestSceneReady = _kitchenPeerReady = _proxiesSpawned = false;
+                _peerReadyPending = false;
                 }
                 Minigame.MinigameDirector.Instance?.ReleaseForSceneTransition(WorldMapScene);
                 _minigame?.Dispose();
@@ -583,9 +589,19 @@ namespace Overcooked
             proxy.NetworkObject.SpawnWithOwnership(owner);
         }
 
+        private bool _peerReadyPending;
+
         internal void OnPeerReady(ulong clientId)
         {
-            if (!_hostRole || _kitchenPeerReady || _guestId != clientId || Director == null) return;
+            if (!_hostRole || _kitchenPeerReady || _guestId != clientId) return;
+            if (Director == null)
+            {
+                // The guest signalled ready before the host kitchen exists:
+                // remember it and drain it once the kitchen finishes loading,
+                // or the run never starts.
+                _peerReadyPending = true;
+                return;
+            }
 
             _kitchenPeerReady = true;
             Director.SetOnlinePeerConnected(true);
@@ -772,13 +788,20 @@ namespace Overcooked
             _hostCode = null;
             _status = message;
             Director?.SetOnlinePeerConnected(false);
-            _probe?.Tick(Director, false, _status, force: true);
-            _probe = null;
-            Minigame.MinigameDirector.Instance?.ReleaseForSceneTransition(WorldMapScene);
-            _minigame?.Dispose();
-            _minigame = null;
-            _room?.Dispose();
-            _room = null;
+            try
+            {
+                _probe?.Tick(Director, false, _status, force: true);
+                _probe = null;
+                Minigame.MinigameDirector.Instance?.ReleaseForSceneTransition(WorldMapScene);
+                _minigame?.Dispose();
+                _minigame = null;
+                _room?.Dispose();
+                _room = null;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[Oc2OnlineKitchen] Return-to-menu cleanup failed: {ex.GetType().Name}: {ex.Message}");
+            }
 
             try
             {
