@@ -62,8 +62,8 @@ namespace Overcooked
 
         public void CelebrateDiners(Vector3 stationPosition)
         {
-            if (_servedPizzas[0] == null) return;
             int table = stationPosition.z < 0f ? 0 : 1;
+            if (_servedPizzas[table] == null) return;
             _servedPizzas[table].SetActive(true);
             _serveUntil[table] = Time.time + 3.2f;
         }
@@ -183,7 +183,8 @@ namespace Overcooked
 
         private void BuildIslands(KitchenCourseSpec course)
         {
-            var floors = course.world3Castle.walkableAreas;
+            var floors = course?.world3Castle?.walkableAreas;
+            if (floors == null || floors.Length < 4) return;
             Deck("Herb wing", floors[0], pavers: true);
             Deck("Cook island", floors[1], pavers: true);
             Deck("Service wing", floors[2], pavers: true);
@@ -231,7 +232,8 @@ namespace Overcooked
 
         private void BuildHatchCourt(KitchenCourseSpec course)
         {
-            var areas = course.world3Castle.walkableAreas;
+            var areas = course?.world3Castle?.walkableAreas;
+            if (areas == null || areas.Length < 3) return;
             // Step 3: banks deck only their own rooms; areas[2] is just the hatch
             // pocket, so the canal strip between the banks stays open water.
             Deck("Cook bank", Rect.MinMaxRect(areas[0].xMin, areas[0].yMin, areas[0].xMax, areas[0].yMax),

@@ -667,7 +667,24 @@ namespace Overcooked
             return false;
         }
 
-        public Transform GetSurfaceParent(Vector3 worldPos) => transform;
+        public Transform GetSurfaceParent(Vector3 worldPos)
+        {
+            // Floor items dropped on a cart must parent to the moving cart
+            // pivot, not the static rig root, or they stay behind as it slides.
+            Transform best = null;
+            float bestDistance = float.MaxValue;
+            if (CartLeftPivot != null)
+            {
+                float d = Mathf.Abs(worldPos.x - CartLeftPivot.position.x);
+                if (d < bestDistance) { bestDistance = d; best = CartLeftPivot; }
+            }
+            if (CartRightPivot != null)
+            {
+                float d = Mathf.Abs(worldPos.x - CartRightPivot.position.x);
+                if (d < bestDistance) { bestDistance = d; best = CartRightPivot; }
+            }
+            return bestDistance <= 1.74f ? best : null;
+        }
     }
 
     /// <summary>

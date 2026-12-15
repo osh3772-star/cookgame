@@ -532,7 +532,7 @@ namespace Overcooked
                     _waveTimer = WaveSecondSeconds - WaveFirstSeconds;
                     if (Match.hudView != null)
                         Match.hudView.ShowBanner(Oc2Loc.T("파도가 주방을 재배치했습니다!"), Oc2Palette.AccentGold, 1.6f);
-                    Oc2AudioDirector.Instance.PlaySfx("order_new_01", 0.7f);
+                    if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.PlaySfx("order_new_01", 0.7f);
                 }
             }
 

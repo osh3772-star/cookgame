@@ -301,7 +301,8 @@ namespace Overcooked.Minigame
             var be = f.entities[0];
             if (_entities.TryGetValue(be.id | (be.kind << 8), out var ballGo) && ballGo != null)
             {
-                var tr = ballGo.GetComponent<MgAnimState>().trail;
+                var anim = ballGo.GetComponent<MgAnimState>();
+                var tr = anim != null ? anim.trail : null;
                 bool rally = f.header[0] == BeachVolleyGame.StatePlay;
                 if (tr != null) { if (!rally) tr.Clear(); tr.emitting = rally; }
             }
@@ -315,7 +316,8 @@ namespace Overcooked.Minigame
 
         private static void CreateVolley(Transform t, MgEntityView e)
         {
-            t.GetComponent<MgAnimState>().trail = MgFx.Trail(t, Color.white, 0.32f, 0.2f);
+            var anim = t.GetComponent<MgAnimState>();
+            if (anim != null) anim.trail = MgFx.Trail(t, Color.white, 0.32f, 0.2f);
             if (Child("MgVolleyball", t, Vector3.zero) == null)
             {
                 MgVisuals.Prim(PrimitiveType.Sphere, t, Vector3.zero, Vector3.one * 0.42f, Oc2Palette.Hex("#FFF4D6"), 0.5f);

@@ -15,6 +15,7 @@ namespace Overcooked
 
         public static void BuildEnvironment(GameObject root, KitchenCourseSpec course, Light keyLight, Light fillLight, Oc2AssetCatalog catalog)
         {
+            if (course == null || root == null) return;
             World4EnvironmentBase env = course.theme switch
             {
                 KitchenTheme.CityRoadSushi => root.AddComponent<Story41Environment>(),
@@ -379,7 +380,7 @@ namespace Overcooked
                 }
             }
             if (prefab == null) return;
-            var diner = Prop(prefab, "SeatedDiner", localPos + new Vector3(0f, 0.01f, 0f), yawDeg, 1f, Catalog.crispPlateMat, parent);
+            var diner = Prop(prefab, "SeatedDiner", localPos + new Vector3(0f, 0.01f, 0f), yawDeg, 1f, Catalog?.crispPlateMat, parent);
             if (diner != null)
             {
                 if (variantMat != null) Oc2DinerLifeController.ApplyBodyMaterialVariant(diner, variantMat);

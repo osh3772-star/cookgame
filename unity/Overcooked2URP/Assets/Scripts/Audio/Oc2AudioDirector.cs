@@ -310,7 +310,12 @@ namespace Overcooked
 
         public static void BgmKeysForCourse(KitchenCourseSpec course, out string baseKey, out string urgentKey)
         {
-            if (course != null && string.Equals(Oc2CourseData.NormalizeCourseKey(course.courseId), "xmas-10", StringComparison.Ordinal))
+            if (course == null)
+            {
+                BgmKeysForTheme(KitchenTheme.Castle, out baseKey, out urgentKey);
+                return;
+            }
+            if (string.Equals(Oc2CourseData.NormalizeCourseKey(course.courseId), "xmas-10", StringComparison.Ordinal))
             {
                 baseKey = "bgm_xmas_finale";
                 urgentKey = "bgm_winter_urgent_01";
@@ -556,11 +561,11 @@ namespace Overcooked
 
         private void CompleteBgmFade()
         {
-            _bgmSource.Stop();
+            if (_bgmSource != null) _bgmSource.Stop();
             var old = _bgmSource;
             _bgmSource = _bgmFadeSource;
             _bgmFadeSource = old;
-            _bgmFadeSource.clip = null;
+            if (_bgmFadeSource != null) _bgmFadeSource.clip = null;
             _bgmFading = false;
             _bgmFadeT = 0f;
             ApplyVolumes();

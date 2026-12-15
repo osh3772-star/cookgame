@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -27,6 +28,7 @@ namespace Overcooked
         private bool _sharedDriving;
         private Vector2 _sharedMove;
         private bool _sharedBoost;
+        private float _lastSharedInputTime = float.NegativeInfinity;
         private float _wheelAngle;
         private float _stepDustTimer;
         private float _prevSpeed;
@@ -36,6 +38,7 @@ namespace Overcooked
 
         public void Initialize(WorldMapTerrainSampler sampler, Oc2AssetCatalog catalog)
         {
+            if (sampler == null) throw new ArgumentNullException(nameof(sampler));
             _sampler = sampler;
             _rb = GetComponent<Rigidbody>();
             _rb.useGravity = false;
@@ -237,6 +240,7 @@ namespace Overcooked
             _sharedDriving = true;
             _sharedMove = Vector2.ClampMagnitude(move, 1f);
             _sharedBoost = boost;
+            _lastSharedInputTime = Time.unscaledTime;
         }
 
         public void EnableOnlineReplica()
@@ -264,6 +268,13 @@ namespace Overcooked
         private void FixedUpdate()
         {
             if (!ControlEnabled || ExternalControl || _sampler == null) return;
+
+            if (_sharedDriving && Time.unscaledTime - _lastSharedInputTime > 0.5f)
+            {
+                _sharedDriving = false;
+                _sharedMove = Vector2.zero;
+                _sharedBoost = false;
+            }
 
             bool boost = _sharedBoost;
             Vector2 input = _sharedDriving ? _sharedMove : ReadPlayerMoveInput(out boost);

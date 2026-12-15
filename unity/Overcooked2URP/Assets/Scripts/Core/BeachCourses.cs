@@ -170,7 +170,7 @@ namespace Overcooked
             Station("beach05_bbq1", Barbecue, 5.4f, 1.24f, -90f),
             Station("beach05_bbq2", Barbecue, 5.4f, 0f, -90f),
             Station("beach05_skewer", SkewerStand, -1.24f, -4.1f, 0f),
-            Station("beach05_bellows", Counter, 0.0f, -4.1f, 0f, bellows: true),
+            Station("beach05_bellows", Counter, 0.0f, -4.1f, 0f, bellows: true, extinguisher: true),
             Station("beach05_serve", ServingPass, 1.24f, -4.1f, 0f),
             Station("beach05_sink", Sink, 2.48f, -4.1f, 0f),
             Station("beach05_return", PlateReturn, 3.72f, -4.1f, 0f),
@@ -309,7 +309,7 @@ namespace Overcooked
             Station("beach09_sink", Sink, 2.48f, -4.1f, 0f),
             Station("beach09_return", PlateReturn, 3.72f, -4.1f, 0f),
             Station("beach09_trash", TrashBin, -5.6f, -4.1f, 0f),
-            Station("beach09_work_s", Counter, -2.48f, -4.1f, 0f));
+            Station("beach09_work_s", Counter, -2.48f, -4.1f, 0f, extinguisher: true));
 
         private static KitchenCourseSpec Beach10() => Course(
             "beach-10", Oc2Loc.T("캠프 주스·바비큐"), 238f, 5.75f, 4.1f, (140, 300, 480, 750), 2,

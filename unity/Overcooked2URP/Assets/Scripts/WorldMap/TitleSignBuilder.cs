@@ -471,6 +471,7 @@ namespace Overcooked
         /// <summary>Tube along a planar spine with per-ring radii, capped tip.</summary>
         private static Mesh CreateTube(Vector3[] spine, float[] radii, int radialSegments)
         {
+            if (spine == null || radii == null || spine.Length < 2 || radii.Length < spine.Length || radialSegments < 1) return null;
             var verts = new List<Vector3>();
             var normals = new List<Vector3>();
             var uvs = new List<Vector2>();
@@ -545,35 +546,47 @@ namespace Overcooked
                 Post = Wood("SignPostWood", new Color(0.52f, 0.38f, 0.26f), 0f, 0f);
                 Plaque = Wood("SignPlaqueWood", new Color(0.40f, 0.28f, 0.19f), 0.31f, 0.47f);
                 Brass = Plain("SignBrass");
-                Brass.SetColor("_BaseColor", new Color(0.85f, 0.62f, 0.25f));
-                if (Brass.HasProperty("_Metallic")) Brass.SetFloat("_Metallic", 0.85f);
-                if (Brass.HasProperty("_Smoothness")) Brass.SetFloat("_Smoothness", 0.45f);
+                if (Brass != null)
+                {
+                    Brass.SetColor("_BaseColor", new Color(0.85f, 0.62f, 0.25f));
+                    if (Brass.HasProperty("_Metallic")) Brass.SetFloat("_Metallic", 0.85f);
+                    if (Brass.HasProperty("_Smoothness")) Brass.SetFloat("_Smoothness", 0.45f);
+                }
 
                 LetterFace = Plain("SignLetterCream");
-                LetterFace.SetColor("_BaseColor", new Color(1.0f, 0.96f, 0.87f));
+                if (LetterFace != null) LetterFace.SetColor("_BaseColor", new Color(1.0f, 0.96f, 0.87f));
                 LetterBack = Plain("SignLetterOutline");
-                LetterBack.SetColor("_BaseColor", new Color(0.48f, 0.10f, 0.07f));
+                if (LetterBack != null) LetterBack.SetColor("_BaseColor", new Color(0.48f, 0.10f, 0.07f));
                 LetterDigit = Plain("SignLetterGold");
-                LetterDigit.SetColor("_BaseColor", new Color(1.0f, 0.68f, 0.13f));
+                if (LetterDigit != null) LetterDigit.SetColor("_BaseColor", new Color(1.0f, 0.68f, 0.13f));
 
                 Chili = Plain("SignChili");
-                Chili.SetColor("_BaseColor", new Color(0.80f, 0.12f, 0.09f));
-                if (Chili.HasProperty("_Smoothness")) Chili.SetFloat("_Smoothness", 0.55f);
+                if (Chili != null)
+                {
+                    Chili.SetColor("_BaseColor", new Color(0.80f, 0.12f, 0.09f));
+                    if (Chili.HasProperty("_Smoothness")) Chili.SetFloat("_Smoothness", 0.55f);
+                }
                 Leaf = Plain("SignLeaf");
-                Leaf.SetColor("_BaseColor", new Color(0.25f, 0.55f, 0.22f));
+                if (Leaf != null) Leaf.SetColor("_BaseColor", new Color(0.25f, 0.55f, 0.22f));
                 Fish = Plain("SignFish");
-                Fish.SetColor("_BaseColor", new Color(0.62f, 0.38f, 0.80f));
-                if (Fish.HasProperty("_Smoothness")) Fish.SetFloat("_Smoothness", 0.5f);
+                if (Fish != null)
+                {
+                    Fish.SetColor("_BaseColor", new Color(0.62f, 0.38f, 0.80f));
+                    if (Fish.HasProperty("_Smoothness")) Fish.SetFloat("_Smoothness", 0.5f);
+                }
                 Splash = Plain("SignSplash");
-                Splash.SetColor("_BaseColor", new Color(0.45f, 0.76f, 0.96f));
-                if (Splash.HasProperty("_Smoothness")) Splash.SetFloat("_Smoothness", 0.6f);
+                if (Splash != null)
+                {
+                    Splash.SetColor("_BaseColor", new Color(0.45f, 0.76f, 0.96f));
+                    if (Splash.HasProperty("_Smoothness")) Splash.SetFloat("_Smoothness", 0.6f);
+                }
                 Dark = Plain("SignDark");
-                Dark.SetColor("_BaseColor", new Color(0.05f, 0.04f, 0.04f));
+                if (Dark != null) Dark.SetColor("_BaseColor", new Color(0.05f, 0.04f, 0.04f));
             }
 
             public Material Plank(int index)
             {
-                if (index < _planks.Count) return _planks[index];
+                if (index >= 0 && index < _planks.Count) return _planks[index];
                 // Slight per-plank tint + grain offset so the five boards do
                 // not read as one repeated slab.
                 float warm = 0.94f + 0.045f * ((index * 37 % 5) - 2);

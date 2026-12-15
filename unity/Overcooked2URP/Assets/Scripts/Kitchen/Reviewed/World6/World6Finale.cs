@@ -100,6 +100,7 @@ namespace Overcooked.Reviewed
 
         public static World6Finale Attach(KitchenMatchDirector match, Transform root, Light keyLight, Light fillLight)
         {
+            if (root == null || match?.RecipeEngine == null) return null;
             var rig = root.gameObject.AddComponent<World6Finale>();
             rig._match = match;
             rig._art = new World3WaterArt();

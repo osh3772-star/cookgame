@@ -237,12 +237,12 @@ namespace Overcooked
             var at = new Vector3(CartX, 0.12f, Story46Geometry.RailZ);
             if (to == 0)
             {
-                Oc2AudioDirector.Instance.PlaySfx("player_dash_01", 0.32f, 0.1f);
+                if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.PlaySfx("player_dash_01", 0.32f, 0.1f);
                 Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, at + new Vector3(from * -0.3f, 0f, 0f), Oc2Palette.CloudPuffWhite);
             }
             else
             {
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01", 0.5f, 0.08f);
+                if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01", 0.5f, 0.08f);
                 Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.StepDust, at, Oc2Palette.CloudPuffWhite);
             }
         }
@@ -255,7 +255,7 @@ namespace Overcooked
 
             if (to < 0)
             {
-                Oc2AudioDirector.Instance.PlaySfx("player_dash_01", 0.28f, 0.1f);
+                if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.PlaySfx("player_dash_01", 0.28f, 0.1f);
                 if (!_bannerShown && _director.hudView != null)
                 {
                     _bannerShown = true;
@@ -264,7 +264,7 @@ namespace Overcooked
             }
             else
             {
-                Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01", 0.42f, 0.08f);
+                if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.PlaySfx("ingredient_place_firm_01", 0.42f, 0.08f);
                 for (int w = 0; w < 2; w++)
                 {
                     float z = Story46Geometry.SupplyWagonZ(w, Elapsed);

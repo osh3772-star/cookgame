@@ -93,6 +93,7 @@ namespace Overcooked
 
         public void Step(float dt, IList<ChefController> chefs)
         {
+            if (_decks == null) return;
             _elapsed += dt;
             for (int i = 0; i < _decks.Length; i++)
             {

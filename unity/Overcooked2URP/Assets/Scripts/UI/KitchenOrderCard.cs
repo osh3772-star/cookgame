@@ -28,6 +28,8 @@ namespace Overcooked
         internal KitchenOrderCard(RectTransform parent, Oc2AssetCatalog catalog, KitchenCourseSpec course,
             ActiveOrderTicket order, Dictionary<string, Sprite> menuArt)
         {
+            if (order == null) throw new ArgumentNullException(nameof(order));
+            if (order.recipe == null) throw new ArgumentNullException(nameof(order));
             _menuArt = menuArt;
             var recipe = order.recipe;
             var ingredients = Ingredients(recipe);
@@ -110,7 +112,7 @@ namespace Overcooked
         }
 
         private Sprite Art(string name) =>
-            name != null && _menuArt.TryGetValue(name, out var sprite) ? sprite : null;
+            name != null && _menuArt != null && _menuArt.TryGetValue(name, out var sprite) ? sprite : null;
 
         private sealed class Ingredient
         {
@@ -123,8 +125,9 @@ namespace Overcooked
             var result = new List<Ingredient>();
             if (BeachProcessRules.IsSmoothieRecipe(recipe))
             {
-                foreach (var item in recipe.ingredientCounts)
-                    Add(item.ingredientId, null, item.count);
+                if (recipe.ingredientCounts != null)
+                    foreach (var item in recipe.ingredientCounts)
+                        Add(item.ingredientId, null, item.count);
             }
             else if (recipe.iconIds != null)
             {
@@ -187,7 +190,7 @@ namespace Overcooked
             if (token == Oc2RecipeEngine.BakedPizzaBase) return "oven";
             if (token == "rice:cooked" || token == "pasta:cooked") return "pot";
             if (token == "potato:cooked") return "fry";
-            if (token == "chicken:cooked" && Array.Exists(course.stations, s => s.kind == StationKind.Fryer)) return "fry";
+            if (token == "chicken:cooked" && course?.stations != null && Array.Exists(course.stations, s => s.kind == StationKind.Fryer)) return "fry";
             if (token.EndsWith(":cooked", StringComparison.Ordinal) && finish == null) return "pan";
             if ((finish == "oven" || finish == "pan") && ingredient.id is "chocolate" or "carrot" or "dried_fruit" or "orange" or "strawberry") return "chop";
             return "serve";

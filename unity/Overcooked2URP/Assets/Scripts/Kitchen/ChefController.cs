@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -110,12 +111,12 @@ namespace Overcooked
         {
             ChefIndex = chefIndex;
             _director = director;
-            var course = director.Course;
-            bool planks = course.theme is KitchenTheme.Bistro or KitchenTheme.RiverRafts
+            var course = director?.Course;
+            bool planks = course != null && (course.theme is KitchenTheme.Bistro or KitchenTheme.RiverRafts
                 or KitchenTheme.SkyBalloon or KitchenTheme.SkyGondola or KitchenTheme.SkyGondola22
                 or KitchenTheme.SkyShuttle23 or KitchenTheme.SwampRafts or KitchenTheme.Beach
                 || course.stageId is "story-5-2" or "story-7-2" or "story-6-1"
-                    or "story-8-1" or "story-6-4" or "story-8-4";
+                    or "story-8-1" or "story-6-4" or "story-8-4");
             _footstepFamily = planks ? "player_step_plank" : "player_step_tile";
             _factory = factory;
             _catalog = catalog;
@@ -668,6 +669,8 @@ namespace Overcooked
         public void ApplyOnlinePose(Vector3 position, float yaw)
         {
             if (!ExternalControl) return;
+            if (!float.IsFinite(position.x) || !float.IsFinite(position.y) || !float.IsFinite(position.z)
+                || !float.IsFinite(yaw)) return;
 
             float dt = Time.unscaledDeltaTime;
             Vector3 velocity = (position - transform.position) / Mathf.Max(dt, 0.001f);
@@ -901,7 +904,8 @@ namespace Overcooked
 
         private Vector3 ResolveRoomAndStationCollisions(Vector3 prev, Vector3 next)
         {
-            var c = _director.Course;
+            var c = _director?.Course;
+            if (c == null) return next;
             const float radius = 0.28f;
             float minX = -c.halfX + radius;
             float maxX = c.halfX - radius;
@@ -967,9 +971,10 @@ namespace Overcooked
                 {
                     dx = prev.x - bx;
                     dz = prev.z - bz;
+                    if (dx * dx + dz * dz < 1e-5f) { dx = 1f; dz = 0f; }
                     dist = Mathf.Sqrt(Mathf.Max(1e-6f, dx * dx + dz * dz));
                 }
-                float push = radius - dist;
+                float push = Mathf.Max(0f, radius - dist);
                 p.x += (dx / dist) * push;
                 p.z += (dz / dist) * push;
             }
@@ -1838,7 +1843,7 @@ namespace Overcooked
                         Oc2AudioDirector.Instance.PlayLoop(ExtinguisherLoopId, "extinguisher_loop_01", 0.7f);
                     }
                 }
-                else if (_director.ActiveRig is IFloorFireRig floorFires &&
+                else if (_director != null && _director.ActiveRig is IFloorFireRig floorFires &&
                          floorFires.TryExtinguishNear(transform.position + transform.forward * 0.85f, dt))
                 {
                     // Environment floor fires (5-2 / 7-2) are sprayed the same
@@ -2303,6 +2308,7 @@ namespace Overcooked
         public void CatchThrownData(KitchenItemData data)
         {
             if (HeldData != null || data == null) return;
+            if (!Enum.IsDefined(typeof(HeldItemKind), data.kind)) return;
             SpawnAndHold(data);
             _motion?.TriggerClip("Pickup");
             Oc2AudioDirector.Instance.PlaySfxVariant("ingredient_catch", 0.9f);

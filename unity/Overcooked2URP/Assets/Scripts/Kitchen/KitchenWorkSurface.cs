@@ -32,25 +32,28 @@ namespace Overcooked
             _jet = jet;
             _impact = impact;
             _rest = mount.localPosition;
-            if (_jet != null)
+            if (_jet != null && jet.parent != null)
             {
                 // Export both as siblings to preserve their metric pivots through FBX import.
                 // Bind at the aerator in the imported rest pose before the first swivel.
                 _spout = jet.parent.Find("SwivelSpout");
                 _elbow = jet.parent.Find("SprayArm");
-                _elbow.SetParent(_spout, true);
-                jet.SetParent(_elbow, true);
-                _firstLink = Vector3.ProjectOnPlane(_elbow.localPosition, Vector3.up);
-                _secondLink = Vector3.ProjectOnPlane(jet.localPosition, Vector3.up);
-                _bendSide = Mathf.Sign(Vector3.SignedAngle(_firstLink + _secondLink, _firstLink, Vector3.up));
-                _jetScale = _jet.localScale;
+                if (_spout != null && _elbow != null)
+                {
+                    _elbow.SetParent(_spout, true);
+                    jet.SetParent(_elbow, true);
+                    _firstLink = Vector3.ProjectOnPlane(_elbow.localPosition, Vector3.up);
+                    _secondLink = Vector3.ProjectOnPlane(jet.localPosition, Vector3.up);
+                    _bendSide = Mathf.Sign(Vector3.SignedAngle(_firstLink + _secondLink, _firstLink, Vector3.up));
+                    _jetScale = _jet.localScale;
+                }
             }
             SetFlow(false);
         }
 
         private void LateUpdate()
         {
-            if (_match == null || _match.State != KitchenMatchState.Playing || _station.Item == null)
+            if (_match == null || _match.State != KitchenMatchState.Playing || _station == null || _station.Item == null)
             {
                 Release();
                 return;
@@ -114,7 +117,7 @@ namespace Overcooked
 
         private void UpdateFlow(Vector3 end)
         {
-            if (_jet == null || _impact == null) return;
+            if (_jet == null || _impact == null || _spout == null || _elbow == null) return;
             SetFlow(true);
             // Fit the model in station space, including non-uniform scale on compact maps.
             AimSpout(end);

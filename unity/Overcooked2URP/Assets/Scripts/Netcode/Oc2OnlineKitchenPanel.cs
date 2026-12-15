@@ -120,7 +120,8 @@ namespace Overcooked
             {
                 _status = status;
                 _roster = roster;
-                _roomStatus.text = choosingChef ? Oc2Loc.T("내 캐릭터 · {0}\n{1}", Oc2GameSession.ChefRosterNamesKo[roster], status) : status;
+                string rosterName = roster >= 0 && roster < Oc2GameSession.ChefRosterNamesKo.Length ? Oc2GameSession.ChefRosterNamesKo[roster] : null;
+                _roomStatus.text = choosingChef && rosterName != null ? Oc2Loc.T("내 캐릭터 · {0}\n{1}", rosterName, status) : status;
             }
             _choosingChef = choosingChef;
 

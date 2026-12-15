@@ -518,7 +518,8 @@ namespace Overcooked
             var container = new GameObject("StageBeacons").transform;
             container.SetParent(_worldRoot, false);
 
-            var stages = Sampler.Data.stages;
+            var stages = Sampler?.Data?.stages;
+            if (stages == null) return;
             for (int i = 0; i < stages.Length; i++)
             {
                 var stage = stages[i];
@@ -572,7 +573,9 @@ namespace Overcooked
         {
             var trailStud = StageWorkshop.Load("TrailStud");
             if (trailStud == null || Sampler == null) return;
-            var studMaterial = trailStud.GetComponentInChildren<MeshRenderer>().sharedMaterial;
+            var studRenderer = trailStud.GetComponentInChildren<MeshRenderer>();
+            if (studRenderer == null || studRenderer.sharedMaterial == null) return;
+            var studMaterial = studRenderer.sharedMaterial;
             var root = new GameObject("RouteDots").transform;
             root.SetParent(_worldRoot, false);
 
@@ -1068,7 +1071,8 @@ namespace Overcooked
         {
             if (_transitioning) return;
             _transitioning = true;
-
+            try
+            {
             string chosenId = !string.IsNullOrEmpty(stageId)
                 ? stageId
                 : (NearestBeacon != null ? NearestBeacon.StageId : "tutorial");
@@ -1089,6 +1093,12 @@ namespace Overcooked
                 : null;
             Oc2LoadingScreen.LoadScene("KitchenStageScene", loadTitle, loadInfo,
                 onBegin: () => Oc2AudioDirector.Instance.PlayCourseBgm(course));
+            }
+            catch
+            {
+                _transitioning = false;
+                throw;
+            }
         }
 
         private void ApplyCameraPriorities()
@@ -1262,7 +1272,7 @@ namespace Overcooked
 
         private void UpdateNearestBeacon()
         {
-            if (Truck == null) return;
+            if (Truck == null || Sampler?.Data == null) return;
             float cookingRadius = Mathf.Max(Sampler.Data.enterRadius > 0.2f ? Sampler.Data.enterRadius + 0.55f : 1.95f, 2.35f);
             float satelliteRadius = WorldMapSatelliteLayout.EnterRadius;
             float bestDist = float.MaxValue;

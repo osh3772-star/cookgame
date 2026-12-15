@@ -191,7 +191,10 @@ namespace Overcooked
                 Vector3 delta = _islandAnchors[to] - _islandAnchors[from];
                 delta.y = 0f;
                 foreach (var station in _islands[i])
+                {
+                    if (station == null) continue;
                     AddGlide(station, station.transform.position + delta, StationGlideSeconds);
+                }
                 _islandAt[i] = to;
             }
         }
@@ -209,7 +212,8 @@ namespace Overcooked
             };
             _swapHomes = new Vector3[_swapStations.Length];
             for (int i = 0; i < _swapStations.Length; i++)
-                _swapHomes[i] = _swapStations[i].transform.position;
+                if (_swapStations[i] != null)
+                    _swapHomes[i] = _swapStations[i].transform.position;
             _swapTargets = new[]
             {
                 new Vector3(-4.63f, 0f, 2.63f), new Vector3(-4.63f, 0f, 0.45f),
@@ -466,11 +470,14 @@ namespace Overcooked
             {
                 _spreadIgnited = false;
                 _spreadOuterIgnited = false;
-                for (int i = 0; i < _spreadState.Length; i++)
+                int count = _spreadState != null ? _spreadState.Length : 0;
+                if (_spreadProgress != null) count = Mathf.Min(count, _spreadProgress.Length);
+                if (_spreadFlames != null) count = Mathf.Min(count, _spreadFlames.Length);
+                for (int i = 0; i < count; i++)
                 {
                     _spreadState[i] = 0;
                     _spreadProgress[i] = 0f;
-                    _spreadFlames[i].gameObject.SetActive(false);
+                    if (_spreadFlames[i] != null) _spreadFlames[i].gameObject.SetActive(false);
                 }
                 SpreadCellsBurning = 0;
             }
@@ -478,12 +485,15 @@ namespace Overcooked
 
         private void IgniteSpreadRing(int ring, IList<ChefController> chefs)
         {
-            for (int i = 0; i < SpreadCellPositions.Length; i++)
+            int count = SpreadCellPositions.Length;
+            if (_spreadState != null) count = Mathf.Min(count, _spreadState.Length);
+            if (_spreadFlames != null) count = Mathf.Min(count, _spreadFlames.Length);
+            for (int i = 0; i < count; i++)
             {
                 bool outer = i >= 6;
                 if (outer != (ring == 1) || _spreadState[i] != 0) continue;
                 _spreadState[i] = 1;
-                _spreadFlames[i].gameObject.SetActive(true);
+                if (_spreadFlames[i] != null) _spreadFlames[i].gameObject.SetActive(true);
                 SpreadCellsBurning++;
                 if (chefs == null) continue;
                 Vector3 cell = SpreadCellPositions[i];
@@ -503,7 +513,7 @@ namespace Overcooked
         private bool InBurningSpreadCell(Vector3 p)
         {
             if (_spreadState == null) return false;
-            for (int i = 0; i < SpreadCellPositions.Length; i++)
+            for (int i = 0; i < SpreadCellPositions.Length && i < _spreadState.Length; i++)
             {
                 if (_spreadState[i] != 1) continue;
                 Vector3 cell = SpreadCellPositions[i];
@@ -515,11 +525,12 @@ namespace Overcooked
 
         public bool TryExtinguishHazard(Vector3 chefPosition, Vector3 facing, float dt)
         {
-            if (_spreadFlames == null) return false;
+            if (_spreadFlames == null || _spreadState == null || _spreadProgress == null) return false;
             Vector3 aim = chefPosition + facing * 0.55f;
             int best = -1;
             float bestDistance = 1.35f;
-            for (int i = 0; i < SpreadCellPositions.Length; i++)
+            int count = Mathf.Min(SpreadCellPositions.Length, _spreadState.Length, _spreadProgress.Length);
+            for (int i = 0; i < count; i++)
             {
                 if (_spreadState[i] != 1) continue;
                 float distance = Vector3.Distance(aim, SpreadCellPositions[i]);
@@ -536,7 +547,8 @@ namespace Overcooked
             {
                 _spreadState[best] = 2;
                 _spreadProgress[best] = 0f;
-                _spreadFlames[best].gameObject.SetActive(false);
+                if (best < _spreadFlames.Length && _spreadFlames[best] != null)
+                    _spreadFlames[best].gameObject.SetActive(false);
                 SpreadCellsBurning--;
                 SpreadCellsExtinguished++;
                 Oc2VfxDirector.Instance?.SpawnBurst(Oc2VfxKind.WashBubbles,
@@ -547,6 +559,7 @@ namespace Overcooked
 
         public bool IsWalkable(Vector3 p)
         {
+            if (_course == null) return false;
             if (Mathf.Abs(p.x) > _course.halfX || Mathf.Abs(p.z) > _course.halfZ) return false;
             return _stage switch
             {

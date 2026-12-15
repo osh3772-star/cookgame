@@ -432,11 +432,10 @@ namespace Overcooked.WorldMapRemaster.Editor
             try
             {
                 cam.targetTexture = rt;
-                var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
-                if (RenderPipeline.SupportsRenderRequest(cam, req))
-                    RenderPipeline.SubmitRenderRequest(cam, req);
-                else
-                    cam.Render();
+                // SubmitRenderRequest is asynchronous: ReadPixels below would
+                // run before the render finishes. Render synchronously so the
+                // target texture is complete before reading it back.
+                cam.Render();
 
                 RenderTexture.active = rt;
                 tex.ReadPixels(new Rect(0, 0, CaptureWidth, CaptureHeight), 0, 0, false);

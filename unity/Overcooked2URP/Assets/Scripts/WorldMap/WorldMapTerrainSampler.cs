@@ -127,7 +127,8 @@ namespace Overcooked
         public WorldMapTerrainSample Sample(float unityX, float unityZ)
         {
             var g = Data.terrainGrid;
-            if (g == null || g.nx < 2 || g.ny < 2 || g.kindCodes == null || g.heights == null)
+            if (g == null || g.nx < 2 || g.ny < 2 || g.kindCodes == null || g.heights == null
+                || g.kindCodes.Length < g.nx * g.ny || g.heights.Length < g.nx * g.ny || g.step <= 0f)
             {
                 return new WorldMapTerrainSample(1, Data.groundY);
             }

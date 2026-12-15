@@ -483,6 +483,7 @@ namespace Overcooked
 
         private static void ApplyLegacyTintFallback(Material m, string n)
         {
+            if (m == null || n == null) return;
             if (!m.HasProperty("_BaseColor")) return;
             var c = m.GetColor("_BaseColor");
             var tex = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : null;

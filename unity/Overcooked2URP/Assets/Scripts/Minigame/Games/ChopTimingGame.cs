@@ -167,15 +167,16 @@ namespace Overcooked.Minigame
         {
             var h = c.now.header;
             if (h[0] != ChopTimingGame.StateActive) return Emit(c, Vector2.zero);
+            int planCount = Mathf.Min((int)h[5], _plan.Length);
             if (h[1] != _round)
             {
                 _round = h[1];
                 _next = 0;
                 float sigma = Mathf.Lerp(2.8f, 0.85f, profile.skill);
-                for (int i = 0; i < h[5]; i++) _plan[i] = ChopTimingGame.LineTick(h, i) + rng.Gaussian() * sigma;
+                for (int i = 0; i < planCount; i++) _plan[i] = ChopTimingGame.LineTick(h, i) + rng.Gaussian() * sigma;
                 _skipRotten = h[11] == 1 && rng.Chance(0.7f + profile.skill * 0.28f);
             }
-            if (_skipRotten || _next >= h[5]) return Emit(c, Vector2.zero);
+            if (_skipRotten || _next >= planCount) return Emit(c, Vector2.zero);
             bool cut = c.now.tick >= _plan[_next];
             if (cut) _next++;
             return Emit(c, Vector2.zero, pressY: cut);

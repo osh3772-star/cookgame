@@ -10,6 +10,7 @@ namespace Overcooked
     {
         public static Color Hex(string hex, float alpha = 1f)
         {
+            if (string.IsNullOrEmpty(hex)) return new Color(0.95f, 0.85f, 0.7f, alpha);
             if (ColorUtility.TryParseHtmlString(hex.StartsWith("#") ? hex : "#" + hex, out var c))
             {
                 c.a = alpha;

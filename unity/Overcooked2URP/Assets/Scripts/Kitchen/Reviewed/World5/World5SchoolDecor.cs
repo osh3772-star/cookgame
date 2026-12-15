@@ -16,6 +16,7 @@ namespace Overcooked.Reviewed
         public void Build(bool school, Rect[] floors, Vector3[] portals, Light keyLight, Light fillLight,
             Transform[] platformRoots = null)
         {
+            if (floors == null) return;
             _lit = Shader.Find("Universal Render Pipeline/Lit");
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Oc2Palette.Hex("#BBBEEC");
@@ -33,11 +34,11 @@ namespace Overcooked.Reviewed
             {
                 float floorHeight = school && i == 1 ? World5SchoolCourses.MezzanineHeight : 0f;
                 if (i >= 2 && school) { BuildSteppingStones(floors[i]); continue; }
-                if (i >= 2) { BuildFloatingPlatform(floors[i], platformRoots != null ? platformRoots[i - 2] : null); continue; }
+                if (i >= 2) { BuildFloatingPlatform(floors[i], platformRoots != null && i - 2 < platformRoots.Length ? platformRoots[i - 2] : null); continue; }
                 BuildGallery(floors[i], floorHeight, school, school ? i : 0);
             }
             BuildChannelWater(school, floors);
-            for (int i = 0; i < portals.Length; i++)
+            for (int i = 0; portals != null && i < portals.Length; i++)
             {
                 string marker = i == 0 ? "World5PortalEntry" : i == 1 ? "World5PortalExit" : $"World5UpperMirror{i}";
                 string light = i < 2 ? (school ? "#63EDDB" : "#ECA6ED") : "#F7BF70";
@@ -215,6 +216,7 @@ namespace Overcooked.Reviewed
 
         private void BuildChannelWater(bool school, Rect[] floors)
         {
+            if (floors == null || floors.Length < 2) return;
             var water = Surface("#2E7D84", glow: true, smoothness: 0.6f);
             if (school)
             {

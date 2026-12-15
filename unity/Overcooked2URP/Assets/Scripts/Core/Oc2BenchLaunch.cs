@@ -95,7 +95,8 @@ namespace Overcooked
                     yield return new WaitForSecondsRealtime(CycleSeconds);
                     _cycle++;
                     var match = FindAnyObjectByType<KitchenMatchDirector>();
-                    if (match != null) match.ReturnToWorldMap();
+                    if (match == null) yield break;
+                    match.ReturnToWorldMap();
                     while (SceneManager.GetActiveScene().name != WorldMapScene)
                         yield return null;
                     yield return Resources.UnloadUnusedAssets();
@@ -132,7 +133,8 @@ namespace Overcooked
 
                     yield return new WaitForSecondsRealtime(3.0f);
                     var match = FindAnyObjectByType<KitchenMatchDirector>();
-                    if (match != null) match.ReturnToWorldMap();
+                    if (match == null) yield break;
+                    match.ReturnToWorldMap();
 
                     while (SceneManager.GetActiveScene().name != WorldMapScene || Oc2LoadingScreen.IsTransitioning)
                         yield return null;

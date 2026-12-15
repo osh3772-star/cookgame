@@ -206,7 +206,14 @@ namespace Overcooked
             string stageId = stageBytes == null || stageBytes.Length == 0 ? null : Encoding.UTF8.GetString(stageBytes);
             var signal = (Oc2RoomSignal)value;
             if (_manager.IsHost && sender != NetworkManager.ServerClientId && _manager.ConnectedClients.ContainsKey(sender))
-                _kitchen.OnGuestSignal(sender, signal, data);
+            {
+                // Only the signals a guest is allowed to send reach the
+                // kitchen: host-only control signals and undefined values
+                // are dropped here.
+                if (signal is Oc2RoomSignal.GuestHello or Oc2RoomSignal.GuestReady or Oc2RoomSignal.KitchenReady
+                    or Oc2RoomSignal.MinigameReady or Oc2RoomSignal.SetRiding)
+                    _kitchen.OnGuestSignal(sender, signal, data);
+            }
             else if (!_manager.IsHost && sender == NetworkManager.ServerClientId)
                 _kitchen.OnHostSignal(signal, data, stageId);
         }

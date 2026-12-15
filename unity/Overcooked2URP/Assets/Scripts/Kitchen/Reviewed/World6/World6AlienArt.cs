@@ -29,8 +29,10 @@ namespace Overcooked.Reviewed
             _lagoon = _art.MakeWater(false);
             _lagoon.name = "World 6 phosphor lagoon";
             _lagoon.SetColor("_BaseColor", ColorFor(_stage == 2 ? "#80AE84" : "#497B95"));
-            Shape(_root, "Phosphor Lagoon", PrimitiveType.Plane, new Vector3(0f, -0.77f, 0f),
-                new Vector3(4.1f, 1f, 3.8f), _lagoon).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            var lagoonShape = Shape(_root, "Phosphor Lagoon", PrimitiveType.Plane, new Vector3(0f, -0.77f, 0f),
+                new Vector3(4.1f, 1f, 3.8f), _lagoon);
+            var lagoonRenderer = lagoonShape.GetComponent<Renderer>();
+            if (lagoonRenderer != null) lagoonRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
             foreach (var floor in floors) BuildFloor(floor);
             BuildBasinBorder();
@@ -358,6 +360,7 @@ namespace Overcooked.Reviewed
 
         public void Step(float time)
         {
+            if (_lagoon == null) return;
             _lagoon.SetTextureOffset("_BaseMap", new Vector2(-time * 0.014f, time * 0.019f));
             float dt = time - _lastTime;
             _lastTime = time;

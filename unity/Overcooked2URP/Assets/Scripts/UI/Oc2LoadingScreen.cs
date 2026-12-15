@@ -60,8 +60,17 @@ namespace Overcooked
             }
             IsTransitioning = true;
             CurrentTargetScene = sceneName;
-            onBegin?.Invoke();
-            _runner.Begin(sceneName, title, infoLine);
+            try
+            {
+                onBegin?.Invoke();
+                _runner.Begin(sceneName, title, infoLine);
+            }
+            catch
+            {
+                IsTransitioning = false;
+                CurrentTargetScene = null;
+                throw;
+            }
         }
 
         internal static void NotifyProgress(float progress) => DisplayedProgress = progress;
@@ -119,6 +128,9 @@ namespace Overcooked
 
         private IEnumerator TransitionRoutine(string sceneName, string title, string infoLine)
         {
+            bool finished = false;
+            try
+            {
             BuildIfNeeded();
             ApplyContent(title, infoLine);
             bool kitchen = sceneName == "KitchenStageScene" && _kitchenCard.Show(
@@ -203,6 +215,21 @@ namespace Overcooked
             yield return new WaitForSecondsRealtime(0.10f);
 
             yield return FinishRoutine();
+            finished = true;
+            }
+            finally
+            {
+                // An exception (or an early stop) must still hide the overlay
+                // and unstick the transition state; on the normal path
+                // FinishRoutine already did this, so the flag skips it.
+                if (!finished)
+                {
+                    if (_root != null) _root.SetActive(false);
+                    if (_kitchenCard != null) _kitchenCard.Hide();
+                    Oc2LoadingScreen.NotifyVisibility(false);
+                    Oc2LoadingScreen.NotifyFinished();
+                }
+            }
         }
 
         private IEnumerator FinishRoutine()
@@ -250,7 +277,6 @@ namespace Overcooked
         private void BuildIfNeeded()
         {
             if (_built) return;
-            _built = true;
             _catalog = Oc2AssetCatalog.LoadDefault();
 
             Oc2UiFactory.EnsureOverlayCanvas(gameObject, 999);
@@ -346,6 +372,7 @@ namespace Overcooked
 
             _kitchenCard = new KitchenTravelCard(rootRt, _catalog);
             _root.SetActive(false);
+            _built = true;
         }
 
         private RectTransform CreatePlainRect(string name, Transform parent, Vector2 size, Vector2 anchoredPos)

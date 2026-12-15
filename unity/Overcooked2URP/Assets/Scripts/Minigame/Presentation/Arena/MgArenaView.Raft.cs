@@ -275,7 +275,7 @@ namespace Overcooked.Minigame
         {
             if (Child("MgGoldenFish", t, Vector3.zero) == null)
             {
-                MgVisuals.Prim(PrimitiveType.Capsule, t, Vector3.zero, new Vector3(0.28f, 0.42f, 0.28f), MgVisuals.Gold, 0.8f, 0.6f, 1.2f).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                MgVisuals.Prim(PrimitiveType.Capsule, t, Vector3.zero, new Vector3(0.28f, 0.42f, 0.28f), MgVisuals.Gold, 0.8f, 0.6f, 1.2f, "MgGoldenFish").transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 MgVisuals.Prim(PrimitiveType.Cube, t, new Vector3(0f, 0f, -0.45f), new Vector3(0.05f, 0.3f, 0.2f), MgVisuals.Gold, 0.8f, 0.6f, 1.2f).name = "Tail";
             }
             MgVisuals.Prim(PrimitiveType.Cylinder, t, new Vector3(0f, -0.3f, 0f), new Vector3(0.9f, 0.004f, 0.9f), new Color(1f, 0.86f, 0.3f, 0.45f), 0.2f, 0f, 1.2f, "FishGlow");

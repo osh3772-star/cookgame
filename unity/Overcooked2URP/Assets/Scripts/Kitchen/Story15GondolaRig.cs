@@ -124,10 +124,14 @@ namespace Overcooked
         public void Step(float dt, IList<ChefController> chefs)
         {
             if (_frozenForTest) return;
+            if (!float.IsFinite(dt) || dt < 0f) dt = 0f;
 
             float prevPrepZ = PrepBenchZ;
             float prevServZ = ServingDeckZ;
             _elapsed += dt;
+            // Combined motion period: prep 2*(5.4+2.6)=16s, serving 2*(4.2+2.4)=13.2s;
+            // lcm is 528s, so wrapping here preserves both motions exactly.
+            _elapsed = Mathf.Repeat(_elapsed, 528f);
 
             EvaluatePoses(_elapsed, out float nextPrepZ, out float nextServZ);
             LastDeltaServingZ = nextServZ - prevServZ;

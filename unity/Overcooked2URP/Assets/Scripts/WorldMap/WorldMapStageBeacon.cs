@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -45,6 +46,7 @@ namespace Overcooked
             bool isLocked = false,
             bool isUnderDevelopment = false)
         {
+            if (spec == null) throw new ArgumentNullException(nameof(spec));
             IsMinigame = false;
             HasMinigameWin = false;
             MinigameSpec = null;
@@ -77,12 +79,12 @@ namespace Overcooked
                 : (IsHighlightPlayable
                     ? Oc2Palette.AccentGold
                     : (StageKind == "kevin" ? Oc2Palette.Chef2RingGold : Oc2Palette.Chef1RingCyan));
-            if (catalog != null && catalog.ringChef1Mat != null)
+            if (_ringRenderer != null && catalog != null && catalog.ringChef1Mat != null)
             {
                 _ringRenderer.sharedMaterial = IsHighlightPlayable ? catalog.ringChef2Mat : catalog.ringChef1Mat;
             }
             _mpb.SetColor("_BaseColor", ringColor * 1.1f);
-            _ringRenderer.SetPropertyBlock(_mpb);
+            if (_ringRenderer != null) _ringRenderer.SetPropertyBlock(_mpb);
 
             float plinthWidth = StageKind == "winter" ? 1.24f : (IsHighlightPlayable ? 1.55f : 1.25f);
             float plinthY = StageKind == "winter" ? 0.004f : -0.035f;
@@ -238,6 +240,7 @@ namespace Overcooked
             bool isUnderDevelopment = false,
             string themeLabelKo = null)
         {
+            if (spec == null) throw new ArgumentNullException(nameof(spec));
             IsMinigame = true;
             MinigameSpec = minigameSpec;
             MinigameThemeLabel = !string.IsNullOrEmpty(themeLabelKo) ? themeLabelKo : spec.world;
@@ -266,13 +269,13 @@ namespace Overcooked
             ringGo.transform.localScale = new Vector3(_baseRingRadius, _baseRingHeight, _baseRingRadius);
 
             _ringRenderer = ringGo.GetComponent<Renderer>();
-            if (catalog != null && catalog.ringChef1Mat != null)
+            if (_ringRenderer != null && catalog != null && catalog.ringChef1Mat != null)
             {
                 _ringRenderer.sharedMaterial = catalog.ringChef1Mat;
             }
             _mpb.SetColor("_BaseColor", ringColor * 1.18f);
             _mpb.SetColor("_Color", ringColor * 1.18f);
-            _ringRenderer.SetPropertyBlock(_mpb);
+            if (_ringRenderer != null) _ringRenderer.SetPropertyBlock(_mpb);
 
             // Compact themed minigame plinth and enamel seal
             float plinthWidth = 0.94f;
@@ -396,7 +399,7 @@ namespace Overcooked
 
         internal void ShowNavigation(bool visible)
         {
-            if (_crownTransform.gameObject.activeSelf == visible) return;
+            if (_crownTransform != null && _crownTransform.gameObject.activeSelf == visible) return;
             for (int i = 0; i < transform.childCount; i++)
                 transform.GetChild(i).gameObject.SetActive(visible);
         }

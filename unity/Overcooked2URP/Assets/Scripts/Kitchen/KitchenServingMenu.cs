@@ -54,6 +54,7 @@ namespace Overcooked
         internal bool TryPlace(KitchenItemData item, Transform parent, out string artKey)
         {
             artKey = null;
+            if (item == null) return false;
             if (item.isDirty || item.platedTokens == null || item.platedTokens.Count == 0 ||
                 !_recipes.TryGetValue((item.kind, TokenKey(item.platedTokens)), out artKey)) return false;
 

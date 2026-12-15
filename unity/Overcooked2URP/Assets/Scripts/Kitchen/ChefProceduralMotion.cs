@@ -160,6 +160,7 @@ namespace Overcooked
         {
             if (_visualPivot == null) return;
             var chef = _visualPivot.parent;
+            if (chef == null) return;
             // Bring the shoes just outside the apron from any valid interaction distance.
             var destination = center - toward * standingDistance;
             var offset = chef.InverseTransformVector(Vector3.ProjectOnPlane(destination - chef.position, Vector3.up));
@@ -172,7 +173,8 @@ namespace Overcooked
         {
             center = default;
             tilt = Quaternion.identity;
-            if (_wristL == null || _wristR == null || _armL.t == null || _armR.t == null) return false;
+            if (_wristL == null || _wristR == null || _armL.t == null || _armR.t == null
+                || _forearmL.t == null || _forearmR.t == null) return false;
             var right = Vector3.Cross(Vector3.up, toward);
             var shoulders = (_armL.t.position + _armR.t.position) * 0.5f;
             float reach = Mathf.Min(ArmLength(_armL.t, _forearmL.t, _wristL),
@@ -194,7 +196,8 @@ namespace Overcooked
         internal bool PoseAtBoard(Vector3 cut, Vector3 toward, float time, out Vector3 edgePosition)
         {
             edgePosition = cut;
-            if (_blade == null || _wristR == null || _wristL == null) return false;
+            if (_blade == null || _wristR == null || _wristL == null
+                || _armL.t == null || _armR.t == null || _forearmL.t == null || _forearmR.t == null) return false;
             var right = Vector3.Cross(Vector3.up, toward);
             float cycles = time * 4.8f;
             if (_animator != null && _animator.runtimeAnimatorController != null)

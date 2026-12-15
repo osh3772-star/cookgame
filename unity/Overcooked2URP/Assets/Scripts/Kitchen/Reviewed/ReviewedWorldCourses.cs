@@ -28,6 +28,7 @@ namespace Overcooked
 
         public static KitchenCourseSpec Build(string key)
         {
+            if (string.IsNullOrEmpty(key) || key.Length < 9 || key[8] < '0' || key[8] > '9') return null;
             var spec = key switch
             {
                 "story-7-1" or "story-7-2" or "story-7-3" => Reviewed.World5DeckCourses.Build(key),
@@ -50,15 +51,22 @@ namespace Overcooked
         }
 
         public static IKitchenDynamicRig Attach(KitchenMatchDirector match, Transform env, Oc2AssetCatalog catalog,
-            Light keyLight, Light fillLight) => match.Course.stageId switch
+            Light keyLight, Light fillLight)
         {
-            "story-7-4" or "story-7-5" => Reviewed.World5Schools.Attach(match, env, catalog, keyLight, fillLight),
-            "story-7-6" => new Reviewed.World5PhaseRig(match, env, keyLight, fillLight),
-            "story-8-1" or "story-8-4" => Reviewed.World6Air.Attach(match, env, catalog, keyLight, fillLight),
-            "story-8-2" or "story-8-3" or "story-8-5" => Reviewed.World6Alien.Attach(match, env, catalog, keyLight, fillLight),
-            "story-8-6" => Reviewed.World6Finale.Attach(match, env, keyLight, fillLight),
-            _ => Reviewed.World5Decks.Attach(match, env, catalog, keyLight, fillLight)
-        };
+            if (match?.Course == null) return null;
+            return match.Course.stageId switch
+            {
+                "story-7-4" or "story-7-5" => Reviewed.World5Schools.Attach(match, env, catalog, keyLight, fillLight),
+                "story-7-6" => new Reviewed.World5PhaseRig(match, env, keyLight, fillLight),
+                "story-8-1" or "story-8-4" => Reviewed.World6Air.Attach(match, env, catalog, keyLight, fillLight),
+                "story-8-2" or "story-8-3" or "story-8-5" => Reviewed.World6Alien.Attach(match, env, catalog, keyLight, fillLight),
+                "story-8-6" => Reviewed.World6Finale.Attach(match, env, keyLight, fillLight),
+                // The deck stages are the only ones that fall through here;
+                // an unknown stage id gets no rig instead of the wrong one.
+                "story-7-1" or "story-7-2" or "story-7-3" => Reviewed.World5Decks.Attach(match, env, catalog, keyLight, fillLight),
+                _ => null
+            };
+        }
 
         public static string OpeningTip(KitchenCourseSpec course) => Reviewed.World5DeckCourses.OpeningTip(course.courseId)
             ?? (course.stageId switch

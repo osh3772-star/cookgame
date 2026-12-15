@@ -88,6 +88,7 @@ namespace Overcooked
 
         public void Initialize(CourseStationSpec spec, KitchenModelFactory factory, Oc2AssetCatalog catalog, KitchenMatchDirector director)
         {
+            if (spec == null) return;
             Spec = spec;
             _factory = factory;
             _catalog = catalog;
@@ -98,12 +99,12 @@ namespace Overcooked
             transform.rotation = Quaternion.Euler(0f, spec.yawDeg, 0f);
 
             var col = gameObject.AddComponent<BoxCollider>();
-            float w = director != null ? director.Course.gridStep * 0.94f : 0.80f;
+            float w = director?.Course != null ? director.Course.gridStep * 0.94f : 0.80f;
             col.center = new Vector3(0f, 0.44f, 0f);
             col.size = new Vector3(w, 0.88f, w);
 
-            KitchenTheme theme = director != null ? director.Course.theme : KitchenTheme.Castle;
-            _visualRoot = _factory.SpawnStationVisual(spec.kind, theme, w, transform);
+            KitchenTheme theme = director?.Course != null ? director.Course.theme : KitchenTheme.Castle;
+            _visualRoot = _factory != null ? _factory.SpawnStationVisual(spec.kind, theme, w, transform) : null;
             if (spec.kind == StationKind.ChoppingBoard) CollectBoardKnifeNodes();
 
             float surfaceY = spec.kind is StationKind.ServingPass or StationKind.PizzaOven ? 0.86f : 0.81f;
@@ -532,7 +533,10 @@ namespace Overcooked
                 Item.progress01 += dt / 1.45f; // Crisp 1.45s chop time
                 if (Item.progress01 >= 1f)
                 {
-                    Item.progress01 = 1f;
+                    // Reset like every other step completion: a chopped item
+                    // arriving with progress01 == 1 would finish the next
+                    // timer step (pan / fryer / steamer) on its first tick.
+                    Item.progress01 = 0f;
                     Item.prepState = IngredientPrepState.Chopped;
                     ItemView.Rebuild();
                     StartCoroutine(Oc2Ease.PopTransform(ItemView.transform, Vector3.one, 1.26f, 0.2f));
@@ -586,10 +590,20 @@ namespace Overcooked
             }
         }
 
+        private void StopCookLoop()
+        {
+            if (!_cookLoopActive) return;
+            _cookLoopActive = false;
+            if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.StopLoop(CookLoopId);
+        }
+
         private void Update()
         {
-            if (_director == null || _director.State != KitchenMatchState.Playing) return;
-            if (IsHazardFire) return;
+            if (_director == null || _director.State != KitchenMatchState.Playing || IsHazardFire)
+            {
+                StopCookLoop();
+                return;
+            }
 
             if (Spec.kind == StationKind.ServingPass && _warningBadge != null && _warningBadge.gameObject.activeSelf)
             {
@@ -634,10 +648,9 @@ namespace Overcooked
                 _cookLoopActive = true;
                 Oc2AudioDirector.Instance.PlayLoop(CookLoopId, Item.kind == HeldItemKind.Pot ? "cook_boil_loop_01" : "cook_fry_loop_01", 0.5f);
             }
-            else if (!cookLoopWanted && _cookLoopActive)
+            else if (!cookLoopWanted)
             {
-                _cookLoopActive = false;
-                Oc2AudioDirector.Instance.StopLoop(CookLoopId);
+                StopCookLoop();
             }
 
             // Pot/Pan/FryBasket autonomous cooking & overcook timeline
@@ -1048,6 +1061,7 @@ namespace Overcooked
                 if (Spec.kind == StationKind.PizzaOven && Oc2RecipeEngine.IsOvenBatter(ing.ingredientId, ing.prepState))
                 {
                     SetItemData(ing);
+                    ResetCookAlerts();
                     Oc2AudioDirector.Instance.PlayItemPlacement(ing);
                     return true;
                 }

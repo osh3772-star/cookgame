@@ -192,6 +192,7 @@ namespace Overcooked
 
         public void Bind(WorldMapDirector director, Oc2AssetCatalog catalog)
         {
+            if (director == null) throw new ArgumentNullException(nameof(director));
             _director = director;
             _catalog = catalog;
             BuildUi();
@@ -801,6 +802,7 @@ namespace Overcooked
         /// </summary>
         private void AnimateChefCycle(int player, int delta)
         {
+            if (player < 0 || player >= _chefPreviewImages.Length) return;
             var img = _chefPreviewImages[player];
             if (img != null) StartCoroutine(Oc2Ease.PopTransform(img.transform, Vector3.one, 1.1f, 0.22f, true));
             var name = _chefNameTexts[player];
@@ -1995,7 +1997,7 @@ namespace Overcooked
             _cardStageId = beacon.StageId;
             _cardUnderDevelopment = beacon.IsUnderDevelopment;
             _cardLocked = (online ? !_director.CanLaunchOnlineStage : beacon.IsLocked) || _cardUnderDevelopment;
-            _cardTitle.text = $"{beacon.WorldTitle} · {beacon.Label}";
+            if (_cardTitle != null) _cardTitle.text = $"{beacon.WorldTitle} · {beacon.Label}";
             Color themeCol = StageKindColor(beacon.StageKind);
             if (_cardKindText != null) _cardKindText.text = KindLabel(beacon.StageKind);
             if (_cardKindBadgeImg != null) _cardKindBadgeImg.color = themeCol;
@@ -2004,22 +2006,22 @@ namespace Overcooked
             int starSlots = 0;
             if (beacon.IsUnderDevelopment)
             {
-                _cardMeta.text = Oc2Loc.T("개발 중 · 아직 플레이할 수 없습니다");
+                if (_cardMeta != null) _cardMeta.text = Oc2Loc.T("개발 중 · 아직 플레이할 수 없습니다");
                 SetCardStars(0, 0);
             }
             else if (online)
             {
-                _cardMeta.text = Oc2Loc.T("온라인 2인 협동 주방");
+                if (_cardMeta != null) _cardMeta.text = Oc2Loc.T("온라인 2인 협동 주방");
                 SetCardStars(0, 0);
             }
             else if (beacon.IsLocked)
             {
-                _cardMeta.text = Oc2Loc.T("잠김 · 이전 스테이지를 클리어하면 열립니다");
+                if (_cardMeta != null) _cardMeta.text = Oc2Loc.T("잠김 · 이전 스테이지를 클리어하면 열립니다");
                 SetCardStars(0, 0);
             }
             else
             {
-                _cardMeta.text = beacon.BestScore > 0 ? Oc2Loc.T("최고 기록 {0:N0}점", beacon.BestScore) : Oc2Loc.T("미도전 · 새 주방");
+                if (_cardMeta != null) _cardMeta.text = beacon.BestScore > 0 ? Oc2Loc.T("최고 기록 {0:N0}점", beacon.BestScore) : Oc2Loc.T("미도전 · 새 주방");
                 starSlots = StarSlotCount(beacon.StageId);
                 SetCardStars(beacon.BestStars, starSlots);
             }
@@ -2159,6 +2161,7 @@ namespace Overcooked
 
         private void SetCardStars(int earned, int slots)
         {
+            if (_cardStars == null) return;
             var earnedSprite = _catalog != null ? _catalog.GetSprite("rank_star") : null;
             var unearnedSprite = _catalog != null ? _catalog.GetSprite("stage-rank-star-unearned") : null;
             for (int i = 0; i < _cardStars.Length; i++)

@@ -41,7 +41,7 @@ namespace Overcooked.Minigame
         {
             Slot = slot;
             _family = family;
-            Color slotColor = MgVisuals.SlotColors[slot];
+            Color slotColor = MgVisuals.SlotColors[Mathf.Clamp(slot, 0, MgVisuals.SlotColors.Length - 1)];
             _seat = new GameObject("Seat").transform;
             _seat.SetParent(transform, false);
             _pivot = new GameObject("ChefVisualPivot").transform;

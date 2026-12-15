@@ -115,6 +115,7 @@ namespace Overcooked
 
         public void SetRiding(int slot, bool riding)
         {
+            if (slot < 0 || slot >= _riders.Length) return;
             var current = _riders[slot];
             if (current.Riding == riding) return;
             if (current.Riding)
@@ -160,9 +161,14 @@ namespace Overcooked
             return sample.IsDrivable && !sample.IsWaterLane && Mathf.Abs(sample.heightY - fromHeight) < 0.75f;
         }
 
+        private static bool IsFinite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
+
         public void ApplyReplica(Vector3 position, float yaw, float speed, bool onWater,
             Oc2MapRiderPose host, Oc2MapRiderPose guest, float blend)
         {
+            if (!IsFinite(position) || !float.IsFinite(yaw) || !float.IsFinite(speed) || !float.IsFinite(blend)
+                || !IsFinite(host.Position) || !float.IsFinite(host.Yaw)
+                || !IsFinite(guest.Position) || !float.IsFinite(guest.Yaw)) return;
             Truck.ApplyOnlinePose(position, yaw, speed, onWater, blend);
             ShowRider(0, HostRider.Interpolate(host, blend));
             ShowRider(1, GuestRider.Interpolate(guest, blend));

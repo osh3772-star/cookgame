@@ -27,7 +27,20 @@ namespace Overcooked
         /// Creates a private Relay session and starts hosting. Returns the
         /// join code, or null on failure (logged).
         /// </summary>
-        public static async Task<string> CreateHostAsync(int maxPlayers = 4)
+        private static Task<string> _createTask;
+        private static Task<bool> _joinTask;
+
+        public static Task<string> CreateHostAsync(int maxPlayers = 4)
+        {
+            // A second create while one is already running (or a session
+            // already exists) must not overwrite Current and leak the first.
+            if (Current != null) return Task.FromResult(Current.Code);
+            if (_createTask is { IsCompleted: false }) return _createTask;
+            _createTask = CreateHostInnerAsync(maxPlayers);
+            return _createTask;
+        }
+
+        private static async Task<string> CreateHostInnerAsync(int maxPlayers)
         {
             if (!await Oc2NetBootstrap.InitializeAsync()) return null;
             try
@@ -55,9 +68,17 @@ namespace Overcooked
         /// Joins a session by its join code and starts as a client.
         /// Returns false on failure (logged).
         /// </summary>
-        public static async Task<bool> JoinAsync(string joinCode)
+        public static Task<bool> JoinAsync(string joinCode)
         {
-            if (string.IsNullOrWhiteSpace(joinCode)) return false;
+            if (string.IsNullOrWhiteSpace(joinCode)) return Task.FromResult(false);
+            if (Current != null) return Task.FromResult(true);
+            if (_joinTask is { IsCompleted: false }) return _joinTask;
+            _joinTask = JoinInnerAsync(joinCode);
+            return _joinTask;
+        }
+
+        private static async Task<bool> JoinInnerAsync(string joinCode)
+        {
             if (!await Oc2NetBootstrap.InitializeAsync()) return false;
             try
             {
@@ -76,6 +97,11 @@ namespace Overcooked
         /// <summary>Leaves the current session, if any.</summary>
         public static async Task LeaveAsync()
         {
+            // Wait out any in-flight create/join first: otherwise it can
+            // complete after Current is cleared and resurrect a session
+            // that Leave just tore down.
+            if (_createTask is { IsCompleted: false }) await _createTask;
+            if (_joinTask is { IsCompleted: false }) await _joinTask;
             ISession session = Current;
             Current = null;
             if (session == null) return;
