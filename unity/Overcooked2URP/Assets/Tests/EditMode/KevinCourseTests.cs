@@ -20,6 +20,7 @@ namespace Overcooked.Tests
         {
             string key = $"kevin-{number}";
             var course = Oc2CourseData.GetCourse(key);
+            var reference = Oc2CourseData.GetReferenceCourse(key);
             Assert.That(Oc2CourseData.NormalizeCourseKey(key), Is.EqualTo(key));
             Assert.That(Oc2CourseData.GetCourse($"K{number}").stageId, Is.EqualTo(key));
             Assert.That(course.stageId, Is.EqualTo(key));
@@ -54,29 +55,34 @@ namespace Overcooked.Tests
             }
             if (number == 3)
             {
-                Assert.That(course.GetStarThresholds(2), Is.EqualTo((150, 350, 550, 850)));
-                Assert.That(course.HasPlayerCountStarThresholds(2), Is.True);
+                Assert.That(reference.GetStarThresholds(2), Is.EqualTo((150, 350, 550, 850)));
+                Assert.That(reference.HasPlayerCountStarThresholds(2), Is.True);
             }
 
             foreach (var recipe in course.recipes)
                 AssertRecipeCanBeMade(course, recipe);
 
+            // Captured reference sets stay in the builder; gameplay uses the
+            // derived 1P/2P sets from Oc2StarTargets.
             var expected = (one, two, three, four);
-            Assert.That(course.GetStarThresholds(confirmedPlayers == 0 ? 1 : confirmedPlayers), Is.EqualTo(expected));
+            Assert.That(reference.GetStarThresholds(confirmedPlayers == 0 ? 1 : confirmedPlayers), Is.EqualTo(expected));
             if (confirmedPlayers > 0)
-                Assert.That(course.HasPlayerCountStarThresholds(confirmedPlayers), Is.True);
+                Assert.That(reference.HasPlayerCountStarThresholds(confirmedPlayers), Is.True);
             else
-                Assert.That(course.starThresholdsByPlayerCount, Is.Null.Or.Empty);
-            AssertRoundStars(course, confirmedPlayers == 0 ? 1 : confirmedPlayers, new[] { one, two, three, four });
+                Assert.That(reference.starThresholdsByPlayerCount, Is.Null.Or.Empty);
+            int players = confirmedPlayers == 0 ? 1 : confirmedPlayers;
+            var derived = course.GetStarThresholds(players);
+            AssertRoundStars(course, players, new[] { derived.star1, derived.star2, derived.star3, derived.star4 });
         }
 
         [Test]
         public void Kevin6KeepsSoloFallbackAndFloorBeltLoop()
         {
             var course = Oc2CourseData.GetCourse("kevin-6");
-            Assert.That(course.GetStarThresholds(1), Is.EqualTo((160, 220, 320, 600)));
-            Assert.That(course.HasPlayerCountStarThresholds(1), Is.False);
-            Assert.That(course.GetStarThresholds(2), Is.EqualTo((280, 360, 480, 900)));
+            var reference = Oc2CourseData.GetReferenceCourse("kevin-6");
+            Assert.That(reference.GetStarThresholds(1), Is.EqualTo((160, 220, 320, 600)));
+            Assert.That(reference.HasPlayerCountStarThresholds(1), Is.False);
+            Assert.That(reference.GetStarThresholds(2), Is.EqualTo((280, 360, 480, 900)));
             Assert.That(course.floorBelts, Is.Not.Null.And.Length.EqualTo(4));
             Assert.That(Oc2CourseData.EvaluateBeltVelocityAt(course, 0f, -2.56f),
                 Is.EqualTo(new UnityEngine.Vector2(0.85f, 0f)));
@@ -141,7 +147,7 @@ namespace Overcooked.Tests
         {
             var engine = new Oc2RecipeEngine(course);
             int maximum = thresholds.Max();
-            for (int i = 0; i < 100 && engine.Score < maximum; i++)
+            for (int i = 0; i < 200 && engine.Score < maximum; i++)
             {
                 Assert.That(engine.ComputeStars(players), Is.EqualTo(thresholds.Count(score => score > 0 && score <= engine.Score)));
                 Assert.That(engine.DeliverPlate(engine.ActiveOrders[0].recipe.requiredTokens).accepted, Is.True);

@@ -94,7 +94,9 @@ namespace Overcooked
         internal void Refresh(ActiveOrderTicket order)
         {
             float ratio = Mathf.Clamp01(order.Ratio);
-            int urgency = ratio > .5f ? 0 : ratio > .25f ? 1 : 2;
+            // Same bands as the tip table (Oc2RecipeEngine.TipBaseForRatio), so the
+            // card colour tells the player which tip a serve would earn right now.
+            int urgency = ratio > Oc2RecipeEngine.TipFreshRatio ? 0 : ratio > Oc2RecipeEngine.TipLateRatio ? 1 : 2;
             if (_urgency != urgency)
             {
                 _urgency = urgency;

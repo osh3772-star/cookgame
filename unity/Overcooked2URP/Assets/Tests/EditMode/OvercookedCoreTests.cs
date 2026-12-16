@@ -103,6 +103,42 @@ namespace Overcooked.Tests
         }
 
         [Test]
+        public void TipBaseFollowsOrderCardColourBands()
+        {
+            Assert.AreEqual(Oc2RecipeEngine.TipFreshPoints, Oc2RecipeEngine.TipBaseForRatio(1f));
+            Assert.AreEqual(Oc2RecipeEngine.TipFreshPoints, Oc2RecipeEngine.TipBaseForRatio(0.51f));
+            Assert.AreEqual(Oc2RecipeEngine.TipMidPoints, Oc2RecipeEngine.TipBaseForRatio(0.5f));
+            Assert.AreEqual(Oc2RecipeEngine.TipMidPoints, Oc2RecipeEngine.TipBaseForRatio(0.26f));
+            Assert.AreEqual(Oc2RecipeEngine.TipLatePoints, Oc2RecipeEngine.TipBaseForRatio(0.25f));
+            Assert.AreEqual(Oc2RecipeEngine.TipLatePoints, Oc2RecipeEngine.TipBaseForRatio(0f));
+            Assert.Greater(Oc2RecipeEngine.TipFreshPoints, Oc2RecipeEngine.TipMidPoints);
+            Assert.Greater(Oc2RecipeEngine.TipMidPoints, Oc2RecipeEngine.TipLatePoints);
+        }
+
+        [Test]
+        public void ServingSoonerEarnsALargerTipThanServingLate()
+        {
+            // Same course, same first order, same x1 multiplier: only the
+            // order's remaining time differs between the two engines.
+            var spec = Oc2CourseData.GetCourse("tutorial");
+            var fast = new Oc2RecipeEngine(spec);
+            var slow = new Oc2RecipeEngine(spec);
+            var fastOrder = fast.ActiveOrders[0];
+            var slowOrder = slow.ActiveOrders[0];
+            Assert.AreEqual(fastOrder.recipe.recipeId, slowOrder.recipe.recipeId);
+            slowOrder.remainingSeconds = slowOrder.maxSeconds * 0.1f;
+
+            var fastRes = fast.DeliverPlate(fastOrder.recipe.requiredTokens);
+            var slowRes = slow.DeliverPlate(slowOrder.recipe.requiredTokens);
+
+            Assert.IsTrue(fastRes.accepted);
+            Assert.IsTrue(slowRes.accepted);
+            Assert.AreEqual(Oc2RecipeEngine.TipFreshPoints, fastRes.tipPoints);
+            Assert.AreEqual(Oc2RecipeEngine.TipLatePoints, slowRes.tipPoints);
+            Assert.Greater(fastRes.pointsAwarded, slowRes.pointsAwarded);
+        }
+
+        [Test]
         public void StarCalculationMatchesThresholds()
         {
             var spec = Oc2CourseData.GetCourse("tutorial");

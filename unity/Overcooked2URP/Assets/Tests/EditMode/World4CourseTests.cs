@@ -42,7 +42,8 @@ namespace Overcooked.Tests
             Assert.That(Oc2CourseData.NormalizeCourseKey(stageId), Is.EqualTo(stageId));
 
             Assert.That(course.roundDurationSeconds, Is.EqualTo(seconds));
-            Assert.That(new[] { course.star1Threshold, course.star2Threshold, course.star3Threshold, course.star4Threshold }, Is.EqualTo(stars));
+            var reference = Oc2CourseData.GetReferenceCourse(stageId);
+            Assert.That(new[] { reference.star1Threshold, reference.star2Threshold, reference.star3Threshold, reference.star4Threshold }, Is.EqualTo(stars));
             Assert.That(SwampWorldCourses.OpeningTip(courseId), Is.Not.Null.And.Not.Empty);
         }
 

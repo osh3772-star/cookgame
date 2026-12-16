@@ -2016,7 +2016,7 @@ namespace Overcooked
             }
             else if (beacon.IsLocked)
             {
-                if (_cardMeta != null) _cardMeta.text = Oc2Loc.T("잠김 · 이전 스테이지를 클리어하면 열립니다");
+                if (_cardMeta != null) _cardMeta.text = LockedStageText(beacon.StageId);
                 SetCardStars(0, 0);
             }
             else
@@ -2087,7 +2087,7 @@ namespace Overcooked
                 }
                 else if (!online && beacon.IsLocked)
                 {
-                    _minigameMeta.text = Oc2Loc.T("잠김 · 이전 스테이지를 클리어하면 열립니다");
+                    _minigameMeta.text = LockedStageText(beacon.StageId);
                     _minigameMeta.color = Oc2Palette.CounterTopSlate;
                 }
                 else
@@ -2173,6 +2173,15 @@ namespace Overcooked
                 img.gameObject.SetActive(show);
                 if (show) img.sprite = sprite;
             }
+        }
+
+        /// <summary>Why a stage is locked (Oc2Progression), for the stage and minigame cards.</summary>
+        private static string LockedStageText(string stageId)
+        {
+            var stageLock = Oc2GameSession.GetStageLock(stageId, null);
+            return stageLock.Locked
+                ? Oc2Progression.LockReasonText(stageLock, Oc2GameSession.TotalStars())
+                : Oc2Loc.T("잠김 · 이전 스테이지를 클리어하면 열립니다");
         }
 
         private static int StarSlotCount(string stageId)

@@ -122,17 +122,54 @@ namespace Overcooked
         /// (본편 45개 + Kevin 등 접근 가능한 전부)가 처음부터 열린 상태가 된다.
         /// 출시 빌드에서는 반드시 false로 되돌릴 것 — false면 원래 잠금 동작
         /// (이전 스테이지 클리어 시 다음 스테이지 해제)으로 그대로 복귀한다.
-        /// 잠금 판정은 IsStageLockedByProgression() 한 곳에만 있으니 이 플래그를
+        /// 잠금 판정은 GetStageLock()/IsStageLockedByProgression() 에만 있으니 이 플래그를
         /// 끄는 것만으로 충분하고, 잠금 로직 자체를 삭제하지 말 것.
+        /// 2026-12-16: 출시 기본값 false (누적 별 해금, Oc2Progression). 개발 중에 전부 열려면
+        /// 에디터 메뉴 Overcooked > 개발 > 전 스테이지 열기, 빌드는 실행 인수 -unlockAllStages.
         /// =======================================================================================
         /// </summary>
-        public static bool PlaytestUnlockAllStages = true;
+        public static bool PlaytestUnlockAllStages = false;
+
+        /// <summary>Command-line switch that opens every stage in a player build (dev/QA only).</summary>
+        public const string UnlockAllStagesArg = "-unlockAllStages";
+
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void ApplyUnlockAllStagesArg()
+        {
+            try
+            {
+                foreach (string arg in Environment.GetCommandLineArgs())
+                {
+                    if (string.Equals(arg, UnlockAllStagesArg, StringComparison.OrdinalIgnoreCase))
+                    {
+                        PlaytestUnlockAllStages = true;
+                        return;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Some platforms do not expose command-line args; keep the default.
+            }
+        }
 
         /// <summary>
-        /// Sequential world-map unlock rule: stage index 0 is always open; any later
-        /// stage opens once the previous stage in map order has been cleared (1+ stars).
-        /// The playtest flag above bypasses the progression requirement without
-        /// removing this rule.
+        /// World-map lock for a stage (Oc2Progression rules: in-world order,
+        /// cumulative star gates for World 2..6, Kevin/beach/winter rules).
+        /// <paramref name="previousInMapOrder"/> is only used for stage ids the
+        /// rules do not know. The playtest flag opens everything.
+        /// </summary>
+        public static Oc2Progression.StageLock GetStageLock(string stageId, string previousInMapOrder)
+        {
+            if (PlaytestUnlockAllStages) return Oc2Progression.StageLock.Open;
+            return Oc2Progression.Evaluate(stageId, previousInMapOrder, HasClearedStage, TotalStars());
+        }
+
+        /// <summary>
+        /// Legacy sequential rule (kept for callers that only know map order):
+        /// stage index 0 is always open; any later stage opens once the previous
+        /// stage in map order has been cleared (1+ stars). The world map now uses
+        /// GetStageLock. The playtest flag above bypasses both.
         /// </summary>
         public static bool IsStageLockedByProgression(int stageIndex, string previousStageId)
         {

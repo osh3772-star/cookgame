@@ -528,13 +528,14 @@ namespace Overcooked
                 go.transform.position = WorldMapTerrainSampler.JsonPosToUnity(stage.pos);
                 var beacon = go.AddComponent<WorldMapStageBeacon>();
                 var (stars, score) = Oc2GameSession.GetStageRecord(stage.id);
-                // Sequential unlock: the first stage is always open; each later stage
-                // opens once the previous stage in map order has been cleared (1+ stars).
+                // Unlock rules live in Oc2Progression (in-world order, cumulative star
+                // gates for World 2..6, Kevin/beach/winter rules); the previous stage in
+                // map order is only used for ids those rules do not know.
                 // Oc2GameSession.PlaytestUnlockAllStages (검증 빌드 전용 플래그)가 켜져 있으면 전부 열린다.
                 bool underDevelopment = Oc2CourseData.IsStageUnderDevelopment(stage.id);
                 bool isLocked = underDevelopment
                     || (!ReviewedWorldCourses.IsStage(stage.id)
-                        && Oc2GameSession.IsStageLockedByProgression(i, i > 0 ? stages[i - 1].id : null));
+                        && Oc2GameSession.GetStageLock(stage.id, i > 0 ? stages[i - 1].id : null).Locked);
                 beacon.Initialize(stage, catalog, stars, score, isLocked, underDevelopment);
                 _beacons.Add(beacon);
             }

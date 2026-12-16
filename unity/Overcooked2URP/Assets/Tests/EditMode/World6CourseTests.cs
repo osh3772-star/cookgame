@@ -22,7 +22,8 @@ namespace Overcooked.Tests
             Assert.That(course.theme, Is.EqualTo(KitchenTheme.World6));
             Assert.That(Oc2CourseData.GetCourse($"6-{stage}").courseId, Is.EqualTo(course.courseId));
             Assert.That(Oc2CourseData.NormalizeCourseKey(course.courseId), Is.EqualTo(stageId));
-            Assert.That(new[] { course.star1Threshold, course.star2Threshold, course.star3Threshold, course.star4Threshold },
+            var reference = Oc2CourseData.GetReferenceCourse(stageId);
+            Assert.That(new[] { reference.star1Threshold, reference.star2Threshold, reference.star3Threshold, reference.star4Threshold },
                 Is.EqualTo(new[] { first, second, third, fourth }));
             Assert.That(course.stations.Select(s => s.stationId).Distinct().Count(), Is.EqualTo(course.stations.Length));
             Assert.That(course.stations.Any(s => s.kind == cookware), Is.True);
@@ -80,7 +81,7 @@ namespace Overcooked.Tests
             var solo = course.GetStarThresholds(1);
             int highestTarget = solo.star4 > 0 ? solo.star4 : solo.star3;
             int highestStars = solo.star4 > 0 ? 4 : 3;
-            for (int i = 0; i < 100 && streak.Score < highestTarget; i++)
+            for (int i = 0; i < 200 && streak.Score < highestTarget; i++)
             {
                 Assert.That(streak.ComputeStars(), Is.LessThan(highestStars));
                 Assert.That(streak.DeliverPlate(streak.ActiveOrders[0].recipe.requiredTokens).accepted, Is.True);

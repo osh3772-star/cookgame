@@ -318,10 +318,22 @@ namespace Overcooked
         // trickle during active play.
         private const int MaxActiveOrders = 4;
         private const float SpawnIntervalSeconds = 6f;
-        // Retained house values: the reference does NOT confirm the original's
-        // exact per-step tip amount (H section 3.3) or expiry penalty value
-        // (H section 3.5), so the pre-existing numbers are kept unchanged.
-        private const int TipBasePoints = 15;
+        // House tip table (2026-12-16 retune; not from the reference). The tip
+        // now depends on how much of the order's time is left when it is
+        // served, so serving fast pays more than serving late. The three
+        // bands are the same three colour zones the order card already shows
+        // (KitchenOrderCard: green above half, yellow above a quarter, red
+        // below), so the colour the player sees is the tip they will get.
+        // Each band is then multiplied by the combo tip multiplier (x1..x4).
+        // The old flat value was 15 per step; the yellow band keeps roughly
+        // that value, green pays more and red pays less.
+        public const float TipFreshRatio = 0.5f;
+        public const float TipLateRatio = 0.25f;
+        public const int TipFreshPoints = 20;
+        public const int TipMidPoints = 12;
+        public const int TipLatePoints = 6;
+        // Retained house value: the reference does NOT confirm the original's
+        // expiry penalty value (H section 3.5), so it is kept unchanged.
         private const int ExpiryPenaltyPoints = 15;
         // Out-of-sequence serves advance the combo only while the matched order
         // is at least this fresh (retained house threshold, see DeliverPlate).
@@ -1029,17 +1041,26 @@ namespace Overcooked
         // (reference H section 3.1). The reference confirms the original's base
         // tip is tied to the order's remaining time (H section 3.2) and that
         // the tip multiplier is a separate team state capped at 4 (H section
-        // 3.3), but the exact remaining-time -> tip function, the UI zone
-        // boundaries, and the rounding rule were NOT confirmed by the
-        // public-code survey. Until measured data lands, this keeps the
-        // pre-existing flat value (TipBasePoints x displayed multiplier); the
-        // matched order is passed in so its remaining ratio is available at
-        // the single place the tip is computed, and the remaining-time
-        // influence is expressed through order matching (FindBestOrderIndex)
-        // and the combo-advance freshness threshold.
+        // 3.3); the exact function was not confirmed, so this uses the house
+        // band table above: base tip from the order's remaining-time band,
+        // times the displayed multiplier at the moment of serving.
         private static int ComputeTipPoints(ActiveOrderTicket order, int tipMultiplier)
         {
-            return TipBasePoints * tipMultiplier;
+            return TipBaseForRatio(order != null ? order.Ratio : 0f) * tipMultiplier;
+        }
+
+        /// <summary>
+        /// Base tip (before the combo multiplier) for an order served with
+        /// <paramref name="remainingRatio"/> of its time left. Bands match
+        /// the order card colours: above TipFreshRatio (green) pays
+        /// TipFreshPoints, above TipLateRatio (yellow) pays TipMidPoints,
+        /// anything later (red) pays TipLatePoints.
+        /// </summary>
+        public static int TipBaseForRatio(float remainingRatio)
+        {
+            if (remainingRatio > TipFreshRatio) return TipFreshPoints;
+            if (remainingRatio > TipLateRatio) return TipMidPoints;
+            return TipLatePoints;
         }
 
         public int ComputeStars()

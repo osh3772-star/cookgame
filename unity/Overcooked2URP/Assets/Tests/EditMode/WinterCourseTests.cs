@@ -28,13 +28,16 @@ namespace Overcooked.Tests
             foreach (var (id, theme, dur, s1, s2, s3, s4, cups, bowls, recipeCount) in expected)
             {
                 var c = Oc2CourseData.GetCourse(id);
+                var reference = Oc2CourseData.GetReferenceCourse(id);
                 Assert.That(c.stageId, Is.EqualTo(id));
                 Assert.That(c.theme, Is.EqualTo(theme), id);
                 Assert.That(c.roundDurationSeconds, Is.EqualTo(dur), id);
 
                 // Single-table thresholds apply identically to 1P and 2P (§2-2)
-                var t1 = c.GetStarThresholds(1);
-                var t2 = c.GetStarThresholds(2);
+                // (captured reference table; gameplay uses the derived 1P/2P
+                // sets from Oc2StarTargets, see Oc2StarTargetsTests)
+                var t1 = reference.GetStarThresholds(1);
+                var t2 = reference.GetStarThresholds(2);
                 Assert.That((t1.star1, t1.star2, t1.star3, t1.star4), Is.EqualTo((s1, s2, s3, s4)), $"{id} 1P thresholds");
                 Assert.That((t2.star1, t2.star2, t2.star3, t2.star4), Is.EqualTo((s1, s2, s3, s4)), $"{id} 2P thresholds");
 

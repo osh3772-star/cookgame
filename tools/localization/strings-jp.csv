@@ -963,3 +963,6 @@ Oc2OnlineKitchen.258,13,ui,Scripts/Netcode/Oc2OnlineKitchen.cs,258,1,방 목록�
 Oc2NetSession.204,13,ui,Scripts/Netcode/Oc2NetSession.cs,204,1,이름 없는 방,名前のないルーム,done,roomlist fix 2026-12-16
 Oc2NetSession.258,13,ui,Scripts/Netcode/Oc2NetSession.cs,258,4,미정,未定,done,roomlist fix 2026-12-16 (스테이지 미정)
 MinigameHudView.592,13,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,592,1,상대,相手,done,missing fix 2026-12-16 (이름 없을 때 상대)
+Oc2Progression.120,14,ui,Scripts/Core/Oc2Progression.cs,120,1,잠김 · {DisplayCode(stageLock.RequiredStageId)} 클리어와 별 {stageLock.RequiredStars}개가 필요합니다 (지금 {totalStars}개),ロック中 ・ {DisplayCode(stageLock.RequiredStageId)}のクリアと星{stageLock.RequiredStars}個が必要です (現在{totalStars}個),done,star unlock 2026-12-16 (누적 별 해금 잠김 사유)
+Oc2Progression.123,14,ui,Scripts/Core/Oc2Progression.cs,123,1,잠김 · 별 {stageLock.RequiredStars}개를 모으면 열립니다 (지금 {totalStars}개),ロック中 ・ 星を{stageLock.RequiredStars}個集めると解放されます (現在{totalStars}個),done,star unlock 2026-12-16 (누적 별 해금 잠김 사유)
+Oc2Progression.126,14,ui,Scripts/Core/Oc2Progression.cs,126,1,잠김 · {DisplayCode(stageLock.RequiredStageId)} 클리어 후 열립니다,ロック中 ・ {DisplayCode(stageLock.RequiredStageId)}をクリアすると解放されます,done,star unlock 2026-12-16 (누적 별 해금 잠김 사유)

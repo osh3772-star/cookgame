@@ -59,7 +59,9 @@ namespace Overcooked.Tests
             // + batch 10 (minigame beacons/cards + popups/hints + 10 theme labels) = 893.
             // Keyboard remapping adds the settings labels and live control prompts = 937,
             // + batch 12 (low-spec mode toggle, 3 rows) = 940.
-            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(940), "strings-ja.json entry count");
+            // Later additions (room list, missing-string fixes) brought main to 960
+            // without updating this count; + batch 14 (star unlock reasons, 3 rows) = 963.
+            Assert.That(Oc2Loc.EntryCount, Is.EqualTo(963), "strings-ja.json entry count");
         }
 
         [Test]

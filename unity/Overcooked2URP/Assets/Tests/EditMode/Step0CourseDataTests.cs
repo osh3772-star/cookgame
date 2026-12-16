@@ -88,16 +88,18 @@ namespace Overcooked.Tests
         {
             foreach (string id in new[] { "story-6-1", "story-8-1" })
             {
-                var spec = Oc2CourseData.GetCourse(id);
+                var spec = Oc2CourseData.GetReferenceCourse(id);
                 Assert.IsTrue(spec.HasPlayerCountStarThresholds(2), id);
                 var th = spec.GetStarThresholds(2);
                 Assert.AreEqual((420, 520, 700, 0), (th.star1, th.star2, th.star3, th.star4), id);
             }
         }
 
+        // Captured reference sets stay in the course builders; gameplay uses the
+        // derived sets from Oc2StarTargets (see Oc2StarTargetsTests).
         private static void AssertStarSet(string id, int s1, int s2, int s3, int s4)
         {
-            var spec = Oc2CourseData.GetCourse(id);
+            var spec = Oc2CourseData.GetReferenceCourse(id);
             Assert.IsTrue(spec.HasPlayerCountStarThresholds(1), id);
             var th = spec.GetStarThresholds(1);
             Assert.AreEqual((s1, s2, s3, s4), (th.star1, th.star2, th.star3, th.star4), id);
@@ -105,7 +107,7 @@ namespace Overcooked.Tests
 
         private static void AssertStar4(string id, int star4)
         {
-            var spec = Oc2CourseData.GetCourse(id);
+            var spec = Oc2CourseData.GetReferenceCourse(id);
             Assert.AreEqual(star4, spec.GetStarThresholds(1).star4, id);
             Assert.AreEqual(star4, spec.star4Threshold, id);
         }

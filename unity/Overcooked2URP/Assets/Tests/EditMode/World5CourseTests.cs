@@ -20,7 +20,8 @@ namespace Overcooked.Tests
             Assert.That(course.theme, Is.EqualTo(KitchenTheme.World5));
             Assert.That(Oc2CourseData.GetCourse($"5-{stage}").courseId, Is.EqualTo(course.courseId));
             Assert.That(Oc2CourseData.NormalizeCourseKey(course.courseId), Is.EqualTo(stageId));
-            Assert.That(new[] { course.star1Threshold, course.star2Threshold, course.star3Threshold, course.star4Threshold },
+            var reference = Oc2CourseData.GetReferenceCourse(stageId);
+            Assert.That(new[] { reference.star1Threshold, reference.star2Threshold, reference.star3Threshold, reference.star4Threshold },
                 Is.EqualTo(new[] { first, second, third, fourth }));
             Assert.That(course.stations.Select(s => s.stationId).Distinct().Count(), Is.EqualTo(course.stations.Length));
             Assert.That(course.stations.Any(s => s.kind == cookware), Is.True);
@@ -65,8 +66,12 @@ namespace Overcooked.Tests
                 Assert.That(engine.DeliverPlate(plate.platedTokens).accepted, Is.True, recipe.recipeId);
             }
 
+            // The streak target comes from the derived solo set that gameplay uses
+            // (Oc2StarTargets), not from the captured reference set above.
             var streak = new Oc2RecipeEngine(course);
-            for (int i = 0; i < 100 && streak.Score < fourth; i++)
+            int derivedFour = course.GetStarThresholds(1).star4;
+            Assert.That(derivedFour, Is.GreaterThan(0));
+            for (int i = 0; i < 200 && streak.Score < derivedFour; i++)
             {
                 Assert.That(streak.ComputeStars(), Is.LessThan(4));
                 Assert.That(streak.DeliverPlate(streak.ActiveOrders[0].recipe.requiredTokens).accepted, Is.True);

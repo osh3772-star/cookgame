@@ -27,6 +27,7 @@ namespace Overcooked.Tests
         {
             string key = $"beach-{number:00}";
             var course = Oc2CourseData.GetCourse(key);
+            var reference = Oc2CourseData.GetReferenceCourse(key);
             Assert.That(Oc2CourseData.NormalizeCourseKey(key), Is.EqualTo(key));
             Assert.That(course.stageId, Is.EqualTo(key));
             Assert.That(course.courseId, Is.EqualTo(key));
@@ -48,12 +49,16 @@ namespace Overcooked.Tests
             // Reference R2.11: fish + flour is a rejected combination; beach-13 shares
             // the Kevin dumpling family, so no beach course offers a fish dumpling.
             Assert.That(course.recipes.Select(recipe => recipe.recipeId), Does.Not.Contain("dumpling_fish"));
+            // Captured reference set stays in the builder; gameplay uses the
+            // derived 1P/2P sets from Oc2StarTargets.
+            Assert.That(reference.HasPlayerCountStarThresholds(confirmedPlayers), Is.True);
+            Assert.That(reference.GetStarThresholds(confirmedPlayers), Is.EqualTo((one, two, three, four)));
             Assert.That(course.HasPlayerCountStarThresholds(confirmedPlayers), Is.True);
-            Assert.That(course.GetStarThresholds(confirmedPlayers), Is.EqualTo((one, two, three, four)));
 
             foreach (var recipe in course.recipes)
                 AssertRecipeCanBeMade(course, recipe);
-            AssertRoundStars(course, confirmedPlayers, new[] { one, two, three, four });
+            var derived = course.GetStarThresholds(confirmedPlayers);
+            AssertRoundStars(course, confirmedPlayers, new[] { derived.star1, derived.star2, derived.star3, derived.star4 });
         }
 
         [Test]

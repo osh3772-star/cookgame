@@ -426,6 +426,23 @@ namespace Overcooked
 
         public static KitchenCourseSpec GetCourse(string stageOrCourseId, string displayLabelOverride = null)
         {
+            var spec = GetReferenceCourse(stageOrCourseId, displayLabelOverride);
+            string key = NormalizeCourseKey(stageOrCourseId);
+            // Star thresholds come from this game's own scoring, for 1 and 2
+            // players (Oc2StarTargets). The builders keep the captured
+            // reference sets only as the model's input for "has a 4th star".
+            // The closed worlds 7/8 keep their reference sets.
+            if (!ReviewedWorldCourses.IsStage(key)) Oc2StarTargets.ApplyTo(spec, key);
+            return spec;
+        }
+
+        /// <summary>
+        /// The course exactly as its builder defines it, with the captured
+        /// reference star sets instead of the derived ones. Used by tests that
+        /// check the captured data; gameplay always goes through GetCourse.
+        /// </summary>
+        public static KitchenCourseSpec GetReferenceCourse(string stageOrCourseId, string displayLabelOverride = null)
+        {
             string key = NormalizeCourseKey(stageOrCourseId);
             if (ReviewedWorldCourses.IsStage(key)) return ReviewedWorldCourses.Build(key);
             KitchenCourseSpec spec = key switch
