@@ -962,3 +962,4 @@ Oc2OnlineKitchen.252,13,ui,Scripts/Netcode/Oc2OnlineKitchen.cs,252,1,방 {0}개 
 Oc2OnlineKitchen.258,13,ui,Scripts/Netcode/Oc2OnlineKitchen.cs,258,1,방 목록을 불러오지 못했습니다.,ルーム一覧を読み込めませんでした。,done,roomlist fix 2026-12-15
 Oc2NetSession.204,13,ui,Scripts/Netcode/Oc2NetSession.cs,204,1,이름 없는 방,名前のないルーム,done,roomlist fix 2026-12-16
 Oc2NetSession.258,13,ui,Scripts/Netcode/Oc2NetSession.cs,258,4,미정,未定,done,roomlist fix 2026-12-16 (스테이지 미정)
+MinigameHudView.592,13,minigame-hud,Scripts/Minigame/Presentation/MinigameHudView.cs,592,1,상대,相手,done,missing fix 2026-12-16 (이름 없을 때 상대)
