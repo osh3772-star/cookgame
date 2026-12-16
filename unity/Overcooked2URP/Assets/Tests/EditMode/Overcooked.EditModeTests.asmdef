@@ -5,6 +5,7 @@
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
     "Overcooked.Runtime",
+    "Overcooked.Netcode",
     "Unity.InputSystem",
     "Unity.InputSystem.TestFramework",
     "Unity.TextMeshPro",
