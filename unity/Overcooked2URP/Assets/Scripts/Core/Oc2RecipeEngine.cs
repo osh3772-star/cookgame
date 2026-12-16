@@ -249,8 +249,8 @@ namespace Overcooked
     /// points + tip points - expiry deductions, B section 9 / H section 3.1), a
     /// combo streak kept separate from the displayed tip multiplier (cap x4),
     /// a weighted order pool instead of sequential cycling, multiset ingredient
-    /// matching (B section 6.1), and best-score order matching instead of strict
-    /// oldest-first (H section 3.4).
+    /// matching (B section 6.1), and oldest-matching-order delivery (see
+    /// FindBestOrderIndex).
     /// Covered directly by EditMode NUnit tests.
     /// </summary>
     public sealed class Oc2RecipeEngine
@@ -334,10 +334,11 @@ namespace Overcooked
         public const int TipLatePoints = 6;
         // Retained house value: the reference does NOT confirm the original's
         // expiry penalty value (H section 3.5), so it is kept unchanged.
-        private const int ExpiryPenaltyPoints = 15;
+        public const int ExpiryPenaltyPoints = 15;
         // Out-of-sequence serves advance the combo only while the matched order
-        // is at least this fresh (retained house threshold, see DeliverPlate).
-        private const float ComboAdvanceMinRatio = 0.45f;
+        // is still green on its card (2026-12-16: was a hidden 0.45, now the
+        // same line the player sees, TipFreshRatio; see DeliverPlate).
+        private const float ComboAdvanceMinRatio = TipFreshRatio;
 
         private int _nextTicketId = 1;
         private float _spawnAccumulator;
@@ -987,13 +988,15 @@ namespace Overcooked
             TipScoreEarned += tip;
             DeliveredCount++;
 
-            // Combo advance rule (retained house rule: the reference confirms
-            // the combo state exists separately from the displayed multiplier
-            // and that the multiplier caps at 4, but it does not confirm the
-            // original's exact update timing, H section 3.3). Serving the front
-            // order (ServeInSequence) always advances the streak; serving a
-            // later order (ServeOutOfSequence) advances it only while that
-            // order is still fresh.
+            // Combo rule (house rule, 2026-12-16 clean-up; the reference
+            // confirms only that the combo is separate from the displayed
+            // multiplier and that the multiplier caps at 4, H section 3.3):
+            //   +1  serving the oldest order on the board, or any order
+            //       whose card is still green (more than half its time left);
+            //    0  serving a later order that is already yellow or red
+            //       (no gain, no loss);
+            //  reset  an order runs out of time, or a wrong dish is served.
+            // The multiplier shown in the HUD is 1 + combo, capped at 4.
             bool inSequence = matchIndex == 0;
             if (inSequence || order.Ratio > ComboAdvanceMinRatio)
             {
@@ -1010,31 +1013,20 @@ namespace Overcooked
             return new DeliveryOutcome(true, total, tip, title, TipMultiplier);
         }
 
-        // Order matching is NOT strictly oldest-first in the original
-        // (reference H section 3.4): once an order has expired, the next serving
-        // of the same dish can correspond to a higher-scoring order instead of
-        // the oldest one (the AlwaysServeOldestOrder mod exists precisely to
-        // override that native behaviour, B section 8.1). Among the active
-        // orders that exactly match the plated dish, this picks the one whose
-        // correspondence scores highest: the order with the most remaining
-        // time, because the tip grows with remaining time. Ties keep the
-        // oldest order so the choice stays deterministic. The finer detail of
-        // the native policy is unconfirmed, so it stays isolated here.
+        // Order matching (2026-12-16): a dish goes to the OLDEST matching
+        // order on the board. Before this it went to the matching order with
+        // the most time left (a reading of reference H section 3.4), which
+        // left the older copy of the same dish to run out: an expiry penalty
+        // and a broken combo for a serve the player made in order. Oldest
+        // first is what the cards suggest (left to right) and what the star
+        // simulation (Oc2StarTargets) plays.
         private int FindBestOrderIndex(IReadOnlyList<string> platedTokens)
         {
-            int bestIndex = -1;
-            float bestRatio = -1f;
             for (int i = 0; i < ActiveOrders.Count; i++)
             {
-                var order = ActiveOrders[i];
-                if (!ExactMatch(platedTokens, order.recipe.requiredTokens)) continue;
-                if (order.Ratio > bestRatio)
-                {
-                    bestRatio = order.Ratio;
-                    bestIndex = i;
-                }
+                if (ExactMatch(platedTokens, ActiveOrders[i].recipe.requiredTokens)) return i;
             }
-            return bestIndex;
+            return -1;
         }
 
         // Tip for one delivery, kept separate from the recipe's base points

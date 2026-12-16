@@ -947,7 +947,9 @@ namespace Overcooked
 
         private void SetFireActive(bool active)
         {
+            bool started = active && !IsOnFire;
             IsOnFire = active;
+            if (started && _director != null) _director.PlayFireFeel();
             if (!active)
             {
                 if (IsHazardFire && Item != null && Item.IsCookware && Item.isBurning)

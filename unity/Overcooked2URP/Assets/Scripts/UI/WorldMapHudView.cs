@@ -105,6 +105,7 @@ namespace Overcooked
         private TextMeshProUGUI _hintLabel;
         private TextMeshProUGUI _closeSettingsLabel;
         private TextMeshProUGUI _lowSpecBtnText;
+        private TextMeshProUGUI _screenShakeBtnText;
         private bool _padPromptsSubscribed;
         private Sprite _wmTabIdleSprite;
         private Sprite _wmTabActiveSprite;
@@ -1788,16 +1789,32 @@ namespace Overcooked
 
             var lowLbl = Oc2UiFactory.CreateText("LowSpecLbl", card, _catalog, Oc2Loc.T("저사양 모드"), 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
             lowLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.21f);
-            lowLbl.rectTransform.anchorMax = new Vector2(0.45f, 0.29f);
+            lowLbl.rectTransform.anchorMax = new Vector2(0.26f, 0.29f);
             lowLbl.rectTransform.offsetMin = Vector2.zero;
             lowLbl.rectTransform.offsetMax = Vector2.zero;
 
+            // One row, two toggles (2026-12-16): low-spec graphics on the
+            // left, screen shake + pad rumble on the right.
+            var toggleSize = new Vector2(150f, 46f);
             var lowBtn = Oc2UiFactory.CreateButton("LowSpecBtn", card, _catalog,
                 LowSpecDisplayName(Oc2GameSession.LowSpecMode), 20f,
-                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, new Vector2(200f, 46f),
-                new Vector2(1f, 0.25f), new Vector2(-146f, 0f), OnLowSpecToggleClicked);
-            ConfigureSettingsAction(lowBtn, new Vector2(200f, 46f));
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, toggleSize,
+                new Vector2(0f, 0.25f), new Vector2(297f, 0f), OnLowSpecToggleClicked);
+            ConfigureSettingsAction(lowBtn, toggleSize);
             _lowSpecBtnText = lowBtn.GetComponentInChildren<TextMeshProUGUI>();
+
+            var shakeLbl = Oc2UiFactory.CreateText("ScreenShakeLbl", card, _catalog, Oc2Loc.T("흔들림·진동"), 20f, Oc2Palette.HudTextLight, TextAlignmentOptions.Left);
+            shakeLbl.rectTransform.anchorMin = new Vector2(0.49f, 0.21f);
+            shakeLbl.rectTransform.anchorMax = new Vector2(0.75f, 0.29f);
+            shakeLbl.rectTransform.offsetMin = Vector2.zero;
+            shakeLbl.rectTransform.offsetMax = Vector2.zero;
+
+            var shakeBtn = Oc2UiFactory.CreateButton("ScreenShakeBtn", card, _catalog,
+                LowSpecDisplayName(Oc2GameSession.ScreenShakeEnabled), 20f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.HudTextLight, toggleSize,
+                new Vector2(1f, 0.25f), new Vector2(-121f, 0f), OnScreenShakeToggleClicked);
+            ConfigureSettingsAction(shakeBtn, toggleSize);
+            _screenShakeBtnText = shakeBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             var actions = new GameObject("SettingsActions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             var actionRow = (RectTransform)actions.transform;
@@ -1872,6 +1889,14 @@ namespace Overcooked
             if (_lowSpecBtnText != null) _lowSpecBtnText.text = LowSpecDisplayName(Oc2GameSession.LowSpecMode);
         }
 
+        private void OnScreenShakeToggleClicked()
+        {
+            Oc2GameSession.ScreenShakeEnabled = !Oc2GameSession.ScreenShakeEnabled;
+            if (_screenShakeBtnText != null) _screenShakeBtnText.text = LowSpecDisplayName(Oc2GameSession.ScreenShakeEnabled);
+            // A short buzz confirms it is on (pads only; nothing when off).
+            Oc2Haptics.Pulse(0.2f, 0.3f, 0.12f);
+        }
+
         private void ConfigureSettingsAction(Button button, Vector2 size, bool danger = false)
         {
             SetLayoutSize(button, size.x, size.y);
@@ -1916,6 +1941,7 @@ namespace Overcooked
                 _settingsHomeButton.gameObject.SetActive(_director.SettingsReturnState == WorldMapGameState.Explore);
             if (_settingsModal != null) _settingsModal.SetActive(isSettings);
             if (_lowSpecBtnText != null) _lowSpecBtnText.text = LowSpecDisplayName(Oc2GameSession.LowSpecMode);
+            if (_screenShakeBtnText != null) _screenShakeBtnText.text = LowSpecDisplayName(Oc2GameSession.ScreenShakeEnabled);
             if (_musicSlider != null) ServiceSettingsStyle.SetVolume(_musicVolumeValue, _musicSlider.value);
             if (_sfxSlider != null) ServiceSettingsStyle.SetVolume(_sfxVolumeValue, _sfxSlider.value);
             if (_chefPreviewCamera != null) _chefPreviewCamera.enabled = isChefSelect;

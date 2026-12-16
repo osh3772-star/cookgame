@@ -973,3 +973,8 @@ KitchenHudView.690,15,ui,Scripts/UI/KitchenHudView.cs,690,1,인원: {0}인 (다�
 KitchenHudView.691,15,ui,Scripts/UI/KitchenHudView.cs,691,1,인원: {0}인,人数: {0}人,done,explicit 2P 2026-12-16 (일시정지 인원 버튼)
 Oc2OnlineKitchen.358,16,ui,Scripts/Netcode/Oc2OnlineKitchen.cs,358,1,개발 해금 방 · 기록 안 남음,開発用全解放ルーム ・ 記録は残りません,done,dev unlock room 2026-12-16 (방·지도 상태 표시)
 Oc2OnlineKitchen.737,16,message,Scripts/Netcode/Oc2OnlineKitchen.cs,737,1,개발 해금 방 · {0},開発用全解放ルーム ・ {0},done,dev unlock room 2026-12-16 (주방 상태 표시)
+KitchenMatchDirector.Combo.1,17,message,Scripts/Kitchen/KitchenMatchDirector.cs,907,1,+{0}점! ({1}) · 팁 ×{2},+{0}点！ ({1}) · チップ ×{2},done,콤보가 오를 때 서빙 배너 2026-12-16
+KitchenMatchDirector.Combo.2,17,message,Scripts/Kitchen/KitchenMatchDirector.cs,919,1,주문과 다른 요리입니다! 팁 ×1로 돌아갑니다,注文と違う料理です！チップ ×1に戻ります,done,콤보 끊김 안내 2026-12-16
+KitchenMatchDirector.Combo.3,17,message,Scripts/Kitchen/KitchenMatchDirector.cs,1072,1,주문 시간 초과! 팁 ×1로 돌아갑니다,注文の時間切れ！チップ ×1に戻ります,done,콤보 끊김 안내 2026-12-16
+KitchenMatchDirector.Combo.4,17,message,Scripts/Kitchen/KitchenMatchDirector.cs,1073,1,주문 시간 초과! -{0}점,注文の時間切れ！-{0}点,done,주문 만료 배너 2026-12-16
+WorldMapHudView.Shake.1,17,ui,Scripts/UI/WorldMapHudView.cs,1806,1,흔들림·진동,画面の揺れ・振動,done,화면 흔들림·패드 진동 설정 라벨 2026-12-16

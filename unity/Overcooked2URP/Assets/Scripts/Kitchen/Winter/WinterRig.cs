@@ -642,7 +642,7 @@ namespace Overcooked
             CannonLaunchCount++;
             Oc2AudioDirector.Instance.PlaySfx("deliver_success_01", 0.95f);
             Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.DeliveryBurst, _cannonStartPos, Oc2Palette.CloudPuffWhite);
-            if (_match?.impulseSource != null) _match.impulseSource.GenerateImpulse(0.22f);
+            _match?.PlayFeel(0.22f, 0.3f, 0.25f, 0.15f);
         }
 
         // ==================================================================

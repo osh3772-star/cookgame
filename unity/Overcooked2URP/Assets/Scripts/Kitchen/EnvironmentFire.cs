@@ -137,6 +137,8 @@ namespace Overcooked
 
             var audio = Oc2AudioDirector.Instance;
             audio.PlaySfx("fire_ignite_01");
+            var match = KitchenMatchDirector.Instance;
+            if (match != null) match.PlayFireFeel();
             audio.PlayLoop(_fireLoopId, "fire_loop_01", 0.6f);
         }
 

@@ -30,7 +30,7 @@ Model (2026-12-16 second pass):
      and expiry). The team always cooks the oldest order it can still finish
      in time. First dish starts after 8 s (0 on hold-until-first-serve courses).
   3. Skill = share of the perfect speed. Stars = simulated score at
-       4 stars: 100%   3 stars: 85%   2 stars: 60%   1 star: 40%
+       4 stars: 100%   3 stars: 85%   2 stars: 60%   1 star: 40% (30% on story-1-1)
      rounded DOWN to 10 so the target is reachable at that skill.
 """
 import math
@@ -48,6 +48,8 @@ STARTUP = 8.0
 GIMMICK = 1.12
 TWO_PLAYER = 1.35
 SKILLS = (0.40, 0.60, 0.85, 1.00)   # star 1..4
+FIRST_STAGE = "story-1-1"           # first real round: 1 star at 30% (Oc2StarTargets.FirstStageStar1Skill)
+FIRST_STAGE_STAR1 = 0.30
 STEP = 0.125
 
 # Oc2RecipeEngine
@@ -56,7 +58,7 @@ SPAWN_INTERVAL = 6.0
 TIP_FRESH_RATIO, TIP_LATE_RATIO = 0.5, 0.25
 TIP_FRESH, TIP_MID, TIP_LATE = 20, 12, 6
 EXPIRY = 15
-COMBO_MIN_RATIO = 0.45
+COMBO_MIN_RATIO = TIP_FRESH_RATIO  # combo advances out of order only on a green card
 MAX_TIP_MULT = 4
 
 CHOPPABLE = {"lettuce", "tomato", "cucumber", "fish", "shrimp", "beef", "chicken", "potato",
@@ -180,14 +182,9 @@ class Engine:
                 self._spawn()
 
     def deliver(self, recipe):
+        # Oldest matching order first (Oc2RecipeEngine.FindBestOrderIndex).
         key = token_key(recipe)
-        best, best_ratio = -1, -1.0
-        for i, o in enumerate(self.orders):
-            if token_key(o[0]) != key:
-                continue
-            ratio = ratio_of(o)
-            if ratio > best_ratio:
-                best, best_ratio = i, ratio
+        best = next((i for i, o in enumerate(self.orders) if token_key(o[0]) == key), -1)
         if best < 0:
             return False
         o = self.orders[best]
@@ -267,7 +264,8 @@ def simulate(course, players, skill):
 
 
 def stars(course, players, has_fourth):
-    raw = [simulate(course, players, s) for s in SKILLS]
+    skills = ((FIRST_STAGE_STAR1,) + SKILLS[1:]) if course["stage"] == FIRST_STAGE else SKILLS
+    raw = [simulate(course, players, s) for s in skills]
     s = [int(math.floor(v / 10.0)) * 10 for v in raw]
     s[0] = max(10, s[0])
     s[1] = max(s[0] + 10, s[1])

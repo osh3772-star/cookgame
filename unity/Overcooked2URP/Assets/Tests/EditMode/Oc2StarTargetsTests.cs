@@ -123,10 +123,23 @@ namespace Overcooked.Tests
             // tools/balance/star_targets.py prints the same numbers for 1-1
             // (it mirrors the engine's seeded order flow).
             var course = Oc2CourseData.GetCourse("story-1-1");
-            AssertNear(course.GetStarThresholds(1), (700, 1220, 1920, 2420));
-            AssertNear(course.GetStarThresholds(2), (1060, 1790, 2950, 3580));
+            AssertNear(course.GetStarThresholds(1), (460, 1200, 2040, 2380));
+            AssertNear(course.GetStarThresholds(2), (680, 1890, 3360, 3940));
             var tutorial = Oc2CourseData.GetCourse("tutorial");
-            AssertNear(tutorial.GetStarThresholds(1), (120, 240, 390, 0));
+            AssertNear(tutorial.GetStarThresholds(1), (120, 240, 410, 0));
+        }
+
+        [Test]
+        public void FirstStoryStageAsksLessForOneStar()
+        {
+            // story-1-1 is the first real round and its 1 star opens World 1,
+            // so its 1-star line is set at 30% of perfect speed, not 40%.
+            var first = Oc2CourseData.GetCourse(Oc2StarTargets.FirstStoryStageId);
+            Assert.That(Oc2StarTargets.Star1SkillFor(first), Is.EqualTo(Oc2StarTargets.FirstStageStar1Skill));
+            Assert.That(Oc2StarTargets.Star1SkillFor(Oc2CourseData.GetCourse("story-1-2")), Is.EqualTo(Oc2StarTargets.Star1Skill));
+            int oneStar = first.GetStarThresholds(1).star1;
+            Assert.That(Oc2StarTargets.SimulateScore(first, 1, Oc2StarTargets.FirstStageStar1Skill), Is.GreaterThanOrEqualTo(oneStar));
+            Assert.That(oneStar, Is.LessThan(Oc2StarTargets.SimulateScore(first, 1, Oc2StarTargets.Star1Skill)));
         }
 
         [Test]

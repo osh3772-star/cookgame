@@ -62,6 +62,13 @@ namespace Overcooked
         public const float Star2Skill = 0.60f;
         public const float Star3Skill = 0.85f;
         public const float Star4Skill = 1.00f;
+        /// <summary>
+        /// 1-star skill on the first story stage (story-1-1). It is the first
+        /// real round most players ever play, with the controls still new,
+        /// and 1 star there is what opens the rest of World 1.
+        /// </summary>
+        public const float FirstStageStar1Skill = 0.30f;
+        public const string FirstStoryStageId = "story-1-1";
 
         /// <summary>Simulation step. 1/8 s is exact in binary, so order timers and the 6 s spawn cadence add up exactly.</summary>
         public const float SimStepSeconds = 0.125f;
@@ -135,10 +142,16 @@ namespace Overcooked
             _ => Star4Skill
         };
 
+        /// <summary>1-star skill for this course (lower on the first story stage).</summary>
+        public static float Star1SkillFor(KitchenCourseSpec spec) =>
+            spec != null && string.Equals(spec.stageId, FirstStoryStageId, StringComparison.OrdinalIgnoreCase)
+                ? FirstStageStar1Skill
+                : Star1Skill;
+
         /// <summary>Derived thresholds for one player count (1 or 2). star4 is 0 when hasFourth is false.</summary>
         public static (int star1, int star2, int star3, int star4) Compute(KitchenCourseSpec spec, int playerCount, bool hasFourth)
         {
-            int s1 = FloorTo10(SimulateScore(spec, playerCount, Star1Skill));
+            int s1 = FloorTo10(SimulateScore(spec, playerCount, Star1SkillFor(spec)));
             int s2 = FloorTo10(SimulateScore(spec, playerCount, Star2Skill));
             int s3 = FloorTo10(SimulateScore(spec, playerCount, Star3Skill));
             int s4 = hasFourth ? FloorTo10(SimulateScore(spec, playerCount, Star4Skill)) : 0;

@@ -74,7 +74,7 @@ namespace Overcooked.Minigame
         private MgCameraFx _camFx;
 
         // game-feel tiers: one call per event keeps the whole game proportional.
-        private void Shake(float trauma) { if (_camFx != null) _camFx.AddTrauma(trauma); }
+        private void Shake(float trauma) { if (_camFx != null && Oc2GameSession.ScreenShakeEnabled) _camFx.AddTrauma(trauma); }
 
         // Development-only automation (-oc2mgbot / -oc2poc-test-dir): an AI drives
         // this screen's slot through the normal input path, and a status file

@@ -548,7 +548,7 @@ namespace Overcooked
                 .Where(r => r.recipeId.StartsWith("sushi_", StringComparison.Ordinal)).ToArray();
             if (sushi.Length > 0) Match.RecipeEngine.SelectOrderMenu(sushi);
 
-            if (Match.impulseSource != null) Match.impulseSource.GenerateImpulse(0.35f);
+            Match.PlayFeel(0.35f, 0.55f, 0.3f, 0.3f);
             Match.hudView?.ShowBanner(Oc2Loc.T("추락! 초밥 식당에 불시착했습니다"), Oc2Palette.StatusDanger, 3.2f);
             Oc2AudioDirector.Instance.PlaySfx("round_go_01", 0.85f);
             // Commit the index last: Step skips Transition while PhaseIndex is 1,

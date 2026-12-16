@@ -14,6 +14,7 @@ namespace Overcooked
         public bool partnerAiEnabled = true;
         public int language = 0; // Oc2Language; 0 = Korean (default), 1 = Japanese. Missing in old saves -> Korean.
         public bool lowSpecMode = false; // Low-spec graphics toggle. Missing in old saves -> false (full quality).
+        public bool screenShake = true; // Kitchen screen shake + pad rumble. Missing in old saves -> true (on).
         public int primaryKeyboardScheme = 0; // Oc2KeyboardScheme; 0 = Wasd (default), 1 = Arrows
         public int chef1RosterIndex = 0; // FK 01 안경 셰프
         public int chef2RosterIndex = 1; // FK 02 다람쥐 셰프
@@ -265,6 +266,27 @@ namespace Overcooked
                     SaveLocal();
                 }
                 Oc2QualityMode.Apply(value);
+            }
+        }
+
+        /// <summary>
+        /// Screen shake and gamepad rumble on kitchen moments (a fire starts,
+        /// a dish is served, a wrong dish, an order runs out). Defaults to on;
+        /// old saves without the field load as on. Turning it off also stops
+        /// any rumble that is running.
+        /// </summary>
+        public static bool ScreenShakeEnabled
+        {
+            get { EnsureLoaded(); return _data.screenShake; }
+            set
+            {
+                EnsureLoaded();
+                if (value != _data.screenShake)
+                {
+                    _data.screenShake = value;
+                    SaveLocal();
+                }
+                if (!value) Oc2Haptics.StopAll();
             }
         }
 

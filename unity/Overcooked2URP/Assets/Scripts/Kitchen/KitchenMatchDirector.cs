@@ -129,6 +129,7 @@ namespace Overcooked
             _releasedForTransition = true;
 
             StopAllCoroutines();
+            Oc2Haptics.StopAll();
             if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.StopAllLoops();
             if (_levelRoot != null)
             {
@@ -161,6 +162,7 @@ namespace Overcooked
         private void OnDestroy()
         {
             Oc2PadInput.PadDisconnected -= OnPadDisconnected;
+            Oc2Haptics.StopAll();
             // Cook/mix/fire/tool loops live on the DontDestroyOnLoad audio
             // director; make sure none outlives the kitchen.
             if (Oc2AudioDirector.HasInstance) Oc2AudioDirector.Instance.StopAllLoops();
@@ -814,7 +816,31 @@ namespace Overcooked
 
             SetActiveChef((ActiveChefIndex + 1) % Chefs.Count);
             Oc2AudioDirector.Instance.PlaySfx("ui_hover_01", 0.65f);
-            if (impulseSource != null) impulseSource.GenerateImpulse(0.06f);
+            PlayFeel(0.06f, 0f, 0f, 0f);
+        }
+
+        // ---- Kitchen feel (2026-12-16) ----
+        // A light camera shake and a short pad rumble on the moments that
+        // matter: a dish served, a wrong dish, an order running out, a fire
+        // starting. Both are off when the player turns off 흔들림·진동 in the
+        // settings (Oc2GameSession.ScreenShakeEnabled).
+        public const float FireFeelCooldownSeconds = 0.6f;
+        private float _lastFireFeelTime = -10f;
+
+        /// <summary>Camera impulse (0 = none) and pad rumble (0 seconds = none), skipped when the setting is off.</summary>
+        public void PlayFeel(float impulse, float rumbleLow, float rumbleHigh, float rumbleSeconds)
+        {
+            if (!Oc2GameSession.ScreenShakeEnabled) return;
+            if (impulse > 0f && impulseSource != null) impulseSource.GenerateImpulse(impulse);
+            if (rumbleSeconds > 0f) Oc2Haptics.Pulse(rumbleLow, rumbleHigh, rumbleSeconds);
+        }
+
+        /// <summary>A fire just started (station or floor). Fires that spread at once share one shake.</summary>
+        public void PlayFireFeel()
+        {
+            if (Time.unscaledTime - _lastFireFeelTime < FireFeelCooldownSeconds) return;
+            _lastFireFeelTime = Time.unscaledTime;
+            PlayFeel(0.22f, 0.45f, 0.2f, 0.25f);
         }
 
         private void SetActiveChef(int idx)
@@ -862,6 +888,7 @@ namespace Overcooked
 
         private DeliveryOutcome ServeTokens(IReadOnlyList<string> platedTokens, Vector3 worldPos)
         {
+            int multiplierBefore = RecipeEngine.TipMultiplier;
             var outcome = RecipeEngine.DeliverPlate(platedTokens);
             if (outcome.accepted) _firstServeDone = true;
             if (ActiveRig is World3CastleRig castleRig) castleRig.OnServedAt(worldPos);
@@ -871,16 +898,27 @@ namespace Overcooked
                 Oc2DinerLifeController.CelebrateAll(worldPos);
                 Oc2AudioDirector.Instance.PlaySfx("deliver_success_01");
                 Oc2VfxDirector.Instance.SpawnBurst(Oc2VfxKind.DeliveryBurst, worldPos + Vector3.up * 0.9f);
-                if (impulseSource != null) impulseSource.GenerateImpulse(0.18f);
+                PlayFeel(0.18f, 0.15f, 0.35f, 0.12f);
                 if (hudView != null)
                 {
-                    hudView.ShowBanner(Oc2Loc.T("+{0}점! ({1})", outcome.pointsAwarded, outcome.matchedRecipeTitleKo), Oc2Palette.StatusEmerald, 1.1f);
+                    // The combo shows on the HUD tip badge; the banner names it
+                    // the moment it grows so the player sees what earned it.
+                    string text = outcome.newMultiplier > multiplierBefore && outcome.newMultiplier > 1
+                        ? Oc2Loc.T("+{0}점! ({1}) · 팁 ×{2}", outcome.pointsAwarded, outcome.matchedRecipeTitleKo, outcome.newMultiplier)
+                        : Oc2Loc.T("+{0}점! ({1})", outcome.pointsAwarded, outcome.matchedRecipeTitleKo);
+                    hudView.ShowBanner(text, Oc2Palette.StatusEmerald, 1.1f);
                 }
             }
             else
             {
                 Oc2AudioDirector.Instance.PlaySfx("deliver_reject_01");
-                if (hudView != null) hudView.ShowBanner(Oc2Loc.T("주문과 다른 요리입니다!"), Oc2Palette.StatusDanger, 1.0f);
+                PlayFeel(0.1f, 0.35f, 0.1f, 0.15f);
+                if (hudView != null)
+                {
+                    hudView.ShowBanner(multiplierBefore > 1
+                        ? Oc2Loc.T("주문과 다른 요리입니다! 팁 ×1로 돌아갑니다")
+                        : Oc2Loc.T("주문과 다른 요리입니다!"), Oc2Palette.StatusDanger, 1.0f);
+                }
             }
             return outcome;
         }
@@ -1020,10 +1058,21 @@ namespace Overcooked
             if (State != KitchenMatchState.Playing) return;
             if (!RoundTimerHeld)
                 RemainingSeconds = Mathf.Max(0f, RemainingSeconds - dt);
+            int multiplierBeforeTick = RecipeEngine.TipMultiplier;
             RecipeEngine.Tick(dt, out bool spawned, out bool expired);
             TickPlateReturns(dt);
             if (spawned) Oc2AudioDirector.Instance.PlaySfx("order_new_01", 0.7f);
-            if (expired) Oc2AudioDirector.Instance.PlaySfx("order_expired_01", 0.8f);
+            if (expired)
+            {
+                Oc2AudioDirector.Instance.PlaySfx("order_expired_01", 0.8f);
+                PlayFeel(0.08f, 0.25f, 0f, 0.18f);
+                if (hudView != null)
+                {
+                    hudView.ShowBanner(multiplierBeforeTick > 1
+                        ? Oc2Loc.T("주문 시간 초과! 팁 ×1로 돌아갑니다")
+                        : Oc2Loc.T("주문 시간 초과! -{0}점", Oc2RecipeEngine.ExpiryPenaltyPoints), Oc2Palette.StatusDanger, 1.0f);
+                }
+            }
 
             if (!_hurryTriggered && RemainingSeconds <= 30f && RemainingSeconds > 0f)
             {
