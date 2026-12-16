@@ -30,11 +30,12 @@ namespace Overcooked
         public int ChefIndex { get; private set; } // 0 = P1 (Cyan Ring), 1 = P2 (Gold Ring)
         public bool IsActivePlayerControlled { get; set; }
         /// <summary>
-        /// Latched the first time this chef is driven by direct player-2 keyboard
-        /// input (not by the partner AI and not by P1's chef-swap control). Used
-        /// by KitchenMatchDirector.CurrentPlayerCount for per-player-count star
-        /// thresholds. Chef controllers are rebuilt per match, so this resets
-        /// with every LoadCourse.
+        /// Latched the first time this chef is driven by direct player-2 input
+        /// (not by the partner AI and not by P1's chef-swap control); only
+        /// possible in a round loaded for two players. Informational since
+        /// 2026-12-16: the player count is fixed at load
+        /// (KitchenMatchDirector.CurrentPlayerCount). Chef controllers are
+        /// rebuilt per match, so this resets with every LoadCourse.
         /// </summary>
         public bool WasHumanDriven { get; private set; }
         public bool ExternalControl { get; private set; }
@@ -746,7 +747,16 @@ namespace Overcooked
             // be reached by the AI at all.
             var primaryScheme = Oc2GameSession.PrimaryKeyboardScheme;
             var secondaryScheme = Oc2GameSession.SecondaryKeyboardScheme;
-            bool usePartnerKeys = !online && ChefIndex == 1 && !IsActivePlayerControlled && HasPartnerInput(secondaryScheme);
+            // Explicit 2P (2026-12-16): the partner seat takes the second
+            // player's input only in a round loaded for two players. In a
+            // solo round their interact key / A only asks to join, which
+            // books two players for the next round; one stray press no
+            // longer switches the round to the 2P star set.
+            bool partnerSeat = !online && ChefIndex == 1 && !IsActivePlayerControlled;
+            bool twoPlayerRound = _director.CurrentPlayerCount >= 2;
+            if (partnerSeat && !twoPlayerRound && HasPartnerJoinPress(secondaryScheme))
+                _director.RequestLocalSecondPlayer();
+            bool usePartnerKeys = partnerSeat && twoPlayerRound && HasPartnerInput(secondaryScheme);
             if (online || IsActivePlayerControlled || usePartnerKeys)
             {
                 if (usePartnerKeys) WasHumanDriven = true;
@@ -2415,9 +2425,14 @@ namespace Overcooked
             if (HasSchemeInput(secondaryScheme)) return true;
             // Gamepad press-to-join (Phase A): input on the pad assigned to
             // slot 1 wakes the second chef exactly like the secondary
-            // keyboard set, and the driven branch above latches
-            // WasHumanDriven so the match counts two human players.
+            // keyboard set (in a round loaded for two players).
             return Oc2PadInput.TryReadChef(1, out var pad) && pad.anyInput;
+        }
+
+        private static bool HasPartnerJoinPress(Oc2KeyboardScheme secondaryScheme)
+        {
+            if (GameKeys.Pressed(GameKeys.PlayerLayout(secondaryScheme), GameAction.Interact)) return true;
+            return Oc2PadInput.TryReadChef(1, out var pad) && (pad.interactPressed || pad.confirmPressed);
         }
 
         public static ChefPadState ReadLocalOnlineInput() => ReadChefInput(Oc2GameSession.PrimaryKeyboardScheme, 0, onlineControls: true);

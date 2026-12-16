@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -15,6 +16,9 @@ namespace Overcooked.Tests
         [UnityTest]
         public IEnumerator HostAndGuestCanWalkBoardAndDriveWithTheirOwnCameraTarget()
         {
+            // Online launches follow the host's unlock state (2026-12-16);
+            // this walk-through launches far stages, so open everything.
+            using var session = new IsolatedSession(unlockAll: true);
             yield return SceneManager.LoadSceneAsync("WorldMapScene");
             yield return null;
 
@@ -95,6 +99,34 @@ namespace Overcooked.Tests
         }
 
         [UnityTest]
+        public IEnumerator HostCannotLaunchAStageItsOwnSaveKeepsLocked()
+        {
+            // Empty save, progression on: World 3 is locked for the host, so
+            // the shared map refuses it; the tutorial still launches.
+            using var session = new IsolatedSession(unlockAll: false);
+            yield return SceneManager.LoadSceneAsync("WorldMapScene");
+            yield return null;
+
+            var world = WorldMapDirector.Instance;
+            world.EnterMainMenuState();
+            world.EnterOnlineMenuState();
+            int launches = 0;
+            string launchedStage = null;
+            world.EnterOnlineMap(KitchenMatchDirector.OnlinePrototypeStage, id => { launches++; launchedStage = id; });
+            CreateOnlineMap(world, true);
+
+            world.JumpToStage("story-3-1");
+            Assert.That(world.IsStageLocked("story-3-1"), Is.True);
+            world.TryLaunchStage();
+            Assert.That(launches, Is.Zero, "A stage locked in the host's save must not start online.");
+
+            world.JumpToStage("tutorial");
+            world.TryLaunchStage();
+            Assert.That(launches, Is.EqualTo(1));
+            Assert.That(launchedStage, Is.EqualTo("tutorial"));
+        }
+
+        [UnityTest]
         public IEnumerator KitchenSpawnsBothSelectedRostersFromRoom()
         {
             int classic = Array.IndexOf(Oc2GameSession.ChefRosterNamesKo, "클래식 셰프");
@@ -124,6 +156,53 @@ namespace Overcooked.Tests
             finally
             {
                 SceneManager.sceneLoaded -= Configure;
+            }
+        }
+
+        /// <summary>Empty offline save and a chosen unlock-all flag, restored afterwards.</summary>
+        private sealed class IsolatedSession : IDisposable
+        {
+            private const string SaveKey = "oc2_urp_save_v1";
+            private const BindingFlags PrivateStatic = BindingFlags.NonPublic | BindingFlags.Static;
+            private readonly bool _hadLocalSave = PlayerPrefs.HasKey(SaveKey);
+            private readonly string _localSave = PlayerPrefs.GetString(SaveKey);
+            private readonly bool _unlockAll = Oc2GameSession.PlaytestUnlockAllStages;
+            private readonly string _selectedStage = Oc2GameSession.SelectedStageId;
+            private readonly FieldInfo _saveField = typeof(Oc2GameSession).GetField("_data", PrivateStatic);
+            private readonly FieldInfo _authField;
+            private readonly object _previousSave;
+            private readonly object _previousAuth;
+
+            public IsolatedSession(bool unlockAll)
+            {
+                var authType = AppDomain.CurrentDomain.GetAssemblies()
+                    .Select(assembly => assembly.GetType("PlayerAuthentication"))
+                    .First(type => type != null);
+                _authField = authType.GetField("signedIn", PrivateStatic);
+                Assert.That(_authField, Is.Not.Null);
+                Assert.That(_saveField, Is.Not.Null);
+
+                Oc2GameSession.EnsureLoaded();
+                _previousSave = _saveField.GetValue(null);
+                _previousAuth = _authField.GetValue(null);
+                var offline = new TaskCompletionSource<bool>();
+                offline.SetResult(false);
+                _authField.SetValue(null, offline);
+                _saveField.SetValue(null, new Oc2SavePayload { partnerAiEnabled = false });
+                Oc2GameSession.PlaytestUnlockAllStages = unlockAll;
+            }
+
+            public void Dispose()
+            {
+                _authField.SetValue(null, _previousAuth);
+                _saveField.SetValue(null, _previousSave);
+                if (_hadLocalSave)
+                    PlayerPrefs.SetString(SaveKey, _localSave);
+                else
+                    PlayerPrefs.DeleteKey(SaveKey);
+                PlayerPrefs.Save();
+                Oc2GameSession.PlaytestUnlockAllStages = _unlockAll;
+                Oc2GameSession.SelectedStageId = _selectedStage;
             }
         }
 

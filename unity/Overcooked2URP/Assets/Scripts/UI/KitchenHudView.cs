@@ -33,6 +33,7 @@ namespace Overcooked
         private TextMeshProUGUI _timerText;
         private Image _starGaugeFill;
         private TextMeshProUGUI _starThresholdsText;
+        private TextMeshProUGUI _playerCountLabel;
         private TextMeshProUGUI _activeChefText;
 
         private GameObject _bannerCard;
@@ -165,7 +166,7 @@ namespace Overcooked
             _tipText = PanelText("TipVal", rightCluster, Oc2Loc.T("팁 ×1"), 23f, Oc2Palette.AccentGold,
                 new Vector2(.34f,.31f), new Vector2(.625f,.59f), TextAlignmentOptions.MidlineRight);
             _starThresholdsText = PanelText("StarTarget", rightCluster,
-                Oc2Loc.T("목표 3★ {0}점", _director.Course.GetStarThresholds(_director.CurrentPlayerCount).star3), 18f, Oc2Palette.HudParchment,
+                Oc2Loc.T("목표 3★ {0}점 · {1}인", _director.Course.GetStarThresholds(_director.CurrentPlayerCount).star3, _director.CurrentPlayerCount), 18f, Oc2Palette.HudParchment,
                 new Vector2(.35f,.085f), new Vector2(.625f,.32f), TextAlignmentOptions.MidlineRight);
             var gauge = Oc2UiFactory.CreatePanel("StarGaugeBg", rightCluster, null, Oc2Palette.Hex("#172F31"),
                 Vector2.zero, new Vector2(.05f,.14f), new Vector2(.32f,.21f), Vector2.zero);
@@ -238,14 +239,22 @@ namespace Overcooked
 
             ServiceSettingsStyle.Header(card, title);
 
-            var resumeBtn = Oc2UiFactory.CreateButton("ResumeBtn", card, _catalog, Oc2Loc.T("계속하기 (Esc)"), 20f,
-                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(240f, 48f),
-                new Vector2(0.30f, 0.74f), Vector2.zero, () => _director.SetPaused(false));
+            // Top row (2026-12-16): resume, same-PC player count, restart. The
+            // count takes effect from the next round, so restart sits next to it.
+            bool online = _director.IsOnlinePrototype;
+            var resumeBtn = Oc2UiFactory.CreateButton("ResumeBtn", card, _catalog, Oc2Loc.T("계속하기 (Esc)"), 19f,
+                Oc2Palette.StatusEmerald, Oc2Palette.HudTextLight, new Vector2(230f, 48f),
+                new Vector2(online ? 0.50f : 0.20f, 0.74f), Vector2.zero, () => _director.SetPaused(false));
             _resumeBtnLabel = resumeBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var restartBtn = Oc2UiFactory.CreateButton("RestartBtn", card, _catalog, Oc2Loc.T("다시 시작"), 20f,
-                Oc2Palette.AccentOrange, Oc2Palette.HudTextLight, new Vector2(240f, 48f),
-                new Vector2(0.70f, 0.74f), Vector2.zero, () => _director.RestartRound());
+            var playersBtn = Oc2UiFactory.CreateButton("PlayerCountBtn", card, _catalog, string.Empty, 17f,
+                Oc2Palette.HudPanelSlate, Oc2Palette.AccentGold, new Vector2(230f, 48f),
+                new Vector2(0.50f, 0.74f), Vector2.zero, () => _director.ToggleLocalPlayerCount());
+            _playerCountLabel = playersBtn.GetComponentInChildren<TextMeshProUGUI>();
+
+            var restartBtn = Oc2UiFactory.CreateButton("RestartBtn", card, _catalog, Oc2Loc.T("다시 시작"), 19f,
+                Oc2Palette.AccentOrange, Oc2Palette.HudTextLight, new Vector2(230f, 48f),
+                new Vector2(0.80f, 0.74f), Vector2.zero, () => _director.RestartRound());
 
             // Course switcher chips removed (user direction 2026-11-26): stage jumps
             // belong on the world map, not in the pause menu. KitchenMatchDirector.LoadCourse stays.
@@ -298,6 +307,7 @@ namespace Overcooked
 
             ServiceSettingsStyle.Action(resumeBtn, Oc2Palette.Hex("#3C8073"));
             ServiceSettingsStyle.Action(restartBtn, Color.white, darkText: true);
+            ServiceSettingsStyle.Action(playersBtn, Color.white, darkText: true);
             ServiceSettingsStyle.Action(p1Swap, Oc2Palette.Hex("#567897"));
             ServiceSettingsStyle.Action(p2Swap, Oc2Palette.Hex("#995B4F"));
             ServiceSettingsStyle.Action(aiBtn, Color.white, darkText: true);
@@ -340,9 +350,10 @@ namespace Overcooked
                 Oc2Palette.HudPanelWarmDark, Oc2Palette.HudTextLight, actionSize,
                 new Vector2(actionInset, 0.095f), Vector2.zero, () => _director.ReturnToWorldMap());
             ServiceSettingsStyle.Action(worldMapBtn, Color.white, darkText: true);
-            if (_director.IsOnlinePrototype)
+            if (online)
             {
                 restartBtn.gameObject.SetActive(false);
+                playersBtn.gameObject.SetActive(false);
                 p1Swap.gameObject.SetActive(false);
                 p2Swap.gameObject.SetActive(false);
                 aiBtn.gameObject.SetActive(false);
@@ -671,6 +682,13 @@ namespace Overcooked
             if (_schemeToggleLabel != null)
             {
                 _schemeToggleLabel.text = Oc2Loc.T("1P 조작: {0}", GameKeys.MovementLabel(GameKeys.PlayerLayout(Oc2GameSession.PrimaryKeyboardScheme)));
+            }
+            if (_playerCountLabel != null)
+            {
+                int next = Oc2GameSession.LocalTwoPlayer ? 2 : 1;
+                _playerCountLabel.text = _director.LocalPlayerCountChangesNextRound
+                    ? Oc2Loc.T("인원: {0}인 (다음 판)", next)
+                    : Oc2Loc.T("인원: {0}인", next);
             }
             if (_aiCheckmark != null) _aiCheckmark.SetActive(Oc2GameSession.PartnerAiEnabled);
             if (paused)

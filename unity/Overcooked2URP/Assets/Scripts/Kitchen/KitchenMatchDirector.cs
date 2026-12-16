@@ -39,15 +39,21 @@ namespace Overcooked
         public Oc2RecipeEngine RecipeEngine { get; private set; }
 
         /// <summary>
-        /// Human players in the current match: 1 by default; 2 once the second
-        /// chef has received direct player-2 keyboard control at any point in
-        /// the match (partner AI assistance does not count as a second human).
-        /// This build fields two chefs, so the count is 1 or 2; the threshold
-        /// data structure itself supports 1..4.
+        /// Human players in the current match, fixed when the round loads
+        /// (2026-12-16): online is always 2 (an online round only starts with
+        /// the peer connected); same-PC play uses Oc2GameSession.LocalTwoPlayer
+        /// as it stood at LoadCourse. A join request during the round only
+        /// changes the next round, so the star thresholds never move
+        /// mid-round. This build fields two chefs, so the count is 1 or 2;
+        /// the threshold data structure itself supports 1..4.
         /// </summary>
         public int CurrentPlayerCount => IsOnlinePrototype
-            ? (_onlinePeerConnected ? 2 : 1)
-            : (Chefs.Count > 1 && Chefs[1] != null && Chefs[1].WasHumanDriven ? 2 : 1);
+            ? 2
+            : (Chefs.Count > 1 ? _localRoundPlayerCount : 1);
+
+        /// <summary>True when the same-PC count chosen for the next round differs from this round's.</summary>
+        public bool LocalPlayerCountChangesNextRound =>
+            !IsOnlinePrototype && (Oc2GameSession.LocalTwoPlayer ? 2 : 1) != _localRoundPlayerCount;
         public KitchenMatchState State { get; private set; } = KitchenMatchState.Ready;
         public float RemainingSeconds { get; private set; }
         public bool IsOnlinePrototype { get; private set; }
@@ -82,6 +88,7 @@ namespace Overcooked
         private bool _hurryTriggered;
         private bool _firstServeDone;
         private bool _onlinePeerConnected;
+        private int _localRoundPlayerCount = 1;
         private Func<ChefPadState> _onlineHostInputSource;
 
         // Returned-plate pipeline: a served plate is owed back after a short
@@ -176,8 +183,8 @@ namespace Overcooked
         private void OnPadDisconnected(int slot)
         {
             // The slot falls back to keyboard-only input immediately; the
-            // chef keeps its WasHumanDriven latch, so the round's player
-            // count (and star thresholds) never change mid-round.
+            // round's player count is fixed at load, so the star thresholds
+            // never change mid-round.
             if (hudView != null && (State == KitchenMatchState.Playing || State == KitchenMatchState.Paused))
             {
                 hudView.ShowBanner(Oc2Loc.T("패드 연결이 끊겼어요"), Oc2Palette.StatusDanger, 1.6f);
@@ -249,6 +256,13 @@ namespace Overcooked
                 Oc2AudioDirector.Instance.PlaySfx("round_time_up_01");
                 Oc2AudioDirector.Instance.PlaySfx(won ? "result_success_01" : "result_failure_01");
                 if (won) Oc2AudioDirector.Instance.PlaySfx("result_star_01", 0.85f);
+                // The host's score snapshot is already applied: record it in
+                // the guest's own save with the same 2P thresholds the host used.
+                if (Course != null && RecipeEngine != null)
+                {
+                    int stars = won ? Mathf.Max(1, RecipeEngine.ComputeStars(CurrentPlayerCount)) : 0;
+                    Oc2GameSession.RecordStageResult(Course.stageId, stars, RecipeEngine.Score);
+                }
             }
             SetState(s);
         }
@@ -299,6 +313,7 @@ namespace Overcooked
             _pendingReturnedPlates = 0;
             _cupReturnTimers.Clear();
             _pendingReturnedCups = 0;
+            _localRoundPlayerCount = Oc2GameSession.LocalTwoPlayer ? 2 : 1;
 
             if (IsOnlinePrototype)
             {
@@ -635,7 +650,7 @@ namespace Overcooked
         private IEnumerator CountdownRoutine()
         {
             Oc2AudioDirector.Instance.PlaySfx("round_countdown_01", 0.85f);
-            if (hudView != null) hudView.ShowBanner(Oc2Loc.T("준비..."), Oc2Palette.AccentGold, 0.85f);
+            if (hudView != null) hudView.ShowBanner(Oc2Loc.T("준비... {0}인 기준", CurrentPlayerCount), Oc2Palette.AccentGold, 0.85f);
             yield return new WaitForSeconds(0.95f);
             if (State == KitchenMatchState.Ready)
             {
@@ -730,8 +745,36 @@ namespace Overcooked
             var course = Course;
             Oc2LoadingScreen.LoadScene("KitchenStageScene",
                 course != null ? course.titleKo : Oc2Loc.T("다시 시작"),
-                course != null ? Oc2Loc.T("목표 3★ {0}점", course.GetStarThresholds(CurrentPlayerCount).star3) : null,
+                // The restarted round reads LocalTwoPlayer again, so show the count it will use.
+                course != null ? Oc2Loc.T("목표 3★ {0}점 · {1}인", course.GetStarThresholds(NextRoundPlayerCount).star3, NextRoundPlayerCount) : null,
                 onBegin: course == null ? null : () => Oc2AudioDirector.Instance.PlayCourseBgm(course));
+        }
+
+        private int NextRoundPlayerCount => Chefs.Count > 1 && Oc2GameSession.LocalTwoPlayer ? 2 : 1;
+
+        /// <summary>Pause menu: switch the same-PC player count. Takes effect from the next round.</summary>
+        public void ToggleLocalPlayerCount()
+        {
+            if (IsOnlinePrototype) return;
+            Oc2GameSession.LocalTwoPlayer = !Oc2GameSession.LocalTwoPlayer;
+            Oc2AudioDirector.Instance.PlaySfx("ui_click_01");
+            if (hudView != null) hudView.RefreshState();
+        }
+
+        /// <summary>
+        /// The second player pressed their interact key / A during a solo
+        /// round: book two players for the next round (never this one).
+        /// </summary>
+        internal void RequestLocalSecondPlayer()
+        {
+            if (IsOnlinePrototype || _localRoundPlayerCount >= 2 || Oc2GameSession.LocalTwoPlayer || Chefs.Count < 2) return;
+            Oc2GameSession.LocalTwoPlayer = true;
+            Oc2AudioDirector.Instance.PlaySfx("ui_confirm_01");
+            if (hudView != null)
+            {
+                hudView.ShowBanner(Oc2Loc.T("2P 참가 · 다음 판부터 2인 기준 (다시 시작하면 바로)"), Oc2Palette.AccentGold, 2.4f);
+                hudView.RefreshState();
+            }
         }
 
         private Action _onlineReturnToMap;
@@ -904,7 +947,10 @@ namespace Overcooked
             if (forceWinScore == false) stars = 0;
 
             bool won = stars > 0;
-            if (!IsOnlinePrototype && Course != null) Oc2GameSession.RecordStageResult(Course.stageId, stars, RecipeEngine.Score);
+            // Online rounds count too (2026-12-16): the host records here, the
+            // guest records the same score in ApplyOnlineMatchState. Each
+            // player keeps it in their own save, judged on the 2P thresholds.
+            if (Course != null) Oc2GameSession.RecordStageResult(Course.stageId, stars, RecipeEngine.Score);
             // Match over: reset the hurry flag so the next match can trigger the
             // 30-second hurry switch again, and silence any cooking/fire loops.
             Oc2AudioDirector.Instance.ResetKitchenHurry();

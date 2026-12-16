@@ -916,8 +916,18 @@ namespace Overcooked
                 // beacon the truck is at is the stage that gets played. The
                 // host's callback receives the chosen id and relays it to the
                 // guest; guests have no callback and simply follow.
-                if (_launchOnlineStage != null && chosenId != null && NearestBeacon != null && !NearestBeacon.IsMinigame && NearestBeacon.StageId == chosenId)
-                    _launchOnlineStage(chosenId);
+                // Progression (2026-12-16): the host picks the stage, so the
+                // host's own unlock state decides. Online rounds now count in
+                // both saves, so an open online map would let a pair skip the
+                // star gates; a locked stage refuses here as in single-player.
+                if (_launchOnlineStage == null || chosenId == null || NearestBeacon == null
+                    || NearestBeacon.IsMinigame || NearestBeacon.StageId != chosenId) return;
+                if (NearestBeacon.IsLocked)
+                {
+                    Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
+                    return;
+                }
+                _launchOnlineStage(chosenId);
                 return;
             }
 
@@ -946,14 +956,20 @@ namespace Overcooked
                 if (hudView != null && NearestBeacon != null) hudView.RefreshStageCard(NearestBeacon);
                 return;
             }
-            if (State == WorldMapGameState.OnlineMap)
-            {
-                if (_launchOnlineMinigame != null && NearestBeacon != null && NearestBeacon.StageId == chosenId)
-                    _launchOnlineMinigame(chosenId);
-                return;
-            }
             var sat = FindSatelliteBeacon(chosenId);
             bool locked = sat != null ? sat.IsLocked : IsStageLocked(chosenId);
+            if (State == WorldMapGameState.OnlineMap)
+            {
+                // Same host-progression rule as TryLaunchStage.
+                if (_launchOnlineMinigame == null || NearestBeacon == null || NearestBeacon.StageId != chosenId) return;
+                if (locked)
+                {
+                    Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
+                    return;
+                }
+                _launchOnlineMinigame(chosenId);
+                return;
+            }
             if (locked)
             {
                 Oc2AudioDirector.Instance.PlaySfx("ui_back_01");
@@ -1089,8 +1105,11 @@ namespace Overcooked
             var course = Oc2CourseData.GetCourse(chosenId);
             string loadTitle = Oc2GameSession.SelectedStageTitleOverride
                 ?? (course != null ? course.titleKo : chosenId);
+            // Same-PC player count for this round (chosen in the pause menu or
+            // by the second player's join press), shown before the round starts.
+            int players = Oc2GameSession.LocalTwoPlayer ? 2 : 1;
             string loadInfo = course != null
-                ? Oc2Loc.T("목표 3★ {0}점", course.GetStarThresholds(1).star3)
+                ? Oc2Loc.T("목표 3★ {0}점 · {1}인", course.GetStarThresholds(players).star3, players)
                 : null;
             Oc2LoadingScreen.LoadScene("KitchenStageScene", loadTitle, loadInfo,
                 onBegin: () => Oc2AudioDirector.Instance.PlayCourseBgm(course));

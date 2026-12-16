@@ -15,16 +15,29 @@ namespace Overcooked
     /// rest open in order. Worlds 7/8 stay closed as "under development"
     /// (Oc2CourseData.UnderDevelopmentStageIds), independent of these rules.
     ///
-    /// The star totals assume about two stars per stage under the derived
-    /// thresholds in Oc2StarTargets; they are first guesses, not play-tested.
+    /// Star gates (2026-12-16 second pass): a player at normal skill
+    /// (NormalPlaySkill, 65% of perfect speed in the Oc2StarTargets
+    /// simulation) earns two stars per stage, so a world of six stages is
+    /// worth about 12. Each gate asks for GateShare (80%) of what such a
+    /// player has earned on the story stages before it, so normal play opens
+    /// the next world without replaying, and a few weaker stages are covered.
+    /// Oc2ProgressionTests checks the gates against the simulation. Not
+    /// play-tested.
     /// </summary>
     public static class Oc2Progression
     {
-        /// <summary>Total stars needed to open the first stage of World 2..6 (index = world).</summary>
-        private static readonly int[] WorldStarGates = { 0, 0, 12, 24, 36, 50, 64 };
+        /// <summary>Share of perfect speed taken as "normal play" for the gates.</summary>
+        public const float NormalPlaySkill = 0.65f;
+        /// <summary>Share of the normal-play stars that a gate asks for.</summary>
+        public const float GateShare = 0.8f;
 
-        public const int BeachStarGate = 20;
-        public const int WinterStarGate = 40;
+        /// <summary>Total stars needed to open the first stage of World 2..6 (index = world).</summary>
+        private static readonly int[] WorldStarGates = { 0, 0, 10, 19, 29, 38, 48 };
+
+        /// <summary>Beach side course: between the World 2 and World 3 gates.</summary>
+        public const int BeachStarGate = 16;
+        /// <summary>Winter side course: between the World 4 and World 5 gates.</summary>
+        public const int WinterStarGate = 32;
 
         public readonly struct StageLock
         {

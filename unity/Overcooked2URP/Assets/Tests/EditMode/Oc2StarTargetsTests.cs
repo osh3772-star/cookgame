@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Text;
 using NUnit.Framework;
 using Overcooked;
@@ -7,11 +6,12 @@ using UnityEngine;
 namespace Overcooked.Tests
 {
     /// <summary>
-    /// Derived star thresholds (Oc2StarTargets, 2026-12-16). The values come
-    /// from a throughput model, not from play testing; these tests only pin
-    /// the model's shape (every playable stage has a 1P and a 2P set, the
-    /// steps rise, the 4th star stays where the course had one) and keep the
-    /// C# model in step with tools/balance/star_targets.py.
+    /// Derived star thresholds (Oc2StarTargets, 2026-12-16 second pass). The
+    /// values come from simulated rounds against the real order board, not
+    /// from play testing. These tests pin the model's shape (every playable
+    /// stage has a rising 1P and 2P set, the 4th star stays where the course
+    /// had one), check that every star is reachable at the skill it stands
+    /// for, and keep the C# model in step with tools/balance/star_targets.py.
     /// </summary>
     public sealed class Oc2StarTargetsTests
     {
@@ -19,7 +19,7 @@ namespace Overcooked.Tests
         public void EveryPlayableStageHasRisingSoloAndDuoSets()
         {
             var sampler = WorldMapTerrainSampler.LoadFromResources();
-            var table = new StringBuilder("stage | 1P | 2P | reference\n");
+            var table = new StringBuilder("stage | 1P | 2P | 1P sim 40/60/85/100% | reference\n");
             int checkedStages = 0;
             foreach (var stage in sampler.Data.stages)
             {
@@ -30,7 +30,8 @@ namespace Overcooked.Tests
                 var refDuo = reference.GetStarThresholds(2);
                 var solo = course.GetStarThresholds(1);
                 var duo = course.GetStarThresholds(2);
-                table.AppendLine($"{stage.id} | {solo} | {duo} | {refSolo}");
+                string sims = $"{Sim(course, 1, 1)}/{Sim(course, 1, 2)}/{Sim(course, 1, 3)}/{Sim(course, 1, 4)}";
+                table.AppendLine($"{stage.id} | {solo} | {duo} | {sims} | {refSolo}");
 
                 if (Oc2StarTargets.KeepsReferenceStars(Oc2CourseData.NormalizeCourseKey(stage.id)))
                 {
@@ -55,19 +56,77 @@ namespace Overcooked.Tests
                 Assert.That((course.star1Threshold, course.star2Threshold, course.star3Threshold, course.star4Threshold),
                     Is.EqualTo(solo), stage.id);
             }
-            Debug.Log("Derived star thresholds (model values, not play-tested):\n" + table);
+            Debug.Log("Derived star thresholds (simulated, not play-tested):\n" + table);
             Assert.That(checkedStages, Is.GreaterThan(50));
+        }
+
+        [Test]
+        public void EveryStarIsReachableAtTheSkillItStandsFor()
+        {
+            // Reachability: a simulated run at a star's skill level scores at
+            // least that star's threshold, for one and for two players, on
+            // every playable course (World 1 to 8, Kevin, beach, winter).
+            var sampler = WorldMapTerrainSampler.LoadFromResources();
+            int checkedStages = 0;
+            foreach (var stage in sampler.Data.stages)
+            {
+                if (Oc2CourseData.IsStageUnderDevelopment(stage.id)) continue;
+                if (Oc2StarTargets.KeepsReferenceStars(Oc2CourseData.NormalizeCourseKey(stage.id))) continue;
+                var course = Oc2CourseData.GetCourse(stage.id);
+                if (!course.HasPlayerCountStarThresholds(1)) continue; // reference set kept (checked above)
+                checkedStages++;
+                for (int players = 1; players <= 2; players++)
+                {
+                    var t = course.GetStarThresholds(players);
+                    int[] thresholds = { t.star1, t.star2, t.star3, t.star4 };
+                    for (int star = 1; star <= 4; star++)
+                    {
+                        int threshold = thresholds[star - 1];
+                        if (threshold <= 0) continue;
+                        int score = Sim(course, players, star);
+                        Assert.That(score, Is.GreaterThanOrEqualTo(threshold),
+                            $"{stage.id} {players}P: {star} star(s) at {Oc2StarTargets.SkillForStar(star):P0} skill scores {score}, needs {threshold}");
+                    }
+                }
+            }
+            Assert.That(checkedStages, Is.GreaterThan(50));
+        }
+
+        [Test]
+        public void SlowerPlayNeverEarnsMoreStars()
+        {
+            // Courses whose numbers tools/balance/star_targets.py also prints.
+            foreach (string id in new[] { "tutorial", "story-1-1", "story-1-3", "story-1-4", "story-1-6", "story-2-1", "story-2-3", "story-2-6" })
+            {
+                var course = Oc2CourseData.GetCourse(id);
+                for (int players = 1; players <= 2; players++)
+                {
+                    int previous = -1;
+                    foreach (float skill in new[] { 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.75f, 0.85f, 1f })
+                    {
+                        int stars = StarsFor(course, players, Oc2StarTargets.SimulateScore(course, players, skill));
+                        Assert.That(stars, Is.GreaterThanOrEqualTo(previous), $"{id} {players}P at {skill:P0}");
+                        previous = stars;
+                    }
+                    // A run at the 1-star skill clears the stage; a perfect run
+                    // earns every star the course has.
+                    Assert.That(StarsFor(course, players, Sim(course, players, 1)), Is.GreaterThanOrEqualTo(1), $"{id} {players}P");
+                    int maxStars = course.GetStarThresholds(players).star4 > 0 ? 4 : 3;
+                    Assert.That(StarsFor(course, players, Sim(course, players, 4)), Is.EqualTo(maxStars), $"{id} {players}P");
+                }
+            }
         }
 
         [Test]
         public void Story11MatchesTheWorkedExampleInTheBalanceScript()
         {
-            // tools/balance/star_targets.py prints the same numbers for 1-1.
+            // tools/balance/star_targets.py prints the same numbers for 1-1
+            // (it mirrors the engine's seeded order flow).
             var course = Oc2CourseData.GetCourse("story-1-1");
-            var solo = course.GetStarThresholds(1);
-            var duo = course.GetStarThresholds(2);
-            AssertNear(solo, (360, 970, 1700, 2430));
-            AssertNear(duo, (500, 1330, 2330, 3320));
+            AssertNear(course.GetStarThresholds(1), (700, 1220, 1920, 2420));
+            AssertNear(course.GetStarThresholds(2), (1060, 1790, 2950, 3580));
+            var tutorial = Oc2CourseData.GetCourse("tutorial");
+            AssertNear(tutorial.GetStarThresholds(1), (120, 240, 390, 0));
         }
 
         [Test]
@@ -83,17 +142,24 @@ namespace Overcooked.Tests
         }
 
         [Test]
-        public void FirstStarNeedsOnlyAFewDishes()
+        public void SimulationIsDeterministic()
         {
-            // 1 star should come within about five plain serves even with
-            // late (red) tips, so a first-time player can clear the stage.
-            foreach (string id in new[] { "story-1-1", "story-1-2", "story-2-1", "story-3-1" })
-            {
-                var course = Oc2CourseData.GetCourse(id);
-                float avgBase = Oc2StarTargets.AverageBasePoints(course);
-                float dishes = course.GetStarThresholds(1).star1 / (avgBase + Oc2RecipeEngine.TipLatePoints);
-                Assert.That(dishes, Is.LessThanOrEqualTo(6f), id);
-            }
+            var a = Oc2CourseData.GetCourse("story-2-4");
+            var b = Oc2CourseData.GetCourse("story-2-4");
+            Assert.That(Oc2StarTargets.SimulateScore(a, 1, 0.7f), Is.EqualTo(Oc2StarTargets.SimulateScore(b, 1, 0.7f)));
+        }
+
+        private static int Sim(KitchenCourseSpec course, int players, int star)
+            => Oc2StarTargets.SimulateScore(course, players, Oc2StarTargets.SkillForStar(star));
+
+        private static int StarsFor(KitchenCourseSpec course, int players, int score)
+        {
+            var t = course.GetStarThresholds(players);
+            if (t.star4 > 0 && score >= t.star4) return 4;
+            if (score >= t.star3) return 3;
+            if (score >= t.star2) return 2;
+            if (score >= t.star1) return 1;
+            return 0;
         }
 
         // Float vs double rounding can move a value by one 10-point step.

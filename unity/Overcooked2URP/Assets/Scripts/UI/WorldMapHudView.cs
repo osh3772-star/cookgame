@@ -1996,7 +1996,10 @@ namespace Overcooked
 
             _cardStageId = beacon.StageId;
             _cardUnderDevelopment = beacon.IsUnderDevelopment;
-            _cardLocked = (online ? !_director.CanLaunchOnlineStage : beacon.IsLocked) || _cardUnderDevelopment;
+            // Online: only the host starts, and the host's own unlock state
+            // applies (the beacon locks come from the local save).
+            bool lockedHere = beacon.IsLocked && (!online || _director.CanLaunchOnlineStage);
+            _cardLocked = (online ? !_director.CanLaunchOnlineStage || lockedHere : beacon.IsLocked) || _cardUnderDevelopment;
             if (_cardTitle != null) _cardTitle.text = $"{beacon.WorldTitle} · {beacon.Label}";
             Color themeCol = StageKindColor(beacon.StageKind);
             if (_cardKindText != null) _cardKindText.text = KindLabel(beacon.StageKind);
@@ -2009,7 +2012,7 @@ namespace Overcooked
                 if (_cardMeta != null) _cardMeta.text = Oc2Loc.T("개발 중 · 아직 플레이할 수 없습니다");
                 SetCardStars(0, 0);
             }
-            else if (online)
+            else if (online && !lockedHere)
             {
                 if (_cardMeta != null) _cardMeta.text = Oc2Loc.T("온라인 2인 협동 주방");
                 SetCardStars(0, 0);
@@ -2045,7 +2048,7 @@ namespace Overcooked
             }
             if (_enterStageButtonText != null)
                 _enterStageButtonText.text = _cardUnderDevelopment ? Oc2Loc.T("개발 중 (진입 불가)")
-                    : online && _cardLocked ? Oc2Loc.T("방장이 시작")
+                    : online && !_director.CanLaunchOnlineStage ? Oc2Loc.T("방장이 시작")
                     : _cardLocked ? Oc2Loc.T("잠김 (진입 불가)") : EnterStagePromptText();
             StartCoroutine(Oc2Ease.PopTransform(_stageCard.transform, Vector3.one, 1.05f, 0.16f, true));
         }
@@ -2062,8 +2065,10 @@ namespace Overcooked
 
             _minigameCardStageId = beacon.StageId;
             _minigameCardUnderDevelopment = beacon.IsUnderDevelopment;
-            _minigameCardLocked = (online ? !_director.CanLaunchOnlineMinigame : beacon.IsLocked) || _minigameCardUnderDevelopment;
-            bool visualLocked = beacon.IsUnderDevelopment || (!online && beacon.IsLocked);
+            // Online: the host's unlock state applies, as for cooking stages.
+            bool lockedHere = beacon.IsLocked && (!online || _director.CanLaunchOnlineMinigame);
+            _minigameCardLocked = (online ? !_director.CanLaunchOnlineMinigame || lockedHere : beacon.IsLocked) || _minigameCardUnderDevelopment;
+            bool visualLocked = beacon.IsUnderDevelopment || lockedHere;
             bool hasWin = !visualLocked && (beacon.HasMinigameWin || Oc2GameSession.HasWonMinigame(beacon.StageId));
 
             Color accent = visualLocked ? Oc2Palette.CounterTopSlate : Oc2Palette.MinigameViolet;
@@ -2085,7 +2090,7 @@ namespace Overcooked
                     _minigameMeta.text = Oc2Loc.T("개발 중 · 아직 플레이할 수 없습니다");
                     _minigameMeta.color = Oc2Palette.CounterTopSlate;
                 }
-                else if (!online && beacon.IsLocked)
+                else if (lockedHere)
                 {
                     _minigameMeta.text = LockedStageText(beacon.StageId);
                     _minigameMeta.color = Oc2Palette.CounterTopSlate;
@@ -2120,7 +2125,7 @@ namespace Overcooked
                     _minigameWinLabel.text = Oc2Loc.T("개발 중");
                     _minigameWinLabel.color = Oc2Palette.HudTextMuted;
                 }
-                else if (!online && beacon.IsLocked)
+                else if (lockedHere)
                 {
                     _minigameWinLabel.text = Oc2Loc.T("잠김");
                     _minigameWinLabel.color = Oc2Palette.HudTextMuted;
@@ -2152,7 +2157,7 @@ namespace Overcooked
             if (_enterMinigameButtonText != null)
             {
                 _enterMinigameButtonText.text = _minigameCardUnderDevelopment ? Oc2Loc.T("개발 중 (진입 불가)")
-                    : online && _minigameCardLocked ? Oc2Loc.T("방장이 시작")
+                    : online && !_director.CanLaunchOnlineMinigame ? Oc2Loc.T("방장이 시작")
                     : _minigameCardLocked ? Oc2Loc.T("잠김 (진입 불가)") : EnterMinigamePromptText();
             }
 

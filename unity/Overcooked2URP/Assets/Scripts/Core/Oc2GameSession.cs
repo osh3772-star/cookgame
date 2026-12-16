@@ -19,6 +19,13 @@ namespace Overcooked
         public int chef2RosterIndex = 1; // FK 02 다람쥐 셰프
         public List<StageRecord> records = new List<StageRecord>();
         public List<string> minigameWins = new List<string>();
+        // Save format version (Oc2GameSession.CurrentSaveVersion). Missing in
+        // old saves -> 0, which runs the star migration once on load.
+        public int saveVersion = 0;
+        // Stages that stay open whatever the unlock rules say: every stage the
+        // player already had a record on when the star migration ran
+        // (records made while everything was unlocked keep their stages open).
+        public List<string> legacyOpenStages = new List<string>();
     }
 
     [Serializable]
@@ -130,6 +137,17 @@ namespace Overcooked
         /// </summary>
         public static bool PlaytestUnlockAllStages = false;
 
+        /// <summary>
+        /// Same-PC player count for the next kitchen round (2026-12-16): false
+        /// = 1 player, true = 2 players. Chosen explicitly (pause menu, or the
+        /// second player's interact key / A button, which asks to join) and
+        /// read once when a round loads, so the star thresholds never change
+        /// mid-round and one stray key press no longer switches a solo round
+        /// to the 2P set. Session only: every launch starts at 1 player.
+        /// Online rounds are always 2 players and ignore this.
+        /// </summary>
+        public static bool LocalTwoPlayer { get; set; }
+
         /// <summary>Command-line switch that opens every stage in a player build (dev/QA only).</summary>
         public const string UnlockAllStagesArg = "-unlockAllStages";
 
@@ -161,7 +179,7 @@ namespace Overcooked
         /// </summary>
         public static Oc2Progression.StageLock GetStageLock(string stageId, string previousInMapOrder)
         {
-            if (PlaytestUnlockAllStages) return Oc2Progression.StageLock.Open;
+            if (PlaytestUnlockAllStages || IsLegacyOpenStage(stageId)) return Oc2Progression.StageLock.Open;
             return Oc2Progression.Evaluate(stageId, previousInMapOrder, HasClearedStage, TotalStars());
         }
 
@@ -318,6 +336,74 @@ namespace Overcooked
             if (_data.minigameWins == null) _data.minigameWins = new List<string>();
             if (_data.chef1RosterIndex < 0 || _data.chef1RosterIndex >= ChefRosterNamesKo.Length) _data.chef1RosterIndex = 0;
             if (_data.chef2RosterIndex < 0 || _data.chef2RosterIndex >= ChefRosterNamesKo.Length) _data.chef2RosterIndex = 1;
+            if (MigrateSave(_data)) SaveLocal();
+        }
+
+        /// <summary>
+        /// 1: records judged by the first derived star sets (20f0fb6).
+        /// 2: star sets re-derived against the order queue (2026-12-16 second pass).
+        /// </summary>
+        public const int CurrentSaveVersion = 2;
+
+        /// <summary>
+        /// One-time upgrade of an older save (2026-12-16 second pass). The star
+        /// sets changed, so each record with a score is judged again by the
+        /// current 1-player set and keeps the LOWER of the old and new star
+        /// count (a 2P record therefore never gains stars). A stage that was
+        /// cleared stays cleared (at least 1 star), so no progress is lost.
+        /// Every stage that already had a record goes into legacyOpenStages
+        /// and stays open even if the unlock rules would now lock it - saves
+        /// made while every stage was unlocked keep their stages.
+        /// Records without a score (bestScore 0) are left as they are.
+        /// Returns true when the payload changed.
+        /// </summary>
+        public static bool MigrateSave(Oc2SavePayload data)
+        {
+            if (data == null || data.saveVersion >= CurrentSaveVersion) return false;
+            if (data.records == null) data.records = new List<StageRecord>();
+            if (data.legacyOpenStages == null) data.legacyOpenStages = new List<string>();
+            foreach (var rec in data.records)
+            {
+                if (rec == null || string.IsNullOrWhiteSpace(rec.stageId)) continue;
+                string key = rec.stageId.Trim().ToLowerInvariant();
+                if (!data.legacyOpenStages.Contains(key)) data.legacyOpenStages.Add(key);
+                if (rec.bestScore <= 0 || rec.bestStars <= 0) continue;
+                try
+                {
+                    var course = Oc2CourseData.GetCourse(rec.stageId);
+                    // Unknown ids fall back to the tutorial kitchen: leave those alone.
+                    bool fellBack = course != null && key != "tutorial"
+                        && course.courseId == Oc2CourseData.GetReferenceCourse("tutorial").courseId;
+                    if (course == null || fellBack) continue;
+                    int recomputed = StarsForScore(course, 1, rec.bestScore);
+                    rec.bestStars = Mathf.Max(1, Mathf.Min(rec.bestStars, recomputed));
+                }
+                catch (Exception e)
+                {
+                    // Keep the old record rather than lose the save.
+                    Debug.LogWarning($"[Oc2GameSession] Star migration skipped {rec.stageId}: {e.Message}");
+                }
+            }
+            data.saveVersion = CurrentSaveVersion;
+            return true;
+        }
+
+        /// <summary>Stars a score earns on a course for a player count (same rule as Oc2RecipeEngine.ComputeStars).</summary>
+        public static int StarsForScore(KitchenCourseSpec course, int playerCount, int score)
+        {
+            var t = course.GetStarThresholds(playerCount);
+            if (t.star4 > 0 && score >= t.star4) return 4;
+            if (score >= t.star3) return 3;
+            if (score >= t.star2) return 2;
+            return score >= t.star1 ? 1 : 0;
+        }
+
+        /// <summary>True for a stage kept open by the save migration (see MigrateSave).</summary>
+        public static bool IsLegacyOpenStage(string stageId)
+        {
+            EnsureLoaded();
+            if (string.IsNullOrWhiteSpace(stageId) || _data.legacyOpenStages == null) return false;
+            return _data.legacyOpenStages.Contains(stageId.Trim().ToLowerInvariant());
         }
 
         public static (int bestStars, int bestScore) GetStageRecord(string stageId)
@@ -423,6 +509,20 @@ namespace Overcooked
                 var cloud = await PlayerSave.LoadAsync<Oc2SavePayload>(null);
                 if (cloud != null)
                 {
+                    // An older cloud copy is judged by the current star sets
+                    // first, so the merge below cannot bring old stars back.
+                    MigrateSave(cloud);
+                    if (cloud.legacyOpenStages != null)
+                    {
+                        bool added = false;
+                        foreach (var id in cloud.legacyOpenStages)
+                        {
+                            if (string.IsNullOrWhiteSpace(id) || _data.legacyOpenStages.Contains(id)) continue;
+                            _data.legacyOpenStages.Add(id);
+                            added = true;
+                        }
+                        if (added) SaveLocal();
+                    }
                     if (cloud.records != null)
                     {
                         foreach (var cr in cloud.records)

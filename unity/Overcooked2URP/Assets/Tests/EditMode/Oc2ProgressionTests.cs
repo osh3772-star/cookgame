@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using Overcooked;
+using UnityEngine;
 
 namespace Overcooked.Tests
 {
@@ -36,11 +37,12 @@ namespace Overcooked.Tests
         [Test]
         public void NextWorldNeedsLastStageAndStarTotal()
         {
-            var noStars = Eval("story-2-1", 11, "story-1-6");
+            int gate = Oc2Progression.StarsForWorld(2);
+            var noStars = Eval("story-2-1", gate - 1, "story-1-6");
             Assert.That(noStars.Locked, Is.True);
             Assert.That(noStars.RequiredStageId, Is.Null);
             Assert.That(noStars.RequiredStars, Is.EqualTo(Oc2Progression.StarsForWorld(2)));
-            Assert.That(Eval("story-2-1", 12, "story-1-6").Locked, Is.False);
+            Assert.That(Eval("story-2-1", gate, "story-1-6").Locked, Is.False);
 
             var notCleared = Eval("story-2-1", 30);
             Assert.That(notCleared.Locked, Is.True);
@@ -53,6 +55,45 @@ namespace Overcooked.Tests
                 Assert.That(Oc2Progression.StarsForWorld(world), Is.GreaterThan(previous), $"world {world}");
                 previous = Oc2Progression.StarsForWorld(world);
             }
+        }
+
+        [Test]
+        public void StarGatesFollowNormalPlay()
+        {
+            // A simulated player at normal skill (65% of perfect speed) plays
+            // the tutorial and every story stage once. Each world gate asks
+            // for about 80% of the stars that player has by then: never more
+            // (normal play opens the next world without replaying), and not
+            // much less (the gate still means something).
+            int earned = StarsAtNormalSkill("tutorial");
+            var log = new System.Text.StringBuilder("world | normal-play stars before it | gate\n");
+            for (int world = 2; world <= 6; world++)
+            {
+                for (int stage = 1; stage <= 6; stage++)
+                    earned += StarsAtNormalSkill($"story-{world - 1}-{stage}");
+                int gate = Oc2Progression.StarsForWorld(world);
+                log.AppendLine($"{world} | {earned} | {gate}");
+                Assert.That(gate, Is.LessThanOrEqualTo(Mathf.CeilToInt(earned * Oc2Progression.GateShare)), $"world {world}");
+                Assert.That(gate, Is.GreaterThanOrEqualTo(Mathf.FloorToInt(earned * 0.6f)), $"world {world}");
+                if (world == 3)
+                    Assert.That(Oc2Progression.BeachStarGate, Is.LessThanOrEqualTo(Mathf.CeilToInt(earned * Oc2Progression.GateShare)), "beach");
+                if (world == 5)
+                    Assert.That(Oc2Progression.WinterStarGate, Is.LessThanOrEqualTo(Mathf.CeilToInt(earned * Oc2Progression.GateShare)), "winter");
+            }
+            Debug.Log(log.ToString());
+            Assert.That(Oc2Progression.BeachStarGate, Is.GreaterThan(Oc2Progression.StarsForWorld(2)));
+            Assert.That(Oc2Progression.WinterStarGate, Is.GreaterThan(Oc2Progression.StarsForWorld(4)));
+        }
+
+        private static int StarsAtNormalSkill(string stageId)
+        {
+            var course = Oc2CourseData.GetCourse(stageId);
+            int score = Oc2StarTargets.SimulateScore(course, 1, Oc2Progression.NormalPlaySkill);
+            var t = course.GetStarThresholds(1);
+            if (t.star4 > 0 && score >= t.star4) return 4;
+            if (score >= t.star3) return 3;
+            if (score >= t.star2) return 2;
+            return score >= t.star1 ? 1 : 0;
         }
 
         [Test]

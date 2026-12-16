@@ -384,7 +384,9 @@ namespace Overcooked.Tests
             }
         }
 
-        // Case 4: a second pad's first input joins player 2 and latches the player count.
+        // Case 4 (2026-12-16 explicit 2P): in a solo round the second pad's A
+        // only books two players for the next round; the count of the running
+        // round never changes. The next round loads as 2P and pad 2 drives chef 2.
         [UnityTest]
         public IEnumerator SecondPadJoinsPlayer2()
         {
@@ -404,12 +406,21 @@ namespace Overcooked.Tests
 
                 var pad2 = InputSystem.AddDevice<Gamepad>();
                 Press(pad2.buttonEast);
-                yield return Await(() => _match.Chefs[1].WasHumanDriven, 60,
-                    "The second pad's input never woke chef 2.");
+                yield return Await(() => Oc2GameSession.LocalTwoPlayer, 60,
+                    "The second pad's A never asked to join.");
                 Release(pad2.buttonEast);
                 Assert.That(Oc2PadInput.PadForPlayer(1), Is.SameAs(pad2));
-                Assert.That(_match.CurrentPlayerCount, Is.EqualTo(2),
-                    "Pad join must latch the 2-human player count via WasHumanDriven.");
+                Assert.That(_match.Chefs[1].WasHumanDriven, Is.False, "A solo round must not hand chef 2 to player 2.");
+                Assert.That(_match.CurrentPlayerCount, Is.EqualTo(1),
+                    "Joining must not change the running round's player count.");
+                Assert.That(_match.LocalPlayerCountChangesNextRound, Is.True);
+
+                yield return LoadKitchen("story-1-1");
+                Assert.That(_match.CurrentPlayerCount, Is.EqualTo(2), "The next round must load for two players.");
+                Press(pad2.buttonEast);
+                yield return Await(() => _match.Chefs[1].WasHumanDriven, 60,
+                    "In a 2P round the second pad never drove chef 2.");
+                Release(pad2.buttonEast);
             }
             finally
             {
@@ -429,6 +440,7 @@ namespace Overcooked.Tests
             Time.timeScale = 1f;
             try
             {
+                Oc2GameSession.LocalTwoPlayer = true;
                 yield return LoadKitchen("story-1-1");
                 var pad1 = InputSystem.AddDevice<Gamepad>();
                 yield return ClaimPad(pad1);
@@ -522,7 +534,7 @@ namespace Overcooked.Tests
             }
         }
 
-        // Case 8: removing the P2 pad frees the slot; the human-driven latch survives the round.
+        // Case 8: removing the P2 pad frees the slot; the 2P round stays 2P.
         [UnityTest]
         public IEnumerator PadDisconnectFallsBackKeepsLatch()
         {
@@ -533,6 +545,7 @@ namespace Overcooked.Tests
             Time.timeScale = 1f;
             try
             {
+                Oc2GameSession.LocalTwoPlayer = true;
                 yield return LoadKitchen("story-1-1");
                 var pad1 = InputSystem.AddDevice<Gamepad>();
                 yield return ClaimPad(pad1);
@@ -755,6 +768,7 @@ namespace Overcooked.Tests
             try
             {
                 Oc2GameSession.PrimaryKeyboardScheme = Oc2KeyboardScheme.Arrows;
+                Oc2GameSession.LocalTwoPlayer = true;
                 yield return LoadKitchen("story-1-1");
                 var pad = InputSystem.AddDevice<Gamepad>();
                 yield return ClaimPad(pad);
@@ -1075,6 +1089,7 @@ namespace Overcooked.Tests
             private readonly string _selectedStage = Oc2GameSession.SelectedStageId;
             private readonly string _titleOverride = Oc2GameSession.SelectedStageTitleOverride;
             private readonly bool _skipTitle = Oc2GameSession.SkipTitleOnWorldMapLoad;
+            private readonly bool _localTwoPlayer = Oc2GameSession.LocalTwoPlayer;
             private readonly FieldInfo _saveField = typeof(Oc2GameSession).GetField("_data", PrivateStatic);
             private readonly FieldInfo _authField;
             private readonly object _previousSave;
@@ -1097,6 +1112,7 @@ namespace Overcooked.Tests
                 _authField.SetValue(null, offline);
                 _saveField.SetValue(null, new Oc2SavePayload { partnerAiEnabled = false });
                 Oc2GameSession.SkipTitleOnWorldMapLoad = false;
+                Oc2GameSession.LocalTwoPlayer = false;
             }
 
             public void Dispose()
@@ -1111,6 +1127,7 @@ namespace Overcooked.Tests
                 Oc2GameSession.SelectedStageId = _selectedStage;
                 Oc2GameSession.SelectedStageTitleOverride = _titleOverride;
                 Oc2GameSession.SkipTitleOnWorldMapLoad = _skipTitle;
+                Oc2GameSession.LocalTwoPlayer = _localTwoPlayer;
             }
         }
     }
