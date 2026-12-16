@@ -598,7 +598,8 @@ namespace Overcooked.Minigame
             bool localWon = (outcome == MgOutcome.Winner || outcome == MgOutcome.Forfeit)
                 && (winner == _localSlot
                     || (_role == Role.Local && _match != null && _match.Kinds[1] == MgSlotKind.LocalHuman && winner >= 0));
-            if (localWon && !string.IsNullOrEmpty(_stageId))
+            // An online development unlock room (any stage open) saves nothing.
+            if (localWon && !string.IsNullOrEmpty(_stageId) && !Oc2GameSession.SkipOnlineRecords(_role != Role.Local))
                 Oc2GameSession.RecordMinigameWin(_stageId);
         }
 

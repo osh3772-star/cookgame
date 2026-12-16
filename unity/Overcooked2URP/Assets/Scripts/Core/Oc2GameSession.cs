@@ -148,6 +148,19 @@ namespace Overcooked
         /// </summary>
         public static bool LocalTwoPlayer { get; set; }
 
+        /// <summary>
+        /// True while this player is in an online development unlock room
+        /// (2026-12-16): the host had every stage unlocked
+        /// (PlaytestUnlockAllStages), so any stage can be picked online.
+        /// Rounds played there save no stars, scores or minigame wins, on
+        /// the host or the guest, so normal progression stays intact. Set by
+        /// the online room (Netcode assembly), cleared when the room is left.
+        /// </summary>
+        public static bool OnlineDevUnlockRoom { get; set; }
+
+        /// <summary>True when an online round's result must not be saved (development unlock room).</summary>
+        public static bool SkipOnlineRecords(bool online) => online && OnlineDevUnlockRoom;
+
         /// <summary>Command-line switch that opens every stage in a player build (dev/QA only).</summary>
         public const string UnlockAllStagesArg = "-unlockAllStages";
 

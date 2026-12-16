@@ -40,6 +40,12 @@ namespace Overcooked
         private bool _devAutoReturn;
         private double _devEndedAt = -1;
         private bool _returnAfterLoad;
+        // Development unlock room (2026-12-16): the host had every stage
+        // unlocked (-unlockAllStages or the editor menu). Rounds in such a
+        // room save nothing, on either side. The host sets it, the guest
+        // reads it from DevRoomBit in the host's signals.
+        private bool _devUnlockRoom;
+        private const int DevRoomBit = 1 << 16;
         private bool _localReady;
         private bool _otherReady;
         private bool _guestSceneReady;
@@ -208,6 +214,8 @@ namespace Overcooked
             _hostRole = host;
             _localRoster = host ? 0 : 1;
             _otherRoster = host ? 1 : 0;
+            SetDevUnlockRoom(false);
+            if (host) UpdateHostDevUnlockRoom();
             _status = host ? Oc2Loc.T("방을 만드는 중…") : Oc2Loc.T("방에 참가하는 중…");
             _probe = Oc2OnlineKitchenProbe.TryCreate(host);
             Oc2OnlineFeature.MenuSessionActive = true;
@@ -307,7 +315,8 @@ namespace Overcooked
             RefreshLobbyStatus();
             if (_hostRole)
             {
-                if (_guestId.HasValue) _room.SendSignal(_guestId.Value, Oc2RoomSignal.HostReady);
+                UpdateHostDevUnlockRoom();
+                if (_guestId.HasValue) _room.SendSignal(_guestId.Value, Oc2RoomSignal.HostReady, DevFlag());
                 TryOpenMap();
             }
             else _room.SendSignal(NetworkManager.ServerClientId, Oc2RoomSignal.GuestReady, _localRoster);
@@ -325,7 +334,28 @@ namespace Overcooked
                 _status = Oc2Loc.T("방 코드 {0} · 친구에게 알려 주세요.", _hostCode);
             else
                 _status = _otherReady ? Oc2Loc.T("친구가 준비했습니다.") : Oc2Loc.T("캐릭터를 고른 뒤 준비를 눌러 주세요.");
+            _status = WithDevTag(_status);
         }
+
+        /// <summary>
+        /// Host only: the room becomes a development unlock room when the host
+        /// has every stage unlocked, and stays one for the rest of the room
+        /// (turning the flag on later still marks it, so stars earned with an
+        /// open map are never saved).
+        /// </summary>
+        private void UpdateHostDevUnlockRoom()
+        {
+            if (_hostRole && Oc2GameSession.PlaytestUnlockAllStages) SetDevUnlockRoom(true);
+        }
+
+        private void SetDevUnlockRoom(bool on)
+        {
+            _devUnlockRoom = on;
+            Oc2GameSession.OnlineDevUnlockRoom = on;
+        }
+
+        private string WithDevTag(string status) =>
+            _devUnlockRoom ? Oc2Loc.T("개발 해금 방 · 기록 안 남음") + "\n" + status : status;
 
         internal void OnGuestSignal(ulong sender, Oc2RoomSignal signal, int value)
         {
@@ -335,7 +365,8 @@ namespace Overcooked
             {
                 case Oc2RoomSignal.GuestHello when _phase == Phase.Lobby:
                     _guestId = sender;
-                    if (_localReady) _room.SendSignal(sender, Oc2RoomSignal.HostReady);
+                    UpdateHostDevUnlockRoom();
+                    if (_localReady) _room.SendSignal(sender, Oc2RoomSignal.HostReady, DevFlag());
                     RefreshLobbyStatus();
                     break;
                 case Oc2RoomSignal.GuestReady when _phase == Phase.Lobby && !_otherReady &&
@@ -361,21 +392,30 @@ namespace Overcooked
             }
         }
 
-        private int PackRoster() => _localRoster | (_otherRoster << 8);
+        private int PackRoster() => _localRoster | (_otherRoster << 8) | DevFlag();
+
+        // Normal rooms send exactly what older builds expect (no extra bit).
+        private int DevFlag() => _hostRole && _devUnlockRoom ? DevRoomBit : 0;
 
         internal void OnHostSignal(Oc2RoomSignal signal, int value, string stageId = null)
         {
             if (signal == Oc2RoomSignal.HostReady && _phase == Phase.Lobby)
             {
                 _otherReady = true;
+                if ((value & DevRoomBit) != 0) SetDevUnlockRoom(true);
                 RefreshLobbyStatus();
                 return;
             }
 
+            bool devRoom = value >= 0 && (value & DevRoomBit) != 0;
+            if (devRoom) value &= ~DevRoomBit;
             if (!_localReady || value < 0 || value > ushort.MaxValue) return;
             int host = value & byte.MaxValue;
             int guest = value >> 8;
             if (host >= Oc2GameSession.ChefRosterNamesKo.Length || guest != _localRoster) return;
+            // Every roster signal carries the room's development flag, so the
+            // guest knows before a kitchen or minigame loads whether to save.
+            SetDevUnlockRoom(devRoom);
 
             switch (signal)
             {
@@ -411,6 +451,7 @@ namespace Overcooked
         private void TryOpenMap()
         {
             if (!_localReady || !_otherReady || !_guestId.HasValue) return;
+            UpdateHostDevUnlockRoom();
             if (_directKitchen)
             {
                 StartKitchen(_devStageId);
@@ -456,6 +497,7 @@ namespace Overcooked
         private void StartKitchen(string stageId)
         {
             if (!_hostRole || !_guestId.HasValue || _working) return;
+            UpdateHostDevUnlockRoom();
             _stageId = string.IsNullOrEmpty(stageId) ? null : stageId;
             if (!string.IsNullOrEmpty(_stageId)) _ = Oc2NetSession.SetStageAsync(_stageId);
             _ = LoadKitchenAsync();
@@ -516,6 +558,7 @@ namespace Overcooked
         private void StartMinigame(string stageId)
         {
             if (!_hostRole || !_guestId.HasValue || _working || _phase != Phase.Map) return;
+            UpdateHostDevUnlockRoom();
             _stageId = string.IsNullOrEmpty(stageId) ? null : stageId;
             if (!string.IsNullOrEmpty(_stageId)) _ = Oc2NetSession.SetStageAsync(_stageId);
             _room.SendSignal(_guestId.Value, Oc2RoomSignal.LoadMinigame, PackRoster(), _stageId);
@@ -690,7 +733,9 @@ namespace Overcooked
         }
 
         private string StageStatus() =>
-            Director != null && Director.Course != null ? Oc2Loc.T("온라인 2인 · {0}", Director.Course.titleKo) : Oc2Loc.T("온라인 2인");
+            Director != null && Director.Course != null
+                ? (_devUnlockRoom ? Oc2Loc.T("개발 해금 방 · {0}", Director.Course.titleKo) : Oc2Loc.T("온라인 2인 · {0}", Director.Course.titleKo))
+                : Oc2Loc.T("온라인 2인");
 
         internal ChefPadState ReadLocalInput() =>
             _probe?.ReadInput() ?? ChefController.ReadLocalOnlineInput();
@@ -788,7 +833,7 @@ namespace Overcooked
             }
 
             _map.AnimateRiders(Time.unscaledDeltaTime);
-            _status = MapPrompt();
+            _status = WithDevTag(MapPrompt());
         }
 
         private string MapPrompt()
@@ -921,6 +966,7 @@ namespace Overcooked
                 _autoReady = _directKitchen = false;
                 _devMinigame = false;
                 _returnAfterLoad = false;
+                SetDevUnlockRoom(false);
                 _working = _leaving = false;
                 Oc2OnlineFeature.MenuSessionActive = false;
             }

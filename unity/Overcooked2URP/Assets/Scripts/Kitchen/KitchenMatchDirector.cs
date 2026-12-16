@@ -258,7 +258,8 @@ namespace Overcooked
                 if (won) Oc2AudioDirector.Instance.PlaySfx("result_star_01", 0.85f);
                 // The host's score snapshot is already applied: record it in
                 // the guest's own save with the same 2P thresholds the host used.
-                if (Course != null && RecipeEngine != null)
+                // A development unlock room (any stage open) saves nothing.
+                if (Course != null && RecipeEngine != null && !Oc2GameSession.SkipOnlineRecords(true))
                 {
                     int stars = won ? Mathf.Max(1, RecipeEngine.ComputeStars(CurrentPlayerCount)) : 0;
                     Oc2GameSession.RecordStageResult(Course.stageId, stars, RecipeEngine.Score);
@@ -950,7 +951,9 @@ namespace Overcooked
             // Online rounds count too (2026-12-16): the host records here, the
             // guest records the same score in ApplyOnlineMatchState. Each
             // player keeps it in their own save, judged on the 2P thresholds.
-            if (Course != null) Oc2GameSession.RecordStageResult(Course.stageId, stars, RecipeEngine.Score);
+            // A development unlock room (host had every stage open) saves nothing.
+            if (Course != null && !Oc2GameSession.SkipOnlineRecords(IsOnlinePrototype))
+                Oc2GameSession.RecordStageResult(Course.stageId, stars, RecipeEngine.Score);
             // Match over: reset the hurry flag so the next match can trigger the
             // 30-second hurry switch again, and silence any cooking/fire loops.
             Oc2AudioDirector.Instance.ResetKitchenHurry();

@@ -971,3 +971,5 @@ KitchenMatchDirector.749,15,message,Scripts/Kitchen/KitchenMatchDirector.cs,749,
 KitchenMatchDirector.775,15,message,Scripts/Kitchen/KitchenMatchDirector.cs,775,1,2P 참가 · 다음 판부터 2인 기준 (다시 시작하면 바로),2P参加 ・ 次のラウンドから2人モード (リスタートですぐ反映),done,explicit 2P 2026-12-16 (참가 안내)
 KitchenHudView.690,15,ui,Scripts/UI/KitchenHudView.cs,690,1,인원: {0}인 (다음 판),人数: {0}人 (次のラウンド),done,explicit 2P 2026-12-16 (일시정지 인원 버튼)
 KitchenHudView.691,15,ui,Scripts/UI/KitchenHudView.cs,691,1,인원: {0}인,人数: {0}人,done,explicit 2P 2026-12-16 (일시정지 인원 버튼)
+Oc2OnlineKitchen.358,16,ui,Scripts/Netcode/Oc2OnlineKitchen.cs,358,1,개발 해금 방 · 기록 안 남음,開発用全解放ルーム ・ 記録は残りません,done,dev unlock room 2026-12-16 (방·지도 상태 표시)
+Oc2OnlineKitchen.737,16,message,Scripts/Netcode/Oc2OnlineKitchen.cs,737,1,개발 해금 방 · {0},開発用全解放ルーム ・ {0},done,dev unlock room 2026-12-16 (주방 상태 표시)
