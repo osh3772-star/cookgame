@@ -127,7 +127,10 @@ namespace Overcooked.Tests
             try
             {
                 // 1. Old save JSON missing minigameWins deserializes cleanly to empty win set.
-                string oldJson = "{\"lastStageId\":\"story-1-1\",\"musicDb\":-4,\"sfxDb\":-2,\"partnerAiEnabled\":true,\"language\":0,\"records\":[{\"stageId\":\"tutorial\",\"bestStars\":3,\"bestScore\":240}]}";
+                // saveVersion is current so the star migration (Oc2GameSession.MigrateSave,
+                // covered by Oc2SaveMigrationTests) leaves the record alone: this test is
+                // about minigame wins, not star re-judging.
+                string oldJson = "{\"lastStageId\":\"story-1-1\",\"musicDb\":-4,\"sfxDb\":-2,\"partnerAiEnabled\":true,\"language\":0,\"saveVersion\":" + Oc2GameSession.CurrentSaveVersion + ",\"records\":[{\"stageId\":\"tutorial\",\"bestStars\":3,\"bestScore\":240}]}";
                 var parsedOld = JsonUtility.FromJson<Oc2SavePayload>(oldJson);
                 Assert.That(parsedOld, Is.Not.Null);
                 Assert.That(parsedOld.records.Count, Is.EqualTo(1));

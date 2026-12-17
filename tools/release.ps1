@@ -137,6 +137,18 @@ if (-not (Test-Path (Join-Path $ReleaseWt '.git'))) {
         Invoke-Git $RepoRoot @('worktree', 'add', '-b', 'muse/release-build', $ReleaseWt, 'origin/main')
     }
 }
+# Unity re-serializes some tracked assets in this worktree on every batch run
+# (TMP font SDF assets, sprite .meta files, RP/URP assets, ProjectSettings,
+# QualitySettings, GraphicsSettings). The worktree only builds releases, so
+# those edits are thrown away here. Never the repo folder itself.
+$wtFull = [System.IO.Path]::GetFullPath($ReleaseWt).TrimEnd('\')
+$repoFull = [System.IO.Path]::GetFullPath($RepoRoot).TrimEnd('\')
+if ($wtFull -ieq $repoFull) { throw "release worktree must not be the repo folder: $ReleaseWt" }
+$unityEdits = Get-GitOutput $ReleaseWt @('status', '--porcelain', '--untracked-files=no')
+if ($unityEdits) {
+    Log "release worktree: discarding changes to tracked files (Unity re-serialization):`n$unityEdits"
+    Invoke-Git $ReleaseWt @('reset', '--hard', '--quiet', 'HEAD')
+}
 $dirty = Get-GitOutput $ReleaseWt @('status', '--porcelain', '--untracked-files=no')
 if ($dirty) { throw "release worktree has tracked modifications, aborting:`n$dirty" }
 Invoke-Git $ReleaseWt @('checkout', 'muse/release-build')
